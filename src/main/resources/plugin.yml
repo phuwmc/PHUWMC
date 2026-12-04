@@ -4,6 +4,8 @@ main: com.phuwmc.core.PHUWMCCore
 api-version: '26.3'
 description: All-in-one server management for PHUWMC - ranks, chat, tab list, MOTD, holograms and spawn.
 authors: [Phuw]
+# Optional: PlaceholderAPI placeholders in PHUWMC text, and %phuwmc_...% for other plugins.
+softdepend: [PlaceholderAPI]
 
 # Commands are registered in code with Paper's command API, so they are not listed here.
 

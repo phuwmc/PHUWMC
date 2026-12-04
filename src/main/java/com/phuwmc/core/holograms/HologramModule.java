@@ -7,6 +7,7 @@ import com.phuwmc.core.core.Module;
 import com.phuwmc.core.core.ReloadResult;
 import com.phuwmc.core.core.Text;
 import net.kyori.adventure.text.Component;
+import com.phuwmc.core.holograms.animated.AnimatedHolograms;
 import org.bukkit.Chunk;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -78,6 +79,7 @@ public final class HologramModule extends Module implements Listener {
     private final Map<String, Hologram> holograms = new TreeMap<>();
     private final Set<UUID> tracked = new HashSet<>();
     private BukkitTask timer;
+    private AnimatedHolograms animated;
 
     public HologramModule(PHUWMCCore plugin) {
         super(plugin, "holograms");
@@ -95,7 +97,11 @@ public final class HologramModule extends Module implements Listener {
         }
         apply(loaded);
         listen(this);
-        return lastResult;
+        animated = new AnimatedHolograms(plugin);
+        listen(animated);
+        animated.loadAll();
+        repeat(animated::tick, 1, 1);
+        return animated.problems().isEmpty() ? lastResult : ReloadResult.WARNINGS;
     }
 
     @Override
@@ -107,12 +113,16 @@ public final class HologramModule extends Module implements Listener {
         despawnAll();
         cancelTask(timer);
         apply(loaded);
-        return lastResult;
+        animated.loadAll();
+        return animated.problems().isEmpty() ? lastResult : ReloadResult.WARNINGS;
     }
 
     @Override
     protected void onDisable() {
         despawnAll();
+        if (animated != null) {
+            animated.despawnAll();
+        }
         holograms.clear();
     }
 
@@ -461,6 +471,17 @@ public final class HologramModule extends Module implements Listener {
 
     private static double round(double value) {
         return Math.round(value * 1000.0) / 1000.0;
+    }
+
+    /** Holograms made in the Creator Studio (plugins/PHUWMC/holograms/*.json). */
+    public AnimatedHolograms animated() {
+        return animated;
+    }
+
+    /** Writes holograms/export/<name>.json so the hologram can be opened in the Hologram Animator. */
+    public java.nio.file.Path export(Hologram h) throws IOException {
+        return animated.writeExport(h.name, AnimatedHolograms.fromLines(h.name,
+                new com.phuwmc.core.holograms.animated.HoloModel.Location(h.world, h.x, h.y, h.z), h.lines, spacingOf(h)));
     }
 
     World worldOf(Hologram h) {

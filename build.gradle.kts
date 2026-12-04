@@ -10,6 +10,10 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/") {
         name = "papermc"
     }
+    // PlaceholderAPI (optional at runtime: PHUWMC only uses it when the plugin is installed).
+    maven("https://repo.extendedclip.com/releases/") {
+        name = "placeholderapi"
+    }
 }
 
 // The exact Paper API build to compile against. Pin it so every build is repeatable.
@@ -19,6 +23,18 @@ val paperApi: String = (findProperty("paperApi") as String?) ?: "26.3.build.273-
 dependencies {
     // Provided by the server at runtime, so nothing is bundled into the jar.
     compileOnly("io.papermc.paper:paper-api:$paperApi")
+    compileOnly("me.clip:placeholderapi:2.11.6")
+
+    // Tests only (never in the plugin jar): the animator must match the Studio's preview.
+    testImplementation(platform("org.junit:junit-bom:5.11.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation("com.google.code.gson:gson:2.11.0")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 
 java {

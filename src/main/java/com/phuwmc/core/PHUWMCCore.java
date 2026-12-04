@@ -70,6 +70,7 @@ public final class PHUWMCCore extends JavaPlugin {
             new ConfigFile(this, name).saveDefault();
         }
         loadCoreFiles();
+        hookPlaceholderApi();
 
         resourcePack = add(new ResourcePackModule(this));
         ranks = add(new RankModule(this));
@@ -93,8 +94,30 @@ public final class PHUWMCCore extends JavaPlugin {
         }
     }
 
+    private com.phuwmc.core.core.PapiHook papiHook;
+
+    /** Optional: only when PlaceholderAPI is installed (plugin.yml soft-depends on it, so it is enabled first). */
+    private void hookPlaceholderApi() {
+        if (papiHook != null || !getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            return;
+        }
+        try {
+            com.phuwmc.core.core.PapiHook hook = new com.phuwmc.core.core.PapiHook(this);
+            hook.register();
+            papiHook = hook;
+            placeholders.setPapi(hook);
+            getLogger().info("PlaceholderAPI found: its placeholders work in PHUWMC text, and %phuwmc_...% placeholders are available to other plugins.");
+        } catch (RuntimeException | LinkageError e) {
+            getLogger().warning("PlaceholderAPI is installed but could not be hooked: " + e);
+        }
+    }
+
     @Override
     public void onDisable() {
+        if (papiHook != null) {
+            papiHook.unregister();
+            papiHook = null;
+        }
         List<Module> reversed = new ArrayList<>(modules.values());
         java.util.Collections.reverse(reversed);
         reversed.forEach(Module::disable);
@@ -153,6 +176,10 @@ public final class PHUWMCCore extends JavaPlugin {
     public Map<String, String> reloadAll() {
         Map<String, String> report = new LinkedHashMap<>();
         report.put("config", describe(null, loadCoreFiles()));
+        if (papiHook != null && !placeholders.hasPapi()) {
+            placeholders.setPapi(papiHook);
+        }
+        hookPlaceholderApi();
         for (Module module : modules.values()) {
             report.put(module.id(), applyModuleState(module));
         }

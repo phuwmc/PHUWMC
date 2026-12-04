@@ -127,6 +127,37 @@ rcon "tab reload"
 cp tab.yml.bak plugins/PHUWMC/tab.yml
 rcon "tab reload"
 
+# Animated holograms (Creator Studio files): the spec's example hologram at 0.5 100 0.5.
+OUT2="$PWD/rcon-animated.txt"; : > "$OUT2"
+rcon2() { python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" >> "$OUT2" 2>&1; }
+mkdir -p plugins/PHUWMC/holograms
+cp "$ROOT/studio/spec/example-hologram.json" plugins/PHUWMC/holograms/example.json
+python3 - "$ROOT/studio/spec/example-hologram.json" plugins/PHUWMC/holograms/noloc.json <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); d.pop("location", None); json.dump(d, open(sys.argv[2], "w"))
+PY
+printf '{ "format": "phuwmc-hologram", "elements": [ broken' > plugins/PHUWMC/holograms/broken.json
+ITEMS="execute if entity @e[type=minecraft:item_display]"
+BLOCKS="execute if entity @e[type=minecraft:block_display]"
+HITBOXES="execute if entity @e[type=minecraft:interaction]"
+ROT="data get entity @e[type=minecraft:item_display,limit=1] transformation.left_rotation"
+rcon2 "hologram load example" "sleep:1" "$ITEMS" "$BLOCKS" "$HITBOXES" "hologram files" \
+      "$ROT" "sleep:1" "$ROT" \
+      "hologram unload example" "sleep:1" "$ITEMS" \
+      "hologram load example" "sleep:1" "$ITEMS" \
+      "phuwmc reload" "sleep:1" "$ITEMS" "$BLOCKS" "$HITBOXES" \
+      "hologram load noloc" "hologram export test"
+rcon2 "forceload remove 0 0" "sleep:10" "$ITEMS" "forceload add 0 0" "sleep:5" "$ITEMS"
+echo "::group::Animated hologram replies"; cat "$OUT2"; echo "::endgroup::"
+python3 - plugins/PHUWMC/holograms/export/test.json > export-check.txt 2>&1 <<'PY' || true
+import json, sys
+d = json.load(open(sys.argv[1]))
+assert d["format"] == "phuwmc-hologram" and len(d["elements"]) == 2, d
+print("export ok")
+PY
+cat export-check.txt
+grep -q '"enabled": true' plugins/PHUWMC/holograms/example.json && echo "example enabled again" > enabled-check.txt || true
+
 rcon "stop"
 for i in $(seq 1 60); do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
 kill "$SERVER_PID" 2>/dev/null || true
@@ -176,5 +207,19 @@ check "grep -q \$'\\ue004' '$OUT'" "<glyph:heart> becomes U+E004"
 check "grep -q '§x§f§f§0§0§0§0Legacy' '$OUT'" "&#FF0000 legacy HEX codes are converted"
 check "grep -q '§x§8§a§2§b§e§2G' '$OUT'" "<gradient> colours each letter"
 check "grep -q 'nametags.*: ok' '$OUT' && grep -q 'afk.*: ok' '$OUT' && grep -q 'resourcepack.*: ok' '$OUT'" "new modules reload cleanly"
+
+ACOUNTS=$(grep -oE 'Test (passed. Count: [0-9]+|failed)' "$OUT2" | tr '\n' ',')
+echo "animated counts: $ACOUNTS"
+check "[ \"\$ACOUNTS\" = 'Test passed. Count: 1,Test passed. Count: 1,Test passed. Count: 1,Test failed,Test passed. Count: 1,Test passed. Count: 1,Test passed. Count: 1,Test passed. Count: 1,Test failed,Test passed. Count: 1,' ]" \
+  "animated hologram: item, block and click box spawn; unload/load/reload/chunk unload without duplicates"
+ROTS=$(grep -c 'left_rotation\|following entity data' "$OUT2" || true)
+R1=$(grep -m1 -A0 'following entity data' "$OUT2" | sed 's/.*data: //'); R2=$(grep 'following entity data' "$OUT2" | sed -n 2p | sed 's/.*data: //')
+echo "rotation samples: $R1 / $R2"
+check "[ -n \"\$R1\" ] && [ \"\$R1\" != \"\$R2\" ]" "animated hologram: the spinning item's rotation changes over time"
+check "grep -q 'broken' '$OUT2' && grep -q 'not loaded' '$OUT2'" "/hologram files reports a broken file"
+check "grep -q 'has no location yet' '$OUT2'" "loading a file without a location from the console asks for one"
+check "grep -q 'export ok' export-check.txt" "/hologram export writes a valid file for the Animator"
+check "[ -f enabled-check.txt ]" "load after unload saves enabled: true"
+check "grep -q 'Loaded 1 animated holograms\|Loaded 2 animated holograms' '$LOG'" "animated holograms are loaded on reload"
 
 exit $FAIL

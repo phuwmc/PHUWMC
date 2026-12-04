@@ -7,6 +7,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import com.phuwmc.core.holograms.animated.AnimatedHolograms;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -21,7 +22,7 @@ public final class HologramCommand extends CoreCommand {
     public static final String ADMIN = "phuwmc.hologram.admin";
 
     private static final List<String> SUBCOMMANDS = List.of("create", "delete", "list", "edit", "addline", "setline",
-            "insertline", "removeline", "movehere", "teleport", "spacing", "reload", "help");
+            "insertline", "removeline", "movehere", "teleport", "spacing", "files", "load", "unload", "export", "reload", "help");
 
     private final HologramModule holograms;
 
@@ -66,14 +67,37 @@ public final class HologramCommand extends CoreCommand {
                 holograms.changed(h);
                 messages().send(sender, "hologram.line-removed", name(h), Placeholder.unparsed("line", String.valueOf(index + 1)));
             });
-            case "movehere" -> withHologram(sender, args, 2, "/hologram movehere <name>", h -> {
+            case "files" -> files(sender);
+            case "load" -> load(sender, args);
+            case "unload" -> unload(sender, args);
+            case "export" -> withHologram(sender, args, 2, "/hologram export <name>", h -> {
+                try {
+                    java.nio.file.Path out = holograms.export(h);
+                    messages().send(sender, "hologram.exported", name(h),
+                            Placeholder.unparsed("file", plugin.getDataFolder().toPath().relativize(out).toString().replace('\\', '/')));
+                } catch (java.io.IOException e) {
+                    messages().send(sender, "hologram.export-failed", name(h), Placeholder.unparsed("error", String.valueOf(e.getMessage())));
+                }
+            });
+            case "movehere" -> {
+                if (args.length >= 2 && holograms.get(args[1]) == null && animated().get(args[1]) != null) {
+                    placeAnimated(sender, args[1]);
+                    return;
+                }
+                withHologram(sender, args, 2, "/hologram movehere <name>", h -> {
                 Player player = requirePlayer(sender);
                 if (player != null) {
                     holograms.moveTo(h, player.getLocation());
                     messages().send(sender, "hologram.moved", name(h));
                 }
-            });
-            case "teleport", "tp" -> withHologram(sender, args, 2, "/hologram teleport <name>", h -> {
+                });
+            }
+            case "teleport", "tp" -> {
+                if (args.length >= 2 && holograms.get(args[1]) == null && animated().get(args[1]) != null) {
+                    teleportAnimated(sender, animated().get(args[1]));
+                    return;
+                }
+                withHologram(sender, args, 2, "/hologram teleport <name>", h -> {
                 Player player = requirePlayer(sender);
                 Location location = holograms.locationOf(h);
                 if (player == null) {
@@ -84,7 +108,8 @@ public final class HologramCommand extends CoreCommand {
                     return;
                 }
                 player.teleportAsync(location);
-            });
+                });
+            }
             case "spacing" -> withHologram(sender, args, 3, "/hologram spacing <name> <blocks>", h -> {
                 double value;
                 try {
@@ -103,7 +128,7 @@ public final class HologramCommand extends CoreCommand {
                 case SUCCESS -> "reload-success";
                 case WARNINGS -> "reload-warnings";
                 case FAILED -> "reload-failed";
-            }, Placeholder.unparsed("what", "holograms.yml"));
+            }, Placeholder.unparsed("what", "holograms.yml and holograms/*.json"));
             default -> messages().sendList(sender, "hologram.help");
         }
     }
@@ -152,7 +177,120 @@ public final class HologramCommand extends CoreCommand {
         messages().send(sender, "hologram.line-added", name(h), Placeholder.unparsed("line", String.valueOf(index + 1)));
     }
 
+    // ---- Animated holograms (Creator Studio files) -----------------------------------
+
+    private AnimatedHolograms animated() {
+        return holograms.animated();
+    }
+
+    /** Every holograms/*.json file: loaded ones and ones with errors. */
+    private void files(CommandSender sender) {
+        AnimatedHolograms a = animated();
+        if (a.all().isEmpty() && a.problems().isEmpty()) {
+            messages().send(sender, "hologram.no-files");
+            return;
+        }
+        messages().send(sender, "hologram.files-header", Placeholder.unparsed("count", String.valueOf(a.all().size() + a.problems().size())));
+        for (AnimatedHolograms.Live l : a.all().values()) {
+            sender.sendMessage(Component.text(" • ", NamedTextColor.DARK_GRAY)
+                    .append(Component.text(l.name(), NamedTextColor.LIGHT_PURPLE)
+                            .clickEvent(ClickEvent.runCommand("/hologram teleport " + l.name()))
+                            .hoverEvent(HoverEvent.showText(Component.text("Click to teleport"))))
+                    .append(Component.text(" " + a.describe(l), NamedTextColor.GRAY))
+                    .append(Component.space())
+                    .append(button("[Reload]", NamedTextColor.GREEN, "Read the file again",
+                            ClickEvent.runCommand("/hologram load " + l.name())))
+                    .append(Component.space())
+                    .append(button("[Move here]", NamedTextColor.AQUA, "Place it where you stand",
+                            ClickEvent.runCommand("/hologram load " + l.name() + " here")))
+                    .append(Component.space())
+                    .append(button("[Unload]", NamedTextColor.RED, "Hide it (the file is kept)",
+                            ClickEvent.runCommand("/hologram unload " + l.name()))));
+        }
+        a.problems().forEach((name, problem) -> sender.sendMessage(Component.text(" • ", NamedTextColor.DARK_GRAY)
+                .append(Component.text(name, NamedTextColor.RED))
+                .append(Component.text(" not loaded: " + problem, NamedTextColor.GRAY))));
+    }
+
+    /** /hologram load <file> [here]: (re)reads the file and shows it, placing it at the player if asked or if it has no location. */
+    private void load(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            usage(sender, "/hologram load <file> [here]");
+            return;
+        }
+        String name = args[1].toLowerCase(Locale.ROOT).replaceFirst("\\.json$", "");
+        if (!AnimatedHolograms.NAME.matcher(name).matches()) {
+            messages().send(sender, "hologram.invalid-name");
+            return;
+        }
+        AnimatedHolograms.Live l = animated().reload(name);
+        if (l == null) {
+            messages().send(sender, "hologram.load-failed", Placeholder.unparsed("name", name),
+                    Placeholder.unparsed("error", animated().problems().getOrDefault(name, "unknown error")));
+            return;
+        }
+        boolean here = args.length > 2 && args[2].equalsIgnoreCase("here");
+        if (here || l.model().location() == null) {
+            if (!(sender instanceof Player)) {
+                messages().send(sender, "hologram.needs-location", Placeholder.unparsed("name", name));
+                return;
+            }
+            placeAnimated(sender, name);
+            return;
+        }
+        if (!l.model().enabled()) {
+            l = animated().setEnabled(name, true);
+        }
+        messages().send(sender, "hologram.loaded", Placeholder.unparsed("name", name),
+                Placeholder.unparsed("count", String.valueOf(l == null ? 0 : l.model().elements().size())));
+    }
+
+    private void placeAnimated(CommandSender sender, String name) {
+        Player player = requirePlayer(sender);
+        if (player == null) {
+            return;
+        }
+        AnimatedHolograms.Live l = animated().place(name.toLowerCase(Locale.ROOT), player.getLocation());
+        if (l == null) {
+            messages().send(sender, "hologram.load-failed", Placeholder.unparsed("name", name),
+                    Placeholder.unparsed("error", animated().problems().getOrDefault(name, "unknown error")));
+            return;
+        }
+        messages().send(sender, "hologram.placed", Placeholder.unparsed("name", l.name()));
+    }
+
+    private void unload(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            usage(sender, "/hologram unload <file>");
+            return;
+        }
+        String name = args[1].toLowerCase(Locale.ROOT);
+        if (animated().get(name) == null) {
+            messages().send(sender, "hologram.not-found", Placeholder.unparsed("name", name));
+            return;
+        }
+        animated().setEnabled(name, false);
+        messages().send(sender, "hologram.unloaded", Placeholder.unparsed("name", name));
+    }
+
+    private void teleportAnimated(CommandSender sender, AnimatedHolograms.Live l) {
+        Player player = requirePlayer(sender);
+        if (player == null) {
+            return;
+        }
+        var loc = l.model().location();
+        org.bukkit.World world = loc == null ? null : org.bukkit.Bukkit.getWorld(loc.world());
+        if (world == null) {
+            messages().send(sender, "hologram.world-not-loaded", Placeholder.unparsed("name", l.name()));
+            return;
+        }
+        player.teleportAsync(new Location(world, loc.x(), loc.y(), loc.z(), player.getYaw(), player.getPitch()));
+    }
+
     private void list(CommandSender sender) {
+        if (!animated().all().isEmpty()) {
+            messages().send(sender, "hologram.files-hint", Placeholder.unparsed("count", String.valueOf(animated().all().size())));
+        }
         if (holograms.all().isEmpty()) {
             messages().send(sender, "hologram.none");
             return;
@@ -279,9 +417,30 @@ public final class HologramCommand extends CoreCommand {
             return SUBCOMMANDS;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
-        if (args.length == 2 && !sub.equals("create") && !sub.equals("list") && !sub.equals("reload")) {
+        if (args.length == 2 && (sub.equals("load") || sub.equals("unload"))) {
+            List<String> names = new ArrayList<>(animated().all().keySet());
+            if (sub.equals("load")) {
+                try (var files = java.nio.file.Files.list(animated().folder())) {
+                    files.map(f -> f.getFileName().toString())
+                            .filter(f -> f.endsWith(".json"))
+                            .map(f -> f.substring(0, f.length() - 5).toLowerCase(Locale.ROOT))
+                            .filter(n -> !names.contains(n))
+                            .forEach(names::add);
+                } catch (java.io.IOException | RuntimeException ignored) {
+                    // Folder missing: nothing to suggest.
+                }
+            }
+            return names;
+        }
+        if (args.length == 3 && sub.equals("load")) {
+            return List.of("here");
+        }
+        if (args.length == 2 && !sub.equals("create") && !sub.equals("list") && !sub.equals("reload") && !sub.equals("files")) {
             List<String> names = new ArrayList<>();
             holograms.all().forEach(h -> names.add(h.name));
+            if (sub.equals("teleport") || sub.equals("tp") || sub.equals("movehere")) {
+                animated().all().keySet().stream().filter(n -> !names.contains(n)).forEach(names::add);
+            }
             return names;
         }
         if (args.length == 3 && (sub.equals("setline") || sub.equals("removeline") || sub.equals("insertline"))) {

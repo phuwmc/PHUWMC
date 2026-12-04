@@ -1,0 +1,25 @@
+{
+  "format": "phuwmc-hologram",
+  "version": 1,
+  "name": "example",
+  "enabled": true,
+  "location": { "world": "world", "x": 0.5, "y": 100.0, "z": 0.5 },
+  "settings": { "updateTicks": 2, "viewRange": 1.0 },
+  "visibility": { "showWithin": 0, "permission": "", "players": [] },
+  "elements": [
+    { "id": "title", "type": "text", "name": "Title", "position": [0, 1.2, 0], "rotation": [0, 0, 0], "scale": [1.5, 1.5, 1.5], "billboard": "center",
+      "text": { "text": "<gradient:#55e6ff:#aa55ff><bold>PHUWMC</bold></gradient>", "lineWidth": 200, "background": "none", "shadow": true, "seeThrough": false, "alignment": "center", "opacity": 255, "perPlayer": false },
+      "animations": [ { "type": "float", "duration": 60, "amplitude": 0.08, "easing": "linear" }, { "type": "rainbow", "duration": 80, "enabled": false } ] },
+    { "id": "welcome", "type": "text", "name": "Welcome", "position": [0, 0.8, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1], "billboard": "center",
+      "text": { "text": "<gray>Welcome, <white>%player_name%</white>!", "lineWidth": 200, "background": "default", "shadow": false, "seeThrough": false, "alignment": "center", "opacity": 255, "perPlayer": true },
+      "animations": [ { "type": "typewriter", "duration": 40, "gap": 60 } ] },
+    { "id": "gem", "type": "item", "name": "Gem", "position": [0, 0.3, 0], "rotation": [0, 0, 0], "scale": [0.6, 0.6, 0.6], "billboard": "fixed",
+      "item": { "id": "minecraft:amethyst_shard", "display": "fixed" }, "glow": "#aa55ff",
+      "animations": [ { "type": "spin", "axis": "y", "duration": 60, "degrees": 360 }, { "type": "bounce", "duration": 20, "height": 0.2, "trigger": "click", "loop": "once", "easing": "ease-out" } ],
+      "click": { "actions": [ { "type": "message", "value": "<light_purple>You found the PHUWMC gem!" }, { "type": "sound", "value": "minecraft:entity.experience_orb.pickup" } ], "button": "any", "cooldown": 10, "hitbox": [0.6, 0.6] } },
+    { "id": "base", "type": "block", "name": "Base", "position": [0, -0.2, 0], "rotation": [0, 45, 0], "scale": [0.4, 0.1, 0.4], "billboard": "fixed",
+      "block": { "id": "minecraft:amethyst_block" }, "brightness": 15,
+      "proximity": { "within": 0, "beyond": 0 },
+      "animations": [ { "type": "pulse", "duration": 40, "from": 1, "to": 1.15, "trigger": "approach", "radius": 5, "loop": "once" } ] }
+  ]
+}

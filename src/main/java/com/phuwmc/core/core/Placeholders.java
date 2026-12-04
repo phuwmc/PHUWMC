@@ -24,8 +24,36 @@ public final class Placeholders {
         this.plugin = plugin;
     }
 
-    /** @param player the viewer or subject, or null for server-wide text such as the MOTD */
+    private PapiHook papi;
+
+    /** Turns PlaceholderAPI support on (hook) or off (null). */
+    public void setPapi(PapiHook hook) {
+        this.papi = hook;
+    }
+
+    public boolean hasPapi() {
+        return papi != null;
+    }
+
+    /**
+     * @param player the viewer or subject, or null for server-wide text such as the MOTD
+     */
     public String apply(String text, Player player) {
+        String own = applyOwn(text, player);
+        if (papi == null || own.indexOf('%') < 0) {
+            return own;
+        }
+        try {
+            return papi.apply(own, player);
+        } catch (RuntimeException | LinkageError e) {
+            plugin.getLogger().warning("PlaceholderAPI failed on '" + own + "': " + e + ". PlaceholderAPI support is off until /phuwmc reload.");
+            papi = null;
+            return own;
+        }
+    }
+
+    /** Only PHUWMC's own placeholders (used by the %phuwmc_...% expansion). */
+    public String applyOwn(String text, Player player) {
         if (text == null || text.indexOf('%') < 0) {
             return text == null ? "" : text;
         }

@@ -1,0 +1,79 @@
+package com.phuwmc.core.core;
+
+import com.phuwmc.core.PHUWMCCore;
+import me.clip.placeholderapi.PlaceholderAPI;
+import me.clip.placeholderapi.expansion.PlaceholderExpansion;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
+
+/**
+ * Optional PlaceholderAPI support. This class is only loaded when PlaceholderAPI is
+ * installed, so PHUWMC works the same without it.
+ *
+ * - Text PHUWMC shows (chat, tab, MOTD, holograms, nametags) also gets PlaceholderAPI's placeholders.
+ * - Other plugins can use PHUWMC's placeholders as %phuwmc_rank%, %phuwmc_rank_prefix%, %phuwmc_afk% ...
+ */
+public final class PapiHook {
+
+    private final PHUWMCCore plugin;
+    private Expansion expansion;
+
+    public PapiHook(PHUWMCCore plugin) {
+        this.plugin = plugin;
+    }
+
+    public void register() {
+        expansion = new Expansion();
+        expansion.register();
+    }
+
+    public void unregister() {
+        if (expansion != null) {
+            expansion.unregister();
+            expansion = null;
+        }
+    }
+
+    /** Replaces PlaceholderAPI placeholders that PHUWMC did not handle itself. */
+    public String apply(String text, Player player) {
+        return PlaceholderAPI.setPlaceholders(player, text);
+    }
+
+    private final class Expansion extends PlaceholderExpansion {
+        private final LegacyComponentSerializer legacy = LegacyComponentSerializer.builder()
+                .character('§').hexColors().useUnusualXRepeatedCharacterHexFormat().build();
+
+        @Override
+        public String getIdentifier() {
+            return "phuwmc";
+        }
+
+        @Override
+        public String getAuthor() {
+            return "PHUWMC";
+        }
+
+        @Override
+        public String getVersion() {
+            return plugin.getPluginMeta().getVersion();
+        }
+
+        @Override
+        public boolean persist() {
+            return true;
+        }
+
+        @Override
+        public String onRequest(OfflinePlayer offline, String params) {
+            Player player = offline == null ? null : offline.getPlayer();
+            String token = "%" + params + "%";
+            String value = plugin.placeholders().applyOwn(token, player);
+            if (value.equals(token)) {
+                return null;
+            }
+            // Other plugins expect legacy colour codes, so MiniMessage values are converted.
+            return legacy.serialize(Text.parse(value));
+        }
+    }
+}
