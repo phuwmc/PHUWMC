@@ -1,0 +1,447 @@
+<title>PHUWMC Rank Pack Generator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for one server owner
+   IDEA Minecraft's own inventory GUI: bevelled grey slots, pixel lettering, a crafting result
+   PICTURE a live in-game scene: tab list, nametag over a player, chat lines, all drawn with your textures
+   COLOUR GUI grey ground, near-black ink, grass green for the craft action, sky blue scene
+   TYPE Pixelify Sans display + Inter text
+   LAYOUT laptop: scene left (60%), texture slots right; editor and pack settings below. phone: title, scene, slots, editor */
+:root{color-scheme:light dark;--bg:light-dark(#d9d6cf,#141518);--panel:light-dark(#c6c6c6,#25272c);--hi:light-dark(#fff,#3b3e46);--lo:light-dark(#5a5a5a,#08090b);--ink:light-dark(#1c1c1e,#ececee);--muted:light-dark(#46464a,#a4a7ae);--field:light-dark(#fff,#111215);--line:light-dark(#9d9d9d,#3a3c42);--go:light-dark(#3d7a23,#6cc24a);--go-ink:light-dark(#fff,#0d1d06);--sel:light-dark(#2f5fd0,#7ea2ff);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,3vw,36px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1280px;margin:0 auto}
+h1,h2,h3{font-family:"Pixelify Sans",ui-monospace,monospace;font-weight:700;letter-spacing:.01em;margin:0}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05}
+h2{font-size:24px;line-height:1.1}
+h3{font-size:18px}
+p{margin:.3em 0}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;padding-bottom:0}
+.top p{color:var(--muted);max-width:60ch}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.slot{background:var(--panel);border:3px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);padding:14px}
+.inset{border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--field)}
+button,.btn{font:600 14px/1 Inter,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:3px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);padding:10px 14px;min-height:42px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:hover{filter:brightness(1.06)}
+button:active{border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.go{background:var(--go);color:var(--go-ink);border-color:color-mix(in srgb,var(--go) 60%,#fff) color-mix(in srgb,var(--go) 55%,#000) color-mix(in srgb,var(--go) 55%,#000) color-mix(in srgb,var(--go) 60%,#fff)}
+.small{min-height:34px;padding:6px 10px;font-size:13px}
+.work{display:grid;gap:18px}
+@media(min-width:1000px){.work{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
+.scene{position:relative;height:clamp(300px,36vw,430px);image-rendering:pixelated;overflow:hidden}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.pctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+input,select{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--field);border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);padding:7px 8px;width:100%}
+input[type=color]{padding:2px;height:40px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--go)}
+.check{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:500}
+.list{display:grid;gap:8px;margin-top:10px;max-height:520px;overflow:auto;padding:2px}
+.row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;background:var(--field);border:2px solid var(--line);cursor:pointer;text-align:left;font-weight:400}
+.row[aria-selected=true]{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}
+.row canvas{width:72px;height:36px;image-rendering:pixelated;background:#2b2d33}
+.row b{font-family:"Pixelify Sans",ui-monospace,monospace;font-size:17px;font-weight:500}
+.row code,.mono{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);overflow-wrap:anywhere}
+.addbar{display:flex;flex-wrap:wrap;gap:8px}
+.editor{display:grid;gap:18px}
+@media(min-width:900px){.editor{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-content:start}
+.big{position:relative;height:260px}
+.big canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.hint{font-size:13px;color:var(--muted)}
+.warn{color:var(--bad);font-size:13px;font-weight:600}
+.steps{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));counter-reset:s;margin-top:12px}
+.steps div{counter-increment:s}
+.steps div::before{content:counter(s);font:700 26px "Pixelify Sans",monospace;color:var(--go);display:block}
+pre{margin:8px 0 0;padding:10px;overflow-x:auto;font:13px/1.45 ui-monospace,Menlo,monospace;white-space:pre}
+.status{min-height:1.5em;font-weight:600}
+.tagline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.sec{display:grid;gap:18px}
+@media(min-width:900px){.sec{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+
+<header class="band top wrap">
+  <div>
+    <h1>Rank Pack Generator</h1>
+    <p>Make rank badges and symbols for PHUWMC, see them in game, and export the resource pack the plugin reads.</p>
+  </div>
+  <div class="actions">
+    <label class="btn" style="display:inline-flex;color:var(--ink);font-size:14px">Import pack<input id="importFile" type="file" accept=".zip" hidden></label>
+    <button id="newPack">New pack</button>
+    <button id="exportBtn" class="go">Export pack ZIP</button>
+  </div>
+</header>
+
+<main class="band wrap" style="padding-top:18px">
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <section class="work">
+    <div class="slot">
+      <div class="scene inset" id="sceneBox"><canvas id="scene" aria-label="In-game preview of your textures"></canvas></div>
+      <div class="pctl">
+        <label>Rank line above the name<input id="pvTag" value=":helper:" autocomplete="off"></label>
+        <label>Player name<input id="pvName" value="Hart_2" maxlength="16" autocomplete="off"></label>
+        <label>Name colour<input id="pvColor" type="color" value="#e8e8e8"></label>
+        <label>Chat message<input id="pvMsg" value="hey everyone!" autocomplete="off"></label>
+      </div>
+      <p class="hint" style="margin-top:8px">Write textures as <span class="mono">:name:</span> to combine them, e.g. <span class="mono">:star::helper:</span> or <span class="mono">:admin: Phuw</span>. Preview lettering is an approximation of Minecraft's font.</p>
+    </div>
+
+    <div class="slot">
+      <h2>Textures</h2>
+      <div class="addbar" style="margin-top:10px">
+        <button class="small" data-add="badge">+ Badge</button>
+        <button class="small" data-add="symbol">+ Symbol</button>
+        <label class="btn small" style="display:inline-flex;color:var(--ink)">+ Upload PNG<input id="uploadPng" type="file" accept="image/png" multiple hidden></label>
+        <button class="small" data-add="space">+ Gap</button>
+      </div>
+      <div class="list" id="list" role="listbox" aria-label="Textures in this pack"></div>
+    </div>
+  </section>
+
+  <section class="slot" style="margin-top:18px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
+      <h2 id="edTitle">Edit texture</h2>
+      <div class="actions">
+        <button class="small" id="dupBtn">Duplicate</button>
+        <button class="small" id="delBtn">Delete</button>
+      </div>
+    </div>
+    <div class="editor" style="margin-top:12px">
+      <div>
+        <div class="fields" id="commonFields"></div>
+        <div class="fields" id="typeFields" style="margin-top:14px"></div>
+        <div id="edWarn" class="warn" style="margin-top:10px"></div>
+      </div>
+      <div>
+        <div class="big inset"><canvas id="bigView" aria-label="Enlarged texture"></canvas></div>
+        <div class="tagline">
+          <span class="hint">Use it in PHUWMC as</span>
+          <code class="mono" id="tagText"></code>
+          <button class="small" id="copyTag">Copy</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" style="margin-top:18px">
+    <div class="slot">
+      <h2>Pack settings</h2>
+      <div class="fields" style="margin-top:12px">
+        <label>Pack name<input id="pkName" value="PHUWMC Ranks"></label>
+        <label>Description<input id="pkDesc" value="Rank textures for PHUWMC"></label>
+        <label>Font id<input id="pkFont" value="phuwmc:ranks"></label>
+        <label>Min pack format<input id="pkMin" type="number" value="97" min="1"></label>
+        <label>Max pack format<input id="pkMax" type="number" value="97" min="1"></label>
+        <label>Pack icon (optional PNG)<input id="pkIcon" type="file" accept="image/png"></label>
+      </div>
+      <p class="hint" style="margin-top:10px">Minecraft 26.3 uses pack format 97. Keep the font id unless you know you need another; PHUWMC reads it from the pack.</p>
+    </div>
+    <div class="slot">
+      <h2>Install on the server</h2>
+      <div class="steps">
+        <div><b>Export</b><p>Click <b>Export pack ZIP</b> and keep the file name <span class="mono">pack.zip</span>.</p></div>
+        <div><b>Upload</b><p>Put it in <span class="mono">plugins/PHUWMC/resourcepack/</span> on the server.</p></div>
+        <div><b>Reload</b><p>Run <span class="mono">/resourcepack reload</span>. Players get the new pack automatically.</p></div>
+      </div>
+      <p class="hint" style="margin-top:12px">Then use the textures in <span class="mono">ranks.yml</span>, for example:</p>
+      <pre class="inset" id="yamlOut"></pre>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+/* ---------- Pixel font (5x7, original) ---------- */
+const F={A:"0e1111111f1111",B:"1e11111e11111e",C:"0e11101010110e",D:"1c12111111121c",E:"1f10101e10101f",F:"1f10101e101010",G:"0e11101711110f",H:"1111111f111111",I:"0e04040404040e",J:"07020202021 20c",K:"11121418141211",L:"1010101010101f",M:"111b1515111111",N:"11111915131111",O:"0e11111111110e",P:"1e11111e101010",Q:"0e11111115120d",R:"1e11111e141211",S:"0f10100e01011e",T:"1f040404040404",U:"1111111111110e",V:"1111111111 0a04",W:"1111111515150a",X:"11110a040a1111",Y:"1111110a040404",Z:"1f01020408101f",
+a:"00000e010f110f",b:"10101619111 11e",c:"00000e1010110e",d:"01010d1311110f",e:"00000e111f100e",f:"0609081c080808",g:"000f11110f010e",h:"10101619111111",i:"0400 0c0404040e",j:"02000602021 20c",k:"10101214181412",l:"0c04040404040e",m:"00001a15151111",n:"00001619111111",o:"00000e1111110e",p:"00001e111e1010",q:"00000d130f0101",r:"00001619101010",s:"00000e100e011e",t:"08081c08080906",u:"0000111111130d",v:"0000111111 0a04",w:"0000111115150a",x:"0000110a040a11",y:"00001111 0f010e",z:"00001f0204081f",
+0:"0e111315191 10e",1:"040c040404040e",2:"0e110102040 81f",3:"1f020402011 10e",4:"02060a121f0202",5:"1f101e0101110e",6:"0608101e11110e",7:"1f010204080808",8:"0e11110e11110e",9:"0e11110f01020c",
+"!":"04040404000004","?":"0e110102040004",".":"00000000000c0c",",":"000000000c0408",":":"000c0c000c0c00",";":"000c0c000c0408","-":"0000001f000000","_":"0000000000001f","+":"0004041f040400","[":"0e08080808080e","]":"0e02020202020e","(":"02040808080402",")":"08040202020408","/":"00010204081000","#":"0a0a1f0a1f0a0a","*":"0004150e150400","&":"0c121408151 20d","'":"0c040800000000",'"':"0a0a0a00000000","<":"02040810080402",">":"08040201020408","=":"00001f001f0000","|":"04040404040404","%":"18190204081303","$":"040f140e051e04","@":"0e11010d15150e","^":"040a1100000000","~":"000008150200 00"};
+const FONT={};
+for(const k in F){const h=F[k].replace(/\s/g,"");const rows=[];for(let i=0;i<7;i++)rows.push(parseInt(h.substr(i*2,2),16)||0);let l=5,r=-1;rows.forEach(v=>{for(let c=0;c<5;c++)if(v&(16>>c)){l=Math.min(l,c);r=Math.max(r,c)}});FONT[k]={rows,l:r<0?0:l,w:r<0?3:r-l+1}}
+FONT[" "]={rows:[0,0,0,0,0,0,0],l:0,w:3};
+const fontGlyph=c=>FONT[c]||FONT["?"];
+function textWidth(s,bold){let w=0;for(const ch of s)w+=fontGlyph(ch).w+1+(bold&&ch!==" "?1:0);return Math.max(0,w-1)}
+function drawText(ctx,s,x,y,color,bold,shadow){
+  if(shadow)drawText(ctx,s,x+1,y+1,shadow,bold,null);
+  ctx.fillStyle=color;let cx=x;
+  for(const ch of s){const g=fontGlyph(ch);for(let r=0;r<7;r++)for(let c=0;c<5;c++)if(g.rows[r]&(16>>c)){const px=cx+c-g.l;ctx.fillRect(px,y+r,1,1);if(bold)ctx.fillRect(px+1,y+r,1,1)}cx+=g.w+1+(bold&&ch!==" "?1:0)}
+  return cx-1;
+}
+
+/* ---------- Symbol presets (8x8, original) ---------- */
+const SYM={
+  square:["########","########","########","########","########","########","########","########"],
+  heart:[".##..##.","########","########","########",".######.","..####..","...##...","........"],
+  star:["...##...","...##...","########",".######.","..####..",".##..##.","##....##","........"],
+  crown:["#..##..#","##.##.##","########","########","########","########","........","........"],
+  sword:[".......#","......##",".....##.","#...##..",".#.##...","..##....",".##.#...","##...#.."],
+  diamond:["...##...","..####..",".######.","########",".######.","..####..","...##...","........"],
+  check:["........",".......#","......##","#....##.","##..##..",".####...","..##....","........"],
+  flame:["...#....","..##....","..###.#.",".#####.#",".######.","########",".######.","..####.."],
+  shield:["########","########","########","########",".######.",".######.","..####..","...##..."]
+};
+const SHAPES=Object.keys(SYM);
+
+/* ---------- State ---------- */
+const uid=()=>Math.random().toString(36).slice(2,9);
+const badge=(name,text,o)=>({id:uid(),name,type:"badge",char:0,height:9,ascent:8,autoAscent:true,badge:Object.assign({text,fg:"#ffffff",bg1:"#1f6feb",bg2:"#1f6feb",border:false,borderColor:"#0b0b0b",icon:"none",iconColor:"#e8452c",bold:true,shadow:true,padX:2,padY:1},o)});
+function sample(){return[
+  badge("admin","ADMIN",{bg1:"#e8452c",bg2:"#b31b1b",icon:"crown",iconColor:"#ffd54a"}),
+  badge("mod","MOD",{bg1:"#18b5d6",bg2:"#0e7fb8",icon:"shield",iconColor:"#ffffff"}),
+  badge("patron","PATRON",{bg1:"#ffb020",bg2:"#e86a10",fg:"#2a1500",shadow:false,icon:"star",iconColor:"#fff4c2"}),
+  badge("helper","Helper",{bg1:"#1d6fe0",bg2:"#1d6fe0",icon:"square",iconColor:"#e8452c"}),
+  {id:uid(),name:"heart",type:"symbol",char:0,height:8,ascent:7,autoAscent:true,symbol:{shape:"heart",color:"#e8452c"}},
+  {id:uid(),name:"gap",type:"space",char:0,advance:-1}
+]}
+let state={pack:{name:"PHUWMC Ranks",desc:"Rank textures for PHUWMC",font:"phuwmc:ranks",min:97,max:97,icon:null},glyphs:sample(),sel:null};
+const cache=new Map();
+
+/* ---------- Rendering textures ---------- */
+function hexRgb(h){const v=parseInt(h.slice(1),16);return[v>>16&255,v>>8&255,v&255]}
+function mix(a,b,t){const A=hexRgb(a),B=hexRgb(b);return`rgb(${A.map((x,i)=>Math.round(x+(B[i]-x)*t)).join(",")})`}
+function darker(h,f){const c=hexRgb(h);return`rgb(${c.map(x=>Math.round(x*f)).join(",")})`}
+function renderBadge(b){
+  const iconW=b.icon==="none"?0:8, gap=b.icon==="none"?0:2, tw=textWidth(b.text,b.bold), bd=b.border?1:0;
+  const w=Math.max(1,bd*2+b.padX*2+iconW+gap+tw), h=7+b.padY*2+bd*2;
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");
+  for(let i=0;i<w;i++){x.fillStyle=mix(b.bg1,b.bg2,w>1?i/(w-1):0);x.fillRect(i,0,1,h)}
+  if(b.border){x.fillStyle=b.borderColor;x.fillRect(0,0,w,1);x.fillRect(0,h-1,w,1);x.fillRect(0,0,1,h);x.fillRect(w-1,0,1,h)}
+  let cx=bd+b.padX;const ty=bd+b.padY;
+  if(iconW){const s=SYM[b.icon];x.fillStyle=b.iconColor;const oy=Math.max(0,ty-(b.padY>0?0:1));for(let r=0;r<8;r++)for(let k=0;k<8;k++)if(s[r][k]==="#")x.fillRect(cx+k,oy+r,1,1);cx+=iconW+gap}
+  if(b.text)drawText(x,b.text,cx,ty,b.fg,b.bold,b.shadow?darker(b.bg2,.55):null);
+  return c;
+}
+function renderSymbol(s){const c=document.createElement("canvas");c.width=8;c.height=8;const x=c.getContext("2d");x.fillStyle=s.color;SYM[s.shape].forEach((row,r)=>[...row].forEach((v,k)=>{if(v==="#")x.fillRect(k,r,1,1)}));return c}
+function bitmap(g){
+  if(g.type==="space")return null;
+  const key=g.id+JSON.stringify(g.badge||g.symbol||g.image?.src?.length||0);
+  if(cache.has(g.id)&&cache.get(g.id).key===key)return cache.get(g.id).c;
+  let c=null;
+  if(g.type==="badge")c=renderBadge(g.badge);
+  else if(g.type==="symbol")c=renderSymbol(g.symbol);
+  else if(g.type==="image"&&g.image?.img)c=g.image.img;
+  if(c)cache.set(g.id,{key,c});
+  return c;
+}
+function autoAscent(h){return Math.min(h,Math.max(1,Math.round(h/2+3.5)))}
+function syncSize(g){
+  const c=bitmap(g);if(!c)return;
+  if(g.type!=="image")g.height=c.height;
+  if(g.autoAscent)g.ascent=autoAscent(g.height);
+}
+
+/* ---------- Characters ---------- */
+function assignChars(){
+  const used=new Set(state.glyphs.filter(g=>g.char).map(g=>g.char));let next=0xE000;
+  for(const g of state.glyphs){if(!g.char){while(used.has(next))next++;g.char=next;used.add(next)}}
+}
+const hex4=n=>n.toString(16).toUpperCase().padStart(4,"0");
+
+/* ---------- Preview scene ---------- */
+const scene=document.getElementById("scene"),box=document.getElementById("sceneBox");
+function tokens(str){const out=[];const re=/:([a-z0-9_-]{1,32}):/g;let last=0,m;while((m=re.exec(str))){if(m.index>last)out.push({t:str.slice(last,m.index)});const g=state.glyphs.find(x=>x.name===m[1]);out.push(g?{g}:{t:m[0]});last=re.lastIndex}if(last<str.length)out.push({t:str.slice(last)});return out}
+function glyphDraw(g){const c=bitmap(g);if(!c)return{w:g.advance||0};const sc=g.height/c.height;return{c,w:Math.round(c.width*sc),h:g.height,a:g.ascent}}
+function runWidth(toks){let w=0;for(const k of toks){if(k.g){w+=glyphDraw(k.g).w+(k.g.type==="space"?0:1)}else w+=textWidth(k.t)+1}return Math.max(0,w-1)}
+function drawRun(ctx,toks,x,baseline,color,shadow){
+  for(const k of toks){
+    if(k.g){const d=glyphDraw(k.g);if(d.c){ctx.drawImage(d.c,x,baseline-d.a,d.w,d.h)}x+=d.w+(k.g.type==="space"?0:1)}
+    else{drawText(ctx,k.t,x,baseline-7,color,false,shadow);x+=textWidth(k.t)+1}
+  }
+}
+function drawScene(){
+  const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
+  const s=W>=760?3:2, w=Math.ceil(W/s), h=Math.ceil(H/s);
+  scene.width=w;scene.height=h;const x=scene.getContext("2d");x.imageSmoothingEnabled=false;
+  const sky=x.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#8ea6ff");sky.addColorStop(1,"#cfe0ff");x.fillStyle=sky;x.fillRect(0,0,w,h);
+  const gy=h-16;x.fillStyle="#3a3c42";x.fillRect(0,gy,w,16);x.fillStyle="#5b5e66";x.fillRect(0,gy,w,1);x.fillStyle="#2b2d33";for(let i=0;i<w;i+=11)x.fillRect(i,gy+4+(i*7%5),5,1);
+  const name=document.getElementById("pvName").value||"Player", col=document.getElementById("pvColor").value, tagToks=tokens(document.getElementById("pvTag").value);
+  /* tab list */
+  const rows=state.glyphs.filter(g=>g.type!=="space").slice(0,5);
+  const names=["Phuw","Player2","Player3","Steve_01","Alex"];
+  const rowToks=rows.map((g,i)=>[{g},{t:" "+names[i%names.length]}]);
+  const tw=Math.max(70,...rowToks.map(r=>runWidth(r)+6)), tx=Math.round(w*.08), ty=6;
+  x.fillStyle="rgba(0,0,0,.45)";x.fillRect(tx-2,ty-2,tw+4,rows.length*10+3);
+  rowToks.forEach((r,i)=>{x.fillStyle="rgba(255,255,255,.12)";x.fillRect(tx,ty+i*10,tw,9);drawRun(x,r,tx+2,ty+i*10+8,"#ffffff","#3f3f3f")});
+  /* player */
+  const px=Math.round(w*.68), pyFeet=gy;
+  const P=(c,a,b,ww,hh)=>{x.fillStyle=c;x.fillRect(px+a,pyFeet-b,ww,hh)};
+  P("#2f4a9a",-4,12,4,12);P("#263c80",0,12,4,12);P("#2aa198",-4,24,8,12);P("#c69c78",-8,24,4,12);P("#c69c78",4,24,4,12);P("#c69c78",-4,32,8,8);P("#5a3a22",-4,32,8,3);P("#5a3a22",-4,29,1,2);P("#fff",-2,28,2,1);P("#3b5bd6",-1,28,1,1);P("#fff",1,28,2,1);P("#3b5bd6",2,28,1,1);
+  const label=(toks,cy)=>{const lw=runWidth(toks)+2;const lx=px-Math.round(lw/2);x.fillStyle="rgba(0,0,0,.28)";x.fillRect(lx,cy-1,lw,10);drawRun(x,toks,lx+1,cy+7,"#ffffff",null)};
+  label([{t:name}],pyFeet-46);
+  if(tagToks.length)label(tagToks,pyFeet-58);
+  /* chat */
+  const lines=[[...tagToks,{t:" "},{t:name,c:col},{t:": "+document.getElementById("pvMsg").value}]];
+  rows.slice(0,2).forEach((g,i)=>lines.push([{g},{t:" "+names[(i+1)%names.length]+": "+["nice build!","gg"][i]}]));
+  const cx=4, cyBase=gy-6-lines.length*10;
+  lines.forEach((l,i)=>{const lw=Math.max(150,runWidth(l)+4);x.fillStyle="rgba(0,0,0,.5)";x.fillRect(cx-2,cyBase+i*10-1,lw,10);
+    let xx=cx;for(const k of l){if(k.g||k.c===undefined){drawRun(x,[k],xx,cyBase+i*10+7,"#ffffff","#3f3f3f");xx+=runWidth([k])+1}else{drawRun(x,[{t:k.t}],xx,cyBase+i*10+7,k.c,"#3f3f3f");xx+=runWidth([{t:k.t}])+1}}});
+}
+new ResizeObserver(drawScene).observe(box);
+["pvTag","pvName","pvColor","pvMsg"].forEach(id=>document.getElementById(id).addEventListener("input",drawScene));
+
+/* ---------- List ---------- */
+const list=document.getElementById("list");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function thumb(cv,g){cv.width=72;cv.height=36;const x=cv.getContext("2d");x.imageSmoothingEnabled=false;x.fillStyle="#2b2d33";x.fillRect(0,0,72,36);
+  const c=bitmap(g);if(!c){x.fillStyle="#9aa";x.fillRect(8,17,56,2);drawText(x,(g.advance>0?"+":"")+g.advance+"px",22,24,"#cfd3da",false,null);return}
+  const sc=Math.max(1,Math.floor(Math.min(64/c.width,30/c.height)));const dw=c.width*sc,dh=c.height*sc;x.drawImage(c,Math.round((72-dw)/2),Math.round((36-dh)/2),dw,dh)}
+function renderList(){
+  assignChars();
+  list.innerHTML=state.glyphs.map(g=>`<button class="row" role="option" data-id="${g.id}" aria-selected="${g.id===state.sel}"><canvas></canvas><span><b>${esc(g.name)}</b><br><code>${g.type==="space"?"gap":"&lt;glyph:"+esc(g.name)+"&gt;"} · U+${hex4(g.char)}</code></span><span class="hint">${g.type==="space"?g.advance+"px":g.height+"px"}</span></button>`).join("")||`<p class="hint">No textures yet. Add a badge, a symbol or upload a PNG.</p>`;
+  list.querySelectorAll(".row").forEach(r=>{const g=state.glyphs.find(x=>x.id===r.dataset.id);thumb(r.querySelector("canvas"),g);r.onclick=()=>{state.sel=g.id;renderAll()}});
+}
+
+/* ---------- Editor ---------- */
+const cf=document.getElementById("commonFields"),tf=document.getElementById("typeFields");
+const cur=()=>state.glyphs.find(g=>g.id===state.sel);
+function field(label,html){return`<label>${label}${html}</label>`}
+function renderEditor(){
+  const g=cur();const has=!!g;document.getElementById("dupBtn").disabled=!has;document.getElementById("delBtn").disabled=!has;
+  if(!g){cf.innerHTML=`<p class="hint">Select a texture to edit it.</p>`;tf.innerHTML="";document.getElementById("tagText").textContent="";drawBig();return}
+  document.getElementById("edTitle").textContent="Edit "+({badge:"badge",symbol:"symbol",image:"texture",space:"gap"})[g.type];
+  let c=field("Name",`<input id="f_name" value="${esc(g.name)}" maxlength="32" autocomplete="off">`)+field("Character (hex)",`<input id="f_char" value="${hex4(g.char)}" maxlength="4">`);
+  if(g.type!=="space"){c+=field("Height (px)",`<input id="f_height" type="number" min="1" max="256" value="${g.height}" ${g.type!=="image"?"disabled":""}>`)+field("Ascent (px)",`<input id="f_ascent" type="number" min="-64" max="256" value="${g.ascent}" ${g.autoAscent?"disabled":""}>`)+`<label class="check"><input id="f_auto" type="checkbox" ${g.autoAscent?"checked":""}>Centre on the text line</label>`}
+  cf.innerHTML=c;
+  let t="";
+  if(g.type==="badge"){const b=g.badge;
+    t=field("Text",`<input id="b_text" value="${esc(b.text)}" maxlength="24">`)+field("Text colour",`<input id="b_fg" type="color" value="${b.fg}">`)+field("Background",`<input id="b_bg1" type="color" value="${b.bg1}">`)+field("Gradient to",`<input id="b_bg2" type="color" value="${b.bg2}">`)+field("Icon",`<select id="b_icon">${["none",...SHAPES].map(s=>`<option ${s===b.icon?"selected":""}>${s}</option>`).join("")}</select>`)+field("Icon colour",`<input id="b_iconColor" type="color" value="${b.iconColor}">`)+field("Side padding",`<input id="b_padX" type="number" min="0" max="8" value="${b.padX}">`)+field("Top/bottom padding",`<input id="b_padY" type="number" min="0" max="4" value="${b.padY}">`)+field("Border colour",`<input id="b_borderColor" type="color" value="${b.borderColor}">`)+`<label class="check"><input id="b_border" type="checkbox" ${b.border?"checked":""}>Border</label><label class="check"><input id="b_bold" type="checkbox" ${b.bold?"checked":""}>Bold text</label><label class="check"><input id="b_shadow" type="checkbox" ${b.shadow?"checked":""}>Text shadow</label>`}
+  else if(g.type==="symbol"){t=field("Shape",`<select id="s_shape">${SHAPES.map(s=>`<option ${s===g.symbol.shape?"selected":""}>${s}</option>`).join("")}</select>`)+field("Colour",`<input id="s_color" type="color" value="${g.symbol.color}">`)}
+  else if(g.type==="image"){t=field("Replace image",`<input id="i_file" type="file" accept="image/png">`)+`<p class="hint">Source image ${g.image.w}×${g.image.h}px, shown ${g.height}px tall in game.</p>`}
+  else{t=field("Width (px, negative pulls text closer)",`<input id="sp_adv" type="number" min="-64" max="128" value="${g.advance}">`)+`<p class="hint">Gaps are invisible spacing for fine-tuning combinations, e.g. <span class="mono">:admin::gap::star:</span>.</p>`}
+  tf.innerHTML=t;
+  document.getElementById("tagText").textContent=g.type==="space"?`:${g.name}:`:`<glyph:${g.name}>  or  :${g.name}:`;
+  bindEditor(g);drawBig();validate();
+}
+function bindEditor(g){
+  const on=(id,fn,ev="input")=>{const el=document.getElementById(id);if(el)el.addEventListener(ev,()=>{fn(el);changed(g)})};
+  on("f_name",el=>{g.name=el.value.toLowerCase().replace(/[^a-z0-9_-]/g,"")});
+  on("f_char",el=>{const v=parseInt(el.value,16);if(v>=0xE000&&v<=0xF8FF)g.char=v});
+  on("f_height",el=>{g.height=Math.max(1,Math.min(256,+el.value||1))});
+  on("f_ascent",el=>{g.ascent=+el.value||0});
+  on("f_auto",el=>{g.autoAscent=el.checked;renderEditor()},"change");
+  if(g.badge)for(const k of["text","fg","bg1","bg2","icon","iconColor","padX","padY","borderColor"])on("b_"+k,el=>{g.badge[k]=el.type==="number"?Math.max(0,+el.value||0):el.value},k==="icon"?"change":"input");
+  if(g.badge)for(const k of["border","bold","shadow"])on("b_"+k,el=>{g.badge[k]=el.checked},"change");
+  on("s_shape",el=>{g.symbol.shape=el.value},"change");on("s_color",el=>{g.symbol.color=el.value});
+  on("sp_adv",el=>{g.advance=Math.max(-64,Math.min(128,Math.round(+el.value||0)))});
+  const f=document.getElementById("i_file");if(f)f.addEventListener("change",async()=>{if(f.files[0]){await loadImageInto(g,f.files[0]);changed(g);renderEditor()}});
+}
+function changed(g){cache.delete(g.id);syncSize(g);if(g.autoAscent){const a=document.getElementById("f_ascent");if(a)a.value=g.ascent}const h=document.getElementById("f_height");if(h&&g.type!=="image")h.value=g.height;renderList();drawScene();drawBig();validate();save();
+  document.getElementById("tagText").textContent=g.type==="space"?`:${g.name}:`:`<glyph:${g.name}>  or  :${g.name}:`;renderYaml()}
+const big=document.getElementById("bigView");
+function drawBig(){const W=big.clientWidth,H=big.clientHeight;if(!W)return;big.width=W;big.height=H;const x=big.getContext("2d");x.imageSmoothingEnabled=false;
+  const cs=16;for(let i=0;i<W;i+=cs)for(let j=0;j<H;j+=cs){x.fillStyle=((i+j)/cs)%2?"#2a2c31":"#33363c";x.fillRect(i,j,cs,cs)}
+  const g=cur();if(!g)return;const c=bitmap(g);
+  if(!c){x.fillStyle="#cfd3da";x.font="600 15px Inter,sans-serif";x.fillText(`Gap of ${g.advance}px`,16,30);return}
+  const sc=Math.max(1,Math.floor(Math.min((W-32)/c.width,(H-40)/c.height)));const dw=c.width*sc,dh=c.height*sc,ox=Math.round((W-dw)/2),oy=Math.round((H-dh)/2);
+  x.drawImage(c,ox,oy,dw,dh);
+  if(g.type!=="space"){const base=oy+Math.round(g.ascent*dh/g.height);x.strokeStyle="rgba(108,194,74,.9)";x.setLineDash([6,4]);x.beginPath();x.moveTo(0,base+.5);x.lineTo(W,base+.5);x.stroke();x.setLineDash([]);x.fillStyle="#9fe37f";x.font="600 12px Inter,sans-serif";x.fillText("text baseline",8,base-6);x.fillStyle="#cfd3da";x.fillText(`${c.width}×${c.height}px image`,8,H-10)}}
+new ResizeObserver(drawBig).observe(big);
+function validate(){const g=cur(),w=document.getElementById("edWarn");if(!g){w.textContent="";return}const msgs=[];
+  if(!/^[a-z0-9_-]{1,32}$/.test(g.name))msgs.push("Names use a–z, 0–9, - and _.");
+  if(state.glyphs.some(o=>o!==g&&o.name===g.name))msgs.push("Another texture already uses this name.");
+  if(state.glyphs.some(o=>o!==g&&o.char===g.char))msgs.push("Another texture already uses this character.");
+  if(g.type!=="space"&&g.ascent>g.height)msgs.push("Ascent can't be larger than the height (Minecraft rejects it).");
+  if(g.type!=="space"&&g.height>12)msgs.push(`Tall textures (${g.height}px) push chat and tab lines apart; 9px fits a text line.`);
+  w.textContent=msgs.join(" ")}
+
+/* ---------- Adding ---------- */
+function freeName(base){let n=base,i=2;while(state.glyphs.some(g=>g.name===n))n=base+i++;return n}
+function add(g){state.glyphs.push(g);state.sel=g.id;syncSize(g);renderAll();save()}
+document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const t=b.dataset.add;
+  if(t==="badge")add(badge(freeName("rank"),"RANK",{}));
+  if(t==="symbol")add({id:uid(),name:freeName("symbol"),type:"symbol",char:0,height:8,ascent:7,autoAscent:true,symbol:{shape:"star",color:"#ffd54a"}});
+  if(t==="space")add({id:uid(),name:freeName("gap"),type:"space",char:0,advance:1})});
+function loadImageInto(g,file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{g.image={src:r.result,img,w:img.width,h:img.height};if(g.type==="image"&&!g._sized){g.height=img.height<=12?img.height:9;g._sized=true}syncSize(g);res()};img.onerror=rej;img.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+document.getElementById("uploadPng").addEventListener("change",async e=>{for(const f of e.target.files){const g={id:uid(),name:freeName(f.name.replace(/\.png$/i,"").toLowerCase().replace(/[^a-z0-9_-]/g,"")||"texture"),type:"image",char:0,height:9,ascent:8,autoAscent:true};try{await loadImageInto(g,f);state.glyphs.push(g);state.sel=g.id}catch{say("Couldn't read "+f.name+" as a PNG.",true)}}e.target.value="";renderAll();save()});
+document.getElementById("delBtn").onclick=()=>{const g=cur();if(!g)return;const i=state.glyphs.indexOf(g);state.glyphs.splice(i,1);state.sel=state.glyphs[Math.min(i,state.glyphs.length-1)]?.id||null;renderAll();save()};
+document.getElementById("dupBtn").onclick=()=>{const g=cur();if(!g)return;const c=JSON.parse(JSON.stringify(Object.assign({},g,{image:undefined})));c.id=uid();c.name=freeName(g.name);c.char=0;if(g.image)c.image=g.image;add(c)};
+document.getElementById("newPack").onclick=()=>{if(state._confirmNew){state.glyphs=[];state.sel=null;state._confirmNew=false;renderAll();save();say("Started an empty pack.")}else{state._confirmNew=true;say("Click New pack again to remove every texture.");setTimeout(()=>state._confirmNew=false,4000)}};
+document.getElementById("copyTag").onclick=async()=>{const g=cur();if(!g)return;try{await navigator.clipboard.writeText(g.type==="space"?`:${g.name}:`:`<glyph:${g.name}>`);say("Copied.")}catch{say("Copy isn't available here; select the text instead.",true)}};
+
+/* ---------- Pack settings ---------- */
+const pk=id=>document.getElementById(id);
+[["pkName","name"],["pkDesc","desc"],["pkFont","font"]].forEach(([id,k])=>pk(id).addEventListener("input",()=>{state.pack[k]=pk(id).value;save()}));
+[["pkMin","min"],["pkMax","max"]].forEach(([id,k])=>pk(id).addEventListener("input",()=>{state.pack[k]=Math.max(1,parseInt(pk(id).value)||97);save()}));
+pk("pkIcon").addEventListener("change",()=>{const f=pk("pkIcon").files[0];if(!f)return;const r=new FileReader();r.onload=()=>{state.pack.icon=r.result;save();say("Pack icon set.")};r.readAsDataURL(f)});
+function renderYaml(){const bm=state.glyphs.filter(g=>g.type!=="space");const pick=n=>bm.find(g=>g.name===n)?.name||bm[0]?.name||"name";
+  pk("yamlOut").textContent=`ranks:\n  admin:\n    prefix: "<glyph:${pick("admin")}>"\n    prefix-color: "white"\n  mod:\n    prefix: ":${pick("mod")}:"\n    prefix-color: "white"`}
+
+/* ---------- ZIP (store, no compression) ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(files){const enc=new TextEncoder();const parts=[],central=[];let off=0;
+  for(const f of files){const name=enc.encode(f.name),data=f.data,crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),name,data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,0,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer),name);off+=30+name.length+data.length}
+  const cdSize=central.reduce((s,p)=>s+p.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdSize,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:"application/zip"})}
+async function unzip(buf){const v=new DataView(buf),u=new Uint8Array(buf),dec=new TextDecoder();let e=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error("Not a ZIP file.");const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);const out={};
+  for(let k=0;k<n;k++){const method=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);const name=dec.decode(u.subarray(p+46,p+46+nl));
+    const ds=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);let data=u.slice(ds,ds+cs);
+    if(method===8){data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())}else if(method!==0)throw new Error("Unsupported compression in "+name);
+    out[name]=data;p+=46+nl+xl+cl}return out}
+
+/* ---------- Export ---------- */
+const json=o=>JSON.stringify(o,null,2).replace(/[\u007f-￿]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+const canvasPng=c=>new Promise(r=>c.toBlob(b=>b.arrayBuffer().then(a=>r(new Uint8Array(a))),"image/png"));
+function packIcon(){const c=document.createElement("canvas");c.width=64;c.height=64;const x=c.getContext("2d");x.imageSmoothingEnabled=false;const g=x.createLinearGradient(0,0,64,64);g.addColorStop(0,"#25272c");g.addColorStop(1,"#141518");x.fillStyle=g;x.fillRect(0,0,64,64);
+  const first=state.glyphs.map(bitmap).find(Boolean);if(first){const sc=Math.max(1,Math.floor(Math.min(56/first.width,56/first.height)));x.drawImage(first,Math.round((64-first.width*sc)/2),Math.round((64-first.height*sc)/2),first.width*sc,first.height*sc)}return c}
+function problems(){const p=[];const names=new Set(),chars=new Set();
+  if(!state.glyphs.length)p.push("Add at least one texture.");
+  if(!/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(state.pack.font))p.push("Font id must look like phuwmc:ranks.");
+  for(const g of state.glyphs){if(!/^[a-z0-9_-]{1,32}$/.test(g.name))p.push(`"${g.name}" is not a valid name.`);if(names.has(g.name))p.push(`Two textures are called "${g.name}".`);if(chars.has(g.char))p.push(`Two textures use U+${hex4(g.char)}.`);names.add(g.name);chars.add(g.char);
+    if(g.type!=="space"&&g.ascent>g.height)p.push(`"${g.name}": ascent is larger than height.`);if(g.type==="image"&&!g.image?.img)p.push(`"${g.name}" has no image.`)}
+  return p}
+async function buildZip(){
+  assignChars();const enc=new TextEncoder();const [ns,path]=state.pack.font.split(":");const files=[];const providers=[],spaces={},manifest=[];
+  files.push({name:"pack.mcmeta",data:enc.encode(json({pack:{min_format:state.pack.min,max_format:state.pack.max,description:state.pack.desc}}))});
+  const icon=state.pack.icon?await (await fetch(state.pack.icon)).arrayBuffer().then(a=>new Uint8Array(a)):await canvasPng(packIcon());
+  files.push({name:"pack.png",data:icon});
+  for(const g of state.glyphs){const ch=String.fromCharCode(g.char);
+    if(g.type==="space"){spaces[ch]=g.advance;manifest.push({name:g.name,char:ch,type:"space",advance:g.advance});continue}
+    const png=await canvasPng(bitmap(g));files.push({name:`assets/${ns}/textures/font/${g.name}.png`,data:png});
+    providers.push({type:"bitmap",file:`${ns}:font/${g.name}.png`,height:g.height,ascent:g.ascent,chars:[ch]});
+    const m={name:g.name,char:ch,type:g.type,height:g.height,ascent:g.ascent,autoAscent:g.autoAscent};if(g.badge)m.badge=g.badge;if(g.symbol)m.symbol=g.symbol;manifest.push(m)}
+  if(Object.keys(spaces).length)providers.push({type:"space",advances:spaces});
+  files.push({name:`assets/${ns}/font/${path}.json`,data:enc.encode(json({providers}))});
+  files.push({name:"phuwmc-glyphs.json",data:enc.encode(json({generator:"PHUWMC Rank Pack Generator",version:1,name:state.pack.name,font:state.pack.font,glyphs:manifest}))});
+  return zip(files)}
+async function saveFile(name,blob){
+  try{const d=window.claude?.use?await window.claude.use("downloads"):null;if(d){await d.save({filename:name,data:blob});return true}}catch(e){if(e?.code==="declined")return false;if(e?.code&&e.code!=="unavailable")throw e}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return true}
+document.getElementById("exportBtn").onclick=async()=>{const p=problems();if(p.length){say("Fix these first: "+p.join(" "),true);return}
+  try{const blob=await buildZip();window.__lastZip=blob;const ok=await saveFile("pack.zip",blob);say(ok?`Exported pack.zip (${Math.ceil(blob.size/1024)} KB, ${state.glyphs.length} textures). Put it in plugins/PHUWMC/resourcepack/.`:"Export cancelled.")}catch(e){say("Export failed: "+(e.message||e.code||e),true)}};
+
+/* ---------- Import ---------- */
+document.getElementById("importFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const files=await unzip(await f.arrayBuffer());const dec=new TextDecoder();const man=files["phuwmc-glyphs.json"];if(!man)throw new Error("This pack wasn't made with this generator (phuwmc-glyphs.json is missing).");
+    const m=JSON.parse(dec.decode(man));const [ns]=(m.font||"phuwmc:ranks").split(":");const glyphs=[];
+    for(const it of m.glyphs){const g={id:uid(),name:it.name,char:it.char.charCodeAt(0),type:it.type||"image",height:it.height||9,ascent:it.ascent??8,autoAscent:!!it.autoAscent};
+      if(g.type==="space"){g.advance=it.advance||0}else if(it.badge){g.badge=it.badge}else if(it.symbol){g.symbol=it.symbol}else{g.type="image";const png=files[`assets/${ns}/textures/font/${it.name}.png`];if(!png)continue;await loadImageInto(g,new Blob([png],{type:"image/png"}))}
+      glyphs.push(g)}
+    const meta=files["pack.mcmeta"]?JSON.parse(dec.decode(files["pack.mcmeta"])).pack||{}:{};
+    state.glyphs=glyphs;state.sel=glyphs[0]?.id||null;Object.assign(state.pack,{name:m.name||state.pack.name,font:m.font||state.pack.font,desc:meta.description||state.pack.desc,min:meta.min_format||state.pack.min,max:meta.max_format||state.pack.max});
+    loadPackFields();renderAll();save();say(`Imported ${glyphs.length} textures from ${f.name}.`)}catch(err){say("Import failed: "+err.message,true)}});
+
+/* ---------- Saving between visits ---------- */
+function save(){try{localStorage.setItem("phuwmc-pack",JSON.stringify({pack:state.pack,sel:state.sel,glyphs:state.glyphs.map(g=>Object.assign({},g,{image:g.image?{src:g.image.src,w:g.image.w,h:g.image.h}:undefined}))}))}catch{}}
+async function restore(){try{const raw=localStorage.getItem("phuwmc-pack");if(!raw)return;const d=JSON.parse(raw);if(!Array.isArray(d.glyphs))return;
+  for(const g of d.glyphs)if(g.image?.src){await new Promise(r=>{const img=new Image();img.onload=()=>{g.image.img=img;r()};img.onerror=r;img.src=g.image.src})}
+  state.pack=Object.assign(state.pack,d.pack);state.glyphs=d.glyphs;state.sel=d.sel}catch{}}
+function loadPackFields(){pk("pkName").value=state.pack.name;pk("pkDesc").value=state.pack.desc;pk("pkFont").value=state.pack.font;pk("pkMin").value=state.pack.min;pk("pkMax").value=state.pack.max}
+
+function say(msg,bad){const s=document.getElementById("status");s.textContent=msg;s.style.color=bad?"var(--bad)":"var(--go)"}
+function renderAll(){state.glyphs.forEach(syncSize);renderList();renderEditor();drawScene();renderYaml()}
+window.__phuwmc={state,buildZip,problems};
+restore().then(()=>{if(!state.sel&&state.glyphs[0])state.sel=state.glyphs[0].id;loadPackFields();renderAll()});
+}
+</script>

@@ -20,6 +20,11 @@ echo "Paper build: $URL"
 curl -fsSL -o paper.jar "$URL"
 echo "::endgroup::"
 
+# A resource pack made by tools/resource-pack-generator.html (6 glyphs: admin, mod, patron, helper, heart, gap).
+mkdir -p plugins/PHUWMC/resourcepack
+cp "$ROOT/.github/test-pack.zip" plugins/PHUWMC/resourcepack/pack.zip
+PACK_SHA=$(sha1sum plugins/PHUWMC/resourcepack/pack.zip | cut -d' ' -f1)
+
 # Throwaway test server started in CI only, to check the plugin.
 echo "eula=true" > eula.txt
 cat > server.properties <<EOF
@@ -50,6 +55,33 @@ python3 "$ROOT/.github/scripts/ping.py" > ping.json 2>&1
 cat ping.json
 echo "::endgroup::"
 
+echo "::group::Resource pack web server"
+curl -s -o served.zip -w "%{http_code}\n" "http://127.0.0.1:8163/$PACK_SHA.zip" | tee http-ok.txt
+curl -s -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:8163/somethingelse.zip" | tee http-404.txt
+SERVED_SHA=$(sha1sum served.zip | cut -d' ' -f1)
+echo "expected $PACK_SHA served $SERVED_SHA"
+echo "::endgroup::"
+
+# Colours and glyphs: legacy &# codes, a gradient and a :shortcode: in the MOTD.
+cat > plugins/PHUWMC/motd.yml <<'EOF2'
+rotation: sequential
+motds:
+  default:
+    - line1: ":admin: &#FF0000Legacy <gradient:#8A2BE2:#FF69B4>Grad</gradient> <glyph:heart>"
+      line2: "<gray>test"
+conditions:
+  maintenance-when-whitelisted: false
+  full-when-full: true
+icon: "server-icon.png"
+players:
+  hide-count: false
+  max-players: -1
+  hover: []
+  count-text: ""
+EOF2
+
+rcon "resourcepack info" "resourcepack glyphs" "afk" "motd reload" "motd preview" "phuwmc reload nametags" \
+     "phuwmc reload afk" "phuwmc reload resourcepack"
 rcon "phuwmc info" "rank list" "rank view Nobody123" "rank set Nobody123 admin" "motd preview" \
      "setspawn" "rules" "serverinfo" "hologram list" "tab refresh" "phuwmc reload"
 
@@ -110,7 +142,7 @@ FAIL=0
 check() { if eval "$1"; then echo "PASS: $2"; else echo "::error::FAIL: $2"; FAIL=1; fi; }
 
 check "grep -q 'Enabling PHUWMC' '$LOG'" "plugin enabled"
-for m in ranks chat tab motd holograms spawn; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -132,5 +164,17 @@ check "[ \"\$COUNTS\" = 'Test passed. Count: 2,Test passed. Count: 2,Test failed
 check "grep -q 'feature is turned off' '$OUT'" "commands of a disabled module say so"
 check "grep -q 'tab.yml has a YAML error' '$LOG' && grep -q 'Could not reload' '$OUT'" "broken YAML is reported and old settings kept"
 check "grep -q 'Reloaded' '$OUT'" "reload commands report success"
+
+check "grep -q 'Resource pack loaded: 6 glyphs' '$LOG'" "the generated pack is read (6 glyphs)"
+check "grep -q 'Serving the resource pack on port 8163' '$LOG'" "the pack web server starts"
+check "[ \"\$(cat http-ok.txt)\" = 200 ] && [ \"\$SERVED_SHA\" = \"\$PACK_SHA\" ]" "the pack is served with the right checksum"
+check "[ \"\$(cat http-404.txt)\" = 404 ]" "other paths on the pack server return 404"
+check "grep -q 'Glyphs: .*6' '$OUT'" "/resourcepack info reports the glyphs"
+check "grep -q 'helper' '$OUT' && grep -q 'patron' '$OUT'" "/resourcepack glyphs lists the pack's names"
+check "grep -q \$'\\ue000' '$OUT'" ":admin: shortcode becomes the pack's U+E000 character"
+check "grep -q \$'\\ue004' '$OUT'" "<glyph:heart> becomes U+E004"
+check "grep -q '§x§f§f§0§0§0§0Legacy' '$OUT'" "&#FF0000 legacy HEX codes are converted"
+check "grep -q '§x§8§a§2§b§e§2G' '$OUT'" "<gradient> colours each letter"
+check "grep -q 'nametags.*: ok' '$OUT' && grep -q 'afk.*: ok' '$OUT' && grep -q 'resourcepack.*: ok' '$OUT'" "new modules reload cleanly"
 
 exit $FAIL
