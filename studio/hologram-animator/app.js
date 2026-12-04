@@ -951,7 +951,7 @@
     if (ui.sel !== el.id || ui.clip !== c.id) { ui.sel = el.id; ui.clip = c.id; ui.tab = "anim"; renderElements(); renderProps(); attachGizmo(); rebuildHelpers(); }
     const x0 = e.clientX, start0 = c.start || 0, dur0 = c.duration;
     let moved = false;
-    bar.setPointerCapture(e.pointerId);
+    e.preventDefault();
     const mv = (ev) => {
       const dt = (ev.clientX - x0) / pxPer();
       if (!moved && Math.abs(ev.clientX - x0) < 3) return;
@@ -960,8 +960,9 @@
       else c.start = Math.max(0, Math.round(start0 + dt));
       drawTimeline(); syncClipInputs();
     };
-    const up = () => { bar.removeEventListener("pointermove", mv); bar.removeEventListener("pointerup", up); if (moved) { renderProps(); autosave(); } else drawTimeline(); };
-    bar.addEventListener("pointermove", mv); bar.addEventListener("pointerup", up);
+    // On the window: the bar is redrawn while dragging.
+    const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); if (moved) { renderProps(); autosave(); } else drawTimeline(); };
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
   });
   function syncClipInputs() {
     const c = selClip(); if (!c || ui.tab !== "anim") return;

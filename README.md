@@ -1,6 +1,6 @@
 # PHUWMC Core
 
-One plugin for the PHUWMC server that handles **ranks and permissions, chat formatting, the tab list, rank nametags, AFK, custom rank textures (with a resource pack generator), the server list MOTD, holograms and spawn**. It replaces separate tab, rank, hologram, MOTD and spawn plugins, and it needs no other plugins (no LuckPerms, Vault or PlaceholderAPI).
+One plugin for the PHUWMC server that handles **ranks and permissions, chat formatting, the tab list, rank nametags, AFK, custom rank textures (with a resource pack generator), the server list MOTD, holograms (including animated, clickable ones made in the Creator Studio) and spawn**. It replaces separate tab, rank, hologram, MOTD and spawn plugins, and it needs no other plugins (no LuckPerms or Vault). PlaceholderAPI is optional: when it's installed, its placeholders work in PHUWMC text too.
 
 | | |
 |---|---|
@@ -231,6 +231,33 @@ Holograms are made with text display entities, one per line.
 - Run `/hologram reload` after editing `holograms.yml`, and before using any `/hologram` command, or in-game edits will overwrite your changes.
 - A broken entry stays in the file (the console says why) and is simply not shown.
 
+### Animated holograms (from the Hologram Animator)
+
+Holograms designed in the Creator Studio's [Hologram Animator](#hologram-animator) are files in `plugins/PHUWMC/holograms/`, one `.json` per hologram. They can mix **text, items and blocks**, animate each one, react to **clicks** and to players **coming near**, and show **personal text** such as `%player_name%`.
+
+| Command | What it does |
+|---|---|
+| `/hologram files` | Lists every file: shown, waiting for its chunk, unloaded, or not loaded and why. Click a name to teleport. |
+| `/hologram load <file> here` | Reads the file, places the hologram where you stand and saves that position into the file. |
+| `/hologram load <file>` | Reads the file again (after you replace it with a new export) and shows it. Works from the console when the file has a location. |
+| `/hologram unload <file>` | Hides it and saves `enabled: false`. The file is kept; `load` shows it again. |
+| `/hologram teleport <file>`, `/hologram movehere <file>` | Same as for normal holograms. |
+| `/hologram export <name>` | Writes a normal (holograms.yml) hologram to `holograms/export/<name>.json`, so it can be opened and animated in the editor. |
+| `/hologram reload` | Reloads `holograms.yml` and every file. |
+
+**How they work:**
+- Each element is one display entity (text, item or block). Clickable elements get one invisible click box (an interaction entity). Personal text uses one entity per nearby player (within 48 blocks), and only that player sees it.
+- Movement is sent every `updateTicks` (2 by default) and players' games smooth it in between, so animations look fluid without sending every tick. Raise it for very many holograms.
+- Like normal holograms, the entities are never saved into the world: they appear when the chunk loads, disappear when it unloads, and leftovers after a crash are removed.
+- Clicks: right click, left click or both, with a cooldown per player. Actions can send a message, run a command as the player or the console (`%player_name%` is replaced), play a sound, or replay the element's click animations.
+- "Approach" animations start when any player who can see the element comes within the radius, and start again the next time someone comes near after everyone left.
+- Distance and visibility rules (only within / further than a distance, a permission, a list of names) are applied per player.
+- The animation maths is shared with the editor: the plugin's unit tests check it gives the same results as the editor's preview for 364 cases, and every editor template is loaded by the plugin in the automatic server test.
+
+**Files with problems** are reported in the console and in `/hologram files` (with the reason), and simply not shown. Unknown item or block ids show a barrier or stone, with a console warning.
+
+The file format is documented in `studio/spec/hologram-format.md`.
+
 ## 9. Spawn (`spawn.yml`)
 
 - **Spawn points:**
@@ -376,7 +403,7 @@ Open the file in any browser. It needs no install or internet, and it opens with
 | Tool | What it does |
 |---|---|
 | **01 Rank Studio** (`studio/rank-studio/`) | Layered pixel editor for rank textures; exports the resource pack the plugin reads |
-| **02 Hologram Animator** | In development |
+| **02 Hologram Animator** (`studio/hologram-animator/`) | 3D hologram editor with an animation timeline; exports the files the plugin loads with `/hologram load` |
 | Classic pack generator (`tools/resource-pack-generator.html`) | The original single-page generator, kept as-is. Its packs open in Rank Studio. |
 
 ### Rank Studio
@@ -417,6 +444,33 @@ Open the file in any browser. It needs no install or internet, and it opens with
 
 The exported pack is installed the same way as before: `plugins/PHUWMC/resourcepack/pack.zip`, then `/resourcepack reload`. The plugin's server test uses a pack exported from Rank Studio.
 
+### Hologram Animator
+
+- **Elements:** add **text**, **items** and **blocks**, rename, reorder, duplicate, delete, and hide them in the preview (hiding doesn't change the file).
+- **3D preview** (three.js, bundled in `studio/vendor/`, works offline):
+  - orbit, pan and zoom; **Frame** (F) fits the hologram; **Player view** looks through the preview player's eyes
+  - a gizmo to **move (W), rotate (E) and scale (R)** the selected element, with snapping to 1/16 block, 15° and 0.1
+  - a ground at the hologram's origin (where you stand for `/hologram load … here`) and a player figure for scale
+  - text uses Minecraft's 1/40-block pixel grid, background, shadow, alignment, line width and facing (billboard); items and blocks use real textures when loaded (see below)
+  - yellow boxes show click areas, rings show approach radii and distance rules, and move paths are drawn as lines
+- **Text:** MiniMessage with buttons for colours, bold, italic, underline, gradient, rainbow, new line, placeholders and **glyphs**. Rank textures from Rank Studio appear automatically as `<glyph:name>` or `:name:`. A live preview is drawn under the text box.
+- **Animations** (Animation tab and the timeline): float, spin, bounce, pulse, grow, move along a path, keyframes (position, rotation, scale, opacity), fade, typewriter, rainbow and colour cycle. They combine. Each has start, length, speed, repeat (loop, back and forth, once), pause between cycles, eight easings (with a curve preview), and a trigger: straight away, when a player comes near, or when clicked.
+- **Timeline:** one row per animation. Drag a bar to change when it starts and its right edge to change its length; repeats are drawn faded after it. Drag the ruler to scrub. Play/pause (Space), back to start (Home), 0.25×–2× speed, zoom.
+- **Testing in the preview:**
+  - **Interact** mode: left or right click elements like a player. Their actions run in a chat box in the corner (messages are drawn in colour; commands and sounds are described).
+  - **Approach** triggers every approach animation; dragging the preview player near the hologram does it the same way the plugin does.
+  - **Click selected** and **Test click** click the selected element; **Reset triggers** forgets them.
+- **Click tab:** actions (message, player command, console command, sound, replay click animations), button, cooldown and click-area size.
+- **Hologram tab:** file name, shown or hidden, a fixed location (or none, to place it in game), update rate, view range, who can see it, the preview player's name and position, and **checks** that warn about problems (for example player placeholders without "each player sees their own copy").
+- **Files:**
+  - **New** starts from a template: Blank, Spawn welcome, Item showcase, Teleport sign or Orbiting gems.
+  - **Open** reads a hologram `.json` (one exported from here, or from `/hologram export`). Files can also be dropped on the page.
+  - **Export for plugin** downloads `<name>.json` and shows the exact commands to load it.
+  - **Textures** loads real item and block textures from the Minecraft client jar (`.minecraft/versions/26.3/26.3.jar`) or any resource pack, and glyphs from a PHUWMC pack. Only those textures are kept, in the browser. Without them, items and blocks get generated stand-in textures.
+  - Undo and redo (Ctrl+Z, Ctrl+Shift+Z), autosave in the browser.
+
+**What the preview can't show exactly:** the letters use the Studio's own pixel font rather than Minecraft's (sizes and spacing match, the letter shapes differ slightly); items with 3D models (like chests or tridents) show as flat sprites or cubes; permission and player-name visibility rules aren't simulated. Check the result in game.
+
 **Adding a tool:** create `studio/<tool>/index.html` that loads `shared/studio.css`, `tools.js` and `shared/studio.js`, and calls `STUDIO.shell({tool: "<id>"})`. Then add one entry to `studio/tools.js`. The homepage and every sidebar pick it up automatically.
 
 ## 15. Placeholders and animations
@@ -443,7 +497,9 @@ These placeholders work in the tab list, MOTD, holograms, join, quit and welcome
 | `%tps%` | Server TPS | no |
 | `%animation:<name>%` | Current frame of an animation | no |
 
-Placeholders that need a player do nothing in the MOTD and holograms, because those are the same for everyone.
+Placeholders that need a player do nothing in the MOTD and normal holograms, because those are the same for everyone. Animated holograms can show them: turn on "Each player sees their own copy" for that text.
+
+**PlaceholderAPI** (optional): when PlaceholderAPI is installed, any of its placeholders (for example `%vault_eco_balance%` with its expansions) also work everywhere in the table above, after PHUWMC's own. PHUWMC also offers its placeholders to other plugins as `%phuwmc_<name>%`, for example `%phuwmc_rank%`, `%phuwmc_rank_prefix%` or `%phuwmc_afk%` (converted to legacy colour codes, which other plugins expect). Without PlaceholderAPI nothing changes.
 
 **Animations** are defined in `config.yml` and can be used anywhere above:
 ```yaml
@@ -485,7 +541,7 @@ animations:
 | `/resourcepack send <player\|all>` | Send the pack again | `phuwmc.resourcepack.admin` |
 | `/resourcepack reload` | Reload resourcepack.yml and the pack file | `phuwmc.resourcepack.admin` |
 
-- **Console:** every command except the ones that need a position (`/setspawn`, `/hologram create`, `movehere`, `teleport`) works from the console without the slash.
+- **Console:** every command except the ones that need a position (`/setspawn`, `/hologram create`, `movehere`, `teleport`, `load … here`) works from the console without the slash.
 - **Tab completion:** every command tab-completes, and players only see the options they're allowed to use.
 - **Name clashes:** if another plugin uses the same command name, use the `phuwmc:` prefix, for example `/phuwmc:spawn`.
 
@@ -559,12 +615,15 @@ ranks/               ranks.yml, data/players.yml, permissions, /rank, PlayerRank
 chat/                chat format (from SimpleChat)
 tab/                 tab list
 motd/                server list
-holograms/           holograms
+holograms/           holograms (holograms.yml) and animated/ (Creator Studio files: format,
+                     animation maths shared with the editor, entities, clicks, commands)
 spawn/               spawn, join messages, protection, /rules, /serverinfo, /hideplayers
 nametags/            rank lines above player names
 afk/                 /afk, auto-AFK, PlayerAfkChangeEvent
 resourcepack/        reading the pack, its glyph names, the built-in web server, sending to players
 ```
+
+**Unit tests** (`./gradlew test`, part of `build`) check the animated-hologram code against the editor: `studio/spec/animation-cases.json` (made by `node studio/spec/make-cases.js` from the editor's own animation code) and the editor's templates in `studio/spec/templates/` (made by `node studio/spec/export-templates.js`). CI regenerates both and fails if they're out of date.
 
 The resource pack generator is `tools/resource-pack-generator.html`, built from `tools/src/generator.html` by `python3 tools/build.py`.
 
@@ -595,8 +654,16 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
      - `/resourcepack info` and `glyphs` work.
      - `:admin:` and `<glyph:heart>` turn into the pack's characters U+E000 and U+E004.
    - **Colours:** `&#FF0000` codes and `<gradient>` produce the right HEX colours.
+   - **Animated holograms** (using the example file from the format spec):
+     - `/hologram load` spawns exactly the item, the block and the click box; `/hologram files` lists it.
+     - The spinning item's rotation really changes between two reads a second apart.
+     - `unload` removes them and saves `enabled: false`; `load` brings them back and saves `enabled: true`; `/phuwmc reload` doesn't duplicate them; unloading and loading the chunk removes and restores them.
+     - A broken file is reported (in the console and `/hologram files`) and the others still load; a file without a location asks for `here` when loaded from the console.
+     - All five editor templates load without a single warning.
+     - `/hologram export` writes a valid file with one element per line.
    - **New modules:** nametags, AFK and the resource pack start and reload cleanly.
-3. **Tests the generator** in a headless browser: the page loads without errors, the export is a valid ZIP whose font JSON, PNGs and manifest are correct, re-importing restores every texture, and the phone layout doesn't scroll sideways. (This was run during development, not on every push.)
+3. **Unit tests** compare the plugin's animation code with the editor's for 364 cases (every animation type, easing, repeat mode and trigger), and read every editor template.
+4. **Tests the generator** in a headless browser: the page loads without errors, the export is a valid ZIP whose font JSON, PNGs and manifest are correct, re-importing restores every texture, and the phone layout doesn't scroll sideways. (This was run during development, not on every push.)
    - **Broken YAML:** a broken `tab.yml` is reported in the console, the reload command says the old settings are still active, and fixing the file reloads cleanly.
 
 **Not tested yet.** Anything that needs a real player connected has not been tested:
@@ -608,6 +675,8 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
 - join, quit and welcome messages
 - spawn teleports and protection
 - hologram editing in game
+- animated holograms as a player sees them: smoothness, text size and position, clicks, approach animations, personal text, distance rules
+- PlaceholderAPI (it isn't installed on the test server, so the hook has only been compiled against its API)
 - `/hideplayers`
 
 Please go through this list on a test server (or a copy of your world) before using it on the live server.
@@ -628,6 +697,9 @@ Please go through this list on a test server (or a copy of your world) before us
 **Holograms in game**
 - [ ] `/hologram create test` works, and so do the buttons in `/hologram edit test`.
 - [ ] Holograms survive a restart and look right from different angles.
+- [ ] Export a template from the Hologram Animator, put it in `plugins/PHUWMC/holograms/`, and `/hologram load <name> here`. It looks like the preview, animations are smooth, clicking runs the actions (with the cooldown), approach animations play when you walk up, and personal text shows your own name.
+- [ ] After a restart it's back in the same place; `/hologram unload` and `load` work.
+- [ ] With PlaceholderAPI installed, `/papi parse me %phuwmc_rank%` shows your rank, and a PlaceholderAPI placeholder works in the tab list.
 
 **Resource pack and textures**
 - [ ] Port 8163 is open on your host. When you join, the download prompt appears, and the pack loads.
@@ -650,7 +722,9 @@ Please go through this list on a test server (or a copy of your world) before us
 
 ## 22. Known limitations
 
-- **No per-player placeholders in holograms.** Holograms are real (lightweight) entities that everyone sees the same way. Per-player text would need packet-level code tied to Minecraft internals, which breaks on updates.
+- **Per-player text only in animated holograms, and it costs entities.** Normal holograms show the same text to everyone. In animated holograms, "each player sees their own copy" gives every nearby player their own text entity (hidden from everyone else), which is fine for a few holograms at spawn but not for hundreds.
+- **Items and blocks can't fade.** Minecraft only has opacity for text, so fade and keyframe opacity only affect text elements.
+- **Click boxes don't rotate or move with animations.** Minecraft's click areas are upright boxes at the element's position.
 - **Disabled modules keep their commands until a restart.** Paper registers commands at startup. The commands still answer, but they say the feature is off.
 - **Wildcard permissions** (`*` or `plugin.*`) aren't supported in `ranks.yml`. List nodes individually, or use a plugin's own parent node (like `phuwmc.admin`).
 - **Players without the resource pack see boxes** instead of textures in the tab list and nametags, which look the same for every viewer. The pack is required by default for this reason.

@@ -137,6 +137,23 @@
     return out;
   }
 
+  /* Symbols often used on servers that the Studio's pixel font doesn't have (7 rows, w bits wide). */
+  const EXTRA = {
+    "»": { w: 5, rows: [0, 0x14, 0x0a, 0x05, 0x0a, 0x14, 0] }, "«": { w: 5, rows: [0, 0x05, 0x0a, 0x14, 0x0a, 0x05, 0] },
+    "•": { w: 3, rows: [0, 0, 0x2, 0x7, 0x2, 0, 0] }, "·": { w: 1, rows: [0, 0, 0, 1, 0, 0, 0] },
+    "★": { w: 7, rows: [0x08, 0x08, 0x7f, 0x3e, 0x1c, 0x36, 0x22] }, "☆": { w: 7, rows: [0x08, 0x14, 0x77, 0x22, 0x14, 0x2a, 0x22] },
+    "❤": { w: 7, rows: [0, 0x36, 0x7f, 0x7f, 0x3e, 0x1c, 0x08] }, "♥": { w: 7, rows: [0, 0x36, 0x7f, 0x7f, 0x3e, 0x1c, 0x08] },
+    "✔": { w: 6, rows: [0, 0x01, 0x02, 0x24, 0x28, 0x10, 0] }, "✓": { w: 6, rows: [0, 0x01, 0x02, 0x24, 0x28, 0x10, 0] },
+    "✖": { w: 5, rows: [0, 0x11, 0x0a, 0x04, 0x0a, 0x11, 0] }, "✗": { w: 5, rows: [0, 0x11, 0x0a, 0x04, 0x0a, 0x11, 0] },
+    "→": { w: 6, rows: [0, 0x04, 0x02, 0x3f, 0x02, 0x04, 0] }, "←": { w: 6, rows: [0, 0x08, 0x10, 0x3f, 0x10, 0x08, 0] },
+    "↑": { w: 5, rows: [0x04, 0x0e, 0x15, 0x04, 0x04, 0x04, 0] }, "↓": { w: 5, rows: [0, 0x04, 0x04, 0x04, 0x15, 0x0e, 0x04] },
+    "▶": { w: 4, rows: [0x8, 0xc, 0xe, 0xf, 0xe, 0xc, 0x8] }, "◀": { w: 4, rows: [0x1, 0x3, 0x7, 0xf, 0x7, 0x3, 0x1] },
+    "♦": { w: 5, rows: [0x04, 0x0e, 0x1f, 0x1f, 0x0e, 0x04, 0] }, "◆": { w: 5, rows: [0x04, 0x0e, 0x1f, 0x1f, 0x0e, 0x04, 0] },
+    "✦": { w: 5, rows: [0x04, 0x04, 0x0e, 0x1f, 0x0e, 0x04, 0x04] }, "⚡": { w: 5, rows: [0x03, 0x06, 0x0c, 0x1f, 0x06, 0x0c, 0x08] },
+    "|": { w: 1, rows: [1, 1, 1, 1, 1, 1, 1] }, "▪": { w: 3, rows: [0, 0, 0x7, 0x7, 0x7, 0, 0] }, "■": { w: 5, rows: [0, 0x1f, 0x1f, 0x1f, 0x1f, 0x1f, 0] },
+    "─": { w: 6, rows: [0, 0, 0, 0x3f, 0, 0, 0] }, "━": { w: 6, rows: [0, 0, 0x3f, 0x3f, 0, 0, 0] }, "°": { w: 3, rows: [0x2, 0x5, 0x2, 0, 0, 0, 0] },
+  };
+
   /* ---------- Layout ---------- */
   const FONT = { lineHeight: 10, cell: 7, top: 1 }; // pixel font is 7 tall; Minecraft lines are 9 + 1
   function advance(c) {
@@ -144,8 +161,9 @@
     if (c.glyph) {
       if (!c.glyph.img) return 9;
       const h = c.glyph.height || 8;
-      return Math.round(c.glyph.img.width * (h / c.glyph.img.height)) + 1;
+      return Math.round(c.glyph.img.w * (h / c.glyph.img.h)) + 1;
     }
+    if (EXTRA[c.ch]) return EXTRA[c.ch].w + 1 + (c.bold ? 1 : 0);
     const m = PX.measureText(c.ch, { font: "standard", spacing: 0 });
     return Math.max(1, m.w) + 1 + (c.bold ? 1 : 0);
   }
@@ -184,7 +202,7 @@
         for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i === 0 || i === 7 || j === 0 || j === 7) && (i + j) % 2 === 0) buf.blend(x + i, y + j, [255, 85, 255, 255], opacity);
         return;
       }
-      const h = g.height || 8, ascent = g.ascent == null ? 7 : g.ascent, sc = h / g.img.height, w = Math.round(g.img.width * sc);
+      const h = g.height || 8, ascent = g.ascent == null ? 7 : g.ascent, sc = h / g.img.h, w = Math.round(g.img.w * sc);
       const top = y + (7 - ascent);
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
         const px = g.img.get(Math.floor(i / sc), Math.floor(j / sc));
@@ -197,7 +215,10 @@
     let ch = c.ch;
     if (c.obfuscated) ch = OBF[Math.floor(Math.random() * OBF.length)];
     const tmp = new PX.Buffer(8, 8);
-    PX.drawText(tmp, ch, 0, 0, { font: "standard", spacing: 0, fill: { type: "solid", colors: [color] } });
+    if (EXTRA[ch]) {
+      const e = EXTRA[ch], col = PX.rgba(color);
+      e.rows.forEach((row, j) => { for (let i = 0; i < e.w; i++) if (row & (1 << (e.w - 1 - i))) tmp.set(i, j, col); });
+    } else PX.drawText(tmp, ch, 0, 0, { font: "standard", spacing: 0, fill: { type: "solid", colors: [color] } });
     for (let j = 0; j < 7; j++) for (let i = 0; i < 8; i++) {
       if (!tmp.alpha(i, j)) continue;
       const shear = c.italic ? Math.round((6 - j) / 3) : 0;
