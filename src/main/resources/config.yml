@@ -38,6 +38,8 @@ modules:
   economy: true
   # Playtime, /playtimetop and hourly coin rewards (playtime.yml)
   playtime: true
+  # Bans, mutes, warnings, kicks, freeze, banish, history and /vanish (moderation.yml)
+  moderation: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"

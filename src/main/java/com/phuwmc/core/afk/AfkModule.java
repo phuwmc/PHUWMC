@@ -120,7 +120,7 @@ public final class AfkModule extends Module implements Listener {
         }
         if (announce) {
             String key = afk ? "afk.now-afk" : "afk.no-longer-afk";
-            if (settings.broadcast()) {
+            if (settings.broadcast() && !plugin.isVanished(player)) {
                 for (Player online : plugin.getServer().getOnlinePlayers()) {
                     plugin.messages().send(online, key + "-broadcast", Placeholder.unparsed("player", player.getName()));
                 }

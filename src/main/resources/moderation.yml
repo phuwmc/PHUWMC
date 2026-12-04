@@ -1,0 +1,84 @@
+# ==============================================================
+#  PHUWMC Core - moderation and vanish
+# ==============================================================
+# Apply changes with /phuwmc reload moderation
+# Everything is recorded in data/phuwmc.db (table punishments): who, what, why,
+# when, for how long, and when and by whom it ended. /history <player> shows it.
+#
+# Durations: y (years), m (months), w (weeks), d (days), h (hours), min (minutes),
+# s (seconds), combined like 1w2d or 1h30min, or "perm" for permanent.
+#   /ban <player> [time] [reason]      no time = permanent (Admins) or the limit below
+#   /mute <player> [time] [reason]
+#   /freeze <player> [time] [reason]
+#   /warn <player> [reason]   /kick <player> [reason]
+#   /banish <player> [reason] then /banish confirm
+#   /unban /unmute /unfreeze <player> [reason]   /history <player> [page]   /vanish
+#
+# Rules that always apply:
+# - Staff can only punish players of a LOWER rank (by weight in ranks.yml). The console can punish anyone.
+# - Staff without phuwmc.moderation.unlimited (Mods) can't lift or replace a punishment given
+#   by a higher rank or the console. Admins have the final say.
+
+# The longest punishment staff WITHOUT phuwmc.moderation.unlimited can give (Mods).
+# "none" = no limit. Permanent punishments always need phuwmc.moderation.unlimited.
+limits:
+  ban: 1d
+  mute: 7d
+  freeze: 1d
+
+# Used when no reason is given.
+default-reason: "No reason given"
+
+notify:
+  # Tell online staff (phuwmc.moderation.notify) about every action. The console always logs them.
+  staff: true
+  # Also tell all players when someone is banned or kicked.
+  announce-bans: false
+  announce-kicks: false
+
+# What the player sees on their screen. <reason> <actor> <remaining> <expires> <duration> <date> <id>
+screens:
+  ban:
+    - "<red><bold>You are banned from PHUWMC</bold></red>"
+    - ""
+    - "<gray>Reason: <white><reason>"
+    - "<gray>Banned by: <white><actor>"
+    - "<gray>Time left: <white><remaining></white> <dark_gray>(ends <expires>)"
+    - ""
+    - "<dark_gray>Ban #<id>. Appeal on our Discord."
+  kick:
+    - "<red><bold>You were kicked</bold></red>"
+    - ""
+    - "<gray>Reason: <white><reason>"
+    - "<gray>By: <white><actor>"
+  banish:
+    - "<dark_red><bold>You have been banished</bold></dark_red>"
+    - ""
+    - "<gray>Your items and rank were removed."
+    - "<gray>Reason: <white><reason>"
+
+mute:
+  # Commands a muted player can't use (besides chat, /msg, /tell, /r and /reply, which are always blocked).
+  blocked-commands: [me, say, minecraft:me, minecraft:say, minecraft:msg, minecraft:tell, minecraft:w, minecraft:teammsg, tm]
+
+freeze:
+  # Teleport frozen players to spawn (/setspawn). If no spawn is set they freeze where they are.
+  teleport-to-spawn: true
+  # The only commands a frozen player may use. [] = none.
+  allowed-commands: []
+  # Frozen players can't be hurt (so nobody can kill someone who can't move).
+  invulnerable: true
+
+banish:
+  # Seconds to type /banish confirm.
+  confirm-seconds: 30
+  # Also empty their ender chest.
+  clear-ender-chest: false
+
+vanish:
+  # Show players the normal quit message when you vanish, and the join message when you reappear.
+  fake-join-quit-messages: true
+  # Reminder shown above your hotbar while vanished. "" = none.
+  action-bar: "<gray>You are <aqua>vanished</aqua>"
+  # Stay vanished after reconnecting and server restarts.
+  keep-after-restart: true

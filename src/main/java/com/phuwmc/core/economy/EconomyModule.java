@@ -191,7 +191,7 @@ public final class EconomyModule extends Module implements Listener {
                 self = sender instanceof Player p && p.getUniqueId().equals(target.uuid());
             }
             UUID id = target.uuid();
-            plugin.database().query(c -> CoinLedger.balance(c, id)).whenComplete((bal, e) -> plugin.sync(() -> {
+            plugin.settle(sender, plugin.database().query(c -> CoinLedger.balance(c, id))).whenComplete((bal, e) -> plugin.sync(() -> {
                 if (e != null) {
                     messages().send(sender, "storage-error");
                     return;
@@ -314,7 +314,7 @@ public final class EconomyModule extends Module implements Listener {
             }
             Settings s = m.settings();
             String actor = sender instanceof Player p ? p.getName() : "CONSOLE";
-            plugin.database().transaction(c -> CoinLedger.give(c, to.uuid(), amount, s.maxBalance(), "give", actor, null))
+            plugin.settle(sender, plugin.database().transaction(c -> CoinLedger.give(c, to.uuid(), amount, s.maxBalance(), "give", actor, null)))
                     .whenComplete((bal, e) -> plugin.sync(() -> {
                         if (e != null) {
                             Throwable cause = e.getCause() != null ? e.getCause() : e;

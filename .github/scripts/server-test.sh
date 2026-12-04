@@ -189,6 +189,11 @@ rc4 "discord" "gmc" "gmc Nobody" "fly" "fly Nobody" "msg Nobody hello" "tell Nob
 # Stage 2: coins and playtime (offline players; payments need a player, so /pay is checked from the console only for refusal).
 rc4 "givecoins Tester 100" "givecoins Tester 1,000" "coins Tester" "givecoins Tester -5" "givecoins Tester abc" \
     "givecoins Nobody 5" "pay Tester 5" "playtime Tester" "playtimetop" "playtimetop 2" "phuwmc reload economy" "phuwmc reload playtime"
+# Stage 3: moderation from the console (Tester is a Guest, Helper a Mod; both offline).
+rc4 "ban Tester 2d griefing" "mute Tester 1h spamming chat" "warn Tester be nice" "kick Tester bye" \
+    "freeze Tester 30min checking" "ban Tester 1w2d griefing again" "unban Tester appeal accepted" "unban Tester" \
+    "mute Tester bad" "ban Nobody 1d x" "history Tester" "banish Helper being rude" "banish confirm" "banish confirm" \
+    "history Helper" "vanish" "unmute Tester" "unfreeze Tester" "history Tester" "phuwmc reload moderation"
 sed -i 's/§.//g' "$OUT4"   # colour codes off, so the checks read plain text
 echo "::group::Stage 1 command replies"; cat "$OUT4"; echo "::endgroup::"
 
@@ -207,7 +212,7 @@ FAIL=0
 check() { if eval "$1"; then echo "PASS: $2"; else echo "::error::FAIL: $2"; FAIL=1; fi; }
 
 check "grep -q 'Enabling PHUWMC' '$LOG'" "plugin enabled"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -288,5 +293,35 @@ check "grep -q 'gifts 2 1100' db-check.txt && grep -q 'balance 1100' db-check.tx
 check "grep -q \"Tester's playtime: 0m\" '$OUT4'" "/playtime <player> works for an offline player"
 check "grep -q 'Top playtime' '$OUT4'" "/playtimetop works"
 check "grep -q 'Module economy: ok' '$LOG' && grep -q 'Module playtime: ok' '$LOG'" "economy and playtime modules start"
+
+# Stage 3: moderation.
+check "grep -q 'Banned Tester for 2d 0h 0m: griefing' '$OUT4'" "/ban with a time"
+check "grep -q 'Muted Tester for 1h 0m: spamming chat' '$OUT4'" "/mute with a time and a reason of several words"
+check "grep -q 'Warned Tester: be nice' '$OUT4'" "/warn"
+check "grep -q 'Tester is not online' '$OUT4'" "/kick needs the player online"
+check "grep -q 'Froze Tester for 30m: checking' '$OUT4'" "/freeze with minutes (30min)"
+check "grep -q 'Banned Tester for 9d 0h 0m: griefing again' '$OUT4'" "combined durations (1w2d) and re-banning replaces the old ban"
+check "grep -q 'Unbanned Tester' '$OUT4' && grep -q \"Tester isn't banned\" '$OUT4'" "/unban, and a clear reply when there is nothing to lift"
+check "grep -q 'Muted Tester permanently: bad' '$OUT4'" "no time = permanent (console/Admin)"
+check "grep -q 'History of Tester' '$OUT4' && grep -q 'lifted by CONSOLE' '$OUT4' && grep -q 'replaced' '$OUT4'" "/history shows lifted and replaced punishments with who did it"
+check "grep -q 'Type /banish confirm' '$OUT4' && grep -q 'Banished Helper: rank set to Guest' '$OUT4' && grep -q 'no banish waiting' '$OUT4'" "/banish asks for confirmation, runs once, and resets the rank"
+check "grep -A2 '22222222-2222-4222-8222-222222222222' plugins/PHUWMC/data/players.yml | grep -q 'rank: guest'" "banish changes the rank through the rank system (players.yml)"
+check "grep -q 'Unmuted Tester' '$OUT4' && grep -q 'Unfroze Tester' '$OUT4'" "/unmute and /unfreeze"
+check "grep -q '\\[Moderation\\] CONSOLE banned Tester' '$LOG'" "moderation actions are logged to the console"
+python3 - plugins/PHUWMC/data/phuwmc.db > db-mod.txt 2>&1 <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+t = "11111111-1111-4111-8111-111111111111"; h = "22222222-2222-4222-8222-222222222222"
+print("rows", c.execute("select count(*) from punishments where uuid=?", (t,)).fetchone()[0])
+print("active", c.execute("select count(*) from punishments where uuid=? and ended is null and type in ('ban','mute','freeze')", (t,)).fetchone()[0])
+print("ends", sorted(r[0] for r in c.execute("select end_note from punishments where uuid=? and end_note is not null", (t,))))
+print("pending", sorted(r[0] for r in c.execute("select action from pending_actions")))
+print("banish", c.execute("select count(*) from punishments where uuid=? and type='banish'", (h,)).fetchone()[0])
+PY
+cat db-mod.txt
+check "grep -q 'rows 6' db-mod.txt && grep -q 'active 0' db-mod.txt" "every action is in the punishments table, and lifted ones are no longer active"
+check "grep -q \"pending \\['banish', 'warn:3'\\]\" db-mod.txt" "offline players get their warning and banish when they next join"
+check "grep -q 'banish 1' db-mod.txt" "banish is recorded"
+check "grep -q 'Module moderation: ok' '$LOG'" "moderation module starts"
 
 exit $FAIL

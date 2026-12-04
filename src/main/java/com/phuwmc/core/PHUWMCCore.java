@@ -9,6 +9,8 @@ import com.phuwmc.core.core.Sounds;
 import com.phuwmc.core.messaging.MessagingModule;
 import com.phuwmc.core.economy.EconomyModule;
 import com.phuwmc.core.playtime.PlaytimeModule;
+import com.phuwmc.core.moderation.ModerationCommands;
+import com.phuwmc.core.moderation.ModerationModule;
 import com.phuwmc.core.core.AsyncWriter;
 import com.phuwmc.core.core.ColorSpec;
 import com.phuwmc.core.core.ConfigFile;
@@ -71,6 +73,7 @@ public final class PHUWMCCore extends JavaPlugin {
     private MessagingModule messaging;
     private EconomyModule economy;
     private PlaytimeModule playtime;
+    private ModerationModule moderation;
     private Database database;
 
     @Override
@@ -80,7 +83,7 @@ public final class PHUWMCCore extends JavaPlugin {
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
                 "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml", "economy.yml", "playtime.yml")) {
+                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         loadCoreFiles();
@@ -106,6 +109,7 @@ public final class PHUWMCCore extends JavaPlugin {
         utility = add(new UtilityModule(this));
         economy = add(new EconomyModule(this));
         playtime = add(new PlaytimeModule(this));
+        moderation = add(new ModerationModule(this));
 
         registerCommands();
 
@@ -173,6 +177,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(MessagingModule.commands(this, messaging));
         commands.addAll(EconomyModule.commands(this, economy));
         commands.addAll(PlaytimeModule.commands(this, playtime));
+        commands.addAll(ModerationCommands.all(this, moderation));
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             for (CoreCommand command : commands) {
                 event.registrar().register(command.name(), command.description(), command.aliases(), command);
@@ -276,6 +281,10 @@ public final class PHUWMCCore extends JavaPlugin {
         return module != null && module.isEnabled();
     }
 
+    public ModerationModule moderation() {
+        return moderation;
+    }
+
     public RankModule ranks() {
         return ranks;
     }
@@ -303,6 +312,23 @@ public final class PHUWMCCore extends JavaPlugin {
 
     public Database database() {
         return database;
+    }
+
+    /**
+     * For the console and RCON, waits (briefly) for a database result, so the reply arrives
+     * while the command is still running (RCON only shows replies sent before it returns).
+     * Players get the reply when it is ready, without the server waiting.
+     */
+    public <T> java.util.concurrent.CompletableFuture<T> settle(org.bukkit.command.CommandSender sender,
+                                                                java.util.concurrent.CompletableFuture<T> future) {
+        if (!(sender instanceof org.bukkit.entity.Player) && getServer().isPrimaryThread()) {
+            try {
+                future.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (Exception ignored) {
+                // the callbacks report it
+            }
+        }
+        return future;
     }
 
     /** Runs on the main thread (now if already there). Ignored once the plugin is shutting down. */

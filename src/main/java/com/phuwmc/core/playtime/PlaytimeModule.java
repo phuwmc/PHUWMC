@@ -298,8 +298,8 @@ public final class PlaytimeModule extends Module implements Listener {
                 self = sender instanceof Player p && p.getUniqueId().equals(target.uuid());
             }
             UUID id = target.uuid();
-            m.flush(id).thenCompose(v -> plugin.database().query(c -> new Object[]{
-                    PlaytimeStore.totals(c, id), PlaytimeStore.position(c, id)})).whenComplete((r, e) -> plugin.sync(() -> {
+            plugin.settle(sender, m.flush(id).thenCompose(v -> plugin.database().query(c -> new Object[]{
+                    PlaytimeStore.totals(c, id), PlaytimeStore.position(c, id)}))).whenComplete((r, e) -> plugin.sync(() -> {
                 if (e != null) {
                     messages().send(sender, "storage-error");
                     return;
@@ -349,9 +349,9 @@ public final class PlaytimeModule extends Module implements Listener {
             int offset = (page - 1) * size;
             int shownPage = page;
             UUID self = sender instanceof Player p ? p.getUniqueId() : null;
-            m.flushAll().thenCompose(v -> plugin.database().query(c -> new Object[]{
+            plugin.settle(sender, m.flushAll().thenCompose(v -> plugin.database().query(c -> new Object[]{
                     PlaytimeStore.top(c, offset, size), PlaytimeStore.count(c),
-                    self == null ? 0 : PlaytimeStore.position(c, self)})).whenComplete((r, e) -> plugin.sync(() -> {
+                    self == null ? 0 : PlaytimeStore.position(c, self)}))).whenComplete((r, e) -> plugin.sync(() -> {
                 if (e != null) {
                     messages().send(sender, "storage-error");
                     return;
