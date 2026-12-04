@@ -83,7 +83,7 @@ public final class PHUWMCCore extends JavaPlugin {
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
                 "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml")) {
+                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         loadCoreFiles();
@@ -201,7 +201,35 @@ public final class PHUWMCCore extends JavaPlugin {
             getLogger().warning("Using built-in messages until messages.yml is fixed.");
             messages = messagesFile.loadBundled(cfg -> Messages.from(cfg, messagesFile.bundled()));
         }
-        return core.result().and(msgs.result());
+        ConfigFile.Loaded<Map<String, String>> syms = new ConfigFile(this, "glyphs.yml").load(PHUWMCCore::symbols);
+        if (syms.value() != null) {
+            com.phuwmc.core.core.Glyphs.updateSymbols(syms.value());
+        }
+        return core.result().and(msgs.result()).and(syms.result());
+    }
+
+    /** glyphs.yml: shortcode name -> Unicode symbol. */
+    private static Map<String, String> symbols(com.phuwmc.core.core.Cfg cfg) {
+        Map<String, String> out = new LinkedHashMap<>();
+        var section = cfg.user().getConfigurationSection("symbols");
+        if (section == null) {
+            section = cfg.bundled().getConfigurationSection("symbols");
+        }
+        if (section == null) {
+            return out;
+        }
+        for (String key : section.getKeys(false)) {
+            String name = key.toLowerCase(java.util.Locale.ROOT);
+            String value = section.getString(key, "");
+            if (!name.matches("[a-z0-9_\\-]{1,32}")) {
+                cfg.warn("symbols." + key + ": names use a-z, 0-9, - and _. Skipped.");
+            } else if (value.isEmpty() || value.codePointCount(0, value.length()) > 8 || value.contains("<")) {
+                cfg.warn("symbols." + key + " should be 1 to 8 characters (no tags). Skipped.");
+            } else {
+                out.put(name, value);
+            }
+        }
+        return out;
     }
 
     /**

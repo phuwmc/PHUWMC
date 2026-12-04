@@ -83,7 +83,7 @@ cat > plugins/PHUWMC/motd.yml <<'EOF2'
 rotation: sequential
 motds:
   default:
-    - line1: ":admin: &#FF0000Legacy <gradient:#8A2BE2:#FF69B4>Grad</gradient> <glyph:heart>"
+    - line1: ":admin: &#FF0000Legacy <gradient:#8A2BE2:#FF69B4>Grad</gradient> <glyph:heart> :swords: :nosuchsymbol:"
       line2: "<gray>test"
 conditions:
   maintenance-when-whitelisted: false
@@ -337,5 +337,9 @@ check "grep -q 'example is now fixed, facing north' '$OUT4' && grep -q 'example 
 check "grep -q 'Moved example 0.5 blocks up' '$OUT4'" "/hologram nudge"
 check "python3 -c \"import json,sys; d=json.load(open('plugins/PHUWMC/holograms/example.json')); sys.exit(0 if d['orientation']['mode']=='player' and abs(d['location']['y']-100.5)<1e-6 else 1)\"" "facing and nudges are saved in the hologram file"
 check "grep -q 'Usage: /hologram face' '$OUT4' && grep -q 'There is no hologram called nothere' '$OUT4'" "bad directions and unknown holograms are explained"
+
+# Stage 5 (plugin): glyphs.yml symbol shortcodes.
+check "grep -q '⚔' '$OUT' && grep -q ':nosuchsymbol:' '$OUT'" ":swords: from glyphs.yml becomes ⚔ (no pack needed); unknown shortcodes stay as typed"
+check "[ -f plugins/PHUWMC/glyphs.yml ]" "glyphs.yml is created"
 
 exit $FAIL

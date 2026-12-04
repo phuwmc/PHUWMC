@@ -1,0 +1,92 @@
+# ==============================================================
+#  PHUWMC Core - symbol shortcodes
+# ==============================================================
+# Apply changes with /phuwmc reload
+#
+# Type :name: anywhere PHUWMC text goes (ranks.yml, tab, MOTD, holograms, messages,
+# and chat for players with phuwmc.chat.glyphs) to get these ordinary Unicode symbols.
+# They need NO resource pack: Minecraft's own font draws them.
+#
+# Textures from the resource pack (made in Rank Studio / the Glyph Library) also work
+# as :name: and <glyph:name>; if a pack texture has the same name, the texture wins.
+# The Creator Studio's Glyph Library has hundreds more symbols to copy.
+
+symbols:
+  # Ranks & status
+  star: "★"
+  star_outline: "☆"
+  sparkle: "✦"
+  sparkle_outline: "✧"
+  crown: "♔"
+  crown_black: "♚"
+  medal: "✪"
+  shield: "⛨"
+  check: "✔"
+  cross: "✖"
+  vip: "✯"
+  # Fantasy & RPG
+  swords: "⚔"
+  dagger: "†"
+  bow: "➶"
+  potion: "⚗"
+  skull: "☠"
+  magic: "✵"
+  flower: "❀"
+  lightning: "⚡"
+  hot: "♨"
+  snowflake: "❄"
+  sun: "☀"
+  moon: "☾"
+  trident: "♆"
+  anchor: "⚓"
+  # Decorative
+  arrow: "➜"
+  arrow_right: "→"
+  arrow_left: "←"
+  arrow_up: "↑"
+  arrow_down: "↓"
+  double_right: "»"
+  double_left: "«"
+  triangle_right: "▶"
+  triangle_left: "◀"
+  dot: "•"
+  middle_dot: "·"
+  diamond: "◆"
+  diamond_outline: "◇"
+  square: "■"
+  square_outline: "□"
+  circle: "●"
+  circle_outline: "○"
+  bar: "┃"
+  line: "━"
+  fleur: "⚜"
+  # Currency & economy
+  coin: "⛀"
+  coins: "⛃"
+  dollar: "$"
+  euro: "€"
+  pound: "£"
+  yen: "¥"
+  cent: "¢"
+  scales: "⚖"
+  # Miscellaneous
+  heart: "❤"
+  heart_outline: "♡"
+  warning: "⚠"
+  info: "ℹ"
+  music: "♫"
+  note: "♪"
+  mail: "✉"
+  phone: "☎"
+  pencil: "✎"
+  scissors: "✂"
+  gear: "⚙"
+  flag: "⚑"
+  hourglass: "⌛"
+  copyright: "©"
+  trademark: "™"
+  infinity: "∞"
+  smile: "☺"
+  peace: "☮"
+  yin_yang: "☯"
+  recycle: "♻"

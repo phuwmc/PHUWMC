@@ -34,6 +34,8 @@ public final class Glyphs {
     }
 
     private static volatile State state = new State(Map.of(), Key.key("phuwmc", "ranks"));
+    /** :name: shortcodes for ordinary Unicode symbols from glyphs.yml (no resource pack needed). */
+    private static volatile Map<String, String> symbols = Map.of();
 
     private Glyphs() {
     }
@@ -41,6 +43,15 @@ public final class Glyphs {
     /** Called by the resource pack module after reading the pack. */
     public static void update(Map<String, String> glyphs, Key font) {
         state = new State(Map.copyOf(glyphs), font);
+    }
+
+    /** Called when glyphs.yml is loaded. Pack textures with the same name win. */
+    public static void updateSymbols(Map<String, String> map) {
+        symbols = Map.copyOf(map);
+    }
+
+    public static Map<String, String> symbols() {
+        return symbols;
     }
 
     public static Set<String> names() {
@@ -71,18 +82,23 @@ public final class Glyphs {
                 Tag.selfClosingInserting(component(args.popOr("<glyph> needs a name, e.g. <glyph:admin>").value())));
     }
 
-    /** Turns :name: into <glyph:name> for every name the pack defines. Other text is left alone. */
+    /**
+     * Turns :name: into <glyph:name> for every name the pack defines, and into the symbol
+     * for names in glyphs.yml. Other text is left alone.
+     */
     public static String expandShortcodes(String text) {
         State current = state;
-        if (current.glyphs().isEmpty() || text.indexOf(':') < 0) {
+        Map<String, String> syms = symbols;
+        if ((current.glyphs().isEmpty() && syms.isEmpty()) || text.indexOf(':') < 0) {
             return text;
         }
         Matcher matcher = SHORTCODE.matcher(text);
         StringBuilder out = new StringBuilder(text.length());
         while (matcher.find()) {
             String name = matcher.group(1);
-            matcher.appendReplacement(out, Matcher.quoteReplacement(
-                    current.glyphs().containsKey(name) ? "<glyph:" + name + ">" : matcher.group()));
+            String replacement = current.glyphs().containsKey(name) ? "<glyph:" + name + ">"
+                    : syms.containsKey(name) ? syms.get(name) : matcher.group();
+            matcher.appendReplacement(out, Matcher.quoteReplacement(replacement));
         }
         matcher.appendTail(out);
         return out.toString();
