@@ -1,6 +1,6 @@
 # PHUWMC Core
 
-One plugin for the PHUWMC server that handles **ranks and permissions, chat formatting, the tab list, rank nametags, AFK, custom rank textures (with a resource pack generator), the server list MOTD, holograms (including animated, clickable ones made in the Creator Studio) and spawn**. It replaces separate tab, rank, hologram, MOTD and spawn plugins, and it needs no other plugins (no LuckPerms or Vault). PlaceholderAPI is optional: when it's installed, its placeholders work in PHUWMC text too.
+One plugin for the PHUWMC server that handles **ranks and permissions, chat formatting, the tab list, rank nametags, AFK, custom rank textures (with a resource pack generator), the server list MOTD, holograms (including animated, clickable ones made in the Creator Studio), spawn, private messages, playtime and coins, and moderation (bans, mutes, warnings, freeze, vanish)**. It replaces separate tab, rank, hologram, MOTD and spawn plugins, and it needs no other plugins (no LuckPerms or Vault). PlaceholderAPI is optional: when it's installed, its placeholders work in PHUWMC text too.
 
 | | |
 |---|---|
@@ -25,16 +25,21 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 10. [Colours and gradients](#10-colours-and-gradients)
 11. [Nametags (`nametags.yml`)](#11-nametags-nametagsyml)
 12. [AFK (`afk.yml`)](#12-afk-afkyml)
-13. [Custom textures and the resource pack](#13-custom-textures-and-the-resource-pack)
-14. [PHUWMC Creator Studio](#14-phuwmc-creator-studio)
-15. [Placeholders and animations](#15-placeholders-and-animations)
-16. [Commands](#16-commands)
-17. [Permissions](#17-permissions)
-18. [Reloading](#18-reloading)
-19. [Moving from SimpleChat](#19-moving-from-simplechat)
-20. [Building from source](#20-building-from-source)
-21. [Verification status and test checklist](#21-verification-status-and-test-checklist)
-22. [Known limitations](#22-known-limitations)
+13. [General commands (`commands.yml`)](#13-general-commands-commandsyml)
+14. [Private messages](#14-private-messages)
+15. [Playtime and coins (`playtime.yml`, `economy.yml`)](#15-playtime-and-coins-playtimeyml-economyyml)
+16. [Moderation (`moderation.yml`)](#16-moderation-moderationyml)
+17. [Vanish](#17-vanish)
+18. [Custom textures and the resource pack](#18-custom-textures-and-the-resource-pack)
+19. [PHUWMC Creator Studio](#19-phuwmc-creator-studio)
+20. [Placeholders and animations](#20-placeholders-and-animations)
+21. [Commands](#21-commands)
+22. [Permissions](#22-permissions)
+23. [Reloading](#23-reloading)
+24. [Moving from SimpleChat](#24-moving-from-simplechat)
+25. [Building from source](#25-building-from-source)
+26. [Verification status and test checklist](#26-verification-status-and-test-checklist)
+27. [Known limitations](#27-known-limitations)
 
 ---
 
@@ -42,7 +47,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 
 1. Stop the server.
 2. Put `PHUWMC-Core-1.0.0.jar` in `plugins/`.
-3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#19-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub.
+3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#24-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub. PHUWMC also has its own `/msg`, `/ban`, `/mute`, `/kick`, `/vanish`, `/fly` and coins, so remove plugins like EssentialsX, LiteBans, AdvancedBan or SuperVanish rather than run them side by side. (Vanilla `/ban` lists still work alongside PHUWMC's bans.)
 4. Start the server. `plugins/PHUWMC/` is created with every config file.
 
 > **Note:** since Minecraft 26.3, a **newly created** server has `white-list=true` in `server.properties`. If players can't join, either add them with `whitelist add <name>` or run `whitelist off`.
@@ -72,11 +77,19 @@ plugins/PHUWMC/
   afk.yml         /afk and auto-AFK
   resourcepack.yml  sending the resource pack, self-hosting
   resourcepack/   pack.zip from the generator goes here
+  commands.yml    /discord, game mode, /fly, private message format and sound
+  economy.yml     coins: names, starting balance, limits
+  playtime.yml    saving playtime, hourly coin rewards, /playtimetop
+  moderation.yml  limits for Mods, ban/kick screens, mute and freeze rules, vanish
+  glyphs.yml      :name: shortcodes for Unicode symbols (no pack needed)
+  holograms/      animated holograms from the Hologram Animator (one .json each)
   messages.yml    every command message
   icons/          server list icons (server-icon.png is your logo, scaled to 64x64)
   data/
     players.yml   player ranks by UUID (managed by /rank)
     spawns.yml    spawn points (managed by /setspawn)
+    phuwmc.db     SQLite database: playtime, coins and their history, moderation history,
+                  vanish, /fly state (managed by commands; back it up with the server stopped)
 ```
 
 Every file has comments explaining each setting.
@@ -93,6 +106,11 @@ modules:
   nametags: true
   afk: true
   resourcepack: true
+  messaging: true
+  commands: true
+  economy: true
+  playtime: true
+  moderation: true
 ```
 Set one to `false` and run `/phuwmc reload`. That module stops completely: its listeners and timers are removed, and holograms and tab names are cleared. Its commands stay registered until the next restart, but reply "this feature is turned off".
 
@@ -231,6 +249,21 @@ Holograms are made with text display entities, one per line.
 - Run `/hologram reload` after editing `holograms.yml`, and before using any `/hologram` command, or in-game edits will overwrite your changes.
 - A broken entry stays in the file (the console says why) and is simply not shown.
 
+### Facing: like a sign, or towards players
+
+Every hologram either **turns to face whoever looks at it** (the default) or is **fixed like a sign**: it keeps one direction and tilt wherever players stand.
+
+| Command | What it does |
+|---|---|
+| `/hologram face <name> player` | Turns to face each player |
+| `/hologram face <name> north` | Fixed, readable from the north (also `south`, `east`, `west`) |
+| `/hologram face <name> <degrees> [tilt]` | Fixed, any direction (Minecraft yaw: 0 south, 90 west, 180 north, -90 east), tilted -90 to 90 |
+| `/hologram faceme <name>` | Fixed, turned so it's readable from where you stand |
+| `/hologram rotate <name> <degrees>` | Turns a fixed hologram |
+| `/hologram nudge <name> <up\|down\|north\|south\|east\|west> [blocks]` | Moves it a little (0.1 blocks by default) |
+
+These work for both normal and animated holograms, and `/hologram edit` has buttons for them. In `holograms.yml` a hologram can have `facing: north` (or `player`, or a number) and `pitch: -15`. In an animated hologram's file it's the `orientation` setting, which the Hologram Animator sets on its Hologram tab: **Each element decides**, **Fixed, like a sign** or **Always faces players**, with a compass for the direction and a tilt slider.
+
 ### Animated holograms (from the Hologram Animator)
 
 Holograms designed in the Creator Studio's [Hologram Animator](#hologram-animator) are files in `plugins/PHUWMC/holograms/`, one `.json` per hologram. They can mix **text, items and blocks**, animate each one, react to **clicks** and to players **coming near**, and show **personal text** such as `%player_name%`.
@@ -343,7 +376,92 @@ Shows the player's rank on its own line above their normal Minecraft name:
 - **Coming back:** looking around, walking to another block, chatting, using a command or interacting ends AFK. Movement in the first 3 seconds after typing `/afk` doesn't count.
 - **Sleeping:** AFK players don't count towards the players needed to skip the night (`skip-sleep-vote`).
 
-## 13. Custom textures and the resource pack
+## 13. General commands (`commands.yml`)
+
+- **`/discord`** sends your Discord invite as a clickable link. Set it in `commands.yml` → `discord.link`.
+- **`/gms`, `/gmc`, `/gmsp`** switch to survival, creative or spectator. Each has its own permission, so you can, say, give Mods `/gms` and `/gmsp` but not `/gmc`. With `phuwmc.gamemode.others`, `/gmc <player>` changes someone else's.
+- **`/fly`** turns flight on or off with a message. `/fly <player>` needs `phuwmc.fly.others`.
+  - It's remembered when players leave and come back, and after restarts, but only while they still have the permission.
+  - It's kept when changing worlds (`fly.keep-on-world-change`), except in `fly.disabled-worlds`.
+  - Landing after flight is turned off doesn't hurt (`fly.no-fall-damage-seconds`).
+  - Creative and spectator players always fly, so `/fly` leaves them alone.
+- **Join sounds** (in `spawn.yml` → `join-sounds`): what the joining player hears, what a brand-new player hears, what everyone else hears, and a different sound per rank. Every sound plays only for one player (nobody nearby hears it), so it's "client-side". Any Minecraft sound name works, and so do custom sounds from your resource pack. Vanished staff don't trigger any.
+
+## 14. Private messages
+
+`/msg <player> <message>` (also `/tell`, `/w`, `/whisper`) and `/r <message>` (also `/reply`).
+
+- Shown as `[You → Name] message` and `[Name → You] message`, with names in their rank colour. Change the format in `commands.yml` → `private-messages.format`.
+- `/r` answers whoever you last messaged or last heard from, whichever was more recent.
+- Players with `phuwmc.chat.color` can use colours and gradients, and those with `phuwmc.chat.glyphs` can use `:name:` textures and symbols, just like in chat.
+- Clear replies when the player is offline, when there's nobody to reply to, and when you try to message yourself.
+- Muted players can't send but still receive. Vanished staff can't be found (players get "not online").
+- The receiver hears a soft sound (only them). Messages are written to the console log (`log-to-console`).
+- The console can message players too, and players can `/r` the console.
+
+## 15. Playtime and coins (`playtime.yml`, `economy.yml`)
+
+**Playtime** is all the time a player is online, AFK time included. It's saved every minute and when they leave, so a crash loses at most a minute.
+
+| Command | |
+|---|---|
+| `/playtime` (alias `/pt`) | `Your playtime: 12d 4h 32m`, your place on the leaderboard and when your next reward comes |
+| `/playtime <player>` | Someone else's, online or offline (Mod) |
+| `/playtimetop [page]` | The leaderboard, 10 per page, with your own place |
+
+**Coins** are whole numbers, stored in the database.
+
+| Command | |
+|---|---|
+| `/coins` (also `/balance`, `/bal`) | `Your balance: 250 Coins` |
+| `/coins <player>` | Someone else's (Mod) |
+| `/pay <player> <amount>` | Sends coins. Checks you have enough; no negatives, no decimals, not yourself. The other player can be offline. |
+| `/givecoins <player> <amount>` | Creates coins (Admin). Always logged. |
+
+**Safety.** All coin changes happen one at a time on the database's own thread, each as a single step that only takes coins if they're there. So two payments at the same moment can never spend the same coins, and a crash can never leave coins taken from one player but not given to the other. Every payment, gift and reward is recorded (who, when, how much) in the `coin_log` table. The unit tests send 800 payments at once and check that no coin appears or disappears.
+
+**Hourly reward.** Every 60 minutes of playtime pays **5 coins**, or **1 coin** if the player was AFK for more than half of that hour. The console logs each one and the player gets a message and a sound.
+- It runs on the saved playtime, not a session timer: 45 minutes today and 15 tomorrow pay 5 coins, and the next reward needs another full hour.
+- The time and the coins are saved together, so reconnecting or restarting can never pay an hour twice.
+- Change the amounts, the interval and the AFK share in `playtime.yml`.
+
+Placeholders: `%playtime%`, `%playtime_hours%`, `%coins%`, `%coins_name%` (and `%phuwmc_coins%` etc. through PlaceholderAPI).
+
+## 16. Moderation (`moderation.yml`)
+
+| Command | What it does | Default rank |
+|---|---|---|
+| `/ban <player> [time] [reason]` | Bans. The player sees the reason, who banned them and the time left. No time = permanent. | Mod (at most 1 day), Admin |
+| `/mute <player> [time] [reason]` | Blocks chat, `/msg`, `/tell`, `/r`, `/me` and the commands in `mute.blocked-commands`. They can still read. | Mod (at most 7 days), Admin |
+| `/warn <player> [reason]` | A formal warning. Offline players see it when they next join. | Mod |
+| `/kick <player> [reason]` | Disconnects with the reason | Mod |
+| `/freeze <player> [time] [reason]` | Teleports to spawn and holds them: no moving, jumping, flying, teleporting, commands, building, items or damage. Survives rejoining and restarts. | Mod (at most 1 day), Admin |
+| `/banish <player> [reason]` | After `/banish confirm`: clears their inventory (and optionally ender chest), sets their rank to the lowest (Guest) through the rank system, and kicks them. If they're offline, the rank changes now and the inventory is cleared when they next join. | Admin |
+| `/unban`, `/unmute`, `/unfreeze <player> [reason]` | Lifts it (aliases: `/pardon`) | Mod |
+| `/history <player> [page]` | Everything that player has had: what, when, by whom, why, how long, and whether it's active, expired, replaced or lifted (and by whom) | Mod |
+
+**Durations:** `y` years, `m` months, `w` weeks, `d` days, `h` hours, `min` minutes, `s` seconds, combined like `1w2d`, `2d5h` or `1h30min`; `perm` for permanent. Months are 30 days and years 365.
+
+**Who can do what:**
+- Staff can only punish players of a **lower** rank (by weight in `ranks.yml`). The console can punish anyone.
+- Staff without `phuwmc.moderation.unlimited` (Mods) are limited to `limits` in `moderation.yml` (ban 1 day, mute 7 days, freeze 1 day) and can't give permanent punishments.
+- Mods can't lift or replace a punishment given by an Admin or the console. Admins have the final say.
+- Banning someone already banned replaces the old ban (the history shows it as "replaced").
+
+**Records.** Every action is kept in the database forever, including expired and lifted ones, and logged to the console. Online staff with `phuwmc.moderation.notify` see each action. `notify.announce-bans` / `announce-kicks` also tell everyone. Bans, mutes and freezes are checked from memory, so joining and chatting never wait for the disk, and they're loaded back at startup.
+
+## 17. Vanish
+
+`/vanish` (alias `/v`, Mod and up) hides you from everyone without `phuwmc.vanish.see`:
+- You're not drawn, not in the tab list, and not in the server-list player count or hover list, `%online_players%` or PHUWMC's command suggestions. `/msg` to you says "not online".
+- No join, quit, death or advancement messages; you don't pick up items, set off pressure plates or get targeted by mobs.
+- Optionally, players see the normal quit message when you vanish and the join message when you reappear (`vanish.fake-join-quit-messages`).
+- A reminder sits above your hotbar. Other staff are told when you vanish.
+- It's saved, so you're still vanished after reconnecting or a restart (hidden before anyone sees you arrive).
+
+What Paper can't hide: opening a chest still moves its lid for nearby players, and other plugins' commands may still list or accept your name.
+
+## 18. Custom textures and the resource pack
 
 Custom rank textures use Minecraft's **font system**:
 - The resource pack holds a font, `phuwmc:ranks`, that maps each texture (a PNG) to a private-use Unicode character (U+E000 and up). It never replaces normal letters, so it can't clash with other packs.
@@ -396,7 +514,7 @@ Open the file in any browser. It needs no install or internet, and it opens with
 - **The server list (MOTD)** is drawn before the pack downloads, so don't use textures there. Colours and gradients are fine.
 - **Bedrock players** (Geyser) can't use Java resource packs.
 
-## 14. PHUWMC Creator Studio
+## 19. PHUWMC Creator Studio
 
 `studio/` is a set of browser tools for PHUWMC. Open `studio/index.html` by double-clicking it. It needs no install, no server and no internet, and work in every tool is autosaved in the browser.
 
@@ -473,7 +591,7 @@ The exported pack is installed the same way as before: `plugins/PHUWMC/resourcep
 
 **Adding a tool:** create `studio/<tool>/index.html` that loads `shared/studio.css`, `tools.js` and `shared/studio.js`, and calls `STUDIO.shell({tool: "<id>"})`. Then add one entry to `studio/tools.js`. The homepage and every sidebar pick it up automatically.
 
-## 15. Placeholders and animations
+## 20. Placeholders and animations
 
 These placeholders work in the tab list, MOTD, holograms, join, quit and welcome messages, rules and server info.
 
@@ -499,6 +617,8 @@ These placeholders work in the tab list, MOTD, holograms, join, quit and welcome
 
 Placeholders that need a player do nothing in the MOTD and normal holograms, because those are the same for everyone. Animated holograms can show them: turn on "Each player sees their own copy" for that text.
 
+**Symbols.** `:star:`, `:heart:`, `:swords:`, `:coin:` and 70 more from `glyphs.yml` become ordinary Unicode symbols (★ ❤ ⚔ ⛀) that need no resource pack. Add your own there. Pack textures with the same name win.
+
 **PlaceholderAPI** (optional): when PlaceholderAPI is installed, any of its placeholders (for example `%vault_eco_balance%` with its expansions) also work everywhere in the table above, after PHUWMC's own. PHUWMC also offers its placeholders to other plugins as `%phuwmc_<name>%`, for example `%phuwmc_rank%`, `%phuwmc_rank_prefix%` or `%phuwmc_afk%` (converted to legacy colour codes, which other plugins expect). Without PlaceholderAPI nothing changes.
 
 **Animations** are defined in `config.yml` and can be used anywhere above:
@@ -511,7 +631,7 @@ animations:
       - "<gradient:#55FFFF:#AA55FF:0>PHUWMC</gradient>"
 ```
 
-## 16. Commands
+## 21. Commands
 
 | Command | What it does | Permission |
 |---|---|---|
@@ -540,12 +660,28 @@ animations:
 | `/resourcepack info` / `glyphs` | Pack details / list textures | `phuwmc.resourcepack.admin` |
 | `/resourcepack send <player\|all>` | Send the pack again | `phuwmc.resourcepack.admin` |
 | `/resourcepack reload` | Reload resourcepack.yml and the pack file | `phuwmc.resourcepack.admin` |
+| `/discord` | Discord invite | `phuwmc.discord` |
+| `/gms`, `/gmc`, `/gmsp [player]` | Game mode (another player needs `phuwmc.gamemode.others`) | `phuwmc.gamemode.survival` / `.creative` / `.spectator` |
+| `/fly [player]` | Toggle flight | `phuwmc.fly` (`phuwmc.fly.others`) |
+| `/msg`, `/tell`, `/w <player> <message>` | Private message | `phuwmc.msg` |
+| `/r`, `/reply <message>` | Reply | `phuwmc.msg` |
+| `/playtime [player]` | Playtime | `phuwmc.playtime` (`phuwmc.playtime.others`) |
+| `/playtimetop [page]` | Playtime leaderboard | `phuwmc.playtime.top` |
+| `/coins [player]` | Balance | `phuwmc.coins` (`phuwmc.coins.others`) |
+| `/pay <player> <amount>` | Send coins | `phuwmc.pay` |
+| `/givecoins <player> <amount>` | Create coins | `phuwmc.coins.give` |
+| `/ban`, `/mute`, `/freeze <player> [time] [reason]` | Punish | `phuwmc.ban` / `.mute` / `.freeze` |
+| `/warn`, `/kick <player> [reason]` | Warn, kick | `phuwmc.warn` / `.kick` |
+| `/unban`, `/unmute`, `/unfreeze <player>` | Lift | `phuwmc.unban` / `.unmute` / `.unfreeze` |
+| `/banish <player>`, `/banish confirm` | Banish | `phuwmc.banish` |
+| `/history <player> [page]` | Moderation history | `phuwmc.history` |
+| `/vanish` | Vanish | `phuwmc.vanish` |
 
 - **Console:** every command except the ones that need a position (`/setspawn`, `/hologram create`, `movehere`, `teleport`, `load … here`) works from the console without the slash.
 - **Tab completion:** every command tab-completes, and players only see the options they're allowed to use.
 - **Name clashes:** if another plugin uses the same command name, use the `phuwmc:` prefix, for example `/phuwmc:spawn`.
 
-## 17. Permissions
+## 22. Permissions
 
 | Node | Default | Meaning |
 |---|---|---|
@@ -568,31 +704,45 @@ animations:
 | `phuwmc.spawn.bypass` | op | Build and interact inside spawn protection |
 | `phuwmc.rules`, `phuwmc.serverinfo`, `phuwmc.hideplayers` | everyone | `/rules`, `/serverinfo`, `/hideplayers` |
 | `phuwmc.hideplayers.exempt` | nobody | Stay visible to players using `/hideplayers` |
+| `phuwmc.discord`, `phuwmc.msg`, `phuwmc.playtime`, `phuwmc.playtime.top`, `phuwmc.coins`, `phuwmc.pay` | everyone | `/discord`, private messages, playtime, coins, `/pay` |
+| `phuwmc.gamemode.survival`, `.creative`, `.spectator` | op (and Mod) | `/gms`, `/gmc`, `/gmsp` |
+| `phuwmc.fly` | op (and Mod) | `/fly` |
+| `phuwmc.gamemode.others`, `phuwmc.fly.others` | op (and Admin) | Change someone else's game mode or flight |
+| `phuwmc.playtime.others`, `phuwmc.coins.others` | op (and Mod) | Someone else's playtime or balance |
+| `phuwmc.coins.give` | op (and Admin) | `/givecoins` |
+| `phuwmc.kick`, `.warn`, `.mute`, `.unmute`, `.ban`, `.unban`, `.freeze`, `.unfreeze`, `.history` | op (and Mod) | Moderation commands |
+| `phuwmc.moderation.unlimited` | op (and Admin) | No duration limits, permanent punishments, override anyone's punishments |
+| `phuwmc.moderation.notify` | op (and Mod) | See moderation actions in chat |
+| `phuwmc.banish` | op (and Admin) | `/banish` |
+| `phuwmc.vanish`, `phuwmc.vanish.see` | op (and Mod) | `/vanish`, see vanished staff |
+| `phuwmc.staff` | op | Every Mod moderation node at once |
 | `phuwmc.group.<rank>` | automatic | Held by every player of that rank, for other plugins to check |
 
 Ranks hand out permissions through `ranks.yml`. To take an "everyone" permission away from a rank, add it with a `-`, for example `- -phuwmc.hideplayers`.
 
-## 18. Reloading
+**Existing servers:** when this version first starts, it adds the new staff permissions to your `mod` and `admin` ranks in `ranks.yml` (only nodes the rank doesn't already list, granted or denied), says so in the console, and records it in `applied-upgrades` so it happens only once. Patron gets nothing new (no `/fly`). Remove any you don't want.
+
+## 23. Reloading
 
 | Command | Reloads |
 |---|---|
 | `/phuwmc reload` | config.yml, messages.yml and every module, starting or stopping modules to match config.yml |
-| `/phuwmc reload <module>` | One module (resourcepack, ranks, chat, afk, tab, nametags, motd, holograms or spawn) |
+| `/phuwmc reload <module>` | One module (resourcepack, ranks, chat, afk, tab, nametags, motd, holograms, spawn, messaging, commands, economy, playtime or moderation) |
 | `/rank reload`, `/tab reload`, `/motd reload`, `/hologram reload`, `/spawn reload`, `/resourcepack reload` | That module's file |
 
-The data files (`data/players.yml`, `data/spawns.yml`) are managed by commands and aren't reloaded from disk. Only edit them while the server is stopped.
+The data files (`data/players.yml`, `data/spawns.yml`, `data/phuwmc.db`) are managed by commands and aren't reloaded from disk. Only edit or copy them while the server is stopped.
 
 Don't use Bukkit's `/reload` (Paper does not support it). Restart the server instead when updating the jar.
 
-## 19. Moving from SimpleChat
+## 24. Moving from SimpleChat
 
 On first start, if `plugins/SimpleChat/ranks.yml` exists and `plugins/PHUWMC/data/players.yml` does not, every player's rank is copied across automatically (the file format is the same). The console says when this happens. Then:
 
 1. Delete the SimpleChat jar, because both plugins use `/rank`.
 2. SimpleChat's colours are already PHUWMC's defaults. If you changed them in SimpleChat's `config.yml`, copy them into `ranks.yml` (`tag-color` is now `prefix-color`, `show-tag` is `show-prefix`, `tag-bold` is `prefix-bold`).
-3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#17-permissions)).
+3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#22-permissions)).
 
-## 20. Building from source
+## 25. Building from source
 
 Requires JDK 25.
 
@@ -621,6 +771,12 @@ spawn/               spawn, join messages, protection, /rules, /serverinfo, /hid
 nametags/            rank lines above player names
 afk/                 /afk, auto-AFK, PlayerAfkChangeEvent
 resourcepack/        reading the pack, its glyph names, the built-in web server, sending to players
+commands/            /discord, /gms /gmc /gmsp, /fly
+messaging/           /msg, /tell, /r
+playtime/            playtime tracking, hourly rewards (PlaytimeStore), /playtime, /playtimetop
+economy/             coins (CoinLedger: all balance changes), /coins, /pay, /givecoins
+moderation/          punishments (Punishments: the history), bans, mutes, freeze, banish, /history, Vanish
+core/Database        the SQLite connection, its single database thread and schema upgrades
 ```
 
 **Unit tests** (`./gradlew test`, part of `build`) check the animated-hologram code against the editor: `studio/spec/animation-cases.json` (made by `node studio/spec/make-cases.js` from the editor's own animation code) and the editor's templates in `studio/spec/templates/` (made by `node studio/spec/export-templates.js`). CI regenerates both and fails if they're out of date.
@@ -629,7 +785,7 @@ The resource pack generator is `tools/resource-pack-generator.html`, built from 
 
 Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.PlayerRankChangeEvent`.
 
-## 21. Verification status and test checklist
+## 26. Verification status and test checklist
 
 **Tested automatically on every push.** GitHub Actions does all of the following:
 
@@ -654,6 +810,12 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
      - `/resourcepack info` and `glyphs` work.
      - `:admin:` and `<glyph:heart>` turn into the pack's characters U+E000 and U+E004.
    - **Colours:** `&#FF0000` codes and `<gradient>` produce the right HEX colours.
+   - **Storage:** the SQLite database opens on the real server (driver downloaded by Paper from `plugin.yml` → `libraries`) and has the PHUWMC tables; an old `ranks.yml` gets the new staff permissions exactly once and keeps its own.
+   - **General commands:** `/discord` sends the link; `/gmc`, `/fly`, `/msg`, `/tell`, `/w`, `/r` and `/reply` are PHUWMC's (not vanilla's) and answer correctly from the console.
+   - **Coins and playtime** (with two made-up offline players): `/givecoins` adds coins (with thousands separators) and writes `coin_log`; `/coins <player>` shows the saved balance; negative, non-numeric and unknown-player cases are refused; `/playtime <player>` and `/playtimetop` work.
+   - **Moderation:** `/ban` with times, combined times (`1w2d`), minutes (`30min`) and permanent; replacing a ban; `/mute`, `/warn`, `/freeze`, `/unban`, `/unmute`, `/unfreeze`; `/kick` needs the player online; `/banish` asks for confirmation, runs once and resets the rank through `players.yml`; `/history` shows lifted and replaced entries with who did it; the database has every action; offline players' warning, banish and end of freeze wait for their next join.
+   - **Hologram facing:** `/hologram face` (direction, degrees with tilt, player), `rotate`, `nudge` on normal and animated holograms, saved to their files; bad input is explained.
+   - **Symbols:** `:swords:` from `glyphs.yml` becomes ⚔ without a pack; unknown shortcodes stay as typed.
    - **Animated holograms** (using the example file from the format spec):
      - `/hologram load` spawns exactly the item, the block and the click box; `/hologram files` lists it.
      - The spinning item's rotation really changes between two reads a second apart.
@@ -662,7 +824,12 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
      - All five editor templates load without a single warning.
      - `/hologram export` writes a valid file with one element per line.
    - **New modules:** nametags, AFK and the resource pack start and reload cleanly.
-3. **Unit tests** compare the plugin's animation code with the editor's for 364 cases (every animation type, easing, repeat mode and trigger), and read every editor template.
+3. **Unit tests** compare the plugin's animation code with the editor's for 364 cases (every animation type, easing, repeat mode and trigger), and read every editor template. They also check:
+   - the database (schema upgrades, rolled-back transactions change nothing)
+   - coins: payments, refusals, the maximum balance, and **800 payments sent at the same time from shared balances: no balance goes negative and no coin appears or disappears**
+   - playtime rewards: your 45 + 15 minute example across a restart, mostly-AFK hours paying 1 coin, several hours at once, the leaderboard
+   - the duration parser (every unit, combinations, permanent, invalid input) and formatting
+   - moderation history: expired, replaced and lifted punishments stay in the history; pending actions are taken once
 4. **Tests the generator** in a headless browser: the page loads without errors, the export is a valid ZIP whose font JSON, PNGs and manifest are correct, re-importing restores every texture, and the phone layout doesn't scroll sideways. (This was run during development, not on every push.)
    - **Broken YAML:** a broken `tab.yml` is reported in the console, the reload command says the old settings are still active, and fixing the file reloads cleanly.
 
@@ -676,6 +843,13 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
 - spawn teleports and protection
 - hologram editing in game
 - animated holograms as a player sees them: smoothness, text size and position, clicks, approach animations, personal text, distance rules
+- fixed holograms seen in game (which side is the front, tilt direction)
+- `/fly`, `/gmc` etc. on a player, flight after world changes and rejoining, the soft landing
+- private messages between two players, `/r`, the sound, colours in messages
+- join sounds
+- coins and rewards with real players: `/pay` between two players, an hourly reward arriving in game
+- a banned player trying to join (the ban screen), a muted player chatting, a frozen player trying to move, teleport and use commands, `/banish` on an online player, warnings shown on join
+- vanish as seen by another player: tab list, player count in the server list, no join message after rejoining
 - PlaceholderAPI (it isn't installed on the test server, so the hook has only been compiled against its API)
 - `/hideplayers`
 
@@ -697,6 +871,7 @@ Please go through this list on a test server (or a copy of your world) before us
 **Holograms in game**
 - [ ] `/hologram create test` works, and so do the buttons in `/hologram edit test`.
 - [ ] Holograms survive a restart and look right from different angles.
+- [ ] `/hologram face test north`, then walk around it: it doesn't turn, and reads correctly from the north. `/hologram faceme test` turns it towards you.
 - [ ] Export a template from the Hologram Animator, put it in `plugins/PHUWMC/holograms/`, and `/hologram load <name> here`. It looks like the preview, animations are smooth, clicking runs the actions (with the cooldown), approach animations play when you walk up, and personal text shows your own name.
 - [ ] After a restart it's back in the same place; `/hologram unload` and `load` work.
 - [ ] With PlaceholderAPI installed, `/papi parse me %phuwmc_rank%` shows your rank, and a PlaceholderAPI placeholder works in the tab list.
@@ -716,11 +891,23 @@ Please go through this list on a test server (or a copy of your world) before us
 
 **Spawn**
 - [ ] `/setspawn`, `/spawn`, and a first join on a new account all go to spawn.
+
+**New commands, coins and moderation** (with a second account, or a friend, as a Guest)
+- [ ] You hear the join chime; the other player hears a ping when you join. `/discord` shows a clickable link.
+- [ ] As a Mod: `/gmc`, `/gms`, `/fly` work; as a Guest they say no permission. `/fly`, leave and rejoin: still flying. Go through a Nether portal: still allowed to fly.
+- [ ] `/msg Friend hi`, Friend does `/r hello`. Both see the right `[You → …]` lines. `/msg Offline hi` says they're not online.
+- [ ] `/playtime` and `/playtimetop`. Set `rewards.interval-minutes: 1` in playtime.yml, `/phuwmc reload playtime`, wait a minute: +5 coins. Go AFK for a minute: +1. Set it back to 60 afterwards.
+- [ ] `/givecoins Friend 100`, Friend `/pay You 30`: both balances right. `/pay You 1000` is refused.
+- [ ] As a Mod: `/ban Friend 2d test` is refused (over 1 day); `/ban Friend 1h test` works and Friend sees the ban screen when rejoining. As Admin, `/unban Friend`.
+- [ ] `/mute Friend 10min`: Friend can't chat or `/msg`, but receives messages. `/freeze Friend 5min`: Friend is sent to spawn, can't walk, jump, fly, `/spawn` or `/tp`; rejoining keeps them frozen. `/unfreeze`.
+- [ ] `/history Friend` lists everything with who did it and when.
+- [ ] `/vanish`: Friend can't see you, you're gone from their tab list and the server list count; rejoin: still vanished, no join message.
+- [ ] `/banish Friend test`, then `/banish confirm`: inventory empty, rank Guest, kicked.
 - [ ] Join, quit and welcome messages show.
 - [ ] A non-op can't break blocks at spawn. PvP and fall damage are blocked there, and falling into the void returns you to spawn.
 - [ ] `/hideplayers` hides and shows players.
 
-## 22. Known limitations
+## 27. Known limitations
 
 - **Per-player text only in animated holograms, and it costs entities.** Normal holograms show the same text to everyone. In animated holograms, "each player sees their own copy" gives every nearby player their own text entity (hidden from everyone else), which is fine for a few holograms at spawn but not for hundreds.
 - **Items and blocks can't fade.** Minecraft only has opacity for text, so fade and keyframe opacity only affect text elements.
@@ -731,3 +918,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - **Nametag height** depends on the client's rendering. The default `height: 0.8` is a starting point to fine-tune in game.
 - **Self-hosting the pack needs one open port** (8163 by default). If your host can't open one, use `hosting.mode: url`.
 - **Folia is not supported.**
+- **The SQLite driver is downloaded by Paper** on the first start (from Maven Central, through `libraries` in plugin.yml) and kept in `libraries/`. A server with no internet access at all would need it copied there by hand.
+- **Vanish can't hide everything.** Opening a chest still animates its lid for nearby players, and other plugins' commands may still list or accept vanished names.
+- **Commands over RCON** that read the database (coins, playtime, moderation) wait up to a few milliseconds for it, so RCON gets the reply. In game the server never waits.
+- **Months and years in durations are fixed lengths** (30 and 365 days).
