@@ -2,4 +2,89 @@ name: PHUWMC
 version: '${version}'
 main: com.phuwmc.core.PHUWMCCore
 api-version: '26.3'
-description: All-in-one server management for PHUWMC.
+description: All-in-one server management for PHUWMC - ranks, chat, tab list, MOTD, holograms and spawn.
+authors: [Phuw]
+
+# Commands are registered in code with Paper's command API, so they are not listed here.
+
+permissions:
+  phuwmc.admin:
+    description: Every PHUWMC management permission.
+    default: op
+    children:
+      phuwmc.reload: true
+      phuwmc.info: true
+      phuwmc.rank.list: true
+      phuwmc.rank.view: true
+      phuwmc.rank.set: true
+      phuwmc.rank.reload: true
+      phuwmc.tab.admin: true
+      phuwmc.motd.admin: true
+      phuwmc.hologram.admin: true
+      phuwmc.spawn.others: true
+      phuwmc.spawn.set: true
+      phuwmc.spawn.reload: true
+      phuwmc.spawn.bypass: true
+
+  phuwmc.reload:
+    description: /phuwmc reload
+    default: op
+  phuwmc.info:
+    description: /phuwmc info
+    default: op
+
+  phuwmc.rank.list:
+    description: /rank list
+    default: true
+  phuwmc.rank.view:
+    description: /rank view
+    default: true
+  phuwmc.rank.set:
+    description: /rank set and /rank remove (players are also limited by their rank's can-manage list)
+    default: op
+  phuwmc.rank.reload:
+    description: /rank reload
+    default: op
+
+  phuwmc.chat:
+    description: Send public chat messages.
+    default: true
+
+  phuwmc.tab.admin:
+    description: /tab reload and refresh
+    default: op
+  phuwmc.motd.admin:
+    description: /motd reload and preview
+    default: op
+  phuwmc.hologram.admin:
+    description: Every /hologram command
+    default: op
+
+  phuwmc.spawn:
+    description: /spawn
+    default: true
+  phuwmc.spawn.others:
+    description: /spawn <name> <player>
+    default: op
+  phuwmc.spawn.set:
+    description: /setspawn and /delspawn
+    default: op
+  phuwmc.spawn.reload:
+    description: /spawn reload
+    default: op
+  phuwmc.spawn.bypass:
+    description: Build and interact inside spawn protection.
+    default: op
+
+  phuwmc.rules:
+    description: /rules
+    default: true
+  phuwmc.serverinfo:
+    description: /serverinfo
+    default: true
+  phuwmc.hideplayers:
+    description: /hideplayers
+    default: true
+  phuwmc.hideplayers.exempt:
+    description: Stay visible to players who used /hideplayers (for example, staff).
+    default: false

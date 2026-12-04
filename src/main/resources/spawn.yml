@@ -1,0 +1,101 @@
+# ==============================================================
+#  PHUWMC Core - spawn, join messages and protection
+# ==============================================================
+# Apply changes with /spawn reload
+# Set the spawn in game: stand where you want it and run /setspawn
+#
+# Text uses MiniMessage. Placeholders: %player_name%  %player_name_colored%
+# %rank%  %rank_prefix%  %online_players%  %max_players%  %server_name%  %animation:<name>%
+
+teleport:
+  # Send brand-new players to spawn.
+  on-first-join: true
+  # Send everyone to spawn every time they join.
+  on-every-join: false
+  # Wait before teleporting on join (20 ticks = 1 second).
+  join-delay-ticks: 0
+  # Respawn at spawn after death, unless the player has a bed or respawn anchor.
+  on-respawn: true
+  # If true, /spawn uses a spawn named after the player's current world when one exists
+  # (create one with /setspawn <worldname>), and the main spawn otherwise.
+  per-world-spawns: false
+
+join-messages:
+  # custom = the messages below; vanilla = Minecraft's own; none = no message.
+  mode: custom
+  join: "<dark_gray>[<green>+</green>]</dark_gray> %rank_prefix%%player_name_colored%"
+  # Shown instead of 'join' the first time someone joins. Empty = use 'join'.
+  first-join: "<light_purple>✦</light_purple> <gray>Welcome <white>%player_name%</white> to <gradient:#55FFFF:#AA55FF>PHUWMC</gradient> for the first time!"
+
+quit-messages:
+  mode: custom
+  quit: "<dark_gray>[<red>-</red>]</dark_gray> %rank_prefix%%player_name_colored%"
+
+# Private message sent to the player when they join.
+welcome:
+  enabled: true
+  delay-ticks: 10
+  lines:
+    - ""
+    - "  <gray>Welcome back, %player_name_colored%<gray>!"
+    - "  <gray>There are <aqua>%online_players%</aqua> players online."
+    - "  <gray>Type <aqua>/rules</aqua> to read the rules."
+    - ""
+  # Sent instead of 'lines' on a player's first join. Empty = use 'lines'.
+  first-join-lines:
+    - ""
+    - "  <gradient:#55FFFF:#AA55FF><bold>Welcome to PHUWMC!</bold></gradient>"
+    - "  <gray>Please read the rules with <aqua>/rules</aqua> and have fun."
+    - ""
+  title:
+    enabled: false
+    title: "<gradient:#55FFFF:#AA55FF><bold>PHUWMC</bold></gradient>"
+    subtitle: "<gray>Welcome, %player_name%"
+    fade-in-ticks: 10
+    stay-ticks: 60
+    fade-out-ticks: 20
+
+# Protects a circle around the main spawn (/setspawn without a name).
+# Players with phuwmc.spawn.bypass (operators by default) are not affected
+# by the build and interaction rules.
+protection:
+  enabled: true
+  # Radius in blocks around the main spawn.
+  radius: 48
+  prevent-block-break: true
+  prevent-block-place: true
+  # Stops opening chests, doors, buttons and trampling farmland.
+  prevent-interaction: false
+  prevent-pvp: true
+  prevent-fall-damage: true
+  # Stops ALL damage at spawn (mobs, fire, drowning...).
+  prevent-all-damage: false
+  prevent-hunger: true
+  # Stops creepers and TNT from destroying spawn.
+  prevent-explosions: true
+  # Players who fall into the void in the spawn's world are sent back to spawn.
+  void-teleport: true
+
+# /hideplayers lets players hide everyone else (resets when they leave).
+player-visibility:
+  enabled: true
+
+# /rules
+rules:
+  enabled: true
+  lines:
+    - "<gradient:#55FFFF:#AA55FF><bold>PHUWMC Rules</bold></gradient>"
+    - "<gray>1. <white>Be respectful to everyone."
+    - "<gray>2. <white>No griefing or stealing."
+    - "<gray>3. <white>No cheating, hacked clients or exploits."
+    - "<gray>4. <white>No spamming or advertising."
+    - "<gray>5. <white>Listen to staff."
+
+# /serverinfo
+server-info:
+  enabled: true
+  lines:
+    - "<gradient:#55FFFF:#AA55FF><bold>PHUWMC</bold></gradient>"
+    - "<gray>Players online: <aqua>%online_players%</aqua>/<aqua>%max_players%</aqua>"
+    - "<gray>Server TPS: <aqua>%tps%</aqua>"
+    - "<gray>Type <aqua>/rules</aqua> for the rules and <aqua>/spawn</aqua> to get back to spawn."

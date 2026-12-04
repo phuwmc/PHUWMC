@@ -1,0 +1,262 @@
+package com.phuwmc.core.motd;
+
+import com.destroystokyo.paper.event.server.PaperServerListPingEvent;
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.Cfg;
+import com.phuwmc.core.core.ConfigFile;
+import com.phuwmc.core.core.Module;
+import com.phuwmc.core.core.ReloadResult;
+import com.phuwmc.core.core.Text;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.Bukkit;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.util.CachedServerIcon;
+
+import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.logging.Level;
+
+/**
+ * The message, player count and icon shown in the multiplayer server list.
+ * The ping event can run off the main thread, so it only reads an immutable
+ * settings snapshot and thread-safe server values.
+ */
+public final class MotdModule extends Module implements Listener {
+
+    public record Motd(String line1, String line2, String icon) {
+    }
+
+    public record Settings(
+            boolean random,
+            Map<String, List<Motd>> sets,
+            boolean maintenanceEnabled,
+            boolean fullEnabled,
+            boolean hidePlayerCount,
+            int maxPlayers,
+            boolean maxIsOnlinePlusOne,
+            List<String> hoverLines,
+            String countText,
+            String defaultIcon
+    ) {
+        static Settings from(Cfg cfg) {
+            Map<String, List<Motd>> sets = new HashMap<>();
+            for (String set : List.of("default", "maintenance", "full")) {
+                List<Motd> motds = new ArrayList<>();
+                List<?> raw = cfg.user().getList("motds." + set);
+                if (raw != null) {
+                    int index = 0;
+                    for (Object item : raw) {
+                        index++;
+                        if (item instanceof Map<?, ?> map) {
+                            Object l1 = map.get("line1");
+                            Object l2 = map.get("line2");
+                            Object icon = map.get("icon");
+                            motds.add(new Motd(l1 == null ? "" : String.valueOf(l1), l2 == null ? "" : String.valueOf(l2),
+                                    icon == null ? "" : String.valueOf(icon)));
+                        } else {
+                            cfg.warn("motds." + set + " entry " + index + " needs line1 and line2. Skipping it.");
+                        }
+                    }
+                }
+                sets.put(set, List.copyOf(motds));
+            }
+            if (sets.get("default").isEmpty()) {
+                cfg.warn("motds.default has no MOTDs. Using a plain fallback.");
+                sets.put("default", List.of(new Motd("<aqua>" + "%server_name%", "", "")));
+            }
+            String max = cfg.string("players.max-players").trim();
+            int maxPlayers = -1;
+            boolean plusOne = false;
+            if (max.equalsIgnoreCase("online+1")) {
+                plusOne = true;
+            } else {
+                try {
+                    maxPlayers = Integer.parseInt(max);
+                } catch (NumberFormatException e) {
+                    cfg.warn("players.max-players must be a number, -1, or online+1. Using the server's real value.");
+                }
+            }
+            return new Settings(
+                    cfg.choice("rotation", "random", "sequential").equals("random"),
+                    Map.copyOf(sets),
+                    cfg.bool("conditions.maintenance-when-whitelisted"),
+                    cfg.bool("conditions.full-when-full"),
+                    cfg.bool("players.hide-count"),
+                    maxPlayers,
+                    plusOne,
+                    cfg.lines("players.hover"),
+                    cfg.string("players.count-text"),
+                    cfg.string("icon"));
+        }
+    }
+
+    private final ConfigFile file;
+    private volatile Settings settings;
+    private volatile Map<String, CachedServerIcon> icons = Map.of();
+    private final AtomicInteger sequence = new AtomicInteger();
+
+    public MotdModule(PHUWMCCore plugin) {
+        super(plugin, "motd");
+        this.file = new ConfigFile(plugin, "motd.yml");
+    }
+
+    @Override
+    protected ReloadResult onEnable() {
+        saveDefaultIcon();
+        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
+        loadIcons();
+        listen(this);
+        return loaded.result();
+    }
+
+    @Override
+    protected ReloadResult onReload() {
+        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        if (loaded.value() == null) {
+            return ReloadResult.FAILED;
+        }
+        settings = loaded.value();
+        return loadIcons() ? loaded.result() : ReloadResult.WARNINGS.and(loaded.result());
+    }
+
+    /** Picks the MOTD that applies right now. */
+    public Motd current(int online, int max) {
+        Settings s = settings;
+        String set = "default";
+        if (s.maintenanceEnabled() && Bukkit.hasWhitelist() && !s.sets().get("maintenance").isEmpty()) {
+            set = "maintenance";
+        } else if (s.fullEnabled() && online >= max && !s.sets().get("full").isEmpty()) {
+            set = "full";
+        }
+        List<Motd> options = s.sets().get(set);
+        int index = s.random()
+                ? ThreadLocalRandom.current().nextInt(options.size())
+                : Math.floorMod(sequence.getAndIncrement(), options.size());
+        return options.get(index);
+    }
+
+    public Component render(Motd motd) {
+        return Text.parse(plugin.placeholders().apply(motd.line1() + "\n" + motd.line2(), null));
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onPing(PaperServerListPingEvent event) {
+        Settings s = settings;
+        Motd motd = current(event.getNumPlayers(), event.getMaxPlayers());
+        event.motd(render(motd));
+
+        String iconName = motd.icon().isBlank() ? s.defaultIcon() : motd.icon();
+        CachedServerIcon icon = icons.get(iconName);
+        if (icon != null) {
+            event.setServerIcon(icon);
+        }
+
+        if (s.hidePlayerCount()) {
+            event.setHidePlayers(true);
+            return;
+        }
+        if (s.maxIsOnlinePlusOne()) {
+            event.setMaxPlayers(event.getNumPlayers() + 1);
+        } else if (s.maxPlayers() >= 0) {
+            event.setMaxPlayers(s.maxPlayers());
+        }
+        if (!s.hoverLines().isEmpty()) {
+            List<PaperServerListPingEvent.ListedPlayerInfo> listed = event.getListedPlayers();
+            listed.clear();
+            for (String line : s.hoverLines()) {
+                // The hover list only supports legacy colour codes, so gradients become their nearest colours.
+                String text = LegacyComponentSerializer.legacySection()
+                        .serialize(Text.parse(plugin.placeholders().apply(line, null)));
+                listed.add(new PaperServerListPingEvent.ListedPlayerInfo(text, new UUID(0, 0)));
+            }
+        }
+        if (!s.countText().isBlank()) {
+            // A protocol the client cannot match makes it show this text instead of the player count.
+            event.setVersion(LegacyComponentSerializer.legacySection()
+                    .serialize(Text.parse(plugin.placeholders().apply(s.countText(), null))));
+            event.setProtocolVersion(-1);
+        }
+    }
+
+    // ---- Icons ------------------------------------------------------------------------
+
+    private File iconFolder() {
+        return new File(plugin.getDataFolder(), "icons");
+    }
+
+    private void saveDefaultIcon() {
+        File folder = iconFolder();
+        if (!folder.exists()) {
+            plugin.saveResource("icons/server-icon.png", false);
+        }
+    }
+
+    /** Loads every icon the settings mention. Images of any size are scaled to 64x64. */
+    private boolean loadIcons() {
+        Settings s = settings;
+        List<String> names = new ArrayList<>();
+        if (!s.defaultIcon().isBlank()) {
+            names.add(s.defaultIcon());
+        }
+        s.sets().values().forEach(list -> list.forEach(m -> {
+            if (!m.icon().isBlank()) {
+                names.add(m.icon());
+            }
+        }));
+        boolean ok = true;
+        Map<String, CachedServerIcon> loaded = new HashMap<>();
+        for (String name : names) {
+            if (loaded.containsKey(name)) {
+                continue;
+            }
+            File iconFile = new File(iconFolder(), name);
+            if (!iconFile.toPath().normalize().startsWith(iconFolder().toPath().normalize())) {
+                plugin.getLogger().warning("[motd.yml] Icon '" + name + "' must be inside plugins/PHUWMC/icons/.");
+                ok = false;
+                continue;
+            }
+            try (InputStream in = Files.newInputStream(iconFile.toPath())) {
+                BufferedImage image = ImageIO.read(in);
+                if (image == null) {
+                    throw new IOException("not a PNG or JPEG image");
+                }
+                loaded.put(name, Bukkit.loadServerIcon(scale(image)));
+            } catch (Exception e) {
+                plugin.getLogger().log(Level.WARNING, "[motd.yml] Could not load icon icons/" + name + ": " + e.getMessage());
+                ok = false;
+            }
+        }
+        icons = Map.copyOf(loaded);
+        return ok;
+    }
+
+    private static BufferedImage scale(BufferedImage source) {
+        if (source.getWidth() == 64 && source.getHeight() == 64) {
+            return source;
+        }
+        BufferedImage scaled = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = scaled.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.drawImage(source, 0, 0, 64, 64, null);
+        g.dispose();
+        return scaled;
+    }
+}

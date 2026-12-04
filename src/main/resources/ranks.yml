@@ -1,0 +1,98 @@
+# ==============================================================
+#  PHUWMC Core - ranks
+# ==============================================================
+# Apply changes with /rank reload. Assign ranks in game with /rank set <player> <rank>.
+#
+# Colours: "#RRGGBB" in quotes (without quotes YAML treats # as a comment),
+# or a Minecraft colour name such as red, aqua, gold or gray.
+#
+# Settings for each rank:
+#   display-name   name shown in /rank messages and %rank_name%
+#   weight         higher = more senior; also the order in the tab list
+#   show-prefix    show the prefix tag in chat and the tab list
+#   prefix         the tag text, e.g. ADMIN
+#   prefix-color   tag colour
+#   prefix-bold    tag in bold
+#   name-color     username colour in chat and the tab list
+#   chat-color     (optional) message colour for this rank; empty = chat.yml's message-color
+#   chat-format    (optional) a whole chat format just for this rank; empty = chat.yml's format
+#   tab-format     (optional) tab list name format just for this rank; empty = tab.yml's format
+#   inherits       ranks whose permissions this rank also gets
+#   can-manage     ranks this rank may give out and take away with /rank set (also needs phuwmc.rank.set)
+#   permissions    permission nodes this rank gets. Start a node with - to deny it,
+#                  even if it is inherited. Nothing is granted unless it is listed here.
+#
+# Server operators and the console can always set any rank, which is how you make the first Admin.
+
+# Rank for players who have not been given one.
+# It cannot be a rank that grants phuwmc.admin or phuwmc.rank.set.
+default-rank: guest
+
+ranks:
+  admin:
+    display-name: "Admin"
+    weight: 100
+    show-prefix: true
+    prefix: "ADMIN"
+    prefix-color: "#FF5555"
+    prefix-bold: true
+    name-color: "#FF9B9B"
+    chat-color: ""
+    inherits: [mod]
+    can-manage: [mod, patron, guest]
+    permissions:
+      # Every PHUWMC command: ranks, holograms, spawn, tab, MOTD and reloads.
+      - phuwmc.admin
+      # Vanilla commands are NOT granted automatically. Add the ones you want, for example:
+      # - minecraft.command.gamemode
+      # - minecraft.command.teleport
+      # - minecraft.command.give
+
+  mod:
+    display-name: "Mod"
+    weight: 50
+    show-prefix: true
+    prefix: "MOD"
+    prefix-color: "#55E6FF"
+    prefix-bold: true
+    name-color: "#AEF3FF"
+    chat-color: ""
+    inherits: [patron]
+    can-manage: []
+    permissions:
+      - phuwmc.spawn.others
+      # Moderation commands, uncomment the ones you want mods to have:
+      # - minecraft.command.kick
+      # - minecraft.command.ban
+      # - minecraft.command.pardon
+
+  patron:
+    display-name: "Patron"
+    weight: 20
+    show-prefix: true
+    prefix: "PATRON"
+    prefix-color: "#FFAA00"
+    prefix-bold: true
+    name-color: "#FFD37A"
+    chat-color: ""
+    inherits: [guest]
+    can-manage: []
+    permissions: []
+      # Donor perks go here, for example permissions from other plugins:
+      # - someplugin.feature
+
+  guest:
+    display-name: "Guest"
+    weight: 0
+    # Guests have no tag; their name is simply grey.
+    show-prefix: false
+    prefix: "GUEST"
+    prefix-color: "#AAAAAA"
+    prefix-bold: false
+    name-color: "#AAAAAA"
+    chat-color: ""
+    inherits: []
+    can-manage: []
+    # Basic commands (/spawn, /rules, /hideplayers, chat) are allowed for everyone by default,
+    # so nothing is needed here. Use a - entry to take one away, e.g. - phuwmc.hideplayers
+    permissions: []

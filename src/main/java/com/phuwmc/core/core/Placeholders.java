@@ -1,0 +1,97 @@
+package com.phuwmc.core.core;
+
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.ranks.Rank;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Replaces %placeholders% in configured text before it is parsed as MiniMessage.
+ * Values that come from players or the world are escaped, so they can never inject tags.
+ * Placeholders that need a player are left untouched when there is no player.
+ */
+public final class Placeholders {
+
+    private static final Pattern TOKEN = Pattern.compile("%([a-zA-Z0-9_:\\-]+)%");
+
+    private final PHUWMCCore plugin;
+
+    public Placeholders(PHUWMCCore plugin) {
+        this.plugin = plugin;
+    }
+
+    /** @param player the viewer or subject, or null for server-wide text such as the MOTD */
+    public String apply(String text, Player player) {
+        if (text == null || text.indexOf('%') < 0) {
+            return text == null ? "" : text;
+        }
+        // Animations first, so their frames can contain other placeholders.
+        String withAnimations = replace(text, key -> animation(key));
+        return replace(withAnimations, key -> value(key, player));
+    }
+
+    /** True when text contains anything that changes over time and needs refreshing. */
+    public static boolean isDynamic(String text) {
+        return text != null && TOKEN.matcher(text).find();
+    }
+
+    private interface Resolver {
+        String resolve(String key);
+    }
+
+    private static String replace(String text, Resolver resolver) {
+        Matcher matcher = TOKEN.matcher(text);
+        StringBuilder out = new StringBuilder(text.length() + 16);
+        while (matcher.find()) {
+            String value = resolver.resolve(matcher.group(1).toLowerCase(Locale.ROOT));
+            matcher.appendReplacement(out, Matcher.quoteReplacement(value == null ? matcher.group() : value));
+        }
+        matcher.appendTail(out);
+        return out.toString();
+    }
+
+    private String animation(String key) {
+        if (!key.startsWith("animation:")) {
+            return null;
+        }
+        CoreSettings.Animation animation = plugin.coreSettings().animations().get(key.substring("animation:".length()));
+        return animation == null ? null : animation.frame(Bukkit.getCurrentTick());
+    }
+
+    private String value(String key, Player player) {
+        switch (key) {
+            case "online_players":
+                return String.valueOf(Bukkit.getOnlinePlayers().size());
+            case "max_players":
+                return String.valueOf(Bukkit.getMaxPlayers());
+            case "server_name":
+                return plugin.coreSettings().serverName();
+            case "tps":
+                return String.format(Locale.ROOT, "%.1f", Math.min(20.0, Bukkit.getTPS()[0]));
+            default:
+                break;
+        }
+        if (player == null) {
+            return null;
+        }
+        Rank rank = plugin.rankOf(player.getUniqueId());
+        return switch (key) {
+            case "player_name" -> player.getName();
+            case "player_displayname" -> Text.serialize(player.displayName());
+            case "player_name_colored" -> Text.colorTag(plugin.nameColor(rank)) + player.getName() + "</color>";
+            case "player_ping" -> String.valueOf(player.getPing());
+            case "player_world" -> Text.escape(player.getWorld().getName());
+            case "rank" -> rank == null ? "" : Text.serialize(rank.displayComponent());
+            case "rank_name" -> rank == null ? "" : Text.escape(rank.displayName());
+            case "rank_id" -> rank == null ? "" : rank.id();
+            case "rank_prefix" -> rank == null || !rank.showPrefix() ? ""
+                    : Text.serialize(rank.prefixComponent()) + " ";
+            case "rank_color" -> rank == null ? "<white>" : Text.colorTag(plugin.nameColor(rank));
+            default -> null;
+        };
+    }
+}

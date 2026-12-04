@@ -1,0 +1,46 @@
+# ==============================================================
+#  PHUWMC Core - holograms
+# ==============================================================
+# Holograms are easiest to manage in game:
+#   /hologram create <name> [text]   /hologram edit <name>   /hologram list
+#
+# You can also edit this file, then run /hologram reload.
+# (Run the reload before using /hologram again, or in-game edits will
+#  overwrite your file changes.)
+#
+# Lines use MiniMessage (colours, HEX, gradients). Leave a line empty ("") for a gap.
+# Placeholders: %online_players%  %max_players%  %server_name%  %tps%  %animation:<name>%
+# Holograms are shared by everyone, so per-player placeholders such as
+# %player_name% are not available here.
+
+defaults:
+  # Gap between lines, in blocks.
+  line-spacing: 0.3
+  # How often holograms with placeholders or animations refresh (20 ticks = 1 second).
+  # Holograms without them are never updated. 0 = never refresh.
+  update-interval-ticks: 20
+  # center = always faces the player; fixed; vertical; horizontal.
+  billboard: center
+  # default = Minecraft's dark box; none = no box; or "#RRGGBB" / "#AARRGGBB".
+  background: default
+  shadow: false
+  # true = visible through blocks.
+  see-through: false
+  # Text size (1.0 = normal).
+  scale: 1.0
+  # How far away holograms can be seen (1.0 = normal entity range).
+  view-range: 1.0
+
+# Each hologram can also override line-spacing, billboard, background,
+# shadow, see-through and scale.
+holograms: {}
+#  welcome:
+#    world: world
+#    x: 0.5
+#    y: 72.0
+#    z: 0.5
+#    lines:
+#      - "%animation:title%"
+#      - "<gray>Welcome to the server!"
+#      - ""
+#      - "<aqua>%online_players%</aqua> <gray>players online"

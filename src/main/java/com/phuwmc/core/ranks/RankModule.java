@@ -1,0 +1,214 @@
+package com.phuwmc.core.ranks;
+
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.ConfigFile;
+import com.phuwmc.core.core.Module;
+import com.phuwmc.core.core.ReloadResult;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.permissions.PermissionAttachment;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.logging.Level;
+
+/**
+ * Ranks and their permissions. Built on SimpleChat's storage and permission code,
+ * with ranks now defined in ranks.yml instead of in code.
+ */
+public final class RankModule extends Module implements Listener {
+
+    /** A player found by name, online or offline. */
+    public record Target(UUID uuid, String name) {
+    }
+
+    private final ConfigFile file;
+    private volatile RankRegistry registry;
+    private PlayerRankStore store;
+    private final Map<UUID, PermissionAttachment> attachments = new HashMap<>();
+
+    public RankModule(PHUWMCCore plugin) {
+        super(plugin, "ranks");
+        this.file = new ConfigFile(plugin, "ranks.yml");
+    }
+
+    @Override
+    protected ReloadResult onEnable() {
+        ConfigFile.Loaded<RankRegistry> loaded = file.load(RankRegistry::from);
+        if (loaded.value() == null) {
+            plugin.getLogger().severe("The ranks module is OFF until ranks.yml is fixed. Then run /rank reload or /phuwmc reload.");
+            return ReloadResult.FAILED;
+        }
+        registry = loaded.value();
+
+        Path data = plugin.getDataFolder().toPath().resolve("data").resolve("players.yml");
+        migrateFromSimpleChat(data);
+        store = new PlayerRankStore(data, plugin.writer());
+        try {
+            store.load();
+        } catch (IOException | InvalidConfigurationException e) {
+            plugin.getLogger().log(Level.SEVERE, "Could not load data/players.yml. The file has NOT been changed."
+                    + " The ranks module is OFF until you fix it and run /phuwmc reload.", e);
+            store = null;
+            return ReloadResult.FAILED;
+        }
+        plugin.getLogger().info("Loaded " + registry.all().size() + " ranks and " + store.size() + " assigned players.");
+
+        listen(this);
+        plugin.getServer().getOnlinePlayers().forEach(this::applyPermissions);
+        return loaded.result();
+    }
+
+    @Override
+    protected ReloadResult onReload() {
+        ConfigFile.Loaded<RankRegistry> loaded = file.load(RankRegistry::from);
+        if (loaded.value() == null) {
+            return ReloadResult.FAILED;
+        }
+        Map<UUID, Rank> before = new HashMap<>();
+        plugin.getServer().getOnlinePlayers().forEach(p -> before.put(p.getUniqueId(), rankOf(p.getUniqueId())));
+        registry = loaded.value();
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            applyPermissions(player);
+            // Fired for everyone, because colours and prefixes may have changed even if the rank did not.
+            plugin.getServer().getPluginManager().callEvent(new PlayerRankChangeEvent(
+                    player.getUniqueId(), player.getName(), before.get(player.getUniqueId()), rankOf(player.getUniqueId())));
+        }
+        return loaded.result();
+    }
+
+    @Override
+    protected void onDisable() {
+        plugin.getServer().getOnlinePlayers().forEach(this::clearPermissions);
+        attachments.clear();
+    }
+
+    // ---- Public API -------------------------------------------------------------------
+
+    public RankRegistry registry() {
+        return registry;
+    }
+
+    /** The player's assigned rank, or the default rank. Safe from any thread. */
+    public Rank rankOf(UUID uuid) {
+        RankRegistry current = registry;
+        if (store == null) {
+            return current.defaultRank();
+        }
+        return store.get(uuid)
+                .flatMap(entry -> current.get(entry.rankId()))
+                .orElse(current.defaultRank());
+    }
+
+    /** The rank stored for the player, if one was assigned (it may no longer exist in ranks.yml). */
+    public Optional<String> assignedRankId(UUID uuid) {
+        return store.get(uuid).map(PlayerRankStore.Entry::rankId);
+    }
+
+    public void setRank(Target target, Rank rank) {
+        Rank old = rankOf(target.uuid());
+        store.set(target.uuid(), target.name(), rank.id());
+        changed(target, old);
+    }
+
+    /** @return false if the player had no assigned rank */
+    public boolean removeRank(Target target) {
+        Rank old = rankOf(target.uuid());
+        if (!store.remove(target.uuid())) {
+            return false;
+        }
+        changed(target, old);
+        return true;
+    }
+
+    private void changed(Target target, Rank old) {
+        Player online = plugin.getServer().getPlayer(target.uuid());
+        if (online != null) {
+            applyPermissions(online);
+        }
+        plugin.getServer().getPluginManager().callEvent(
+                new PlayerRankChangeEvent(target.uuid(), target.name(), old, rankOf(target.uuid())));
+    }
+
+    /**
+     * Finds an online or previously seen player without contacting Mojang, which
+     * would stall the server and could match someone who has never joined.
+     */
+    public Optional<Target> resolve(String input) {
+        Player online = plugin.getServer().getPlayerExact(input);
+        if (online != null) {
+            return Optional.of(new Target(online.getUniqueId(), online.getName()));
+        }
+        OfflinePlayer cached = plugin.getServer().getOfflinePlayerIfCached(input);
+        if (cached != null && (cached.hasPlayedBefore() || store.get(cached.getUniqueId()).isPresent())) {
+            return Optional.of(new Target(cached.getUniqueId(), cached.getName() != null ? cached.getName() : input));
+        }
+        return store.findByName(input).map(uuid ->
+                new Target(uuid, store.get(uuid).map(PlayerRankStore.Entry::name).orElse(input)));
+    }
+
+    public java.util.List<String> knownNames() {
+        return store == null ? java.util.List.of() : store.knownNames();
+    }
+
+    // ---- Permissions ------------------------------------------------------------------
+
+    /** Early priority, so other plugins' join handlers already see the permissions. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        store.updateName(player.getUniqueId(), player.getName());
+        applyPermissions(player);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        clearPermissions(event.getPlayer());
+    }
+
+    public void applyPermissions(Player player) {
+        clearPermissions(player);
+        Rank rank = rankOf(player.getUniqueId());
+        PermissionAttachment attachment = player.addAttachment(plugin);
+        attachment.setPermission(rank.groupPermission(), true);
+        rank.permissions().forEach(attachment::setPermission);
+        attachments.put(player.getUniqueId(), attachment);
+        // Refreshes which commands the player's client shows and can tab-complete.
+        player.updateCommands();
+    }
+
+    private void clearPermissions(Player player) {
+        PermissionAttachment attachment = attachments.remove(player.getUniqueId());
+        if (attachment != null) {
+            player.removeAttachment(attachment);
+        }
+    }
+
+    // ---- SimpleChat migration ---------------------------------------------------------
+
+    private void migrateFromSimpleChat(Path target) {
+        Path old = plugin.getDataFolder().toPath().getParent().resolve("SimpleChat").resolve("ranks.yml");
+        if (Files.exists(target) || !Files.exists(old)) {
+            return;
+        }
+        try {
+            Files.createDirectories(target.getParent());
+            Files.copy(old, target);
+            plugin.getLogger().info("Imported player ranks from plugins/SimpleChat/ranks.yml into data/players.yml."
+                    + " You can now remove the SimpleChat jar.");
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.WARNING, "Could not import SimpleChat ranks", e);
+        }
+    }
+}

@@ -14,7 +14,7 @@ repositories {
 
 // The exact Paper API build to compile against. Pin it so every build is repeatable.
 // Pass -PpaperApi=26.3.build.<n>-stable to try another build.
-val paperApi: String = (findProperty("paperApi") as String?) ?: "26.3.build.+"
+val paperApi: String = (findProperty("paperApi") as String?) ?: "26.3.build.273-stable"
 
 dependencies {
     // Provided by the server at runtime, so nothing is bundled into the jar.

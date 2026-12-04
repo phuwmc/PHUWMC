@@ -1,0 +1,201 @@
+package com.phuwmc.core.tab;
+
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.Cfg;
+import com.phuwmc.core.core.ConfigFile;
+import com.phuwmc.core.core.Module;
+import com.phuwmc.core.core.ReloadResult;
+import com.phuwmc.core.core.Text;
+import com.phuwmc.core.ranks.PlayerRankChangeEvent;
+import com.phuwmc.core.ranks.Rank;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Tab list header, footer and player names. Updates when players join or quit,
+ * when a rank changes, and (optionally) on a timer for animations and live values
+ * such as ping. Only changed text is sent to players.
+ */
+public final class TabModule extends Module implements Listener {
+
+    /** A header or footer: one or more frames of lines, shown in turn. */
+    public record Section(boolean enabled, List<List<String>> frames, int frameIntervalTicks) {
+
+        List<String> currentFrame() {
+            if (frames.size() == 1) {
+                return frames.getFirst();
+            }
+            return frames.get((int) ((Bukkit.getCurrentTick() / frameIntervalTicks) % frames.size()));
+        }
+
+        static Section from(Cfg cfg, String path) {
+            List<List<String>> frames = new ArrayList<>();
+            List<?> rawFrames = cfg.user().getList(path + ".frames");
+            if (rawFrames != null && !rawFrames.isEmpty()) {
+                for (Object frame : rawFrames) {
+                    if (frame instanceof List<?> list) {
+                        frames.add(list.stream().map(o -> o == null ? "" : String.valueOf(o)).toList());
+                    } else if (frame != null) {
+                        frames.add(List.of(String.valueOf(frame).split("\n", -1)));
+                    }
+                }
+            }
+            if (frames.isEmpty()) {
+                frames.add(cfg.lines(path + ".lines"));
+            }
+            return new Section(cfg.bool(path + ".enabled"), List.copyOf(frames),
+                    cfg.integer(path + ".frame-interval-ticks", 1, 72000));
+        }
+    }
+
+    public record Settings(int updateIntervalTicks, Section header, Section footer,
+                           boolean namesEnabled, String nameFormat, boolean sortByRank) {
+        static Settings from(Cfg cfg) {
+            return new Settings(
+                    cfg.integer("update-interval-ticks", 0, 72000),
+                    Section.from(cfg, "header"),
+                    Section.from(cfg, "footer"),
+                    cfg.bool("player-names.enabled"),
+                    cfg.string("player-names.format"),
+                    cfg.bool("player-names.sort-by-rank"));
+        }
+    }
+
+    private record Shown(Component header, Component footer, Component name) {
+    }
+
+    private final ConfigFile file;
+    private Settings settings;
+    private BukkitTask timer;
+    private final Map<UUID, Shown> shown = new HashMap<>();
+
+    public TabModule(PHUWMCCore plugin) {
+        super(plugin, "tab");
+        this.file = new ConfigFile(plugin, "tab.yml");
+    }
+
+    @Override
+    protected ReloadResult onEnable() {
+        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
+        listen(this);
+        start();
+        return loaded.result();
+    }
+
+    @Override
+    protected ReloadResult onReload() {
+        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        if (loaded.value() == null) {
+            return ReloadResult.FAILED;
+        }
+        // Clear what was shown first, so a section switched off does not leave old text behind.
+        plugin.getServer().getOnlinePlayers().forEach(this::reset);
+        settings = loaded.value();
+        cancelTask(timer);
+        start();
+        return loaded.result();
+    }
+
+    @Override
+    protected void onDisable() {
+        plugin.getServer().getOnlinePlayers().forEach(this::reset);
+        shown.clear();
+    }
+
+    private void start() {
+        shown.clear();
+        refreshAll();
+        if (settings.updateIntervalTicks() > 0) {
+            timer = repeat(this::refreshAll, settings.updateIntervalTicks(), settings.updateIntervalTicks());
+        }
+    }
+
+    public void refreshAll() {
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            refresh(player);
+        }
+    }
+
+    public void refresh(Player player) {
+        Shown before = shown.get(player.getUniqueId());
+        Component header = render(settings.header(), player);
+        Component footer = render(settings.footer(), player);
+        Component name = null;
+
+        if (settings.header().enabled() || settings.footer().enabled()) {
+            if (before == null || !header.equals(before.header()) || !footer.equals(before.footer())) {
+                player.sendPlayerListHeaderAndFooter(header, footer);
+            }
+        }
+        if (settings.namesEnabled()) {
+            Rank rank = plugin.rankOf(player.getUniqueId());
+            String format = rank != null && !rank.tabFormat().isBlank() ? rank.tabFormat() : settings.nameFormat();
+            name = Text.parse(plugin.placeholders().apply(format, player));
+            if (before == null || !name.equals(before.name())) {
+                player.playerListName(name);
+            }
+            int order = settings.sortByRank() && rank != null ? rank.weight() : 0;
+            if (player.getPlayerListOrder() != order) {
+                player.setPlayerListOrder(order);
+            }
+        }
+        shown.put(player.getUniqueId(), new Shown(header, footer, name));
+    }
+
+    private Component render(Section section, Player player) {
+        if (!section.enabled()) {
+            return Component.empty();
+        }
+        return Text.parse(plugin.placeholders().apply(String.join("\n", section.currentFrame()), player));
+    }
+
+    private void reset(Player player) {
+        player.sendPlayerListHeaderAndFooter(Component.empty(), Component.empty());
+        player.playerListName(null);
+        player.setPlayerListOrder(0);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        refresh(event.getPlayer());
+        // Everyone else's "online players" count changed too.
+        for (Player other : plugin.getServer().getOnlinePlayers()) {
+            if (!other.equals(event.getPlayer())) {
+                refresh(other);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        shown.remove(event.getPlayer().getUniqueId());
+        // The player still counts as online during this event, so update on the next tick.
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (isEnabled()) {
+                refreshAll();
+            }
+        });
+    }
+
+    @EventHandler
+    public void onRankChange(PlayerRankChangeEvent event) {
+        Player player = plugin.getServer().getPlayer(event.getPlayerId());
+        if (player != null) {
+            refresh(player);
+        }
+    }
+}

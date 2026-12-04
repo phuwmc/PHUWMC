@@ -1,0 +1,397 @@
+package com.phuwmc.core.spawn;
+
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.Cfg;
+import com.phuwmc.core.core.ConfigFile;
+import com.phuwmc.core.core.Module;
+import com.phuwmc.core.core.ReloadResult;
+import com.phuwmc.core.core.Text;
+import net.kyori.adventure.title.Title;
+import org.bukkit.Location;
+import org.bukkit.block.Block;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+
+import java.io.IOException;
+import java.time.Duration;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.logging.Level;
+
+/**
+ * Spawn points, join/quit messages, welcome messages, spawn protection,
+ * rules, server info and the player visibility toggle.
+ */
+public final class SpawnModule extends Module implements Listener {
+
+    public static final String BYPASS = "phuwmc.spawn.bypass";
+    public static final String VISIBILITY_EXEMPT = "phuwmc.hideplayers.exempt";
+
+    public record Settings(
+            boolean teleportOnFirstJoin, boolean teleportOnEveryJoin, int joinDelayTicks,
+            boolean teleportOnRespawn, boolean perWorld,
+            String joinMode, String joinMessage, String firstJoinMessage, String quitMode, String quitMessage,
+            boolean welcomeEnabled, int welcomeDelayTicks, List<String> welcomeLines, List<String> firstJoinLines,
+            boolean titleEnabled, String title, String subtitle, int fadeIn, int stay, int fadeOut,
+            boolean protection, int radius, boolean preventBreak, boolean preventPlace, boolean preventInteract,
+            boolean preventPvp, boolean preventFall, boolean preventAllDamage, boolean preventHunger,
+            boolean preventExplosions, boolean voidTeleport,
+            boolean visibilityEnabled,
+            boolean rulesEnabled, List<String> rules,
+            boolean infoEnabled, List<String> info
+    ) {
+        static Settings from(Cfg c) {
+            return new Settings(
+                    c.bool("teleport.on-first-join"), c.bool("teleport.on-every-join"),
+                    c.integer("teleport.join-delay-ticks", 0, 1200), c.bool("teleport.on-respawn"),
+                    c.bool("teleport.per-world-spawns"),
+                    c.choice("join-messages.mode", "custom", "vanilla", "none"),
+                    c.string("join-messages.join"), c.string("join-messages.first-join"),
+                    c.choice("quit-messages.mode", "custom", "vanilla", "none"),
+                    c.string("quit-messages.quit"),
+                    c.bool("welcome.enabled"), c.integer("welcome.delay-ticks", 0, 1200),
+                    c.lines("welcome.lines"), c.lines("welcome.first-join-lines"),
+                    c.bool("welcome.title.enabled"), c.string("welcome.title.title"), c.string("welcome.title.subtitle"),
+                    c.integer("welcome.title.fade-in-ticks", 0, 200), c.integer("welcome.title.stay-ticks", 0, 600),
+                    c.integer("welcome.title.fade-out-ticks", 0, 200),
+                    c.bool("protection.enabled"), c.integer("protection.radius", 1, 10000),
+                    c.bool("protection.prevent-block-break"), c.bool("protection.prevent-block-place"),
+                    c.bool("protection.prevent-interaction"), c.bool("protection.prevent-pvp"),
+                    c.bool("protection.prevent-fall-damage"), c.bool("protection.prevent-all-damage"),
+                    c.bool("protection.prevent-hunger"), c.bool("protection.prevent-explosions"),
+                    c.bool("protection.void-teleport"),
+                    c.bool("player-visibility.enabled"),
+                    c.bool("rules.enabled"), c.lines("rules.lines"),
+                    c.bool("server-info.enabled"), c.lines("server-info.lines"));
+        }
+    }
+
+    private final ConfigFile file;
+    private Settings settings;
+    private SpawnStore store;
+    /** Players who have hidden everyone else with /hideplayers. Reset when they leave. */
+    private final Set<UUID> hidingOthers = new HashSet<>();
+
+    public SpawnModule(PHUWMCCore plugin) {
+        super(plugin, "spawn");
+        this.file = new ConfigFile(plugin, "spawn.yml");
+    }
+
+    @Override
+    protected ReloadResult onEnable() {
+        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
+        store = new SpawnStore(plugin.getDataFolder().toPath().resolve("data").resolve("spawns.yml"), plugin.writer());
+        try {
+            store.load();
+        } catch (IOException | InvalidConfigurationException e) {
+            plugin.getLogger().log(Level.SEVERE, "Could not load data/spawns.yml. The file has NOT been changed."
+                    + " The spawn module is OFF until you fix it and run /phuwmc reload spawn.", e);
+            return ReloadResult.FAILED;
+        }
+        if (store.get(SpawnStore.MAIN) == null) {
+            plugin.getLogger().info("No spawn set yet. Stand where you want it and run /setspawn.");
+        }
+        listen(this);
+        return loaded.result();
+    }
+
+    @Override
+    protected ReloadResult onReload() {
+        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        if (loaded.value() == null) {
+            return ReloadResult.FAILED;
+        }
+        settings = loaded.value();
+        if (!settings.visibilityEnabled()) {
+            showEveryoneAgain();
+        }
+        return loaded.result();
+    }
+
+    @Override
+    protected void onDisable() {
+        showEveryoneAgain();
+    }
+
+    public Settings settings() {
+        return settings;
+    }
+
+    public SpawnStore store() {
+        return store;
+    }
+
+    /** The spawn a player should use: their world's own spawn if per-world spawns are on, otherwise main. */
+    public Location spawnFor(Player player) {
+        if (settings.perWorld()) {
+            SpawnStore.Point own = store.get(player.getWorld().getName());
+            if (own != null && own.toLocation() != null) {
+                return own.toLocation();
+            }
+        }
+        SpawnStore.Point main = store.get(SpawnStore.MAIN);
+        return main == null ? null : main.toLocation();
+    }
+
+    // ---- Join and quit ----------------------------------------------------------------
+
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        boolean firstJoin = !player.hasPlayedBefore();
+        Settings s = settings;
+
+        switch (s.joinMode()) {
+            case "none" -> event.joinMessage(null);
+            case "custom" -> {
+                String format = firstJoin && !s.firstJoinMessage().isBlank() ? s.firstJoinMessage() : s.joinMessage();
+                event.joinMessage(format.isBlank() ? null : Text.parse(plugin.placeholders().apply(format, player)));
+            }
+            default -> {
+            }
+        }
+
+        if ((firstJoin && s.teleportOnFirstJoin()) || s.teleportOnEveryJoin()) {
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                Location spawn = spawnFor(player);
+                if (player.isOnline() && spawn != null) {
+                    player.teleportAsync(spawn);
+                }
+            }, Math.max(1, s.joinDelayTicks()));
+        }
+
+        if (s.welcomeEnabled()) {
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (player.isOnline() && isEnabled()) {
+                    welcome(player, firstJoin);
+                }
+            }, Math.max(1, s.welcomeDelayTicks()));
+        }
+
+        if (s.visibilityEnabled() && !player.hasPermission(VISIBILITY_EXEMPT)) {
+            for (UUID viewerId : hidingOthers) {
+                Player viewer = plugin.getServer().getPlayer(viewerId);
+                if (viewer != null) {
+                    viewer.hidePlayer(plugin, player);
+                }
+            }
+        }
+    }
+
+    private void welcome(Player player, boolean firstJoin) {
+        Settings s = settings;
+        List<String> lines = firstJoin && !s.firstJoinLines().isEmpty() ? s.firstJoinLines() : s.welcomeLines();
+        for (String line : lines) {
+            player.sendMessage(Text.parse(plugin.placeholders().apply(line, player)));
+        }
+        if (s.titleEnabled()) {
+            player.showTitle(Title.title(
+                    Text.parse(plugin.placeholders().apply(s.title(), player)),
+                    Text.parse(plugin.placeholders().apply(s.subtitle(), player)),
+                    Title.Times.times(ticks(s.fadeIn()), ticks(s.stay()), ticks(s.fadeOut()))));
+        }
+    }
+
+    private static Duration ticks(int ticks) {
+        return Duration.ofMillis(ticks * 50L);
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onQuit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        switch (settings.quitMode()) {
+            case "none" -> event.quitMessage(null);
+            case "custom" -> event.quitMessage(settings.quitMessage().isBlank() ? null
+                    : Text.parse(plugin.placeholders().apply(settings.quitMessage(), player)));
+            default -> {
+            }
+        }
+        hidingOthers.remove(player.getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onRespawn(PlayerRespawnEvent event) {
+        if (settings.teleportOnRespawn() && !event.isBedSpawn() && !event.isAnchorSpawn()) {
+            Location spawn = spawnFor(event.getPlayer());
+            if (spawn != null) {
+                event.setRespawnLocation(spawn);
+            }
+        }
+    }
+
+    // ---- Protection -------------------------------------------------------------------
+
+    /** True if the location is within the protection radius of the main spawn. */
+    public boolean isProtected(Location location) {
+        Settings s = settings;
+        if (!s.protection() || location == null) {
+            return false;
+        }
+        SpawnStore.Point main = store.get(SpawnStore.MAIN);
+        if (main == null || !main.world().equals(location.getWorld().getName())) {
+            return false;
+        }
+        double dx = location.getX() - main.x();
+        double dz = location.getZ() - main.z();
+        return dx * dx + dz * dz <= (double) s.radius() * s.radius();
+    }
+
+    private boolean blocked(Player player, Location location) {
+        if (player.hasPermission(BYPASS) || !isProtected(location)) {
+            return false;
+        }
+        player.sendActionBar(plugin.messages().get("spawn.protected"));
+        return true;
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent event) {
+        if (settings.preventBreak() && blocked(event.getPlayer(), event.getBlock().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent event) {
+        if (settings.preventPlace() && blocked(event.getPlayer(), event.getBlock().getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onInteract(PlayerInteractEvent event) {
+        Block block = event.getClickedBlock();
+        if (!settings.preventInteract() || block == null
+                || (event.getAction() != Action.RIGHT_CLICK_BLOCK && event.getAction() != Action.PHYSICAL)) {
+            return;
+        }
+        if (event.getAction() == Action.PHYSICAL) {
+            // Trampling farmland and pressure plates: no message, it would spam.
+            if (!event.getPlayer().hasPermission(BYPASS) && isProtected(block.getLocation())) {
+                event.setUseInteractedBlock(Event.Result.DENY);
+            }
+            return;
+        }
+        if (blocked(event.getPlayer(), block.getLocation())) {
+            event.setUseInteractedBlock(Event.Result.DENY);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        Settings s = settings;
+        if (event.getCause() == EntityDamageEvent.DamageCause.VOID && s.voidTeleport()) {
+            Location spawn = spawnFor(player);
+            if (spawn != null && spawn.getWorld().equals(player.getWorld())) {
+                event.setCancelled(true);
+                player.setFallDistance(0);
+                player.teleportAsync(spawn);
+                return;
+            }
+        }
+        if (!isProtected(player.getLocation())) {
+            return;
+        }
+        if (s.preventAllDamage() || (s.preventFall() && event.getCause() == EntityDamageEvent.DamageCause.FALL)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPvp(EntityDamageByEntityEvent event) {
+        if (!settings.preventPvp() || !(event.getEntity() instanceof Player victim)) {
+            return;
+        }
+        Entity damager = event.getDamager();
+        boolean byPlayer = damager instanceof Player
+                || (damager instanceof Projectile projectile && projectile.getShooter() instanceof Player);
+        if (byPlayer && isProtected(victim.getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHunger(FoodLevelChangeEvent event) {
+        if (settings.preventHunger() && event.getEntity() instanceof Player player
+                && event.getFoodLevel() < player.getFoodLevel() && isProtected(player.getLocation())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onEntityExplode(EntityExplodeEvent event) {
+        if (settings.preventExplosions()) {
+            event.blockList().removeIf(block -> isProtected(block.getLocation()));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockExplode(BlockExplodeEvent event) {
+        if (settings.preventExplosions()) {
+            event.blockList().removeIf(block -> isProtected(block.getLocation()));
+        }
+    }
+
+    // ---- Player visibility ------------------------------------------------------------
+
+    /** @return true if the player now hides others */
+    public boolean toggleVisibility(Player viewer) {
+        boolean hide = hidingOthers.add(viewer.getUniqueId());
+        if (!hide) {
+            hidingOthers.remove(viewer.getUniqueId());
+        }
+        for (Player other : plugin.getServer().getOnlinePlayers()) {
+            if (other.equals(viewer)) {
+                continue;
+            }
+            if (hide && !other.hasPermission(VISIBILITY_EXEMPT)) {
+                viewer.hidePlayer(plugin, other);
+            } else {
+                viewer.showPlayer(plugin, other);
+            }
+        }
+        return hide;
+    }
+
+    private void showEveryoneAgain() {
+        for (UUID id : hidingOthers) {
+            Player viewer = plugin.getServer().getPlayer(id);
+            if (viewer != null) {
+                plugin.getServer().getOnlinePlayers().forEach(other -> viewer.showPlayer(plugin, other));
+            }
+        }
+        hidingOthers.clear();
+    }
+
+    /** Sends configured lines (rules, server info) with placeholders. */
+    public void sendLines(org.bukkit.command.CommandSender to, List<String> lines) {
+        Player player = to instanceof Player p ? p : null;
+        for (String line : lines) {
+            to.sendMessage(Text.parse(plugin.placeholders().apply(line, player)));
+        }
+    }
+}

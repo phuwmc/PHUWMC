@@ -1,0 +1,50 @@
+# ==============================================================
+#  PHUWMC Core - main settings
+# ==============================================================
+# Apply changes with /phuwmc reload (no restart needed).
+#
+# Every feature has its own file in this folder:
+#   ranks.yml      ranks, prefixes, colours and permissions
+#   chat.yml       chat format
+#   tab.yml        tab list header, footer and names
+#   motd.yml       server list message and icon
+#   holograms.yml  holograms (also editable in game with /hologram)
+#   spawn.yml      spawn, join messages, protection, rules
+#   messages.yml   every command message
+#   data/          player ranks and spawn points (managed by commands)
+
+# Turn whole features on or off. A module switched off here stops
+# completely on the next /phuwmc reload; its commands then reply
+# "this feature is turned off" until the next restart.
+modules:
+  ranks: true
+  chat: true
+  tab: true
+  motd: true
+  holograms: true
+  spawn: true
+
+# Used by the %server_name% placeholder.
+server-name: "PHUWMC"
+
+# Animations can be used in the tab list, MOTD, holograms and messages
+# by writing %animation:<name>%. Each frame is shown for interval-ticks
+# (20 ticks = 1 second), then the next one, in a loop.
+animations:
+  title:
+    interval-ticks: 4
+    frames:
+      - "<bold><gradient:#55FFFF:#AA55FF:-1.0>PHUWMC</gradient></bold>"
+      - "<bold><gradient:#55FFFF:#AA55FF:-0.75>PHUWMC</gradient></bold>"
+      - "<bold><gradient:#55FFFF:#AA55FF:-0.5>PHUWMC</gradient></bold>"
+      - "<bold><gradient:#55FFFF:#AA55FF:-0.25>PHUWMC</gradient></bold>"
+      - "<bold><gradient:#55FFFF:#AA55FF:0>PHUWMC</gradient></bold>"
+      - "<bold><gradient:#55FFFF:#AA55FF:0.25>PHUWMC</gradient></bold>"
+      - "<bold><gradient:#55FFFF:#AA55FF:0.5>PHUWMC</gradient></bold>"
+      - "<bold><gradient:#55FFFF:#AA55FF:0.75>PHUWMC</gradient></bold>"
+  tips:
+    interval-ticks: 100
+    frames:
+      - "<gray>Type <aqua>/rules</aqua> to read the server rules"
+      - "<gray>Type <aqua>/spawn</aqua> to return to spawn"
+      - "<gray>Enjoy your stay!"
