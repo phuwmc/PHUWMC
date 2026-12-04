@@ -29,7 +29,11 @@ jobs:
         if: always()
         run: ./gradlew dependencies --configuration compileClasspath --no-daemon | grep paper-api | head -1 || true
 
+      - name: Test on a real Paper 26.3 server
+        run: bash .github/scripts/server-test.sh
+
       - name: Upload plugin jar
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: PHUWMC-Core
