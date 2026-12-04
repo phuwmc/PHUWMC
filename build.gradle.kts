@@ -61,3 +61,11 @@ tasks.processResources {
 tasks.jar {
     archiveBaseName.set("PHUWMC-Core")
 }
+
+// Lists the jars the code compiles against (CI uploads them so the code can be checked offline).
+tasks.register("printClasspath") {
+    doLast {
+        println((configurations.compileClasspath.get().files + configurations.testCompileClasspath.get().files)
+            .distinct().joinToString(":"))
+    }
+}

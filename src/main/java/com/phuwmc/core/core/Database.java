@@ -38,7 +38,7 @@ public final class Database {
      * Schema changes, in order. Never edit an entry once released; add a new one.
      * Index 0 brings a new database to version 1, and so on.
      */
-    static final List<String[]> MIGRATIONS = List.of(
+    static final List<String[]> MIGRATIONS = List.<String[]>of(
             // 1: players (names, flight state)
             new String[]{
                     "CREATE TABLE players (uuid TEXT PRIMARY KEY, name TEXT NOT NULL, name_lower TEXT NOT NULL,"
