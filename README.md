@@ -1,6 +1,6 @@
 # PHUWMC Core
 
-One plugin for the PHUWMC server that handles **ranks and permissions, chat formatting, the tab list, the server list MOTD, holograms and spawn**. It replaces separate tab, rank, hologram, MOTD and spawn plugins, and it needs no other plugins (no LuckPerms, Vault or PlaceholderAPI).
+One plugin for the PHUWMC server that handles **ranks and permissions, chat formatting, the tab list, rank nametags, AFK, custom rank textures (with a resource pack generator), the server list MOTD, holograms and spawn**. It replaces separate tab, rank, hologram, MOTD and spawn plugins, and it needs no other plugins (no LuckPerms, Vault or PlaceholderAPI).
 
 | | |
 |---|---|
@@ -16,20 +16,24 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 1. [Installing](#1-installing)
 2. [First-time setup](#2-first-time-setup)
 3. [Files](#3-files)
-4. [Ranks and permissions](#4-ranks-and-permissions-ranksyml)
-5. [Chat](#5-chat-chatyml)
-6. [Tab list](#6-tab-list-tabyml)
-7. [MOTD](#7-motd-motdyml)
+4. [Ranks and permissions (`ranks.yml`)](#4-ranks-and-permissions-ranksyml)
+5. [Chat (`chat.yml`)](#5-chat-chatyml)
+6. [Tab list (`tab.yml`)](#6-tab-list-tabyml)
+7. [MOTD (`motd.yml`)](#7-motd-motdyml)
 8. [Holograms](#8-holograms)
-9. [Spawn](#9-spawn-spawnyml)
-10. [Placeholders and animations](#10-placeholders-and-animations)
-11. [Commands](#11-commands)
-12. [Permissions](#12-permissions)
-13. [Reloading](#13-reloading)
-14. [Moving from SimpleChat](#14-moving-from-simplechat)
-15. [Building from source](#15-building-from-source)
-16. [Verification status and test checklist](#16-verification-status-and-test-checklist)
-17. [Known limitations](#17-known-limitations)
+9. [Spawn (`spawn.yml`)](#9-spawn-spawnyml)
+10. [Colours and gradients](#10-colours-and-gradients)
+11. [Nametags (`nametags.yml`)](#11-nametags-nametagsyml)
+12. [AFK (`afk.yml`)](#12-afk-afkyml)
+13. [Custom textures and the resource pack](#13-custom-textures-and-the-resource-pack)
+14. [Placeholders and animations](#14-placeholders-and-animations)
+15. [Commands](#15-commands)
+16. [Permissions](#16-permissions)
+17. [Reloading](#17-reloading)
+18. [Moving from SimpleChat](#18-moving-from-simplechat)
+19. [Building from source](#19-building-from-source)
+20. [Verification status and test checklist](#20-verification-status-and-test-checklist)
+21. [Known limitations](#21-known-limitations)
 
 ---
 
@@ -37,7 +41,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 
 1. Stop the server.
 2. Put `PHUWMC-Core-1.0.0.jar` in `plugins/`.
-3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [section 14](#14-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub.
+3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#18-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub.
 4. Start the server. `plugins/PHUWMC/` is created with every config file.
 
 > **Note:** since Minecraft 26.3, a **newly created** server has `white-list=true` in `server.properties`. If players can't join, either add them with `whitelist add <name>` or run `whitelist off`.
@@ -63,6 +67,10 @@ plugins/PHUWMC/
   motd.yml        server list message, player count, icon
   holograms.yml   holograms (also edited in game)
   spawn.yml       spawn teleports, join/quit/welcome messages, protection, rules, server info
+  nametags.yml    rank lines above player names
+  afk.yml         /afk and auto-AFK
+  resourcepack.yml  sending the resource pack, self-hosting
+  resourcepack/   pack.zip from the generator goes here
   messages.yml    every command message
   icons/          server list icons (server-icon.png is your logo, scaled to 64x64)
   data/
@@ -81,6 +89,9 @@ modules:
   motd: true
   holograms: true
   spawn: true
+  nametags: true
+  afk: true
+  resourcepack: true
 ```
 Set one to `false` and run `/phuwmc reload`. That module stops completely: its listeners and timers are removed, and holograms and tab names are cleared. Its commands stay registered until the next restart, but reply "this feature is turned off".
 
@@ -238,7 +249,124 @@ Holograms are made with text display entities, one per line.
   Players with `phuwmc.spawn.bypass` (operators by default) can still build.
 - **Other commands:** `/rules` and `/serverinfo` (text set in `spawn.yml`), and `/hideplayers`, which hides or shows other players. The hide setting resets when the player leaves. Staff with `phuwmc.hideplayers.exempt` stay visible.
 
-## 10. Placeholders and animations
+## 10. Colours and gradients
+
+Every piece of text the plugin controls accepts the same formatting. That covers rank prefixes, names, chat, the tab list, nametags, holograms, the MOTD, join messages and every message in messages.yml.
+
+| Write | Result |
+|---|---|
+| `<#8A2BE2>text` or `<color:#8A2BE2>` | HEX colour |
+| `<gradient:#FF0000:#0000FF>text</gradient>` | Gradient (any number of colours) |
+| `<rainbow>text</rainbow>` | Rainbow |
+| `&#FF5555text`, `&x&F&F&5&5&5&5text` | HEX in "&" style |
+| `&c`, `&l`, `&o`, `&r`... | Classic colour and style codes |
+| `<bold>`, `<italic>`, `<underlined>`... | Styles |
+| `✦ ★ ⚔ ❤` | Any Unicode symbol |
+| `<glyph:admin>` or `:admin:` | A texture from your resource pack (see the resource pack section below) |
+
+Settings that take one colour also accept a gradient. These are the colour settings in `ranks.yml` (`prefix-color`, `name-color`, `chat-color`) and `chat.yml`. Write them as `"#FF0000 to #0000FF"`, `"#8A2BE2 to #FF69B4 to #00FFFF"` or `rainbow`. For example:
+
+```yaml
+ranks:
+  admin:
+    prefix: "ADMIN"
+    prefix-color: "#FF0000 to #0000FF"   # gradient tag
+    name-color: "#8A2BE2 to #FF69B4"     # gradient username
+  mod:
+    prefix: "<bold>✦</bold> MOD"          # Unicode symbol inside the prefix
+```
+
+Players can use colours in their own chat messages if they have `phuwmc.chat.color`, which the Admin rank has by default. They can type MiniMessage colours, gradients or `&` codes, but click, hover and other interactive tags are never allowed. Players with `phuwmc.chat.glyphs` can use pack textures in chat by typing `:name:`.
+
+## 11. Nametags (`nametags.yml`)
+
+Shows the player's rank on its own line above their normal Minecraft name:
+
+```
+   [Helper]        <- nametags.yml lines (any text, colours, gradients, textures)
+   Hart_2          <- the normal name
+```
+
+- **Lines:** the default line is `%rank_tag%%afk%`, the rank prefix plus `[AFK]` while AFK. You can add more lines.
+  - Ranks can override the lines with `nametag:` in ranks.yml.
+  - Players whose lines come out empty (Guest, who has no prefix) get no extra tag.
+- **Updates:**
+  - The tag changes the moment a rank or AFK status changes, with no rejoin needed.
+  - Animations and placeholders refresh every `update-interval-ticks`.
+- **Look:** `height` above the head, `scale`, `background` (default, none or a colour), `shadow` and `see-through-walls`.
+- **Visibility:**
+  - Sneaking players' tags fade (`sneak-opacity-percent`).
+  - Your own tag is hidden by default (`hide-own-tag`).
+  - Tags are hidden for invisible, spectating or dead players, and from anyone who can't see the player (vanish plugins).
+
+**How it works:**
+- Each tag is a text display that **follows** its player every tick, with the same movement smoothing the game uses for players.
+- It does **not** ride on the player. Paper refuses to teleport a player who carries a passenger, so a riding tag would break `/spawn`, `/tp`, homes, portals and other plugins' teleports.
+- Tags are never saved into the world.
+- `height` (default 0.8) may need adjusting to sit neatly above the normal name on your server.
+
+## 12. AFK (`afk.yml`)
+
+- **`/afk`** toggles AFK. While AFK:
+  - the player's tab name turns grey with `[AFK]` (`tab-format`)
+  - their nametag shows `[AFK]` (`%afk%`)
+  - everyone is told (`broadcast`)
+- **Auto-AFK:** after **5 minutes** without activity (`auto-afk-minutes`, 0 turns it off). Players with `phuwmc.afk.exempt` are never marked automatically.
+- **Coming back:** looking around, walking to another block, chatting, using a command or interacting ends AFK. Movement in the first 3 seconds after typing `/afk` doesn't count.
+- **Sleeping:** AFK players don't count towards the players needed to skip the night (`skip-sleep-vote`).
+
+## 13. Custom textures and the resource pack
+
+Custom rank textures use Minecraft's **font system**:
+- The resource pack holds a font, `phuwmc:ranks`, that maps each texture (a PNG) to a private-use Unicode character (U+E000 and up). It never replaces normal letters, so it can't clash with other packs.
+- The plugin reads the texture **names** from the pack, so you write `<glyph:helper>` or `:helper:` instead of invisible characters.
+
+### 1. Make the pack: `tools/resource-pack-generator.html`
+
+Open the file in any browser. It needs no install or internet, and it opens with the PHUWMC badges ready to edit.
+
+- **+ Badge:** a pixel-art rank label from text. Choose:
+  - text colour, background or a two-colour gradient
+  - an icon (square, heart, star, crown, sword, diamond, check, flame, shield) and its colour
+  - border, bold, text shadow and padding
+- **+ Symbol:** a single 8×8 icon in any colour.
+- **+ Upload PNG:** your own texture, at any size. Set the height it shows at in game (9px fits a text line).
+- **+ Gap:** invisible spacing, including negative spacing, to fine-tune combinations such as `:admin::gap::star:`.
+- **Character settings:** each texture's character, height and ascent (vertical position) can be changed. "Centre on the text line" works these out for you.
+- **Preview:** shows the tab list, a nametag above a player and chat lines drawn with your textures, as you type. Lettering is an approximation of Minecraft's font.
+- **Export pack ZIP** builds the complete pack:
+  - `pack.mcmeta` (format 97 for 26.3)
+  - `pack.png`
+  - the font JSON
+  - the textures
+  - `phuwmc-glyphs.json`, the names the plugin reads
+- **Import pack** loads an exported pack back in for editing. Your work is also kept in the browser between visits.
+
+### 2. Install it
+
+1. Save the export as `plugins/PHUWMC/resourcepack/pack.zip`.
+2. Run `/resourcepack reload`. The console confirms how many textures it found.
+3. Use the textures anywhere, for example `prefix: "<glyph:helper>"` with `prefix-color: "white"`. White keeps a texture's real colours, because Minecraft tints textures with the text colour. `/resourcepack glyphs` lists every texture; click one to copy its tag.
+
+### 3. How players get it (`resourcepack.yml`)
+
+- **Hosting (`hosting.mode: self-host`):** the plugin serves the ZIP itself from port **8163**. Open that port on your host, the same way as the game port.
+  - The download address is built from the address each player used to join. Set `public-address` if that doesn't reach the machine, for example behind a proxy.
+  - The plugin works out the SHA-1 checksum automatically.
+  - Alternatively, use `hosting.mode: url` and upload the same ZIP somewhere yourself.
+- **On join:** players are asked to download it (`prompt`, after `delay-ticks`).
+- **Required:** with `required: true`, players who decline are kicked with *"This server requires you to install the resource pack"*, plus instructions. They can rejoin and accept. A failed download gets its own message. Staff with `phuwmc.resourcepack.bypass` are never kicked.
+- **Changing the pack:** after `/resourcepack reload` with a new pack, everyone online gets it again (`resend-on-change`).
+- **Commands:**
+  - `/resourcepack` lets players download it again.
+  - `/resourcepack info` shows the file, checksum, hosting and download address.
+
+**Limitations:**
+- **Players without the pack** see empty boxes where textures should be. The tab list and nametags look the same to every player, so they can't show text instead to just those players. That's why the pack is required by default.
+- **The server list (MOTD)** is drawn before the pack downloads, so don't use textures there. Colours and gradients are fine.
+- **Bedrock players** (Geyser) can't use Java resource packs.
+
+## 14. Placeholders and animations
 
 These placeholders work in the tab list, MOTD, holograms, join, quit and welcome messages, rules and server info.
 
@@ -253,7 +381,9 @@ These placeholders work in the tab list, MOTD, holograms, join, quit and welcome
 | `%rank_name%` | Rank name, plain | yes |
 | `%rank_id%` | Rank id, e.g. `mod` | yes |
 | `%rank_prefix%` | Rank tag plus a space (empty for Guest) | yes |
+| `%rank_tag%` | Rank tag without the trailing space (used on nametags) | yes |
 | `%rank_color%` | Opening colour tag for the rank's name colour | yes |
+| `%afk%` | `tag` from afk.yml while AFK, otherwise empty | yes |
 | `%online_players%` | Players online | no |
 | `%max_players%` | Server slots | no |
 | `%server_name%` | `server-name` from config.yml | no |
@@ -272,7 +402,7 @@ animations:
       - "<gradient:#55FFFF:#AA55FF:0>PHUWMC</gradient>"
 ```
 
-## 11. Commands
+## 15. Commands
 
 | Command | What it does | Permission |
 |---|---|---|
@@ -296,12 +426,17 @@ animations:
 | `/rules` | Show the rules | `phuwmc.rules` |
 | `/serverinfo` | Show server info | `phuwmc.serverinfo` |
 | `/hideplayers` | Hide or show other players | `phuwmc.hideplayers` |
+| `/afk` (alias `/away`) | Toggle AFK | `phuwmc.afk` |
+| `/resourcepack` (alias `/rp`) | Download the resource pack again | `phuwmc.resourcepack` |
+| `/resourcepack info` / `glyphs` | Pack details / list textures | `phuwmc.resourcepack.admin` |
+| `/resourcepack send <player\|all>` | Send the pack again | `phuwmc.resourcepack.admin` |
+| `/resourcepack reload` | Reload resourcepack.yml and the pack file | `phuwmc.resourcepack.admin` |
 
 - **Console:** every command except the ones that need a position (`/setspawn`, `/hologram create`, `movehere`, `teleport`) works from the console without the slash.
 - **Tab completion:** every command tab-completes, and players only see the options they're allowed to use.
 - **Name clashes:** if another plugin uses the same command name, use the `phuwmc:` prefix, for example `/phuwmc:spawn`.
 
-## 12. Permissions
+## 16. Permissions
 
 | Node | Default | Meaning |
 |---|---|---|
@@ -311,6 +446,13 @@ animations:
 | `phuwmc.rank.set` | op | Set and remove ranks (players are also limited by `can-manage`) |
 | `phuwmc.rank.reload` | op | `/rank reload` |
 | `phuwmc.chat` | everyone | Send public chat |
+| `phuwmc.chat.color` | op (and the Admin rank) | Colours, gradients and & codes in own chat messages |
+| `phuwmc.chat.glyphs` | op (and the Admin rank) | Pack textures in chat with `:name:` |
+| `phuwmc.afk` | everyone | `/afk` |
+| `phuwmc.afk.exempt` | nobody | Never marked AFK automatically |
+| `phuwmc.resourcepack` | everyone | `/resourcepack` (download again) |
+| `phuwmc.resourcepack.admin` | op | `/resourcepack reload`, `send`, `info`, `glyphs` |
+| `phuwmc.resourcepack.bypass` | nobody | Not kicked for declining the required pack |
 | `phuwmc.tab.admin`, `phuwmc.motd.admin`, `phuwmc.hologram.admin` | op | Tab, MOTD and hologram commands |
 | `phuwmc.spawn` | everyone | `/spawn` |
 | `phuwmc.spawn.others`, `phuwmc.spawn.set`, `phuwmc.spawn.reload` | op | Send others to spawn, set spawns, reload |
@@ -321,27 +463,27 @@ animations:
 
 Ranks hand out permissions through `ranks.yml`. To take an "everyone" permission away from a rank, add it with a `-`, for example `- -phuwmc.hideplayers`.
 
-## 13. Reloading
+## 17. Reloading
 
 | Command | Reloads |
 |---|---|
 | `/phuwmc reload` | config.yml, messages.yml and every module, starting or stopping modules to match config.yml |
-| `/phuwmc reload <module>` | One module (ranks, chat, tab, motd, holograms or spawn) |
-| `/rank reload`, `/tab reload`, `/motd reload`, `/hologram reload`, `/spawn reload` | That module's file |
+| `/phuwmc reload <module>` | One module (resourcepack, ranks, chat, afk, tab, nametags, motd, holograms or spawn) |
+| `/rank reload`, `/tab reload`, `/motd reload`, `/hologram reload`, `/spawn reload`, `/resourcepack reload` | That module's file |
 
 The data files (`data/players.yml`, `data/spawns.yml`) are managed by commands and aren't reloaded from disk. Only edit them while the server is stopped.
 
 Don't use Bukkit's `/reload` (Paper does not support it). Restart the server instead when updating the jar.
 
-## 14. Moving from SimpleChat
+## 18. Moving from SimpleChat
 
 On first start, if `plugins/SimpleChat/ranks.yml` exists and `plugins/PHUWMC/data/players.yml` does not, every player's rank is copied across automatically (the file format is the same). The console says when this happens. Then:
 
 1. Delete the SimpleChat jar, because both plugins use `/rank`.
 2. SimpleChat's colours are already PHUWMC's defaults. If you changed them in SimpleChat's `config.yml`, copy them into `ranks.yml` (`tag-color` is now `prefix-color`, `show-tag` is `show-prefix`, `tag-bold` is `prefix-bold`).
-3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [section 12](#12-permissions)).
+3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#16-permissions)).
 
-## 15. Building from source
+## 19. Building from source
 
 Requires JDK 25.
 
@@ -366,11 +508,16 @@ tab/                 tab list
 motd/                server list
 holograms/           holograms
 spawn/               spawn, join messages, protection, /rules, /serverinfo, /hideplayers
+nametags/            rank lines above player names
+afk/                 /afk, auto-AFK, PlayerAfkChangeEvent
+resourcepack/        reading the pack, its glyph names, the built-in web server, sending to players
 ```
+
+The resource pack generator is `tools/resource-pack-generator.html`, built from `tools/src/generator.html` by `python3 tools/build.py`.
 
 Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.PlayerRankChangeEvent`.
 
-## 16. Verification status and test checklist
+## 20. Verification status and test checklist
 
 **Tested automatically on every push.** GitHub Actions does all of the following:
 
@@ -389,9 +536,20 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
      - Switching the module off in config.yml removes them, and switching it back on restores them.
      - Unloading the chunk removes them, and loading it again brings them back.
    - **Disabled modules:** their commands reply "this feature is turned off".
+   - **Resource pack and textures** (using a pack exported by the generator):
+     - The pack is read with all 6 of its glyphs.
+     - The built-in web server starts, serves the exact file (checksum checked), and returns 404 for anything else.
+     - `/resourcepack info` and `glyphs` work.
+     - `:admin:` and `<glyph:heart>` turn into the pack's characters U+E000 and U+E004.
+   - **Colours:** `&#FF0000` codes and `<gradient>` produce the right HEX colours.
+   - **New modules:** nametags, AFK and the resource pack start and reload cleanly.
+3. **Tests the generator** in a headless browser: the page loads without errors, the export is a valid ZIP whose font JSON, PNGs and manifest are correct, re-importing restores every texture, and the phone layout doesn't scroll sideways. (This was run during development, not on every push.)
    - **Broken YAML:** a broken `tab.yml` is reported in the console, the reload command says the old settings are still active, and fixing the file reloads cleanly.
 
 **Not tested yet.** Anything that needs a real player connected has not been tested:
+- how textures look in the game client, and whether the pack download prompt and kick work
+- nametag position and following
+- `/afk` and auto-AFK
 - chat formatting
 - the tab list as a player sees it
 - join, quit and welcome messages
@@ -418,16 +576,31 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] `/hologram create test` works, and so do the buttons in `/hologram edit test`.
 - [ ] Holograms survive a restart and look right from different angles.
 
+**Resource pack and textures**
+- [ ] Port 8163 is open on your host. When you join, the download prompt appears, and the pack loads.
+- [ ] Declining kicks you with the "requires the resource pack" message, and rejoining lets you accept.
+- [ ] `/resourcepack glyphs` shows the textures as pictures (not boxes).
+- [ ] A rank with `prefix: "<glyph:helper>"` and `prefix-color: "white"` shows the badge in chat, tab and nametag.
+
+**Nametags and AFK**
+- [ ] The rank line sits just above the normal name (adjust `height` in nametags.yml if it overlaps or floats).
+- [ ] The tag follows you smoothly when walking, sprinting, riding and swimming, and survives `/spawn`, portals and death.
+- [ ] Sneaking fades it; invisibility and spectator mode hide it; another player sees it, but you don't see your own.
+- [ ] `/rank set` changes the nametag immediately.
+- [ ] `/afk` greys your tab name with [AFK] and broadcasts it; moving brings you back. Standing still for 5 minutes marks you AFK.
+
 **Spawn**
 - [ ] `/setspawn`, `/spawn`, and a first join on a new account all go to spawn.
 - [ ] Join, quit and welcome messages show.
 - [ ] A non-op can't break blocks at spawn. PvP and fall damage are blocked there, and falling into the void returns you to spawn.
 - [ ] `/hideplayers` hides and shows players.
 
-## 17. Known limitations
+## 21. Known limitations
 
 - **No per-player placeholders in holograms.** Holograms are real (lightweight) entities that everyone sees the same way. Per-player text would need packet-level code tied to Minecraft internals, which breaks on updates.
 - **Disabled modules keep their commands until a restart.** Paper registers commands at startup. The commands still answer, but they say the feature is off.
 - **Wildcard permissions** (`*` or `plugin.*`) aren't supported in `ranks.yml`. List nodes individually, or use a plugin's own parent node (like `phuwmc.admin`).
-- **Tab-list nametags above heads are not changed.** Only the tab list and chat show ranks.
+- **Players without the resource pack see boxes** instead of textures in the tab list and nametags, which look the same for every viewer. The pack is required by default for this reason.
+- **Nametag height** depends on the client's rendering. The default `height: 0.8` is a starting point to fine-tune in game.
+- **Self-hosting the pack needs one open port** (8163 by default). If your host can't open one, use `hosting.mode: url`.
 - **Folia is not supported.**

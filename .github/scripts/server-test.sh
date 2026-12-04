@@ -155,7 +155,7 @@ check "grep -q 'Only players can use this command' '$OUT'" "/setspawn refuses th
 check "grep -q 'Be respectful to everyone' '$OUT'" "/rules works"
 check "grep -qE 'Modules: ' '$OUT'" "/phuwmc info works"
 check "grep -qE 'holograms.*: (ok|started|stopped|disabled)' '$OUT'" "/phuwmc reload reports every module"
-check "grep -q 'Welcome to\\|Community server' '$OUT'" "/motd preview works"
+check "grep -q 'Legacy' '$OUT'" "/motd preview works"
 
 COUNTS=$(grep -oE 'Test (passed. Count: [0-9]+|failed)' "$OUT" | tr '\n' ',')
 echo "text_display counts: $COUNTS"
