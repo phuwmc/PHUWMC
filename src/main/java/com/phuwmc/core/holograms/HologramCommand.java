@@ -187,7 +187,7 @@ public final class HologramCommand extends CoreCommand {
     private interface Either {
         void simple(Hologram h);
 
-        void animated(AnimatedHolograms.Live l);
+        void file(AnimatedHolograms.Live l);
     }
 
     private void either(CommandSender sender, String name, Either action) {
@@ -198,7 +198,7 @@ public final class HologramCommand extends CoreCommand {
         }
         AnimatedHolograms.Live l = animated().get(name);
         if (l != null) {
-            action.animated(l);
+            action.file(l);
             return;
         }
         messages().send(sender, "hologram.not-found", Placeholder.unparsed("name", name));
@@ -235,7 +235,7 @@ public final class HologramCommand extends CoreCommand {
                 reportFacing(sender, h.name, yaw, yaw == null ? 0 : holograms.pitchOf(h));
             }
 
-            public void animated(AnimatedHolograms.Live l) {
+            public void file(AnimatedHolograms.Live l) {
                 var done = yaw == null ? animated().setOrientation(l.name(), "player", null, null)
                         : animated().setOrientation(l.name(), "static", (double) yaw, pitch == null ? null : (double) pitch);
                 reportFacing(sender, l.name(), yaw, done == null ? 0 : (float) done.model().pitch());
@@ -273,7 +273,7 @@ public final class HologramCommand extends CoreCommand {
                 reportFacing(sender, h.name, yaw, holograms.pitchOf(h));
             }
 
-            public void animated(AnimatedHolograms.Live l) {
+            public void file(AnimatedHolograms.Live l) {
                 float yaw = HologramModule.normalizeYaw((float) l.model().yaw() + by);
                 String mode = l.model().orientation().equals("player") ? "static" : l.model().orientation();
                 var done = animated().setOrientation(l.name(), mode, (double) yaw, null);
@@ -300,7 +300,7 @@ public final class HologramCommand extends CoreCommand {
                 reportFacing(sender, h.name, yaw, holograms.pitchOf(h));
             }
 
-            public void animated(AnimatedHolograms.Live l) {
+            public void file(AnimatedHolograms.Live l) {
                 String mode = l.model().orientation().equals("player") ? "static" : l.model().orientation();
                 var done = animated().setOrientation(l.name(), mode, (double) yaw, null);
                 reportFacing(sender, l.name(), yaw, done == null ? 0 : (float) done.model().pitch());
@@ -350,7 +350,7 @@ public final class HologramCommand extends CoreCommand {
                         Placeholder.unparsed("direction", args[2].toLowerCase(Locale.ROOT)), Placeholder.unparsed("blocks", String.valueOf(a)));
             }
 
-            public void animated(AnimatedHolograms.Live l) {
+            public void file(AnimatedHolograms.Live l) {
                 if (animated().nudge(l.name(), d[0], d[1], d[2]) == null) {
                     messages().send(sender, "hologram.needs-location", Placeholder.unparsed("name", l.name()));
                     return;
