@@ -26,14 +26,15 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 11. [Nametags (`nametags.yml`)](#11-nametags-nametagsyml)
 12. [AFK (`afk.yml`)](#12-afk-afkyml)
 13. [Custom textures and the resource pack](#13-custom-textures-and-the-resource-pack)
-14. [Placeholders and animations](#14-placeholders-and-animations)
-15. [Commands](#15-commands)
-16. [Permissions](#16-permissions)
-17. [Reloading](#17-reloading)
-18. [Moving from SimpleChat](#18-moving-from-simplechat)
-19. [Building from source](#19-building-from-source)
-20. [Verification status and test checklist](#20-verification-status-and-test-checklist)
-21. [Known limitations](#21-known-limitations)
+14. [PHUWMC Creator Studio](#14-phuwmc-creator-studio)
+15. [Placeholders and animations](#15-placeholders-and-animations)
+16. [Commands](#16-commands)
+17. [Permissions](#17-permissions)
+18. [Reloading](#18-reloading)
+19. [Moving from SimpleChat](#19-moving-from-simplechat)
+20. [Building from source](#20-building-from-source)
+21. [Verification status and test checklist](#21-verification-status-and-test-checklist)
+22. [Known limitations](#22-known-limitations)
 
 ---
 
@@ -41,7 +42,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 
 1. Stop the server.
 2. Put `PHUWMC-Core-1.0.0.jar` in `plugins/`.
-3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#18-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub.
+3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#19-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub.
 4. Start the server. `plugins/PHUWMC/` is created with every config file.
 
 > **Note:** since Minecraft 26.3, a **newly created** server has `white-list=true` in `server.properties`. If players can't join, either add them with `whitelist add <name>` or run `whitelist off`.
@@ -321,7 +322,9 @@ Custom rank textures use Minecraft's **font system**:
 - The resource pack holds a font, `phuwmc:ranks`, that maps each texture (a PNG) to a private-use Unicode character (U+E000 and up). It never replaces normal letters, so it can't clash with other packs.
 - The plugin reads the texture **names** from the pack, so you write `<glyph:helper>` or `:helper:` instead of invisible characters.
 
-### 1. Make the pack: `tools/resource-pack-generator.html`
+### 1. Make the pack: Rank Studio (or the classic generator)
+
+The best tool is **Rank Studio** in the Creator Studio (`studio/index.html`; see the Creator Studio section). The original single-page generator below still works.
 
 Open the file in any browser. It needs no install or internet, and it opens with the PHUWMC badges ready to edit.
 
@@ -366,7 +369,57 @@ Open the file in any browser. It needs no install or internet, and it opens with
 - **The server list (MOTD)** is drawn before the pack downloads, so don't use textures there. Colours and gradients are fine.
 - **Bedrock players** (Geyser) can't use Java resource packs.
 
-## 14. Placeholders and animations
+## 14. PHUWMC Creator Studio
+
+`studio/` is a set of browser tools for PHUWMC. Open `studio/index.html` by double-clicking it. It needs no install, no server and no internet, and work in every tool is autosaved in the browser.
+
+| Tool | What it does |
+|---|---|
+| **01 Rank Studio** (`studio/rank-studio/`) | Layered pixel editor for rank textures; exports the resource pack the plugin reads |
+| **02 Hologram Animator** | In development |
+| Classic pack generator (`tools/resource-pack-generator.html`) | The original single-page generator, kept as-is. Its packs open in Rank Studio. |
+
+### Rank Studio
+
+- **Textures:** a project holds any number of rank textures and gaps.
+  - **+ Template:** 14 styles: Classic, Medieval, Fantasy, RPG, Neon, Royal, Crystal, Fire, Ice, Minimalist, Pill, Tag, Arrow and Outlined text.
+  - **+ Rank set:** one template applied to a list of names at once.
+  - **+ Blank**, **+ PNG** and **+ Gap**.
+- **Layers** (top of the list is drawn in front). You can rename (double-click), reorder (drag, or Up and Down), hide, lock, set opacity, duplicate, delete, and rasterize (turn into pixels).
+  - **Background:** shapes are rectangle, rounded, pill, cut corners, banner, tag, arrow or plaque. Each has a solid or gradient fill, a border, a bevel and patterns (stripes, dots, checker, scanlines, shine, sparkles).
+  - **Text:** fonts are Standard 5×7, Small 3×5, Bold or Wide, at 1× or 2×, with letter spacing. Colour can be solid or a gradient (horizontal, vertical or diagonal, up to 4 colours). Icons can be inserted into text as `:name:`.
+  - **Icon:** 51 original pixel icons in 9 categories (weapons, armour, gems, royal, potions, magic, nature, symbols, decor). Each has a changeable main colour, automatic outline and shading, and 1× or 2× size. **My icons** holds uploaded PNGs, reusable across the project.
+  - **Pixels:** free drawing.
+  - **Effects:** text, icon and pixel layers can each have an outline (with or without corners), a drop shadow and a top highlight.
+- **Auto size:** a texture can resize to fit its text and icons, with padding and gap settings. Change the text and the background follows.
+- **Pixel tools:**
+  - pencil (B) and eraser (E); right-click erases
+  - fill bucket (G) and colour picker (I)
+  - line (L), rectangle (U) and ellipse (O), filled or outlined
+  - selection (M): drag to select, drag inside to move, Delete, Ctrl+C / Ctrl+V, Enter to place
+  - move (V)
+- **Editing:**
+  - colour with opacity, and recent colours
+  - undo and redo (Ctrl+Z, Ctrl+Shift+Z; 100 steps)
+  - zoom (+, −, 0 to fit, Ctrl+scroll) and pixel grid (#)
+- **Preview:** a tab list, a nametag above a player and chat lines drawn with your textures, plus a gallery of every texture. The rank line takes combinations like `:star::helper:`.
+- **Files:**
+  - **Save project** downloads a `.phuwmcpack` file.
+  - **Open** reads `.phuwmcpack` files and any PHUWMC pack ZIP. Badges from the classic generator become editable layers.
+  - **Export pack ZIP** writes:
+    - `pack.mcmeta` (format 97)
+    - `pack.png`
+    - `assets/<ns>/font/<path>.json`
+    - one PNG per texture
+    - `phuwmc-glyphs.json` (what the plugin reads)
+    - `phuwmc-rankstudio.json`, the full project, so an exported pack can be reopened and edited
+  - **Pack settings:** description, font id, format and icon.
+
+The exported pack is installed the same way as before: `plugins/PHUWMC/resourcepack/pack.zip`, then `/resourcepack reload`. The plugin's server test uses a pack exported from Rank Studio.
+
+**Adding a tool:** create `studio/<tool>/index.html` that loads `shared/studio.css`, `tools.js` and `shared/studio.js`, and calls `STUDIO.shell({tool: "<id>"})`. Then add one entry to `studio/tools.js`. The homepage and every sidebar pick it up automatically.
+
+## 15. Placeholders and animations
 
 These placeholders work in the tab list, MOTD, holograms, join, quit and welcome messages, rules and server info.
 
@@ -402,7 +455,7 @@ animations:
       - "<gradient:#55FFFF:#AA55FF:0>PHUWMC</gradient>"
 ```
 
-## 15. Commands
+## 16. Commands
 
 | Command | What it does | Permission |
 |---|---|---|
@@ -436,7 +489,7 @@ animations:
 - **Tab completion:** every command tab-completes, and players only see the options they're allowed to use.
 - **Name clashes:** if another plugin uses the same command name, use the `phuwmc:` prefix, for example `/phuwmc:spawn`.
 
-## 16. Permissions
+## 17. Permissions
 
 | Node | Default | Meaning |
 |---|---|---|
@@ -463,7 +516,7 @@ animations:
 
 Ranks hand out permissions through `ranks.yml`. To take an "everyone" permission away from a rank, add it with a `-`, for example `- -phuwmc.hideplayers`.
 
-## 17. Reloading
+## 18. Reloading
 
 | Command | Reloads |
 |---|---|
@@ -475,15 +528,15 @@ The data files (`data/players.yml`, `data/spawns.yml`) are managed by commands a
 
 Don't use Bukkit's `/reload` (Paper does not support it). Restart the server instead when updating the jar.
 
-## 18. Moving from SimpleChat
+## 19. Moving from SimpleChat
 
 On first start, if `plugins/SimpleChat/ranks.yml` exists and `plugins/PHUWMC/data/players.yml` does not, every player's rank is copied across automatically (the file format is the same). The console says when this happens. Then:
 
 1. Delete the SimpleChat jar, because both plugins use `/rank`.
 2. SimpleChat's colours are already PHUWMC's defaults. If you changed them in SimpleChat's `config.yml`, copy them into `ranks.yml` (`tag-color` is now `prefix-color`, `show-tag` is `show-prefix`, `tag-bold` is `prefix-bold`).
-3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#16-permissions)).
+3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#17-permissions)).
 
-## 19. Building from source
+## 20. Building from source
 
 Requires JDK 25.
 
@@ -517,7 +570,7 @@ The resource pack generator is `tools/resource-pack-generator.html`, built from 
 
 Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.PlayerRankChangeEvent`.
 
-## 20. Verification status and test checklist
+## 21. Verification status and test checklist
 
 **Tested automatically on every push.** GitHub Actions does all of the following:
 
@@ -595,7 +648,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] A non-op can't break blocks at spawn. PvP and fall damage are blocked there, and falling into the void returns you to spawn.
 - [ ] `/hideplayers` hides and shows players.
 
-## 21. Known limitations
+## 22. Known limitations
 
 - **No per-player placeholders in holograms.** Holograms are real (lightweight) entities that everyone sees the same way. Per-player text would need packet-level code tied to Minecraft internals, which breaks on updates.
 - **Disabled modules keep their commands until a restart.** Paper registers commands at startup. The commands still answer, but they say the feature is off.

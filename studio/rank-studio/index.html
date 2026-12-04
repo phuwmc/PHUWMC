@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rank Studio · PHUWMC Creator Studio</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../shared/studio.css">
+<link rel="stylesheet" href="rank-studio.css">
+</head>
+<body>
+<div class="app">
+  <aside id="studio-nav"></aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="title">
+        <h1>Rank Studio</h1>
+        <input id="projectName" aria-label="Project name" maxlength="60">
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="openBtn" title="Open a project (.phuwmcpack) or any PHUWMC pack (.zip)">Open</button>
+        <button class="btn" id="saveBtn" title="Download the project to reopen later">Save project</button>
+        <button class="btn" id="packBtn" title="Pack name, description, format and icon">Pack settings</button>
+        <button class="btn primary" id="exportBtn">Export pack ZIP</button>
+      </div>
+    </header>
+
+    <div class="body">
+      <!-- Textures in the project -->
+      <section class="panel side textures" aria-label="Textures">
+        <div class="panel-head"><h3>Textures</h3><span class="hint" id="texCount"></span></div>
+        <div class="add-row">
+          <button class="btn sm" id="addTemplate">+ Template</button>
+          <button class="btn sm" id="addSet">+ Rank set</button>
+          <button class="btn sm" id="addBlank">+ Blank</button>
+          <button class="btn sm" id="addPng">+ PNG</button>
+          <button class="btn sm" id="addGap" title="Invisible spacing (can be negative)">+ Gap</button>
+        </div>
+        <div class="tex-list" id="texList" role="listbox" aria-label="Textures"></div>
+      </section>
+
+      <!-- Canvas -->
+      <section class="stage" aria-label="Canvas">
+        <div class="toolbar" id="toolbar">
+          <div class="tools" id="tools" role="toolbar" aria-label="Drawing tools"></div>
+          <div class="sep"></div>
+          <label class="colorpick" title="Colour (left click)"><input type="color" id="color" value="#ffffff"><span>Colour</span></label>
+          <input type="range" id="alpha" min="0" max="255" value="255" title="Opacity of the colour" aria-label="Colour opacity">
+          <button class="btn sm icon-btn" id="fillShapes" title="Filled shapes" aria-pressed="false">◼</button>
+          <div class="swatches" id="swatches" aria-label="Recent colours"></div>
+          <div class="grow"></div>
+          <button class="btn sm icon-btn" id="undoBtn" title="Undo (Ctrl+Z)">↶</button>
+          <button class="btn sm icon-btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)">↷</button>
+          <div class="sep"></div>
+          <button class="btn sm icon-btn" id="zoomOut" title="Zoom out (-)">−</button>
+          <span class="zoom" id="zoomLabel">8×</span>
+          <button class="btn sm icon-btn" id="zoomIn" title="Zoom in (+)">+</button>
+          <button class="btn sm" id="zoomFit" title="Fit to view (0)">Fit</button>
+          <button class="btn sm icon-btn on" id="gridBtn" title="Pixel grid (#)">#</button>
+        </div>
+        <div class="canvas-scroll checker" id="scroll">
+          <div class="canvas-pad"><canvas id="view" class="pixel" tabindex="0" aria-label="Texture canvas"></canvas></div>
+        </div>
+        <div class="statusbar"><span id="cursorPos">–</span><span id="sizeLabel"></span><span id="toolHint" class="hint"></span></div>
+      </section>
+
+      <!-- Texture settings, layers, properties -->
+      <section class="panel side right" aria-label="Layers and properties">
+        <div class="scroll-y">
+          <div class="block" id="texSettings"></div>
+          <div class="block">
+            <div class="block-head"><h3>Layers</h3>
+              <div class="layer-add">
+                <button class="btn sm" data-add-layer="text" title="Add text layer">+ Text</button>
+                <button class="btn sm" data-add-layer="icon" title="Add icon layer">+ Icon</button>
+                <button class="btn sm" data-add-layer="frame" title="Add background layer">+ Bg</button>
+                <button class="btn sm" data-add-layer="pixel" title="Add pixel layer">+ Pixels</button>
+              </div>
+            </div>
+            <div class="layers" id="layers" role="listbox" aria-label="Layers, top first"></div>
+            <div class="layer-actions">
+              <button class="btn sm" id="layerUp" title="Move up">Up</button>
+              <button class="btn sm" id="layerDown" title="Move down">Down</button>
+              <button class="btn sm" id="layerDup">Duplicate</button>
+              <button class="btn sm" id="layerRaster" title="Turn this layer into editable pixels">Rasterize</button>
+              <button class="btn sm danger" id="layerDel">Delete</button>
+            </div>
+          </div>
+          <div class="block" id="props"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Live preview -->
+    <section class="preview" id="preview" aria-label="In-game preview">
+      <div class="preview-head">
+        <h3>Preview</h3>
+        <label class="pv-field">Rank line <input id="pvTag" value=":admin:" autocomplete="off"></label>
+        <label class="pv-field">Player <input id="pvName" value="Phuw" maxlength="16" autocomplete="off"></label>
+        <label class="pv-field">Name colour <input id="pvColor" type="color" value="#ffffff"></label>
+        <label class="pv-field">Message <input id="pvMsg" value="welcome to PHUWMC!" autocomplete="off"></label>
+        <button class="btn sm ghost" id="pvToggle" aria-expanded="true">Hide</button>
+      </div>
+      <div class="preview-body" id="pvBody">
+        <div class="scene"><canvas id="scene" class="pixel" aria-label="Tab list, nametag and chat drawn with your textures"></canvas></div>
+        <div class="gallery" id="gallery" aria-label="All ranks"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="../tools.js"></script>
+<script src="../shared/pixel.js"></script>
+<script src="../shared/zip.js"></script>
+<script src="../shared/studio.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

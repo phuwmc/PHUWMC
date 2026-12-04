@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PHUWMC Creator Studio</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="shared/studio.css">
+<style>
+.hero { position: relative; padding: clamp(28px, 5vw, 56px) clamp(16px, 4vw, 48px) 28px; border-bottom: 1px solid var(--line); overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: -40% -10% auto auto; width: 620px; height: 420px; background: radial-gradient(closest-side, color-mix(in srgb, var(--purple) 30%, transparent), transparent), radial-gradient(closest-side at 30% 60%, color-mix(in srgb, var(--cyan) 22%, transparent), transparent); filter: blur(10px); pointer-events: none; }
+.hero-in { position: relative; display: flex; gap: 22px; align-items: center; max-width: 1180px; }
+.hero img { width: 76px; height: 76px; border-radius: 16px; image-rendering: pixelated; flex: none; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.hero h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.05; letter-spacing: -0.02em; }
+.hero h1 span { background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p { color: var(--ink-2); font-size: 16px; max-width: 62ch; margin-top: 8px; }
+.wrap { max-width: 1180px; padding: 28px clamp(16px, 4vw, 48px) 56px; }
+.section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 8px 0 14px; }
+.section-title h2 { font-size: 18px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.card { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-decoration: none; transition: border-color .2s, transform .2s, box-shadow .2s; }
+a.card:hover { border-color: #4a5468; transform: translateY(-2px); box-shadow: 0 14px 34px rgba(0,0,0,.35); }
+.card-art { height: 150px; position: relative; border-bottom: 1px solid var(--line); background: linear-gradient(160deg, #1b1f2a, #121520); }
+.card-art canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.card-body { padding: 16px 18px 18px; display: grid; gap: 8px; flex: 1; }
+.card-top { display: flex; align-items: center; gap: 10px; }
+.num { font: 600 12px var(--mono); color: var(--muted); }
+.card h3 { font-size: 18px; }
+.card .sum { color: var(--muted); font-size: 13px; }
+.card .desc { color: var(--ink-2); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--line); background: var(--bg-2); font-size: 12.5px; color: var(--muted); }
+.status { font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 999px; }
+.status.ready { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.status.planned { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.card.planned { opacity: .82; }
+.future { border: 1px dashed var(--line-2); border-radius: 14px; padding: 20px; display: grid; gap: 10px; align-content: start; background: transparent; }
+.future ol { margin: 0; padding-left: 20px; color: var(--ink-2); display: grid; gap: 4px; }
+.extras { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-top: 12px; }
+.extra { display: flex; gap: 12px; align-items: flex-start; padding: 14px; text-decoration: none; }
+.extra svg { flex: none; color: var(--cyan); margin-top: 2px; }
+.extra b { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="studio-nav"></aside>
+  <main class="page">
+    <header class="hero">
+      <div class="hero-in">
+        <img src="assets/logo.png" alt="PHUWMC logo">
+        <div>
+          <h1><span>PHUWMC</span> Creator Studio</h1>
+          <p>Design rank textures, animate holograms and build the files the PHUWMC plugin reads. Everything runs in this browser, offline, and your work saves itself as you go.</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <div class="section-title"><h2>Tools</h2><span class="hint" id="toolCount"></span></div>
+      <div class="cards" id="cards"></div>
+
+      <div class="section-title" style="margin-top:34px"><h2>More</h2></div>
+      <div class="extras" id="extras"></div>
+    </div>
+  </main>
+</div>
+
+<script src="tools.js"></script>
+<script src="shared/pixel.js"></script>
+<script src="shared/studio.js"></script>
+<script>
+{
+  STUDIO.shell({ tool: "home" });
+  const tools = window.PHUWMC_TOOLS;
+  const esc = STUDIO.esc;
+  document.getElementById("toolCount").textContent = tools.filter((t) => t.status === "ready").length + " ready, " + tools.filter((t) => t.status !== "ready").length + " in development";
+
+  const cards = tools.map((t) => {
+    const ready = t.status === "ready";
+    const tag = ready ? "a" : "div";
+    return `<${tag} class="card ${ready ? "" : "planned"}" ${ready ? `href="${t.href}"` : ""} data-tool="${t.id}">
+      <div class="card-art"><canvas aria-hidden="true"></canvas></div>
+      <div class="card-body">
+        <div class="card-top"><span class="num">${t.num}</span><h3>${esc(t.name)}</h3></div>
+        <div class="sum">${esc(t.summary)}</div>
+        <p class="desc">${esc(t.description)}</p>
+        <div class="tags">${t.tags.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>
+      </div>
+      <div class="card-foot"><span class="resume" data-tool="${t.id}">${ready ? "Start a new project" : "Being built next"}</span><span class="status ${ready ? "ready" : "planned"}">${ready ? "Open" : "In development"}</span></div>
+    </${tag}>`;
+  });
+  cards.push(`<div class="future"><div class="card-top"><span class="num">03</span><h3>Future tools</h3></div>
+    <p class="desc">New tools slot in here without changing this page: add a folder and one entry to <code>tools.js</code>.</p>
+    <ol class="hint"><li>Create <code>studio/&lt;tool&gt;/index.html</code> using the shared shell.</li><li>Add the tool to <code>tools.js</code>.</li><li>It appears here and in every sidebar.</li></ol></div>`);
+  document.getElementById("cards").innerHTML = cards.join("");
+
+  document.getElementById("extras").innerHTML = (window.PHUWMC_EXTRAS || []).map((x) =>
+    `<a class="panel extra" href="${x.href}">${STUDIO.icon(x.icon)}<span><b>${esc(x.name)}</b><span class="hint">${esc(x.description)}</span></span></a>`).join("");
+
+  // "Continue where you left off" from each tool's autosave summary.
+  tools.forEach(async (t) => {
+    const s = await STUDIO.store.get(t.id + ":summary");
+    if (!s) return;
+    const el = document.querySelector(`.resume[data-tool="${t.id}"]`);
+    const mins = Math.round((Date.now() - s.time) / 60000);
+    const when = mins < 1 ? "just now" : mins < 60 ? mins + " min ago" : mins < 1440 ? Math.round(mins / 60) + " h ago" : Math.round(mins / 1440) + " d ago";
+    el.textContent = `Continue “${s.name}” · ${s.detail} · ${when}`;
+  });
+
+  // Card art, drawn with the same pixel library the tools use.
+  function art(canvas, draw) {
+    const box = canvas.parentElement;
+    const render = () => {
+      const s = 2, w = Math.ceil(box.clientWidth / s), h = Math.ceil(box.clientHeight / s);
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false;
+      draw(ctx, w, h);
+    };
+    new ResizeObserver(render).observe(box);
+  }
+  function badge(text, colors, icon, iconColor, fg) {
+    const PX = window.PX, t = PX.measureText(text, { font: "bold" }), iw = icon ? 9 : 0;
+    const w = t.w + iw + (icon ? 2 : 0) + 6, h = 11, b = new PX.Buffer(w + 2, h + 2);
+    for (let y = 1; y <= h; y++) for (let x = 1; x <= w; x++) b.set(x, y, PX.fillAt({ type: "gradient", dir: "v", colors }, x, y, w, h));
+    let x = 4;
+    if (icon) { b.draw(PX.iconBuffer(icon, { color: iconColor }), x - 1, 2); x += iw + 2; }
+    const tb = new PX.Buffer(t.w + 2, t.h + 2);
+    PX.drawText(tb, text, 1, 1, { font: "bold", fill: { type: "solid", colors: [fg || "#ffffff"] } });
+    b.draw(PX.shadow(tb, PX.rgba("#00000088"), 0, 1), x - 1, 2);
+    return PX.outline(PX.highlight(b, [255, 255, 255, 255], 0.35), PX.rgba("#0b0c10"), false);
+  }
+  const rankArt = document.querySelector('[data-tool="rank-studio"] canvas');
+  if (rankArt) art(rankArt, (ctx, w, h) => {
+    const list = [badge("ADMIN", ["#ff6a4d", "#c21f1f"], "crown"), badge("MOD", ["#39d0f0", "#1673c9"], "shield", "#ffffff"), badge("PATRON", ["#ffd060", "#e97b10"], "star", "#fff4c2", "#2a1500"), badge("HELPER", ["#7f6bff", "#4a2fd0"], "gem")];
+    let y = Math.max(3, Math.round(h / 2 - 26));
+    list.forEach((b, i) => { const x = Math.round(w / 2 - 46 + (i % 2) * 12); ctx.drawImage(b.toCanvas(), x, y); y += 13; });
+  });
+  const holoArt = document.querySelector('[data-tool="hologram-animator"] canvas');
+  if (holoArt) art(holoArt, (ctx, w, h) => {
+    const PX = window.PX, cx = Math.round(w / 2);
+    ctx.fillStyle = "#2a3040"; for (let i = -6; i <= 6; i++) { ctx.fillRect(cx + i * 10, h - 14, 1, 12); }
+    ctx.fillRect(cx - 62, h - 8, 124, 1);
+    const line = (text, y, colors) => { const t = PX.measureText(text, { font: "standard" }); const b = new PX.Buffer(t.w + 4, t.h + 2); PX.drawText(b, text, 2, 1, { font: "standard", fill: { type: "gradient", dir: "h", colors } }); ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(cx - (t.w + 4) / 2, y - 1, t.w + 4, t.h + 3); ctx.drawImage(b.toCanvas(), Math.round(cx - (t.w + 4) / 2), y); };
+    line("PHUWMC", 10, ["#55e6ff", "#aa55ff"]); line("Welcome!", 21, ["#ffffff", "#c3c8d2"]);
+    const gem = PX.iconBuffer("crystal", { color: "#b07cff" }); ctx.drawImage(gem.toCanvas(2), cx - gem.w, 34);
+  });
+}
+</script>
+</body>
+</html>
