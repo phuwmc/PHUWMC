@@ -40,6 +40,8 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [section 14](#14-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub.
 4. Start the server. `plugins/PHUWMC/` is created with every config file.
 
+> **Note:** since Minecraft 26.3, a **newly created** server has `white-list=true` in `server.properties`. If players can't join, either add them with `whitelist add <name>` or run `whitelist off`.
+
 ## 2. First-time setup
 
 1. **Make yourself Admin.** Join once, then in the server console (no slash):
@@ -186,7 +188,7 @@ Player4
 
 - **MOTD sets:**
   - `motds.default`: one or more two-line MOTDs, shown at random or in turn (`rotation`).
-  - `motds.maintenance`: used while the whitelist is on.
+  - `motds.maintenance`: used while the whitelist is on, but only if you turn on `conditions.maintenance-when-whitelisted`. It's **off by default**, because Minecraft 26.3 turns the whitelist on by default for new servers, so a server using the whitelist normally would always look like it's down for maintenance.
   - `motds.full`: used when the server is full.
 - **Player count:**
   - `hide-count` hides it completely.
@@ -370,17 +372,34 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
 
 ## 16. Verification status and test checklist
 
-**Verified:**
-- The project compiles with JDK 25 against Paper API `26.3.build.273-stable` on GitHub Actions, with no deprecation warnings.
-- All YAML files parse.
+**Tested automatically on every push.** GitHub Actions does all of the following:
 
-**Not verified:**
-- The plugin has **not yet been run on a Minecraft server**. Nothing in-game below has been tested.
-- Please go through this checklist on a test server, or on a copy of your world, before using it on the live server.
+1. Compiles with JDK 25 against Paper API `26.3.build.273-stable`. There are no compile warnings and no deprecated API.
+2. **Downloads the newest Paper 26.3 server, starts it with the plugin, and runs these checks** (`.github/scripts/server-test.sh`):
+   - **Startup:** the plugin enables, all six modules start with no errors or stack traces, and every config file is created.
+   - **Server list:** a real ping returns the PHUWMC MOTD and the icon.
+   - **Console commands:**
+     - `/phuwmc info` and `/phuwmc reload` (which reports every module) work.
+     - `/rank list` works, and `/rank view` and `/rank set` on an unknown player give a clear error.
+     - `/motd preview`, `/rules`, `/serverinfo`, `/tab refresh` and `/hologram list` work.
+     - `/setspawn` from the console politely says it needs a player.
+   - **Holograms:**
+     - A 3-line hologram (one blank line) creates exactly 2 display entities.
+     - Reloading twice doesn't duplicate them.
+     - Switching the module off in config.yml removes them, and switching it back on restores them.
+     - Unloading the chunk removes them, and loading it again brings them back.
+   - **Disabled modules:** their commands reply "this feature is turned off".
+   - **Broken YAML:** a broken `tab.yml` is reported in the console, the reload command says the old settings are still active, and fixing the file reloads cleanly.
 
-**Startup**
-- [ ] The server starts and the console lists all six modules as `ok`.
-- [ ] `plugins/PHUWMC/` contains all the files from section 3.
+**Not tested yet.** Anything that needs a real player connected has not been tested:
+- chat formatting
+- the tab list as a player sees it
+- join, quit and welcome messages
+- spawn teleports and protection
+- hologram editing in game
+- `/hideplayers`
+
+Please go through this list on a test server (or a copy of your world) before using it on the live server.
 
 **Ranks and chat**
 - [ ] `rank set YourName admin` from the console works, and you get the ADMIN prefix in chat and tab straight away.
@@ -391,26 +410,19 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
 - [ ] Ranks survive a rejoin and a full restart, and offline players can be changed.
 - [ ] A permission added to a rank in `ranks.yml` works after `/rank reload`, without a rejoin.
 
-**Tab list and MOTD**
+**Tab list**
 - [ ] The header and footer show, the title animates, and ping updates.
 - [ ] Names are sorted Admin → Mod → Patron → Guest and update immediately on `/rank set`.
-- [ ] The server list shows the MOTD and your icon. The maintenance MOTD shows when the whitelist is on.
 
-**Holograms**
+**Holograms in game**
 - [ ] `/hologram create test` works, and so do the buttons in `/hologram edit test`.
-- [ ] A hologram with `%online_players%` updates.
-- [ ] Holograms survive a restart, and none are duplicated after several restarts.
-- [ ] After flying far away and back, the hologram is still there (once, not twice).
+- [ ] Holograms survive a restart and look right from different angles.
 
 **Spawn**
 - [ ] `/setspawn`, `/spawn`, and a first join on a new account all go to spawn.
 - [ ] Join, quit and welcome messages show.
 - [ ] A non-op can't break blocks at spawn. PvP and fall damage are blocked there, and falling into the void returns you to spawn.
 - [ ] `/hideplayers` hides and shows players.
-
-**Reloads**
-- [ ] Setting `holograms: false` in config.yml and running `/phuwmc reload` removes the holograms. Setting it back to `true` restores them.
-- [ ] Breaking a YAML file (bad indent) and reloading keeps the old settings and prints the error.
 
 ## 17. Known limitations
 
