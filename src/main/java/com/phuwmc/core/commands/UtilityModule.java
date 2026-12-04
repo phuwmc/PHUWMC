@@ -301,9 +301,10 @@ public final class UtilityModule extends Module implements Listener {
                 return;
             }
             Player player = sender instanceof Player p ? p : null;
+            // The link goes in as text, so it also works inside <click:open_url:'<link>'>.
+            String link = s.discordLink().replace("'", "%27").replace("<", "").replace(">", "");
             for (String line : s.discordLines()) {
-                sender.sendMessage(Text.parse(plugin.placeholders().apply(line, player),
-                        Placeholder.unparsed("link", s.discordLink())));
+                sender.sendMessage(Text.parse(plugin.placeholders().apply(line.replace("<link>", link), player)));
             }
         }
     }

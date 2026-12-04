@@ -44,6 +44,18 @@ public final class Database {
                     "CREATE TABLE players (uuid TEXT PRIMARY KEY, name TEXT NOT NULL, name_lower TEXT NOT NULL,"
                             + " last_seen INTEGER NOT NULL DEFAULT 0, flying INTEGER NOT NULL DEFAULT 0)",
                     "CREATE INDEX players_name ON players(name_lower)"
+            },
+            // 2: playtime and coins
+            new String[]{
+                    "CREATE TABLE playtime (uuid TEXT PRIMARY KEY, total_ms INTEGER NOT NULL DEFAULT 0,"
+                            + " afk_ms INTEGER NOT NULL DEFAULT 0, window_ms INTEGER NOT NULL DEFAULT 0,"
+                            + " window_afk_ms INTEGER NOT NULL DEFAULT 0, rewards_paid INTEGER NOT NULL DEFAULT 0)",
+                    "CREATE INDEX playtime_total ON playtime(total_ms DESC)",
+                    "CREATE TABLE balances (uuid TEXT PRIMARY KEY, coins INTEGER NOT NULL DEFAULT 0 CHECK (coins >= 0))",
+                    "CREATE TABLE coin_log (id INTEGER PRIMARY KEY AUTOINCREMENT, time INTEGER NOT NULL, kind TEXT NOT NULL,"
+                            + " from_uuid TEXT, to_uuid TEXT, amount INTEGER NOT NULL, actor TEXT NOT NULL, note TEXT)",
+                    "CREATE INDEX coin_log_to ON coin_log(to_uuid, time)",
+                    "CREATE INDEX coin_log_from ON coin_log(from_uuid, time)"
             }
     );
 

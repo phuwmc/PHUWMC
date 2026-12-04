@@ -4,8 +4,11 @@ import com.phuwmc.core.afk.AfkModule;
 import com.phuwmc.core.chat.ChatModule;
 import com.phuwmc.core.commands.UtilityModule;
 import com.phuwmc.core.core.Database;
+import com.phuwmc.core.core.PlayerDirectory;
 import com.phuwmc.core.core.Sounds;
 import com.phuwmc.core.messaging.MessagingModule;
+import com.phuwmc.core.economy.EconomyModule;
+import com.phuwmc.core.playtime.PlaytimeModule;
 import com.phuwmc.core.core.AsyncWriter;
 import com.phuwmc.core.core.ColorSpec;
 import com.phuwmc.core.core.ConfigFile;
@@ -66,6 +69,8 @@ public final class PHUWMCCore extends JavaPlugin {
     private SpawnModule spawn;
     private UtilityModule utility;
     private MessagingModule messaging;
+    private EconomyModule economy;
+    private PlaytimeModule playtime;
     private Database database;
 
     @Override
@@ -75,7 +80,7 @@ public final class PHUWMCCore extends JavaPlugin {
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
                 "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml")) {
+                "commands.yml", "economy.yml", "playtime.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         loadCoreFiles();
@@ -84,6 +89,9 @@ public final class PHUWMCCore extends JavaPlugin {
         if (database.open()) {
             getLogger().info("Storage: data/phuwmc.db ready (SQLite, schema " + database.schemaVersion() + ").");
         }
+        PlayerDirectory directory = new PlayerDirectory(this);
+        getServer().getPluginManager().registerEvents(directory, this);
+        getServer().getOnlinePlayers().forEach(directory::seen);
 
         resourcePack = add(new ResourcePackModule(this));
         ranks = add(new RankModule(this));
@@ -96,6 +104,8 @@ public final class PHUWMCCore extends JavaPlugin {
         spawn = add(new SpawnModule(this));
         messaging = add(new MessagingModule(this));
         utility = add(new UtilityModule(this));
+        economy = add(new EconomyModule(this));
+        playtime = add(new PlaytimeModule(this));
 
         registerCommands();
 
@@ -161,6 +171,8 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new ResourcePackCommand(this, resourcePack));
         commands.addAll(UtilityModule.commands(this, utility));
         commands.addAll(MessagingModule.commands(this, messaging));
+        commands.addAll(EconomyModule.commands(this, economy));
+        commands.addAll(PlaytimeModule.commands(this, playtime));
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             for (CoreCommand command : commands) {
                 event.registrar().register(command.name(), command.description(), command.aliases(), command);
@@ -284,6 +296,11 @@ public final class PHUWMCCore extends JavaPlugin {
         return holograms;
     }
 
+    /** The economy module, or null when it is off. */
+    public EconomyModule economy() {
+        return economy != null && economy.isEnabled() ? economy : null;
+    }
+
     public Database database() {
         return database;
     }
@@ -299,6 +316,54 @@ public final class PHUWMCCore extends JavaPlugin {
                 // shutting down
             }
         }
+    }
+
+    /** Online players minus vanished staff: what players are told the count is. */
+    public int visibleOnlineCount() {
+        int n = 0;
+        for (org.bukkit.entity.Player p : getServer().getOnlinePlayers()) {
+            if (!isVanished(p)) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** A player who is online or has joined before, found by name, or null. Never contacts Mojang. */
+    public RankModule.Target resolveKnown(String name) {
+        org.bukkit.entity.Player online = getServer().getPlayerExact(name);
+        if (online != null) {
+            return new RankModule.Target(online.getUniqueId(), online.getName());
+        }
+        if (ranks != null && ranks.isEnabled()) {
+            var found = ranks.resolve(name);
+            if (found.isPresent()) {
+                return found.get();
+            }
+        }
+        org.bukkit.OfflinePlayer cached = getServer().getOfflinePlayerIfCached(name);
+        if (cached != null && cached.hasPlayedBefore()) {
+            return new RankModule.Target(cached.getUniqueId(), cached.getName() == null ? name : cached.getName());
+        }
+        return null;
+    }
+
+    /** Names for tab completion: online players the sender may see, then known offline players. */
+    public List<String> knownNames(org.bukkit.command.CommandSender sender, boolean includeOffline) {
+        List<String> names = new ArrayList<>();
+        for (org.bukkit.entity.Player p : getServer().getOnlinePlayers()) {
+            if (canFind(sender, p)) {
+                names.add(p.getName());
+            }
+        }
+        if (includeOffline && ranks != null && ranks.isEnabled()) {
+            for (String n : ranks.knownNames()) {
+                if (names.stream().noneMatch(n::equalsIgnoreCase)) {
+                    names.add(n);
+                }
+            }
+        }
+        return names;
     }
 
     /** True when the player is vanished (moderation module). */

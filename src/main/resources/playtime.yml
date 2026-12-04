@@ -1,0 +1,38 @@
+# ==============================================================
+#  PHUWMC Core - playtime and hourly rewards
+# ==============================================================
+# Apply changes with /phuwmc reload playtime
+# Playtime is all the time a player is online, AFK time included. It is saved
+# every save-interval-seconds and when they leave, in data/phuwmc.db.
+#
+# Commands and permissions (set in ranks.yml):
+#   /playtime            (phuwmc.playtime, everyone)
+#   /playtime <player>   (phuwmc.playtime.others, Mod)
+#   /playtimetop [page]  (phuwmc.playtime.top, everyone)
+# Placeholders: %playtime% (12d 4h 32m) and %playtime_hours%.
+
+save-interval-seconds: 60
+
+rewards:
+  enabled: true
+  # Every this many minutes of playtime...
+  interval-minutes: 60
+  # ...the player gets this many coins,
+  amount: 5
+  # or this many if they were AFK for more than afk-share of that time (0.5 = half).
+  afk-amount: 1
+  afk-share: 0.5
+  # Partial hours carry over between sessions and restarts; an hour is never paid twice.
+  # Tell the player when they get a reward.
+  notify: true
+  # Write each reward to the console and log.
+  log-to-console: true
+  # Played to the player only.
+  sound:
+    - sound: minecraft:entity.experience_orb.pickup
+      volume: 0.6
+      pitch: 1.2
+
+top:
+  # Players per page of /playtimetop.
+  page-size: 10

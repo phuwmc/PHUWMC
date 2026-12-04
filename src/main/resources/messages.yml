@@ -185,3 +185,33 @@ messaging:
   empty: "<red>Type a message to send."
   no-reply-target: "<red>Nobody has messaged you yet. Use <white>/msg \\<player> \\<message></white>."
   reply-offline: "<red>The player you were talking to is no longer online."
+
+storage-error: "<red>Couldn't reach the PHUWMC database just now. Try again, or ask staff to check the console."
+
+# ---- Coins ----
+economy:
+  balance: "<gray>Your balance: <gold><balance></gold>"
+  balance-other: "<gray><white><player></white>'s balance: <gold><balance></gold>"
+  paid: "<gray>You paid <white><player></white> <gold><amount></gold>. Your balance: <gold><balance></gold>"
+  received: "<white><player></white> <gray>paid you <gold><amount></gold>. Your balance: <gold><balance></gold>"
+  given: "<gray>Gave <white><player></white> <gold><amount></gold>. Their balance: <gold><balance></gold>"
+  given-to-you: "<gray>You received <gold><amount></gold> from <white><player></white>. Your balance: <gold><balance></gold>"
+  not-enough: "<red>You don't have enough. You tried to pay <gold><amount></gold> but have <gold><balance></gold>."
+  receiver-full: "<red><white><player></white> can't hold any more coins."
+  pay-self: "<red>You can't pay yourself."
+  invalid-amount: "<red><white><input></white> isn't a valid amount. Use a whole number above 0."
+  too-much: "<red>You can pay at most <gold><amount></gold> at once."
+
+# ---- Playtime ----
+playtime:
+  self: "<gray>Your playtime: <aqua><time></aqua> <dark_gray>(#<position> on /playtimetop)"
+  other: "<gray><white><player></white>'s playtime: <aqua><time></aqua> <dark_gray>(AFK <afk>, #<position>)"
+  next-reward: "<gray>Next reward of <gold><amount></gold> in <aqua><next></aqua> of playtime."
+  reward: "<gray>+<gold><amount></gold> for an hour of playtime! Balance: <gold><balance></gold>"
+  reward-afk: "<gray>+<gold><amount></gold> for an hour of playtime (you were mostly AFK). Balance: <gold><balance></gold>"
+  top-header: "<gradient:#55FFFF:#AA55FF><bold>Top playtime</bold></gradient> <dark_gray>(page <page>/<pages>)"
+  top-line: "<dark_gray><position>.</dark_gray> <white><player></white> <dark_gray>-</dark_gray> <aqua><time>"
+  top-line-you: "<dark_gray><position>.</dark_gray> <yellow><player> (you)</yellow> <dark_gray>-</dark_gray> <aqua><time>"
+  top-you: "<gray>You are <yellow>#<position></yellow>."
+  top-empty: "<gray>Nobody has any playtime yet."
+  top-more: "<gray>Next page: <aqua>/playtimetop <next>"

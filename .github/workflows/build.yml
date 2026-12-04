@@ -29,17 +29,6 @@ jobs:
           git diff --exit-code studio/spec/
           test -z "$(git status --porcelain studio/spec/)"
 
-      - name: Save the compile classpath (for offline checks)
-        if: always()
-        run: |
-          ./gradlew -q printClasspath | tail -1 | tr ':' '\n' | grep '\.jar$' > cp.txt
-          mkdir -p classpath && xargs -a cp.txt cp -t classpath/
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: classpath
-          path: classpath/
-
       - name: Build (compile + unit tests)
         run: |
           chmod +x gradlew

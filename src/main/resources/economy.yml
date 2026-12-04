@@ -1,0 +1,29 @@
+# ==============================================================
+#  PHUWMC Core - coins
+# ==============================================================
+# Apply changes with /phuwmc reload economy
+# Balances are stored in data/phuwmc.db. Every payment, gift and reward is
+# recorded there (table coin_log) with who, when and how much.
+#
+# Commands and permissions (set in ranks.yml):
+#   /coins                (phuwmc.coins, everyone)       your balance
+#   /coins <player>       (phuwmc.coins.others, Mod)      someone else's balance
+#   /pay <player> <amount>  (phuwmc.pay, everyone)
+#   /givecoins <player> <amount>  (phuwmc.coins.give, Admin)  creates coins; always logged
+# The hourly playtime reward is set in playtime.yml.
+
+currency:
+  singular: "Coin"
+  plural: "Coins"
+
+# Coins a player has the first time they join.
+starting-balance: 0
+
+# The most one /pay can send.
+max-payment: 1000000
+
+# No balance can go above this (payments and rewards that would are refused).
+max-balance: 1000000000000
+
+# Write every /pay to the console and log. /givecoins and rewards are always logged.
+log-to-console: true

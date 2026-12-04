@@ -29,6 +29,18 @@ PACK_SHA=$(sha1sum plugins/PHUWMC/resourcepack/pack.zip | cut -d' ' -f1)
 mkdir -p plugins/PHUWMC
 cp "$ROOT/.github/fixtures/ranks-1.0.yml" plugins/PHUWMC/ranks.yml
 
+# Two players who have "joined before" (offline), for coins, playtime and moderation tests.
+mkdir -p plugins/PHUWMC/data
+cat > plugins/PHUWMC/data/players.yml <<'EOF2'
+players:
+  11111111-1111-4111-8111-111111111111:
+    name: Tester
+    rank: guest
+  22222222-2222-4222-8222-222222222222:
+    name: Helper
+    rank: mod
+EOF2
+
 # Throwaway test server started in CI only, to check the plugin.
 echo "eula=true" > eula.txt
 cat > server.properties <<EOF
@@ -174,6 +186,10 @@ OUT4="$PWD/rcon-commands.txt"; : > "$OUT4"
 rc4() { python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" >> "$OUT4" 2>&1; }
 rc4 "discord" "gmc" "gmc Nobody" "fly" "fly Nobody" "msg Nobody hello" "tell Nobody hello" "w Nobody hello" \
     "r hello" "reply hello" "msg" "phuwmc reload commands" "phuwmc reload messaging"
+# Stage 2: coins and playtime (offline players; payments need a player, so /pay is checked from the console only for refusal).
+rc4 "givecoins Tester 100" "givecoins Tester 1,000" "coins Tester" "givecoins Tester -5" "givecoins Tester abc" \
+    "givecoins Nobody 5" "pay Tester 5" "playtime Tester" "playtimetop" "playtimetop 2" "phuwmc reload economy" "phuwmc reload playtime"
+sed -i 's/§.//g' "$OUT4"   # colour codes off, so the checks read plain text
 echo "::group::Stage 1 command replies"; cat "$OUT4"; echo "::endgroup::"
 
 rcon "stop"
@@ -191,7 +207,7 @@ FAIL=0
 check() { if eval "$1"; then echo "PASS: $2"; else echo "::error::FAIL: $2"; FAIL=1; fi; }
 
 check "grep -q 'Enabling PHUWMC' '$LOG'" "plugin enabled"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -253,5 +269,24 @@ check "[ \$(grep -c 'Nobody is not online' '$OUT4') -ge 5 ]" "/gmc, /fly, /msg, 
 check "[ \$(grep -c 'Nobody has messaged you yet' '$OUT4') -ge 2 ]" "/r and /reply with nobody to reply to"
 check "grep -q 'Usage: /msg' '$OUT4'" "/msg without arguments shows usage"
 check "[ \$(grep -c 'Reloaded\\|reloaded\\|: ok' '$OUT4') -ge 2 ]" "commands and messaging reload"
+
+# Stage 2: coins and playtime.
+check "grep -q 'Gave Tester 100 Coins. Their balance: 100 Coins' '$OUT4' && grep -q 'Gave Tester 1,000 Coins. Their balance: 1,100 Coins' '$OUT4'" "/givecoins adds coins (with thousands separators)"
+check "grep -q \"Tester's balance: 1,100 Coins\" '$OUT4'" "/coins <player> shows the saved balance"
+check "[ \$(grep -c \"isn't a valid amount\" '$OUT4') -ge 2 ]" "negative and non-numeric amounts are refused"
+check "grep -q 'Unknown player Nobody' '$OUT4'" "/givecoins to an unknown player is refused"
+check "grep -q '\\[Coins\\] CONSOLE gave Tester 100 Coins' '$LOG'" "/givecoins is logged to the console"
+python3 - plugins/PHUWMC/data/phuwmc.db > db-check.txt 2>&1 <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+t = "11111111-1111-4111-8111-111111111111"
+print("gifts", *c.execute("select count(*), sum(amount) from coin_log where kind='give' and to_uuid=?", (t,)).fetchone())
+print("balance", c.execute("select coins from balances where uuid=?", (t,)).fetchone()[0])
+PY
+cat db-check.txt
+check "grep -q 'gifts 2 1100' db-check.txt && grep -q 'balance 1100' db-check.txt" "coin gifts are recorded in coin_log and the balance matches"
+check "grep -q \"Tester's playtime: 0m\" '$OUT4'" "/playtime <player> works for an offline player"
+check "grep -q 'Top playtime' '$OUT4'" "/playtimetop works"
+check "grep -q 'Module economy: ok' '$LOG' && grep -q 'Module playtime: ok' '$LOG'" "economy and playtime modules start"
 
 exit $FAIL

@@ -90,10 +90,25 @@ public final class Placeholders {
         return animation == null ? null : animation.frame(Bukkit.getCurrentTick());
     }
 
+    /** Placeholders added by modules (coins, playtime...). The function gets the player, which may be null. */
+    private final java.util.Map<String, java.util.function.Function<Player, String>> extra = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public void register(String key, java.util.function.Function<Player, String> value) {
+        extra.put(key.toLowerCase(Locale.ROOT), value);
+    }
+
+    public void unregister(String key) {
+        extra.remove(key.toLowerCase(Locale.ROOT));
+    }
+
     private String value(String key, Player player) {
+        var module = extra.get(key);
+        if (module != null) {
+            return module.apply(player);
+        }
         switch (key) {
             case "online_players":
-                return String.valueOf(Bukkit.getOnlinePlayers().size());
+                return String.valueOf(plugin.visibleOnlineCount());
             case "max_players":
                 return String.valueOf(Bukkit.getMaxPlayers());
             case "server_name":
