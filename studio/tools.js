@@ -27,6 +27,18 @@ window.PHUWMC_TOOLS = [
     description: "Build text, item and block holograms in 3D, animate each element on a timeline, and export a file PHUWMC loads with one command.",
     tags: ["3D preview", "Timeline", "Click actions"],
   },
+  {
+    id: "glyph-library",
+    num: "03",
+    name: "Glyph Library",
+    icon: "glyph",
+    href: "glyph-library/index.html",
+    status: "ready",
+    summary: "Pixel glyphs and Unicode symbols",
+    start: "Browse the library",
+    description: "Browse hundreds of ready-made pixel glyphs and Unicode symbols, star favourites, draw your own, and add them to your resource pack without character clashes.",
+    tags: ["Pixel glyphs", "Unicode symbols", "Favourites", "Conflict check"],
+  },
 ];
 
 /* Links that are not tools but belong in the Studio. */

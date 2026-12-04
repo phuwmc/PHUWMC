@@ -156,6 +156,34 @@
 
   /* ---------- Layout ---------- */
   const FONT = { lineHeight: 10, cell: 7, top: 1 }; // pixel font is 7 tall; Minecraft lines are 9 + 1
+
+  /* Other symbols (★ ⚔ ✦ ...) are drawn by the browser's font at Minecraft size and snapped to pixels,
+     so the preview shows something close instead of "?". Rows: 8 bit masks, baseline after row 7. */
+  const fallbackCache = new Map();
+  function fallbackOf(ch) {
+    if (EXTRA[ch] || (PX.hasChar && PX.hasChar(ch, "standard")) || typeof document === "undefined") return null;
+    if (fallbackCache.has(ch)) return fallbackCache.get(ch);
+    let out = null;
+    try {
+      const W = 16, H = 11, c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      const x = c.getContext("2d");
+      x.font = '9px "DejaVu Sans", "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", "Noto Sans Symbols", sans-serif';
+      x.fillStyle = "#fff"; x.textBaseline = "alphabetic"; x.fillText(ch, 1, 8);
+      const d = x.getImageData(0, 0, W, H).data, on = (i, j) => d[(j * W + i) * 4 + 3] >= 110;
+      let l = W, r = -1;
+      for (let j = 0; j < 9; j++) for (let i = 0; i < W; i++) if (on(i, j)) { l = Math.min(l, i); r = Math.max(r, i); }
+      if (r >= 0) {
+        const w = Math.min(9, r - l + 1), rows = [];
+        for (let j = 1; j < 9; j++) { let bits = 0; for (let i = 0; i < w; i++) if (on(l + i, j)) bits |= 1 << (w - 1 - i); rows.push(bits); }
+        out = { w, rows };
+      }
+    } catch (e) { out = null; }
+    fallbackCache.set(ch, out);
+    return out;
+  }
+  const extraOf = (ch) => EXTRA[ch] || fallbackOf(ch);
+
   function advance(c) {
     if (c.ch === " ") return 4;
     if (c.glyph) {
@@ -163,7 +191,7 @@
       const h = c.glyph.height || 8;
       return Math.round(c.glyph.img.w * (h / c.glyph.img.h)) + 1;
     }
-    if (EXTRA[c.ch]) return EXTRA[c.ch].w + 1 + (c.bold ? 1 : 0);
+    if (extraOf(c.ch)) return extraOf(c.ch).w + 1 + (c.bold ? 1 : 0);
     const m = PX.measureText(c.ch, { font: "standard", spacing: 0 });
     return Math.max(1, m.w) + 1 + (c.bold ? 1 : 0);
   }
@@ -214,12 +242,12 @@
     }
     let ch = c.ch;
     if (c.obfuscated) ch = OBF[Math.floor(Math.random() * OBF.length)];
-    const tmp = new PX.Buffer(8, 8);
-    if (EXTRA[ch]) {
-      const e = EXTRA[ch], col = PX.rgba(color);
+    const tmp = new PX.Buffer(10, 8), e = extraOf(ch);
+    if (e) {
+      const col = PX.rgba(color);
       e.rows.forEach((row, j) => { for (let i = 0; i < e.w; i++) if (row & (1 << (e.w - 1 - i))) tmp.set(i, j, col); });
     } else PX.drawText(tmp, ch, 0, 0, { font: "standard", spacing: 0, fill: { type: "solid", colors: [color] } });
-    for (let j = 0; j < 7; j++) for (let i = 0; i < 8; i++) {
+    for (let j = 0; j < (e ? e.rows.length : 7); j++) for (let i = 0; i < 10; i++) {
       if (!tmp.alpha(i, j)) continue;
       const shear = c.italic ? Math.round((6 - j) / 3) : 0;
       const col = tmp.get(i, j);

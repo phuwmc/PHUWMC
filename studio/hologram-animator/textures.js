@@ -31,6 +31,7 @@
       const E = window.RankEngine, saved = E && (await S.store.get("rank-studio:project"));
       if (saved) {
         const project = await E.deserialize(saved);
+        if (E.useProject) E.useProject(project);
         for (const t of project.textures) {
           if (t.kind === "space") continue;
           const r = E.render(t), d = E.displayOf(t, r.h);

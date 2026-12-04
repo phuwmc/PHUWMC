@@ -165,3 +165,5 @@ textarea.mm { font: 13px/1.45 var(--mono); min-height: 74px; resize: vertical; }
 .compass-side { display: grid; gap: 8px; }
 .dir-btns { display: flex; gap: 4px; }
 .dir-btns .btn { min-width: 34px; justify-content: center; }
+
+.glyph-offer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 14px; }

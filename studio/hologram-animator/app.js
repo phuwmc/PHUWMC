@@ -615,7 +615,8 @@
           <button class="btn" data-mm="<rainbow>|</rainbow>" title="Rainbow">Rainbow</button>
           <button class="btn" data-mm="\n|" title="New line">New line</button>
           <button class="btn" id="phBtn" title="Insert a placeholder">%…%</button>
-          <button class="btn" id="glyphBtn" title="Insert a rank texture (glyph)">Glyph</button>
+          <button class="btn" id="glyphBtn" title="Insert a pixel glyph or symbol from the Glyph Library">Glyph</button>
+          <button class="btn" id="symBtn" title="Insert a Unicode symbol (works without the resource pack)">Symbols</button>
         </div>
         <textarea class="mm" id="mmText" data-s="el" data-p="text.text" data-t="str" spellcheck="false" aria-label="Text">${esc(el.text.text)}</textarea>
         <div class="mm-preview checker" id="mmPreview"></div>
@@ -825,7 +826,8 @@
     p.querySelectorAll("[data-mm-color]").forEach((b) => b.addEventListener("click", () => wrapMM(`<color:${b.dataset.mmColor}>`, "</color>")));
     p.querySelectorAll("[data-mm]").forEach((b) => b.addEventListener("click", () => { const [a, z] = b.dataset.mm.split("|"); wrapMM(a.replace("\\n", "\n"), z); }));
     const ph = $("phBtn"); if (ph) ph.addEventListener("click", () => pickList("Placeholder", ["%player_name%", "%player_name_colored%", "%rank%", "%rank_prefix%", "%online_players%", "%max_players%", "%server_name%", "%tps%", "%player_ping%", "%player_world%", "%afk%"], (v) => wrapMM(v, "")));
-    const gb = $("glyphBtn"); if (gb) gb.addEventListener("click", () => { const g = Object.keys(TX.glyphs()); if (!g.length) { S.toast("No glyphs yet. Design ranks in Rank Studio, or load a PHUWMC pack under Textures."); return; } pickList("Glyph", g.map((n) => `<glyph:${n}>`), (v) => wrapMM(v, "")); });
+    const gb = $("glyphBtn"); if (gb) gb.addEventListener("click", () => openGlyphs());
+    const sb = $("symBtn"); if (sb) sb.addEventListener("click", () => openGlyphs({ kind: "unicode", title: "Insert a symbol" }));
     const bc = $("bgColor"), ba = $("bgAlpha");
     if (bc) { const upd = () => edit("bg", () => { el.text.background = "#" + (+ba.value).toString(16).padStart(2, "0") + bc.value.slice(1); }); bc.addEventListener("input", upd); ba.addEventListener("input", upd); }
     const rt = $("resetTf"); if (rt) rt.addEventListener("click", () => edit(null, () => { el.rotation = [0, 0, 0]; el.scale = [1, 1, 1]; }, true));
@@ -869,6 +871,35 @@
     ta.value = v.slice(0, a) + open + v.slice(a, b) + close + v.slice(b);
     ta.focus(); ta.selectionStart = a + open.length; ta.selectionEnd = b + open.length;
     ta.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  /* Glyph Library: pixel glyphs insert <glyph:name>, Unicode symbols insert the character itself. */
+  function openGlyphs(o) {
+    const GL = window.GlyphPicker;
+    if (!GL) return;
+    const ta = $("mmText"), sel = ta ? [ta.selectionStart, ta.selectionEnd] : null;
+    const insert = (text) => { const t = $("mmText"); if (!t) return; if (sel) { t.selectionStart = sel[0]; t.selectionEnd = sel[1]; } wrapMM(text, ""); };
+    const refresh = async () => { await TX.refreshGlyphs(); rebuildAll(); renderProps(); };
+    GL.open(Object.assign({
+      mode: "insert", title: "Insert a glyph or symbol",
+      onPick: (it, info) => {
+        if (it.kind === "unicode") { insert(it.char); return; }
+        insert(info.token);
+        if (!info.inPack) setTimeout(() => offerAddGlyph(it, info, refresh), 0);
+      },
+      onPackChanged: refresh,
+    }, o || {}));
+  }
+  function offerAddGlyph(it, info, refresh) {
+    const back = modal("Add it to the pack?", `<p>“${esc(it.name)}” isn't in your Rank Studio project yet, so players won't see <code>${esc(info.token)}</code> and the preview shows a dashed box.</p>
+      <div class="glyph-offer"><button class="btn" data-close>Not now</button><button class="btn primary" id="addGlyphNow">Add to Rank Studio project</button></div>`);
+    back.querySelector("#addGlyphNow").addEventListener("click", async () => {
+      try {
+        const r = await window.GlyphPicker.addToStoredProject([it]);
+        await refresh();
+        back.remove();
+        S.toast(r.added.length ? `Added ${r.added[0].name} to Rank Studio — export the pack there.` : "It's already in the pack.");
+      } catch (e) { S.toast("Couldn't add it: " + e.message, "bad"); }
+    });
   }
   function pickList(title, values, cb) {
     const back = modal(title, `<div class="clip-add">${values.map((v) => `<button class="btn" data-v="${esc(v)}">${esc(v)}</button>`).join("")}</div>`);
@@ -1235,6 +1266,6 @@
     get doc() { return doc; }, ui, play, M, objs,
     select, addElement, addClip: (type) => addClip(sel(), type), exportJSON, undo, redo,
     setTime(t) { play.t = t; drawHead(); }, pause() { setPlaying(false); }, click: (id, b) => clickElement(doc.elements.find((e) => e.id === id), b || "right"),
-    renderer: () => renderer, frameCamera,
+    renderer: () => renderer, frameCamera, openGlyphs,
   };
 })();

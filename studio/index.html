@@ -69,6 +69,7 @@ a.card:hover { border-color: #4a5468; transform: translateY(-2px); box-shadow: 0
 <script src="tools.js"></script>
 <script src="shared/pixel.js"></script>
 <script src="shared/studio.js"></script>
+<script src="shared/glyph-presets.js"></script>
 <script>
 {
   STUDIO.shell({ tool: "home" });
@@ -87,10 +88,10 @@ a.card:hover { border-color: #4a5468; transform: translateY(-2px); box-shadow: 0
         <p class="desc">${esc(t.description)}</p>
         <div class="tags">${t.tags.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>
       </div>
-      <div class="card-foot"><span class="resume" data-tool="${t.id}">${ready ? "Start a new project" : "Being built next"}</span><span class="status ${ready ? "ready" : "planned"}">${ready ? "Open" : "In development"}</span></div>
+      <div class="card-foot"><span class="resume" data-tool="${t.id}">${ready ? esc(t.start || "Start a new project") : "Being built next"}</span><span class="status ${ready ? "ready" : "planned"}">${ready ? "Open" : "In development"}</span></div>
     </${tag}>`;
   });
-  cards.push(`<div class="future"><div class="card-top"><span class="num">03</span><h3>Future tools</h3></div>
+  cards.push(`<div class="future"><div class="card-top"><span class="num">${String(tools.length + 1).padStart(2, "0")}</span><h3>Future tools</h3></div>
     <p class="desc">New tools slot in here without changing this page: add a folder and one entry to <code>tools.js</code>.</p>
     <ol class="hint"><li>Create <code>studio/&lt;tool&gt;/index.html</code> using the shared shell.</li><li>Add the tool to <code>tools.js</code>.</li><li>It appears here and in every sidebar.</li></ol></div>`);
   document.getElementById("cards").innerHTML = cards.join("");
@@ -144,6 +145,20 @@ a.card:hover { border-color: #4a5468; transform: translateY(-2px); box-shadow: 0
     const line = (text, y, colors) => { const t = PX.measureText(text, { font: "standard" }); const b = new PX.Buffer(t.w + 4, t.h + 2); PX.drawText(b, text, 2, 1, { font: "standard", fill: { type: "gradient", dir: "h", colors } }); ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(cx - (t.w + 4) / 2, y - 1, t.w + 4, t.h + 3); ctx.drawImage(b.toCanvas(), Math.round(cx - (t.w + 4) / 2), y); };
     line("PHUWMC", 10, ["#55e6ff", "#aa55ff"]); line("Welcome!", 21, ["#ffffff", "#c3c8d2"]);
     const gem = PX.iconBuffer("crystal", { color: "#b07cff" }); ctx.drawImage(gem.toCanvas(2), cx - gem.w, 34);
+  });
+  const glyphArt = document.querySelector('[data-tool="glyph-library"] canvas');
+  if (glyphArt && window.GLYPH_PRESETS) art(glyphArt, (ctx, w, h) => {
+    const G = window.GLYPH_PRESETS, PX = window.PX, byId = (id) => G.pixel.find((p) => p.id === id);
+    const ids = ["crown_gold", "heart_red", "gem_diamond", "coin_phuwmc_brand", "sword_diamond", "potion_purple", "star_gold", "shield_check_blue", "skull_bone", "chest_wood", "fire_orange", "music_purple",
+      "trophy_gold", "key_gold", "lightning_yellow", "verified_blue", "flower_pink", "rune_algiz", "crystal_cyan", "bell", "pin", "money_bag", "chat_white", "medal_silver"].map(byId).filter(Boolean);
+    const cell = 16, cols = Math.max(4, Math.min(7, Math.floor((w - 24) / cell))), rows = Math.max(2, Math.min(3, Math.floor((h - 12) / cell)));
+    const x0 = Math.round((w - cols * cell) / 2), y0 = Math.round((h - rows * cell) / 2), pick = Math.floor(cols / 2) + cols * Math.floor(rows / 2);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const i = r * cols + c, p = ids[(i * 5 + r) % ids.length], x = x0 + c * cell, y = y0 + r * cell, sz = cell - 3;
+      ctx.fillStyle = i === pick ? "#2c2550" : "#1c2029"; ctx.fillRect(x, y, sz, sz);
+      if (i === pick) { ctx.strokeStyle = "#8f6bff"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, sz - 1, sz - 1); }
+      const b = G.render(p); ctx.drawImage(b.toCanvas(), x + Math.floor((sz - b.w) / 2), y + Math.floor((sz - b.h) / 2));
+    }
   });
 }
 </script>
