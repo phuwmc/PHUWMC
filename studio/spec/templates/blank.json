@@ -3,6 +3,11 @@
   "version": 1,
   "name": "my_hologram",
   "enabled": true,
+  "orientation": {
+    "mode": "elements",
+    "yaw": 0,
+    "pitch": 0
+  },
   "settings": {
     "updateTicks": 2,
     "viewRange": 1

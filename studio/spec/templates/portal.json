@@ -3,6 +3,11 @@
   "version": 1,
   "name": "teleport_sign",
   "enabled": true,
+  "orientation": {
+    "mode": "static",
+    "yaw": 0,
+    "pitch": 0
+  },
   "settings": {
     "updateTicks": 2,
     "viewRange": 1

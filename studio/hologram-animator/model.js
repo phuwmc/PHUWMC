@@ -76,6 +76,7 @@
     return {
       format: "phuwmc-hologram", version: 1, name: name || "my_hologram", enabled: true,
       location: null,
+      orientation: { mode: "elements", yaw: 0, pitch: 0 },
       settings: { updateTicks: 2, viewRange: 1.0 },
       visibility: { showWithin: 0, permission: "", players: [] },
       elements: [],
@@ -89,7 +90,8 @@
     const d = M.newDoc(String(raw.name || "hologram").toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 32) || "hologram");
     d.enabled = raw.enabled !== false;
     if (raw.location && typeof raw.location === "object") d.location = { world: String(raw.location.world || "world"), x: num(raw.location.x, 0), y: num(raw.location.y, 0), z: num(raw.location.z, 0) };
-    const s = raw.settings || {}, v = raw.visibility || {};
+    const s = raw.settings || {}, v = raw.visibility || {}, o = raw.orientation || {};
+    d.orientation = { mode: ["elements", "static", "player"].includes(o.mode) ? o.mode : "elements", yaw: num(+o.yaw, 0), pitch: Math.max(-90, Math.min(90, num(+o.pitch, 0))) };
     d.settings = { updateTicks: Math.max(1, Math.min(20, Math.round(num(s.updateTicks, 2)))), viewRange: Math.max(0.1, Math.min(10, num(s.viewRange, 1))) };
     d.visibility = { showWithin: Math.max(0, num(v.showWithin, 0)), permission: String(v.permission || ""), players: Array.isArray(v.players) ? v.players.map(String) : [] };
     for (const e of raw.elements || []) {
@@ -123,6 +125,8 @@
   M.exportDoc = function (doc) {
     const out = { format: "phuwmc-hologram", version: 1, name: doc.name, enabled: doc.enabled !== false };
     if (doc.location) out.location = clone(doc.location);
+    const o = doc.orientation || { mode: "elements", yaw: 0, pitch: 0 };
+    out.orientation = { mode: o.mode, yaw: round(o.yaw || 0), pitch: round(o.pitch || 0) };
     out.settings = clone(doc.settings);
     out.visibility = clone(doc.visibility);
     out.elements = doc.elements.map((e) => {
@@ -217,6 +221,8 @@
       id: "portal", name: "Teleport sign", description: "A clickable sign that grows in when you approach and runs a command.",
       make: T((d) => {
         d.name = "teleport_sign";
+        // A sign: fixed, readable from the south (where you stand when placing it facing north).
+        d.orientation = { mode: "static", yaw: 0, pitch: 0 };
         add(d, "text", { name: "Sign", position: [0, 1.6, 0], scale: [1.4, 1.4, 1.4], text: { text: "<green><bold>» Survival «</bold>\n<gray>Click to play", background: "#40000000" }, animations: [{ type: "grow", trigger: "approach", radius: 6, duration: 12, easing: "back" }], click: { actions: [{ type: "player_command", value: "server survival" }, { type: "sound", value: "minecraft:block.note_block.pling" }], cooldown: 40 } });
         add(d, "block", { name: "Crystal", position: [0, 0.6, 0], scale: [0.35, 0.35, 0.35], rotation: [45, 0, 35], block: { id: "minecraft:emerald_block" }, glow: "#55ff55", brightness: 15, animations: [{ type: "spin", duration: 100 }, { type: "pulse", duration: 40, from: 1, to: 1.15, easing: "sine" }] });
       }),

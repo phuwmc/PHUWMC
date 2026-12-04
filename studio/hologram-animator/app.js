@@ -93,6 +93,15 @@
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 32), new THREE.MeshBasicMaterial({ color: 0x55e6ff, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; axes.add(ring);
     scene.add(axes);
+    // Compass letters on the ground (Minecraft: north is -Z).
+    const letter = (txt, x, z, big) => {
+      const c = document.createElement("canvas"); c.width = c.height = 64;
+      const g = c.getContext("2d"); g.fillStyle = big ? "#ff6b6b" : "rgba(233,235,240,.75)"; g.font = "bold 44px system-ui,sans-serif";
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 32, 34);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(big ? 0.7 : 0.5, big ? 0.7 : 0.5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.position.set(x, 0.015, z); scene.add(m);
+    };
+    letter("N", 0, -4.5, true); letter("S", 0, 4.5); letter("E", 4.5, 0); letter("W", -4.5, 0);
   }
 
   // Preview player: shows scale, and is used for "approach" triggers, proximity and %player_name%.
@@ -108,8 +117,26 @@
     scene.add(viewerObj);
   }
   const radiusGroup = new THREE.Group(); scene.add(radiusGroup);
-  const pathGroup = new THREE.Group(); scene.add(pathGroup);
-  const handle = new THREE.Object3D(); scene.add(handle);
+  const pathGroup = new THREE.Group();
+  // The whole hologram's facing (orientation yaw/pitch) turns everything in holoRoot.
+  const holoRoot = new THREE.Group(); scene.add(holoRoot); holoRoot.add(pathGroup);
+  const holoQ = new THREE.Quaternion(), holoQInv = new THREE.Quaternion();
+  function orientation() { return doc.orientation || { mode: "elements", yaw: 0, pitch: 0 }; }
+  function updateHoloRoot() {
+    const o = orientation();
+    holoRoot.rotation.set(rad(o.pitch || 0), rad(-(o.yaw || 0)), 0, "YXZ");
+    holoRoot.updateMatrixWorld(true);
+    holoQ.copy(holoRoot.quaternion); holoQInv.copy(holoQ).invert();
+  }
+  /** The facing an element really uses after the hologram's mode (as the plugin does). */
+  function effBillboard(el) { const m = orientation().mode; return m === "static" ? "fixed" : m === "player" ? "center" : el.billboard; }
+  /** World position of an element's origin (offset optional). */
+  function elWorld(el, offset) {
+    const v = new THREE.Vector3(el.position[0] + (offset ? offset[0] : 0), el.position[1] + (offset ? offset[1] : 0), el.position[2] + (offset ? offset[2] : 0));
+    return v.applyQuaternion(holoQ);
+  }
+  const handle = new THREE.Object3D(); holoRoot.add(handle);
+  const viewerHandle = new THREE.Object3D(); scene.add(viewerHandle);
 
   /** Per element: {root (position), spin (rotation+scale), body, kind, ...} */
   const objs = new Map();
@@ -129,7 +156,7 @@
 
   function buildObject(el) {
     const old = objs.get(el.id);
-    if (old) { scene.remove(old.root); disposeTree(old.root); }
+    if (old) { holoRoot.remove(old.root); disposeTree(old.root); }
     const root = new THREE.Group(), spin = new THREE.Group();
     root.add(spin);
     root.userData.elId = el.id;
@@ -146,7 +173,7 @@
       buildItem(o, el);
     }
     root.traverse((x) => { x.userData.elId = el.id; });
-    scene.add(root);
+    holoRoot.add(root);
     objs.set(el.id, o);
     return o;
   }
@@ -216,7 +243,7 @@
   }
 
   function rebuildAll() {
-    for (const [id, o] of objs) { scene.remove(o.root); disposeTree(o.root); }
+    for (const [id, o] of objs) { holoRoot.remove(o.root); disposeTree(o.root); }
     objs.clear();
     doc.elements.forEach(buildObject);
     attachGizmo();
@@ -228,8 +255,8 @@
     const el = sel();
     gizmo.detach();
     if (ui.sel === "__viewer") {
-      handle.position.set(ui.viewer.x, 0, ui.viewer.z); handle.rotation.set(0, 0, 0); handle.scale.set(1, 1, 1);
-      gizmo.setMode("translate"); gizmo.showY = false; gizmo.attach(handle);
+      viewerHandle.position.set(ui.viewer.x, 0, ui.viewer.z);
+      gizmo.setMode("translate"); gizmo.setSpace("world"); gizmo.showY = false; gizmo.attach(viewerHandle);
       return;
     }
     gizmo.showY = true;
@@ -252,7 +279,7 @@
       if (e.value) remember("gizmo:" + Date.now());
     });
     gizmo.addEventListener("objectChange", () => {
-      if (ui.sel === "__viewer") { ui.viewer.x = r3(handle.position.x); ui.viewer.z = r3(handle.position.z); handle.position.y = 0; autosave(); return; }
+      if (ui.sel === "__viewer") { ui.viewer.x = r3(viewerHandle.position.x); ui.viewer.z = r3(viewerHandle.position.z); viewerHandle.position.y = 0; renderElements(); autosave(); return; }
       const el = sel(); if (!el) return;
       if (ui.mode === "translate") el.position = handle.position.toArray().map(r3);
       if (ui.mode === "rotate") { const e = new THREE.Euler().setFromQuaternion(handle.quaternion, "YXZ"); el.rotation = [deg(e.x), deg(e.y), deg(e.z)].map((v) => Math.round(v * 10) / 10); }
@@ -321,10 +348,13 @@
   function plainWithLines(text) { return MC.parse(text, TX.glyphs()).map((c) => (c.glyph ? "#" : c.ch)).join(""); }
   function rebuildHelpers() {
     [radiusGroup, pathGroup].forEach((g) => { while (g.children.length) { const c = g.children.pop(); disposeTree(c); } });
+    updateHoloRoot();
     if (!ui.hitboxes) return;
     for (const el of doc.elements) {
       if (el.hidden) continue;
-      const base = new THREE.Vector3().fromArray(el.position);
+      const local = new THREE.Vector3().fromArray(el.position);
+      // Click boxes and rings are upright, at the element's place in the world (like the plugin's).
+      const base = elWorld(el);
       if (el.click.actions.length) {
         const [w, h] = M.hitbox(el, plainWithLines(el.text.text));
         const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial({ color: 0xffc24a, transparent: true, opacity: ui.interact ? 0.12 : 0.05, depthWrite: false }));
@@ -346,7 +376,7 @@
       }
       const clip = selClip();
       if (clip && clip.type === "move" && clip.points && clip.points.length > 1) {
-        const pts = clip.points.map((p) => new THREE.Vector3(base.x + p[0], base.y + p[1], base.z + p[2]));
+        const pts = clip.points.map((p) => new THREE.Vector3(local.x + p[0], local.y + p[1], local.z + p[2]));
         pathGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x55e6ff })));
         pts.forEach((p) => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: 0x55e6ff })); d.position.copy(p); pathGroup.add(d); });
       }
@@ -362,14 +392,16 @@
     const step = doc.settings.updateTicks;
     const tText = Math.floor(play.t / step) * step;
     const holoVisible = !(doc.visibility.showWithin > 0) || Math.hypot(ui.viewer.x, ui.viewer.z) <= doc.visibility.showWithin;
+    updateHoloRoot();
     for (const el of doc.elements) {
       let o = objs.get(el.id);
       if (!o) o = buildObject(el);
       // approach triggers (the plugin measures from the player's feet to the element)
-      const near = el.animations.some((c) => c.trigger === "approach" && c.enabled !== false && Math.hypot(ui.viewer.x - el.position[0], 0 - el.position[1], ui.viewer.z - el.position[2]) <= c.radius);
+      const w = elWorld(el);
+      const near = el.animations.some((c) => c.trigger === "approach" && c.enabled !== false && Math.hypot(ui.viewer.x - w.x, 0 - w.y, ui.viewer.z - w.z) <= c.radius);
       if (near && !play.near[el.id]) trigger(el, "approach");
       play.near[el.id] = near;
-      const d = Math.hypot(ui.viewer.x - el.position[0], -el.position[1], ui.viewer.z - el.position[2]);
+      const d = Math.hypot(ui.viewer.x - w.x, -w.y, ui.viewer.z - w.z);
       const proxOk = (!(el.proximity.within > 0) || d <= el.proximity.within) && (!(el.proximity.beyond > 0) || d >= el.proximity.beyond);
       o.root.visible = !el.hidden && holoVisible && proxOk;
       if (!o.root.visible) continue;
@@ -379,8 +411,14 @@
       eul.set(rad(el.rotation[0] + s.rotation[0]), rad(el.rotation[1] + s.rotation[1]), rad(el.rotation[2] + s.rotation[2]), "YXZ");
       rotQ.setFromEuler(eul);
       // Billboards turn the display towards the viewer before its own rotation applies.
-      billboard(el.billboard, o.root.position, tmpQ);
-      o.spin.quaternion.copy(tmpQ).multiply(rotQ);
+      // Fixed elements turn with the hologram (holoRoot); billboarded ones ignore its turn.
+      const mode = effBillboard(el);
+      if (mode === "fixed") {
+        o.spin.quaternion.copy(rotQ);
+      } else {
+        billboard(mode, elWorld(el, s.offset), tmpQ);
+        o.spin.quaternion.copy(holoQInv).multiply(tmpQ).multiply(rotQ);
+      }
       const sc = el.scale.map((v, k) => (Math.abs(v * s.scale[k]) < 1e-4 ? 1e-4 : v * s.scale[k]));
       o.spin.scale.set(sc[0], sc[1], sc[2]);
       if (el.type === "text") {
@@ -608,7 +646,7 @@
       ${xyz("Position", "el", "position", el.position, 0.0625)}
       ${xyz("Rotation", "el", "rotation", el.rotation, 15)}
       ${xyz("Scale", "el", "scale", el.scale, 0.1)}
-      ${field("Facing", selIn("el", "billboard", el.billboard, M.BILLBOARDS), el.billboard === "center" ? "Always turns to face each player." : el.billboard === "fixed" ? "Keeps its rotation; text is readable from the south (+Z)." : "")}
+      ${field("Facing", selIn("el", "billboard", el.billboard, M.BILLBOARDS), orientation().mode !== "elements" ? "The hologram's Facing (Hologram tab) is set to " + (orientation().mode === "static" ? "fixed" : "face players") + " for every element, so this is ignored." : el.billboard === "center" ? "Always turns to face each player." : el.billboard === "fixed" ? "Keeps its rotation and turns with the hologram's direction." : "")}
     </div>`;
     if (el.type !== "text") {
       h += `<div class="block"><h3>Look</h3>
@@ -695,6 +733,16 @@
       ${field("Name", inp("doc", "name", doc.name, "str", 'maxlength="32" spellcheck="false"'), "plugins/PHUWMC/holograms/" + esc(doc.name) + ".json")}
       ${chk("doc", "enabled", doc.enabled !== false, "Shown (unticked = kept but hidden, like /hologram unload)")}
     </div>
+    <div class="block"><div class="block-head"><h3>Facing</h3><span class="hint">/hologram face in game</span></div>
+      ${field("Mode", selIn("orient", "mode", orientation().mode, [["elements", "Each element decides (Element tab)"], ["static", "Fixed, like a sign"], ["player", "Always faces players"]]))}
+      <div class="compass-row"><canvas id="compass" width="240" height="240" aria-label="Direction the hologram faces. Click to set; arrow keys turn by 15 degrees." tabindex="0"></canvas>
+        <div class="compass-side">
+          ${field("Direction (°)", numIn("orient", "yaw", orientation().yaw, 'step="15"'), yawName(orientation().yaw))}
+          <div class="dir-btns">${[["N", 180], ["E", -90], ["S", 0], ["W", 90]].map(([n, y]) => `<button class="btn sm" data-yaw="${y}" aria-label="Face ${n}">${n}</button>`).join("")}</div>
+          ${field("Tilt (°)", `<input type="range" min="-90" max="90" step="5" data-s="orient" data-p="pitch" data-t="num" value="${orientation().pitch}" aria-label="Tilt">`, (orientation().pitch || 0) + "° " + (orientation().pitch > 0 ? "(top leans towards readers)" : orientation().pitch < 0 ? "(top leans away)" : ""))}
+        </div></div>
+      <span class="hint">The bar is the hologram seen from above; the arrow points to where readers stand. ${orientation().mode === "static" ? "Everything stays facing this way wherever players stand." : orientation().mode === "player" ? "Every element turns to face each player. The direction still turns the layout." : "The direction turns the layout and any element set to Fixed."}</span>
+    </div>
     <div class="block"><h3>Location</h3>
       ${chk("doc", "hasLocation", !!loc, "Fixed location in the file")}
       ${loc ? `<div class="row2">${field("World", inp("doc", "location.world", loc.world, "str", 'spellcheck="false"'))}<span></span></div><div class="row3">${field("X", numIn("doc", "location.x", loc.x))}${field("Y", numIn("doc", "location.y", loc.y))}${field("Z", numIn("doc", "location.z", loc.z))}</div>` : '<span class="hint">No location: place it in game with <code>/hologram load ' + esc(doc.name) + ' here</code>, which saves where you stand into the file.</span>'}
@@ -719,7 +767,55 @@
     for (const e of doc.elements) { n += e.type === "text" && e.text.perPlayer ? 1 : 1; if (e.click.actions.length) n++; }
     return n + (doc.elements.some((e) => e.type === "text" && e.text.perPlayer) ? " (+1 per extra player for personal text)" : "");
   }
-  function afterHolo() { /* nothing extra */ }
+  const YAW_NAMES = ["south", "south-west", "west", "north-west", "north", "north-east", "east", "south-east"];
+  function yawName(yaw) { const i = ((Math.round((yaw || 0) / 45) % 8) + 8) % 8; return "Faces " + YAW_NAMES[i] + ": readable from the " + YAW_NAMES[i] + "."; }
+  function setYaw(y, key) {
+    y = ((Math.round(y) % 360) + 540) % 360 - 180; // -180..180
+    if (y === -180) y = 180;
+    edit(key || "orient:yaw", () => { doc.orientation = Object.assign({ mode: "elements", yaw: 0, pitch: 0 }, doc.orientation, { yaw: y }); }, false);
+    const inp = $("props").querySelector('[data-s="orient"][data-p="yaw"]'); if (inp && document.activeElement !== inp) inp.value = y;
+    drawCompass();
+  }
+  function drawCompass() {
+    const cv = $("compass"); if (!cv) return;
+    const g = cv.getContext("2d"), W = 240, c = W / 2, r = 96, o = orientation();
+    g.clearRect(0, 0, W, W);
+    g.strokeStyle = "#363d4a"; g.lineWidth = 2; g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.stroke();
+    for (let a = 0; a < 360; a += 15) {
+      const t = (a * Math.PI) / 180, l = a % 90 === 0 ? 12 : a % 45 === 0 ? 8 : 4;
+      g.strokeStyle = a % 90 === 0 ? "#8b93a3" : "#4a5263"; g.beginPath();
+      g.moveTo(c + Math.sin(t) * r, c - Math.cos(t) * r); g.lineTo(c + Math.sin(t) * (r - l), c - Math.cos(t) * (r - l)); g.stroke();
+    }
+    g.font = "600 15px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    [["N", 0, -1, "#ff6b6b"], ["E", 1, 0, "#c3c8d2"], ["S", 0, 1, "#c3c8d2"], ["W", -1, 0, "#c3c8d2"]].forEach(([t, x, y, col]) => { g.fillStyle = col; g.fillText(t, c + x * (r + 14), c + y * (r + 14)); });
+    // Facing vector in Minecraft: (-sin yaw, cos yaw) in x/z; on the dial east is right and south is down.
+    const yaw = rad(o.yaw || 0), dx = -Math.sin(yaw), dz = Math.cos(yaw);
+    // The sign: a bar across, with an arrow showing which way its face points.
+    g.strokeStyle = o.mode === "player" ? "#6b7280" : "#55e6ff"; g.lineWidth = 6; g.lineCap = "round";
+    g.beginPath(); g.moveTo(c - dz * 34, c + dx * 34); g.lineTo(c + dz * 34, c - dx * 34); g.stroke();
+    g.lineWidth = 3; g.beginPath(); g.moveTo(c, c); g.lineTo(c + dx * (r - 22), c + dz * (r - 22)); g.stroke();
+    g.fillStyle = g.strokeStyle; g.beginPath();
+    const tx = c + dx * (r - 14), ty = c + dz * (r - 14), px = -dz, py = dx;
+    g.moveTo(tx, ty); g.lineTo(tx - dx * 12 + px * 7, ty - dz * 12 + py * 7); g.lineTo(tx - dx * 12 - px * 7, ty - dz * 12 - py * 7); g.closePath(); g.fill();
+  }
+  function afterHolo() {
+    drawCompass();
+    const cv = $("compass");
+    if (cv) {
+      const pick = (e) => {
+        const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 240 - 120, y = (e.clientY - r.top) / r.height * 240 - 120;
+        // dx = -sin(yaw), dz = cos(yaw)  ->  yaw = atan2(-dx, dz)
+        let y2 = deg(Math.atan2(-x, y));
+        if (!e.shiftKey) y2 = Math.round(y2 / 15) * 15;
+        setYaw(y2, "orient:dial");
+      };
+      cv.addEventListener("pointerdown", (e) => { pick(e); cv.setPointerCapture(e.pointerId); const mv = (ev) => pick(ev); cv.addEventListener("pointermove", mv); cv.addEventListener("pointerup", () => { cv.removeEventListener("pointermove", mv); hist.lastKey = null; renderProps(); }, { once: true }); });
+      cv.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); setYaw((orientation().yaw || 0) + (e.key === "ArrowRight" ? 15 : -15), "orient:key"); }
+      });
+    }
+    $("props").querySelectorAll("[data-yaw]").forEach((b) => b.addEventListener("click", () => { setYaw(+b.dataset.yaw, null); renderProps(); }));
+  }
 
   function afterRender(el) {
     const p = $("props");
@@ -801,6 +897,7 @@
     if (scope === "clip") return selClip();
     if (scope === "doc") return doc;
     if (scope === "viewer") return ui.viewer;
+    if (scope === "orient") { doc.orientation = Object.assign({ mode: "elements", yaw: 0, pitch: 0 }, doc.orientation); return doc.orientation; }
     if (scope.startsWith("action:")) return el && el.click.actions[+scope.slice(7)];
     return null;
   }
@@ -833,6 +930,8 @@
     if (scope === "clip" && path === "duration") v = Math.max(1, v);
     if (scope === "clip" && path === "speed") v = Math.max(0.01, v);
     if (scope === "doc" && path === "settings.updateTicks") v = Math.max(1, Math.min(20, v));
+    if (scope === "orient" && path === "pitch") v = Math.max(-90, Math.min(90, v));
+    if (scope === "orient") { edit("orient:" + path, () => setPath(obj, path, v), x.tagName === "SELECT" || (path === "pitch" && e.type === "change")); attachGizmo(); drawCompass(); return; }
     if (scope === "viewer") { setPath(obj, path, v); renderElements(); attachGizmo(); autosave(); return; }
     edit(scope + ":" + path, () => setPath(obj, path, v), rerender || (scope === "action:" + path) || (scope.startsWith("action:") && path === "type") || (scope === "clip" && ["trigger", "type"].includes(path)) || (scope === "el" && path === "billboard"));
     if (scope === "doc" && path === "name") syncName();
