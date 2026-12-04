@@ -121,6 +121,8 @@ a:"00000e010f110f",b:"10101619111 11e",c:"00000e1010110e",d:"01010d1311110f",e:"
     { id: "wide", name: "Wide 5×7" },
   ];
   function fontOf(id) { return id === "small" ? FONTS.small : FONTS.standard; }
+  /** True when the pixel font draws ch itself (other characters fall back to "?"). */
+  PX.hasChar = (ch, font) => ch === " " || !!(fontOf(font).glyphs[ch] || fontOf(font).glyphs[String(ch).toUpperCase()]);
   function glyphOf(font, ch) {
     if (ch === " ") return null;
     return font.glyphs[ch] || font.glyphs[ch.toUpperCase()] || font.glyphs["?"];

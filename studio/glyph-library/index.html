@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glyph Library · PHUWMC Creator Studio</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../shared/studio.css">
+<link rel="stylesheet" href="../shared/glyph-picker.css">
+<link rel="stylesheet" href="glyph-library.css">
+</head>
+<body>
+<div class="app">
+  <aside id="studio-nav"></aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="title">
+        <h1>Glyph Library</h1>
+        <span class="hint" id="libStats"></span>
+      </div>
+      <div class="view-tabs" role="tablist" aria-label="View">
+        <button type="button" role="tab" id="tabBrowse" aria-controls="viewBrowse" aria-selected="true" data-view="browse">Browse</button>
+        <button type="button" role="tab" id="tabPack" aria-controls="viewPack" aria-selected="false" tabindex="-1" data-view="pack">Pack &amp; conflicts <span class="count" id="packCount"></span></button>
+      </div>
+      <div class="top-actions">
+        <a class="btn primary" href="../rank-studio/index.html" title="Export the resource pack with your glyphs">Open Rank Studio</a>
+      </div>
+    </header>
+
+    <div class="lib-body" id="viewBrowse" role="tabpanel" aria-labelledby="tabBrowse">
+      <div id="browser" class="lib-browser"></div>
+    </div>
+
+    <div class="lib-body lib-pack" id="viewPack" role="tabpanel" aria-labelledby="tabPack" hidden>
+      <section class="panel lib-panel" aria-labelledby="pcTitle">
+        <div class="panel-head"><h3 id="pcTitle">Pack characters</h3><div class="row-actions"><button type="button" class="btn sm" id="reloadPack">Reload</button></div></div>
+        <div class="panel-body">
+          <p class="hint" id="pcIntro"></p>
+          <div class="pc-table-wrap"><table class="pc-table" id="pcTable"></table></div>
+        </div>
+      </section>
+      <section class="panel lib-panel" aria-labelledby="ccTitle">
+        <div class="panel-head"><h3 id="ccTitle">Conflict check</h3></div>
+        <div class="panel-body cc-body">
+          <p class="hint">Using another PHUWMC pack next to this one? Load it to find glyph names and characters that clash with your Rank Studio project. Characters stay inside the Private Use Area (U+E000–U+F8FF).</p>
+          <div class="row-actions"><button type="button" class="btn primary" id="importZip">Import pack ZIP</button><span class="hint" id="zipName"></span></div>
+          <div id="ccReport" aria-live="polite"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="../tools.js"></script>
+<script src="../shared/pixel.js"></script>
+<script src="../shared/zip.js"></script>
+<script src="../shared/studio.js"></script>
+<script src="../rank-studio/engine.js"></script>
+<script src="../shared/glyph-presets.js"></script>
+<script src="../shared/glyph-picker.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -53,13 +53,23 @@
     return o;
   }
 
-  /* ---------------- Text with inline :icon: tokens ---------------- */
+  /* ---------------- Text with inline :icon: and :texture: tokens ---------------- */
+  // Text layers can also show another texture of the open project, e.g. "ADMIN :crown_gold:".
+  let current = null;
+  const rendering = new Set();
+  /** Sets the project whose textures :name: tokens in text layers refer to. */
+  E.useProject = function (project) { current = project || null; };
+  function textureNamed(name) {
+    if (!current) return null;
+    const t = current.textures.find((q) => q.name === name && q.kind === "art");
+    return t && !rendering.has(t.id) ? t : null;
+  }
   function textRuns(text) {
     const out = [], re = /:([a-z0-9_:\-]{1,40}):/g;
     let last = 0, m;
     while ((m = re.exec(text))) {
       const key = m[1];
-      if (PX.ICONS[key] || key.startsWith("my:")) { if (m.index > last) out.push({ t: text.slice(last, m.index) }); out.push({ icon: key }); last = re.lastIndex; }
+      if (PX.ICONS[key] || key.startsWith("my:") || textureNamed(key)) { if (m.index > last) out.push({ t: text.slice(last, m.index) }); out.push({ icon: key }); last = re.lastIndex; }
     }
     if (last < text.length) out.push({ t: text.slice(last) });
     return out;
@@ -67,6 +77,7 @@
   function textBuffer(layer) {
     const runs = textRuns(layer.text || ""), s = layer.scale || 1, gap = (layer.spacing == null ? 1 : layer.spacing) * s;
     const parts = runs.map((r) => {
+      if (r.icon && !PX.ICONS[r.icon] && !r.icon.startsWith("my:")) { const t = textureNamed(r.icon); return { buf: scaleBuf(t ? E.render(t).buf : new PX.Buffer(1, 1), s) }; }
       if (r.icon) return { buf: scaleBuf(E.iconSource({ icon: r.icon, outline: false, shade: true, color: "" }), s) };
       const m = PX.measureText(r.t, { font: layer.font, scale: s, spacing: layer.spacing });
       return { text: r.t, w: m.w, h: m.h };
@@ -188,6 +199,10 @@
 
   /** Renders every layer; returns the final image and each layer's own pixels (for the editor). */
   E.render = function (tex) {
+    rendering.add(tex.id);
+    try { return renderTexture(tex); } finally { rendering.delete(tex.id); }
+  };
+  function renderTexture(tex) {
     const L = E.layout(tex), out = new PX.Buffer(L.w, L.h), parts = [];
     for (const l of tex.layers) {
       if (l.type === "pixel") {
@@ -202,7 +217,7 @@
       parts.push({ layer: l, buf: b, x, y });
     }
     return { buf: out, w: L.w, h: L.h, parts };
-  };
+  }
 
   /** Auto display size: 1:1 pixels, vertically centred on the text line. */
   E.displayOf = function (tex, h) {
@@ -244,10 +259,48 @@
   };
 
   /* ---------------- Characters ---------------- */
-  E.assignChars = function (project) {
+  // Textures use the Private Use Area U+E000-U+F8FF. Each texture without a character gets the
+  // lowest free one, so characters never collide inside a project.
+  E.PUA_FIRST = 0xe000; E.PUA_LAST = 0xf8ff;
+  E.assignChars = function (project, avoid) {
     const used = new Set(project.textures.filter((t) => t.char).map((t) => t.char));
-    let next = 0xe000;
-    for (const t of project.textures) if (!t.char) { while (used.has(next)) next++; t.char = next; used.add(next); }
+    if (avoid) for (const c of avoid) used.add(c);
+    let next = E.PUA_FIRST;
+    for (const t of project.textures) if (!t.char) {
+      while (used.has(next)) next++;
+      if (next > E.PUA_LAST) throw new Error("No free private-use characters are left (U+E000-U+F8FF).");
+      t.char = next; used.add(next);
+    }
+  };
+  /** A texture name that follows the pack rules (a-z, 0-9, _ and -) and isn't used yet: name, name_2, name_3... */
+  E.uniqueName = function (project, base) {
+    base = String(base || "glyph").toLowerCase().replace(/[^a-z0-9_-]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "").slice(0, 28) || "glyph";
+    let n = base, i = 2;
+    while (project.textures.some((t) => t.name === n)) n = base + "_" + i++;
+    return n;
+  };
+  /**
+   * Adds a pixel glyph as a new texture: one "pixel" layer, fixed size, fixed in-game height.
+   * g: {name, buffer: PX.Buffer, height, ascent, preset}. The character comes from assignChars.
+   */
+  E.addGlyphTexture = function (project, g) {
+    const buf = g.buffer.clone(), h = g.height || buf.h;
+    const tex = E.texture(E.uniqueName(project, g.name), [E.layer("pixel", { name: g.layerName || "Glyph", buf })], {
+      size: { fit: false, w: buf.w, h: buf.h }, layout: { padX: 0, padY: 0, gap: 0 },
+      display: { auto: false, height: h, ascent: g.ascent == null ? Math.min(h, 7) : g.ascent },
+    });
+    if (g.preset) tex.preset = g.preset;
+    project.textures.push(tex);
+    E.assignChars(project);
+    return tex;
+  };
+  /** Gives the textures with the listed characters new free characters (also avoiding `avoid`). Returns [{name, from, to}]. */
+  E.reassignChars = function (project, chars, avoid) {
+    const clash = new Set(chars), changes = [], moved = project.textures.filter((t) => clash.has(t.char));
+    moved.forEach((t) => { changes.push({ name: t.name, from: t.char }); t.char = 0; });
+    E.assignChars(project, new Set([...(avoid || []), ...clash]));
+    changes.forEach((c, i) => (c.to = moved[i].char));
+    return changes;
   };
   E.hex4 = (n) => (n || 0).toString(16).toUpperCase().padStart(4, "0");
 
@@ -302,6 +355,7 @@
   };
 
   E.buildPack = async function (project) {
+    E.useProject(project);
     E.assignChars(project);
     const [ns, path] = project.pack.font.split(":");
     const files = [], providers = [], spaces = {}, manifest = [];

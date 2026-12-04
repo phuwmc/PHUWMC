@@ -159,3 +159,5 @@ textarea.mm { font: 13px/1.45 var(--mono); min-height: 74px; resize: vertical; }
 }
 .no-webgl[hidden] { display: none; }
 .row2 .field, .row3 .field, .ease-row .field { align-content: start; }
+
+.glyph-offer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 14px; }

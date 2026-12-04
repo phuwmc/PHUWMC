@@ -6,14 +6,16 @@
   S.shell({ tool: "rank-studio" });
 
   const KEY = "rank-studio:project";
-  let project;
+  let project, externalSeen = 0;
   try {
     const saved = await S.store.get(KEY);
+    externalSeen = (saved && saved.externalEdit) || 0;
     project = saved ? await E.deserialize(saved) : E.sampleProject();
   } catch (e) {
     project = E.sampleProject();
     S.toast("Couldn't restore the autosaved project, so a sample project was opened.", "bad");
   }
+  E.useProject(project);
   const autosave = S.autosaver(KEY, () => {
     S.store.set("rank-studio:summary", { name: project.name, detail: project.textures.length + " textures", time: Date.now() });
     return E.serialize(project);
@@ -276,7 +278,7 @@
         <div class="props-grid"><label class="field">Font<select data-l="font">${PX.FONTS.map((f) => `<option value="${f.id}" ${f.id === l.font ? "selected" : ""}>${f.name}</option>`).join("")}</select></label>
         <label class="field">Size<select data-l="scale" data-num><option value="1" ${l.scale === 1 ? "selected" : ""}>1×</option><option value="2" ${l.scale === 2 ? "selected" : ""}>2×</option></select></label>
         <label class="field">Letter spacing<input type="number" data-l="spacing" min="0" max="6" value="${l.spacing}"></label>
-        <button class="btn sm" id="insertIcon" style="align-self:end">Insert icon</button></div>
+        <div class="layer-actions" style="align-self:end"><button class="btn sm" id="insertIcon">Insert icon</button><button class="btn sm" id="insertGlyph" title="Insert a glyph texture of this project as :name:">Glyph…</button></div></div>
         <label class="field">Colour</label>${fillEditor("fill", l.fill)}`;
     } else if (l.type === "icon") {
       const lib = !String(l.icon).startsWith("my:");
@@ -319,6 +321,7 @@
       const del = fe.querySelector("[data-fdel]"); if (del) del.onclick = () => { pushHistory(); f.colors.pop(); renderProps(); changed(); };
     });
     const ins = $("insertIcon"); if (ins) ins.onclick = () => iconModal((key) => { pushHistory(); l.text += ":" + key + ":"; renderProps(); changed(); });
+    const ig = $("insertGlyph"); if (ig) ig.onclick = () => openGlyphLibrary({ tab: "fav" });
     const pick = $("pickIcon"); if (pick) pick.onclick = () => iconModal((key) => { pushHistory(); l.icon = key; l.color = ""; if (!key.startsWith("my:")) l.name = PX.ICONS[key].name; renderProps(); renderLayers(); changed(); });
     const pxi = $("pxImport"); if (pxi) pxi.onclick = async () => { const [f] = await S.pickFiles("image/png"); if (!f) return; const b = await PX.bufferFromDataURL(await S.readDataURL(f)); pushHistory(); l.buf.draw(b, 0, 0); changed(); };
     const pxc = $("pxClear"); if (pxc) pxc.onclick = () => { pushHistory(); l.buf = new PX.Buffer(l.buf.w, l.buf.h); changed(); };
@@ -628,7 +631,7 @@
     } catch (e) { S.toast("Export failed: " + e.message, "bad"); }
   };
   async function loadProject(p, label) {
-    project = p; hist.undo.length = 0; hist.redo.length = 0;
+    project = p; hist.undo.length = 0; hist.redo.length = 0; E.useProject(project);
     if (!project.selected && project.textures[0]) project.selected = project.textures[0].id;
     $("projectName").value = project.name; selectTexture(project.selected); autosave.flush(); S.toast(label);
   }
@@ -648,6 +651,60 @@
       m.querySelector("#oNew").onclick = () => { close(); confirmModal("Start a new project?", "The current project will be replaced. Save it first if you want to keep it.", "Start new", () => { const p = E.newProject(); loadProject(p, "Started a new project."); templatesModal(); }); };
       m.querySelector("#oSample").onclick = () => { close(); confirmModal("Open the sample project?", "The current project will be replaced. Save it first if you want to keep it.", "Open sample", () => loadProject(E.sampleProject(), "Opened the sample project.")); };
     });
+
+  /* ================= Glyph Library ================= */
+  // Glyphs are added as textures with one pixel layer; RankEngine picks a free name and character.
+  function addGlyphs(items) {
+    const GL = window.GlyphPicker;
+    if (!items.length || !GL) return [];
+    pushHistory();
+    let added;
+    try { added = items.map((it) => E.addGlyphTexture(project, GL.glyphSpec(it))); } catch (e) { S.toast(e.message, "bad"); return []; }
+    selectTexture(added[added.length - 1].id);
+    S.toast(added.length === 1 ? `Added ${added[0].name} as U+${E.hex4(added[0].char)}. Use it as :${added[0].name}:.` : `Added ${added.length} glyphs to the project.`);
+    return added;
+  }
+  function openGlyphLibrary(o) {
+    const GL = window.GlyphPicker;
+    if (!GL) return;
+    commitFloating();
+    const editing = layer() && layer().type === "text" ? { layer: layer(), tex: tex() } : null;
+    GL.open(Object.assign({
+      mode: "pack", title: editing ? `Glyph Library · inserting into “${editing.layer.name}”` : "Glyph Library",
+      getProject: () => project,
+      onAddToPack: (items) => addGlyphs(items),
+      onPick: (it, info) => {
+        if (it.kind === "unicode") { GL.copy(it.char, it.char); S.toast("Unicode symbols need no texture: paste " + it.char + " straight into chat or a config."); return false; }
+        if (info.inPack) {
+          if (editing && info.texture.id !== editing.tex.id) { insertToken(editing, info.name); return; }
+          selectTexture(info.texture.id); return;
+        }
+        addGlyphs([it]);
+      },
+      // While a text layer is selected, glyphs already in the project can go into its text.
+      actions: (it, info) => !editing || !info.inPack || info.texture.id === editing.tex.id ? [] :
+        [{ label: `Insert :${info.name}:`, primary: true, run: (i, inf, api) => { insertToken(editing, inf.name); if (api.close) api.close(); } }],
+    }, o || {}));
+  }
+  function insertToken(editing, name) {
+    if (!project.textures.includes(editing.tex)) return;
+    pushHistory();
+    editing.layer.text += `:${name}:`;
+    if (project.selected !== editing.tex.id) selectTexture(editing.tex.id);
+    st.layerId = editing.layer.id; rebuild(); changed();
+    S.toast(`Inserted :${name}: into “${editing.layer.name}”.`);
+  }
+  $("glyphLibBtn").onclick = () => openGlyphLibrary();
+
+  // The Glyph Library can add textures to the saved project from another tab: load them when we come back.
+  async function checkExternal() {
+    const saved = await S.store.get(KEY);
+    if (!saved || !saved.externalEdit || saved.externalEdit <= externalSeen) return;
+    externalSeen = saved.externalEdit;
+    try { loadProject(await E.deserialize(saved), "Loaded the glyphs added in the Glyph Library."); } catch (e) { /* keep the open project */ }
+  }
+  window.addEventListener("focus", checkExternal);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkExternal(); });
 
   /* ================= Preview ================= */
   const scene = $("scene");
@@ -704,5 +761,5 @@
   /* ================= Start ================= */
   renderSwatches(); setTool("pencil"); rebuild();
   requestAnimationFrame(fitZoom);
-  window.__rankStudio = { get project() { return project; }, E, undo, redo, setTool, selectLayer, addLayer, rasterize, fitZoom, st };
+  window.__rankStudio = { get project() { return project; }, E, undo, redo, setTool, selectLayer, addLayer, rasterize, fitZoom, st, openGlyphLibrary, addGlyphs, checkExternal };
 })();
