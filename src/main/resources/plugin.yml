@@ -1,0 +1,5 @@
+name: PHUWMC
+version: '${version}'
+main: com.phuwmc.core.PHUWMCCore
+api-version: '26.3'
+description: All-in-one server management for PHUWMC.
