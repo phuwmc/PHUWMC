@@ -35,7 +35,7 @@ public final class PlaytimeModule extends Module implements Listener {
     public static final String USE = "phuwmc.playtime", OTHERS = "phuwmc.playtime.others", TOP = "phuwmc.playtime.top";
 
     public record Settings(int saveSeconds, boolean rewardsEnabled, long intervalMs, long amount, long afkAmount,
-                           double afkShare, boolean notify, boolean logRewards, List<Sounds.Entry> rewardSound, int pageSize) {
+                           double afkShare, boolean notifyPlayer, boolean logRewards, List<Sounds.Entry> rewardSound, int pageSize) {
         static Settings from(Cfg c) {
             return new Settings(c.integer("save-interval-seconds", 10, 600),
                     c.bool("rewards.enabled"), c.integer("rewards.interval-minutes", 1, 1440) * Durations.MINUTE,
@@ -221,7 +221,7 @@ public final class PlaytimeModule extends Module implements Listener {
                         + (r.afk() ? " (mostly AFK)" : "") + ". Total playtime " + Durations.format(r.totalMs())
                         + ", balance " + economy.amount(r.balance()) + ".");
             }
-            if (p != null && settings.notify()) {
+            if (p != null && settings.notifyPlayer()) {
                 plugin.messages().send(p, r.afk() ? "playtime.reward-afk" : "playtime.reward",
                         Placeholder.unparsed("amount", economy.amount(r.amount())),
                         Placeholder.unparsed("balance", economy.amount(r.balance())));

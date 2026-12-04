@@ -56,6 +56,17 @@ public final class Database {
                             + " from_uuid TEXT, to_uuid TEXT, amount INTEGER NOT NULL, actor TEXT NOT NULL, note TEXT)",
                     "CREATE INDEX coin_log_to ON coin_log(to_uuid, time)",
                     "CREATE INDEX coin_log_from ON coin_log(from_uuid, time)"
+            },
+            // 3: moderation history, vanish, actions waiting for a player to join
+            new String[]{
+                    "CREATE TABLE punishments (id INTEGER PRIMARY KEY AUTOINCREMENT, uuid TEXT NOT NULL, name TEXT NOT NULL,"
+                            + " type TEXT NOT NULL, reason TEXT NOT NULL, actor_uuid TEXT, actor_name TEXT NOT NULL,"
+                            + " created INTEGER NOT NULL, expires INTEGER, ended INTEGER, ended_by TEXT, end_note TEXT)",
+                    "CREATE INDEX punishments_player ON punishments(uuid, created DESC)",
+                    "CREATE INDEX punishments_active ON punishments(type, ended)",
+                    "CREATE TABLE vanished (uuid TEXT PRIMARY KEY, since INTEGER NOT NULL)",
+                    "CREATE TABLE pending_actions (uuid TEXT NOT NULL, action TEXT NOT NULL, data TEXT,"
+                            + " created INTEGER NOT NULL, PRIMARY KEY (uuid, action))"
             }
     );
 
