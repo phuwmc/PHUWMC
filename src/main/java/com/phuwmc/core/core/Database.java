@@ -1,0 +1,216 @@
+package com.phuwmc.core.core;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.Driver;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.List;
+import java.util.Properties;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/**
+ * PHUWMC's SQLite database (plugins/PHUWMC/data/phuwmc.db).
+ *
+ * Every query runs on one dedicated thread with one connection. That makes every
+ * task atomic with respect to every other task: two coin transfers can never run at
+ * the same time, so a balance can't be spent twice. The main server thread never
+ * waits for the disk; results come back as futures.
+ *
+ * The schema is versioned with SQLite's user_version: each entry in {@link #MIGRATIONS}
+ * runs once, in order, inside a transaction.
+ */
+public final class Database {
+
+    /** Work done with the connection. Throwing rolls a transaction back. */
+    @FunctionalInterface
+    public interface Task<T> {
+        T run(Connection connection) throws SQLException;
+    }
+
+    /**
+     * Schema changes, in order. Never edit an entry once released; add a new one.
+     * Index 0 brings a new database to version 1, and so on.
+     */
+    static final List<String[]> MIGRATIONS = List.of(
+            // 1: players (names, flight state)
+            new String[]{
+                    "CREATE TABLE players (uuid TEXT PRIMARY KEY, name TEXT NOT NULL, name_lower TEXT NOT NULL,"
+                            + " last_seen INTEGER NOT NULL DEFAULT 0, flying INTEGER NOT NULL DEFAULT 0)",
+                    "CREATE INDEX players_name ON players(name_lower)"
+            }
+    );
+
+    private final Logger logger;
+    private final Path file;
+    private final ExecutorService executor;
+    private volatile Connection connection;
+    private volatile String failure;
+
+    public Database(Logger logger, Path file) {
+        this.logger = logger;
+        this.file = file;
+        this.executor = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "PHUWMC-Database");
+            t.setDaemon(true);
+            return t;
+        });
+    }
+
+    /** Opens the database and applies migrations. Blocks (called once at startup). */
+    public boolean open() {
+        try {
+            return executor.submit(() -> {
+                Files.createDirectories(file.getParent());
+                connection = connect("jdbc:sqlite:" + file.toAbsolutePath());
+                try (Statement s = connection.createStatement()) {
+                    s.execute("PRAGMA journal_mode=WAL");
+                    s.execute("PRAGMA synchronous=NORMAL");
+                    s.execute("PRAGMA foreign_keys=ON");
+                    s.execute("PRAGMA busy_timeout=5000");
+                }
+                migrate(connection);
+                return true;
+            }).get(30, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            failure = cause.toString();
+            logger.log(Level.SEVERE, "Could not open data/phuwmc.db. Features that store data (flight, and later"
+                    + " playtime, coins and moderation) won't save until this is fixed.", cause);
+            closeQuietly();
+            return false;
+        }
+    }
+
+    /** Loads SQLite's driver directly, so it works whichever class loader provided it. */
+    static Connection connect(String url) throws SQLException {
+        try {
+            Driver driver = (Driver) Class.forName("org.sqlite.JDBC").getDeclaredConstructor().newInstance();
+            Connection c = driver.connect(url, new Properties());
+            if (c == null) {
+                throw new SQLException("SQLite driver refused " + url);
+            }
+            return c;
+        } catch (ReflectiveOperationException e) {
+            throw new SQLException("The SQLite driver (org.xerial:sqlite-jdbc) is not available", e);
+        }
+    }
+
+    static void migrate(Connection c) throws SQLException {
+        int version;
+        try (Statement s = c.createStatement(); var rs = s.executeQuery("PRAGMA user_version")) {
+            version = rs.next() ? rs.getInt(1) : 0;
+        }
+        if (version > MIGRATIONS.size()) {
+            throw new SQLException("data/phuwmc.db was made by a newer PHUWMC (schema " + version
+                    + ", this version knows " + MIGRATIONS.size() + "). Update the plugin.");
+        }
+        for (int v = version; v < MIGRATIONS.size(); v++) {
+            boolean auto = c.getAutoCommit();
+            c.setAutoCommit(false);
+            try (Statement s = c.createStatement()) {
+                for (String sql : MIGRATIONS.get(v)) {
+                    s.execute(sql);
+                }
+                s.execute("PRAGMA user_version = " + (v + 1));
+                c.commit();
+            } catch (SQLException e) {
+                c.rollback();
+                throw new SQLException("Database upgrade to schema " + (v + 1) + " failed: " + e.getMessage(), e);
+            } finally {
+                c.setAutoCommit(auto);
+            }
+        }
+    }
+
+    public boolean isOpen() {
+        return connection != null;
+    }
+
+    /** Why the database is not available, or null. */
+    public String failure() {
+        return failure;
+    }
+
+    public int schemaVersion() {
+        return MIGRATIONS.size();
+    }
+
+    /** Runs a task on the database thread. */
+    public <T> CompletableFuture<T> query(Task<T> task) {
+        return submit(task, false);
+    }
+
+    /** Runs a task in a transaction: everything it does is saved together, or not at all. */
+    public <T> CompletableFuture<T> transaction(Task<T> task) {
+        return submit(task, true);
+    }
+
+    private <T> CompletableFuture<T> submit(Task<T> task, boolean transaction) {
+        CompletableFuture<T> future = new CompletableFuture<>();
+        if (executor.isShutdown()) {
+            future.completeExceptionally(new SQLException("The database is closed"));
+            return future;
+        }
+        executor.execute(() -> {
+            Connection c = connection;
+            if (c == null) {
+                future.completeExceptionally(new SQLException("The database is not available"
+                        + (failure != null ? ": " + failure : "")));
+                return;
+            }
+            try {
+                if (!transaction) {
+                    future.complete(task.run(c));
+                    return;
+                }
+                c.setAutoCommit(false);
+                try {
+                    T result = task.run(c);
+                    c.commit();
+                    future.complete(result);
+                } catch (SQLException | RuntimeException e) {
+                    c.rollback();
+                    throw e;
+                } finally {
+                    c.setAutoCommit(true);
+                }
+            } catch (Throwable e) {
+                future.completeExceptionally(e);
+            }
+        });
+        return future;
+    }
+
+    /** Finishes queued work (up to 10 seconds) and closes the connection. */
+    public void close() {
+        executor.shutdown();
+        try {
+            if (!executor.awaitTermination(10, TimeUnit.SECONDS)) {
+                logger.warning("The database took too long to finish; some recent changes may not be saved.");
+                executor.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        closeQuietly();
+    }
+
+    private void closeQuietly() {
+        Connection c = connection;
+        connection = null;
+        if (c != null) {
+            try {
+                c.close();
+            } catch (SQLException ignored) {
+                // closing anyway
+            }
+        }
+    }
+}

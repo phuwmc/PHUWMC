@@ -131,6 +131,11 @@ public final class Text {
         return MM.escapeTags(raw == null ? "" : raw);
     }
 
+    /** Plain text, for logs. */
+    public static String plain(Component component) {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(component);
+    }
+
     public static String serialize(Component component) {
         return MM.serialize(component);
     }

@@ -34,6 +34,11 @@ public final class Cfg {
         return user;
     }
 
+    /** The built-in copy of this file (for defaults of new settings). */
+    public YamlConfiguration bundled() {
+        return bundled;
+    }
+
     public void warn(String message) {
         warnings.accept(message);
     }

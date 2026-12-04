@@ -30,6 +30,10 @@ modules:
   nametags: true
   afk: true
   resourcepack: true
+  # /msg, /tell, /r and /reply (settings in commands.yml)
+  messaging: true
+  # /discord, /gms /gmc /gmsp and /fly (settings in commands.yml)
+  commands: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"

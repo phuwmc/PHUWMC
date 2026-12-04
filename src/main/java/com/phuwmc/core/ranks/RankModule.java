@@ -45,6 +45,7 @@ public final class RankModule extends Module implements Listener {
 
     @Override
     protected ReloadResult onEnable() {
+        RanksUpgrade.apply(file.file(), plugin.getLogger());
         ConfigFile.Loaded<RankRegistry> loaded = file.load(RankRegistry::from);
         if (loaded.value() == null) {
             plugin.getLogger().severe("The ranks module is OFF until ranks.yml is fixed. Then run /rank reload or /phuwmc reload.");

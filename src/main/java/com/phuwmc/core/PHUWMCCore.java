@@ -2,6 +2,10 @@ package com.phuwmc.core;
 
 import com.phuwmc.core.afk.AfkModule;
 import com.phuwmc.core.chat.ChatModule;
+import com.phuwmc.core.commands.UtilityModule;
+import com.phuwmc.core.core.Database;
+import com.phuwmc.core.core.Sounds;
+import com.phuwmc.core.messaging.MessagingModule;
 import com.phuwmc.core.core.AsyncWriter;
 import com.phuwmc.core.core.ColorSpec;
 import com.phuwmc.core.core.ConfigFile;
@@ -60,17 +64,26 @@ public final class PHUWMCCore extends JavaPlugin {
     private MotdModule motd;
     private HologramModule holograms;
     private SpawnModule spawn;
+    private UtilityModule utility;
+    private MessagingModule messaging;
+    private Database database;
 
     @Override
     public void onEnable() {
         writer = new AsyncWriter(getLogger());
         placeholders = new Placeholders(this);
+        Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
-                "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml")) {
+                "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
+                "commands.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         loadCoreFiles();
         hookPlaceholderApi();
+        database = new Database(getLogger(), getDataFolder().toPath().resolve("data").resolve("phuwmc.db"));
+        if (database.open()) {
+            getLogger().info("Storage: data/phuwmc.db ready (SQLite, schema " + database.schemaVersion() + ").");
+        }
 
         resourcePack = add(new ResourcePackModule(this));
         ranks = add(new RankModule(this));
@@ -81,6 +94,8 @@ public final class PHUWMCCore extends JavaPlugin {
         motd = add(new MotdModule(this));
         holograms = add(new HologramModule(this));
         spawn = add(new SpawnModule(this));
+        messaging = add(new MessagingModule(this));
+        utility = add(new UtilityModule(this));
 
         registerCommands();
 
@@ -121,6 +136,9 @@ public final class PHUWMCCore extends JavaPlugin {
         List<Module> reversed = new ArrayList<>(modules.values());
         java.util.Collections.reverse(reversed);
         reversed.forEach(Module::disable);
+        if (database != null) {
+            database.close();
+        }
         if (writer != null) {
             writer.shutdown();
         }
@@ -141,6 +159,8 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(SpawnCommands.all(this, spawn));
         commands.add(new AfkModule.AfkCommand(this, afk));
         commands.add(new ResourcePackCommand(this, resourcePack));
+        commands.addAll(UtilityModule.commands(this, utility));
+        commands.addAll(MessagingModule.commands(this, messaging));
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             for (CoreCommand command : commands) {
                 event.registrar().register(command.name(), command.description(), command.aliases(), command);
@@ -262,6 +282,71 @@ public final class PHUWMCCore extends JavaPlugin {
 
     public HologramModule holograms() {
         return holograms;
+    }
+
+    public Database database() {
+        return database;
+    }
+
+    /** Runs on the main thread (now if already there). Ignored once the plugin is shutting down. */
+    public void sync(Runnable task) {
+        if (getServer().isPrimaryThread()) {
+            task.run();
+        } else if (isEnabled()) {
+            try {
+                getServer().getScheduler().runTask(this, task);
+            } catch (IllegalStateException | org.bukkit.plugin.IllegalPluginAccessException ignored) {
+                // shutting down
+            }
+        }
+    }
+
+    /** True when the player is vanished (moderation module). */
+    public boolean isVanished(org.bukkit.entity.Player player) {
+        return vanishCheck != null && vanishCheck.test(player);
+    }
+
+    /** True if the sender may see/find this player: not vanished, or the sender may see vanished staff. */
+    public boolean canFind(org.bukkit.command.CommandSender sender, org.bukkit.entity.Player target) {
+        if (!isVanished(target)) {
+            return true;
+        }
+        return !(sender instanceof org.bukkit.entity.Player) || sender.hasPermission("phuwmc.vanish.see")
+                || sender == target;
+    }
+
+    /** An online player by exact name (or unique prefix) that the sender is allowed to find. */
+    public org.bukkit.entity.Player findVisiblePlayer(org.bukkit.command.CommandSender sender, String name) {
+        org.bukkit.entity.Player exact = getServer().getPlayerExact(name);
+        if (exact != null) {
+            return canFind(sender, exact) ? exact : null;
+        }
+        org.bukkit.entity.Player match = null;
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        for (org.bukkit.entity.Player p : getServer().getOnlinePlayers()) {
+            if (p.getName().toLowerCase(java.util.Locale.ROOT).startsWith(lower) && canFind(sender, p)) {
+                if (match != null) {
+                    return null; // ambiguous
+                }
+                match = p;
+            }
+        }
+        return match;
+    }
+
+    /** The message to show a muted player trying to talk, or null if they may talk. */
+    public String muteMessage(org.bukkit.entity.Player player) {
+        return muteCheck == null ? null : muteCheck.apply(player);
+    }
+
+    private volatile java.util.function.Predicate<org.bukkit.entity.Player> vanishCheck;
+    private volatile java.util.function.Function<org.bukkit.entity.Player, String> muteCheck;
+
+    /** Set by the moderation module. */
+    public void setModerationHooks(java.util.function.Predicate<org.bukkit.entity.Player> vanish,
+                                   java.util.function.Function<org.bukkit.entity.Player, String> mute) {
+        this.vanishCheck = vanish;
+        this.muteCheck = mute;
     }
 
     /** %afk%: the AFK tag while the player is AFK, otherwise empty. */

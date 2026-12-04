@@ -31,6 +31,39 @@ quit-messages:
   mode: custom
   quit: "<dark_gray>[<red>-</red>]</dark_gray> %rank_prefix%%player_name_colored%"
 
+# Sounds when someone joins. Every sound plays only for one player ("client-side"):
+# nobody standing nearby hears it, and it doesn't come from a place in the world.
+# Each sound: sound (any Minecraft sound name, or a custom one from a resource pack),
+# volume (0-10), pitch (0.5-2) and delay-ticks (20 ticks = 1 second).
+# Sound names: https://minecraft.wiki/w/Sounds.json (e.g. minecraft:entity.player.levelup)
+# Vanished staff don't trigger any of these.
+join-sounds:
+  enabled: true
+  # What the joining player hears.
+  joining-player:
+    - sound: minecraft:block.note_block.chime
+      volume: 0.7
+      pitch: 1.2
+    - sound: minecraft:block.note_block.chime
+      volume: 0.7
+      pitch: 1.6
+      delay-ticks: 3
+  # What a brand-new player hears on their first join, instead of the above. Empty = the above.
+  first-join:
+    - sound: minecraft:ui.toast.challenge_complete
+      volume: 0.6
+  # What everyone else hears when someone joins. [] = nothing.
+  everyone-else:
+    - sound: minecraft:block.note_block.pling
+      volume: 0.4
+      pitch: 1.5
+  # Instead of everyone-else, a sound for when a player of a certain rank joins.
+  by-rank:
+    admin:
+      - sound: minecraft:entity.player.levelup
+        volume: 0.5
+        pitch: 1.4
+
 # Private message sent to the player when they join.
 welcome:
   enabled: true

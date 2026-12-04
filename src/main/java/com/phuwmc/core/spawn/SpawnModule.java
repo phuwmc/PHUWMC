@@ -5,6 +5,7 @@ import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.ConfigFile;
 import com.phuwmc.core.core.Module;
 import com.phuwmc.core.core.ReloadResult;
+import com.phuwmc.core.core.Sounds;
 import com.phuwmc.core.core.Text;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Location;
@@ -34,6 +35,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -58,7 +60,9 @@ public final class SpawnModule extends Module implements Listener {
             boolean preventExplosions, boolean voidTeleport,
             boolean visibilityEnabled,
             boolean rulesEnabled, List<String> rules,
-            boolean infoEnabled, List<String> info
+            boolean infoEnabled, List<String> info,
+            boolean joinSoundsEnabled, List<Sounds.Entry> joinSounds, List<Sounds.Entry> firstJoinSounds,
+            List<Sounds.Entry> othersHear, Map<String, List<Sounds.Entry>> rankSounds
     ) {
         static Settings from(Cfg c) {
             return new Settings(
@@ -82,7 +86,22 @@ public final class SpawnModule extends Module implements Listener {
                     c.bool("protection.void-teleport"),
                     c.bool("player-visibility.enabled"),
                     c.bool("rules.enabled"), c.lines("rules.lines"),
-                    c.bool("server-info.enabled"), c.lines("server-info.lines"));
+                    c.bool("server-info.enabled"), c.lines("server-info.lines"),
+                    c.bool("join-sounds.enabled"), Sounds.parse(c, "join-sounds.joining-player"),
+                    Sounds.parse(c, "join-sounds.first-join"), Sounds.parse(c, "join-sounds.everyone-else"),
+                    rankSounds(c));
+        }
+
+        /** join-sounds.by-rank.<rank>: what everyone else hears when a player of that rank joins. */
+        private static Map<String, List<Sounds.Entry>> rankSounds(Cfg c) {
+            Map<String, List<Sounds.Entry>> out = new java.util.HashMap<>();
+            var section = c.user().getConfigurationSection("join-sounds.by-rank");
+            if (section != null) {
+                for (String rank : section.getKeys(false)) {
+                    out.put(rank.toLowerCase(java.util.Locale.ROOT), Sounds.parse(c, "join-sounds.by-rank." + rank));
+                }
+            }
+            return Map.copyOf(out);
         }
     }
 
@@ -165,6 +184,10 @@ public final class SpawnModule extends Module implements Listener {
         switch (s.joinMode()) {
             case "none" -> event.joinMessage(null);
             case "custom" -> {
+                if (plugin.isVanished(player)) {
+                    event.joinMessage(null);
+                    break;
+                }
                 String format = firstJoin && !s.firstJoinMessage().isBlank() ? s.firstJoinMessage() : s.joinMessage();
                 event.joinMessage(format.isBlank() ? null : Text.parse(plugin.placeholders().apply(format, player)));
             }
@@ -179,6 +202,10 @@ public final class SpawnModule extends Module implements Listener {
                     player.teleportAsync(spawn);
                 }
             }, Math.max(1, s.joinDelayTicks()));
+        }
+
+        if (s.joinSoundsEnabled() && !plugin.isVanished(player)) {
+            playJoinSounds(player, firstJoin, s);
         }
 
         if (s.welcomeEnabled()) {
@@ -197,6 +224,32 @@ public final class SpawnModule extends Module implements Listener {
                 }
             }
         }
+    }
+
+    /**
+     * Join sounds: the joining player hears theirs, and everyone else hears a sound for the
+     * new arrival. Each sound is played only to that one player (nobody nearby hears it).
+     */
+    private void playJoinSounds(Player player, boolean firstJoin, Settings s) {
+        List<Sounds.Entry> own = firstJoin && !s.firstJoinSounds().isEmpty() ? s.firstJoinSounds() : s.joinSounds();
+        // A short delay so the client has finished loading the world and actually plays it.
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (!player.isOnline() || !isEnabled()) {
+                return;
+            }
+            Sounds.play(player, own);
+            var rank = plugin.rankOf(player.getUniqueId());
+            List<Sounds.Entry> others = rank != null && s.rankSounds().containsKey(rank.id())
+                    ? s.rankSounds().get(rank.id()) : s.othersHear();
+            if (others.isEmpty()) {
+                return;
+            }
+            for (Player other : plugin.getServer().getOnlinePlayers()) {
+                if (other != player && other.canSee(player)) {
+                    Sounds.play(other, others);
+                }
+            }
+        }, 10);
     }
 
     private void welcome(Player player, boolean firstJoin) {
@@ -222,7 +275,7 @@ public final class SpawnModule extends Module implements Listener {
         Player player = event.getPlayer();
         switch (settings.quitMode()) {
             case "none" -> event.quitMessage(null);
-            case "custom" -> event.quitMessage(settings.quitMessage().isBlank() ? null
+            case "custom" -> event.quitMessage(settings.quitMessage().isBlank() || plugin.isVanished(player) ? null
                     : Text.parse(plugin.placeholders().apply(settings.quitMessage(), player)));
             default -> {
             }

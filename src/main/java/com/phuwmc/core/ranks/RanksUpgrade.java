@@ -1,0 +1,90 @@
+package com.phuwmc.core.ranks;
+
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.logging.Logger;
+
+/**
+ * Adds the permissions of new PHUWMC features to an existing ranks.yml, once.
+ *
+ * Only ranks with the standard ids (mod, admin) are changed, only nodes that the rank
+ * doesn't already list (granted or denied with "-") are added, and the upgrade is
+ * recorded in applied-upgrades so removing a node later is respected.
+ */
+final class RanksUpgrade {
+
+    /** upgrade id -> (rank id -> nodes). Ranks inherit, so Admin gets Mod's nodes via "inherits". */
+    static final Map<String, Map<String, List<String>>> UPGRADES = new LinkedHashMap<>();
+
+    static {
+        UPGRADES.put("2.0-staff-commands", Map.of(
+                "mod", List.of(
+                        "phuwmc.gamemode.survival", "phuwmc.gamemode.creative", "phuwmc.gamemode.spectator",
+                        "phuwmc.fly", "phuwmc.playtime.others", "phuwmc.coins.others",
+                        "phuwmc.kick", "phuwmc.warn", "phuwmc.mute", "phuwmc.unmute", "phuwmc.ban", "phuwmc.unban",
+                        "phuwmc.freeze", "phuwmc.unfreeze", "phuwmc.history",
+                        "phuwmc.vanish", "phuwmc.vanish.see", "phuwmc.moderation.notify"),
+                "admin", List.of(
+                        "phuwmc.gamemode.others", "phuwmc.fly.others", "phuwmc.moderation.unlimited",
+                        "phuwmc.banish", "phuwmc.coins.give")));
+    }
+
+    private RanksUpgrade() {
+    }
+
+    static void apply(File file, Logger logger) {
+        if (!file.exists()) {
+            return;
+        }
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            yaml.load(file);
+        } catch (Exception e) {
+            return; // the normal loader reports broken YAML
+        }
+        List<String> applied = new ArrayList<>(yaml.getStringList("applied-upgrades"));
+        boolean changed = false;
+        for (Map.Entry<String, Map<String, List<String>>> upgrade : UPGRADES.entrySet()) {
+            if (applied.contains(upgrade.getKey())) {
+                continue;
+            }
+            for (Map.Entry<String, List<String>> e : upgrade.getValue().entrySet()) {
+                ConfigurationSection rank = yaml.getConfigurationSection("ranks." + e.getKey());
+                if (rank == null) {
+                    continue;
+                }
+                List<String> perms = new ArrayList<>(rank.getStringList("permissions"));
+                List<String> added = new ArrayList<>();
+                for (String node : e.getValue()) {
+                    if (!perms.contains(node) && !perms.contains("-" + node)) {
+                        perms.add(node);
+                        added.add(node);
+                    }
+                }
+                if (!added.isEmpty()) {
+                    rank.set("permissions", perms);
+                    logger.info("ranks.yml: gave rank '" + e.getKey() + "' the new permissions " + String.join(", ", added)
+                            + ". Remove any you don't want (or deny them with \"-node\").");
+                }
+            }
+            applied.add(upgrade.getKey());
+            changed = true;
+        }
+        if (changed) {
+            yaml.set("applied-upgrades", applied);
+            yaml.setComments("applied-upgrades", List.of(
+                    "Permission updates PHUWMC has already added to this file. Don't edit."));
+            try {
+                yaml.save(file);
+            } catch (Exception e) {
+                logger.warning("Could not add new permissions to ranks.yml: " + e.getMessage());
+            }
+        }
+    }
+}

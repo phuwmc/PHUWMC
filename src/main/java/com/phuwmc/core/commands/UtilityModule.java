@@ -1,0 +1,427 @@
+package com.phuwmc.core.commands;
+
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.Cfg;
+import com.phuwmc.core.core.ConfigFile;
+import com.phuwmc.core.core.CoreCommand;
+import com.phuwmc.core.core.Module;
+import com.phuwmc.core.core.ReloadResult;
+import com.phuwmc.core.core.Text;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.GameMode;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerGameModeChangeEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+
+import java.sql.PreparedStatement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * General player commands from commands.yml: /discord, /gms /gmc /gmsp and /fly.
+ *
+ * Flight given with /fly is remembered in the database, so it survives a disconnect
+ * or restart, and is re-checked against permissions and disabled worlds on join,
+ * world change and game mode change.
+ */
+public final class UtilityModule extends Module implements Listener {
+
+    public static final String DISCORD = "phuwmc.discord";
+    public static final String FLY = "phuwmc.fly";
+    public static final String FLY_OTHERS = "phuwmc.fly.others";
+    public static final String GAMEMODE_OTHERS = "phuwmc.gamemode.others";
+
+    public record Settings(boolean discordEnabled, String discordLink, List<String> discordLines,
+                           boolean gamemodeEnabled, boolean flyEnabled, boolean flyRestoreOnJoin,
+                           boolean flyKeepOnWorldChange, Set<String> flyDisabledWorlds, int noFallSeconds) {
+        static Settings from(Cfg c) {
+            Set<String> worlds = new java.util.HashSet<>();
+            c.lines("fly.disabled-worlds").forEach(w -> worlds.add(w.trim().toLowerCase(Locale.ROOT)));
+            String link = c.string("discord.link").trim();
+            if (!link.startsWith("https://") && !link.startsWith("http://")) {
+                c.warn("discord.link should start with https://. Players may not be able to click it.");
+            }
+            return new Settings(c.bool("discord.enabled"), link, c.lines("discord.message"),
+                    c.bool("gamemode.enabled"), c.bool("fly.enabled"), c.bool("fly.restore-on-join"),
+                    c.bool("fly.keep-on-world-change"), Set.copyOf(worlds), c.integer("fly.no-fall-damage-seconds", 0, 120));
+        }
+    }
+
+    private final ConfigFile file;
+    private volatile Settings settings;
+    /** Players who have flight from /fly (not from creative or spectator). */
+    private final Set<UUID> flying = ConcurrentHashMap.newKeySet();
+    /** Fall damage is ignored until this time after flight is turned off. */
+    private final Map<UUID, Long> softLanding = new ConcurrentHashMap<>();
+
+    public UtilityModule(PHUWMCCore plugin) {
+        super(plugin, "commands");
+        this.file = new ConfigFile(plugin, "commands.yml");
+    }
+
+    @Override
+    protected ReloadResult onEnable() {
+        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
+        listen(this);
+        // After /phuwmc reload, players who are online keep the flight they had.
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            if (p.getAllowFlight() && isSurvivalLike(p)) {
+                flying.add(p.getUniqueId());
+            }
+        }
+        return loaded.result();
+    }
+
+    @Override
+    protected ReloadResult onReload() {
+        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        if (loaded.value() == null) {
+            return ReloadResult.FAILED;
+        }
+        settings = loaded.value();
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            recheckFlight(p, true);
+        }
+        return loaded.result();
+    }
+
+    public Settings settings() {
+        return settings;
+    }
+
+    // ---- Flight -----------------------------------------------------------------------
+
+    private static boolean isSurvivalLike(Player p) {
+        return p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE;
+    }
+
+    private boolean worldAllows(Player p) {
+        return !settings.flyDisabledWorlds().contains(p.getWorld().getName().toLowerCase(Locale.ROOT));
+    }
+
+    public boolean hasFly(Player p) {
+        return flying.contains(p.getUniqueId());
+    }
+
+    /** Turns /fly flight on or off for a player. */
+    public void setFly(Player p, boolean on) {
+        if (on) {
+            flying.add(p.getUniqueId());
+            p.setAllowFlight(true);
+            softLanding.remove(p.getUniqueId());
+        } else {
+            flying.remove(p.getUniqueId());
+            if (isSurvivalLike(p)) {
+                softLanding.put(p.getUniqueId(), System.currentTimeMillis() + settings.noFallSeconds() * 1000L);
+                p.setFlying(false);
+                p.setAllowFlight(false);
+            }
+        }
+        save(p, on);
+    }
+
+    private void save(Player p, boolean on) {
+        if (!plugin.database().isOpen()) {
+            return;
+        }
+        UUID id = p.getUniqueId();
+        String name = p.getName();
+        plugin.database().query(c -> {
+            try (PreparedStatement s = c.prepareStatement(
+                    "INSERT INTO players(uuid, name, name_lower, last_seen, flying) VALUES(?,?,?,?,?)"
+                            + " ON CONFLICT(uuid) DO UPDATE SET name=excluded.name, name_lower=excluded.name_lower,"
+                            + " last_seen=excluded.last_seen, flying=excluded.flying")) {
+                s.setString(1, id.toString());
+                s.setString(2, name);
+                s.setString(3, name.toLowerCase(Locale.ROOT));
+                s.setLong(4, System.currentTimeMillis());
+                s.setInt(5, on ? 1 : 0);
+                return s.executeUpdate();
+            }
+        }).exceptionally(e -> {
+            plugin.getLogger().warning("Could not save flight for " + name + ": " + e.getMessage());
+            return 0;
+        });
+    }
+
+    /**
+     * Makes flight match the rules: /fly flight needs the permission and an allowed world.
+     * Minecraft remembers "may fly" in player data, so flight that wasn't given by /fly
+     * (or no longer allowed) is also removed here.
+     */
+    private void recheckFlight(Player p, boolean tell) {
+        if (!isSurvivalLike(p)) {
+            return;
+        }
+        boolean want = settings.flyEnabled() && flying.contains(p.getUniqueId()) && p.hasPermission(FLY) && worldAllows(p);
+        if (want && !p.getAllowFlight()) {
+            p.setAllowFlight(true);
+        } else if (!want && flying.contains(p.getUniqueId())) {
+            String reason = !worldAllows(p) ? "commands.fly.world-disabled" : "commands.fly.lost-permission";
+            setFly(p, false);
+            if (tell) {
+                plugin.messages().send(p, reason, Placeholder.unparsed("world", p.getWorld().getName()));
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        Player p = event.getPlayer();
+        UUID id = p.getUniqueId();
+        if (!plugin.database().isOpen()) {
+            if (p.getAllowFlight() && isSurvivalLike(p) && p.hasPermission(FLY) && settings.flyRestoreOnJoin()) {
+                flying.add(id);
+            }
+            return;
+        }
+        String name = p.getName();
+        plugin.database().query(c -> {
+            try (PreparedStatement s = c.prepareStatement("SELECT flying FROM players WHERE uuid=?")) {
+                s.setString(1, id.toString());
+                try (var rs = s.executeQuery()) {
+                    return rs.next() && rs.getInt(1) == 1;
+                }
+            }
+        }).whenComplete((stored, error) -> plugin.sync(() -> {
+            if (!p.isOnline() || !isEnabled()) {
+                return;
+            }
+            boolean restore = error == null && Boolean.TRUE.equals(stored) && settings.flyRestoreOnJoin();
+            if (restore) {
+                flying.add(id);
+                // Minecraft also remembers whether they were flying, so someone who left mid-air stays up.
+                recheckFlight(p, true);
+            } else if (isSurvivalLike(p) && p.getAllowFlight() && !flying.contains(id)
+                    && settings.flyEnabled() && p.hasPermission(FLY) && worldAllows(p)) {
+                flying.add(id);
+            } else if (isSurvivalLike(p) && p.getAllowFlight() && !flying.contains(id)) {
+                // Flight saved by Minecraft that the player isn't allowed any more.
+                softLanding.put(id, System.currentTimeMillis() + settings.noFallSeconds() * 1000L);
+                p.setFlying(false);
+                p.setAllowFlight(false);
+            }
+            if (error == null) {
+                save(p, flying.contains(id));
+            } else {
+                plugin.getLogger().warning("Could not read flight for " + name + ": " + error.getMessage());
+            }
+        }));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        save(event.getPlayer(), flying.contains(id));
+        flying.remove(id);
+        softLanding.remove(id);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        Player p = event.getPlayer();
+        if (!flying.contains(p.getUniqueId())) {
+            return;
+        }
+        if (!settings.flyKeepOnWorldChange()) {
+            setFly(p, false);
+            plugin.messages().send(p, "commands.fly.off");
+            return;
+        }
+        // Next tick: Minecraft may reset flight while the world changes.
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (p.isOnline() && isEnabled()) {
+                recheckFlight(p, true);
+            }
+        });
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onGameModeChange(PlayerGameModeChangeEvent event) {
+        Player p = event.getPlayer();
+        if (!flying.contains(p.getUniqueId())) {
+            return;
+        }
+        // Leaving creative or spectator turns flight off; give /fly flight back.
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (p.isOnline() && isEnabled()) {
+                recheckFlight(p, true);
+            }
+        });
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFall(EntityDamageEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.FALL || !(event.getEntity() instanceof Player p)) {
+            return;
+        }
+        Long until = softLanding.remove(p.getUniqueId());
+        if (until != null && System.currentTimeMillis() <= until) {
+            event.setCancelled(true);
+        }
+    }
+
+    // ---- Commands ---------------------------------------------------------------------
+
+    public static List<CoreCommand> commands(PHUWMCCore plugin, UtilityModule module) {
+        return List.of(
+                new DiscordCommand(plugin, module),
+                new GamemodeCommand(plugin, module, "gms", GameMode.SURVIVAL, "phuwmc.gamemode.survival", List.of()),
+                new GamemodeCommand(plugin, module, "gmc", GameMode.CREATIVE, "phuwmc.gamemode.creative", List.of()),
+                new GamemodeCommand(plugin, module, "gmsp", GameMode.SPECTATOR, "phuwmc.gamemode.spectator", List.of()),
+                new FlyCommand(plugin, module));
+    }
+
+    static final class DiscordCommand extends CoreCommand {
+        private final UtilityModule module;
+
+        DiscordCommand(PHUWMCCore plugin, UtilityModule module) {
+            super(plugin, "discord", "Get the server's Discord invite", List.of(), "commands", DISCORD);
+            this.module = module;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            Settings s = module.settings();
+            if (!s.discordEnabled()) {
+                messages().send(sender, "commands.disabled");
+                return;
+            }
+            Player player = sender instanceof Player p ? p : null;
+            for (String line : s.discordLines()) {
+                sender.sendMessage(Text.parse(plugin.placeholders().apply(line, player),
+                        Placeholder.unparsed("link", s.discordLink())));
+            }
+        }
+    }
+
+    static final class GamemodeCommand extends CoreCommand {
+        private final UtilityModule module;
+        private final GameMode mode;
+        private final String node;
+
+        GamemodeCommand(PHUWMCCore plugin, UtilityModule module, String name, GameMode mode, String node, List<String> aliases) {
+            super(plugin, name, "Switch to " + mode.name().toLowerCase(Locale.ROOT) + " mode", aliases, "commands", node);
+            this.module = module;
+            this.mode = mode;
+            this.node = node;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            if (!module.settings().gamemodeEnabled()) {
+                messages().send(sender, "commands.disabled");
+                return;
+            }
+            String modeName = mode.name().toLowerCase(Locale.ROOT);
+            if (args.length == 0) {
+                Player player = requirePlayer(sender);
+                if (player == null) {
+                    return;
+                }
+                player.setGameMode(mode);
+                messages().send(player, "commands.gamemode.self", Placeholder.unparsed("mode", modeName));
+                return;
+            }
+            if (!require(sender, GAMEMODE_OTHERS)) {
+                return;
+            }
+            Player target = plugin.findVisiblePlayer(sender, args[0]);
+            if (target == null) {
+                messages().send(sender, "player-not-online", Placeholder.unparsed("input", args[0]));
+                return;
+            }
+            target.setGameMode(mode);
+            messages().send(sender, "commands.gamemode.other", Placeholder.unparsed("mode", modeName),
+                    Placeholder.unparsed("player", target.getName()));
+            if (target != sender) {
+                messages().send(target, "commands.gamemode.by", Placeholder.unparsed("mode", modeName),
+                        Placeholder.unparsed("player", sender.getName()));
+            }
+        }
+
+        @Override
+        protected List<String> complete(CommandSender sender, String[] args) {
+            return args.length == 1 && sender.hasPermission(GAMEMODE_OTHERS) ? visiblePlayers(sender) : List.of();
+        }
+    }
+
+    static final class FlyCommand extends CoreCommand {
+        private final UtilityModule module;
+
+        FlyCommand(PHUWMCCore plugin, UtilityModule module) {
+            super(plugin, "fly", "Toggle flight", List.of(), "commands", FLY);
+            this.module = module;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            if (!module.settings().flyEnabled()) {
+                messages().send(sender, "commands.disabled");
+                return;
+            }
+            Player target;
+            if (args.length == 0) {
+                target = requirePlayer(sender);
+                if (target == null) {
+                    return;
+                }
+            } else {
+                if (!require(sender, FLY_OTHERS)) {
+                    return;
+                }
+                target = plugin.findVisiblePlayer(sender, args[0]);
+                if (target == null) {
+                    messages().send(sender, "player-not-online", Placeholder.unparsed("input", args[0]));
+                    return;
+                }
+            }
+            if (!isSurvivalLike(target)) {
+                messages().send(sender, "commands.fly.not-needed",
+                        Placeholder.unparsed("mode", target.getGameMode().name().toLowerCase(Locale.ROOT)));
+                return;
+            }
+            boolean on = !module.hasFly(target);
+            if (on && !module.worldAllows(target)) {
+                messages().send(sender, "commands.fly.world-disabled", Placeholder.unparsed("world", target.getWorld().getName()));
+                return;
+            }
+            module.setFly(target, on);
+            String state = on ? "commands.fly.on" : "commands.fly.off";
+            messages().send(target, state);
+            if (target != sender) {
+                messages().send(sender, state + "-other", Placeholder.unparsed("player", target.getName()));
+            }
+        }
+
+        @Override
+        protected List<String> complete(CommandSender sender, String[] args) {
+            return args.length == 1 && sender.hasPermission(FLY_OTHERS) ? visiblePlayers(sender) : List.of();
+        }
+    }
+
+    /** Players who currently have /fly flight (for tests and other modules). */
+    public List<String> flyingNames() {
+        List<String> names = new ArrayList<>();
+        flying.forEach(id -> {
+            Player p = plugin.getServer().getPlayer(id);
+            if (p != null) {
+                names.add(p.getName());
+            }
+        });
+        return names;
+    }
+}

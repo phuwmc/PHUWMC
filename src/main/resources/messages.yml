@@ -161,3 +161,27 @@ resourcepack:
     - "<gray>SHA-1: <white><sha1></white>"
     - "<gray>Hosting: <white><hosting></white>"
     - "<gray>Download address: <white><url></white>"
+
+# ---- General commands (commands.yml) ----
+commands:
+  disabled: "<red>That command is turned off on this server."
+  gamemode:
+    self: "<gray>Game mode set to <aqua><mode></aqua>."
+    other: "<gray>Set <white><player></white>'s game mode to <aqua><mode></aqua>."
+    by: "<gray>Your game mode was set to <aqua><mode></aqua> by <white><player></white>."
+  fly:
+    on: "<gray>Flight <green>enabled</green>. Double-tap jump to fly."
+    off: "<gray>Flight <red>disabled</red>."
+    on-other: "<gray>Flight <green>enabled</green> for <white><player></white>."
+    off-other: "<gray>Flight <red>disabled</red> for <white><player></white>."
+    not-needed: "<gray>Players in <white><mode></white> mode can always fly."
+    world-disabled: "<red>Flight isn't allowed in <white><world></white>."
+    lost-permission: "<gray>Flight <red>disabled</red>: you no longer have permission to fly."
+
+# ---- Private messages ----
+messaging:
+  offline: "<red><white><input></white> is not online."
+  self: "<red>You can't message yourself."
+  empty: "<red>Type a message to send."
+  no-reply-target: "<red>Nobody has messaged you yet. Use <white>/msg \\<player> \\<message></white>."
+  reply-offline: "<red>The player you were talking to is no longer online."

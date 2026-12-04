@@ -71,6 +71,25 @@ ranks:
     can-manage: []
     permissions:
       - phuwmc.spawn.others
+      - phuwmc.gamemode.survival
+      - phuwmc.gamemode.creative
+      - phuwmc.gamemode.spectator
+      - phuwmc.fly
+      - phuwmc.playtime.others
+      - phuwmc.coins.others
+      # Moderation. Mods can ban for at most 1 day (moderation.yml: limits).
+      - phuwmc.kick
+      - phuwmc.warn
+      - phuwmc.mute
+      - phuwmc.unmute
+      - phuwmc.ban
+      - phuwmc.unban
+      - phuwmc.freeze
+      - phuwmc.unfreeze
+      - phuwmc.history
+      - phuwmc.vanish
+      - phuwmc.vanish.see
+      - phuwmc.moderation.notify
       # Moderation commands, uncomment the ones you want mods to have:
       # - minecraft.command.kick
       # - minecraft.command.ban
@@ -108,3 +127,7 @@ ranks:
     # Basic commands (/spawn, /rules, /hideplayers, chat) are allowed for everyone by default,
     # so nothing is needed here. Use a - entry to take one away, e.g. - phuwmc.hideplayers
     permissions: []
+
+# Permission updates PHUWMC has already added to this file. Don't edit.
+applied-upgrades:
+  - 2.0-staff-commands

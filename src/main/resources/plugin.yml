@@ -6,6 +6,9 @@ description: All-in-one server management for PHUWMC - ranks, chat, tab list, MO
 authors: [Phuw]
 # Optional: PlaceholderAPI placeholders in PHUWMC text, and %phuwmc_...% for other plugins.
 softdepend: [PlaceholderAPI]
+# SQLite for data/phuwmc.db. Paper downloads it once (from Maven Central) and caches it in libraries/.
+libraries:
+  - org.xerial:sqlite-jdbc:3.47.1.0
 
 # Commands are registered in code with Paper's command API, so they are not listed here.
 
@@ -28,6 +31,13 @@ permissions:
       phuwmc.spawn.reload: true
       phuwmc.spawn.bypass: true
       phuwmc.resourcepack.admin: true
+      phuwmc.staff: true
+      phuwmc.gamemode.others: true
+      phuwmc.fly.others: true
+      phuwmc.moderation.unlimited: true
+      phuwmc.banish: true
+      phuwmc.coins.give: true
+      phuwmc.coins.others: true
 
   phuwmc.reload:
     description: /phuwmc reload
@@ -114,3 +124,112 @@ permissions:
   phuwmc.hideplayers.exempt:
     description: Stay visible to players who used /hideplayers (for example, staff).
     default: false
+
+  # ---- General commands (commands.yml) ----
+  phuwmc.discord:
+    description: /discord
+    default: true
+  phuwmc.msg:
+    description: /msg, /tell, /r and /reply
+    default: true
+  phuwmc.gamemode.survival:
+    description: /gms
+    default: op
+  phuwmc.gamemode.creative:
+    description: /gmc
+    default: op
+  phuwmc.gamemode.spectator:
+    description: /gmsp
+    default: op
+  phuwmc.gamemode.others:
+    description: Change another player's game mode (/gmc <player>).
+    default: op
+  phuwmc.fly:
+    description: /fly
+    default: op
+  phuwmc.fly.others:
+    description: /fly <player>
+    default: op
+
+  # ---- Playtime and coins ----
+  phuwmc.playtime:
+    description: /playtime
+    default: true
+  phuwmc.playtime.others:
+    description: /playtime <player>
+    default: op
+  phuwmc.playtime.top:
+    description: /playtimetop
+    default: true
+  phuwmc.coins:
+    description: /coins
+    default: true
+  phuwmc.coins.others:
+    description: /coins <player>
+    default: op
+  phuwmc.pay:
+    description: /pay
+    default: true
+  phuwmc.coins.give:
+    description: /givecoins
+    default: op
+
+  # ---- Moderation (moderation.yml) ----
+  phuwmc.staff:
+    description: Every Mod moderation command (ban up to the limit in moderation.yml, mute, warn, kick, freeze, vanish, history).
+    default: op
+    children:
+      phuwmc.kick: true
+      phuwmc.warn: true
+      phuwmc.mute: true
+      phuwmc.unmute: true
+      phuwmc.ban: true
+      phuwmc.unban: true
+      phuwmc.freeze: true
+      phuwmc.unfreeze: true
+      phuwmc.history: true
+      phuwmc.vanish: true
+      phuwmc.vanish.see: true
+      phuwmc.moderation.notify: true
+  phuwmc.kick:
+    description: /kick
+    default: op
+  phuwmc.warn:
+    description: /warn
+    default: op
+  phuwmc.mute:
+    description: /mute (Mods up to the limit in moderation.yml)
+    default: op
+  phuwmc.unmute:
+    description: /unmute
+    default: op
+  phuwmc.ban:
+    description: /ban (Mods up to the limit in moderation.yml, 1 day by default)
+    default: op
+  phuwmc.unban:
+    description: /unban
+    default: op
+  phuwmc.freeze:
+    description: /freeze
+    default: op
+  phuwmc.unfreeze:
+    description: /unfreeze
+    default: op
+  phuwmc.history:
+    description: /history
+    default: op
+  phuwmc.banish:
+    description: /banish (clear inventory, reset rank, kick)
+    default: op
+  phuwmc.moderation.unlimited:
+    description: No duration limits on /ban, /mute and /freeze, and permanent punishments (Admin).
+    default: op
+  phuwmc.moderation.notify:
+    description: See moderation actions by other staff in chat.
+    default: op
+  phuwmc.vanish:
+    description: /vanish
+    default: op
+  phuwmc.vanish.see:
+    description: See vanished staff.
+    default: op

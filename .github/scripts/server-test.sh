@@ -25,6 +25,10 @@ mkdir -p plugins/PHUWMC/resourcepack
 cp "$ROOT/.github/test-pack.zip" plugins/PHUWMC/resourcepack/pack.zip
 PACK_SHA=$(sha1sum plugins/PHUWMC/resourcepack/pack.zip | cut -d' ' -f1)
 
+# An existing server's ranks.yml from before the new commands, to check permissions are added once.
+mkdir -p plugins/PHUWMC
+cp "$ROOT/.github/fixtures/ranks-1.0.yml" plugins/PHUWMC/ranks.yml
+
 # Throwaway test server started in CI only, to check the plugin.
 echo "eula=true" > eula.txt
 cat > server.properties <<EOF
@@ -165,6 +169,13 @@ PY
 cat export-check.txt
 grep -q '"enabled": true' plugins/PHUWMC/holograms/example.json && echo "example enabled again" > enabled-check.txt || true
 
+# ---- New commands (stage 1): run from the console --------------------------------------
+OUT4="$PWD/rcon-commands.txt"; : > "$OUT4"
+rc4() { python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" >> "$OUT4" 2>&1; }
+rc4 "discord" "gmc" "gmc Nobody" "fly" "fly Nobody" "msg Nobody hello" "tell Nobody hello" "w Nobody hello" \
+    "r hello" "reply hello" "msg" "phuwmc reload commands" "phuwmc reload messaging"
+echo "::group::Stage 1 command replies"; cat "$OUT4"; echo "::endgroup::"
+
 rcon "stop"
 for i in $(seq 1 60); do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
 kill "$SERVER_PID" 2>/dev/null || true
@@ -180,7 +191,7 @@ FAIL=0
 check() { if eval "$1"; then echo "PASS: $2"; else echo "::error::FAIL: $2"; FAIL=1; fi; }
 
 check "grep -q 'Enabling PHUWMC' '$LOG'" "plugin enabled"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -229,5 +240,18 @@ check "grep -q 'export ok' export-check.txt" "/hologram export writes a valid fi
 check "[ -f enabled-check.txt ]" "load after unload saves enabled: true"
 check "grep -q 'Loaded 7 animated holograms (1 files with errors' '$LOG'" "animated holograms (example, no-location file and 5 editor templates) load on reload; the broken one is reported"
 check "! grep -q 'holograms/tpl-' '$LOG'" "editor templates load in the plugin without warnings"
+
+# Stage 1: storage, permissions upgrade, general commands.
+check "grep -q 'Storage: data/phuwmc.db ready (SQLite' '$LOG'" "SQLite database opens (driver loaded by Paper)"
+check "python3 -c \"import sqlite3,sys; c=sqlite3.connect('plugins/PHUWMC/data/phuwmc.db'); v=c.execute('PRAGMA user_version').fetchone()[0]; c.execute('select count(*) from players'); sys.exit(0 if v>=1 else 1)\"" "database file has the PHUWMC schema"
+check "grep -q \"gave rank 'mod' the new permissions\" '$LOG' && grep -q '2.0-staff-commands' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.ban' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the new staff permissions once"
+check "grep -q 'Module ranks: ok' '$LOG' && grep -q 'phuwmc.spawn.others' plugins/PHUWMC/ranks.yml" "upgraded ranks.yml keeps its existing permissions and loads"
+check "[ -f plugins/PHUWMC/commands.yml ]" "commands.yml is created"
+check "grep -q 'discord.gg' '$OUT4'" "/discord sends the configured link"
+check "grep -q 'Only players can use this command' '$OUT4'" "/gmc and /fly from the console ask for a player"
+check "[ \$(grep -c 'Nobody is not online' '$OUT4') -ge 5 ]" "/gmc, /fly, /msg, /tell and /w are PHUWMC's (an offline target gets PHUWMC's reply)"
+check "[ \$(grep -c 'Nobody has messaged you yet' '$OUT4') -ge 2 ]" "/r and /reply with nobody to reply to"
+check "grep -q 'Usage: /msg' '$OUT4'" "/msg without arguments shows usage"
+check "[ \$(grep -c 'Reloaded\\|reloaded\\|: ok' '$OUT4') -ge 2 ]" "commands and messaging reload"
 
 exit $FAIL
