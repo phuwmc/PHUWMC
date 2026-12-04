@@ -194,6 +194,11 @@ rc4 "ban Tester 2d griefing" "mute Tester 1h spamming chat" "warn Tester be nice
     "freeze Tester 30min checking" "ban Tester 1w2d griefing again" "unban Tester appeal accepted" "unban Tester" \
     "mute Tester bad" "ban Nobody 1d x" "history Tester" "banish Helper being rude" "banish confirm" "banish confirm" \
     "history Helper" "vanish" "unmute Tester" "unfreeze Tester" "history Tester" "phuwmc reload moderation"
+# Stage 4: facing. "test" is the holograms.yml hologram, "example" the animated one.
+ROTT="data get entity @e[type=minecraft:text_display,limit=1,sort=nearest,x=0.5,y=100,z=0.5] Rotation"
+rc4 "hologram face test north" "$ROTT" "hologram face test 45 -20" "hologram rotate test 15" "hologram face test player" \
+    "hologram face example north" "hologram rotate example 90" "hologram nudge example up 0.5" "hologram face example player" \
+    "hologram face example sideways" "hologram face nothere north"
 sed -i 's/§.//g' "$OUT4"   # colour codes off, so the checks read plain text
 echo "::group::Stage 1 command replies"; cat "$OUT4"; echo "::endgroup::"
 
@@ -320,8 +325,17 @@ print("banish", c.execute("select count(*) from punishments where uuid=? and typ
 PY
 cat db-mod.txt
 check "grep -q 'rows 6' db-mod.txt && grep -q 'active 0' db-mod.txt" "every action is in the punishments table, and lifted ones are no longer active"
-check "grep -q \"pending \\['banish', 'warn:3'\\]\" db-mod.txt" "offline players get their warning and banish when they next join"
+check "grep -q \"pending \\['banish', 'unfreeze', 'warn:3'\\]\" db-mod.txt" "offline players get their warning, banish and end of freeze when they next join"
 check "grep -q 'banish 1' db-mod.txt" "banish is recorded"
 check "grep -q 'Module moderation: ok' '$LOG'" "moderation module starts"
+
+# Stage 4: hologram facing.
+check "grep -q 'test is now fixed, facing north (180' '$OUT4'" "/hologram face <name> north fixes a hologram facing north"
+check "grep -q 'facing south-west (45°), tilt -20°' '$OUT4' && grep -q 'facing south-west (60°)' '$OUT4'" "direction in degrees with tilt, and /hologram rotate"
+check "grep -q 'test now turns to face whoever looks at it' '$OUT4'" "switching back to facing players"
+check "grep -q 'example is now fixed, facing north' '$OUT4' && grep -q 'example is now fixed, facing east (-90' '$OUT4'" "animated holograms can be fixed and rotated too"
+check "grep -q 'Moved example 0.5 blocks up' '$OUT4'" "/hologram nudge"
+check "python3 -c \"import json,sys; d=json.load(open('plugins/PHUWMC/holograms/example.json')); sys.exit(0 if d['orientation']['mode']=='player' and abs(d['location']['y']-100.5)<1e-6 else 1)\"" "facing and nudges are saved in the hologram file"
+check "grep -q 'Usage: /hologram face' '$OUT4' && grep -q 'There is no hologram called nothere' '$OUT4'" "bad directions and unknown holograms are explained"
 
 exit $FAIL

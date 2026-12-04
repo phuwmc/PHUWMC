@@ -192,7 +192,66 @@ public final class HologramModule extends Module implements Listener {
         if (s.isSet("scale")) {
             h.scale = s.getDouble("scale");
         }
+        if (s.isSet("facing")) {
+            // facing: player | north | south | east | west | <degrees>
+            String f = String.valueOf(s.get("facing")).trim().toLowerCase(Locale.ROOT);
+            if (f.equals("player")) {
+                h.billboard = "CENTER";
+            } else {
+                Float yaw = yawOf(f);
+                if (yaw == null) {
+                    cfg.warn(where + ".facing must be player, north, south, east, west or a number of degrees. Using player.");
+                    h.billboard = "CENTER";
+                } else {
+                    h.billboard = "FIXED";
+                    h.yaw = yaw;
+                }
+            }
+        }
+        if (s.isSet("yaw")) {
+            h.yaw = (float) s.getDouble("yaw");
+        }
+        if (s.isSet("pitch")) {
+            h.pitch = (float) Math.max(-90, Math.min(90, s.getDouble("pitch")));
+        }
         return h;
+    }
+
+    /**
+     * The yaw that makes text readable from a direction: "north" means it faces north, so
+     * players standing north of it can read it. Minecraft's yaw 0 faces south.
+     */
+    public static Float yawOf(String direction) {
+        return switch (direction.toLowerCase(Locale.ROOT)) {
+            case "south", "s" -> 0f;
+            case "west", "w" -> 90f;
+            case "north", "n" -> 180f;
+            case "east", "e" -> -90f;
+            default -> {
+                try {
+                    yield normalizeYaw(Float.parseFloat(direction));
+                } catch (NumberFormatException e) {
+                    yield null;
+                }
+            }
+        };
+    }
+
+    public static float normalizeYaw(float yaw) {
+        float y = yaw % 360;
+        if (y > 180) {
+            y -= 360;
+        } else if (y <= -180) {
+            y += 360;
+        }
+        return y;
+    }
+
+    /** Compass name of a yaw, for messages: "north (180°)". */
+    public static String describeYaw(float yaw) {
+        String[] names = {"south", "south-west", "west", "north-west", "north", "north-east", "east", "south-east"};
+        int i = Math.floorMod(Math.round(yaw / 45f), 8);
+        return names[i] + " (" + Math.round(yaw) + "°)";
     }
 
     private static String billboard(Cfg cfg, String value, String where) {
@@ -226,13 +285,20 @@ public final class HologramModule extends Module implements Listener {
             return;
         }
         double spacing = h.spacing != null ? h.spacing : defaults.spacing();
+        boolean fixed = "FIXED".equals(h.billboard != null ? h.billboard : defaults.billboard());
+        float yaw = fixed && h.yaw != null ? h.yaw : 0f, pitch = fixed && h.pitch != null ? h.pitch : 0f;
+        // Lines stack along the hologram's own "up", so a tilted billboard stays one flat panel.
+        double yr = Math.toRadians(yaw), pr = Math.toRadians(pitch);
+        double upX = -Math.sin(yr) * Math.sin(pr), upY = Math.cos(pr), upZ = Math.cos(yr) * Math.sin(pr);
         for (int i = 0; i < h.lines.size(); i++) {
             String line = h.lines.get(i);
             if (line.isBlank()) {
                 h.entities.add(null);
                 continue;
             }
-            Location at = base.clone().subtract(0, i * spacing, 0);
+            Location at = base.clone().subtract(upX * i * spacing, upY * i * spacing, upZ * i * spacing);
+            at.setYaw(yaw);
+            at.setPitch(pitch);
             TextDisplay display = base.getWorld().spawn(at, TextDisplay.class, d -> configure(d, h, line));
             tracked.add(display.getUniqueId());
             h.entities.add(display);
@@ -426,6 +492,34 @@ public final class HologramModule extends Module implements Listener {
         return h.spacing != null ? h.spacing : defaults.spacing();
     }
 
+    /** Faces players (billboard center), or a fixed direction (yaw) and tilt (pitch). */
+    public void setFacing(Hologram h, Float yaw, Float pitch) {
+        if (yaw == null) {
+            h.billboard = "CENTER";
+            h.yaw = null;
+            h.pitch = null;
+        } else {
+            h.billboard = "FIXED";
+            h.yaw = normalizeYaw(yaw);
+            if (pitch != null) {
+                h.pitch = Math.max(-90f, Math.min(90f, pitch));
+            }
+        }
+        changed(h);
+    }
+
+    public boolean isFixed(Hologram h) {
+        return "FIXED".equals(h.billboard != null ? h.billboard : defaults.billboard());
+    }
+
+    public float yawOf(Hologram h) {
+        return h.yaw == null ? 0f : h.yaw;
+    }
+
+    public float pitchOf(Hologram h) {
+        return h.pitch == null ? 0f : h.pitch;
+    }
+
     public void setSpacing(Hologram h, double spacing) {
         h.spacing = spacing;
         changed(h);
@@ -461,6 +555,12 @@ public final class HologramModule extends Module implements Listener {
         }
         if (h.scale != null) {
             yaml.set(path + ".scale", h.scale);
+        }
+        if (h.yaw != null) {
+            yaml.set(path + ".yaw", (double) Math.round(h.yaw * 10) / 10.0);
+        }
+        if (h.pitch != null && h.pitch != 0f) {
+            yaml.set(path + ".pitch", (double) Math.round(h.pitch * 10) / 10.0);
         }
         write();
     }

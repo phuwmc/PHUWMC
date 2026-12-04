@@ -22,7 +22,7 @@ public final class HologramCommand extends CoreCommand {
     public static final String ADMIN = "phuwmc.hologram.admin";
 
     private static final List<String> SUBCOMMANDS = List.of("create", "delete", "list", "edit", "addline", "setline",
-            "insertline", "removeline", "movehere", "teleport", "spacing", "files", "load", "unload", "export", "reload", "help");
+            "insertline", "removeline", "movehere", "teleport", "spacing", "face", "rotate", "faceme", "nudge", "files", "load", "unload", "export", "reload", "help");
 
     private final HologramModule holograms;
 
@@ -110,6 +110,10 @@ public final class HologramCommand extends CoreCommand {
                 player.teleportAsync(location);
                 });
             }
+            case "face" -> face(sender, args);
+            case "rotate" -> rotate(sender, args);
+            case "faceme" -> faceMe(sender, args);
+            case "nudge" -> nudge(sender, args);
             case "spacing" -> withHologram(sender, args, 3, "/hologram spacing <name> <blocks>", h -> {
                 double value;
                 try {
@@ -175,6 +179,186 @@ public final class HologramCommand extends CoreCommand {
         h.lines.add(index, joinFrom(args, 3));
         holograms.changed(h);
         messages().send(sender, "hologram.line-added", name(h), Placeholder.unparsed("line", String.valueOf(index + 1)));
+    }
+
+    // ---- Facing and position (both kinds of hologram) ---------------------------------
+
+    /** Simple hologram by name, else animated, else tells the sender. Returns true if handled. */
+    private interface Either {
+        void simple(Hologram h);
+
+        void animated(AnimatedHolograms.Live l);
+    }
+
+    private void either(CommandSender sender, String name, Either action) {
+        Hologram h = holograms.get(name);
+        if (h != null) {
+            action.simple(h);
+            return;
+        }
+        AnimatedHolograms.Live l = animated().get(name);
+        if (l != null) {
+            action.animated(l);
+            return;
+        }
+        messages().send(sender, "hologram.not-found", Placeholder.unparsed("name", name));
+    }
+
+    private static Float parsePitch(String[] args, int index) {
+        if (args.length <= index) {
+            return null;
+        }
+        try {
+            return Math.max(-90f, Math.min(90f, Float.parseFloat(args[index])));
+        } catch (NumberFormatException e) {
+            return Float.NaN;
+        }
+    }
+
+    /** /hologram face <name> <player|north|south|east|west|degrees> [tilt] */
+    private void face(CommandSender sender, String[] args) {
+        String usage = "/hologram face <name> <player|north|south|east|west|degrees> [tilt]";
+        if (args.length < 3) {
+            usage(sender, usage);
+            return;
+        }
+        String dir = args[2].toLowerCase(Locale.ROOT);
+        Float yaw = dir.equals("player") ? null : HologramModule.yawOf(dir);
+        Float pitch = parsePitch(args, 3);
+        if ((!dir.equals("player") && yaw == null) || (pitch != null && pitch.isNaN())) {
+            usage(sender, usage);
+            return;
+        }
+        either(sender, args[1], new Either() {
+            public void simple(Hologram h) {
+                holograms.setFacing(h, yaw, pitch);
+                reportFacing(sender, h.name, yaw, yaw == null ? 0 : holograms.pitchOf(h));
+            }
+
+            public void animated(AnimatedHolograms.Live l) {
+                var done = yaw == null ? animated().setOrientation(l.name(), "player", null, null)
+                        : animated().setOrientation(l.name(), "static", (double) yaw, pitch == null ? null : (double) pitch);
+                reportFacing(sender, l.name(), yaw, done == null ? 0 : (float) done.model().pitch());
+            }
+        });
+    }
+
+    private void reportFacing(CommandSender sender, String name, Float yaw, float pitch) {
+        if (yaw == null) {
+            messages().send(sender, "hologram.facing-player", Placeholder.unparsed("name", name));
+        } else {
+            messages().send(sender, "hologram.facing-fixed", Placeholder.unparsed("name", name),
+                    Placeholder.unparsed("direction", HologramModule.describeYaw(yaw)),
+                    Placeholder.unparsed("pitch", String.valueOf(Math.round(pitch))));
+        }
+    }
+
+    /** /hologram rotate <name> <degrees>: turns a fixed hologram (switching to fixed if needed). */
+    private void rotate(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            usage(sender, "/hologram rotate <name> <degrees>");
+            return;
+        }
+        float by;
+        try {
+            by = Float.parseFloat(args[2]);
+        } catch (NumberFormatException e) {
+            usage(sender, "/hologram rotate <name> <degrees>");
+            return;
+        }
+        either(sender, args[1], new Either() {
+            public void simple(Hologram h) {
+                float yaw = HologramModule.normalizeYaw((holograms.isFixed(h) ? holograms.yawOf(h) : 0) + by);
+                holograms.setFacing(h, yaw, null);
+                reportFacing(sender, h.name, yaw, holograms.pitchOf(h));
+            }
+
+            public void animated(AnimatedHolograms.Live l) {
+                float yaw = HologramModule.normalizeYaw((float) l.model().yaw() + by);
+                String mode = l.model().orientation().equals("player") ? "static" : l.model().orientation();
+                var done = animated().setOrientation(l.name(), mode, (double) yaw, null);
+                reportFacing(sender, l.name(), yaw, done == null ? 0 : (float) done.model().pitch());
+            }
+        });
+    }
+
+    /** /hologram faceme <name>: fixed, turned so you (where you stand now) can read it. */
+    private void faceMe(CommandSender sender, String[] args) {
+        Player player = requirePlayer(sender);
+        if (player == null) {
+            return;
+        }
+        if (args.length < 2) {
+            usage(sender, "/hologram faceme <name>");
+            return;
+        }
+        // Rounded to 5 degrees, facing back towards the player.
+        float yaw = HologramModule.normalizeYaw(Math.round((player.getYaw() + 180f) / 5f) * 5f);
+        either(sender, args[1], new Either() {
+            public void simple(Hologram h) {
+                holograms.setFacing(h, yaw, null);
+                reportFacing(sender, h.name, yaw, holograms.pitchOf(h));
+            }
+
+            public void animated(AnimatedHolograms.Live l) {
+                String mode = l.model().orientation().equals("player") ? "static" : l.model().orientation();
+                var done = animated().setOrientation(l.name(), mode, (double) yaw, null);
+                reportFacing(sender, l.name(), yaw, done == null ? 0 : (float) done.model().pitch());
+            }
+        });
+    }
+
+    /** /hologram nudge <name> <up|down|north|south|east|west> [blocks] */
+    private void nudge(CommandSender sender, String[] args) {
+        String usage = "/hologram nudge <name> <up|down|north|south|east|west> [blocks]";
+        if (args.length < 3) {
+            usage(sender, usage);
+            return;
+        }
+        double amount = 0.1;
+        if (args.length > 3) {
+            try {
+                amount = Math.max(0.01, Math.min(10, Double.parseDouble(args[3])));
+            } catch (NumberFormatException e) {
+                usage(sender, usage);
+                return;
+            }
+        }
+        double a = amount;
+        double[] d = switch (args[2].toLowerCase(Locale.ROOT)) {
+            case "up" -> new double[]{0, a, 0};
+            case "down" -> new double[]{0, -a, 0};
+            case "north" -> new double[]{0, 0, -a};
+            case "south" -> new double[]{0, 0, a};
+            case "east" -> new double[]{a, 0, 0};
+            case "west" -> new double[]{-a, 0, 0};
+            default -> null;
+        };
+        if (d == null) {
+            usage(sender, usage);
+            return;
+        }
+        either(sender, args[1], new Either() {
+            public void simple(Hologram h) {
+                Location loc = holograms.locationOf(h);
+                if (loc == null) {
+                    messages().send(sender, "hologram.world-not-loaded", name(h));
+                    return;
+                }
+                holograms.moveTo(h, loc.add(d[0], d[1], d[2]));
+                messages().send(sender, "hologram.nudged", Placeholder.unparsed("name", h.name),
+                        Placeholder.unparsed("direction", args[2].toLowerCase(Locale.ROOT)), Placeholder.unparsed("blocks", String.valueOf(a)));
+            }
+
+            public void animated(AnimatedHolograms.Live l) {
+                if (animated().nudge(l.name(), d[0], d[1], d[2]) == null) {
+                    messages().send(sender, "hologram.needs-location", Placeholder.unparsed("name", l.name()));
+                    return;
+                }
+                messages().send(sender, "hologram.nudged", Placeholder.unparsed("name", l.name()),
+                        Placeholder.unparsed("direction", args[2].toLowerCase(Locale.ROOT)), Placeholder.unparsed("blocks", String.valueOf(a)));
+            }
+        });
     }
 
     // ---- Animated holograms (Creator Studio files) -----------------------------------
@@ -343,6 +527,29 @@ public final class HologramCommand extends CoreCommand {
                 .append(Component.space())
                 .append(button("[Delete]", NamedTextColor.RED, "Delete this hologram",
                         ClickEvent.suggestCommand("/hologram delete " + h.name))));
+        String facing = holograms.isFixed(h) ? "fixed, " + HologramModule.describeYaw(holograms.yawOf(h))
+                + (holograms.pitchOf(h) != 0 ? ", tilt " + Math.round(holograms.pitchOf(h)) + "°" : "") : "faces players";
+        sender.sendMessage(Component.text("   Facing: " + facing + "  ", NamedTextColor.GRAY)
+                .append(button("[Face players]", NamedTextColor.LIGHT_PURPLE, "Always turn towards whoever looks at it",
+                        ClickEvent.runCommand("/hologram face " + h.name + " player")))
+                .append(Component.space())
+                .append(button("[Face me]", NamedTextColor.LIGHT_PURPLE, "Fixed, readable from where you stand",
+                        ClickEvent.runCommand("/hologram faceme " + h.name)))
+                .append(Component.space())
+                .append(button("[⟲ 15°]", NamedTextColor.LIGHT_PURPLE, "Turn left",
+                        ClickEvent.runCommand("/hologram rotate " + h.name + " -15")))
+                .append(Component.space())
+                .append(button("[15° ⟳]", NamedTextColor.LIGHT_PURPLE, "Turn right",
+                        ClickEvent.runCommand("/hologram rotate " + h.name + " 15")))
+                .append(Component.space())
+                .append(button("[Direction…]", NamedTextColor.LIGHT_PURPLE, "north, south, east, west or degrees, then an optional tilt",
+                        ClickEvent.suggestCommand("/hologram face " + h.name + " "))));
+        Component nudge = Component.text("   Nudge 0.1: ", NamedTextColor.GRAY);
+        for (String dir : List.of("up", "down", "north", "south", "east", "west")) {
+            nudge = nudge.append(button("[" + dir + "]", NamedTextColor.AQUA, "Move 0.1 blocks " + dir,
+                    ClickEvent.runCommand("/hologram nudge " + h.name + " " + dir))).append(Component.space());
+        }
+        sender.sendMessage(nudge);
     }
 
     private static Component button(String label, NamedTextColor color, String hover, ClickEvent click) {
@@ -434,6 +641,27 @@ public final class HologramCommand extends CoreCommand {
         }
         if (args.length == 3 && sub.equals("load")) {
             return List.of("here");
+        }
+        if (args.length == 2 && (sub.equals("face") || sub.equals("rotate") || sub.equals("faceme") || sub.equals("nudge"))) {
+            List<String> names = new ArrayList<>();
+            holograms.all().forEach(h -> names.add(h.name));
+            names.addAll(animated().all().keySet());
+            return names;
+        }
+        if (args.length == 3 && sub.equals("face")) {
+            return List.of("player", "north", "south", "east", "west", "0", "45", "90", "180");
+        }
+        if (args.length == 4 && sub.equals("face")) {
+            return List.of("0", "-15", "15", "-30", "30");
+        }
+        if (args.length == 3 && sub.equals("rotate")) {
+            return List.of("15", "-15", "45", "90", "180");
+        }
+        if (args.length == 3 && sub.equals("nudge")) {
+            return List.of("up", "down", "north", "south", "east", "west");
+        }
+        if (args.length == 4 && sub.equals("nudge")) {
+            return List.of("0.05", "0.1", "0.25", "0.5", "1");
         }
         if (args.length == 2 && !sub.equals("create") && !sub.equals("list") && !sub.equals("reload") && !sub.equals("files")) {
             List<String> names = new ArrayList<>();

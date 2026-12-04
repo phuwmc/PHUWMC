@@ -30,6 +30,9 @@ public final class Hologram {
     Boolean shadow;
     Boolean seeThrough;
     Double scale;
+    /** Direction (degrees, 0 = text readable from the south) and tilt, used when billboard is FIXED. */
+    Float yaw;
+    Float pitch;
 
     /** One entry per line; null for blank lines, which only take up space. */
     final List<TextDisplay> entities = new ArrayList<>();

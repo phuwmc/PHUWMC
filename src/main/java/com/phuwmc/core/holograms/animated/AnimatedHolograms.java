@@ -260,6 +260,31 @@ public final class AnimatedHolograms implements Listener {
         return reload(name);
     }
 
+    /** Sets how the hologram faces (mode elements/static/player, yaw, pitch), saves the file and shows it again. */
+    public Live setOrientation(String name, String mode, Double yaw, Double pitch) {
+        Live l = live.get(name);
+        if (l == null) return null;
+        JsonObject o = l.raw.has("orientation") && l.raw.get("orientation").isJsonObject() ? l.raw.getAsJsonObject("orientation") : new JsonObject();
+        o.addProperty("mode", mode);
+        if (yaw != null) o.addProperty("yaw", round(yaw));
+        if (pitch != null) o.addProperty("pitch", round(Math.max(-90, Math.min(90, pitch))));
+        l.raw.add("orientation", o);
+        save(l);
+        return reload(name);
+    }
+
+    /** Moves the hologram's location by a vector, saves the file and shows it again. */
+    public Live nudge(String name, double dx, double dy, double dz) {
+        Live l = live.get(name);
+        if (l == null || l.model.location() == null) return null;
+        JsonObject loc = l.raw.getAsJsonObject("location");
+        loc.addProperty("x", round(l.model.location().x() + dx));
+        loc.addProperty("y", round(l.model.location().y() + dy));
+        loc.addProperty("z", round(l.model.location().z() + dz));
+        save(l);
+        return reload(name);
+    }
+
     public Live setEnabled(String name, boolean enabled) {
         Live l = live.get(name);
         if (l == null) return null;
@@ -299,7 +324,7 @@ public final class AnimatedHolograms implements Listener {
         boolean rules = l.model.hasVisibilityRules();
         for (ElemRt rt : l.elems) {
             Element el = rt.el;
-            Location at = worldPos(base, el, new double[]{0, 0, 0});
+            Location at = worldPos(l.model, base, el, new double[]{0, 0, 0});
             if (!(el.type().equals("text") && el.perPlayer())) {
                 rt.display = spawnDisplay(l, el, at, !rules);
                 tracked.add(rt.display.getUniqueId());
@@ -392,7 +417,7 @@ public final class AnimatedHolograms implements Listener {
         d.setViewRange((float) l.model.viewRange());
         d.setTeleportDuration(Math.min(59, l.model.updateTicks()));
         try {
-            d.setBillboard(Display.Billboard.valueOf(el.billboard().toUpperCase(Locale.ROOT)));
+            d.setBillboard(Display.Billboard.valueOf(l.model.billboardOf(el).toUpperCase(Locale.ROOT)));
         } catch (IllegalArgumentException e) {
             d.setBillboard(Display.Billboard.CENTER);
         }
@@ -424,8 +449,18 @@ public final class AnimatedHolograms implements Listener {
         };
     }
 
-    private static Location worldPos(Location base, Element el, double[] offset) {
-        return base.clone().add(el.position()[0] + offset[0], el.position()[1] + offset[1], el.position()[2] + offset[2]);
+    /** The whole hologram's turn: yaw (Minecraft's: 0 = south) then tilt. */
+    static Quaternionf orientation(Hologram h) {
+        return new Quaternionf().rotateY((float) Math.toRadians(-h.yaw())).rotateX((float) Math.toRadians(h.pitch()));
+    }
+
+    private static Location worldPos(Hologram h, Location base, Element el, double[] offset) {
+        Vector3f v = new Vector3f((float) (el.position()[0] + offset[0]), (float) (el.position()[1] + offset[1]),
+                (float) (el.position()[2] + offset[2]));
+        if (h.yaw() != 0 || h.pitch() != 0) {
+            v.rotate(orientation(h));
+        }
+        return base.clone().add(v.x, v.y, v.z);
     }
 
     private void despawn(Live l) {
@@ -474,8 +509,8 @@ public final class AnimatedHolograms implements Listener {
         long t = l.holoTick();
         for (ElemRt rt : l.elems) {
             HoloAnimator.State s = HoloAnimator.evaluate(rt.el, t, rt.triggers);
-            Location target = worldPos(base, rt.el, s.offset());
-            Transformation tf = transformation(rt.el, s);
+            Location target = worldPos(l.model, base, rt.el, s.offset());
+            Transformation tf = transformation(l.model, rt.el, s);
             int opacity = (int) Math.round(s.opacity() * rt.el.opacity());
             if (rt.display != null) apply(l, rt, rt.display, target, tf, opacity, s.text(), null);
             for (Map.Entry<UUID, TextDisplay> e : rt.perPlayer.entrySet()) {
@@ -510,13 +545,16 @@ public final class AnimatedHolograms implements Listener {
     }
 
     /** Rotation and scale; block displays are shifted so they turn around their centre. */
-    static Transformation transformation(Element el, HoloAnimator.State s) {
+    static Transformation transformation(Hologram h, Element el, HoloAnimator.State s) {
         double[] r = new double[3], sc = new double[3];
         for (int k = 0; k < 3; k++) {
             r[k] = el.rotation()[k] + s.rotation()[k];
             sc[k] = el.scale()[k] * s.scale()[k];
         }
         Quaternionf q = new Quaternionf().rotateY((float) Math.toRadians(r[1])).rotateX((float) Math.toRadians(r[0])).rotateZ((float) Math.toRadians(r[2]));
+        if (h.billboardOf(el).equals("fixed") && (h.yaw() != 0 || h.pitch() != 0)) {
+            q = orientation(h).mul(q);
+        }
         Vector3f scale = new Vector3f((float) sc[0], (float) sc[1], (float) sc[2]);
         Vector3f translation = new Vector3f();
         if (el.type().equals("block")) translation = new Vector3f(-0.5f * scale.x, -0.5f * scale.y, -0.5f * scale.z).rotate(q);
@@ -544,7 +582,7 @@ public final class AnimatedHolograms implements Listener {
         boolean rules = l.model.hasVisibilityRules();
         List<Player> players = base.getWorld().getPlayers();
         for (ElemRt rt : l.elems) {
-            Location pos = worldPos(base, rt.el, new double[]{0, 0, 0});
+            Location pos = worldPos(l.model, base, rt.el, new double[]{0, 0, 0});
             Set<UUID> allowed = new HashSet<>();
             for (Player p : players) {
                 if (hologramAllows(l.model, p, base) && elementAllows(rt.el, p, pos)) allowed.add(p.getUniqueId());

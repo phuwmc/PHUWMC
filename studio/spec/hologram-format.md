@@ -14,6 +14,7 @@ Coordinates: Minecraft's (+Y up, +X east, +Z south).
   "name": "spawn_welcome",
   "enabled": true,
   "location": { "world": "world", "x": 0.5, "y": 72.0, "z": 0.5 },
+  "orientation": { "mode": "elements", "yaw": 0, "pitch": 0 },
   "settings": { "updateTicks": 2, "viewRange": 1.0 },
   "visibility": { "showWithin": 0, "permission": "", "players": [] },
   "elements": [ ... ]
@@ -25,6 +26,9 @@ Coordinates: Minecraft's (+Y up, +X east, +Z south).
 | `name` | a–z, 0–9, `-`, `_` (max 32). The plugin uses the file name, this is informational. |
 | `enabled` | `false` keeps the file but does not show the hologram (`/hologram unload`). |
 | `location` | Where the hologram's origin is. Omitted = placed at the player who runs `/hologram load`, then saved here. |
+| `orientation.mode` | `elements` = each element's own `billboard`; `static` = every element fixed, like a sign; `player` = every element turns to face players. |
+| `orientation.yaw` | The direction the whole hologram faces, in Minecraft's yaw: `0` south, `90` west, `180` north, `-90` east. Turns the layout (element positions) in every mode, and fixed elements' rotation. |
+| `orientation.pitch` | Tilt of the whole hologram, −90 to 90 (positive leans the top towards readers). Plugin rotation = `rotateY(−yaw)·rotateX(pitch)`, applied before each element's own rotation. |
 | `settings.updateTicks` | How often (1–20) animations are sent to players. Movement between updates is smoothed by the client. |
 | `settings.viewRange` | Display view range multiplier (1.0 = normal). |
 | `visibility.showWithin` | Only players within this many blocks see it (0 = normal entity tracking). |

@@ -33,12 +33,19 @@ defaults:
 
 # Each hologram can also override line-spacing, billboard, background,
 # shadow, see-through and scale.
+#
+# Facing (also set in game with /hologram face, faceme and rotate):
+#   facing: player            turns to face whoever looks at it (billboard: center)
+#   facing: north             fixed like a sign, readable from the north (also south, east, west)
+#   facing: 135               fixed, any direction in degrees (Minecraft yaw: 0 south, 90 west, 180 north, -90 east)
+#   pitch: -20                tilt for fixed holograms, -90 to 90 (positive leans the top towards readers)
 holograms: {}
 #  welcome:
 #    world: world
 #    x: 0.5
 #    y: 72.0
 #    z: 0.5
+#    facing: north
 #    lines:
 #      - "%animation:title%"
 #      - "<gray>Welcome to the server!"

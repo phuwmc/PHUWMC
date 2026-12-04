@@ -46,8 +46,25 @@ public final class HoloModel {
                           List<Clip> animations, Click click) {
     }
 
+    /**
+     * @param orientation "elements" (each element's own facing), "static" (everything fixed, turned by yaw/pitch)
+     *                    or "player" (everything faces players)
+     * @param yaw         compass direction the hologram faces (Minecraft yaw: 0 = south, 90 = west, 180 = north, -90 = east)
+     * @param pitch       tilt in degrees (positive leans the top towards whoever reads it)
+     */
     public record Hologram(String name, boolean enabled, Location location, int updateTicks, double viewRange,
-                           double showWithin, String permission, List<String> players, List<Element> elements) {
+                           double showWithin, String permission, List<String> players, List<Element> elements,
+                           String orientation, double yaw, double pitch) {
+
+        /** The facing an element really uses, after the hologram's orientation mode. */
+        public String billboardOf(Element e) {
+            return switch (orientation) {
+                case "static" -> "fixed";
+                case "player" -> "center";
+                default -> e.billboard();
+            };
+        }
+
         public boolean hasVisibilityRules() {
             return showWithin > 0 || !permission.isBlank() || !players.isEmpty()
                     || elements.stream().anyMatch(e -> e.proximityWithin() > 0 || e.proximityBeyond() > 0);
@@ -71,6 +88,12 @@ public final class HoloModel {
             location = new Location(str(l, "world", "world"), num(l, "x", 0), num(l, "y", 0), num(l, "z", 0));
         }
         JsonObject settings = obj(root, "settings");
+        JsonObject orient = obj(root, "orientation");
+        String mode = str(orient, "mode", "elements").toLowerCase(Locale.ROOT);
+        if (!mode.equals("elements") && !mode.equals("static") && !mode.equals("player")) {
+            warn.accept("orientation.mode '" + mode + "' is not elements, static or player. Using elements.");
+            mode = "elements";
+        }
         JsonObject vis = obj(root, "visibility");
         List<Element> elements = new ArrayList<>();
         JsonArray list = root.has("elements") && root.get("elements").isJsonArray() ? root.getAsJsonArray("elements") : new JsonArray();
@@ -100,7 +123,10 @@ public final class HoloModel {
                 Math.max(0, num(vis, "showWithin", 0)),
                 str(vis, "permission", ""),
                 List.copyOf(players),
-                List.copyOf(elements));
+                List.copyOf(elements),
+                mode,
+                num(orient, "yaw", 0),
+                clamp(num(orient, "pitch", 0), -90, 90));
     }
 
     public static Element parseElement(JsonObject o, Consumer<String> warn) {
