@@ -120,14 +120,14 @@ check "grep -q 'favicon' ping.json" "server list has the icon"
 check "grep -q 'Admin' '$OUT' && grep -q 'Guest' '$OUT'" "/rank list works from the console"
 check "grep -q 'Unknown player' '$OUT'" "/rank view gives a clear error for an unknown player"
 check "grep -q 'Only players can use this command' '$OUT'" "/setspawn refuses the console politely"
-check "grep -q 'PHUWMC Rules' '$OUT'" "/rules works"
+check "grep -q 'Be respectful to everyone' '$OUT'" "/rules works"
 check "grep -qE 'Modules: ' '$OUT'" "/phuwmc info works"
 check "grep -qE 'holograms.*: (ok|started|stopped|disabled)' '$OUT'" "/phuwmc reload reports every module"
 check "grep -q 'Welcome to\\|Community server' '$OUT'" "/motd preview works"
 
-COUNTS=$(grep -oE 'Test (passed, count: [0-9]+|failed)' "$OUT" | tr '\n' ',')
+COUNTS=$(grep -oE 'Test (passed. Count: [0-9]+|failed)' "$OUT" | tr '\n' ',')
 echo "text_display counts: $COUNTS"
-check "[ \"\$COUNTS\" = 'Test passed, count: 2,Test passed, count: 2,Test failed,Test passed, count: 2,Test failed,Test passed, count: 2,' ]" \
+check "[ \"\$COUNTS\" = 'Test passed. Count: 2,Test passed. Count: 2,Test failed,Test passed. Count: 2,Test failed,Test passed. Count: 2,' ]" \
   "holograms: 2 entities, no duplicates on reload, removed when disabled or unloaded, back when enabled or loaded"
 check "grep -q 'feature is turned off' '$OUT'" "commands of a disabled module say so"
 check "grep -q 'tab.yml has a YAML error' '$LOG' && grep -q 'Could not reload' '$OUT'" "broken YAML is reported and old settings kept"
