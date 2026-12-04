@@ -81,15 +81,20 @@ public final class Placeholders {
         Rank rank = plugin.rankOf(player.getUniqueId());
         return switch (key) {
             case "player_name" -> player.getName();
-            case "player_displayname" -> Text.serialize(player.displayName());
+            // Plain text, so another plugin's nickname formatting cannot leak into the surrounding text.
+            case "player_displayname" -> Text.escape(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+                    .plainText().serialize(player.displayName()));
             case "player_name_colored" -> Text.colorTag(plugin.nameColor(rank)) + player.getName() + "</color>";
             case "player_ping" -> String.valueOf(player.getPing());
             case "player_world" -> Text.escape(player.getWorld().getName());
-            case "rank" -> rank == null ? "" : Text.serialize(rank.displayComponent());
+            case "rank" -> rank == null ? ""
+                    : Text.colorTag(rank.prefixColor()) + Text.escape(rank.displayName()) + "</color>";
             case "rank_name" -> rank == null ? "" : Text.escape(rank.displayName());
             case "rank_id" -> rank == null ? "" : rank.id();
+            // Every tag is closed explicitly, so the colour and bold never spill onto the text after it.
             case "rank_prefix" -> rank == null || !rank.showPrefix() ? ""
-                    : Text.serialize(rank.prefixComponent()) + " ";
+                    : Text.colorTag(rank.prefixColor()) + (rank.prefixBold() ? "<bold>" : "")
+                    + Text.escape(rank.prefix()) + (rank.prefixBold() ? "</bold>" : "") + "</color> ";
             case "rank_color" -> rank == null ? "<white>" : Text.colorTag(plugin.nameColor(rank));
             default -> null;
         };

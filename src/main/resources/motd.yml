@@ -29,7 +29,9 @@ motds:
 
 conditions:
   # Use the 'maintenance' MOTDs while the whitelist is turned on.
-  maintenance-when-whitelisted: true
+  # Off by default: since Minecraft 26.3, new servers have the whitelist ON by default,
+  # so only turn this on if you use the whitelist purely for maintenance.
+  maintenance-when-whitelisted: false
   # Use the 'full' MOTDs when online players reach the maximum.
   full-when-full: true
 

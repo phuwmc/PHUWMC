@@ -328,7 +328,13 @@ public final class HologramModule extends Module implements Listener {
         Chunk chunk = event.getChunk();
         for (Hologram h : holograms.values()) {
             if (inChunk(h, chunk)) {
-                spawnIfLoaded(h);
+                // Spawn on the next tick rather than in the middle of the chunk loading.
+                // spawnIfLoaded checks the chunk is still loaded and the hologram not already shown.
+                plugin.getServer().getScheduler().runTask(plugin, () -> {
+                    if (isEnabled() && holograms.get(h.name) == h) {
+                        spawnIfLoaded(h);
+                    }
+                });
             }
         }
     }
