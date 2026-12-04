@@ -522,6 +522,7 @@ Open the file in any browser. It needs no install or internet, and it opens with
 |---|---|
 | **01 Rank Studio** (`studio/rank-studio/`) | Layered pixel editor for rank textures; exports the resource pack the plugin reads |
 | **02 Hologram Animator** (`studio/hologram-animator/`) | 3D hologram editor with an animation timeline; exports the files the plugin loads with `/hologram load` |
+| **03 Glyph Library** (`studio/glyph-library/`) | 383 pixel glyphs and 734 Unicode symbols to browse, copy, favourite and add to your pack; draw or upload your own |
 | Classic pack generator (`tools/resource-pack-generator.html`) | The original single-page generator, kept as-is. Its packs open in Rank Studio. |
 
 ### Rank Studio
@@ -588,6 +589,17 @@ The exported pack is installed the same way as before: `plugins/PHUWMC/resourcep
   - Undo and redo (Ctrl+Z, Ctrl+Shift+Z), autosave in the browser.
 
 **What the preview can't show exactly:** the letters use the Studio's own pixel font rather than Minecraft's (sizes and spacing match, the letter shapes differ slightly); items with 3D models (like chests or tridents) show as flat sprites or cubes; permission and player-name visibility rules aren't simulated. Check the result in game.
+
+### Glyph Library
+
+- **Two kinds of symbol**, both searchable and in the same five categories (Ranks & Status, Fantasy & RPG, Decorative, Currency & Economy, Miscellaneous), each with sub-categories such as crowns, staff, swords, runes, potions, borders, arrows, coins, shopping, hearts, warnings and social icons:
+  - **383 pixel glyphs** (232 original designs plus colour variants, mostly 8×8, with 9×9 coins and badges like VIP, MVP, OWNER, ADMIN). These go into the resource pack, so players need the pack to see them.
+  - **734 Unicode symbols** (★ ⚔ ❤ ➜ ⛃ …) that Minecraft's own font draws, marked "no pack needed". Copy and paste them anywhere.
+- **Previews, copy and favourites:** a large preview, buttons to copy the symbol, `<glyph:name>`, `:name:` or the pack character, and a star to favourite. Favourites are shared by every tool.
+- **Add to pack:** pick one or many and add them to your Rank Studio project, then export the pack there as usual. The library shows which glyphs are already in the pack and their character (U+E0xx).
+- **No clashes:** characters are given out by Rank Studio's allocator, which skips every character already used and stays inside the private-use area (U+E000–U+F8FF). **Pack & conflicts** lists your pack's characters, and **Import pack ZIP** checks another PHUWMC pack against your project, with one-click fixes for clashing characters or names.
+- **Create your own:** draw in a pixel editor (8×8, 9×9, 16×9 or 16×16; pencil, eraser, fill, picker, mirror, undo) or upload a PNG (scaled down if needed), with a live chat preview. They go into **My glyphs**, can be added to the pack, and can be exported or imported as a file.
+- **Also inside the other tools:** Rank Studio has a **Glyph Library** button (adds the glyph to the project; with a text layer selected it can insert `:name:`), and the Hologram Animator's **Glyph** and **Symbols** buttons insert into hologram text (a glyph not yet in the pack can be added in one click).
 
 **Adding a tool:** create `studio/<tool>/index.html` that loads `shared/studio.css`, `tools.js` and `shared/studio.js`, and calls `STUDIO.shell({tool: "<id>"})`. Then add one entry to `studio/tools.js`. The homepage and every sidebar pick it up automatically.
 
