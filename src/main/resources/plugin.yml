@@ -25,6 +25,7 @@ permissions:
       phuwmc.spawn.set: true
       phuwmc.spawn.reload: true
       phuwmc.spawn.bypass: true
+      phuwmc.resourcepack.admin: true
 
   phuwmc.reload:
     description: /phuwmc reload
@@ -49,6 +50,29 @@ permissions:
   phuwmc.chat:
     description: Send public chat messages.
     default: true
+  phuwmc.chat.color:
+    description: Use colours, gradients and & codes in your own chat messages.
+    default: op
+  phuwmc.chat.glyphs:
+    description: Use resource pack textures in chat by typing :name:.
+    default: op
+
+  phuwmc.afk:
+    description: /afk
+    default: true
+  phuwmc.afk.exempt:
+    description: Never marked AFK automatically.
+    default: false
+
+  phuwmc.resourcepack:
+    description: /resourcepack (download the pack again)
+    default: true
+  phuwmc.resourcepack.admin:
+    description: /resourcepack reload, send, info and glyphs
+    default: op
+  phuwmc.resourcepack.bypass:
+    description: Not kicked for declining or failing the required resource pack.
+    default: false
 
   phuwmc.tab.admin:
     description: /tab reload and refresh

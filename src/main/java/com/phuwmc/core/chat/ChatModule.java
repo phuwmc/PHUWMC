@@ -9,7 +9,8 @@ import com.phuwmc.core.ranks.Rank;
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextColor;
+import com.phuwmc.core.core.ColorSpec;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -26,10 +27,14 @@ import com.phuwmc.core.core.Text;
 public final class ChatModule extends Module implements Listener {
 
     public static final String CHAT_PERMISSION = "phuwmc.chat";
+    /** Lets a player use colours, gradients and &-codes in their own messages. */
+    public static final String COLOR_PERMISSION = "phuwmc.chat.color";
+    /** Lets a player use resource pack textures in chat by typing :name:. */
+    public static final String GLYPH_PERMISSION = "phuwmc.chat.glyphs";
 
     /** Immutable snapshot, read from the asynchronous chat thread. */
     public record Settings(String format, boolean prefixesEnabled, boolean colorUsernames,
-                           TextColor plainNameColor, TextColor messageColor) {
+                           ColorSpec plainNameColor, ColorSpec messageColor) {
 
         static Settings from(Cfg cfg) {
             String format = cfg.string("format");
@@ -38,7 +43,7 @@ public final class ChatModule extends Module implements Listener {
                 format = "<prefix><name><gray>:</gray> <message>";
             }
             return new Settings(format, cfg.bool("prefixes-enabled"), cfg.bool("color-usernames"),
-                    cfg.color("plain-name-color"), cfg.color("message-color"));
+                    cfg.colorSpec("plain-name-color"), cfg.colorSpec("message-color"));
         }
     }
 
@@ -104,15 +109,21 @@ public final class ChatModule extends Module implements Listener {
             }
         }
 
-        TextColor nameColor = current.colorUsernames() && rank != null ? rank.nameColor() : current.plainNameColor();
-        // The wrapper colour applies unless another plugin already coloured the display name.
-        Component name = Component.text().color(nameColor).append(displayName).build();
+        ColorSpec nameColor = current.colorUsernames() && rank != null ? rank.nameColor() : current.plainNameColor();
+        // The colour (or gradient) applies unless another plugin already coloured the display name.
+        Component name = Text.parse(nameColor.wrap("<name>"), Placeholder.component("name", displayName));
 
-        TextColor messageColor = rank != null && rank.chatColor() != null ? rank.chatColor() : current.messageColor();
-        Component styledMessage = Component.text().color(messageColor).append(message).build();
+        boolean colors = source.hasPermission(COLOR_PERMISSION);
+        boolean glyphs = source.hasPermission(GLYPH_PERMISSION);
+        if (colors || glyphs) {
+            // Players with permission may style their own text; click, hover and other tags are never allowed.
+            message = Text.parsePlayer(PlainTextComponentSerializer.plainText().serialize(message), colors, glyphs);
+        }
+        ColorSpec messageColor = rank != null && rank.chatColor() != null ? rank.chatColor() : current.messageColor();
+        Component styledMessage = Text.parse(messageColor.wrap("<message>"), Placeholder.component("message", message));
 
         String format = rank != null && !rank.chatFormat().isBlank() ? rank.chatFormat() : current.format();
-        // Component placeholders are inserted as-is: player input is never parsed as MiniMessage.
+        // Component placeholders are inserted as-is: player input is never parsed as configured MiniMessage.
         return Text.parse(format,
                 Placeholder.component("prefix", prefix),
                 Placeholder.component("name", name),

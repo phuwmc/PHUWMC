@@ -144,6 +144,10 @@ public final class TabModule extends Module implements Listener {
         if (settings.namesEnabled()) {
             Rank rank = plugin.rankOf(player.getUniqueId());
             String format = rank != null && !rank.tabFormat().isBlank() ? rank.tabFormat() : settings.nameFormat();
+            String afkFormat = plugin.afkTabFormat(player);
+            if (afkFormat != null) {
+                format = afkFormat;
+            }
             name = Text.parse(plugin.placeholders().apply(format, player));
             if (before == null || !name.equals(before.name())) {
                 player.playerListName(name);
@@ -189,6 +193,11 @@ public final class TabModule extends Module implements Listener {
                 refreshAll();
             }
         });
+    }
+
+    @EventHandler
+    public void onAfkChange(com.phuwmc.core.afk.PlayerAfkChangeEvent event) {
+        refresh(event.getPlayer());
     }
 
     @EventHandler

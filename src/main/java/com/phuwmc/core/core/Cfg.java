@@ -122,6 +122,19 @@ public final class Cfg {
         return fallback == null ? TextColor.color(0xFFFFFF) : fallback;
     }
 
+    /** A colour or gradient ("#FF0000 to #0000FF"). Invalid values fall back to the default. */
+    public ColorSpec colorSpec(String path) {
+        if (user.isSet(path)) {
+            ColorSpec parsed = ColorSpec.parse(user.getString(path));
+            if (parsed != null) {
+                return parsed;
+            }
+            warn(path + " is not a valid colour. Use \"#RRGGBB\" in quotes, a name like gray,"
+                    + " or a gradient like \"#FF0000 to #0000FF\". Using the default.");
+        }
+        return ColorSpec.parseOr(bundled.getString(path), ColorSpec.white());
+    }
+
     /** Optional colour: empty or missing means "none". */
     public TextColor optionalColor(String path) {
         String raw = user.getString(path, "");

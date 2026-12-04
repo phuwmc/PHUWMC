@@ -24,3 +24,9 @@ prefixes-enabled: true
 # true = names use each rank's name-color; false = all names use plain-name-color.
 color-usernames: true
 plain-name-color: "white"
+
+# Players with phuwmc.chat.color (operators by default) can use colours, gradients and
+# &-codes in their own messages, e.g. <gradient:#8A2BE2:#FF69B4>hello</gradient> or &#FF5555hi.
+# Click, hover and other interactive tags are never allowed.
+# Players with phuwmc.chat.glyphs can use resource pack textures by typing :name:.
+# Give these to a rank by adding them to its permissions in ranks.yml.

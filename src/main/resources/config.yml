@@ -10,8 +10,12 @@
 #   motd.yml       server list message and icon
 #   holograms.yml  holograms (also editable in game with /hologram)
 #   spawn.yml      spawn, join messages, protection, rules
+#   nametags.yml   rank lines above player names
+#   afk.yml        /afk and auto-AFK
+#   resourcepack.yml  the resource pack with your rank textures
 #   messages.yml   every command message
 #   data/          player ranks and spawn points (managed by commands)
+#   resourcepack/  put the pack ZIP from the generator here
 
 # Turn whole features on or off. A module switched off here stops
 # completely on the next /phuwmc reload; its commands then reply
@@ -23,6 +27,9 @@ modules:
   motd: true
   holograms: true
   spawn: true
+  nametags: true
+  afk: true
+  resourcepack: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"

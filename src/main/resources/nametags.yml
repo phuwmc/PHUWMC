@@ -1,0 +1,49 @@
+# ==============================================================
+#  PHUWMC Core - nametags (rank shown above player names)
+# ==============================================================
+# Apply changes with /phuwmc reload nametags
+#
+#        [Helper]        <- this module (any lines you like)
+#        PlayerName      <- the normal Minecraft name
+#
+# Lines use MiniMessage: colours, HEX, gradients, Unicode symbols and
+# resource pack textures (<glyph:name> or :name:).
+# Placeholders: %rank_tag% (the rank prefix), %rank%, %rank_name%,
+# %player_name%, %player_name_colored%, %afk%, %animation:<name>% and more.
+# Individual ranks can use their own lines with 'nametag:' in ranks.yml.
+# Players whose lines come out empty (e.g. Guest, who has no prefix) get no extra tag.
+
+lines:
+  - "%rank_tag%%afk%"
+
+# Height above the player's head, in blocks. Raise it if the tag overlaps the
+# normal name, lower it to bring it closer.
+height: 0.8
+
+# Text size (1.0 = the same size as the normal name).
+scale: 1.0
+
+# default = Minecraft's dark box (like the normal name); none = no box;
+# or "#RRGGBB" / "#AARRGGBB".
+background: default
+shadow: false
+
+# Show the tag through walls, like the normal name does (it stops while the player sneaks).
+see-through-walls: true
+
+# Sneaking players' tags fade to this opacity.
+sneak-opacity-percent: 40
+
+# How far away tags can be seen (1.0 = normal entity range).
+view-range: 1.0
+
+# Hide your own tag (visible otherwise in third-person view).
+hide-own-tag: true
+
+# How often (in ticks) the text is redrawn for animations and placeholders.
+# Rank and AFK changes always update immediately. 0 = only on changes.
+update-interval-ticks: 20
+
+# Movement smoothing in ticks. 3 matches how other players' movement is smoothed,
+# so the tag keeps up with the player. 0 = no smoothing (jumpy).
+smoothing-ticks: 3

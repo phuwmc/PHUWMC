@@ -118,3 +118,31 @@ spawn:
   protected: "<red>You can't do that at spawn."
   players-hidden: "<gray>Other players are now <white>hidden</white>. Run <aqua>/hideplayers</aqua> again to show them."
   players-shown: "<gray>Other players are now <white>visible</white>."
+
+afk:
+  now-afk: "<gray>You are now AFK."
+  no-longer-afk: "<gray>Welcome back! You are no longer AFK."
+  now-afk-broadcast: "<gray>* <white><player></white> is now AFK."
+  no-longer-afk-broadcast: "<gray>* <white><player></white> is no longer AFK."
+
+resourcepack:
+  help:
+    - "<gradient:#55FFFF:#AA55FF><bold>Resource pack</bold></gradient>"
+    - "<aqua>/resourcepack</aqua> <dark_gray>-</dark_gray> <gray>download the server resource pack again"
+    - "<aqua>/resourcepack info</aqua> <dark_gray>-</dark_gray> <gray>file, checksum, hosting and download address"
+    - "<aqua>/resourcepack glyphs</aqua> <dark_gray>-</dark_gray> <gray>list every texture (click one to use it)"
+    - "<aqua>/resourcepack send <player|all></aqua> <dark_gray>-</dark_gray> <gray>send the pack again"
+    - "<aqua>/resourcepack reload</aqua> <dark_gray>-</dark_gray> <gray>reload resourcepack.yml and the pack file"
+  sent: "<gray>Sending the resource pack. Click <green>Yes</green> on the download screen."
+  sent-other: "<gray>Sent the resource pack to <white><player></white>."
+  sent-all: "<gray>Sent the resource pack to everyone online."
+  none: "<red>There is no resource pack set up yet."
+  no-glyphs: "<gray>The resource pack has no named textures. Make one with the PHUWMC generator."
+  glyphs-header: "<gray>Textures (<white><count></white>). Use them as <white>\\<glyph:name></white> or <white>:name:</white>. Click to copy:"
+  info:
+    - "<gradient:#55FFFF:#AA55FF><bold>Resource pack</bold></gradient>"
+    - "<gray>File: <white><file></white> <dark_gray>(<status>)"
+    - "<gray>Size: <white><size></white>  Glyphs: <white><glyphs></white>  Required: <white><required></white>"
+    - "<gray>SHA-1: <white><sha1></white>"
+    - "<gray>Hosting: <white><hosting></white>"
+    - "<gray>Download address: <white><url></white>"

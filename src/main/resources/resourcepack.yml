@@ -1,0 +1,47 @@
+# ==============================================================
+#  PHUWMC Core - resource pack (custom rank textures)
+# ==============================================================
+# Apply changes with /resourcepack reload
+#
+# 1. Make a pack with the PHUWMC Resource Pack Generator (resource-pack-generator.html).
+# 2. Save the ZIP as plugins/PHUWMC/resourcepack/pack.zip
+# 3. Run /resourcepack reload. Every texture is now usable anywhere as <glyph:name> or :name:
+#    (rank prefixes, chat, tab list, nametags, holograms, messages). /resourcepack glyphs lists them.
+#
+# Players get the pack automatically when they join.
+
+# The pack file inside plugins/PHUWMC/resourcepack/
+file: "pack.zip"
+
+send-on-join: true
+# Wait this many ticks after joining before asking (20 = 1 second).
+delay-ticks: 20
+
+# Shown on the download screen.
+prompt: "<gray>PHUWMC uses a resource pack for rank icons and custom symbols.\n<green>Please click Yes to download it."
+
+# Players must accept the pack to play.
+required: true
+# Kick players who decline (they can rejoin and accept).
+kick-on-decline: true
+decline-kick-message: "<red>This server requires you to install the resource pack.\n\n<gray>Rejoin and click <green>Yes</green> when asked.\n<gray>Not asked? In your server list select the server, click <white>Edit</white>\n<gray>and set <white>Server Resource Packs</white> to <green>Enabled</green>."
+# Used when the download fails (with required: true).
+failed-kick-message: "<red>The resource pack could not be downloaded.\n<gray>Please rejoin to try again."
+
+# After /resourcepack reload with a changed pack, send it to everyone online.
+resend-on-change: true
+
+hosting:
+  # self-host = this plugin serves the pack itself (needs one extra port open).
+  # url = you upload pack.zip somewhere yourself and paste the link below.
+  mode: self-host
+  # Port for self-hosting. It must be open/forwarded on your host, like the game port.
+  port: 8163
+  # Network address to listen on. "" = all.
+  bind-address: ""
+  # Address players' games download from. "" = the address they used to join (works for most servers).
+  # Set it if players join through a proxy or a domain that points elsewhere, e.g. "play.phuwmc.net".
+  public-address: ""
+  # For mode: url. A direct download link to the SAME file as pack.zip above
+  # (the plugin checks players' downloads against the local file's checksum).
+  url: ""

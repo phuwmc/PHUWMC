@@ -1,0 +1,374 @@
+package com.phuwmc.core.nametags;
+
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.afk.PlayerAfkChangeEvent;
+import com.phuwmc.core.core.Cfg;
+import com.phuwmc.core.core.ConfigFile;
+import com.phuwmc.core.core.Module;
+import com.phuwmc.core.core.ReloadResult;
+import com.phuwmc.core.core.Text;
+import com.phuwmc.core.ranks.PlayerRankChangeEvent;
+import com.phuwmc.core.ranks.Rank;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Color;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Transformation;
+import org.joml.AxisAngle4f;
+import org.joml.Vector3f;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Rank lines shown above each player's name.
+ *
+ * Each tag is a text display that FOLLOWS its player rather than riding on them.
+ * Paper refuses to teleport a player who has a passenger, so a riding tag would
+ * break /spawn, /tp, homes and portals from every plugin. Following with the
+ * client's built-in movement smoothing looks the same and keeps teleports working.
+ *
+ * Tags are never saved with the world, are hidden from their own player (optional),
+ * from players who cannot see the owner (vanish plugins), and while the owner is
+ * invisible, in spectator mode or dead.
+ */
+public final class NametagModule extends Module implements Listener {
+
+    public record Settings(List<String> lines, double height, double scale, String background, boolean shadow,
+                           boolean seeThrough, double viewRange, boolean hideOwn, int sneakOpacity,
+                           int updateIntervalTicks, int smoothingTicks) {
+        static Settings from(Cfg cfg) {
+            return new Settings(
+                    cfg.lines("lines"),
+                    cfg.decimal("height", -2.0, 5.0),
+                    cfg.decimal("scale", 0.1, 5.0),
+                    cfg.string("background"),
+                    cfg.bool("shadow"),
+                    cfg.bool("see-through-walls"),
+                    cfg.decimal("view-range", 0.1, 10.0),
+                    cfg.bool("hide-own-tag"),
+                    cfg.integer("sneak-opacity-percent", 0, 100),
+                    cfg.integer("update-interval-ticks", 0, 72000),
+                    cfg.integer("smoothing-ticks", 0, 10));
+        }
+    }
+
+    /** One player's tag. */
+    private static final class Tag {
+        TextDisplay display;
+        Component text = Component.empty();
+        final Set<UUID> hiddenFrom = new HashSet<>();
+    }
+
+    private final ConfigFile file;
+    private final NamespacedKey key;
+    private Settings settings;
+    private final Map<UUID, Tag> tags = new HashMap<>();
+    private long ticks;
+
+    public NametagModule(PHUWMCCore plugin) {
+        super(plugin, "nametags");
+        this.file = new ConfigFile(plugin, "nametags.yml");
+        this.key = new NamespacedKey(plugin, "nametag");
+    }
+
+    @Override
+    protected ReloadResult onEnable() {
+        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
+        listen(this);
+        repeat(this::tick, 1, 1);
+        return loaded.result();
+    }
+
+    @Override
+    protected ReloadResult onReload() {
+        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        if (loaded.value() == null) {
+            return ReloadResult.FAILED;
+        }
+        settings = loaded.value();
+        removeAll();
+        return loaded.result();
+    }
+
+    @Override
+    protected void onDisable() {
+        removeAll();
+    }
+
+    // ---- Main loop --------------------------------------------------------------------
+
+    private void tick() {
+        ticks++;
+        boolean refreshText = settings.updateIntervalTicks() > 0 && ticks % settings.updateIntervalTicks() == 0;
+        boolean refreshVisibility = ticks % 20 == 0;
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            Tag tag = tags.get(player.getUniqueId());
+            if (tag == null || refreshText) {
+                tag = updateText(player, tag);
+            }
+            if (tag == null || tag.text == null) {
+                continue; // nothing to show for this player (e.g. a Guest with no tag)
+            }
+            if (!shouldShow(player)) {
+                removeDisplay(tag);
+                continue;
+            }
+            Location target = targetFor(player);
+            if (tag.display == null || !tag.display.isValid() || tag.display.getWorld() != target.getWorld()) {
+                spawn(player, tag, target);
+            } else {
+                Location current = tag.display.getLocation();
+                double distance = current.distanceSquared(target);
+                if (distance > 256) {
+                    // Big jump (teleport): recreate instead of sliding across the world.
+                    spawn(player, tag, target);
+                } else if (distance > 0.0001) {
+                    tag.display.teleport(target);
+                }
+            }
+            if (refreshVisibility) {
+                syncVisibility(player, tag);
+            }
+        }
+    }
+
+    private boolean shouldShow(Player player) {
+        return !player.isDead()
+                && player.getGameMode() != GameMode.SPECTATOR
+                && !player.hasPotionEffect(PotionEffectType.INVISIBILITY);
+    }
+
+    private Location targetFor(Player player) {
+        Location location = player.getLocation();
+        location.add(0, player.getHeight() + settings.height(), 0);
+        location.setYaw(0);
+        location.setPitch(0);
+        return location;
+    }
+
+    /** Re-renders the lines. Returns null (and removes the tag) when there is nothing to show. */
+    private Tag updateText(Player player, Tag tag) {
+        Rank rank = plugin.rankOf(player.getUniqueId());
+        List<String> lines = rank != null && !rank.nametagLines().isEmpty() ? rank.nametagLines() : settings.lines();
+        Component text = Text.parse(plugin.placeholders().apply(String.join("\n", lines), player));
+        if (PlainTextComponentSerializer.plainText().serialize(text).isBlank()) {
+            if (tag != null) {
+                removeDisplay(tag);
+                tags.remove(player.getUniqueId());
+            }
+            // Remember "nothing to show" so it is not re-rendered every tick.
+            Tag empty = new Tag();
+            empty.text = null;
+            tags.put(player.getUniqueId(), empty);
+            return null;
+        }
+        if (tag == null || tag.text == null) {
+            if (tag != null) {
+                removeDisplay(tag);
+            }
+            tag = new Tag();
+            tags.put(player.getUniqueId(), tag);
+        }
+        if (!text.equals(tag.text)) {
+            tag.text = text;
+            if (tag.display != null && tag.display.isValid()) {
+                tag.display.text(text);
+            }
+        }
+        return tag;
+    }
+
+    /** Forces a re-render now (rank change, AFK change, join). */
+    public void refresh(Player player) {
+        Tag tag = tags.remove(player.getUniqueId());
+        if (tag != null) {
+            removeDisplay(tag);
+        }
+        updateText(player, null);
+    }
+
+    private void spawn(Player owner, Tag tag, Location at) {
+        removeDisplay(tag);
+        Settings s = settings;
+        tag.display = at.getWorld().spawn(at, TextDisplay.class, d -> {
+            d.setPersistent(false);
+            d.getPersistentDataContainer().set(key, PersistentDataType.STRING, owner.getUniqueId().toString());
+            d.text(tag.text);
+            d.setBillboard(Display.Billboard.CENTER);
+            d.setAlignment(TextDisplay.TextAlignment.CENTER);
+            d.setLineWidth(1000);
+            d.setShadowed(s.shadow());
+            d.setSeeThrough(s.seeThrough() && !owner.isSneaking());
+            d.setViewRange((float) s.viewRange());
+            d.setTeleportDuration(s.smoothingTicks());
+            if (owner.isSneaking()) {
+                d.setTextOpacity(opacity(s.sneakOpacity()));
+            }
+            applyBackground(d, s.background());
+            float scale = (float) s.scale();
+            if (scale != 1.0f) {
+                d.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(),
+                        new Vector3f(scale, scale, scale), new AxisAngle4f()));
+            }
+        });
+        tag.hiddenFrom.clear();
+        syncVisibility(owner, tag);
+    }
+
+    private static byte opacity(int percent) {
+        return (byte) Math.round(percent / 100.0 * 255);
+    }
+
+    private void applyBackground(TextDisplay d, String value) {
+        String v = value == null ? "default" : value.trim().toLowerCase(Locale.ROOT);
+        if (v.equals("default") || v.isEmpty()) {
+            d.setDefaultBackground(true);
+            return;
+        }
+        d.setDefaultBackground(false);
+        if (v.equals("none") || v.equals("transparent")) {
+            d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+            return;
+        }
+        try {
+            String hex = v.startsWith("#") ? v.substring(1) : v;
+            long argb = Long.parseLong(hex, 16);
+            d.setBackgroundColor(Color.fromARGB((int) (hex.length() == 6 ? 0x40000000L | argb : argb)));
+        } catch (NumberFormatException e) {
+            d.setDefaultBackground(true);
+        }
+    }
+
+    /** Hides the tag from its owner (optional) and from anyone who cannot see the owner. */
+    private void syncVisibility(Player owner, Tag tag) {
+        if (tag.display == null) {
+            return;
+        }
+        for (Player viewer : plugin.getServer().getOnlinePlayers()) {
+            boolean hide = viewer.equals(owner) ? settings.hideOwn() : !viewer.canSee(owner);
+            boolean hidden = tag.hiddenFrom.contains(viewer.getUniqueId());
+            if (hide && !hidden) {
+                viewer.hideEntity(plugin, tag.display);
+                tag.hiddenFrom.add(viewer.getUniqueId());
+            } else if (!hide && hidden) {
+                viewer.showEntity(plugin, tag.display);
+                tag.hiddenFrom.remove(viewer.getUniqueId());
+            }
+        }
+    }
+
+    private void removeDisplay(Tag tag) {
+        if (tag.display != null) {
+            if (tag.display.isValid()) {
+                tag.display.remove();
+            }
+            tag.display = null;
+        }
+    }
+
+    private void removeAll() {
+        tags.values().forEach(this::removeDisplay);
+        tags.clear();
+    }
+
+    // ---- Events -----------------------------------------------------------------------
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        refresh(event.getPlayer());
+        // The new player must not see tags of players hidden from them.
+        for (Map.Entry<UUID, Tag> entry : tags.entrySet()) {
+            Player owner = plugin.getServer().getPlayer(entry.getKey());
+            if (owner != null) {
+                syncVisibility(owner, entry.getValue());
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        Tag tag = tags.remove(id);
+        if (tag != null) {
+            removeDisplay(tag);
+        }
+        tags.values().forEach(t -> t.hiddenFrom.remove(id));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDeath(PlayerDeathEvent event) {
+        Tag tag = tags.get(event.getPlayer().getUniqueId());
+        if (tag != null) {
+            removeDisplay(tag);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        Tag tag = tags.get(event.getPlayer().getUniqueId());
+        if (tag != null) {
+            removeDisplay(tag);
+        }
+    }
+
+    /** Sneaking dims the tag and stops it showing through walls, like the vanilla name. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSneak(PlayerToggleSneakEvent event) {
+        Tag tag = tags.get(event.getPlayer().getUniqueId());
+        if (tag == null || tag.display == null || !tag.display.isValid()) {
+            return;
+        }
+        tag.display.setTextOpacity(event.isSneaking() ? opacity(settings.sneakOpacity()) : (byte) -1);
+        tag.display.setSeeThrough(settings.seeThrough() && !event.isSneaking());
+    }
+
+    @EventHandler
+    public void onRankChange(PlayerRankChangeEvent event) {
+        Player player = plugin.getServer().getPlayer(event.getPlayerId());
+        if (player != null) {
+            refresh(player);
+        }
+    }
+
+    @EventHandler
+    public void onAfkChange(PlayerAfkChangeEvent event) {
+        refresh(event.getPlayer());
+    }
+
+    /** Removes tags left over from a crash. */
+    @EventHandler
+    public void onEntitiesLoad(EntitiesLoadEvent event) {
+        for (Entity entity : event.getEntities()) {
+            if (entity instanceof TextDisplay && entity.getPersistentDataContainer().has(key, PersistentDataType.STRING)) {
+                boolean tracked = tags.values().stream().anyMatch(t -> t.display != null && t.display.equals(entity));
+                if (!tracked) {
+                    entity.remove();
+                }
+            }
+        }
+    }
+}

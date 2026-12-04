@@ -15,7 +15,8 @@ public record CoreSettings(
         Map<String, Animation> animations
 ) {
 
-    public static final List<String> MODULE_IDS = List.of("ranks", "chat", "tab", "motd", "holograms", "spawn");
+    public static final List<String> MODULE_IDS = List.of("resourcepack", "ranks", "chat", "afk", "tab",
+            "nametags", "motd", "holograms", "spawn");
 
     /** Text that cycles through frames. Used anywhere as %animation:name%. */
     public record Animation(int intervalTicks, List<String> frames) {

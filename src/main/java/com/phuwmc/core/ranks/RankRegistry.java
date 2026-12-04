@@ -1,7 +1,7 @@
 package com.phuwmc.core.ranks;
 
 import com.phuwmc.core.core.Cfg;
-import com.phuwmc.core.core.Text;
+import com.phuwmc.core.core.ColorSpec;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.configuration.ConfigurationSection;
 
@@ -118,16 +118,17 @@ public final class RankRegistry {
 
         String displayName = s.getString("display-name", raw.id().toUpperCase(Locale.ROOT));
         String prefix = s.getString("prefix", displayName);
-        TextColor prefixColor = color(cfg, s, where, "prefix-color", WHITE);
-        TextColor nameColor = color(cfg, s, where, "name-color", GRAY);
-        TextColor chatColor = null;
+        ColorSpec prefixColor = color(cfg, s, where, "prefix-color", ColorSpec.of(WHITE));
+        ColorSpec nameColor = color(cfg, s, where, "name-color", ColorSpec.of(GRAY));
+        ColorSpec chatColor = null;
         String chatColorRaw = s.getString("chat-color", "");
         if (!chatColorRaw.isBlank()) {
-            chatColor = Text.parseColor(chatColorRaw);
+            chatColor = ColorSpec.parse(chatColorRaw);
             if (chatColor == null) {
-                cfg.warn(where + "chat-color is not a valid colour, so it is ignored.");
+                cfg.warn(where + "chat-color is not a valid colour or gradient, so it is ignored.");
             }
         }
+        List<String> nametag = Cfg.linesFrom(s, "nametag");
         String chatFormat = s.getString("chat-format", "");
         if (!chatFormat.isBlank() && !chatFormat.contains("<message>")) {
             cfg.warn(where + "chat-format must contain <message>, so it is ignored.");
@@ -158,18 +159,20 @@ public final class RankRegistry {
                 chatColor,
                 chatFormat,
                 s.getString("tab-format", ""),
+                nametag == null ? List.of() : nametag,
                 Set.copyOf(canManage),
                 Map.copyOf(permissions(cfg, raw.id(), all, resolved, new HashSet<>())));
     }
 
-    private static TextColor color(Cfg cfg, ConfigurationSection s, String where, String key, TextColor fallback) {
+    private static ColorSpec color(Cfg cfg, ConfigurationSection s, String where, String key, ColorSpec fallback) {
         String value = s.getString(key);
         if (value == null) {
             return fallback;
         }
-        TextColor parsed = Text.parseColor(value);
+        ColorSpec parsed = ColorSpec.parse(value);
         if (parsed == null) {
-            cfg.warn(where + key + " is not a valid colour (use \"#RRGGBB\" in quotes, or a name like gray).");
+            cfg.warn(where + key + " is not a valid colour. Use \"#RRGGBB\" in quotes, a name like gray,"
+                    + " or a gradient like \"#FF0000 to #0000FF\".");
             return fallback;
         }
         return parsed;

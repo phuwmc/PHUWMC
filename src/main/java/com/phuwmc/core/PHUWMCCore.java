@@ -1,7 +1,9 @@
 package com.phuwmc.core;
 
+import com.phuwmc.core.afk.AfkModule;
 import com.phuwmc.core.chat.ChatModule;
 import com.phuwmc.core.core.AsyncWriter;
+import com.phuwmc.core.core.ColorSpec;
 import com.phuwmc.core.core.ConfigFile;
 import com.phuwmc.core.core.CoreCommand;
 import com.phuwmc.core.core.CoreSettings;
@@ -13,6 +15,9 @@ import com.phuwmc.core.holograms.HologramCommand;
 import com.phuwmc.core.holograms.HologramModule;
 import com.phuwmc.core.motd.MotdCommand;
 import com.phuwmc.core.motd.MotdModule;
+import com.phuwmc.core.nametags.NametagModule;
+import com.phuwmc.core.resourcepack.ResourcePackCommand;
+import com.phuwmc.core.resourcepack.ResourcePackModule;
 import com.phuwmc.core.ranks.Rank;
 import com.phuwmc.core.ranks.RankCommand;
 import com.phuwmc.core.ranks.RankModule;
@@ -41,9 +46,15 @@ public final class PHUWMCCore extends JavaPlugin {
     private volatile Messages messages;
     private Placeholders placeholders;
 
-    /** In start-up order. Ranks come first because chat and tab read them. */
+    /**
+     * In start-up order. The resource pack comes first so its textures are known before
+     * anything is drawn; ranks come next because chat, tab and nametags read them.
+     */
     private final Map<String, Module> modules = new LinkedHashMap<>();
+    private ResourcePackModule resourcePack;
     private RankModule ranks;
+    private AfkModule afk;
+    private NametagModule nametags;
     private ChatModule chat;
     private TabModule tab;
     private MotdModule motd;
@@ -55,14 +66,17 @@ public final class PHUWMCCore extends JavaPlugin {
         writer = new AsyncWriter(getLogger());
         placeholders = new Placeholders(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
-                "motd.yml", "holograms.yml", "spawn.yml")) {
+                "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         loadCoreFiles();
 
+        resourcePack = add(new ResourcePackModule(this));
         ranks = add(new RankModule(this));
         chat = add(new ChatModule(this));
+        afk = add(new AfkModule(this));
         tab = add(new TabModule(this));
+        nametags = add(new NametagModule(this));
         motd = add(new MotdModule(this));
         holograms = add(new HologramModule(this));
         spawn = add(new SpawnModule(this));
@@ -102,6 +116,8 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new MotdCommand(this, motd));
         commands.add(new HologramCommand(this, holograms));
         commands.addAll(SpawnCommands.all(this, spawn));
+        commands.add(new AfkModule.AfkCommand(this, afk));
+        commands.add(new ResourcePackCommand(this, resourcePack));
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             for (CoreCommand command : commands) {
                 event.registrar().register(command.name(), command.description(), command.aliases(), command);
@@ -221,18 +237,35 @@ public final class PHUWMCCore extends JavaPlugin {
         return holograms;
     }
 
+    /** %afk%: the AFK tag while the player is AFK, otherwise empty. */
+    public String afkTag(org.bukkit.entity.Player player) {
+        AfkModule module = afk;
+        return module != null && module.isEnabled() ? module.tagFor(player) : "";
+    }
+
+    /** The tab name format to use while the player is AFK, or null. */
+    public String afkTabFormat(org.bukkit.entity.Player player) {
+        AfkModule module = afk;
+        return module != null && module.isEnabled() ? module.tabFormatFor(player) : null;
+    }
+
+    public boolean isAfk(UUID id) {
+        AfkModule module = afk;
+        return module != null && module.isEnabled() && module.isAfk(id);
+    }
+
     /** The player's rank, or null when the ranks module is off. Safe from any thread. */
     public Rank rankOf(UUID uuid) {
         RankModule module = ranks;
         return module != null && module.isEnabled() ? module.rankOf(uuid) : null;
     }
 
-    /** Username colour for a rank, respecting chat.yml's color-usernames setting. */
-    public TextColor nameColor(Rank rank) {
+    /** Username colour or gradient for a rank, respecting chat.yml's color-usernames setting. */
+    public ColorSpec nameColor(Rank rank) {
         ChatModule chatModule = chat;
         if (chatModule != null && chatModule.isEnabled() && !chatModule.settings().colorUsernames()) {
             return chatModule.settings().plainNameColor();
         }
-        return rank == null ? WHITE : rank.nameColor();
+        return rank == null ? ColorSpec.of(WHITE) : rank.nameColor();
     }
 }
