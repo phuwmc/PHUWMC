@@ -22,7 +22,7 @@ window.PHUWMC_TOOLS = [
     name: "Hologram Animator",
     icon: "holo",
     href: "hologram-animator/index.html",
-    status: "planned",
+    status: "ready",
     summary: "Hologram editor and animation timeline",
     description: "Build text, item and block holograms in 3D, animate each element on a timeline, and export a file PHUWMC loads with one command.",
     tags: ["3D preview", "Timeline", "Click actions"],

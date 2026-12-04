@@ -1,0 +1,103 @@
+{
+  "format": "phuwmc-hologram",
+  "version": 1,
+  "name": "spawn_welcome",
+  "enabled": true,
+  "settings": {
+    "updateTicks": 2,
+    "viewRange": 1
+  },
+  "visibility": {
+    "showWithin": 0,
+    "permission": "",
+    "players": []
+  },
+  "elements": [
+    {
+      "id": "text",
+      "type": "text",
+      "name": "Title",
+      "position": [0, 2.3, 0],
+      "rotation": [0, 0, 0],
+      "scale": [2, 2, 2],
+      "billboard": "center",
+      "text": {
+        "text": "<gradient:#55e6ff:#aa55ff><bold>PHUWMC</bold></gradient>",
+        "lineWidth": 200,
+        "background": "none",
+        "shadow": true,
+        "seeThrough": false,
+        "alignment": "center",
+        "opacity": 255,
+        "perPlayer": false
+      },
+      "animations": [
+        {
+          "type": "float",
+          "start": 0,
+          "duration": 60,
+          "speed": 1,
+          "loop": "loop",
+          "gap": 0,
+          "easing": "linear",
+          "trigger": "always",
+          "enabled": true,
+          "axis": "y",
+          "amplitude": 0.06
+        }
+      ]
+    },
+    {
+      "id": "text2",
+      "type": "text",
+      "name": "Greeting",
+      "position": [0, 1.9, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "billboard": "center",
+      "text": {
+        "text": "<gray>Welcome, <white>%player_name%</white>!",
+        "lineWidth": 200,
+        "background": "default",
+        "shadow": false,
+        "seeThrough": false,
+        "alignment": "center",
+        "opacity": 255,
+        "perPlayer": true
+      },
+      "animations": [
+        {
+          "type": "typewriter",
+          "start": 0,
+          "duration": 30,
+          "speed": 1,
+          "loop": "loop",
+          "gap": 80,
+          "easing": "linear",
+          "trigger": "always",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "text3",
+      "type": "text",
+      "name": "Online",
+      "position": [0, 1.6, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "billboard": "center",
+      "text": {
+        "text": "<aqua>%online_players%</aqua> <gray>players online",
+        "lineWidth": 200,
+        "background": "default",
+        "shadow": false,
+        "seeThrough": false,
+        "alignment": "center",
+        "opacity": 255,
+        "perPlayer": false
+      },
+      "animations": []
+    }
+  ]
+}

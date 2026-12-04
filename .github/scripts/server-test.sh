@@ -137,6 +137,13 @@ import json, sys
 d = json.load(open(sys.argv[1])); d.pop("location", None); json.dump(d, open(sys.argv[2], "w"))
 PY
 printf '{ "format": "phuwmc-hologram", "elements": [ broken' > plugins/PHUWMC/holograms/broken.json
+# Every Hologram Animator template, placed far away (an unloaded chunk) so it does not change the entity counts.
+for f in "$ROOT"/studio/spec/templates/*.json; do
+  python3 - "$f" "plugins/PHUWMC/holograms/tpl-$(basename "$f")" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); d["location"] = {"world": "world", "x": 1000.5, "y": 100, "z": 1000.5}; json.dump(d, open(sys.argv[2], "w"))
+PY
+done
 ITEMS="execute if entity @e[type=minecraft:item_display]"
 BLOCKS="execute if entity @e[type=minecraft:block_display]"
 HITBOXES="execute if entity @e[type=minecraft:interaction]"
@@ -145,7 +152,7 @@ rcon2 "hologram load example" "sleep:1" "$ITEMS" "$BLOCKS" "$HITBOXES" "hologram
       "$ROT" "sleep:1" "$ROT" \
       "hologram unload example" "sleep:1" "$ITEMS" \
       "hologram load example" "sleep:1" "$ITEMS" \
-      "phuwmc reload" "sleep:1" "$ITEMS" "$BLOCKS" "$HITBOXES" \
+      "phuwmc reload" "sleep:1" "$ITEMS" "$BLOCKS" "$HITBOXES" "hologram files" \
       "hologram load noloc" "hologram export test"
 rcon2 "forceload remove 0 0" "sleep:10" "$ITEMS" "forceload add 0 0" "sleep:5" "$ITEMS"
 echo "::group::Animated hologram replies"; cat "$OUT2"; echo "::endgroup::"
@@ -220,6 +227,7 @@ check "grep -q 'broken' '$OUT2' && grep -q 'not loaded' '$OUT2'" "/hologram file
 check "grep -q 'has no location yet' '$OUT2'" "loading a file without a location from the console asks for one"
 check "grep -q 'export ok' export-check.txt" "/hologram export writes a valid file for the Animator"
 check "[ -f enabled-check.txt ]" "load after unload saves enabled: true"
-check "grep -q 'Loaded 1 animated holograms\|Loaded 2 animated holograms' '$LOG'" "animated holograms are loaded on reload"
+check "grep -q 'Loaded 7 animated holograms (1 files with errors' '$LOG'" "animated holograms (example, no-location file and 5 editor templates) load on reload; the broken one is reported"
+check "! grep -q 'holograms/tpl-' '$LOG'" "editor templates load in the plugin without warnings"
 
 exit $FAIL

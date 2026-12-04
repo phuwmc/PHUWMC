@@ -1,0 +1,16 @@
+{
+  "format": "phuwmc-hologram",
+  "version": 1,
+  "name": "my_hologram",
+  "enabled": true,
+  "settings": {
+    "updateTicks": 2,
+    "viewRange": 1
+  },
+  "visibility": {
+    "showWithin": 0,
+    "permission": "",
+    "players": []
+  },
+  "elements": []
+}

@@ -30,8 +30,8 @@
     return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: "application/zip" });
   }
 
-  /** ArrayBuffer -> {name: Uint8Array} */
-  async function unzip(buf) {
+  /** ArrayBuffer -> {name: Uint8Array}. filter(name) -> false skips a file without decompressing it. */
+  async function unzip(buf, filter) {
     const v = new DataView(buf), u = new Uint8Array(buf), dec = new TextDecoder();
     let e = -1;
     for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
@@ -41,6 +41,7 @@
     for (let k = 0; k < n; k++) {
       const method = v.getUint16(p + 10, true), cs = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
       const name = dec.decode(u.subarray(p + 46, p + 46 + nl));
+      if (filter && !filter(name)) { p += 46 + nl + xl + cl; continue; }
       const ds = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true);
       let data = u.slice(ds, ds + cs);
       if (method === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());

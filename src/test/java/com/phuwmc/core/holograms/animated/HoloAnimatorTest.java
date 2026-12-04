@@ -74,6 +74,31 @@ class HoloAnimatorTest {
         assertTrue(h.elements().stream().anyMatch(e -> e.click().enabled()));
     }
 
+    /** Every file the editor's templates export must load in the plugin without warnings. */
+    @Test
+    void readsEveryEditorTemplate() throws Exception {
+        List<Path> files;
+        try (var list = Files.list(Path.of("studio/spec/templates"))) {
+            files = list.filter(f -> f.toString().endsWith(".json")).sorted().toList();
+        }
+        assertTrue(files.size() >= 5, "templates: " + files);
+        for (Path f : files) {
+            List<String> warnings = new ArrayList<>();
+            HoloModel.Hologram h = HoloModel.parse(read(f.toString()), "t", warnings::add);
+            assertTrue(warnings.isEmpty(), f + " warnings: " + warnings);
+            JsonObject raw = read(f.toString());
+            assertEquals(raw.getAsJsonArray("elements").size(), h.elements().size(), f + ": every element is read");
+            for (HoloModel.Element e : h.elements()) {
+                // Evaluating any tick must work (no exceptions, sane values).
+                for (int tick : new int[]{0, 7, 40, 1000}) {
+                    HoloAnimator.State st = HoloAnimator.evaluate(e, tick, Map.of());
+                    assertTrue(st.opacity() >= 0 && st.opacity() <= 1, f + " opacity");
+                    for (double v : st.scale()) assertTrue(Double.isFinite(v), f + " scale");
+                }
+            }
+        }
+    }
+
     @Test
     void typewriterKeepsTags() {
         assertEquals("<bold><red>Wel</red></bold>", HoloAnimator.reveal("<bold><red>Welcome</red></bold>", 3));

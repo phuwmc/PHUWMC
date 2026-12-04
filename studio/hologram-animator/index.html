@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hologram Animator · PHUWMC Creator Studio</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../shared/studio.css">
+<link rel="stylesheet" href="animator.css">
+</head>
+<body>
+<div class="app">
+  <aside id="studio-nav"></aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="title">
+        <h1>Hologram Animator</h1>
+        <label class="file-name" title="File name: plugins/PHUWMC/holograms/<name>.json">
+          <input id="docName" aria-label="Hologram file name" maxlength="32" spellcheck="false"><span>.json</span>
+        </label>
+      </div>
+      <div class="top-actions">
+        <button class="btn sm icon-btn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+        <button class="btn sm icon-btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+        <button class="btn" id="newBtn" title="Start from a template">New</button>
+        <button class="btn" id="openBtn" title="Open a hologram .json (from the Animator or /hologram export)">Open</button>
+        <button class="btn" id="texBtn" title="Use real item, block and glyph textures from a resource pack or Minecraft jar">Textures</button>
+        <button class="btn primary" id="exportBtn">Export for plugin</button>
+      </div>
+    </header>
+
+    <div class="body">
+      <section class="panel side elements" aria-label="Elements">
+        <div class="panel-head"><h3>Elements</h3><span class="hint" id="elCount"></span></div>
+        <div class="add-row">
+          <button class="btn sm" data-add="text">+ Text</button>
+          <button class="btn sm" data-add="item">+ Item</button>
+          <button class="btn sm" data-add="block">+ Block</button>
+        </div>
+        <div class="el-list" id="elList" role="listbox" aria-label="Elements"></div>
+        <div class="el-actions">
+          <button class="btn sm" id="elUp" title="Move up">Up</button>
+          <button class="btn sm" id="elDown" title="Move down">Down</button>
+          <button class="btn sm" id="elDup" title="Duplicate (Ctrl+D)">Duplicate</button>
+          <button class="btn sm danger" id="elDel" title="Delete (Del)">Delete</button>
+        </div>
+        <div class="viewer-row">
+          <button class="el-item viewer" id="viewerItem" role="option"><span class="el-icon" id="viewerIcon"></span><span class="el-name">Preview player</span><span class="hint" id="viewerDist"></span></button>
+        </div>
+      </section>
+
+      <section class="stage" aria-label="3D preview">
+        <div class="toolbar">
+          <div class="seg" id="gizmoMode" role="group" aria-label="Gizmo">
+            <button data-mode="translate" class="on" title="Move (W)">Move</button>
+            <button data-mode="rotate" title="Rotate (E)">Rotate</button>
+            <button data-mode="scale" title="Scale (R)">Scale</button>
+          </div>
+          <button class="btn sm" id="snapBtn" title="Snap to 1/16 block, 15° and 0.1 scale" aria-pressed="true">Snap</button>
+          <div class="sep"></div>
+          <button class="btn sm" id="hitboxBtn" title="Show click areas and approach radii" aria-pressed="true">Click areas</button>
+          <button class="btn sm" id="interactBtn" title="Click elements in the preview like a player would (runs their click actions)" aria-pressed="false">Interact</button>
+          <div class="grow"></div>
+          <button class="btn sm" id="camReset" title="Frame the hologram (F)">Frame</button>
+          <button class="btn sm" id="camPlayer" title="Look through the preview player's eyes" aria-pressed="false">Player view</button>
+        </div>
+        <div class="viewport" id="viewport">
+          <canvas id="three" aria-label="3D preview of the hologram. Drag to orbit, right-drag to pan, scroll to zoom."></canvas>
+          <div class="chat" id="chat" aria-live="polite"></div>
+          <div class="vp-hint" id="vpHint"></div>
+          <div class="no-webgl" id="noWebgl" hidden>This browser can't show 3D (WebGL is off). Editing and export still work.</div>
+        </div>
+      </section>
+
+      <section class="panel side right" aria-label="Properties">
+        <div class="tabs" role="tablist" id="tabs">
+          <button role="tab" data-tab="element" aria-selected="true">Element</button>
+          <button role="tab" data-tab="anim">Animation</button>
+          <button role="tab" data-tab="click">Click</button>
+          <button role="tab" data-tab="holo">Hologram</button>
+        </div>
+        <div class="scroll-y" id="props"></div>
+      </section>
+    </div>
+
+    <section class="timeline" id="timeline" aria-label="Timeline">
+      <div class="tl-bar">
+        <button class="btn sm icon-btn" id="restartBtn" title="Back to the start (Home)" aria-label="Back to start">⏮</button>
+        <button class="btn sm icon-btn primary" id="playBtn" title="Play / pause (Space)" aria-label="Play">▶</button>
+        <span class="time mono" id="timeLabel">0</span>
+        <select id="speedSel" aria-label="Preview speed" title="Preview speed">
+          <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+        </select>
+        <div class="sep"></div>
+        <button class="btn sm" id="approachBtn" title="Trigger every 'approach' animation now">Approach</button>
+        <button class="btn sm" id="clickBtn" title="Click the selected element now">Click selected</button>
+        <button class="btn sm ghost" id="resetTrig" title="Forget triggers, as if nobody came near or clicked yet">Reset triggers</button>
+        <div class="grow"></div>
+        <label class="hint zoom-l">Zoom <input type="range" id="tlZoom" min="1" max="12" step="0.5" value="4" aria-label="Timeline zoom"></label>
+        <button class="btn sm ghost" id="tlToggle" aria-expanded="true">Hide</button>
+      </div>
+      <div class="tl-body" id="tlBody">
+        <div class="tl-labels" id="tlLabels"></div>
+        <div class="tl-scroll" id="tlScroll">
+          <div class="tl-inner" id="tlInner">
+            <div class="tl-ruler" id="tlRuler"></div>
+            <div class="tl-tracks" id="tlTracks"></div>
+            <div class="tl-head" id="tlHead"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="../tools.js"></script>
+<script src="../shared/pixel.js"></script>
+<script src="../shared/zip.js"></script>
+<script src="../shared/studio.js"></script>
+<script src="../shared/holo-anim.js"></script>
+<script src="../shared/mctext.js"></script>
+<script src="../rank-studio/engine.js"></script>
+<script src="../vendor/three-r147/three.min.js"></script>
+<script src="../vendor/three-r147/OrbitControls.js"></script>
+<script src="../vendor/three-r147/TransformControls.js"></script>
+<script src="model.js"></script>
+<script src="textures.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

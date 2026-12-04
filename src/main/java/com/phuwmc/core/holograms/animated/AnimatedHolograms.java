@@ -411,7 +411,14 @@ public final class AnimatedHolograms implements Listener {
         double sx = Math.abs(el.scale()[0]), sy = Math.abs(el.scale()[1]);
         if (el.click().hitboxWidth() > 0 && el.click().hitboxHeight() > 0) return new double[]{el.click().hitboxWidth(), el.click().hitboxHeight()};
         return switch (el.type()) {
-            case "text" -> new double[]{Math.max(0.5, 0.15 * Math.min(40, Text.parse(el.text()).toString().length() / 8.0) * sx), Math.max(0.3, 0.3 * sy)};
+            case "text" -> {
+                // Roughly the size of the text: 6 pixels (0.15 blocks) per letter, 0.25 blocks per line.
+                String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(Text.parse(el.text()));
+                String[] lines = plain.split("\n", -1);
+                int longest = 0;
+                for (String line : lines) longest = Math.max(longest, line.length());
+                yield new double[]{Math.max(0.5, Math.min(6, longest * 0.15) * sx), Math.max(0.3, 0.25 * lines.length * sy)};
+            }
             case "item" -> new double[]{0.6 * sx, 0.6 * sy};
             default -> new double[]{Math.max(sx, Math.abs(el.scale()[2])), sy};
         };

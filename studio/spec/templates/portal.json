@@ -1,0 +1,109 @@
+{
+  "format": "phuwmc-hologram",
+  "version": 1,
+  "name": "teleport_sign",
+  "enabled": true,
+  "settings": {
+    "updateTicks": 2,
+    "viewRange": 1
+  },
+  "visibility": {
+    "showWithin": 0,
+    "permission": "",
+    "players": []
+  },
+  "elements": [
+    {
+      "id": "text",
+      "type": "text",
+      "name": "Sign",
+      "position": [0, 1.6, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1.4, 1.4, 1.4],
+      "billboard": "center",
+      "text": {
+        "text": "<green><bold>» Survival «</bold>\n<gray>Click to play",
+        "lineWidth": 200,
+        "background": "#40000000",
+        "shadow": false,
+        "seeThrough": false,
+        "alignment": "center",
+        "opacity": 255,
+        "perPlayer": false
+      },
+      "animations": [
+        {
+          "type": "grow",
+          "start": 0,
+          "duration": 12,
+          "speed": 1,
+          "loop": "once",
+          "gap": 0,
+          "easing": "back",
+          "trigger": "approach",
+          "radius": 6,
+          "enabled": true,
+          "from": 0,
+          "to": 1
+        }
+      ],
+      "click": {
+        "actions": [
+          {
+            "type": "player_command",
+            "value": "server survival"
+          },
+          {
+            "type": "sound",
+            "value": "minecraft:block.note_block.pling"
+          }
+        ],
+        "button": "any",
+        "cooldown": 40,
+        "hitbox": [0, 0]
+      }
+    },
+    {
+      "id": "block",
+      "type": "block",
+      "name": "Crystal",
+      "position": [0, 0.6, 0],
+      "rotation": [45, 0, 35],
+      "scale": [0.35, 0.35, 0.35],
+      "billboard": "fixed",
+      "block": {
+        "id": "minecraft:emerald_block"
+      },
+      "glow": "#55ff55",
+      "brightness": 15,
+      "animations": [
+        {
+          "type": "spin",
+          "start": 0,
+          "duration": 100,
+          "speed": 1,
+          "loop": "loop",
+          "gap": 0,
+          "easing": "linear",
+          "trigger": "always",
+          "enabled": true,
+          "axis": "y",
+          "degrees": 360
+        },
+        {
+          "type": "pulse",
+          "start": 0,
+          "duration": 40,
+          "speed": 1,
+          "loop": "loop",
+          "gap": 0,
+          "easing": "sine",
+          "trigger": "always",
+          "enabled": true,
+          "from": 1,
+          "to": 1.15
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "format": "phuwmc-hologram",
+  "version": 1,
+  "name": "orbit",
+  "enabled": true,
+  "settings": {
+    "updateTicks": 2,
+    "viewRange": 1
+  },
+  "visibility": {
+    "showWithin": 0,
+    "permission": "",
+    "players": []
+  },
+  "elements": [
+    {
+      "id": "item",
+      "type": "item",
+      "name": "Gem 1",
+      "position": [0, 1, 0],
+      "rotation": [0, 0, 0],
+      "scale": [0.5, 0.5, 0.5],
+      "billboard": "center",
+      "item": {
+        "id": "minecraft:diamond",
+        "display": "fixed"
+      },
+      "animations": [
+        {
+          "type": "move",
+          "start": 0,
+          "duration": 80,
+          "speed": 1,
+          "loop": "loop",
+          "gap": 0,
+          "easing": "linear",
+          "trigger": "always",
+          "enabled": true,
+          "points": [
+            [0.7, 0, 0],
+            [0, 0, 0.7],
+            [-0.7, 0, 0],
+            [0, 0, -0.7],
+            [0.7, 0, 0]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "item2",
+      "type": "item",
+      "name": "Gem 2",
+      "position": [0, 1, 0],
+      "rotation": [0, 0, 0],
+      "scale": [0.5, 0.5, 0.5],
+      "billboard": "center",
+      "item": {
+        "id": "minecraft:emerald",
+        "display": "fixed"
+      },
+      "animations": [
+        {
+          "type": "move",
+          "start": 0,
+          "duration": 80,
+          "speed": 1,
+          "loop": "loop",
+          "gap": 0,
+          "easing": "linear",
+          "trigger": "always",
+          "enabled": true,
+          "points": [
+            [-0.35, 0, 0.606],
+            [-0.606, 0, -0.35],
+            [0.35, 0, -0.606],
+            [0.606, 0, 0.35],
+            [-0.35, 0, 0.606]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "item3",
+      "type": "item",
+      "name": "Gem 3",
+      "position": [0, 1, 0],
+      "rotation": [0, 0, 0],
+      "scale": [0.5, 0.5, 0.5],
+      "billboard": "center",
+      "item": {
+        "id": "minecraft:amethyst_shard",
+        "display": "fixed"
+      },
+      "animations": [
+        {
+          "type": "move",
+          "start": 0,
+          "duration": 80,
+          "speed": 1,
+          "loop": "loop",
+          "gap": 0,
+          "easing": "linear",
+          "trigger": "always",
+          "enabled": true,
+          "points": [
+            [-0.35, 0, -0.606],
+            [0.606, 0, -0.35],
+            [0.35, 0, 0.606],
+            [-0.606, 0, 0.35],
+            [-0.35, 0, -0.606]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "text",
+      "type": "text",
+      "name": "Title",
+      "position": [0, 1.6, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "billboard": "center",
+      "text": {
+        "text": "<rainbow>Treasure</rainbow>",
+        "lineWidth": 200,
+        "background": "none",
+        "shadow": true,
+        "seeThrough": false,
+        "alignment": "center",
+        "opacity": 255,
+        "perPlayer": false
+      },
+      "animations": [
+        {
+          "type": "rainbow",
+          "start": 0,
+          "duration": 60,
+          "speed": 1,
+          "loop": "loop",
+          "gap": 0,
+          "easing": "linear",
+          "trigger": "always",
+          "enabled": true
+        }
+      ]
+    }
+  ]
+}

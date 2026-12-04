@@ -25,7 +25,9 @@ jobs:
       - name: Animation cases match the Studio's animation code
         run: |
           node studio/spec/make-cases.js
-          git diff --exit-code studio/spec/animation-cases.json
+          node studio/spec/export-templates.js
+          git diff --exit-code studio/spec/
+          test -z "$(git status --porcelain studio/spec/)"
 
       - name: Build (compile + unit tests)
         run: |
