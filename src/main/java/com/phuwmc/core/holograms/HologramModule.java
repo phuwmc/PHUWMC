@@ -59,7 +59,7 @@ public final class HologramModule extends Module implements Listener {
             return new Defaults(
                     cfg.decimal("defaults.line-spacing", 0.05, 5.0),
                     cfg.integer("defaults.update-interval-ticks", 0, 72000),
-                    billboard(cfg, cfg.string("defaults.billboard"), "defaults.billboard"),
+                    HologramModule.billboard(cfg, cfg.string("defaults.billboard"), "defaults.billboard"),
                     cfg.string("defaults.background"),
                     cfg.bool("defaults.shadow"),
                     cfg.bool("defaults.see-through"),
