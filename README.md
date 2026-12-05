@@ -854,6 +854,16 @@ So one level counts as much as 100 coins. Change the weights in `top.level-weigh
 
 **Placeholders:** `%team%`, `%team_members%`, `%team_leader%`, `%team_rank%`. For a leaderboard hologram, `%topteam_1_name%`, `%topteam_1_score%`, `%topteam_1_members%` and `%topteam_1_level%`, with 1 to 10 for the place. The chat hover shows the team for players in one.
 
+## HUD (`hud.yml`, `/hud`)
+
+Each player gets their own **sidebar**, **boss bars** and an optional always-on **action bar**, drawn for them, so placeholders show their own values.
+
+- **Sidebar presets** (`sidebars:`): each has a title (one line, or frames that rotate), up to 15 lines, and optional `worlds` and `permission`. A player gets the first preset that matches them, so you can have one for the lobby and one for survival, or one for staff. No score numbers are shown on the right.
+- **Boss bars** (`boss-bars:`): text, colour, style and progress. Progress can be a placeholder, e.g. `%xp_progress%` for level progress. The example ships switched off.
+- **Action bar** (`action-bar:`): a line above the hotbar, refreshed every 2 seconds. Switched off by default.
+- `/hud sidebar|bossbar|actionbar|all [on|off]` lets each player hide parts for themselves (remembered). `/hud title <player|all> <title> [| subtitle]` (`phuwmc.hud.admin`) shows a title.
+- The sidebar gives each player their own scoreboard, so vanilla scoreboard teams or objectives from datapacks don't show for players who have a sidebar.
+
 ## NPCs (`/npc`, `npcs.yml`)
 
 NPCs are Minecraft's own **mannequins** (1.21.9+): player-shaped figures that wear any player's skin, hold items, take a pose and turn to look at the nearest player. They're saved in `npcs.yml` and appear whenever their chunk loads; they're never saved into the world, so there are no duplicates after a crash. They can't be hurt or pushed.
@@ -1430,6 +1440,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] The server list shows the red PHUWMC MOTD and the logo icon.
 - [ ] In third-person view (F5) you see your own rank tag above your head.
 - [ ] `/npc create test Notch`: the NPC has Notch's skin, looks at you, `/npc holo test add Hi` floats above it, `/npc greet test on Hello!` greets you when you walk up, and right-clicking runs its commands.
+- [ ] The sidebar looks right (title animates, your coins and level are yours); `/hud sidebar off` hides it and it stays hidden after rejoining.
 - [ ] After a restart, other players show as their faces on your locator bar (not dots).
 - [ ] The tab list shows the server logo above PHUWMC (adjust `logo.height`, `ascent` and `space-lines` in resourcepack.yml if it overlaps).
 - [ ] `/nametag off`: your own tag is gone in F5 but a friend still sees it; rejoin: still off; `/nametag on` brings it back.

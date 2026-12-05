@@ -98,6 +98,19 @@ function join(name) {
     // Whether the server lets this player fly (abilities flag 0x04 "may fly").
     bot._client.on("abilities", (p) => { session.mayFly = !!(p.flags & 4); session.abilityUpdates = (session.abilityUpdates || 0) + 1; });
     // Sounds as sent (category 8 = ambient). Names can be mislabelled after translating versions.
+    // The HUD: sidebar objective/score texts and boss bars, as sent.
+    bot._client.on("packet", (data, meta) => {
+      if (name !== "Newbie") return;
+      const hud = (result.hud = result.hud || { sidebar: [], bossbars: [] });
+      try {
+        if (meta.name === "scoreboard_objective" || meta.name === "scoreboard_score") {
+          if (meta.name === "scoreboard_objective" && data.action === 1) hud.removed = (hud.removed || 0) + 1;
+          hud.sidebar.push(deepText(data).join(""));
+        } else if (meta.name === "boss_bar") {
+          hud.bossbars.push(deepText(data).join(""));
+        }
+      } catch (e) { }
+    });
     for (const packet of ["sound_effect", "entity_sound_effect"]) {
       bot._client.on(packet, (p) => {
         if (name === "Newbie") (result.soundPackets = result.soundPackets || []).push({ packet, category: p.soundCategory, volume: p.volume, x: p.x || 0, z: p.z || 0 });
@@ -183,6 +196,13 @@ async function say(bot, text, wait = 2600) {
     }
     await say(bot, "/coins");
     await say(bot, "/level");
+    // /hud: switch the sidebar off, then on again.
+    const removedBefore = (result.hud && result.hud.removed) || 0;
+    await say(bot, "/hud sidebar off", 2500);
+    result.hud = result.hud || { sidebar: [], bossbars: [] };
+    result.hud.sidebarRemoved = (result.hud.removed || 0) > removedBefore;
+    await say(bot, "/hud sidebar on", 2500);
+    result.hud.messages = session.messages.filter((m) => /sidebar/.test(m));
     bot.quit();
     await sleep(3000);
 

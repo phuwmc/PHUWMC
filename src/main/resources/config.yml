@@ -70,6 +70,8 @@ modules:
   locator: true
   # NPCs: player-shaped figures with skins, poses, items and click actions (/npc, npcs.yml)
   npcs: true
+  # Sidebar, boss bars and action bar for each player (hud.yml)
+  hud: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"

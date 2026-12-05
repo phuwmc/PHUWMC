@@ -245,6 +245,16 @@ messaging:
 
 storage-error: "<red>Couldn't reach the PHUWMC database just now. Try again, or ask staff to check the console."
 
+# ---- HUD (hud.yml) ----
+hud:
+  help:
+    - "<brand><bold>HUD</bold></brand>"
+    - "<highlight>/hud sidebar|bossbar|actionbar|all [on|off]</highlight> <dark_gray>-</dark_gray> <gray>show or hide parts of your screen"
+    - "<highlight>/hud title <player|all> <title> [| subtitle]</highlight> <dark_gray>-</dark_gray> <gray>admins"
+  hidden: "<gray>Your <white><part></white> is now hidden. <dark_gray>/hud <part> on to show it"
+  shown: "<gray>Your <white><part></white> is showing again."
+  title-sent: "<gray>Title shown to <white><count></white> player(s)."
+
 # ---- NPCs ----
 npcs:
   help:

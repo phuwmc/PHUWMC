@@ -1,0 +1,62 @@
+# ==============================================================
+#  PHUWMC Core - HUD (sidebar, boss bars, action bar)
+# ==============================================================
+# Apply changes with /phuwmc reload hud
+#
+# Everything here is drawn for each player separately, so placeholders show their own
+# values (%player_name%, %coins%, %level%, %playtime%, %team%, %rank%, %online_players%...).
+# Players can switch parts off for themselves: /hud sidebar|bossbar|actionbar|all [on|off]
+# Admins: /hud title <player|all> <title> [| subtitle]
+#
+# Note: the sidebar gives each player their own scoreboard. Vanilla scoreboard teams or
+# objectives from datapacks won't show for players who have a sidebar.
+
+# How often (ticks) lines and bars are redrawn. 20 = once a second.
+update-interval-ticks: 20
+
+# Sidebar presets. Each player gets the FIRST one whose worlds and permission match them.
+#   title    one line, or a list of frames that rotate every title-interval-ticks
+#   lines    up to 15 lines, top to bottom (an empty line is "")
+#   worlds   only in these worlds (empty = all); permission: only players with it
+sidebars:
+  main:
+    enabled: true
+    title:
+      - "<brand><bold>PHUWMC</bold></brand>"
+      - "<primary-light><bold>PHUWMC</bold></primary-light>"
+    title-interval-ticks: 40
+    lines:
+      - "<dark_gray>%server_name%"
+      - ""
+      - "<gray>Rank: %rank%"
+      - "<gray>Level: %level_tag%"
+      - "<gray>Coins: <accent>%coins%"
+      - "<gray>Playtime: <white>%playtime%"
+      - ""
+      - "<gray>Online: <highlight>%online_players%"
+      - ""
+      - "<primary>play.phuwmc.net"
+    worlds: []
+    permission: ""
+
+# Boss bars at the top of the screen. Several can show at once.
+#   color: pink, blue, red, green, yellow, purple, white
+#   style: progress, notched_6, notched_10, notched_12, notched_20
+#   progress: 0 to 1, or a placeholder giving 0-100 (e.g. %xp_progress% for level progress)
+boss-bars:
+  level:
+    enabled: false
+    text: "<gray>Level %level_tag% <dark_gray>- <white>%xp_next% XP to the next"
+    color: red
+    style: notched_10
+    progress: "%xp_progress%"
+    worlds: []
+    permission: ""
+
+# A line that stays above the hotbar. Other action-bar messages (rewards, countdowns)
+# still show; this comes back after them.
+action-bar:
+  enabled: false
+  text: "<gray>Coins: <accent>%coins%</accent> <dark_gray>|</dark_gray> <gray>Level: %level_tag%"
+  worlds: []
+  permission: ""

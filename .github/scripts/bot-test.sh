@@ -82,6 +82,9 @@ npcs:
     hologram: ["<accent>Hello"]
 NPCS
 
+# The HUD: the default sidebar, plus the level boss bar switched on.
+printf 'boss-bars:\n  level:\n    text: "<gray>Level %%level%% bar"\n    color: red\n    style: notched_10\n    progress: "%%xp_progress%%"\n' > plugins/PHUWMC/hud.yml
+
 # Faster community rewards for the test: 5 messages instead of 50.
 cat > plugins/PHUWMC/community-rewards.yml <<'EOF'
 messages-needed: 5
@@ -237,6 +240,12 @@ check(any(re.search(r"⚒ Newbie: team chat check$", l) for l in alllog), "a Gue
 check(any(re.search(r"⚒ MOD Staffer: build team hello$", l) for l in alllog), "a Mod with the Build Team tag shows it to the left of their rank tag")
 check("Welcome to PHUWMC, Newbie!" in m1, "an NPC greets a player who comes near (once per visit)")
 check(m1.count("Welcome to PHUWMC, Newbie!") == 1, "the greeting isn't repeated while the player stays near")
+hud = d.get("hud", {})
+side = "\n".join(hud.get("sidebar", []))
+print("hud:", json.dumps({k: (v[:6] if isinstance(v, list) else v) for k, v in hud.items()}, ensure_ascii=False)[:2500])
+check("PHUWMC" in side and "Coins:" in side and "Playtime:" in side, "the sidebar shows (title and per-player lines with placeholders)")
+check(any("Level" in b and "bar" in b for b in hud.get("bossbars", [])), "a boss bar from hud.yml shows, with placeholders")
+check(hud.get("sidebarRemoved") is True and any("sidebar" in m and "hidden" in m for m in hud.get("messages", [])), "/hud sidebar off hides the sidebar")
 own = d.get("ownToggle", {})
 print("own tag toggle:", json.dumps(own, ensure_ascii=False))
 check(own.get("afterOff") is False and any("hidden from you" in m for m in own.get("messages", [])), "/nametag off hides your own rank tag from you")
