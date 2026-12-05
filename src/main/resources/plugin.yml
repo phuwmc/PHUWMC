@@ -43,7 +43,11 @@ permissions:
       phuwmc.commands.seeall: true
       phuwmc.announcements: true
       phuwmc.vote.admin: true
-      phuwmc.rank.tag: true
+      phuwmc.npc.admin:
+    description: /npc - create and change NPCs
+    default: op
+  phuwmc.rank.tag: true
+      phuwmc.npc.admin: true
 
   phuwmc.reload:
     description: /phuwmc reload

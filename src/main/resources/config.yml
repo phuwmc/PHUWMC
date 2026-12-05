@@ -68,6 +68,8 @@ modules:
   ambient: true
   # Players' faces on the locator bar (locator.yml; needs the resource pack)
   locator: true
+  # NPCs: player-shaped figures with skins, poses, items and click actions (/npc, npcs.yml)
+  npcs: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"
