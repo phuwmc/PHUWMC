@@ -241,7 +241,8 @@ public final class LevelCommands {
                     int level = curve.levelFor(entry.xp());
                     sender.sendMessage(Text.parse(messages().raw(entry.uuid().equals(self) ? "levels.top-line-you" : "levels.top-line"),
                             Placeholder.unparsed("position", String.valueOf(entry.rank())),
-                            Placeholder.unparsed("player", entry.name()),
+                            Placeholder.unparsed("player", entry.name().equals(entry.uuid().toString())
+                                    ? plugin.resolveName(entry.uuid()) : entry.name()),
                             Placeholder.component("tag", Text.parse(m.tagFor(level))),
                             Placeholder.unparsed("xp", String.valueOf(entry.xp()))));
                 }

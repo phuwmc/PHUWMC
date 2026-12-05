@@ -14,6 +14,8 @@
 #   verification.yml  accepting the rules: the check mark, reward and reminders
 #   levels.yml     levels, XP and level colours; level-rewards.yml for milestones
 #   branding.yml   the PHUWMC colour palette used everywhere
+#   antispam.yml   chat spam protection
+#   community-rewards.yml  rewards for taking part in chat
 #   nametags.yml   rank lines above player names
 #   afk.yml        /afk and auto-AFK
 #   resourcepack.yml  the resource pack with your rank textures
@@ -48,6 +50,10 @@ modules:
   levels: true
   # /rules, accepting them, the green check and its reward (rules.yml, verification.yml)
   verification: true
+  # Cooldowns, duplicate, flood, caps and repeated-character checks for public chat (antispam.yml)
+  antispam: true
+  # Coins and XP for every 50 public chat messages (community-rewards.yml)
+  community: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"

@@ -17,7 +17,7 @@ public record CoreSettings(
 
     public static final List<String> MODULE_IDS = List.of("resourcepack", "ranks", "chat", "afk", "tab",
             "nametags", "motd", "holograms", "spawn", "messaging", "commands", "economy", "playtime", "moderation",
-            "levels", "verification");
+            "levels", "verification", "antispam", "community");
 
     /** Text that cycles through frames. Used anywhere as %animation:name%. */
     public record Animation(int intervalTicks, List<String> frames) {

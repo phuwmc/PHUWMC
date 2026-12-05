@@ -209,7 +209,8 @@ rc4 "hologram face test north" "$ROTT" "hologram face test 45 -20" "hologram rot
 # Verification and levels (Tester is offline; accepting the rules needs a real player clicking).
 rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "level Tester" "level givexp Tester 2700" "coins Tester" \
     "level Tester" "level setxp Tester 0" "level givexp Tester 2700" "coins Tester" "level givexp Tester abc" \
-    "leveltop" "level curve" "phuwmc reload levels" "phuwmc reload verification"
+    "leveltop" "level curve" "phuwmc reload levels" "phuwmc reload verification" \
+    "phuwmc reload antispam" "phuwmc reload community"
 sed -i 's/§.//g' "$OUT4"   # colour codes off, so the checks read plain text
 echo "::group::Stage 1 command replies"; cat "$OUT4"; echo "::endgroup::"
 
@@ -233,7 +234,7 @@ check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "brandin
 check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
 check "grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the PHUWMC red (#ED1C43) from branding.yml"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels verification; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels verification antispam community; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -310,7 +311,7 @@ print("gifts", *c.execute("select count(*), sum(amount) from coin_log where kind
 print("balance", c.execute("select coins from balances where uuid=?", (t,)).fetchone()[0])
 PY
 cat db-check.txt
-check "grep -q 'gifts 2 1100' db-check.txt && grep -q 'balance 1100' db-check.txt" "coin gifts are recorded in coin_log and the balance matches"
+check "grep -q 'gifts 2 1100' db-check.txt && grep -q 'balance 1175' db-check.txt" "coin gifts are recorded in coin_log and the balance matches (1,100 given + 75 from level milestones)"
 check "grep -q \"Tester's playtime: 0m\" '$OUT4'" "/playtime <player> works for an offline player"
 check "grep -q 'Top playtime' '$OUT4'" "/playtimetop works"
 check "grep -q 'Module economy: ok' '$LOG' && grep -q 'Module playtime: ok' '$LOG'" "economy and playtime modules start"
@@ -367,7 +368,7 @@ check "grep -q 'Gave Tester 2700 XP. They now have 2700 XP (level 10)' '$OUT4'" 
 check "grep -q \"Tester's balance: 1,175 Coins\" '$OUT4' && ! grep -q \"Tester's balance: 1,250 Coins\" '$OUT4'" "level 5 and 10 milestone coins are paid once (25 + 50), not again after a reset"
 check "grep -q 'Set Tester.s XP to 0 (level 1)' '$OUT4'" "/level setxp"
 check "grep -q \"isn't a valid amount of XP\" '$OUT4'" "bad XP amounts are refused"
-check "grep -q 'Top levels' '$OUT4' && grep -q 'Tester' '$OUT4'" "/leveltop lists players"
+check "grep -q 'Top levels' '$OUT4' && grep -q '#1 \\[10\\] Tester 2700 XP' '$OUT4'" "/leveltop lists players by name"
 check "grep -q '115215' '$OUT4'" "/level curve lists the total XP for level 50 (115,215)"
 check "grep -q 'Gave Tester the level 5 reward (25 coins)' '$LOG' && grep -q 'Gave Tester the level 10 reward (50 coins)' '$LOG'" "milestone rewards are logged"
 python3 - plugins/PHUWMC/data/phuwmc.db > db-levels.txt 2>&1 <<'PY'
@@ -385,5 +386,7 @@ check "grep -q 'milestone coins (2, 75)' db-levels.txt" "milestone coins are in 
 check "grep -q 'schema 4' db-levels.txt" "database schema 4 (verification, levels, reward flags, community)"
 check "grep -q '3.0-verification-levels' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.verify.check' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the verification and level permissions once"
 check "grep -q '<verified><level><prefix>' plugins/PHUWMC/chat.yml" "chat format shows the check mark and level"
+check "[ -f plugins/PHUWMC/antispam.yml ] && [ -f plugins/PHUWMC/community-rewards.yml ]" "antispam.yml and community-rewards.yml are created"
+check "[ \$(grep -cE '(antispam|community).*: ok' '$OUT4') -ge 2 ]" "anti-spam and community rewards reload cleanly"
 
 exit $FAIL

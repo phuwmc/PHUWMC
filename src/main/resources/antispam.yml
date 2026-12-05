@@ -1,0 +1,74 @@
+# ==============================================================
+#  PHUWMC Core - anti-spam (public chat)
+# ==============================================================
+# Apply changes with /phuwmc reload antispam
+#
+# Checks every public chat message. A blocked message is not sent, the player sees a
+# short explanation, and it never counts towards community rewards. The limits are
+# loose on purpose: normal conversation, quick replies and the odd "nooooo" are fine.
+# Muted players get the mute message first and never an anti-spam warning.
+#
+# Staff with phuwmc.antispam.bypass (Mod and Admin) are not checked.
+
+# Minimum time between two messages from the same player, in seconds.
+cooldown:
+  enabled: true
+  seconds: 1.5
+  # Per rank (rank id from ranks.yml: seconds). Ranks not listed use "seconds".
+  by-rank:
+    guest: 2.0
+    patron: 1.0
+
+# The same message again within a short time. Case, spaces, punctuation and stretched
+# letters don't matter ("Hello!!" = "hello" = "HELLOOO"). Very short replies such as
+# "ok" or "lol" may repeat.
+duplicates:
+  enabled: true
+  window-seconds: 30
+  # How many times the same message may be sent within the window.
+  allowed: 1
+
+# Too many messages in a short time, even if they are all different.
+flood:
+  enabled: true
+  max-messages: 5
+  per-seconds: 8
+
+# The same character many times in a row ("heyyyyyyyyy", "!!!!!!!!!!"). Numbers are never changed.
+repeated-characters:
+  enabled: true
+  max-in-a-row: 5
+  # true = shorten it to max-in-a-row and send the message; false = block it.
+  shorten: true
+
+# Mostly capital letters. Only messages with at least min-letters letters are checked.
+caps:
+  enabled: true
+  min-letters: 8
+  max-percent: 70
+  # true = send it in lower case; false = block it.
+  lowercase: true
+
+# Lots of colour codes or tags (only matters for players allowed to use colours).
+formatting:
+  enabled: true
+  max-codes: 8
+
+# Optional: mute a player who keeps getting blocked (through /mute, so it shows in /history).
+auto-mute:
+  enabled: false
+  blocked-messages: 6
+  within-seconds: 60
+  duration: 5min
+  reason: "Spamming (automatic)"
+
+# What the player sees. <seconds> is the time left for the cooldown.
+messages:
+  cooldown: "<gray>Slow down a little: you can chat again in <white><seconds>s</white>."
+  duplicate: "<gray>You just said that. Please don't repeat the same message."
+  flood: "<gray>You're sending messages too quickly. Take a breath and try again in a few seconds."
+  repeated-characters: "<gray>Please don't stretch your messages with repeated characters."
+  caps: "<gray>Please don't type in all capitals."
+  formatting: "<gray>That message has too much formatting."
+  # Shown to staff with phuwmc.moderation.notify when someone is auto-muted.
+  auto-muted-staff: "<dark_gray>[Anti-spam]</dark_gray> <white><player></white> <gray>was muted for <white><duration></white> for spamming."

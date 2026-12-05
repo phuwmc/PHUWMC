@@ -195,6 +195,7 @@ permissions:
       phuwmc.moderation.notify: true
       phuwmc.verify.check: true
       phuwmc.level.others: true
+      phuwmc.antispam.bypass: true
   phuwmc.kick:
     description: /kick
     default: op
@@ -255,4 +256,7 @@ permissions:
     default: true
   phuwmc.level.admin:
     description: /level givexp and /level setxp
+    default: op
+  phuwmc.antispam.bypass:
+    description: Not checked by anti-spam (staff).
     default: op

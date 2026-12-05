@@ -36,6 +36,7 @@ final class RanksUpgrade {
         UPGRADES.put("3.0-verification-levels", Map.of(
                 "mod", List.of("phuwmc.verify.check", "phuwmc.level.others"),
                 "admin", List.of("phuwmc.verify.reset", "phuwmc.level.admin")));
+        UPGRADES.put("3.1-antispam", Map.of("mod", List.of("phuwmc.antispam.bypass")));
     }
 
     private RanksUpgrade() {
