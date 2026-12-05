@@ -392,8 +392,9 @@ Shows the player's rank on its own line above their normal Minecraft name:
   - Tags are hidden for invisible, spectating or dead players, and from anyone who can't see the player (vanish plugins).
 
 **How it works:**
-- Each tag is a text display that **follows** its player every tick, with the same movement smoothing the game uses for players.
-- It does **not** ride on the player. Paper refuses to teleport a player who carries a passenger, so a riding tag would break `/spawn`, `/tp`, homes, portals and other plugins' teleports.
+- Each tag is a text display that **rides** on its player (`mode: ride`, the default). Every game client attaches it to the player itself, so it moves exactly with them with no delay, also in your own third-person view.
+- Since Paper 1.21.10 a teleport simply drops passengers instead of failing, so `/spawn`, `/tp`, portals and other plugins' teleports keep working. The tag is put back on the next tick, or recreated in the new world.
+- `mode: follow` is the older way: the tag is moved to the player every tick and trails slightly behind (by the player's ping). Use it only if another plugin has trouble with players carrying a passenger.
 - Tags are never saved into the world.
 - `height` (default 0.8) may need adjusting to sit neatly above the normal name on your server.
 
@@ -1108,7 +1109,7 @@ Please go through this list on a test server (or a copy of your world) before us
 
 **Nametags and AFK**
 - [ ] The rank line sits just above the normal name (adjust `height` in nametags.yml if it overlaps or floats).
-- [ ] The tag follows you smoothly when walking, sprinting, riding and swimming, and survives `/spawn`, portals and death.
+- [ ] The tag stays exactly above you when walking, sprinting, riding and swimming (also in F5), and survives `/spawn`, portals and death.
 - [ ] Sneaking fades it; invisibility and spectator mode hide it; another player sees it, but you don't see your own.
 - [ ] `/rank set` changes the nametag immediately.
 - [ ] `/afk` greys your tab name with [AFK] and broadcasts it; moving brings you back. Standing still for 5 minutes marks you AFK.
