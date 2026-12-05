@@ -266,7 +266,7 @@ rc4 "sleep:65" "phuwmc parse %top_coins_1_head%%top_coins_1_name% has %top_coins
 rc4 "rank tag remove Tester bt" "rank tag list Tester" \
     "forceload add 0 0" "sleep:3" "npc list" "npc info shop" "execute if entity @e[type=minecraft:mannequin]" \
     "execute if entity @e[type=minecraft:text_display,tag=phuwmc_npc_holo]" "npc holo shop add <white>Line three" "sleep:1" "npc info shop" \
-    "data get entity @e[type=minecraft:text_display,tag=phuwmc_npc_holo,limit=1] text" \
+    "data get entity @e[type=minecraft:text_display,tag=phuwmc_npc_holo,limit=1] text.text" \
     "npc pose shop sleeping" "npc skin shop none" "npc reload" "sleep:2" "execute if entity @e[type=minecraft:mannequin]" \
     "npc create nope" "npc remove shop" "sleep:1" "execute if entity @e[type=minecraft:mannequin]" "npc list" "forceload remove 0 0" \
     "minecraft:waypoint modify @a[limit=1] style set phuwmc:face_11111111111141118111111111111111" "minecraft:waypoint modify @a[limit=1] color white"
