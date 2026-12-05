@@ -88,7 +88,7 @@ public final class AnnouncementsModule extends Module {
             list.put(a.id().toLowerCase(Locale.ROOT), a);
         }
         return new Settings(first == null ? 0 : first, gap == null ? 0 : gap, style, c.bool("spacing"),
-                c.string("header"), c.string("footer"), Sounds.parse(c, "sound"), Map.copyOf(list));
+                c.string("header"), c.string("footer"), Sounds.parse(c, "sound"), java.util.Collections.unmodifiableMap(list));
     }
 
     private ReloadResult load() {

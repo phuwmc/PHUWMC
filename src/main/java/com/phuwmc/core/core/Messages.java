@@ -209,7 +209,9 @@ public final class Messages {
         Component body = Text.parse(text, tags);
         String template = styles.getOrDefault(style == null ? DEFAULT_STYLE : style.toLowerCase(Locale.ROOT),
                 styles.get(DEFAULT_STYLE));
-        return Text.parse(template, TagResolver.resolver(Placeholder.component("message", body), tags));
+        // Only <message> and <prefix> in the template: a caller's own placeholder called "message"
+        // (e.g. a private message's text) must never replace the slot the text goes into.
+        return Text.parse(template, TagResolver.resolver(Placeholder.component("message", body), prefixTag));
     }
 
     /** Sends any text in a style. Empty text is not sent. */

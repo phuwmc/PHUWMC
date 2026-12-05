@@ -53,6 +53,9 @@ class MessagesTest {
                 plain(m.render("shopping", "Bought <item>!", Placeholder.unparsed("item", "a sword"))));
         assertEquals("[PHUWMC] Nope.\nAsk staff.", plain(m.render("error", m.raw("no-permission"))));
         assertEquals("Hi", plain(m.render("plain", "Hi")));
+        // a caller's own <message> placeholder never replaces the style's text slot
+        assertEquals("[PHUWMC] Next (message 1/3)", plain(m.render("info", "Next (message <message>)",
+                Placeholder.unparsed("message", "1/3"))));
         // unknown prefix names fall back to the main prefix
         assertEquals("[PHUWMC] x", plain(m.render("plain", "<prefix:nope>x")));
         // the style colour applies to the text

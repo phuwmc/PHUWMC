@@ -38,16 +38,17 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 23. [First join (`first-join.yml`)](#23-first-join-first-joinyml)
 24. [Hidden commands (`commands.yml`)](#24-hidden-commands-commandsyml)
 25. [Branding (`branding.yml`)](#25-branding-brandingyml)
-26. [Custom textures and the resource pack](#26-custom-textures-and-the-resource-pack)
-27. [PHUWMC Creator Studio](#27-phuwmc-creator-studio)
-28. [Placeholders and animations](#28-placeholders-and-animations)
-29. [Commands](#29-commands)
-30. [Permissions](#30-permissions)
-31. [Reloading](#31-reloading)
-32. [Moving from SimpleChat](#32-moving-from-simplechat)
-33. [Building from source](#33-building-from-source)
-34. [Verification status and test checklist](#34-verification-status-and-test-checklist)
-35. [Known limitations](#35-known-limitations)
+26. [Announcements (`announcements.yml`)](#26-announcements-announcementsyml)
+27. [Custom textures and the resource pack](#27-custom-textures-and-the-resource-pack)
+28. [PHUWMC Creator Studio](#28-phuwmc-creator-studio)
+29. [Placeholders and animations](#29-placeholders-and-animations)
+30. [Commands](#30-commands)
+31. [Permissions](#31-permissions)
+32. [Reloading](#32-reloading)
+33. [Moving from SimpleChat](#33-moving-from-simplechat)
+34. [Building from source](#34-building-from-source)
+35. [Verification status and test checklist](#35-verification-status-and-test-checklist)
+36. [Known limitations](#36-known-limitations)
 
 ---
 
@@ -55,7 +56,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 
 1. Stop the server.
 2. Put `PHUWMC-Core-1.0.0.jar` in `plugins/`.
-3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#32-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub. PHUWMC also has its own `/msg`, `/ban`, `/mute`, `/kick`, `/vanish`, `/fly` and coins, so remove plugins like EssentialsX, LiteBans, AdvancedBan or SuperVanish rather than run them side by side. (Vanilla `/ban` lists still work alongside PHUWMC's bans.)
+3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#33-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub. PHUWMC also has its own `/msg`, `/ban`, `/mute`, `/kick`, `/vanish`, `/fly` and coins, so remove plugins like EssentialsX, LiteBans, AdvancedBan or SuperVanish rather than run them side by side. (Vanilla `/ban` lists still work alongside PHUWMC's bans.)
 4. Start the server. `plugins/PHUWMC/` is created with every config file.
 
 > **Note:** since Minecraft 26.3, a **newly created** server has `white-list=true` in `server.properties`. If players can't join, either add them with `whitelist add <name>` or run `whitelist off`.
@@ -88,6 +89,8 @@ plugins/PHUWMC/
   community-rewards.yml  coins and XP for every 50 chat messages
   antispam.yml    chat cooldowns, duplicate, flood, caps and repeated-character checks
   first-join.yml  a new player's first visit: broadcast, welcome, 10-coin gift
+  announcements.yml  timed broadcasts
+  moderation-gui.yml  the /moderation menus
   branding.yml    the PHUWMC colour palette (<primary>, <brand>...) used everywhere
   nametags.yml    rank lines above player names
   afk.yml         /afk and auto-AFK
@@ -643,7 +646,80 @@ Red is used for emphasis rather than everywhere: commands are soft rose, values 
 
 **Existing servers:** the first start of this version recolours the default texts in your `messages.yml`, `config.yml`, `tab.yml`, `motd.yml`, `spawn.yml` and `moderation.yml` to the new palette, adds the ✓ and level to `chat.yml` and the tab list, and replaces the old default server icon with the PHUWMC logo. **Only values still exactly as shipped are changed; anything you edited is kept.** It runs once (recorded in `data/applied-upgrades.yml`).
 
-## 26. Custom textures and the resource pack
+## 26. Announcements (`announcements.yml`)
+
+Messages broadcast to everyone online on a timer.
+
+```yaml
+first-delay: 2m      # wait after a start or reload before the first one
+min-gap: 30s         # at least this long between any two announcements
+style: announcement  # a style from messages.yml (see below)
+spacing: true        # an empty line above and below each one
+header: ""           # extra lines around every announcement
+footer: ""
+sound: [...]         # played to everyone who receives one
+
+announcements:
+  discord:
+    enabled: true
+    interval: 10m          # 30s, 10m (minutes), 2h, 1h30m
+    mode: rotate           # rotate (in order), random, or fixed (always the first)
+    permission: ""         # optional: only players with this permission
+    worlds: []             # optional: only these worlds
+    messages:
+      - |
+        <brand><bold>PHUWMC</bold></brand> <dark_gray>»</dark_gray> <white>Discord
+        <gray>Join our Discord to stay up to date with server news!
+        <click:open_url:'https://discord.gg/your-link'><highlight><underlined>Click here to join</underlined></highlight></click>
+```
+
+- **Text:** every announcement can use:
+  - HEX (`<#ED1C43>`), gradients and the branding tags
+  - `<bold>`, `<italic>`, `<underlined>`, `<strikethrough>`
+  - Unicode, resource pack glyphs (`:check:`) and named prefixes (`<prefix:announcement>`)
+  - clickable and hoverable text
+  - per-player placeholders (`%player_name%`, `%level%`, …)
+  - several lines with `|`, with blank lines between them
+- **Timing:** one timer checks once a second and sends at most one announcement at a time, so two never arrive together.
+  - While nobody is online, nothing is sent and nothing piles up.
+  - Each announcement's place in its rotation and its last send time are saved in `data/announcements.yml`, so after a restart the rotation carries on and the intervals are kept (after `first-delay`).
+- **Safety:** broken entries (bad interval, no messages, unknown style) are skipped with a clear warning in the console; the others keep running. An interval under 10 seconds is raised to 10 seconds.
+
+| Command | What it does |
+|---|---|
+| `/announcements` | Help |
+| `/announcements list` | Every announcement: on/off, interval, mode, number of messages, when it's next |
+| `/announcements toggle <id>` | Switch one on or off. Only its `enabled:` line in `announcements.yml` changes; the rest of the file stays exactly as you wrote it |
+| `/announcements broadcast <id> [n]` | Send it now (optionally message number `n`) |
+| `/announcements preview <id> [n]` | Show it only to you |
+| `/announcements next [send]` | What's next and when (`send` sends it now) |
+| `/announcements reload` | Reload `announcements.yml` (also `/phuwmc reload announcements`) |
+
+Permission: `phuwmc.announcements` (Admin).
+
+### Message styles (`messages.yml`)
+
+Announcements use a formatting system that any message can use, so command feedback can be customised the same way:
+
+- **`prefixes`:** named prefixes. `<prefix>` is the main one, `<prefix:staff>` a named one.
+- **`styles`:** named looks.
+  - Each is a template where `<message>` is the text, e.g. `success: "<prefix><success><message>"`.
+  - The built-in styles are `default`, `info`, `success`, `error`, `denied`, `notify`, `staff`, `announcement` and `plain`, and you can add your own.
+- **Messages:** any message can stay one line (shown in the `default` style, exactly as before) or become a section:
+  ```yaml
+  no-permission:
+    style: error
+    text: "You can't do that."   # or a list of lines
+    channel: chat                # or actionbar
+    sound:
+      - sound: minecraft:block.note_block.bass
+  ```
+
+The `/announcements` replies are written this way as examples. Other commands can move over one message at a time, without code changes.
+
+**Ready for the Creator Studio.** Each announcement is plain data: id, enabled, interval, mode, messages, style, spacing, permission and worlds. The file is checked and loaded the same way whoever writes it, so a future Studio editor can create, edit, preview and switch announcements by writing this same file.
+
+## 27. Custom textures and the resource pack
 
 Custom rank textures use Minecraft's **font system**:
 - The resource pack holds a font, `phuwmc:ranks`, that maps each texture (a PNG) to a private-use Unicode character (U+E000 and up). It never replaces normal letters, so it can't clash with other packs.
@@ -696,7 +772,7 @@ Open the file in any browser. It needs no install or internet, and it opens with
 - **The server list (MOTD)** is drawn before the pack downloads, so don't use textures there. Colours and gradients are fine.
 - **Bedrock players** (Geyser) can't use Java resource packs.
 
-## 27. PHUWMC Creator Studio
+## 28. PHUWMC Creator Studio
 
 `studio/` is a set of browser tools for PHUWMC. Open `studio/index.html` by double-clicking it. It needs no install, no server and no internet, and work in every tool is autosaved in the browser.
 
@@ -785,7 +861,7 @@ The exported pack is installed the same way as before: `plugins/PHUWMC/resourcep
 
 **Adding a tool:** create `studio/<tool>/index.html` that loads `shared/studio.css`, `tools.js` and `shared/studio.js`, and calls `STUDIO.shell({tool: "<id>"})`. Then add one entry to `studio/tools.js`. The homepage and every sidebar pick it up automatically.
 
-## 28. Placeholders and animations
+## 29. Placeholders and animations
 
 These placeholders work in the tab list, MOTD, holograms, join, quit and welcome messages, rules and server info.
 
@@ -834,7 +910,7 @@ animations:
       - "<brand:0>PHUWMC</brand>"
 ```
 
-## 29. Commands
+## 30. Commands
 
 | Command | What it does | Permission |
 |---|---|---|
@@ -855,6 +931,7 @@ animations:
 | `/spawn reload` | Reload spawn.yml | `phuwmc.spawn.reload` |
 | `/setspawn [name]` | Set the main or a named spawn | `phuwmc.spawn.set` |
 | `/delspawn <name>` | Delete a spawn | `phuwmc.spawn.set` |
+| `/announcements` (list, toggle, broadcast, preview, next, reload) | Timed announcements | `phuwmc.announcements` |
 | `/rules` | Show the rules (with the accept button) | `phuwmc.rules` |
 | `/rules accept` | Accept the rules (after reading them) | `phuwmc.rules` |
 | `/verify <player>` | Whether someone accepted the rules, and when | `phuwmc.verify.check` |
@@ -891,7 +968,7 @@ animations:
 - **Tab completion:** every command tab-completes, and players only see the options they're allowed to use.
 - **Name clashes:** if another plugin uses the same command name, use the `phuwmc:` prefix, for example `/phuwmc:spawn`.
 
-## 30. Permissions
+## 31. Permissions
 
 | Node | Default | Meaning |
 |---|---|---|
@@ -926,6 +1003,7 @@ animations:
 | `phuwmc.banish` | op (and Admin) | `/banish` |
 | `phuwmc.vanish`, `phuwmc.vanish.see` | op (and Mod) | `/vanish`, see vanished staff |
 | `phuwmc.staff` | op | Every Mod moderation node at once (also `verify.check`, `level.others`, `antispam.bypass`) |
+| `phuwmc.announcements` | op (and Admin) | `/announcements` |
 | `phuwmc.moderation.gui` | op (and Mod) | `/moderation` (each action still needs its own permission) |
 | `phuwmc.verify.check` | op (and Mod) | `/verify <player>` |
 | `phuwmc.verify.reset` | op (and Admin) | `/verify reset` |
@@ -940,7 +1018,7 @@ Ranks hand out permissions through `ranks.yml`. To take an "everyone" permission
 
 **Existing servers:** when this version first starts, it adds the new staff permissions (including `/verify`, `/level` and anti-spam bypass) to your `mod` and `admin` ranks in `ranks.yml` (only nodes the rank doesn't already list, granted or denied), says so in the console, and records it in `applied-upgrades` so it happens only once. Patron gets nothing new (no `/fly`). Remove any you don't want.
 
-## 31. Reloading
+## 32. Reloading
 
 | Command | Reloads |
 |---|---|
@@ -952,15 +1030,15 @@ The data files (`data/players.yml`, `data/spawns.yml`, `data/phuwmc.db`) are man
 
 Don't use Bukkit's `/reload` (Paper does not support it). Restart the server instead when updating the jar.
 
-## 32. Moving from SimpleChat
+## 33. Moving from SimpleChat
 
 On first start, if `plugins/SimpleChat/ranks.yml` exists and `plugins/PHUWMC/data/players.yml` does not, every player's rank is copied across automatically (the file format is the same). The console says when this happens. Then:
 
 1. Delete the SimpleChat jar, because both plugins use `/rank`.
 2. SimpleChat's colours are already PHUWMC's defaults. If you changed them in SimpleChat's `config.yml`, copy them into `ranks.yml` (`tag-color` is now `prefix-color`, `show-tag` is `show-prefix`, `tag-bold` is `prefix-bold`).
-3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#30-permissions)).
+3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#31-permissions)).
 
-## 33. Building from source
+## 34. Building from source
 
 Requires JDK 25.
 
@@ -1003,7 +1081,7 @@ The resource pack generator is `tools/resource-pack-generator.html`, built from 
 
 Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.PlayerRankChangeEvent`.
 
-## 34. Verification status and test checklist
+## 35. Verification status and test checklist
 
 **Tested automatically on every push.** GitHub Actions does all of the following:
 
@@ -1148,7 +1226,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] As a Mod, a ban over 1 day isn't offered, and you can't lift an Admin's ban.
 - [ ] Banish asks twice. Esc on a form closes it without doing anything.
 
-## 35. Known limitations
+## 36. Known limitations
 
 - **Per-player text only in animated holograms, and it costs entities.** Normal holograms show the same text to everyone. In animated holograms, "each player sees their own copy" gives every nearby player their own text entity (hidden from everyone else), which is fine for a few holograms at spawn but not for hundreds.
 - **Items and blocks can't fade.** Minecraft only has opacity for text, so fade and keyframe opacity only affect text elements.
