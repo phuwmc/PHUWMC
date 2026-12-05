@@ -135,7 +135,8 @@ check("Thanks for voting!" in m1 and "Minecraft Servers" in m1 and "+⛃ 10 Coin
 check(m1.count("Thanks for voting!") == 1, "the vote re-sent by the site is paid only once")
 vmenu = d.get("voteMenu") or {}
 print("vote menu:", json.dumps(vmenu, ensure_ascii=False)[:800])
-check("Vote for PHUWMC" in vmenu.get("title", ""), "/vote opens the voting menu")
+# The title is a gradient (one piece per letter), which the bot's text reader only partly joins.
+check("PHUWMC" in vmenu.get("title", "") and len(vmenu.get("items", {})) > 0, "/vote opens the voting menu")
 vitems = " | ".join(vmenu.get("items", {}).values())
 check("Minecraft Servers" in vitems and "recently" in vitems and "Click to vote" in vitems, "the menu shows the sites, marking the one voted on recently")
 check("Vote on Minecraft Servers: click here" in m2, "clicking a site sends its link")
