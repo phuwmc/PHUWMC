@@ -854,6 +854,28 @@ So one level counts as much as 100 coins. Change the weights in `top.level-weigh
 
 **Placeholders:** `%team%`, `%team_members%`, `%team_leader%`, `%team_rank%`. For a leaderboard hologram, `%topteam_1_name%`, `%topteam_1_score%`, `%topteam_1_members%` and `%topteam_1_level%`, with 1 to 10 for the place. The chat hover shows the team for players in one.
 
+## Ambient sounds (`ambient-sounds.yml`)
+
+Sounds that play now and then to players near a spot (a fountain, a forest, a cave) or anywhere in a world (wind, distant birds). Each player hears them on their own timer, and only they hear their copy, so it costs almost nothing. Vanilla sounds and your resource pack's own sounds both work.
+
+```yaml
+sounds:
+  spawn-birds:
+    world: world
+    location: [0, 70, 0]   # leave out to play anywhere in the world
+    range: 32
+    pool:                  # one is picked at random each time
+      - sound: minecraft:entity.parrot.ambient
+        volume: 0.6
+        pitch: [0.9, 1.2]  # a random pitch in between
+        weight: 3          # picked 3 times as often
+    interval: 6s-15s       # time between plays, random in this range
+    category: ambient      # which volume slider controls it
+    time: day              # any, day or night
+```
+
+The two examples in the file are switched off (`enabled: false`); set your own spots and switch them on, then `/phuwmc reload ambient`.
+
 ## 29. Custom textures and the resource pack
 
 Custom rank textures use Minecraft's **font system**:
