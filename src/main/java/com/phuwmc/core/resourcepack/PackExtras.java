@@ -46,13 +46,19 @@ public final class PackExtras {
      * @param font the pack's font, e.g. "phuwmc:ranks"
      */
     public static Result merge(byte[] pack, String font, Map<String, String> existingGlyphs, List<Glyph> glyphs) throws IOException {
+        return merge(pack, font, existingGlyphs, glyphs, Map.of());
+    }
+
+    /** Also adds whole files (path inside the pack -> bytes); the owner's files with the same path win. */
+    public static Result merge(byte[] pack, String font, Map<String, String> existingGlyphs, List<Glyph> glyphs,
+                               Map<String, byte[]> files) throws IOException {
         List<Glyph> todo = new ArrayList<>();
         for (Glyph g : glyphs) {
             if (!existingGlyphs.containsKey(g.name())) {
                 todo.add(g);
             }
         }
-        if (todo.isEmpty()) {
+        if (todo.isEmpty() && files.isEmpty()) {
             return new Result(pack, Map.of());
         }
         String ns = font.substring(0, font.indexOf(':'));
@@ -67,6 +73,9 @@ public final class PackExtras {
                     entries.put(e.getName(), zip.readAllBytes());
                 }
             }
+        }
+        for (var f : files.entrySet()) {
+            entries.putIfAbsent(f.getKey(), f.getValue());
         }
         JsonObject fontJson;
         if (entries.containsKey(fontPath)) {
@@ -105,8 +114,10 @@ public final class PackExtras {
             providers.add(provider);
             chars.put(g.name(), ch);
         }
-        fontJson.add("providers", providers);
-        entries.put(fontPath, fontJson.toString().getBytes(StandardCharsets.UTF_8));
+        if (!todo.isEmpty()) {
+            fontJson.add("providers", providers);
+            entries.put(fontPath, fontJson.toString().getBytes(StandardCharsets.UTF_8));
+        }
 
         ByteArrayOutputStream out = new ByteArrayOutputStream(pack.length + 4096);
         try (ZipOutputStream zip = new ZipOutputStream(out)) {

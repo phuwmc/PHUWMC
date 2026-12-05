@@ -92,6 +92,20 @@ public final class ResourcePackModule extends Module implements Listener {
         return result;
     }
 
+    /** Other modules' whole files for the served pack (path inside the pack -> bytes). */
+    private final Map<String, java.util.function.Supplier<Map<String, byte[]>>> fileSources = new java.util.LinkedHashMap<>();
+
+    public void registerFiles(String id, java.util.function.Supplier<Map<String, byte[]>> source) {
+        fileSources.put(id, source);
+    }
+
+    /** Whether the pack players are getting now contains this file. */
+    public boolean served(String path) {
+        return servedFiles.contains(path);
+    }
+
+    private volatile Set<String> servedFiles = Set.of();
+
     /** Lets another module add images to the served pack; call {@link #rebuild()} when they change. */
     public void registerExtras(String id, java.util.function.Supplier<List<PackExtras.Glyph>> source) {
         extraSources.put(id, source);
@@ -99,6 +113,21 @@ public final class ResourcePackModule extends Module implements Listener {
 
     /** Builds the served pack again (new extras) and sends it to players if it changed. */
     public void rebuild() {
+        rebuild(true);
+    }
+
+    /**
+     * Builds the served pack again. With resend false, players online keep the pack they have and
+     * get the new one next time they join (no loading screen in the middle of playing).
+     */
+    public void rebuild(boolean resend) {
+        if (!resend) {
+            loadPack();
+            if (server != null) {
+                server.setPack(pack);
+            }
+            return;
+        }
         String oldSha = pack == null ? null : pack.sha1();
         loadPack();
         if (server != null) {
@@ -168,11 +197,20 @@ public final class ResourcePackModule extends Module implements Listener {
                 plugin.getLogger().warning("[resource pack] Could not add generated images: " + e);
             }
         }
-        if (extras.isEmpty()) {
+        Map<String, byte[]> files = new java.util.LinkedHashMap<>();
+        for (var source : fileSources.values()) {
+            try {
+                files.putAll(source.get());
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("[resource pack] Could not add generated files: " + e);
+            }
+        }
+        servedFiles = Set.copyOf(files.keySet());
+        if (extras.isEmpty() && files.isEmpty()) {
             return original;
         }
-        PackExtras.Result merged = PackExtras.merge(original.bytes(), original.font(), original.glyphs(), extras);
-        if (merged.chars().isEmpty()) {
+        PackExtras.Result merged = PackExtras.merge(original.bytes(), original.font(), original.glyphs(), extras, files);
+        if (merged.chars().isEmpty() && files.isEmpty()) {
             return original;
         }
         Map<String, String> glyphs = new java.util.LinkedHashMap<>(original.glyphs());

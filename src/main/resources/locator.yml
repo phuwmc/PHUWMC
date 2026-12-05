@@ -1,0 +1,25 @@
+# ==============================================================
+#  PHUWMC Core - locator heads
+# ==============================================================
+# Apply changes with /phuwmc reload locator
+#
+# Minecraft's locator bar (above the hotbar, 1.21.6+) shows nearby players as coloured dots.
+# With this on, each player shows as their own face instead.
+#
+# How it works: the bar can only draw pictures from the resource pack, so PHUWMC saves each
+# player's face (cut from their skin when they join) in data/faces/ and adds them to the pack
+# it serves. A new face is in the pack from the next server restart or /resourcepack reload,
+# so a brand-new player shows as a normal dot until then. Needs a resource pack
+# (resourcepack.yml) and an online-mode server (skins come from Mojang).
+
+enabled: true
+
+# Download a player's skin again after this long, so changed skins catch up.
+refresh-skins-every: 7d
+
+# The bar tints its icons with the player's waypoint colour. white keeps faces as they are;
+# "" leaves Minecraft's colours (faces are then tinted).
+color: white
+
+# At most this many faces in the pack (each is a tiny 8x8 image).
+max-faces: 2000

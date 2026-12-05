@@ -66,6 +66,8 @@ modules:
   teams: true
   # Sounds near spots or across a world (ambient-sounds.yml)
   ambient: true
+  # Players' faces on the locator bar (locator.yml; needs the resource pack)
+  locator: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"

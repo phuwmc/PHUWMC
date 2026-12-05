@@ -854,6 +854,15 @@ So one level counts as much as 100 coins. Change the weights in `top.level-weigh
 
 **Placeholders:** `%team%`, `%team_members%`, `%team_leader%`, `%team_rank%`. For a leaderboard hologram, `%topteam_1_name%`, `%topteam_1_score%`, `%topteam_1_members%` and `%topteam_1_level%`, with 1 to 10 for the place. The chat hover shows the team for players in one.
 
+## Locator heads (`locator.yml`)
+
+Minecraft's locator bar (above the hotbar, 1.21.6+) shows nearby players as coloured dots. With locator heads on, each player shows as **their own face**.
+
+- The bar can only draw pictures from the resource pack, so PHUWMC saves each player's face (cut from their skin, hat layer included) in `data/faces/` when they join, and adds the faces to the pack it serves (your `pack.zip` isn't changed).
+- A new face is in the pack from the next server restart or `/resourcepack reload`, so everyone online always has the same pack. Until then a brand-new player shows as a normal dot.
+- `color: white` keeps faces in their real colours (the bar tints its icons otherwise). Skins are downloaded again every `refresh-skins-every` (7 days).
+- Needs a resource pack and an online-mode server, since skins come from Mojang.
+
 ## Ambient sounds (`ambient-sounds.yml`)
 
 Sounds that play now and then to players near a spot (a fountain, a forest, a cave) or anywhere in a world (wind, distant birds). Each player hears them on their own timer, and only they hear their copy, so it costs almost nothing. Vanilla sounds and your resource pack's own sounds both work.
@@ -1381,6 +1390,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] As an op, every command is still there; as a Guest, tab completion only shows PHUWMC commands.
 - [ ] The server list shows the red PHUWMC MOTD and the logo icon.
 - [ ] In third-person view (F5) you see your own rank tag above your head.
+- [ ] After a restart, other players show as their faces on your locator bar (not dots).
 - [ ] The tab list shows the server logo above PHUWMC (adjust `logo.height`, `ascent` and `space-lines` in resourcepack.yml if it overlaps).
 - [ ] `/nametag off`: your own tag is gone in F5 but a friend still sees it; rejoin: still off; `/nametag on` brings it back.
 

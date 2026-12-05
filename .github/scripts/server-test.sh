@@ -54,6 +54,17 @@ players:
     rank: mod
 EOF2
 
+# A face saved earlier for Tester (locator heads): it must go into the served pack.
+mkdir -p plugins/PHUWMC/data/faces
+python3 -c "
+import struct, zlib
+def png(w, h, rgba):
+    raw = b''.join(b'\\x00' + bytes(rgba) * w for _ in range(h))
+    chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    return b'\\x89PNG\\r\\n\\x1a\\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')
+open('plugins/PHUWMC/data/faces/11111111-1111-4111-8111-111111111111.png', 'wb').write(png(8, 8, [200, 120, 80, 255]))
+"
+
 # Throwaway test server started in CI only, to check the plugin.
 echo "eula=true" > eula.txt
 cat > server.properties <<EOF
@@ -227,7 +238,8 @@ rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "level Tester" "
     "rank view Tester"
 cp plugins/PHUWMC/data/players.yml players-with-tag.yml
 rc4 "sleep:65" "phuwmc parse %top_coins_1_head%%top_coins_1_name% has %top_coins_1_value%" "phuwmc parse #1 level: %top_level_1_name% (%top_level_1_value%)" "phuwmc parse empty: [%top_coins_9_name%]"
-rc4 "rank tag remove Tester bt" "rank tag list Tester"
+rc4 "rank tag remove Tester bt" "rank tag list Tester" \
+    "minecraft:waypoint modify @a[limit=1] style set phuwmc:face_11111111111141118111111111111111" "minecraft:waypoint modify @a[limit=1] color white"
 
 # Voting: votes sent exactly the way vote sites send them, to the built-in receiver.
 VOTES="$PWD/votes.txt"; : > "$VOTES"
@@ -448,6 +460,11 @@ check "grep -q 'last-sent' plugins/PHUWMC/data/announcements.yml" "the schedule 
 check "grep -q '= <head:Tester>Tester has <coin> 1,175 Coins' '$OUT4'" "%top_coins_1_head/name/value% give the richest player's head, name and coins"
 check "grep -q '#1 level: Tester (10)' '$OUT4'" "%top_level_1_...% gives the top level"
 check "grep -q 'empty: \[-\]' '$OUT4'" "places nobody holds show -"
+
+# Locator heads.
+check "unzip -p served.zip assets/phuwmc/waypoint_style/face_11111111111141118111111111111111.json | grep -q 'phuwmc:face_11111111111141118111111111111111' && unzip -l served.zip | grep -q 'sprites/hud/locator_bar_dot/face_11111111111141118111111111111111.png'" "a saved face goes into the served pack as a locator bar waypoint style"
+check "! grep -A1 '> minecraft:waypoint' '$OUT4' | grep -qi 'Unknown or incomplete\\|Incorrect argument\\|Expected' && [ \$(grep -A1 '> minecraft:waypoint' '$OUT4' | grep -ci 'No .* was found') -ge 2 ]" "the waypoint style and colour commands PHUWMC uses are valid Minecraft commands"
+check "[ -f plugins/PHUWMC/locator.yml ]" "locator.yml is created"
 
 # Extra rank tags (Build Team).
 check "grep -q 'Gave Tester the .*Build Team tag' '$OUT4' && grep -q 'Tester already has the Build Team tag' '$OUT4'" "/rank tag add gives the Build Team tag (once)"

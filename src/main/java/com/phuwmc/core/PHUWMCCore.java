@@ -88,7 +88,7 @@ public final class PHUWMCCore extends JavaPlugin {
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
                 "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml", "announcements.yml", "votes.yml", "teams.yml", "ambient-sounds.yml")) {
+                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml", "announcements.yml", "votes.yml", "teams.yml", "ambient-sounds.yml", "locator.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);
@@ -127,6 +127,7 @@ public final class PHUWMCCore extends JavaPlugin {
         votes = add(new com.phuwmc.core.votes.VotesModule(this));
         teams = add(new com.phuwmc.core.teams.TeamsModule(this));
         add(new com.phuwmc.core.ambient.AmbientModule(this));
+        add(new com.phuwmc.core.locator.LocatorModule(this));
 
         registerCommands();
 
@@ -434,6 +435,11 @@ public final class PHUWMCCore extends JavaPlugin {
 
     public java.util.concurrent.CompletableFuture<Void> flushAllPlaytime() {
         return playtime != null && playtime.isEnabled() ? playtime.flushAll() : java.util.concurrent.CompletableFuture.completedFuture(null);
+    }
+
+    /** The resource pack module, or null when it is off. */
+    public ResourcePackModule resourcePack() {
+        return resourcePack != null && resourcePack.isEnabled() ? resourcePack : null;
     }
 
     /** The teams module, or null when it is off. */
