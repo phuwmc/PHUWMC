@@ -15,11 +15,14 @@ function join(name) {
       version: process.env.BOT_VERSION || "1.21.4", hideErrors: false });
     const session = { name, messages: [], titles: [], actionbars: [] };
     result.sessions.push(session);
+    // The bot stands still: its physics doesn't match a newer server through ViaVersion,
+    // and the server kicks for "invalid movement" if it tries to simulate falling.
+    bot.once("login", () => { bot.physicsEnabled = false; });
     bot.on("messagestr", (msg, position) => {
       if (position === "game_info") session.actionbars.push(msg);
       else session.messages.push(msg);
     });
-    bot.on("title", (text) => session.titles.push(String(text)));
+    bot.on("title", (text) => session.titles.push(typeof text === "string" ? text : JSON.stringify(text)));
     bot._client.on("declare_commands", (packet) => {
       try {
         const root = packet.nodes[packet.rootIndex];

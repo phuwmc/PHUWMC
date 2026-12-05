@@ -1,6 +1,6 @@
 # PHUWMC Core
 
-One plugin for the PHUWMC server that handles **ranks and permissions, chat formatting, the tab list, rank nametags, AFK, custom rank textures (with a resource pack generator), the server list MOTD, holograms (including animated, clickable ones made in the Creator Studio), spawn, private messages, playtime and coins, and moderation (bans, mutes, warnings, freeze, vanish)**. It replaces separate tab, rank, hologram, MOTD and spawn plugins, and it needs no other plugins (no LuckPerms or Vault). PlaceholderAPI is optional: when it's installed, its placeholders work in PHUWMC text too.
+One plugin for the PHUWMC server that handles **ranks and permissions, chat formatting, the tab list, rank nametags, AFK, custom rank textures (with a resource pack generator), the server list MOTD, holograms (including animated, clickable ones made in the Creator Studio), spawn, private messages, playtime and coins, moderation (bans, mutes, warnings, freeze, vanish), rules and verification, levels 1-50 with rewards, community chat rewards, anti-spam, a first-join welcome gift and hidden vanilla commands**, all in the PHUWMC red branding. It replaces separate tab, rank, hologram, MOTD and spawn plugins, and it needs no other plugins (no LuckPerms or Vault). PlaceholderAPI is optional: when it's installed, its placeholders work in PHUWMC text too.
 
 | | |
 |---|---|
@@ -30,16 +30,23 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 15. [Playtime and coins (`playtime.yml`, `economy.yml`)](#15-playtime-and-coins-playtimeyml-economyyml)
 16. [Moderation (`moderation.yml`)](#16-moderation-moderationyml)
 17. [Vanish](#17-vanish)
-18. [Custom textures and the resource pack](#18-custom-textures-and-the-resource-pack)
-19. [PHUWMC Creator Studio](#19-phuwmc-creator-studio)
-20. [Placeholders and animations](#20-placeholders-and-animations)
-21. [Commands](#21-commands)
-22. [Permissions](#22-permissions)
-23. [Reloading](#23-reloading)
-24. [Moving from SimpleChat](#24-moving-from-simplechat)
-25. [Building from source](#25-building-from-source)
-26. [Verification status and test checklist](#26-verification-status-and-test-checklist)
-27. [Known limitations](#27-known-limitations)
+18. [Rules and verification (`rules.yml`, `verification.yml`)](#18-rules-and-verification-rulesyml-verificationyml)
+19. [Levels (`levels.yml`, `level-rewards.yml`)](#19-levels-levelsyml-level-rewardsyml)
+20. [Community rewards (`community-rewards.yml`)](#20-community-rewards-community-rewardsyml)
+21. [Anti-spam (`antispam.yml`)](#21-anti-spam-antispamyml)
+22. [First join (`first-join.yml`)](#22-first-join-first-joinyml)
+23. [Hidden commands (`commands.yml`)](#23-hidden-commands-commandsyml)
+24. [Branding (`branding.yml`)](#24-branding-brandingyml)
+25. [Custom textures and the resource pack](#25-custom-textures-and-the-resource-pack)
+26. [PHUWMC Creator Studio](#26-phuwmc-creator-studio)
+27. [Placeholders and animations](#27-placeholders-and-animations)
+28. [Commands](#28-commands)
+29. [Permissions](#29-permissions)
+30. [Reloading](#30-reloading)
+31. [Moving from SimpleChat](#31-moving-from-simplechat)
+32. [Building from source](#32-building-from-source)
+33. [Verification status and test checklist](#33-verification-status-and-test-checklist)
+34. [Known limitations](#34-known-limitations)
 
 ---
 
@@ -47,7 +54,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 
 1. Stop the server.
 2. Put `PHUWMC-Core-1.0.0.jar` in `plugins/`.
-3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#24-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub. PHUWMC also has its own `/msg`, `/ban`, `/mute`, `/kick`, `/vanish`, `/fly` and coins, so remove plugins like EssentialsX, LiteBans, AdvancedBan or SuperVanish rather than run them side by side. (Vanilla `/ban` lists still work alongside PHUWMC's bans.)
+3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#31-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub. PHUWMC also has its own `/msg`, `/ban`, `/mute`, `/kick`, `/vanish`, `/fly` and coins, so remove plugins like EssentialsX, LiteBans, AdvancedBan or SuperVanish rather than run them side by side. (Vanilla `/ban` lists still work alongside PHUWMC's bans.)
 4. Start the server. `plugins/PHUWMC/` is created with every config file.
 
 > **Note:** since Minecraft 26.3, a **newly created** server has `white-list=true` in `server.properties`. If players can't join, either add them with `whitelist add <name>` or run `whitelist off`.
@@ -72,12 +79,20 @@ plugins/PHUWMC/
   tab.yml         tab list
   motd.yml        server list message, player count, icon
   holograms.yml   holograms (also edited in game)
-  spawn.yml       spawn teleports, join/quit/welcome messages, protection, rules, server info
+  spawn.yml       spawn teleports, join/quit/welcome messages, protection, server info
+  rules.yml       the rules shown by /rules
+  verification.yml  accepting the rules: the ✓, its reward, reminders, /pay needs it
+  levels.yml      XP per hour, the level curve, level colours, level-up messages
+  level-rewards.yml  coins, XP, permissions and commands at chosen levels
+  community-rewards.yml  coins and XP for every 50 chat messages
+  antispam.yml    chat cooldowns, duplicate, flood, caps and repeated-character checks
+  first-join.yml  a new player's first visit: broadcast, welcome, 10-coin gift
+  branding.yml    the PHUWMC colour palette (<primary>, <brand>...) used everywhere
   nametags.yml    rank lines above player names
   afk.yml         /afk and auto-AFK
   resourcepack.yml  sending the resource pack, self-hosting
   resourcepack/   pack.zip from the generator goes here
-  commands.yml    /discord, game mode, /fly, private message format and sound
+  commands.yml    /discord, game mode, /fly, private messages, which commands players see
   economy.yml     coins: names, starting balance, limits
   playtime.yml    saving playtime, hourly coin rewards, /playtimetop
   moderation.yml  limits for Mods, ban/kick screens, mute and freeze rules, vanish
@@ -89,7 +104,9 @@ plugins/PHUWMC/
     players.yml   player ranks by UUID (managed by /rank)
     spawns.yml    spawn points (managed by /setspawn)
     phuwmc.db     SQLite database: playtime, coins and their history, moderation history,
-                  vanish, /fly state (managed by commands; back it up with the server stopped)
+                  vanish, /fly state, verification, XP and levels, one-time rewards,
+                  community progress (managed by commands; back it up with the server stopped)
+    applied-upgrades.yml  default-text updates already applied (don't edit)
 ```
 
 Every file has comments explaining each setting.
@@ -111,12 +128,18 @@ modules:
   economy: true
   playtime: true
   moderation: true
+  levels: true
+  verification: true
+  antispam: true
+  community: true
+  firstjoin: true
 ```
 Set one to `false` and run `/phuwmc reload`. That module stops completely: its listeners and timers are removed, and holograms and tab names are cleared. Its commands stay registered until the next restart, but reply "this feature is turned off".
 
 **Colours and formatting.** All text uses [MiniMessage](https://docs.advntr.dev/minimessage/format.html):
 - `<red>`, `<#FF5555>`, `<bold>`
-- `<gradient:#55FFFF:#AA55FF>text</gradient>`
+- `<gradient:#ED1C43:#FF6F8A>text</gradient>`
+- the PHUWMC palette: `<primary>`, `<highlight>`, `<accent>`, `<success>`, `<brand>` (see [Branding](#24-branding-brandingyml))
 - `<rainbow>`, `<hover:show_text:'...'>`, `<click:run_command:'/spawn'>`
 
 Put HEX colours inside quotes in YAML (`"#FF5555"`), because a bare `#` starts a comment.
@@ -175,14 +198,18 @@ ranks:
 ## 5. Chat (`chat.yml`)
 
 ```yaml
-format: "<prefix><name><gray>:</gray> <message>"
+format: "<verified><level><prefix><name><gray>:</gray> <message>"
 message-color: "#E8E8E8"
 prefixes-enabled: true
 color-usernames: true
 plain-name-color: "white"
 ```
 
+This gives `✓ [50] [Admin] Phuw: Hello!` for a verified level-50 Admin, and `[3] Steve: hi` for a new Guest.
+
 The format accepts these placeholders:
+- `<verified>` is the green ✓ plus a space for players who accepted the rules (see [Rules and verification](#18-rules-and-verification-rulesyml-verificationyml)), and empty otherwise.
+- `<level>` is the player's coloured level plus a space (see [Levels](#19-levels-levelsyml-level-rewardsyml)).
 - `<prefix>` is the rank tag plus a space. It's empty for ranks with `show-prefix: false`, which is why Guests appear as just their grey name.
 - `<name>` is the username in the rank's colour.
 - `<rank>` is the rank's display name.
@@ -217,7 +244,9 @@ Player4
 ## 7. MOTD (`motd.yml`)
 
 - **MOTD sets:**
-  - `motds.default`: one or more two-line MOTDs, shown at random or in turn (`rotation`).
+  - `motds.default`: one or more two-line MOTDs. The default looks like the PHUWMC logo: **PHUWMC** in bold red, with `Community Server • v26.3` underneath (`%mc_version%` fills in the version).
+  - `rotation`: `random` (a different one at each refresh), `sequential`, or `timed` (everyone sees the same one, changing every `rotation-seconds`).
+  - Your own sets (any name) used between two dates every year with `scheduled` (for example a winter event from `12-20` to `01-05`).
   - `motds.maintenance`: used while the whitelist is on, but only if you turn on `conditions.maintenance-when-whitelisted`. It's **off by default**, because Minecraft 26.3 turns the whitelist on by default for new servers, so a server using the whitelist normally would always look like it's down for maintenance.
   - `motds.full`: used when the server is full.
 - **Player count:**
@@ -225,9 +254,10 @@ Player4
   - `max-players` sets a fake maximum, or `online+1`.
   - `hover` replaces the names shown when hovering over the count.
   - `count-text` replaces the count with your own text.
+- **Text:** HEX, gradients, the branding tags and `glyphs.yml` symbols (`:star:` → ★) all work. Resource pack glyphs can't: the server list is drawn before the pack is downloaded, so they'd show as boxes.
 - **Icons:** put images in `plugins/PHUWMC/icons/`. Any size works, because they're scaled to 64x64. Your logo is included as `server-icon.png`, and each MOTD can use its own icon.
 
-Use `/motd preview` to see the current MOTD in chat, and `/motd reload` to apply changes.
+Use `/motd preview` to see the current MOTD in chat, and `/motd reload` to apply changes without a restart.
 
 ## 8. Holograms
 
@@ -298,7 +328,7 @@ The file format is documented in `studio/spec/hologram-format.md`.
   - `/setspawn <name>` sets extra named spawns, and players use `/spawn <name>`.
   - With `per-world-spawns: true`, `/setspawn world_nether` makes `/spawn` take players in the Nether to that point.
 - **Teleports:** on first join (default on), on every join (default off), with an optional delay, and after death when the player has no bed or respawn anchor.
-- **Messages:** join, quit and first-join broadcasts (`custom`, `vanilla` or `none`), a private welcome message with a separate first-join version, and an optional title.
+- **Messages:** join and quit broadcasts (`custom`, `vanilla` or `none`), a private welcome message and an optional title. A player's very first join is handled by `first-join.yml` (see [First join](#22-first-join-first-joinyml)).
 - **Protection** covers a circle around the main spawn (`radius`):
   - stops block breaking and placing
   - stops interaction (optional)
@@ -308,7 +338,7 @@ The file format is documented in `studio/spec/hologram-format.md`.
   - sends players who fall into the void back to spawn
 
   Players with `phuwmc.spawn.bypass` (operators by default) can still build.
-- **Other commands:** `/rules` and `/serverinfo` (text set in `spawn.yml`), and `/hideplayers`, which hides or shows other players. The hide setting resets when the player leaves. Staff with `phuwmc.hideplayers.exempt` stay visible.
+- **Other commands:** `/serverinfo` (text set in `spawn.yml`), and `/hideplayers`, which hides or shows other players. The hide setting resets when the player leaves. Staff with `phuwmc.hideplayers.exempt` stay visible.
 
 ## 10. Colours and gradients
 
@@ -461,7 +491,125 @@ Placeholders: `%playtime%`, `%playtime_hours%`, `%coins%`, `%coins_name%` (and `
 
 What Paper can't hide: opening a chest still moves its lid for nearby players, and other plugins' commands may still list or accept your name.
 
-## 18. Custom textures and the resource pack
+## 18. Rules and verification (`rules.yml`, `verification.yml`)
+
+New players are asked to read the rules and accept them. Accepting **verifies** them: a green **✓** appears before their name in chat (`✓ [12] [Admin] Phuw: Hello!`), and they get a one-time reward.
+
+- **`/rules`** shows `rules.yml` (header, rules, then a footer). Players who haven't accepted see a clickable **[ ✓ I ACCEPT THE RULES ]** button at the end; it runs `/rules accept`.
+- **`/rules accept`** only works after the player has opened `/rules` in this session, so nobody accepts without seeing them.
+- **Saved by UUID** in `data/phuwmc.db`: it stays across reconnects, restarts, rank changes and level changes. Verified players are never asked again.
+- **Reward:** 25 coins and 100 XP by default (`verification.yml`). It's paid once per player, ever: in the same database step that records the acceptance, so double-clicking or a crash can't pay twice.
+- **Reminders:** unverified players are reminded 3 seconds after joining and every 10 minutes (`reminder`).
+- **Needs verification:** `/pay` (add more in `blocked-commands`). Unverified players are told to read the rules first.
+- **Staff:** `/verify <player>` shows whether someone has accepted and when (Mod). `/verify reset <player>` makes them accept again (Admin); they don't get the reward a second time.
+- The check mark is `symbol` in `verification.yml` (it has a hover text); `unverified-symbol` is shown for players who haven't accepted (empty by default).
+
+Rules used to live in `spawn.yml`. If you had changed them there, they are copied into `rules.yml` the first time it's created.
+
+## 19. Levels (`levels.yml`, `level-rewards.yml`)
+
+Players have a level from **1 to 50**, shown before their rank in chat and in the tab list.
+
+**XP.** Every hour of **active** play gives 100 XP (counted to the second; partial hours carry over between sessions and restarts). AFK time gives no XP, so a level always reflects real activity (AFK still earns its 1 coin an hour). Verification, community rewards and milestones add a little extra.
+
+**The curve** gets steadily harder, so early levels come quickly and level 50 is a long-term achievement:
+
+| Level | 2 | 5 | 10 | 15 | 20 | 25 | 30 | 40 | 50 |
+|---|---|---|---|---|---|---|---|---|---|
+| Total XP | 115 | 675 | 2,675 | 6,520 | 12,640 | 21,405 | 33,140 | 66,645 | 115,215 |
+| Active play | ~1 h | ~7 h | ~27 h | ~65 h | ~126 h | ~214 h | ~331 h | ~666 h | ~1,152 h |
+
+Change it with `curve` (base, factor, exponent, rounding) or set single levels with `curve.overrides`. `/level curve` lists every level. When the curve changes, everyone is moved to their new level at once.
+
+**Earlier playtime counts.** The first time a player joins after this update, their active playtime so far is turned into XP once (`backfill-existing-playtime`). They get a message saying what it earned them.
+
+**Colours** are set per range of levels in `tiers` (and per single level in `levels`), with HEX, gradients and branding tags:
+
+| Levels | Default look |
+|---|---|
+| 1–5 | grey |
+| 6–10 | green |
+| 11–15 | cyan |
+| 16–20 | purple |
+| 21–30 | pink |
+| 31–40 | gold/orange |
+| 41–49 | bold gold→red gradient |
+| 50 | bold red/gold gradient that **moves** (`{phase}`) in the tab list, nametags and holograms |
+
+Rank colours stay separate and never change with the level.
+
+**Level up.** The player sees "PHUWMC LEVEL UP! Congratulations! You've reached Level 15.", a title and a sound. Reaching level 10, 20, 30, 40 or 50 is announced to everyone (`broadcast-levels`). The chat tag and tab list update straight away.
+
+**Milestone rewards** (`level-rewards.yml`): coins, extra XP, permissions (kept while at that level or higher) and console commands, for any level you list. Only listed levels give anything. Each milestone is paid once per player, ever, even after a reset. The defaults give coins at 5, 10, 15, 20, 25, 30, 40 and 50.
+
+**Commands:** `/level` (aliases `/lvl`, `/levels`) shows your level, XP, a progress bar and roughly how long until the next level. `/level <player>` (Mod), `/leveltop` (everyone), `/level givexp|setxp <player> <amount>` (Admin).
+
+## 20. Community rewards (`community-rewards.yml`)
+
+Every **50 public chat messages** pay **5 coins and 25 XP** (both configurable, no daily cap). Playtime stays the main way to level; this is a small extra for taking part.
+
+- Only real public chat counts. Commands (including `/msg` and `/r`), messages blocked by anti-spam, messages from muted players, messages under 3 letters or digits, and a message that's the same as the player's previous counted one don't count. At most one message counts every 3 seconds.
+- Progress is saved in the database after every counted message, so leaving and rejoining changes nothing. The count and the reward are saved in one step.
+- Every 10 counted messages the action bar shows `Community Rewards: 30/50 messages` (`progress-every`). Placeholders: `%community_progress%` and `%community_goal%`.
+
+## 21. Anti-spam (`antispam.yml`)
+
+Checks every public chat message. A blocked message isn't sent, the player gets a short explanation, and it never counts for community rewards. The limits are loose on purpose, so normal conversation is never interrupted:
+
+| Check | Default |
+|---|---|
+| Cooldown between messages | 1.5 s (Guest 2 s, Patron 1 s; set per rank in `by-rank`) |
+| Same message again | once per 30 s. Case, spaces, punctuation and stretched letters don't matter; short replies like "ok" or "lol" may repeat |
+| Flood | at most 5 messages in 8 s |
+| Repeated characters | more than 5 in a row are **shortened** ("heyyyyyyyy" → "heyyyyy"); numbers are never changed |
+| Capitals | messages with 8+ letters and over 70% capitals are sent in **lower case** |
+| Formatting | more than 8 colour codes/tags (only matters for players allowed to use colours) |
+| Auto-mute | off by default; when on, 6 blocked messages within 60 s mute the player for 5 minutes through `/mute` (so it's in `/history`) |
+
+Mutes are checked first: a muted player sees the mute message, never an anti-spam warning. Mods and Admins (`phuwmc.antispam.bypass`) aren't checked.
+
+## 22. First join (`first-join.yml`)
+
+The first time a player ever joins:
+- Everyone sees **"Steve has joined for the first time!"** in yellow, right after the normal join message (so it looks like Minecraft's own join line).
+- The new player gets a welcome message and title (instead of `spawn.yml`'s "welcome back" lines), then the rules reminder.
+- They receive **10 coins** as a welcome gift, recorded in the coin history.
+
+"First join" is decided once per UUID in the database, together with the gift, so it can never happen twice, even after a world reset. Players who had joined before this update count as returning players and don't get the gift.
+
+## 23. Hidden commands (`commands.yml`)
+
+Players only see the commands meant for them; operators see and use everything as normal.
+
+- **Tab completion** only lists PHUWMC's commands that the player's rank may use, plus `allowed` (by default `/trigger`, which datapacks use). Vanilla commands such as `/me`, `/list`, `/help`, `/plugins` and `/version` are gone.
+- **Typing a hidden command**, including every `namespace:command` form (`/minecraft:me`, `/bukkit:plugins`, `/phuwmc:pay`), gives "Unknown or incomplete command" instead of running it. This also closes `/me` as a way around mutes and anti-spam.
+- `mode: hide-vanilla` hides only Minecraft/Bukkit/Paper commands instead, if you add other plugins and don't want to list their commands in `allowed`.
+- Permissions still decide what anyone can run; hiding never gives a command to anyone. The console is never affected. Ops (or `phuwmc.commands.seeall`) see everything.
+
+## 24. Branding (`branding.yml`)
+
+One palette for the whole plugin, built around **PHUWMC red `#ED1C43`**:
+
+| Tag | Colour | Used for |
+|---|---|---|
+| `<primary>` | `#ED1C43` | headers, the `[PHUWMC]` prefix, the logo |
+| `<primary-dark>` | `#B3122F` | borders, separators |
+| `<primary-light>` | `#FF5A75` | gradient ends |
+| `<highlight>` | `#FFB3C1` | commands to type, clickable text |
+| `<accent>` | `#F5B841` | coins, rewards, levels |
+| `<success>` | `#3DDC84` | the verified ✓, confirmations |
+| `<info>` | `#4FC3F7` | tips |
+| `<error>` | `#FF5555` | problems |
+| `<text>`, `<muted>` | `#E8E8E8`, `#9AA0AE` | text, hints |
+| `<background>`, `<surface>` | `#15171D`, `#252934` | website and menus |
+
+Gradients are tags too: `<brand>PHUWMC</brand>` (red shimmer) and `<prestige>` (gold), with an optional phase for animations (`<brand:0.5>`). Change a colour in `branding.yml`, run `/phuwmc reload`, and every message using the tag follows. The Creator Studio uses the same colours. Rank colours are separate and never change with the branding.
+
+Red is used for emphasis rather than everywhere: commands are soft rose, values white, coins gold, and success green.
+
+**Existing servers:** the first start of this version recolours the default texts in your `messages.yml`, `config.yml`, `tab.yml`, `motd.yml`, `spawn.yml` and `moderation.yml` to the new palette, adds the ✓ and level to `chat.yml` and the tab list, and replaces the old default server icon with the PHUWMC logo. **Only values still exactly as shipped are changed; anything you edited is kept.** It runs once (recorded in `data/applied-upgrades.yml`).
+
+## 25. Custom textures and the resource pack
 
 Custom rank textures use Minecraft's **font system**:
 - The resource pack holds a font, `phuwmc:ranks`, that maps each texture (a PNG) to a private-use Unicode character (U+E000 and up). It never replaces normal letters, so it can't clash with other packs.
@@ -514,7 +662,7 @@ Open the file in any browser. It needs no install or internet, and it opens with
 - **The server list (MOTD)** is drawn before the pack downloads, so don't use textures there. Colours and gradients are fine.
 - **Bedrock players** (Geyser) can't use Java resource packs.
 
-## 19. PHUWMC Creator Studio
+## 26. PHUWMC Creator Studio
 
 `studio/` is a set of browser tools for PHUWMC. Open `studio/index.html` by double-clicking it. It needs no install, no server and no internet, and work in every tool is autosaved in the browser.
 
@@ -603,7 +751,7 @@ The exported pack is installed the same way as before: `plugins/PHUWMC/resourcep
 
 **Adding a tool:** create `studio/<tool>/index.html` that loads `shared/studio.css`, `tools.js` and `shared/studio.js`, and calls `STUDIO.shell({tool: "<id>"})`. Then add one entry to `studio/tools.js`. The homepage and every sidebar pick it up automatically.
 
-## 20. Placeholders and animations
+## 27. Placeholders and animations
 
 These placeholders work in the tab list, MOTD, holograms, join, quit and welcome messages, rules and server info.
 
@@ -621,10 +769,19 @@ These placeholders work in the tab list, MOTD, holograms, join, quit and welcome
 | `%rank_tag%` | Rank tag without the trailing space (used on nametags) | yes |
 | `%rank_color%` | Opening colour tag for the rank's name colour | yes |
 | `%afk%` | `tag` from afk.yml while AFK, otherwise empty | yes |
+| `%verified%` | The ✓ (plus a space) once they accepted the rules, otherwise empty | yes |
+| `%verified_status%` | `yes` or `no` | yes |
+| `%level%` | Level number | yes |
+| `%level_tag%` | Coloured level, e.g. `[15]` (level 50 animates) | yes |
+| `%xp%`, `%xp_next%`, `%xp_progress%` | Total XP, XP still needed for the next level, percent into the level | yes |
+| `%level_bar%` | A small progress bar | yes |
+| `%community_progress%`, `%community_goal%` | Counted chat messages towards the next community reward, and the goal (50) | yes / no |
+| `%coins%`, `%playtime%`, `%playtime_hours%` | Balance and playtime | yes |
 | `%online_players%` | Players online | no |
 | `%max_players%` | Server slots | no |
 | `%server_name%` | `server-name` from config.yml | no |
 | `%tps%` | Server TPS | no |
+| `%mc_version%` | Minecraft version, e.g. `26.3` | no |
 | `%animation:<name>%` | Current frame of an animation | no |
 
 Placeholders that need a player do nothing in the MOTD and normal holograms, because those are the same for everyone. Animated holograms can show them: turn on "Each player sees their own copy" for that text.
@@ -639,11 +796,11 @@ animations:
   title:
     interval-ticks: 4          # 20 ticks = 1 second per frame
     frames:
-      - "<gradient:#55FFFF:#AA55FF:-1.0>PHUWMC</gradient>"
-      - "<gradient:#55FFFF:#AA55FF:0>PHUWMC</gradient>"
+      - "<brand:-1.0>PHUWMC</brand>"
+      - "<brand:0>PHUWMC</brand>"
 ```
 
-## 21. Commands
+## 28. Commands
 
 | Command | What it does | Permission |
 |---|---|---|
@@ -664,7 +821,14 @@ animations:
 | `/spawn reload` | Reload spawn.yml | `phuwmc.spawn.reload` |
 | `/setspawn [name]` | Set the main or a named spawn | `phuwmc.spawn.set` |
 | `/delspawn <name>` | Delete a spawn | `phuwmc.spawn.set` |
-| `/rules` | Show the rules | `phuwmc.rules` |
+| `/rules` | Show the rules (with the accept button) | `phuwmc.rules` |
+| `/rules accept` | Accept the rules (after reading them) | `phuwmc.rules` |
+| `/verify <player>` | Whether someone accepted the rules, and when | `phuwmc.verify.check` |
+| `/verify reset <player>` | Make them accept again (no second reward) | `phuwmc.verify.reset` |
+| `/level [player]` (aliases `/lvl`, `/levels`) | Level, XP and progress | `phuwmc.level` (`phuwmc.level.others`) |
+| `/level curve` | XP and play time for every level | `phuwmc.level` |
+| `/level givexp`, `/level setxp <player> <amount>` | Change someone's XP | `phuwmc.level.admin` |
+| `/leveltop [page]` | Highest levels | `phuwmc.level.top` |
 | `/serverinfo` | Show server info | `phuwmc.serverinfo` |
 | `/hideplayers` | Hide or show other players | `phuwmc.hideplayers` |
 | `/afk` (alias `/away`) | Toggle AFK | `phuwmc.afk` |
@@ -693,7 +857,7 @@ animations:
 - **Tab completion:** every command tab-completes, and players only see the options they're allowed to use.
 - **Name clashes:** if another plugin uses the same command name, use the `phuwmc:` prefix, for example `/phuwmc:spawn`.
 
-## 22. Permissions
+## 29. Permissions
 
 | Node | Default | Meaning |
 |---|---|---|
@@ -727,34 +891,41 @@ animations:
 | `phuwmc.moderation.notify` | op (and Mod) | See moderation actions in chat |
 | `phuwmc.banish` | op (and Admin) | `/banish` |
 | `phuwmc.vanish`, `phuwmc.vanish.see` | op (and Mod) | `/vanish`, see vanished staff |
-| `phuwmc.staff` | op | Every Mod moderation node at once |
+| `phuwmc.staff` | op | Every Mod moderation node at once (also `verify.check`, `level.others`, `antispam.bypass`) |
+| `phuwmc.verify.check` | op (and Mod) | `/verify <player>` |
+| `phuwmc.verify.reset` | op (and Admin) | `/verify reset` |
+| `phuwmc.level`, `phuwmc.level.top` | everyone | `/level`, `/level curve`, `/leveltop` |
+| `phuwmc.level.others` | op (and Mod) | `/level <player>` |
+| `phuwmc.level.admin` | op (and Admin) | `/level givexp`, `/level setxp` |
+| `phuwmc.antispam.bypass` | op (and Mod) | Not checked by anti-spam |
+| `phuwmc.commands.seeall` | op | See and use every command, including Minecraft's (permissions still apply) |
 | `phuwmc.group.<rank>` | automatic | Held by every player of that rank, for other plugins to check |
 
 Ranks hand out permissions through `ranks.yml`. To take an "everyone" permission away from a rank, add it with a `-`, for example `- -phuwmc.hideplayers`.
 
-**Existing servers:** when this version first starts, it adds the new staff permissions to your `mod` and `admin` ranks in `ranks.yml` (only nodes the rank doesn't already list, granted or denied), says so in the console, and records it in `applied-upgrades` so it happens only once. Patron gets nothing new (no `/fly`). Remove any you don't want.
+**Existing servers:** when this version first starts, it adds the new staff permissions (including `/verify`, `/level` and anti-spam bypass) to your `mod` and `admin` ranks in `ranks.yml` (only nodes the rank doesn't already list, granted or denied), says so in the console, and records it in `applied-upgrades` so it happens only once. Patron gets nothing new (no `/fly`). Remove any you don't want.
 
-## 23. Reloading
+## 30. Reloading
 
 | Command | Reloads |
 |---|---|
 | `/phuwmc reload` | config.yml, messages.yml and every module, starting or stopping modules to match config.yml |
-| `/phuwmc reload <module>` | One module (resourcepack, ranks, chat, afk, tab, nametags, motd, holograms, spawn, messaging, commands, economy, playtime or moderation) |
+| `/phuwmc reload <module>` | One module (resourcepack, ranks, chat, afk, tab, nametags, motd, holograms, spawn, messaging, commands, economy, playtime, moderation, levels, verification, antispam, community or firstjoin) |
 | `/rank reload`, `/tab reload`, `/motd reload`, `/hologram reload`, `/spawn reload`, `/resourcepack reload` | That module's file |
 
 The data files (`data/players.yml`, `data/spawns.yml`, `data/phuwmc.db`) are managed by commands and aren't reloaded from disk. Only edit or copy them while the server is stopped.
 
 Don't use Bukkit's `/reload` (Paper does not support it). Restart the server instead when updating the jar.
 
-## 24. Moving from SimpleChat
+## 31. Moving from SimpleChat
 
 On first start, if `plugins/SimpleChat/ranks.yml` exists and `plugins/PHUWMC/data/players.yml` does not, every player's rank is copied across automatically (the file format is the same). The console says when this happens. Then:
 
 1. Delete the SimpleChat jar, because both plugins use `/rank`.
 2. SimpleChat's colours are already PHUWMC's defaults. If you changed them in SimpleChat's `config.yml`, copy them into `ranks.yml` (`tag-color` is now `prefix-color`, `show-tag` is `show-prefix`, `tag-bold` is `prefix-bold`).
-3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#22-permissions)).
+3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#29-permissions)).
 
-## 25. Building from source
+## 32. Building from source
 
 Requires JDK 25.
 
@@ -797,7 +968,7 @@ The resource pack generator is `tools/resource-pack-generator.html`, built from 
 
 Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.PlayerRankChangeEvent`.
 
-## 26. Verification status and test checklist
+## 33. Verification status and test checklist
 
 **Tested automatically on every push.** GitHub Actions does all of the following:
 
@@ -919,7 +1090,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] A non-op can't break blocks at spawn. PvP and fall damage are blocked there, and falling into the void returns you to spawn.
 - [ ] `/hideplayers` hides and shows players.
 
-## 27. Known limitations
+## 34. Known limitations
 
 - **Per-player text only in animated holograms, and it costs entities.** Normal holograms show the same text to everyone. In animated holograms, "each player sees their own copy" gives every nearby player their own text entity (hidden from everyone else), which is fine for a few holograms at spawn but not for hundreds.
 - **Items and blocks can't fade.** Minecraft only has opacity for text, so fade and keyframe opacity only affect text elements.
