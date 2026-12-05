@@ -30,7 +30,9 @@ public final class DefaultsUpgrade {
             // The PHUWMC server-list MOTDs (red branding, version line).
             new Upgrade("motd-2", List.of("motd.yml")),
             // Players see their own rank tag in third-person view.
-            new Upgrade("own-nametag", List.of("nametags.yml")));
+            new Upgrade("own-nametag", List.of("nametags.yml")),
+            // The verified mark uses the :check: glyph.
+            new Upgrade("check-glyph", List.of("verification.yml", "rules.yml", "messages.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

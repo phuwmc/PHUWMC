@@ -22,19 +22,21 @@ reward:
   # Sent after accepting. <coins> and <xp> are what was paid.
   message:
     - ""
-    - " <success><bold>✓ Verified!</bold></success> <gray>Thanks for accepting the rules."
+    - " <white>:check:</white> <success><bold>Verified!</bold></success> <gray>Thanks for accepting the rules."
     - " <gray>Reward: <accent><coins> Coins</accent> <gray>and <accent><xp> XP</accent><gray>."
     - ""
   # Sent instead if this player was rewarded before (verification reset by staff).
   message-no-reward:
-    - " <success><bold>✓ Verified!</bold></success> <gray>Thanks for accepting the rules again."
+    - " <white>:check:</white> <success><bold>Verified!</bold></success> <gray>Thanks for accepting the rules again."
   sound:
     - sound: minecraft:entity.player.levelup
       volume: 0.6
       pitch: 1.4
 
 # Before a verified player's name in chat (chat.yml's <verified> tag) and in %verified%.
-symbol: "<hover:show_text:'<success>Verified</success> <gray>- accepted the PHUWMC rules'><success>✓</success></hover> "
+# :check: is the "check" glyph from your resource pack (or the ✔ symbol from glyphs.yml
+# if the pack has none). <white> keeps a pack glyph's own colours.
+symbol: "<hover:show_text:'<success>Verified</success> <gray>- accepted the PHUWMC rules'><white>:check:</white></hover> "
 # For players who haven't accepted yet. "" = nothing.
 unverified-symbol: ""
 
@@ -48,7 +50,7 @@ reminder:
     - ""
     - " <brand><bold>Welcome to PHUWMC!</bold></brand>"
     - " <gray>Please read our rules: type <click:run_command:'/rules'><hover:show_text:'<gray>Click to read the rules'><highlight>/rules</highlight></hover></click><gray>."
-    - " <gray>Accept them to get your <success>✓</success><gray>, <accent><coins> Coins</accent> <gray>and <accent><xp> XP</accent><gray>."
+    - " <gray>Accept them to get your <white>:check:</white><gray>, <accent><coins> Coins</accent> <gray>and <accent><xp> XP</accent><gray>."
     - ""
 
 # Commands players can't use until they accept the rules (with or without "/", aliases too).

@@ -24,10 +24,10 @@ rules:
 accept-footer:
   - ""
   - "<gray>By clicking below, you agree to follow these rules."
-  - "<click:run_command:'/rules accept'><hover:show_text:'<success>Click to accept the PHUWMC rules'><success><bold>[ ✓ I ACCEPT THE RULES ]</bold></success></hover></click>"
+  - "<click:run_command:'/rules accept'><hover:show_text:'<success>Click to accept the PHUWMC rules'><success><bold>[ </bold></success><white>:check:</white> <success><bold>I ACCEPT THE RULES ]</bold></success></hover></click>"
   - ""
 
 # Shown to players who already accepted. <date> is when they did.
 verified-footer:
   - ""
-  - "<success>✓</success> <dark_gray>You accepted these rules on <date>.</dark_gray>"
+  - "<white>:check:</white> <dark_gray>You accepted these rules on <date>.</dark_gray>"

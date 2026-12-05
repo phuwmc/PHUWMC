@@ -608,7 +608,7 @@ public final class ModerationGui {
                 Placeholder.unparsed("player", target.name()),
                 Placeholder.unparsed("rank", rank == null ? "-" : rank.displayName()),
                 Placeholder.parsed("verified", verification == null ? "<gray>-"
-                        : verification.isVerified(id) ? "<success>✓ Yes" : "<red>No"),
+                        : verification.isVerified(id) ? "<white>:check:</white> <success>Yes" : "<red>No"),
                 Placeholder.component("level", levels == null ? Component.text("-") : Text.parse(levels.tagFor(info.level()))),
                 Placeholder.unparsed("playtime", Durations.format(info.playtimeMs())),
                 Placeholder.unparsed("coins", economy != null ? economy.number(info.coins()) : String.valueOf(info.coins())),

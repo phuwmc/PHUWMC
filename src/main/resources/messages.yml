@@ -291,9 +291,9 @@ moderation:
 
 # /rules accept and /verify
 verify:
-  already: "<success>✓</success> <gray>You have already accepted the rules."
+  already: "<white>:check:</white> <gray>You have already accepted the rules."
   read-first: "<gray>Please read the rules first: <click:run_command:'/rules'><hover:show_text:'<gray>Click to read the rules'><highlight>/rules</highlight></hover></click>"
-  status-yes: "<success>✓</success> <white><player></white> <gray>accepted the rules on <white><date></white>."
+  status-yes: "<white>:check:</white> <white><player></white> <gray>accepted the rules on <white><date></white>."
   status-no: "<white><player></white> <gray>has <red>not</red> accepted the rules yet."
   not-verified: "<white><player></white> <gray>isn't verified, so there was nothing to reset."
   reset: "<gray>Reset <white><player></white>'s verification. They need to accept the rules again (without a second reward)."

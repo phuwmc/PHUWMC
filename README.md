@@ -535,7 +535,7 @@ New players are asked to read the rules and accept them. Accepting **verifies** 
 - **Reminders:** unverified players are reminded 3 seconds after joining and every 10 minutes (`reminder`).
 - **Needs verification:** `/pay` (add more in `blocked-commands`). Unverified players are told to read the rules first.
 - **Staff:** `/verify <player>` shows whether someone has accepted and when (Mod). `/verify reset <player>` makes them accept again (Admin); they don't get the reward a second time.
-- The check mark is `symbol` in `verification.yml` (it has a hover text); `unverified-symbol` is shown for players who haven't accepted (empty by default).
+- The check mark is `symbol` in `verification.yml` (it has a hover text). By default it is `:check:`: the `check` glyph from your resource pack, or the ✔ symbol from `glyphs.yml` if the pack has no glyph by that name. `unverified-symbol` is shown for players who haven't accepted (empty by default).
 
 Rules used to live in `spawn.yml`. If you had changed them there, they are copied into `rules.yml` the first time it's created.
 
