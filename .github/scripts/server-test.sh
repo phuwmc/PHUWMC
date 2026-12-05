@@ -206,6 +206,10 @@ ROTT="data get entity @e[type=minecraft:text_display,limit=1,sort=nearest,x=0.5,
 rc4 "hologram face test north" "$ROTT" "hologram face test 45 -20" "hologram rotate test 15" "hologram face test player" \
     "hologram face example north" "hologram rotate example 90" "hologram nudge example up 0.5" "hologram face example player" \
     "hologram face example sideways" "hologram face nothere north"
+# Verification and levels (Tester is offline; accepting the rules needs a real player clicking).
+rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "level Tester" "level givexp Tester 2700" "coins Tester" \
+    "level Tester" "level setxp Tester 0" "level givexp Tester 2700" "coins Tester" "level givexp Tester abc" \
+    "leveltop" "level curve" "phuwmc reload levels" "phuwmc reload verification"
 sed -i 's/§.//g' "$OUT4"   # colour codes off, so the checks read plain text
 echo "::group::Stage 1 command replies"; cat "$OUT4"; echo "::endgroup::"
 
@@ -229,7 +233,7 @@ check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "brandin
 check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
 check "grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the PHUWMC red (#ED1C43) from branding.yml"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels verification; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -353,5 +357,33 @@ check "grep -q 'Usage: /hologram face' '$OUT4' && grep -q 'There is no hologram 
 # Stage 5 (plugin): glyphs.yml symbol shortcodes.
 check "grep -q '⚔' '$OUT' && grep -q ':nosuchsymbol:' '$OUT'" ":swords: from glyphs.yml becomes ⚔ (no pack needed); unknown shortcodes stay as typed"
 check "[ -f plugins/PHUWMC/glyphs.yml ]" "glyphs.yml is created"
+
+# Verification and levels.
+check "grep -q 'Tester has not accepted the rules yet' '$OUT4'" "/verify shows an unverified player"
+check "grep -q \"Tester isn't verified, so there was nothing to reset\" '$OUT4'" "/verify reset explains when there is nothing to reset"
+check "[ -f plugins/PHUWMC/rules.yml ] && [ -f plugins/PHUWMC/verification.yml ] && [ -f plugins/PHUWMC/levels.yml ] && [ -f plugins/PHUWMC/level-rewards.yml ]" "rules.yml, verification.yml, levels.yml and level-rewards.yml are created"
+check "grep -q \"Tester's level \\[1\\]\" '$OUT4'" "/level <player> starts at level 1"
+check "grep -q 'Gave Tester 2700 XP. They now have 2700 XP (level 10)' '$OUT4'" "/level givexp: 2,700 XP is level 10 on the default curve"
+check "grep -q \"Tester's balance: 1,175 Coins\" '$OUT4' && ! grep -q \"Tester's balance: 1,250 Coins\" '$OUT4'" "level 5 and 10 milestone coins are paid once (25 + 50), not again after a reset"
+check "grep -q 'Set Tester.s XP to 0 (level 1)' '$OUT4'" "/level setxp"
+check "grep -q \"isn't a valid amount of XP\" '$OUT4'" "bad XP amounts are refused"
+check "grep -q 'Top levels' '$OUT4' && grep -q 'Tester' '$OUT4'" "/leveltop lists players"
+check "grep -q '115215' '$OUT4'" "/level curve lists the total XP for level 50 (115,215)"
+check "grep -q 'Gave Tester the level 5 reward (25 coins)' '$LOG' && grep -q 'Gave Tester the level 10 reward (50 coins)' '$LOG'" "milestone rewards are logged"
+python3 - plugins/PHUWMC/data/phuwmc.db > db-levels.txt 2>&1 <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+t = "11111111-1111-4111-8111-111111111111"
+print("flags", sorted(r[0] for r in c.execute("select reward from reward_flags where uuid=?", (t,))))
+print("level", *c.execute("select xp, level from levels where uuid=?", (t,)).fetchone())
+print("milestone coins", c.execute("select count(*), sum(amount) from coin_log where kind='level-reward' and to_uuid=?", (t,)).fetchone())
+print("schema", c.execute("PRAGMA user_version").fetchone()[0])
+PY
+cat db-levels.txt
+check "grep -q \"flags \\['level:10', 'level:5'\\]\" db-levels.txt && grep -q 'level 2700 10' db-levels.txt" "milestone flags and XP are saved"
+check "grep -q 'milestone coins (2, 75)' db-levels.txt" "milestone coins are in the coin history"
+check "grep -q 'schema 4' db-levels.txt" "database schema 4 (verification, levels, reward flags, community)"
+check "grep -q '3.0-verification-levels' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.verify.check' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the verification and level permissions once"
+check "grep -q '<verified><level><prefix>' plugins/PHUWMC/chat.yml" "chat format shows the check mark and level"
 
 exit $FAIL

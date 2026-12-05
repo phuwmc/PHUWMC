@@ -24,7 +24,9 @@ public final class DefaultsUpgrade {
     /** upgrade id -> files it covers. Old defaults live in upgrades/&lt;id&gt;/&lt;file&gt; inside the jar. */
     private static final List<Upgrade> UPGRADES = List.of(
             new Upgrade("branding", List.of("messages.yml", "config.yml", "tab.yml", "moderation.yml", "motd.yml",
-                    "spawn.yml")));
+                    "spawn.yml")),
+            // The verified check and level in chat and the tab list.
+            new Upgrade("chat-tags", List.of("chat.yml", "tab.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

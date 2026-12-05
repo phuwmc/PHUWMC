@@ -163,6 +163,11 @@ public final class RankModule extends Module implements Listener {
         return store == null ? java.util.List.of() : store.knownNames();
     }
 
+    /** The stored name for a player, or null. */
+    public String storedName(UUID uuid) {
+        return store == null ? null : store.get(uuid).map(PlayerRankStore.Entry::name).filter(n -> !n.isEmpty()).orElse(null);
+    }
+
     // ---- Permissions ------------------------------------------------------------------
 
     /** Early priority, so other plugins' join handlers already see the permissions. */

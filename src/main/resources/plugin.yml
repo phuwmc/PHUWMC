@@ -38,6 +38,8 @@ permissions:
       phuwmc.banish: true
       phuwmc.coins.give: true
       phuwmc.coins.others: true
+      phuwmc.verify.reset: true
+      phuwmc.level.admin: true
 
   phuwmc.reload:
     description: /phuwmc reload
@@ -113,7 +115,7 @@ permissions:
     default: op
 
   phuwmc.rules:
-    description: /rules
+    description: /rules and /rules accept
     default: true
   phuwmc.serverinfo:
     description: /serverinfo
@@ -191,6 +193,8 @@ permissions:
       phuwmc.vanish: true
       phuwmc.vanish.see: true
       phuwmc.moderation.notify: true
+      phuwmc.verify.check: true
+      phuwmc.level.others: true
   phuwmc.kick:
     description: /kick
     default: op
@@ -232,4 +236,23 @@ permissions:
     default: op
   phuwmc.vanish.see:
     description: See vanished staff.
+    default: op
+
+  phuwmc.verify.check:
+    description: /verify <player> - see whether someone accepted the rules
+    default: op
+  phuwmc.verify.reset:
+    description: /verify reset <player> - make someone accept the rules again (no second reward)
+    default: op
+  phuwmc.level:
+    description: /level and /level curve
+    default: true
+  phuwmc.level.others:
+    description: /level <player>
+    default: op
+  phuwmc.level.top:
+    description: /leveltop
+    default: true
+  phuwmc.level.admin:
+    description: /level givexp and /level setxp
     default: op

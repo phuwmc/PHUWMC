@@ -33,6 +33,9 @@ final class RanksUpgrade {
                 "admin", List.of(
                         "phuwmc.gamemode.others", "phuwmc.fly.others", "phuwmc.moderation.unlimited",
                         "phuwmc.banish", "phuwmc.coins.give")));
+        UPGRADES.put("3.0-verification-levels", Map.of(
+                "mod", List.of("phuwmc.verify.check", "phuwmc.level.others"),
+                "admin", List.of("phuwmc.verify.reset", "phuwmc.level.admin")));
     }
 
     private RanksUpgrade() {

@@ -113,16 +113,7 @@ protection:
 player-visibility:
   enabled: true
 
-# /rules
-rules:
-  enabled: true
-  lines:
-    - "<brand><bold>PHUWMC Rules</bold></brand>"
-    - "<gray>1. <white>Be respectful to everyone."
-    - "<gray>2. <white>No griefing or stealing."
-    - "<gray>3. <white>No cheating, hacked clients or exploits."
-    - "<gray>4. <white>No spamming or advertising."
-    - "<gray>5. <white>Listen to staff."
+# /rules and accepting the rules are in rules.yml and verification.yml.
 
 # /serverinfo
 server-info:

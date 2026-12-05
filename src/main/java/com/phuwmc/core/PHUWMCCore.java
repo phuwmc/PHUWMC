@@ -74,6 +74,8 @@ public final class PHUWMCCore extends JavaPlugin {
     private EconomyModule economy;
     private PlaytimeModule playtime;
     private ModerationModule moderation;
+    private com.phuwmc.core.levels.LevelsModule levels;
+    private com.phuwmc.core.verify.VerificationModule verification;
     private Database database;
 
     @Override
@@ -83,7 +85,7 @@ public final class PHUWMCCore extends JavaPlugin {
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
                 "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml")) {
+                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);
@@ -111,6 +113,8 @@ public final class PHUWMCCore extends JavaPlugin {
         economy = add(new EconomyModule(this));
         playtime = add(new PlaytimeModule(this));
         moderation = add(new ModerationModule(this));
+        levels = add(new com.phuwmc.core.levels.LevelsModule(this));
+        verification = add(new com.phuwmc.core.verify.VerificationModule(this));
 
         registerCommands();
 
@@ -179,11 +183,24 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(EconomyModule.commands(this, economy));
         commands.addAll(PlaytimeModule.commands(this, playtime));
         commands.addAll(ModerationCommands.all(this, moderation));
+        commands.addAll(com.phuwmc.core.levels.LevelCommands.all(this, levels));
+        commands.addAll(com.phuwmc.core.verify.VerificationModule.commands(this, verification));
+        for (CoreCommand command : commands) {
+            commandNames.put(command.name(), command.name());
+            command.aliases().forEach(a -> commandNames.put(a.toLowerCase(java.util.Locale.ROOT), command.name()));
+        }
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             for (CoreCommand command : commands) {
                 event.registrar().register(command.name(), command.description(), command.aliases(), command);
             }
         });
+    }
+
+    private final Map<String, String> commandNames = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The main name of a PHUWMC command for a label or alias ("bal" -> "coins"); the label itself otherwise. */
+    public String commandName(String label) {
+        return commandNames.getOrDefault(label.toLowerCase(java.util.Locale.ROOT), label);
     }
 
     /** Loads config.yml and messages.yml, keeping the previous versions if either is broken. */
@@ -347,6 +364,76 @@ public final class PHUWMCCore extends JavaPlugin {
 
     public Database database() {
         return database;
+    }
+
+    /** The levels module, or null when it is off. */
+    public com.phuwmc.core.levels.LevelsModule levels() {
+        return levels != null && levels.isEnabled() ? levels : null;
+    }
+
+    /** Settings for a transaction that gives XP or rewards, or null when levels are off. Main thread. */
+    public com.phuwmc.core.levels.Progression.Context levelsContext() {
+        com.phuwmc.core.levels.LevelsModule m = levels();
+        return m == null ? null : m.context();
+    }
+
+    /**
+     * Settings for a reward transaction: coins if the economy is on, XP if levels are on.
+     * Never null. Main thread.
+     */
+    public com.phuwmc.core.levels.Progression.Context rewardContext() {
+        com.phuwmc.core.levels.Progression.Context ctx = levelsContext();
+        if (ctx != null) {
+            return ctx;
+        }
+        EconomyModule eco = economy();
+        return new com.phuwmc.core.levels.Progression.Context(eco != null, eco != null ? eco.settings().maxBalance() : Long.MAX_VALUE,
+                false, com.phuwmc.core.levels.LevelCurve.defaults(), 0, 0, false, Map.of());
+    }
+
+    /** Hands the result of an XP change to the levels module (messages, milestones). Main thread. */
+    public void deliverLevels(UUID id, com.phuwmc.core.levels.Progression.Outcome outcome) {
+        com.phuwmc.core.levels.LevelsModule m = levels();
+        if (m != null) {
+            m.deliver(id, outcome);
+        }
+    }
+
+    /** Saves a player's unsaved playtime (so XP and playtime are current). Completes at once if playtime is off. */
+    public java.util.concurrent.CompletableFuture<Void> flushPlaytime(UUID id) {
+        return playtime != null && playtime.isEnabled() ? playtime.flush(id) : java.util.concurrent.CompletableFuture.completedFuture(null);
+    }
+
+    public java.util.concurrent.CompletableFuture<Void> flushAllPlaytime() {
+        return playtime != null && playtime.isEnabled() ? playtime.flushAll() : java.util.concurrent.CompletableFuture.completedFuture(null);
+    }
+
+    /** The verification module, or null when it is off. */
+    public com.phuwmc.core.verify.VerificationModule verification() {
+        return verification != null && verification.isEnabled() ? verification : null;
+    }
+
+    /** A player's name for logs and messages: online name, else the last known one, else the UUID. */
+    public String resolveName(UUID id) {
+        org.bukkit.entity.Player p = getServer().getPlayer(id);
+        if (p != null) {
+            return p.getName();
+        }
+        if (ranks != null && ranks.isEnabled()) {
+            String stored = ranks.storedName(id);
+            if (stored != null) {
+                return stored;
+            }
+        }
+        String name = getServer().getOfflinePlayer(id).getName();
+        return name != null ? name : id.toString();
+    }
+
+    /** Redraws a player's nametag (after a level or rank change). */
+    public void refreshNametag(org.bukkit.entity.Player player) {
+        if (nametags != null && nametags.isEnabled()) {
+            nametags.refresh(player);
+        }
     }
 
     /**

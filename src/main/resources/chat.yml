@@ -5,6 +5,8 @@
 #
 # The chat format uses MiniMessage (https://docs.advntr.dev/minimessage/format.html).
 # Placeholders:
+#   <verified> green check plus a space for players who accepted the rules (verification.yml)
+#   <level>    the player's coloured level plus a space, e.g. [15] (levels.yml)
 #   <prefix>   rank tag plus a space (empty for ranks with show-prefix: false, like Guest)
 #   <name>     the player's name in their rank's name-color
 #   <rank>     the rank's display name
@@ -13,7 +15,7 @@
 # Individual ranks can override the colour or the whole format in ranks.yml
 # (chat-color and chat-format).
 
-format: "<prefix><name><gray>:</gray> <message>"
+format: "<verified><level><prefix><name><gray>:</gray> <message>"
 
 # Default colour of the message text.
 message-color: "#E8E8E8"

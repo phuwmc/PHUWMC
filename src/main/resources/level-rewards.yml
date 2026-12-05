@@ -1,0 +1,59 @@
+# ==============================================================
+#  PHUWMC Core - level milestone rewards
+# ==============================================================
+# Apply changes with /phuwmc reload levels
+#
+# What a player gets when they reach a level. Each milestone is paid ONCE per player,
+# ever, even if they are reset and level up again. Only the levels listed here give
+# anything; nothing is handed out automatically.
+#
+# For each level (all optional):
+#   coins:        coins added to their balance (shows in /coins history)
+#   xp:           extra XP (can carry them into the next milestone)
+#   permissions:  permission nodes they keep while at this level or higher
+#                 (e.g. a chat colour, a glyph, a command)
+#   commands:     console commands run once; <player> is their name, <uuid> their UUID
+#   message:      lines sent to them; <level>, <coins>, <xp> are filled in
+#
+# "Cosmetics" are permissions or commands: PHUWMC has no cosmetics shop, so grant
+# glyphs and chat colours with permissions, or give other plugins' cosmetics with commands.
+
+rewards:
+  5:
+    coins: 25
+    message:
+      - "<accent>Level 5 reward:</accent> <gray>+<white><coins></white> coins."
+  10:
+    coins: 50
+    message:
+      - "<accent>Level 10 reward:</accent> <gray>+<white><coins></white> coins."
+  15:
+    coins: 75
+    message:
+      - "<accent>Level 15 reward:</accent> <gray>+<white><coins></white> coins."
+  20:
+    coins: 100
+    message:
+      - "<accent>Level 20 reward:</accent> <gray>+<white><coins></white> coins."
+    # Example: let level 20+ players use glyphs in chat.
+    # permissions:
+    #   - phuwmc.chat.glyphs
+  25:
+    coins: 150
+    message:
+      - "<accent>Level 25 reward:</accent> <gray>+<white><coins></white> coins."
+  30:
+    coins: 200
+    message:
+      - "<accent>Level 30 reward:</accent> <gray>+<white><coins></white> coins."
+  40:
+    coins: 300
+    message:
+      - "<accent>Level 40 reward:</accent> <gray>+<white><coins></white> coins."
+    # Example: let level 40+ players use colours in chat.
+    # permissions:
+    #   - phuwmc.chat.color
+  50:
+    coins: 500
+    message:
+      - "<prestige><bold>Level 50 reward:</bold></prestige> <gray>+<white><coins></white> coins. Welcome to the top."

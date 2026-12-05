@@ -288,3 +288,47 @@ moderation:
   still-vanished: "<gray>You are still <highlight>vanished</highlight>. Type /vanish to appear."
   staff-vanished: "<white><player></white> <gray>vanished."
   staff-unvanished: "<white><player></white> <gray>is visible again."
+
+# /rules accept and /verify
+verify:
+  already: "<success>✓</success> <gray>You have already accepted the rules."
+  read-first: "<gray>Please read the rules first: <click:run_command:'/rules'><hover:show_text:'<gray>Click to read the rules'><highlight>/rules</highlight></hover></click>"
+  status-yes: "<success>✓</success> <white><player></white> <gray>accepted the rules on <white><date></white>."
+  status-no: "<white><player></white> <gray>has <red>not</red> accepted the rules yet."
+  not-verified: "<white><player></white> <gray>isn't verified, so there was nothing to reset."
+  reset: "<gray>Reset <white><player></white>'s verification. They need to accept the rules again (without a second reward)."
+  reset-notify: "<gray>Staff asked you to read the rules again. Type <highlight>/rules</highlight> and accept them."
+
+# /level and /leveltop
+levels:
+  help:
+    - "<brand><bold>Levels</bold></brand>"
+    - "<highlight>/level</highlight> <dark_gray>-</dark_gray> <gray>your level, XP and progress"
+    - "<highlight>/level <player></highlight> <dark_gray>-</dark_gray> <gray>someone else's (staff)"
+    - "<highlight>/level curve</highlight> <dark_gray>-</dark_gray> <gray>XP and play time for every level"
+    - "<highlight>/leveltop [page]</highlight> <dark_gray>-</dark_gray> <gray>highest levels"
+    - "<highlight>/level givexp <player> <amount></highlight>, <highlight>/level setxp <player> <amount></highlight> <dark_gray>-</dark_gray> <gray>admins"
+  self:
+    - "<brand><bold>Your level</bold></brand> <tag>"
+    - "<gray>XP: <accent><xp></accent> <dark_gray>(<into>/<needed> into level <level>, <percent>%)</dark_gray>"
+    - "<bar> <gray><remaining> XP to level <white><next></white>, about <white><hours></white> of play"
+  self-max:
+    - "<brand><bold>Your level</bold></brand> <tag> <prestige>MAX</prestige>"
+    - "<gray>XP: <accent><xp></accent>. <gray>You've reached the highest level!"
+  other:
+    - "<brand><bold><player>'s level</bold></brand> <tag>"
+    - "<gray>XP: <accent><xp></accent> <dark_gray>(<into>/<needed> into level <level>, <percent>%)</dark_gray>"
+    - "<bar> <gray><remaining> XP to level <white><next></white>"
+  other-max:
+    - "<brand><bold><player>'s level</bold></brand> <tag> <prestige>MAX</prestige>"
+    - "<gray>XP: <accent><xp></accent>"
+  curve-header: "<gray>Levels 2 to <white><max></white> at <white><per_hour></white> XP per active hour <dark_gray>(XP for that level, total, play time):"
+  curve-line: "<tag> <gray><cost></gray> <dark_gray><total> · <hours></dark_gray>"
+  bad-amount: "<red><white><input></white> isn't a valid amount of XP."
+  given: "<gray>Gave <white><player></white> <accent><amount> XP</accent>. They now have <white><xp></white> XP (level <white><level></white>)."
+  set: "<gray>Set <white><player></white>'s XP to <accent><amount></accent> (level <white><level></white>)."
+  top-header: "<brand><bold>Top levels</bold></brand> <dark_gray>(page <page>/<pages>)"
+  top-line: "<dark_gray>#<position></dark_gray> <tag> <white><player></white> <dark_gray><xp> XP"
+  top-line-you: "<dark_gray>#<position></dark_gray> <tag> <highlight><player></highlight> <dark_gray><xp> XP (you)"
+  top-empty: "<gray>Nobody has any XP yet."
+  top-more: "<gray>Next page: <highlight>/leveltop <next></highlight>"

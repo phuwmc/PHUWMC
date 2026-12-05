@@ -40,7 +40,7 @@ public final class ChatModule extends Module implements Listener {
             String format = cfg.string("format");
             if (!format.contains("<message>")) {
                 cfg.warn("format must contain <message>. Using the default format.");
-                format = "<prefix><name><gray>:</gray> <message>";
+                format = "<verified><level><prefix><name><gray>:</gray> <message>";
             }
             return new Settings(format, cfg.bool("prefixes-enabled"), cfg.bool("color-usernames"),
                     cfg.colorSpec("plain-name-color"), cfg.colorSpec("message-color"));
@@ -124,7 +124,11 @@ public final class ChatModule extends Module implements Listener {
 
         String format = rank != null && !rank.chatFormat().isBlank() ? rank.chatFormat() : current.format();
         // Component placeholders are inserted as-is: player input is never parsed as configured MiniMessage.
+        var verification = plugin.verification();
+        var levels = plugin.levels();
         return Text.parse(format,
+                Placeholder.component("verified", verification != null ? verification.chatSymbol(source.getUniqueId()) : Component.empty()),
+                Placeholder.component("level", levels != null ? levels.chatTag(source.getUniqueId()) : Component.empty()),
                 Placeholder.component("prefix", prefix),
                 Placeholder.component("name", name),
                 Placeholder.component("rank", rankName),

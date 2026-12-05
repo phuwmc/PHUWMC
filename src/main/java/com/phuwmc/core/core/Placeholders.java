@@ -101,10 +101,18 @@ public final class Placeholders {
         extra.remove(key.toLowerCase(Locale.ROOT));
     }
 
+    /** Module placeholders that become empty (not left as "%level%") while their module is off. */
+    private static final java.util.Set<String> OPTIONAL = java.util.Set.of("level", "level_tag", "xp", "xp_next",
+            "xp_progress", "level_bar", "verified", "verified_status", "community_progress", "community_goal",
+            "coins", "coins_name", "playtime", "playtime_hours");
+
     private String value(String key, Player player) {
         var module = extra.get(key);
         if (module != null) {
             return module.apply(player);
+        }
+        if (OPTIONAL.contains(key)) {
+            return "";
         }
         switch (key) {
             case "online_players":

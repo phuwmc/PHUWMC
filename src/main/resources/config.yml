@@ -9,7 +9,11 @@
 #   tab.yml        tab list header, footer and names
 #   motd.yml       server list message and icon
 #   holograms.yml  holograms (also editable in game with /hologram)
-#   spawn.yml      spawn, join messages, protection, rules
+#   spawn.yml      spawn, join messages, protection
+#   rules.yml      the rules (/rules)
+#   verification.yml  accepting the rules: the check mark, reward and reminders
+#   levels.yml     levels, XP and level colours; level-rewards.yml for milestones
+#   branding.yml   the PHUWMC colour palette used everywhere
 #   nametags.yml   rank lines above player names
 #   afk.yml        /afk and auto-AFK
 #   resourcepack.yml  the resource pack with your rank textures
@@ -40,6 +44,10 @@ modules:
   playtime: true
   # Bans, mutes, warnings, kicks, freeze, banish, history and /vanish (moderation.yml)
   moderation: true
+  # Levels 1-50 from active playtime, level colours, milestone rewards (levels.yml, level-rewards.yml)
+  levels: true
+  # /rules, accepting them, the green check and its reward (rules.yml, verification.yml)
+  verification: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"

@@ -14,6 +14,9 @@
 #   %rank%                 rank name in its colour
 #   %rank_name%            rank name, plain
 #   %rank_prefix%          rank tag plus a space (empty for Guest)
+#   %level% %level_tag%    level number / coloured level such as [15] (levels.yml)
+#   %verified%             green check plus a space once they accepted the rules
+#   %coins% %playtime%     balance and total playtime
 #   %online_players%  %max_players%  %server_name%  %tps%
 #   %animation:<name>%     an animation from config.yml
 
@@ -52,6 +55,6 @@ player-names:
   enabled: true
   # How each player's name looks in the tab list.
   # Individual ranks can override this with tab-format in ranks.yml.
-  format: "%rank_prefix%%player_name_colored%"
+  format: "%level_tag% %rank_prefix%%player_name_colored%"
   # true = list players by rank weight (Admin first, then Mod, Patron, Guest).
   sort-by-rank: true

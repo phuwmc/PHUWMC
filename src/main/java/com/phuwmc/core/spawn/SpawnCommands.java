@@ -12,14 +12,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** /spawn, /setspawn, /delspawn, /rules, /serverinfo and /hideplayers. */
+/** /spawn, /setspawn, /delspawn, /serverinfo and /hideplayers. (/rules is in the verification module.) */
 public final class SpawnCommands {
 
     public static final String SPAWN = "phuwmc.spawn";
     public static final String SPAWN_OTHERS = "phuwmc.spawn.others";
     public static final String SET = "phuwmc.spawn.set";
     public static final String RELOAD = "phuwmc.spawn.reload";
-    public static final String RULES = "phuwmc.rules";
     public static final String INFO = "phuwmc.serverinfo";
     public static final String HIDE = "phuwmc.hideplayers";
 
@@ -30,7 +29,7 @@ public final class SpawnCommands {
 
     public static List<CoreCommand> all(PHUWMCCore plugin, SpawnModule spawn) {
         return List.of(new Spawn(plugin, spawn), new SetSpawn(plugin, spawn), new DelSpawn(plugin, spawn),
-                new Rules(plugin, spawn), new ServerInfo(plugin, spawn), new HidePlayers(plugin, spawn));
+                new ServerInfo(plugin, spawn), new HidePlayers(plugin, spawn));
     }
 
     /** /spawn [name] [player], /spawn reload */
@@ -186,25 +185,6 @@ public final class SpawnCommands {
         @Override
         protected List<String> complete(CommandSender sender, String[] args) {
             return args.length == 1 && spawn.isEnabled() ? spawn.store().names() : List.of();
-        }
-    }
-
-    /** /rules */
-    static final class Rules extends CoreCommand {
-        private final SpawnModule spawn;
-
-        Rules(PHUWMCCore plugin, SpawnModule spawn) {
-            super(plugin, "rules", "Show the server rules", List.of(), "spawn", RULES);
-            this.spawn = spawn;
-        }
-
-        @Override
-        protected void run(CommandSender sender, String[] args) {
-            if (!spawn.settings().rulesEnabled()) {
-                messages().send(sender, "feature-disabled");
-                return;
-            }
-            spawn.sendLines(sender, spawn.settings().rules());
         }
     }
 

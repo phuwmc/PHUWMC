@@ -178,9 +178,23 @@ public final class PlaytimeModule extends Module implements Listener {
         long maxBalance = economy != null ? economy.settings().maxBalance() : Long.MAX_VALUE;
         PlaytimeStore.Rules rules = new PlaytimeStore.Rules(coins, set.intervalMs(), set.amount(), set.afkAmount(),
                 set.afkShare(), maxBalance);
+        // Levels: XP for the same time, saved in the same transaction (null when levels are off).
+        com.phuwmc.core.levels.Progression.Context levels = plugin.levelsContext();
         return plugin.database().transaction(c -> {
+            com.phuwmc.core.levels.XpLedger.Change filled = null;
+            if (levels != null && levels.backfill()) {
+                // Before this time is added, so it is never counted twice.
+                filled = com.phuwmc.core.levels.XpLedger.backfill(c, id, levels.xpPerHour(), levels.curve());
+            }
             List<PlaytimeStore.Reward> rewards = PlaytimeStore.add(c, id, active, afk, rules);
-            return new Object[]{rewards, PlaytimeStore.totals(c, id).totalMs()};
+            com.phuwmc.core.levels.Progression.Outcome outcome = null;
+            if (levels != null) {
+                var change = com.phuwmc.core.levels.XpLedger.addPlaytime(c, id, active, levels.xpPerHour(), afk,
+                        levels.afkXpPerHour(), levels.curve());
+                outcome = com.phuwmc.core.levels.Progression.milestones(c, id,
+                        com.phuwmc.core.levels.Progression.combine(filled, change), levels);
+            }
+            return new Object[]{rewards, PlaytimeStore.totals(c, id).totalMs(), outcome};
         }).handle((result, e) -> {
             if (e != null) {
                 // Not saved: keep the time for the next try.
@@ -198,6 +212,10 @@ public final class PlaytimeModule extends Module implements Listener {
             }
             if (!rewards.isEmpty()) {
                 plugin.sync(() -> announce(id, rewards));
+            }
+            if (result[2] != null) {
+                var outcome = (com.phuwmc.core.levels.Progression.Outcome) result[2];
+                plugin.sync(() -> plugin.deliverLevels(id, outcome));
             }
             return null;
         });
@@ -231,7 +249,7 @@ public final class PlaytimeModule extends Module implements Listener {
     }
 
     /** Saves a player's unsaved time now; the returned future completes once it's written. */
-    CompletableFuture<Void> flush(UUID id) {
+    public CompletableFuture<Void> flush(UUID id) {
         Session s = sessions.get(id);
         if (s == null) {
             return CompletableFuture.completedFuture(null);
@@ -240,7 +258,7 @@ public final class PlaytimeModule extends Module implements Listener {
         return save(id, s);
     }
 
-    CompletableFuture<Void> flushAll() {
+    public CompletableFuture<Void> flushAll() {
         sampleAll();
         return CompletableFuture.allOf(sessions.entrySet().stream().map(e -> save(e.getKey(), e.getValue()))
                 .toArray(CompletableFuture[]::new));

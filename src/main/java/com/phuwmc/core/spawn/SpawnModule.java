@@ -42,7 +42,7 @@ import java.util.logging.Level;
 
 /**
  * Spawn points, join/quit messages, welcome messages, spawn protection,
- * rules, server info and the player visibility toggle.
+ * server info and the player visibility toggle (/rules is in the verification module).
  */
 public final class SpawnModule extends Module implements Listener {
 
@@ -59,7 +59,6 @@ public final class SpawnModule extends Module implements Listener {
             boolean preventPvp, boolean preventFall, boolean preventAllDamage, boolean preventHunger,
             boolean preventExplosions, boolean voidTeleport,
             boolean visibilityEnabled,
-            boolean rulesEnabled, List<String> rules,
             boolean infoEnabled, List<String> info,
             boolean joinSoundsEnabled, List<Sounds.Entry> joinSounds, List<Sounds.Entry> firstJoinSounds,
             List<Sounds.Entry> othersHear, Map<String, List<Sounds.Entry>> rankSounds
@@ -85,7 +84,6 @@ public final class SpawnModule extends Module implements Listener {
                     c.bool("protection.prevent-hunger"), c.bool("protection.prevent-explosions"),
                     c.bool("protection.void-teleport"),
                     c.bool("player-visibility.enabled"),
-                    c.bool("rules.enabled"), c.lines("rules.lines"),
                     c.bool("server-info.enabled"), c.lines("server-info.lines"),
                     c.bool("join-sounds.enabled"), Sounds.parse(c, "join-sounds.joining-player"),
                     Sounds.parse(c, "join-sounds.first-join"), Sounds.parse(c, "join-sounds.everyone-else"),
@@ -440,7 +438,7 @@ public final class SpawnModule extends Module implements Listener {
         hidingOthers.clear();
     }
 
-    /** Sends configured lines (rules, server info) with placeholders. */
+    /** Sends configured lines (server info) with placeholders. */
     public void sendLines(org.bukkit.command.CommandSender to, List<String> lines) {
         Player player = to instanceof Player p ? p : null;
         for (String line : lines) {

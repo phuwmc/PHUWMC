@@ -1,0 +1,57 @@
+# ==============================================================
+#  PHUWMC Core - verification (accepting the rules)
+# ==============================================================
+# Apply changes with /phuwmc reload verification
+#
+# New players are asked to read /rules (rules.yml) and click to accept them. Accepting
+# is saved by UUID in data/phuwmc.db: it stays across reconnects and restarts, and
+# doesn't change with rank or level. The reward is paid once per player, ever.
+#
+# Commands and permissions (set in ranks.yml):
+#   /rules                  read the rules (phuwmc.rules, everyone)
+#   /rules accept           accept them (also the button under /rules)
+#   /verify <player>        is someone verified, and since when (phuwmc.verify.check, Mod)
+#   /verify reset <player>  take it away; they must accept again, but the reward is
+#                           never paid twice (phuwmc.verify.reset, Admin)
+# Placeholders: %verified% (the symbol below, or nothing) and %verified_status% (yes/no).
+
+reward:
+  # Coins (needs the economy module) and XP (needs the levels module). 0 = none.
+  coins: 25
+  xp: 100
+  # Sent after accepting. <coins> and <xp> are what was paid.
+  message:
+    - ""
+    - " <success><bold>✓ Verified!</bold></success> <gray>Thanks for accepting the rules."
+    - " <gray>Reward: <accent><coins> Coins</accent> <gray>and <accent><xp> XP</accent><gray>."
+    - ""
+  # Sent instead if this player was rewarded before (verification reset by staff).
+  message-no-reward:
+    - " <success><bold>✓ Verified!</bold></success> <gray>Thanks for accepting the rules again."
+  sound:
+    - sound: minecraft:entity.player.levelup
+      volume: 0.6
+      pitch: 1.4
+
+# Before a verified player's name in chat (chat.yml's <verified> tag) and in %verified%.
+symbol: "<hover:show_text:'<success>Verified</success> <gray>- accepted the PHUWMC rules'><success>✓</success></hover> "
+# For players who haven't accepted yet. "" = nothing.
+unverified-symbol: ""
+
+# Reminds players who haven't accepted the rules.
+reminder:
+  # Seconds after joining.
+  delay-seconds: 3
+  # Then again every this many minutes while they still haven't. 0 = only on join.
+  repeat-minutes: 10
+  message:
+    - ""
+    - " <brand><bold>Welcome to PHUWMC!</bold></brand>"
+    - " <gray>Please read our rules: type <click:run_command:'/rules'><hover:show_text:'<gray>Click to read the rules'><highlight>/rules</highlight></hover></click><gray>."
+    - " <gray>Accept them to get your <success>✓</success><gray>, <accent><coins> Coins</accent> <gray>and <accent><xp> XP</accent><gray>."
+    - ""
+
+# Commands players can't use until they accept the rules (with or without "/", aliases too).
+blocked-commands:
+  - pay
+blocked-message: "<red>Please read and accept the rules first: <highlight>/rules</highlight>"
