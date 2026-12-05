@@ -29,6 +29,7 @@ function join(name) {
       if (position === "game_info") session.actionbars.push(msg);
       else session.messages.push(msg);
     });
+    bot.on("actionBar", (msg) => session.actionbars.push(msg.toString()));
     bot.on("title", (text) => session.titles.push(typeof text === "string" ? text : JSON.stringify(text)));
     bot._client.on("declare_commands", (packet) => {
       try {

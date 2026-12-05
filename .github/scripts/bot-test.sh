@@ -61,7 +61,7 @@ kill "$SERVER_PID" 2>/dev/null; sleep 5; kill -9 "$SERVER_PID" 2>/dev/null || tr
 echo "::group::Bot log"; cat bot-log.json 2>/dev/null; echo "::endgroup::"
 echo "::group::Bot server console"; cat "$LOG"; echo "::endgroup::"
 
-python3 - bot-log.json <<'PY'
+python3 - bot-log.json "$LOG" <<'PY'
 import json, sys
 try:
     d = json.load(open(sys.argv[1]))
@@ -72,6 +72,8 @@ again = next((s for s in d["sessions"] if s.get("label") == "rejoin"), {"message
 m1 = "\n".join(first["messages"]); m2 = "\n".join(again["messages"])
 bars = "\n".join(first["actionbars"])
 cmds = d.get("commands", [])
+# Chat lines as the server rendered them (the bot library only reports the typed text of player chat).
+console = [l.split("] ", 2)[-1] for l in open(sys.argv[2], encoding="utf-8", errors="replace") if "Newbie: " in l]
 fail = False
 def check(ok, what):
     global fail
@@ -84,9 +86,11 @@ check("Please read our rules" in m1, "unverified players are reminded to read /r
 check("Unknown or incomplete command" in m1, "/me and /minecraft:tell are hidden from players")
 check("read and accept the rules first" in m1, "/pay needs verification")
 check("Please read the rules first" in m1, "/rules accept only works after /rules")
-check(any("[1] Newbie: hello everyone" in l and "✓" not in l for l in first["messages"]), "chat before verifying: level, no check mark")
+check(any(l.startswith("[1] Newbie: hello everyone") for l in console), "chat before verifying: level, no check mark")
 check("Verified!" in m1 and "25 Coins" in m1, "accepting the rules verifies and pays 25 coins")
-check(any("✓ [1] Newbie: this is my second message" in l for l in first["messages"]), "chat after verifying: check mark, then level, then name")
+check(any(l.startswith("✓ [1] Newbie: this is my second message") for l in console), "chat after verifying: check mark, then level, then name")
+check(any(l.startswith("✓ [2] Newbie: I found some diamonds") for l in console), "chat shows the new level right after levelling up")
+check(not any("Newbie: this is my second message" in l for l in console[console.index(next(l for l in console if "this is my second message" in l)) + 1:]), "the duplicate message was not sent")
 check("You just said that" in m1, "anti-spam blocks a duplicate message")
 check("Slow down a little" in m1, "anti-spam cooldown")
 check("Community Reward!" in m1, "community reward after 5 counted messages (test setting)")
@@ -99,6 +103,6 @@ check(not any(c in cmds for c in ("me", "teammsg", "gamemode", "tp", "give", "op
 check("trigger" in cmds and "msg" in cmds and "level" in cmds, "allowed commands (trigger, /msg, /level) stay visible")
 check("joined for the first time" not in m2, "rejoining is not a first join again")
 check("Please read our rules" not in m2, "verified players are not reminded again")
-check(any("✓ [2] Newbie: back again everyone" in l for l in again["messages"]), "the check mark and new level stay after rejoining")
+check(any(l.startswith("✓ [2] Newbie: back again everyone") for l in console), "the check mark and new level stay after rejoining")
 sys.exit(1 if fail else 0)
 PY

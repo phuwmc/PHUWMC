@@ -69,7 +69,7 @@ level-up:
   message:
     - ""
     - " <brand><bold>PHUWMC LEVEL UP!</bold></brand>"
-    - " <gray>Congratulations! You've reached Level <white><level></white> <tag><gray>."
+    - " <gray>Congratulations! You've reached <white>Level <level></white>."
     - " <dark_gray>Next: level <next> in <xp_next> XP (about <hours_next> of play)."
     - ""
   # At the maximum level <next>, <xp_next> and <hours_next> are empty, so this line is used instead.
