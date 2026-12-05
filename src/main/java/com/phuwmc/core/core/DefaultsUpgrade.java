@@ -39,7 +39,9 @@ public final class DefaultsUpgrade {
             // The real PHUWMC Discord invite, used everywhere through %discord_link%.
             new Upgrade("discord-link", List.of("commands.yml", "announcements.yml")),
             // The moderation menus' duration slider presets (1 minute to 30 days, permanent).
-            new Upgrade("duration-picker", List.of("moderation-gui.yml")));
+            new Upgrade("duration-picker", List.of("moderation-gui.yml")),
+            // The server logo above PHUWMC in the tab list header.
+            new Upgrade("tab-logo", List.of("tab.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

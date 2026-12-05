@@ -28,7 +28,8 @@ update-interval-ticks: 20
 header:
   enabled: true
   lines:
-    - ""
+    # %logo% = the server logo from the resource pack, with space below it (empty without a pack).
+    - "%logo%"
     - "%animation:title%"
     - "<gray>Welcome back, <white>%player_name%</white>"
     - ""

@@ -85,6 +85,9 @@ cat ping.json
 echo "::endgroup::"
 
 echo "::group::Resource pack web server"
+# What players get is the pack plus PHUWMC's logo (served-pack.zip); the owner's pack.zip is untouched.
+ORIGINAL_SHA=$PACK_SHA
+PACK_SHA=$(sha1sum plugins/PHUWMC/resourcepack/served-pack.zip | cut -d' ' -f1)
 curl -s -o served.zip -w "%{http_code}\n" "http://127.0.0.1:8163/$PACK_SHA.zip" | tee http-ok.txt
 curl -s -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:8163/somethingelse.zip" | tee http-404.txt
 SERVED_SHA=$(sha1sum served.zip | cut -d' ' -f1)
@@ -285,11 +288,15 @@ check "grep -q 'feature is turned off' '$OUT'" "commands of a disabled module sa
 check "grep -q 'tab.yml has a YAML error' '$LOG' && grep -q 'Could not reload' '$OUT'" "broken YAML is reported and old settings kept"
 check "grep -q 'Reloaded' '$OUT'" "reload commands report success"
 
-check "grep -q 'Resource pack loaded: 6 glyphs' '$LOG'" "the generated pack is read (6 glyphs)"
+check "grep -q 'Resource pack loaded: 7 glyphs' '$LOG'" "the generated pack is read (6 glyphs, plus PHUWMC's logo)"
+check "[ \"\$(sha1sum plugins/PHUWMC/resourcepack/pack.zip | cut -d' ' -f1)\" = '$ORIGINAL_SHA' ] && [ '$PACK_SHA' != '$ORIGINAL_SHA' ]" "the owner's pack.zip is never changed; the served pack has the logo added"
+check "unzip -l served.zip | grep -q 'assets/phuwmc/textures/font/phuwmc_extra_logo.png' && unzip -p served.zip assets/phuwmc/font/ranks.json | grep -q 'phuwmc_extra_logo.png' && unzip -l served.zip | grep -q 'admin.png'" "the served pack holds the logo texture and its glyph, next to the pack's own"
+check "[ -f plugins/PHUWMC/resourcepack/logo.png ] && grep -q '%logo%' plugins/PHUWMC/tab.yml" "logo.png is created, and the tab header starts with %logo%"
 check "grep -q 'Serving the resource pack on port 8163' '$LOG'" "the pack web server starts"
 check "[ \"\$(cat http-ok.txt)\" = 200 ] && [ \"\$SERVED_SHA\" = \"\$PACK_SHA\" ]" "the pack is served with the right checksum"
 check "[ \"\$(cat http-404.txt)\" = 404 ]" "other paths on the pack server return 404"
-check "grep -q 'Glyphs: .*6' '$OUT'" "/resourcepack info reports the glyphs"
+check "grep -q 'Glyphs: .*7' '$OUT'" "/resourcepack info reports the glyphs"
+check "grep -q 'logo' '$OUT'" "/resourcepack glyphs lists the logo"
 check "grep -q 'helper' '$OUT' && grep -q 'patron' '$OUT'" "/resourcepack glyphs lists the pack's names"
 check "grep -q \$'\\ue000' '$OUT'" ":admin: shortcode becomes the pack's U+E000 character"
 check "grep -q \$'\\ue004' '$OUT'" "<glyph:heart> becomes U+E004"

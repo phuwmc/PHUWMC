@@ -269,6 +269,9 @@ Player4
 - **Player names:** `player-names.format` sets how names look, and `sort-by-rank` lists higher ranks first. Individual ranks can override the format with `tab-format`.
 - **`update-interval-ticks`** controls refreshes for animations and ping. Set it to `0` to update only when someone joins, leaves or changes rank. Only text that actually changed is sent to players.
 
+
+**The server logo** sits above the title: the header starts with `%logo%`. PHUWMC adds the logo to your resource pack itself when it serves it (your `pack.zip` isn't changed), from `plugins/PHUWMC/resourcepack/logo.png`. Swap that PNG for any image and run `/resourcepack reload`. Its size and the space below it are `logo:` in `resourcepack.yml`. Without a resource pack, `%logo%` is simply empty.
+
 ## 7. MOTD (`motd.yml`)
 
 - **MOTD sets:**
@@ -860,7 +863,7 @@ Open the file in any browser. It needs no install or internet, and it opens with
 - **Hosting (`hosting.mode: self-host`):** the plugin serves the ZIP itself from port **8163**. Open that port on your host, the same way as the game port.
   - The download address is built from the address each player used to join. Set `public-address` if that doesn't reach the machine, for example behind a proxy.
   - The plugin works out the SHA-1 checksum automatically.
-  - Alternatively, use `hosting.mode: url` and upload the same ZIP somewhere yourself.
+  - Alternatively, use `hosting.mode: url` and upload the ZIP somewhere yourself: upload `resourcepack/served-pack.zip` (your pack with PHUWMC's logo added), not `pack.zip`.
 - **On join:** players are asked to download it (`prompt`, after `delay-ticks`).
 - **Required:** with `required: true`, players who decline are kicked with *"This server requires you to install the resource pack"*, plus instructions. They can rejoin and accept. A failed download gets its own message. Staff with `phuwmc.resourcepack.bypass` are never kicked.
 - **Changing the pack:** after `/resourcepack reload` with a new pack, everyone online gets it again (`resend-on-change`).
@@ -1325,6 +1328,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] As an op, every command is still there; as a Guest, tab completion only shows PHUWMC commands.
 - [ ] The server list shows the red PHUWMC MOTD and the logo icon.
 - [ ] In third-person view (F5) you see your own rank tag above your head.
+- [ ] The tab list shows the server logo above PHUWMC (adjust `logo.height`, `ascent` and `space-lines` in resourcepack.yml if it overlaps).
 - [ ] `/nametag off`: your own tag is gone in F5 but a friend still sees it; rejoin: still off; `/nametag on` brings it back.
 
 **Moderation menus** (the bot checks that the menus open, list players and show the right buttons for a Mod; the pop-up forms need a real 26.3 client)

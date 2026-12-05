@@ -23,6 +23,7 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.List;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Map;
@@ -45,7 +46,8 @@ public final class ResourcePackModule extends Module implements Listener {
 
     public record Settings(String file, boolean sendOnJoin, int delayTicks, boolean required, String prompt,
                            boolean kickOnDecline, String declineMessage, String failedMessage, boolean resendOnChange,
-                           String mode, String bindAddress, int port, String publicAddress, String url) {
+                           String mode, String bindAddress, int port, String publicAddress, String url,
+                           boolean logo, int logoHeight, int logoAscent, int logoSpace) {
         static Settings from(Cfg c) {
             return new Settings(
                     c.string("file"), c.bool("send-on-join"), c.integer("delay-ticks", 0, 600),
@@ -53,7 +55,9 @@ public final class ResourcePackModule extends Module implements Listener {
                     c.string("decline-kick-message"), c.string("failed-kick-message"), c.bool("resend-on-change"),
                     c.choice("hosting.mode", "self-host", "url"),
                     c.string("hosting.bind-address"), c.integer("hosting.port", 1, 65535),
-                    c.string("hosting.public-address").trim(), c.string("hosting.url").trim());
+                    c.string("hosting.public-address").trim(), c.string("hosting.url").trim(),
+                    c.bool("logo.enabled"), c.integer("logo.height", 4, 256), c.integer("logo.ascent", -256, 256),
+                    c.integer("logo.space-lines", 0, 20));
         }
     }
 
@@ -62,6 +66,8 @@ public final class ResourcePackModule extends Module implements Listener {
     private PackFile pack;
     private PackServer server;
     private final Set<UUID> loaded = new HashSet<>();
+    /** Other modules' images to add to the served pack (e.g. players' faces for the locator bar). */
+    private final Map<String, java.util.function.Supplier<List<PackExtras.Glyph>>> extraSources = new java.util.LinkedHashMap<>();
 
     public ResourcePackModule(PHUWMCCore plugin) {
         super(plugin, "resourcepack");
@@ -75,7 +81,33 @@ public final class ResourcePackModule extends Module implements Listener {
         ReloadResult result = loadedSettings.result().and(loadPack());
         result = result.and(startHosting());
         listen(this);
+        // %logo%: the server logo glyph and the blank lines under it, or nothing without a pack.
+        plugin.placeholders().register("logo", p -> {
+            Settings s = settings;
+            if (pack == null || !s.logo() || !pack.glyphs().containsKey("logo")) {
+                return "";
+            }
+            return "<white><glyph:logo></white>" + "\n".repeat(s.logoSpace());
+        });
         return result;
+    }
+
+    /** Lets another module add images to the served pack; call {@link #rebuild()} when they change. */
+    public void registerExtras(String id, java.util.function.Supplier<List<PackExtras.Glyph>> source) {
+        extraSources.put(id, source);
+    }
+
+    /** Builds the served pack again (new extras) and sends it to players if it changed. */
+    public void rebuild() {
+        String oldSha = pack == null ? null : pack.sha1();
+        loadPack();
+        if (server != null) {
+            server.setPack(pack);
+        }
+        String newSha = pack == null ? null : pack.sha1();
+        if (settings.resendOnChange() && newSha != null && !newSha.equals(oldSha)) {
+            plugin.getServer().getOnlinePlayers().forEach(this::send);
+        }
     }
 
     @Override
@@ -105,11 +137,55 @@ public final class ResourcePackModule extends Module implements Listener {
     @Override
     protected void onDisable() {
         stopHosting();
+        plugin.placeholders().unregister("logo");
         Glyphs.update(Map.of(), Key.key("phuwmc", "ranks"));
         loaded.clear();
     }
 
     // ---- Loading ----------------------------------------------------------------------
+
+    /** The owner's pack plus PHUWMC's own images (the logo, ...). The owner's file is never changed. */
+    private PackFile withExtras(PackFile original) throws IOException {
+        List<PackExtras.Glyph> extras = new java.util.ArrayList<>();
+        Settings s = settings;
+        if (s.logo()) {
+            Path logo = folder().resolve("logo.png");
+            if (Files.notExists(logo)) {
+                try (var in = plugin.getResource("pack-extras/logo.png")) {
+                    if (in != null) {
+                        Files.copy(in, logo);
+                    }
+                }
+            }
+            if (Files.exists(logo)) {
+                extras.add(new PackExtras.Glyph("logo", Files.readAllBytes(logo), s.logoHeight(), s.logoAscent()));
+            }
+        }
+        for (var source : extraSources.values()) {
+            try {
+                extras.addAll(source.get());
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("[resource pack] Could not add generated images: " + e);
+            }
+        }
+        if (extras.isEmpty()) {
+            return original;
+        }
+        PackExtras.Result merged = PackExtras.merge(original.bytes(), original.font(), original.glyphs(), extras);
+        if (merged.chars().isEmpty()) {
+            return original;
+        }
+        Map<String, String> glyphs = new java.util.LinkedHashMap<>(original.glyphs());
+        glyphs.putAll(merged.chars());
+        // For hosting.mode: url, this is the file to upload (it includes the logo and other extras).
+        try {
+            Files.write(folder().resolve("served-pack.zip"), merged.bytes());
+        } catch (IOException e) {
+            plugin.getLogger().warning("Could not write resourcepack/served-pack.zip: " + e.getMessage());
+        }
+        return new PackFile(merged.bytes(), PackFile.sha1(merged.bytes()), Map.copyOf(glyphs), original.font(),
+                original.warnings());
+    }
 
     public Path folder() {
         return plugin.getDataFolder().toPath().resolve("resourcepack");
@@ -134,7 +210,7 @@ public final class ResourcePackModule extends Module implements Listener {
             return ReloadResult.SUCCESS;
         }
         try {
-            PackFile read = PackFile.read(path);
+            PackFile read = withExtras(PackFile.read(path));
             pack = read;
             Glyphs.update(read.glyphs(), Key.key(read.font()));
             read.warnings().forEach(w -> plugin.getLogger().warning("[resource pack] " + w));
