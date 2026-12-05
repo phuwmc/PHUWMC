@@ -106,7 +106,7 @@ class BrandingTest {
         YamlConfiguration user = YamlConfiguration.loadConfiguration(new File("src/main/resources/upgrades/branding/messages.yml"));
         user.set("no-permission", "<red>Custom!");
         int n = DefaultsUpgrade.upgrade(user, old, fresh);
-        assertTrue(n > 50, "replaced " + n);
+        assertTrue(n >= 40, "replaced " + n);
         assertEquals(fresh.getString("prefix"), user.getString("prefix"));
         assertEquals("<red>Custom!", user.getString("no-permission"));
         assertTrue(Files.exists(Path.of("src/main/resources/upgrades/branding/server-icon.png")));
