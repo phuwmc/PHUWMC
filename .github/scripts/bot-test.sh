@@ -62,6 +62,26 @@ sounds:
     interval: 1s
 AMB
 
+# An NPC at the world spawn that greets players who come near.
+cat > plugins/PHUWMC/npcs.yml <<'NPCS'
+npcs:
+  greeter:
+    location:
+      ==: org.bukkit.Location
+      world: world
+      x: 0.5
+      y: -60.0
+      z: 0.5
+      pitch: 0.0
+      yaw: 0.0
+    name: "<gold>Greeter"
+    look-at-players: true
+    look-range: 48
+    greet: true
+    greeting: ["<gray>Welcome to PHUWMC, %player_name%!"]
+    hologram: ["<accent>Hello"]
+NPCS
+
 # Faster community rewards for the test: 5 messages instead of 50.
 cat > plugins/PHUWMC/community-rewards.yml <<'EOF'
 messages-needed: 5
@@ -215,6 +235,8 @@ print("tag give:", d.get("tagGive"))
 alllog = [re.sub(r"^\[[^]]*\]: (\[Not Secure\] )?", "", l.rstrip("\n")) for l in open(sys.argv[2], encoding="utf-8", errors="replace")]
 check(any(re.search(r"⚒ Newbie: team chat check$", l) for l in alllog), "a Guest with the Build Team tag shows it (⚒ without a pack) before their name")
 check(any(re.search(r"⚒ MOD Staffer: build team hello$", l) for l in alllog), "a Mod with the Build Team tag shows it to the left of their rank tag")
+check("Welcome to PHUWMC, Newbie!" in m1, "an NPC greets a player who comes near (once per visit)")
+check(m1.count("Welcome to PHUWMC, Newbie!") == 1, "the greeting isn't repeated while the player stays near")
 own = d.get("ownToggle", {})
 print("own tag toggle:", json.dumps(own, ensure_ascii=False))
 check(own.get("afterOff") is False and any("hidden from you" in m for m in own.get("messages", [])), "/nametag off hides your own rank tag from you")

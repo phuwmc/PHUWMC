@@ -854,6 +854,27 @@ So one level counts as much as 100 coins. Change the weights in `top.level-weigh
 
 **Placeholders:** `%team%`, `%team_members%`, `%team_leader%`, `%team_rank%`. For a leaderboard hologram, `%topteam_1_name%`, `%topteam_1_score%`, `%topteam_1_members%` and `%topteam_1_level%`, with 1 to 10 for the place. The chat hover shows the team for players in one.
 
+## NPCs (`/npc`, `npcs.yml`)
+
+NPCs are Minecraft's own **mannequins** (1.21.9+): player-shaped figures that wear any player's skin, hold items, take a pose and turn to look at the nearest player. They're saved in `npcs.yml` and appear whenever their chunk loads; they're never saved into the world, so there are no duplicates after a crash. They can't be hurt or pushed.
+
+| Command (`phuwmc.npc.admin`, Admins) | |
+|---|---|
+| `/npc create <id> [skin]` | Where you stand, facing your way |
+| `/npc skin <id> <player\|none>` | Wear that player's skin |
+| `/npc name <id> <text\|none>` | The name above it (MiniMessage) |
+| `/npc pose <id> <pose>` | standing, crouching, swimming, sleeping, sitting, spin |
+| `/npc look <id> <on\|off> [range]` | Turn to the nearest player within range |
+| `/npc equip <id> <hand\|off_hand\|head\|chest\|legs\|feet\|clear>` | Gives it the item in your hand |
+| `/npc holo <id> add <text>`, `clear`, `height <n>` | Lines floating above it; placeholders update every second |
+| `/npc greet <id> <on\|off> [message]` | Waves and says hello when a player comes within range (once per visit) |
+| `/npc cmd <id> add <player\|console> <command>` | Runs on right-click; `%player%` is who clicked |
+| `/npc msg <id> add <text>` | Sent to whoever right-clicks |
+| `/npc sound <id> <sound\|none>`, `/npc cooldown <id> <seconds>` | Click sound; time between one player's clicks |
+| `/npc movehere`, `tp`, `info`, `list`, `remove`, `reload` | |
+
+Clicking an NPC also makes it swing its arm.
+
 ## Locator heads (`locator.yml`)
 
 Minecraft's locator bar (above the hotbar, 1.21.6+) shows nearby players as coloured dots. With locator heads on, each player shows as **their own face**.
@@ -1390,6 +1411,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] As an op, every command is still there; as a Guest, tab completion only shows PHUWMC commands.
 - [ ] The server list shows the red PHUWMC MOTD and the logo icon.
 - [ ] In third-person view (F5) you see your own rank tag above your head.
+- [ ] `/npc create test Notch`: the NPC has Notch's skin, looks at you, `/npc holo test add Hi` floats above it, `/npc greet test on Hello!` greets you when you walk up, and right-clicking runs its commands.
 - [ ] After a restart, other players show as their faces on your locator bar (not dots).
 - [ ] The tab list shows the server logo above PHUWMC (adjust `logo.height`, `ascent` and `space-lines` in resourcepack.yml if it overlaps).
 - [ ] `/nametag off`: your own tag is gone in F5 but a friend still sees it; rejoin: still off; `/nametag on` brings it back.

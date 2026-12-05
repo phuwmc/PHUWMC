@@ -29,6 +29,21 @@ final class Npc {
     final Map<EquipmentSlot, ItemStack> equipment = new EnumMap<>(EquipmentSlot.class);
     final List<ClickCommand> commands = new ArrayList<>();
     final List<String> messages = new ArrayList<>();
+    /** Lines floating above the NPC (MiniMessage + placeholders, redrawn every second). */
+    final List<String> hologram = new ArrayList<>();
+    double hologramHeight = 0.5;
+    /** Wave and say these when a player comes within look range (once per visit). */
+    boolean greet = false;
+    final List<String> greeting = new ArrayList<>();
+    /** Played to the clicker, e.g. minecraft:entity.villager.yes ("" = none). */
+    String clickSound = "";
+    /** Seconds between one player's clicks. */
+    double cooldown = 1;
+
+    /** The hologram display riding the NPC, while spawned. */
+    UUID hologramEntity;
+    /** Players near the NPC right now (for greeting once per visit). */
+    final java.util.Set<UUID> near = new java.util.HashSet<>();
 
     /** The entity while spawned (its chunk is loaded), else null. */
     UUID entity;

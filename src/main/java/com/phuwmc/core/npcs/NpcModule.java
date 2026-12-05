@@ -65,6 +65,7 @@ public final class NpcModule extends Module implements Listener {
         ReloadResult r = load();
         listen(this);
         repeat(this::lookTick, 20, 2);
+        repeat(this::hologramTick, 40, 20);
         spawnLoaded();
         return r;
     }
@@ -150,6 +151,12 @@ public final class NpcModule extends Module implements Listener {
                     }
                 }
                 n.messages.addAll(s.getStringList("messages"));
+                n.hologram.addAll(s.getStringList("hologram"));
+                n.hologramHeight = Math.max(-2, Math.min(5, s.getDouble("hologram-height", 0.5)));
+                n.greet = s.getBoolean("greet", false);
+                n.greeting.addAll(s.getStringList("greeting"));
+                n.clickSound = s.getString("click-sound", "");
+                n.cooldown = Math.max(0, Math.min(3600, s.getDouble("cooldown", 1)));
                 npcs.put(n.id, n);
             }
         }
@@ -161,7 +168,9 @@ public final class NpcModule extends Module implements Listener {
         YamlConfiguration y = new YamlConfiguration();
         y.options().setHeader(List.of("PHUWMC NPCs. Made and changed with /npc; you can also edit this file and run /npc reload.",
                 "Each NPC: location, name (MiniMessage), skin (a player name), pose (" + String.join(", ", POSES) + "),",
-                "look-at-players, look-range, show-name, equipment, commands (as: player|console, %player% = who clicked), messages."));
+                "look-at-players, look-range, show-name, equipment, commands (as: player|console, %player% = who clicked), messages,",
+                "hologram (lines above it), hologram-height, greet + greeting (wave and say hello when someone walks up),",
+                "click-sound, cooldown (seconds between one player's clicks)."));
         for (Npc n : npcs.values()) {
             String p = "npcs." + n.id + ".";
             y.set(p + "location", n.location);
@@ -178,6 +187,12 @@ public final class NpcModule extends Module implements Listener {
             }
             y.set(p + "commands", cmds);
             y.set(p + "messages", n.messages);
+            y.set(p + "hologram", n.hologram);
+            y.set(p + "hologram-height", n.hologramHeight);
+            y.set(p + "greet", n.greet);
+            y.set(p + "greeting", n.greeting);
+            y.set(p + "click-sound", n.clickSound);
+            y.set(p + "cooldown", n.cooldown);
         }
         try {
             y.save(file);
@@ -243,9 +258,50 @@ public final class NpcModule extends Module implements Listener {
             }
         });
         n.entity = m.getUniqueId();
+        if (!n.hologram.isEmpty()) {
+            org.bukkit.entity.TextDisplay d = w.spawn(n.location.clone().add(0, 2, 0), org.bukkit.entity.TextDisplay.class, e -> {
+                e.setPersistent(false);
+                e.getPersistentDataContainer().set(key, PersistentDataType.STRING, n.id);
+                e.addScoreboardTag("phuwmc_npc_holo");
+                e.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+                e.setDefaultBackground(false);
+                e.setBackgroundColor(org.bukkit.Color.fromARGB(0, 0, 0, 0));
+                e.setShadowed(true);
+                // Above the name (and above the head when the name is hidden).
+                e.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0, (float) n.hologramHeight + (n.showName ? 0.3f : 0f), 0),
+                        new org.joml.AxisAngle4f(), new org.joml.Vector3f(1, 1, 1), new org.joml.AxisAngle4f()));
+                e.text(hologramText(n, null));
+            });
+            m.addPassenger(d);
+            n.hologramEntity = d.getUniqueId();
+        }
+    }
+
+    private net.kyori.adventure.text.Component hologramText(Npc n, Player viewer) {
+        return Text.parse(plugin.placeholders().apply(String.join("\n", n.hologram), viewer));
+    }
+
+    /** Redraws holograms with placeholders (shared by everyone, so server-wide placeholders). */
+    private void hologramTick() {
+        for (Npc n : npcs.values()) {
+            if (n.hologramEntity == null || n.hologram.stream().noneMatch(com.phuwmc.core.core.Placeholders::isDynamic)) {
+                continue;
+            }
+            Entity e = Bukkit.getEntity(n.hologramEntity);
+            if (e instanceof org.bukkit.entity.TextDisplay d && d.isValid()) {
+                d.text(hologramText(n, null));
+            }
+        }
     }
 
     void despawn(Npc n) {
+        if (n.hologramEntity != null) {
+            Entity h = Bukkit.getEntity(n.hologramEntity);
+            if (h != null) {
+                h.remove();
+            }
+            n.hologramEntity = null;
+        }
         Mannequin m = entity(n);
         if (m != null) {
             m.remove();
@@ -260,7 +316,7 @@ public final class NpcModule extends Module implements Listener {
     /** Turns NPCs to the nearest player within their look range (each player sees the same). */
     private void lookTick() {
         for (Npc n : npcs.values()) {
-            if (!n.lookAtPlayers) {
+            if (!n.lookAtPlayers && !n.greet) {
                 continue;
             }
             Mannequin m = entity(n);
@@ -269,12 +325,24 @@ public final class NpcModule extends Module implements Listener {
             }
             Player nearest = null;
             double best = n.lookRange * n.lookRange;
+            java.util.Set<UUID> nowNear = new java.util.HashSet<>();
             for (Player p : m.getWorld().getPlayers()) {
                 double d = p.getLocation().distanceSquared(n.location);
+                if (d <= n.lookRange * n.lookRange && !p.getGameMode().name().equals("SPECTATOR")) {
+                    nowNear.add(p.getUniqueId());
+                    if (n.greet && !n.near.contains(p.getUniqueId())) {
+                        greet(n, m, p);
+                    }
+                }
                 if (d <= best && !p.getGameMode().name().equals("SPECTATOR")) {
                     best = d;
                     nearest = p;
                 }
+            }
+            n.near.clear();
+            n.near.addAll(nowNear);
+            if (!n.lookAtPlayers) {
+                continue;
             }
             Location base = n.location;
             if (nearest == null) {
@@ -288,6 +356,14 @@ public final class NpcModule extends Module implements Listener {
             float yaw = (float) Math.toDegrees(Math.atan2(-to.getX(), to.getZ()));
             float pitch = (float) Math.toDegrees(-Math.atan2(to.getY(), Math.sqrt(to.getX() * to.getX() + to.getZ() * to.getZ())));
             m.setRotation(yaw, pitch);
+        }
+    }
+
+    /** A player walked up: wave, and say the greeting (to them only). */
+    private void greet(Npc n, Mannequin m, Player p) {
+        m.swingMainHand();
+        for (String line : n.greeting) {
+            p.sendMessage(Text.parse(plugin.placeholders().apply(line, p)));
         }
     }
 
@@ -350,8 +426,24 @@ public final class NpcModule extends Module implements Listener {
         Player p = event.getPlayer();
         long now = System.currentTimeMillis();
         Long last = lastClick.put(p.getUniqueId(), now);
-        if (n == null || (last != null && now - last < 500)) {
+        if (n == null || (last != null && now - last < Math.max(250, (long) (n.cooldown * 1000)))) {
+            if (last != null) {
+                lastClick.put(p.getUniqueId(), last); // a click during the cooldown doesn't restart it
+            }
             return;
+        }
+        Mannequin clicked = entity(n);
+        if (clicked != null) {
+            clicked.swingMainHand();
+        }
+        if (!n.clickSound.isBlank()) {
+            try {
+                String k = n.clickSound.trim().toLowerCase(Locale.ROOT);
+                p.playSound(net.kyori.adventure.sound.Sound.sound(net.kyori.adventure.key.Key.key(k.contains(":") ? k : "minecraft:" + k),
+                        net.kyori.adventure.sound.Sound.Source.NEUTRAL, 1f, 1f), net.kyori.adventure.sound.Sound.Emitter.self());
+            } catch (RuntimeException ignored) {
+                // not a valid sound name: ignored
+            }
         }
         for (String line : n.messages) {
             p.sendMessage(Text.parse(plugin.placeholders().apply(line, p)));

@@ -28,7 +28,7 @@ import java.util.Locale;
 public final class NpcCommand extends CoreCommand {
 
     private static final List<String> SUBS = List.of("create", "remove", "list", "info", "tp", "movehere", "skin", "name",
-            "pose", "look", "equip", "cmd", "msg", "reload");
+            "pose", "look", "equip", "cmd", "msg", "holo", "greet", "sound", "cooldown", "reload");
     private static final List<String> SLOTS = List.of("hand", "off_hand", "head", "chest", "legs", "feet");
 
     private final NpcModule m;
@@ -114,7 +114,9 @@ public final class NpcCommand extends CoreCommand {
                         Placeholder.unparsed("where", l.getWorld().getName() + " " + l.getBlockX() + ", " + l.getBlockY() + ", " + l.getBlockZ()),
                         Placeholder.unparsed("commands", String.valueOf(n.commands.size())),
                         Placeholder.unparsed("messages", String.valueOf(n.messages.size())),
-                        Placeholder.unparsed("spawned", m.entity(n) != null ? "yes" : "no (chunk not loaded)"));
+                        Placeholder.unparsed("spawned", m.entity(n) != null ? "yes" : "no (chunk not loaded)"),
+                        Placeholder.unparsed("holo", String.valueOf(n.hologram.size())),
+                        Placeholder.unparsed("greet", n.greet ? "yes" : "no"));
             }
             case "tp" -> {
                 Player p = requirePlayer(sender);
@@ -225,6 +227,57 @@ public final class NpcCommand extends CoreCommand {
                 m.changed(n);
                 say(sender, "changed", "id", id);
             }
+            case "holo" -> {
+                if (args.length >= 3 && args[2].equalsIgnoreCase("clear")) {
+                    n.hologram.clear();
+                } else if (args.length >= 4 && args[2].equalsIgnoreCase("add")) {
+                    n.hologram.add(String.join(" ", Arrays.copyOfRange(args, 3, args.length)));
+                } else if (args.length == 4 && args[2].equalsIgnoreCase("height")) {
+                    try {
+                        n.hologramHeight = Math.max(-2, Math.min(5, Double.parseDouble(args[3])));
+                    } catch (NumberFormatException e) {
+                        usage(sender, "/npc holo <id> height <blocks>");
+                        return;
+                    }
+                } else {
+                    usage(sender, "/npc holo <id> add <text>  |  clear  |  height <blocks>");
+                    return;
+                }
+                m.changed(n);
+                say(sender, "changed", "id", id);
+            }
+            case "greet" -> {
+                if (args.length < 3) {
+                    usage(sender, "/npc greet <id> <on|off> [message]");
+                    return;
+                }
+                n.greet = args[2].equalsIgnoreCase("on");
+                if (args.length >= 4) {
+                    n.greeting.clear();
+                    n.greeting.add(String.join(" ", Arrays.copyOfRange(args, 3, args.length)));
+                }
+                m.changed(n);
+                say(sender, "changed", "id", id);
+            }
+            case "sound" -> {
+                if (rest.isBlank()) {
+                    usage(sender, "/npc sound <id> <sound|none>");
+                    return;
+                }
+                n.clickSound = rest.equalsIgnoreCase("none") ? "" : rest;
+                m.changed(n);
+                say(sender, "changed", "id", id);
+            }
+            case "cooldown" -> {
+                try {
+                    n.cooldown = Math.max(0, Math.min(3600, Double.parseDouble(rest)));
+                } catch (NumberFormatException e) {
+                    usage(sender, "/npc cooldown <id> <seconds>");
+                    return;
+                }
+                m.changed(n);
+                say(sender, "changed", "id", id);
+            }
             default -> messages().sendList(sender, "npcs.help");
         }
     }
@@ -254,6 +307,9 @@ public final class NpcCommand extends CoreCommand {
                     yield o;
                 }
                 case "cmd", "msg" -> List.of("add", "clear");
+                case "holo" -> List.of("add", "clear", "height");
+                case "greet" -> List.of("on", "off");
+                case "sound" -> List.of("none", "minecraft:entity.villager.yes", "minecraft:block.note_block.pling");
                 case "skin", "create" -> visiblePlayers(sender);
                 default -> List.of();
             };
