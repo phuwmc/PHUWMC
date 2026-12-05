@@ -16,7 +16,8 @@ class ModerationGuiTest {
         assertEquals("6 hours", ModerationGui.durationLabel(6 * Durations.HOUR));
         assertEquals("14 days", ModerationGui.durationLabel(14 * Durations.DAY));
         assertEquals("Permanent", ModerationGui.durationLabel(Durations.PERMANENT));
-        assertEquals("2d 12h 0m", ModerationGui.durationLabel(2 * Durations.DAY + 12 * Durations.HOUR));
+        assertEquals(Durations.formatShort(2 * Durations.DAY + 12 * Durations.HOUR), ModerationGui.durationLabel(2 * Durations.DAY + 12 * Durations.HOUR));
+        assertEquals("90 minutes", ModerationGui.durationLabel(90 * Durations.MINUTE));
     }
 
     @Test

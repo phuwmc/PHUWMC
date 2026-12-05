@@ -740,12 +740,15 @@ public final class ModerationGui {
         long[] units = {Durations.DAY, Durations.HOUR, Durations.MINUTE};
         String[] names = {"day", "hour", "minute"};
         for (int i = 0; i < units.length; i++) {
+            if (ms >= units[i] && ms % units[i] != 0 && ms >= Durations.DAY) {
+                break; // mixed days and hours: "2d12h"
+            }
             if (ms >= units[i] && ms % units[i] == 0) {
                 long n = ms / units[i];
                 return n + " " + names[i] + (n == 1 ? "" : "s");
             }
         }
-        return Durations.format(ms);
+        return Durations.formatShort(ms);
     }
 
     private boolean withinLimit(long ms, long limit) {
