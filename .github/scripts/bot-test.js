@@ -67,7 +67,7 @@ function join(name) {
       if (meta.name !== "player_chat" && meta.name !== "system_chat" && meta.name !== "profileless_chat") return;
       try {
         const raw = JSON.stringify(data);
-        if (raw.includes("back again everyone")) (session.rawChat = session.rawChat || []).push(raw);
+        if (raw.includes("back again everyone") || raw.includes("team chat check")) (session.rawChat = session.rawChat || []).push(raw);
       } catch (e) { }
     });
     bot.on("messagestr", (msg, position) => {
@@ -223,6 +223,20 @@ async function say(bot, text, wait = 2600) {
     await sleep(500);
     try { if (staff.bot.currentWindow) staff.bot.closeWindow(staff.bot.currentWindow); } catch (e) { }
     await sleep(800);
+
+    // ---- Teams: Staffer creates one, invites Newbie, Newbie teleports to Staffer for a coin ----
+    await say(staff.bot, "/team create Phuwers");
+    await say(staff.bot, "/team invite Newbie");
+    await say(bot, "/team accept");
+    await say(bot, "/team info", 3000);
+    await say(bot, "team chat check");
+    await say(bot, "/team tp Staffer", 5500); // 3-second countdown; the bot stands still
+    await say(bot, "/coins");
+    await say(staff.bot, "/topteams", 3000);
+    await say(bot, "/team leave");
+    await say(staff.bot, "/team disband");
+    await say(staff.bot, "/team disband confirm");
+    await say(staff.bot, "/team info");
 
     // ---- /fly in Survival: on, after a teleport, after dying, after a game mode change, after rejoining ----
     const fly = (result.fly = {});

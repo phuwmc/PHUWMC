@@ -1,0 +1,974 @@
+package com.phuwmc.core.teams;
+
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.Cfg;
+import com.phuwmc.core.core.ConfigFile;
+import com.phuwmc.core.core.CoreCommand;
+import com.phuwmc.core.core.Durations;
+import com.phuwmc.core.core.Module;
+import com.phuwmc.core.core.ReloadResult;
+import com.phuwmc.core.core.Text;
+import com.phuwmc.core.economy.CoinLedger;
+import com.phuwmc.core.economy.EconomyModule;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Location;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Teams (teams.yml): up to 10 players (configurable) with a leader. /team for everything,
+ * /topteams for the leaderboard, and %team% for the chat hover and other text.
+ *
+ * <p>Teams live in the database (teams, team_members) and in memory; every change is made in
+ * memory on the main thread first, then saved. /team tp costs coins, only after a countdown
+ * the player stood still through, and is separate from /tp.
+ */
+public final class TeamsModule extends Module implements Listener {
+
+    public static final String USE = "phuwmc.team", TP = "phuwmc.team.tp", TOP = "phuwmc.team.top";
+
+    public record Settings(int maxMembers, int nameMin, int nameMax, long inviteMs, boolean tpEnabled, long tpCost,
+                           int tpSeconds, double tpMaxMove, double levelWeight, double coinWeight, int topMinMembers,
+                           long refreshMs) {
+        static Settings from(Cfg c) {
+            Long invite = Durations.parseInterval(c.string("invite-expiry"));
+            if (invite == null) {
+                c.warn("invite-expiry '" + c.string("invite-expiry") + "' isn't a time like 5m. Using 5m.");
+                invite = 5 * Durations.MINUTE;
+            }
+            Long refresh = Durations.parseInterval(c.string("top.refresh"));
+            if (refresh == null || refresh < 10 * Durations.SECOND) {
+                c.warn("top.refresh should be a time of at least 10s. Using 1m.");
+                refresh = Durations.MINUTE;
+            }
+            int min = c.integer("name.min-length", 1, 32), max = c.integer("name.max-length", 1, 32);
+            if (max < min) {
+                c.warn("name.max-length is below name.min-length. Using " + min + " for both.");
+                max = min;
+            }
+            return new Settings(c.integer("max-members", 2, 100), min, max, invite, c.bool("teleport.enabled"),
+                    c.integer("teleport.cost", 0, 1_000_000), c.integer("teleport.countdown-seconds", 0, 60),
+                    c.decimal("teleport.max-move", 0.1, 10.0), c.decimal("top.level-weight", 0, 1_000_000),
+                    c.decimal("top.coin-weight", 0, 1_000_000), c.integer("top.min-members", 1, 100), refresh);
+        }
+    }
+
+    /** A team in memory. Members are changed on the main thread only. */
+    static final class Team {
+        final int id;
+        volatile String name;
+        volatile UUID leader;
+        final long created;
+        final Set<UUID> members = ConcurrentHashMap.newKeySet();
+
+        Team(int id, String name, UUID leader, long created) {
+            this.id = id;
+            this.name = name;
+            this.leader = leader;
+            this.created = created;
+        }
+    }
+
+    record Invite(int teamId, UUID from, long expires) {
+    }
+
+    /** A team's place on the leaderboard. */
+    public record Ranked(int teamId, String name, int members, double averageLevel, double averageCoins, long score) {
+    }
+
+    private final class PendingTp {
+        final UUID target;
+        final Location start;
+        int ticksLeft;
+
+        PendingTp(UUID target, Location start, int ticks) {
+            this.target = target;
+            this.start = start;
+            this.ticksLeft = ticks;
+        }
+    }
+
+    private final ConfigFile file;
+    private volatile Settings settings;
+    private final Map<Integer, Team> teams = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> memberOf = new ConcurrentHashMap<>();
+    private final Map<UUID, Invite> invites = new ConcurrentHashMap<>();
+    private final Map<UUID, PendingTp> teleports = new ConcurrentHashMap<>();
+    private final Set<UUID> busy = ConcurrentHashMap.newKeySet();
+    private volatile List<Ranked> ranking = List.of();
+
+    public TeamsModule(PHUWMCCore plugin) {
+        super(plugin, "teams");
+        this.file = new ConfigFile(plugin, "teams.yml");
+    }
+
+    @Override
+    protected ReloadResult onEnable() {
+        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
+        if (!plugin.database().isOpen()) {
+            plugin.getLogger().severe("Teams need the database (data/phuwmc.db), which isn't available. The teams module is OFF.");
+            return ReloadResult.FAILED;
+        }
+        try {
+            plugin.database().query(this::loadAll).get();
+        } catch (Exception e) {
+            plugin.getLogger().severe("Could not load teams: " + e.getMessage() + ". The teams module is OFF.");
+            return ReloadResult.FAILED;
+        }
+        listen(this);
+        repeat(this::tickTeleports, 1, 1);
+        repeat(this::refreshRanking, 40, Math.max(200, settings.refreshMs() / 50));
+        registerPlaceholders();
+        return loaded.result();
+    }
+
+    @Override
+    protected ReloadResult onReload() {
+        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        if (loaded.value() == null) {
+            return ReloadResult.FAILED;
+        }
+        settings = loaded.value();
+        refreshRanking();
+        return loaded.result();
+    }
+
+    @Override
+    protected void onDisable() {
+        for (String k : placeholderKeys()) {
+            plugin.placeholders().unregister(k);
+        }
+        teleports.clear();
+        invites.clear();
+    }
+
+    public Settings settings() {
+        return settings;
+    }
+
+    private Object loadAll(Connection c) throws SQLException {
+        teams.clear();
+        memberOf.clear();
+        try (var rs = c.createStatement().executeQuery("SELECT id, name, leader, created FROM teams")) {
+            while (rs.next()) {
+                Team t = new Team(rs.getInt(1), rs.getString(2), UUID.fromString(rs.getString(3)), rs.getLong(4));
+                teams.put(t.id, t);
+            }
+        }
+        try (var rs = c.createStatement().executeQuery("SELECT uuid, team_id FROM team_members")) {
+            while (rs.next()) {
+                Team t = teams.get(rs.getInt(2));
+                if (t != null) {
+                    UUID id = UUID.fromString(rs.getString(1));
+                    t.members.add(id);
+                    memberOf.put(id, t.id);
+                }
+            }
+        }
+        return null;
+    }
+
+    // ---- Lookups (any thread) ----------------------------------------------------------
+
+    Team teamOf(UUID player) {
+        Integer id = memberOf.get(player);
+        return id == null ? null : teams.get(id);
+    }
+
+    Team byName(String name) {
+        for (Team t : teams.values()) {
+            if (t.name.equalsIgnoreCase(name)) {
+                return t;
+            }
+        }
+        return null;
+    }
+
+    /** The team name of a player, or "" (for placeholders and other modules). */
+    public String teamName(UUID player) {
+        Team t = teamOf(player);
+        return t == null ? "" : t.name;
+    }
+
+    public List<Ranked> ranking() {
+        return ranking;
+    }
+
+    // ---- Placeholders -----------------------------------------------------------------
+
+    private static final int TOP_PLACEHOLDERS = 10;
+
+    private List<String> placeholderKeys() {
+        List<String> keys = new ArrayList<>(List.of("team", "team_members", "team_leader", "team_rank"));
+        for (int i = 1; i <= TOP_PLACEHOLDERS; i++) {
+            for (String part : List.of("name", "score", "members", "level")) {
+                keys.add("topteam_" + i + "_" + part);
+            }
+        }
+        return keys;
+    }
+
+    private void registerPlaceholders() {
+        var ph = plugin.placeholders();
+        ph.register("team", p -> p == null ? "" : Text.escape(teamName(p.getUniqueId())));
+        ph.register("team_members", p -> {
+            Team t = p == null ? null : teamOf(p.getUniqueId());
+            return t == null ? "" : String.valueOf(t.members.size());
+        });
+        ph.register("team_leader", p -> {
+            Team t = p == null ? null : teamOf(p.getUniqueId());
+            return t == null ? "" : plugin.resolveName(t.leader);
+        });
+        ph.register("team_rank", p -> {
+            Team t = p == null ? null : teamOf(p.getUniqueId());
+            if (t == null) {
+                return "";
+            }
+            List<Ranked> r = ranking;
+            for (int i = 0; i < r.size(); i++) {
+                if (r.get(i).teamId() == t.id) {
+                    return String.valueOf(i + 1);
+                }
+            }
+            return "";
+        });
+        for (int i = 1; i <= TOP_PLACEHOLDERS; i++) {
+            int place = i - 1;
+            ph.register("topteam_" + i + "_name", p -> {
+                List<Ranked> r = ranking;
+                return place < r.size() ? Text.escape(r.get(place).name()) : "-";
+            });
+            ph.register("topteam_" + i + "_score", p -> {
+                List<Ranked> r = ranking;
+                return place < r.size() ? com.phuwmc.core.core.Currency.number(r.get(place).score()) : "";
+            });
+            ph.register("topteam_" + i + "_members", p -> {
+                List<Ranked> r = ranking;
+                return place < r.size() ? String.valueOf(r.get(place).members()) : "";
+            });
+            ph.register("topteam_" + i + "_level", p -> {
+                List<Ranked> r = ranking;
+                return place < r.size() ? String.format(Locale.ROOT, "%.1f", r.get(place).averageLevel()) : "";
+            });
+        }
+    }
+
+    // ---- Ranking ----------------------------------------------------------------------
+
+    /** Recalculates every team's score from the database (levels and balances). */
+    CompletableFuture<List<Ranked>> refreshRanking() {
+        Settings s = settings;
+        Map<Integer, String> names = new java.util.HashMap<>();
+        teams.values().forEach(t -> names.put(t.id, t.name));
+        return plugin.database().query(c -> {
+            List<Ranked> out = new ArrayList<>();
+            try (PreparedStatement q = c.prepareStatement("SELECT m.team_id, COUNT(*), AVG(COALESCE(l.level, 1)),"
+                    + " AVG(COALESCE(b.coins, 0)) FROM team_members m LEFT JOIN levels l ON l.uuid = m.uuid"
+                    + " LEFT JOIN balances b ON b.uuid = m.uuid GROUP BY m.team_id")) {
+                try (var rs = q.executeQuery()) {
+                    while (rs.next()) {
+                        String name = names.get(rs.getInt(1));
+                        int members = rs.getInt(2);
+                        if (name == null || members < s.topMinMembers()) {
+                            continue;
+                        }
+                        double level = rs.getDouble(3), coins = rs.getDouble(4);
+                        out.add(new Ranked(rs.getInt(1), name, members, level, coins,
+                                TeamScore.score(level, coins, s.levelWeight(), s.coinWeight())));
+                    }
+                }
+            }
+            out.sort(Comparator.comparingLong(Ranked::score).reversed().thenComparing(Ranked::name, String.CASE_INSENSITIVE_ORDER));
+            return List.copyOf(out);
+        }).whenComplete((r, e) -> {
+            if (e == null) {
+                ranking = r;
+            } else {
+                plugin.getLogger().warning("[Teams] Could not work out the leaderboard: " + e.getMessage());
+            }
+        });
+    }
+
+    // ---- Changes (main thread) -----------------------------------------------------------
+
+    private void save(String what, com.phuwmc.core.core.Database.Task<Object> task) {
+        plugin.database().transaction(task).whenComplete((r, e) -> {
+            if (e != null) {
+                plugin.getLogger().warning("[Teams] Could not save (" + what + "): " + e.getMessage());
+            }
+        });
+    }
+
+    private void addMember(Team t, UUID id) {
+        t.members.add(id);
+        memberOf.put(id, t.id);
+        long now = System.currentTimeMillis();
+        save("join", c -> {
+            try (PreparedStatement s = c.prepareStatement("INSERT OR REPLACE INTO team_members(uuid, team_id, joined) VALUES(?,?,?)")) {
+                s.setString(1, id.toString());
+                s.setInt(2, t.id);
+                s.setLong(3, now);
+                s.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    private void removeMember(Team t, UUID id) {
+        t.members.remove(id);
+        memberOf.remove(id, t.id);
+        save("leave", c -> {
+            try (PreparedStatement s = c.prepareStatement("DELETE FROM team_members WHERE uuid=? AND team_id=?")) {
+                s.setString(1, id.toString());
+                s.setInt(2, t.id);
+                s.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    private void setLeader(Team t, UUID id) {
+        t.leader = id;
+        save("leader", c -> {
+            try (PreparedStatement s = c.prepareStatement("UPDATE teams SET leader=? WHERE id=?")) {
+                s.setString(1, id.toString());
+                s.setInt(2, t.id);
+                s.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    private void disband(Team t) {
+        teams.remove(t.id);
+        t.members.forEach(m -> memberOf.remove(m, t.id));
+        invites.values().removeIf(i -> i.teamId() == t.id);
+        save("disband", c -> {
+            try (PreparedStatement s = c.prepareStatement("DELETE FROM team_members WHERE team_id=?")) {
+                s.setInt(1, t.id);
+                s.executeUpdate();
+            }
+            try (PreparedStatement s = c.prepareStatement("DELETE FROM teams WHERE id=?")) {
+                s.setInt(1, t.id);
+                s.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    /** Sends a team message to every online member. */
+    private void tellTeam(Team t, String key, TagResolver... tags) {
+        for (UUID m : t.members) {
+            Player p = plugin.getServer().getPlayer(m);
+            if (p != null) {
+                plugin.messages().send(p, key, tags);
+            }
+        }
+    }
+
+    private TagResolver teamTag(Team t) {
+        return Placeholder.unparsed("team", t.name);
+    }
+
+    // ---- Teleport -----------------------------------------------------------------------
+
+    private void tickTeleports() {
+        if (teleports.isEmpty()) {
+            return;
+        }
+        Settings s = settings;
+        for (var it = teleports.entrySet().iterator(); it.hasNext(); ) {
+            var entry = it.next();
+            Player p = plugin.getServer().getPlayer(entry.getKey());
+            PendingTp tp = entry.getValue();
+            Player target = plugin.getServer().getPlayer(tp.target);
+            if (p == null) {
+                it.remove();
+                continue;
+            }
+            Team team = teamOf(p.getUniqueId());
+            if (target == null || team == null || !team.members.contains(tp.target)) {
+                it.remove();
+                plugin.messages().send(p, "teams.tp-cancelled-target");
+                continue;
+            }
+            Location now = p.getLocation();
+            if (!now.getWorld().equals(tp.start.getWorld()) || now.distanceSquared(tp.start) > s.tpMaxMove() * s.tpMaxMove()) {
+                it.remove();
+                plugin.messages().send(p, "teams.tp-cancelled-moved");
+                continue;
+            }
+            if (tp.ticksLeft % 20 == 0 && tp.ticksLeft > 0) {
+                plugin.messages().send(p, "teams.tp-countdown", Placeholder.unparsed("player", target.getName()),
+                        Placeholder.unparsed("seconds", String.valueOf(tp.ticksLeft / 20)));
+            }
+            if (tp.ticksLeft-- <= 0) {
+                it.remove();
+                finishTeleport(p, target);
+            }
+        }
+    }
+
+    private void finishTeleport(Player p, Player target) {
+        long cost = settings.tpCost();
+        UUID id = p.getUniqueId();
+        CompletableFuture<Long> charge = cost <= 0 || !plugin.isModuleEnabled("economy")
+                ? CompletableFuture.completedFuture(-1L)
+                : plugin.database().transaction(c -> CoinLedger.spend(c, id, cost, "team-tp", "/team tp " + target.getName()));
+        charge.whenComplete((balance, e) -> plugin.sync(() -> {
+            if (e != null) {
+                Throwable cause = e instanceof java.util.concurrent.CompletionException && e.getCause() != null ? e.getCause() : e;
+                if (cause instanceof CoinLedger.CoinException) {
+                    plugin.messages().send(p, "teams.tp-no-coins", EconomyModule.amountTag("cost", cost));
+                } else {
+                    plugin.getLogger().warning("[Teams] Could not charge " + p.getName() + " for /team tp: " + cause.getMessage());
+                    plugin.messages().send(p, "command-error");
+                }
+                return;
+            }
+            boolean charged = balance >= 0;
+            EconomyModule eco = plugin.economy();
+            if (charged && eco != null) {
+                eco.cached(id, balance);
+            }
+            if (!p.isOnline() || !target.isOnline()) {
+                refund(id, charged ? cost : 0, "the player left");
+                return;
+            }
+            p.teleportAsync(target.getLocation(), PlayerTeleportEvent.TeleportCause.COMMAND).whenComplete((ok, err) -> plugin.sync(() -> {
+                if (Boolean.TRUE.equals(ok)) {
+                    plugin.getLogger().info("[Teams] " + p.getName() + " teleported to " + target.getName()
+                            + (charged ? " for " + cost + " coin(s)." : "."));
+                    plugin.messages().send(p, charged ? "teams.tp-done-paid" : "teams.tp-done",
+                            Placeholder.unparsed("player", target.getName()), EconomyModule.amountTag("cost", cost),
+                            EconomyModule.amountTag("balance", Math.max(0, balance)));
+                } else {
+                    refund(id, charged ? cost : 0, "the teleport was blocked");
+                    if (p.isOnline()) {
+                        plugin.messages().send(p, "teams.tp-failed");
+                    }
+                }
+            }));
+        }));
+    }
+
+    private void refund(UUID id, long amount, String why) {
+        if (amount <= 0) {
+            return;
+        }
+        EconomyModule eco = plugin.economy();
+        long max = eco != null ? eco.settings().maxBalance() : Long.MAX_VALUE;
+        plugin.database().transaction(c -> CoinLedger.give(c, id, amount, max, "refund", "CONSOLE", "/team tp refund: " + why))
+                .whenComplete((b, e) -> plugin.sync(() -> {
+                    if (e == null && eco != null) {
+                        eco.cached(id, b);
+                    }
+                }));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        teleports.remove(id);
+        invites.remove(id);
+    }
+
+    // ---- Commands -------------------------------------------------------------------
+
+    public static List<CoreCommand> commands(PHUWMCCore plugin, TeamsModule module) {
+        return List.of(new TeamCommand(plugin, module), new TopTeamsCommand(plugin, module));
+    }
+
+    static final class TeamCommand extends CoreCommand {
+        private final TeamsModule m;
+        private final Map<UUID, Long> disbandConfirm = new ConcurrentHashMap<>();
+
+        TeamCommand(PHUWMCCore plugin, TeamsModule module) {
+            super(plugin, "team", "Create and manage your team", List.of("teams"), "teams", USE);
+            this.m = module;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            String sub = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
+            if (sub.equals("list")) {
+                list(sender);
+                return;
+            }
+            if (sub.equals("info") && args.length >= 2) {
+                info(sender, args[1]);
+                return;
+            }
+            if (sub.equals("help")) {
+                messages().sendList(sender, "teams.help");
+                return;
+            }
+            Player p = requirePlayer(sender);
+            if (p == null) {
+                return;
+            }
+            switch (sub) {
+                case "create" -> create(p, args);
+                case "invite" -> invite(p, args);
+                case "accept" -> accept(p);
+                case "deny" -> deny(p);
+                case "leave" -> leave(p);
+                case "kick" -> kick(p, args);
+                case "disband" -> disband(p, args);
+                case "transfer" -> transfer(p, args);
+                case "info" -> info(p, null);
+                case "tp" -> tp(p, args);
+                default -> messages().sendList(p, "teams.help");
+            }
+        }
+
+        private Team requireTeam(Player p) {
+            Team t = m.teamOf(p.getUniqueId());
+            if (t == null) {
+                messages().send(p, "teams.not-in-team");
+            }
+            return t;
+        }
+
+        private Team requireLeader(Player p) {
+            Team t = requireTeam(p);
+            if (t != null && !t.leader.equals(p.getUniqueId())) {
+                messages().send(p, "teams.leader-only");
+                return null;
+            }
+            return t;
+        }
+
+        private void create(Player p, String[] args) {
+            if (args.length < 2) {
+                messages().send(p, "usage", Placeholder.unparsed("usage", "/team create <name>"));
+                return;
+            }
+            if (m.teamOf(p.getUniqueId()) != null) {
+                messages().send(p, "teams.already-in-team");
+                return;
+            }
+            Settings s = m.settings();
+            String name = args[1];
+            String problem = TeamScore.nameProblem(name, s.nameMin(), s.nameMax());
+            if (problem != null) {
+                messages().send(p, "teams.bad-name", Placeholder.unparsed("min", String.valueOf(s.nameMin())),
+                        Placeholder.unparsed("max", String.valueOf(s.nameMax())));
+                return;
+            }
+            if (m.byName(name) != null) {
+                messages().send(p, "teams.name-taken", Placeholder.unparsed("team", name));
+                return;
+            }
+            UUID id = p.getUniqueId();
+            if (!m.busy.add(id)) {
+                return;
+            }
+            long now = System.currentTimeMillis();
+            plugin.database().transaction(c -> {
+                int teamId;
+                try (PreparedStatement st = c.prepareStatement("INSERT INTO teams(name, name_lower, leader, created) VALUES(?,?,?,?)",
+                        java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                    st.setString(1, name);
+                    st.setString(2, TeamScore.key(name));
+                    st.setString(3, id.toString());
+                    st.setLong(4, now);
+                    st.executeUpdate();
+                    try (var keys = st.getGeneratedKeys()) {
+                        keys.next();
+                        teamId = keys.getInt(1);
+                    }
+                }
+                try (PreparedStatement st = c.prepareStatement("INSERT OR REPLACE INTO team_members(uuid, team_id, joined) VALUES(?,?,?)")) {
+                    st.setString(1, id.toString());
+                    st.setInt(2, teamId);
+                    st.setLong(3, now);
+                    st.executeUpdate();
+                }
+                return teamId;
+            }).whenComplete((teamId, e) -> plugin.sync(() -> {
+                m.busy.remove(id);
+                if (e != null) {
+                    // The name was taken in the meantime (it's unique in the database too).
+                    messages().send(p, "teams.name-taken", Placeholder.unparsed("team", name));
+                    return;
+                }
+                Team t = new Team(teamId, name, id, now);
+                t.members.add(id);
+                m.teams.put(teamId, t);
+                m.memberOf.put(id, teamId);
+                plugin.getLogger().info("[Teams] " + p.getName() + " created the team " + name + ".");
+                messages().send(p, "teams.created", m.teamTag(t));
+                m.refreshRanking();
+            }));
+        }
+
+        private void invite(Player p, String[] args) {
+            Team t = requireLeader(p);
+            if (t == null) {
+                return;
+            }
+            if (args.length < 2) {
+                messages().send(p, "usage", Placeholder.unparsed("usage", "/team invite <player>"));
+                return;
+            }
+            Player target = plugin.findVisiblePlayer(p, args[1]);
+            if (target == null) {
+                messages().send(p, "player-not-online", Placeholder.unparsed("input", args[1]));
+                return;
+            }
+            if (target.equals(p) || m.teamOf(target.getUniqueId()) != null) {
+                messages().send(p, "teams.target-in-team", Placeholder.unparsed("player", target.getName()));
+                return;
+            }
+            if (t.members.size() >= m.settings().maxMembers()) {
+                messages().send(p, "teams.full", Placeholder.unparsed("max", String.valueOf(m.settings().maxMembers())));
+                return;
+            }
+            m.invites.put(target.getUniqueId(), new Invite(t.id, p.getUniqueId(), System.currentTimeMillis() + m.settings().inviteMs()));
+            messages().send(p, "teams.invite-sent", Placeholder.unparsed("player", target.getName()));
+            messages().send(target, "teams.invited", m.teamTag(t), Placeholder.unparsed("player", p.getName()),
+                    Placeholder.unparsed("time", Durations.format(m.settings().inviteMs())));
+        }
+
+        private Invite validInvite(Player p) {
+            Invite inv = m.invites.get(p.getUniqueId());
+            if (inv == null || inv.expires() < System.currentTimeMillis() || !m.teams.containsKey(inv.teamId())) {
+                m.invites.remove(p.getUniqueId());
+                messages().send(p, "teams.no-invite");
+                return null;
+            }
+            return inv;
+        }
+
+        private void accept(Player p) {
+            Invite inv = validInvite(p);
+            if (inv == null) {
+                return;
+            }
+            if (m.teamOf(p.getUniqueId()) != null) {
+                messages().send(p, "teams.already-in-team");
+                return;
+            }
+            Team t = m.teams.get(inv.teamId());
+            if (t.members.size() >= m.settings().maxMembers()) {
+                messages().send(p, "teams.full", Placeholder.unparsed("max", String.valueOf(m.settings().maxMembers())));
+                return;
+            }
+            m.invites.remove(p.getUniqueId());
+            m.addMember(t, p.getUniqueId());
+            m.tellTeam(t, "teams.joined", m.teamTag(t), Placeholder.unparsed("player", p.getName()));
+            m.refreshRanking();
+        }
+
+        private void deny(Player p) {
+            Invite inv = validInvite(p);
+            if (inv == null) {
+                return;
+            }
+            m.invites.remove(p.getUniqueId());
+            Team t = m.teams.get(inv.teamId());
+            messages().send(p, "teams.denied", m.teamTag(t));
+            Player from = plugin.getServer().getPlayer(inv.from());
+            if (from != null) {
+                messages().send(from, "teams.invite-denied", Placeholder.unparsed("player", p.getName()));
+            }
+        }
+
+        private void leave(Player p) {
+            Team t = requireTeam(p);
+            if (t == null) {
+                return;
+            }
+            if (t.leader.equals(p.getUniqueId())) {
+                messages().send(p, t.members.size() > 1 ? "teams.leader-cant-leave" : "teams.leader-alone");
+                return;
+            }
+            m.tellTeam(t, "teams.left", m.teamTag(t), Placeholder.unparsed("player", p.getName()));
+            m.removeMember(t, p.getUniqueId());
+            m.refreshRanking();
+        }
+
+        private UUID memberByName(Team t, String name) {
+            for (UUID id : t.members) {
+                if (plugin.resolveName(id).equalsIgnoreCase(name)) {
+                    return id;
+                }
+            }
+            return null;
+        }
+
+        private void kick(Player p, String[] args) {
+            Team t = requireLeader(p);
+            if (t == null) {
+                return;
+            }
+            if (args.length < 2) {
+                messages().send(p, "usage", Placeholder.unparsed("usage", "/team kick <player>"));
+                return;
+            }
+            UUID id = memberByName(t, args[1]);
+            if (id == null || id.equals(p.getUniqueId())) {
+                messages().send(p, "teams.not-a-member", Placeholder.unparsed("player", args[1]));
+                return;
+            }
+            String name = plugin.resolveName(id);
+            m.tellTeam(t, "teams.kicked", m.teamTag(t), Placeholder.unparsed("player", name));
+            m.removeMember(t, id);
+            Player kicked = plugin.getServer().getPlayer(id);
+            if (kicked != null) {
+                messages().send(kicked, "teams.you-were-kicked", m.teamTag(t));
+                m.teleports.remove(id);
+            }
+            m.refreshRanking();
+        }
+
+        private void disband(Player p, String[] args) {
+            Team t = requireLeader(p);
+            if (t == null) {
+                return;
+            }
+            Long asked = disbandConfirm.get(p.getUniqueId());
+            boolean confirmed = args.length >= 2 && args[1].equalsIgnoreCase("confirm")
+                    && asked != null && System.currentTimeMillis() - asked < 30_000;
+            if (!confirmed) {
+                disbandConfirm.put(p.getUniqueId(), System.currentTimeMillis());
+                messages().send(p, "teams.disband-confirm", m.teamTag(t));
+                return;
+            }
+            disbandConfirm.remove(p.getUniqueId());
+            m.tellTeam(t, "teams.disbanded", m.teamTag(t));
+            plugin.getLogger().info("[Teams] " + p.getName() + " disbanded the team " + t.name + ".");
+            m.disband(t);
+            m.refreshRanking();
+        }
+
+        private void transfer(Player p, String[] args) {
+            Team t = requireLeader(p);
+            if (t == null) {
+                return;
+            }
+            if (args.length < 2) {
+                messages().send(p, "usage", Placeholder.unparsed("usage", "/team transfer <player>"));
+                return;
+            }
+            UUID id = memberByName(t, args[1]);
+            if (id == null || id.equals(p.getUniqueId())) {
+                messages().send(p, "teams.not-a-member", Placeholder.unparsed("player", args[1]));
+                return;
+            }
+            m.setLeader(t, id);
+            m.tellTeam(t, "teams.new-leader", m.teamTag(t), Placeholder.unparsed("player", plugin.resolveName(id)));
+        }
+
+        private void info(CommandSender sender, String which) {
+            Team t;
+            if (which == null) {
+                t = requireTeam((Player) sender);
+                if (t == null) {
+                    return;
+                }
+            } else {
+                t = m.byName(which);
+                if (t == null) {
+                    var online = plugin.getServer().getPlayerExact(which);
+                    t = online != null ? m.teamOf(online.getUniqueId()) : null;
+                }
+                if (t == null) {
+                    messages().send(sender, "teams.unknown-team", Placeholder.unparsed("team", which));
+                    return;
+                }
+            }
+            Team team = t;
+            plugin.settle(sender, m.refreshRanking()).whenComplete((r, e) -> plugin.sync(() -> {
+                List<Ranked> rk = r != null ? r : m.ranking();
+                int place = 0;
+                Ranked mine = null;
+                for (int i = 0; i < rk.size(); i++) {
+                    if (rk.get(i).teamId() == team.id) {
+                        place = i + 1;
+                        mine = rk.get(i);
+                    }
+                }
+                List<String> names = new ArrayList<>();
+                for (UUID id : team.members) {
+                    String n = Text.escape(plugin.resolveName(id));
+                    boolean on = plugin.getServer().getPlayer(id) != null;
+                    names.add((on ? "<green>" : "<gray>") + n + (id.equals(team.leader) ? " <accent>★</accent>" : ""));
+                }
+                names.sort(String.CASE_INSENSITIVE_ORDER);
+                messages().sendList(sender, "teams.info", m.teamTag(team),
+                        Placeholder.unparsed("leader", plugin.resolveName(team.leader)),
+                        Placeholder.unparsed("count", String.valueOf(team.members.size())),
+                        Placeholder.unparsed("max", String.valueOf(m.settings().maxMembers())),
+                        Placeholder.component("list", Text.parse(String.join("<gray>, ", names))),
+                        Placeholder.unparsed("level", mine == null ? "-" : String.format(Locale.ROOT, "%.1f", mine.averageLevel())),
+                        EconomyModule.amountTag("coins", mine == null ? 0 : Math.round(mine.averageCoins())),
+                        Placeholder.unparsed("score", mine == null ? "-" : com.phuwmc.core.core.Currency.number(mine.score())),
+                        Placeholder.unparsed("place", place == 0 ? "-" : "#" + place));
+            }));
+        }
+
+        private void list(CommandSender sender) {
+            List<Team> all = new ArrayList<>(m.teams.values());
+            if (all.isEmpty()) {
+                messages().send(sender, "teams.none");
+                return;
+            }
+            all.sort(Comparator.comparing((Team x) -> x.name, String.CASE_INSENSITIVE_ORDER));
+            messages().send(sender, "teams.list-header", Placeholder.unparsed("count", String.valueOf(all.size())));
+            for (Team t : all) {
+                messages().send(sender, "teams.list-line", m.teamTag(t),
+                        Placeholder.unparsed("count", String.valueOf(t.members.size())),
+                        Placeholder.unparsed("max", String.valueOf(m.settings().maxMembers())),
+                        Placeholder.unparsed("leader", plugin.resolveName(t.leader)));
+            }
+        }
+
+        private void tp(Player p, String[] args) {
+            Settings s = m.settings();
+            if (!s.tpEnabled()) {
+                messages().send(p, "commands.disabled");
+                return;
+            }
+            if (!require(p, TP)) {
+                return;
+            }
+            Team t = requireTeam(p);
+            if (t == null) {
+                return;
+            }
+            if (args.length < 2) {
+                messages().send(p, "usage", Placeholder.unparsed("usage", "/team tp <player>"));
+                return;
+            }
+            Player target = plugin.findVisiblePlayer(p, args[1]);
+            if (target == null || target.equals(p) || !t.members.contains(target.getUniqueId())) {
+                messages().send(p, "teams.tp-not-teammate", Placeholder.unparsed("player", args[1]));
+                return;
+            }
+            var mod = plugin.moderation();
+            if (mod != null && mod.isFrozen(p)) {
+                messages().send(p, "teams.tp-frozen");
+                return;
+            }
+            m.teleports.put(p.getUniqueId(), m.new PendingTp(target.getUniqueId(), p.getLocation(), s.tpSeconds() * 20));
+            messages().send(p, "teams.tp-started", Placeholder.unparsed("player", target.getName()),
+                    Placeholder.unparsed("seconds", String.valueOf(s.tpSeconds())),
+                    EconomyModule.amountTag("cost", s.tpCost()));
+        }
+
+        @Override
+        protected List<String> complete(CommandSender sender, String[] args) {
+            if (args.length == 1) {
+                return List.of("create", "invite", "accept", "deny", "leave", "kick", "disband", "transfer", "info", "list", "tp");
+            }
+            String sub = args[0].toLowerCase(Locale.ROOT);
+            if (args.length == 2 && sub.equals("invite")) {
+                return visiblePlayers(sender);
+            }
+            if (args.length == 2 && (sub.equals("kick") || sub.equals("transfer") || sub.equals("tp")) && sender instanceof Player p) {
+                Team t = m.teamOf(p.getUniqueId());
+                if (t == null) {
+                    return List.of();
+                }
+                List<String> out = new ArrayList<>();
+                for (UUID id : t.members) {
+                    if (!id.equals(p.getUniqueId())) {
+                        out.add(plugin.resolveName(id));
+                    }
+                }
+                return out;
+            }
+            if (args.length == 2 && sub.equals("info")) {
+                List<String> out = new ArrayList<>();
+                m.teams.values().forEach(t -> out.add(t.name));
+                return out;
+            }
+            if (args.length == 2 && sub.equals("disband")) {
+                return List.of("confirm");
+            }
+            return List.of();
+        }
+    }
+
+    static final class TopTeamsCommand extends CoreCommand {
+        private final TeamsModule m;
+
+        TopTeamsCommand(PHUWMCCore plugin, TeamsModule module) {
+            super(plugin, "topteams", "The best teams", List.of("teamtop"), "teams", TOP);
+            this.m = module;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            int page = 1;
+            if (args.length > 0) {
+                try {
+                    page = Math.max(1, Integer.parseInt(args[0]));
+                } catch (NumberFormatException e) {
+                    messages().send(sender, "usage", Placeholder.unparsed("usage", "/topteams [page]"));
+                    return;
+                }
+            }
+            int pg = page;
+            plugin.settle(sender, m.refreshRanking()).whenComplete((r, e) -> plugin.sync(() -> {
+                List<Ranked> rk = r != null ? r : m.ranking();
+                if (rk.isEmpty()) {
+                    messages().send(sender, "teams.top-empty");
+                    return;
+                }
+                int pages = (rk.size() + 9) / 10;
+                int p = Math.min(pg, pages);
+                messages().send(sender, "teams.top-header", Placeholder.unparsed("page", String.valueOf(p)),
+                        Placeholder.unparsed("pages", String.valueOf(pages)));
+                for (int i = (p - 1) * 10; i < Math.min(rk.size(), p * 10); i++) {
+                    Ranked x = rk.get(i);
+                    messages().send(sender, "teams.top-line", Placeholder.unparsed("place", String.valueOf(i + 1)),
+                            Placeholder.unparsed("team", x.name()), Placeholder.unparsed("members", String.valueOf(x.members())),
+                            Placeholder.unparsed("level", String.format(Locale.ROOT, "%.1f", x.averageLevel())),
+                            EconomyModule.amountTag("coins", Math.round(x.averageCoins())),
+                            Placeholder.unparsed("score", com.phuwmc.core.core.Currency.number(x.score())));
+                }
+                if (sender instanceof Player pl) {
+                    Team mine = m.teamOf(pl.getUniqueId());
+                    if (mine != null) {
+                        for (int i = 0; i < rk.size(); i++) {
+                            if (rk.get(i).teamId() == mine.id) {
+                                messages().send(sender, "teams.top-yours", Placeholder.unparsed("place", String.valueOf(i + 1)),
+                                        Placeholder.unparsed("team", mine.name));
+                            }
+                        }
+                    }
+                }
+            }));
+        }
+    }
+
+    /** For other modules: a component naming the player's team, or empty. */
+    public Component teamComponent(UUID player) {
+        String n = teamName(player);
+        return n.isEmpty() ? Component.empty() : Component.text(n);
+    }
+}

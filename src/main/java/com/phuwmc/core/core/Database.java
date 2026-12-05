@@ -96,6 +96,13 @@ public final class Database {
                             + " UNIQUE (service, name_lower, vote_time))",
                     "CREATE INDEX votes_waiting ON votes(name_lower, paid)",
                     "CREATE INDEX votes_player ON votes(uuid, received)"
+            },
+            // 7: teams and their members (a player is in at most one team)
+            new String[]{
+                    "CREATE TABLE teams (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,"
+                            + " name_lower TEXT NOT NULL UNIQUE, leader TEXT NOT NULL, created INTEGER NOT NULL)",
+                    "CREATE TABLE team_members (uuid TEXT PRIMARY KEY, team_id INTEGER NOT NULL, joined INTEGER NOT NULL)",
+                    "CREATE INDEX team_members_team ON team_members(team_id)"
             }
     );
 

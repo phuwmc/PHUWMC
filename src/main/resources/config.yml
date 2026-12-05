@@ -62,6 +62,8 @@ modules:
   announcements: true
   # /vote menu and the built-in vote receiver for vote sites (votes.yml)
   votes: true
+  # /team, /team tp, /topteams and %team% (teams.yml)
+  teams: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"

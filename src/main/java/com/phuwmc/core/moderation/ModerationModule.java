@@ -457,7 +457,7 @@ public final class ModerationModule extends Module implements Listener {
 
     // ---- Freeze ---------------------------------------------------------------------------
 
-    boolean isFrozen(Player p) {
+    public boolean isFrozen(Player p) {
         return freezes.containsKey(p.getUniqueId()) && active(Type.FREEZE, p.getUniqueId()) != null;
     }
 

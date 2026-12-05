@@ -238,6 +238,72 @@ nametags:
   self-shown: "<gray>You'll now see your own rank tag in third-person view (F5). <dark_gray>/nametag off to hide it"
   self-hidden: "<gray>Your own rank tag is now hidden from you; others still see it. <dark_gray>/nametag on to show it"
 
+# ---- Teams (settings in teams.yml) ----
+teams:
+  help:
+    - "<brand><bold>Teams</bold></brand>"
+    - "<highlight>/team create <name></highlight> <dark_gray>-</dark_gray> <gray>start a team"
+    - "<highlight>/team invite <player></highlight>, <highlight>/team accept</highlight>, <highlight>/team deny</highlight>"
+    - "<highlight>/team info [team]</highlight>, <highlight>/team list</highlight>, <highlight>/topteams</highlight>"
+    - "<highlight>/team tp <player></highlight> <dark_gray>-</dark_gray> <gray>teleport to a teammate"
+    - "<highlight>/team leave</highlight>, <highlight>/team kick</highlight>, <highlight>/team transfer</highlight>, <highlight>/team disband</highlight>"
+  not-in-team: "<red>You're not in a team. Start one with <white>/team create <name></white>."
+  already-in-team: "<red>You're already in a team. Leave it first."
+  leader-only: "<red>Only the team leader can do that."
+  bad-name: "<red>Team names are <white><min></white> to <white><max></white> letters, numbers, - or _."
+  name-taken: "<red>There's already a team called <white><team></white>."
+  created: "<success>Team <white><team></white> created! Invite friends with <white>/team invite <player></white>."
+  target-in-team: "<red><white><player></white> is already in a team."
+  full: "<red>Your team is full (<white><max></white> players)."
+  invite-sent: "<gray>Invited <white><player></white>. The invite lasts a few minutes."
+  invited:
+    text:
+      - "<gray><white><player></white> invited you to the team <primary><team></primary>. It expires in <white><time></white>."
+      - "<click:run_command:'/team accept'><hover:show_text:'<gray>Join the team'><success><bold>[Accept]</bold></success></hover></click> <click:run_command:'/team deny'><hover:show_text:'<gray>Say no'><error><bold>[Deny]</bold></error></hover></click>"
+    sound:
+      - sound: minecraft:block.note_block.pling
+        volume: 0.6
+        pitch: 1.4
+  no-invite: "<red>You don't have a team invite (or it expired)."
+  joined: "<success><white><player></white> joined the team <white><team></white>!"
+  denied: "<gray>You turned down the invite to <white><team></white>."
+  invite-denied: "<gray><white><player></white> turned down your team invite."
+  left: "<gray><white><player></white> left the team <white><team></white>."
+  leader-cant-leave: "<red>You lead this team. Make someone else leader with <white>/team transfer <player></white>, or <white>/team disband</white>."
+  leader-alone: "<red>You're the only member. Use <white>/team disband</white> to close the team."
+  not-a-member: "<red><white><player></white> isn't in your team."
+  kicked: "<gray><white><player></white> was removed from the team <white><team></white>."
+  you-were-kicked: "<red>You were removed from the team <white><team></white>."
+  disband-confirm: "<red>This deletes the team <white><team></white> for everyone. Type <white>/team disband confirm</white> within 30 seconds."
+  disbanded: "<red>The team <white><team></white> was disbanded."
+  new-leader: "<gray><white><player></white> is now the leader of <white><team></white>."
+  unknown-team: "<red>There's no team or player called <white><team></white>."
+  none: "<gray>There are no teams yet. Start one with <white>/team create <name></white>."
+  list-header: "<brand><bold>Teams</bold></brand> <dark_gray>(<count>)"
+  list-line: "<dark_gray>-</dark_gray> <white><team></white> <dark_gray>(<count>/<max>)</dark_gray> <gray>led by <white><leader>"
+  info:
+    - "<brand><bold><team></bold></brand> <dark_gray>(<count>/<max>)"
+    - "<gray>Leader: <white><leader>"
+    - "<gray>Members: <list>"
+    - "<gray>Average level: <white><level></white> <dark_gray>|</dark_gray> <gray>Average coins: <coins>"
+    - "<gray>Score: <white><score></white> <dark_gray>|</dark_gray> <gray>Place: <white><place>"
+  top-empty: "<gray>No teams on the leaderboard yet."
+  top-header: "<brand><bold>Top teams</bold></brand> <dark_gray>(page <page>/<pages>)"
+  top-line: "<accent>#<place></accent> <white><team></white> <dark_gray>-</dark_gray> <gray>score <white><score></white> <dark_gray>(<members> players, level <level>, <coins>)"
+  top-yours: "<gray>Your team <white><team></white> is <accent>#<place></accent>."
+  tp-started: "<gray>Teleporting to <white><player></white> in <white><seconds></white> seconds for <cost>. Don't move!"
+  tp-countdown:
+    text: "<gray>Teleporting to <white><player></white> in <accent><seconds></accent>..."
+    channel: actionbar
+  tp-cancelled-moved: "<red>Teleport cancelled: you moved."
+  tp-cancelled-target: "<red>Teleport cancelled: your teammate left or isn't in your team any more."
+  tp-no-coins: "<red>You need <cost> to teleport to a teammate."
+  tp-not-teammate: "<red><white><player></white> isn't an online teammate."
+  tp-frozen: "<red>You can't teleport while frozen."
+  tp-failed: "<red>The teleport was blocked, so you weren't charged."
+  tp-done: "<success>Teleported to <white><player></white>."
+  tp-done-paid: "<success>Teleported to <white><player></white> <gray>(-<cost>, balance <balance>)."
+
 # ---- Voting (the rest is in votes.yml) ----
 votes:
   setup-running: "<success>The vote receiver is running on port <white><port></white>."

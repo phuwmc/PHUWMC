@@ -40,16 +40,17 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 25. [Branding (`branding.yml`)](#25-branding-brandingyml)
 26. [Announcements (`announcements.yml`)](#26-announcements-announcementsyml)
 27. [Voting (`votes.yml`, `/vote`)](#27-voting-votesyml-vote)
-28. [Custom textures and the resource pack](#28-custom-textures-and-the-resource-pack)
-29. [PHUWMC Creator Studio](#29-phuwmc-creator-studio)
-30. [Placeholders and animations](#30-placeholders-and-animations)
-31. [Commands](#31-commands)
-32. [Permissions](#32-permissions)
-33. [Reloading](#33-reloading)
-34. [Moving from SimpleChat](#34-moving-from-simplechat)
-35. [Building from source](#35-building-from-source)
-36. [Verification status and test checklist](#36-verification-status-and-test-checklist)
-37. [Known limitations](#37-known-limitations)
+28. [Teams (`teams.yml`, `/team`, `/topteams`)](#28-teams-teamsyml-team-topteams)
+29. [Custom textures and the resource pack](#29-custom-textures-and-the-resource-pack)
+30. [PHUWMC Creator Studio](#30-phuwmc-creator-studio)
+31. [Placeholders and animations](#31-placeholders-and-animations)
+32. [Commands](#32-commands)
+33. [Permissions](#33-permissions)
+34. [Reloading](#34-reloading)
+35. [Moving from SimpleChat](#35-moving-from-simplechat)
+36. [Building from source](#36-building-from-source)
+37. [Verification status and test checklist](#37-verification-status-and-test-checklist)
+38. [Known limitations](#38-known-limitations)
 
 ---
 
@@ -57,7 +58,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 
 1. Stop the server.
 2. Put `PHUWMC-Core-1.0.0.jar` in `plugins/`.
-3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#34-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub. PHUWMC also has its own `/msg`, `/ban`, `/mute`, `/kick`, `/vanish`, `/fly` and coins, so remove plugins like EssentialsX, LiteBans, AdvancedBan or SuperVanish rather than run them side by side. (Vanilla `/ban` lists still work alongside PHUWMC's bans.)
+3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#35-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub. PHUWMC also has its own `/msg`, `/ban`, `/mute`, `/kick`, `/vanish`, `/fly` and coins, so remove plugins like EssentialsX, LiteBans, AdvancedBan or SuperVanish rather than run them side by side. (Vanilla `/ban` lists still work alongside PHUWMC's bans.)
 4. Start the server. `plugins/PHUWMC/` is created with every config file.
 
 > **Note:** since Minecraft 26.3, a **newly created** server has `white-list=true` in `server.properties`. If players can't join, either add them with `whitelist add <name>` or run `whitelist off`.
@@ -102,6 +103,7 @@ plugins/PHUWMC/
   playtime.yml    saving playtime, hourly coin rewards, /playtimetop
   moderation.yml  limits for Mods, ban/kick screens, mute and freeze rules, vanish
   glyphs.yml      :name: shortcodes for Unicode symbols (no pack needed)
+  teams.yml       team size, names, /team tp cost and countdown, /topteams scoring
   votes.yml       /vote menu, vote sites, vote rewards and the vote receiver's port
   holograms/      animated holograms from the Hologram Animator (one .json each)
   messages.yml    every command message
@@ -786,7 +788,35 @@ Coming from NuVotifier? Copy its `rsa/` folder into `plugins/PHUWMC/data/votifie
 
 Votes and their payment are in the `votes` table of `data/phuwmc.db`. The keys and tokens are in `data/votifier/`; keep them private.
 
-## 28. Custom textures and the resource pack
+## 28. Teams (`teams.yml`, `/team`, `/topteams`)
+
+Players can form teams of up to 10 (`max-members`). The player who creates a team leads it.
+
+| Command | |
+|---|---|
+| `/team create <name>` | Start a team (3 to 16 letters, numbers, `-` or `_`) |
+| `/team invite <player>` | Leader: invite an online player. They get clickable **[Accept]** and **[Deny]**; the invite lasts 5 minutes (`invite-expiry`). |
+| `/team accept`, `/team deny` | Answer an invite |
+| `/team info [team or player]` | Members (online in green, the leader marked ★), average level and coins, score and place |
+| `/team list` | Every team |
+| `/team tp <player>` | Teleport to an online teammate |
+| `/team leave` | Leave. The leader first passes it on with `/team transfer <player>`, or closes it with `/team disband` (asks to confirm). |
+| `/team kick <player>` | Leader: remove a member (online or not) |
+| `/topteams [page]` (also `/teamtop`) | The leaderboard, 10 per page, with your team's place |
+
+**`/team tp`** costs 1 coin (`teleport.cost`) and starts a 3-second countdown (`countdown-seconds`). Moving more than half a block, the teammate leaving, or being frozen cancels it. The coin is only taken when the teleport actually happens, and refunded if it's blocked. It's a separate command, so `/tp` and other plugins' teleports are untouched.
+
+**Score.** `/topteams` ranks teams by their **average** member, so a team can't win just by being bigger:
+
+```
+score = average level × 100 + average coins × 1
+```
+
+So one level counts as much as 100 coins. Change the weights in `top.level-weight` and `top.coin-weight`, and set `top.min-members` to leave very small teams off the leaderboard.
+
+**Placeholders:** `%team%`, `%team_members%`, `%team_leader%`, `%team_rank%`. For a leaderboard hologram, `%topteam_1_name%`, `%topteam_1_score%`, `%topteam_1_members%` and `%topteam_1_level%`, with 1 to 10 for the place. The chat hover shows the team for players in one.
+
+## 29. Custom textures and the resource pack
 
 Custom rank textures use Minecraft's **font system**:
 - The resource pack holds a font, `phuwmc:ranks`, that maps each texture (a PNG) to a private-use Unicode character (U+E000 and up). It never replaces normal letters, so it can't clash with other packs.
@@ -839,7 +869,7 @@ Open the file in any browser. It needs no install or internet, and it opens with
 - **The server list (MOTD)** is drawn before the pack downloads, so don't use textures there. Colours and gradients are fine.
 - **Bedrock players** (Geyser) can't use Java resource packs.
 
-## 29. PHUWMC Creator Studio
+## 30. PHUWMC Creator Studio
 
 `studio/` is a set of browser tools for PHUWMC. Open `studio/index.html` by double-clicking it. It needs no install, no server and no internet, and work in every tool is autosaved in the browser.
 
@@ -928,7 +958,7 @@ The exported pack is installed the same way as before: `plugins/PHUWMC/resourcep
 
 **Adding a tool:** create `studio/<tool>/index.html` that loads `shared/studio.css`, `tools.js` and `shared/studio.js`, and calls `STUDIO.shell({tool: "<id>"})`. Then add one entry to `studio/tools.js`. The homepage and every sidebar pick it up automatically.
 
-## 30. Placeholders and animations
+## 31. Placeholders and animations
 
 These placeholders work in the tab list, MOTD, holograms, join, quit and welcome messages, rules and server info.
 
@@ -978,7 +1008,7 @@ animations:
       - "<brand:0>PHUWMC</brand>"
 ```
 
-## 31. Commands
+## 32. Commands
 
 | Command | What it does | Permission |
 |---|---|---|
@@ -1017,6 +1047,7 @@ animations:
 | `/resourcepack reload` | Reload resourcepack.yml and the pack file | `phuwmc.resourcepack.admin` |
 | `/discord` | Discord invite | `phuwmc.discord` |
 | `/nametag [on\|off]` | See your own rank tag in third-person view, or not | `phuwmc.nametag.self` |
+| `/team ...`, `/topteams` | Teams and the team leaderboard | `phuwmc.team`, `phuwmc.team.tp`, `phuwmc.team.top` (everyone) |
 | `/vote` | Voting menu; `/vote setup`, `/vote test` for Admins | `phuwmc.vote`, `phuwmc.vote.admin` |
 | `/gms`, `/gmc`, `/gmsp [player]` | Game mode (another player needs `phuwmc.gamemode.others`) | `phuwmc.gamemode.survival` / `.creative` / `.spectator` |
 | `/fly [player]` | Toggle flight | `phuwmc.fly` (`phuwmc.fly.others`) |
@@ -1038,7 +1069,7 @@ animations:
 - **Tab completion:** every command tab-completes, and players only see the options they're allowed to use.
 - **Name clashes:** if another plugin uses the same command name, use the `phuwmc:` prefix, for example `/phuwmc:spawn`.
 
-## 32. Permissions
+## 33. Permissions
 
 | Node | Default | Meaning |
 |---|---|---|
@@ -1088,7 +1119,7 @@ Ranks hand out permissions through `ranks.yml`. To take an "everyone" permission
 
 **Existing servers:** when this version first starts, it adds the new staff permissions (including `/verify`, `/level` and anti-spam bypass) to your `mod` and `admin` ranks in `ranks.yml` (only nodes the rank doesn't already list, granted or denied), says so in the console, and records it in `applied-upgrades` so it happens only once. Patron gets nothing new (no `/fly`). Remove any you don't want.
 
-## 33. Reloading
+## 34. Reloading
 
 | Command | Reloads |
 |---|---|
@@ -1100,15 +1131,15 @@ The data files (`data/players.yml`, `data/spawns.yml`, `data/phuwmc.db`) are man
 
 Don't use Bukkit's `/reload` (Paper does not support it). Restart the server instead when updating the jar.
 
-## 34. Moving from SimpleChat
+## 35. Moving from SimpleChat
 
 On first start, if `plugins/SimpleChat/ranks.yml` exists and `plugins/PHUWMC/data/players.yml` does not, every player's rank is copied across automatically (the file format is the same). The console says when this happens. Then:
 
 1. Delete the SimpleChat jar, because both plugins use `/rank`.
 2. SimpleChat's colours are already PHUWMC's defaults. If you changed them in SimpleChat's `config.yml`, copy them into `ranks.yml` (`tag-color` is now `prefix-color`, `show-tag` is `show-prefix`, `tag-bold` is `prefix-bold`).
-3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#32-permissions)).
+3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#33-permissions)).
 
-## 35. Building from source
+## 36. Building from source
 
 Requires JDK 25.
 
@@ -1151,7 +1182,7 @@ The resource pack generator is `tools/resource-pack-generator.html`, built from 
 
 Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.PlayerRankChangeEvent`.
 
-## 36. Verification status and test checklist
+## 37. Verification status and test checklist
 
 **Tested automatically on every push.** GitHub Actions does all of the following:
 
@@ -1303,9 +1334,10 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] Vote while offline, then join: the reward arrives a few seconds after joining.
 - [ ] `/vote`: the menu looks right, the site you voted on shows as voted, clicking a site gives a clickable link.
 - [ ] Hover over a name in chat: rank, level, playtime and join date; clicking the name puts `/msg <name> ` in the chat box.
+- [ ] Teams with a friend: create, invite (click Accept), `/team info`, `/team tp` (stand still 3 s, 1 coin taken; walking cancels it), `/topteams`, leave, disband.
 - [ ] With DiscordSRV installed: `/discord` shows the PHUWMC invite, and `/discord link` gives DiscordSRV's linking code.
 
-## 37. Known limitations
+## 38. Known limitations
 
 - **Per-player text only in animated holograms, and it costs entities.** Normal holograms show the same text to everyone. In animated holograms, "each player sees their own copy" gives every nearby player their own text entity (hidden from everyone else), which is fine for a few holograms at spawn but not for hundreds.
 - **Items and blocks can't fade.** Minecraft only has opacity for text, so fade and keyframe opacity only affect text elements.

@@ -276,6 +276,15 @@ permissions:
   phuwmc.nametag.self:
     description: /nametag on|off - see your own rank tag in third-person view, or not
     default: true
+  phuwmc.team:
+    description: /team - create, join and manage teams
+    default: true
+  phuwmc.team.tp:
+    description: /team tp - teleport to a teammate (costs coins)
+    default: true
+  phuwmc.team.top:
+    description: /topteams - the team leaderboard
+    default: true
   phuwmc.vote:
     description: /vote - the voting menu
     default: true

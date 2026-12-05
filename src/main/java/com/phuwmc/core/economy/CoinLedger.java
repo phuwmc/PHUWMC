@@ -81,6 +81,23 @@ public final class CoinLedger {
         return balance(c, to);
     }
 
+    /** Takes coins from a player for something they bought (e.g. a team teleport). Throws NOT_ENOUGH (and changes nothing) if they can't pay. */
+    public static long spend(Connection c, UUID from, long amount, String kind, String note) throws SQLException {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("amount must be positive");
+        }
+        try (PreparedStatement s = c.prepareStatement("UPDATE balances SET coins = coins - ? WHERE uuid = ? AND coins >= ?")) {
+            s.setLong(1, amount);
+            s.setString(2, from.toString());
+            s.setLong(3, amount);
+            if (s.executeUpdate() != 1) {
+                throw new CoinException(Failure.NOT_ENOUGH);
+            }
+        }
+        log(c, kind, from, null, amount, "CONSOLE", note);
+        return balance(c, from);
+    }
+
     private static void add(Connection c, UUID to, long amount, long maxBalance) throws SQLException {
         try (PreparedStatement s = c.prepareStatement("INSERT OR IGNORE INTO balances(uuid, coins) VALUES(?, 0)")) {
             s.setString(1, to.toString());

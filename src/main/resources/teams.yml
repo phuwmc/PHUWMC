@@ -1,0 +1,50 @@
+# ==============================================================
+#  PHUWMC Core - teams
+# ==============================================================
+# Apply changes with /phuwmc reload teams
+#
+# Commands (permissions in ranks.yml / plugin.yml, everyone by default):
+#   /team create <name>        start a team (you become the leader)
+#   /team invite <player>      leader: invite an online player
+#   /team accept | deny        answer an invite
+#   /team leave                leave your team (the leader transfers or disbands first)
+#   /team kick <player>        leader: remove a member
+#   /team transfer <player>    leader: make someone else the leader
+#   /team disband              leader: delete the team (asks to confirm)
+#   /team info [team]          members, leader, score and place
+#   /team list                 every team
+#   /team tp <player>          teleport to a teammate (phuwmc.team.tp)
+#   /topteams [page]           the leaderboard (phuwmc.team.top)
+# Placeholders: %team%, %team_members%, %team_leader%, %team_rank%, and for holograms
+# %topteam_1_name%, %topteam_1_score%, %topteam_1_members%, %topteam_1_level% (1 to 10).
+
+max-members: 10
+
+name:
+  # Letters, numbers, - and _.
+  min-length: 3
+  max-length: 16
+
+# How long an invite stays open.
+invite-expiry: 5m
+
+teleport:
+  enabled: true
+  # Coins it costs (paid only when the teleport happens). 0 = free.
+  cost: 1
+  # Seconds the player must stand still first.
+  countdown-seconds: 3
+  # Moving more than this many blocks cancels it (looking around is fine).
+  max-move: 0.5
+
+# /topteams and the %topteam_...% placeholders.
+# A team's score uses its AVERAGE member, so a team can't win just by being bigger:
+#   score = average level x level-weight + average coins x coin-weight
+# With 100 and 1, one level counts as much as 100 coins.
+top:
+  level-weight: 100
+  coin-weight: 1
+  # Teams with fewer members than this aren't ranked.
+  min-members: 1
+  # How often the leaderboard is worked out again (it also updates on every team change).
+  refresh: 1m
