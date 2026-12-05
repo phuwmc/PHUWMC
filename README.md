@@ -219,6 +219,26 @@ The format accepts these placeholders:
 - `<rank>` is the rank's display name.
 - `<message>` is the chat message. It's required.
 
+**Hovering a name** shows a card about the player, and **clicking it** puts `/msg <name> ` in the chat box. Both are set in `chat.yml` → `name-hover`:
+
+```yaml
+name-hover:
+  enabled: true
+  lines:
+    - "%player_name_colored%"
+    - "<gray>Rank: %rank%"
+    - "<gray>Level: <white>%level%"
+    - "<gray>Playtime: <white>%playtime%"
+    - "<gray>Joined: <white><joined>"
+    - "<gray>Team: <white>%team%"
+  date-format: "d MMM yyyy"
+  click: "/msg <player> "
+```
+
+- `<joined>` is the date of the player's first join; `<player>` is their name. PHUWMC's placeholders work (PlaceholderAPI ones don't here, because chat runs off the main thread).
+- A line whose placeholders are all empty is left out, so `Team:` only shows for players in a team.
+- Only the name gets the hover and click; links and text in the message are untouched.
+
 Player messages are always shown as plain text, so players can't type `<red>` or `<click:...>` tags. Individual ranks can use their own colour or format through `chat-color` and `chat-format` in `ranks.yml`.
 
 The chat module only changes how messages look. It never cancels and re-sends them, so other plugins (mutes, filters, Discord bridges) keep working. Players without `phuwmc.chat` can't use public chat.

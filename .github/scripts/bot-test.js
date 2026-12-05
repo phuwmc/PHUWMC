@@ -62,6 +62,13 @@ function join(name) {
       if (name === "position" || name === "position_look" || name === "look" || name === "flying") return;
       write(name, data);
     };
+    // The full chat line (with hover and click), for lines this test wants to look inside.
+    bot.on("message", (json) => {
+      try {
+        const raw = JSON.stringify(json.json !== undefined ? json.json : json);
+        if (raw.includes("back again everyone") || raw.includes("Playtime:")) (session.rawChat = session.rawChat || []).push(raw);
+      } catch (e) { }
+    });
     bot.on("messagestr", (msg, position) => {
       if (position === "game_info") session.actionbars.push(msg);
       else session.messages.push(msg);

@@ -20,6 +20,25 @@ format: "<verified><level><prefix><name><gray>:</gray> <message>"
 # Default colour of the message text.
 message-color: "#E8E8E8"
 
+# Hovering over a name in chat shows a card about the player. Placeholders work
+# (%rank%, %level%, %playtime%, %coins%... see the README), plus <joined> (first join date)
+# and <player>. A line whose placeholders are all empty (e.g. %team% with no team) is skipped.
+name-hover:
+  enabled: true
+  lines:
+    - "%player_name_colored%"
+    - "<gray>Rank: %rank%"
+    - "<gray>Level: <white>%level%"
+    - "<gray>Playtime: <white>%playtime%"
+    - "<gray>Joined: <white><joined>"
+    - "<gray>Team: <white>%team%"
+    - ""
+    - "<dark_gray>Click to message"
+  # Date style for <joined>: d = day, MMM = month (Dec), yyyy = year.
+  date-format: "d MMM yyyy"
+  # Clicking the name puts this in the chat box. "" = no click.
+  click: "/msg <player> "
+
 # Turn all rank tags on or off.
 prefixes-enabled: true
 

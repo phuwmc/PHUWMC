@@ -34,7 +34,9 @@ public final class ChatModule extends Module implements Listener {
 
     /** Immutable snapshot, read from the asynchronous chat thread. */
     public record Settings(String format, boolean prefixesEnabled, boolean colorUsernames,
-                           ColorSpec plainNameColor, ColorSpec messageColor) {
+                           ColorSpec plainNameColor, ColorSpec messageColor, boolean hoverEnabled,
+                           java.util.List<String> hoverLines, java.time.format.DateTimeFormatter dateFormat,
+                           String nameClick) {
 
         static Settings from(Cfg cfg) {
             String format = cfg.string("format");
@@ -42,8 +44,17 @@ public final class ChatModule extends Module implements Listener {
                 cfg.warn("format must contain <message>. Using the default format.");
                 format = "<verified><level><prefix><name><gray>:</gray> <message>";
             }
+            java.time.format.DateTimeFormatter date;
+            String pattern = cfg.string("name-hover.date-format");
+            try {
+                date = java.time.format.DateTimeFormatter.ofPattern(pattern, java.util.Locale.ENGLISH);
+            } catch (IllegalArgumentException e) {
+                cfg.warn("name-hover.date-format '" + pattern + "' isn't a valid date pattern. Using d MMM yyyy.");
+                date = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.ENGLISH);
+            }
             return new Settings(format, cfg.bool("prefixes-enabled"), cfg.bool("color-usernames"),
-                    cfg.colorSpec("plain-name-color"), cfg.colorSpec("message-color"));
+                    cfg.colorSpec("plain-name-color"), cfg.colorSpec("message-color"), cfg.bool("name-hover.enabled"),
+                    java.util.List.copyOf(cfg.lines("name-hover.lines")), date, cfg.string("name-hover.click").trim());
         }
     }
 
@@ -112,6 +123,7 @@ public final class ChatModule extends Module implements Listener {
         ColorSpec nameColor = current.colorUsernames() && rank != null ? rank.nameColor() : current.plainNameColor();
         // The colour (or gradient) applies unless another plugin already coloured the display name.
         Component name = Text.parse(nameColor.wrap("<name>"), Placeholder.component("name", displayName));
+        name = withHover(current, source, name);
 
         boolean colors = source.hasPermission(COLOR_PERMISSION);
         boolean glyphs = source.hasPermission(GLYPH_PERMISSION);
@@ -133,5 +145,45 @@ public final class ChatModule extends Module implements Listener {
                 Placeholder.component("name", name),
                 Placeholder.component("rank", rankName),
                 Placeholder.component("message", styledMessage));
+    }
+
+    private static final java.util.regex.Pattern TOKEN = java.util.regex.Pattern.compile("%[a-zA-Z0-9_:\\-]+%");
+
+    /**
+     * The name with a hover card (rank, join date, playtime, level, team...) and a click that
+     * suggests /msg. Lines whose placeholders are all empty (e.g. no team) are left out.
+     * Only the name gets these: links and text in the message itself are untouched.
+     */
+    Component withHover(Settings s, Player source, Component name) {
+        if (s.hoverEnabled() && !s.hoverLines().isEmpty()) {
+            String joined = source.getFirstPlayed() <= 0 ? "-" : s.dateFormat().format(
+                    java.time.Instant.ofEpochMilli(source.getFirstPlayed()).atZone(java.time.ZoneId.systemDefault()));
+            java.util.List<String> lines = new java.util.ArrayList<>();
+            for (String line : s.hoverLines()) {
+                var m = TOKEN.matcher(line);
+                boolean empty = false;
+                while (m.find()) {
+                    if (plugin.placeholders().applyOwn(m.group(), source).isBlank()) {
+                        empty = true;
+                        break;
+                    }
+                }
+                if (!empty) {
+                    // Only PHUWMC's own placeholders: this runs on the chat thread, where other
+                    // plugins' PlaceholderAPI values may not be safe.
+                    lines.add(plugin.placeholders().applyOwn(line, source));
+                }
+            }
+            if (!lines.isEmpty()) {
+                Component card = Text.parse(String.join("\n", lines), Placeholder.unparsed("joined", joined),
+                        Placeholder.unparsed("player", source.getName()));
+                name = name.hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(card));
+            }
+        }
+        if (!s.nameClick().isEmpty()) {
+            name = name.clickEvent(net.kyori.adventure.text.event.ClickEvent.suggestCommand(
+                    s.nameClick().replace("<player>", source.getName())));
+        }
+        return name;
     }
 }
