@@ -78,7 +78,7 @@ npcs:
     look-at-players: true
     look-range: 48
     greet: true
-    greeting: ["<gray>Welcome to PHUWMC, %player_name%!"]
+    greeting: ["<gray>The greeter waves at %player_name%!"]
     hologram: ["<accent>Hello"]
 NPCS
 
@@ -238,8 +238,8 @@ print("tag give:", d.get("tagGive"))
 alllog = [re.sub(r"^\[[^]]*\]: (\[Not Secure\] )?", "", l.rstrip("\n")) for l in open(sys.argv[2], encoding="utf-8", errors="replace")]
 check(any(re.search(r"⚒ Newbie: team chat check$", l) for l in alllog), "a Guest with the Build Team tag shows it (⚒ without a pack) before their name")
 check(any(re.search(r"⚒ MOD Staffer: build team hello$", l) for l in alllog), "a Mod with the Build Team tag shows it to the left of their rank tag")
-check("Welcome to PHUWMC, Newbie!" in m1, "an NPC greets a player who comes near (once per visit)")
-check(m1.count("Welcome to PHUWMC, Newbie!") == 1, "the greeting isn't repeated while the player stays near")
+check("The greeter waves at Newbie!" in m1, "an NPC greets a player who comes near (once per visit)")
+check(m1.count("The greeter waves at Newbie!") == 1, "the greeting isn't repeated while the player stays near")
 hud = d.get("hud", {})
 side = "\n".join(hud.get("sidebar", []))
 print("hud:", json.dumps({k: (v[:6] if isinstance(v, list) else v) for k, v in hud.items()}, ensure_ascii=False)[:2500])
