@@ -66,6 +66,15 @@ public final class Punishments {
                 notEnded ? null : ended, rs.getString("ended_by"), rs.getString("end_note"));
     }
 
+    /** Notes where an action came from ("command" or "gui"). */
+    public static void setVia(Connection c, long id, String via) throws SQLException {
+        try (PreparedStatement s = c.prepareStatement("UPDATE punishments SET via=? WHERE id=?")) {
+            s.setString(1, via);
+            s.setLong(2, id);
+            s.executeUpdate();
+        }
+    }
+
     /**
      * Records a punishment. For bans, mutes and freezes, any active one of the same type for
      * the player is ended first ("replaced"), so a player has at most one of each.
@@ -178,6 +187,38 @@ public final class Punishments {
             }
         }
         return out;
+    }
+
+    /** Recent actions on everyone, newest first; type null = every type. */
+    public static List<Entry> recent(Connection c, Type type, int offset, int limit) throws SQLException {
+        List<Entry> out = new ArrayList<>();
+        String where = type == null ? "" : " WHERE type=?";
+        try (PreparedStatement s = c.prepareStatement("SELECT * FROM punishments" + where
+                + " ORDER BY created DESC, id DESC LIMIT ? OFFSET ?")) {
+            int i = 1;
+            if (type != null) {
+                s.setString(i++, type.id());
+            }
+            s.setInt(i++, limit);
+            s.setInt(i, offset);
+            try (ResultSet rs = s.executeQuery()) {
+                while (rs.next()) {
+                    out.add(read(rs));
+                }
+            }
+        }
+        return out;
+    }
+
+    public static int countRecent(Connection c, Type type) throws SQLException {
+        try (PreparedStatement s = c.prepareStatement("SELECT COUNT(*) FROM punishments" + (type == null ? "" : " WHERE type=?"))) {
+            if (type != null) {
+                s.setString(1, type.id());
+            }
+            try (ResultSet rs = s.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
     }
 
     public static int[] counts(Connection c, UUID uuid) throws SQLException {

@@ -21,6 +21,11 @@ for p in ViaVersion ViaBackwards; do
 done
 echo "::endgroup::"
 
+# "Staffer" is a Mod (offline-mode UUID, as the server computes it).
+STAFF_UUID=$(python3 -c "import hashlib,uuid; h=bytearray(hashlib.md5(b'OfflinePlayer:Staffer').digest()); h[6]=h[6]&0x0f|0x30; h[8]=h[8]&0x3f|0x80; print(uuid.UUID(bytes=bytes(h)))")
+mkdir -p plugins/PHUWMC/data
+printf 'players:\n  %s:\n    name: Staffer\n    rank: mod\n' "$STAFF_UUID" > plugins/PHUWMC/data/players.yml
+
 # Faster community rewards for the test: 5 messages instead of 50.
 cat > plugins/PHUWMC/community-rewards.yml <<'EOF'
 messages-needed: 5
@@ -105,6 +110,22 @@ check(not any(":" in c for c in cmds), "no namespaced commands in tab completion
 check(not any(c in cmds for c in ("me", "teammsg", "gamemode", "tp", "give", "op", "plugins", "version", "list")), "vanilla commands hidden from tab completion")
 check("trigger" in cmds and "msg" in cmds and "level" in cmds, "allowed commands (trigger, /msg, /level) stay visible")
 check("joined for the first time" not in m2, "rejoining is not a first join again")
+menus = d.get("menus", [])
+print("menus:", json.dumps(menus, ensure_ascii=False)[:3000])
+check(len(menus) >= 1 and "Moderation" in menus[0]["title"], "/moderation opens the main menu for a Mod")
+main = menus[0]["items"] if menus else {}
+check(any("Online Players" in v for v in main.values()) and any("Active Bans" in v for v in main.values()), "the main menu has its buttons")
+check(not any("Reload" in v for v in main.values()), "a Mod doesn't get the Admin-only settings button")
+check(d.get("itemsTaken", 1) == 0, "items can't be taken out of the menu")
+check(len(menus) >= 2 and any("Newbie" in v for v in menus[1]["items"].values()), "Online Players lists Newbie")
+page = menus[2]["items"] if len(menus) >= 3 else {}
+names = " | ".join(page.values())
+print("player page:", names)
+check(len(menus) >= 3 and "Newbie" in menus[2]["title"], "clicking a head opens that player's page")
+check(all(x in names for x in ("Ban", "Mute", "Freeze", "Warn", "Kick")), "a Mod sees ban, mute, freeze, warn and kick for a Guest")
+check("Banish" not in names, "a Mod doesn't see Banish (Admins only)")
+tail = m2.split("back again everyone")[-1]
+check("Unknown or incomplete command" in tail, "a Guest can't use /moderation (hidden command)")
 check("Please read our rules" not in m2, "verified players are not reminded again")
 check(any(l.startswith("✓ [2] Newbie: back again everyone") for l in console), "the check mark and new level stay after rejoining")
 sys.exit(1 if fail else 0)

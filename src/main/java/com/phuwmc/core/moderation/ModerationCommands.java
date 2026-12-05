@@ -36,7 +36,8 @@ public final class ModerationCommands {
                 new Lift(plugin, m, "unfreeze", Type.FREEZE, "phuwmc.unfreeze", List.of()),
                 new Banish(plugin, m),
                 new History(plugin, m),
-                new VanishCommand(plugin, m));
+                new VanishCommand(plugin, m),
+                new ModerationGui.Command(plugin, m.gui()));
     }
 
     static String usage(Type type) {
@@ -78,61 +79,17 @@ public final class ModerationCommands {
                     return;
                 }
             }
-            if (!m.outranks(sender, target.uuid())) {
-                messages().send(sender, sender instanceof Player p && p.getUniqueId().equals(target.uuid())
-                        ? "moderation.not-yourself" : "moderation.outranked", Placeholder.unparsed("player", target.name()));
-                return;
-            }
             int reasonFrom = 1;
-            Long duration = null; // null = permanent
-            if (type.lasting()) {
-                long limit = m.limitFor(sender, type);
-                Long parsed = args.length > 1 ? Durations.parse(args[1]) : null;
+            Long requested = null; // not given
+            if (type.lasting() && args.length > 1) {
+                Long parsed = Durations.parse(args[1]);
                 if (parsed != null) {
                     reasonFrom = 2;
-                    duration = parsed == Durations.PERMANENT ? null : parsed;
-                } else if (limit != Durations.PERMANENT) {
-                    // Limited staff must say how long; default to their limit.
-                    duration = limit;
-                }
-                if (limit != Durations.PERMANENT && (duration == null || duration > limit)) {
-                    messages().send(sender, "moderation.over-limit", Placeholder.unparsed("type", type.id()),
-                            Placeholder.unparsed("limit", Durations.formatShort(limit)));
-                    return;
-                }
-                Entry existing = m.active(type, target.uuid());
-                if (existing != null && !m.mayOverride(sender, existing)) {
-                    messages().send(sender, "moderation.cant-override", m.tags(existing));
-                    return;
+                    requested = parsed;
                 }
             }
-            String reason = args.length > reasonFrom ? joinFrom(args, reasonFrom) : m.settings().defaultReason();
-            long now = System.currentTimeMillis();
-            Long expires = duration == null ? null : now + duration;
-            UUID actorId = ModerationModule.actorId(sender);
-            String actor = ModerationModule.actorName(sender);
-            boolean online = plugin.getServer().getPlayer(target.uuid()) != null;
-            plugin.settle(sender, plugin.database().transaction(c -> {
-                Entry e = Punishments.add(c, target.uuid(), target.name(), type, reason, actorId, actor, now, expires);
-                if (type == Type.WARN && !online) {
-                    Punishments.addPending(c, target.uuid(), "warn:" + e.id(), actor + "\n" + reason, now);
-                }
-                return e;
-            })).whenComplete((e, err) -> plugin.sync(() -> {
-                if (err != null) {
-                    plugin.getLogger().warning("Could not save the " + type.id() + " of " + target.name() + ": " + err.getMessage());
-                    messages().send(sender, "storage-error");
-                    return;
-                }
-                if (type.lasting()) {
-                    m.mapFor(type).put(e.uuid(), e);
-                }
-                m.applied(e);
-                String key = "moderation.did-" + type.id() + (type.lasting() && e.permanent() ? "-permanent" : "");
-                messages().send(sender, key, m.tags(e));
-                m.notifyStaff("moderation.staff-" + type.id() + (type.lasting() && e.permanent() ? "-permanent" : ""), e,
-                        sender instanceof Player p ? p : null);
-            }));
+            String reason = args.length > reasonFrom ? joinFrom(args, reasonFrom) : null;
+            m.service().punish(sender, target, type, requested, reason, ModerationService.VIA_COMMAND);
         }
 
         @Override
@@ -173,31 +130,7 @@ public final class ModerationCommands {
                 messages().send(sender, "player-not-found", Placeholder.unparsed("input", args[0]));
                 return;
             }
-            Entry active = m.active(type, target.uuid());
-            if (active == null) {
-                messages().send(sender, "moderation.not-" + type.id(),
-                        Placeholder.unparsed("player", target.name()));
-                return;
-            }
-            if (!m.mayOverride(sender, active)) {
-                messages().send(sender, "moderation.cant-override", m.tags(active));
-                return;
-            }
-            String actor = ModerationModule.actorName(sender);
-            String note = "lifted" + (args.length > 1 ? ": " + joinFrom(args, 1) : "");
-            long now = System.currentTimeMillis();
-            plugin.settle(sender, plugin.database().transaction(c -> Punishments.end(c, target.uuid(), type, actor, note, now)))
-                    .whenComplete((ended, err) -> plugin.sync(() -> {
-                        if (err != null) {
-                            messages().send(sender, "storage-error");
-                            return;
-                        }
-                        Entry e = ended != null ? ended : active;
-                        m.lifted(e, false);
-                        messages().send(sender, "moderation.lifted-" + type.id(), m.tags(e));
-                        m.notifyStaff("moderation.staff-lifted-" + type.id(), new Entry(e.id(), e.uuid(), e.name(), e.type(),
-                                note, null, actor, e.created(), e.expires(), now, actor, note), sender instanceof Player p ? p : null);
-                    }));
+            m.service().lift(sender, target, type, args.length > 1 ? joinFrom(args, 1) : null, ModerationService.VIA_COMMAND);
         }
 
         @Override
@@ -263,43 +196,7 @@ public final class ModerationCommands {
         }
 
         private void execute(CommandSender sender, Pending p) {
-            RankModule.Target target = p.target();
-            if (!m.outranks(sender, target.uuid())) {
-                messages().send(sender, "moderation.outranked", Placeholder.unparsed("player", target.name()));
-                return;
-            }
-            Rank lowest = m.lowestRank();
-            var ranks = plugin.ranks();
-            if (lowest != null && ranks != null && ranks.isEnabled()) {
-                // Through the rank system, so chat, tab and nametags update and the change is saved as usual.
-                ranks.setRank(target, lowest);
-            }
-            Player online = plugin.getServer().getPlayer(target.uuid());
-            String actor = ModerationModule.actorName(sender);
-            UUID actorId = ModerationModule.actorId(sender);
-            long now = System.currentTimeMillis();
-            if (online != null) {
-                m.clearInventory(online);
-            }
-            plugin.settle(sender, plugin.database().transaction(c -> {
-                Entry e = Punishments.add(c, target.uuid(), target.name(), Type.BANISH, p.reason(), actorId, actor, now, null);
-                if (online == null) {
-                    Punishments.addPending(c, target.uuid(), "banish", actor, now);
-                }
-                return e;
-            })).whenComplete((e, err) -> plugin.sync(() -> {
-                if (err != null) {
-                    messages().send(sender, "storage-error");
-                    return;
-                }
-                Player still = plugin.getServer().getPlayer(target.uuid());
-                if (still != null) {
-                    still.kick(m.screen(m.settings().banishScreen(), e));
-                }
-                messages().send(sender, online != null ? "moderation.did-banish" : "moderation.did-banish-offline", m.tags(e),
-                        Placeholder.unparsed("rank", lowest == null ? "(ranks are off)" : lowest.displayName()));
-                m.notifyStaff("moderation.staff-banish", e, sender instanceof Player pl ? pl : null);
-            }));
+            m.service().banish(sender, p.target(), p.reason(), ModerationService.VIA_COMMAND);
         }
 
         @Override
@@ -422,15 +319,7 @@ public final class ModerationCommands {
             if (p == null) {
                 return;
             }
-            boolean on = !m.vanish.isVanished(p);
-            m.vanish.set(p, on);
-            messages().send(p, on ? "moderation.vanished" : "moderation.unvanished");
-            for (Player staff : plugin.getServer().getOnlinePlayers()) {
-                if (staff != p && staff.hasPermission(Vanish.SEE)) {
-                    messages().send(staff, on ? "moderation.staff-vanished" : "moderation.staff-unvanished",
-                            Placeholder.unparsed("player", p.getName()));
-                }
-            }
+            m.service().toggleVanish(p);
         }
     }
 }

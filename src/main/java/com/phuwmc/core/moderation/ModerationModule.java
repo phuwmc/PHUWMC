@@ -101,11 +101,36 @@ public final class ModerationModule extends Module implements Listener {
     /** Teleports this module makes itself (to spawn when frozen) are allowed through the freeze. */
     private final Set<UUID> ownTeleport = ConcurrentHashMap.newKeySet();
     final Vanish vanish;
+    private final ModerationService service;
+    private final ModerationGui gui;
+    private final ConfigFile guiFile;
 
     public ModerationModule(PHUWMCCore plugin) {
         super(plugin, "moderation");
         this.file = new ConfigFile(plugin, "moderation.yml");
         this.vanish = new Vanish(plugin, this);
+        this.service = new ModerationService(plugin, this);
+        this.gui = new ModerationGui(plugin, this);
+        this.guiFile = new ConfigFile(plugin, "moderation-gui.yml");
+    }
+
+    public ModerationGui gui() {
+        return gui;
+    }
+
+    private ReloadResult loadGui() {
+        ConfigFile.Loaded<ModerationGui.Settings> loaded = guiFile.load(ModerationGui::parse);
+        if (loaded.value() != null) {
+            gui.update(loaded.value());
+        } else {
+            gui.update(guiFile.loadBundled(ModerationGui::parse));
+        }
+        return loaded.result();
+    }
+
+    /** Every moderation action (commands and the /moderation menus) goes through this. */
+    public ModerationService service() {
+        return service;
     }
 
     @Override
@@ -142,7 +167,7 @@ public final class ModerationModule extends Module implements Listener {
                 applyFreeze(p, false);
             }
         }
-        return loaded.result();
+        return loaded.result().and(loadGui());
     }
 
     @Override
@@ -152,7 +177,7 @@ public final class ModerationModule extends Module implements Listener {
             return ReloadResult.FAILED;
         }
         settings = loaded.value();
-        return loaded.result();
+        return loaded.result().and(loadGui());
     }
 
     @Override

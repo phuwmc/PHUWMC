@@ -210,7 +210,7 @@ rc4 "hologram face test north" "$ROTT" "hologram face test 45 -20" "hologram rot
 rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "level Tester" "level givexp Tester 2700" "coins Tester" \
     "level Tester" "level setxp Tester 0" "level givexp Tester 2700" "coins Tester" "level givexp Tester abc" \
     "leveltop" "level curve" "phuwmc reload levels" "phuwmc reload verification" \
-    "phuwmc reload antispam" "phuwmc reload community"
+    "phuwmc reload antispam" "phuwmc reload community" "moderation" "phuwmc reload moderation"
 sed -i 's/§.//g' "$OUT4"   # colour codes off, so the checks read plain text
 echo "::group::Stage 1 command replies"; cat "$OUT4"; echo "::endgroup::"
 
@@ -380,14 +380,20 @@ print("flags", sorted(r[0] for r in c.execute("select reward from reward_flags w
 print("level", *c.execute("select xp, level from levels where uuid=?", (t,)).fetchone())
 print("milestone coins", c.execute("select count(*), sum(amount) from coin_log where kind='level-reward' and to_uuid=?", (t,)).fetchone())
 print("schema", c.execute("PRAGMA user_version").fetchone()[0])
+print("via", c.execute("select count(*), sum(via='command') from punishments").fetchone())
 PY
 cat db-levels.txt
 check "grep -q \"flags \\['level:10', 'level:5'\\]\" db-levels.txt && grep -q 'level 2700 10' db-levels.txt" "milestone flags and XP are saved"
 check "grep -q 'milestone coins (2, 75)' db-levels.txt" "milestone coins are in the coin history"
-check "grep -q 'schema 4' db-levels.txt" "database schema 4 (verification, levels, reward flags, community)"
+check "grep -q 'schema 5' db-levels.txt" "database schema 5 (verification, levels, reward flags, community, moderation 'via')"
 check "grep -q '3.0-verification-levels' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.verify.check' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the verification and level permissions once"
 check "grep -q '<verified><level><prefix>' plugins/PHUWMC/chat.yml" "chat format shows the check mark and level"
 check "[ -f plugins/PHUWMC/antispam.yml ] && [ -f plugins/PHUWMC/community-rewards.yml ]" "antispam.yml and community-rewards.yml are created"
+# Moderation menus (the clicking itself is in the bot test).
+check "[ -f plugins/PHUWMC/moderation-gui.yml ]" "moderation-gui.yml is created"
+check "grep -q '4.0-moderation-gui' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.moderation.gui' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the /moderation permission for Mods once"
+check "grep -qiE 'only players|must be a player|in game' '$OUT4'" "/moderation from the console explains it needs a player"
+check "python3 -c \"import re,sys; t=open('db-levels.txt').read(); m=re.search(r'via \\((\\d+), (\\d+)\\)', t); sys.exit(0 if m and int(m.group(1))>0 and m.group(1)==m.group(2) else 1)\"" "every command-made punishment is recorded as coming from a command"
 check "[ \$(grep -cE '(antispam|community).*: ok' '$OUT4') -ge 2 ]" "anti-spam and community rewards reload cleanly"
 
 exit $FAIL

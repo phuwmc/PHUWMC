@@ -83,6 +83,10 @@ public final class Database {
                             + " PRIMARY KEY (uuid, reward))",
                     "CREATE TABLE community (uuid TEXT PRIMARY KEY, progress INTEGER NOT NULL DEFAULT 0,"
                             + " total INTEGER NOT NULL DEFAULT 0, rewards INTEGER NOT NULL DEFAULT 0)"
+            },
+            // 5: where a moderation action came from (a command or the /moderation menus)
+            new String[]{
+                    "ALTER TABLE punishments ADD COLUMN via TEXT NOT NULL DEFAULT 'command'"
             }
     );
 

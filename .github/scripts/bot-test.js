@@ -9,6 +9,40 @@ const OUT = process.argv[2] || "bot-log.json";
 const result = { sessions: [], commands: [], errors: [] };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Text of an item's name, whatever form the client library gives it in.
+function itemName(item) {
+  if (!item) return "";
+  let n = item.customName || item.displayName || item.name || "";
+  if (typeof n !== "string") n = JSON.stringify(n);
+  try { const j = JSON.parse(n); n = flatten(j); } catch (e) { /* plain text */ }
+  return n;
+}
+function flatten(j) {
+  if (typeof j === "string") return j;
+  if (Array.isArray(j)) return j.map(flatten).join("");
+  if (j && typeof j === "object") {
+    let t = (j.text !== undefined ? (typeof j.text === "object" ? j.text.value : j.text) : "") || "";
+    let extra = j.extra; if (extra && extra.value) extra = extra.value.value || extra.value;
+    if (Array.isArray(extra)) t += extra.map(flatten).join("");
+    return t;
+  }
+  return String(j);
+}
+function snapshot(window) {
+  const items = {};
+  window.slots.forEach((it, i) => { if (it && i < window.inventoryStart) items[i] = itemName(it); });
+  let title = window.title;
+  if (typeof title !== "string") title = JSON.stringify(title);
+  try { title = flatten(JSON.parse(title)); } catch (e) { /* plain */ }
+  return { title, items };
+}
+function nextWindow(bot, ms = 5000) {
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(null), ms);
+    bot.once("windowOpen", (w) => { clearTimeout(t); setTimeout(() => resolve(w), 600); });
+  });
+}
+
 function join(name) {
   return new Promise((resolve, reject) => {
     const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline",
@@ -41,7 +75,8 @@ function join(name) {
       try {
         const root = packet.nodes[packet.rootIndex];
         const names = root.children.map((i) => packet.nodes[i].extraNodeData && packet.nodes[i].extraNodeData.name).filter(Boolean);
-        result.commands = names;
+        session.commands = names;
+        if (name === "Newbie") result.commands = names;
       } catch (e) {
         result.errors.push("declare_commands: " + e.message);
       }
@@ -90,6 +125,40 @@ async function say(bot, text, wait = 2600) {
     await sleep(6000);
     await say(bot, "back again everyone");
     await say(bot, "/coins");
+    await say(bot, "/moderation"); // a Guest: hidden command
+
+    // ---- A Mod uses the moderation menus (Newbie stays online to be managed) ----
+    const staff = await join("Staffer");
+    staff.session.label = "staff";
+    const menus = (result.menus = []);
+    await sleep(4000);
+    let w = nextWindow(staff.bot);
+    staff.bot.chat("/moderation");
+    let win = await w;
+    if (win) {
+      menus.push(snapshot(win));
+      const before = staff.bot.inventory.items().length;
+      // Try to take an item out with a shift-click.
+      try { await staff.bot.clickWindow(0, 0, 1); } catch (e) { /* refused is fine */ }
+      await sleep(800);
+      result.itemsTaken = staff.bot.inventory.items().length - before;
+      w = nextWindow(staff.bot);
+      try { await staff.bot.clickWindow(12, 0, 0); } catch (e) { result.errors.push("click online: " + e.message); }
+      win = await w;
+      if (win) {
+        const snap = snapshot(win);
+        menus.push(snap);
+        const slot = Object.keys(snap.items).find((k) => snap.items[k].includes("Newbie"));
+        if (slot !== undefined) {
+          w = nextWindow(staff.bot);
+          try { await staff.bot.clickWindow(Number(slot), 0, 0); } catch (e) { result.errors.push("click head: " + e.message); }
+          win = await w;
+          if (win) menus.push(snapshot(win));
+        }
+      }
+    }
+    await sleep(500);
+    staff.bot.quit();
     bot.quit();
     await sleep(1000);
   } catch (e) {

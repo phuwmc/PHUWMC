@@ -1,0 +1,145 @@
+# ==============================================================
+#  PHUWMC Core - moderation menus (/moderation)
+# ==============================================================
+# Apply changes with /phuwmc reload moderation
+#
+# /moderation (phuwmc.moderation.gui, Mod and Admin) opens menus for everything the
+# moderation commands do. Every action goes through the same code as /ban, /mute and
+# the rest: the same rank and Mod limits, the same history and staff messages. Each
+# button only appears if you're allowed to use it, and is checked again when you click.
+#
+# Names and lore use MiniMessage, HEX and the branding tags. Materials are Minecraft item
+# names (https://jd.papermc.io -> Material), e.g. RED_CONCRETE or WRITABLE_BOOK.
+
+titles:
+  main: "<primary><bold>PHUWMC</bold></primary> <dark_gray>»</dark_gray> <dark_gray>Moderation"
+  online: "<dark_gray>Online players"
+  offline: "<dark_gray>All players"
+  search: "<dark_gray>Search: <search>"
+  bans: "<dark_gray>Active bans"
+  mutes: "<dark_gray>Active mutes"
+  freezes: "<dark_gray>Frozen players"
+  warnings: "<dark_gray>Warnings"
+  vanished: "<dark_gray>Vanished staff"
+  history: "<dark_gray>Moderation history"
+  player: "<dark_gray>Manage <player>"
+  player-history: "<dark_gray><player>'s history"
+  settings: "<dark_gray>Settings"
+
+# The glass around the menus. AIR = none.
+filler: GRAY_STAINED_GLASS_PANE
+
+# Durations offered when banning, muting or freezing. Mods only see the ones within
+# their limits in moderation.yml. "perm" = permanent; "custom" lets you type one.
+durations: [10min, 30min, 1h, 6h, 12h, 1d, 3d, 7d, 30d, perm, custom]
+
+# Ready-made reasons to pick from (you can always type your own instead).
+reasons:
+  - "Spamming"
+  - "Inappropriate language"
+  - "Harassment"
+  - "Griefing"
+  - "Cheating / hacked client"
+  - "Advertising"
+  - "Breaking the rules"
+
+# Main menu buttons. <count> is filled in where it makes sense.
+main:
+  search:
+    material: COMPASS
+    name: "<primary><bold>Player Management"
+    lore: ["<gray>Find any player by name", "<gray>and manage them.", "", "<highlight>Click to search"]
+  online:
+    material: PLAYER_HEAD
+    name: "<success>Online Players"
+    lore: ["<gray><count> online right now", "", "<highlight>Click to view"]
+  offline:
+    material: SKELETON_SKULL
+    name: "<info>All Players"
+    lore: ["<gray>Everyone who has ever joined,", "<gray>most recent first.", "", "<highlight>Click to view"]
+  bans:
+    material: BARRIER
+    name: "<red>Active Bans"
+    lore: ["<gray><count> active", "", "<highlight>Click to view and unban"]
+  mutes:
+    material: BOOK
+    name: "<accent>Active Mutes"
+    lore: ["<gray><count> active", "", "<highlight>Click to view and unmute"]
+  warnings:
+    material: PAPER
+    name: "<yellow>Player Warnings"
+    lore: ["<gray><count> warnings given", "", "<highlight>Click to review"]
+  freezes:
+    material: PACKED_ICE
+    name: "<aqua>Frozen Players"
+    lore: ["<gray><count> frozen", "", "<highlight>Click to view and unfreeze"]
+  vanished:
+    material: ENDER_EYE
+    name: "<light_purple>Vanished Staff"
+    lore: ["<gray><count> vanished", "", "<highlight>Click to view"]
+  history:
+    material: WRITABLE_BOOK
+    name: "<primary>Moderation History"
+    lore: ["<gray>Every action, newest first:", "<gray>who, what, why and when.", "", "<highlight>Click to view"]
+  vanish:
+    material: ENDER_PEARL
+    name: "<light_purple>Your Vanish: <status>"
+    lore: ["<gray>Hide from players, the tab list", "<gray>and the player count.", "", "<highlight>Click to turn <toggle>"]
+  settings:
+    material: COMPARATOR
+    name: "<gray>Reload / Settings"
+    lore: ["<gray>Reload moderation.yml and", "<gray>these menus. (Admins)", "", "<highlight>Click to open"]
+
+# Shown on each player's head in the lists and on the player page.
+# <rank> <verified> <level> <playtime> <coins> <status> <warnings> <punishments> <seen>
+player-info:
+  - "<gray>Rank: <white><rank>"
+  - "<gray>Verified: <verified>"
+  - "<gray>Level: <level>"
+  - "<gray>Playtime: <white><playtime>"
+  - "<gray>Coins: <accent><coins>"
+  - "<gray>Status: <status>"
+  - "<gray>Warnings: <white><warnings></white> <dark_gray>|</dark_gray> <gray>All actions: <white><punishments>"
+  - "<gray>Last seen: <white><seen>"
+
+# Player page buttons. Each only shows if you may use it on this player.
+actions:
+  ban: {material: RED_CONCRETE, name: "<red><bold>Ban", lore: ["<gray>Pick a duration and reason."]}
+  unban: {material: LIME_CONCRETE, name: "<success><bold>Unban", lore: ["<gray>Banned: <white><detail>"]}
+  mute: {material: ORANGE_CONCRETE, name: "<accent><bold>Mute", lore: ["<gray>Pick a duration and reason."]}
+  unmute: {material: LIME_CONCRETE, name: "<success><bold>Unmute", lore: ["<gray>Muted: <white><detail>"]}
+  warn: {material: YELLOW_CONCRETE, name: "<yellow><bold>Warn", lore: ["<gray>Give a formal warning."]}
+  kick: {material: IRON_DOOR, name: "<gray><bold>Kick", lore: ["<gray>Disconnect them (online only)."]}
+  freeze: {material: LIGHT_BLUE_CONCRETE, name: "<aqua><bold>Freeze", lore: ["<gray>Pick a duration and reason."]}
+  unfreeze: {material: LIME_CONCRETE, name: "<success><bold>Unfreeze", lore: ["<gray>Frozen: <white><detail>"]}
+  banish: {material: TNT, name: "<dark_red><bold>Banish", lore: ["<gray>Clear their inventory, reset", "<gray>their rank and kick them.", "<red>Asks twice."]}
+  history: {material: WRITABLE_BOOK, name: "<primary>History", lore: ["<gray>Latest:", "<recent>", "", "<highlight>Click for everything"]}
+
+# Navigation.
+nav:
+  back: {material: ARROW, name: "<gray>« Back"}
+  previous: {material: SPECTRAL_ARROW, name: "<gray>« Previous page"}
+  next: {material: SPECTRAL_ARROW, name: "<gray>Next page »"}
+  page: {material: MAP, name: "<gray>Page <white><page></white>/<white><pages>"}
+  search: {material: COMPASS, name: "<highlight>Search by name"}
+  refresh: {material: SUNFLOWER, name: "<highlight>Refresh"}
+
+# Texts in the forms.
+forms:
+  search-title: "<primary><bold>Find a player"
+  search-label: "Name (or part of it)"
+  duration-label: "Duration"
+  custom-duration-label: "Custom duration (if you picked Custom), e.g. 2d12h"
+  reason-label: "Reason"
+  reason-preset-label: "Or pick a reason"
+  typed-reason: "(type my own below)"
+  confirm: "<red>Confirm"
+  next: "<primary>Next"
+  cancel: "<gray>Cancel"
+  punish-title: "<primary><bold><action> <player>"
+  confirm-title: "<red><bold>Are you sure?"
+  confirm-body: "<white><action> <highlight><player></highlight> <gray><length></gray>\n<gray>Reason: <white><reason>"
+  banish-again: "<dark_red><bold>Really banish <player>?</bold>\n<gray>Their inventory is cleared, their rank is reset to <white><rank></white> and they're kicked. This can't be undone."
+  lift-title: "<success><bold><action> <player>"
+  lift-reason-label: "Note (optional)"
+  bad-duration: "<red><white><input></white> isn't a duration. Use something like 30min, 2h, 1d or 1w2d."

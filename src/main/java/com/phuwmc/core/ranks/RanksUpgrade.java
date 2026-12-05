@@ -37,6 +37,7 @@ final class RanksUpgrade {
                 "mod", List.of("phuwmc.verify.check", "phuwmc.level.others"),
                 "admin", List.of("phuwmc.verify.reset", "phuwmc.level.admin")));
         UPGRADES.put("3.1-antispam", Map.of("mod", List.of("phuwmc.antispam.bypass")));
+        UPGRADES.put("4.0-moderation-gui", Map.of("mod", List.of("phuwmc.moderation.gui")));
     }
 
     private RanksUpgrade() {

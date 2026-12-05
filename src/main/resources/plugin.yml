@@ -197,6 +197,7 @@ permissions:
       phuwmc.verify.check: true
       phuwmc.level.others: true
       phuwmc.antispam.bypass: true
+      phuwmc.moderation.gui: true
   phuwmc.kick:
     description: /kick
     default: op
@@ -263,4 +264,7 @@ permissions:
     default: op
   phuwmc.commands.seeall:
     description: See and use every command, including Minecraft's (operators have it). Permissions still apply.
+    default: op
+  phuwmc.moderation.gui:
+    description: /moderation - the moderation menus (each action still needs its own permission)
     default: op

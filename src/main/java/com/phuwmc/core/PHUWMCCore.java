@@ -85,7 +85,7 @@ public final class PHUWMCCore extends JavaPlugin {
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
                 "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml")) {
+                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);
@@ -95,6 +95,8 @@ public final class PHUWMCCore extends JavaPlugin {
         if (database.open()) {
             getLogger().info("Storage: data/phuwmc.db ready (SQLite, schema " + database.schemaVersion() + ").");
         }
+        // Keeps every inventory menu (/moderation, editors) safe from item taking.
+        getServer().getPluginManager().registerEvents(new com.phuwmc.core.core.gui.MenuListener(this), this);
         PlayerDirectory directory = new PlayerDirectory(this);
         getServer().getPluginManager().registerEvents(directory, this);
         getServer().getOnlinePlayers().forEach(directory::seen);

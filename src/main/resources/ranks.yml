@@ -90,6 +90,11 @@ ranks:
       - phuwmc.vanish
       - phuwmc.vanish.see
       - phuwmc.moderation.notify
+      - phuwmc.moderation.gui
+      # Verification, levels and anti-spam.
+      - phuwmc.verify.check
+      - phuwmc.level.others
+      - phuwmc.antispam.bypass
       # Moderation commands, uncomment the ones you want mods to have:
       # - minecraft.command.kick
       # - minecraft.command.ban
@@ -131,3 +136,6 @@ ranks:
 # Permission updates PHUWMC has already added to this file. Don't edit.
 applied-upgrades:
   - 2.0-staff-commands
+  - 3.0-verification-levels
+  - 3.1-antispam
+  - 4.0-moderation-gui
