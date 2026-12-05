@@ -237,12 +237,21 @@ async function say(bot, text, wait = 2600) {
     await say(staff.bot, "/gmc");
     await say(staff.bot, "/gms", 3000);
     fly.afterGamemode = !!staff.session.mayFly;
+    // Each player can hide their own rank tag (/nametag off); the choice is remembered.
+    const tagOf = (b) => Object.values(b.entities).find((e) => e.name === "text_display" && deepText(e.metadata).join("").includes("MOD"));
+    const own = (result.ownToggle = {});
+    await say(staff.bot, "/nametag off", 2000);
+    own.afterOff = !!tagOf(staff.bot);
     staff.bot.quit();
     await sleep(3000);
     const staff2 = await join("Staffer");
     staff2.session.label = "staff-rejoin";
     await sleep(5000);
     fly.afterRejoin = !!staff2.session.mayFly;
+    own.afterRejoin = !!tagOf(staff2.bot);
+    await say(staff2.bot, "/nametag on", 2000);
+    own.afterOn = !!tagOf(staff2.bot);
+    own.messages = staff.session.messages.concat(staff2.session.messages).filter((m) => /own rank tag/i.test(m));
     await say(staff2.bot, "/fly");
     fly.off = !!staff2.session.mayFly;
     fly.messages = staff.session.messages.concat(staff2.session.messages).filter((m) => /Flight|fly/i.test(m));

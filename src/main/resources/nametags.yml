@@ -39,6 +39,8 @@ view-range: 1.0
 
 # false = you see your own rank tag above your head in third-person view (F5).
 # true = only other players see it.
+# This is the default: each player can choose for themselves with /nametag on|off
+# (phuwmc.nametag.self, everyone), and their choice is remembered.
 hide-own-tag: false
 
 # How often (in ticks) the text is redrawn for animations and placeholders.

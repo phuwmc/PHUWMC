@@ -87,8 +87,12 @@ public final class NametagModule extends Module implements Listener {
         final Set<UUID> hiddenFrom = new HashSet<>();
     }
 
+    public static final String SELF = "phuwmc.nametag.self";
+
     private final ConfigFile file;
     private final NamespacedKey key;
+    /** Each player's own choice (/nametag on|off), saved with their player data. */
+    private final NamespacedKey ownKey;
     private Settings settings;
     private final Map<UUID, Tag> tags = new HashMap<>();
     private long ticks;
@@ -97,6 +101,7 @@ public final class NametagModule extends Module implements Listener {
         super(plugin, "nametags");
         this.file = new ConfigFile(plugin, "nametags.yml");
         this.key = new NamespacedKey(plugin, "nametag");
+        this.ownKey = new NamespacedKey(plugin, "own_nametag");
     }
 
     @Override
@@ -293,7 +298,7 @@ public final class NametagModule extends Module implements Listener {
             return;
         }
         for (Player viewer : plugin.getServer().getOnlinePlayers()) {
-            boolean hide = viewer.equals(owner) ? settings.hideOwn() : !viewer.canSee(owner);
+            boolean hide = viewer.equals(owner) ? !seesOwnTag(owner) : !viewer.canSee(owner);
             boolean hidden = tag.hiddenFrom.contains(viewer.getUniqueId());
             if (hide && !hidden) {
                 viewer.hideEntity(plugin, tag.display);
@@ -302,6 +307,69 @@ public final class NametagModule extends Module implements Listener {
                 viewer.showEntity(plugin, tag.display);
                 tag.hiddenFrom.remove(viewer.getUniqueId());
             }
+        }
+    }
+
+    /** Whether a player sees their own tag (in third person): their choice, else hide-own-tag. */
+    public boolean seesOwnTag(Player p) {
+        Byte choice = p.getPersistentDataContainer().get(ownKey, PersistentDataType.BYTE);
+        return choice != null ? choice == 1 : !settings.hideOwn();
+    }
+
+    /** Saves a player's choice and applies it at once. */
+    public void setSeesOwnTag(Player p, boolean see) {
+        p.getPersistentDataContainer().set(ownKey, PersistentDataType.BYTE, (byte) (see ? 1 : 0));
+        Tag tag = tags.get(p.getUniqueId());
+        if (tag != null) {
+            syncVisibility(p, tag);
+        }
+    }
+
+    // ---- /nametag ---------------------------------------------------------------------
+
+    public static java.util.List<com.phuwmc.core.core.CoreCommand> commands(PHUWMCCore plugin, NametagModule module) {
+        return java.util.List.of(new NametagCommand(plugin, module));
+    }
+
+    /** /nametag [on|off] (also /nametag self [on|off]): see your own rank tag in third person, or not. */
+    static final class NametagCommand extends com.phuwmc.core.core.CoreCommand {
+        private final NametagModule module;
+
+        NametagCommand(PHUWMCCore plugin, NametagModule module) {
+            super(plugin, "nametag", "Show or hide your own rank tag (third-person view)", java.util.List.of(),
+                    "nametags", SELF);
+            this.module = module;
+        }
+
+        @Override
+        protected void run(org.bukkit.command.CommandSender sender, String[] args) {
+            Player p = requirePlayer(sender);
+            if (p == null) {
+                return;
+            }
+            String arg = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
+            if (args.length > 0 && arg.equals("self")) {
+                arg = "";
+            }
+            boolean see;
+            switch (arg) {
+                case "" -> see = !module.seesOwnTag(p);
+                case "on", "show" -> see = true;
+                case "off", "hide" -> see = false;
+                default -> {
+                    messages().send(p, "usage", net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed(
+                            "usage", "/nametag [on|off]"));
+                    return;
+                }
+            }
+            module.setSeesOwnTag(p, see);
+            messages().send(p, see ? "nametags.self-shown" : "nametags.self-hidden");
+        }
+
+        @Override
+        protected java.util.List<String> complete(org.bukkit.command.CommandSender sender, String[] args) {
+            return args.length == 1 ? java.util.List.of("on", "off", "self") : args.length == 2 && args[0].equalsIgnoreCase("self")
+                    ? java.util.List.of("on", "off") : java.util.List.of();
         }
     }
 

@@ -186,6 +186,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new HologramCommand(this, holograms));
         commands.addAll(SpawnCommands.all(this, spawn));
         commands.add(new AfkModule.AfkCommand(this, afk));
+        commands.addAll(NametagModule.commands(this, nametags));
         commands.add(new ResourcePackCommand(this, resourcePack));
         commands.addAll(UtilityModule.commands(this, utility));
         commands.addAll(MessagingModule.commands(this, messaging));

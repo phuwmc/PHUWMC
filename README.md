@@ -413,7 +413,8 @@ Shows the player's rank on its own line above their normal Minecraft name:
 - **Look:** `height` above the head, `scale`, `background` (default, none or a colour), `shadow` and `see-through-walls`.
 - **Visibility:**
   - Sneaking players' tags fade (`sneak-opacity-percent`).
-  - Your own tag is hidden by default (`hide-own-tag`).
+  - You see your own tag in third-person view (F5) by default (`hide-own-tag: false`). In first person it's above your head, out of sight.
+  - Each player can choose for themselves: `/nametag off` hides their own tag from them (others still see it), `/nametag on` shows it again, `/nametag` switches. The choice is saved with the player and kept after rejoining. Minecraft never tells the server which camera view you use, so it can't switch by itself.
   - Tags are hidden for invisible, spectating or dead players, and from anyone who can't see the player (vanish plugins).
 
 **How it works:**
@@ -1015,6 +1016,7 @@ animations:
 | `/resourcepack send <player\|all>` | Send the pack again | `phuwmc.resourcepack.admin` |
 | `/resourcepack reload` | Reload resourcepack.yml and the pack file | `phuwmc.resourcepack.admin` |
 | `/discord` | Discord invite | `phuwmc.discord` |
+| `/nametag [on\|off]` | See your own rank tag in third-person view, or not | `phuwmc.nametag.self` |
 | `/vote` | Voting menu; `/vote setup`, `/vote test` for Admins | `phuwmc.vote`, `phuwmc.vote.admin` |
 | `/gms`, `/gmc`, `/gmsp [player]` | Game mode (another player needs `phuwmc.gamemode.others`) | `phuwmc.gamemode.survival` / `.creative` / `.spectator` |
 | `/fly [player]` | Toggle flight | `phuwmc.fly` (`phuwmc.fly.others`) |
@@ -1288,6 +1290,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] As an op, every command is still there; as a Guest, tab completion only shows PHUWMC commands.
 - [ ] The server list shows the red PHUWMC MOTD and the logo icon.
 - [ ] In third-person view (F5) you see your own rank tag above your head.
+- [ ] `/nametag off`: your own tag is gone in F5 but a friend still sees it; rejoin: still off; `/nametag on` brings it back.
 
 **Moderation menus** (the bot checks that the menus open, list players and show the right buttons for a Mod; the pop-up forms need a real 26.3 client)
 - [ ] `/moderation` → a player → **Ban**: the form shows only the durations you're allowed, "Custom" accepts `2d12h`, the reason list works, and "Are you sure?" shows the right summary.
