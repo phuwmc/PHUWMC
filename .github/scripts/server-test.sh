@@ -486,7 +486,7 @@ check "grep -q 'empty: \[-\]' '$OUT4'" "places nobody holds show -"
 
 # NPCs.
 check "grep -q 'NPCs (1): shop' '$OUT4' && grep -q 'NPC shop (spawned: yes)' '$OUT4' && grep -q 'Pose: crouching' '$OUT4'" "an NPC from npcs.yml spawns as a mannequin when its chunk loads"
-check "[ \$(grep -A1 '> execute if entity @e\[type=minecraft:mannequin\]' '$OUT4' | grep -c 'Test passed, count: 1') -eq 2 ]" "exactly one mannequin, also after /npc reload (no duplicates)"
+check "[ \$(grep -A1 '> execute if entity @e\[type=minecraft:mannequin\]' '$OUT4' | grep -c 'Test passed. Count: 1') -eq 2 ]" "exactly one mannequin, also after /npc reload (no duplicates)"
 check "grep -A1 '> npc create nope' '$OUT4' | grep -qi 'only players\|must be a player\|in game'" "/npc create needs a player (it uses where you stand)"
 check "grep -q 'Removed the NPC shop' '$OUT4' && grep -A1 '> execute if entity @e\[type=minecraft:mannequin\]' '$OUT4' | grep -q 'Test failed' && grep -q 'No NPCs yet' '$OUT4' && ! grep -q 'shop:' plugins/PHUWMC/npcs.yml" "/npc remove removes the mannequin and the saved NPC"
 check "! grep -q 'Error running /npc' '$LOG'" "/npc commands run without errors"
