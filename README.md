@@ -1139,6 +1139,13 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] Chatting normally with friends never triggers anti-spam; spamming does.
 - [ ] As an op, every command is still there; as a Guest, tab completion only shows PHUWMC commands.
 - [ ] The server list shows the red PHUWMC MOTD and the logo icon.
+- [ ] In third-person view (F5) you see your own rank tag above your head.
+
+**Moderation menus** (the bot checks that the menus open, list players and show the right buttons for a Mod; the pop-up forms need a real 26.3 client)
+- [ ] `/moderation` → a player → **Ban**: the form shows only the durations you're allowed, "Custom" accepts `2d12h`, the reason list works, and "Are you sure?" shows the right summary.
+- [ ] After confirming, the player page refreshes and shows **Unban**; `/history` shows the ban like one made with `/ban`.
+- [ ] As a Mod, a ban over 1 day isn't offered, and you can't lift an Admin's ban.
+- [ ] Banish asks twice. Esc on a form closes it without doing anything.
 
 ## 35. Known limitations
 
@@ -1158,5 +1165,6 @@ Please go through this list on a test server (or a copy of your world) before us
 - **Level 50's animation only moves where text is redrawn** (tab list, nametags, holograms). A chat message can't change after it's sent, so chat shows one moment of the gradient.
 - **Resource pack glyphs can't be used in the MOTD.** The server list is drawn before the pack is downloaded; plain Unicode symbols work.
 - **Anti-spam can't judge what a message means.** Someone can still type 50 different short sentences for a community reward; the minimum length, the repeat check and the 3-second counting gap make that slow, not impossible.
+- **The moderation forms are Minecraft's own dialogs** (added in 1.21.6). Paper still marks the dialog API as experimental, so a future Paper update could need a small change there.
 - **Hidden commands use an allowlist.** If you add another plugin, add its commands to `command-visibility.allowed` in `commands.yml` (or switch to `mode: hide-vanilla`), or non-op players won't see them.
 - **"Cosmetics" as level rewards** are permissions or console commands: PHUWMC has no cosmetics shop of its own.
