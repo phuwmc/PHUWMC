@@ -256,6 +256,7 @@ check(any(r[0] == "warn" and r[1] == "Breaking the rules" and r[2] == "gui" for 
 check(any("You were muted" in x or "muted" in x.lower() for x in m2.split("back again everyone")[-1].splitlines()), "Newbie is told about the mute")
 heard = d.get("soundPackets", [])
 amb = [s for s in heard if s.get("category") in (8, "ambient")]
+print("sound categories:", sorted(set(str(s.get("category")) for s in heard)))
 print("ambient sound packets:", len(amb), amb[:5], "of", len(heard))
 check(sum(1 for s in amb if abs(float(s.get("volume", 0)) - 0.5) < 0.01) >= 3, "an ambient sound plays again and again to a player in its world")
 # The far-away one would come from x=10000 (positions are sent x8).

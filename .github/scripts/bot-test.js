@@ -98,9 +98,11 @@ function join(name) {
     // Whether the server lets this player fly (abilities flag 0x04 "may fly").
     bot._client.on("abilities", (p) => { session.mayFly = !!(p.flags & 4); session.abilityUpdates = (session.abilityUpdates || 0) + 1; });
     // Sounds as sent (category 8 = ambient). Names can be mislabelled after translating versions.
-    bot._client.on("sound_effect", (p) => {
-      if (name === "Newbie") (result.soundPackets = result.soundPackets || []).push({ category: p.soundCategory, volume: p.volume, x: p.x, z: p.z });
-    });
+    for (const packet of ["sound_effect", "entity_sound_effect"]) {
+      bot._client.on(packet, (p) => {
+        if (name === "Newbie") (result.soundPackets = result.soundPackets || []).push({ packet, category: p.soundCategory, volume: p.volume, x: p.x || 0, z: p.z || 0 });
+      });
+    }
     bot.on("title", (text) => session.titles.push(typeof text === "string" ? text : JSON.stringify(text)));
     bot._client.on("declare_commands", (packet) => {
       try {
