@@ -53,9 +53,9 @@ public final class ModerationGui {
     record ItemSpec(Material material, String name, List<String> lore) {
     }
 
-    record Settings(Map<String, String> titles, Material filler, List<String> durations, List<String> reasons,
-                    Map<String, ItemSpec> main, List<String> playerInfo, Map<String, ItemSpec> actions,
-                    Map<String, ItemSpec> nav, Map<String, String> forms) {
+    record Settings(Map<String, String> titles, Material filler, List<Long> durations, Long defaultDuration,
+                    List<String> reasons, Map<String, ItemSpec> main, List<String> playerInfo, Map<String, ItemSpec> actions,
+                    Map<String, ItemSpec> nav, Map<String, ItemSpec> picker, Map<String, String> forms) {
     }
 
     private final PHUWMCCore plugin;
@@ -74,17 +74,32 @@ public final class ModerationGui {
         Map<String, String> forms = strings(c, "forms");
         Material filler = c.string("filler").equalsIgnoreCase("AIR") ? Material.AIR
                 : Items.material(c.string("filler"), Material.GRAY_STAINED_GLASS_PANE);
-        List<String> durations = new ArrayList<>();
+        List<Long> durations = new ArrayList<>();
         for (String d : c.lines("durations")) {
             String t = d.trim().toLowerCase(Locale.ROOT);
-            if (t.equals("custom") || Durations.parse(t) != null) {
-                durations.add(t);
-            } else {
-                c.warn("durations: '" + d + "' isn't a duration (like 1h, 1d, perm or custom). Skipped.");
+            if (t.equals("custom")) {
+                continue; // the Custom button is always there
+            }
+            Long ms = Durations.parse(t);
+            if (ms == null || ms == 0) {
+                c.warn("durations: '" + d + "' isn't a duration (like 1h, 1d or perm). Skipped.");
+            } else if (!durations.contains(ms)) {
+                durations.add(ms);
             }
         }
-        return new Settings(titles, filler, List.copyOf(durations), c.lines("reasons"), specs(c, "main"),
-                c.lines("player-info"), specs(c, "actions"), specs(c, "nav"), forms);
+        // Shortest first, permanent last: the order of the bar.
+        durations.sort((a, b) -> a == Durations.PERMANENT ? 1 : b == Durations.PERMANENT ? -1 : Long.compare(a, b));
+        if (durations.isEmpty()) {
+            c.warn("durations has no valid durations. Using 1h, 1d, 7d and perm.");
+            durations.addAll(List.of(Durations.HOUR, Durations.DAY, 7 * Durations.DAY, Durations.PERMANENT));
+        }
+        if (durations.size() > 14) {
+            c.warn("durations: only the first 14 fit in the menu.");
+            durations = new ArrayList<>(durations.subList(0, 14));
+        }
+        Long def = Durations.parse(c.string("default-duration").trim().toLowerCase(Locale.ROOT));
+        return new Settings(titles, filler, List.copyOf(durations), def, c.lines("reasons"), specs(c, "main"),
+                c.lines("player-info"), specs(c, "actions"), specs(c, "nav"), specs(c, "picker"), forms);
     }
 
     private static Map<String, String> strings(Cfg c, String path) {
@@ -616,7 +631,10 @@ public final class ModerationGui {
                 Placeholder.parsed("status", status(id)),
                 Placeholder.unparsed("warnings", String.valueOf(info.counts()[Type.WARN.ordinal()])),
                 Placeholder.unparsed("punishments", String.valueOf(info.counts()[info.counts().length - 1])),
-                Placeholder.unparsed("seen", isOnline ? "online now" : ago(info.lastSeen())));
+                Placeholder.unparsed("seen", isOnline ? "online now" : ago(info.lastSeen())),
+                Placeholder.unparsed("joined", joined(id)),
+                Placeholder.unparsed("team", plugin.teams() == null || plugin.teams().teamName(id).isEmpty() ? "none"
+                        : plugin.teams().teamName(id)));
         Menu menu = new Menu(viewer, 6, title("player", Placeholder.unparsed("player", target.name())));
         menu.set(4, Items.head(id, target.name(), "<white><bold>" + Text.escape(target.name()), settings.playerInfo(), tags),
                 (p, c) -> openPlayer(p, target));
@@ -678,7 +696,14 @@ public final class ModerationGui {
         menu.open(viewer);
     }
 
-    // ---- Actions through forms ---------------------------------------------------------------
+    /** The date of a player's first join, or "-". */
+    private static String joined(UUID id) {
+        long first = org.bukkit.Bukkit.getOfflinePlayer(id).getFirstPlayed();
+        return first <= 0 ? "-" : java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
+                .format(Instant.ofEpochMilli(first).atZone(java.time.ZoneId.systemDefault()));
+    }
+
+    // ---- Actions: duration picker, reason, review, confirm ------------------------------------
 
     private static String actionName(Type type) {
         return switch (type) {
@@ -691,134 +716,325 @@ public final class ModerationGui {
         };
     }
 
-    /** Step 1: duration (if any) and reason. */
+    /**
+     * An action being put together in the menus.
+     *
+     * @param duration for ban, mute and freeze: milliseconds or {@link Durations#PERMANENT}; null for the others
+     * @param reason   null = the default reason
+     */
+    record Draft(RankModule.Target target, Type type, Long duration, String reason) {
+        Draft withDuration(Long d) {
+            return new Draft(target, type, d, reason);
+        }
+
+        Draft withReason(String r) {
+            return new Draft(target, type, duration, r);
+        }
+    }
+
+    /** "1 hour", "30 minutes", "Permanent", "2d 12h" for anything in between. */
+    static String durationLabel(long ms) {
+        if (ms == Durations.PERMANENT) {
+            return "Permanent";
+        }
+        long[] units = {Durations.DAY, Durations.HOUR, Durations.MINUTE};
+        String[] names = {"day", "hour", "minute"};
+        for (int i = 0; i < units.length; i++) {
+            if (ms >= units[i] && ms % units[i] == 0) {
+                long n = ms / units[i];
+                return n + " " + names[i] + (n == 1 ? "" : "s");
+            }
+        }
+        return Durations.format(ms);
+    }
+
+    private boolean withinLimit(long ms, long limit) {
+        return limit == Durations.PERMANENT || (ms != Durations.PERMANENT && ms <= limit);
+    }
+
+    /** Step 1 for every action: a duration (ban, mute, freeze) or straight to the reason. */
     private void openPunish(Player viewer, RankModule.Target target, Type type) {
         if (!allowed(viewer, node(type)) || !m.service().mayAct(viewer, target.uuid())) {
             return;
         }
-        List<DialogInput> inputs = new ArrayList<>();
-        long limit = type.lasting() ? m.service().limit(viewer, type) : Durations.PERMANENT;
-        if (type.lasting()) {
-            List<String[]> options = new ArrayList<>();
-            for (String d : settings.durations()) {
-                if (d.equals("custom")) {
-                    options.add(new String[]{"custom", "Custom…"});
-                    continue;
-                }
-                Long ms = Durations.parse(d);
-                boolean perm = ms != null && ms == Durations.PERMANENT;
-                if (limit == Durations.PERMANENT || (!perm && ms != null && ms <= limit)) {
-                    options.add(new String[]{d, perm ? "Permanent" : Durations.formatShort(ms)});
-                }
-            }
-            inputs.add(Forms.choice("duration", Component.text(form("duration-label")), options, null));
-            inputs.add(Forms.text("custom", Component.text(form("custom-duration-label")), "", 16));
-        }
-        List<String[]> reasons = new ArrayList<>();
-        reasons.add(new String[]{"typed", form("typed-reason")});
-        for (int i = 0; i < settings.reasons().size(); i++) {
-            reasons.add(new String[]{"r" + i, settings.reasons().get(i)});
-        }
-        inputs.add(Forms.choice("preset", Component.text(form("reason-preset-label")), reasons, null));
-        inputs.add(Forms.text("reason", Component.text(form("reason-label")), "", 200));
-        TagResolver tags = TagResolver.resolver(Placeholder.unparsed("action", actionName(type)),
-                Placeholder.unparsed("player", target.name()));
-        Forms.show(plugin, viewer, Text.parse(form("punish-title"), tags), List.of(), inputs,
-                Text.parse(form("next"), tags), Text.parse(form("cancel"), tags),
-                (p, view) -> afterPunishForm(p, target, type, view), () -> openPlayer(viewer, target));
-    }
-
-    private void afterPunishForm(Player viewer, RankModule.Target target, Type type, DialogResponseView view) {
-        Long requested = null;
-        String length = "";
-        if (type.lasting()) {
-            String choice = view.getText("duration");
-            if ("custom".equals(choice)) {
-                String typed = view.getText("custom");
-                Long ms = typed == null ? null : Durations.parse(typed.trim());
-                if (ms == null) {
-                    viewer.sendMessage(Text.parse(form("bad-duration"), Placeholder.unparsed("input", typed == null ? "" : typed)));
-                    openPunish(viewer, target, type);
-                    return;
-                }
-                requested = ms;
-            } else {
-                requested = choice == null ? null : Durations.parse(choice);
-            }
-            length = requested == null ? "" : requested == Durations.PERMANENT ? "permanently" : "for " + Durations.formatShort(requested);
-        }
-        String typed = view.getText("reason");
-        String preset = view.getText("preset");
-        String reason = typed != null && !typed.isBlank() ? typed.trim() : presetReason(preset);
-        Long finalRequested = requested;
-        String finalLength = length;
-        if (type == Type.WARN) {
-            run(viewer, target, m.service().punish(viewer, target, type, null, reason, ModerationService.VIA_GUI));
+        if (!type.lasting()) {
+            openReason(viewer, new Draft(target, type, null, null));
             return;
         }
-        confirm(viewer, target, type, finalLength, reason, () -> {
-            if (type == Type.BANISH) {
-                confirmBanishAgain(viewer, target, reason);
-            } else if (allowed(viewer, node(type))) {
-                run(viewer, target, m.service().punish(viewer, target, type, finalRequested, reason, ModerationService.VIA_GUI));
-            }
-        });
-    }
-
-    private String presetReason(String preset) {
-        if (preset != null && preset.startsWith("r")) {
-            try {
-                int i = Integer.parseInt(preset.substring(1));
-                if (i >= 0 && i < settings.reasons().size()) {
-                    return settings.reasons().get(i);
+        long limit = m.service().limit(viewer, type);
+        List<Long> presets = settings.durations();
+        Long start = settings.defaultDuration();
+        if (start == null || !withinLimit(start, limit)) {
+            start = null;
+            for (Long p : presets) {
+                if (withinLimit(p, limit)) {
+                    start = p;
                 }
-            } catch (NumberFormatException ignored) {
-                // fall through to the default reason
+                if (start != null && p == Durations.HOUR) {
+                    break;
+                }
             }
         }
-        return null; // the service uses the default reason
+        if (start == null) {
+            plugin.messages().send(viewer, "no-permission");
+            return;
+        }
+        openDuration(viewer, new Draft(target, type, start, null));
     }
 
-    /** Step 2: "Are you sure?" with everything spelled out. */
-    private void confirm(Player viewer, RankModule.Target target, Type type, String length, String reason, Runnable yes) {
-        TagResolver tags = TagResolver.resolver(Placeholder.unparsed("action", actionName(type)),
-                Placeholder.unparsed("player", target.name()), Placeholder.unparsed("length", length),
-                Placeholder.unparsed("reason", reason == null ? m.settings().defaultReason() : reason));
-        Forms.show(plugin, viewer, Text.parse(form("confirm-title"), tags), List.of(Text.parse(form("confirm-body"), tags)),
-                List.of(), Text.parse(form("confirm"), tags), Text.parse(form("cancel"), tags),
-                (p, view) -> yes.run(), () -> openPlayer(viewer, target));
+    private Map<String, ItemSpec> picker() {
+        return settings.picker();
     }
 
-    /** Banish asks a second time. */
-    private void confirmBanishAgain(Player viewer, RankModule.Target target, String reason) {
-        Rank lowest = m.service().lowestRank();
-        TagResolver tags = TagResolver.resolver(Placeholder.unparsed("player", target.name()),
-                Placeholder.unparsed("rank", lowest == null ? "the lowest rank" : lowest.displayName()));
-        Forms.show(plugin, viewer, Text.parse(form("confirm-title"), tags), List.of(Text.parse(form("banish-again"), tags)),
-                List.of(), Text.parse(form("confirm"), tags), Text.parse(form("cancel"), tags),
+    private TagResolver draftTags(Draft d) {
+        boolean perm = d.duration() != null && d.duration() == Durations.PERMANENT;
+        return TagResolver.resolver(Placeholder.unparsed("action", actionName(d.type())),
+                Placeholder.unparsed("player", d.target().name()),
+                Placeholder.unparsed("duration", d.duration() == null ? "-" : durationLabel(d.duration())),
+                Placeholder.parsed("kind", d.duration() == null ? "" : perm ? form("permanent") : form("temporary")),
+                Placeholder.unparsed("reason", d.reason() == null ? m.settings().defaultReason() : d.reason()));
+    }
+
+    /** The duration "slider": - and + buttons, a bar you can click along, presets and a custom one. */
+    private void openDuration(Player viewer, Draft d) {
+        long limit = m.service().limit(viewer, d.type());
+        List<Long> presets = settings.durations();
+        int n = presets.size();
+        long current = d.duration();
+        boolean perm = current == Durations.PERMANENT;
+        // Position on the bar: the preset it is, or the nearest below it (custom durations).
+        int index = 0;
+        for (int i = 0; i < n; i++) {
+            long p = presets.get(i);
+            if (p == current || (!perm && p != Durations.PERMANENT && p <= current)) {
+                index = i;
+            }
+        }
+        TagResolver tags = TagResolver.resolver(draftTags(d), Placeholder.unparsed("limit",
+                limit == Durations.PERMANENT ? "none" : durationLabel(limit)));
+        Menu menu = new Menu(viewer, 6, title("duration", tags));
+        menu.set(4, Items.head(d.target().uuid(), d.target().name(), "<white><bold>" + actionName(d.type()) + " "
+                + Text.escape(d.target().name()), List.of(), tags), null);
+
+        // The bar (slots 9-17): filled up to the chosen duration; click a pane to jump there.
+        int filled = perm ? 9 : Math.max(1, Math.round((index + 1) * 9f / n));
+        for (int j = 0; j < 9; j++) {
+            int target = Math.round(j * (n - 1) / 8f);
+            long to = presets.get(target);
+            boolean lit = j < filled;
+            Material mat = !lit ? Material.BLACK_STAINED_GLASS_PANE : perm ? Material.RED_STAINED_GLASS_PANE
+                    : Material.LIME_STAINED_GLASS_PANE;
+            boolean ok = withinLimit(to, limit);
+            menu.set(9 + j, Items.item(mat, "<white>" + durationLabel(current),
+                    List.of(ok ? "<gray>Click to set <white>" + durationLabel(to) : "<red>" + durationLabel(to) + " is over your limit"),
+                    TagResolver.empty()), ok ? (p, c) -> openDuration(p, d.withDuration(to)) : null);
+        }
+
+        // - / current / +
+        int lower = -1, higher = -1;
+        for (int i = index - (presets.get(index) == current ? 1 : 0); i >= 0; i--) {
+            if (presets.get(i) != current && withinLimit(presets.get(i), limit)) {
+                lower = i;
+                break;
+            }
+        }
+        for (int i = index + 1; i < n; i++) {
+            if (withinLimit(presets.get(i), limit)) {
+                higher = i;
+                break;
+            }
+        }
+        if (lower >= 0) {
+            long to = presets.get(lower);
+            menu.set(20, spec(picker(), "decrease", TagResolver.resolver(tags, Placeholder.unparsed("to", durationLabel(to)))),
+                    (p, c) -> openDuration(p, d.withDuration(to)));
+        } else {
+            menu.set(20, spec(picker(), "decrease-none", tags), null);
+        }
+        menu.set(22, spec(picker(), perm ? "current-permanent" : "current", tags), (p, c) -> openReason(p, d));
+        if (higher >= 0) {
+            long to = presets.get(higher);
+            menu.set(24, spec(picker(), "increase", TagResolver.resolver(tags, Placeholder.unparsed("to", durationLabel(to)))),
+                    (p, c) -> openDuration(p, d.withDuration(to)));
+        } else {
+            menu.set(24, spec(picker(), "increase-none", tags), null);
+        }
+
+        // Presets (slots 28-34, 37-43).
+        int[] slots = {28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43};
+        for (int i = 0; i < Math.min(n, slots.length); i++) {
+            long p = presets.get(i);
+            TagResolver pt = TagResolver.resolver(tags, Placeholder.unparsed("preset", durationLabel(p)));
+            String key = !withinLimit(p, limit) ? "preset-locked" : p == current ? "preset-selected"
+                    : p == Durations.PERMANENT ? "preset-permanent" : "preset";
+            menu.set(slots[i], spec(picker(), key, pt), key.equals("preset-locked") ? null : (pl, c) -> openDuration(pl, d.withDuration(p)));
+        }
+        menu.set(45, nav("back"), (p, c) -> openPlayer(p, d.target()));
+        menu.set(49, spec(picker(), "custom", tags), (p, c) -> askCustomDuration(p, d));
+        menu.set(53, spec(picker(), "next", tags), (p, c) -> openReason(p, d));
+        frame(menu);
+        menu.open(viewer);
+    }
+
+    /** A typed duration (e.g. 2d12h) in Minecraft's own text box. */
+    private void askCustomDuration(Player viewer, Draft d) {
+        TagResolver tags = draftTags(d);
+        Forms.show(plugin, viewer, Text.parse(form("custom-title"), tags), List.of(),
+                List.of(Forms.text("custom", Component.text(form("custom-duration-label")), "", 16)),
+                Text.parse(form("next"), tags), Text.parse(form("cancel"), tags),
                 (p, view) -> {
-                    if (allowed(p, node(Type.BANISH))) {
-                        run(p, target, m.service().banish(p, target, reason, ModerationService.VIA_GUI));
+                    String typed = view.getText("custom");
+                    Long ms = typed == null ? null : Durations.parse(typed.trim());
+                    if (ms == null || ms == 0) {
+                        p.sendMessage(Text.parse(form("bad-duration"), Placeholder.unparsed("input", typed == null ? "" : typed)));
+                        openDuration(p, d);
+                        return;
                     }
-                }, () -> openPlayer(viewer, target));
+                    long limit = m.service().limit(p, d.type());
+                    if (!withinLimit(ms, limit)) {
+                        p.sendMessage(Text.parse(form("over-limit"), Placeholder.unparsed("limit", durationLabel(limit))));
+                        openDuration(p, d);
+                        return;
+                    }
+                    openDuration(p, d.withDuration(ms));
+                }, () -> openDuration(viewer, d));
     }
 
-    /** Unban / unmute / unfreeze with an optional note. */
+    /** Step 2: pick a ready-made reason, type one, or use the default. */
+    private void openReason(Player viewer, Draft d) {
+        TagResolver tags = draftTags(d);
+        Menu menu = new Menu(viewer, 5, title(d.type() == Type.WARN ? "warning" : "reason", tags));
+        menu.set(4, Items.head(d.target().uuid(), d.target().name(), "<white><bold>" + actionName(d.type()) + " "
+                + Text.escape(d.target().name()), d.duration() == null ? List.of() : List.of("<gray>Duration: <white><duration> <kind>"),
+                tags), null);
+        int[] slots = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
+        List<String> reasons = settings.reasons();
+        for (int i = 0; i < Math.min(reasons.size(), slots.length); i++) {
+            String r = reasons.get(i);
+            menu.set(slots[i], spec(picker(), "reason", TagResolver.resolver(tags, Placeholder.unparsed("text", r))),
+                    (p, c) -> openReview(p, d.withReason(r)));
+        }
+        menu.set(13, spec(picker(), d.type() == Type.WARN ? "type-warning" : d.type() == Type.KICK ? "type-kick" : "type-reason", tags),
+                (p, c) -> askReason(p, d));
+        menu.set(36, nav("back"), (p, c) -> {
+            if (d.type().lasting()) {
+                openDuration(p, d);
+            } else {
+                openPlayer(p, d.target());
+            }
+        });
+        menu.set(40, spec(picker(), "default-reason", TagResolver.resolver(tags,
+                Placeholder.unparsed("text", m.settings().defaultReason()))), (p, c) -> openReview(p, d.withReason(null)));
+        frame(menu);
+        menu.open(viewer);
+    }
+
+    private void askReason(Player viewer, Draft d) {
+        TagResolver tags = draftTags(d);
+        String label = form(d.type() == Type.WARN ? "warning-label" : d.type() == Type.KICK ? "kick-label" : "reason-label");
+        Forms.show(plugin, viewer, Text.parse(form("reason-title"), tags), List.of(),
+                List.of(Forms.text("reason", Component.text(label), d.reason() == null ? "" : d.reason(), 200)),
+                Text.parse(form("next"), tags), Text.parse(form("cancel"), tags),
+                (p, view) -> {
+                    String typed = view.getText("reason");
+                    String clean = typed == null ? "" : typed.replaceAll("\\s+", " ").trim();
+                    if (clean.isEmpty()) {
+                        p.sendMessage(Text.parse(form("empty-reason")));
+                        openReason(p, d);
+                        return;
+                    }
+                    openReview(p, d.withReason(clean));
+                }, () -> openReason(viewer, d));
+    }
+
+    /** Step 3: everything spelled out, then Confirm. */
+    private void openReview(Player viewer, Draft d) {
+        TagResolver tags = draftTags(d);
+        boolean perm = d.duration() != null && d.duration() == Durations.PERMANENT;
+        Menu menu = new Menu(viewer, 5, title("review", tags));
+        menu.set(4, Items.head(d.target().uuid(), d.target().name(), "<white><bold>" + Text.escape(d.target().name()),
+                List.of(), tags), null);
+        ItemSpec action = settings.actions().get(d.type().id());
+        menu.set(20, Items.item(action == null ? Material.PAPER : action.material(), "<white><bold><action> <player>",
+                List.of(), tags), null);
+        if (d.duration() != null) {
+            menu.set(22, spec(picker(), perm ? "review-permanent" : "review-duration", tags),
+                    (p, c) -> openDuration(p, d));
+        }
+        menu.set(24, spec(picker(), "review-reason", tags), (p, c) -> openReason(p, d));
+        menu.set(38, spec(picker(), "cancel", tags), (p, c) -> openPlayer(p, d.target()));
+        menu.set(42, spec(picker(), d.type() == Type.BANISH ? "confirm-banish" : "confirm", tags), (p, c) -> {
+            if (d.type() == Type.BANISH) {
+                openBanishAgain(p, d);
+            } else {
+                execute(p, d);
+            }
+        });
+        frame(menu);
+        menu.open(viewer);
+    }
+
+    /** Banish asks a second time, with the buttons swapped so a double click can't confirm it. */
+    private void openBanishAgain(Player viewer, Draft d) {
+        Rank lowest = m.service().lowestRank();
+        TagResolver tags = TagResolver.resolver(draftTags(d), Placeholder.unparsed("rank",
+                lowest == null ? "the lowest rank" : lowest.displayName()));
+        Menu menu = new Menu(viewer, 3, title("banish", tags));
+        menu.set(13, spec(picker(), "banish-warning", tags), null);
+        menu.set(11, spec(picker(), "confirm-banish-again", tags), (p, c) -> execute(p, d));
+        menu.set(15, spec(picker(), "cancel", tags), (p, c) -> openPlayer(p, d.target()));
+        frame(menu);
+        menu.open(viewer);
+    }
+
+    /** The action itself, through the same service as the commands (which checks everything again). */
+    private void execute(Player viewer, Draft d) {
+        viewer.closeInventory();
+        if (!allowed(viewer, node(d.type()))) {
+            return;
+        }
+        if (d.type() == Type.BANISH) {
+            run(viewer, d.target(), m.service().banish(viewer, d.target(), d.reason(), ModerationService.VIA_GUI));
+        } else {
+            run(viewer, d.target(), m.service().punish(viewer, d.target(), d.type(), d.duration(), d.reason(),
+                    ModerationService.VIA_GUI));
+        }
+    }
+
+    /** Unban / unmute / unfreeze: a review screen, with an optional note. */
     private void openLift(Player viewer, RankModule.Target target, Type type, Runnable back) {
+        openLift(viewer, target, type, null, back);
+    }
+
+    private void openLift(Player viewer, RankModule.Target target, Type type, String note, Runnable back) {
         if (!allowed(viewer, liftNode(type))) {
             return;
         }
+        Entry active = m.active(type, target.uuid());
         TagResolver tags = TagResolver.resolver(Placeholder.unparsed("action", "Un" + type.id()),
-                Placeholder.unparsed("player", target.name()));
-        Forms.show(plugin, viewer, Text.parse(form("lift-title"), tags), List.of(),
-                List.of(Forms.text("note", Component.text(form("lift-reason-label")), "", 200)),
-                Text.parse(form("confirm"), tags), Text.parse(form("cancel"), tags),
-                (p, view) -> {
-                    if (allowed(p, liftNode(type))) {
-                        m.service().lift(p, target, type, view.getText("note"), ModerationService.VIA_GUI)
-                                .whenComplete((e, err) -> plugin.sync(back));
-                    }
-                }, back);
+                Placeholder.unparsed("player", target.name()),
+                Placeholder.unparsed("note", note == null ? "-" : note),
+                Placeholder.unparsed("reason", active == null || active.reason() == null ? "-" : active.reason()),
+                Placeholder.unparsed("by", active == null ? "-" : active.actorName()));
+        Menu menu = new Menu(viewer, 5, title("lift", tags));
+        menu.set(4, Items.head(target.uuid(), target.name(), "<white><bold>" + Text.escape(target.name()), List.of(), tags), null);
+        menu.set(20, spec(picker(), "lift-what", tags), null);
+        menu.set(24, spec(picker(), "lift-note", tags), (p, c) -> Forms.show(plugin, p, Text.parse(form("lift-title"), tags), List.of(),
+                List.of(Forms.text("note", Component.text(form("lift-reason-label")), note == null ? "" : note, 200)),
+                Text.parse(form("next"), tags), Text.parse(form("cancel"), tags),
+                (pl, view) -> {
+                    String typed = view.getText("note");
+                    openLift(pl, target, type, typed == null || typed.isBlank() ? null : typed.trim(), back);
+                }, () -> openLift(p, target, type, note, back)));
+        menu.set(38, spec(picker(), "cancel", tags), (p, c) -> back.run());
+        menu.set(42, spec(picker(), "confirm-lift", tags), (p, c) -> {
+            p.closeInventory();
+            if (allowed(p, liftNode(type))) {
+                m.service().lift(p, target, type, note, ModerationService.VIA_GUI).whenComplete((e, err) -> plugin.sync(back));
+            }
+        });
+        frame(menu);
+        menu.open(viewer);
     }
 
     /** After an action: back to the (refreshed) player page. */

@@ -25,13 +25,22 @@ titles:
   player: "<dark_gray>Manage <player>"
   player-history: "<dark_gray><player>'s history"
   settings: "<dark_gray>Settings"
+  duration: "<dark_gray><action> <player>: how long?"
+  reason: "<dark_gray><action> <player>: why?"
+  warning: "<dark_gray>Warn <player>: the warning"
+  review: "<dark_gray>Review: <action> <player>"
+  banish: "<dark_red><bold>Really banish <player>?"
+  lift: "<dark_gray><action> <player>"
 
 # The glass around the menus. AIR = none.
 filler: GRAY_STAINED_GLASS_PANE
 
-# Durations offered when banning, muting or freezing. Mods only see the ones within
-# their limits in moderation.yml. "perm" = permanent; "custom" lets you type one.
-durations: [10min, 30min, 1h, 6h, 12h, 1d, 3d, 7d, 30d, perm, custom]
+# The duration "slider" when banning, muting or freezing: these steps, shortest to
+# longest (up to 14). "perm" = permanent. Durations over a Mod's limit (moderation.yml)
+# show as locked. A Custom button lets you type any other duration.
+durations: [1min, 5min, 10min, 30min, 1h, 6h, 12h, 1d, 3d, 7d, 14d, 30d, perm]
+# Where the slider starts (if it's within the moderator's limit).
+default-duration: 1h
 
 # Ready-made reasons to pick from (you can always type your own instead).
 reasons:
@@ -99,6 +108,8 @@ player-info:
   - "<gray>Playtime: <white><playtime>"
   - "<gray>Coins: <accent><coins_amount>"
   - "<gray>Status: <status>"
+  - "<gray>Team: <white><team>"
+  - "<gray>Joined: <white><joined>"
   - "<gray>Warnings: <white><warnings></white> <dark_gray>|</dark_gray> <gray>All actions: <white><punishments>"
   - "<gray>Last seen: <white><seen>"
 
@@ -114,6 +125,38 @@ actions:
   unfreeze: {material: LIME_CONCRETE, name: "<success><bold>Unfreeze", lore: ["<gray>Frozen: <white><detail>"]}
   banish: {material: TNT, name: "<dark_red><bold>Banish", lore: ["<gray>Clear their inventory, reset", "<gray>their rank and kick them.", "<red>Asks twice."]}
   history: {material: WRITABLE_BOOK, name: "<primary>History", lore: ["<gray>Latest:", "<recent>", "", "<highlight>Click for everything"]}
+
+# The duration picker, reason picker and review screen.
+# <action> <player> <duration> <kind> (Temporary/Permanent) <reason>; <to> on - and +; <preset>; <limit>; <text>
+picker:
+  decrease: {material: RED_STAINED_GLASS, name: "<red><bold>◀ Shorter", lore: ["<gray>Change to <white><to>"]}
+  decrease-none: {material: GRAY_STAINED_GLASS, name: "<dark_gray>◀ Shortest", lore: []}
+  increase: {material: LIME_STAINED_GLASS, name: "<success><bold>Longer ▶", lore: ["<gray>Change to <white><to>"]}
+  increase-none: {material: GRAY_STAINED_GLASS, name: "<dark_gray>Longest ▶", lore: ["<gray>Your limit: <white><limit>"]}
+  current: {material: CLOCK, name: "<yellow><bold><duration>", lore: ["<kind>", "", "<gray>Use ◀ ▶, click the bar or a preset.", "<highlight>Click to continue"]}
+  current-permanent: {material: CLOCK, name: "<red><bold>PERMANENT", lore: ["<kind>", "", "<gray>Use ◀ ▶, click the bar or a preset.", "<highlight>Click to continue"]}
+  preset: {material: PAPER, name: "<white><preset>", lore: ["<highlight>Click to choose"]}
+  preset-selected: {material: FILLED_MAP, name: "<yellow><bold>» <preset> «", lore: ["<gray>Selected"]}
+  preset-permanent: {material: RED_DYE, name: "<red><preset>", lore: ["<gray>Never ends", "<highlight>Click to choose"]}
+  preset-locked: {material: GRAY_DYE, name: "<dark_gray><preset>", lore: ["<red>Over your limit (<limit>)"]}
+  custom: {material: NAME_TAG, name: "<highlight>Custom duration…", lore: ["<gray>Type one, e.g. 2d12h"]}
+  next: {material: LIME_CONCRETE, name: "<success><bold>Next: reason »", lore: ["<gray><duration> <kind>"]}
+  reason: {material: PAPER, name: "<white><text>", lore: ["<highlight>Click to use this reason"]}
+  type-reason: {material: WRITABLE_BOOK, name: "<highlight><bold>Type a reason…", lore: ["<gray>Opens a text box."]}
+  type-warning: {material: WRITABLE_BOOK, name: "<highlight><bold>Type the warning…", lore: ["<gray>Opens a text box.", "<gray>The player sees this text."]}
+  type-kick: {material: WRITABLE_BOOK, name: "<highlight><bold>Type a kick message…", lore: ["<gray>Opens a text box.", "<gray>Shown on their kick screen."]}
+  default-reason: {material: BOOK, name: "<gray>No reason given", lore: ["<gray>Uses: <white><text>"]}
+  review-duration: {material: CLOCK, name: "<yellow><bold><duration>", lore: ["<kind>", "", "<highlight>Click to change"]}
+  review-permanent: {material: CLOCK, name: "<red><bold>PERMANENT", lore: ["<kind>", "", "<highlight>Click to change"]}
+  review-reason: {material: BOOK, name: "<white>Reason", lore: ["<gray><reason>", "", "<highlight>Click to change"]}
+  confirm: {material: LIME_CONCRETE, name: "<success><bold>Confirm", lore: ["<white><action> <player>", "<gray><duration> <kind>", "<gray>Reason: <white><reason>"]}
+  confirm-banish: {material: TNT, name: "<dark_red><bold>Banish…", lore: ["<gray>Asks once more."]}
+  confirm-banish-again: {material: RED_CONCRETE, name: "<dark_red><bold>Yes, banish <player>", lore: ["<gray>Reason: <white><reason>"]}
+  banish-warning: {material: TNT, name: "<dark_red><bold>This can't be undone", lore: ["<gray>Their inventory is cleared,", "<gray>their rank is reset to <white><rank></white>", "<gray>and they're kicked."]}
+  cancel: {material: RED_CONCRETE, name: "<red><bold>Cancel", lore: ["<gray>Nothing happens."]}
+  lift-what: {material: PAPER, name: "<white><action> <player>", lore: ["<gray>Reason it was given: <white><reason>", "<gray>By: <white><by>", "<gray>Your note: <white><note>"]}
+  lift-note: {material: WRITABLE_BOOK, name: "<highlight>Add a note…", lore: ["<gray>Optional. Opens a text box."]}
+  confirm-lift: {material: LIME_CONCRETE, name: "<success><bold>Confirm <action>", lore: ["<gray>Note: <white><note>"]}
 
 # Navigation.
 nav:
@@ -143,3 +186,11 @@ forms:
   lift-title: "<success><bold><action> <player>"
   lift-reason-label: "Note (optional)"
   bad-duration: "<red><white><input></white> isn't a duration. Use something like 30min, 2h, 1d or 1w2d."
+  over-limit: "<red>That's over your limit of <white><limit></white>."
+  custom-title: "<primary><bold>Custom duration"
+  reason-title: "<primary><bold><action> <player>"
+  warning-label: "Warning (the player sees this)"
+  kick-label: "Kick message (shown on their screen)"
+  empty-reason: "<red>Type something, or pick a reason from the list."
+  temporary: "<yellow>Temporary"
+  permanent: "<red><bold>PERMANENT"

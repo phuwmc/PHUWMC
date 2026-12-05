@@ -556,18 +556,22 @@ What Paper can't hide: opening a chest still moves its lid for nearby players, a
 | Your Vanish | Turn vanish on or off |
 | Reload / Settings | Admins only: shows the Mod limits and reloads `moderation.yml` and the menus |
 
-**Player page.** Their head shows their rank, ✓, level, playtime, coins, current ban/mute/freeze, number of warnings and actions, and when they were last seen (read fresh every time the page opens). Below it are the actions you're allowed to use on them: **Ban, Mute, Freeze** (or **Unban, Unmute, Unfreeze** while active), **Warn**, **Kick** (online only), **Banish** (Admins), and their **History**.
+**Player page.** Their head shows their rank, ✓, level, playtime, coins, team, join date, current ban/mute/freeze, number of warnings and actions, and when they were last seen (read fresh every time the page opens). Below it are the actions you're allowed to use on them: **Ban, Mute, Freeze** (or **Unban, Unmute, Unfreeze** while active), **Warn**, **Kick** (online only), **Banish** (Admins), and their **History** (everything, with pages).
 
-**Taking an action** uses Minecraft's own pop-up forms:
-1. **Choose a duration.** Mods only see durations within their limits, or pick "Custom" and type one, like `2d12h`.
-2. **Choose a reason.** Pick a ready-made one or type your own.
-3. **Confirm.** An "Are you sure?" screen spells everything out. Banish asks a second time. A warning is given straight after its form.
+**Taking an action** is a few clicks, all inside Minecraft:
+1. **How long** (ban, mute, freeze): a duration picker. **◀ Shorter** and **Longer ▶** step through the presets (1, 5, 10 and 30 minutes, 1, 6 and 12 hours, 1, 3, 7, 14 and 30 days, Permanent). The coloured bar shows where you are; click anywhere along it to jump. Every preset also has its own button. Durations over your limit are locked. **Custom duration…** opens a text box for anything else, like `2d12h`. Permanent is shown in red, everything else as Temporary.
+2. **Why:** pick a ready-made reason, **Type a reason…** (a text box; for Warn it's the warning the player sees, for Kick the message on their kick screen), or no reason (the default one).
+3. **Review:** the player, action, duration (temporary or permanent) and reason, each clickable to change. **Confirm** does it; **Cancel** does nothing.
+
+Unban, unmute and unfreeze show what was given and by whom, with an optional note, then Confirm. **Banish** asks a second time, with the buttons swapped so a double click can't confirm it.
+
+Minecraft's inventory menus can't have real sliders or typing fields, so the picker uses buttons and a clickable bar, and typing uses Minecraft's own pop-up text boxes (Java 1.21.6+). If the player goes offline while you're in the menus, bans, mutes and warnings still apply; a kick tells you they've left.
 
 **Same rules, same records.** The menus and the commands both go through one moderation service. Rank order, Mod limits ("Mods can't ban for more than 1 day"), not undoing a higher rank's decision, staff notifications and the history all work identically. A button only appears if you may use it, and everything is checked again at the moment you confirm.
 
 Items can't be taken out of the menus. Each form only works once and only for the person it was shown to. Every action is recorded with the staff member, player, action, reason, length and time, plus whether it came from a command or the menu.
 
-`moderation-gui.yml` sets the menu titles, every button's item, name and lore, the duration choices, the ready-made reasons and the form texts.
+`moderation-gui.yml` sets the menu titles, every button's item, name and lore, the duration presets and where the picker starts (`default-duration`), the ready-made reasons and the text-box wording. An untouched old `durations:` list is updated to the new presets once.
 
 ## 19. Rules and verification (`rules.yml`, `verification.yml`)
 
@@ -1324,7 +1328,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] `/nametag off`: your own tag is gone in F5 but a friend still sees it; rejoin: still off; `/nametag on` brings it back.
 
 **Moderation menus** (the bot checks that the menus open, list players and show the right buttons for a Mod; the pop-up forms need a real 26.3 client)
-- [ ] `/moderation` → a player → **Ban**: the form shows only the durations you're allowed, "Custom" accepts `2d12h`, the reason list works, and "Are you sure?" shows the right summary.
+- [ ] `/moderation` → a player → **Ban**: the picker's ◀ ▶, bar and presets feel right; durations over your limit are locked; **Custom duration…** accepts `2d12h`; **Type a reason…** opens a text box; the review screen shows everything.
 - [ ] After confirming, the player page refreshes and shows **Unban**; `/history` shows the ban like one made with `/ban`.
 - [ ] As a Mod, a ban over 1 day isn't offered, and you can't lift an Admin's ban.
 - [ ] Banish asks twice. Esc on a form closes it without doing anything.

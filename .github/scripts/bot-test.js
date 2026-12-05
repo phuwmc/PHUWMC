@@ -39,6 +39,19 @@ function snapshot(window) {
   window.slots.forEach((it, i) => { if (it && i < window.inventoryStart) items[i] = itemName(it); });
   return { title: deepText(window.title).join(""), items };
 }
+// Clicks the first item in the open menu whose text starts with `text`, and waits for the next menu.
+async function clickText(bot, text, log) {
+  const win = bot.currentWindow;
+  if (!win) { log.push({ missing: text, reason: "no menu open" }); return null; }
+  const snap = snapshot(win);
+  const slot = Object.keys(snap.items).find((k) => snap.items[k].startsWith(text));
+  if (slot === undefined) { log.push({ missing: text, menu: snap }); return null; }
+  const w = nextWindow(bot);
+  try { await bot.clickWindow(Number(slot), 0, 0); } catch (e) { log.push({ error: text + ": " + e.message }); }
+  const next = await w;
+  if (next) log.push(snapshot(next));
+  return next;
+}
 function nextWindow(bot, ms = 5000) {
   return new Promise((resolve) => {
     const t = setTimeout(() => resolve(null), ms);
@@ -46,6 +59,7 @@ function nextWindow(bot, ms = 5000) {
   });
 }
 
+let expectKick = null;
 function join(name) {
   return new Promise((resolve, reject) => {
     const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline",
@@ -95,7 +109,10 @@ function join(name) {
       }
     });
     bot.once("spawn", () => resolve({ bot, session }));
-    bot.once("kicked", (reason) => { result.errors.push("kicked: " + JSON.stringify(reason)); reject(new Error("kicked")); });
+    bot.once("kicked", (reason) => {
+      if (expectKick === name) { result.expectedKick = JSON.stringify(reason); return; }
+      result.errors.push("kicked: " + JSON.stringify(reason)); reject(new Error("kicked"));
+    });
     bot.once("error", (e) => { result.errors.push("error: " + e.message); reject(e); });
   });
 }
@@ -220,6 +237,23 @@ async function say(bot, text, wait = 2600) {
         }
       }
     }
+    // ---- The moderation dashboard: mute Newbie with the duration picker, unmute, warn ----
+    const flow = (result.modFlow = []);
+    if (staff.bot.currentWindow) {
+      await clickText(staff.bot, "Mute", flow);                 // duration picker, starts at 1 hour
+      await clickText(staff.bot, "Longer", flow);               // ▶ to 6 hours
+      await clickText(staff.bot, "Next: reason", flow);         // reason picker
+      await clickText(staff.bot, "Spamming", flow);             // review screen
+      await clickText(staff.bot, "Confirm", flow);              // muted; back to the player page
+      await sleep(1000);
+      await clickText(staff.bot, "Unmute", flow);               // lift review
+      await clickText(staff.bot, "Confirm", flow);              // unmuted; back to the player page
+      await sleep(1000);
+      await clickText(staff.bot, "Warn", flow);                 // straight to the reason picker
+      await clickText(staff.bot, "Breaking the rules", flow);   // review
+      await clickText(staff.bot, "Confirm", flow);              // warned
+      await sleep(1000);
+    }
     await sleep(500);
     try { if (staff.bot.currentWindow) staff.bot.closeWindow(staff.bot.currentWindow); } catch (e) { }
     await sleep(800);
@@ -269,6 +303,36 @@ async function say(bot, text, wait = 2600) {
     await say(staff2.bot, "/fly");
     fly.off = !!staff2.session.mayFly;
     fly.messages = staff.session.messages.concat(staff2.session.messages).filter((m) => /Flight|fly/i.test(m));
+
+    // ---- More menu actions: freeze + unfreeze, kick (Newbie online), then ban + unban (offline) ----
+    const flow2 = (result.modFlow2 = []);
+    let w2 = nextWindow(staff2.bot);
+    staff2.bot.chat("/moderation Newbie");
+    if (await w2) {
+      await clickText(staff2.bot, "Freeze", flow2);
+      await clickText(staff2.bot, "Next: reason", flow2);
+      await clickText(staff2.bot, "Griefing", flow2);
+      await clickText(staff2.bot, "Confirm", flow2);
+      await sleep(1000);
+      await clickText(staff2.bot, "Unfreeze", flow2);
+      await clickText(staff2.bot, "Confirm", flow2);
+      await sleep(1000);
+      expectKick = "Newbie";
+      await clickText(staff2.bot, "Kick", flow2);
+      await clickText(staff2.bot, "Advertising", flow2);
+      await clickText(staff2.bot, "Confirm", flow2);
+      await sleep(2000);
+      await clickText(staff2.bot, "Ban", flow2);
+      await clickText(staff2.bot, "Next: reason", flow2);
+      await clickText(staff2.bot, "Cheating", flow2);
+      await clickText(staff2.bot, "Confirm", flow2);
+      await sleep(1000);
+      await clickText(staff2.bot, "Unban", flow2);
+      await clickText(staff2.bot, "Confirm", flow2);
+      await sleep(1000);
+    } else {
+      flow2.push({ missing: "/moderation Newbie", reason: "no menu" });
+    }
     staff2.bot.quit();
     bot.quit();
     await sleep(1000);

@@ -37,7 +37,9 @@ public final class DefaultsUpgrade {
             new Upgrade("coin-glyph", List.of("community-rewards.yml", "first-join.yml", "verification.yml",
                     "level-rewards.yml", "moderation-gui.yml")),
             // The real PHUWMC Discord invite, used everywhere through %discord_link%.
-            new Upgrade("discord-link", List.of("commands.yml", "announcements.yml")));
+            new Upgrade("discord-link", List.of("commands.yml", "announcements.yml")),
+            // The moderation menus' duration slider presets (1 minute to 30 days, permanent).
+            new Upgrade("duration-picker", List.of("moderation-gui.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

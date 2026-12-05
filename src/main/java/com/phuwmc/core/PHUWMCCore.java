@@ -433,6 +433,11 @@ public final class PHUWMCCore extends JavaPlugin {
         return playtime != null && playtime.isEnabled() ? playtime.flushAll() : java.util.concurrent.CompletableFuture.completedFuture(null);
     }
 
+    /** The teams module, or null when it is off. */
+    public com.phuwmc.core.teams.TeamsModule teams() {
+        return teams != null && teams.isEnabled() ? teams : null;
+    }
+
     /** The verification module, or null when it is off. */
     public com.phuwmc.core.verify.VerificationModule verification() {
         return verification != null && verification.isEnabled() ? verification : null;
