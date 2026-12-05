@@ -45,6 +45,14 @@ hide-own-tag: false
 # Rank and AFK changes always update immediately. 0 = only on changes.
 update-interval-ticks: 20
 
-# Movement smoothing in ticks. 3 matches how other players' movement is smoothed,
+# ride   = the tag rides on the player, so it moves exactly with them, with no delay,
+#          also in your own third-person view. Teleports drop it for a moment and it
+#          is put straight back.
+# follow = the tag is moved to the player every tick. It can trail a little behind
+#          (by the player's ping). Use this only if another plugin has trouble with
+#          players carrying a passenger.
+mode: ride
+
+# Movement smoothing in ticks (follow mode only). 3 matches how other players' movement is smoothed,
 # so the tag keeps up with the player. 0 = no smoothing (jumpy).
 smoothing-ticks: 3

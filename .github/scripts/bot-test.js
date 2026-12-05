@@ -136,8 +136,15 @@ async function say(bot, text, wait = 2600) {
     const menus = (result.menus = []);
     await sleep(4000);
     // Its own rank tag ("MOD", a text display) should be sent to it, for third-person view. Newbie is a Guest, so has no tag.
-    result.ownTag = Object.values(staff.bot.entities).some((e) => e.name === "text_display"
+    const ownTag = () => Object.values(staff.bot.entities).find((e) => e.name === "text_display"
       && deepText(e.metadata).join("").includes("MOD"));
+    result.ownTag = !!ownTag();
+    // It rides on the player (no lag), and is back on after a teleport.
+    const riding = () => { const t = ownTag(); return !!(t && t.vehicle && t.vehicle.id === staff.bot.entity.id); };
+    result.tagRides = riding();
+    staff.bot.chat("/spawn");
+    await sleep(3000);
+    result.tagRidesAfterTeleport = riding();
     let w = nextWindow(staff.bot);
     staff.bot.chat("/moderation");
     let win = await w;

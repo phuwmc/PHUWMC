@@ -112,6 +112,8 @@ check(not any(c in cmds for c in ("me", "teammsg", "gamemode", "tp", "give", "op
 check("trigger" in cmds and "msg" in cmds and "level" in cmds, "allowed commands (trigger, /msg, /level) stay visible")
 check("Newbie has joined for the first time" not in m2, "rejoining is not a first join again")
 check(d.get("ownTag") is True, "players can see their own rank tag (third-person view)")
+check(d.get("tagRides") is True, "the rank tag rides on the player (moves with them, no lag)")
+check(d.get("tagRidesAfterTeleport") is True, "after a teleport (/spawn) the rank tag is back on the player")
 menus = d.get("menus", [])
 print("menus:", json.dumps(menus, ensure_ascii=False)[:3000])
 check(len(menus) >= 1 and "Moderation" in menus[0]["title"], "/moderation opens the main menu for a Mod")

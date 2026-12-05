@@ -45,10 +45,14 @@ import java.util.UUID;
 /**
  * Rank lines shown above each player's name.
  *
- * Each tag is a text display that FOLLOWS its player rather than riding on them.
- * Paper refuses to teleport a player who has a passenger, so a riding tag would
- * break /spawn, /tp, homes and portals from every plugin. Following with the
- * client's built-in movement smoothing looks the same and keeps teleports working.
+ * Each tag is a text display that RIDES its player (mode: ride, the default): every
+ * game client attaches it to the player itself, so it never lags behind, not even for
+ * the player watching themselves in third person. Since Paper 1.21.10 a teleport simply
+ * drops passengers instead of failing, so /spawn, /tp, portals and other plugins keep
+ * working; the tag is put back on the next tick (or recreated in the new world).
+ *
+ * mode: follow is the older way: the tag is moved to the player every tick with the
+ * client's movement smoothing. It trails slightly behind by the player's ping.
  *
  * Tags are never saved with the world, are hidden from their own player (optional),
  * from players who cannot see the owner (vanish plugins), and while the owner is
@@ -58,7 +62,7 @@ public final class NametagModule extends Module implements Listener {
 
     public record Settings(List<String> lines, double height, double scale, String background, boolean shadow,
                            boolean seeThrough, double viewRange, boolean hideOwn, int sneakOpacity,
-                           int updateIntervalTicks, int smoothingTicks) {
+                           int updateIntervalTicks, int smoothingTicks, boolean ride) {
         static Settings from(Cfg cfg) {
             return new Settings(
                     cfg.lines("lines"),
@@ -71,7 +75,8 @@ public final class NametagModule extends Module implements Listener {
                     cfg.bool("hide-own-tag"),
                     cfg.integer("sneak-opacity-percent", 0, 100),
                     cfg.integer("update-interval-ticks", 0, 72000),
-                    cfg.integer("smoothing-ticks", 0, 10));
+                    cfg.integer("smoothing-ticks", 0, 10),
+                    cfg.choice("mode", "ride", "follow").equals("ride"));
         }
     }
 
@@ -140,6 +145,16 @@ public final class NametagModule extends Module implements Listener {
             Location target = targetFor(player);
             if (tag.display == null || !tag.display.isValid() || tag.display.getWorld() != target.getWorld()) {
                 spawn(player, tag, target);
+            } else if (settings.ride()) {
+                // A teleport drops passengers: put the tag back on (or recreate it if it was left far away).
+                if (tag.display.getVehicle() != player) {
+                    if (tag.display.getLocation().distanceSquared(player.getLocation()) > 256) {
+                        spawn(player, tag, target);
+                    } else {
+                        tag.display.teleport(player.getLocation());
+                        player.addPassenger(tag.display);
+                    }
+                }
             } else {
                 Location current = tag.display.getLocation();
                 double distance = current.distanceSquared(target);
@@ -164,7 +179,9 @@ public final class NametagModule extends Module implements Listener {
 
     private Location targetFor(Player player) {
         Location location = player.getLocation();
-        location.add(0, player.getHeight() + settings.height(), 0);
+        if (!settings.ride()) {
+            location.add(0, player.getHeight() + settings.height(), 0);
+        }
         location.setYaw(0);
         location.setPitch(0);
         return location;
@@ -218,7 +235,9 @@ public final class NametagModule extends Module implements Listener {
             d.setPersistent(false);
             d.getPersistentDataContainer().set(key, PersistentDataType.STRING, owner.getUniqueId().toString());
             d.text(tag.text);
-            d.setBillboard(Display.Billboard.CENTER);
+            // Riding: turn to face the viewer only left/right, so the height offset stays straight up
+            // from every angle (a fully facing tag would tilt the offset towards the camera).
+            d.setBillboard(s.ride() ? Display.Billboard.VERTICAL : Display.Billboard.CENTER);
             d.setAlignment(TextDisplay.TextAlignment.CENTER);
             d.setLineWidth(1000);
             d.setShadowed(s.shadow());
@@ -230,11 +249,16 @@ public final class NametagModule extends Module implements Listener {
             }
             applyBackground(d, s.background());
             float scale = (float) s.scale();
-            if (scale != 1.0f) {
-                d.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(),
+            // Riding sits the tag on top of the player's head; height lifts it from there.
+            Vector3f offset = s.ride() ? new Vector3f(0, (float) s.height(), 0) : new Vector3f();
+            if (scale != 1.0f || s.ride()) {
+                d.setTransformation(new Transformation(offset, new AxisAngle4f(),
                         new Vector3f(scale, scale, scale), new AxisAngle4f()));
             }
         });
+        if (s.ride()) {
+            owner.addPassenger(tag.display);
+        }
         tag.hiddenFrom.clear();
         syncVisibility(owner, tag);
     }
