@@ -30,6 +30,12 @@ function join(name) {
       else session.messages.push(msg);
     });
     bot.on("actionBar", (msg) => session.actionbars.push(msg.toString()));
+    // Action bars arrive as their own packet or as system chat marked as overlay, depending on the version.
+    bot._client.on("packet", (data, meta) => {
+      if (meta.name === "action_bar" || meta.name === "set_action_bar_text" || (meta.name === "system_chat" && (data.isActionBar || data.overlay))) {
+        session.actionbars.push(typeof data.text === "string" ? data.text : JSON.stringify(data));
+      }
+    });
     bot.on("title", (text) => session.titles.push(typeof text === "string" ? text : JSON.stringify(text)));
     bot._client.on("declare_commands", (packet) => {
       try {

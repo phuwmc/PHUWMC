@@ -73,7 +73,10 @@ m1 = "\n".join(first["messages"]); m2 = "\n".join(again["messages"])
 bars = "\n".join(first["actionbars"])
 cmds = d.get("commands", [])
 # Chat lines as the server rendered them (the bot library only reports the typed text of player chat).
-console = [l.split("] ", 2)[-1] for l in open(sys.argv[2], encoding="utf-8", errors="replace") if "Newbie: " in l]
+import re
+console = [re.sub(r"^\[[^]]*\]: (\[Not Secure\] )?", "", l.rstrip("\n"))
+           for l in open(sys.argv[2], encoding="utf-8", errors="replace") if "Newbie: " in l]
+print("chat lines seen by the server:", *console, sep="\n  ")
 fail = False
 def check(ok, what):
     global fail
@@ -94,7 +97,7 @@ check(not any("Newbie: this is my second message" in l for l in console[console.
 check("You just said that" in m1, "anti-spam blocks a duplicate message")
 check("Slow down a little" in m1, "anti-spam cooldown")
 check("Community Reward!" in m1, "community reward after 5 counted messages (test setting)")
-check("Community Rewards:" in bars, "community progress in the action bar")
+check("Community Rewards" in bars, "community progress in the action bar")
 check("PHUWMC LEVEL UP!" in m1, "level-up message (verification + community XP passed level 2)")
 check("balance: 40 Coins" in m1 or "balance: 45 Coins" in m1, "coins: 10 gift + 25 verification + community rewards")
 check(len(cmds) > 5 and "rules" in cmds and "spawn" in cmds, "players see PHUWMC commands in tab completion: " + ",".join(sorted(cmds))[:300])
