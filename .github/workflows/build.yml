@@ -41,6 +41,13 @@ jobs:
       - name: Test on a real Paper 26.3 server
         run: bash .github/scripts/server-test.sh
 
+      # A bot player (through ViaVersion) checks what only a player can do: first join,
+      # accepting the rules, chat format, anti-spam, community rewards, hidden commands.
+      # Doesn't block the dev build while ViaVersion's support for new versions catches up.
+      - name: Test as a player (bot)
+        continue-on-error: true
+        run: bash .github/scripts/bot-test.sh
+
       - name: Upload plugin jar
         if: always()
         uses: actions/upload-artifact@v4

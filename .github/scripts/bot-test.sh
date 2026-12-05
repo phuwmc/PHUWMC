@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# A bot player on a real Paper 26.3 server: checks what only a player can trigger
+# (first join, accepting the rules, the check mark and level in chat, anti-spam,
+# community rewards, hidden commands, rejoining). The bot connects through ViaVersion,
+# which lets an older client version join.
+set -uo pipefail
+
+ROOT="$(pwd)"
+SERVER="$ROOT/bot-server"
+LOG="$SERVER/console.log"
+mkdir -p "$SERVER/plugins/PHUWMC"
+cp build/libs/PHUWMC-Core-*.jar "$SERVER/plugins/"
+cp "$ROOT/test-server/paper.jar" "$SERVER/paper.jar"
+cd "$SERVER"
+
+echo "::group::Download ViaVersion and ViaBackwards"
+for p in ViaVersion ViaBackwards; do
+  V=$(curl -fsSL "https://hangar.papermc.io/api/v1/projects/ViaVersion/$p/latestrelease")
+  echo "$p $V"
+  curl -fsSL -o "plugins/$p.jar" "https://hangar.papermc.io/api/v1/projects/ViaVersion/$p/versions/$V/PAPER/download"
+done
+echo "::endgroup::"
+
+# Faster community rewards for the test: 5 messages instead of 50.
+cat > plugins/PHUWMC/community-rewards.yml <<'EOF'
+messages-needed: 5
+reward:
+  coins: 5
+  xp: 25
+min-length: 3
+seconds-between-counted: 0
+progress-every: 1
+EOF
+
+echo "eula=true" > eula.txt
+cat > server.properties <<EOF
+online-mode=false
+white-list=false
+level-type=minecraft\:flat
+spawn-protection=0
+enforce-secure-profile=false
+EOF
+
+java -Xmx2G -jar paper.jar --nogui < /dev/null > "$LOG" 2>&1 &
+SERVER_PID=$!
+for i in $(seq 1 180); do
+  grep -q 'Done (' "$LOG" && break
+  if ! kill -0 "$SERVER_PID" 2>/dev/null; then echo "Server exited early"; cat "$LOG"; exit 1; fi
+  sleep 1
+done
+sleep 3
+
+echo "::group::Run the bot"
+mkdir -p "$ROOT/.bot" && cd "$ROOT/.bot"
+[ -d node_modules/mineflayer ] || npm install --no-audit --no-fund --silent mineflayer > npm.log 2>&1 || cat npm.log
+cd "$SERVER"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/bot-test.js" "$SERVER/bot-log.json" || echo "bot exited with $?"
+echo "::endgroup::"
+
+kill "$SERVER_PID" 2>/dev/null; sleep 5; kill -9 "$SERVER_PID" 2>/dev/null || true
+echo "::group::Bot log"; cat bot-log.json 2>/dev/null; echo "::endgroup::"
+echo "::group::Bot server console"; cat "$LOG"; echo "::endgroup::"
+
+python3 - bot-log.json <<'PY'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception as e:
+    print("::error::FAIL: the bot did not produce a log:", e); sys.exit(1)
+first = next((s for s in d["sessions"] if s.get("label") == "first"), {"messages": [], "titles": [], "actionbars": []})
+again = next((s for s in d["sessions"] if s.get("label") == "rejoin"), {"messages": [], "titles": [], "actionbars": []})
+m1 = "\n".join(first["messages"]); m2 = "\n".join(again["messages"])
+bars = "\n".join(first["actionbars"])
+cmds = d.get("commands", [])
+fail = False
+def check(ok, what):
+    global fail
+    print(("PASS: " if ok else "::error::FAIL: ") + what)
+    fail = fail or not ok
+check(not d["errors"], "the bot joined and played without errors " + str(d["errors"]))
+check("Newbie has joined for the first time!" in m1, "first join: everyone sees 'has joined for the first time!'")
+check("+10 Coins welcome gift" in m1, "first join: 10 coin welcome gift")
+check("Please read our rules" in m1, "unverified players are reminded to read /rules")
+check("Unknown or incomplete command" in m1, "/me and /minecraft:tell are hidden from players")
+check("read and accept the rules first" in m1, "/pay needs verification")
+check("Please read the rules first" in m1, "/rules accept only works after /rules")
+check(any("[1] Newbie: hello everyone" in l and "✓" not in l for l in first["messages"]), "chat before verifying: level, no check mark")
+check("Verified!" in m1 and "25 Coins" in m1, "accepting the rules verifies and pays 25 coins")
+check(any("✓ [1] Newbie: this is my second message" in l for l in first["messages"]), "chat after verifying: check mark, then level, then name")
+check("You just said that" in m1, "anti-spam blocks a duplicate message")
+check("Slow down a little" in m1, "anti-spam cooldown")
+check("Community Reward!" in m1, "community reward after 5 counted messages (test setting)")
+check("Community Rewards:" in bars, "community progress in the action bar")
+check("PHUWMC LEVEL UP!" in m1, "level-up message (verification + community XP passed level 2)")
+check("balance: 40 Coins" in m1 or "balance: 45 Coins" in m1, "coins: 10 gift + 25 verification + community rewards")
+check(len(cmds) > 5 and "rules" in cmds and "spawn" in cmds, "players see PHUWMC commands in tab completion: " + ",".join(sorted(cmds))[:300])
+check(not any(":" in c for c in cmds), "no namespaced commands in tab completion")
+check(not any(c in cmds for c in ("me", "teammsg", "gamemode", "tp", "give", "op", "plugins", "version", "list")), "vanilla commands hidden from tab completion")
+check("trigger" in cmds and "msg" in cmds and "level" in cmds, "allowed commands (trigger, /msg, /level) stay visible")
+check("joined for the first time" not in m2, "rejoining is not a first join again")
+check("Please read our rules" not in m2, "verified players are not reminded again")
+check(any("✓ [2] Newbie: back again everyone" in l for l in again["messages"]), "the check mark and new level stay after rejoining")
+sys.exit(1 if fail else 0)
+PY

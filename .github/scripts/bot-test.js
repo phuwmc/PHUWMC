@@ -1,0 +1,83 @@
+// A bot player for the CI server: joins for the first time, reads and accepts the rules,
+// chats, triggers anti-spam, earns a community reward, checks the command list, leaves
+// and rejoins. Everything the server sends it is written to bot-log.json for the checks.
+// Run: node bot-test.js <output.json>
+const mineflayer = require("mineflayer");
+const fs = require("fs");
+
+const OUT = process.argv[2] || "bot-log.json";
+const result = { sessions: [], commands: [], errors: [] };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function join(name) {
+  return new Promise((resolve, reject) => {
+    const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline",
+      version: process.env.BOT_VERSION || "1.21.4", hideErrors: false });
+    const session = { name, messages: [], titles: [], actionbars: [] };
+    result.sessions.push(session);
+    bot.on("messagestr", (msg, position) => {
+      if (position === "game_info") session.actionbars.push(msg);
+      else session.messages.push(msg);
+    });
+    bot.on("title", (text) => session.titles.push(String(text)));
+    bot._client.on("declare_commands", (packet) => {
+      try {
+        const root = packet.nodes[packet.rootIndex];
+        const names = root.children.map((i) => packet.nodes[i].extraNodeData && packet.nodes[i].extraNodeData.name).filter(Boolean);
+        result.commands = names;
+      } catch (e) {
+        result.errors.push("declare_commands: " + e.message);
+      }
+    });
+    bot.once("spawn", () => resolve({ bot, session }));
+    bot.once("kicked", (reason) => { result.errors.push("kicked: " + JSON.stringify(reason)); reject(new Error("kicked")); });
+    bot.once("error", (e) => { result.errors.push("error: " + e.message); reject(e); });
+  });
+}
+
+async function say(bot, text, wait = 2600) {
+  bot.chat(text);
+  await sleep(wait);
+}
+
+(async () => {
+  try {
+    // ---- First visit ----
+    let { bot, session } = await join("Newbie");
+    session.label = "first";
+    await sleep(6000); // first-join broadcast, welcome, gift, rules reminder
+    await say(bot, "/me hello");
+    await say(bot, "/minecraft:tell Tester hi");
+    await say(bot, "/pay Tester 1");
+    await say(bot, "/rules accept");
+    await say(bot, "hello everyone, nice to meet you");
+    await say(bot, "/rules");
+    await say(bot, "/rules accept", 3500);
+    await say(bot, "this is my second message");
+    await say(bot, "this is my second message"); // duplicate
+    bot.chat("quick one");
+    await sleep(200);
+    await say(bot, "quick two"); // cooldown
+    for (const m of ["the weather is nice today", "anyone want to build a house", "I found some diamonds",
+      "what is everyone up to", "see you all later on"]) {
+      await say(bot, m);
+    }
+    await say(bot, "/coins");
+    await say(bot, "/level");
+    bot.quit();
+    await sleep(3000);
+
+    // ---- Coming back ----
+    ({ bot, session } = await join("Newbie"));
+    session.label = "rejoin";
+    await sleep(6000);
+    await say(bot, "back again everyone");
+    await say(bot, "/coins");
+    bot.quit();
+    await sleep(1000);
+  } catch (e) {
+    result.errors.push("run: " + (e && e.stack || e));
+  }
+  fs.writeFileSync(OUT, JSON.stringify(result, null, 2));
+  process.exit(0);
+})();
