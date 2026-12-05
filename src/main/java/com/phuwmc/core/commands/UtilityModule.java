@@ -346,6 +346,15 @@ public final class UtilityModule extends Module implements Listener {
 
         @Override
         protected void run(CommandSender sender, String[] args) {
+            // With DiscordSRV installed, "/discord link", "/discord unlink" etc. are its account
+            // commands: hand anything after /discord to it. Plain /discord shows PHUWMC's invite.
+            if (args.length > 0) {
+                org.bukkit.command.PluginCommand dsrv = discordSrvCommand();
+                if (dsrv != null) {
+                    dsrv.execute(sender, "discord", args);
+                    return;
+                }
+            }
             Settings s = module.settings();
             if (!s.discordEnabled()) {
                 messages().send(sender, "commands.disabled");
@@ -358,6 +367,30 @@ public final class UtilityModule extends Module implements Listener {
                 sender.sendMessage(Text.parse(plugin.placeholders().apply(line.replace("<link>", link), player)));
             }
         }
+
+        @Override
+        protected List<String> complete(CommandSender sender, String[] args) {
+            org.bukkit.command.PluginCommand dsrv = discordSrvCommand();
+            if (dsrv == null) {
+                return List.of();
+            }
+            try {
+                List<String> out = dsrv.tabComplete(sender, "discord", args);
+                return out == null ? List.of() : out;
+            } catch (RuntimeException e) {
+                return List.of();
+            }
+        }
+    }
+
+    /** DiscordSRV's /discord, if DiscordSRV is installed and running. */
+    static org.bukkit.command.PluginCommand discordSrvCommand() {
+        org.bukkit.plugin.Plugin p = org.bukkit.Bukkit.getPluginManager().getPlugin("DiscordSRV");
+        if (p == null || !p.isEnabled()) {
+            return null;
+        }
+        org.bukkit.command.PluginCommand cmd = org.bukkit.Bukkit.getPluginCommand("discordsrv:discord");
+        return cmd != null && cmd.getPlugin() == p ? cmd : null;
     }
 
     static final class GamemodeCommand extends CoreCommand {

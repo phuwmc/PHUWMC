@@ -433,7 +433,7 @@ Shows the player's rank on its own line above their normal Minecraft name:
 
 ## 13. General commands (`commands.yml`)
 
-- **`/discord`** sends your Discord invite as a clickable link. The invite lives in one place, `commands.yml` → `discord.link` (PHUWMC's is `https://discord.gg/CyUtxre6W8`). Anywhere else, write `%discord_link%` and it's filled in, so changing the link once changes it everywhere: the Discord announcement already uses it. An old placeholder link is replaced automatically, once; a link you set yourself is kept.
+- **`/discord`** sends your Discord invite as a clickable link. The invite lives in one place, `commands.yml` → `discord.link` (PHUWMC's is `https://discord.gg/CyUtxre6W8`). Anywhere else, write `%discord_link%` and it's filled in, so changing the link once changes it everywhere: the Discord announcement already uses it. An old placeholder link is replaced automatically, once; a link you set yourself is kept. With **DiscordSRV** installed, `/discord` on its own still shows this invite, and anything after it (`/discord link`, `/discord unlink`...) goes to DiscordSRV's account linking. Set the same invite as `DiscordInviteLink` in DiscordSRV's config, so both agree.
 - **`/gms`, `/gmc`, `/gmsp`** switch to survival, creative or spectator. Each has its own permission, so you can, say, give Mods `/gms` and `/gmsp` but not `/gmc`. With `phuwmc.gamemode.others`, `/gmc <player>` changes someone else's.
 - **`/fly`** turns flight on or off with a message. `/fly <player>` needs `phuwmc.fly.others`.
   - It's remembered when players leave and come back, and after restarts, but only while they still have the permission.

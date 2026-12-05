@@ -301,7 +301,7 @@ check "grep -q \"gave rank 'mod' the new permissions\" '$LOG' && grep -q '2.0-st
 check "grep -q 'Module ranks: ok' '$LOG' && grep -q 'phuwmc.spawn.others' plugins/PHUWMC/ranks.yml" "upgraded ranks.yml keeps its existing permissions and loads"
 check "[ -f plugins/PHUWMC/commands.yml ]" "commands.yml is created"
 check "grep -q 'discord.gg/CyUtxre6W8' '$OUT4'" "/discord sends the PHUWMC invite"
-check "grep -q 'link: \"https://discord.gg/CyUtxre6W8\"' plugins/PHUWMC/commands.yml && ! grep -q 'your-invite' plugins/PHUWMC/commands.yml" "an old placeholder Discord link in commands.yml is replaced with the real invite"
+check "grep -Eq 'link: \"?https://discord.gg/CyUtxre6W8' plugins/PHUWMC/commands.yml && ! grep -q 'your-invite' plugins/PHUWMC/commands.yml" "an old placeholder Discord link in commands.yml is replaced with the real invite"
 check "grep -q 'coins_amount' plugins/PHUWMC/first-join.yml && grep -q 'coin-glyph' plugins/PHUWMC/data/applied-upgrades.yml" "first-join.yml's untouched gift message gets the coin symbol (upgrade recorded)"
 check "grep -q 'Only players can use this command' '$OUT4'" "/gmc and /fly from the console ask for a player"
 check "[ \$(grep -c 'Nobody is not online' '$OUT4') -ge 5 ]" "/gmc, /fly, /msg, /tell and /w are PHUWMC's (an offline target gets PHUWMC's reply)"
