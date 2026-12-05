@@ -115,23 +115,31 @@
       classic: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5"/>',
       glyph: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M12 7l1.5 3.2 3.5.4-2.6 2.4.7 3.5L12 14.8 8.9 16.5l.7-3.5L7 10.6l3.5-.4z"/>',
       book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+      megaphone: '<path d="M4 10v4a1 1 0 0 0 1 1h3l7 4V5L8 9H5a1 1 0 0 0-1 1z"/><path d="M8 15l1.5 4.5"/><path d="M18.5 9.5a3.5 3.5 0 0 1 0 5"/>',
+      npc: '<circle cx="12" cy="6.5" r="3"/><path d="M7 21v-6.5A2.5 2.5 0 0 1 9.5 12h5a2.5 2.5 0 0 1 2.5 2.5V21"/><path d="M10 21v-4h4v4"/>',
+      hud: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><rect x="6" y="14" width="12" height="3" rx="1"/>',
+      spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
     }[name] || '<circle cx="12" cy="12" r="8"/>';
     return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>";
   };
 
   S.shell = function (opts) {
     const tools = window.PHUWMC_TOOLS || [];
+    const cats = window.PHUWMC_CATEGORIES || [];
     const nav = document.getElementById("studio-nav");
     if (!nav) return;
     const link = (href, icon, label, active, extra) =>
       `<a class="nav-link${active ? " active" : ""}" href="${S.root + href}"${active ? ' aria-current="page"' : ""}>${S.icon(icon)}<span>${S.esc(label)}</span>${extra || ""}</a>`;
+    // Ready tools under their category's name (tools without a known category go last, under "Tools").
+    const ready = tools.filter((t) => t.status === "ready");
+    const groups = cats.map((c) => ({ name: c.name, tools: ready.filter((t) => t.category === c.id) }));
+    groups.push({ name: groups.some((g) => g.tools.length) ? "More tools" : "Tools", tools: ready.filter((t) => !cats.some((c) => c.id === t.category)) });
     nav.innerHTML =
       `<a class="brand" href="${S.root}index.html"><img src="${S.root}assets/logo.png" alt="" width="34" height="34"><span><b>PHUWMC</b><small>Creator Studio</small></span></a>` +
       `<nav aria-label="Studio">` +
       link("index.html", "home", "Home", opts.tool === "home") +
-      `<div class="nav-label">Tools</div>` +
-      tools.filter((t) => t.status === "ready").map((t) => link(t.href, t.icon, t.name, opts.tool === t.id)).join("") +
-      (tools.some((t) => t.status !== "ready") ? `<div class="nav-label">Coming later</div>` + tools.filter((t) => t.status !== "ready").map((t) => `<span class="nav-link soon">${S.icon(t.icon)}<span>${S.esc(t.name)}</span></span>`).join("") : "") +
+      groups.filter((g) => g.tools.length).map((g) => `<div class="nav-label">${S.esc(g.name)}</div>` + g.tools.map((t) => link(t.href, t.icon, t.name, opts.tool === t.id)).join("")).join("") +
+      (tools.some((t) => t.status !== "ready") ? `<div class="nav-label">Coming soon</div>` + tools.filter((t) => t.status !== "ready").map((t) => `<span class="nav-link soon">${S.icon(t.icon)}<span>${S.esc(t.name)}</span></span>`).join("") : "") +
       `</nav><div class="nav-foot"><span id="studio-save" data-state="saved"></span></div>`;
     if (opts.tool !== "home") S.setSaveState("saved"); else document.getElementById("studio-save").textContent = "Work in every tool is autosaved in this browser.";
   };

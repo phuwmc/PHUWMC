@@ -727,7 +727,7 @@ Red is used for emphasis rather than everywhere: commands are soft rose, values 
 
 ## 26. Announcements (`announcements.yml`)
 
-Messages broadcast to everyone online on a timer.
+Messages broadcast to everyone online on a timer. The Creator Studio's **Announcement Editor** (`studio/announcement-editor/`) edits this file with a live chat preview (see the Creator Studio section).
 
 ```yaml
 first-delay: 2m      # wait after a start or reload before the first one
@@ -942,12 +942,18 @@ Open the file in any browser. It needs no install or internet, and it opens with
 
 `studio/` is a set of browser tools for PHUWMC. Open `studio/index.html` by double-clicking it. It needs no install, no server and no internet, and work in every tool is autosaved in the browser.
 
-| Tool | What it does |
-|---|---|
-| **01 Rank Studio** (`studio/rank-studio/`) | Layered pixel editor for rank textures; exports the resource pack the plugin reads |
-| **02 Hologram Animator** (`studio/hologram-animator/`) | 3D hologram editor with an animation timeline; exports the files the plugin loads with `/hologram load` |
-| **03 Glyph Library** (`studio/glyph-library/`) | 383 pixel glyphs and 734 Unicode symbols to browse, copy, favourite and add to your pack; draw or upload your own |
-| Classic pack generator (`tools/resource-pack-generator.html`) | The original single-page generator, kept as-is. Its packs open in Rank Studio. |
+The homepage groups the tools into categories:
+
+| Category | Tool | What it does |
+|---|---|---|
+| Resource Pack | **01 Rank Studio** (`studio/rank-studio/`) | Layered pixel editor for rank textures; exports the resource pack the plugin reads |
+| Resource Pack | **02 Glyph Library** (`studio/glyph-library/`) | 383 pixel glyphs and 734 Unicode symbols to browse, copy, favourite and add to your pack; draw or upload your own |
+| Hologram | **03 Hologram Animator** (`studio/hologram-animator/`) | 3D hologram editor with an animation timeline; exports the files the plugin loads with `/hologram load` |
+| NPC | 04 NPC Studio | Coming soon: a visual editor for `npcs.yml` |
+| HUD | 05 HUD Studio | Coming soon: action bar, boss bars, titles and sidebar |
+| Server | **06 Announcement Editor** (`studio/announcement-editor/`) | Edits `announcements.yml` with a live chat preview and the plugin's own checks; imports and exports the file |
+| Future | | Room for the tools that come next |
+| | Classic pack generator (`tools/resource-pack-generator.html`) | The original single-page generator, kept as-is. Its packs open in Rank Studio. |
 
 ### Rank Studio
 
@@ -1025,7 +1031,19 @@ The exported pack is installed the same way as before: `plugins/PHUWMC/resourcep
 - **Create your own:** draw in a pixel editor (8×8, 9×9, 16×9 or 16×16; pencil, eraser, fill, picker, mirror, undo) or upload a PNG (scaled down if needed), with a live chat preview. They go into **My glyphs**, can be added to the pack, and can be exported or imported as a file.
 - **Also inside the other tools:** Rank Studio has a **Glyph Library** button (adds the glyph to the project; with a text layer selected it can insert `:name:`), and the Hologram Animator's **Glyph** and **Symbols** buttons insert into hologram text (a glyph not yet in the pack can be added in one click).
 
-**Adding a tool:** create `studio/<tool>/index.html` that loads `shared/studio.css`, `tools.js` and `shared/studio.js`, and calls `STUDIO.shell({tool: "<id>"})`. Then add one entry to `studio/tools.js`. The homepage and every sidebar pick it up automatically.
+### Announcement Editor
+
+- **Open a file:** **Import file** (or drop an `announcements.yml` on the page) or **Paste YAML**. On first use it starts from the plugin's default announcements; **New** goes back to them. Comments in an imported file aren't kept (the exported file starts with a short guide instead); settings the editor doesn't know are kept as they are.
+- **Announcements** are listed on the left with their interval, mode, message count and an on/off dot. **+ Add**, **Duplicate** and **Remove** work on the list; Undo and Redo (Ctrl+Z, Ctrl+Shift+Z) cover every change.
+- **Each announcement:** on/off switch, name, interval (`30s`, `10m` = minutes, `1h30m`), mode (rotate, random, fixed), style, spacing, permission and worlds.
+- **Messages** are edited as multi-line MiniMessage text, with buttons to insert bold, italic, underline, `<brand>`, a gradient, a link, a command, a hover, a colour or a placeholder. Next to each one is a **chat preview** of exactly what players receive (spacing, header, style and footer included): colours, HEX, gradients, `<bold>`/`<italic>`/`<underlined>`, the branding tags (`<primary>`, `<accent>`, `<highlight>`, `<success>`, `<error>`, `<info>`, `<brand>`…) and `<prefix>`. Text inside `<click>` or `<hover>` is underlined and shows its hover text and click action as a tooltip. `%placeholders%` get sample values, which you can change under **Preview values**.
+- **File settings:** first delay, minimum gap, default style, spacing, header, footer and the sound list.
+- **Checks** follow the plugin: names use letters, numbers, `-` and `_` (up to 32) and must be different, the interval must be a time of at least 10s, every announcement needs a message, and mode must be rotate, random or fixed. Problems are marked next to the field and counted at the top; the **YAML** tab lists them all.
+- **Export:** **Download .yml** or **Copy YAML** give the same file (the **YAML** tab shows it). Multi-line messages are written as `|` blocks and other text is quoted where YAML needs it, so the file reads back exactly the same. Put it in `plugins/PHUWMC/` and run `/announcements reload`.
+
+YAML files are read with js-yaml 4.2.0 (bundled in `studio/vendor/`, works offline).
+
+**Adding a tool:** create `studio/<tool>/index.html` that loads `shared/studio.css`, `tools.js` and `shared/studio.js`, and calls `STUDIO.shell({tool: "<id>"})`. Then add one entry to `studio/tools.js` with the `category` it belongs to (the categories are listed at the top of that file). The homepage and every sidebar pick it up automatically.
 
 ## 31. Placeholders and animations
 
