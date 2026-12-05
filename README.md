@@ -854,6 +854,17 @@ So one level counts as much as 100 coins. Change the weights in `top.level-weigh
 
 **Placeholders:** `%team%`, `%team_members%`, `%team_leader%`, `%team_rank%`. For a leaderboard hologram, `%topteam_1_name%`, `%topteam_1_score%`, `%topteam_1_members%` and `%topteam_1_level%`, with 1 to 10 for the place. The chat hover shows the team for players in one.
 
+## Studio Link (`studio-link.yml`, `/studio`)
+
+The Creator Studio can send files straight to the server. **Nothing changes until an admin runs `/studio apply`.**
+
+1. `/studio link` (Admins, `phuwmc.studio.admin`) gives a one-time code, valid for 10 minutes.
+2. In the Studio, **Link to server**: your server's address, the Studio Link port (8164 by default; it must be open on your host) and the code.
+3. Send files from the Studio tools. Admins online are told, and `/studio status` lists what's waiting.
+4. `/studio apply [file]` checks each file, backs up the current one into `backups/<date>/`, puts the new one in place and reloads that part of the plugin. `/studio discard` throws them away.
+
+Only `announcements.yml`, `npcs.yml`, `hud.yml`, `holograms/<name>.json` and `resourcepack/pack.zip` are accepted, each up to `max-upload-mb`. A wrong code or token is refused, and too many wrong tries from one address are blocked for a minute. `/studio unlink` forgets every linked Studio.
+
 ## HUD (`hud.yml`, `/hud`)
 
 Each player gets their own **sidebar**, **boss bars** and an optional always-on **action bar**, drawn for them, so placeholders show their own values.

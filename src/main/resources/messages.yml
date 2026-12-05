@@ -245,6 +245,17 @@ messaging:
 
 storage-error: "<red>Couldn't reach the PHUWMC database just now. Try again, or ask staff to check the console."
 
+# ---- Studio Link (studio-link.yml) ----
+studio:
+  code: "<gray>Studio Link code: <highlight><bold><code></bold></highlight> <gray>(port <white><port></white>, valid 10 minutes). Enter it in the Creator Studio under <white>Link to server</white>."
+  not-running: "<red>Studio Link isn't running. Check studio-link.yml and the console."
+  linked: "<success>A Creator Studio is now linked to this server."
+  received: "<gray>The Creator Studio sent <white><file></white>. <highlight><click:run_command:'/studio apply'>/studio apply</click></highlight> <gray>to use it, <white>/studio discard</white> to drop it."
+  nothing: "<gray>Nothing is waiting from the Creator Studio."
+  discarded: "<gray>Threw away <white><count></white> file(s) from the Creator Studio."
+  unlinked: "<gray>Every linked Creator Studio has been forgotten. Link again with <white>/studio link</white>."
+  status: "<gray>Studio Link: <white><state></white>. Linked Studios: <white><links></white>. Waiting: <white><waiting></white>"
+
 # ---- HUD (hud.yml) ----
 hud:
   help:

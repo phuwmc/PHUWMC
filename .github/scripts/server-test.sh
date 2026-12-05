@@ -271,6 +271,33 @@ rc4 "rank tag remove Tester bt" "rank tag list Tester" \
     "npc create nope" "npc remove shop" "sleep:1" "execute if entity @e[type=minecraft:mannequin]" "npc list" "forceload remove 0 0" \
     "minecraft:waypoint modify @a[limit=1] style set phuwmc:face_11111111111141118111111111111111" "minecraft:waypoint modify @a[limit=1] color white"
 
+# Studio Link: pair with a code from /studio link, send files, then /studio apply.
+STUDIO="$PWD/studio.txt"; : > "$STUDIO"
+python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "studio link" | sed 's/§.//g' > studio-code.txt
+CODE=$(grep -oE '[A-Z0-9]{3}-[A-Z0-9]{3}' studio-code.txt | head -1)
+python3 - "$CODE" >> "$STUDIO" 2>&1 <<'PY2'
+import json, sys, urllib.request, urllib.error
+base = "http://127.0.0.1:8164/studio/"
+def call(path, data=None, token=None, method="POST"):
+    req = urllib.request.Request(base + path, data=data, method=method)
+    if token: req.add_header("Authorization", "Bearer " + token)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r: return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e: return e.code, json.loads(e.read())
+print("wrong code:", call("pair", json.dumps({"code": "AAA-AAA"}).encode()))
+st, j = call("pair", json.dumps({"code": sys.argv[1]}).encode()); print("pair:", st, sorted(j)); token = j.get("token")
+print("reuse code:", call("pair", json.dumps({"code": sys.argv[1]}).encode())[0])
+print("no token:", call("upload?file=npcs.yml", b"npcs: {}")[0])
+print("bad name:", call("upload?file=..%2F..%2Fserver.properties", b"x", token))
+print("bad yaml:", call("upload?file=hud.yml", b"a: [", token))
+good = b"update-interval-ticks: 20\nsidebars:\n  main:\n    title: 'From the Studio'\n    lines: ['hello']\n"
+print("upload:", call("upload?file=hud.yml", good, token))
+print("status:", call("status", token=token, method="GET"))
+PY2
+cp plugins/PHUWMC/hud.yml hud-before.yml
+rc4 "studio status" "studio apply" "studio apply" "studio discard"
+echo "::group::Studio Link"; cat studio-code.txt "$STUDIO"; echo "::endgroup::"
+
 # Voting: votes sent exactly the way vote sites send them, to the built-in receiver.
 VOTES="$PWD/votes.txt"; : > "$VOTES"
 TOKEN=$(sed -n 's/^ *default: *["'"'"']\{0,1\}\([a-z0-9]*\).*/\1/p' plugins/PHUWMC/data/votifier/tokens.yml | head -1)
@@ -511,6 +538,15 @@ check "grep -q 'Unknown tag nope' '$OUT4'" "unknown tags are explained"
 check "grep -q \"Tester's tags: .*(bt)\" '$OUT4' && grep -q 'Build Team (bt)' '$OUT4'" "/rank tag list shows a player's tags and all tags"
 check "grep -A3 'Tester' players-with-tag.yml | grep -q 'bt'" "the tag is saved in players.yml"
 check "grep -q 'Took the .*Build Team tag from Tester' '$OUT4' && grep -q 'Tester has no tags' '$OUT4'" "/rank tag remove takes it away"
+
+# Studio Link.
+check "grep -q 'Listening on port 8164' '$LOG' && [ -n '$CODE' ]" "Studio Link starts and /studio link gives a code"
+check "grep -q \"wrong code: (403\" '$STUDIO' && grep -q 'pair: 200' '$STUDIO' && grep -q 'reuse code: 403' '$STUDIO'" "pairing needs the right code, which works only once"
+check "grep -q 'no token: 401' '$STUDIO' && grep -q 'bad name: (400' '$STUDIO' && grep -q 'bad yaml: (422' '$STUDIO'" "uploads need the token, only known files, and valid YAML"
+check "grep -q 'upload: (200' '$STUDIO' && grep -qF \"'waiting': ['hud.yml']\" '$STUDIO'" "an upload waits in the inbox"
+check "grep -q 'Waiting: hud.yml' '$OUT4' && grep -q 'hud.yml applied' '$OUT4' && grep -q 'From the Studio' plugins/PHUWMC/hud.yml && grep -q 'Reloaded hud' '$OUT4'" "/studio apply puts the file in place and reloads"
+check "ls plugins/PHUWMC/backups/*/hud.yml >/dev/null 2>&1 && cmp -s hud-before.yml \$(ls plugins/PHUWMC/backups/*/hud.yml | head -1)" "the old file is backed up first"
+check "grep -q 'Nothing is waiting from the Creator Studio' '$OUT4'" "nothing is applied twice"
 
 # Voting.
 check "grep -q 'Receiving votes on port 8192' '$LOG'" "the vote receiver opens port 8192"

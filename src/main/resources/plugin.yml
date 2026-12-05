@@ -46,6 +46,7 @@ permissions:
       phuwmc.rank.tag: true
       phuwmc.npc.admin: true
       phuwmc.hud.admin: true
+      phuwmc.studio.admin: true
 
   phuwmc.reload:
     description: /phuwmc reload
@@ -275,6 +276,9 @@ permissions:
     default: op
   phuwmc.announcements:
     description: /announcements - list, toggle, send, preview and reload the timed announcements
+    default: op
+  phuwmc.studio.admin:
+    description: /studio - link the Creator Studio and apply the files it sends
     default: op
   phuwmc.hud:
     description: /hud - turn your sidebar, boss bars or action bar on or off

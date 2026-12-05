@@ -81,6 +81,7 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.teams.TeamsModule teams;
     private com.phuwmc.core.npcs.NpcModule npcs;
     private com.phuwmc.core.hud.HudModule hud;
+    private com.phuwmc.core.studio.StudioLinkModule studioLink;
     private Database database;
 
     @Override
@@ -90,7 +91,7 @@ public final class PHUWMCCore extends JavaPlugin {
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
                 "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml", "announcements.yml", "votes.yml", "teams.yml", "ambient-sounds.yml", "locator.yml", "hud.yml")) {
+                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml", "announcements.yml", "votes.yml", "teams.yml", "ambient-sounds.yml", "locator.yml", "hud.yml", "studio-link.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);
@@ -132,6 +133,7 @@ public final class PHUWMCCore extends JavaPlugin {
         add(new com.phuwmc.core.locator.LocatorModule(this));
         npcs = add(new com.phuwmc.core.npcs.NpcModule(this));
         hud = add(new com.phuwmc.core.hud.HudModule(this));
+        studioLink = add(new com.phuwmc.core.studio.StudioLinkModule(this));
 
         registerCommands();
 
@@ -210,6 +212,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.teams.TeamsModule.commands(this, teams));
         commands.add(new com.phuwmc.core.npcs.NpcCommand(this, npcs));
         commands.addAll(com.phuwmc.core.hud.HudModule.commands(this, hud));
+        commands.addAll(com.phuwmc.core.studio.StudioLinkModule.commands(this, studioLink));
         for (CoreCommand command : commands) {
             commandNames.put(command.name(), command.name());
             command.aliases().forEach(a -> commandNames.put(a.toLowerCase(java.util.Locale.ROOT), command.name()));

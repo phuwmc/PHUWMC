@@ -72,6 +72,8 @@ modules:
   npcs: true
   # Sidebar, boss bars and action bar for each player (hud.yml)
   hud: true
+  # The Creator Studio sends files here; /studio apply uses them (studio-link.yml)
+  studiolink: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"
