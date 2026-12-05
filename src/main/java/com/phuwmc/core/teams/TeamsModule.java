@@ -211,6 +211,12 @@ public final class TeamsModule extends Module implements Listener {
         return t == null ? "" : t.name;
     }
 
+    /** A team's leader's name (for leaderboard heads), or "". */
+    public String leaderName(int teamId) {
+        Team t = teams.get(teamId);
+        return t == null ? "" : plugin.resolveName(t.leader);
+    }
+
     public List<Ranked> ranking() {
         return ranking;
     }

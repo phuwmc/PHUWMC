@@ -226,6 +226,7 @@ rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "level Tester" "
     "rank tag add Tester bt" "rank tag add Tester bt" "rank tag add Tester nope" "rank tag list Tester" "rank tag list" \
     "rank view Tester"
 cp plugins/PHUWMC/data/players.yml players-with-tag.yml
+rc4 "sleep:65" "phuwmc parse %top_coins_1_head%%top_coins_1_name% has %top_coins_1_value%" "phuwmc parse #1 level: %top_level_1_name% (%top_level_1_value%)" "phuwmc parse empty: [%top_coins_9_name%]"
 rc4 "rank tag remove Tester bt" "rank tag list Tester"
 
 # Voting: votes sent exactly the way vote sites send them, to the built-in receiver.
@@ -442,6 +443,11 @@ check "grep -q \"There's no announcement called nope\" '$OUT4' && grep -q \"isn'
 check "grep -q 'Reloaded 3 announcements' '$OUT4'" "/announcements reload"
 check "cmp -s plugins/PHUWMC/announcements.yml '$ROOT/src/main/resources/announcements.yml'" "toggling twice leaves announcements.yml exactly as it was (only the enabled: line is ever changed)"
 check "grep -q 'last-sent' plugins/PHUWMC/data/announcements.yml" "the schedule is saved for restarts"
+
+# Leaderboard placeholders with heads (worked out every minute).
+check "grep -q '= <head:Tester>Tester has <coin> 1,175 Coins' '$OUT4'" "%top_coins_1_head/name/value% give the richest player's head, name and coins"
+check "grep -q '#1 level: Tester (10)' '$OUT4'" "%top_level_1_...% gives the top level"
+check "grep -q 'empty: \[-\]' '$OUT4'" "places nobody holds show -"
 
 # Extra rank tags (Build Team).
 check "grep -q 'Gave Tester the .*Build Team tag' '$OUT4' && grep -q 'Tester already has the Build Team tag' '$OUT4'" "/rank tag add gives the Build Team tag (once)"

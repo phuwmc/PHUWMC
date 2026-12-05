@@ -54,7 +54,7 @@ public final class Text {
     public static Component parse(String text, TagResolver... resolvers) {
         String prepared = Branding.expandGradients(Glyphs.expandShortcodes(Currency.expand(convertLegacy(text == null ? "" : text))));
         return MM.deserialize(prepared, TagResolver.resolver(TagResolver.resolver(resolvers), Glyphs.resolver(),
-                Branding.resolver()));
+                Branding.resolver(), Heads.RESOLVER));
     }
 
     /** Joins lines with real line breaks, which tab headers, MOTDs and holograms all support. */

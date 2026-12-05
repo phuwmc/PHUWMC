@@ -328,6 +328,19 @@ Holograms are made with text display entities, one per line.
 - Run `/hologram reload` after editing `holograms.yml`, and before using any `/hologram` command, or in-game edits will overwrite your changes.
 - A broken entry stays in the file (the console says why) and is simply not shown.
 
+### Leaderboards with player heads
+
+These placeholders give the top 10, worked out every minute, for hologram lines:
+
+| Placeholder (1 to 10) | |
+|---|---|
+| `%top_coins_1_name%`, `%top_coins_1_value%`, `%top_coins_1_head%` | Richest players: name, coins (with the coin symbol), face |
+| `%top_level_1_...%` | Highest levels |
+| `%top_playtime_1_...%` | Most playtime |
+| `%topteam_1_name%`, `%topteam_1_score%`, `%topteam_1_head%` | Top teams (the head is the leader's) |
+
+`_head` draws the player's face inside the text (Minecraft 1.21.9+, no resource pack); `<head:Name>` does the same in any PHUWMC text. For example, a hologram line `"<accent>#1</accent> %top_coins_1_head% <white>%top_coins_1_name%</white> <gray>%top_coins_1_value%"`. Try any of these with `/phuwmc parse <text>`.
+
 ### Facing: like a sign, or towards players
 
 Every hologram either **turns to face whoever looks at it** (the default) or is **fixed like a sign**: it keeps one direction and tilt wherever players stand.

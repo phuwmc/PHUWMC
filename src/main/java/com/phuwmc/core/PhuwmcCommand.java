@@ -28,6 +28,7 @@ final class PhuwmcCommand extends CoreCommand {
         switch (sub) {
             case "reload" -> reload(sender, args);
             case "info" -> info(sender);
+            case "parse" -> parse(sender, args);
             default -> messages().sendList(sender, "phuwmc.help");
         }
     }
@@ -56,6 +57,21 @@ final class PhuwmcCommand extends CoreCommand {
                 Placeholder.unparsed("module", module), Placeholder.unparsed("result", result))));
     }
 
+    /** /phuwmc parse <text>: shows text with placeholders filled in (for the sender), to try them out. */
+    private void parse(CommandSender sender, String[] args) {
+        if (!require(sender, INFO)) {
+            return;
+        }
+        String text = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
+        org.bukkit.entity.Player p = sender instanceof org.bukkit.entity.Player pl ? pl : null;
+        String applied = plugin.placeholders().apply(text, p);
+        sender.sendMessage(Text.parse(applied));
+        if (!(sender instanceof org.bukkit.entity.Player)) {
+            // The console can't draw heads or glyphs: also show the MiniMessage it became.
+            sender.sendMessage(net.kyori.adventure.text.Component.text("= " + applied));
+        }
+    }
+
     private void info(CommandSender sender) {
         if (!require(sender, INFO)) {
             return;
@@ -79,6 +95,7 @@ final class PhuwmcCommand extends CoreCommand {
             }
             if (sender.hasPermission(INFO)) {
                 options.add("info");
+                options.add("parse");
             }
             return options;
         }

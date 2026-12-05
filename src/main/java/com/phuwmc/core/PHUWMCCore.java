@@ -137,6 +137,8 @@ public final class PHUWMCCore extends JavaPlugin {
                 getLogger().info("Module " + module.id() + ": disabled in config.yml");
             }
         }
+        // Top-10 placeholders (with player heads) for leaderboard holograms.
+        new com.phuwmc.core.core.Leaderboards(this).start();
     }
 
     private com.phuwmc.core.core.PapiHook papiHook;

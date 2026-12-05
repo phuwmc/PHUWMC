@@ -1,0 +1,119 @@
+package com.phuwmc.core.core;
+
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.levels.XpLedger;
+import com.phuwmc.core.playtime.PlaytimeStore;
+
+import java.sql.PreparedStatement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Top-10 placeholders for leaderboard holograms, worked out from the database every minute:
+ * <pre>
+ *   %top_coins_1_name%  %top_coins_1_value%  %top_coins_1_head%
+ *   %top_level_1_...%   %top_playtime_1_...%  (1 to 10)
+ *   %topteam_1_head%    (the team leader's face; the team placeholders are the teams module's)
+ * </pre>
+ * {@code _head} is the player's face ({@code <head:Name>}, Minecraft 1.21.9+, no pack needed).
+ */
+public final class Leaderboards {
+
+    public static final int SIZE = 10;
+
+    record Row(String name, String value) {
+    }
+
+    private final PHUWMCCore plugin;
+    private volatile List<Row> coins = List.of(), levels = List.of(), playtime = List.of();
+
+    public Leaderboards(PHUWMCCore plugin) {
+        this.plugin = plugin;
+    }
+
+    public void start() {
+        Placeholders ph = plugin.placeholders();
+        for (String board : List.of("coins", "level", "playtime")) {
+            for (int i = 1; i <= SIZE; i++) {
+                int place = i - 1;
+                ph.register("top_" + board + "_" + i + "_name", p -> {
+                    List<Row> r = rows(board);
+                    return place < r.size() ? Text.escape(r.get(place).name()) : "-";
+                });
+                ph.register("top_" + board + "_" + i + "_value", p -> {
+                    List<Row> r = rows(board);
+                    return place < r.size() ? r.get(place).value() : "";
+                });
+                ph.register("top_" + board + "_" + i + "_head", p -> {
+                    List<Row> r = rows(board);
+                    return place < r.size() ? "<head:" + r.get(place).name() + ">" : "";
+                });
+            }
+        }
+        for (int i = 1; i <= SIZE; i++) {
+            int place = i - 1;
+            ph.register("topteam_" + i + "_head", p -> {
+                var teams = plugin.teams();
+                if (teams == null || place >= teams.ranking().size()) {
+                    return "";
+                }
+                return "<head:" + teams.leaderName(teams.ranking().get(place).teamId()) + ">";
+            });
+        }
+        plugin.getServer().getScheduler().runTaskTimer(plugin, this::refresh, 100L, 1200L);
+    }
+
+    private List<Row> rows(String board) {
+        return switch (board) {
+            case "coins" -> coins;
+            case "level" -> levels;
+            default -> playtime;
+        };
+    }
+
+    /** Reads the three top-10 lists (off the main thread). */
+    public void refresh() {
+        if (!plugin.database().isOpen()) {
+            return;
+        }
+        plugin.database().query(c -> {
+            List<Row> co = new ArrayList<>();
+            try (PreparedStatement s = c.prepareStatement("SELECT b.uuid, p.name, b.coins FROM balances b"
+                    + " LEFT JOIN players p ON p.uuid = b.uuid WHERE b.coins > 0 ORDER BY b.coins DESC, b.uuid LIMIT ?")) {
+                s.setInt(1, SIZE);
+                try (var rs = s.executeQuery()) {
+                    while (rs.next()) {
+                        co.add(new Row(name(rs.getString(2), rs.getString(1)), Currency.display(rs.getLong(3))));
+                    }
+                }
+            }
+            List<Row> lv = new ArrayList<>();
+            for (XpLedger.Entry e : XpLedger.top(c, 0, SIZE)) {
+                lv.add(new Row(name(e.name(), e.uuid().toString()), String.valueOf(e.level())));
+            }
+            List<Row> pt = new ArrayList<>();
+            for (PlaytimeStore.Entry e : PlaytimeStore.top(c, 0, SIZE)) {
+                pt.add(new Row(name(e.name(), e.uuid().toString()), Durations.format(e.totalMs())));
+            }
+            coins = List.copyOf(co);
+            levels = List.copyOf(lv);
+            playtime = List.copyOf(pt);
+            return null;
+        }).exceptionally(e -> {
+            plugin.getLogger().warning("Could not read the leaderboards: " + e.getMessage());
+            return null;
+        });
+    }
+
+    private String name(String stored, String uuid) {
+        if (stored != null && !stored.isEmpty() && !stored.equals(uuid)) {
+            return stored;
+        }
+        try {
+            return plugin.resolveName(UUID.fromString(uuid));
+        } catch (IllegalArgumentException e) {
+            return uuid;
+        }
+    }
+}
