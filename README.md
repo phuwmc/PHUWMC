@@ -1019,10 +1019,11 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
    - anti-spam: normal conversation passes untouched ("ok" twice, "1000000"), cooldown, duplicates (case, punctuation and stretched letters ignored), flood, shortening repeated letters, lowering caps, blocking modes, formatting
    - community rewards: one reward per 50 messages, progress kept across a restart
    - branding: palette tags and gradients, changing the palette, every default message parses, the default-text upgrade keeps edited values
-4. **Tests the generator** in a headless browser: the page loads without errors, the export is a valid ZIP whose font JSON, PNGs and manifest are correct, re-importing restores every texture, and the phone layout doesn't scroll sideways. (This was run during development, not on every push.)
+4. **Plays as a bot** (`.github/scripts/bot-test.sh`): a second Paper 26.3 server with ViaVersion and ViaBackwards lets a bot player (mineflayer, a 1.21.4 client) join and play through the new features. It checks the first-join broadcast and 10-coin gift, the rules reminder, that `/me` and `/minecraft:tell` are refused and missing from tab completion (only PHUWMC commands and `/trigger` are listed, nothing namespaced), that `/pay` needs verification, that `/rules accept` needs `/rules` first, accepting (25 coins and 100 XP), the chat line before (`[1] Newbie: …`) and after (`✓ [1] Newbie: …`) verifying, anti-spam blocking a duplicate and a too-fast message, a community reward (set to 5 messages for the test), the level-up message and `[2]` in chat straight after, the balance (40 coins), and that rejoining is not a first join, brings no reminder and keeps the ✓. This step doesn't stop a dev build if ViaVersion itself breaks on a new Minecraft version.
+5. **Tests the generator** in a headless browser: the page loads without errors, the export is a valid ZIP whose font JSON, PNGs and manifest are correct, re-importing restores every texture, and the phone layout doesn't scroll sideways. (This was run during development, not on every push.)
    - **Broken YAML:** a broken `tab.yml` is reported in the console, the reload command says the old settings are still active, and fixing the file reloads cleanly.
 
-**Not tested yet.** Anything that needs a real player connected has not been tested:
+**Not tested yet.** Apart from what the bot covers above, anything that needs a real game client has not been tested:
 - how textures look in the game client, and whether the pack download prompt and kick work
 - nametag position and following
 - `/afk` and auto-AFK
@@ -1096,6 +1097,15 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] A non-op can't break blocks at spawn. PvP and fall damage are blocked there, and falling into the void returns you to spawn.
 - [ ] `/hideplayers` hides and shows players.
 
+**Verification, levels and rewards** (the bot checks the basics; these are what only you can judge)
+- [ ] On a new account: the yellow "has joined for the first time!" line, the welcome title and the 10-coin gift look right, then the rules reminder.
+- [ ] `/rules`: the accept button is easy to see and clicking it works; the ✓ shows in chat with its hover text, before the level and rank.
+- [ ] The level tag colours look right next to your rank badges (try `/level setxp You 115215` for level 50 and watch it animate in the tab list).
+- [ ] On an existing account: the "your playtime so far earned you … XP" message, and a sensible level.
+- [ ] Chatting normally with friends never triggers anti-spam; spamming does.
+- [ ] As an op, every command is still there; as a Guest, tab completion only shows PHUWMC commands.
+- [ ] The server list shows the red PHUWMC MOTD and the logo icon.
+
 ## 34. Known limitations
 
 - **Per-player text only in animated holograms, and it costs entities.** Normal holograms show the same text to everyone. In animated holograms, "each player sees their own copy" gives every nearby player their own text entity (hidden from everyone else), which is fine for a few holograms at spawn but not for hundreds.
@@ -1111,3 +1121,8 @@ Please go through this list on a test server (or a copy of your world) before us
 - **Vanish can't hide everything.** Opening a chest still animates its lid for nearby players, and other plugins' commands may still list or accept vanished names.
 - **Commands over RCON** that read the database (coins, playtime, moderation) wait up to a few milliseconds for it, so RCON gets the reply. In game the server never waits.
 - **Months and years in durations are fixed lengths** (30 and 365 days).
+- **Level 50's animation only moves where text is redrawn** (tab list, nametags, holograms). A chat message can't change after it's sent, so chat shows one moment of the gradient.
+- **Resource pack glyphs can't be used in the MOTD.** The server list is drawn before the pack is downloaded; plain Unicode symbols work.
+- **Anti-spam can't judge what a message means.** Someone can still type 50 different short sentences for a community reward; the minimum length, the repeat check and the 3-second counting gap make that slow, not impossible.
+- **Hidden commands use an allowlist.** If you add another plugin, add its commands to `command-visibility.allowed` in `commands.yml` (or switch to `mode: hide-vanilla`), or non-op players won't see them.
+- **"Cosmetics" as level rewards** are permissions or console commands: PHUWMC has no cosmetics shop of its own.
