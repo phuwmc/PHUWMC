@@ -612,6 +612,7 @@ public final class ModerationGui {
                 Placeholder.component("level", levels == null ? Component.text("-") : Text.parse(levels.tagFor(info.level()))),
                 Placeholder.unparsed("playtime", Durations.format(info.playtimeMs())),
                 Placeholder.unparsed("coins", economy != null ? economy.number(info.coins()) : String.valueOf(info.coins())),
+                            com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", info.coins()),
                 Placeholder.parsed("status", status(id)),
                 Placeholder.unparsed("warnings", String.valueOf(info.counts()[Type.WARN.ordinal()])),
                 Placeholder.unparsed("punishments", String.valueOf(info.counts()[info.counts().length - 1])),

@@ -131,7 +131,8 @@ public final class FirstJoinModule extends Module implements Listener {
             }
             if (paid.coins() > 0 && !s.rewardMessage().isEmpty()) {
                 player.sendMessage(Text.parse(s.rewardMessage(), Placeholder.unparsed("coins",
-                        eco != null ? eco.number(paid.coins()) : String.valueOf(paid.coins()))));
+                        eco != null ? eco.number(paid.coins()) : String.valueOf(paid.coins())),
+                            com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", paid.coins())));
                 Sounds.play(player, s.sound());
             }
         }, Math.max(1, s.welcomeDelay() * 20L));

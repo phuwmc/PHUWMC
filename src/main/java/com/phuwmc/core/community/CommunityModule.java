@@ -196,6 +196,7 @@ public final class CommunityModule extends Module implements Listener {
                 if (p.isOnline()) {
                     TagResolver tags = TagResolver.resolver(
                             Placeholder.unparsed("coins", eco != null ? eco.number(paid.coins()) : String.valueOf(paid.coins())),
+                            com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", paid.coins()),
                             Placeholder.unparsed("xp", String.valueOf(paid.xp())),
                             Placeholder.unparsed("goal", String.valueOf(s.needed())));
                     for (String line : s.message()) {

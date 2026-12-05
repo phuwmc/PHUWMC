@@ -19,6 +19,7 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 
 import java.sql.PreparedStatement;
 import java.util.ArrayList;
@@ -78,6 +79,8 @@ public final class UtilityModule extends Module implements Listener {
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
         listen(this);
+        // The Discord link from this file, usable in any PHUWMC text (announcements, MOTD...).
+        plugin.placeholders().register("discord_link", p -> safeLink(settings.discordLink()));
         ConfigFile.Loaded<CommandVisibility.Settings> vis = file.load(CommandVisibility.Settings::from);
         visibility = new CommandVisibility(plugin, vis.value() != null ? vis.value() : file.loadBundled(CommandVisibility.Settings::from));
         listen(visibility);
@@ -112,8 +115,14 @@ public final class UtilityModule extends Module implements Listener {
         return settings;
     }
 
+    /** The link as text that is safe inside <click:open_url:'...'>. */
+    static String safeLink(String link) {
+        return link.replace("'", "%27").replace("<", "").replace(">", "").replace(" ", "%20");
+    }
+
     @Override
     protected void onDisable() {
+        plugin.placeholders().unregister("discord_link");
         // Send everyone the full list again (the hiding listener is removed after this).
         try {
             plugin.getServer().getScheduler().runTask(plugin, () -> plugin.getServer().getOnlinePlayers().forEach(Player::updateCommands));
@@ -288,6 +297,23 @@ public final class UtilityModule extends Module implements Listener {
         });
     }
 
+    /**
+     * Minecraft resets "may fly" when a player respawns after dying, so /fly flight was lost
+     * on death while PHUWMC still thought it was on (the next /fly then turned it "off").
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRespawn(PlayerRespawnEvent event) {
+        Player p = event.getPlayer();
+        if (!flying.contains(p.getUniqueId())) {
+            return;
+        }
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (p.isOnline() && isEnabled()) {
+                recheckFlight(p, true);
+            }
+        });
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onFall(EntityDamageEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.FALL || !(event.getEntity() instanceof Player p)) {
@@ -327,7 +353,7 @@ public final class UtilityModule extends Module implements Listener {
             }
             Player player = sender instanceof Player p ? p : null;
             // The link goes in as text, so it also works inside <click:open_url:'<link>'>.
-            String link = s.discordLink().replace("'", "%27").replace("<", "").replace(">", "");
+            String link = safeLink(s.discordLink());
             for (String line : s.discordLines()) {
                 sender.sendMessage(Text.parse(plugin.placeholders().apply(line.replace("<link>", link), player)));
             }

@@ -241,8 +241,8 @@ public final class PlaytimeModule extends Module implements Listener {
             }
             if (p != null && settings.notifyPlayer()) {
                 plugin.messages().send(p, r.afk() ? "playtime.reward-afk" : "playtime.reward",
-                        Placeholder.unparsed("amount", economy.amount(r.amount())),
-                        Placeholder.unparsed("balance", economy.amount(r.balance())));
+                        com.phuwmc.core.economy.EconomyModule.amountTag("amount", r.amount()),
+                        com.phuwmc.core.economy.EconomyModule.amountTag("balance", r.balance()));
                 Sounds.play(p, settings.rewardSound());
             }
         }
@@ -333,7 +333,7 @@ public final class PlaytimeModule extends Module implements Listener {
                         Placeholder.unparsed("next", Durations.format(toNext)));
                 if (self && s.rewardsEnabled() && plugin.isModuleEnabled("economy")) {
                     messages().send(sender, "playtime.next-reward", Placeholder.unparsed("next", Durations.format(toNext)),
-                            Placeholder.unparsed("amount", plugin.economy().amount(s.amount())));
+                            com.phuwmc.core.economy.EconomyModule.amountTag("amount", s.amount()));
                 }
             }));
         }

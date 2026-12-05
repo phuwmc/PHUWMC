@@ -19,7 +19,7 @@ reward:
   coins: 5
   xp: 25
   message:
-    - "<accent><bold>Community Reward!</bold></accent> <gray>Thanks for chatting: <accent>+<coins> Coins</accent> <gray>and <accent>+<xp> XP</accent><gray>."
+    - "<accent><bold>Community Reward!</bold></accent> <gray>Thanks for chatting: <accent>+<coins_amount></accent> <gray>and <accent>+<xp> XP</accent><gray>."
   sound:
     - sound: minecraft:entity.experience_orb.pickup
       volume: 0.6

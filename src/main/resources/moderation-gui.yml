@@ -91,13 +91,13 @@ main:
     lore: ["<gray>Reload moderation.yml and", "<gray>these menus. (Admins)", "", "<highlight>Click to open"]
 
 # Shown on each player's head in the lists and on the player page.
-# <rank> <verified> <level> <playtime> <coins> <status> <warnings> <punishments> <seen>
+# <rank> <verified> <level> <playtime> <coins> <coins_amount> <status> <warnings> <punishments> <seen>
 player-info:
   - "<gray>Rank: <white><rank>"
   - "<gray>Verified: <verified>"
   - "<gray>Level: <level>"
   - "<gray>Playtime: <white><playtime>"
-  - "<gray>Coins: <accent><coins>"
+  - "<gray>Coins: <accent><coins_amount>"
   - "<gray>Status: <status>"
   - "<gray>Warnings: <white><warnings></white> <dark_gray>|</dark_gray> <gray>All actions: <white><punishments>"
   - "<gray>Last seen: <white><seen>"

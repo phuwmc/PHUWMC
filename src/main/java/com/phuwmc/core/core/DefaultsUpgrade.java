@@ -32,7 +32,12 @@ public final class DefaultsUpgrade {
             // Players see their own rank tag in third-person view.
             new Upgrade("own-nametag", List.of("nametags.yml")),
             // The verified mark uses the :check: glyph.
-            new Upgrade("check-glyph", List.of("verification.yml", "rules.yml", "messages.yml")));
+            new Upgrade("check-glyph", List.of("verification.yml", "rules.yml", "messages.yml")),
+            // Coin rewards show the coin symbol and name from economy.yml (<coins_amount>).
+            new Upgrade("coin-glyph", List.of("community-rewards.yml", "first-join.yml", "verification.yml",
+                    "level-rewards.yml", "moderation-gui.yml")),
+            // The real PHUWMC Discord invite, used everywhere through %discord_link%.
+            new Upgrade("discord-link", List.of("commands.yml", "announcements.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

@@ -376,6 +376,7 @@ public final class LevelsModule extends Module implements Listener {
                 for (String line : m.message()) {
                     player.sendMessage(Text.parse(line, tags(m.level(),
                             Placeholder.unparsed("coins", economy != null ? economy.number(m.coins()) : String.valueOf(m.coins())),
+                            com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", m.coins()),
                             Placeholder.unparsed("xp", String.valueOf(m.xp())))));
                 }
             }

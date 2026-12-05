@@ -8,8 +8,9 @@
 
 discord:
   enabled: true
-  # Your Discord invite link.
-  link: "https://discord.gg/your-invite"
+  # Your Discord invite link: the one place to change it. %discord_link% shows it in any
+  # other PHUWMC text (announcements, MOTD, join messages, holograms...).
+  link: "https://discord.gg/CyUtxre6W8"
   # Sent to the player. <link> is the link above; clicking it opens it.
   message:
     - "<gray>Join our Discord: <click:open_url:'<link>'><hover:show_text:'<gray>Click to open'><gradient:#5865F2:#8EA1FF><underlined><link></underlined></gradient></hover></click>"

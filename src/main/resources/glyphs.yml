@@ -22,6 +22,8 @@ symbols:
   medal: "✪"
   shield: "⛨"
   check: "✔"
+  # The coin symbol (economy.yml) when the resource pack has no coin_gold glyph.
+  coin_gold: "⛃"
   cross: "✖"
   vip: "✯"
   # Fantasy & RPG

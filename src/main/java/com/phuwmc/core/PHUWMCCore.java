@@ -248,10 +248,15 @@ public final class PHUWMCCore extends JavaPlugin {
     /** glyphs.yml: shortcode name -> Unicode symbol. */
     private static Map<String, String> symbols(com.phuwmc.core.core.Cfg cfg) {
         Map<String, String> out = new LinkedHashMap<>();
-        var section = cfg.user().getConfigurationSection("symbols");
-        if (section == null) {
-            section = cfg.bundled().getConfigurationSection("symbols");
+        // Symbols added in newer versions (e.g. coin_gold) work even in an older glyphs.yml;
+        // the server's own file wins for every name it has.
+        var bundled = cfg.bundled().getConfigurationSection("symbols");
+        if (bundled != null) {
+            for (String key : bundled.getKeys(false)) {
+                out.put(key.toLowerCase(java.util.Locale.ROOT), bundled.getString(key, ""));
+            }
         }
+        var section = cfg.user().getConfigurationSection("symbols");
         if (section == null) {
             return out;
         }

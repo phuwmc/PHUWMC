@@ -413,13 +413,14 @@ Shows the player's rank on its own line above their normal Minecraft name:
 
 ## 13. General commands (`commands.yml`)
 
-- **`/discord`** sends your Discord invite as a clickable link. Set it in `commands.yml` → `discord.link`.
+- **`/discord`** sends your Discord invite as a clickable link. The invite lives in one place, `commands.yml` → `discord.link` (PHUWMC's is `https://discord.gg/CyUtxre6W8`). Anywhere else, write `%discord_link%` and it's filled in, so changing the link once changes it everywhere: the Discord announcement already uses it. An old placeholder link is replaced automatically, once; a link you set yourself is kept.
 - **`/gms`, `/gmc`, `/gmsp`** switch to survival, creative or spectator. Each has its own permission, so you can, say, give Mods `/gms` and `/gmsp` but not `/gmc`. With `phuwmc.gamemode.others`, `/gmc <player>` changes someone else's.
 - **`/fly`** turns flight on or off with a message. `/fly <player>` needs `phuwmc.fly.others`.
   - It's remembered when players leave and come back, and after restarts, but only while they still have the permission.
   - It's kept when changing worlds (`fly.keep-on-world-change`), except in `fly.disabled-worlds`.
   - Landing after flight is turned off doesn't hurt (`fly.no-fall-damage-seconds`).
   - Creative and spectator players always fly, so `/fly` leaves them alone.
+  - It comes back after dying (Minecraft switches it off when you respawn) and after `/gmc` then `/gms`.
 - **Join sounds** (in `spawn.yml` → `join-sounds`): what the joining player hears, what a brand-new player hears, what everyone else hears, and a different sound per rank. Every sound plays only for one player (nobody nearby hears it), so it's "client-side". Any Minecraft sound name works, and so do custom sounds from your resource pack. Vanished staff don't trigger any.
 
 ## 14. Private messages
@@ -448,10 +449,25 @@ Shows the player's rank on its own line above their normal Minecraft name:
 
 | Command | |
 |---|---|
-| `/coins` (also `/balance`, `/bal`) | `Your balance: 250 Coins` |
+| `/coins` (also `/balance`, `/bal`) | `Your balance: ⛃ 250 Coins` |
 | `/coins <player>` | Someone else's (Mod) |
 | `/pay <player> <amount>` | Sends coins. Checks you have enough; no negatives, no decimals, not yourself. The other player can be offline. |
 | `/givecoins <player> <amount>` | Creates coins (Admin). Always logged. |
+
+**How coins look** is set once, in `economy.yml` → `currency`, and used by every coin message: balances, payments, the hourly reward, verification, first-join, community and level rewards, and the moderation menus.
+
+```yaml
+currency:
+  singular: "Coin"
+  plural: "Coins"
+  symbol: "<white>:coin_gold:</white>"   # "" for none
+  format: "<symbol> <amount> <name>"     # e.g. "<amount> <name> <symbol>"
+```
+
+- `:coin_gold:` is your resource pack's coin glyph. Without it (no pack, or a pack without that glyph) it shows ⛃, from `glyphs.yml`.
+- `<coin>` in any PHUWMC text is the symbol, for your own messages.
+- In reward messages, `<coins_amount>` is the paid amount written this way; `<coins>` is still just the number.
+- Untouched reward messages from older versions switch to `<coins_amount>` once; edited ones are kept.
 
 **Safety.** All coin changes happen one at a time on the database's own thread, each as a single step that only takes coins if they're there. So two payments at the same moment can never spend the same coins, and a crash can never leave coins taken from one player but not given to the other. Every payment, gift and reward is recorded (who, when, how much) in the `coin_log` table. The unit tests send 800 payments at once and check that no coin appears or disappears.
 
@@ -670,7 +686,7 @@ announcements:
       - |
         <brand><bold>PHUWMC</bold></brand> <dark_gray>»</dark_gray> <white>Discord
         <gray>Join our Discord to stay up to date with server news!
-        <click:open_url:'https://discord.gg/your-link'><highlight><underlined>Click here to join</underlined></highlight></click>
+        <click:open_url:'%discord_link%'><highlight><underlined>Click here to join</underlined></highlight></click>
 ```
 
 - **Text:** every announcement can use:
@@ -878,6 +894,7 @@ These placeholders work in the tab list, MOTD, holograms, join, quit and welcome
 | `%rank_prefix%` | Rank tag plus a space (empty for Guest) | yes |
 | `%rank_tag%` | Rank tag without the trailing space (used on nametags) | yes |
 | `%rank_color%` | Opening colour tag for the rank's name colour | yes |
+| `%discord_link%` | The Discord invite from `commands.yml` | no |
 | `%afk%` | `tag` from afk.yml while AFK, otherwise empty | yes |
 | `%verified%` | The ✓ (plus a space) once they accepted the rules, otherwise empty | yes |
 | `%verified_status%` | `yes` or `no` | yes |
@@ -896,7 +913,7 @@ These placeholders work in the tab list, MOTD, holograms, join, quit and welcome
 
 Placeholders that need a player do nothing in the MOTD and normal holograms, because those are the same for everyone. Animated holograms can show them: turn on "Each player sees their own copy" for that text.
 
-**Symbols.** `:star:`, `:heart:`, `:swords:`, `:coin:` and 70 more from `glyphs.yml` become ordinary Unicode symbols (★ ❤ ⚔ ⛀) that need no resource pack. Add your own there. Pack textures with the same name win.
+**Symbols.** `:star:`, `:heart:`, `:swords:`, `:coin:` and 70 more from `glyphs.yml` become ordinary Unicode symbols (★ ❤ ⚔ ⛀) that need no resource pack. Add your own there. Pack textures with the same name win. Symbols added in newer PHUWMC versions (such as `coin_gold`) work even if your `glyphs.yml` is older; your own value wins for any name it has.
 
 **PlaceholderAPI** (optional): when PlaceholderAPI is installed, any of its placeholders (for example `%vault_eco_balance%` with its expansions) also work everywhere in the table above, after PHUWMC's own. PHUWMC also offers its placeholders to other plugins as `%phuwmc_<name>%`, for example `%phuwmc_rank%`, `%phuwmc_rank_prefix%` or `%phuwmc_afk%` (converted to legacy colour codes, which other plugins expect). Without PlaceholderAPI nothing changes.
 
@@ -1197,7 +1214,8 @@ Please go through this list on a test server (or a copy of your world) before us
 
 **New commands, coins and moderation** (with a second account, or a friend, as a Guest)
 - [ ] You hear the join chime; the other player hears a ping when you join. `/discord` shows a clickable link.
-- [ ] As a Mod: `/gmc`, `/gms`, `/fly` work; as a Guest they say no permission. `/fly`, leave and rejoin: still flying. Go through a Nether portal: still allowed to fly.
+- [ ] As a Mod: `/gmc`, `/gms`, `/fly` work; as a Guest they say no permission. `/fly`, leave and rejoin: still flying. Go through a Nether portal: still allowed to fly. Die with flight on: after respawning you can still double-tap jump to fly.
+- [ ] Coin messages (`/coins`, `/pay`, rewards) show your `:coin_gold:` glyph before the amount.
 - [ ] `/msg Friend hi`, Friend does `/r hello`. Both see the right `[You → …]` lines. `/msg Offline hi` says they're not online.
 - [ ] `/playtime` and `/playtimetop`. Set `rewards.interval-minutes: 1` in playtime.yml, `/phuwmc reload playtime`, wait a minute: +5 coins. Go AFK for a minute: +1. Set it back to 60 afterwards.
 - [ ] `/givecoins Friend 100`, Friend `/pay You 30`: both balances right. `/pay You 1000` is refused.

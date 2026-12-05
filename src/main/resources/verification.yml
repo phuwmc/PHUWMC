@@ -19,11 +19,12 @@ reward:
   # Coins (needs the economy module) and XP (needs the levels module). 0 = none.
   coins: 25
   xp: 100
-  # Sent after accepting. <coins> and <xp> are what was paid.
+  # Sent after accepting. <coins> and <xp> are what was paid; <coins_amount> is the coins with the
+  # coin symbol and name (set once in economy.yml).
   message:
     - ""
     - " <white>:check:</white> <success><bold>Verified!</bold></success> <gray>Thanks for accepting the rules."
-    - " <gray>Reward: <accent><coins> Coins</accent> <gray>and <accent><xp> XP</accent><gray>."
+    - " <gray>Reward: <accent><coins_amount></accent> <gray>and <accent><xp> XP</accent><gray>."
     - ""
   # Sent instead if this player was rewarded before (verification reset by staff).
   message-no-reward:
@@ -50,7 +51,7 @@ reminder:
     - ""
     - " <brand><bold>Welcome to PHUWMC!</bold></brand>"
     - " <gray>Please read our rules: type <click:run_command:'/rules'><hover:show_text:'<gray>Click to read the rules'><highlight>/rules</highlight></hover></click><gray>."
-    - " <gray>Accept them to get your <white>:check:</white><gray>, <accent><coins> Coins</accent> <gray>and <accent><xp> XP</accent><gray>."
+    - " <gray>Accept them to get your <white>:check:</white><gray>, <accent><coins_amount></accent> <gray>and <accent><xp> XP</accent><gray>."
     - ""
 
 # Commands players can't use until they accept the rules (with or without "/", aliases too).

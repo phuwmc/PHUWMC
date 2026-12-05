@@ -57,6 +57,9 @@ white-list=false
 level-type=minecraft\:flat
 spawn-protection=0
 enforce-secure-profile=false
+enable-rcon=true
+rcon.port=25576
+rcon.password=bottest
 EOF
 
 java -Xmx2G -jar paper.jar --nogui < /dev/null > "$LOG" 2>&1 &
@@ -104,7 +107,7 @@ check(not d["errors"], "the bot joined and played without errors " + str(d["erro
 check("Announcement one for Newbie" in m1, "timed announcements arrive, with placeholders filled in for each player")
 check("Announcement two" in m1, "announcements rotate through their messages")
 check("Newbie has joined for the first time!" in m1, "first join: everyone sees 'has joined for the first time!'")
-check("+10 Coins welcome gift" in m1, "first join: 10 coin welcome gift")
+check("+⛃ 10 Coins welcome gift" in m1, "first join: 10 coin welcome gift, with the coin symbol (⛃ = :coin_gold: without a pack)")
 check("Please read our rules" in m1, "unverified players are reminded to read /rules")
 check("Unknown or incomplete command" in m1, "/me and /minecraft:tell are hidden from players")
 check("read and accept the rules first" in m1, "/pay needs verification")
@@ -120,7 +123,8 @@ check("Slow down a little" in m1, "anti-spam cooldown")
 check("Community Reward!" in m1, "community reward after 5 counted messages (test setting)")
 check("Community Rewards" in bars, "community progress in the action bar")
 check("PHUWMC LEVEL UP!" in m1, "level-up message (verification + community XP passed level 2)")
-check("balance: 40 Coins" in m1 or "balance: 45 Coins" in m1, "coins: 10 gift + 25 verification + community rewards")
+check("balance: ⛃ 40 Coins" in m1 or "balance: ⛃ 45 Coins" in m1, "coins: 10 gift + 25 verification + community rewards, shown with the coin symbol")
+check("Reward: ⛃ 25 Coins" in m1, "the verification reward shows the coin symbol")
 check(len(cmds) > 5 and "rules" in cmds and "spawn" in cmds, "players see PHUWMC commands in tab completion: " + ",".join(sorted(cmds))[:300])
 check(not any(":" in c for c in cmds), "no namespaced commands in tab completion")
 check(not any(c in cmds for c in ("me", "teammsg", "gamemode", "tp", "give", "op", "plugins", "version", "list")), "vanilla commands hidden from tab completion")
@@ -148,5 +152,14 @@ check("Unknown or incomplete command" in tail, "a Guest can't use /moderation (h
 check("Please read our rules" not in m2, "verified players are not reminded again")
 check(any(re.match(r"^[^\s\[]+ \[2\] Newbie: back again everyone", l) for l in console), "the check mark and new level stay after rejoining")
 check(any(l.startswith("✔ [1] Newbie") for l in console), "without a 'check' pack glyph, :check: falls back to ✔")
+fly = d.get("fly", {})
+print("fly:", json.dumps(fly, ensure_ascii=False))
+check(fly.get("before") is False and fly.get("on") is True, "/fly lets a Mod fly in Survival")
+check(fly.get("afterTeleport") is True, "flight stays after a teleport (/spawn)")
+check(fly.get("kill") is not None, "the test could kill the bot through RCON")
+check(fly.get("afterDeath") is True, "flight comes back after dying and respawning")
+check(fly.get("afterGamemode") is True, "flight comes back after /gmc then /gms")
+check(fly.get("afterRejoin") is True, "flight is restored after rejoining")
+check(fly.get("off") is False and any("Flight disabled" in m for m in fly.get("messages", [])), "/fly again turns it off (one /fly, not two)")
 sys.exit(1 if fail else 0)
 PY

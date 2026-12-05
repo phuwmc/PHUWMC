@@ -52,7 +52,7 @@ public final class Text {
 
     /** Parses configured text: legacy codes, glyph shortcodes, then MiniMessage. */
     public static Component parse(String text, TagResolver... resolvers) {
-        String prepared = Branding.expandGradients(Glyphs.expandShortcodes(convertLegacy(text == null ? "" : text)));
+        String prepared = Branding.expandGradients(Glyphs.expandShortcodes(Currency.expand(convertLegacy(text == null ? "" : text))));
         return MM.deserialize(prepared, TagResolver.resolver(TagResolver.resolver(resolvers), Glyphs.resolver(),
                 Branding.resolver()));
     }

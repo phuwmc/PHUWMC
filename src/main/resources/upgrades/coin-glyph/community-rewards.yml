@@ -1,0 +1,35 @@
+# ==============================================================
+#  PHUWMC Core - community rewards (chatting in public chat)
+# ==============================================================
+# Apply changes with /phuwmc reload community
+#
+# Every messages-needed public chat messages, a player gets the reward below. Playtime
+# stays the main way to level up; this is a small extra for taking part in chat.
+#
+# Only real public chat counts. These never count:
+#   commands (including /msg and /r), messages blocked by anti-spam, messages from muted
+#   players, messages shorter than min-length, and a message that is the same as the
+#   player's last counted one.
+# Progress is saved in data/phuwmc.db, so leaving and rejoining changes nothing.
+# Placeholders: %community_progress% (35) and %community_goal% (50).
+
+messages-needed: 50
+
+reward:
+  coins: 5
+  xp: 25
+  message:
+    - "<accent><bold>Community Reward!</bold></accent> <gray>Thanks for chatting: <accent>+<coins> Coins</accent> <gray>and <accent>+<xp> XP</accent><gray>."
+  sound:
+    - sound: minecraft:entity.experience_orb.pickup
+      volume: 0.6
+      pitch: 1.4
+
+# A message needs at least this many letters or digits to count.
+min-length: 3
+# At most one message counts per this many seconds (fast chatting still sends, it just doesn't count).
+seconds-between-counted: 3
+
+# Shows progress in the action bar every this many counted messages. 0 = off.
+progress-every: 10
+progress: "<gray>Community Rewards: <white><progress></white>/<white><goal></white> messages"

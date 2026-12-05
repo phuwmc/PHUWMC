@@ -36,6 +36,12 @@ sed 's|^no-permission: .*|no-permission: "<red>Custom no-permission text"|' \
 mkdir -p plugins/PHUWMC/icons
 cp "$ROOT/src/main/resources/upgrades/branding/server-icon.png" plugins/PHUWMC/icons/server-icon.png
 
+# An older commands.yml (placeholder Discord link), glyphs.yml without coin_gold and
+# first-join.yml from before the coin symbol: the defaults must update, once.
+cp "$ROOT/src/main/resources/upgrades/discord-link/commands.yml" plugins/PHUWMC/commands.yml
+cp "$ROOT/src/main/resources/upgrades/coin-glyph/first-join.yml" plugins/PHUWMC/first-join.yml
+grep -v 'coin_gold' "$ROOT/src/main/resources/glyphs.yml" > plugins/PHUWMC/glyphs.yml
+
 # Two players who have "joined before" (offline), for coins, playtime and moderation tests.
 mkdir -p plugins/PHUWMC/data
 cat > plugins/PHUWMC/data/players.yml <<'EOF2'
@@ -294,7 +300,9 @@ check "python3 -c \"import sqlite3,sys; c=sqlite3.connect('plugins/PHUWMC/data/p
 check "grep -q \"gave rank 'mod' the new permissions\" '$LOG' && grep -q '2.0-staff-commands' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.ban' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the new staff permissions once"
 check "grep -q 'Module ranks: ok' '$LOG' && grep -q 'phuwmc.spawn.others' plugins/PHUWMC/ranks.yml" "upgraded ranks.yml keeps its existing permissions and loads"
 check "[ -f plugins/PHUWMC/commands.yml ]" "commands.yml is created"
-check "grep -q 'discord.gg' '$OUT4'" "/discord sends the configured link"
+check "grep -q 'discord.gg/CyUtxre6W8' '$OUT4'" "/discord sends the PHUWMC invite"
+check "grep -q 'link: \"https://discord.gg/CyUtxre6W8\"' plugins/PHUWMC/commands.yml && ! grep -q 'your-invite' plugins/PHUWMC/commands.yml" "an old placeholder Discord link in commands.yml is replaced with the real invite"
+check "grep -q 'coins_amount' plugins/PHUWMC/first-join.yml && grep -q 'coin-glyph' plugins/PHUWMC/data/applied-upgrades.yml" "first-join.yml's untouched gift message gets the coin symbol (upgrade recorded)"
 check "grep -q 'Only players can use this command' '$OUT4'" "/gmc and /fly from the console ask for a player"
 check "[ \$(grep -c 'Nobody is not online' '$OUT4') -ge 5 ]" "/gmc, /fly, /msg, /tell and /w are PHUWMC's (an offline target gets PHUWMC's reply)"
 check "[ \$(grep -c 'Nobody has messaged you yet' '$OUT4') -ge 2 ]" "/r and /reply with nobody to reply to"
@@ -302,8 +310,9 @@ check "grep -q 'Usage: /msg' '$OUT4'" "/msg without arguments shows usage"
 check "[ \$(grep -c 'Reloaded\\|reloaded\\|: ok' '$OUT4') -ge 2 ]" "commands and messaging reload"
 
 # Stage 2: coins and playtime.
-check "grep -q 'Gave Tester 100 Coins. Their balance: 100 Coins' '$OUT4' && grep -q 'Gave Tester 1,000 Coins. Their balance: 1,100 Coins' '$OUT4'" "/givecoins adds coins (with thousands separators)"
-check "grep -q \"Tester's balance: 1,100 Coins\" '$OUT4'" "/coins <player> shows the saved balance"
+# Amounts now start with the coin symbol (⛃ without a pack); RCON may not keep it, so allow anything there.
+check "grep -q 'Gave Tester .\\{0,6\\}100 Coins. Their balance: .\\{0,6\\}100 Coins' '$OUT4' && grep -q 'Gave Tester .\\{0,6\\}1,000 Coins. Their balance: .\\{0,6\\}1,100 Coins' '$OUT4'" "/givecoins adds coins (with thousands separators)"
+check "grep -q \"Tester's balance: .\\{0,6\\}1,100 Coins\" '$OUT4'" "/coins <player> shows the saved balance"
 check "[ \$(grep -c \"isn't a valid amount\" '$OUT4') -ge 2 ]" "negative and non-numeric amounts are refused"
 check "grep -q 'Unknown player Nobody' '$OUT4'" "/givecoins to an unknown player is refused"
 check "grep -q '\\[Coins\\] CONSOLE gave Tester 100 Coins' '$LOG'" "/givecoins is logged to the console"
@@ -369,7 +378,7 @@ check "grep -q \"Tester isn't verified, so there was nothing to reset\" '$OUT4'"
 check "[ -f plugins/PHUWMC/rules.yml ] && [ -f plugins/PHUWMC/verification.yml ] && [ -f plugins/PHUWMC/levels.yml ] && [ -f plugins/PHUWMC/level-rewards.yml ]" "rules.yml, verification.yml, levels.yml and level-rewards.yml are created"
 check "grep -q \"Tester's level \\[1\\]\" '$OUT4'" "/level <player> starts at level 1"
 check "grep -q 'Gave Tester 2700 XP. They now have 2700 XP (level 10)' '$OUT4'" "/level givexp: 2,700 XP is level 10 on the default curve"
-check "grep -q \"Tester's balance: 1,175 Coins\" '$OUT4' && ! grep -q \"Tester's balance: 1,250 Coins\" '$OUT4'" "level 5 and 10 milestone coins are paid once (25 + 50), not again after a reset"
+check "grep -q \"Tester's balance: .\\{0,6\\}1,175 Coins\" '$OUT4' && ! grep -q \"Tester's balance: .\\{0,6\\}1,250 Coins\" '$OUT4'" "level 5 and 10 milestone coins are paid once (25 + 50), not again after a reset"
 check "grep -q 'Set Tester.s XP to 0 (level 1)' '$OUT4'" "/level setxp"
 check "grep -q \"isn't a valid amount of XP\" '$OUT4'" "bad XP amounts are refused"
 check "grep -q 'Top levels' '$OUT4' && grep -q '#1 \\[10\\] Tester 2700 XP' '$OUT4'" "/leveltop lists players by name"

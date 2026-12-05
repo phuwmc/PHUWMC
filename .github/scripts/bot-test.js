@@ -73,6 +73,8 @@ function join(name) {
         session.actionbars.push(typeof data.text === "string" ? data.text : JSON.stringify(data));
       }
     });
+    // Whether the server lets this player fly (abilities flag 0x04 "may fly").
+    bot._client.on("abilities", (p) => { session.mayFly = !!(p.flags & 4); session.abilityUpdates = (session.abilityUpdates || 0) + 1; });
     bot.on("title", (text) => session.titles.push(typeof text === "string" ? text : JSON.stringify(text)));
     bot._client.on("declare_commands", (packet) => {
       try {
@@ -87,6 +89,37 @@ function join(name) {
     bot.once("spawn", () => resolve({ bot, session }));
     bot.once("kicked", (reason) => { result.errors.push("kicked: " + JSON.stringify(reason)); reject(new Error("kicked")); });
     bot.once("error", (e) => { result.errors.push("error: " + e.message); reject(e); });
+  });
+}
+
+// A tiny RCON client, for what only the console can do (killing a player).
+function rcon(command) {
+  const net = require("net");
+  return new Promise((resolve) => {
+    const sock = net.connect(25576, "127.0.0.1");
+    const packet = (id, type, body) => {
+      const b = Buffer.from(body, "utf8");
+      const buf = Buffer.alloc(14 + b.length);
+      buf.writeInt32LE(10 + b.length, 0); buf.writeInt32LE(id, 4); buf.writeInt32LE(type, 8);
+      b.copy(buf, 12); return buf;
+    };
+    let got = Buffer.alloc(0), authed = false;
+    const done = (v) => { try { sock.destroy(); } catch (e) { } resolve(v); };
+    setTimeout(() => done(null), 5000);
+    sock.on("connect", () => sock.write(packet(1, 3, "bottest")));
+    sock.on("data", (d) => {
+      got = Buffer.concat([got, d]);
+      while (got.length >= 4 && got.length >= got.readInt32LE(0) + 4) {
+        const len = got.readInt32LE(0), id = got.readInt32LE(4);
+        const body = got.slice(12, 4 + len - 2).toString("utf8");
+        got = got.slice(4 + len);
+        if (!authed) {
+          if (id === -1) return done(null);
+          authed = true; sock.write(packet(2, 2, command));
+        } else return done(body);
+      }
+    });
+    sock.on("error", (e) => { result.errors.push("rcon: " + e.message); done(null); });
   });
 }
 
@@ -171,7 +204,32 @@ async function say(bot, text, wait = 2600) {
       }
     }
     await sleep(500);
+    try { if (staff.bot.currentWindow) staff.bot.closeWindow(staff.bot.currentWindow); } catch (e) { }
+    await sleep(800);
+
+    // ---- /fly in Survival: on, after a teleport, after dying, after a game mode change, after rejoining ----
+    const fly = (result.fly = {});
+    fly.before = !!staff.session.mayFly;
+    await say(staff.bot, "/fly");
+    fly.on = !!staff.session.mayFly;
+    await say(staff.bot, "/spawn", 3000);
+    fly.afterTeleport = !!staff.session.mayFly;
+    fly.kill = await rcon("kill Staffer");
+    await sleep(4000); // the bot respawns by itself
+    fly.afterDeath = !!staff.session.mayFly;
+    await say(staff.bot, "/gmc");
+    await say(staff.bot, "/gms", 3000);
+    fly.afterGamemode = !!staff.session.mayFly;
     staff.bot.quit();
+    await sleep(3000);
+    const staff2 = await join("Staffer");
+    staff2.session.label = "staff-rejoin";
+    await sleep(5000);
+    fly.afterRejoin = !!staff2.session.mayFly;
+    await say(staff2.bot, "/fly");
+    fly.off = !!staff2.session.mayFly;
+    fly.messages = staff.session.messages.concat(staff2.session.messages).filter((m) => /Flight|fly/i.test(m));
+    staff2.bot.quit();
     bot.quit();
     await sleep(1000);
   } catch (e) {

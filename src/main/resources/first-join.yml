@@ -32,7 +32,7 @@ welcome:
 reward:
   # Paid once per player, recorded in the coin history (/coins). 0 = no gift.
   coins: 10
-  message: "<accent>+<coins> Coins</accent> <gray>welcome gift! Check your balance with <highlight>/coins</highlight>."
+  message: "<accent>+<coins_amount></accent> <gray>welcome gift! Check your balance with <highlight>/coins</highlight>."
   sound:
     - sound: minecraft:entity.player.levelup
       volume: 0.6

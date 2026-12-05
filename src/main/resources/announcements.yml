@@ -57,7 +57,7 @@ announcements:
       - |
         <brand><bold>PHUWMC</bold></brand> <dark_gray>»</dark_gray> <white>Discord
         <gray>Join our Discord to stay up to date with server news!
-        <click:open_url:'https://discord.gg/your-link'><hover:show_text:'<gray>Opens discord.gg'><highlight><underlined>Click here to join</underlined></highlight></hover></click>
+        <click:open_url:'%discord_link%'><hover:show_text:'<gray>Opens %discord_link%'><highlight><underlined>Click here to join</underlined></highlight></hover></click>
 
       - |
         <brand><bold>PHUWMC</bold></brand> <dark_gray>»</dark_gray> <white>Events

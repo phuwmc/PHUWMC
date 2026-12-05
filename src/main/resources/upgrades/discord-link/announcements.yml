@@ -1,0 +1,88 @@
+# ==============================================================
+#  PHUWMC Core - announcements
+# ==============================================================
+# Apply changes with /announcements reload (or /phuwmc reload announcements).
+#
+# Messages broadcast to everyone online on a timer. Each announcement has its own
+# interval and can be switched on or off. While nobody is online nothing is sent, and
+# the schedule and rotation are saved, so after a restart they carry on where they were.
+#
+# Commands (phuwmc.announcements, Admin):
+#   /announcements                  this help
+#   /announcements list             every announcement, its status and when it's next
+#   /announcements toggle <id>      switch one on or off (saved in this file)
+#   /announcements broadcast <id> [n]   send one now (n = which of its messages)
+#   /announcements preview <id> [n] show it only to you
+#   /announcements next [send]      what's next, and when (send = send it now)
+#   /announcements reload           reload this file
+#
+# Text uses MiniMessage: HEX (<#ED1C43>), gradients, <bold> <italic> <underlined>
+# <strikethrough>, branding tags (<primary>, <brand>, <accent>...), glyphs (:check:) and
+# Unicode, <click:open_url:'https://...'>, <click:run_command:'/rules'>, <hover:show_text:'...'>.
+# Placeholders are filled in for each player: %player_name%, %level%, %online_players%...
+# A message written with | can have several lines (and blank lines between them).
+# Times: 30s, 10m or 10min (minutes), 2h, 1h30m.
+
+# Wait this long after a start or reload before the first announcement.
+first-delay: 2m
+
+# At least this long between any two announcements, so they never arrive together.
+min-gap: 30s
+
+# The look every announcement uses, unless it sets its own: a style from messages.yml
+# (styles:). "announcement" just shows the text as written.
+style: announcement
+
+# An empty line above and below each announcement, so it stands out in chat.
+# Announcements can set their own (spacing: false).
+spacing: true
+
+# Extra lines added before and after every announcement. "" = nothing.
+header: ""
+footer: ""
+
+# Played to everyone who receives an announcement. [] = no sound.
+sound:
+  - sound: minecraft:block.note_block.chime
+    volume: 0.4
+    pitch: 1.4
+
+announcements:
+  discord:
+    enabled: true
+    interval: 10m
+    # rotate = go through the messages in order; random = pick one; fixed = always the first.
+    mode: rotate
+    messages:
+      - |
+        <brand><bold>PHUWMC</bold></brand> <dark_gray>»</dark_gray> <white>Discord
+        <gray>Join our Discord to stay up to date with server news!
+        <click:open_url:'https://discord.gg/your-link'><hover:show_text:'<gray>Opens discord.gg'><highlight><underlined>Click here to join</underlined></highlight></hover></click>
+
+      - |
+        <brand><bold>PHUWMC</bold></brand> <dark_gray>»</dark_gray> <white>Events
+        <gray>Event announcements and giveaways happen on our Discord first.
+        <click:run_command:'/discord'><highlight><underlined>Get the link with /discord</underlined></highlight></click>
+
+  rules:
+    enabled: true
+    interval: 15m
+    mode: fixed
+    messages:
+      - |
+        <brand><bold>PHUWMC</bold></brand> <dark_gray>»</dark_gray> <white>Rules
+        <gray>Please be kind, don't grief and don't spam. <click:run_command:'/rules'><hover:show_text:'<gray>Read the rules'><highlight>/rules</highlight></hover></click>
+
+  tips:
+    enabled: true
+    interval: 20m
+    mode: rotate
+    spacing: false
+    # Optional: only players with this permission see it ("" = everyone).
+    permission: ""
+    # Optional: only players in these worlds see it ([] = every world).
+    worlds: []
+    messages:
+      - "<prefix:announcement><accent>Tip:</accent> <gray>Earn XP and level up just by playing. Check yours with <highlight>/level</highlight>."
+      - "<prefix:announcement><accent>Tip:</accent> <gray>Every 50 chat messages earn a <accent>Community Reward</accent>."
+      - "<prefix:announcement><accent>Tip:</accent> <gray>See who has played the most with <highlight>/playtimetop</highlight>."

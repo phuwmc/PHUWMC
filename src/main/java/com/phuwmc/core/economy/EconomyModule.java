@@ -4,6 +4,8 @@ import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.ConfigFile;
 import com.phuwmc.core.core.CoreCommand;
+import com.phuwmc.core.core.Currency;
+import com.phuwmc.core.core.Text;
 import com.phuwmc.core.core.Module;
 import com.phuwmc.core.core.ReloadResult;
 import com.phuwmc.core.ranks.RankModule;
@@ -17,7 +19,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
-import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -34,13 +35,18 @@ public final class EconomyModule extends Module implements Listener {
             PAY = "phuwmc.pay", GIVE = "phuwmc.coins.give";
     static final UUID CONSOLE = new UUID(0, 0);
 
-    public record Settings(String singular, String plural, long starting, long maxBalance, long maxPayment,
-                           boolean logToConsole) {
+    public record Settings(String singular, String plural, String symbol, String format, long starting,
+                           long maxBalance, long maxPayment, boolean logToConsole) {
         static Settings from(Cfg c) {
             long max = Math.max(1, c.user().isSet("max-balance") ? c.user().getLong("max-balance", 1_000_000_000_000L)
                     : c.bundled().getLong("max-balance"));
+            String format = c.string("currency.format");
+            if (!format.contains("<amount>")) {
+                c.warn("currency.format has no <amount> in it, so amounts would not show. Using \"" + Currency.DEFAULT_FORMAT + "\".");
+                format = Currency.DEFAULT_FORMAT;
+            }
             return new Settings(c.string("currency.singular"), c.string("currency.plural"),
-                    Math.max(0, c.integer("starting-balance", 0, Integer.MAX_VALUE)), max,
+                    c.string("currency.symbol"), format, Math.max(0, c.integer("starting-balance", 0, Integer.MAX_VALUE)), max,
                     Math.max(1, c.integer("max-payment", 1, Integer.MAX_VALUE)), c.bool("log-to-console"));
         }
     }
@@ -58,6 +64,7 @@ public final class EconomyModule extends Module implements Listener {
     protected ReloadResult onEnable() {
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
+        applyCurrency();
         if (!plugin.database().isOpen()) {
             plugin.getLogger().severe("Coins need the database (data/phuwmc.db), which isn't available. The economy module is OFF.");
             return ReloadResult.FAILED;
@@ -76,7 +83,13 @@ public final class EconomyModule extends Module implements Listener {
             return ReloadResult.FAILED;
         }
         settings = loaded.value();
+        applyCurrency();
         return loaded.result();
+    }
+
+    private void applyCurrency() {
+        Settings s = settings;
+        Currency.update(s.symbol(), s.format(), s.singular(), s.plural());
     }
 
     @Override
@@ -93,16 +106,26 @@ public final class EconomyModule extends Module implements Listener {
     // ---- Formatting -------------------------------------------------------------------
 
     public String number(long n) {
-        return NumberFormat.getIntegerInstance(Locale.US).format(n);
+        return Currency.number(n);
     }
 
     public String name(long n) {
         return n == 1 ? settings.singular() : settings.plural();
     }
 
-    /** "250 Coins" */
+    /** "250 Coins", plain, for logs. Messages use {@link #display}. */
     public String amount(long n) {
         return number(n) + " " + name(n);
+    }
+
+    /** An amount the configured way, with the coin symbol ("⛃ 250 Coins"), ready to send. */
+    public static net.kyori.adventure.text.Component display(long n) {
+        return Text.parse(Currency.display(n));
+    }
+
+    /** {@code <name>} as a coin amount with the symbol, for any message. */
+    public static TagResolver amountTag(String name, long n) {
+        return Placeholder.component(name, display(n));
     }
 
     /** A whole, positive number of coins ("1,000" allowed), or -1. */
@@ -150,8 +173,8 @@ public final class EconomyModule extends Module implements Listener {
     }
 
     private TagResolver tags(String player, long amount, long balance) {
-        return TagResolver.resolver(Placeholder.unparsed("player", player), Placeholder.unparsed("amount", amount(amount)),
-                Placeholder.unparsed("balance", amount(balance)));
+        return TagResolver.resolver(Placeholder.unparsed("player", player), amountTag("amount", amount),
+                amountTag("balance", balance));
     }
 
     // ---- Commands ---------------------------------------------------------------------
@@ -242,7 +265,7 @@ public final class EconomyModule extends Module implements Listener {
             }
             Settings s = m.settings();
             if (amount > s.maxPayment()) {
-                messages().send(sender, "economy.too-much", Placeholder.unparsed("amount", m.amount(s.maxPayment())));
+                messages().send(sender, "economy.too-much", amountTag("amount", s.maxPayment()));
                 return;
             }
             UUID fromId = from.getUniqueId();

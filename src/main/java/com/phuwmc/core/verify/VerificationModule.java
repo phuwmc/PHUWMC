@@ -260,6 +260,7 @@ public final class VerificationModule extends Module implements Listener {
         Settings s = settings;
         return TagResolver.resolver(
                 Placeholder.unparsed("coins", eco != null ? eco.number(s.coins()) : String.valueOf(s.coins())),
+                            com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", s.coins()),
                 Placeholder.unparsed("xp", String.valueOf(s.xp())));
     }
 
@@ -342,6 +343,7 @@ public final class VerificationModule extends Module implements Listener {
             if (player.isOnline()) {
                 TagResolver tags = TagResolver.resolver(
                         Placeholder.unparsed("coins", eco != null ? eco.number(paid.coins()) : String.valueOf(paid.coins())),
+                            com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", paid.coins()),
                         Placeholder.unparsed("xp", String.valueOf(paid.xp())));
                 for (String line : rewarded ? s.rewardMessage() : s.noRewardMessage()) {
                     player.sendMessage(Text.parse(line, tags));
