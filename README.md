@@ -1007,12 +1007,18 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
      - All five editor templates load without a single warning.
      - `/hologram export` writes a valid file with one element per line.
    - **New modules:** nametags, AFK and the resource pack start and reload cleanly.
+   - **Branding upgrade:** an old `messages.yml` has its untouched default texts turned PHUWMC red while an edited message is kept; the old default icon is replaced; the upgrade is recorded so it runs once; messages really use `#ED1C43`.
+   - **Verification and levels:** `/verify` and `/verify reset` on an offline player; the new files are created; `/level givexp` (2,700 XP = level 10), the level 5 and 10 milestone coins paid once and **not again after `/level setxp 0` and levelling again**; reward flags, XP and milestone coins in the database; `/leveltop` by name; `/level curve` (115,215 XP for level 50); database schema 4; an old `ranks.yml` gets the new permissions once; `chat.yml` has the ✓ and level; anti-spam, community and first-join modules start and reload.
 3. **Unit tests** compare the plugin's animation code with the editor's for 364 cases (every animation type, easing, repeat mode and trigger), and read every editor template. They also check:
    - the database (schema upgrades, rolled-back transactions change nothing)
    - coins: payments, refusals, the maximum balance, and **800 payments sent at the same time from shared balances: no balance goes negative and no coin appears or disappears**
    - playtime rewards: your 45 + 15 minute example across a restart, mostly-AFK hours paying 1 coin, several hours at once, the leaderboard
    - the duration parser (every unit, combinations, permanent, invalid input) and formatting
    - moderation history: expired, replaced and lifted punishments stay in the history; pending actions are taken once
+   - levels: the curve's totals (level 10 = 2,675 XP, level 50 = 115,215), playtime XP carrying partial hours and ignoring AFK, the earlier-playtime backfill happening once, milestones paid once (also after a reset, and chained milestones), **50 simultaneous "accept" clicks paying the verification reward exactly once**
+   - anti-spam: normal conversation passes untouched ("ok" twice, "1000000"), cooldown, duplicates (case, punctuation and stretched letters ignored), flood, shortening repeated letters, lowering caps, blocking modes, formatting
+   - community rewards: one reward per 50 messages, progress kept across a restart
+   - branding: palette tags and gradients, changing the palette, every default message parses, the default-text upgrade keeps edited values
 4. **Tests the generator** in a headless browser: the page loads without errors, the export is a valid ZIP whose font JSON, PNGs and manifest are correct, re-importing restores every texture, and the phone layout doesn't scroll sideways. (This was run during development, not on every push.)
    - **Broken YAML:** a broken `tab.yml` is reported in the console, the reload command says the old settings are still active, and fixing the file reloads cleanly.
 

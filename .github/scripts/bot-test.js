@@ -18,6 +18,13 @@ function join(name) {
     // The bot stands still: its physics doesn't match a newer server through ViaVersion,
     // and the server kicks for "invalid movement" if it tries to simulate falling.
     bot.once("login", () => { bot.physicsEnabled = false; });
+    // Movement packets translated by ViaVersion get the bot kicked ("invalid movement"), and the
+    // bot never needs to move: drop them (teleport confirmations still go through).
+    const write = bot._client.write.bind(bot._client);
+    bot._client.write = (name, data) => {
+      if (name === "position" || name === "position_look" || name === "look" || name === "flying") return;
+      write(name, data);
+    };
     bot.on("messagestr", (msg, position) => {
       if (position === "game_info") session.actionbars.push(msg);
       else session.messages.push(msg);
