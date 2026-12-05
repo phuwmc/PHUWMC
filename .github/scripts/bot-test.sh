@@ -42,6 +42,26 @@ AEOF
 # Votes pay coins only here, so the level checks below stay as they are.
 printf 'reward:\n  coins: 10\n  xp: 0\n' > plugins/PHUWMC/votes.yml
 
+# Ambient sounds: one across the whole world every 2-3 s, one far away (nobody is near it).
+cat > plugins/PHUWMC/ambient-sounds.yml <<'AMB'
+check-interval-ticks: 5
+sounds:
+  everywhere:
+    world: world
+    pool:
+      - sound: minecraft:block.note_block.bell
+        volume: 0.5
+        pitch: [0.9, 1.1]
+    interval: 2s-3s
+  far-away:
+    world: world
+    location: [10000, 64, 10000]
+    range: 16
+    pool:
+      - sound: minecraft:block.note_block.harp
+    interval: 1s
+AMB
+
 # Faster community rewards for the test: 5 messages instead of 50.
 cat > plugins/PHUWMC/community-rewards.yml <<'EOF'
 messages-needed: 5
@@ -234,6 +254,10 @@ check(any(r[0] == "kick" and r[1] == "Advertising" and r[2] == "gui" for r in ro
 check(any(r[0] == "ban" and r[1].startswith("Cheating") and r[2] == "gui" and r[3] == 3600 * 1000 and r[4] for r in rows), "menu ban (1 hour, within a Mod's 1-day limit), then unban, is in the history")
 check(any(r[0] == "warn" and r[1] == "Breaking the rules" and r[2] == "gui" for r in rows), "the menu warning is in the history, marked 'gui'")
 check(any("You were muted" in x or "muted" in x.lower() for x in m2.split("back again everyone")[-1].splitlines()), "Newbie is told about the mute")
+heard = d.get("sounds", [])
+print("sounds heard:", sorted(set(heard))[:40])
+check(sum(1 for s in heard if "note_block.bell" in s) >= 3, "an ambient sound plays again and again to a player in its world")
+check(not any("note_block.harp" in s for s in heard), "an ambient sound at a far-away spot isn't heard")
 fly = d.get("fly", {})
 print("fly:", json.dumps(fly, ensure_ascii=False))
 check(fly.get("before") is False and fly.get("on") is True, "/fly lets a Mod fly in Survival")

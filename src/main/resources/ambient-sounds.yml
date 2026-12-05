@@ -1,0 +1,53 @@
+# ==============================================================
+#  PHUWMC Core - ambient sounds
+# ==============================================================
+# Apply changes with /phuwmc reload ambient
+#
+# Sounds that play now and then to players near a spot (a fountain, a forest, a cave), or
+# anywhere in a world (wind, distant birds). Each player hears them on their own timer and
+# only they hear their copy. Vanilla sounds and your resource pack's sounds both work
+# (e.g. phuwmc:ambient.spawn_birds from the pack's sounds.json).
+#
+# Each sound:
+#   world      the world it's in
+#   location   [x, y, z] where it comes from; leave it out to play anywhere in the world
+#   range      how close (blocks) players must be to hear it (with a location)
+#   pool       one or more sounds; one is picked at random each time (weight = how often)
+#              volume: 0 to 10 (above 1 = heard further away); pitch: 1.0 or [0.9, 1.1] for a random pitch
+#   interval   time between plays for each player: 20s, or a random range like 8s-20s
+#   category   which volume slider in the player's settings controls it: ambient, music,
+#              weather, block, neutral, record or master
+#   time       any, day or night
+#   enabled    true / false
+
+# How often (ticks) PHUWMC checks who is near what. 10 = twice a second.
+check-interval-ticks: 10
+
+sounds:
+  spawn-birds:
+    enabled: false
+    world: world
+    location: [0, 70, 0]
+    range: 32
+    pool:
+      - sound: minecraft:entity.parrot.ambient
+        volume: 0.6
+        pitch: [0.9, 1.2]
+        weight: 3
+      - sound: minecraft:entity.parrot.imitate.phantom
+        volume: 0.3
+        pitch: [1.5, 1.8]
+        weight: 1
+    interval: 6s-15s
+    category: ambient
+    time: day
+  night-crickets:
+    enabled: false
+    world: world
+    pool:
+      - sound: minecraft:block.note_block.chime
+        volume: 0.15
+        pitch: [1.8, 2.0]
+    interval: 20s-40s
+    category: ambient
+    time: night

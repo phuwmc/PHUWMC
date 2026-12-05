@@ -97,6 +97,7 @@ function join(name) {
     });
     // Whether the server lets this player fly (abilities flag 0x04 "may fly").
     bot._client.on("abilities", (p) => { session.mayFly = !!(p.flags & 4); session.abilityUpdates = (session.abilityUpdates || 0) + 1; });
+    bot.on("soundEffectHeard", (name) => { if (name === "Newbie" || true) (result.sounds = result.sounds || []).push(String(name)); });
     bot.on("title", (text) => session.titles.push(typeof text === "string" ? text : JSON.stringify(text)));
     bot._client.on("declare_commands", (packet) => {
       try {

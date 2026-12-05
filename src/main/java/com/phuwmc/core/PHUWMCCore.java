@@ -88,7 +88,7 @@ public final class PHUWMCCore extends JavaPlugin {
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
                 "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml", "announcements.yml", "votes.yml", "teams.yml")) {
+                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml", "announcements.yml", "votes.yml", "teams.yml", "ambient-sounds.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);
@@ -126,6 +126,7 @@ public final class PHUWMCCore extends JavaPlugin {
         announcements = add(new com.phuwmc.core.announcements.AnnouncementsModule(this));
         votes = add(new com.phuwmc.core.votes.VotesModule(this));
         teams = add(new com.phuwmc.core.teams.TeamsModule(this));
+        add(new com.phuwmc.core.ambient.AmbientModule(this));
 
         registerCommands();
 

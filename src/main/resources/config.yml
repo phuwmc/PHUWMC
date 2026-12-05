@@ -64,6 +64,8 @@ modules:
   votes: true
   # /team, /team tp, /topteams and %team% (teams.yml)
   teams: true
+  # Sounds near spots or across a world (ambient-sounds.yml)
+  ambient: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"
