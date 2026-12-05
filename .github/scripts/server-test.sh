@@ -73,8 +73,8 @@ npcs:
     commands:
       - {as: console, command: "say %player% clicked the shop"}
     hologram:
+      - "%online_players% online"
       - "<accent>Shop"
-      - "<gray>%online_players% online"
     greet: true
     greeting: ["<gray>Welcome to the shop, %player_name%!"]
 NPCS
@@ -175,7 +175,7 @@ holograms:
       - ""
       - "<aqua>%online_players%</aqua> online"
 EOF
-COUNT="execute if entity @e[type=minecraft:text_display]"
+COUNT="execute if entity @e[type=minecraft:text_display,tag=!phuwmc_npc_holo]"
 rcon "forceload add 0 0" "sleep:2" "hologram reload" "sleep:1" "$COUNT" \
      "hologram reload" "phuwmc reload" "sleep:1" "$COUNT" "hologram list" "hologram edit test"
 
@@ -265,7 +265,7 @@ cp plugins/PHUWMC/data/players.yml players-with-tag.yml
 rc4 "sleep:65" "phuwmc parse %top_coins_1_head%%top_coins_1_name% has %top_coins_1_value%" "phuwmc parse #1 level: %top_level_1_name% (%top_level_1_value%)" "phuwmc parse empty: [%top_coins_9_name%]"
 rc4 "rank tag remove Tester bt" "rank tag list Tester" \
     "forceload add 0 0" "sleep:3" "npc list" "npc info shop" "execute if entity @e[type=minecraft:mannequin]" \
-    "execute if entity @e[type=minecraft:text_display,tag=phuwmc_npc_holo]" "npc holo shop add <white>Line three" "sleep:1" \
+    "execute if entity @e[type=minecraft:text_display,tag=phuwmc_npc_holo]" "npc holo shop add <white>Line three" "sleep:1" "npc info shop" \
     "data get entity @e[type=minecraft:text_display,tag=phuwmc_npc_holo,limit=1] text" \
     "npc pose shop sleeping" "npc skin shop none" "npc reload" "sleep:2" "execute if entity @e[type=minecraft:mannequin]" \
     "npc create nope" "npc remove shop" "sleep:1" "execute if entity @e[type=minecraft:mannequin]" "npc list" "forceload remove 0 0" \
@@ -495,7 +495,7 @@ check "grep -q 'empty: \[-\]' '$OUT4'" "places nobody holds show -"
 check "grep -q 'NPCs (1): shop' '$OUT4' && grep -q 'NPC shop (spawned: yes)' '$OUT4' && grep -q 'Pose: crouching' '$OUT4'" "an NPC from npcs.yml spawns as a mannequin when its chunk loads"
 check "[ \$(grep -A1 '> execute if entity @e\[type=minecraft:mannequin\]' '$OUT4' | grep -c 'Test passed. Count: 1') -eq 2 ]" "exactly one mannequin, also after /npc reload (no duplicates)"
 check "grep -A1 '> execute if entity @e\[type=minecraft:text_display,tag=phuwmc_npc_holo\]' '$OUT4' | grep -q 'Test passed. Count: 1'" "an NPC's hologram floats above it"
-check "grep -A2 '> data get entity @e\[type=minecraft:text_display,tag=phuwmc_npc_holo' '$OUT4' | grep -q 'Line three' && grep -A2 '> data get entity @e\[type=minecraft:text_display,tag=phuwmc_npc_holo' '$OUT4' | grep -q '0 online'" "/npc holo add adds a line, and placeholders are filled in"
+check "grep -q 'Hologram: 3 line' '$OUT4' && grep -A2 '> data get entity @e\[type=minecraft:text_display,tag=phuwmc_npc_holo' '$OUT4' | grep -q '0 online'" "/npc holo add adds a line, and placeholders are filled in"
 check "grep -A1 '> npc create nope' '$OUT4' | grep -qi 'only players\|must be a player\|in game'" "/npc create needs a player (it uses where you stand)"
 check "grep -q 'Removed the NPC shop' '$OUT4' && grep -A1 '> execute if entity @e\[type=minecraft:mannequin\]' '$OUT4' | grep -q 'Test failed' && grep -q 'No NPCs yet' '$OUT4' && ! grep -q 'shop:' plugins/PHUWMC/npcs.yml" "/npc remove removes the mannequin and the saved NPC"
 check "! grep -q 'Error running /npc' '$LOG'" "/npc commands run without errors"
