@@ -29,6 +29,13 @@ PACK_SHA=$(sha1sum plugins/PHUWMC/resourcepack/pack.zip | cut -d' ' -f1)
 mkdir -p plugins/PHUWMC
 cp "$ROOT/.github/fixtures/ranks-1.0.yml" plugins/PHUWMC/ranks.yml
 
+# An existing server's messages.yml and icon from before the red PHUWMC branding: untouched
+# defaults must turn red, edited text must be kept.
+sed 's|^no-permission: .*|no-permission: "<red>Custom no-permission text"|' \
+  "$ROOT/src/main/resources/upgrades/branding/messages.yml" > plugins/PHUWMC/messages.yml
+mkdir -p plugins/PHUWMC/icons
+cp "$ROOT/src/main/resources/upgrades/branding/server-icon.png" plugins/PHUWMC/icons/server-icon.png
+
 # Two players who have "joined before" (offline), for coins, playtime and moderation tests.
 mkdir -p plugins/PHUWMC/data
 cat > plugins/PHUWMC/data/players.yml <<'EOF2'
@@ -217,6 +224,11 @@ FAIL=0
 check() { if eval "$1"; then echo "PASS: $2"; else echo "::error::FAIL: $2"; FAIL=1; fi; }
 
 check "grep -q 'Enabling PHUWMC' '$LOG'" "plugin enabled"
+check "grep -q 'messages.yml: updated' '$LOG' && grep -q '<brand>PHUWMC</brand>' plugins/PHUWMC/messages.yml" "branding upgrade recolours untouched default messages"
+check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "branding upgrade keeps edited messages"
+check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
+check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
+check "grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the PHUWMC red (#ED1C43) from branding.yml"
 for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done

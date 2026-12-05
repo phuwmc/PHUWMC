@@ -133,7 +133,7 @@
         case "rainbow": if (s.text != null) s.text = "<gradient:" + A.RAINBOW.join(":") + ":" + fmt(e * 2 - 1) + ">" + s.text + "</gradient>"; break;
         case "colorcycle": {
           if (s.text == null) break;
-          const cols = clip.colors && clip.colors.length ? clip.colors : ["#55e6ff", "#aa55ff"];
+          const cols = clip.colors && clip.colors.length ? clip.colors : ["#ff5a75", "#ed1c43"];
           const f = e * cols.length, j = Math.floor(f) % cols.length, t = f - Math.floor(f);
           s.text = "<color:" + lerpColor(cols[j], cols[(j + 1) % cols.length], t) + ">" + s.text + "</color>";
           break;

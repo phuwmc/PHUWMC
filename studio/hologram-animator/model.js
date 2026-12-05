@@ -39,7 +39,7 @@
     keyframes: { keys: [{ t: 0, position: [0, 0, 0] }, { t: 1, position: [0, 0.5, 0] }], duration: 40, loop: "pingpong", easing: "sine" },
     typewriter: { duration: 40, gap: 40 },
     rainbow: { duration: 60 },
-    colorcycle: { colors: ["#55e6ff", "#aa55ff"], duration: 60 },
+    colorcycle: { colors: ["#ff5a75", "#ed1c43"], duration: 60 },
   };
   const COMMON = { start: 0, duration: 20, speed: 1, loop: "loop", gap: 0, easing: "linear", trigger: "always", radius: 6, enabled: true };
 
@@ -203,7 +203,7 @@
       id: "welcome", name: "Spawn welcome", description: "Floating title, a personal greeting that types itself, and the online count.",
       make: T((d) => {
         d.name = "spawn_welcome";
-        add(d, "text", { name: "Title", position: [0, 2.3, 0], scale: [2, 2, 2], text: { text: "<gradient:#55e6ff:#aa55ff><bold>PHUWMC</bold></gradient>", background: "none", shadow: true }, animations: [{ type: "float", duration: 60, amplitude: 0.06 }] });
+        add(d, "text", { name: "Title", position: [0, 2.3, 0], scale: [2, 2, 2], text: { text: "<gradient:#ED1C43:#FF6F8A><bold>PHUWMC</bold></gradient>", background: "none", shadow: true }, animations: [{ type: "float", duration: 60, amplitude: 0.06 }] });
         add(d, "text", { name: "Greeting", position: [0, 1.9, 0], text: { text: "<gray>Welcome, <white>%player_name%</white>!", perPlayer: true }, animations: [{ type: "typewriter", duration: 30, gap: 80 }] });
         add(d, "text", { name: "Online", position: [0, 1.6, 0], text: { text: "<aqua>%online_players%</aqua> <gray>players online" } });
       }),
@@ -213,7 +213,7 @@
       make: T((d) => {
         d.name = "showcase";
         add(d, "block", { name: "Pedestal", position: [0, 0.25, 0], scale: [0.6, 0.5, 0.6], block: { id: "minecraft:polished_blackstone" } });
-        add(d, "item", { name: "Item", position: [0, 1, 0], scale: [0.8, 0.8, 0.8], item: { id: "minecraft:diamond_sword", display: "fixed" }, glow: "#55e6ff", animations: [{ type: "spin", duration: 80 }, { type: "float", duration: 60, amplitude: 0.05 }, { type: "bounce", trigger: "click", loop: "once", duration: 16, height: 0.3, easing: "ease-out" }], click: { actions: [{ type: "message", value: "<aqua>Legendary sword</aqua> <gray>- coming soon to the shop!" }, { type: "sound", value: "minecraft:entity.experience_orb.pickup" }] } });
+        add(d, "item", { name: "Item", position: [0, 1, 0], scale: [0.8, 0.8, 0.8], item: { id: "minecraft:diamond_sword", display: "fixed" }, glow: "#ff5a75", animations: [{ type: "spin", duration: 80 }, { type: "float", duration: 60, amplitude: 0.05 }, { type: "bounce", trigger: "click", loop: "once", duration: 16, height: 0.3, easing: "ease-out" }], click: { actions: [{ type: "message", value: "<aqua>Legendary sword</aqua> <gray>- coming soon to the shop!" }, { type: "sound", value: "minecraft:entity.experience_orb.pickup" }] } });
         add(d, "text", { name: "Label", position: [0, 1.5, 0], text: { text: "<aqua>Legendary Sword\n<gray>Click me" } });
       }),
     },

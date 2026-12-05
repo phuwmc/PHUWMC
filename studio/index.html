@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="shared/studio.css">
 <style>
 .hero { position: relative; padding: clamp(28px, 5vw, 56px) clamp(16px, 4vw, 48px) 28px; border-bottom: 1px solid var(--line); overflow: hidden; }
-.hero::before { content: ""; position: absolute; inset: -40% -10% auto auto; width: 620px; height: 420px; background: radial-gradient(closest-side, color-mix(in srgb, var(--purple) 30%, transparent), transparent), radial-gradient(closest-side at 30% 60%, color-mix(in srgb, var(--cyan) 22%, transparent), transparent); filter: blur(10px); pointer-events: none; }
+.hero::before { content: ""; position: absolute; inset: -40% -10% auto auto; width: 620px; height: 420px; background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 30%, transparent), transparent), radial-gradient(closest-side at 30% 60%, color-mix(in srgb, var(--primary-light) 22%, transparent), transparent); filter: blur(10px); pointer-events: none; }
 .hero-in { position: relative; display: flex; gap: 22px; align-items: center; max-width: 1180px; }
 .hero img { width: 76px; height: 76px; border-radius: 16px; image-rendering: pixelated; flex: none; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
 .hero h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.05; letter-spacing: -0.02em; }
@@ -38,7 +38,7 @@ a.card:hover { border-color: #4a5468; transform: translateY(-2px); box-shadow: 0
 .future ol { margin: 0; padding-left: 20px; color: var(--ink-2); display: grid; gap: 4px; }
 .extras { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-top: 12px; }
 .extra { display: flex; gap: 12px; align-items: flex-start; padding: 14px; text-decoration: none; }
-.extra svg { flex: none; color: var(--cyan); margin-top: 2px; }
+.extra svg { flex: none; color: var(--primary-light); margin-top: 2px; }
 .extra b { display: block; }
 </style>
 </head>
@@ -143,7 +143,7 @@ a.card:hover { border-color: #4a5468; transform: translateY(-2px); box-shadow: 0
     ctx.fillStyle = "#2a3040"; for (let i = -6; i <= 6; i++) { ctx.fillRect(cx + i * 10, h - 14, 1, 12); }
     ctx.fillRect(cx - 62, h - 8, 124, 1);
     const line = (text, y, colors) => { const t = PX.measureText(text, { font: "standard" }); const b = new PX.Buffer(t.w + 4, t.h + 2); PX.drawText(b, text, 2, 1, { font: "standard", fill: { type: "gradient", dir: "h", colors } }); ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(cx - (t.w + 4) / 2, y - 1, t.w + 4, t.h + 3); ctx.drawImage(b.toCanvas(), Math.round(cx - (t.w + 4) / 2), y); };
-    line("PHUWMC", 10, ["#55e6ff", "#aa55ff"]); line("Welcome!", 21, ["#ffffff", "#c3c8d2"]);
+    line("PHUWMC", 10, ["#ff5a75", "#ed1c43"]); line("Welcome!", 21, ["#ffffff", "#c3c8d2"]);
     const gem = PX.iconBuffer("crystal", { color: "#b07cff" }); ctx.drawImage(gem.toCanvas(2), cx - gem.w, 34);
   });
   const glyphArt = document.querySelector('[data-tool="glyph-library"] canvas');
@@ -156,7 +156,7 @@ a.card:hover { border-color: #4a5468; transform: translateY(-2px); box-shadow: 0
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const i = r * cols + c, p = ids[(i * 5 + r) % ids.length], x = x0 + c * cell, y = y0 + r * cell, sz = cell - 3;
       ctx.fillStyle = i === pick ? "#2c2550" : "#1c2029"; ctx.fillRect(x, y, sz, sz);
-      if (i === pick) { ctx.strokeStyle = "#8f6bff"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, sz - 1, sz - 1); }
+      if (i === pick) { ctx.strokeStyle = "#ed1c43"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, sz - 1, sz - 1); }
       const b = G.render(p); ctx.drawImage(b.toCanvas(), x + Math.floor((sz - b.w) / 2), y + Math.floor((sz - b.h) / 2));
     }
   });

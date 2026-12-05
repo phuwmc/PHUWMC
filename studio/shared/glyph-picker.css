@@ -41,15 +41,15 @@
 
 /* ---------- Grid ---------- */
 .gp-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; align-content: start; padding: 3px; border-radius: var(--radius); }
-.gp-grid:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
+.gp-grid:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 1px; }
 .gp-group { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; font: 600 12px var(--font); color: var(--ink-2); padding: 10px 2px 2px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
 .gp-group:first-child { padding-top: 0; }
 .gp-group small { font: 11px var(--mono); color: var(--muted); }
 .gp-cell { position: relative; height: 64px; display: grid; place-items: center; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; user-select: none; transition: border-color .12s, background .12s; }
 .gp-cell:hover { border-color: #4a5468; background: var(--panel-2); }
 .gp-cell[aria-selected=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg-2)); }
-.gp-grid:focus-visible .gp-cell[aria-selected=true] { box-shadow: 0 0 0 2px var(--cyan); }
-.gp-cell.picked::before { content: ""; position: absolute; inset: 3px; border: 2px dashed var(--cyan); border-radius: 6px; pointer-events: none; }
+.gp-grid:focus-visible .gp-cell[aria-selected=true] { box-shadow: 0 0 0 2px var(--primary-light); }
+.gp-cell.picked::before { content: ""; position: absolute; inset: 3px; border: 2px dashed var(--primary-light); border-radius: 6px; pointer-events: none; }
 .gp-cell img { image-rendering: pixelated; image-rendering: crisp-edges; max-width: calc(100% - 6px); height: auto; }
 .gp-uc { font-size: 28px; line-height: 1; color: var(--ink); font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", "Noto Sans Symbols", "DejaVu Sans", var(--font); }
 .gp-fav { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; padding: 0; opacity: 0; transition: opacity .12s; }
@@ -58,7 +58,7 @@
 .gp-fav.on { color: var(--warn); }
 .gp-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 2px var(--bg-2); }
 .gp-cell .gp-dot { position: absolute; left: 6px; bottom: 6px; }
-.gp-u { display: inline-grid; place-items: center; font: 700 9px var(--mono); color: var(--cyan); border: 1px solid color-mix(in srgb, var(--cyan) 45%, transparent); border-radius: 4px; padding: 0 3px; line-height: 13px; }
+.gp-u { display: inline-grid; place-items: center; font: 700 9px var(--mono); color: var(--primary-light); border: 1px solid color-mix(in srgb, var(--primary-light) 45%, transparent); border-radius: 4px; padding: 0 3px; line-height: 13px; }
 .gp-cell .gp-u { position: absolute; left: 4px; bottom: 4px; }
 .gp-empty { grid-column: 1 / -1; color: var(--muted); text-align: center; padding: 40px 12px; line-height: 1.6; }
 
@@ -100,11 +100,11 @@
 .ge-grow { flex: 1; }
 .ge-stage { display: grid; place-items: center; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--line); min-height: 220px; }
 .ge-canvas { image-rendering: pixelated; cursor: crosshair; box-shadow: 0 0 0 1px var(--line-2); touch-action: none; max-width: 100%; }
-.ge-canvas:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.ge-canvas:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 3px; }
 .ge-colors { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .ge-swatches { display: grid; grid-template-columns: repeat(16, 20px); gap: 4px; }
 .ge-swatches button { width: 20px; height: 20px; border-radius: 4px; border: 1px solid rgba(0,0,0,.4); padding: 0; cursor: pointer; }
-.ge-swatches button.on { outline: 2px solid var(--cyan); outline-offset: 1px; }
+.ge-swatches button.on { outline: 2px solid var(--primary-light); outline-offset: 1px; }
 .ge-custom { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .ge-custom input { width: 40px; }
 .ge-scale { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--panel)); border-radius: var(--radius-sm); padding: 10px 12px; display: grid; gap: 8px; font-size: 13px; }

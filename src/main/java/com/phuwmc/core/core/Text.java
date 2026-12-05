@@ -52,8 +52,9 @@ public final class Text {
 
     /** Parses configured text: legacy codes, glyph shortcodes, then MiniMessage. */
     public static Component parse(String text, TagResolver... resolvers) {
-        String prepared = Glyphs.expandShortcodes(convertLegacy(text == null ? "" : text));
-        return MM.deserialize(prepared, TagResolver.resolver(TagResolver.resolver(resolvers), Glyphs.resolver()));
+        String prepared = Branding.expandGradients(Glyphs.expandShortcodes(convertLegacy(text == null ? "" : text)));
+        return MM.deserialize(prepared, TagResolver.resolver(TagResolver.resolver(resolvers), Glyphs.resolver(),
+                Branding.resolver()));
     }
 
     /** Joins lines with real line breaks, which tab headers, MOTDs and holograms all support. */

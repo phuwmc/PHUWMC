@@ -605,7 +605,7 @@
   GP.cleanName = cleanName;
 
   /* ================= Create your own: pixel editor ================= */
-  const PALETTE = ["#ffffff", "#d9dee6", "#a3adbb", "#646e7e", "#3a3f4b", "#17181f", "#fff4b8", "#ffd43b", "#f0a020", "#a8600c", "#ffb4a8", "#ff5c4d", "#d42a2f", "#7e1222", "#d0ffbc", "#70e06c", "#2fa64b", "#145c2c", "#d8f7ff", "#5fd4ff", "#1f95e0", "#2d55dd", "#efd6ff", "#b87cff", "#7d3be0", "#ff7fc4", "#e0458f", "#e7b98a", "#b67a43", "#83502a", "#55e6ff", "#aa55ff"];
+  const PALETTE = ["#ffffff", "#d9dee6", "#a3adbb", "#646e7e", "#3a3f4b", "#17181f", "#fff4b8", "#ffd43b", "#f0a020", "#a8600c", "#ffb4a8", "#ff5c4d", "#d42a2f", "#7e1222", "#d0ffbc", "#70e06c", "#2fa64b", "#145c2c", "#d8f7ff", "#5fd4ff", "#1f95e0", "#2d55dd", "#efd6ff", "#b87cff", "#7d3be0", "#ff7fc4", "#e0458f", "#e7b98a", "#b67a43", "#83502a", "#ff5a75", "#ed1c43"];
   const SIZES = [[8, 8], [9, 9], [16, 9], [16, 16]];
   const defaultDisplay = (h) => { const height = h <= 12 ? h : 12; return { height, ascent: h <= 9 ? Math.max(1, h - 1) : Math.round(height / 2 + 3.5) }; };
 

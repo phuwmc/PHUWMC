@@ -134,8 +134,8 @@ textarea.mm { font: 13px/1.45 var(--mono); min-height: 74px; resize: vertical; }
 .clip-bar .grip { position: absolute; right: 0; top: 0; bottom: 0; width: 7px; cursor: ew-resize; background: rgba(0, 0, 0, .18); }
 .clip-ghost { position: absolute; top: 7px; height: 12px; border-radius: 4px; opacity: .28; pointer-events: none; }
 .clip-gap { position: absolute; top: 12px; height: 2px; opacity: .4; pointer-events: none; }
-.tl-head { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--cyan); z-index: 4; pointer-events: none; }
-.tl-head::before { content: ""; position: absolute; top: 0; left: -7px; border: 6px solid transparent; border-top: 8px solid var(--cyan); }
+.tl-head { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--primary-light); z-index: 4; pointer-events: none; }
+.tl-head::before { content: ""; position: absolute; top: 0; left: -7px; border: 6px solid transparent; border-top: 8px solid var(--primary-light); }
 .trig-mark { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--warn); opacity: .75; pointer-events: none; }
 
 .tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }

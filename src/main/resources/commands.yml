@@ -2,7 +2,7 @@
 #  PHUWMC Core - general player commands
 # ==============================================================
 # Apply changes with /phuwmc reload commands (and /phuwmc reload messaging)
-# Text uses MiniMessage, HEX colours (<#55FFFF>) and gradients.
+# Text uses MiniMessage, HEX colours (<#ED1C43>), gradients and the branding.yml tags (<primary>, <brand>...).
 # Who can use each command is set with permissions in ranks.yml
 # (see the list at the bottom of this file). Command messages are in messages.yml.
 

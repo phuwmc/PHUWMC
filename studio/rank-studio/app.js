@@ -21,7 +21,7 @@
     return E.serialize(project);
   }, 700);
 
-  const st = { tool: "pencil", color: "#ffffff", alpha: 255, filled: false, zoom: 10, grid: true, layerId: null, sel: null, floating: null, clipboard: null, recent: ["#ffffff", "#000000", "#e5483a", "#f5c542", "#4cc46a", "#3d7be0", "#aa55ff"], drag: null, hover: null };
+  const st = { tool: "pencil", color: "#ffffff", alpha: 255, filled: false, zoom: 10, grid: true, layerId: null, sel: null, floating: null, clipboard: null, recent: ["#ffffff", "#000000", "#e5483a", "#f5c542", "#4cc46a", "#3d7be0", "#ed1c43"], drag: null, hover: null };
   const hist = { undo: [], redo: [] };
 
   const tex = () => project.textures.find((t) => t.id === project.selected) || project.textures[0];

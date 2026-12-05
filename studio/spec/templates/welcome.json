@@ -27,7 +27,7 @@
       "scale": [2, 2, 2],
       "billboard": "center",
       "text": {
-        "text": "<gradient:#55e6ff:#aa55ff><bold>PHUWMC</bold></gradient>",
+        "text": "<gradient:#ED1C43:#FF6F8A><bold>PHUWMC</bold></gradient>",
         "lineWidth": 200,
         "background": "none",
         "shadow": true,

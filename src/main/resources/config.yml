@@ -51,17 +51,17 @@ animations:
   title:
     interval-ticks: 4
     frames:
-      - "<bold><gradient:#55FFFF:#AA55FF:-1.0>PHUWMC</gradient></bold>"
-      - "<bold><gradient:#55FFFF:#AA55FF:-0.75>PHUWMC</gradient></bold>"
-      - "<bold><gradient:#55FFFF:#AA55FF:-0.5>PHUWMC</gradient></bold>"
-      - "<bold><gradient:#55FFFF:#AA55FF:-0.25>PHUWMC</gradient></bold>"
-      - "<bold><gradient:#55FFFF:#AA55FF:0>PHUWMC</gradient></bold>"
-      - "<bold><gradient:#55FFFF:#AA55FF:0.25>PHUWMC</gradient></bold>"
-      - "<bold><gradient:#55FFFF:#AA55FF:0.5>PHUWMC</gradient></bold>"
-      - "<bold><gradient:#55FFFF:#AA55FF:0.75>PHUWMC</gradient></bold>"
+      - "<bold><brand:-1.0>PHUWMC</brand></bold>"
+      - "<bold><brand:-0.75>PHUWMC</brand></bold>"
+      - "<bold><brand:-0.5>PHUWMC</brand></bold>"
+      - "<bold><brand:-0.25>PHUWMC</brand></bold>"
+      - "<bold><brand:0>PHUWMC</brand></bold>"
+      - "<bold><brand:0.25>PHUWMC</brand></bold>"
+      - "<bold><brand:0.5>PHUWMC</brand></bold>"
+      - "<bold><brand:0.75>PHUWMC</brand></bold>"
   tips:
     interval-ticks: 100
     frames:
-      - "<gray>Type <aqua>/rules</aqua> to read the server rules"
-      - "<gray>Type <aqua>/spawn</aqua> to return to spawn"
+      - "<gray>Type <highlight>/rules</highlight> to read the server rules"
+      - "<gray>Type <highlight>/spawn</highlight> to return to spawn"
       - "<gray>Enjoy your stay!"

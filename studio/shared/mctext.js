@@ -13,6 +13,19 @@
     dark_purple: "#aa00aa", gold: "#ffaa00", gray: "#aaaaaa", grey: "#aaaaaa", dark_gray: "#555555", dark_grey: "#555555",
     blue: "#5555ff", green: "#55ff55", aqua: "#55ffff", red: "#ff5555", light_purple: "#ff55ff", yellow: "#ffff55", white: "#ffffff",
   };
+  // PHUWMC branding.yml tags (the plugin's defaults): <primary>, <accent>, <brand>...
+  const PALETTE = {
+    primary: "#ed1c43", "primary-dark": "#b3122f", "primary-light": "#ff5a75", highlight: "#ffb3c1",
+    background: "#15171d", surface: "#252934", text: "#e8e8e8", muted: "#9aa0ae", accent: "#f5b841",
+    success: "#3ddc84", info: "#4fc3f7", error: "#ff5555",
+  };
+  for (const k in PALETTE) { NAMED[k] = PALETTE[k]; NAMED[k.replace("-", "_")] = PALETTE[k]; }
+  const BRAND_GRADIENTS = { brand: ["#ed1c43", "#ff6f8a", "#ed1c43"], prestige: ["#f5b841", "#ffe08a", "#f5b841"] };
+  function expandBrand(text) {
+    return text
+      .replace(/<(brand|prestige)(:-?[0-9]*\.?[0-9]+)?>/gi, (m, n, ph) => "<gradient:" + BRAND_GRADIENTS[n.toLowerCase()].join(":") + (ph || "") + ">")
+      .replace(/<\/(brand|prestige)>/gi, "</gradient>");
+  }
   const LEGACY = "0123456789abcdef".split("");
   const LEGACY_HEX = ["#000000", "#0000aa", "#00aa00", "#00aaaa", "#aa0000", "#aa00aa", "#ffaa00", "#aaaaaa", "#555555", "#5555ff", "#55ff55", "#55ffff", "#ff5555", "#ff55ff", "#ffff55", "#ffffff"];
   const DECOS = { bold: "bold", b: "bold", italic: "italic", i: "italic", em: "italic", underlined: "underlined", u: "underlined", strikethrough: "strikethrough", st: "strikethrough", obfuscated: "obfuscated", obf: "obfuscated" };
@@ -58,7 +71,7 @@
    */
   function parse(text, glyphs) {
     glyphs = glyphs || {};
-    text = legacyToMini(String(text || ""));
+    text = expandBrand(legacyToMini(String(text || "")));
     // :name: shortcodes for known glyphs
     text = text.replace(/:([a-z0-9_-]+):/gi, (m, n) => (glyphs[n.toLowerCase()] ? "<glyph:" + n.toLowerCase() + ">" : m));
     const out = [];

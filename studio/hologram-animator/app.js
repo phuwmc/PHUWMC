@@ -90,7 +90,7 @@
     const axes = new THREE.Group();
     const line = (to, color) => { const g2 = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.01, 0), to]); axes.add(new THREE.Line(g2, new THREE.LineBasicMaterial({ color }))); };
     line(new THREE.Vector3(0.6, 0.01, 0), 0xff6b6b); line(new THREE.Vector3(0, 0.6, 0), 0x6bdc6b); line(new THREE.Vector3(0, 0.01, 0.6), 0x6b9bff);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 32), new THREE.MeshBasicMaterial({ color: 0x55e6ff, side: THREE.DoubleSide }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.16, 32), new THREE.MeshBasicMaterial({ color: 0xff5a75, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; axes.add(ring);
     scene.add(axes);
     // Compass letters on the ground (Minecraft: north is -Z).
@@ -368,8 +368,8 @@
       if (el.id !== ui.sel) continue;
       const rings = [];
       el.animations.forEach((c) => { if (c.trigger === "approach" && c.enabled !== false) rings.push([c.radius, 0xffc24a]); });
-      if (el.proximity.within > 0) rings.push([el.proximity.within, 0x55e6ff]);
-      if (el.proximity.beyond > 0) rings.push([el.proximity.beyond, 0xaa55ff]);
+      if (el.proximity.within > 0) rings.push([el.proximity.within, 0xff5a75]);
+      if (el.proximity.beyond > 0) rings.push([el.proximity.beyond, 0xed1c43]);
       for (const [r, color] of rings) {
         const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.03, r + 0.03, 96), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.7 }));
         ring.rotation.x = -Math.PI / 2; ring.position.set(base.x, 0.02, base.z); radiusGroup.add(ring);
@@ -377,8 +377,8 @@
       const clip = selClip();
       if (clip && clip.type === "move" && clip.points && clip.points.length > 1) {
         const pts = clip.points.map((p) => new THREE.Vector3(local.x + p[0], local.y + p[1], local.z + p[2]));
-        pathGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x55e6ff })));
-        pts.forEach((p) => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: 0x55e6ff })); d.position.copy(p); pathGroup.add(d); });
+        pathGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xff5a75 })));
+        pts.forEach((p) => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff5a75 })); d.position.copy(p); pathGroup.add(d); });
       }
     }
   }
@@ -601,7 +601,7 @@
     afterRender(el);
   }
 
-  const MM_COLORS = ["#ffffff", "#aaaaaa", "#555555", "#ff5555", "#ffaa00", "#ffff55", "#55ff55", "#55ffff", "#5555ff", "#ff55ff", "#55e6ff", "#aa55ff"];
+  const MM_COLORS = ["#ffffff", "#aaaaaa", "#555555", "#ff5555", "#ffaa00", "#ffff55", "#55ff55", "#55ffff", "#5555ff", "#ff55ff", "#ff5a75", "#ed1c43"];
   function elementTab(el) {
     let h = `<div class="block">${field("Name", inp("el", "name", el.name, "str", 'maxlength="40"'))}</div>`;
     if (el.type === "text") {
@@ -611,7 +611,7 @@
           <button class="btn" data-mm="<bold>|</bold>" title="Bold"><b>B</b></button>
           <button class="btn" data-mm="<italic>|</italic>" title="Italic"><i>I</i></button>
           <button class="btn" data-mm="<underlined>|</underlined>" title="Underline"><u>U</u></button>
-          <button class="btn" data-mm="<gradient:#55e6ff:#aa55ff>|</gradient>" title="Gradient">Gradient</button>
+          <button class="btn" data-mm="<gradient:#ED1C43:#FF6F8A>|</gradient>" title="Gradient">Gradient</button>
           <button class="btn" data-mm="<rainbow>|</rainbow>" title="Rainbow">Rainbow</button>
           <button class="btn" data-mm="\n|" title="New line">New line</button>
           <button class="btn" id="phBtn" title="Insert a placeholder">%…%</button>
@@ -669,7 +669,7 @@
     const t = M.CLIP_TYPES.find((x) => x.id === c.type);
     return (t ? t.name : c.type) + (c.trigger === "approach" ? " · on approach" : c.trigger === "click" ? " · on click" : "");
   }
-  const CLIP_COLORS = { float: "#55e6ff", spin: "#8f6bff", bounce: "#ffc24a", pulse: "#ff8fb1", grow: "#4ad08a", move: "#5fa8ff", keyframes: "#f28a4a", fade: "#c3c8d2", typewriter: "#e9ebf0", rainbow: "#ff6b6b", colorcycle: "#d98bff" };
+  const CLIP_COLORS = { float: "#ff5a75", spin: "#ed1c43", bounce: "#ffc24a", pulse: "#ff8fb1", grow: "#4ad08a", move: "#5fa8ff", keyframes: "#f28a4a", fade: "#c3c8d2", typewriter: "#e9ebf0", rainbow: "#ff6b6b", colorcycle: "#d98bff" };
 
   function animTab(el) {
     const c = selClip();
@@ -792,7 +792,7 @@
     // Facing vector in Minecraft: (-sin yaw, cos yaw) in x/z; on the dial east is right and south is down.
     const yaw = rad(o.yaw || 0), dx = -Math.sin(yaw), dz = Math.cos(yaw);
     // The sign: a bar across, with an arrow showing which way its face points.
-    g.strokeStyle = o.mode === "player" ? "#6b7280" : "#55e6ff"; g.lineWidth = 6; g.lineCap = "round";
+    g.strokeStyle = o.mode === "player" ? "#6b7280" : "#ff5a75"; g.lineWidth = 6; g.lineCap = "round";
     g.beginPath(); g.moveTo(c - dz * 34, c + dx * 34); g.lineTo(c + dz * 34, c - dx * 34); g.stroke();
     g.lineWidth = 3; g.beginPath(); g.moveTo(c, c); g.lineTo(c + dx * (r - 22), c + dz * (r - 22)); g.stroke();
     g.fillStyle = g.strokeStyle; g.beginPath();
@@ -916,7 +916,7 @@
     const cv = $("easeCanvas"), c = selClip(); if (!cv || !c) return;
     const g = cv.getContext("2d"), f = A.EASINGS[c.easing] || A.EASINGS.linear;
     g.clearRect(0, 0, 128, 80); g.strokeStyle = "#363d4a"; g.beginPath(); g.moveTo(8, 70); g.lineTo(120, 70); g.moveTo(8, 10); g.lineTo(120, 10); g.stroke();
-    g.strokeStyle = "#55e6ff"; g.lineWidth = 2; g.beginPath();
+    g.strokeStyle = "#ff5a75"; g.lineWidth = 2; g.beginPath();
     for (let i = 0; i <= 56; i++) { const t = i / 56, y = 70 - f(t) * 60; i ? g.lineTo(8 + t * 112, y) : g.moveTo(8, y); }
     g.stroke();
   }
@@ -954,7 +954,7 @@
     const path = x.dataset.p, scope = x.dataset.s;
     let rerender = e.type === "change" && (x.tagName === "SELECT" || x.type === "checkbox");
     // special cases
-    if (scope === "el" && path === "glowOn") { edit(null, () => { obj.glow = v ? "#55e6ff" : ""; }, true); return; }
+    if (scope === "el" && path === "glowOn") { edit(null, () => { obj.glow = v ? "#ff5a75" : ""; }, true); return; }
     if (scope === "el" && path === "text.background" && v === "custom") v = "#40000000";
     if (scope === "doc" && path === "hasLocation") { edit(null, () => { doc.location = v ? { world: "world", x: 0.5, y: 64, z: 0.5 } : null; }, true); return; }
     if (scope === "doc" && path === "name") { v = String(v).toLowerCase(); }

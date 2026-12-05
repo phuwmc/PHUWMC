@@ -1,0 +1,141 @@
+package com.phuwmc.core.core;
+
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Brings existing config files up to date when PHUWMC changes a default text, once.
+ *
+ * For each value, the server's file is compared with the default the previous version
+ * shipped (kept in the jar under upgrades/&lt;id&gt;/). Only values still exactly equal to
+ * that old default are replaced with the new default; anything an owner edited is left
+ * alone. Applied upgrades are listed in data/applied-upgrades.yml.
+ */
+public final class DefaultsUpgrade {
+
+    /** upgrade id -> files it covers. Old defaults live in upgrades/&lt;id&gt;/&lt;file&gt; inside the jar. */
+    private static final List<Upgrade> UPGRADES = List.of(
+            new Upgrade("branding", List.of("messages.yml", "config.yml", "tab.yml", "moderation.yml", "motd.yml",
+                    "spawn.yml")));
+
+    private record Upgrade(String id, List<String> files) {
+    }
+
+    private DefaultsUpgrade() {
+    }
+
+    /** Run before the files are loaded. */
+    public static void apply(JavaPlugin plugin) {
+        File record = new File(plugin.getDataFolder(), "data/applied-upgrades.yml");
+        YamlConfiguration applied = YamlConfiguration.loadConfiguration(record);
+        List<String> done = new ArrayList<>(applied.getStringList("applied"));
+        boolean changed = false;
+        for (Upgrade upgrade : UPGRADES) {
+            if (done.contains(upgrade.id())) {
+                continue;
+            }
+            for (String name : upgrade.files()) {
+                File file = new File(plugin.getDataFolder(), name);
+                if (file.exists()) {
+                    int n = upgradeFile(plugin, file, "upgrades/" + upgrade.id() + "/" + name, name);
+                    if (n > 0) {
+                        plugin.getLogger().info(name + ": updated " + n + " default text(s) to the new PHUWMC "
+                                + upgrade.id() + ". Text you had changed was kept.");
+                    }
+                }
+            }
+            upgradeBinary(plugin, "icons/server-icon.png", "upgrades/" + upgrade.id() + "/server-icon.png");
+            done.add(upgrade.id());
+            changed = true;
+        }
+        if (changed) {
+            applied.set("applied", done);
+            applied.setComments("applied", List.of("Default-text updates PHUWMC has already applied. Don't edit."));
+            try {
+                record.getParentFile().mkdirs();
+                applied.save(record);
+            } catch (Exception e) {
+                plugin.getLogger().warning("Could not save data/applied-upgrades.yml: " + e.getMessage());
+            }
+        }
+    }
+
+    /** @return how many values were replaced */
+    static int upgradeFile(JavaPlugin plugin, File file, String oldResource, String newResource) {
+        YamlConfiguration user = new YamlConfiguration();
+        try {
+            user.load(file);
+        } catch (Exception e) {
+            return 0; // the normal loader reports broken YAML
+        }
+        YamlConfiguration oldDefaults = resource(plugin, oldResource);
+        YamlConfiguration newDefaults = resource(plugin, newResource);
+        if (oldDefaults == null || newDefaults == null) {
+            return 0;
+        }
+        int replaced = upgrade(user, oldDefaults, newDefaults);
+        if (replaced > 0) {
+            try {
+                user.save(file);
+            } catch (Exception e) {
+                plugin.getLogger().warning("Could not update " + file.getName() + ": " + e.getMessage());
+                return 0;
+            }
+        }
+        return replaced;
+    }
+
+    /** Replaces values equal to the old default with the new default. Visible for tests. */
+    public static int upgrade(YamlConfiguration user, YamlConfiguration oldDefaults, YamlConfiguration newDefaults) {
+        int replaced = 0;
+        for (String key : oldDefaults.getKeys(true)) {
+            if (oldDefaults.isConfigurationSection(key) || !user.contains(key) || !newDefaults.contains(key)
+                    || newDefaults.isConfigurationSection(key)) {
+                continue;
+            }
+            Object current = user.get(key);
+            Object old = oldDefaults.get(key);
+            Object fresh = newDefaults.get(key);
+            if (Objects.equals(current, old) && !Objects.equals(old, fresh)) {
+                user.set(key, fresh);
+                replaced++;
+            }
+        }
+        return replaced;
+    }
+
+    /** Replaces a bundled image (e.g. the server icon) only if the server still has the old default. */
+    private static void upgradeBinary(JavaPlugin plugin, String path, String oldResource) {
+        File file = new File(plugin.getDataFolder(), path);
+        try (InputStream old = plugin.getResource(oldResource)) {
+            if (old == null || !file.exists()) {
+                return;
+            }
+            if (java.util.Arrays.equals(old.readAllBytes(), java.nio.file.Files.readAllBytes(file.toPath()))) {
+                plugin.saveResource(path, true);
+                plugin.getLogger().info(path + ": replaced the old default with the new PHUWMC one.");
+            }
+        } catch (Exception e) {
+            plugin.getLogger().warning("Could not update " + path + ": " + e.getMessage());
+        }
+    }
+
+    private static YamlConfiguration resource(JavaPlugin plugin, String path) {
+        try (InputStream in = plugin.getResource(path)) {
+            if (in == null) {
+                return null;
+            }
+            return YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+}

@@ -4,7 +4,7 @@
 # Apply changes with /tab reload
 #
 # Text uses MiniMessage: colours (<red>, <#FF5555>), gradients
-# (<gradient:#55FFFF:#AA55FF>text</gradient>), <bold> and so on.
+# (<gradient:#ED1C43:#FF6F8A>text</gradient>), branding.yml tags (<primary>, <brand>), <bold> and so on.
 #
 # Placeholders:
 #   %player_name%          the viewer's name
@@ -29,7 +29,7 @@ header:
     - "%animation:title%"
     - "<gray>Welcome back, <white>%player_name%</white>"
     - ""
-    - "<gray>Online Players: <aqua>%online_players%</aqua>"
+    - "<gray>Online Players: <highlight>%online_players%</highlight>"
     - ""
   # Optional: rotate the whole header between several versions.
   # When frames are listed, they replace 'lines' above. Each frame is a list of lines.

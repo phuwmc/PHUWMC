@@ -43,7 +43,7 @@
         "id": "minecraft:diamond_sword",
         "display": "fixed"
       },
-      "glow": "#55e6ff",
+      "glow": "#ff5a75",
       "animations": [
         {
           "type": "spin",

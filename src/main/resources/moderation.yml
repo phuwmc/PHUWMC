@@ -79,6 +79,6 @@ vanish:
   # Show players the normal quit message when you vanish, and the join message when you reappear.
   fake-join-quit-messages: true
   # Reminder shown above your hotbar while vanished. "" = none.
-  action-bar: "<gray>You are <aqua>vanished</aqua>"
+  action-bar: "<gray>You are <highlight>vanished</highlight>"
   # Stay vanished after reconnecting and server restarts.
   keep-after-restart: true

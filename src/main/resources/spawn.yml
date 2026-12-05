@@ -25,7 +25,7 @@ join-messages:
   mode: custom
   join: "<dark_gray>[<green>+</green>]</dark_gray> %rank_prefix%%player_name_colored%"
   # Shown instead of 'join' the first time someone joins. Empty = use 'join'.
-  first-join: "<light_purple>✦</light_purple> <gray>Welcome <white>%player_name%</white> to <gradient:#55FFFF:#AA55FF>PHUWMC</gradient> for the first time!"
+  first-join: "<primary>✦</primary> <gray>Welcome <white>%player_name%</white> to <brand>PHUWMC</brand> for the first time!"
 
 quit-messages:
   mode: custom
@@ -71,18 +71,18 @@ welcome:
   lines:
     - ""
     - "  <gray>Welcome back, %player_name_colored%<gray>!"
-    - "  <gray>There are <aqua>%online_players%</aqua> players online."
-    - "  <gray>Type <aqua>/rules</aqua> to read the rules."
+    - "  <gray>There are <highlight>%online_players%</highlight> players online."
+    - "  <gray>Type <highlight>/rules</highlight> to read the rules."
     - ""
   # Sent instead of 'lines' on a player's first join. Empty = use 'lines'.
   first-join-lines:
     - ""
-    - "  <gradient:#55FFFF:#AA55FF><bold>Welcome to PHUWMC!</bold></gradient>"
-    - "  <gray>Please read the rules with <aqua>/rules</aqua> and have fun."
+    - "  <brand><bold>Welcome to PHUWMC!</bold></brand>"
+    - "  <gray>Please read the rules with <highlight>/rules</highlight> and have fun."
     - ""
   title:
     enabled: false
-    title: "<gradient:#55FFFF:#AA55FF><bold>PHUWMC</bold></gradient>"
+    title: "<brand><bold>PHUWMC</bold></brand>"
     subtitle: "<gray>Welcome, %player_name%"
     fade-in-ticks: 10
     stay-ticks: 60
@@ -117,7 +117,7 @@ player-visibility:
 rules:
   enabled: true
   lines:
-    - "<gradient:#55FFFF:#AA55FF><bold>PHUWMC Rules</bold></gradient>"
+    - "<brand><bold>PHUWMC Rules</bold></brand>"
     - "<gray>1. <white>Be respectful to everyone."
     - "<gray>2. <white>No griefing or stealing."
     - "<gray>3. <white>No cheating, hacked clients or exploits."
@@ -128,7 +128,7 @@ rules:
 server-info:
   enabled: true
   lines:
-    - "<gradient:#55FFFF:#AA55FF><bold>PHUWMC</bold></gradient>"
-    - "<gray>Players online: <aqua>%online_players%</aqua>/<aqua>%max_players%</aqua>"
-    - "<gray>Server TPS: <aqua>%tps%</aqua>"
-    - "<gray>Type <aqua>/rules</aqua> for the rules and <aqua>/spawn</aqua> to get back to spawn."
+    - "<brand><bold>PHUWMC</bold></brand>"
+    - "<gray>Players online: <highlight>%online_players%</highlight>/<highlight>%max_players%</highlight>"
+    - "<gray>Server TPS: <highlight>%tps%</highlight>"
+    - "<gray>Type <highlight>/rules</highlight> for the rules and <highlight>/spawn</highlight> to get back to spawn."

@@ -67,6 +67,22 @@ public final class Database {
                     "CREATE TABLE vanished (uuid TEXT PRIMARY KEY, since INTEGER NOT NULL)",
                     "CREATE TABLE pending_actions (uuid TEXT NOT NULL, action TEXT NOT NULL, data TEXT,"
                             + " created INTEGER NOT NULL, PRIMARY KEY (uuid, action))"
+            },
+            // 4: verification, XP and levels, once-only rewards, community chat counter
+            new String[]{
+                    "CREATE TABLE verification (uuid TEXT PRIMARY KEY, name TEXT NOT NULL, verified_at INTEGER NOT NULL)",
+                    "CREATE TABLE levels (uuid TEXT PRIMARY KEY, xp INTEGER NOT NULL DEFAULT 0 CHECK (xp >= 0),"
+                            + " level INTEGER NOT NULL DEFAULT 1, carry_ms INTEGER NOT NULL DEFAULT 0,"
+                            + " backfilled INTEGER NOT NULL DEFAULT 0)",
+                    "CREATE INDEX levels_xp ON levels(xp DESC)",
+                    "CREATE TABLE xp_log (id INTEGER PRIMARY KEY AUTOINCREMENT, time INTEGER NOT NULL, uuid TEXT NOT NULL,"
+                            + " amount INTEGER NOT NULL, source TEXT NOT NULL, note TEXT)",
+                    "CREATE INDEX xp_log_player ON xp_log(uuid, time)",
+                    // One row per reward that may only ever be paid once (first join, verification, level 10...).
+                    "CREATE TABLE reward_flags (uuid TEXT NOT NULL, reward TEXT NOT NULL, time INTEGER NOT NULL,"
+                            + " PRIMARY KEY (uuid, reward))",
+                    "CREATE TABLE community (uuid TEXT PRIMARY KEY, progress INTEGER NOT NULL DEFAULT 0,"
+                            + " total INTEGER NOT NULL DEFAULT 0, rewards INTEGER NOT NULL DEFAULT 0)"
             }
     );
 

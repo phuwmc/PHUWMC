@@ -241,11 +241,11 @@
     T("crystal", "Crystal", "Icy glass with a gem", (t) => [frame({ style: "chamfer", fill: grad("v", "#e4fcff", "#6fd3f0"), border: { on: true, color: "#1d5f86", width: 1 }, pattern: { type: "shine", color: "#ffffff", opacity: 30 } }), icon("gem", { color: "#2ec5e6", outlineColor: "#1d5f86" }), txt(t, solid("#0d3b57"))]),
     T("fire", "Fire", "Hot gradient with a flame", (t) => [frame({ fill: grad("v", "#ffd04a", "#ff6a1a", "#c8141a"), border: { on: true, color: "#4a0a05", width: 1 } }), icon("flame", { outlineColor: "#4a0a05" }), txt(t, grad("v", "#ffffff", "#ffe08a"), { effects: fx({ outline: { on: true, color: "#6a0f05" } }) })]),
     T("ice", "Ice", "Frosted plate with a snowflake", (t) => [frame({ style: "rounded", fill: grad("v", "#f4fbff", "#9fd8ff"), border: { on: true, color: "#3a7bb8", width: 1 }, pattern: { type: "dots", color: "#ffffff", opacity: 55 } }), icon("snowflake", { color: "#ffffff", outlineColor: "#3a7bb8" }), txt(t, solid("#1e4f8a"))]),
-    T("minimal", "Minimalist", "Just coloured letters", (t, c) => [icon("dot", { color: c || "#55e6ff", outline: false }), txt(t, solid("#e9ebf0"), { font: "standard" })]),
+    T("minimal", "Minimalist", "Just coloured letters", (t, c) => [icon("dot", { color: c || "#ff5a75", outline: false }), txt(t, solid("#e9ebf0"), { font: "standard" })]),
     T("pill", "Pill", "Flat rounded label", (t, c) => [frame({ style: "pill", fill: solid(c || "#4a8fe8"), border: { on: false, color: "#000000", width: 1 } }), txt(t, solid("#ffffff"))]),
     T("tag", "Tag", "Price-tag shape with a coin", (t) => [frame({ style: "tag", fill: grad("h", "#2dd4a3", "#0f9b7a"), border: { on: true, color: "#063b2e", width: 1 } }), icon("coin", { outlineColor: "#063b2e" }), txt(t, solid("#ffffff"), { effects: fx({ shadow: { on: true, color: "#06302680", dx: 0, dy: 1 } }) })]),
     T("arrow", "Arrow", "Points at the player name", (t, c) => [frame({ style: "arrow", fill: grad("h", c || "#ff5f6d", "#ffc371"), border: { on: true, color: "#3d0c11", width: 1 } }), txt(t, solid("#ffffff"), { effects: fx({ shadow: { on: true, color: "#00000060", dx: 0, dy: 1 } }) })]),
-    T("outline", "Outlined text", "Gradient letters with an outline, no background", (t) => [txt(t, grad("h", "#55e6ff", "#aa55ff"), { effects: fx({ outline: { on: true, color: "#0b0c10" } }) })]),
+    T("outline", "Outlined text", "Gradient letters with an outline, no background", (t) => [txt(t, grad("h", "#ff5a75", "#ed1c43"), { effects: fx({ outline: { on: true, color: "#0b0c10" } }) })]),
   ];
   E.fromTemplate = function (templateId, name, text, color) {
     const t = E.TEMPLATES.find((x) => x.id === templateId) || E.TEMPLATES[0];

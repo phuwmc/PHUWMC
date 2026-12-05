@@ -83,9 +83,10 @@ public final class PHUWMCCore extends JavaPlugin {
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
                 "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml")) {
+                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
+        com.phuwmc.core.core.DefaultsUpgrade.apply(this);
         loadCoreFiles();
         hookPlaceholderApi();
         database = new Database(getLogger(), getDataFolder().toPath().resolve("data").resolve("phuwmc.db"));
@@ -187,6 +188,12 @@ public final class PHUWMCCore extends JavaPlugin {
 
     /** Loads config.yml and messages.yml, keeping the previous versions if either is broken. */
     private ReloadResult loadCoreFiles() {
+        // The palette first: messages and every module's text use its tags.
+        ConfigFile.Loaded<com.phuwmc.core.core.Branding.Settings> brand =
+                new ConfigFile(this, "branding.yml").load(com.phuwmc.core.core.Branding::load);
+        if (brand.value() != null) {
+            com.phuwmc.core.core.Branding.update(brand.value().colors(), brand.value().gradients());
+        }
         ConfigFile.Loaded<CoreSettings> core = coreFile.load(CoreSettings::from);
         if (core.value() != null) {
             coreSettings = core.value();
@@ -205,7 +212,7 @@ public final class PHUWMCCore extends JavaPlugin {
         if (syms.value() != null) {
             com.phuwmc.core.core.Glyphs.updateSymbols(syms.value());
         }
-        return core.result().and(msgs.result()).and(syms.result());
+        return core.result().and(msgs.result()).and(syms.result()).and(brand.result());
     }
 
     /** glyphs.yml: shortcode name -> Unicode symbol. */

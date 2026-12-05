@@ -198,7 +198,7 @@ public final class HoloAnimator {
                 }
                 case "colorcycle" -> {
                     if (text != null) {
-                        List<String> cols = clip.colors().isEmpty() ? List.of("#55e6ff", "#aa55ff") : clip.colors();
+                        List<String> cols = clip.colors().isEmpty() ? List.of("#ff5a75", "#ed1c43") : clip.colors();
                         double f = e * cols.size();
                         int j = (int) (Math.floor(f) % cols.size());
                         double t = f - Math.floor(f);

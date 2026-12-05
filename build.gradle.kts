@@ -30,6 +30,8 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("com.google.code.gson:gson:2.11.0")
+    // Adventure/MiniMessage and Bukkit's YAML for text and config tests (never bundled).
+    testImplementation("io.papermc.paper:paper-api:$paperApi")
     // The plugin gets SQLite from Paper's library loader (plugin.yml "libraries"); tests use it directly.
     testImplementation("org.xerial:sqlite-jdbc:3.47.1.0")
 }

@@ -1,22 +1,27 @@
 /* PHUWMC Creator Studio - shared design system.
-   Dark workspace, one brand gradient (PHUWMC cyan to purple), quiet panels, clear focus states.
+   Dark workspace, one brand colour (PHUWMC red #ED1C43), quiet panels, clear focus states.
    Every tool uses these tokens and components so the Studio feels like one product. */
 :root {
   color-scheme: dark;
-  --bg: #0d0f13;
-  --bg-2: #12151b;
-  --panel: #171a21;
-  --panel-2: #1d2129;
-  --panel-3: #252a34;
-  --line: #2a303b;
-  --line-2: #363d4a;
+  --bg: #15171d;
+  --bg-2: #191b22;
+  --panel: #1e2129;
+  --panel-2: #22252e;
+  --panel-3: #252934;
+  --line: #30343f;
+  --line-2: #3c414d;
   --ink: #e9ebf0;
   --ink-2: #c3c8d2;
   --muted: #8e96a4;
-  --cyan: #55e6ff;
-  --purple: #aa55ff;
-  --brand: linear-gradient(100deg, var(--cyan), var(--purple));
-  --accent: #8f6bff;
+  /* PHUWMC palette (same values as the plugin's branding.yml) */
+  --primary: #ed1c43;
+  --primary-dark: #b3122f;
+  --primary-light: #ff5a75;
+  --highlight: #ffb3c1;
+  --gold: #f5b841;
+  --info: #4fc3f7;
+  --brand: linear-gradient(100deg, var(--primary), #ff6f8a);
+  --accent: #ed1c43;
   --accent-ink: #ffffff;
   --good: #4ad08a;
   --warn: #ffc24a;
@@ -78,7 +83,7 @@ main.page { overflow-y: auto; }
 .icon-btn { width: 34px; padding: 0; }
 .icon-btn.sm { width: 28px; }
 .btn.on, .icon-btn.on { background: color-mix(in srgb, var(--accent) 26%, var(--panel-2)); border-color: var(--accent); }
-:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 2px; }
 
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }

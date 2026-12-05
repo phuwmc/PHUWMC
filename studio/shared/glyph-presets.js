@@ -32,7 +32,7 @@
     bone: ["#ffffff", "#f1ede2", "#cdc5b1", "#8d846f"],
     ice: ["#f4fcff", "#c6ecff", "#86c8ef", "#3f80bd"],
     fire: ["#fff3a0", "#ffb830", "#ff6a1a", "#c21f10"],
-    brand: ["#d9fbff", "#55e6ff", "#8f6bff", "#5a2bb0"],
+    brand: ["#ffe3ea", "#ff5a75", "#ed1c43", "#8a0f27"],
     leaf: ["#c8f59a", "#7fcf45", "#4a9a2a", "#25581a"],
     paper: ["#ffffff", "#f3ead2", "#d8c9a0", "#9a8659"],
     teal: ["#c8fff0", "#4fe0c0", "#1fa58c", "#0d5c50"],

@@ -13,17 +13,17 @@ rotation: random
 motds:
   # Shown normally.
   default:
-    - line1: "<gray>Welcome to <gradient:#55FFFF:#AA55FF><bold>PHUWMC</bold></gradient><gray>!"
+    - line1: "<gray>Welcome to <brand><bold>PHUWMC</bold></brand><gray>!"
       line2: "<gray>A Minecraft server built for the community."
-    - line1: "<gradient:#55FFFF:#AA55FF><bold>PHUWMC</bold></gradient> <dark_gray>|</dark_gray> <gray>Community server"
-      line2: "<aqua>%online_players%</aqua> <gray>players online right now"
+    - line1: "<brand><bold>PHUWMC</bold></brand> <dark_gray>|</dark_gray> <gray>Community server"
+      line2: "<highlight>%online_players%</highlight> <gray>players online right now"
   # Shown while the whitelist is on (if enabled below).
   maintenance:
-    - line1: "<gradient:#55FFFF:#AA55FF><bold>PHUWMC</bold></gradient>"
+    - line1: "<brand><bold>PHUWMC</bold></brand>"
       line2: "<red>Down for maintenance. Back soon!"
   # Shown while the server is full (if enabled below).
   full:
-    - line1: "<gradient:#55FFFF:#AA55FF><bold>PHUWMC</bold></gradient>"
+    - line1: "<brand><bold>PHUWMC</bold></brand>"
       line2: "<gold>The server is full right now. Try again soon!"
   # Optional per-MOTD icon: add   icon: "other.png"   under line2.
 

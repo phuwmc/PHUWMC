@@ -1,0 +1,29 @@
+# PHUWMC branding: the palette every PHUWMC message, MOTD, hologram and menu uses.
+#
+# Each colour becomes a tag you can use in any PHUWMC text:
+#   <primary>PHUWMC</primary>   <accent>25 Coins</accent>   <success>✓</success>
+# Names with a dash also work with an underscore: <primary-dark> or <primary_dark>.
+# Change a colour here and run /phuwmc reload: everything using the tag follows.
+#
+# Rank colours are separate (ranks.yml) and never change with the branding.
+
+colors:
+  primary: "#ED1C43"        # PHUWMC red: headers, the [PHUWMC] prefix, the logo
+  primary-dark: "#B3122F"   # deeper red for borders, separators and shadows
+  primary-light: "#FF5A75"  # lighter red for gradient ends and hover text
+  highlight: "#FFB3C1"      # soft rose: commands to type, clickable text
+  background: "#15171D"     # dark background (website, menus)
+  surface: "#252934"        # panels and cards (website, menus)
+  text: "#E8E8E8"           # normal text
+  muted: "#9AA0AE"          # secondary text, hints
+  accent: "#F5B841"         # gold: coins, rewards, levels
+  success: "#3DDC84"        # green: the verified ✓, confirmations
+  info: "#4FC3F7"           # blue: information and tips
+  error: "#FF5555"          # problems and denials
+
+# Gradients become tags too: <brand>PHUWMC</brand>.
+# Add a phase to animate one (frames in config.yml use <brand:-1.0> ... <brand:0.75>).
+# Stops are #RRGGBB or the name of a colour above.
+gradients:
+  brand: ["primary", "#FF6F8A", "primary"]
+  prestige: ["accent", "#FFE08A", "accent"]
