@@ -254,10 +254,12 @@ check(any(r[0] == "kick" and r[1] == "Advertising" and r[2] == "gui" for r in ro
 check(any(r[0] == "ban" and r[1].startswith("Cheating") and r[2] == "gui" and r[3] == 3600 * 1000 and r[4] for r in rows), "menu ban (1 hour, within a Mod's 1-day limit), then unban, is in the history")
 check(any(r[0] == "warn" and r[1] == "Breaking the rules" and r[2] == "gui" for r in rows), "the menu warning is in the history, marked 'gui'")
 check(any("You were muted" in x or "muted" in x.lower() for x in m2.split("back again everyone")[-1].splitlines()), "Newbie is told about the mute")
-heard = d.get("sounds", [])
-print("sounds heard:", sorted(set(heard))[:40])
-check(sum(1 for s in heard if "note_block.bell" in s) >= 3, "an ambient sound plays again and again to a player in its world")
-check(not any("note_block.harp" in s for s in heard), "an ambient sound at a far-away spot isn't heard")
+heard = d.get("soundPackets", [])
+amb = [s for s in heard if s.get("category") in (8, "ambient")]
+print("ambient sound packets:", len(amb), amb[:5], "of", len(heard))
+check(sum(1 for s in amb if abs(float(s.get("volume", 0)) - 0.5) < 0.01) >= 3, "an ambient sound plays again and again to a player in its world")
+# The far-away one would come from x=10000 (positions are sent x8).
+check(not any(abs(float(s.get("x", 0))) > 5000 for s in amb), "an ambient sound at a far-away spot isn't heard")
 fly = d.get("fly", {})
 print("fly:", json.dumps(fly, ensure_ascii=False))
 check(fly.get("before") is False and fly.get("on") is True, "/fly lets a Mod fly in Survival")
