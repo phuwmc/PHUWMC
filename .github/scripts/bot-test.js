@@ -62,11 +62,12 @@ function join(name) {
       if (name === "position" || name === "position_look" || name === "look" || name === "flying") return;
       write(name, data);
     };
-    // The full chat line (with hover and click), for lines this test wants to look inside.
-    bot.on("message", (json) => {
+    // The chat packets as sent (with hover and click), for lines this test wants to look inside.
+    bot._client.on("packet", (data, meta) => {
+      if (meta.name !== "player_chat" && meta.name !== "system_chat" && meta.name !== "profileless_chat") return;
       try {
-        const raw = JSON.stringify(json.json !== undefined ? json.json : json);
-        if (raw.includes("back again everyone") || raw.includes("Playtime:")) (session.rawChat = session.rawChat || []).push(raw);
+        const raw = JSON.stringify(data);
+        if (raw.includes("back again everyone")) (session.rawChat = session.rawChat || []).push(raw);
       } catch (e) { }
     });
     bot.on("messagestr", (msg, position) => {
@@ -169,6 +170,15 @@ async function say(bot, text, wait = 2600) {
     await say(bot, "back again everyone");
     await say(bot, "/coins");
     await say(bot, "/moderation"); // a Guest: hidden command
+    // The voting menu: sites, which one was voted on, and clicking one for its link.
+    const vw = nextWindow(bot);
+    bot.chat("/vote");
+    const vwin = await vw;
+    if (vwin) {
+      result.voteMenu = snapshot(vwin);
+      try { await bot.clickWindow(11, 0, 0); } catch (e) { result.errors.push("click vote site: " + e.message); }
+      await sleep(1500);
+    }
 
     // ---- A Mod uses the moderation menus (Newbie stays online to be managed) ----
     const staff = await join("Staffer");

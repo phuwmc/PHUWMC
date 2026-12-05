@@ -77,6 +77,7 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.levels.LevelsModule levels;
     private com.phuwmc.core.verify.VerificationModule verification;
     private com.phuwmc.core.announcements.AnnouncementsModule announcements;
+    private com.phuwmc.core.votes.VotesModule votes;
     private Database database;
 
     @Override
@@ -86,7 +87,7 @@ public final class PHUWMCCore extends JavaPlugin {
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
                 "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml", "announcements.yml")) {
+                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml", "announcements.yml", "votes.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);
@@ -122,6 +123,7 @@ public final class PHUWMCCore extends JavaPlugin {
         add(new com.phuwmc.core.community.CommunityModule(this));
         add(new com.phuwmc.core.firstjoin.FirstJoinModule(this));
         announcements = add(new com.phuwmc.core.announcements.AnnouncementsModule(this));
+        votes = add(new com.phuwmc.core.votes.VotesModule(this));
 
         registerCommands();
 
@@ -193,6 +195,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.levels.LevelCommands.all(this, levels));
         commands.addAll(com.phuwmc.core.verify.VerificationModule.commands(this, verification));
         commands.addAll(com.phuwmc.core.announcements.AnnouncementsModule.commands(this, announcements));
+        commands.addAll(com.phuwmc.core.votes.VotesModule.commands(this, votes));
         for (CoreCommand command : commands) {
             commandNames.put(command.name(), command.name());
             command.aliases().forEach(a -> commandNames.put(a.toLowerCase(java.util.Locale.ROOT), command.name()));

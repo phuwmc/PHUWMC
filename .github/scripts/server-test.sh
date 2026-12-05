@@ -220,6 +220,24 @@ rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "level Tester" "
     "announcements list" "announcements toggle tips" "announcements list" "announcements toggle tips" \
     "announcements preview discord 2" "announcements broadcast discord 2" "announcements next" \
     "announcements broadcast nope" "announcements broadcast rules 7" "announcements reload"
+
+# Voting: votes sent exactly the way vote sites send them, to the built-in receiver.
+VOTES="$PWD/votes.txt"; : > "$VOTES"
+TOKEN=$(sed -n 's/^ *default: *["'"'"']\{0,1\}\([a-z0-9]*\).*/\1/p' plugins/PHUWMC/data/votifier/tokens.yml | head -1)
+SV() { python3 "$ROOT/.github/scripts/send-vote.py" "$@" >> "$VOTES" 2>&1; }
+SV v2 8192 "$TOKEN" TestSite Tester 1000
+SV v2 8192 "$TOKEN" TestSite Tester 1000          # the same vote again (a site re-sending)
+SV v2 8192 not-the-token TestSite Tester 2000     # forged
+SV v1 8192 plugins/PHUWMC/data/votifier/rsa/public.key OldSite Helper 3000
+rc4 "vote test Tester" "vote setup" "vote test" "sleep:2"
+sleep 2
+python3 - plugins/PHUWMC/data/phuwmc.db >> "$VOTES" 2>&1 <<'PY2'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+for r in c.execute("select service, username, protocol, paid is null from votes order by id"):
+    print("vote", *r)
+PY2
+echo "::group::Votes"; cat "$VOTES"; echo "::endgroup::"
 sed -i 's/§.//g' "$OUT4"   # colour codes off, so the checks read plain text
 echo "::group::Stage 1 command replies"; cat "$OUT4"; echo "::endgroup::"
 
@@ -397,7 +415,7 @@ PY
 cat db-levels.txt
 check "grep -q \"flags \\['level:10', 'level:5'\\]\" db-levels.txt && grep -q 'level 2700 10' db-levels.txt" "milestone flags and XP are saved"
 check "grep -q 'milestone coins (2, 75)' db-levels.txt" "milestone coins are in the coin history"
-check "grep -q 'schema 5' db-levels.txt" "database schema 5 (verification, levels, reward flags, community, moderation 'via')"
+check "grep -q 'schema 6' db-levels.txt" "database schema 6 (verification, levels, reward flags, community, moderation 'via', votes)"
 check "grep -q '3.0-verification-levels' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.verify.check' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the verification and level permissions once"
 check "grep -q '<verified><level><prefix>' plugins/PHUWMC/chat.yml" "chat format shows the check mark and level"
 check "[ -f plugins/PHUWMC/antispam.yml ] && [ -f plugins/PHUWMC/community-rewards.yml ]" "antispam.yml and community-rewards.yml are created"
@@ -413,6 +431,17 @@ check "grep -q \"There's no announcement called nope\" '$OUT4' && grep -q \"isn'
 check "grep -q 'Reloaded 3 announcements' '$OUT4'" "/announcements reload"
 check "cmp -s plugins/PHUWMC/announcements.yml '$ROOT/src/main/resources/announcements.yml'" "toggling twice leaves announcements.yml exactly as it was (only the enabled: line is ever changed)"
 check "grep -q 'last-sent' plugins/PHUWMC/data/announcements.yml" "the schedule is saved for restarts"
+
+# Voting.
+check "grep -q 'Receiving votes on port 8192' '$LOG'" "the vote receiver opens port 8192"
+check "[ -s plugins/PHUWMC/data/votifier/rsa/public.key ] && [ -n '$TOKEN' ]" "a key pair and a token for vote sites are made on first start"
+check "grep -q 'vote TestSite Tester v2 1' '$VOTES' && [ \$(grep -c 'vote TestSite Tester' '$VOTES') -eq 1 ]" "a v2 vote is saved once (the repeat is ignored), waiting because Tester is offline"
+check "grep -q '\"status\": *\"error\"\\|\"status\":\"error\"' '$VOTES' && grep -q 'Refused a vote from 127.0.0.1: Signature is not valid' '$LOG'" "a vote with the wrong token is refused"
+check "grep -q 'vote OldSite Helper v1 1' '$VOTES'" "a v1 vote (RSA public key) is accepted"
+check "grep -q 'Ignored a repeated vote from TestSite for Tester' '$LOG'" "the repeated vote is logged as ignored"
+check "grep -q 'Sent a test vote for Tester' '$OUT4' && grep -q 'vote PHUWMC-Test Tester v2 1' '$VOTES'" "/vote test sends a real signed vote through the receiver"
+check "grep -q 'Token (Votifier v2): $TOKEN' '$OUT4' && grep -q 'running on port 8192' '$OUT4'" "/vote setup shows the port and token"
+check "[ -f plugins/PHUWMC/votes.yml ]" "votes.yml is created"
 
 # Moderation menus (the clicking itself is in the bot test).
 check "[ -f plugins/PHUWMC/moderation-gui.yml ]" "moderation-gui.yml is created"

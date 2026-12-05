@@ -42,6 +42,7 @@ permissions:
       phuwmc.level.admin: true
       phuwmc.commands.seeall: true
       phuwmc.announcements: true
+      phuwmc.vote.admin: true
 
   phuwmc.reload:
     description: /phuwmc reload
@@ -271,4 +272,10 @@ permissions:
     default: op
   phuwmc.announcements:
     description: /announcements - list, toggle, send, preview and reload the timed announcements
+    default: op
+  phuwmc.vote:
+    description: /vote - the voting menu
+    default: true
+  phuwmc.vote.admin:
+    description: /vote setup and /vote test
     default: op

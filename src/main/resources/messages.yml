@@ -214,8 +214,9 @@ commands:
     other: "<gray>Set <white><player></white>'s game mode to <highlight><mode></highlight>."
     by: "<gray>Your game mode was set to <highlight><mode></highlight> by <white><player></white>."
   fly:
-    on: "<gray>Flight <green>enabled</green>. Double-tap jump to fly."
-    off: "<gray>Flight <red>disabled</red>."
+    # (Not "on"/"off": YAML reads those words as true/false, so the messages were never found.)
+    enabled: "<gray>Flight <green>enabled</green>. Double-tap jump to fly."
+    disabled: "<gray>Flight <red>disabled</red>."
     on-other: "<gray>Flight <green>enabled</green> for <white><player></white>."
     off-other: "<gray>Flight <red>disabled</red> for <white><player></white>."
     not-needed: "<gray>Players in <white><mode></white> mode can always fly."
@@ -231,6 +232,17 @@ messaging:
   reply-offline: "<red>The player you were talking to is no longer online."
 
 storage-error: "<red>Couldn't reach the PHUWMC database just now. Try again, or ask staff to check the console."
+
+# ---- Voting (the rest is in votes.yml) ----
+votes:
+  setup-running: "<success>The vote receiver is running on port <white><port></white>."
+  setup-not-running: "<error>The vote receiver isn't running (port <white><port></white>). Check the console, or receiver.enabled in votes.yml."
+  setup:
+    - "<gray>Give vote sites: your server address, port <white><port></white>, and:"
+    - "<gray> Token (Votifier v2): <click:copy_to_clipboard:'<token>'><hover:show_text:'<gray>Click to copy'><highlight><token></highlight></hover></click>"
+    - "<gray> Public key (v1): <click:copy_to_clipboard:'<key>'><hover:show_text:'<gray>Click to copy'><highlight>click to copy</highlight></hover></click> <dark_gray>(also in data/votifier/rsa/public.key)"
+  test-sent: "<success>Sent a test vote for <white><player></white> from <white><site></white>. It's paid now if they're online, or when they join."
+  test-failed: "<error>The test vote couldn't be sent. Is the vote receiver running? (/vote setup)"
 
 # ---- Coins ----
 economy:

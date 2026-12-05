@@ -272,7 +272,7 @@ public final class UtilityModule extends Module implements Listener {
         }
         if (!settings.flyKeepOnWorldChange()) {
             setFly(p, false);
-            plugin.messages().send(p, "commands.fly.off");
+            plugin.messages().send(p, "commands.fly.disabled");
             return;
         }
         // Next tick: Minecraft may reset flight while the world changes.
@@ -485,10 +485,10 @@ public final class UtilityModule extends Module implements Listener {
                 return;
             }
             module.setFly(target, on);
-            String state = on ? "commands.fly.on" : "commands.fly.off";
-            messages().send(target, state);
+            messages().send(target, on ? "commands.fly.enabled" : "commands.fly.disabled");
             if (target != sender) {
-                messages().send(sender, state + "-other", Placeholder.unparsed("player", target.getName()));
+                messages().send(sender, on ? "commands.fly.on-other" : "commands.fly.off-other",
+                        Placeholder.unparsed("player", target.getName()));
             }
         }
 

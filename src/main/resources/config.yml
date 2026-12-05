@@ -60,6 +60,8 @@ modules:
   firstjoin: true
   # Timed broadcasts (announcements.yml)
   announcements: true
+  # /vote menu and the built-in vote receiver for vote sites (votes.yml)
+  votes: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"

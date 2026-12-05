@@ -87,6 +87,15 @@ public final class Database {
             // 5: where a moderation action came from (a command or the /moderation menus)
             new String[]{
                     "ALTER TABLE punishments ADD COLUMN via TEXT NOT NULL DEFAULT 'command'"
+            },
+            // 6: votes from vote sites; paid is when the reward was paid (NULL = waiting for the player)
+            new String[]{
+                    "CREATE TABLE votes (id INTEGER PRIMARY KEY AUTOINCREMENT, service TEXT NOT NULL, username TEXT NOT NULL,"
+                            + " name_lower TEXT NOT NULL, uuid TEXT, address TEXT, vote_time TEXT NOT NULL,"
+                            + " received INTEGER NOT NULL, protocol TEXT NOT NULL, paid INTEGER,"
+                            + " UNIQUE (service, name_lower, vote_time))",
+                    "CREATE INDEX votes_waiting ON votes(name_lower, paid)",
+                    "CREATE INDEX votes_player ON votes(uuid, received)"
             }
     );
 

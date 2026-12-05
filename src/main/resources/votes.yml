@@ -1,0 +1,99 @@
+# ==============================================================
+#  PHUWMC Core - voting
+# ==============================================================
+# Apply changes with /phuwmc reload votes
+#
+# PHUWMC receives votes from vote sites itself (the Votifier protocol, v1 and v2):
+# no NuVotifier or other vote plugin is needed. Each vote pays its reward once.
+# A vote for a player who is offline is paid the next time they join.
+#
+# Setting up a vote site (run /vote setup in game or in the console):
+#   - Server address: your server's address. Votifier port: the port below.
+#   - Votifier v2 / "token": the token /vote setup shows (sites that ask for a token).
+#   - Votifier v1 / "public key": the public key /vote setup shows (older sites).
+# The port must be open on your host (it's a separate port from the game's).
+#
+# Coming from NuVotifier? Copy its rsa/ folder into plugins/PHUWMC/data/votifier/ and its
+# token into data/votifier/tokens.yml, and your vote sites keep working unchanged.
+#
+# Commands:
+#   /vote                    (phuwmc.vote, everyone)        the voting menu
+#   /vote setup              (phuwmc.vote.admin, Admin)     port, token and public key for vote sites
+#   /vote test <player> [site]  (phuwmc.vote.admin)         sends a real test vote to this server
+
+receiver:
+  enabled: true
+  # The port vote sites send votes to. 8192 is the usual one.
+  port: 8192
+  # Leave empty to listen on every address (normal). Set an IP only if your host asks for it.
+  host: ""
+  # Accept v1 votes (older sites, RSA public key). v2 (token) is always on.
+  v1: true
+  # Log every connection, for finding problems with a vote site.
+  debug: false
+
+# The reward for each vote, unless a site below sets its own.
+reward:
+  coins: 10
+  xp: 50
+
+# Sent to the player when their vote is paid. <site>, <coins>, <coins_amount>, <xp>
+message:
+  - "<accent><bold>Thanks for voting!</bold></accent> <gray>on <white><site></white>: <accent>+<coins_amount></accent> <gray>and <accent>+<xp> XP</accent><gray>."
+sound:
+  - sound: minecraft:entity.player.levelup
+    volume: 0.6
+    pitch: 1.4
+
+# Sent to everyone when a vote arrives ("" for none). <player>, <site>
+broadcast: "<primary><player></primary> <gray>voted on <white><site></white> <dark_gray>»</dark_gray> <highlight><click:run_command:'/vote'>/vote</click></highlight>"
+
+# ---- The /vote menu -------------------------------------------------------------
+menu:
+  title: "<brand><bold>Vote for PHUWMC</bold></brand>"
+  rows: 3
+  # Fills empty slots ("" for none).
+  filler: "minecraft:gray_stained_glass_pane"
+  # A site counts as "voted" for this long after a vote (most sites allow one vote a day).
+  voted-for: 24h
+  voted: "<green>✔ You voted here recently"
+  not-voted: "<yellow>Click to vote!"
+
+# Sent when a site is clicked. <site>, <link>
+link-message:
+  - "<gray>Vote on <white><site></white>: <click:open_url:'<link>'><hover:show_text:'<gray>Opens the vote page'><highlight><underlined>click here</underlined></highlight></hover></click>"
+
+# Each vote site. service = the name the site sends with its votes (shown in the console
+# when a vote arrives: "[Votes] Vote from <service> ..."); it decides which site a vote
+# counts for. coins and xp are optional and replace the reward above for that site.
+sites:
+  example-one:
+    name: "<white>Minecraft Servers"
+    service: "MinecraftServers.org"
+    link: "https://minecraftservers.org/"
+    item: "minecraft:emerald"
+    slot: 11
+    lore:
+      - "<gray>Reward: <coins_amount> <gray>and <accent><xp> XP"
+      - ""
+      - "<status>"
+  example-two:
+    name: "<white>Planet Minecraft"
+    service: "PlanetMinecraft.com"
+    link: "https://www.planetminecraft.com/"
+    item: "minecraft:diamond"
+    slot: 13
+    lore:
+      - "<gray>Reward: <coins_amount> <gray>and <accent><xp> XP"
+      - ""
+      - "<status>"
+  example-three:
+    name: "<white>Minecraft-MP"
+    service: "Minecraft-MP.com"
+    link: "https://minecraft-mp.com/"
+    item: "minecraft:gold_ingot"
+    slot: 15
+    lore:
+      - "<gray>Reward: <coins_amount> <gray>and <accent><xp> XP"
+      - ""
+      - "<status>"
