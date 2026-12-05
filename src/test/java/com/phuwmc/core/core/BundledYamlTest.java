@@ -18,9 +18,15 @@ class BundledYamlTest {
     @Test
     void noKeyIsReadAsABoolean() {
         List<String> bad = new ArrayList<>();
-        File[] files = new File("src/main/resources").listFiles((d, n) -> n.endsWith(".yml") && !n.equals("plugin.yml"));
+        File[] files = new File("src/main/resources").listFiles((d, n) -> n.endsWith(".yml"));
         for (File f : files) {
-            YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
+            YamlConfiguration y = new YamlConfiguration();
+            try {
+                y.load(f);
+            } catch (Exception e) {
+                bad.add(f.getName() + " doesn't load: " + e.getMessage());
+                continue;
+            }
             for (String key : y.getKeys(true)) {
                 for (String part : key.split("\\.")) {
                     if (part.equals("true") || part.equals("false")) {
