@@ -127,7 +127,7 @@ actions:
   history: {material: WRITABLE_BOOK, name: "<primary>History", lore: ["<gray>Latest:", "<recent>", "", "<highlight>Click for everything"]}
 
 # The duration picker, reason picker and review screen.
-# <action> <player> <duration> <kind> (Temporary/Permanent) <reason>; <to> on - and +; <preset>; <limit>; <text>
+# <action> <player> <duration> <kind> (Temporary/Permanent) <reason>; <to> on - and +; <preset>; <limit>; <choice> (a reason)
 picker:
   decrease: {material: RED_STAINED_GLASS, name: "<red><bold>◀ Shorter", lore: ["<gray>Change to <white><to>"]}
   decrease-none: {material: GRAY_STAINED_GLASS, name: "<dark_gray>◀ Shortest", lore: []}
@@ -141,11 +141,11 @@ picker:
   preset-locked: {material: GRAY_DYE, name: "<dark_gray><preset>", lore: ["<red>Over your limit (<limit>)"]}
   custom: {material: NAME_TAG, name: "<highlight>Custom duration…", lore: ["<gray>Type one, e.g. 2d12h"]}
   next: {material: LIME_CONCRETE, name: "<success><bold>Next: reason »", lore: ["<gray><duration> <kind>"]}
-  reason: {material: PAPER, name: "<white><text>", lore: ["<highlight>Click to use this reason"]}
+  reason: {material: PAPER, name: "<white><choice>", lore: ["<highlight>Click to use this reason"]}
   type-reason: {material: WRITABLE_BOOK, name: "<highlight><bold>Type a reason…", lore: ["<gray>Opens a text box."]}
   type-warning: {material: WRITABLE_BOOK, name: "<highlight><bold>Type the warning…", lore: ["<gray>Opens a text box.", "<gray>The player sees this text."]}
   type-kick: {material: WRITABLE_BOOK, name: "<highlight><bold>Type a kick message…", lore: ["<gray>Opens a text box.", "<gray>Shown on their kick screen."]}
-  default-reason: {material: BOOK, name: "<gray>No reason given", lore: ["<gray>Uses: <white><text>"]}
+  default-reason: {material: BOOK, name: "<gray>No reason given", lore: ["<gray>Uses: <white><choice>"]}
   review-duration: {material: CLOCK, name: "<yellow><bold><duration>", lore: ["<kind>", "", "<highlight>Click to change"]}
   review-permanent: {material: CLOCK, name: "<red><bold>PERMANENT", lore: ["<kind>", "", "<highlight>Click to change"]}
   review-reason: {material: BOOK, name: "<white>Reason", lore: ["<gray><reason>", "", "<highlight>Click to change"]}

@@ -911,7 +911,7 @@ public final class ModerationGui {
         List<String> reasons = settings.reasons();
         for (int i = 0; i < Math.min(reasons.size(), slots.length); i++) {
             String r = reasons.get(i);
-            menu.set(slots[i], spec(picker(), "reason", TagResolver.resolver(tags, Placeholder.unparsed("text", r))),
+            menu.set(slots[i], spec(picker(), "reason", TagResolver.resolver(tags, Placeholder.unparsed("choice", r))),
                     (p, c) -> openReview(p, d.withReason(r)));
         }
         menu.set(13, spec(picker(), d.type() == Type.WARN ? "type-warning" : d.type() == Type.KICK ? "type-kick" : "type-reason", tags),
@@ -924,7 +924,7 @@ public final class ModerationGui {
             }
         });
         menu.set(40, spec(picker(), "default-reason", TagResolver.resolver(tags,
-                Placeholder.unparsed("text", m.settings().defaultReason()))), (p, c) -> openReview(p, d.withReason(null)));
+                Placeholder.unparsed("choice", m.settings().defaultReason()))), (p, c) -> openReview(p, d.withReason(null)));
         frame(menu);
         menu.open(viewer);
     }
