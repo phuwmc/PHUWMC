@@ -168,7 +168,7 @@ check("Unknown or incomplete command" in tail, "a Guest can't use /moderation (h
 check("Please read our rules" not in m2, "verified players are not reminded again")
 check(any(re.match(r"^[^\s\[]+ \[2\] Newbie: back again everyone", l) for l in console), "the check mark and new level stay after rejoining")
 check(any(l.startswith("✔ [1] Newbie") for l in console), "without a 'check' pack glyph, :check: falls back to ✔")
-raw = "\n".join(again.get("rawChat", []))
+raw = "\n".join(r for r in again.get("rawChat", []) if "back again everyone" in r)
 print("raw chat:", raw[:1500])
 check("Playtime:" in raw and "Joined:" in raw and "Rank:" in raw, "hovering a name in chat shows rank, playtime and join date")
 check("Team:" not in raw, "the Team line is left out for a player without a team")
