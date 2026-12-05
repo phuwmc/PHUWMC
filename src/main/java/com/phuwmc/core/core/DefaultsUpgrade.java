@@ -28,7 +28,9 @@ public final class DefaultsUpgrade {
             // The verified check and level in chat and the tab list.
             new Upgrade("chat-tags", List.of("chat.yml", "tab.yml")),
             // The PHUWMC server-list MOTDs (red branding, version line).
-            new Upgrade("motd-2", List.of("motd.yml")));
+            new Upgrade("motd-2", List.of("motd.yml")),
+            // Players see their own rank tag in third-person view.
+            new Upgrade("own-nametag", List.of("nametags.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

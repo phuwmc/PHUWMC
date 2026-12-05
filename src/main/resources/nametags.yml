@@ -37,8 +37,9 @@ sneak-opacity-percent: 40
 # How far away tags can be seen (1.0 = normal entity range).
 view-range: 1.0
 
-# Hide your own tag (visible otherwise in third-person view).
-hide-own-tag: true
+# false = you see your own rank tag above your head in third-person view (F5).
+# true = only other players see it.
+hide-own-tag: false
 
 # How often (in ticks) the text is redrawn for animations and placeholders.
 # Rank and AFK changes always update immediately. 0 = only on changes.

@@ -9,32 +9,35 @@ const OUT = process.argv[2] || "bot-log.json";
 const result = { sessions: [], commands: [], errors: [] };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Text of an item's name, whatever form the client library gives it in.
+// All the text in an item or title, whatever form the client library gives it in
+// (plain strings, chat JSON, or NBT with {type, value} wrappers).
+const NOT_TEXT = new Set(["string", "compound", "list", "byte", "int", "short", "long", "float", "double", "end"]);
+function deepText(o, out = []) {
+  if (o === null || o === undefined) return out;
+  if (typeof o === "string") {
+    if (!NOT_TEXT.has(o) && !/^#[0-9a-fA-F]{6}$/.test(o) && !/^[a-z_]+$/.test(o)) {
+      try { const j = JSON.parse(o); if (typeof j === "object") return deepText(j, out); } catch (e) { /* plain */ }
+      out.push(o);
+    }
+    return out;
+  }
+  if (Array.isArray(o)) { o.forEach((x) => deepText(x, out)); return out; }
+  if (typeof o === "object") {
+    for (const [k, v] of Object.entries(o)) {
+      if (["color", "font", "type", "insertion"].includes(k)) continue;
+      deepText(v, out);
+    }
+  }
+  return out;
+}
 function itemName(item) {
   if (!item) return "";
-  let n = item.customName || item.displayName || item.name || "";
-  if (typeof n !== "string") n = JSON.stringify(n);
-  try { const j = JSON.parse(n); n = flatten(j); } catch (e) { /* plain text */ }
-  return n;
-}
-function flatten(j) {
-  if (typeof j === "string") return j;
-  if (Array.isArray(j)) return j.map(flatten).join("");
-  if (j && typeof j === "object") {
-    let t = (j.text !== undefined ? (typeof j.text === "object" ? j.text.value : j.text) : "") || "";
-    let extra = j.extra; if (extra && extra.value) extra = extra.value.value || extra.value;
-    if (Array.isArray(extra)) t += extra.map(flatten).join("");
-    return t;
-  }
-  return String(j);
+  return deepText([item.customName, item.components, item.nbt]).join("");
 }
 function snapshot(window) {
   const items = {};
   window.slots.forEach((it, i) => { if (it && i < window.inventoryStart) items[i] = itemName(it); });
-  let title = window.title;
-  if (typeof title !== "string") title = JSON.stringify(title);
-  try { title = flatten(JSON.parse(title)); } catch (e) { /* plain */ }
-  return { title, items };
+  return { title: deepText(window.title).join(""), items };
 }
 function nextWindow(bot, ms = 5000) {
   return new Promise((resolve) => {
@@ -132,6 +135,9 @@ async function say(bot, text, wait = 2600) {
     staff.session.label = "staff";
     const menus = (result.menus = []);
     await sleep(4000);
+    // Its own rank tag (a text display) should be sent to it, for third-person view.
+    result.ownTag = Object.values(staff.bot.entities).some((e) => e.name === "text_display"
+      && deepText(e.metadata).join("").includes("Staffer"));
     let w = nextWindow(staff.bot);
     staff.bot.chat("/moderation");
     let win = await w;
