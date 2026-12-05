@@ -135,9 +135,9 @@ async function say(bot, text, wait = 2600) {
     staff.session.label = "staff";
     const menus = (result.menus = []);
     await sleep(4000);
-    // Its own rank tag (a text display) should be sent to it, for third-person view.
+    // Its own rank tag ("MOD", a text display) should be sent to it, for third-person view. Newbie is a Guest, so has no tag.
     result.ownTag = Object.values(staff.bot.entities).some((e) => e.name === "text_display"
-      && deepText(e.metadata).join("").includes("Staffer"));
+      && deepText(e.metadata).join("").includes("MOD"));
     let w = nextWindow(staff.bot);
     staff.bot.chat("/moderation");
     let win = await w;
