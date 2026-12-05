@@ -22,8 +22,9 @@ public final class RankCommand extends CoreCommand {
     public static final String VIEW = "phuwmc.rank.view";
     public static final String SET = "phuwmc.rank.set";
     public static final String RELOAD = "phuwmc.rank.reload";
+    public static final String TAG = "phuwmc.rank.tag";
 
-    private static final List<String> SUBCOMMANDS = List.of("list", "view", "set", "remove", "reload", "help");
+    private static final List<String> SUBCOMMANDS = List.of("list", "view", "set", "remove", "tag", "reload", "help");
 
     private final RankModule ranks;
 
@@ -57,6 +58,7 @@ public final class RankCommand extends CoreCommand {
                     usage(sender, "/rank set <player> <rank>");
                 }
             }
+            case "tag" -> tag(sender, args);
             case "remove" -> {
                 if (args.length == 2) {
                     remove(sender, args[1]);
@@ -162,6 +164,62 @@ public final class RankCommand extends CoreCommand {
         });
     }
 
+    /** /rank tag add|remove <player> <tag>, /rank tag list [player] */
+    private void tag(CommandSender sender, String[] args) {
+        String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
+        if (action.equals("list") || action.isEmpty()) {
+            if (args.length >= 3) {
+                if (!require(sender, VIEW)) {
+                    return;
+                }
+                resolve(sender, args[2]).ifPresent(target -> {
+                    List<String> held = ranks.tagsOf(target.uuid());
+                    messages().send(sender, held.isEmpty() ? "rank.tags-none" : "rank.tags-player",
+                            Placeholder.unparsed("player", target.name()),
+                            Placeholder.component("tags", com.phuwmc.core.core.Text.parse(ranks.tagsMiniMessage(target.uuid()))),
+                            Placeholder.unparsed("ids", String.join(", ", held)));
+                });
+                return;
+            }
+            List<String> lines = new ArrayList<>();
+            for (RankTag t : ranks.tags().values()) {
+                lines.add(t.display() + " <white>" + com.phuwmc.core.core.Text.escape(t.name()) + "</white> <dark_gray>(" + t.id() + ")</dark_gray>");
+            }
+            messages().send(sender, "rank.tags-list", Placeholder.component("tags",
+                    com.phuwmc.core.core.Text.parse(lines.isEmpty() ? "<gray>none" : String.join("<gray>, ", lines))));
+            return;
+        }
+        if (!action.equals("add") && !action.equals("remove") || args.length != 4) {
+            usage(sender, "/rank tag add|remove <player> <tag>  or  /rank tag list [player]");
+            return;
+        }
+        if (!require(sender, TAG)) {
+            return;
+        }
+        RankTag tag = ranks.tags().get(args[3].toLowerCase(Locale.ROOT));
+        if (tag == null) {
+            messages().send(sender, "rank.unknown-tag", Placeholder.unparsed("input", args[3]),
+                    Placeholder.unparsed("tags", String.join(", ", ranks.tags().keySet())));
+            return;
+        }
+        boolean add = action.equals("add");
+        resolve(sender, args[2]).ifPresent(target -> {
+            if (!ranks.setTag(target, tag, add)) {
+                messages().send(sender, add ? "rank.tag-already" : "rank.tag-not-held", Placeholder.unparsed("player", target.name()),
+                        Placeholder.unparsed("tag", tag.name()));
+                return;
+            }
+            plugin.getLogger().info(sender.getName() + (add ? " gave " : " took ") + target.name() + " the tag " + tag.id());
+            TagResolver tags = TagResolver.resolver(Placeholder.unparsed("player", target.name()),
+                    Placeholder.unparsed("tag", tag.name()), Placeholder.component("display", com.phuwmc.core.core.Text.parse(tag.display())));
+            messages().send(sender, add ? "rank.tag-added" : "rank.tag-removed", tags);
+            Player player = plugin.getServer().getPlayer(target.uuid());
+            if (player != null && !player.equals(sender)) {
+                messages().send(player, add ? "rank.tag-added-notify" : "rank.tag-removed-notify", tags);
+            }
+        });
+    }
+
     private void reload(CommandSender sender) {
         if (!require(sender, RELOAD)) {
             return;
@@ -215,6 +273,7 @@ public final class RankCommand extends CoreCommand {
                     case "view" -> VIEW;
                     case "set", "remove" -> SET;
                     case "reload" -> RELOAD;
+                    case "tag" -> VIEW;
                     default -> null;
                 };
                 if (node == null || sender.hasPermission(node)) {
@@ -234,6 +293,22 @@ public final class RankCommand extends CoreCommand {
             }
         } else if (args.length == 3 && args[0].equalsIgnoreCase("set") && canSet) {
             options.addAll(ranks.registry().ids());
+        }
+        if (args[0].equalsIgnoreCase("tag")) {
+            boolean canTag = sender.hasPermission(TAG);
+            if (args.length == 2) {
+                options.clear();
+                options.add("list");
+                if (canTag) {
+                    options.addAll(List.of("add", "remove"));
+                }
+            } else if (args.length == 3) {
+                options.clear();
+                options.addAll(visiblePlayers(sender));
+            } else if (args.length == 4 && canTag) {
+                options.clear();
+                options.addAll(ranks.tags().keySet());
+            }
         }
         return options;
     }

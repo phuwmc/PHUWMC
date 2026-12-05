@@ -222,7 +222,11 @@ rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "level Tester" "
     "phuwmc reload antispam" "phuwmc reload community" "moderation" "phuwmc reload moderation" \
     "announcements list" "announcements toggle tips" "announcements list" "announcements toggle tips" \
     "announcements preview discord 2" "announcements broadcast discord 2" "announcements next" \
-    "announcements broadcast nope" "announcements broadcast rules 7" "announcements reload"
+    "announcements broadcast nope" "announcements broadcast rules 7" "announcements reload" \
+    "rank tag add Tester bt" "rank tag add Tester bt" "rank tag add Tester nope" "rank tag list Tester" "rank tag list" \
+    "rank view Tester"
+cp plugins/PHUWMC/data/players.yml players-with-tag.yml
+rc4 "rank tag remove Tester bt" "rank tag list Tester"
 
 # Voting: votes sent exactly the way vote sites send them, to the built-in receiver.
 VOTES="$PWD/votes.txt"; : > "$VOTES"
@@ -438,6 +442,13 @@ check "grep -q \"There's no announcement called nope\" '$OUT4' && grep -q \"isn'
 check "grep -q 'Reloaded 3 announcements' '$OUT4'" "/announcements reload"
 check "cmp -s plugins/PHUWMC/announcements.yml '$ROOT/src/main/resources/announcements.yml'" "toggling twice leaves announcements.yml exactly as it was (only the enabled: line is ever changed)"
 check "grep -q 'last-sent' plugins/PHUWMC/data/announcements.yml" "the schedule is saved for restarts"
+
+# Extra rank tags (Build Team).
+check "grep -q 'Gave Tester the .*Build Team tag' '$OUT4' && grep -q 'Tester already has the Build Team tag' '$OUT4'" "/rank tag add gives the Build Team tag (once)"
+check "grep -q 'Unknown tag nope' '$OUT4'" "unknown tags are explained"
+check "grep -q \"Tester's tags: .*(bt)\" '$OUT4' && grep -q 'Build Team (bt)' '$OUT4'" "/rank tag list shows a player's tags and all tags"
+check "grep -A3 'Tester' players-with-tag.yml | grep -q 'bt'" "the tag is saved in players.yml"
+check "grep -q 'Took the .*Build Team tag from Tester' '$OUT4' && grep -q 'Tester has no tags' '$OUT4'" "/rank tag remove takes it away"
 
 # Voting.
 check "grep -q 'Receiving votes on port 8192' '$LOG'" "the vote receiver opens port 8192"

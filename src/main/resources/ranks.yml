@@ -133,6 +133,18 @@ ranks:
     # so nothing is needed here. Use a - entry to take one away, e.g. - phuwmc.hideplayers
     permissions: []
 
+# Extra tags a player can have on top of their rank, as many as they like: for teams such as
+# the Build Team, which staff and ranked players can be part of too. A player's tags sit to
+# the LEFT of their rank tag in chat, the tab list and nametags, in the order listed here.
+#   /rank tag add <player> bt      /rank tag remove <player> bt      /rank tag list [player]
+#   display       MiniMessage; :bt: is your resource pack's glyph (⚒ from glyphs.yml without a pack)
+#   permissions   extra permissions for holders (they also get phuwmc.tag.<id>)
+tags:
+  bt:
+    name: "Build Team"
+    display: "<white>:bt:</white>"
+    permissions: []
+
 # Permission updates PHUWMC has already added to this file. Don't edit.
 applied-upgrades:
   - 2.0-staff-commands

@@ -263,6 +263,10 @@ async function say(bot, text, wait = 2600) {
     await say(staff.bot, "/team invite Newbie");
     await say(bot, "/team accept");
     await say(bot, "/team info", 3000);
+    // Build Team tag (an extra tag on top of the rank), for a Guest and for a Mod.
+    result.tagGive = [await rcon("rank tag add Newbie bt"), await rcon("rank tag add Staffer bt")];
+    await sleep(1000);
+    await say(staff.bot, "build team hello");
     await say(bot, "team chat check");
     await say(bot, "/team tp Staffer", 5500); // 3-second countdown; the bot stands still
     await say(bot, "/coins");

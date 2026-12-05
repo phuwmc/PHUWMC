@@ -27,8 +27,19 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class PlayerRankStore {
 
-    /** @param name last known username, used to find offline players; may be empty */
-    public record Entry(String rankId, String name) {
+    /**
+     * @param rankId assigned rank, or null (the default rank) for a player who only has tags
+     * @param name   last known username, used to find offline players; may be empty
+     * @param tags   extra tags (e.g. bt), never null
+     */
+    public record Entry(String rankId, String name, List<String> tags) {
+        public Entry {
+            tags = tags == null ? List.of() : List.copyOf(tags);
+        }
+
+        Entry(String rankId, String name) {
+            this(rankId, name, List.of());
+        }
     }
 
     private final Path file;
@@ -66,10 +77,15 @@ public final class PlayerRankStore {
                 throw new InvalidConfigurationException("Invalid player UUID: " + key);
             }
             String rankId = players.getString(key + ".rank");
-            if (rankId == null || rankId.isBlank()) {
+            List<String> tags = new java.util.ArrayList<>();
+            for (String t : players.getStringList(key + ".tags")) {
+                tags.add(t.toLowerCase(Locale.ROOT));
+            }
+            if ((rankId == null || rankId.isBlank()) && tags.isEmpty()) {
                 throw new InvalidConfigurationException("Missing rank for " + key);
             }
-            entries.put(uuid, new Entry(rankId.toLowerCase(Locale.ROOT), players.getString(key + ".name", "")));
+            entries.put(uuid, new Entry(rankId == null || rankId.isBlank() ? null : rankId.toLowerCase(Locale.ROOT),
+                    players.getString(key + ".name", ""), tags));
         }
     }
 
@@ -78,14 +94,48 @@ public final class PlayerRankStore {
     }
 
     public void set(UUID uuid, String name, String rankId) {
-        entries.put(uuid, new Entry(rankId, name));
+        Entry old = entries.get(uuid);
+        entries.put(uuid, new Entry(rankId, name, old == null ? List.of() : old.tags()));
         save();
     }
 
-    /** @return false if the player had no assigned rank */
+    /** Removes the assigned rank (tags stay). @return false if the player had no assigned rank */
     public boolean remove(UUID uuid) {
-        if (entries.remove(uuid) == null) {
+        Entry old = entries.get(uuid);
+        if (old == null || old.rankId() == null) {
             return false;
+        }
+        if (old.tags().isEmpty()) {
+            entries.remove(uuid);
+        } else {
+            entries.put(uuid, new Entry(null, old.name(), old.tags()));
+        }
+        save();
+        return true;
+    }
+
+    public List<String> tags(UUID uuid) {
+        Entry e = entries.get(uuid);
+        return e == null ? List.of() : e.tags();
+    }
+
+    /** @return false if nothing changed */
+    public boolean setTag(UUID uuid, String name, String tag, boolean has) {
+        Entry old = entries.get(uuid);
+        List<String> tags = new java.util.ArrayList<>(old == null ? List.of() : old.tags());
+        if (has == tags.contains(tag)) {
+            return false;
+        }
+        if (has) {
+            tags.add(tag);
+        } else {
+            tags.remove(tag);
+        }
+        String rankId = old == null ? null : old.rankId();
+        if (rankId == null && tags.isEmpty()) {
+            entries.remove(uuid);
+        } else {
+            entries.put(uuid, new Entry(rankId, old == null || old.name().isEmpty() ? name : old.name(), tags));
         }
         save();
         return true;
@@ -95,7 +145,7 @@ public final class PlayerRankStore {
     public void updateName(UUID uuid, String name) {
         Entry entry = entries.get(uuid);
         if (entry != null && !Objects.equals(entry.name(), name)) {
-            entries.put(uuid, new Entry(entry.rankId(), name));
+            entries.put(uuid, new Entry(entry.rankId(), name, entry.tags()));
             save();
         }
     }
@@ -125,7 +175,12 @@ public final class PlayerRankStore {
         yaml.createSection("players");
         new TreeMap<>(entries).forEach((uuid, entry) -> {
             yaml.set("players." + uuid + ".name", entry.name());
-            yaml.set("players." + uuid + ".rank", entry.rankId());
+            if (entry.rankId() != null) {
+                yaml.set("players." + uuid + ".rank", entry.rankId());
+            }
+            if (!entry.tags().isEmpty()) {
+                yaml.set("players." + uuid + ".tags", entry.tags());
+            }
         });
         writer.write(file, yaml.saveToString());
     }

@@ -24,6 +24,8 @@ symbols:
   check: "✔"
   # The coin symbol (economy.yml) when the resource pack has no coin_gold glyph.
   coin_gold: "⛃"
+  # The Build Team tag (ranks.yml) when the resource pack has no bt glyph.
+  bt: "⚒"
   cross: "✖"
   vip: "✯"
   # Fantasy & RPG

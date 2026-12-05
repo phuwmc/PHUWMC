@@ -203,6 +203,24 @@ ranks:
 
 **Applying changes.** Changing a rank (with `/rank set` or `/rank reload`) updates the player's permissions, chat style and tab list straight away, with no rejoin needed.
 
+
+### Extra tags (Build Team)
+
+Besides their one rank, a player can hold any number of **tags**: for teams such as the Build Team, which staff and ranked players can be part of too. Tags sit to the **left** of the rank tag in chat, the tab list and nametags, e.g. `⚒ ADMIN Phuw`.
+
+```yaml
+tags:
+  bt:
+    name: "Build Team"
+    display: "<white>:bt:</white>"   # your pack's bt glyph (⚒ without a pack)
+    permissions: []                  # extra permissions for holders (they also get phuwmc.tag.bt)
+```
+
+- `/rank tag add <player> bt`, `/rank tag remove <player> bt` (`phuwmc.rank.tag`, Admins), `/rank tag list [player]`.
+- Tags are saved with the player in `data/players.yml` and kept when their rank changes or is removed.
+- Add more tags under `tags:`; their order there is the order they're shown in. If your `ranks.yml` is older and has no `tags:` section, the Build Team tag above is used; copy the section in to change it.
+- Placeholders: `%rank_prefix%` and `%rank_tag%` now include tags first; `%rank_tags%` is the tags alone, and `%rank_prefix_only%` the rank tag alone.
+
 ## 5. Chat (`chat.yml`)
 
 ```yaml

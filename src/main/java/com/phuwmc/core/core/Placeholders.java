@@ -67,6 +67,13 @@ public final class Placeholders {
         return text != null && TOKEN.matcher(text).find();
     }
 
+    /** Extra tags, then the rank's own tag, separated by a space. */
+    private String rankTag(Player player, Rank rank) {
+        String tags = plugin.rankTags(player.getUniqueId());
+        String own = rank == null || !rank.showPrefix() ? "" : rank.prefixMiniMessage();
+        return tags.isEmpty() ? own : own.isEmpty() ? tags : tags + " " + own;
+    }
+
     private interface Resolver {
         String resolve(String key);
     }
@@ -144,9 +151,15 @@ public final class Placeholders {
             case "rank_name" -> rank == null ? "" : Text.escape(rank.displayName());
             case "rank_id" -> rank == null ? "" : rank.id();
             // Every tag is closed explicitly, so the colour and bold never spill onto the text after it.
-            case "rank_prefix" -> rank == null || !rank.showPrefix() ? "" : rank.prefixMiniMessage() + " ";
+            // Extra tags (Build Team...) come first, to the left of the rank tag.
+            case "rank_prefix" -> {
+                String tag = rankTag(player, rank);
+                yield tag.isEmpty() ? "" : tag + " ";
+            }
             // The prefix without the trailing space; used on nametags.
-            case "rank_tag" -> rank == null || !rank.showPrefix() ? "" : rank.prefixMiniMessage();
+            case "rank_tag" -> rankTag(player, rank);
+            case "rank_tags" -> plugin.rankTags(player.getUniqueId());
+            case "rank_prefix_only" -> rank == null || !rank.showPrefix() ? "" : rank.prefixMiniMessage() + " ";
             case "rank_color" -> rank == null ? "<white>" : Text.colorTag(plugin.nameColor(rank).primary());
             case "afk" -> plugin.afkTag(player);
             default -> null;

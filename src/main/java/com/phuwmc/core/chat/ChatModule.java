@@ -112,11 +112,16 @@ public final class ChatModule extends Module implements Listener {
 
         Component prefix = Component.empty();
         Component rankName = Component.empty();
+        // Extra tags (Build Team...) sit to the left of the rank tag.
+        String tags = current.prefixesEnabled() ? plugin.rankTags(source.getUniqueId()) : "";
+        if (!tags.isEmpty()) {
+            prefix = Component.text().append(Text.parse(tags)).append(Component.space()).build();
+        }
         if (rank != null) {
             rankName = rank.displayComponent();
             if (current.prefixesEnabled() && rank.showPrefix()) {
                 // The space sits outside the styled tag so it is never bold.
-                prefix = Component.text().append(rank.prefixComponent()).append(Component.space()).build();
+                prefix = Component.text().append(prefix).append(rank.prefixComponent()).append(Component.space()).build();
             }
         }
 

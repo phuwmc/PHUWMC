@@ -52,6 +52,8 @@ public final class RankModule extends Module implements Listener {
             return ReloadResult.FAILED;
         }
         registry = loaded.value();
+        ConfigFile.Loaded<Map<String, RankTag>> tagsLoaded = file.load(RankTag::readAll);
+        tags = tagsLoaded.value() != null ? tagsLoaded.value() : Map.of();
 
         Path data = plugin.getDataFolder().toPath().resolve("data").resolve("players.yml");
         migrateFromSimpleChat(data);
@@ -80,6 +82,10 @@ public final class RankModule extends Module implements Listener {
         Map<UUID, Rank> before = new HashMap<>();
         plugin.getServer().getOnlinePlayers().forEach(p -> before.put(p.getUniqueId(), rankOf(p.getUniqueId())));
         registry = loaded.value();
+        ConfigFile.Loaded<Map<String, RankTag>> tagsLoaded = file.load(RankTag::readAll);
+        if (tagsLoaded.value() != null) {
+            tags = tagsLoaded.value();
+        }
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             applyPermissions(player);
             // Fired for everyone, because colours and prefixes may have changed even if the rank did not.
@@ -97,6 +103,43 @@ public final class RankModule extends Module implements Listener {
 
     // ---- Public API -------------------------------------------------------------------
 
+    private volatile Map<String, RankTag> tags = Map.of();
+
+    /** Every tag in ranks.yml, in display order. */
+    public Map<String, RankTag> tags() {
+        return tags;
+    }
+
+    /** The tag ids a player holds (only ones still in ranks.yml), in display order. */
+    public java.util.List<String> tagsOf(UUID uuid) {
+        if (store == null) {
+            return java.util.List.of();
+        }
+        java.util.List<String> held = store.tags(uuid);
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String id : tags.keySet()) {
+            if (held.contains(id)) {
+                out.add(id);
+            }
+        }
+        return out;
+    }
+
+    /** The player's tags as MiniMessage, separated by spaces, no trailing space ("" for none). Any thread. */
+    public String tagsMiniMessage(UUID uuid) {
+        return store == null ? "" : RankTag.join(tags, store.tags(uuid));
+    }
+
+    /** Gives or takes a tag. @return false if nothing changed */
+    public boolean setTag(Target target, RankTag tag, boolean has) {
+        Rank rank = rankOf(target.uuid());
+        if (!store.setTag(target.uuid(), target.name(), tag.id(), has)) {
+            return false;
+        }
+        changed(target, rank);
+        return true;
+    }
+
     public RankRegistry registry() {
         return registry;
     }
@@ -108,6 +151,7 @@ public final class RankModule extends Module implements Listener {
             return current.defaultRank();
         }
         return store.get(uuid)
+                .filter(entry -> entry.rankId() != null)
                 .flatMap(entry -> current.get(entry.rankId()))
                 .orElse(current.defaultRank());
     }
@@ -189,6 +233,11 @@ public final class RankModule extends Module implements Listener {
         PermissionAttachment attachment = player.addAttachment(plugin);
         attachment.setPermission(rank.groupPermission(), true);
         rank.permissions().forEach(attachment::setPermission);
+        for (String id : tagsOf(player.getUniqueId())) {
+            RankTag t = tags.get(id);
+            attachment.setPermission(t.permission(), true);
+            t.permissions().forEach(attachment::setPermission);
+        }
         attachments.put(player.getUniqueId(), attachment);
         // Refreshes which commands the player's client shows and can tab-complete.
         player.updateCommands();

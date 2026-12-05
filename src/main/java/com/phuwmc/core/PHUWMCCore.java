@@ -615,6 +615,12 @@ public final class PHUWMCCore extends JavaPlugin {
         return module != null && module.isEnabled() ? module.rankOf(uuid) : null;
     }
 
+    /** A player's extra tags (e.g. Build Team) as MiniMessage, space-separated, "" for none. Any thread. */
+    public String rankTags(UUID uuid) {
+        RankModule module = ranks;
+        return module != null && module.isEnabled() ? module.tagsMiniMessage(uuid) : "";
+    }
+
     /** Username colour or gradient for a rank, respecting chat.yml's color-usernames setting. */
     public ColorSpec nameColor(Rank rank) {
         ChatModule chatModule = chat;
