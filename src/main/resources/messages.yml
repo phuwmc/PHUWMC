@@ -5,8 +5,45 @@
 # Words in <angle brackets> such as <player> are filled in by the plugin.
 # Set a message to "" to stop it being sent.
 # Missing messages fall back to the built-in text, so this file stays valid after updates.
+#
+# HOW MESSAGES ARE FORMATTED
+# A message can be one line, as below. It is then shown in the "default" style
+# (the prefix, then the text). For full control, write it as a section instead:
+#
+#   no-permission:
+#     style: error            # one of the styles below
+#     text: "You can't do that."   # one line, or a list of lines
+#     channel: chat           # chat or actionbar
+#     sound:                  # optional, played to that player only
+#       - sound: minecraft:block.note_block.bass
+#         pitch: 0.8
+#
+# Everything uses MiniMessage: HEX (<#ED1C43>), gradients, <bold> <italic> <underlined>
+# <strikethrough>, branding tags (<primary>, <success>...), glyphs (:check:), Unicode,
+# <newline>, and <click:...>/<hover:...> for clickable and hoverable text.
 
+# The main prefix, used as <prefix> in any message or style.
 prefix: "<dark_gray>[<brand>PHUWMC</brand>]</dark_gray> "
+
+# More prefixes, used as <prefix:name>.
+prefixes:
+  staff: "<dark_gray>[<primary>Staff</primary>]</dark_gray> "
+  announcement: "<dark_gray>[<brand>PHUWMC</brand>]</dark_gray> "
+  notify: "<dark_gray>[<accent>!</accent>]</dark_gray> "
+
+# Reusable formats. <message> is where the text goes; colours set here are the
+# text's colour unless the text sets its own. Announcements and any message written
+# as a section (see above) can use these by name.
+styles:
+  default: "<prefix><message>"
+  info: "<prefix><gray><message>"
+  success: "<prefix><success><message>"
+  error: "<prefix><error><message>"
+  denied: "<prefix><error><message>"
+  notify: "<prefix:notify><white><message>"
+  staff: "<prefix:staff><gray><message>"
+  announcement: "<message>"
+  plain: "<message>"
 
 no-permission: "<red>You don't have permission to do that."
 player-only: "<red>Only players can use this command."
@@ -332,3 +369,49 @@ levels:
   top-line-you: "<dark_gray>#<position></dark_gray> <tag> <highlight><player></highlight> <dark_gray><xp> XP (you)"
   top-empty: "<gray>Nobody has any XP yet."
   top-more: "<gray>Next page: <highlight>/leveltop <next></highlight>"
+
+# /announcements. These use the section format (style + text), as examples of it.
+announcements:
+  help:
+    - "<brand><bold>Announcements</bold></brand>"
+    - "<highlight>/announcements list</highlight> <dark_gray>-</dark_gray> <gray>every announcement and when it's next"
+    - "<highlight>/announcements toggle <id></highlight> <dark_gray>-</dark_gray> <gray>switch one on or off"
+    - "<highlight>/announcements broadcast <id> [n]</highlight> <dark_gray>-</dark_gray> <gray>send one now"
+    - "<highlight>/announcements preview <id> [n]</highlight> <dark_gray>-</dark_gray> <gray>see it yourself first"
+    - "<highlight>/announcements next [send]</highlight> <dark_gray>-</dark_gray> <gray>what's next (or send it now)"
+    - "<highlight>/announcements reload</highlight> <dark_gray>-</dark_gray> <gray>reload announcements.yml"
+  reloaded:
+    style: success
+    text: "Reloaded <white><count></white> announcements<warnings>."
+  reload-failed:
+    style: error
+    text: "announcements.yml has an error, so the old announcements are still running. See the console."
+  toggled-on:
+    style: success
+    text: "Announcement <white><id></white> is now <bold>on</bold>."
+  toggled-off:
+    style: info
+    text: "Announcement <white><id></white> is now <bold>off</bold>."
+  sent:
+    style: success
+    text: "Sent <white><id></white> to <white><players></white> player(s)."
+  next:
+    style: info
+    text: "Next: <white><id></white> (message <message>) in <white><in></white>."
+  none-on:
+    style: info
+    text: "No announcements are on."
+  unknown:
+    style: error
+    text: "There's no announcement called <white><id></white>. Announcements: <white><ids></white>"
+  bad-number:
+    style: error
+    text: "<white><input></white> isn't a message number. This one has <white><count></white>."
+  list-header:
+    style: default
+    text: "<white><count></white> <gray>announcements:"
+  list-empty:
+    style: info
+    text: "None yet. Add some under announcements: in announcements.yml."
+  list-line-on: " <success>●</success> <white><id></white> <dark_gray>every <interval>, <mode>, <messages> message(s)</dark_gray> <gray>next in <white><next>"
+  list-line-off: " <dark_gray>○ <gray><id></gray> every <interval>, <mode>, <messages> message(s) (off)"

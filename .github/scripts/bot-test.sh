@@ -26,6 +26,19 @@ STAFF_UUID=$(python3 -c "import hashlib,uuid; h=bytearray(hashlib.md5(b'OfflineP
 mkdir -p plugins/PHUWMC/data
 printf 'players:\n  %s:\n    name: Staffer\n    rank: mod\n' "$STAFF_UUID" > plugins/PHUWMC/data/players.yml
 
+# A fast announcement for the test: first after 5 s, then every 20 s, rotating.
+cat > plugins/PHUWMC/announcements.yml <<'AEOF'
+first-delay: 5s
+min-gap: 5s
+announcements:
+  test:
+    interval: 20s
+    mode: rotate
+    messages:
+      - "<primary>Announcement one for %player_name%"
+      - "<primary>Announcement two"
+AEOF
+
 # Faster community rewards for the test: 5 messages instead of 50.
 cat > plugins/PHUWMC/community-rewards.yml <<'EOF'
 messages-needed: 5
@@ -88,6 +101,8 @@ def check(ok, what):
     print(("PASS: " if ok else "::error::FAIL: ") + what)
     fail = fail or not ok
 check(not d["errors"], "the bot joined and played without errors " + str(d["errors"]))
+check("Announcement one for Newbie" in m1, "timed announcements arrive, with placeholders filled in for each player")
+check("Announcement two" in m1, "announcements rotate through their messages")
 check("Newbie has joined for the first time!" in m1, "first join: everyone sees 'has joined for the first time!'")
 check("+10 Coins welcome gift" in m1, "first join: 10 coin welcome gift")
 check("Please read our rules" in m1, "unverified players are reminded to read /rules")

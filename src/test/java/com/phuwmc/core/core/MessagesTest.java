@@ -1,0 +1,97 @@
+package com.phuwmc.core.core;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.jupiter.api.Test;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MessagesTest {
+
+    static Messages load(String user, List<String> warnings) throws Exception {
+        YamlConfiguration bundled = YamlConfiguration.loadConfiguration(new File("src/main/resources/messages.yml"));
+        YamlConfiguration u = new YamlConfiguration();
+        u.loadFromString(user);
+        return Messages.from(new Cfg("messages.yml", u, bundled, warnings::add), bundled);
+    }
+
+    static String plain(Component c) {
+        return Text.plain(c);
+    }
+
+    @Test
+    void plainMessagesLookExactlyAsBefore() throws Exception {
+        Messages m = load("", new ArrayList<>());
+        // default style = prefix + text, the same as before styles existed
+        assertEquals("[PHUWMC] You don't have permission to do that.",
+                plain(m.render(Messages.DEFAULT_STYLE, m.raw("no-permission"))));
+        assertTrue(m.styles().containsAll(List.of("default", "info", "success", "error", "notify", "announcement", "plain")));
+    }
+
+    @Test
+    void stylesPrefixesAndSections() throws Exception {
+        List<String> warnings = new ArrayList<>();
+        Messages m = load("""
+                prefixes:
+                  shop: "[Shop] "
+                styles:
+                  shopping: "<prefix:shop><green><message>"
+                no-permission:
+                  style: error
+                  text:
+                    - "Nope."
+                    - "Ask staff."
+                """, warnings);
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals("[Shop] Bought <item>!".replace("<item>", "a sword"),
+                plain(m.render("shopping", "Bought <item>!", Placeholder.unparsed("item", "a sword"))));
+        assertEquals("[PHUWMC] Nope.\nAsk staff.", plain(m.render("error", m.raw("no-permission"))));
+        assertEquals("Hi", plain(m.render("plain", "Hi")));
+        // unknown prefix names fall back to the main prefix
+        assertEquals("[PHUWMC] x", plain(m.render("plain", "<prefix:nope>x")));
+        // the style colour applies to the text
+        Component c = m.render("success", "Done");
+        assertTrue(Text.plain(c).endsWith("Done"));
+        assertNotNull(findColor(c, TextColor.fromHexString("#3DDC84")));
+    }
+
+    @Test
+    void bundledSectionMessagesWork() throws Exception {
+        Messages m = load("", new ArrayList<>());
+        assertEquals("Sent discord to 3 player(s).", m.raw("announcements.sent")
+                .replace("<white><id></white>", "discord").replace("<white><players></white>", "3"));
+        assertFalse(m.keys().contains("announcements.sent.style"));
+    }
+
+    @Test
+    void badStylesAreReported() throws Exception {
+        List<String> warnings = new ArrayList<>();
+        Messages m = load("""
+                styles:
+                  broken: "no message tag"
+                no-permission:
+                  style: missing
+                  text: "x"
+                """, warnings);
+        assertEquals(2, warnings.size(), warnings.toString());
+        assertEquals("no message tagHi", plain(m.render("broken", "Hi")));
+    }
+
+    private static TextColor findColor(Component c, TextColor want) {
+        if (want.equals(c.color())) {
+            return want;
+        }
+        for (Component child : c.children()) {
+            if (findColor(child, want) != null) {
+                return want;
+            }
+        }
+        return null;
+    }
+}

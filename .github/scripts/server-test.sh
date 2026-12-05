@@ -210,7 +210,10 @@ rc4 "hologram face test north" "$ROTT" "hologram face test 45 -20" "hologram rot
 rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "level Tester" "level givexp Tester 2700" "coins Tester" \
     "level Tester" "level setxp Tester 0" "level givexp Tester 2700" "coins Tester" "level givexp Tester abc" \
     "leveltop" "level curve" "phuwmc reload levels" "phuwmc reload verification" \
-    "phuwmc reload antispam" "phuwmc reload community" "moderation" "phuwmc reload moderation"
+    "phuwmc reload antispam" "phuwmc reload community" "moderation" "phuwmc reload moderation" \
+    "announcements list" "announcements toggle tips" "announcements list" "announcements toggle tips" \
+    "announcements preview discord 2" "announcements broadcast discord 2" "announcements next" \
+    "announcements broadcast nope" "announcements broadcast rules 7" "announcements reload"
 sed -i 's/§.//g' "$OUT4"   # colour codes off, so the checks read plain text
 echo "::group::Stage 1 command replies"; cat "$OUT4"; echo "::endgroup::"
 
@@ -234,7 +237,7 @@ check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "brandin
 check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
 check "grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the PHUWMC red (#ED1C43) from branding.yml"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels verification antispam community; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels verification antispam community announcements; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -389,6 +392,19 @@ check "grep -q 'schema 5' db-levels.txt" "database schema 5 (verification, level
 check "grep -q '3.0-verification-levels' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.verify.check' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the verification and level permissions once"
 check "grep -q '<verified><level><prefix>' plugins/PHUWMC/chat.yml" "chat format shows the check mark and level"
 check "[ -f plugins/PHUWMC/antispam.yml ] && [ -f plugins/PHUWMC/community-rewards.yml ]" "antispam.yml and community-rewards.yml are created"
+# Announcements.
+check "[ -f plugins/PHUWMC/announcements.yml ]" "announcements.yml is created"
+check "grep -q '3 announcements:' '$OUT4'" "/announcements list shows the 3 default announcements"
+check "grep -q 'Announcement tips is now off' '$OUT4' && grep -q 'Announcement tips is now on' '$OUT4'" "/announcements toggle switches one off and on"
+check "grep -q 'tips every 20m' '$OUT4' && grep -q '(off)' '$OUT4'" "the list shows intervals and which are off"
+check "grep -q 'Events' '$OUT4'" "/announcements preview shows a chosen message"
+check "grep -q 'Sent discord to 0 player(s)' '$OUT4' && grep -q \"\\[Announcements\\] 'discord' (2/2) to 0\" '$LOG'" "/announcements broadcast sends one (and logs it)"
+check "grep -q 'Next: ' '$OUT4'" "/announcements next says what's next"
+check "grep -q \"There's no announcement called nope\" '$OUT4' && grep -q \"isn't a message number\" '$OUT4'" "bad ids and message numbers are explained"
+check "grep -q 'Reloaded 3 announcements' '$OUT4'" "/announcements reload"
+check "cmp -s plugins/PHUWMC/announcements.yml '$ROOT/src/main/resources/announcements.yml'" "toggling twice leaves announcements.yml exactly as it was (only the enabled: line is ever changed)"
+check "grep -q 'last-sent' plugins/PHUWMC/data/announcements.yml" "the schedule is saved for restarts"
+
 # Moderation menus (the clicking itself is in the bot test).
 check "[ -f plugins/PHUWMC/moderation-gui.yml ]" "moderation-gui.yml is created"
 check "grep -q '4.0-moderation-gui' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.moderation.gui' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the /moderation permission for Mods once"

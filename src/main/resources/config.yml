@@ -17,6 +17,7 @@
 #   antispam.yml   chat spam protection
 #   community-rewards.yml  rewards for taking part in chat
 #   first-join.yml a new player's first visit
+#   announcements.yml  timed broadcasts
 #   nametags.yml   rank lines above player names
 #   afk.yml        /afk and auto-AFK
 #   resourcepack.yml  the resource pack with your rank textures
@@ -57,6 +58,8 @@ modules:
   community: true
   # A player's very first join: broadcast, welcome and a coin gift (first-join.yml)
   firstjoin: true
+  # Timed broadcasts (announcements.yml)
+  announcements: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"

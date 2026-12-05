@@ -35,6 +35,19 @@ public final class Durations {
     /**
      * @return milliseconds, {@link #PERMANENT}, or null if the text is not a duration
      */
+    /**
+     * For timers (announcements, intervals): like {@link #parse} but "m" means MINUTES,
+     * so "10m" is ten minutes and "1h30m" an hour and a half. Never permanent.
+     */
+    public static Long parseInterval(String text) {
+        if (text == null) {
+            return null;
+        }
+        String t = text.trim().toLowerCase(Locale.ROOT).replaceAll("(\\d+)m(?![a-z])", "$1min");
+        Long ms = parse(t);
+        return ms == null || ms == PERMANENT ? null : ms;
+    }
+
     public static Long parse(String text) {
         if (text == null) {
             return null;
