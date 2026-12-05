@@ -65,9 +65,28 @@
       });
   }
 
+  /** Splits a tag's body at ":" outside quotes and removes the quotes: click:open_url:'https://x' -> [click, open_url, https://x]. */
+  function splitArgs(body) {
+    const parts = [];
+    let cur = "", q = null;
+    for (let i = 0; i < body.length; i++) {
+      const c = body[i];
+      if (q) {
+        if (c === "\\" && (body[i + 1] === q || body[i + 1] === "\\")) { cur += body[++i]; continue; }
+        if (c === q) { q = null; continue; }
+        cur += c;
+      } else if ((c === "'" || c === '"') && cur === "") q = c;
+      else if (c === ":") { parts.push(cur); cur = ""; }
+      else cur += c;
+    }
+    parts.push(cur);
+    return parts;
+  }
+
   /**
-   * Parses text into characters with styles. Returns [{ch, color, bold, italic, underlined, strikethrough, obfuscated, glyph}]
-   * where ch "\n" is a line break.
+   * Parses text into characters with styles. Returns [{ch, color, bold, italic, underlined, strikethrough, obfuscated, glyph,
+   * click: {action, value}, hover: {action, value}}] where ch "\n" is a line break. Characters inside the same <click> or
+   * <hover> share the same click/hover object. The array's unknownTags lists tags that were kept as text.
    */
   function parse(text, glyphs) {
     glyphs = glyphs || {};
@@ -75,6 +94,7 @@
     // :name: shortcodes for known glyphs
     text = text.replace(/:([a-z0-9_-]+):/gi, (m, n) => (glyphs[n.toLowerCase()] ? "<glyph:" + n.toLowerCase() + ">" : m));
     const out = [];
+    out.unknownTags = [];
     const stack = [{ tag: "root", color: "#ffffff" }];
     const gradients = []; // open gradient/rainbow ranges
     const style = () => {
@@ -82,16 +102,19 @@
       for (const f of stack) {
         if (f.color) s.color = f.color;
         if (f.deco) s[f.deco] = f.value;
+        if (f.click) s.click = f.click;
+        if (f.hover) s.hover = f.hover;
       }
       return s;
     };
-    const re = /\\([<\\])|<([^<>]*)>|([\s\S])/g;
+    // A tag may hold quoted arguments with < > inside: <hover:show_text:'<gray>Hi'>.
+    const re = /\\([<\\])|<((?:[^<>'"]|'[^']*'|"[^"]*")*)>|([\s\S])/g;
     let m;
     while ((m = re.exec(text))) {
       if (m[1]) { out.push(Object.assign({ ch: m[1] }, style())); continue; }
       if (m[3] != null) { out.push(Object.assign({ ch: m[3] }, style())); continue; }
       const raw = m[2], body = raw.replace(/^\//, ""), closing = raw.startsWith("/");
-      const parts = body.split(":"), name = parts[0].toLowerCase();
+      const parts = splitArgs(body), name = parts[0].toLowerCase();
       if (closing) {
         // close the most recent matching tag
         for (let k = stack.length - 1; k > 0; k--) {
@@ -129,8 +152,11 @@
         stack.push({ tag: name, gradient: { start: out.length, rainbow: true, reverse: (parts[1] || "").startsWith("!"), phase } });
         continue;
       }
+      if (name === "click" && parts.length > 1) { stack.push({ tag: name, click: { action: (parts[1] || "").toLowerCase(), value: parts.slice(2).join(":") } }); continue; }
+      if (name === "hover" && parts.length > 1) { stack.push({ tag: name, hover: { action: (parts[1] || "").toLowerCase(), value: parts.slice(2).join(":") } }); continue; }
       if (IGNORED.test(name)) { stack.push({ tag: name }); continue; }
       // Unknown tags stay as text, like MiniMessage does.
+      if (!closing) out.unknownTags.push("<" + raw + ">");
       for (const ch of "<" + raw + ">") out.push(Object.assign({ ch }, style()));
     }
     for (let k = stack.length - 1; k > 0; k--) if (stack[k].gradient) { stack[k].gradient.end = out.length; gradients.push(stack[k].gradient); }
