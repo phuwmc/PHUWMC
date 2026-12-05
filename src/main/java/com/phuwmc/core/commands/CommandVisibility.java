@@ -1,0 +1,134 @@
+package com.phuwmc.core.commands;
+
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.Cfg;
+import com.phuwmc.core.core.Text;
+import org.bukkit.command.Command;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerCommandSendEvent;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Hides commands players shouldn't see (commands.yml, command-visibility).
+ *
+ * Two parts, both needed:
+ * <ul>
+ *   <li>{@link PlayerCommandSendEvent}: the list of commands sent to the player's game, which is
+ *       what tab completion and the command suggestions show. Hidden commands simply aren't there.</li>
+ *   <li>{@link PlayerCommandPreprocessEvent}: typed commands. A hidden command, or any
+ *       "namespace:command" form (/minecraft:me, /bukkit:plugins, /phuwmc:pay), gets the
+ *       unknown-command reply instead of running.</li>
+ * </ul>
+ * Players with phuwmc.commands.seeall (operators) see and use everything as normal, and the
+ * console is never affected. Permissions still apply on top: nobody gains a command.
+ */
+public final class CommandVisibility implements Listener {
+
+    public static final String SEE_ALL = "phuwmc.commands.seeall";
+
+    /** Namespaces of Minecraft and the server software itself. */
+    private static final Set<String> SERVER_NAMESPACES = Set.of("minecraft", "bukkit", "paper", "spigot");
+
+    public record Settings(boolean enabled, boolean allowlist, Set<String> allowed, boolean hideNamespaced,
+                           String unknownCommand) {
+        static Settings from(Cfg c) {
+            Set<String> allowed = new HashSet<>();
+            for (String s : c.lines("command-visibility.allowed")) {
+                String label = s.trim().toLowerCase(Locale.ROOT);
+                if (label.startsWith("/")) {
+                    label = label.substring(1);
+                }
+                if (!label.isEmpty()) {
+                    allowed.add(label);
+                }
+            }
+            return new Settings(c.bool("command-visibility.enabled"),
+                    c.choice("command-visibility.mode", "allowlist", "hide-vanilla").equals("allowlist"),
+                    Set.copyOf(allowed), c.bool("command-visibility.hide-namespaced"),
+                    c.string("command-visibility.unknown-command"));
+        }
+    }
+
+    private final PHUWMCCore plugin;
+    private volatile Settings settings;
+
+    CommandVisibility(PHUWMCCore plugin, Settings settings) {
+        this.plugin = plugin;
+        this.settings = settings;
+    }
+
+    void update(Settings settings) {
+        this.settings = settings;
+        // Players' games only learn the new list when it is sent again.
+        plugin.getServer().getOnlinePlayers().forEach(Player::updateCommands);
+    }
+
+    /** Whether a player may see a command label (no namespace). Visible for tests via the module. */
+    boolean visible(String label) {
+        Settings s = settings;
+        String l = label.toLowerCase(Locale.ROOT);
+        int colon = l.indexOf(':');
+        if (colon >= 0) {
+            return !s.hideNamespaced();
+        }
+        if (s.allowed().contains(l) || plugin.isPhuwmcCommand(l)) {
+            return true;
+        }
+        if (s.allowlist()) {
+            return false;
+        }
+        // hide-vanilla: hide only commands that come from Minecraft or the server software.
+        Map<String, Command> known = plugin.getServer().getCommandMap().getKnownCommands();
+        for (String ns : SERVER_NAMESPACES) {
+            if (known.containsKey(ns + ":" + l)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onSend(PlayerCommandSendEvent event) {
+        if (!settings.enabled() || event.getPlayer().hasPermission(SEE_ALL)) {
+            return;
+        }
+        event.getCommands().removeIf(label -> !visible(label));
+    }
+
+    /** Before anything else handles the command (moderation's freeze check is LOWEST too, and harmless). */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onCommand(PlayerCommandPreprocessEvent event) {
+        Settings s = settings;
+        if (!s.enabled() || event.getPlayer().hasPermission(SEE_ALL)) {
+            return;
+        }
+        String label = firstWord(event.getMessage());
+        if (label.isEmpty() || visible(label)) {
+            return;
+        }
+        event.setCancelled(true);
+        if (!s.unknownCommand().isEmpty()) {
+            event.getPlayer().sendMessage(Text.parse(s.unknownCommand()));
+        }
+    }
+
+    static String firstWord(String message) {
+        String m = message.startsWith("/") ? message.substring(1) : message;
+        int space = m.indexOf(' ');
+        return (space < 0 ? m : m.substring(0, space)).toLowerCase(Locale.ROOT);
+    }
+
+    /** Labels that would stay visible, for /phuwmc info-style checks. */
+    List<String> filter(List<String> labels) {
+        return labels.stream().filter(this::visible).toList();
+    }
+}

@@ -239,7 +239,8 @@ for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
 check "! grep -qE 'at com\\.phuwmc' '$LOG'" "no stack traces from PHUWMC code"
-check "grep -qE 'Welcome to|Community server|players online right now' ping.json" "server list shows the default MOTD"
+check "grep -qE 'Welcome to|Community [sS]erver|players online right now' ping.json" "server list shows the default MOTD"
+check "! grep -q '%mc_version%' ping.json" "the MOTD fills in %mc_version%"
 check "grep -q 'favicon' ping.json" "server list has the icon"
 check "grep -q 'Admin' '$OUT' && grep -q 'Guest' '$OUT'" "/rank list works from the console"
 check "grep -q 'Unknown player' '$OUT'" "/rank view gives a clear error for an unknown player"

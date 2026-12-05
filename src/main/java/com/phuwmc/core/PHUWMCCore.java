@@ -85,7 +85,7 @@ public final class PHUWMCCore extends JavaPlugin {
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
                 "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml")) {
+                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);
@@ -117,6 +117,7 @@ public final class PHUWMCCore extends JavaPlugin {
         verification = add(new com.phuwmc.core.verify.VerificationModule(this));
         add(new com.phuwmc.core.antispam.AntiSpamModule(this));
         add(new com.phuwmc.core.community.CommunityModule(this));
+        add(new com.phuwmc.core.firstjoin.FirstJoinModule(this));
 
         registerCommands();
 
@@ -199,6 +200,11 @@ public final class PHUWMCCore extends JavaPlugin {
     }
 
     private final Map<String, String> commandNames = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** True for any PHUWMC command name or alias. */
+    public boolean isPhuwmcCommand(String label) {
+        return commandNames.containsKey(label.toLowerCase(java.util.Locale.ROOT));
+    }
 
     /** The main name of a PHUWMC command for a label or alias ("bal" -> "coins"); the label itself otherwise. */
     public String commandName(String label) {

@@ -42,9 +42,18 @@ public final class MotdModule extends Module implements Listener {
     public record Motd(String line1, String line2, String icon) {
     }
 
+    /** A set of MOTDs used between two dates every year ("12-20" to "12-27"; may wrap past new year). */
+    public record Scheduled(String set, java.time.MonthDay from, java.time.MonthDay to) {
+        boolean covers(java.time.MonthDay day) {
+            return from.isAfter(to) ? !day.isBefore(from) || !day.isAfter(to) : !day.isBefore(from) && !day.isAfter(to);
+        }
+    }
+
     public record Settings(
-            boolean random,
+            String rotation,
+            long intervalMs,
             Map<String, List<Motd>> sets,
+            List<Scheduled> scheduled,
             boolean maintenanceEnabled,
             boolean fullEnabled,
             boolean hidePlayerCount,
@@ -56,7 +65,16 @@ public final class MotdModule extends Module implements Listener {
     ) {
         static Settings from(Cfg cfg) {
             Map<String, List<Motd>> sets = new HashMap<>();
-            for (String set : List.of("default", "maintenance", "full")) {
+            List<String> setNames = new ArrayList<>(List.of("default", "maintenance", "full"));
+            var motdSection = cfg.user().getConfigurationSection("motds");
+            if (motdSection != null) {
+                for (String key : motdSection.getKeys(false)) {
+                    if (!setNames.contains(key)) {
+                        setNames.add(key);
+                    }
+                }
+            }
+            for (String set : setNames) {
                 List<Motd> motds = new ArrayList<>();
                 List<?> raw = cfg.user().getList("motds." + set);
                 if (raw != null) {
@@ -78,7 +96,29 @@ public final class MotdModule extends Module implements Listener {
             }
             if (sets.get("default").isEmpty()) {
                 cfg.warn("motds.default has no MOTDs. Using a plain fallback.");
-                sets.put("default", List.of(new Motd("<aqua>" + "%server_name%", "", "")));
+                sets.put("default", List.of(new Motd("<primary>" + "%server_name%", "", "")));
+            }
+            List<Scheduled> scheduled = new ArrayList<>();
+            List<?> rawScheduled = cfg.user().getList("scheduled", List.of());
+            int n = 0;
+            for (Object item : rawScheduled) {
+                n++;
+                if (item instanceof Map<?, ?> map) {
+                    String set = String.valueOf(map.get("set"));
+                    try {
+                        java.time.MonthDay from = java.time.MonthDay.parse("--" + String.valueOf(map.get("from")).trim());
+                        java.time.MonthDay to = java.time.MonthDay.parse("--" + String.valueOf(map.get("to")).trim());
+                        if (sets.getOrDefault(set, List.of()).isEmpty()) {
+                            cfg.warn("scheduled entry " + n + ": there is no MOTD set called '" + set + "' under motds. Skipping it.");
+                        } else {
+                            scheduled.add(new Scheduled(set, from, to));
+                        }
+                    } catch (java.time.format.DateTimeParseException e) {
+                        cfg.warn("scheduled entry " + n + ": from and to are month-day, like \"12-20\". Skipping it.");
+                    }
+                } else {
+                    cfg.warn("scheduled entry " + n + " needs set, from and to. Skipping it.");
+                }
             }
             String max = cfg.string("players.max-players").trim();
             int maxPlayers = -1;
@@ -93,8 +133,10 @@ public final class MotdModule extends Module implements Listener {
                 }
             }
             return new Settings(
-                    cfg.choice("rotation", "random", "sequential").equals("random"),
+                    cfg.choice("rotation", "random", "sequential", "timed"),
+                    (long) (cfg.decimal("rotation-seconds", 1, 86400) * 1000),
                     Map.copyOf(sets),
+                    List.copyOf(scheduled),
                     cfg.bool("conditions.maintenance-when-whitelisted"),
                     cfg.bool("conditions.full-when-full"),
                     cfg.bool("players.hide-count"),
@@ -144,11 +186,22 @@ public final class MotdModule extends Module implements Listener {
             set = "maintenance";
         } else if (s.fullEnabled() && online >= max && !s.sets().get("full").isEmpty()) {
             set = "full";
+        } else {
+            java.time.MonthDay today = java.time.MonthDay.now();
+            for (Scheduled sc : s.scheduled()) {
+                if (sc.covers(today)) {
+                    set = sc.set();
+                    break;
+                }
+            }
         }
         List<Motd> options = s.sets().get(set);
-        int index = s.random()
-                ? ThreadLocalRandom.current().nextInt(options.size())
-                : Math.floorMod(sequence.getAndIncrement(), options.size());
+        int index = switch (s.rotation()) {
+            case "sequential" -> Math.floorMod(sequence.getAndIncrement(), options.size());
+            // Everyone sees the same one, changing every rotation-seconds.
+            case "timed" -> (int) Math.floorMod(System.currentTimeMillis() / s.intervalMs(), (long) options.size());
+            default -> ThreadLocalRandom.current().nextInt(options.size());
+        };
         return options.get(index);
     }
 

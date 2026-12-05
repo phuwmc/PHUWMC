@@ -123,6 +123,8 @@ public final class Placeholders {
                 return plugin.coreSettings().serverName();
             case "tps":
                 return String.format(Locale.ROOT, "%.1f", Math.min(20.0, Bukkit.getTPS()[0]));
+            case "mc_version":
+                return Bukkit.getMinecraftVersion();
             default:
                 break;
         }

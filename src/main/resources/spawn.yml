@@ -24,7 +24,8 @@ join-messages:
   # custom = the messages below; vanilla = Minecraft's own; none = no message.
   mode: custom
   join: "<dark_gray>[<green>+</green>]</dark_gray> %rank_prefix%%player_name_colored%"
-  # Shown instead of 'join' the first time someone joins. Empty = use 'join'.
+  # Shown instead of 'join' the first time someone joins, only while the firstjoin module
+  # is off (otherwise first-join.yml adds its own line after 'join'). Empty = use 'join'.
   first-join: "<primary>✦</primary> <gray>Welcome <white>%player_name%</white> to <brand>PHUWMC</brand> for the first time!"
 
 quit-messages:
@@ -72,9 +73,9 @@ welcome:
     - ""
     - "  <gray>Welcome back, %player_name_colored%<gray>!"
     - "  <gray>There are <highlight>%online_players%</highlight> players online."
-    - "  <gray>Type <highlight>/rules</highlight> to read the rules."
     - ""
-  # Sent instead of 'lines' on a player's first join. Empty = use 'lines'.
+  # Sent instead of 'lines' on a player's first join, only while the firstjoin module is off
+  # (otherwise first-join.yml's welcome is sent). Empty = use 'lines'.
   first-join-lines:
     - ""
     - "  <brand><bold>Welcome to PHUWMC!</bold></brand>"

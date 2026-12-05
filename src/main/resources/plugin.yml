@@ -40,6 +40,7 @@ permissions:
       phuwmc.coins.others: true
       phuwmc.verify.reset: true
       phuwmc.level.admin: true
+      phuwmc.commands.seeall: true
 
   phuwmc.reload:
     description: /phuwmc reload
@@ -259,4 +260,7 @@ permissions:
     default: op
   phuwmc.antispam.bypass:
     description: Not checked by anti-spam (staff).
+    default: op
+  phuwmc.commands.seeall:
+    description: See and use every command, including Minecraft's (operators have it). Permissions still apply.
     default: op

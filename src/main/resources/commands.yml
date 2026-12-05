@@ -44,6 +44,23 @@ private-messages:
       volume: 0.4
       pitch: 1.6
 
+# Which commands players can see and use. Operators (and phuwmc.commands.seeall) see
+# everything as normal; the console is never affected.
+command-visibility:
+  enabled: true
+  # allowlist   = players only see PHUWMC's commands (the ones their rank may use) plus "allowed".
+  #               Best for this all-in-one server. If you add another plugin, list its commands below.
+  # hide-vanilla = only Minecraft/Bukkit/Paper commands are hidden; other plugins' commands stay.
+  mode: allowlist
+  # Extra commands players may still see and use. "trigger" is used by datapacks (keep it).
+  allowed:
+    - trigger
+  # Block "namespace:command" forms such as /minecraft:me, /bukkit:plugins or /phuwmc:pay,
+  # which would otherwise get around the list (and /me around mutes and anti-spam).
+  hide-namespaced: true
+  # The reply to a hidden command, like Minecraft's own for a command that doesn't exist.
+  unknown-command: "<red>Unknown or incomplete command. See your available commands by pressing / and Tab."
+
 # Permissions (add them to ranks in ranks.yml, or remove with "-node"):
 #   phuwmc.discord            /discord                      everyone
 #   phuwmc.msg                /msg /tell /r /reply          everyone

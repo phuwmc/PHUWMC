@@ -1,0 +1,40 @@
+# ==============================================================
+#  PHUWMC Core - first join (a player's very first visit)
+# ==============================================================
+# Apply changes with /phuwmc reload firstjoin
+#
+# The first time a player ever joins, everyone sees the broadcast below (right after
+# the normal join message from spawn.yml), the new player gets the welcome lines and a
+# welcome gift. A "first join" is decided once per UUID and saved in data/phuwmc.db, so
+# it can never happen twice for the same player, even if the world is reset. Players who
+# joined before this feature existed count as returning players.
+#
+# Returning players only see spawn.yml's join message and welcome lines.
+# Placeholders: %player_name%, %player_name_colored%, %online_players% and the rest.
+
+# Shown to everyone. [] = nothing.
+broadcast:
+  - "<yellow>%player_name% has joined for the first time!"
+
+# Sent only to the new player (instead of spawn.yml's welcome lines).
+welcome:
+  delay-seconds: 1
+  lines:
+    - ""
+    - " <brand><bold>Welcome to PHUWMC, %player_name%!</bold></brand>"
+    - " <gray>We're glad you're here. Explore, build and say hi in chat."
+    - ""
+  title:
+    enabled: true
+    title: "<brand><bold>Welcome!</bold></brand>"
+    subtitle: "<gray>to the PHUWMC community"
+
+reward:
+  # Paid once per player, recorded in the coin history (/coins). 0 = no gift.
+  coins: 10
+  message: "<accent>+<coins> Coins</accent> <gray>welcome gift! Check your balance with <highlight>/coins</highlight>."
+  sound:
+    - sound: minecraft:entity.player.levelup
+      volume: 0.6
+      pitch: 1.6
+      delay-ticks: 20

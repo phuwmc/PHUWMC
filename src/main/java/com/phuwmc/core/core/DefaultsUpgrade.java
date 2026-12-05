@@ -26,7 +26,9 @@ public final class DefaultsUpgrade {
             new Upgrade("branding", List.of("messages.yml", "config.yml", "tab.yml", "moderation.yml", "motd.yml",
                     "spawn.yml")),
             // The verified check and level in chat and the tab list.
-            new Upgrade("chat-tags", List.of("chat.yml", "tab.yml")));
+            new Upgrade("chat-tags", List.of("chat.yml", "tab.yml")),
+            // The PHUWMC server-list MOTDs (red branding, version line).
+            new Upgrade("motd-2", List.of("motd.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

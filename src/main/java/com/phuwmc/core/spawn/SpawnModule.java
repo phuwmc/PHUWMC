@@ -186,7 +186,10 @@ public final class SpawnModule extends Module implements Listener {
                     event.joinMessage(null);
                     break;
                 }
-                String format = firstJoin && !s.firstJoinMessage().isBlank() ? s.firstJoinMessage() : s.joinMessage();
+                // With first-join.yml on, a new player gets the normal join message here and the
+                // first-join broadcast from that module right after it.
+                boolean ownFirstJoin = firstJoin && !plugin.isModuleEnabled("firstjoin");
+                String format = ownFirstJoin && !s.firstJoinMessage().isBlank() ? s.firstJoinMessage() : s.joinMessage();
                 event.joinMessage(format.isBlank() ? null : Text.parse(plugin.placeholders().apply(format, player)));
             }
             default -> {
@@ -206,7 +209,8 @@ public final class SpawnModule extends Module implements Listener {
             playJoinSounds(player, firstJoin, s);
         }
 
-        if (s.welcomeEnabled()) {
+        // New players get first-join.yml's welcome instead (when that module is on).
+        if (s.welcomeEnabled() && !(firstJoin && plugin.isModuleEnabled("firstjoin"))) {
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
                 if (player.isOnline() && isEnabled()) {
                     welcome(player, firstJoin);

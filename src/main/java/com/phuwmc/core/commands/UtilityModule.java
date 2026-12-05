@@ -71,11 +71,17 @@ public final class UtilityModule extends Module implements Listener {
         this.file = new ConfigFile(plugin, "commands.yml");
     }
 
+    private CommandVisibility visibility;
+
     @Override
     protected ReloadResult onEnable() {
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
         listen(this);
+        ConfigFile.Loaded<CommandVisibility.Settings> vis = file.load(CommandVisibility.Settings::from);
+        visibility = new CommandVisibility(plugin, vis.value() != null ? vis.value() : file.loadBundled(CommandVisibility.Settings::from));
+        listen(visibility);
+        plugin.getServer().getOnlinePlayers().forEach(Player::updateCommands);
         // After /phuwmc reload, players who are online keep the flight they had.
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             if (p.getAllowFlight() && isSurvivalLike(p)) {
@@ -95,11 +101,30 @@ public final class UtilityModule extends Module implements Listener {
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             recheckFlight(p, true);
         }
+        ConfigFile.Loaded<CommandVisibility.Settings> vis = file.load(CommandVisibility.Settings::from);
+        if (vis.value() != null && visibility != null) {
+            visibility.update(vis.value());
+        }
         return loaded.result();
     }
 
     public Settings settings() {
         return settings;
+    }
+
+    @Override
+    protected void onDisable() {
+        // Send everyone the full list again (the hiding listener is removed after this).
+        try {
+            plugin.getServer().getScheduler().runTask(plugin, () -> plugin.getServer().getOnlinePlayers().forEach(Player::updateCommands));
+        } catch (IllegalStateException | org.bukkit.plugin.IllegalPluginAccessException ignored) {
+            // the server is stopping
+        }
+    }
+
+    /** Whether a non-op would see this command label (for checks). */
+    public boolean visibleToPlayers(String label) {
+        return visibility == null || visibility.visible(label);
     }
 
     // ---- Flight -----------------------------------------------------------------------

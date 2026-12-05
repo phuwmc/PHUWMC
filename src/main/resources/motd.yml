@@ -3,20 +3,28 @@
 # ==============================================================
 # Apply changes with /motd reload. Preview in chat with /motd preview.
 #
-# Each MOTD has two lines. MiniMessage colours, HEX and gradients work.
-# Placeholders: %online_players%  %max_players%  %server_name%  %tps%  %animation:<name>%
-# (Animations only change between refreshes of the server list.)
+# Each MOTD has two lines. MiniMessage colours, HEX (<#ED1C43>), gradients and the
+# branding.yml tags (<primary>, <brand>) work, and so do glyphs.yml symbols (:star: -> ★).
+# Resource pack glyphs (:admin:) can NOT be used here: the server list is drawn before
+# the resource pack is downloaded, so they would show as a box.
+# Placeholders: %online_players%  %max_players%  %server_name%  %mc_version%  %tps%
+#               %animation:<name>% (animations change each time the list is refreshed)
 
-# random = pick a different MOTD each time; sequential = take them in turn.
+# random     = a different MOTD each time someone refreshes the server list
+# sequential = take them in turn
+# timed      = everyone sees the same one, changing every rotation-seconds
 rotation: random
+rotation-seconds: 30
 
 motds:
   # Shown normally.
   default:
-    - line1: "<gray>Welcome to <brand><bold>PHUWMC</bold></brand><gray>!"
-      line2: "<gray>A Minecraft server built for the community."
+    - line1: "<primary><bold>PHUWMC</bold></primary>"
+      line2: "<gray>Community Server <dark_gray>•</dark_gray> <gray>v%mc_version%"
     - line1: "<brand><bold>PHUWMC</bold></brand> <dark_gray>|</dark_gray> <gray>Community server"
       line2: "<highlight>%online_players%</highlight> <gray>players online right now"
+    - line1: "<gray>Welcome to <brand><bold>PHUWMC</bold></brand><gray>!"
+      line2: "<gray>Levels, rewards and a friendly community <primary>❤</primary>"
   # Shown while the whitelist is on (if enabled below).
   maintenance:
     - line1: "<brand><bold>PHUWMC</bold></brand>"
@@ -24,8 +32,19 @@ motds:
   # Shown while the server is full (if enabled below).
   full:
     - line1: "<brand><bold>PHUWMC</bold></brand>"
-      line2: "<gold>The server is full right now. Try again soon!"
+      line2: "<accent>The server is full right now. Try again soon!"
+  # Add your own sets (any name) for the scheduled dates below, for example:
+  # winter:
+  #   - line1: "<brand><bold>PHUWMC</bold></brand> <white>❄ Winter Event"
+  #     line2: "<gray>Snowball fights at spawn!"
   # Optional per-MOTD icon: add   icon: "other.png"   under line2.
+
+# Use a set between two dates every year (month-day). Maintenance and full still win.
+# Example:
+#   - set: winter
+#     from: "12-20"
+#     to: "01-05"
+scheduled: []
 
 conditions:
   # Use the 'maintenance' MOTDs while the whitelist is turned on.
@@ -46,7 +65,7 @@ players:
   max-players: -1
   # Lines shown when hovering over the player count. Empty = list real player names.
   hover: []
-  #  - "<aqua>PHUWMC"
+  #  - "<primary>PHUWMC"
   #  - "<gray>%online_players% players online"
   # Text shown instead of the player count, e.g. "<green>Open". Empty = show the count.
   # (The client shows this in place of the count; colours work.)

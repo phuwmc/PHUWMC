@@ -1,0 +1,53 @@
+# ==============================================================
+#  PHUWMC Core - server list MOTD
+# ==============================================================
+# Apply changes with /motd reload. Preview in chat with /motd preview.
+#
+# Each MOTD has two lines. MiniMessage colours, HEX and gradients work.
+# Placeholders: %online_players%  %max_players%  %server_name%  %tps%  %animation:<name>%
+# (Animations only change between refreshes of the server list.)
+
+# random = pick a different MOTD each time; sequential = take them in turn.
+rotation: random
+
+motds:
+  # Shown normally.
+  default:
+    - line1: "<gray>Welcome to <brand><bold>PHUWMC</bold></brand><gray>!"
+      line2: "<gray>A Minecraft server built for the community."
+    - line1: "<brand><bold>PHUWMC</bold></brand> <dark_gray>|</dark_gray> <gray>Community server"
+      line2: "<highlight>%online_players%</highlight> <gray>players online right now"
+  # Shown while the whitelist is on (if enabled below).
+  maintenance:
+    - line1: "<brand><bold>PHUWMC</bold></brand>"
+      line2: "<red>Down for maintenance. Back soon!"
+  # Shown while the server is full (if enabled below).
+  full:
+    - line1: "<brand><bold>PHUWMC</bold></brand>"
+      line2: "<gold>The server is full right now. Try again soon!"
+  # Optional per-MOTD icon: add   icon: "other.png"   under line2.
+
+conditions:
+  # Use the 'maintenance' MOTDs while the whitelist is turned on.
+  # Off by default: since Minecraft 26.3, new servers have the whitelist ON by default,
+  # so only turn this on if you use the whitelist purely for maintenance.
+  maintenance-when-whitelisted: false
+  # Use the 'full' MOTDs when online players reach the maximum.
+  full-when-full: true
+
+# Icon file in plugins/PHUWMC/icons/. Any size is scaled down to 64x64.
+# Leave empty ("") to use the server's own server-icon.png.
+icon: "server-icon.png"
+
+players:
+  # Hide the player count completely (shows "???").
+  hide-count: false
+  # Maximum players shown: -1 = the real value, a number, or online+1.
+  max-players: -1
+  # Lines shown when hovering over the player count. Empty = list real player names.
+  hover: []
+  #  - "<aqua>PHUWMC"
+  #  - "<gray>%online_players% players online"
+  # Text shown instead of the player count, e.g. "<green>Open". Empty = show the count.
+  # (The client shows this in place of the count; colours work.)
+  count-text: ""
