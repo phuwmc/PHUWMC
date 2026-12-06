@@ -353,6 +353,9 @@ OLD_SHA=$PACK_SHA
 cp "$ROOT/src/test/resources/packs/phuwmcpack.zip" plugins/PHUWMC/resourcepack/phuwmcpack.zip
 rc5 "resourcepack reload" "sleep:1" "resourcepack check"
 sleep 4
+OUT6="$PWD/rcon-glyphs.txt"; python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "glyphs" > "$OUT6" 2>&1; python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "glyphs coin" > rcon-glyphs-coin.txt 2>&1
+sed -i 's/§.//g' "$OUT6" rcon-glyphs-coin.txt
+echo "::group::/glyphs"; cat "$OUT6" rcon-glyphs-coin.txt; echo "::endgroup::"
 NEW_SHA=$(sed -n 's/.*Resource pack phuwmcpack.zip loaded: .*SHA-1 \([0-9a-f]\{40\}\).*/\1/p' "$LOG" | tail -1)
 { curl -s -o /dev/null -w "%{http_code} " "http://127.0.0.1:8163/$OLD_SHA/phuwmcpack.zip"
   curl -s -o owner-served.zip -w "%{http_code}" "http://127.0.0.1:8163/$NEW_SHA/phuwmcpack.zip"; } > pack-links.txt
@@ -438,6 +441,10 @@ check "grep -q 'exit 0' served-validate.txt && grep -q 'errors=0' served-validat
 check "[ \"\$(sha1sum current.zip | cut -d' ' -f1)\" = '$PACK_SHA' ]" "/phuwmcpack.zip on the pack server is the current version"
 check "unzip -l served.zip | grep -q 'assets/phuwmc/textures/font/phuwmc_extra_logo.png' && unzip -p served.zip assets/phuwmc/font/ranks.json | grep -q 'phuwmc_extra_logo.png' && unzip -l served.zip | grep -q 'admin.png'" "the served pack holds the logo texture and its glyph, next to the pack's own"
 check "[ -f plugins/PHUWMC/resourcepack/logo.png ] && grep -q '%logo%' plugins/PHUWMC/tab.yml" "logo.png is created, and the tab header starts with %logo%"
+check "grep -q 'Glyphs (35) from the resource pack' '$OUT6'" "/glyphs lists every glyph from the pack's registry (35)"
+check "grep -q ':coin_gold:' '$OUT6' && grep -q ':logo:' '$OUT6' && grep -q 'Added by PHUWMC' '$OUT6' && grep -q 'Icons' '$OUT6'" "/glyphs shows each glyph's :name:, grouped (Icons, Added by PHUWMC)"
+check "grep -q ':coin_gold:' rcon-glyphs-coin.txt && ! grep -q ':logo:' rcon-glyphs-coin.txt" "/glyphs <filter> lists only matching glyphs"
+check "python3 -c \"import sys; l=[x.strip() for x in open('plugins/PHUWMC/tab.yml') if x.strip() and not x.strip().startswith('#')]; i=l.index('- \\\"%logo%\\\"'); sys.exit(0 if l[i-1]=='- \\\"\\\"' else 1)\"" "the tab header has a blank line above the logo"
 check "grep -q 'Serving the resource pack (phuwmcpack.zip) on port 8163' '$LOG'" "the pack web server starts"
 check "[ \"\$(cat http-ok.txt)\" = 200 ] && [ \"\$SERVED_SHA\" = \"\$PACK_SHA\" ]" "the pack is served with the right checksum"
 check "[ \"\$(cat http-404.txt)\" = '404 404 404 404 ' ]" "other paths on the pack server return 404 (including the old pack.zip and /<sha1>.zip links)"
