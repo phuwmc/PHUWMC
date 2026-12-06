@@ -21,8 +21,8 @@ import java.util.logging.Logger;
  */
 public final class VoteServer {
 
-    /** How long a vote site may take to send its vote. */
-    private static final int TIMEOUT_MS = 5000;
+    /** How long a vote site may take to send its vote (generous: some hosts forward the port through a relay). */
+    private static final int TIMEOUT_MS = 15000;
     /** Connections handled at the same time; more wait, so a flood can't use up threads. */
     private static final int MAX_CONCURRENT = 32;
 
@@ -110,13 +110,35 @@ public final class VoteServer {
     private void handle(Socket client) {
         Settings s = settings;
         String from = client.getInetAddress().getHostAddress();
+        long[] received = {0};
         try {
             client.setSoTimeout(TIMEOUT_MS);
             OutputStream out = client.getOutputStream();
-            DataInputStream in = new DataInputStream(client.getInputStream());
+            DataInputStream in = new DataInputStream(new java.io.FilterInputStream(client.getInputStream()) {
+                @Override
+                public int read() throws IOException {
+                    int b = super.read();
+                    if (b >= 0) {
+                        received[0]++;
+                    }
+                    return b;
+                }
+
+                @Override
+                public int read(byte[] b, int off, int len) throws IOException {
+                    int n = super.read(b, off, len);
+                    if (n > 0) {
+                        received[0] += n;
+                    }
+                    return n;
+                }
+            });
             String challenge = VoteProtocol.challenge();
             out.write(VoteProtocol.greeting(challenge).getBytes(StandardCharsets.UTF_8));
             out.flush();
+            if (s.debug()) {
+                logger.info("[Votes] " + from + " connected; sent the Votifier greeting, waiting for the vote.");
+            }
 
             int first = in.readUnsignedShort();
             VoteProtocol.Vote vote;
@@ -150,11 +172,13 @@ public final class VoteServer {
             logger.warning("[Votes] Refused a vote from " + from + ": " + e.getMessage());
         } catch (java.net.SocketTimeoutException e) {
             if (s.debug()) {
-                logger.info("[Votes] " + from + " connected but sent no vote in time.");
+                logger.info("[Votes] " + from + " connected but sent no vote in " + TIMEOUT_MS / 1000 + " seconds (" + received[0]
+                        + " bytes arrived). The vote site gave up, often because the token or public key it has doesn't match /vote setup.");
             }
         } catch (IOException e) {
             if (s.debug()) {
-                logger.info("[Votes] Connection from " + from + " failed: " + e.getMessage());
+                logger.info("[Votes] Connection from " + from + " ended after " + received[0] + " bytes: " + e.getMessage()
+                        + (received[0] == 0 ? " (the site closed it without sending a vote: check the token or public key it has)" : ""));
             }
         } catch (RuntimeException e) {
             logger.warning("[Votes] Error while reading a vote from " + from + ": " + e);
