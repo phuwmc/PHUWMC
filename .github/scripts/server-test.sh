@@ -59,10 +59,13 @@ echo "Paper build: $URL"
 curl -fsSL -o paper.jar "$URL"
 echo "::endgroup::"
 
-# A resource pack made by tools/resource-pack-generator.html (6 glyphs: admin, mod, patron, helper, heart, gap).
+# A resource pack made by Rank Studio (6 glyphs: admin, mod, patron, helper, heart, gap), saved
+# under the old name pack.zip (and a stale served-pack.zip): PHUWMC must rename it to
+# phuwmcpack.zip, remove served-pack.zip, and only ever use phuwmcpack.zip.
 mkdir -p plugins/PHUWMC/resourcepack
 cp "$ROOT/.github/test-pack.zip" plugins/PHUWMC/resourcepack/pack.zip
-PACK_SHA=$(sha1sum plugins/PHUWMC/resourcepack/pack.zip | cut -d' ' -f1)
+echo "stale" > plugins/PHUWMC/resourcepack/served-pack.zip
+ORIGINAL_SHA=$(sha1sum plugins/PHUWMC/resourcepack/pack.zip | cut -d' ' -f1)
 
 # An existing server's ranks.yml from before the new commands, to check permissions are added once.
 mkdir -p plugins/PHUWMC
@@ -135,13 +138,19 @@ cat ping.json
 echo "::endgroup::"
 
 echo "::group::Resource pack web server"
-# What players get is the pack plus PHUWMC's logo (served-pack.zip); the owner's pack.zip is untouched.
-ORIGINAL_SHA=$PACK_SHA
-PACK_SHA=$(sha1sum plugins/PHUWMC/resourcepack/served-pack.zip | cut -d' ' -f1)
-curl -s -o served.zip -w "%{http_code}\n" "http://127.0.0.1:8163/$PACK_SHA.zip" | tee http-ok.txt
-curl -s -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:8163/somethingelse.zip" | tee http-404.txt
+# What players get is phuwmcpack.zip plus PHUWMC's logo, built in memory; phuwmcpack.zip itself is untouched.
+PACK_SHA=$(sed -n 's/.*Resource pack phuwmcpack.zip loaded: .*SHA-1 \([0-9a-f]\{40\}\).*/\1/p' "$LOG" | tail -1)
+curl -s -o served.zip -w "%{http_code}\n" "http://127.0.0.1:8163/$PACK_SHA/phuwmcpack.zip" | tee http-ok.txt
+curl -s -o current.zip "http://127.0.0.1:8163/phuwmcpack.zip"
+for p in somethingelse.zip pack.zip "$PACK_SHA.zip" "0000/phuwmcpack.zip"; do
+  curl -s -o /dev/null -w "%{http_code} " "http://127.0.0.1:8163/$p"
+done | tee http-404.txt; echo
 SERVED_SHA=$(sha1sum served.zip | cut -d' ' -f1)
 echo "expected $PACK_SHA served $SERVED_SHA"
+SERVER_FORMAT=$(sed -n 's/.*uses resource pack format \([0-9.]*\)\..*/\1/p' "$LOG" | head -1)
+echo "server resource pack format: $SERVER_FORMAT"
+python3 -I "$ROOT/.github/scripts/validate-pack.py" served.zip "$SERVER_FORMAT" > served-validate.txt 2>&1; echo "exit $?" >> served-validate.txt
+cat served-validate.txt
 echo "::endgroup::"
 
 # Colours and glyphs: legacy &# codes, a gradient and a :shortcode: in the MOTD.
@@ -286,7 +295,7 @@ rc4 "rank tag remove Tester bt" "rank tag list Tester" \
 STUDIO="$PWD/studio.txt"; : > "$STUDIO"
 python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "studio link" | sed 's/§.//g' > studio-code.txt
 CODE=$(grep -oE '[A-Z0-9]{3}-[A-Z0-9]{3}' studio-code.txt | head -1)
-python3 - "$CODE" >> "$STUDIO" 2>&1 <<'PY2'
+python3 - "$CODE" "$ROOT/.github/test-pack.zip" >> "$STUDIO" 2>&1 <<'PY2'
 import json, sys, urllib.request, urllib.error
 base = "http://127.0.0.1:8164/studio/"
 def call(path, data=None, token=None, method="POST"):
@@ -303,6 +312,9 @@ print("bad name:", call("upload?file=..%2F..%2Fserver.properties", b"x", token))
 print("bad yaml:", call("upload?file=hud.yml", b"a: [", token))
 good = b"update-interval-ticks: 20\nsidebars:\n  main:\n    title: 'From the Studio'\n    lines: ['hello']\n"
 print("upload:", call("upload?file=hud.yml", good, token))
+print("project as pack:", call("upload?file=resourcepack%2Fphuwmcpack.zip", b'{"format":"phuwmc-rankstudio"}', token))
+# An older Studio still sends resourcepack/pack.zip: it must land as phuwmcpack.zip.
+print("old pack name:", call("upload?file=resourcepack%2Fpack.zip", open(sys.argv[2], "rb").read(), token))
 print("status:", call("status", token=token, method="GET"))
 PY2
 cp plugins/PHUWMC/hud.yml hud-before.yml
@@ -331,6 +343,36 @@ rc4 "phuwmc integrations 0 64 0 world" "phuwmc integrations 20 64 20 world" "phu
     "phuwmc integrations Tester" "phuwmc integrations Nobody" "phuwmc reload economy" "phuwmc integrations Tester"
 sed -i 's/§.//g' "$OUT4"   # colour codes off, so the checks read plain text
 echo "::group::Stage 1 command replies"; cat "$OUT4"; echo "::endgroup::"
+
+# ---- Resource pack: the owner's real phuwmcpack.zip, an old link still working after an
+# update, /resourcepack check, then hosting.mode: url (right file, stale upload, broken link) ----
+OUT5="$PWD/rcon-pack.txt"; : > "$OUT5"
+rc5() { python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" >> "$OUT5" 2>&1; }
+OLD_SHA=$PACK_SHA
+cp "$ROOT/src/test/resources/packs/phuwmcpack.zip" plugins/PHUWMC/resourcepack/phuwmcpack.zip
+rc5 "resourcepack reload" "sleep:1" "resourcepack check"
+sleep 4
+NEW_SHA=$(sed -n 's/.*Resource pack phuwmcpack.zip loaded: .*SHA-1 \([0-9a-f]\{40\}\).*/\1/p' "$LOG" | tail -1)
+{ curl -s -o /dev/null -w "%{http_code} " "http://127.0.0.1:8163/$OLD_SHA/phuwmcpack.zip"
+  curl -s -o owner-served.zip -w "%{http_code}" "http://127.0.0.1:8163/$NEW_SHA/phuwmcpack.zip"; } > pack-links.txt
+echo "old $OLD_SHA new $NEW_SHA: $(cat pack-links.txt)"
+python3 -I "$ROOT/.github/scripts/validate-pack.py" owner-served.zip "$SERVER_FORMAT" > owner-validate.txt 2>&1; echo "exit $?" >> owner-validate.txt
+cat owner-validate.txt
+mkdir -p webroot/files && cp "$ROOT/src/test/resources/packs/phuwmcpack.zip" webroot/files/phuwmcpack.zip
+python3 -m http.server 8099 --bind 127.0.0.1 --directory webroot > /dev/null 2>&1 &
+WEB_PID=$!
+sleep 1
+sed -i 's/^  mode: self-host/  mode: url/; s|^  url: ""|  url: "http://127.0.0.1:8099/files/phuwmcpack.zip"|' plugins/PHUWMC/resourcepack.yml
+rc5 "resourcepack reload" "sleep:3" "resourcepack check" "sleep:3"
+cp "$ROOT/.github/test-pack.zip" webroot/files/phuwmcpack.zip      # an old upload, not the current pack
+rc5 "resourcepack reload" "sleep:3"
+sed -i 's|files/phuwmcpack.zip"|files/missing/phuwmcpack.zip"|' plugins/PHUWMC/resourcepack.yml   # a broken link
+rc5 "resourcepack reload" "sleep:3"
+sed -i 's/^  mode: url/  mode: self-host/' plugins/PHUWMC/resourcepack.yml
+rc5 "resourcepack reload" "sleep:2"
+kill "$WEB_PID" 2>/dev/null
+sed -i 's/§.//g' "$OUT5"
+echo "::group::Resource pack replies"; cat "$OUT5"; echo "::endgroup::"
 
 rcon "stop"
 for i in $(seq 1 60); do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
@@ -376,13 +418,28 @@ check "grep -q 'feature is turned off' '$OUT'" "commands of a disabled module sa
 check "grep -q 'tab.yml has a YAML error' '$LOG' && grep -q 'Could not reload' '$OUT'" "broken YAML is reported and old settings kept"
 check "grep -q 'Reloaded' '$OUT'" "reload commands report success"
 
-check "grep -q 'Resource pack loaded: 7 glyphs' '$LOG'" "the generated pack is read (6 glyphs, plus PHUWMC's logo)"
-check "[ \"\$(sha1sum plugins/PHUWMC/resourcepack/pack.zip | cut -d' ' -f1)\" = '$ORIGINAL_SHA' ] && [ '$PACK_SHA' != '$ORIGINAL_SHA' ]" "the owner's pack.zip is never changed; the served pack has the logo added"
+check "grep -q 'Resource pack phuwmcpack.zip loaded: 7 glyphs (from phuwmc-glyphs.json), format 97' '$LOG'" "the pack is read (6 glyphs, plus PHUWMC's logo) and checked"
+check "grep -q 'Resource pack phuwmcpack.zip loaded: 35 glyphs (from phuwmc-glyphs.json), format 97 (server 9[0-9.]*), [0-9]* KB, SHA-1 [0-9a-f]*, sent by self-host, with PHUWMC.s additions: logo, locator faces if any. Check: no problems.' '$LOG'" "the owner's real phuwmcpack.zip loads with all 34 glyphs (+ logo) and no problems"
+check "grep -q 'Glyphs: 35' '$OUT5' && grep -q 'Pack check: no problems' '$OUT5' && grep -q 'phuwmcpack.zip' '$OUT5'" "/resourcepack check reports the pack, its glyphs and the link players get"
+check "grep -q 'The pack web server on this machine: downloaded [0-9]* KB, SHA-1 matches' '$LOG' && grep -q 'The link players get: downloaded [0-9]* KB, SHA-1 matches' '$LOG'" "/resourcepack check really downloads the link players get, and its SHA-1 matches"
+check "[ \"\$(cat pack-links.txt)\" = '200 200' ] && [ '$OLD_SHA' != '$NEW_SHA' ]" "after the pack changes, the old link still downloads for a while (no failed downloads mid-update)"
+check "grep -q 'exit 0' owner-validate.txt && grep -q 'glyphs=35' owner-validate.txt" "an independent check of what players download (the owner's pack + logo) finds no errors"
+check "grep -q 'Resource pack phuwmcpack.zip loaded: 34 glyphs .*sent by http://127.0.0.1:8099/files/phuwmcpack.zip' '$LOG'" "url hosting: PHUWMC downloads the link itself and uses what is really there (34 glyphs, its checksum)"
+check "grep -q \"With hosting.mode: url PHUWMC can't add the logo\" '$LOG'" "url hosting explains that the logo can't be added to a file PHUWMC doesn't send"
+check "grep -q 'The file at hosting.url is not the same as resourcepack/phuwmcpack.zip' '$LOG' && grep -q 'loaded: 6 glyphs .*sent by http://127.0.0.1:8099' '$LOG'" "url hosting: a stale upload is detected, and players get the checksum of what is really at the link"
+check "grep -q 'Could not download hosting.url (http://127.0.0.1:8099/files/missing/phuwmcpack.zip): the server answered HTTP 404' '$LOG'" "url hosting: a broken link is reported clearly (and the previous pack stays)"
+check "[ \"\$(grep -c 'Resource pack phuwmcpack.zip loaded: 35 glyphs' '$LOG')\" -ge 2 ]" "back to self-host, the pack is served again with its additions"
+check "grep -q 'Renamed resourcepack/pack.zip to phuwmcpack.zip' '$LOG' && [ ! -e plugins/PHUWMC/resourcepack/pack.zip ] && [ -f plugins/PHUWMC/resourcepack/phuwmcpack.zip ]" "an old pack.zip is renamed to phuwmcpack.zip, once"
+check "grep -q 'Removed resourcepack/served-pack.zip' '$LOG' && [ ! -e plugins/PHUWMC/resourcepack/served-pack.zip ] && [ \$(ls plugins/PHUWMC/resourcepack/*.zip | wc -l) -eq 1 ]" "the old served-pack.zip copy is removed, and phuwmcpack.zip is the only ZIP left"
+check "[ \"\$(sha1sum plugins/PHUWMC/resourcepack/phuwmcpack.zip | cut -d' ' -f1)\" = '$ORIGINAL_SHA' ] && [ -n '$PACK_SHA' ] && [ '$PACK_SHA' != '$ORIGINAL_SHA' ]" "phuwmcpack.zip itself is never changed; what is sent has the logo added (and its own checksum)"
+check "grep -qE \"uses resource pack format 9[0-9]\" '$LOG'" "the server's real resource pack format is read from the 26.3 jar ($SERVER_FORMAT)"
+check "grep -q 'exit 0' served-validate.txt && grep -q 'errors=0' served-validate.txt" "an independent check of the pack players download finds no errors (format, fonts, images, glyph names)"
+check "[ \"\$(sha1sum current.zip | cut -d' ' -f1)\" = '$PACK_SHA' ]" "/phuwmcpack.zip on the pack server is the current version"
 check "unzip -l served.zip | grep -q 'assets/phuwmc/textures/font/phuwmc_extra_logo.png' && unzip -p served.zip assets/phuwmc/font/ranks.json | grep -q 'phuwmc_extra_logo.png' && unzip -l served.zip | grep -q 'admin.png'" "the served pack holds the logo texture and its glyph, next to the pack's own"
 check "[ -f plugins/PHUWMC/resourcepack/logo.png ] && grep -q '%logo%' plugins/PHUWMC/tab.yml" "logo.png is created, and the tab header starts with %logo%"
-check "grep -q 'Serving the resource pack on port 8163' '$LOG'" "the pack web server starts"
+check "grep -q 'Serving the resource pack (phuwmcpack.zip) on port 8163' '$LOG'" "the pack web server starts"
 check "[ \"\$(cat http-ok.txt)\" = 200 ] && [ \"\$SERVED_SHA\" = \"\$PACK_SHA\" ]" "the pack is served with the right checksum"
-check "[ \"\$(cat http-404.txt)\" = 404 ]" "other paths on the pack server return 404"
+check "[ \"\$(cat http-404.txt)\" = '404 404 404 404 ' ]" "other paths on the pack server return 404 (including the old pack.zip and /<sha1>.zip links)"
 check "grep -q 'Glyphs: .*7' '$OUT'" "/resourcepack info reports the glyphs"
 check "grep -q 'logo' '$OUT'" "/resourcepack glyphs lists the logo"
 check "grep -q 'helper' '$OUT' && grep -q 'patron' '$OUT'" "/resourcepack glyphs lists the pack's names"
@@ -567,9 +624,11 @@ check "grep -q 'Took the .*Build Team tag from Tester' '$OUT4' && grep -q 'Teste
 
 # Studio Link.
 check "grep -q 'Listening on port 8164' '$LOG' && [ -n '$CODE' ]" "Studio Link starts and /studio link gives a code"
+check "grep -q 'project as pack: (422' '$STUDIO' && grep -q 'project file' '$STUDIO'" "Studio Link refuses a Rank Studio project file sent as the pack, and says what it is"
+check "grep -q \"old pack name: (200, {'ok': True, 'staged': 'resourcepack/phuwmcpack.zip'}\" '$STUDIO'" "a pack sent under the old name pack.zip is saved as resourcepack/phuwmcpack.zip"
 check "grep -q \"wrong code: (403\" '$STUDIO' && grep -q 'pair: 200' '$STUDIO' && grep -q 'reuse code: 403' '$STUDIO'" "pairing needs the right code, which works only once"
 check "grep -q 'no token: 401' '$STUDIO' && grep -q 'bad name: (400' '$STUDIO' && grep -q 'bad yaml: (422' '$STUDIO'" "uploads need the token, only known files, and valid YAML"
-check "grep -q 'upload: (200' '$STUDIO' && grep -qF \"'waiting': ['hud.yml']\" '$STUDIO'" "an upload waits in the inbox"
+check "grep -q 'upload: (200' '$STUDIO' && grep \"'waiting'\" '$STUDIO' | grep -F \"'hud.yml'\" | grep -qF \"'resourcepack/phuwmcpack.zip'\"" "uploads wait in the inbox"
 check "grep -q 'Waiting: hud.yml' '$OUT4' && grep -q 'hud.yml applied' '$OUT4' && grep -q 'From the Studio' plugins/PHUWMC/hud.yml && grep -q 'Reloaded hud' '$OUT4'" "/studio apply puts the file in place and reloads"
 check "ls plugins/PHUWMC/backups/*/hud.yml >/dev/null 2>&1 && cmp -s hud-before.yml \$(ls plugins/PHUWMC/backups/*/hud.yml | head -1)" "the old file is backed up first"
 check "grep -q 'Nothing is waiting from the Creator Studio' '$OUT4'" "nothing is applied twice"

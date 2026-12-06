@@ -62,6 +62,11 @@ public final class ResourcePackCommand extends CoreCommand {
                     glyphs(sender);
                 }
             }
+            case "check" -> {
+                if (require(sender, ADMIN)) {
+                    check(sender, args);
+                }
+            }
             default -> messages().sendList(sender, "resourcepack.help");
         }
     }
@@ -97,7 +102,7 @@ public final class ResourcePackCommand extends CoreCommand {
         ResourcePackModule.Settings s = packs.settings();
         String url = packs.urlFor(sender instanceof Player p ? p : null);
         messages().sendList(sender, "resourcepack.info",
-                Placeholder.unparsed("file", "plugins/PHUWMC/resourcepack/" + s.file()),
+                Placeholder.unparsed("file", "plugins/PHUWMC/resourcepack/" + PackFile.NAME),
                 Placeholder.unparsed("status", pack == null ? "no pack file found" : "loaded"),
                 Placeholder.unparsed("size", pack == null ? "-" : (pack.bytes().length / 1024) + " KB"),
                 Placeholder.unparsed("sha1", pack == null ? "-" : pack.sha1()),
@@ -106,6 +111,88 @@ public final class ResourcePackCommand extends CoreCommand {
                         ? (packs.isServing() ? " (port " + s.port() + ", running)" : " (NOT running, see console)") : "")),
                 Placeholder.unparsed("url", url == null ? "-" : url),
                 Placeholder.unparsed("required", String.valueOf(s.required())));
+    }
+
+    /**
+     * /resourcepack check [player]: the pack's check results, the exact link and checksum players
+     * get, and a real download of that link compared with the checksum.
+     */
+    private void check(CommandSender sender, String[] args) {
+        Player who = sender instanceof Player p ? p : null;
+        if (args.length >= 2) {
+            who = plugin.getServer().getPlayerExact(args[1]);
+            if (who == null) {
+                messages().send(sender, "player-not-online", Placeholder.unparsed("input", args[1]));
+                return;
+            }
+        }
+        ResourcePackModule.Settings s = packs.settings();
+        ResourcePackModule.Status st = packs.status();
+        PackFile pack = packs.pack();
+        List<String> out = new ArrayList<>();
+        out.add("<gold>Resource pack check</gold>");
+        out.add("<gray>File:</gray> resourcepack/" + PackFile.NAME + " <dark_gray>-</dark_gray> " + esc(st.local())
+                + (st.localSha1() == null ? "" : " <dark_gray>(SHA-1 " + st.localSha1() + ")</dark_gray>"));
+        out.add("<gray>This server's pack format:</gray> " + (packs.serverFormat() == null ? "unknown" : packs.serverFormat())
+                + (pack == null ? "" : " <gray>| pack says:</gray> " + esc(pack.check().formats())));
+        if (pack == null) {
+            out.add("<red>No pack is being sent." + (st.error() == null ? "" : " " + esc(st.error())) + "</red>");
+        } else {
+            out.add("<gray>Glyphs:</gray> " + pack.glyphs().size() + " <dark_gray>(from " + esc(pack.check().glyphSource()) + ")</dark_gray>");
+            out.add("<gray>Sent by:</gray> " + esc(st.source()));
+        }
+        long errors = st.problems().stream().filter(p -> p.level() == PackCheck.Level.ERROR).count();
+        out.add(st.problems().isEmpty() ? "<green>Pack check: no problems.</green>"
+                : "<yellow>Pack check: " + errors + " error(s), " + (st.problems().size() - errors) + " warning(s):</yellow>");
+        for (PackCheck.Problem p : st.problems()) {
+            out.add((p.level() == PackCheck.Level.ERROR ? " <red>• " : " <yellow>• ") + esc(p.message()));
+        }
+        String url = packs.urlFor(who);
+        if (pack != null) {
+            out.add("<gray>" + (who == null ? "Players are" : esc(who.getName()) + " is") + " sent:</gray> " + esc(url == null ? "nothing (see above)" : url));
+            out.add("<gray>with SHA-1</gray> " + pack.sha1() + (s.required() ? " <dark_gray>(required)</dark_gray>" : ""));
+        }
+        out.forEach(line -> sender.sendMessage(com.phuwmc.core.core.Text.parse(line)));
+        if (pack == null) {
+            return;
+        }
+        // Real downloads, off the main thread; the answers come back as they finish.
+        List<String[]> tests = new ArrayList<>();
+        if (packs.isServing()) {
+            tests.add(new String[]{"The pack web server on this machine", "http://127.0.0.1:" + packs.servingPort() + PackServer.path(pack)});
+        }
+        if (url != null) {
+            tests.add(new String[]{"The link players get", url});
+        }
+        String expected = pack.sha1();
+        for (String[] t : tests) {
+            ResourcePackModule.fetch(t[1]).whenComplete((bytes, err) -> plugin.getServer().getScheduler().runTask(plugin, () -> {
+                String line;
+                if (err != null) {
+                    Throwable cause = err.getCause() != null ? err.getCause() : err;
+                    line = "<red>✘ " + esc(t[0]) + ": download failed (" + esc(String.valueOf(cause.getMessage() == null ? cause : cause.getMessage())) + ")."
+                            + (t[1].startsWith("http://127.0.0.1") ? "" : " <gray>Some hosts can't reach their own public address even when players can,"
+                            + " so also try it from your own computer: open the link in a browser.</gray>") + "</red>";
+                } else {
+                    String got = PackFile.sha1(bytes);
+                    line = got.equals(expected) ? "<green>✔ " + esc(t[0]) + ": downloaded " + Math.max(1, bytes.length / 1024)
+                            + " KB, SHA-1 matches.</green>"
+                            : "<red>✘ " + esc(t[0]) + ": downloaded a different file (SHA-1 " + got + "). Players' games will reject it."
+                            + " Run /resourcepack reload after changing the pack.</red>";
+                }
+                var msg = com.phuwmc.core.core.Text.parse(line);
+                sender.sendMessage(msg);
+                if (!(sender instanceof Player)) {
+                    // The console (and RCON, whose reply is already sent) also get it in the log.
+                    plugin.getLogger().info("[resource pack check] "
+                            + net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(msg));
+                }
+            }));
+        }
+    }
+
+    private static String esc(String s) {
+        return com.phuwmc.core.core.Text.escape(s == null ? "-" : s);
     }
 
     /** Lists every glyph with a preview; click one to put its tag in the chat box. */
@@ -132,9 +219,12 @@ public final class ResourcePackCommand extends CoreCommand {
         if (args.length == 1) {
             List<String> options = new ArrayList<>(List.of("help"));
             if (sender.hasPermission(ADMIN)) {
-                options.addAll(List.of("reload", "send", "info", "glyphs"));
+                options.addAll(List.of("reload", "send", "info", "glyphs", "check"));
             }
             return options;
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("check") && sender.hasPermission(ADMIN)) {
+            return visiblePlayers(sender);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("send") && sender.hasPermission(ADMIN)) {
             List<String> options = new ArrayList<>(visiblePlayers(sender));

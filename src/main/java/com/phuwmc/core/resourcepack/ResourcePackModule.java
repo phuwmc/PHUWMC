@@ -21,6 +21,7 @@ import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
@@ -32,40 +33,56 @@ import java.util.UUID;
 import java.util.logging.Level;
 
 /**
- * Sends the PHUWMC resource pack to players and makes its textures available to
- * every other module as {@code <glyph:name>} / {@code :name:}.
+ * The server's resource pack: plugins/PHUWMC/resourcepack/phuwmcpack.zip, and nothing else.
  *
- * The pack is the ZIP made by the HTML generator, placed in plugins/PHUWMC/resourcepack/.
- * The plugin reads the glyph names from it, works out its SHA-1 checksum, and either
- * serves it itself (self-host) or points players at a URL where you uploaded the same file.
+ * <p>On load the pack is checked the way Minecraft reads it ({@link PackCheck}), its glyph names
+ * become the glyph registry ({@code <glyph:name>}, {@code :name:}, /glyphs), and it is sent to
+ * players with the SHA-1 of exactly the bytes they download:
+ * <ul>
+ *   <li>self-host: PHUWMC serves it at /&lt;sha1&gt;/phuwmcpack.zip, with the logo and locator faces
+ *       added in memory (phuwmcpack.zip itself is never changed or copied to another file);</li>
+ *   <li>url: PHUWMC downloads hosting.url itself and uses the checksum and glyphs of what is really
+ *       there, so a stale upload can't make players' downloads fail.</li>
+ * </ul>
  */
 public final class ResourcePackModule extends Module implements Listener {
 
     /** Stable id, so re-sending replaces the old copy on the client instead of stacking packs. */
     public static final UUID PACK_ID = UUID.nameUUIDFromBytes("phuwmc:resourcepack".getBytes(StandardCharsets.UTF_8));
+    private static final Key DEFAULT_FONT = Key.key("phuwmc", "ranks");
 
-    public record Settings(String file, boolean sendOnJoin, int delayTicks, boolean required, String prompt,
+    public record Settings(boolean sendOnJoin, int delayTicks, boolean required, String prompt,
                            boolean kickOnDecline, String declineMessage, String failedMessage, boolean resendOnChange,
                            String mode, String bindAddress, int port, String publicAddress, String url,
-                           boolean logo, int logoHeight, int logoAscent, int logoSpace) {
+                           boolean additions, boolean logo, int logoHeight, int logoAscent, int logoSpace, String oldFile) {
         static Settings from(Cfg c) {
             return new Settings(
-                    c.string("file"), c.bool("send-on-join"), c.integer("delay-ticks", 0, 600),
+                    c.bool("send-on-join"), c.integer("delay-ticks", 0, 600),
                     c.bool("required"), c.string("prompt"), c.bool("kick-on-decline"),
                     c.string("decline-kick-message"), c.string("failed-kick-message"), c.bool("resend-on-change"),
                     c.choice("hosting.mode", "self-host", "url"),
                     c.string("hosting.bind-address"), c.integer("hosting.port", 1, 65535),
                     c.string("hosting.public-address").trim(), c.string("hosting.url").trim(),
+                    c.bool("phuwmc-additions"),
                     c.bool("logo.enabled"), c.integer("logo.height", 4, 256), c.integer("logo.ascent", -256, 256),
-                    c.integer("logo.space-lines", 0, 20));
+                    c.integer("logo.space-lines", 0, 20),
+                    c.user().getString("file", "").trim());
         }
+    }
+
+    /** What the last load found, for /resourcepack check and info. */
+    public record Status(String local, String localSha1, String source, String error, List<PackCheck.Problem> problems) {
     }
 
     private final ConfigFile file;
     private Settings settings;
-    private PackFile pack;
+    private volatile PackFile pack;
+    private volatile Status status = new Status("not loaded", null, null, null, List.of());
     private PackServer server;
+    private PackCheck.Format serverFormat;
     private final Set<UUID> loaded = new HashSet<>();
+    /** Bumped on every load, so a slow URL download can't overwrite a newer load. */
+    private final java.util.concurrent.atomic.AtomicInteger generation = new java.util.concurrent.atomic.AtomicInteger();
     /** Other modules' images to add to the served pack (e.g. players' faces for the locator bar). */
     private final Map<String, java.util.function.Supplier<List<PackExtras.Glyph>>> extraSources = new java.util.LinkedHashMap<>();
 
@@ -78,8 +95,12 @@ public final class ResourcePackModule extends Module implements Listener {
     protected ReloadResult onEnable() {
         ConfigFile.Loaded<Settings> loadedSettings = file.load(Settings::from);
         settings = loadedSettings.value() != null ? loadedSettings.value() : file.loadBundled(Settings::from);
-        ReloadResult result = loadedSettings.result().and(loadPack());
-        result = result.and(startHosting());
+        serverFormat = ServerPackFormat.detect();
+        plugin.getLogger().info("This server's Minecraft uses resource pack format "
+                + (serverFormat == null ? "(unknown: version.json not found)" : serverFormat) + ".");
+        migrate();
+        ReloadResult result = loadedSettings.result().and(startHosting());
+        result = result.and(loadPack(false));
         listen(this);
         // %logo%: the server logo glyph and the blank lines under it, or nothing without a pack.
         plugin.placeholders().register("logo", p -> {
@@ -121,22 +142,7 @@ public final class ResourcePackModule extends Module implements Listener {
      * get the new one next time they join (no loading screen in the middle of playing).
      */
     public void rebuild(boolean resend) {
-        if (!resend) {
-            loadPack();
-            if (server != null) {
-                server.setPack(pack);
-            }
-            return;
-        }
-        String oldSha = pack == null ? null : pack.sha1();
-        loadPack();
-        if (server != null) {
-            server.setPack(pack);
-        }
-        String newSha = pack == null ? null : pack.sha1();
-        if (settings.resendOnChange() && newSha != null && !newSha.equals(oldSha)) {
-            plugin.getServer().getOnlinePlayers().forEach(this::send);
-        }
+        loadPack(resend);
     }
 
     @Override
@@ -147,36 +153,87 @@ public final class ResourcePackModule extends Module implements Listener {
         }
         Settings old = settings;
         settings = loadedSettings.value();
-        String oldSha = pack == null ? null : pack.sha1();
-        ReloadResult result = loadedSettings.result().and(loadPack());
+        ReloadResult result = loadedSettings.result();
         if (server == null || !old.mode().equals(settings.mode()) || old.port() != settings.port()
                 || !old.bindAddress().equals(settings.bindAddress())) {
             stopHosting();
             result = result.and(startHosting());
-        } else {
-            server.setPack(pack);
         }
-        String newSha = pack == null ? null : pack.sha1();
-        if (settings.resendOnChange() && newSha != null && !newSha.equals(oldSha)) {
-            plugin.getServer().getOnlinePlayers().forEach(this::send);
-        }
-        return result;
+        migrate();
+        return result.and(loadPack(true));
     }
 
     @Override
     protected void onDisable() {
+        generation.incrementAndGet();
         stopHosting();
         plugin.placeholders().unregister("logo");
-        Glyphs.update(Map.of(), Key.key("phuwmc", "ranks"));
+        Glyphs.update(Map.of());
         loaded.clear();
     }
 
     // ---- Loading ----------------------------------------------------------------------
 
-    /** The owner's pack plus PHUWMC's own images (the logo, ...). The owner's file is never changed. */
-    private PackFile withExtras(PackFile original) throws IOException {
-        List<PackExtras.Glyph> extras = new java.util.ArrayList<>();
+    public Path folder() {
+        return plugin.getDataFolder().toPath().resolve("resourcepack");
+    }
+
+    /** The one pack file: plugins/PHUWMC/resourcepack/phuwmcpack.zip */
+    public Path packPath() {
+        return folder().resolve(PackFile.NAME);
+    }
+
+    public PackCheck.Format serverFormat() {
+        return serverFormat;
+    }
+
+    /**
+     * Makes phuwmcpack.zip the only pack file: an older pack.zip (or the file named by the old
+     * "file:" setting) is renamed once, and the served-pack.zip older versions wrote is removed.
+     */
+    private void migrate() {
+        Path target = packPath();
+        try {
+            Files.createDirectories(folder());
+            if (Files.notExists(target)) {
+                for (String old : new String[]{settings.oldFile(), "pack.zip"}) {
+                    if (old.isEmpty() || old.equals(PackFile.NAME)) {
+                        continue;
+                    }
+                    Path from = folder().resolve(old).normalize();
+                    if (from.startsWith(folder().normalize()) && Files.isRegularFile(from)) {
+                        Files.move(from, target);
+                        plugin.getLogger().info("[resource pack] Renamed resourcepack/" + old + " to " + PackFile.NAME
+                                + ": PHUWMC now only uses resourcepack/" + PackFile.NAME + ".");
+                        break;
+                    }
+                }
+            }
+            if (Files.deleteIfExists(folder().resolve("served-pack.zip"))) {
+                plugin.getLogger().info("[resource pack] Removed resourcepack/served-pack.zip (an extra copy older versions wrote;"
+                        + " the pack is now only ever " + PackFile.NAME + ").");
+            }
+            if (!settings.oldFile().isEmpty() && !settings.oldFile().equals(PackFile.NAME)) {
+                plugin.getLogger().info("[resourcepack.yml] 'file: " + settings.oldFile() + "' is no longer used: the pack is always "
+                        + "resourcepack/" + PackFile.NAME + ". You can delete that line.");
+            }
+            try (var list = Files.list(folder())) {
+                List<String> others = list.map(f -> f.getFileName().toString())
+                        .filter(n -> n.toLowerCase(java.util.Locale.ROOT).endsWith(".zip") && !n.equals(PackFile.NAME)).sorted().toList();
+                if (!others.isEmpty()) {
+                    plugin.getLogger().warning("[resource pack] Ignoring " + String.join(", ", others) + " in resourcepack/: only "
+                            + PackFile.NAME + " is used. Rename the right one to " + PackFile.NAME + " or delete the others.");
+                }
+            }
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.WARNING, "[resource pack] Could not prepare the resourcepack folder", e);
+        }
+    }
+
+    /** The owner's pack plus PHUWMC's own images (the logo, faces). The owner's file is never changed. */
+    private byte[] withAdditions(PackFile original) throws IOException {
         Settings s = settings;
+        List<PackExtras.Glyph> extras = new java.util.ArrayList<>();
         if (s.logo()) {
             Path logo = folder().resolve("logo.png");
             if (Files.notExists(logo)) {
@@ -205,75 +262,230 @@ public final class ResourcePackModule extends Module implements Listener {
                 plugin.getLogger().warning("[resource pack] Could not add generated files: " + e);
             }
         }
-        servedFiles = Set.copyOf(files.keySet());
         if (extras.isEmpty() && files.isEmpty()) {
-            return original;
+            return original.bytes();
         }
-        PackExtras.Result merged = PackExtras.merge(original.bytes(), original.font(), original.glyphs(), extras, files);
-        if (merged.chars().isEmpty() && files.isEmpty()) {
-            return original;
-        }
-        Map<String, String> glyphs = new java.util.LinkedHashMap<>(original.glyphs());
-        glyphs.putAll(merged.chars());
-        // For hosting.mode: url, this is the file to upload (it includes the logo and other extras).
-        try {
-            Files.write(folder().resolve("served-pack.zip"), merged.bytes());
-        } catch (IOException e) {
-            plugin.getLogger().warning("Could not write resourcepack/served-pack.zip: " + e.getMessage());
-        }
-        return new PackFile(merged.bytes(), PackFile.sha1(merged.bytes()), Map.copyOf(glyphs), original.font(),
-                original.warnings());
+        return PackExtras.merge(original.bytes(), original.font(), original.glyphs().keySet(), extras, files).bytes();
     }
 
-    public Path folder() {
-        return plugin.getDataFolder().toPath().resolve("resourcepack");
+    /** Files PHUWMC added (so other modules know what players have). */
+    private static Set<String> addedFiles(PackFile original, PackFile served) throws IOException {
+        if (original.sha1().equals(served.sha1())) {
+            return Set.of();
+        }
+        Set<String> before = names(original.bytes());
+        Set<String> added = new HashSet<>(names(served.bytes()));
+        added.removeAll(before);
+        return Set.copyOf(added);
     }
 
-    private ReloadResult loadPack() {
-        Path path = folder().resolve(settings.file());
-        try {
-            Files.createDirectories(folder());
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "Could not create the resourcepack folder", e);
+    private static Set<String> names(byte[] zip) throws IOException {
+        Set<String> out = new HashSet<>();
+        try (var in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+            java.util.zip.ZipEntry e;
+            while ((e = in.getNextEntry()) != null) {
+                out.add(e.getName());
+            }
         }
-        if (!path.normalize().startsWith(folder().normalize())) {
-            plugin.getLogger().warning("[resourcepack.yml] 'file' must be inside plugins/PHUWMC/resourcepack/.");
-            return ReloadResult.WARNINGS;
+        return out;
+    }
+
+    /**
+     * Reads, checks and (with resend) sends the pack. In url mode the download runs in the
+     * background and the result is applied on the main thread.
+     */
+    private ReloadResult loadPack(boolean resend) {
+        int gen = generation.incrementAndGet();
+        Settings s = settings;
+        Path path = packPath();
+        PackFile local = null;
+        String localError = null;
+        if (Files.exists(path)) {
+            try {
+                local = PackFile.read(path, serverFormat);
+            } catch (IOException | RuntimeException e) {
+                localError = e.getMessage();
+            }
         }
-        if (Files.notExists(path)) {
-            pack = null;
-            Glyphs.update(Map.of(), Key.key("phuwmc", "ranks"));
-            plugin.getLogger().info("No resource pack yet. Make one with the PHUWMC Resource Pack Generator and save it as "
-                    + "plugins/PHUWMC/resourcepack/" + settings.file() + ", then run /resourcepack reload.");
+        if (s.mode().equals("url")) {
+            if (s.url().isBlank()) {
+                plugin.getLogger().warning("[resourcepack.yml] hosting.mode is url but hosting.url is empty, so no pack is sent.");
+                apply(null, Set.of(), new Status(local == null ? "missing" : "found", local == null ? null : local.sha1(), null,
+                        "hosting.url is empty", List.of()), false);
+                return ReloadResult.WARNINGS;
+            }
+            PackFile localPack = local;
+            String localErr = localError;
+            fetch(s.url()).whenComplete((bytes, err) -> plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (gen != generation.get() || !isEnabled()) {
+                    return;
+                }
+                fromUrl(s, bytes, err, localPack, localErr, resend);
+            }));
             return ReloadResult.SUCCESS;
         }
-        try {
-            PackFile read = withExtras(PackFile.read(path));
-            pack = read;
-            Glyphs.update(read.glyphs(), Key.key(read.font()));
-            read.warnings().forEach(w -> plugin.getLogger().warning("[resource pack] " + w));
-            plugin.getLogger().info("Resource pack loaded: " + read.glyphs().size() + " glyphs, "
-                    + (read.bytes().length / 1024) + " KB, SHA-1 " + read.sha1());
-            return read.warnings().isEmpty() ? ReloadResult.SUCCESS : ReloadResult.WARNINGS;
-        } catch (IOException | RuntimeException e) {
-            plugin.getLogger().severe("Could not read the resource pack " + path.getFileName() + ": " + e.getMessage()
-                    + (pack != null ? " The previous pack is still in use." : ""));
-            return ReloadResult.FAILED;
+        if (local == null) {
+            if (localError != null) {
+                plugin.getLogger().severe("[resource pack] resourcepack/" + PackFile.NAME + " can't be used: " + localError
+                        + (pack != null ? " Players keep getting the previous pack." : " No pack is sent."));
+                status = new Status("unusable", null, null, localError, List.of());
+                return ReloadResult.FAILED;
+            }
+            plugin.getLogger().warning("[resource pack] There is no resourcepack/" + PackFile.NAME + ", so no pack is sent and"
+                    + " :name: glyphs show as plain symbols. Export the pack from Rank Studio (it is called " + PackFile.NAME
+                    + "), put it in plugins/PHUWMC/resourcepack/ and run /resourcepack reload.");
+            apply(null, Set.of(), new Status("missing", null, null, "no " + PackFile.NAME, List.of()), false);
+            return ReloadResult.WARNINGS;
         }
+        PackFile served = local;
+        Set<String> added = Set.of();
+        if (s.additions()) {
+            try {
+                served = PackFile.of(withAdditions(local), serverFormat);
+                added = addedFiles(local, served);
+            } catch (IOException | RuntimeException e) {
+                plugin.getLogger().severe("[resource pack] Adding the logo and locator faces failed (" + e.getMessage()
+                        + "); sending " + PackFile.NAME + " exactly as it is.");
+                served = local;
+            }
+        }
+        List<PackCheck.Problem> problems = new java.util.ArrayList<>(local.check().problems());
+        for (PackCheck.Problem p : served.check().problems()) {
+            if (!problems.contains(p)) {
+                problems.add(new PackCheck.Problem(p.level(), "(in what PHUWMC added) " + p.message()));
+            }
+        }
+        String source = "self-host" + (served == local ? "" : ", with PHUWMC's additions: " + additionsText(served, local));
+        apply(served, added, new Status("ok", local.sha1(), source, null, List.copyOf(problems)), resend);
+        return problems.stream().anyMatch(p -> p.level() == PackCheck.Level.ERROR) ? ReloadResult.WARNINGS
+                : problems.isEmpty() ? ReloadResult.SUCCESS : ReloadResult.WARNINGS;
+    }
+
+    private static String additionsText(PackFile served, PackFile local) {
+        List<String> parts = new java.util.ArrayList<>();
+        if (served.glyphs().containsKey("logo") && !local.glyphs().containsKey("logo")) {
+            parts.add("logo");
+        }
+        parts.add("locator faces if any");
+        return String.join(", ", parts);
+    }
+
+    /** url mode: what is really at the URL is what players get. */
+    private void fromUrl(Settings s, byte[] bytes, Throwable err, PackFile local, String localError, boolean resend) {
+        if (err != null) {
+            String why = err instanceof java.util.concurrent.CompletionException && err.getCause() != null ? err.getCause().getMessage() : err.getMessage();
+            plugin.getLogger().severe("[resource pack] Could not download hosting.url (" + s.url() + "): " + why
+                    + ". Players' games download from that link too, so check it opens the ZIP directly (a download link, not a web page)."
+                    + (pack != null ? " Players keep getting the previous pack." : " No pack is sent."));
+            status = new Status(local == null ? "missing" : "found", local == null ? null : local.sha1(), s.url(), why, List.of());
+            return;
+        }
+        PackFile remote;
+        try {
+            remote = PackFile.of(bytes, serverFormat);
+        } catch (IOException e) {
+            plugin.getLogger().severe("[resource pack] The file at hosting.url (" + s.url() + ") is not a usable resource pack: "
+                    + e.getMessage() + (bytes.length > 0 && (bytes[0] == '<') ? " (it is a web page; use the direct download link)" : ""));
+            status = new Status(local == null ? "missing" : "found", local == null ? null : local.sha1(), s.url(), e.getMessage(), List.of());
+            return;
+        }
+        List<PackCheck.Problem> problems = new java.util.ArrayList<>(remote.check().problems());
+        if (local != null && !local.sha1().equals(remote.sha1())) {
+            problems.add(new PackCheck.Problem(PackCheck.Level.WARNING, "The file at hosting.url is not the same as resourcepack/"
+                    + PackFile.NAME + " (SHA-1 " + remote.sha1() + " there, " + local.sha1() + " here). Players get the one at the URL;"
+                    + " upload the new " + PackFile.NAME + " if that's the one you want."));
+        } else if (local == null && localError != null) {
+            problems.add(new PackCheck.Problem(PackCheck.Level.WARNING, "resourcepack/" + PackFile.NAME + " can't be read (" + localError
+                    + "); players get the file at hosting.url."));
+        }
+        if (!s.url().toLowerCase(java.util.Locale.ROOT).contains(PackFile.NAME)) {
+            problems.add(new PackCheck.Problem(PackCheck.Level.WARNING, "hosting.url doesn't mention " + PackFile.NAME
+                    + "; make sure it is the link to that file."));
+        }
+        if (s.logo() && !remote.glyphs().containsKey("logo")) {
+            problems.add(new PackCheck.Problem(PackCheck.Level.WARNING, "With hosting.mode: url PHUWMC can't add the logo or the locator faces"
+                    + " (players get your uploaded file exactly), so %logo% is empty. Use self-host, or add a glyph named 'logo' in Rank Studio."));
+        }
+        apply(remote, Set.of(), new Status(local == null ? "missing" : "found", local == null ? null : local.sha1(), s.url(), null,
+                List.copyOf(problems)), resend);
+    }
+
+    /** Puts a checked pack in place: registry, web server, log, and (if it changed) players. */
+    private void apply(PackFile next, Set<String> added, Status newStatus, boolean resend) {
+        String oldSha = pack == null ? null : pack.sha1();
+        status = newStatus;
+        pack = next;
+        servedFiles = added;
+        Glyphs.update(next == null ? Map.of() : next.glyphs());
+        if (server != null) {
+            server.setPack(next);
+        }
+        if (next != null) {
+            log(next, newStatus);
+        }
+        String newSha = next == null ? null : next.sha1();
+        if (resend && settings.resendOnChange() && newSha != null && !newSha.equals(oldSha)) {
+            plugin.getServer().getOnlinePlayers().forEach(this::send);
+        }
+    }
+
+    private void log(PackFile p, Status st) {
+        long errors = st.problems().stream().filter(x -> x.level() == PackCheck.Level.ERROR).count();
+        long warnings = st.problems().size() - errors;
+        plugin.getLogger().info("Resource pack " + PackFile.NAME + " loaded: " + p.glyphs().size() + " glyphs (from "
+                + p.check().glyphSource() + "), format " + p.check().formats() + (serverFormat == null ? "" : " (server " + serverFormat + ")")
+                + ", " + Math.max(1, p.bytes().length / 1024) + " KB, SHA-1 " + p.sha1() + ", sent by " + st.source()
+                + (errors + warnings == 0 ? ". Check: no problems." : ". Check: " + errors + " error(s), " + warnings + " warning(s):"));
+        int shown = 0;
+        for (PackCheck.Problem prob : st.problems()) {
+            if (shown++ == 15) {
+                plugin.getLogger().warning("[resource pack] ... and " + (st.problems().size() - 15) + " more: /resourcepack check lists them all.");
+                break;
+            }
+            if (prob.level() == PackCheck.Level.ERROR) {
+                plugin.getLogger().severe("[resource pack] " + prob.message());
+            } else {
+                plugin.getLogger().warning("[resource pack] " + prob.message());
+            }
+        }
+    }
+
+    /** Downloads a URL (off the main thread), up to Minecraft's 250 MB limit. */
+    static java.util.concurrent.CompletableFuture<byte[]> fetch(String url) {
+        java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder()
+                .connectTimeout(java.time.Duration.ofSeconds(8))
+                .followRedirects(java.net.http.HttpClient.Redirect.NORMAL).build();
+        java.net.http.HttpRequest request;
+        try {
+            request = java.net.http.HttpRequest.newBuilder(URI.create(url)).timeout(java.time.Duration.ofSeconds(60))
+                    .header("User-Agent", "PHUWMC resource pack check").GET().build();
+        } catch (IllegalArgumentException e) {
+            return java.util.concurrent.CompletableFuture.failedFuture(new IOException("not a valid link: " + e.getMessage()));
+        }
+        return client.sendAsync(request, java.net.http.HttpResponse.BodyHandlers.ofInputStream()).thenApply(r -> {
+            try (InputStream in = r.body()) {
+                if (r.statusCode() != 200) {
+                    throw new java.util.concurrent.CompletionException(new IOException("the server answered HTTP " + r.statusCode()));
+                }
+                byte[] body = in.readNBytes((int) PackCheck.MAX_BYTES + 1);
+                if (body.length > PackCheck.MAX_BYTES) {
+                    throw new java.util.concurrent.CompletionException(new IOException("the file is over 250 MB"));
+                }
+                return body;
+            } catch (IOException e) {
+                throw new java.util.concurrent.CompletionException(e);
+            }
+        });
     }
 
     private ReloadResult startHosting() {
         if (!settings.mode().equals("self-host")) {
-            if (settings.url().isBlank()) {
-                plugin.getLogger().warning("[resourcepack.yml] hosting.mode is url but hosting.url is empty, so the pack is not sent.");
-                return ReloadResult.WARNINGS;
-            }
             return ReloadResult.SUCCESS;
         }
         try {
             server = new PackServer(settings.bindAddress(), settings.port());
             server.setPack(pack);
-            plugin.getLogger().info("Serving the resource pack on port " + server.port() + ".");
+            plugin.getLogger().info("Serving the resource pack (" + PackFile.NAME + ") on port " + server.port() + ".");
             return ReloadResult.SUCCESS;
         } catch (IOException | RuntimeException | LinkageError e) {
             server = null;
@@ -305,6 +517,16 @@ public final class ResourcePackModule extends Module implements Listener {
         return server != null;
     }
 
+    public Status status() {
+        return status;
+    }
+
+    /** The port the pack web server really listens on, or -1. */
+    public int servingPort() {
+        PackServer srv = server;
+        return srv == null ? -1 : srv.port();
+    }
+
     /** The download address for this player, or null if the pack cannot be sent. */
     public String urlFor(Player player) {
         if (pack == null) {
@@ -333,7 +555,7 @@ public final class ResourcePackModule extends Module implements Listener {
         if (host.contains(":") && !host.startsWith("[")) {
             host = "[" + host + "]"; // IPv6
         }
-        return "http://" + host + ":" + server.port() + "/" + pack.sha1() + ".zip";
+        return "http://" + host + ":" + server.port() + PackServer.path(pack);
     }
 
     /** @return false if there is no pack to send */
@@ -382,7 +604,10 @@ public final class ResourcePackModule extends Module implements Listener {
         Player player = event.getPlayer();
         Settings s = settings;
         switch (event.getStatus()) {
-            case SUCCESSFULLY_LOADED -> loaded.add(player.getUniqueId());
+            case SUCCESSFULLY_LOADED -> {
+                loaded.add(player.getUniqueId());
+                plugin.getLogger().info(player.getName() + " loaded the resource pack.");
+            }
             case DECLINED -> {
                 plugin.getLogger().info(player.getName() + " declined the resource pack.");
                 if (s.required() && s.kickOnDecline() && !player.hasPermission("phuwmc.resourcepack.bypass")) {
@@ -391,7 +616,7 @@ public final class ResourcePackModule extends Module implements Listener {
             }
             case FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD -> {
                 plugin.getLogger().warning(player.getName() + " could not load the resource pack (" + event.getStatus()
-                        + "). URL: " + urlFor(player));
+                        + "). URL: " + urlFor(player) + hint(event.getStatus()));
                 if (s.required() && !player.hasPermission("phuwmc.resourcepack.bypass")) {
                     kickLater(player, s.failedMessage());
                 }
@@ -399,6 +624,20 @@ public final class ResourcePackModule extends Module implements Listener {
             default -> {
             }
         }
+    }
+
+    /** What usually causes each failure, once per session in the log. */
+    private String hint(PlayerResourcePackStatusEvent.Status st) {
+        Settings s = settings;
+        return switch (st) {
+            case FAILED_DOWNLOAD -> s.mode().equals("self-host")
+                    ? ". Their game couldn't download it: is port " + s.port() + " open on your host, and does the address reach this"
+                      + " machine? (A domain with an SRV record or a proxy needs hosting.public-address.) /resourcepack check tests it."
+                    : ". Their game couldn't download hosting.url, or the file there changed since PHUWMC read it (run /resourcepack reload).";
+            case INVALID_URL -> ". The link isn't valid; check hosting.public-address or hosting.url.";
+            case FAILED_RELOAD -> ". The pack downloaded but their game couldn't apply it; /resourcepack check lists problems in the pack.";
+            default -> "";
+        };
     }
 
     private void kickLater(Player player, String message) {

@@ -146,7 +146,7 @@ pre{margin:8px 0 0;padding:10px;overflow-x:auto;font:13px/1.45 ui-monospace,Menl
     <div class="slot">
       <h2>Install on the server</h2>
       <div class="steps">
-        <div><b>Export</b><p>Click <b>Export pack ZIP</b> and keep the file name <span class="mono">pack.zip</span>.</p></div>
+        <div><b>Export</b><p>Click <b>Export pack ZIP</b> and keep the file name <span class="mono">phuwmcpack.zip</span>.</p></div>
         <div><b>Upload</b><p>Put it in <span class="mono">plugins/PHUWMC/resourcepack/</span> on the server.</p></div>
         <div><b>Reload</b><p>Run <span class="mono">/resourcepack reload</span>. Players get the new pack automatically.</p></div>
       </div>
@@ -420,7 +420,7 @@ async function saveFile(name,blob){
   try{const d=window.claude?.use?await window.claude.use("downloads"):null;if(d){await d.save({filename:name,data:blob});return true}}catch(e){if(e?.code==="declined")return false;if(e?.code&&e.code!=="unavailable")throw e}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return true}
 document.getElementById("exportBtn").onclick=async()=>{const p=problems();if(p.length){say("Fix these first: "+p.join(" "),true);return}
-  try{const blob=await buildZip();window.__lastZip=blob;const ok=await saveFile("pack.zip",blob);say(ok?`Exported pack.zip (${Math.ceil(blob.size/1024)} KB, ${state.glyphs.length} textures). Put it in plugins/PHUWMC/resourcepack/.`:"Export cancelled.")}catch(e){say("Export failed: "+(e.message||e.code||e),true)}};
+  try{const blob=await buildZip();window.__lastZip=blob;const ok=await saveFile("phuwmcpack.zip",blob);say(ok?`Exported phuwmcpack.zip (${Math.ceil(blob.size/1024)} KB, ${state.glyphs.length} textures). Put it in plugins/PHUWMC/resourcepack/.`:"Export cancelled.")}catch(e){say("Export failed: "+(e.message||e.code||e),true)}};
 
 /* ---------- Import ---------- */
 document.getElementById("importFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;

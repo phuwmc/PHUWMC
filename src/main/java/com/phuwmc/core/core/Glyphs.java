@@ -20,8 +20,9 @@ import java.util.regex.Pattern;
  * The resource pack maps each texture to a private-use Unicode character in its own
  * font (phuwmc:ranks by default). Config text refers to them as {@code <glyph:name>}
  * or the shortcode {@code :name:}; this class turns those into the right character
- * and font. The names come from the phuwmc-glyphs.json file inside the pack, so the
- * pack and the plugin always agree.
+ * and font. The names come from the pack itself (phuwmc-glyphs.json, or its font files
+ * when that is missing), so the pack and the plugin always agree. This is the one glyph
+ * registry: /glyphs, /resourcepack glyphs and every :name: read from it.
  *
  * State is replaced atomically, so it is safe to read from the chat thread.
  */
@@ -30,10 +31,14 @@ public final class Glyphs {
     private static final Pattern SHORTCODE = Pattern.compile(":([a-z0-9_\\-]{1,32}):");
     private static final TextColor WHITE = TextColor.color(0xFFFFFF);
 
-    private record State(Map<String, String> glyphs, Key font) {
+    /** One glyph: the character(s) it is drawn with and the font they are in. */
+    public record Glyph(String chars, Key font) {
     }
 
-    private static volatile State state = new State(Map.of(), Key.key("phuwmc", "ranks"));
+    private record State(Map<String, Glyph> glyphs) {
+    }
+
+    private static volatile State state = new State(Map.of());
     /** :name: shortcodes for ordinary Unicode symbols from glyphs.yml (no resource pack needed). */
     private static volatile Map<String, String> symbols = Map.of();
 
@@ -41,8 +46,20 @@ public final class Glyphs {
     }
 
     /** Called by the resource pack module after reading the pack. */
+    public static void update(Map<String, Glyph> glyphs) {
+        state = new State(Map.copyOf(glyphs));
+    }
+
+    /** All glyphs in one font (tests and simple callers). */
     public static void update(Map<String, String> glyphs, Key font) {
-        state = new State(Map.copyOf(glyphs), font);
+        Map<String, Glyph> map = new java.util.LinkedHashMap<>();
+        glyphs.forEach((name, chars) -> map.put(name, new Glyph(chars, font)));
+        update(map);
+    }
+
+    /** Every glyph in the pack, by name. */
+    public static Map<String, Glyph> all() {
+        return state.glyphs();
     }
 
     /** Called when glyphs.yml is loaded. Pack textures with the same name win. */
@@ -67,13 +84,15 @@ public final class Glyphs {
      * appear in their real colours. Unknown names show as grey :name: so mistakes are visible.
      */
     public static Component component(String name) {
-        State current = state;
-        String chars = current.glyphs().get(name.toLowerCase(Locale.ROOT));
-        if (chars == null) {
+        Glyph glyph = state.glyphs().get(name.toLowerCase(Locale.ROOT));
+        if (glyph == null) {
             return Component.text(":" + name + ":", NamedTextColor.GRAY);
         }
-        return Component.text().content(chars).font(current.font()).color(WHITE)
-                .shadowColor(ShadowColor.none()).build();
+        var text = Component.text().content(glyph.chars()).color(WHITE).shadowColor(ShadowColor.none());
+        if (!glyph.font().equals(Key.key("minecraft", "default"))) {
+            text.font(glyph.font());
+        }
+        return text.build();
     }
 
     /** The {@code <glyph:name>} MiniMessage tag. */

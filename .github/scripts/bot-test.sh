@@ -110,6 +110,18 @@ cd "$SERVER"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/bot-test.js" "$SERVER/bot-log.json" || echo "bot exited with $?"
 echo "::endgroup::"
 
+echo "::group::Resource pack delivery (the owner's real pack)"
+# Put the owner's phuwmcpack.zip in place; pack-bot.js reloads, joins, downloads exactly the
+# link it is sent and reports it loaded, then a second player reports a failed download.
+cp "$ROOT/src/test/resources/packs/phuwmcpack.zip" plugins/PHUWMC/resourcepack/phuwmcpack.zip
+NODE_PATH="$ROOT/.bot/node_modules" timeout 120 node "$ROOT/.github/scripts/pack-bot.js" "$SERVER/pack-log.json" "$SERVER" || echo "pack bot exited with $?"
+cat pack-log.json 2>/dev/null
+SERVER_FORMAT=$(sed -n 's/.*uses resource pack format \([0-9.]*\)\..*/\1/p' "$LOG" | head -1)
+echo "server resource pack format: $SERVER_FORMAT"
+python3 -I "$ROOT/.github/scripts/validate-pack.py" downloaded-pack.zip "$SERVER_FORMAT" > pack-validate.txt 2>&1; echo "validator exit $?" >> pack-validate.txt
+cat pack-validate.txt
+echo "::endgroup::"
+
 kill "$SERVER_PID" 2>/dev/null; sleep 5; kill -9 "$SERVER_PID" 2>/dev/null || true
 echo "::group::Bot log"; cat bot-log.json 2>/dev/null; echo "::endgroup::"
 echo "::group::Bot server console"; cat "$LOG"; echo "::endgroup::"
@@ -280,5 +292,28 @@ check(fly.get("afterGamemode") is True, "flight comes back after /gmc then /gms"
 check(fly.get("afterRejoin") is True, "flight is restored after rejoining")
 check(any("Flight enabled" in m for m in fly.get("messages", [])), "/fly says flight is enabled (the message used to be missing)")
 check(fly.get("off") is False and any("Flight disabled" in m for m in fly.get("messages", [])), "/fly again turns it off (one /fly, not two)")
+
+# ---- Resource pack delivery (pack-bot.js) ----
+log = open(sys.argv[2], encoding="utf-8", errors="replace").read()
+try:
+    pk = json.load(open("pack-log.json"))
+except Exception as e:
+    pk = {"errors": ["no pack-log.json: %s" % e], "packer": {}, "failer": {}}
+val = open("pack-validate.txt").read() if __import__("os").path.exists("pack-validate.txt") else ""
+req = pk["packer"].get("request") or {}
+print("pack request:", req, "download:", {k: pk["packer"].get(k) for k in ("http", "bytes", "sha1", "contentType")})
+check(not pk["errors"], "the pack bots ran without errors " + str(pk["errors"]))
+check(bool(re.search(r"Resource pack phuwmcpack\.zip loaded: 35 glyphs \(from phuwmc-glyphs\.json\), format 97", log)), "the owner's phuwmcpack.zip loads: its 34 glyphs plus PHUWMC's logo, format 97")
+check("Check: no problems." in log, "the pack check finds no problems in the owner's pack (or in what PHUWMC adds)")
+check(req.get("url", "").endswith("/phuwmcpack.zip") and req.get("forced") is True, "a joining player is sent a link to phuwmcpack.zip, as a required pack")
+check(pk["packer"].get("http") == 200 and pk["packer"].get("sha1") == req.get("hash") and pk["packer"].get("bytes", 0) > 50000,
+      "the link the player is sent downloads a file whose SHA-1 is exactly the one sent with it")
+check("validator exit 0" in val and "errors=0" in val, "an independent check of the downloaded pack (against the server's real pack format) finds no errors")
+check(all(n in val for n in ("admin", "bt", "coin_gold", "check", "logo", "signal_full")), "the downloaded pack names every one of the owner's glyphs, plus the logo")
+check("Packer loaded the resource pack." in log, "the server sees the player load the pack")
+check("could not be downloaded" in (pk["failer"].get("kicked") or ""), "a player whose download fails is told and disconnected (required pack)")
+check(bool(re.search(r"Failer could not load the resource pack \(FAILED_DOWNLOAD\)\. URL: http://.*/phuwmcpack\.zip\. Their game couldn't download it: is port 8163 open", log)),
+      "a failed download is logged with the link and what usually causes it")
+check("SHA-1" in (pk.get("check") or "") and "phuwmcpack.zip" in (pk.get("check") or ""), "/resourcepack check shows the link and checksum a player gets")
 sys.exit(1 if fail else 0)
 PY

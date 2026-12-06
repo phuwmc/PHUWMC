@@ -45,16 +45,16 @@ public final class PackExtras {
      *
      * @param font the pack's font, e.g. "phuwmc:ranks"
      */
-    public static Result merge(byte[] pack, String font, Map<String, String> existingGlyphs, List<Glyph> glyphs) throws IOException {
+    public static Result merge(byte[] pack, String font, java.util.Set<String> existingGlyphs, List<Glyph> glyphs) throws IOException {
         return merge(pack, font, existingGlyphs, glyphs, Map.of());
     }
 
     /** Also adds whole files (path inside the pack -> bytes); the owner's files with the same path win. */
-    public static Result merge(byte[] pack, String font, Map<String, String> existingGlyphs, List<Glyph> glyphs,
+    public static Result merge(byte[] pack, String font, java.util.Set<String> existingGlyphs, List<Glyph> glyphs,
                                Map<String, byte[]> files) throws IOException {
         List<Glyph> todo = new ArrayList<>();
         for (Glyph g : glyphs) {
-            if (!existingGlyphs.containsKey(g.name())) {
+            if (!existingGlyphs.contains(g.name())) {
                 todo.add(g);
             }
         }
@@ -117,6 +117,30 @@ public final class PackExtras {
         if (!todo.isEmpty()) {
             fontJson.add("providers", providers);
             entries.put(fontPath, fontJson.toString().getBytes(StandardCharsets.UTF_8));
+            // Name them in phuwmc-glyphs.json too, so the glyph registry read from the served pack has them.
+            JsonObject manifest = new JsonObject();
+            byte[] old = entries.get(PackCheck.MANIFEST);
+            if (old != null) {
+                try {
+                    manifest = JsonParser.parseString(new String(old, StandardCharsets.UTF_8)).getAsJsonObject();
+                } catch (RuntimeException e) {
+                    manifest = new JsonObject();
+                }
+            }
+            if (!manifest.has("font")) {
+                manifest.addProperty("font", font);
+            }
+            JsonArray list = manifest.get("glyphs") instanceof JsonArray a ? a : new JsonArray();
+            for (var c : chars.entrySet()) {
+                JsonObject g = new JsonObject();
+                g.addProperty("name", c.getKey());
+                g.addProperty("char", c.getValue());
+                g.addProperty("font", font);
+                g.addProperty("added-by", "PHUWMC");
+                list.add(g);
+            }
+            manifest.add("glyphs", list);
+            entries.put(PackCheck.MANIFEST, manifest.toString().getBytes(StandardCharsets.UTF_8));
         }
 
         ByteArrayOutputStream out = new ByteArrayOutputStream(pack.length + 4096);

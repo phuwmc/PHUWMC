@@ -3,15 +3,16 @@
 # ==============================================================
 # Apply changes with /resourcepack reload
 #
-# 1. Make a pack with the PHUWMC Resource Pack Generator (resource-pack-generator.html).
-# 2. Save the ZIP as plugins/PHUWMC/resourcepack/pack.zip
-# 3. Run /resourcepack reload. Every texture is now usable anywhere as <glyph:name> or :name:
-#    (rank prefixes, chat, tab list, nametags, holograms, messages). /resourcepack glyphs lists them.
+# THE PACK IS ALWAYS plugins/PHUWMC/resourcepack/phuwmcpack.zip - no other file is used.
+# 1. Make the pack with Rank Studio (Creator Studio). It exports phuwmcpack.zip (or send it
+#    straight to the server with Studio Link and run /studio apply).
+# 2. Put it in plugins/PHUWMC/resourcepack/ and run /resourcepack reload.
+# 3. Every texture is now usable anywhere as <glyph:name> or :name: (rank prefixes, chat, tab
+#    list, nametags, holograms, messages). /glyphs lists them.
 #
+# On every load the pack is checked the way Minecraft reads it; problems are printed in the
+# console, and /resourcepack check lists them and test-downloads the link players get.
 # Players get the pack automatically when they join.
-
-# The pack file inside plugins/PHUWMC/resourcepack/
-file: "pack.zip"
 
 send-on-join: true
 # Wait this many ticks after joining before asking (20 = 1 second).
@@ -31,7 +32,13 @@ failed-kick-message: "<red>The resource pack could not be downloaded.\n<gray>Ple
 # After /resourcepack reload with a changed pack, send it to everyone online.
 resend-on-change: true
 
-# The server logo, added to your pack by PHUWMC (your pack.zip itself isn't changed).
+# With self-hosting, PHUWMC adds a few images of its own to what it sends: the server logo
+# below and players' faces for the locator bar (locator.yml). Your phuwmcpack.zip itself is
+# never changed or copied; the additions are made in memory and the checksum players get is
+# that of exactly what is sent. false = send phuwmcpack.zip exactly as it is (no logo, no faces).
+phuwmc-additions: true
+
+# The server logo (one of PHUWMC's additions).
 # The image is plugins/PHUWMC/resourcepack/logo.png (the PHUWMC logo at first; replace it
 # with any PNG, then /resourcepack reload). Use it as %logo% (the tab list header has it at
 # the top) or <glyph:logo>.
@@ -46,7 +53,7 @@ logo:
 
 hosting:
   # self-host = this plugin serves the pack itself (needs one extra port open).
-  # url = you upload pack.zip somewhere yourself and paste the link below.
+  # url = you upload phuwmcpack.zip somewhere yourself and paste the link below.
   mode: self-host
   # Port for self-hosting. It must be open/forwarded on your host, like the game port.
   port: 8163
@@ -55,7 +62,8 @@ hosting:
   # Address players' games download from. "" = the address they used to join (works for most servers).
   # Set it if players join through a proxy or a domain that points elsewhere, e.g. "play.phuwmc.net".
   public-address: ""
-  # For mode: url. A direct download link to resourcepack/served-pack.zip (your pack with
-  # PHUWMC's logo added) when that file exists, otherwise to pack.zip itself.
-  # (the plugin checks players' downloads against that file's checksum).
+  # For mode: url. A DIRECT download link to your uploaded phuwmcpack.zip (opening it must
+  # download the ZIP, not show a web page). PHUWMC downloads it itself on every load and uses
+  # the checksum and glyphs of what is really there, so players' downloads always match.
+  # (PHUWMC can't add the logo or faces to a file it doesn't send itself.)
   url: ""

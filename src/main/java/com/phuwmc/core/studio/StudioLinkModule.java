@@ -36,7 +36,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
-import java.util.zip.ZipInputStream;
 
 /**
  * Studio Link (studio-link.yml): the Creator Studio sends files straight to the server, and
@@ -50,7 +49,7 @@ import java.util.zip.ZipInputStream;
  *       reloads that part of the plugin. /studio discard throws them away.</li>
  * </ol>
  * Only known files are accepted (announcements.yml, hud.yml, holograms/*.json and
- * resourcepack/pack.zip), at most max-upload-mb each. Tokens are stored hashed.
+ * resourcepack/phuwmcpack.zip), at most max-upload-mb each. Tokens are stored hashed.
  */
 public final class StudioLinkModule extends Module {
 
@@ -62,7 +61,7 @@ public final class StudioLinkModule extends Module {
     static {
         TARGETS.put("announcements.yml", "announcements");
         TARGETS.put("hud.yml", "hud");
-        TARGETS.put("resourcepack/pack.zip", "resourcepack");
+        TARGETS.put("resourcepack/" + com.phuwmc.core.resourcepack.PackFile.NAME, "resourcepack");
     }
 
     public record Settings(boolean enabled, String bind, int port, int maxUploadMb) {
@@ -311,6 +310,10 @@ public final class StudioLinkModule extends Module {
         if (TARGETS.containsKey(name)) {
             return name;
         }
+        if (name.equals("resourcepack/pack.zip")) {
+            // Studio copies from before the pack was always called phuwmcpack.zip.
+            return "resourcepack/" + com.phuwmc.core.resourcepack.PackFile.NAME;
+        }
         if (name.matches("holograms/[a-z0-9_\\-]{1,32}\\.json")) {
             return name;
         }
@@ -402,17 +405,12 @@ public final class StudioLinkModule extends Module {
             return null;
         }
         if (target.endsWith(".zip")) {
-            try (ZipInputStream zip = new ZipInputStream(new java.io.ByteArrayInputStream(body))) {
-                java.util.zip.ZipEntry e;
-                while ((e = zip.getNextEntry()) != null) {
-                    if (e.getName().equals("pack.mcmeta")) {
-                        return null;
-                    }
-                }
-            } catch (IOException e) {
-                return "The pack isn't a valid ZIP: " + e.getMessage();
+            // The same check the pack gets when it loads; refused only if it can't be used at all.
+            var result = com.phuwmc.core.resourcepack.PackCheck.check(body, null);
+            if (result.fatal()) {
+                return result.problems().getFirst().message();
             }
-            return "That ZIP isn't a resource pack (no pack.mcmeta at its top level).";
+            return null;
         }
         return "Unknown file type.";
     }

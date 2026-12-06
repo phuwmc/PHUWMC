@@ -199,7 +199,7 @@
         });
       });
     },
-    /** Sends one file (e.g. "hud.yml", "holograms/spawn.json", "resourcepack/pack.zip"). Links first if needed. */
+    /** Sends one file (e.g. "hud.yml", "holograms/spawn.json", "resourcepack/phuwmcpack.zip"). Links first if needed. */
     async send(file, data) {
       let cur = readLink();
       if (!cur) { if (!(await S.link.open())) return false; cur = readLink(); }
