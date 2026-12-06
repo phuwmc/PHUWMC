@@ -24,7 +24,8 @@ def receive(sock):
 
 def main():
     password = sys.argv[1]
-    with socket.create_connection(("127.0.0.1", 25575), timeout=30) as sock:
+    port = int(__import__("os").environ.get("RCON_PORT", "25575"))
+    with socket.create_connection(("127.0.0.1", port), timeout=30) as sock:
         send(sock, 1, 3, password)
         if receive(sock)[0] == -1:
             print("RCON login failed")

@@ -82,6 +82,8 @@ modules:
   graves: true
   # /tpa, /tpahere, /tpaccept, /tpdeny, /tpacancel, /tptoggle (tpa.yml)
   tpa: true
+  # Nether portals of any closed shape, crying obsidian optional (portals.yml)
+  portals: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"

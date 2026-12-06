@@ -88,14 +88,19 @@ public final class CommandVisibility implements Listener {
         return grantedVanilla(p, l);
     }
 
-    /** True if the player was given this Minecraft command's permission explicitly (by their rank). */
-    static boolean grantedVanilla(Player p, String label) {
+    /**
+     * True if the player's PHUWMC rank grants this Minecraft command's permission by name in
+     * ranks.yml (e.g. minecraft.command.teleport). Permissions everyone has by default (like
+     * minecraft.command.me) don't count, so those commands stay hidden.
+     */
+    boolean grantedVanilla(Player p, String label) {
         Command c = p.getServer().getCommandMap().getKnownCommands().get("minecraft:" + label);
-        if (c == null || c.getPermission() == null) {
+        com.phuwmc.core.ranks.Rank rank = plugin.rankOf(p.getUniqueId());
+        if (c == null || c.getPermission() == null || rank == null) {
             return false;
         }
         for (String node : c.getPermission().split(";")) {
-            if (p.isPermissionSet(node) && p.hasPermission(node)) {
+            if (Boolean.TRUE.equals(rank.permissions().get(node)) && p.hasPermission(node)) {
                 return true;
             }
         }

@@ -423,7 +423,7 @@ public final class GravesModule extends Module implements Listener {
     private void placeBlock(Block b, Player owner) {
         b.setType(settings.block(), false);
         if (b.getState() instanceof Skull skull) {
-            skull.setOwningPlayer(owner);
+            skull.setPlayerProfile(owner.getPlayerProfile());
             skull.update(true, false);
         }
         if (b.getBlockData() instanceof Rotatable rot) {

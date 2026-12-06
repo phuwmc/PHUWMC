@@ -7,7 +7,6 @@ import com.phuwmc.core.core.Module;
 import com.phuwmc.core.core.ReloadResult;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.GameMode;
-import org.bukkit.GameRule;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -109,9 +108,9 @@ public final class SleepModule extends Module implements Listener {
             if (!applies(w)) {
                 continue;
             }
-            Integer old = w.getGameRuleValue(GameRule.PLAYERS_SLEEPING_PERCENTAGE);
+            Integer old = w.getGameRuleValue(org.bukkit.GameRules.PLAYERS_SLEEPING_PERCENTAGE);
             before.putIfAbsent(w.getUID(), old == null ? 100 : old);
-            w.setGameRule(GameRule.PLAYERS_SLEEPING_PERCENTAGE, settings.percentage());
+            w.setGameRule(org.bukkit.GameRules.PLAYERS_SLEEPING_PERCENTAGE, settings.percentage());
         }
         plugin.getLogger().info("[Sleep] " + settings.percentage() + "% of players in the Overworld need to sleep to skip the night.");
     }
@@ -120,7 +119,7 @@ public final class SleepModule extends Module implements Listener {
         for (var e : before.entrySet()) {
             World w = plugin.getServer().getWorld(e.getKey());
             if (w != null) {
-                w.setGameRule(GameRule.PLAYERS_SLEEPING_PERCENTAGE, e.getValue());
+                w.setGameRule(org.bukkit.GameRules.PLAYERS_SLEEPING_PERCENTAGE, e.getValue());
             }
         }
         before.clear();

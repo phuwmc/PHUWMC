@@ -122,8 +122,32 @@ python3 -I "$ROOT/.github/scripts/validate-pack.py" downloaded-pack.zip "$SERVER
 cat pack-validate.txt
 echo "::endgroup::"
 
+echo "::group::Gameplay, phase A (sleep, homes, /back, /tpa, staff /tp, a grave)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/gameplay-bot.js" A "$SERVER/gameplay-a.json" "$LOG" || echo "gameplay bot A exited with $?"
+cat gameplay-a.json 2>/dev/null
+echo "::endgroup::"
+
+# Restart the server: homes, the /back place and the grave must survive it.
+RCON_PORT=25576 python3 "$ROOT/.github/scripts/rcon.py" bottest "stop" || true
+for i in $(seq 1 60); do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
+kill -9 "$SERVER_PID" 2>/dev/null || true
+LOG2="$SERVER/console2.log"
+java -Xmx2G -jar paper.jar --nogui < /dev/null > "$LOG2" 2>&1 &
+SERVER_PID=$!
+for i in $(seq 1 180); do
+  grep -q 'Done (' "$LOG2" && break
+  if ! kill -0 "$SERVER_PID" 2>/dev/null; then echo "Server exited early after the restart"; break; fi
+  sleep 1
+done
+sleep 3
+echo "::group::Gameplay, phase B (after a restart: homes and the grave; custom portals)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/gameplay-bot.js" B "$SERVER/gameplay-b.json" "$LOG2" "$SERVER/gameplay-a.json" || echo "gameplay bot B exited with $?"
+cat gameplay-b.json 2>/dev/null
+echo "::endgroup::"
+
 kill "$SERVER_PID" 2>/dev/null; sleep 5; kill -9 "$SERVER_PID" 2>/dev/null || true
 echo "::group::Bot log"; cat bot-log.json 2>/dev/null; echo "::endgroup::"
+echo "::group::Bot server console after the restart"; cat "$LOG2" 2>/dev/null; echo "::endgroup::"
 echo "::group::Bot server console"; cat "$LOG"; echo "::endgroup::"
 
 python3 - bot-log.json "$LOG" <<'PY'
@@ -315,5 +339,73 @@ check("could not be downloaded" in (pk["failer"].get("kicked") or ""), "a player
 check(bool(re.search(r"Failer could not load the resource pack \(FAILED_DOWNLOAD\)\. URL: http://.*/phuwmcpack\.zip\. Their game couldn't download it: is port 8163 open", log)),
       "a failed download is logged with the link and what usually causes it")
 check("SHA-1" in (pk.get("check") or "") and "phuwmcpack.zip" in (pk.get("check") or ""), "/resourcepack check shows the link and checksum a player gets")
+
+# ---- Gameplay (gameplay-bot.js) ----
+def load(f):
+    try:
+        return json.load(open(f))
+    except Exception as e:
+        return {"errors": ["no %s: %s" % (f, e)], "players": {}, "rcon": {}}
+ga, gb = load("gameplay-a.json"), load("gameplay-b.json")
+log2 = open("console2.log", encoding="utf-8", errors="replace").read() if __import__("os").path.exists("console2.log") else ""
+P = lambda d, n: d.get("players", {}).get(n, {"messages": [], "actionbars": [], "commands": []})
+msgs = lambda d, n: "\n".join(P(d, n)["messages"])
+bars = lambda d, n: "\n".join(P(d, n)["actionbars"])
+near = lambda p, x, z, r=1.5: bool(p) and abs(p["x"] - x) <= r and abs(p["z"] - z) <= r
+print("gameplay A errors:", ga["errors"], "B errors:", gb["errors"])
+for n in ("Sleeper", "Walker", "Staffer"):
+    print(n, "messages:", P(ga, n)["messages"][-40:])
+    print(n, "action bars:", P(ga, n)["actionbars"][-15:])
+print("phase B Walker:", P(gb, "Walker")["messages"][-30:])
+print("results A:", {k: v for k, v in ga.items() if k not in ("players", "rcon")})
+print("results B:", {k: v for k, v in gb.items() if k not in ("players", "rcon")})
+print("rcon A:", ga.get("rcon")); print("rcon B:", gb.get("rcon"))
+day = re.search(r"The time is (\d+)", ga.get("daytime") or "")
+check(ga.get("slept") is True, "a bot gets into a bed at night")
+check(bool(day) and int(day.group(1)) < 1000, "multiplayer sleep: 1 of 3 players sleeping (25%) skips the night (time after: %s)" % (day.group(1) if day else "?"))
+check(bool(re.search(r"\[Sleep\] The night was skipped in world \(1 of 3 sleeping\); rain and thunder cleared", log)), "the rain is cleared when the night is skipped")
+check("Sleeper is sleeping (1/1)" in bars(ga, "Walker") or "Sleeper is sleeping (1/1)" in bars(ga, "Staffer"), "other players are told who sleeps and how many are needed")
+check("Enough players slept" in msgs(ga, "Walker"), "everyone is told the night was skipped")
+mw = msgs(ga, "Walker")
+check("Home base set" in mw, "/home set saves a home")
+check("You already have 1/1 homes" in mw, "a Guest can't have more than 1 home")
+check("list is a command word" in mw, "home names can't be command words")
+check("Home two set" in mw and "Home three set" in mw and "You already have 3/3 homes" in mw, "a Patron may have 3 homes, and no more")
+check(near(ga.get("afterHome"), 3.5, -0.5) and "Welcome home" in mw, "/home <name> teleports to the saved home")
+check(bool(re.search(r"Go back to world 40, -60, 40 for .{0,3}5 Coins", mw)), "/back shows the place and its 5-coin cost first")
+check("already teleporting" in mw, "confirming twice doesn't start a second teleport")
+check(near(ga.get("afterBack"), 40.5, 40.5) and "Back where you were" in mw, "/back confirm returns to where the last teleport started, after the countdown")
+cb = re.findall(r"(\d+) Coins?", " ".join(ga.get("rcon", {}).get("back", [])))
+print("coins before/after/after cancel:", ga.get("coinsBefore"), "|", ga.get("coinsAfter"), "|", ga.get("coinsAfterCancel"))
+nums = lambda s: [int(x) for x in re.findall(r"(\d+) Coins?", s or "")]
+before, after, cancel = nums(ga.get("coinsBefore")), nums(ga.get("coinsAfter")), nums(ga.get("coinsAfterCancel"))
+check(bool(before and after) and before[0] - after[0] == 5, "/back takes 5 coins when it happens")
+check("you moved. No coins were taken" in mw and bool(after and cancel) and after[0] == cancel[0], "moving during the countdown cancels /back, and no coins are taken")
+check("wants to teleport to you" in msgs(ga, "Sleeper") and near(ga.get("afterTpa"), (ga.get("sleeperPos") or {}).get("x", 99), (ga.get("sleeperPos") or {}).get("z", 99)), "/tpa + /tpaccept teleports the asker to the other player")
+check("denied your request" in msgs(ga, "Sleeper"), "/tpdeny tells the asker")
+check("isn't taking teleport requests" in mw, "/tptoggle stops requests")
+check("tp" not in P(ga, "Walker")["commands"] and "Unknown or incomplete command" in mw, "/tp is hidden from and refused to non-staff")
+check("tp" in P(ga, "Staffer")["commands"], "Mods see /tp in their command list")
+check(near(ga.get("staffAfterTp"), 20.5, -20.5), "a Mod's /tp works (no countdown, no cost)")
+check(ga.get("tpButton") is True and near(ga.get("staffAfterGui"), (ga.get("walkerPos") or {}).get("x", 99), (ga.get("walkerPos") or {}).get("z", 99)), "the moderation profile's Teleport button takes the Mod to the player")
+g = ga.get("grave") or {}
+check(bool(g) and g.get("items") == 65, "dying makes a grave with all the items (65)")
+check("Test passed" in (ga.get("graveBlock") or ""), "the grave is a block where the player died")
+check("Only they can open it" in msgs(ga, "Sleeper") and "Test passed" in (ga.get("graveBlockAfterOther") or ""), "another player can't open someone's grave")
+check("Your items are safe in a grave at" in mw, "the player is told where their grave is")
+mb = msgs(gb, "Walker")
+check("Test passed" in (gb.get("graveBlockAfterRestart") or ""), "the grave is still there after a restart")
+check(any("Walker's grave" in t for t in gb.get("nameAbove") or []), "the dead player's name shows above the grave (after a restart too)")
+check("base" in mb and "two" in mb and "three" in mb, "homes are kept across a restart")
+check("Go back to" in mb, "the /back place is kept across a restart")
+sw = gb.get("sword") or ""
+check("Grave Test Blade" in sw and "sharpness" in sw and "line one" in sw, "collecting the grave gives back the items exactly (name, lore, enchantment)")
+check("64" in (gb.get("cobble") or ""), "every item comes back (64 cobblestone)")
+check("You got your items back" in mb and "Test passed" not in (gb.get("graveBlockAfterCollect") or "Test passed"), "the grave goes once it's collected")
+check(all("Test passed" in (x or "") for x in gb.get("lit") or [None]), "a staircase-shaped frame (with crying obsidian) lights as a Nether portal")
+check(not any("Test passed" in (x or "") for x in gb.get("leaky") or []), "a frame with a gap does not light")
+check("Test passed" in (gb.get("pigInNether") or ""), "an animal goes through the custom portal to the Nether (vanilla travel)")
+check("Test passed" in (gb.get("portalStill") or ""), "the custom portal stays after being used")
+check(bool(re.search(r"\[Portals\] Walker lit a 6-block custom Nether portal", log2)), "lighting a custom portal is logged")
 sys.exit(1 if fail else 0)
 PY

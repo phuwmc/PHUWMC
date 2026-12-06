@@ -140,6 +140,7 @@ public final class PHUWMCCore extends JavaPlugin {
         back = add(new com.phuwmc.core.teleport.BackModule(this));
         graves = add(new com.phuwmc.core.graves.GravesModule(this));
         tpa = add(new com.phuwmc.core.teleport.TpaModule(this));
+        add(new com.phuwmc.core.portals.PortalsModule(this));
 
         registerCommands();
 

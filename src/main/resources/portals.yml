@@ -1,0 +1,30 @@
+# ==============================================================
+#  PHUWMC Core - custom Nether portals
+# ==============================================================
+# Apply changes with /phuwmc reload portals
+#
+# Minecraft only lights rectangular obsidian frames. With this, a player can light a frame of
+# any shape (a circle, an arch, an L...) and any size up to the limits below: build a frame
+# that is closed all the way round in one flat upright plane, then light it with flint and
+# steel (or a fire charge). Rectangles still light the normal way.
+#
+# The inside is filled with ordinary portal blocks, so travelling and linking to the Nether
+# work exactly as in vanilla (an existing portal nearby on the other side is used, otherwise
+# Minecraft builds one). Breaking any frame block breaks the portal as usual.
+#
+# To stop accidents: only fire lit by a player counts, the frame must have no gaps, and the
+# inside must be empty (air or fire). Works in the Overworld and the Nether.
+
+# Crying obsidian counts as frame too.
+crying-obsidian: true
+
+# The largest portal (blocks across, blocks high, and blocks of portal in total).
+# Vanilla's biggest is 21 x 21.
+max-width: 23
+max-height: 23
+max-blocks: 400
+# The smallest (vanilla's smallest is 2 x 3 = 6).
+min-blocks: 2
+
+# Worlds this applies to. Empty = every Overworld and Nether world.
+worlds: []
