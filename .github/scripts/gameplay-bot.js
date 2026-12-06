@@ -89,6 +89,9 @@ function join(name) {
       if (meta.name === "action_bar" || meta.name === "set_action_bar_text" || (meta.name === "system_chat" && (data.isActionBar || data.overlay))) {
         rec.actionbars.push(deepText(data).join(""));
       }
+      // The HUD sidebar: its title (objective) and lines (scores), as sent.
+      if (meta.name === "scoreboard_objective") (rec.sidebarTitles = rec.sidebarTitles || []).push(deepText(data.displayText !== undefined ? data.displayText : data).join(""));
+      if (meta.name === "scoreboard_score") (rec.sidebar = rec.sidebar || []).push(deepText(data).join(""));
       if (meta.name === "acknowledge_player_digging" || meta.name === "block_changed_ack") (rec.acks = rec.acks || []).push(data.sequenceId || data.sequence || 1);
     });
     bot.on("messagestr", (msg, position) => {
