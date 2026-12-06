@@ -11,7 +11,7 @@
 #   4. /studio apply [file]     checks them, backs up the old files (backups/), puts them in
 #                               place and reloads; /studio discard throws them away
 #   /studio unlink              forgets every linked Studio
-# Files it accepts: announcements.yml, npcs.yml, hud.yml, holograms/<name>.json, resourcepack/pack.zip
+# Files it accepts: announcements.yml, hud.yml, holograms/<name>.json, resourcepack/pack.zip
 # Permission: phuwmc.studio.admin (Admins).
 
 enabled: true

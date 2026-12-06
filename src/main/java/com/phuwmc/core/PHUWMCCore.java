@@ -79,7 +79,6 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.announcements.AnnouncementsModule announcements;
     private com.phuwmc.core.votes.VotesModule votes;
     private com.phuwmc.core.teams.TeamsModule teams;
-    private com.phuwmc.core.npcs.NpcModule npcs;
     private com.phuwmc.core.hud.HudModule hud;
     private com.phuwmc.core.studio.StudioLinkModule studioLink;
     private Database database;
@@ -131,7 +130,6 @@ public final class PHUWMCCore extends JavaPlugin {
         teams = add(new com.phuwmc.core.teams.TeamsModule(this));
         add(new com.phuwmc.core.ambient.AmbientModule(this));
         add(new com.phuwmc.core.locator.LocatorModule(this));
-        npcs = add(new com.phuwmc.core.npcs.NpcModule(this));
         hud = add(new com.phuwmc.core.hud.HudModule(this));
         studioLink = add(new com.phuwmc.core.studio.StudioLinkModule(this));
 
@@ -210,7 +208,6 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.announcements.AnnouncementsModule.commands(this, announcements));
         commands.addAll(com.phuwmc.core.votes.VotesModule.commands(this, votes));
         commands.addAll(com.phuwmc.core.teams.TeamsModule.commands(this, teams));
-        commands.add(new com.phuwmc.core.npcs.NpcCommand(this, npcs));
         commands.addAll(com.phuwmc.core.hud.HudModule.commands(this, hud));
         commands.addAll(com.phuwmc.core.studio.StudioLinkModule.commands(this, studioLink));
         for (CoreCommand command : commands) {

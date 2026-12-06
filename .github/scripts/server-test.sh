@@ -11,6 +11,15 @@ OUT="$SERVER/rcon.txt"
 PASS_RCON="ci-test"
 mkdir -p "$SERVER/plugins"
 cp build/libs/PHUWMC-Core-*.jar "$SERVER/plugins/"
+# PHUWMC must work next to FancyNpcs (the server's NPCs) and PlaceholderAPI.
+echo "::group::Download FancyNpcs and PlaceholderAPI"
+for proj in Oliver/FancyNpcs HelpChat/PlaceholderAPI; do
+  V=$(curl -fsSL "https://hangar.papermc.io/api/v1/projects/$proj/latestrelease" || true)
+  echo "$proj $V"
+  [ -n "$V" ] && curl -fsSL -o "$SERVER/plugins/${proj#*/}.jar" "https://hangar.papermc.io/api/v1/projects/$proj/versions/$V/PAPER/download" || echo "could not download $proj"
+done
+ls -la "$SERVER/plugins/"
+echo "::endgroup::"
 cd "$SERVER"
 
 echo "::group::Download Paper 26.3"
@@ -53,31 +62,6 @@ players:
     name: Helper
     rank: mod
 EOF2
-
-# An NPC saved earlier (npcs.yml), at 0 100 0.
-cat > plugins/PHUWMC/npcs.yml <<'NPCS'
-npcs:
-  shop:
-    location:
-      ==: org.bukkit.Location
-      world: world
-      x: 0.5
-      y: 100.0
-      z: 0.5
-      pitch: 0.0
-      yaw: 90.0
-    name: "<gold>Shop"
-    skin: "Notch"
-    pose: crouching
-    look-at-players: true
-    commands:
-      - {as: console, command: "say %player% clicked the shop"}
-    hologram:
-      - "%online_players% online"
-      - "<accent>Shop"
-    greet: true
-    greeting: ["<gray>Welcome to the shop, %player_name%!"]
-NPCS
 
 # A face saved earlier for Tester (locator heads): it must go into the served pack.
 mkdir -p plugins/PHUWMC/data/faces
@@ -175,7 +159,7 @@ holograms:
       - ""
       - "<aqua>%online_players%</aqua> online"
 EOF
-COUNT="execute if entity @e[type=minecraft:text_display,tag=!phuwmc_npc_holo]"
+COUNT="execute if entity @e[type=minecraft:text_display]"
 rcon "forceload add 0 0" "sleep:2" "hologram reload" "sleep:1" "$COUNT" \
      "hologram reload" "phuwmc reload" "sleep:1" "$COUNT" "hologram list" "hologram edit test"
 
@@ -262,13 +246,10 @@ rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "level Tester" "
     "rank tag add Tester bt" "rank tag add Tester bt" "rank tag add Tester nope" "rank tag list Tester" "rank tag list" \
     "rank view Tester"
 cp plugins/PHUWMC/data/players.yml players-with-tag.yml
-rc4 "sleep:65" "phuwmc parse %top_coins_1_head%%top_coins_1_name% has %top_coins_1_value%" "phuwmc parse #1 level: %top_level_1_name% (%top_level_1_value%)" "phuwmc parse empty: [%top_coins_9_name%]"
+rc4 "sleep:65" "phuwmc parse %top_coins_1_head%%top_coins_1_name% has %top_coins_1_value%" "phuwmc parse #1 level: %top_level_1_name% (%top_level_1_value%)" "phuwmc parse empty: [%top_coins_9_name%]" \
+    "papi parse --null papi-top:%phuwmc_top_coins_1_name%" "papi parse --null papi-online:%phuwmc_online_players%" "papi parse --null papi-discord:%phuwmc_discord_link%" \
+    "fancynpcs version" "npc list"
 rc4 "rank tag remove Tester bt" "rank tag list Tester" \
-    "forceload add 0 0" "sleep:3" "npc list" "npc info shop" "execute if entity @e[type=minecraft:mannequin]" \
-    "execute if entity @e[type=minecraft:text_display,tag=phuwmc_npc_holo]" "npc holo shop add <white>Line three" "sleep:1" "npc info shop" \
-    "data get entity @e[type=minecraft:text_display,tag=phuwmc_npc_holo,limit=1] text.text" \
-    "npc pose shop sleeping" "npc skin shop none" "npc reload" "sleep:2" "execute if entity @e[type=minecraft:mannequin]" \
-    "npc create nope" "npc remove shop" "sleep:1" "execute if entity @e[type=minecraft:mannequin]" "npc list" "forceload remove 0 0" \
     "minecraft:waypoint modify @a[limit=1] style set phuwmc:face_11111111111141118111111111111111" "minecraft:waypoint modify @a[limit=1] color white"
 
 # Studio Link: pair with a code from /studio link, send files, then /studio apply.
@@ -287,7 +268,7 @@ def call(path, data=None, token=None, method="POST"):
 print("wrong code:", call("pair", json.dumps({"code": "AAA-AAA"}).encode()))
 st, j = call("pair", json.dumps({"code": sys.argv[1]}).encode()); print("pair:", st, sorted(j)); token = j.get("token")
 print("reuse code:", call("pair", json.dumps({"code": sys.argv[1]}).encode())[0])
-print("no token:", call("upload?file=npcs.yml", b"npcs: {}")[0])
+print("no token:", call("upload?file=hud.yml", b"a: 1")[0])
 print("bad name:", call("upload?file=..%2F..%2Fserver.properties", b"x", token))
 print("bad yaml:", call("upload?file=hud.yml", b"a: [", token))
 good = b"update-interval-ticks: 20\nsidebars:\n  main:\n    title: 'From the Studio'\n    lines: ['hello']\n"
@@ -513,19 +494,17 @@ check "grep -q 'Reloaded 3 announcements' '$OUT4'" "/announcements reload"
 check "cmp -s plugins/PHUWMC/announcements.yml '$ROOT/src/main/resources/announcements.yml'" "toggling twice leaves announcements.yml exactly as it was (only the enabled: line is ever changed)"
 check "grep -q 'last-sent' plugins/PHUWMC/data/announcements.yml" "the schedule is saved for restarts"
 
+# Next to FancyNpcs and PlaceholderAPI.
+check "grep -q 'Enabling FancyNpcs' '$LOG' && ! grep -qi 'Error occurred while enabling FancyNpcs\\|Could not load .*FancyNpcs' '$LOG'" "FancyNpcs starts on the same server as PHUWMC"
+check "grep -q 'PlaceholderAPI found' '$LOG'" "PHUWMC hooks into PlaceholderAPI"
+check "grep -q 'papi-top:Tester' '$OUT4' && grep -q 'papi-online:0' '$OUT4' && grep -q 'papi-discord:https://discord.gg/CyUtxre6W8' '$OUT4'" "PHUWMC placeholders work through PlaceholderAPI (%phuwmc_top_coins_1_name% etc.), as FancyNpcs uses them"
+check "! grep -A2 '> npc list' '$OUT4' | grep -q 'NPCs (\\|No NPCs yet'" "/npc is FancyNpcs' command (PHUWMC no longer has one)"
+check "! grep -i 'fancynpcs' '$LOG' | grep -qi 'exception'" "no errors from FancyNpcs next to PHUWMC"
+
 # Leaderboard placeholders with heads (worked out every minute).
 check "grep -q '= <head:Tester>Tester has <coin> 1,175 Coins' '$OUT4'" "%top_coins_1_head/name/value% give the richest player's head, name and coins"
 check "grep -q '#1 level: Tester (10)' '$OUT4'" "%top_level_1_...% gives the top level"
 check "grep -q 'empty: \[-\]' '$OUT4'" "places nobody holds show -"
-
-# NPCs.
-check "grep -q 'NPCs (1): shop' '$OUT4' && grep -q 'NPC shop (spawned: yes)' '$OUT4' && grep -q 'Pose: crouching' '$OUT4'" "an NPC from npcs.yml spawns as a mannequin when its chunk loads"
-check "[ \$(grep -A1 '> execute if entity @e\[type=minecraft:mannequin\]' '$OUT4' | grep -c 'Test passed. Count: 1') -eq 2 ]" "exactly one mannequin, also after /npc reload (no duplicates)"
-check "grep -A1 '> execute if entity @e\[type=minecraft:text_display,tag=phuwmc_npc_holo\]' '$OUT4' | grep -q 'Test passed. Count: 1'" "an NPC's hologram floats above it"
-check "grep -q 'Hologram: 3 line' '$OUT4' && grep -A2 '> data get entity @e\[type=minecraft:text_display,tag=phuwmc_npc_holo' '$OUT4' | grep -q '0 online'" "/npc holo add adds a line, and placeholders are filled in"
-check "grep -A1 '> npc create nope' '$OUT4' | grep -qi 'only players\|must be a player\|in game'" "/npc create needs a player (it uses where you stand)"
-check "grep -q 'Removed the NPC shop' '$OUT4' && grep -A1 '> execute if entity @e\[type=minecraft:mannequin\]' '$OUT4' | grep -q 'Test failed' && grep -q 'No NPCs yet' '$OUT4' && ! grep -q 'shop:' plugins/PHUWMC/npcs.yml" "/npc remove removes the mannequin and the saved NPC"
-check "! grep -q 'Error running /npc' '$LOG'" "/npc commands run without errors"
 
 # Locator heads.
 check "unzip -p served.zip assets/phuwmc/waypoint_style/face_11111111111141118111111111111111.json | grep -q 'phuwmc:face_11111111111141118111111111111111' && unzip -l served.zip | grep -q 'sprites/hud/locator_bar_dot/face_11111111111141118111111111111111.png'" "a saved face goes into the served pack as a locator bar waypoint style"

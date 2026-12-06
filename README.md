@@ -43,7 +43,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 28. [Teams (`teams.yml`, `/team`, `/topteams`)](#28-teams-teamsyml-team-topteams)
 29. [Studio Link (`studio-link.yml`, `/studio`)](#29-studio-link-studio-linkyml-studio)
 30. [HUD (`hud.yml`, `/hud`)](#30-hud-hudyml-hud)
-31. [NPCs (`/npc`, `npcs.yml`)](#31-npcs-npc-npcsyml)
+31. [NPCs with FancyNpcs](#31-npcs-with-fancynpcs)
 32. [Locator heads (`locator.yml`)](#32-locator-heads-locatoryml)
 33. [Ambient sounds (`ambient-sounds.yml`)](#33-ambient-sounds-ambient-soundsyml)
 34. [Custom textures and the resource pack](#34-custom-textures-and-the-resource-pack)
@@ -868,7 +868,7 @@ The Creator Studio can send files straight to the server. **Nothing changes unti
 3. Send files from the Studio tools. Admins online are told, and `/studio status` lists what's waiting.
 4. `/studio apply [file]` checks each file, backs up the current one into `backups/<date>/`, puts the new one in place and reloads that part of the plugin. `/studio discard` throws them away.
 
-Only `announcements.yml`, `npcs.yml`, `hud.yml`, `holograms/<name>.json` and `resourcepack/pack.zip` are accepted, each up to `max-upload-mb`. A wrong code or token is refused, and too many wrong tries from one address are blocked for a minute. `/studio unlink` forgets every linked Studio.
+Only `announcements.yml`, `hud.yml`, `holograms/<name>.json` and `resourcepack/pack.zip` are accepted, each up to `max-upload-mb`. A wrong code or token is refused, and too many wrong tries from one address are blocked for a minute. `/studio unlink` forgets every linked Studio.
 
 ## 30. HUD (`hud.yml`, `/hud`)
 
@@ -880,26 +880,17 @@ Each player gets their own **sidebar**, **boss bars** and an optional always-on 
 - `/hud sidebar|bossbar|actionbar|all [on|off]` lets each player hide parts for themselves (remembered). `/hud title <player|all> <title> [| subtitle]` (`phuwmc.hud.admin`) shows a title.
 - The sidebar gives each player their own scoreboard, so vanilla scoreboard teams or objectives from datapacks don't show for players who have a sidebar.
 
-## 31. NPCs (`/npc`, `npcs.yml`)
+## 31. NPCs with FancyNpcs
 
-NPCs are Minecraft's own **mannequins** (1.21.9+): player-shaped figures that wear any player's skin, hold items, take a pose and turn to look at the nearest player. They're saved in `npcs.yml` and appear whenever their chunk loads; they're never saved into the world, so there are no duplicates after a crash. They can't be hurt or pushed.
+PHUWMC has no NPCs of its own: use **[FancyNpcs](https://hangar.papermc.io/Oliver/FancyNpcs)** (`/npc`). The two are tested together on Paper 26.3, and PHUWMC's data shows up in your NPCs.
 
-| Command (`phuwmc.npc.admin`, Admins) | |
-|---|---|
-| `/npc create <id> [skin]` | Where you stand, facing your way |
-| `/npc skin <id> <player\|none>` | Wear that player's skin |
-| `/npc name <id> <text\|none>` | The name above it (MiniMessage) |
-| `/npc pose <id> <pose>` | standing, crouching, swimming, sleeping, sitting, spin |
-| `/npc look <id> <on\|off> [range]` | Turn to the nearest player within range |
-| `/npc equip <id> <hand\|off_hand\|head\|chest\|legs\|feet\|clear>` | Gives it the item in your hand |
-| `/npc holo <id> add <text>`, `clear`, `height <n>` | Lines floating above it; placeholders update every second |
-| `/npc greet <id> <on\|off> [message]` | Waves and says hello when a player comes within range (once per visit) |
-| `/npc cmd <id> add <player\|console> <command>` | Runs on right-click; `%player%` is who clicked |
-| `/npc msg <id> add <text>` | Sent to whoever right-clicks |
-| `/npc sound <id> <sound\|none>`, `/npc cooldown <id> <seconds>` | Click sound; time between one player's clicks |
-| `/npc movehere`, `tp`, `info`, `list`, `remove`, `reload` | |
-
-Clicking an NPC also makes it swing its arm.
+- **PHUWMC placeholders in NPCs:** install **PlaceholderAPI**. Then every PHUWMC placeholder works in FancyNpcs as `%phuwmc_<name>%`, in display names, hologram lines and even skins:
+  - `/npc displayname shop <gold>Shop <gray>(%phuwmc_online_players% online)`
+  - a leaderboard NPC that wears the richest player's skin: `/npc skin top1 %phuwmc_top_coins_1_name%` and `/npc displayname top1 <accent>#1 %phuwmc_top_coins_1_name% <gray>%phuwmc_top_coins_1_value%`
+  - the same for `top_level_N`, `top_playtime_N` and `topteam_N` (see [Leaderboards with player heads](#leaderboards-with-player-heads)).
+- **PHUWMC commands from NPCs:** give an NPC a player-command action, e.g. `/npc action shop ANY_CLICK add player_command vote` for the vote menu, or `spawn`, `rules`, `team info`, `discord`. These work for every player.
+- **Other plugins' commands from NPCs:** PHUWMC hides other plugins' commands from players (`command-visibility` in `commands.yml`). If an NPC makes a player run another plugin's command, add that command to `command-visibility.allowed`. Commands an NPC runs as the console are never affected.
+- `/npc` is FancyNpcs' command; as with other admin commands, only ops and staff with FancyNpcs' permissions see it.
 
 ## 32. Locator heads (`locator.yml`)
 
@@ -996,9 +987,8 @@ The homepage groups the tools into categories:
 | Resource Pack | **01 Rank Studio** (`studio/rank-studio/`) | Layered pixel editor for rank textures; exports the resource pack the plugin reads |
 | Resource Pack | **02 Glyph Library** (`studio/glyph-library/`) | 383 pixel glyphs and 734 Unicode symbols to browse, copy, favourite and add to your pack; draw or upload your own |
 | Hologram | **03 Hologram Animator** (`studio/hologram-animator/`) | 3D hologram editor with an animation timeline; exports the files the plugin loads with `/hologram load` |
-| NPC | **04 NPC Studio** (`studio/npc-studio/`) | Edits `npcs.yml`: skins, poses, names, holograms, greetings and click actions, with a preview card for each NPC, the plugin's own checks and the matching `/npc` commands |
-| HUD | 05 HUD Studio | Coming soon: action bar, boss bars, titles and sidebar |
-| Server | **06 Announcement Editor** (`studio/announcement-editor/`) | Edits `announcements.yml` with a live chat preview and the plugin's own checks; imports and exports the file |
+| HUD | 04 HUD Studio | Coming soon: action bar, boss bars, titles and sidebar |
+| Server | **05 Announcement Editor** (`studio/announcement-editor/`) | Edits `announcements.yml` with a live chat preview and the plugin's own checks; imports and exports the file |
 | Future | | Room for the tools that come next |
 | | Classic pack generator (`tools/resource-pack-generator.html`) | The original single-page generator, kept as-is. Its packs open in Rank Studio. |
 
@@ -1087,21 +1077,6 @@ The exported pack is installed the same way as before: `plugins/PHUWMC/resourcep
 - **File settings:** first delay, minimum gap, default style, spacing, header, footer and the sound list.
 - **Checks** follow the plugin: names use letters, numbers, `-` and `_` (up to 32) and must be different, the interval must be a time of at least 10s, every announcement needs a message, and mode must be rotate, random or fixed. Problems are marked next to the field and counted at the top; the **YAML** tab lists them all.
 - **Export:** **Download .yml** or **Copy YAML** give the same file (the **YAML** tab shows it). Multi-line messages are written as `|` blocks and other text is quoted where YAML needs it, so the file reads back exactly the same. Put it in `plugins/PHUWMC/` and run `/announcements reload`.
-
-### NPC Studio
-
-- **Open a file:** **Import file** (or drop an `npcs.yml` on the page) or **Paste YAML**. On first use it starts from two example NPCs; **New** goes back to them. Comments in an imported file aren't kept; settings the Studio doesn't know are kept as they are. Values the server would read differently from how they look (a number in quotes, an id like `yes` without quotes, a location without its `==` line) are listed after the import, and the export writes them the way the server expects.
-- **NPCs** are listed on the left with their name, pose and skin. **+ Add**, **Duplicate** (one block over) and **Remove** work on the list; Undo and Redo (Ctrl+Z, Ctrl+Shift+Z) cover every change.
-- **Each NPC:** id, skin (a player name, or empty for the default skin), name (MiniMessage) and show name, pose, location (world, X, Y, Z, yaw, pitch), look at players and range, greet and the greeting lines, hologram lines and height, click commands (run as player or console; `%player%` is who clicked), messages, click sound and cooldown. Colour and placeholder menus insert into the last text box used.
-- **Equipment** is kept exactly as the server saved it (items made with `/npc equip`) and listed by slot; items can be removed but are made in game.
-- **Preview card:** the hologram lines (with sample placeholder values; player placeholders stay as written, as they do above an NPC), the name tag, the skin, the pose, and what a player gets when they click it or walk up. The skin picture comes from `mc-heads.net` when there's an internet connection; offline, or for an unknown player, a plain figure stands in. **All NPCs** shows a card for every NPC.
-- **In-game commands:** the same NPC as `/tp` + `/npc create`, `skin`, `name`, `pose`, `look`, `equip`, `holo`, `greet`, `sound`, `cooldown`, `cmd` and `msg` lines, each with a copy button (**Copy all** copies them together). **It's already on the server** moves it instead and clears its lists first. Lines longer than chat allows are marked.
-- **Checks** follow the plugin: ids use a-z, 0-9, `-` and `_` (up to 32) and must be different; a world and numeric X, Y, Z are needed; the pose is one of standing, crouching, swimming, sleeping, sitting, spin; look range 1-64, hologram height -2 to 5, cooldown 0-3600; skins are player names (1-16 letters, numbers and `_`); commands run as player or console; sounds are names like `minecraft:entity.villager.yes`. Notes point out placeholders that won't be filled in (only `%player%` in commands, no player placeholders in holograms).
-- **Export:** **Download .yml** or **Copy YAML** give the same file (the **YAML** tab shows it). Locations keep their `==: org.bukkit.Location` line, so the server reads them as locations. Put it in `plugins/PHUWMC/` and run `/npc reload`. The server rewrites `npcs.yml` whenever an `/npc` command changes an NPC, so import the server's file again before editing if you've used those since.
-
-YAML files are read with js-yaml 4.2.0 (bundled in `studio/vendor/`, works offline). NPC Studio reads unquoted values the way the server's YAML 1.1 reader does (`yes` and `on` are true, `012` is octal), so a file means the same in the Studio as on the server.
-
-**Adding a tool:** create `studio/<tool>/index.html` that loads `shared/studio.css`, `tools.js` and `shared/studio.js`, and calls `STUDIO.shell({tool: "<id>"})`. Then add one entry to `studio/tools.js` with the `category` it belongs to (the categories are listed at the top of that file). The homepage and every sidebar pick it up automatically.
 
 ## 36. Placeholders and animations
 
@@ -1466,7 +1441,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] As an op, every command is still there; as a Guest, tab completion only shows PHUWMC commands.
 - [ ] The server list shows the red PHUWMC MOTD and the logo icon.
 - [ ] In third-person view (F5) you see your own rank tag above your head.
-- [ ] `/npc create test Notch`: the NPC has Notch's skin, looks at you, `/npc holo test add Hi` floats above it, `/npc greet test on Hello!` greets you when you walk up, and right-clicking runs its commands.
+- [ ] With FancyNpcs and PlaceholderAPI: an NPC named `%phuwmc_top_coins_1_name%` shows the richest player, and a `player_command vote` action opens the vote menu.
 - [ ] The sidebar looks right (title animates, your coins and level are yours); `/hud sidebar off` hides it and it stays hidden after rejoining.
 - [ ] After a restart, other players show as their faces on your locator bar (not dots).
 - [ ] The tab list shows the server logo above PHUWMC (adjust `logo.height`, `ascent` and `space-lines` in resourcepack.yml if it overlaps).

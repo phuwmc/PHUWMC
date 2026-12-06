@@ -62,29 +62,6 @@ sounds:
     interval: 1s
 AMB
 
-# An NPC at the world spawn that greets players who come near.
-cat > plugins/PHUWMC/npcs.yml <<'NPCS'
-npcs:
-  greeter:
-    location:
-      ==: org.bukkit.Location
-      world: world
-      x: 0.5
-      y: -60.0
-      z: 0.5
-      pitch: 0.0
-      yaw: 0.0
-    name: "<gold>Greeter"
-    look-at-players: true
-    look-range: 48
-    greet: true
-    greeting: ["<gray>The greeter waves at %player_name%!"]
-    hologram: ["<accent>Hello"]
-NPCS
-
-# The HUD: the default sidebar, plus the level boss bar switched on.
-printf 'boss-bars:\n  level:\n    text: "<gray>Level %%level%% bar"\n    color: red\n    style: notched_10\n    progress: "%%xp_progress%%"\n' > plugins/PHUWMC/hud.yml
-
 # Faster community rewards for the test: 5 messages instead of 50.
 cat > plugins/PHUWMC/community-rewards.yml <<'EOF'
 messages-needed: 5
@@ -238,8 +215,6 @@ print("tag give:", d.get("tagGive"))
 alllog = [re.sub(r"^\[[^]]*\]: (\[Not Secure\] )?", "", l.rstrip("\n")) for l in open(sys.argv[2], encoding="utf-8", errors="replace")]
 check(any(re.search(r"⚒ Newbie: team chat check$", l) for l in alllog), "a Guest with the Build Team tag shows it (⚒ without a pack) before their name")
 check(any(re.search(r"⚒ MOD Staffer: build team hello$", l) for l in alllog), "a Mod with the Build Team tag shows it to the left of their rank tag")
-check("The greeter waves at Newbie!" in m1, "an NPC greets a player who comes near (once per visit)")
-check(m1.count("The greeter waves at Newbie!") == 1, "the greeting isn't repeated while the player stays near")
 hud = d.get("hud", {})
 side = "\n".join(hud.get("sidebar", []))
 print("hud:", json.dumps({k: (v[:6] if isinstance(v, list) else v) for k, v in hud.items()}, ensure_ascii=False)[:2500])

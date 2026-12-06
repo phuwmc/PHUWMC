@@ -266,39 +266,6 @@ hud:
   shown: "<gray>Your <white><part></white> is showing again."
   title-sent: "<gray>Title shown to <white><count></white> player(s)."
 
-# ---- NPCs ----
-npcs:
-  help:
-    - "<brand><bold>NPCs</bold></brand>"
-    - "<highlight>/npc create <id> [skin]</highlight> <dark_gray>-</dark_gray> <gray>where you stand, facing your way"
-    - "<highlight>/npc skin <id> <player|none></highlight>, <highlight>/npc name <id> <text|none></highlight>, <highlight>/npc pose <id> <pose></highlight>"
-    - "<highlight>/npc look <id> <on|off> [range]</highlight>, <highlight>/npc equip <id> <slot|clear></highlight> <gray>(the item in your hand)"
-    - "<highlight>/npc cmd <id> add <player|console> <command></highlight>, <highlight>/npc msg <id> add <text></highlight> <gray>(on right-click)"
-    - "<highlight>/npc holo <id> add <text>|clear|height <n></highlight> <gray>(lines above it)</gray>, <highlight>/npc greet <id> <on|off> [message]</highlight>"
-    - "<highlight>/npc sound <id> <sound|none></highlight>, <highlight>/npc cooldown <id> <seconds></highlight>"
-    - "<highlight>/npc movehere <id></highlight>, <highlight>/npc tp <id></highlight>, <highlight>/npc info <id></highlight>, <highlight>/npc list</highlight>, <highlight>/npc remove <id></highlight>, <highlight>/npc reload</highlight>"
-  none: "<gray>No NPCs yet. Stand somewhere and use <white>/npc create <id></white>."
-  list: "<gray>NPCs (<count>): <white><ids>"
-  reloaded: "<gray>Reloaded npcs.yml: <white><result>"
-  bad-id: "<red>NPC ids use a-z, 0-9, - and _ (up to 32)."
-  exists: "<red>There's already an NPC called <white><id></white>."
-  unknown: "<red>There's no NPC called <white><id></white>. See <white>/npc list</white>."
-  created: "<success>Created the NPC <white><id></white>. Change it with <white>/npc skin|name|pose|equip|cmd</white>."
-  removed: "<gray>Removed the NPC <white><id></white>."
-  moved: "<gray>Moved <white><id></white> to you."
-  bad-skin: "<red>Give a player name (whose skin to wear), or none."
-  skin-set: "<gray><white><id></white>'s skin: <white><skin></white>."
-  changed: "<gray>Updated <white><id></white>."
-  bad-pose: "<red>Poses: <white><poses>"
-  bad-slot: "<red>Slots: <white><slots></white>, or clear."
-  info:
-    - "<brand><bold>NPC <id></bold></brand> <dark_gray>(spawned: <spawned>)"
-    - "<gray>Name: <name>  <gray>Skin: <white><skin>  <gray>Pose: <white><pose>"
-    - "<gray>Looks at players: <white><look>"
-    - "<gray>Where: <white><where>"
-    - "<gray>On click: <white><commands></white> command(s), <white><messages></white> message(s)"
-    - "<gray>Hologram: <white><holo></white> line(s)  <gray>Greets: <white><greet>"
-
 # ---- Nametags ----
 nametags:
   self-shown: "<gray>You'll now see your own rank tag in third-person view (F5). <dark_gray>/nametag off to hide it"

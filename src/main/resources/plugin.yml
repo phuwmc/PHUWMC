@@ -44,7 +44,6 @@ permissions:
       phuwmc.announcements: true
       phuwmc.vote.admin: true
       phuwmc.rank.tag: true
-      phuwmc.npc.admin: true
       phuwmc.hud.admin: true
       phuwmc.studio.admin: true
 
@@ -285,9 +284,6 @@ permissions:
     default: true
   phuwmc.hud.admin:
     description: /hud title - show a title to a player or everyone
-    default: op
-  phuwmc.npc.admin:
-    description: /npc - create and change NPCs
     default: op
   phuwmc.rank.tag:
     description: /rank tag add|remove - give or take extra tags such as Build Team

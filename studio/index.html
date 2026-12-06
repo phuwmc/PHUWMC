@@ -68,7 +68,7 @@ a.card:hover { border-color: #4a5468; transform: translateY(-2px); box-shadow: 0
         <img src="assets/logo.png" alt="PHUWMC logo">
         <div>
           <h1><span>PHUWMC</span> Creator Studio</h1>
-          <p>Design rank textures, animate holograms, set up NPCs, write announcements and build the files the PHUWMC plugin reads. Everything runs in this browser, offline, and your work saves itself as you go.</p>
+          <p>Design rank textures, animate holograms, write announcements and build the files the PHUWMC plugin reads. Everything runs in this browser, offline, and your work saves itself as you go.</p>
         </div>
       </div>
     </header>
@@ -117,7 +117,7 @@ a.card:hover { border-color: #4a5468; transform: translateY(-2px); box-shadow: 0
   const cats = (window.PHUWMC_CATEGORIES || []).slice();
   const uncategorised = tools.filter((t) => !cats.some((c) => c.id === t.category));
   if (uncategorised.length) cats.splice(cats.length - 1, 0, { id: "other", name: "Other tools", description: "" });
-  const catIcon = { "resource-pack": "pack", hologram: "holo", npc: "npc", hud: "hud", server: "megaphone", future: "spark", other: "plus" };
+  const catIcon = { "resource-pack": "pack", hologram: "holo", hud: "hud", server: "megaphone", future: "spark", other: "plus" };
   const inCat = (c) => (c.id === "other" ? uncategorised : tools.filter((t) => t.category === c.id));
   const countText = (c) => {
     if (c.id === "future") return "";
@@ -206,21 +206,6 @@ a.card:hover { border-color: #4a5468; transform: translateY(-2px); box-shadow: 0
     ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(x - 3, y - 2, lw, lines.length * 10 + 3);
     ctx.fillStyle = "#ed1c43"; ctx.fillRect(x - 3, y - 2, 1, lines.length * 10 + 3);
     r.forEach((c, i) => { if (c) ctx.drawImage(c.canvas, x, y + i * 10); });
-  });
-  const npcArt = document.querySelector('[data-tool="npc-studio"] canvas');
-  if (npcArt && window.MCText) art(npcArt, (ctx, w, h) => {
-    const fig = (cx, base, skin, shirt, legs, hair, name) => {
-      const p = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(cx + x, base + y, ww, hh); };
-      p(-4, -32, 8, 8, skin); p(-4, -32, 8, 2, hair); p(-3, -28, 1, 1, "#ffffff"); p(2, -28, 1, 1, "#ffffff"); p(-2, -28, 1, 1, "#3a2a6a"); p(1, -28, 1, 1, "#3a2a6a");
-      p(-4, -24, 8, 12, shirt); p(-8, -24, 4, 12, shirt); p(4, -24, 4, 12, shirt); p(-8, -14, 4, 2, skin); p(4, -14, 4, 2, skin);
-      p(-4, -12, 4, 12, legs); p(0, -12, 4, 12, legs); p(-4, -1, 8, 1, "#2a2d36");
-      const t = mc(name, { background: "#40000000", shadow: false }); ctx.drawImage(t.canvas, Math.round(cx - t.w / 2), base - 46);
-    };
-    const base = Math.round(h / 2 + 22);
-    ctx.fillStyle = "#2a3040"; ctx.fillRect(0, base, w, 1);
-    fig(Math.round(w / 2 - 34), base, "#d9a37a", "#ed1c43", "#3b4a7a", "#4a2e1a", "<accent>Shop");
-    fig(Math.round(w / 2 + 34), base, "#b98a63", "#3aa6c8", "#5a4632", "#1f1f1f", "<highlight>Guide");
-    const q = mc("<white>?"); ctx.drawImage(q.canvas, Math.round(w / 2 - q.w / 2), base - 26);
   });
   const hudArt = document.querySelector('[data-tool="hud-studio"] canvas');
   if (hudArt && window.MCText) art(hudArt, (ctx, w, h) => {

@@ -49,7 +49,7 @@ import java.util.zip.ZipInputStream;
  *   <li>/studio apply checks each file, backs up the current one (backups/), puts it in place and
  *       reloads that part of the plugin. /studio discard throws them away.</li>
  * </ol>
- * Only known files are accepted (announcements.yml, npcs.yml, hud.yml, holograms/*.json and
+ * Only known files are accepted (announcements.yml, hud.yml, holograms/*.json and
  * resourcepack/pack.zip), at most max-upload-mb each. Tokens are stored hashed.
  */
 public final class StudioLinkModule extends Module {
@@ -61,7 +61,6 @@ public final class StudioLinkModule extends Module {
 
     static {
         TARGETS.put("announcements.yml", "announcements");
-        TARGETS.put("npcs.yml", "npcs");
         TARGETS.put("hud.yml", "hud");
         TARGETS.put("resourcepack/pack.zip", "resourcepack");
     }
