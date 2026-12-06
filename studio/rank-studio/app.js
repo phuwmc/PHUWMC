@@ -595,15 +595,21 @@
       <label class="field">Font id<input id="pFont" value="${esc(p.font)}"></label>
       <label class="field">Min pack format<input id="pMin" type="number" min="1" value="${p.min}"></label>
       <label class="field">Max pack format<input id="pMax" type="number" min="1" value="${p.max}"></label>
+      <div class="field full">Server logo (shown by %logo% in the tab list and as the sidebar title)<div class="layer-actions"><label class="check"><input type="checkbox" id="pLogoOn" ${(p.logo || {}).on !== false ? "checked" : ""}> Add it to the pack</label><img id="pLogoImg" alt="" style="width:32px;height:32px;image-rendering:pixelated;border-radius:4px"><button class="btn sm" id="pLogo">Choose PNG (e.g. server-icon.png)</button><button class="btn sm" id="pLogoReset">Use the PHUWMC logo</button></div><span class="hint">Added as the glyphs logo and logo_hud, so the plugin shows it whoever sends the pack (e.g. Minehut's Resource Packs page).</span></div>
       <div class="field full">Pack icon (shown in the resource pack list)<div class="layer-actions"><button class="btn sm" id="pIcon">Choose PNG</button><button class="btn sm" id="pIconClear" ${p.icon ? "" : "disabled"}>Use the first texture</button><span class="hint">${p.icon ? "Custom icon set." : "Using the first texture."}</span></div></div></div>
       <div class="divider"></div><p class="hint">Minecraft 26.3 uses pack format 97. Keep the font id phuwmc:ranks unless you need another; the plugin reads it from the pack. Textures get the private-use characters U+E000 onwards, shown next to each texture.</p>`,
       `<button class="btn" data-close>Cancel</button><button class="btn primary" id="pSave">Save</button>`, (m, close) => {
-        let icon = p.icon;
+        let icon = p.icon, logoPng = (p.logo || {}).png || null;
+        const logoImg = m.querySelector("#pLogoImg"), showLogo = () => { logoImg.src = logoPng || window.PHUWMC_LOGO_PNG; };
+        showLogo();
+        m.querySelector("#pLogo").onclick = async () => { const [f] = await S.pickFiles("image/png"); if (f) { logoPng = await S.readDataURL(f); showLogo(); S.toast("Server logo chosen."); } };
+        m.querySelector("#pLogoReset").onclick = () => { logoPng = null; showLogo(); S.toast("Using the PHUWMC logo."); };
         m.querySelector("#pIcon").onclick = async () => { const [f] = await S.pickFiles("image/png"); if (f) { icon = await S.readDataURL(f); S.toast("Pack icon chosen."); } };
         m.querySelector("#pIconClear").onclick = () => { icon = null; S.toast("Using the first texture as the icon."); };
         m.querySelector("#pSave").onclick = () => {
           p.description = m.querySelector("#pDesc").value; p.font = m.querySelector("#pFont").value.trim().toLowerCase();
           p.min = Math.max(1, parseInt(m.querySelector("#pMin").value, 10) || 97); p.max = Math.max(p.min, parseInt(m.querySelector("#pMax").value, 10) || p.min); p.icon = icon;
+          p.logo = { on: m.querySelector("#pLogoOn").checked, png: logoPng };
           autosave(); close(); S.toast("Pack settings saved.");
         };
       });
@@ -627,7 +633,7 @@
     try {
       const blob = await E.buildPack(project);
       window.__lastPack = blob;
-      if (await S.download("phuwmcpack.zip", blob)) S.toast(`Exported phuwmcpack.zip (${Math.ceil(blob.size / 1024)} KB, ${project.textures.length} textures). Put it in plugins/PHUWMC/resourcepack/ and run /resourcepack reload.`);
+      if (await S.download("phuwmcpack.zip", blob)) S.toast(`Exported phuwmcpack.zip (${Math.ceil(blob.size / 1024)} KB, ${project.textures.length} textures). Upload it on your host's Resource Packs page (e.g. Minehut) and restart, or put it in plugins/PHUWMC/resourcepack/ and run /resourcepack reload.`);
     } catch (e) { S.toast("Export failed: " + e.message, "bad"); }
   };
   // Studio Link: the pack straight to the server (it replaces resourcepack/phuwmcpack.zip on /studio apply).

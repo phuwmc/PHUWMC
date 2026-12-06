@@ -85,6 +85,21 @@ class PackCheckTest {
     }
 
     @Test
+    void aRankStudioExportCarriesTheServerLogoInBothSizes() throws Exception {
+        // Exported by Rank Studio with its "Server logo" setting on (the default).
+        PackCheck.Result r = PackCheck.check(Files.readAllBytes(Path.of("src/test/resources/packs/rank-studio-with-logo.zip")), SERVER);
+        assertEquals(List.of(), r.problems());
+        assertTrue(r.glyphs().containsKey("logo"));
+        assertTrue(r.glyphs().containsKey("logo_hud"));
+        assertTrue(r.glyphs().containsKey("admin"));
+        // PHUWMC leaves a pack's own logo alone (the owner's wins), so nothing is added twice.
+        PackFile original = PackFile.of(Files.readAllBytes(Path.of("src/test/resources/packs/rank-studio-with-logo.zip")), SERVER);
+        PackExtras.Result merged = PackExtras.merge(original.bytes(), original.font(), original.glyphs().keySet(),
+                List.of(new PackExtras.Glyph("logo", png(64, 64), 32, 8), new PackExtras.Glyph("logo_hud", png(64, 64), 24, 16)));
+        assertTrue(merged.chars().isEmpty());
+    }
+
+    @Test
     void theOwnersPackStaysValidWithPhuwmcsLogoAndAFaceAdded() throws Exception {
         PackFile original = PackFile.of(ownersPack(), SERVER);
         byte[] merged = PackExtras.merge(original.bytes(), original.font(), original.glyphs().keySet(),

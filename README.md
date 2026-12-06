@@ -1158,6 +1158,8 @@ The homepage groups the tools into categories:
 
 The exported pack is `phuwmcpack.zip`: put it in `plugins/PHUWMC/resourcepack/` and run `/resourcepack reload` (or use **Send pack to server**). The plugin's server test uses a pack exported from Rank Studio.
 
+- **Server logo** (Pack settings): every export includes your server logo as the glyphs `logo` and `logo_hud`, so `%logo%` works in the tab list and sidebar whoever sends the pack, including Minehut's Resource Packs page. It's the PHUWMC logo until you choose your own PNG (e.g. `server-icon.png`); untick it to leave it out.
+
 ### Hologram Animator
 
 - **Elements:** add **text**, **items** and **blocks**, rename, reorder, duplicate, delete, and hide them in the preview (hiding doesn't change the file).

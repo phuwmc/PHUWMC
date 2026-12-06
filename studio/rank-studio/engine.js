@@ -25,7 +25,7 @@
     return Object.assign({ id: uid(), name, kind: "art", char: 0, advance: 1, size: { fit: true, w: 32, h: 9 }, layout: { padX: 3, padY: 1, gap: 2 }, display: { auto: true, height: 9, ascent: 8 }, layers: layers || [] }, extra || {});
   };
   E.space = (name, advance) => ({ id: uid(), name, kind: "space", char: 0, advance: advance == null ? -1 : advance, layers: [], size: { fit: false, w: 1, h: 1 }, layout: {}, display: {} });
-  E.newProject = () => ({ format: "phuwmc-rankstudio", version: 1, name: "PHUWMC Ranks", pack: { description: "Rank textures for PHUWMC", font: "phuwmc:ranks", min: 97, max: 97, icon: null }, textures: [], myIcons: [], selected: null });
+  E.newProject = () => ({ format: "phuwmc-rankstudio", version: 1, name: "PHUWMC Ranks", pack: { description: "Rank textures for PHUWMC", font: "phuwmc:ranks", min: 97, max: 97, icon: null, logo: { on: true, png: null } }, textures: [], myIcons: [], selected: null });
 
   function deepMerge(a, b) {
     for (const k in b) {
@@ -354,6 +354,9 @@
     return p;
   };
 
+  /** The logo glyphs the PHUWMC plugin uses: name, height, ascent (as its resourcepack.yml defaults). */
+  E.LOGO_GLYPHS = [["logo", 32, 8], ["logo_hud", 24, 16]];
+
   E.buildPack = async function (project) {
     E.useProject(project);
     E.assignChars(project);
@@ -377,6 +380,27 @@
         icon.draw(big, Math.round((64 - big.w) / 2), Math.round((64 - big.h) / 2));
         iconBytes = await pngBytes(icon);
       }
+    }
+    // The server logo, for %logo% (tab list) and %logo_hud% (sidebar title) in the PHUWMC plugin.
+    // Two sizes of one image; a texture of the project with the same name wins.
+    const logo = Object.assign({ on: true, png: null }, project.pack.logo || {});
+    if (logo.on) {
+      const src = logo.png || window.PHUWMC_LOGO_PNG;
+      const bytes = new Uint8Array(await (await fetch(src)).arrayBuffer());
+      let w = 64, h = 64;
+      try { const bmp = await createImageBitmap(new Blob([bytes], { type: "image/png" })); w = bmp.width; h = bmp.height; } catch (e) { /* keep 64x64 */ }
+      const used = new Set(project.textures.map((t) => t.char));
+      let next = 0xE8FF;
+      let added = false;
+      for (const [name, height, ascent] of E.LOGO_GLYPHS) {
+        if (project.textures.some((t) => t.name === name)) continue;
+        while (used.has(next)) next--;
+        const ch = String.fromCharCode(next); used.add(next);
+        providers.push({ type: "bitmap", file: `${ns}:font/phuwmc_logo.png`, height, ascent, chars: [ch] });
+        manifest.push({ name, char: ch, type: "image", height, ascent, width: Math.round(w * height / h), "added-by": "Rank Studio (server logo)" });
+        added = true;
+      }
+      if (added) files.push({ name: `assets/${ns}/textures/font/phuwmc_logo.png`, data: bytes });
     }
     if (iconBytes) files.push({ name: "pack.png", data: iconBytes });
     if (Object.keys(spaces).length) providers.push({ type: "space", advances: spaces });
