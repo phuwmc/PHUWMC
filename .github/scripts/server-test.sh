@@ -380,14 +380,16 @@ rc5 "resourcepack reload" "sleep:3"
 # Minehut-style: the host sends the pack itself (server.properties resource-pack=); mode auto uses it.
 cp "$ROOT/src/test/resources/packs/phuwmcpack.zip" webroot/files/host.zip
 sed -i 's/^  mode: url/  mode: auto/' plugins/PHUWMC/resourcepack.yml
-echo 'resource-pack=http\://127.0.0.1\:8099/files/host.zip' >> server.properties
+sed -i 's|^resource-pack=.*|resource-pack=http\\://127.0.0.1\\:8099/files/host.zip|' server.properties
+grep -q '^resource-pack=http' server.properties || echo 'resource-pack=http\://127.0.0.1\:8099/files/host.zip' >> server.properties
+grep '^resource-pack=' server.properties
 rm -f plugins/PHUWMC/resourcepack/upload/phuwmcpack.zip
 rc5 "resourcepack reload" "sleep:4" "resourcepack check" "sleep:3"
 curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:8163/phuwmcpack.zip" > port-while-external.txt
 cp plugins/PHUWMC/resourcepack/upload/phuwmcpack.zip host-upload.zip 2>/dev/null
 cp host-upload.zip webroot/files/host.zip 2>/dev/null
 rc5 "resourcepack reload" "sleep:4"
-sed -i '/^resource-pack=http/d' server.properties
+sed -i 's|^resource-pack=http.*|resource-pack=|' server.properties
 rc5 "resourcepack reload" "sleep:2"
 kill "$WEB_PID" 2>/dev/null
 sed -i 's/§.//g' "$OUT5"
