@@ -67,6 +67,11 @@ jobs:
           if ! gh release view dev-build > /dev/null 2>&1; then
             gh release create dev-build --prerelease --verify-tag \
               --title "PHUWMC Core - latest dev build" \
-              --notes "Built and tested automatically on a real Paper 26.3 server from the newest commit. Download PHUWMC-Core-1.0.0.jar below and put it in your server's plugins folder."
+              --notes "Built and tested automatically on a real Paper 26.3 server from the newest commit. Download the phuwmc-core jar below and put it in your server's plugins folder."
           fi
-          gh release upload dev-build build/libs/PHUWMC-Core-1.0.0.jar --clobber
+          JAR=$(ls build/libs/phuwmc-core-*.jar | grep -v -- '-sources\|-javadoc' | head -1)
+          gh release upload dev-build "$JAR" --clobber
+          # Only the newest jar stays on the release (older names are removed).
+          for old in $(gh release view dev-build --json assets -q '.assets[].name' 2>/dev/null || gh api "repos/$GITHUB_REPOSITORY/releases/tags/dev-build" --jq '.assets[].name'); do
+            [ "$old" = "$(basename "$JAR")" ] || gh release delete-asset dev-build "$old" -y || true
+          done

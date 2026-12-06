@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.phuwmc"
-version = "1.0.0"
+version = "1.0.1"
 
 repositories {
     mavenCentral()
@@ -75,6 +75,6 @@ tasks.processResources {
 }
 
 tasks.jar {
-    archiveBaseName.set("PHUWMC-Core")
+    archiveBaseName.set("phuwmc-core")
 }
 

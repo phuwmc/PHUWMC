@@ -9,7 +9,7 @@ ROOT="$(pwd)"
 SERVER="$ROOT/bot-server"
 LOG="$SERVER/console.log"
 mkdir -p "$SERVER/plugins/PHUWMC"
-cp build/libs/PHUWMC-Core-*.jar "$SERVER/plugins/"
+cp build/libs/phuwmc-core-*.jar "$SERVER/plugins/"
 cp "$ROOT/test-server/paper.jar" "$SERVER/paper.jar"
 cd "$SERVER"
 

@@ -10,7 +10,7 @@ LOG="$SERVER/console.log"
 OUT="$SERVER/rcon.txt"
 PASS_RCON="ci-test"
 mkdir -p "$SERVER/plugins"
-cp build/libs/PHUWMC-Core-*.jar "$SERVER/plugins/"
+cp build/libs/phuwmc-core-*.jar "$SERVER/plugins/"
 # PHUWMC must work next to FancyNpcs (the server's NPCs) and PlaceholderAPI.
 echo "::group::Download FancyNpcs, PlaceholderAPI, WorldEdit, WorldGuard and nightcore"
 for proj in Oliver/FancyNpcs HelpChat/PlaceholderAPI; do
