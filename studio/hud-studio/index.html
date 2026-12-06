@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HUD Studio · PHUWMC Creator Studio</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../shared/studio.css">
+<link rel="stylesheet" href="hud-studio.css">
+</head>
+<body>
+<div class="app">
+  <aside id="studio-nav"></aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="title">
+        <h1>HUD Studio</h1>
+        <button type="button" class="status-pill" id="problems" title="Go to the first problem"></button>
+      </div>
+      <div class="view-tabs" role="tablist" aria-label="View">
+        <button type="button" role="tab" id="tabEdit" aria-controls="viewEdit" aria-selected="true" data-view="edit">Editor</button>
+        <button type="button" role="tab" id="tabYaml" aria-controls="viewYaml" aria-selected="false" tabindex="-1" data-view="yaml">YAML</button>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn icon-btn ghost" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        <button type="button" class="btn icon-btn ghost" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+        <button type="button" class="btn" id="newFile" title="Start again from the plugin's default hud.yml">New</button>
+        <button type="button" class="btn" id="importFile" title="Open a hud.yml file (you can also drop it on the page)">Import file</button>
+        <button type="button" class="btn" id="pasteYaml">Paste YAML</button>
+        <button type="button" class="btn" id="copyYaml">Copy YAML</button>
+        <button type="button" class="btn primary" id="download">Download .yml</button>
+      </div>
+    </header>
+
+    <div class="notes" id="notes" hidden></div>
+
+    <div class="hs-body" id="viewEdit" role="tabpanel" aria-labelledby="tabEdit">
+      <aside class="hs-side" aria-label="Parts of the HUD">
+        <button type="button" class="file-item" id="fileItem" data-sel="file">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          <span><b>File settings</b><small id="fileSummary"></small></span><span data-badge="file"></span>
+        </button>
+        <div class="side-head"><h2 id="sbTitle">Sidebars</h2><button type="button" class="btn sm" id="addSidebar">+ Add</button></div>
+        <p class="hint side-hint">A player gets the <b>first</b> preset that matches them.</p>
+        <ol class="item-list" id="sbList" aria-labelledby="sbTitle"></ol>
+        <div class="side-head"><h2 id="barTitle">Boss bars</h2><button type="button" class="btn sm" id="addBar">+ Add</button></div>
+        <ol class="item-list" id="barList" aria-labelledby="barTitle"></ol>
+        <div class="side-head"><h2>Action bar</h2></div>
+        <button type="button" class="file-item action-item" id="actionItem" data-sel="action">
+          <span class="dot" aria-hidden="true"></span>
+          <span><b>Action bar</b><small id="actionSummary"></small></span><span data-badge="action"></span>
+        </button>
+      </aside>
+
+      <div class="hs-work">
+        <section class="hs-preview" aria-labelledby="pvTitle">
+          <div class="panel screen-panel">
+            <div class="panel-head">
+              <h3 id="pvTitle">Player screen</h3>
+              <div class="row-actions">
+                <button type="button" class="btn sm" id="play" aria-pressed="true"><span aria-hidden="true" id="playIcon">❚❚</span> <span id="playText">Pause</span></button>
+                <span class="hint" id="frameInfo" aria-live="polite"></span>
+                <button type="button" class="btn sm ghost" id="fullscreen">Full screen</button>
+              </div>
+            </div>
+            <div class="screen-wrap">
+              <canvas id="screen" class="screen" width="480" height="270" role="img" aria-describedby="screenText"></canvas>
+            </div>
+            <div class="sr-only" id="screenText" aria-live="polite"></div>
+            <div class="panel-body screen-controls">
+              <div class="ctrl">
+                <span class="ctrl-label" id="modeLabel">Sidebar</span>
+                <div class="seg" role="radiogroup" aria-labelledby="modeLabel" id="modeSeg">
+                  <button type="button" role="radio" data-mode="match" title="The first preset that matches the preview player">First match</button>
+                  <button type="button" role="radio" data-mode="selected" title="The preset open in the editor, whoever the player is">Open preset</button>
+                </div>
+              </div>
+              <label class="ctrl"><span class="ctrl-label">GUI scale</span>
+                <select id="scale"><option value="4">4 (1080p auto)</option><option value="3">3</option><option value="2">2</option></select>
+              </label>
+              <label class="check ctrl"><input type="checkbox" id="showOff"> Show parts that are off</label>
+            </div>
+            <div class="panel-body who" id="who"></div>
+          </div>
+
+          <details class="panel as-panel" id="asPanel" open>
+            <summary><span>Preview as</span><span class="hint" id="asSummary"></span></summary>
+            <div class="panel-body as-body">
+              <label class="field"><span>World</span><input id="asWorld" list="worldList" spellcheck="false" autocomplete="off"><datalist id="worldList"></datalist></label>
+              <fieldset class="perms"><legend>Permissions the player has</legend><div id="permList"></div></fieldset>
+              <div class="as-grid" id="sampleFields"></div>
+              <button type="button" class="btn sm ghost" id="resetSamples">Reset values</button>
+            </div>
+          </details>
+        </section>
+
+        <main class="hs-main" id="main" tabindex="-1"></main>
+      </div>
+    </div>
+
+    <div class="hs-yaml" id="viewYaml" role="tabpanel" aria-labelledby="tabYaml" hidden>
+      <section class="panel yaml-panel">
+        <div class="panel-head"><h3>hud.yml</h3><span class="hint">This is exactly what Download and Copy give you.</span></div>
+        <pre class="yaml-out" id="yamlOut" tabindex="0"></pre>
+      </section>
+      <section class="panel problems-panel">
+        <div class="panel-head"><h3>Checks</h3></div>
+        <div class="panel-body" id="problemList"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="pasteModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
+    <div class="panel-head"><h3 id="pasteTitle">Paste hud.yml</h3><button type="button" class="btn sm ghost" id="pasteClose">Close</button></div>
+    <div class="panel-body paste-body">
+      <p class="hint">Paste the whole file. It replaces what's in the editor now (Undo brings it back).</p>
+      <textarea id="pasteText" rows="16" spellcheck="false" aria-label="YAML text"></textarea>
+      <p class="field-error" id="pasteError" role="alert" hidden></p>
+      <div class="row-actions"><button type="button" class="btn primary" id="pasteGo">Import</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="../tools.js"></script>
+<script src="../shared/pixel.js"></script>
+<script src="../shared/studio.js"></script>
+<script src="../shared/mctext.js"></script>
+<script src="../vendor/js-yaml-4.2.0/js-yaml.min.js"></script>
+<script src="model.js"></script>
+<script src="preview.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
