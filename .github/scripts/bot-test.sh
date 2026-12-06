@@ -412,6 +412,9 @@ check(not any("Test passed" in (x or "") for x in gb.get("leaky") or []), "a fra
 st = P(ga, "Staffer").get("sidebarTitles") or []
 print("Staffer sidebar titles:", st[:4], "lines:", (P(ga, "Staffer").get("sidebar") or [])[:12])
 check(any("\ue8fe" in t and "\n" not in t for t in st), "with the pack, the sidebar title is the server logo (%logo% as the one-line sidebar logo)")
+th = P(ga, "Staffer").get("tabHeader") or ""
+print("Staffer tab header:", repr(th[:200]))
+check("\ue8ff" in th, "with the pack, the tab list header shows the server logo at the top (%logo%)")
 check(any("MOD" in l and "Staffer" in l for l in P(ga, "Staffer").get("sidebar") or []), "the sidebar shows the rank's tag before the name (%rank_prefix%)")
 check("Test passed" in (gb.get("pigInNether") or ""), "an animal goes through the custom portal to the Nether (vanilla travel)")
 check("Test passed" in (gb.get("portalStill") or ""), "the custom portal stays after being used")

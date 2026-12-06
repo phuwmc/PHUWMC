@@ -38,12 +38,15 @@ resend-on-change: true
 # that of exactly what is sent. false = send phuwmcpack.zip exactly as it is (no logo, no faces).
 phuwmc-additions: true
 
-# The server logo (one of PHUWMC's additions).
-# The image is plugins/PHUWMC/resourcepack/logo.png (the PHUWMC logo at first; replace it
-# with any PNG, then /resourcepack reload). Use it as %logo% (the tab list header has it at
-# the top) or <glyph:logo>.
+# The server logo (one of PHUWMC's additions), added to the pack players get, so it can show
+# in text: %logo% at the top of the tab list, %logo_hud% (or %logo%) as the sidebar title,
+# or <glyph:logo> anywhere. /resourcepack check says whether players have it, and why not.
 logo:
   enabled: true
+  # The picture: your server icon by default. Looked for in plugins/PHUWMC/icons/ (the icon
+  # motd.yml shows), then the server folder (Minecraft's server-icon.png), then
+  # plugins/PHUWMC/resourcepack/. Any PNG works; if none is found, resourcepack/logo.png.
+  image: "server-icon.png"
   # Size on screen in pixels (one line of text is 8).
   height: 32
   # How far it reaches above the line it's on. Small = it hangs down over the next lines.

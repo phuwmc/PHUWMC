@@ -301,7 +301,7 @@ Player4
 - **`update-interval-ticks`** controls refreshes for animations and ping. Set it to `0` to update only when someone joins, leaves or changes rank. Only text that actually changed is sent to players.
 
 
-**The server logo** sits above the title: the header starts with `%logo%`. PHUWMC adds the logo to your resource pack itself when it serves it (your `phuwmcpack.zip` isn't changed), from `plugins/PHUWMC/resourcepack/logo.png`. Swap that PNG for any image and run `/resourcepack reload`. Its size and the space below it are `logo:` in `resourcepack.yml`. Without a resource pack, `%logo%` is simply empty.
+**The server logo** sits above the title: the header starts with `%logo%`. It's made from your **server icon**: `plugins/PHUWMC/icons/server-icon.png` (the one motd.yml shows), else Minecraft's own `server-icon.png` in the server folder (`logo.image` in resourcepack.yml picks another PNG). PHUWMC adds it to the resource pack players get (your `phuwmcpack.zip` isn't changed). Change the icon and run `/resourcepack reload`. A resource pack is the only way to show a picture in text, so players need PHUWMC's pack: `/resourcepack check <player>` says whether their game loaded it and, if `%logo%` is empty, exactly why (the console says it too). Its size and the space below it are `logo:` in `resourcepack.yml`. Without a resource pack, `%logo%` is simply empty.
 
 ## 7. MOTD (`motd.yml`)
 

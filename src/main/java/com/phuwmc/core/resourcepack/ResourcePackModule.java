@@ -57,7 +57,7 @@ public final class ResourcePackModule extends Module implements Listener {
                            boolean kickOnDecline, String declineMessage, String failedMessage, boolean resendOnChange,
                            String mode, String bindAddress, int port, String publicAddress, String url,
                            boolean additions, boolean logo, int logoHeight, int logoAscent, int logoSpace,
-                           int hudLogoHeight, int hudLogoAscent, String oldFile) {
+                           int hudLogoHeight, int hudLogoAscent, String logoImage, String oldFile) {
         static Settings from(Cfg c) {
             return new Settings(
                     c.bool("send-on-join"), c.integer("delay-ticks", 0, 600),
@@ -70,6 +70,7 @@ public final class ResourcePackModule extends Module implements Listener {
                     c.bool("logo.enabled"), c.integer("logo.height", 4, 256), c.integer("logo.ascent", -256, 256),
                     c.integer("logo.space-lines", 0, 20),
                     c.integer("logo.hud.height", 4, 256), c.integer("logo.hud.ascent", -256, 256),
+                    c.string("logo.image").trim(),
                     c.user().getString("file", "").trim());
         }
     }
@@ -253,15 +254,8 @@ public final class ResourcePackModule extends Module implements Listener {
         Settings s = settings;
         List<PackExtras.Glyph> extras = new java.util.ArrayList<>();
         if (s.logo()) {
-            Path logo = folder().resolve("logo.png");
-            if (Files.notExists(logo)) {
-                try (var in = plugin.getResource("pack-extras/logo.png")) {
-                    if (in != null) {
-                        Files.copy(in, logo);
-                    }
-                }
-            }
-            if (Files.exists(logo)) {
+            Path logo = logoImage(s);
+            if (logo != null) {
                 byte[] image = Files.readAllBytes(logo);
                 extras.add(new PackExtras.Glyph("logo", image, s.logoHeight(), s.logoAscent()));
                 extras.add(new PackExtras.Glyph(HUD_LOGO, image, s.hudLogoHeight(), s.hudLogoAscent()));
@@ -442,6 +436,107 @@ public final class ResourcePackModule extends Module implements Listener {
                 List.copyOf(problems)), resend);
     }
 
+    /**
+     * The image the logo is made from: logo.image (server-icon.png by default) looked for in
+     * plugins/PHUWMC/icons/ (the icon motd.yml shows), the server folder (Minecraft's own
+     * server-icon.png), then plugins/PHUWMC/resourcepack/. Falls back to resourcepack/logo.png,
+     * created from the PHUWMC logo if missing. Null only if even that can't be written.
+     */
+    Path logoImage(Settings s) throws IOException {
+        String name = s.logoImage().isEmpty() ? "server-icon.png" : s.logoImage();
+        if (!name.contains("..") && !name.contains("/") && !name.contains("\\")) {
+            for (Path dir : new Path[]{plugin.getDataFolder().toPath().resolve("icons"),
+                    plugin.getServer().getWorldContainer().toPath(), folder()}) {
+                Path candidate = dir.resolve(name);
+                if (Files.isRegularFile(candidate) && isPng(candidate)) {
+                    return candidate;
+                }
+            }
+        }
+        Path logo = folder().resolve("logo.png");
+        if (Files.notExists(logo)) {
+            try (var in = plugin.getResource("pack-extras/logo.png")) {
+                if (in != null) {
+                    Files.copy(in, logo);
+                }
+            }
+        }
+        return Files.exists(logo) ? logo : null;
+    }
+
+    private static boolean isPng(Path p) {
+        try (var in = Files.newInputStream(p)) {
+            byte[] head = in.readNBytes(8);
+            return head.length == 8 && (head[0] & 0xFF) == 0x89 && head[1] == 'P' && head[2] == 'N' && head[3] == 'G';
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** The logo image in use, for /resourcepack check (relative to the server folder). */
+    public String logoSource() {
+        try {
+            Path p = logoImage(settings);
+            if (p == null) {
+                return null;
+            }
+            Path root = plugin.getServer().getWorldContainer().toPath().toAbsolutePath().normalize();
+            Path abs = p.toAbsolutePath().normalize();
+            return abs.startsWith(root) ? root.relativize(abs).toString().replace('\\', '/') : abs.toString();
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Why %logo% is empty right now, or null when the pack players get has the logo. Used by the
+     * load log and /resourcepack check, so an empty %logo% always has a reason in the console.
+     */
+    public String logoProblem() {
+        Settings s = settings;
+        PackFile p = pack;
+        if (!s.logo()) {
+            return "logo.enabled is false in resourcepack.yml.";
+        }
+        if (p == null) {
+            return "no resource pack is being sent.";
+        }
+        if (p.glyphs().containsKey("logo")) {
+            return null;
+        }
+        if (s.mode().equals("url")) {
+            return "hosting.mode is url and the file at hosting.url has no logo. Upload resourcepack/" + UPLOAD
+                    + " (your pack with the logo) to that link and run /resourcepack reload, or use self-host.";
+        }
+        if (!s.additions()) {
+            return "phuwmc-additions is false in resourcepack.yml, so PHUWMC sends your pack without the logo.";
+        }
+        return "the logo couldn't be added to the pack (see the console when the pack loaded).";
+    }
+
+    /** server.properties' own resource-pack= link, if set (Minecraft then sends that pack too). */
+    public String vanillaPackUrl() {
+        Path props = plugin.getServer().getWorldContainer().toPath().resolve("server.properties");
+        try {
+            for (String line : Files.readAllLines(props)) {
+                if (line.startsWith("resource-pack=")) {
+                    String v = line.substring("resource-pack=".length()).trim().replace("\\:", ":");
+                    return v.isEmpty() ? null : v;
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            // no server.properties where expected: nothing to compare
+        }
+        return null;
+    }
+
+    /** What each online player's game last said about PHUWMC's pack (loaded, declined, failed...). */
+    private final Map<UUID, String> answers = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public String answerOf(Player player) {
+        return answers.get(player.getUniqueId());
+    }
+
     /** Where the copy to upload goes in url mode (inside resourcepack/). */
     static final String UPLOAD = "upload/" + PackFile.NAME;
 
@@ -512,6 +607,18 @@ public final class ResourcePackModule extends Module implements Listener {
             } else {
                 plugin.getLogger().warning("[resource pack] " + prob.message());
             }
+        }
+        String logoWhy = logoProblem();
+        if (logoWhy == null) {
+            plugin.getLogger().info("[resource pack] Logo: " + logoSource() + " is in the pack as %logo% (tab list) and %logo_hud% (sidebar).");
+        } else {
+            plugin.getLogger().warning("[resource pack] %logo% and %logo_hud% are empty: " + logoWhy);
+        }
+        String vanilla = vanillaPackUrl();
+        if (vanilla != null) {
+            plugin.getLogger().warning("[resource pack] server.properties also sends a resource pack (resource-pack=" + vanilla
+                    + "). Players then get that one as well, and it doesn't have the logo. Clear resource-pack= (and"
+                    + " require-resource-pack) in server.properties so only PHUWMC sends " + PackFile.NAME + ".");
         }
     }
 
@@ -659,6 +766,7 @@ public final class ResourcePackModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         loaded.remove(event.getPlayer().getUniqueId());
+        answers.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -668,6 +776,7 @@ public final class ResourcePackModule extends Module implements Listener {
         }
         Player player = event.getPlayer();
         Settings s = settings;
+        answers.put(player.getUniqueId(), event.getStatus().name());
         switch (event.getStatus()) {
             case SUCCESSFULLY_LOADED -> {
                 loaded.add(player.getUniqueId());

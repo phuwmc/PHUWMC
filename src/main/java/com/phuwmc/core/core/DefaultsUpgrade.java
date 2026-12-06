@@ -47,7 +47,9 @@ public final class DefaultsUpgrade {
             // A little blank space above the logo in the tab list header.
             new Upgrade("tab-logo-space", List.of("tab.yml")),
             // The new round PHUWMC logo, and the sidebar showing the rank's tag (glyph) instead of its name.
-            new Upgrade("hud-logo", List.of("hud.yml")));
+            new Upgrade("hud-logo", List.of("hud.yml")),
+            // The round PHUWMC logo as the server icon too (the logo is now made from the server icon).
+            new Upgrade("round-logo", List.of()));
 
     private record Upgrade(String id, List<String> files) {
     }
