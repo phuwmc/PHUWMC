@@ -261,7 +261,12 @@ async function phaseB(prev) {
     result.nameAbove = Object.values(walker.entities).filter((e) => e.name === "text_display").map((e) => deepText(e.metadata).join("")).filter((t) => t.includes("grave"));
     try { await use(walker, walker.blockAt(new Vec3(g.x, g.y, g.z))); } catch (e) { result.errors.push("walker click grave: " + e.message); }
     await sleep(2500);
-    result.sword = await rc("grave", 'data get entity Walker Inventory[{id:"minecraft:diamond_sword"}]');
+    // One part at a time: the whole item is printed shortened ("...") when it is long.
+    result.sword = [];
+    for (const part of ['"minecraft:custom_name"', '"minecraft:lore"', '"minecraft:enchantments"']) {
+      result.sword.push(await rc("grave", `data get entity Walker Inventory[{id:"minecraft:diamond_sword"}].components.${part}`));
+    }
+    result.sword = result.sword.join(" | ");
     result.cobble = await rc("grave", 'data get entity Walker Inventory[{id:"minecraft:cobblestone"}].count');
     result.graveBlockAfterCollect = await rc("grave", `execute if block ${g.x} ${g.y} ${g.z} minecraft:player_head`);
     result.graveList = await rc("grave", "graves list Walker");
@@ -292,9 +297,14 @@ async function phaseB(prev) {
   }
   // Travel stays vanilla: a pig walks through to the Nether.
   await rc("portal", `summon minecraft:pig ${PX + 0.5} ${PY} ${PZ + 0.5} {Tags:["portaltest"],NoAI:1b}`);
-  await sleep(20000);
-  result.pigInNether = await rc("portal", 'execute in minecraft:the_nether positioned 0 64 0 if entity @e[tag=portaltest,distance=0..100000]');
-  result.pigInOverworld = await rc("portal", 'execute in minecraft:overworld positioned 0 -60 0 if entity @e[tag=portaltest,distance=0..100000]');
+  // Look every second: the Nether chunk it arrives in only stays loaded for 15 seconds (no player there).
+  for (let i = 0; i < 20; i++) {
+    await sleep(1000);
+    result.pigInNether = await rcon('execute in minecraft:the_nether positioned 0 64 0 if entity @e[tag=portaltest,distance=0..100000]');
+    result.pigInOverworld = await rcon('execute in minecraft:overworld positioned 0 -60 0 if entity @e[tag=portaltest,distance=0..100000]');
+    if ((result.pigInNether || "").includes("Test passed")) { result.pigSeconds = i + 1; break; }
+  }
+  result.pigNetherPortal = await rcon('execute in minecraft:the_nether positioned 1 64 1 if block ~ ~ ~ minecraft:nether_portal');
   result.portalStill = await rcon(`execute if block ${PX} ${PY} ${PZ} minecraft:nether_portal`);
   walker.quit();
   await sleep(1000);

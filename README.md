@@ -45,18 +45,19 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 30. [HUD (`hud.yml`, `/hud`)](#30-hud-hudyml-hud)
 31. [NPCs with FancyNpcs](#31-npcs-with-fancynpcs)
 32. [WorldGuard and nightcore](#32-worldguard-and-nightcore)
-33. [Locator heads (`locator.yml`)](#33-locator-heads-locatoryml)
-34. [Ambient sounds (`ambient-sounds.yml`)](#34-ambient-sounds-ambient-soundsyml)
-35. [Custom textures and the resource pack](#35-custom-textures-and-the-resource-pack)
-36. [PHUWMC Creator Studio](#36-phuwmc-creator-studio)
-37. [Placeholders and animations](#37-placeholders-and-animations)
-38. [Commands](#38-commands)
-39. [Permissions](#39-permissions)
-40. [Reloading](#40-reloading)
-41. [Moving from SimpleChat](#41-moving-from-simplechat)
-42. [Building from source](#42-building-from-source)
-43. [Verification status and test checklist](#43-verification-status-and-test-checklist)
-44. [Known limitations](#44-known-limitations)
+33. [Gameplay: sleep, homes, /back, /tpa, staff /tp, graves, portals](#33-gameplay-sleep-homes-back-tpa-staff-tp-graves-portals)
+34. [Locator heads (`locator.yml`)](#34-locator-heads-locatoryml)
+35. [Ambient sounds (`ambient-sounds.yml`)](#35-ambient-sounds-ambient-soundsyml)
+36. [Custom textures and the resource pack](#36-custom-textures-and-the-resource-pack)
+37. [PHUWMC Creator Studio](#37-phuwmc-creator-studio)
+38. [Placeholders and animations](#38-placeholders-and-animations)
+39. [Commands](#39-commands)
+40. [Permissions](#40-permissions)
+41. [Reloading](#41-reloading)
+42. [Moving from SimpleChat](#42-moving-from-simplechat)
+43. [Building from source](#43-building-from-source)
+44. [Verification status and test checklist](#44-verification-status-and-test-checklist)
+45. [Known limitations](#45-known-limitations)
 
 ---
 
@@ -64,7 +65,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 
 1. Stop the server.
 2. Put `PHUWMC-Core-1.0.0.jar` in `plugins/`.
-3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#41-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub. PHUWMC also has its own `/msg`, `/ban`, `/mute`, `/kick`, `/vanish`, `/fly` and coins, so remove plugins like EssentialsX, LiteBans, AdvancedBan or SuperVanish rather than run them side by side. (Vanilla `/ban` lists still work alongside PHUWMC's bans.)
+3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#42-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub. PHUWMC also has its own `/msg`, `/ban`, `/mute`, `/kick`, `/vanish`, `/fly` and coins, so remove plugins like EssentialsX, LiteBans, AdvancedBan or SuperVanish rather than run them side by side. (Vanilla `/ban` lists still work alongside PHUWMC's bans.)
 4. Start the server. `plugins/PHUWMC/` is created with every config file.
 
 > **Note:** since Minecraft 26.3, a **newly created** server has `white-list=true` in `server.properties`. If players can't join, either add them with `whitelist add <name>` or run `whitelist off`.
@@ -100,7 +101,13 @@ plugins/PHUWMC/
   announcements.yml  timed broadcasts
   moderation-gui.yml  the /moderation menus
   branding.yml    the PHUWMC colour palette (<primary>, <brand>...) used everywhere
-  nametags.yml    rank lines above player names
+  nametags.yml    rank tags and the player's name above their head
+  sleep.yml       multiplayer sleep: how many must sleep, weather
+  homes.yml       /home: how many homes per rank
+  back.yml        /back: cost, confirm, countdown
+  tpa.yml         /tpa: expiry, cooldown, countdown, cost
+  graves.yml      graves: expiry, what happens then, the name above
+  portals.yml     custom-shaped Nether portals: frame blocks, size limits
   afk.yml         /afk and auto-AFK
   resourcepack.yml  sending the resource pack, self-hosting
   resourcepack/   phuwmcpack.zip (the server's only pack) goes here
@@ -439,32 +446,32 @@ Players can use colours in their own chat messages if they have `phuwmc.chat.col
 
 ## 11. Nametags (`nametags.yml`)
 
-Shows the player's rank on its own line above their normal Minecraft name:
+Shows the player's rank tags and their name above their head, as one centred group:
 
 ```
-   [Helper]        <- nametags.yml lines (any text, colours, gradients, textures)
-   Hart_2          <- the normal name
+  [BT] [ADMIN]      <- the rank tag, with extra tags (Build Team...) to its left
+   PlayerName       <- the player's name, in their rank's name colour
 ```
 
-- **Lines:** the default line is `%rank_tag%%afk%`, the rank prefix plus `[AFK]` while AFK. You can add more lines.
-  - Ranks can override the lines with `nametag:` in ranks.yml.
-  - Players whose lines come out empty (Guest, who has no prefix) get no extra tag.
+- **Lines:** `%rank_tag%%afk%` (extra tags, then the rank prefix, plus `[AFK]` while AFK) and `%player_name_colored%`. You can change or add lines; ranks can override them with `nametag:` in ranks.yml.
+  - Every line is centred on what is actually drawn: lines that come out empty are left out (a Guest has no rank tag, so only their name shows), and spaces at either end of a line are ignored. The tags and the name centre as one block whatever their widths, glyphs, colours or gradients.
+  - **Minecraft's own name is hidden** (`hide-vanilla-name: true`), so the name doesn't appear twice. This uses a scoreboard team (`phuwmc_names`, name tags "never") on every scoreboard players are looking at, including the HUD's sidebars. A player another plugin has put in its own team keeps their vanilla name (the console says so).
 - **Updates:**
-  - The tag changes the moment a rank or AFK status changes, with no rejoin needed.
+  - The tag changes the moment a rank, tag or AFK status changes, with no rejoin needed.
   - Animations and placeholders refresh every `update-interval-ticks`.
-- **Look:** `height` above the head, `scale`, `background` (default, none or a colour), `shadow` and `see-through-walls`.
+- **Look:** `height` above the head (0.3: the name sits about where Minecraft's own name would), `scale`, `background` (default, none or a colour), `shadow` and `see-through-walls`.
 - **Visibility:**
   - Sneaking players' tags fade (`sneak-opacity-percent`).
-  - You see your own tag in third-person view (F5) by default (`hide-own-tag: false`). In first person it's above your head, out of sight.
-  - Each player can choose for themselves: `/nametag off` hides their own tag from them (others still see it), `/nametag on` shows it again, `/nametag` switches. The choice is saved with the player and kept after rejoining. Minecraft never tells the server which camera view you use, so it can't switch by itself.
+  - You see your own tag in third-person view (F5) by default (`hide-own-tag: false`). Minecraft itself never shows you your own name, so testing alone always looked as if the name was missing; other players do see it.
   - Tags are hidden for invisible, spectating or dead players, and from anyone who can't see the player (vanish plugins).
+  - The `/nametag` command has been removed (it only switched seeing your own tag). The automatic tags are unchanged.
 
 **How it works:**
 - Each tag is a text display that **rides** on its player (`mode: ride`, the default). Every game client attaches it to the player itself, so it moves exactly with them with no delay, also in your own third-person view.
 - Since Paper 1.21.10 a teleport simply drops passengers instead of failing, so `/spawn`, `/tp`, portals and other plugins' teleports keep working. The tag is put back on the next tick, or recreated in the new world.
 - `mode: follow` is the older way: the tag is moved to the player every tick and trails slightly behind (by the player's ping). Use it only if another plugin has trouble with players carrying a passenger.
 - Tags are never saved into the world.
-- `height` (default 0.8) may need adjusting to sit neatly above the normal name on your server.
+- `height` (default 0.3) may need adjusting on your server.
 
 ## 12. AFK (`afk.yml`)
 
@@ -900,7 +907,7 @@ Both are optional. PHUWMC finds them when they're installed, and `/phuwmc integr
 **[WorldGuard](https://modrinth.com/plugin/worldguard)** (needs WorldEdit):
 
 - **Spawn protection steps aside inside regions.** PHUWMC protects a circle around spawn (`spawn.yml`). Inside a WorldGuard region, WorldGuard's flags decide building, interacting, PvP and explosions instead, so a region you set up at spawn (a build area, a PvP arena) works the way you flagged it. PHUWMC still handles hunger, fall damage and the void there. Set `protection.worldguard-regions-decide: false` to have PHUWMC protect the whole circle as well.
-- **Ambient sounds by region:** `region: spawn` instead of `location`/`range` plays a sound to everyone inside that region, whatever its shape (see [Ambient sounds](#34-ambient-sounds-ambient-soundsyml)).
+- **Ambient sounds by region:** `region: spawn` instead of `location`/`range` plays a sound to everyone inside that region, whatever its shape (see [Ambient sounds](#35-ambient-sounds-ambient-soundsyml)).
 - **`%region%`** is the region a player is in (the highest-priority one, empty outside regions). It works in the HUD, scoreboard, tab list and chat, and as `%phuwmc_region%` through PlaceholderAPI.
 - PHUWMC never undoes something WorldGuard has blocked (it only ever blocks more), so flags such as `pvp`, `build`, `send-chat` and `entry` keep working with `/spawn`, `/team tp`, chat and moderation.
 - `/phuwmc integrations x y z [world]` lists the regions at a spot, highest priority first.
@@ -912,7 +919,89 @@ Both are optional. PHUWMC finds them when they're installed, and `/phuwmc integr
 - PHUWMC starts before ExcellentShop, ExcellentCrates, ExcellentJobs, ExcellentQuests, ExcellentClaims and SunLight, so the currency is there when they load.
 - `/phuwmc integrations <player>` reads a balance back through nightcore, the same way those plugins do.
 
-## 33. Locator heads (`locator.yml`)
+## 33. Gameplay: sleep, homes, /back, /tpa, staff /tp, graves, portals
+
+Each has its own file and can be switched off in `config.yml` (`modules:`). Messages are in `messages.yml` (`sleep:`, `homes:`, `back:`, `tpa:`, `graves:`), and coin amounts use the coin symbol from `economy.yml`.
+
+### Multiplayer sleep (`sleep.yml`)
+
+- The night is skipped once **25%** (`percentage`) of the players in the Overworld are asleep, rounded up: 1 of 1–4 players, 2 of 5–8, and so on. Rain and thunderstorms are cleared at the same time (`clear-weather`).
+- It uses Minecraft's own rule (`playersSleepingPercentage`), so beds, the falling-asleep delay and waking up are exactly vanilla. PHUWMC sets the percentage, puts the old value back if the module is switched off, and tells everyone in the world who is sleeping and how many more are needed.
+- Players in the Nether or the End never count, and nor do spectators, AFK players (`ignore-afk`) or vanished staff (`ignore-vanished`).
+
+### Homes (`homes.yml`, `/home`)
+
+- `/home set <name>`, `/home <name>`, `/home list` (click a home to go), `/home delete <name>`. `/home` alone goes to your only home, or lists them.
+- How many homes comes from the rank: `limits: {default: 1, patron: 3}`. Add any rank id from ranks.yml. Setting an existing name moves that home and doesn't count again.
+- Homes are stored in `data/phuwmc.db` with the world, position and facing, so they survive restarts. If a home's world isn't loaded, the player is told instead of being teleported.
+- Names are a–z, 0–9, `-` and `_`, up to 16; command words (`set`, `list`, `delete`...) can't be names.
+- Optional stand-still countdown (`teleport.countdown-seconds`, 0 by default).
+
+### `/back` (`back.yml`)
+
+- Takes you back to where you last teleported **from**: before `/home`, `/spawn`, `/tp`, `/tpa`, `/team tp` or `/back` itself. Ender pearls, portals and PHUWMC's own teleports (joining at spawn, the void rescue, being frozen) don't count.
+- The place is saved on the player, so it survives a restart.
+- **It costs 5 coins** (`cost`) and asks first:
+  1. `/back` shows where it goes and the price, with a **[Confirm]** button.
+  2. `/back confirm` (within 30 seconds) starts a 3-second countdown. Stand still.
+  3. The coins are taken only when the teleport happens. Moving, the place becoming unavailable or the teleport failing costs nothing. Confirming twice doesn't start a second countdown.
+- Without enough coins, it says how many you have.
+
+### Teleport requests (`tpa.yml`)
+
+- `/tpa <player>` asks to go to them. `/tpahere <player>` asks them to come to you.
+- The other player answers with `/tpaccept` or `/tpdeny` (also `/tpyes` and `/tpno`), or clicks **[Accept]** or **[Deny]**.
+- Requests expire after 60 seconds. There is a 10-second wait between requests. `/tpacancel` takes yours back.
+- `/tptoggle` stops requests reaching you; staff with `phuwmc.tpa.bypass` still can.
+- The player who moves stands still for 3 seconds (the same countdown as `/team tp` and `/back`). `cost` charges them only if it happens; it's 0 by default. `/back` works afterwards.
+
+### Staff-only `/tp`
+
+- Minecraft's own `/tp` and `/teleport` are for **Mods and Admins only**. The Mod rank grants `minecraft.command.teleport` and `minecraft.command.tp` in ranks.yml (added to existing files once), and Admins inherit them. No countdown, no cost.
+- Everyone else doesn't see `/tp` in the command list or tab completion, and typing it gets "Unknown command". The command allowlist now shows a Minecraft command to players whose rank grants its permission by name; permissions everyone has by default, like `/me`, still stay hidden. The server checks the permission when the command runs as well.
+- **The moderation dashboard:** a player's profile has a **Teleport to <player>** button for staff who may use `/tp`, while that player is online. It runs exactly `/tp <player>` as you, with the same permission, and tells you if they've just left.
+
+### Graves (`graves.yml`, `/graves`)
+
+- **When a player dies, everything they would drop goes into a grave** where they died: a block with their head on it, with their name, item count and time left above it.
+- **Collecting:**
+  - The owner right-clicks it to get everything back exactly as it was: enchantments, names, lore, custom model data, shulker contents. Items that don't fit drop at their feet.
+  - Their XP is kept and given back too (`keep-xp`).
+  - The player is told where the grave is, on death and again after respawning.
+- **Protection:**
+  - Only the owner can open it until it expires (`expire-after`, 2h).
+  - It can't be broken, blown up, pushed by pistons or washed away.
+- **Nothing is lost or doubled:**
+  - The grave is saved in `data/phuwmc.db` before the block appears; if saving fails, the items drop as normal.
+  - Opening it marks it collected in the database first, in one step that only one click can win. If the player leaves at that moment, the grave is kept.
+  - Graves survive restarts and chunks unloading, and the name reappears when the area loads.
+- **Where it goes:**
+  - The death spot, or the nearest free block within `search-radius`.
+  - Death in the void uses the top block of that column.
+  - If there's nowhere at all (the End's void), the grave has no block and the player collects it with `/graves claim <id>`.
+- **Expiry (`on-expire`):**
+  - `unlock`: anyone may open it (the default).
+  - `drop`: the items fall out there.
+  - `delete`: the items are gone.
+- **Staff (`phuwmc.graves.admin`, Admins):**
+  - `/graves list [player]` lists open graves.
+  - `/graves inspect <id>` shows the items without taking them.
+  - `/graves recover <id> [player]` gives them to you or to a player.
+  - `/graves tp <id>` goes to a grave.
+- Works in every world and dimension. `disabled-worlds` turns it off per world. With `keepInventory` on, no grave is made.
+
+### Custom Nether portals (`portals.yml`)
+
+- Build a frame of obsidian (and **crying obsidian**, `crying-obsidian: true`) of **any shape**: an arch, a circle, an L, a staircase. It must be closed all the way round in one flat upright plane. Light it with flint and steel or a fire charge.
+- Normal rectangles light the vanilla way. For other shapes, PHUWMC fills the enclosed space with ordinary portal blocks.
+- **Travel and linking are vanilla:** the blocks are real portal blocks, so going to the Nether, finding or building the portal there and coming back all work as usual. Breaking a frame block breaks the portal.
+- **No accidents:**
+  - Only fire lit by a player counts.
+  - The frame must have no gaps, and the inside must be empty (air or fire).
+  - The size is limited: `max-width`, `max-height` and `max-blocks`; vanilla's largest is 21×21.
+- Works in the Overworld and the Nether (`worlds` to choose).
+
+## 34. Locator heads (`locator.yml`)
 
 Minecraft's locator bar (above the hotbar, 1.21.6+) shows nearby players as coloured dots. With locator heads on, each player shows as **their own face**.
 
@@ -921,7 +1010,7 @@ Minecraft's locator bar (above the hotbar, 1.21.6+) shows nearby players as colo
 - `color: white` keeps faces in their real colours (the bar tints its icons otherwise). Skins are downloaded again every `refresh-skins-every` (7 days).
 - Needs a resource pack and an online-mode server, since skins come from Mojang.
 
-## 34. Ambient sounds (`ambient-sounds.yml`)
+## 35. Ambient sounds (`ambient-sounds.yml`)
 
 Sounds that play now and then to players near a spot (a fountain, a forest, a cave) or anywhere in a world (wind, distant birds). Each player hears them on their own timer, and only they hear their copy, so it costs almost nothing. Vanilla sounds and your resource pack's own sounds both work.
 
@@ -945,7 +1034,7 @@ With WorldGuard installed, `region: <id>` (instead of `location` and `range`) pl
 
 The examples in the file are switched off (`enabled: false`); set your own spots and switch them on, then `/phuwmc reload ambient`.
 
-## 35. Custom textures and the resource pack
+## 36. Custom textures and the resource pack
 
 Custom rank textures use Minecraft's **font system**:
 - The resource pack holds a font, `phuwmc:ranks`, that maps each texture (a PNG) to a private-use Unicode character (U+E000 and up). It never replaces normal letters, so it can't clash with other packs.
@@ -1012,7 +1101,7 @@ Errors don't stop the pack being sent unless it can't be used at all (not a ZIP,
 - **The server list (MOTD)** is drawn before the pack downloads, so don't use textures there. Colours and gradients are fine.
 - **Bedrock players** (Geyser) can't use Java resource packs.
 
-## 36. PHUWMC Creator Studio
+## 37. PHUWMC Creator Studio
 
 `studio/` is a set of browser tools for PHUWMC. Open `studio/index.html` by double-clicking it. It needs no install, no server and no internet, and work in every tool is autosaved in the browser.
 
@@ -1126,7 +1215,7 @@ The exported pack is `phuwmcpack.zip`: put it in `plugins/PHUWMC/resourcepack/` 
 - **Checks** follow the plugin: names use letters, numbers, `-` and `_` (up to 32) and must be different, the interval must be a time of at least 10s, every announcement needs a message, and mode must be rotate, random or fixed. Problems are marked next to the field and counted at the top; the **YAML** tab lists them all.
 - **Export:** **Download .yml** or **Copy YAML** give the same file (the **YAML** tab shows it). Multi-line messages are written as `|` blocks and other text is quoted where YAML needs it, so the file reads back exactly the same. Put it in `plugins/PHUWMC/` and run `/announcements reload`, or use **Send to server** ([Studio Link](#29-studio-link-studio-linkyml-studio)) and `/studio apply`.
 
-## 37. Placeholders and animations
+## 38. Placeholders and animations
 
 These placeholders work in the tab list, MOTD, holograms, join, quit and welcome messages, rules and server info.
 
@@ -1177,7 +1266,7 @@ animations:
       - "<brand:0>PHUWMC</brand>"
 ```
 
-## 38. Commands
+## 39. Commands
 
 | Command | What it does | Permission |
 |---|---|---|
@@ -1218,7 +1307,6 @@ animations:
 | `/resourcepack send <player\|all>` | Send the pack again | `phuwmc.resourcepack.admin` |
 | `/resourcepack reload` | Reload resourcepack.yml and the pack file | `phuwmc.resourcepack.admin` |
 | `/discord` | Discord invite | `phuwmc.discord` |
-| `/nametag [on\|off]` | See your own rank tag in third-person view, or not | `phuwmc.nametag.self` |
 | `/team ...`, `/topteams` | Teams and the team leaderboard | `phuwmc.team`, `phuwmc.team.tp`, `phuwmc.team.top` (everyone) |
 | `/vote` | Voting menu; `/vote setup`, `/vote test` for Admins | `phuwmc.vote`, `phuwmc.vote.admin` |
 | `/gms`, `/gmc`, `/gmsp [player]` | Game mode (another player needs `phuwmc.gamemode.others`) | `phuwmc.gamemode.survival` / `.creative` / `.spectator` |
@@ -1236,12 +1324,20 @@ animations:
 | `/banish <player>`, `/banish confirm` | Banish | `phuwmc.banish` |
 | `/history <player> [page]` | Moderation history | `phuwmc.history` |
 | `/vanish` | Vanish | `phuwmc.vanish` |
+| `/home [name]`, `/home set\|delete <name>`, `/home list` (alias `/homes`) | Homes | `phuwmc.homes` |
+| `/back`, `/back confirm` | Go back to where you last teleported from (costs coins) | `phuwmc.back` |
+| `/tpa`, `/tpahere <player>` | Ask to teleport to a player, or them to you | `phuwmc.tpa` |
+| `/tpaccept`, `/tpdeny [player]` (`/tpyes`, `/tpno`), `/tpacancel`, `/tptoggle` | Answer, cancel or block teleport requests | `phuwmc.tpa` |
+| `/tp`, `/teleport` | Minecraft's teleport, for Mods and Admins only | `minecraft.command.teleport` (Mod rank) |
+| `/graves` (alias `/grave`), `/graves claim <id>` | Your graves and where they are | `phuwmc.graves` |
+| `/graves list [player]`, `inspect <id>`, `recover <id> [player]`, `tp <id>` | Look after anyone's graves | `phuwmc.graves.admin` |
+| `/glyphs [filter]` | Every glyph in the pack; click one to copy its `:name:` | `phuwmc.glyphs` |
 
 - **Console:** every command except the ones that need a position (`/setspawn`, `/hologram create`, `movehere`, `teleport`, `load … here`) works from the console without the slash.
 - **Tab completion:** every command tab-completes, and players only see the options they're allowed to use.
 - **Name clashes:** if another plugin uses the same command name, use the `phuwmc:` prefix, for example `/phuwmc:spawn`.
 
-## 39. Permissions
+## 40. Permissions
 
 | Node | Default | Meaning |
 |---|---|---|
@@ -1284,6 +1380,11 @@ animations:
 | `phuwmc.level.others` | op (and Mod) | `/level <player>` |
 | `phuwmc.level.admin` | op (and Admin) | `/level givexp`, `/level setxp` |
 | `phuwmc.antispam.bypass` | op (and Mod) | Not checked by anti-spam |
+| `phuwmc.homes`, `phuwmc.back`, `phuwmc.tpa`, `phuwmc.graves` | everyone | `/home`, `/back`, teleport requests, `/graves` |
+| `phuwmc.tpa.bypass` | op | Send requests to players who used `/tptoggle` |
+| `phuwmc.graves.admin` | op (and Admin) | `/graves list`, `inspect`, `recover`, `tp` for anyone's graves |
+| `phuwmc.glyphs` | op (and Admin) | `/glyphs` |
+| `minecraft.command.teleport`, `minecraft.command.tp` | op (and Mod) | Minecraft's `/tp` |
 | `phuwmc.commands.seeall` | op | See and use every command, including Minecraft's (permissions still apply) |
 | `phuwmc.group.<rank>` | automatic | Held by every player of that rank, for other plugins to check |
 
@@ -1291,7 +1392,7 @@ Ranks hand out permissions through `ranks.yml`. To take an "everyone" permission
 
 **Existing servers:** when this version first starts, it adds the new staff permissions (including `/verify`, `/level` and anti-spam bypass) to your `mod` and `admin` ranks in `ranks.yml` (only nodes the rank doesn't already list, granted or denied), says so in the console, and records it in `applied-upgrades` so it happens only once. Patron gets nothing new (no `/fly`). Remove any you don't want.
 
-## 40. Reloading
+## 41. Reloading
 
 | Command | Reloads |
 |---|---|
@@ -1303,15 +1404,15 @@ The data files (`data/players.yml`, `data/spawns.yml`, `data/phuwmc.db`) are man
 
 Don't use Bukkit's `/reload` (Paper does not support it). Restart the server instead when updating the jar.
 
-## 41. Moving from SimpleChat
+## 42. Moving from SimpleChat
 
 On first start, if `plugins/SimpleChat/ranks.yml` exists and `plugins/PHUWMC/data/players.yml` does not, every player's rank is copied across automatically (the file format is the same). The console says when this happens. Then:
 
 1. Delete the SimpleChat jar, because both plugins use `/rank`.
 2. SimpleChat's colours are already PHUWMC's defaults. If you changed them in SimpleChat's `config.yml`, copy them into `ranks.yml` (`tag-color` is now `prefix-color`, `show-tag` is `show-prefix`, `tag-bold` is `prefix-bold`).
-3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#39-permissions)).
+3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#40-permissions)).
 
-## 42. Building from source
+## 43. Building from source
 
 Requires JDK 25.
 
@@ -1354,7 +1455,7 @@ The resource pack generator is `tools/resource-pack-generator.html`, built from 
 
 Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.PlayerRankChangeEvent`.
 
-## 43. Verification status and test checklist
+## 44. Verification status and test checklist
 
 **Tested automatically on every push.** GitHub Actions does all of the following:
 
@@ -1503,7 +1604,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] The sidebar looks right (title animates, your coins and level are yours); `/hud sidebar off` hides it and it stays hidden after rejoining.
 - [ ] After a restart, other players show as their faces on your locator bar (not dots).
 - [ ] The tab list shows the server logo above PHUWMC (adjust `logo.height`, `ascent` and `space-lines` in resourcepack.yml if it overlaps).
-- [ ] `/nametag off`: your own tag is gone in F5 but a friend still sees it; rejoin: still off; `/nametag on` brings it back.
+- [ ] Nametags: a friend sees your rank tag(s) with your name under it, centred together (e.g. `:bt:` then `:admin:`, name below), and no second vanilla name. Change your rank or tags: it updates at once.
 
 **Moderation menus** (the bot checks that the menus open, list players and show the right buttons for a Mod; the pop-up forms need a real 26.3 client)
 - [ ] `/moderation` → a player → **Ban**: the picker's ◀ ▶, bar and presets feel right; durations over your limit are locked; **Custom duration…** accepts `2d12h`; **Type a reason…** opens a text box; the review screen shows everything.
@@ -1519,7 +1620,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] Teams with a friend: create, invite (click Accept), `/team info`, `/team tp` (stand still 3 s, 1 coin taken; walking cancels it), `/topteams`, leave, disband.
 - [ ] With DiscordSRV installed: `/discord` shows the PHUWMC invite, and `/discord link` gives DiscordSRV's linking code.
 
-## 44. Known limitations
+## 45. Known limitations
 
 - **Per-player text only in animated holograms, and it costs entities.** Normal holograms show the same text to everyone. In animated holograms, "each player sees their own copy" gives every nearby player their own text entity (hidden from everyone else), which is fine for a few holograms at spawn but not for hundreds.
 - **Items and blocks can't fade.** Minecraft only has opacity for text, so fade and keyframe opacity only affect text elements.
