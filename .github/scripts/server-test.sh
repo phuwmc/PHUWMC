@@ -379,7 +379,8 @@ sed -i 's|files/phuwmcpack.zip"|files/missing/phuwmcpack.zip"|' plugins/PHUWMC/r
 rc5 "resourcepack reload" "sleep:3"
 # Minehut-style: the host sends the pack itself (server.properties resource-pack=); mode auto uses it.
 cp "$ROOT/src/test/resources/packs/phuwmcpack.zip" webroot/files/host.zip
-sed -i 's/^  mode: url/  mode: auto/' plugins/PHUWMC/resourcepack.yml
+sed -i 's/^  mode: url/  mode: auto/; s|^  url: ".*"|  url: ""|' plugins/PHUWMC/resourcepack.yml
+grep -n '^  url:\|^  mode:' plugins/PHUWMC/resourcepack.yml
 sed -i 's|^resource-pack=.*|resource-pack=http\\://127.0.0.1\\:8099/files/host.zip|' server.properties
 grep -q '^resource-pack=http' server.properties || echo 'resource-pack=http\://127.0.0.1\:8099/files/host.zip' >> server.properties
 grep '^resource-pack=' server.properties
