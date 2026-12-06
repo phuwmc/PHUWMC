@@ -334,22 +334,39 @@ public final class ResourcePackModule extends Module implements Listener {
                 fromExternal(s, local, "resourcepack/" + PackFile.NAME + " (taken to be what your host sends)");
                 return ReloadResult.SUCCESS;
             }
+            PackFile localCopy = local;
             fetch(from).whenComplete((bytes, err) -> plugin.getServer().getScheduler().runTask(plugin, () -> {
                 if (gen != generation.get() || !isEnabled()) {
                     return;
                 }
+                String why = null;
+                PackFile got = null;
                 if (err != null) {
-                    String why = err.getCause() != null ? err.getCause().getMessage() : err.getMessage();
-                    plugin.getLogger().severe("[resource pack] Could not download the pack your host sends (" + from + "): " + why + ".");
-                    status = new Status("found", null, from, why, List.of());
+                    why = err.getCause() != null ? err.getCause().getMessage() : err.getMessage();
+                } else {
+                    try {
+                        got = PackFile.of(bytes, serverFormat);
+                    } catch (IOException e) {
+                        why = "it is not a usable resource pack (" + e.getMessage() + ")";
+                    }
+                }
+                if (got != null) {
+                    keepCopy(got);
+                    fromExternal(s, got, from);
                     return;
                 }
-                try {
-                    fromExternal(s, PackFile.of(bytes, serverFormat), from);
-                } catch (IOException e) {
-                    plugin.getLogger().severe("[resource pack] The pack your host sends (" + from + ") is not a usable resource pack: " + e.getMessage());
-                    status = new Status("found", null, from, e.getMessage(), List.of());
+                if (localCopy != null) {
+                    plugin.getLogger().warning("[resource pack] Could not download the pack your host sends (" + from + "): " + why
+                            + ". Using resourcepack/" + PackFile.NAME + " instead; make sure it's the same file you uploaded to your host."
+                            + " If your host's Resource Packs page has a \"copy link\" button, put that link in hosting.url.");
+                    fromExternal(s, localCopy, "resourcepack/" + PackFile.NAME + ", as " + from + " couldn't be downloaded");
+                    return;
                 }
+                plugin.getLogger().severe("[resource pack] Could not download the pack your host sends (" + from + "): " + why
+                        + ". PHUWMC doesn't know the glyph names (:coin_gold: and so on) until it can read the pack: put a copy of the"
+                        + " phuwmcpack.zip you uploaded to your host in plugins/PHUWMC/resourcepack/, or put your host's \"copy link\""
+                        + " link in hosting.url, then /resourcepack reload.");
+                status = new Status("missing", null, from, why, List.of());
             }));
             return ReloadResult.SUCCESS;
         }
@@ -441,6 +458,22 @@ public final class ResourcePackModule extends Module implements Listener {
             }
         }
         apply(sent, Set.of(), new Status("found", sent.sha1(), "your host (" + source + ")", null, List.copyOf(problems)), false);
+    }
+
+    /** external mode: keeps resourcepack/phuwmcpack.zip the same as the pack the host sends, for when its link can't be read. */
+    private void keepCopy(PackFile sent) {
+        Path path = packPath();
+        try {
+            if (Files.exists(path) && PackFile.sha1(Files.readAllBytes(path)).equals(sent.sha1())) {
+                return;
+            }
+            Files.createDirectories(path.getParent());
+            Files.write(path, sent.bytes());
+            plugin.getLogger().info("[resource pack] Saved a copy of the pack your host sends as resourcepack/" + PackFile.NAME
+                    + " (used if your host's link can't be read later).");
+        } catch (IOException e) {
+            plugin.getLogger().warning("[resource pack] Could not save a copy of the pack your host sends: " + e.getMessage());
+        }
     }
 
     /** url mode: what is really at the URL is what players get. */
@@ -553,7 +586,8 @@ public final class ResourcePackModule extends Module implements Listener {
             return "logo.enabled is false in resourcepack.yml.";
         }
         if (p == null) {
-            return "no resource pack is being sent.";
+            return mode().equals("external") ? "PHUWMC couldn't read the pack your host sends (see the line above, or the console)."
+                    : "no resource pack is being sent.";
         }
         if (p.glyphs().containsKey("logo")) {
             return null;
@@ -586,9 +620,12 @@ public final class ResourcePackModule extends Module implements Listener {
     }
 
     /** external mode: where the pack players get can be downloaded from, or null if PHUWMC can't see it. */
-    String externalUrl() {
-        String v = vanillaPackUrl();
-        return v != null ? v : settings.url().isBlank() ? null : settings.url();
+    public String externalUrl() {
+        // hosting.url first: the link a host's panel gives (Minehut's "copy link") is the current one.
+        if (!settings.url().isBlank()) {
+            return settings.url();
+        }
+        return vanillaPackUrl();
     }
 
     /** server.properties' own resource-pack= link, if set (Minecraft then sends that pack too). */
@@ -692,7 +729,7 @@ public final class ResourcePackModule extends Module implements Listener {
             plugin.getLogger().warning("[resource pack] %logo% and %logo_hud% are empty: " + logoWhy);
         }
         String vanilla = vanillaPackUrl();
-        if (vanilla != null) {
+        if (vanilla != null && !mode().equals("external")) {
             plugin.getLogger().warning("[resource pack] server.properties also sends a resource pack (resource-pack=" + vanilla
                     + "). Players then get that one as well, and it doesn't have the logo. Clear resource-pack= (and"
                     + " require-resource-pack) in server.properties so only PHUWMC sends " + PackFile.NAME + ".");
@@ -707,7 +744,7 @@ public final class ResourcePackModule extends Module implements Listener {
         java.net.http.HttpRequest request;
         try {
             request = java.net.http.HttpRequest.newBuilder(URI.create(url)).timeout(java.time.Duration.ofSeconds(60))
-                    .header("User-Agent", "PHUWMC resource pack check").GET().build();
+                    .header("User-Agent", "Minecraft Java/26.3 (PHUWMC resource pack check)").GET().build();
         } catch (IllegalArgumentException e) {
             return java.util.concurrent.CompletableFuture.failedFuture(new IOException("not a valid link: " + e.getMessage()));
         }

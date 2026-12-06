@@ -136,7 +136,8 @@ public final class ResourcePackCommand extends CoreCommand {
         out.add("<gray>This server's pack format:</gray> " + (packs.serverFormat() == null ? "unknown" : packs.serverFormat())
                 + (pack == null ? "" : " <gray>| pack says:</gray> " + esc(pack.check().formats())));
         if (pack == null) {
-            out.add("<red>No pack is being sent." + (st.error() == null ? "" : " " + esc(st.error())) + "</red>");
+            out.add("<red>" + (packs.mode().equals("external") ? "PHUWMC couldn't read the pack your host sends:" : "No pack is being sent.")
+                    + (st.error() == null ? "" : " " + esc(st.error())) + "</red>");
         } else {
             out.add("<gray>Glyphs:</gray> " + pack.glyphs().size() + " <dark_gray>(from " + esc(pack.check().glyphSource()) + ")</dark_gray>");
             out.add("<gray>Sent by:</gray> " + esc(st.source()));
@@ -152,13 +153,17 @@ public final class ResourcePackCommand extends CoreCommand {
                 ? "<gray>Logo:</gray> " + esc(packs.logoSource()) + " <dark_gray>→</dark_gray> <green>in the pack</green> <gray>as %logo% and %logo_hud%</gray>"
                 : "<gray>Logo:</gray> <red>%logo% is empty:</red> " + esc(logoWhy));
         String vanilla = packs.vanillaPackUrl();
-        if (vanilla != null) {
+        boolean external = packs.mode().equals("external");
+        if (external) {
+            out.add("<gray>Your host sends the pack;</gray> PHUWMC reads it from " + esc(String.valueOf(packs.externalUrl())));
+        } else if (vanilla != null) {
             out.add("<yellow>server.properties also sends a pack (" + esc(vanilla) + "), without the logo. Clear resource-pack= there.</yellow>");
         }
         if (who != null) {
             String answer = packs.answerOf(who);
-            out.add("<gray>" + esc(who.getName()) + "'s game:</gray> " + (answer == null ? "<yellow>hasn't answered PHUWMC's pack yet"
-                    + " (not sent, or still downloading)</yellow>"
+            out.add("<gray>" + esc(who.getName()) + "'s game:</gray> " + (answer == null ? (external
+                    ? "<gray>can't be seen from here (your host sends the pack itself). If the logo shows in the tab list, it loaded.</gray>"
+                    : "<yellow>hasn't answered PHUWMC's pack yet (not sent, or still downloading)</yellow>")
                     : answer.equals("SUCCESSFULLY_LOADED") ? "<green>loaded PHUWMC's pack, so it has the logo</green>"
                     : "<red>" + esc(answer) + ": it doesn't have PHUWMC's pack, so no logo</red>"));
         }

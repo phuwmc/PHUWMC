@@ -389,7 +389,11 @@ curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:8163/phuwmcpack.zip" > 
 cp plugins/PHUWMC/resourcepack/upload/phuwmcpack.zip host-upload.zip 2>/dev/null
 cp host-upload.zip webroot/files/host.zip 2>/dev/null
 rc5 "resourcepack reload" "sleep:4"
+# The host's link breaks (e.g. a stale link): PHUWMC falls back to the copy it saved.
+cp webroot/files/host.zip host-good.zip; rm -f webroot/files/host.zip
+rc5 "resourcepack reload" "sleep:4"
 sed -i 's|^resource-pack=http.*|resource-pack=|' server.properties
+cp "$ROOT/src/test/resources/packs/phuwmcpack.zip" plugins/PHUWMC/resourcepack/phuwmcpack.zip
 rc5 "resourcepack reload" "sleep:2"
 kill "$WEB_PID" 2>/dev/null
 sed -i 's/§.//g' "$OUT5"
@@ -453,6 +457,7 @@ check "grep -q 'Your host sends the resource pack (server.properties resource-pa
 check "[ \"\$(cat port-while-external.txt)\" = 000 ]" "while the host sends the pack, PHUWMC opens no port of its own"
 check "grep -q 'The pack your host sends has no logo' '$LOG' && unzip -l host-upload.zip | grep -q phuwmc_extra_logo.png" "PHUWMC prepares upload/phuwmcpack.zip (the host's pack plus the logo) to upload there instead"
 check "grep -q 'loaded: 36 glyphs .*sent by your host (http://127.0.0.1:8099/files/host.zip)' '$LOG'" "once that copy is uploaded, the logo is in the pack players get"
+check "grep -q 'Saved a copy of the pack your host sends as resourcepack/phuwmcpack.zip' '$LOG' && grep -q 'Could not download the pack your host sends (http://127.0.0.1:8099/files/host.zip): the server answered HTTP 404. Using resourcepack/phuwmcpack.zip instead' '$LOG' && grep -q 'loaded: 36 glyphs .*sent by your host (resourcepack/phuwmcpack.zip, as http' '$LOG'" "if the host's link can't be read, PHUWMC uses the copy it saved (glyphs and logo keep working)"
 check "grep -q 'The file at hosting.url is not the same as resourcepack/phuwmcpack.zip' '$LOG' && grep -q 'loaded: 6 glyphs .*sent by http://127.0.0.1:8099' '$LOG'" "url hosting: a stale upload is detected, and players get the checksum of what is really at the link"
 check "grep -q 'Could not download hosting.url (http://127.0.0.1:8099/files/missing/phuwmcpack.zip): the server answered HTTP 404' '$LOG'" "url hosting: a broken link is reported clearly (and the previous pack stays)"
 check "[ \"\$(grep -c 'Resource pack phuwmcpack.zip loaded: 36 glyphs' '$LOG')\" -ge 2 ]" "back to self-host, the pack is served again with its additions"
