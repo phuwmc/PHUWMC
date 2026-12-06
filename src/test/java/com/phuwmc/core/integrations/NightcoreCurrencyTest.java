@@ -105,6 +105,7 @@ class NightcoreCurrencyTest {
         assertTrue(currency.canHandleOffline());
         assertEquals("1,250 Coins", currency.format(1250.9));
         assertEquals("1 Coin", currency.format(1));
+        assertEquals("1,250", currency.formatValue(1250.9));
         assertEquals("Price: 5 Coins (phuwmc_coins)", currency.applyFormat("Price: %amount% (%currency_id%)", 5));
         assertEquals(3.0, currency.floorIfNeeded(3.7));
     }

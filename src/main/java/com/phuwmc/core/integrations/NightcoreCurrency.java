@@ -51,6 +51,12 @@ final class NightcoreCurrency implements su.nightexpress.nightcore.bridge.curren
         return Math.floor(amount);
     }
 
+    /** Just the number ("1,250"). Required by nightcore 2.16; 2.17 has its own default, which this replaces. */
+    @Override
+    public String formatValue(double amount) {
+        return Currency.number((long) Math.floor(Math.max(0, amount)));
+    }
+
     @Override
     public String format(double amount) {
         return Currency.plain((long) Math.floor(Math.max(0, amount)));

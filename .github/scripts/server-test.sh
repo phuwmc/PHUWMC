@@ -540,6 +540,7 @@ check "grep -q 'WorldGuard .* found: its region flags decide' '$LOG'" "PHUWMC fi
 check "grep -q 'regions at world 0 64 0: inner, phuwmc_test' '$OUT4'" "/phuwmc integrations lists the WorldGuard regions at a spot, highest priority first"
 check "grep -q 'regions at world 20 64 20: phuwmc_test' '$OUT4' && grep -q 'regions at world 500 64 500: none' '$OUT4'" "only the regions that contain the spot are listed"
 check "grep -q \"nightcore .* found: PHUWMC coins are the currency 'phuwmc_coins'\" '$LOG'" "PHUWMC coins are added to nightcore's economy bridge"
+check "[ \$(grep -c 'nightcore .* found: PHUWMC coins' '$LOG') -eq 1 ]" "reloads don't repeat the nightcore line in the log"
 NC_BAL=$(grep -o 'Tester has [0-9,]* Coins\{0,1\} through nightcore' "$OUT4" | head -1 | grep -o '[0-9,]*' | head -1 | tr -d ,)
 DB_BAL=$(python3 -c "import sqlite3; c=sqlite3.connect('plugins/PHUWMC/data/phuwmc.db'); print(c.execute(\"select coins from balances where uuid='11111111-1111-4111-8111-111111111111'\").fetchone()[0])" 2>/dev/null)
 echo "Tester's coins: through nightcore '$NC_BAL', in the database '$DB_BAL'"

@@ -9,9 +9,13 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
 
-/** nightcore 2.17's currency (only its abstract methods; the real interface adds default ones). */
+/**
+ * nightcore's currency: its abstract methods in 2.16 (the version on Modrinth for 26.3) and 2.17.
+ * formatValue is abstract in 2.16 and a default method in 2.17, so PHUWMC implements it for both.
+ */
 public interface Currency {
     boolean isDummy();
+    String formatValue(double amount);
     UnaryOperator<String> replacePlaceholders();
     double floorIfNeeded(double amount);
     String format(double amount);

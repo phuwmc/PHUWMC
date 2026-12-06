@@ -13,6 +13,8 @@ import java.util.UUID;
 public final class NightcoreBridge {
 
     private static volatile String registeredId;
+    /** The last id announced in the log, so a reload doesn't repeat the same line. */
+    private static volatile String announced;
 
     private NightcoreBridge() {
     }
@@ -27,6 +29,10 @@ public final class NightcoreBridge {
         try {
             NightcoreHook.register(id, economy, plugin.getLogger());
             registeredId = id;
+            if (id.equals(announced)) {
+                return;
+            }
+            announced = id;
             plugin.getLogger().info("nightcore " + nightcore.getPluginMeta().getVersion() + " found: PHUWMC coins are the currency '"
                     + id + "' for NightExpress plugins (ExcellentShop, ExcellentCrates...).");
         } catch (RuntimeException | LinkageError e) {
