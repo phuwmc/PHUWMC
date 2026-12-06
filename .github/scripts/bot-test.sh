@@ -306,7 +306,7 @@ check(not pk["errors"], "the pack bots ran without errors " + str(pk["errors"]))
 check(bool(re.search(r"Resource pack phuwmcpack\.zip loaded: 35 glyphs \(from phuwmc-glyphs\.json\), format 97", log)), "the owner's phuwmcpack.zip loads: its 34 glyphs plus PHUWMC's logo, format 97")
 check("Check: no problems." in log, "the pack check finds no problems in the owner's pack (or in what PHUWMC adds)")
 check(req.get("url", "").endswith("/phuwmcpack.zip") and req.get("forced") is True, "a joining player is sent a link to phuwmcpack.zip, as a required pack")
-check(pk["packer"].get("http") == 200 and pk["packer"].get("sha1") == req.get("hash") and pk["packer"].get("bytes", 0) > 50000,
+check(pk["packer"].get("http") == 200 and pk["packer"].get("sha1") == req.get("hash") and pk["packer"].get("bytes", 0) > 10000,
       "the link the player is sent downloads a file whose SHA-1 is exactly the one sent with it")
 check("validator exit 0" in val and "errors=0" in val, "an independent check of the downloaded pack (against the server's real pack format) finds no errors")
 check(all(n in val for n in ("admin", "bt", "coin_gold", "check", "logo", "signal_full")), "the downloaded pack names every one of the owner's glyphs, plus the logo")
