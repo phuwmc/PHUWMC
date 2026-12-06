@@ -72,6 +72,16 @@ modules:
   hud: true
   # The Creator Studio sends files here; /studio apply uses them (studio-link.yml)
   studiolink: true
+  # Multiplayer sleep: 25% of Overworld players skip the night and the rain (sleep.yml)
+  sleep: true
+  # /home set|list|delete, /home <name>; how many homes comes from the rank (homes.yml)
+  homes: true
+  # /back to where you last teleported from, for coins, with /back confirm (back.yml)
+  back: true
+  # Graves: a player's items wait where they died, only they can open it (graves.yml)
+  graves: true
+  # /tpa, /tpahere, /tpaccept, /tpdeny, /tpacancel, /tptoggle (tpa.yml)
+  tpa: true
 
 # Used by the %server_name% placeholder.
 server-name: "PHUWMC"

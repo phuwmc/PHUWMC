@@ -106,6 +106,8 @@ public final class PHUWMCCore extends JavaPlugin {
         PlayerDirectory directory = new PlayerDirectory(this);
         getServer().getPluginManager().registerEvents(directory, this);
         getServer().getOnlinePlayers().forEach(directory::seen);
+        teleports = new com.phuwmc.core.teleport.Teleports(this);
+        teleports.start();
 
         resourcePack = add(new ResourcePackModule(this));
         ranks = add(new RankModule(this));
@@ -133,6 +135,11 @@ public final class PHUWMCCore extends JavaPlugin {
         add(new com.phuwmc.core.locator.LocatorModule(this));
         hud = add(new com.phuwmc.core.hud.HudModule(this));
         studioLink = add(new com.phuwmc.core.studio.StudioLinkModule(this));
+        add(new com.phuwmc.core.sleep.SleepModule(this));
+        homes = add(new com.phuwmc.core.homes.HomesModule(this));
+        back = add(new com.phuwmc.core.teleport.BackModule(this));
+        graves = add(new com.phuwmc.core.graves.GravesModule(this));
+        tpa = add(new com.phuwmc.core.teleport.TpaModule(this));
 
         registerCommands();
 
@@ -226,6 +233,10 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.teams.TeamsModule.commands(this, teams));
         commands.addAll(com.phuwmc.core.hud.HudModule.commands(this, hud));
         commands.addAll(com.phuwmc.core.studio.StudioLinkModule.commands(this, studioLink));
+        commands.addAll(com.phuwmc.core.homes.HomesModule.commands(this, homes));
+        commands.addAll(com.phuwmc.core.teleport.BackModule.commands(this, back));
+        commands.addAll(com.phuwmc.core.graves.GravesModule.commands(this, graves));
+        commands.addAll(com.phuwmc.core.teleport.TpaModule.commands(this, tpa));
         for (CoreCommand command : commands) {
             commandNames.put(command.name(), command.name());
             command.aliases().forEach(a -> commandNames.put(a.toLowerCase(java.util.Locale.ROOT), command.name()));
@@ -460,6 +471,17 @@ public final class PHUWMCCore extends JavaPlugin {
     }
 
     /** The resource pack module, or null when it is off. */
+    private com.phuwmc.core.teleport.Teleports teleports;
+    private com.phuwmc.core.homes.HomesModule homes;
+    private com.phuwmc.core.teleport.BackModule back;
+    private com.phuwmc.core.graves.GravesModule graves;
+    private com.phuwmc.core.teleport.TpaModule tpa;
+
+    /** Shared teleporting: countdowns, paid teleports and /back locations. */
+    public com.phuwmc.core.teleport.Teleports teleports() {
+        return teleports;
+    }
+
     public ResourcePackModule resourcePack() {
         return resourcePack != null && resourcePack.isEnabled() ? resourcePack : null;
     }

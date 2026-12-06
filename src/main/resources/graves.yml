@@ -1,0 +1,47 @@
+# ==============================================================
+#  PHUWMC Core - graves
+# ==============================================================
+# Apply changes with /phuwmc reload graves
+#
+# When a player dies, everything they would drop goes into a grave where they died: a block
+# with their head on it and their name above. They right-click it to get everything back,
+# exactly as it was (enchantments, names, lore, custom model data, shulker contents...).
+# Only they can open it. Graves are saved in data/phuwmc.db, so they survive restarts and
+# chunks unloading, and they work in every world and dimension.
+#
+# If the death spot is taken, the nearest free block within search-radius is used. If there
+# is nowhere at all (falling into the End's void), the grave has no block: the player
+# collects it with /graves claim <id>. If saving a grave ever fails, the items drop as
+# normal instead, so nothing is lost.
+#
+# /graves                 your graves and where they are
+# /graves list [player]   (staff) every grave, or one player's
+# /graves inspect <id>    (staff) look at the items without taking them
+# /graves recover <id> [player]  (staff) give the items to you or to a player
+# /graves tp <id>         (staff) go to a grave
+
+# How long a grave stays locked to its owner (like 30min, 2h, 1d).
+expire-after: 2h
+# What happens then:
+#   unlock = anyone may open it (the items stay until someone does)
+#   drop   = the items fall on the ground there (when that area is loaded)
+#   delete = the items are gone
+on-expire: unlock
+
+# Keep the XP the player would have dropped, and give it back with the items.
+keep-xp: true
+
+# The grave block. PLAYER_HEAD shows the dead player's face.
+block: PLAYER_HEAD
+
+# How far (blocks) to look for a free spot when the death spot is taken.
+search-radius: 5
+
+# Worlds without graves (items drop as normal there).
+disabled-worlds: []
+
+# The text above a grave. <player>, <items>, <xp>, <time> (left until it expires), <id>
+hologram:
+  - "<white>☠ <player>'s grave"
+  - "<gray><items> items <dark_gray>|</dark_gray> <time>"
+hologram-height: 1.2

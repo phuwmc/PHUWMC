@@ -55,7 +55,6 @@ ranks:
       - phuwmc.chat.glyphs
       # Vanilla commands are NOT granted automatically. Add the ones you want, for example:
       # - minecraft.command.gamemode
-      # - minecraft.command.teleport
       # - minecraft.command.give
 
   mod:
@@ -70,6 +69,9 @@ ranks:
     inherits: [patron]
     can-manage: []
     permissions:
+      # Minecraft's /tp and /teleport: staff only (also the Teleport button in /moderation).
+      - minecraft.command.teleport
+      - minecraft.command.tp
       - phuwmc.spawn.others
       - phuwmc.gamemode.survival
       - phuwmc.gamemode.creative

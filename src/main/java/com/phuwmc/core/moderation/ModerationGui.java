@@ -686,6 +686,27 @@ public final class ModerationGui {
             menu.set(31, Items.item(h == null ? Material.WRITABLE_BOOK : h.material(), h == null ? "History" : h.name(), lore,
                     TagResolver.empty()), (p, c) -> openPlayerHistory(p, target, 0));
         }
+        // Teleport to them: Minecraft's own /tp, with its permission (staff only), no countdown or cost.
+        if (isOnline && !viewer.getUniqueId().equals(id) && plugin.teleports().mayUseStaffTp(viewer)) {
+            menu.set(33, spec(settings.actions(), "teleport", Placeholder.unparsed("player", target.name())), (p, c) -> {
+                Player now = plugin.getServer().getPlayer(id);
+                if (now == null || !p.canSee(now)) {
+                    plugin.messages().send(p, "moderation.tp-offline", Placeholder.unparsed("player", target.name()));
+                    openPlayer(p, target);
+                    return;
+                }
+                if (!plugin.teleports().mayUseStaffTp(p)) {
+                    plugin.messages().send(p, "no-permission");
+                    return;
+                }
+                p.closeInventory();
+                if (!plugin.teleports().staffTeleport(p, now)) {
+                    plugin.messages().send(p, "moderation.tp-failed", Placeholder.unparsed("player", now.getName()));
+                } else {
+                    plugin.getLogger().info("[Moderation] " + p.getName() + " teleported to " + now.getName() + " from the moderation menu.");
+                }
+            });
+        }
         if (!mayAct && !(viewer.getUniqueId().equals(id))) {
             menu.set(40, Items.item(Material.GRAY_DYE, "<gray>You can't act on this player",
                     List.of("<gray>Their rank is the same as yours or higher."), TagResolver.empty()), null);

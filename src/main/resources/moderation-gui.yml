@@ -125,6 +125,8 @@ actions:
   unfreeze: {material: LIME_CONCRETE, name: "<success><bold>Unfreeze", lore: ["<gray>Frozen: <white><detail>"]}
   banish: {material: TNT, name: "<dark_red><bold>Banish", lore: ["<gray>Clear their inventory, reset", "<gray>their rank and kick them.", "<red>Asks twice."]}
   history: {material: WRITABLE_BOOK, name: "<primary>History", lore: ["<gray>Latest:", "<recent>", "", "<highlight>Click for everything"]}
+  # Shown to staff who may use /tp, for players online. Runs Minecraft's /tp (no countdown or cost).
+  teleport: {material: ENDER_PEARL, name: "<aqua><bold>Teleport to <player>", lore: ["<gray>Go to them straight away", "<gray>(the same as <white>/tp <player></white>)."]}
 
 # The duration picker, reason picker and review screen.
 # <action> <player> <duration> <kind> (Temporary/Permanent) <reason>; <to> on - and +; <preset>; <limit>; <choice> (a reason)

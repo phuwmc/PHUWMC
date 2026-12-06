@@ -103,6 +103,18 @@ public final class Database {
                             + " name_lower TEXT NOT NULL UNIQUE, leader TEXT NOT NULL, created INTEGER NOT NULL)",
                     "CREATE TABLE team_members (uuid TEXT PRIMARY KEY, team_id INTEGER NOT NULL, joined INTEGER NOT NULL)",
                     "CREATE INDEX team_members_team ON team_members(team_id)"
+            },
+            // 8: homes, and graves (the items a player dropped when they died, until collected)
+            new String[]{
+                    "CREATE TABLE homes (uuid TEXT NOT NULL, name TEXT NOT NULL, world TEXT NOT NULL, x REAL NOT NULL,"
+                            + " y REAL NOT NULL, z REAL NOT NULL, yaw REAL NOT NULL, pitch REAL NOT NULL, created INTEGER NOT NULL,"
+                            + " PRIMARY KEY (uuid, name))",
+                    "CREATE TABLE graves (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, owner_name TEXT NOT NULL,"
+                            + " world TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL, items BLOB NOT NULL,"
+                            + " item_count INTEGER NOT NULL, xp INTEGER NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL,"
+                            + " placed INTEGER NOT NULL, claimed INTEGER, claimed_by TEXT, claim_note TEXT)",
+                    "CREATE INDEX graves_owner ON graves(owner)",
+                    "CREATE INDEX graves_open ON graves(claimed)"
             }
     );
 

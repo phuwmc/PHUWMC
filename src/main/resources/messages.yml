@@ -220,6 +220,137 @@ resourcepack:
     - "<gray>Hosting: <white><hosting></white>"
     - "<gray>Download address: <white><url></white>"
 
+# ---- Multiplayer sleep (sleep.yml) ----
+# <player> who went to bed, <sleeping>, <needed>, <more> (still needed), <percentage>
+sleep:
+  progress:
+    text: "<white><player></white> <gray>is sleeping <dark_gray>(</dark_gray><highlight><sleeping>/<needed></highlight><dark_gray>)</dark_gray> <gray>- <white><more></white> more needed to skip the night"
+    channel: actionbar
+  enough:
+    text: "<white><player></white> <gray>is sleeping <dark_gray>(</dark_gray><success><sleeping>/<needed></success><dark_gray>)</dark_gray> <gray>- sleeping through the night..."
+    channel: actionbar
+  skipped: "<primary>Good morning!</primary> <gray>Enough players slept, so the night was skipped."
+  skipped-weather: "<primary>Good morning!</primary> <gray>Enough players slept, so the night and the rain were skipped."
+
+# ---- Homes (homes.yml) ----
+# <name> the home, <count> homes you have, <limit> how many you may have, <rank>
+homes:
+  help:
+    - "<brand><bold>Homes</bold></brand> <dark_gray>(<count>/<limit>)"
+    - "<highlight>/home set <name></highlight> <dark_gray>-</dark_gray> <gray>save where you stand"
+    - "<highlight>/home <name></highlight> <dark_gray>-</dark_gray> <gray>go there"
+    - "<highlight>/home list</highlight> <dark_gray>-</dark_gray> <gray>your homes"
+    - "<highlight>/home delete <name></highlight> <dark_gray>-</dark_gray> <gray>remove one"
+  set: "<success>Home <white><name></white> set. <gray>(<count>/<limit>) Go there with <white>/home <name></white>."
+  moved: "<success>Home <white><name></white> moved to where you stand."
+  limit: "<red>You already have <white><count>/<limit></white> homes (<rank>). <gray>Delete one with <white>/home delete <name></white>, or move one by setting it again."
+  bad-name: "<red>Home names are 1 to 16 letters, numbers, - or _."
+  reserved: "<red><white><name></white> is a command word, so it can't be a home name."
+  not-found: "<red>You have no home called <white><name></white>. <gray>See <white>/home list</white>."
+  none: "<gray>You have no homes yet. Set one with <white>/home set <name></white> <dark_gray>(you may have <limit>)."
+  list-header: "<gray>Your homes <dark_gray>(<count>/<limit>)</dark_gray>, click one to go:"
+  list-entry: "<dark_gray>• <click:run_command:'/home <name>'><hover:show_text:'<gray>Click to go to <white><name>'><white><name></white></hover></click> <dark_gray>(<world> <x>, <y>, <z>)"
+  deleted: "<gray>Home <white><name></white> deleted. <dark_gray>(<count>/<limit>)"
+  world-missing: "<red>Home <white><name></white> is in the world <white><world></white>, which isn't loaded right now."
+  frozen: "<red>You can't teleport while frozen."
+  countdown-started: "<gray>Going home to <white><name></white> in <white><seconds></white> seconds. Don't move!"
+  countdown:
+    text: "<gray>Going home in <accent><seconds></accent>..."
+    channel: actionbar
+  cancelled-moved: "<red>Teleport cancelled: you moved."
+  teleported: "<success>Welcome home <dark_gray>(<white><name></white>)</dark_gray>."
+  failed: "<red>Couldn't teleport you home (something blocked it)."
+
+# ---- /back (back.yml) ----
+# <cost> with the coin symbol, <balance>, <seconds>, <world> <x> <y> <z> the place you go back to
+back:
+  none: "<red>There's nowhere to go back to yet. <gray>/back takes you to where you last teleported from."
+  world-missing: "<red>The place you'd go back to is in <white><world></white>, which isn't loaded right now."
+  no-coins: "<red>/back costs <cost>, and you have <balance>."
+  confirm: "<gray>Go back to <white><world> <x>, <y>, <z></white> for <cost>? <click:run_command:'/back confirm'><hover:show_text:'<gray>Click to confirm'><success>[Confirm]</success></hover></click> <dark_gray>or type</dark_gray> <white>/back confirm</white> <dark_gray>(within <confirm_seconds>s). You'll need to stand still for <seconds> seconds; you only pay if it works."
+  confirm-free: "<gray>Go back to <white><world> <x>, <y>, <z></white>? <click:run_command:'/back confirm'><hover:show_text:'<gray>Click to confirm'><success>[Confirm]</success></hover></click> <dark_gray>or type</dark_gray> <white>/back confirm</white>."
+  no-pending: "<red>Type <white>/back</white> first to see where it goes and what it costs."
+  changed: "<red>You've teleported since then. <gray>Type <white>/back</white> again to see the new place."
+  already: "<red>You're already teleporting. Stand still!"
+  frozen: "<red>You can't teleport while frozen."
+  started: "<gray>Going back in <white><seconds></white> seconds. Don't move!"
+  countdown:
+    text: "<gray>Going back in <accent><seconds></accent>..."
+    channel: actionbar
+  cancelled-moved: "<red>Teleport cancelled: you moved. <gray>No coins were taken."
+  cancelled-destination: "<red>Teleport cancelled: that place isn't available any more. <gray>No coins were taken."
+  done-paid: "<success>Back where you were. <gray>(-<cost>, balance <balance>)"
+  done: "<success>Back where you were."
+  failed: "<red>Couldn't teleport you back (something blocked it). <gray>Your coins were given back."
+
+# ---- Graves (graves.yml) ----
+# <player> owner, <id>, <world> <x> <y> <z>, <items>, <xp>, <time> left, <expire_action>
+graves:
+  help:
+    - "<brand><bold>Graves</bold></brand>"
+    - "<highlight>/graves</highlight> <dark_gray>-</dark_gray> <gray>your graves and where they are"
+    - "<highlight>/graves claim <id></highlight> <dark_gray>-</dark_gray> <gray>collect a grave that has no block"
+  help-admin:
+    - "<brand><bold>Graves</bold></brand>"
+    - "<highlight>/graves</highlight> <dark_gray>-</dark_gray> <gray>your graves"
+    - "<highlight>/graves list [player]</highlight> <dark_gray>-</dark_gray> <gray>every grave, or one player's"
+    - "<highlight>/graves inspect <id></highlight> <dark_gray>-</dark_gray> <gray>look at the items"
+    - "<highlight>/graves recover <id> [player]</highlight> <dark_gray>-</dark_gray> <gray>give the items to you or a player"
+    - "<highlight>/graves tp <id></highlight> <dark_gray>-</dark_gray> <gray>go to a grave"
+  created: "<gray>Your items are safe in a grave at <white><world> <x>, <y>, <z></white>. <gray>Right-click it to get them back (<time> before it <expire_action>s)."
+  created-no-block: "<gray>Your items are safe, but there was no room for a grave. <gray>Get them back with <white>/graves claim <id></white>."
+  saving: "<gray>This grave is still being saved. Try again in a moment."
+  not-yours: "<red>This is <white><player></white>'s grave. Only they can open it."
+  how: "<gray>This is <white><player></white>'s grave. <gray>Right-click it to collect the items."
+  already: "<red>This grave was already collected."
+  collected: "<success>You got your items back from your grave. <gray>(<items> items<dark_gray>,</dark_gray> <xp> XP)"
+  collected-full: "<success>You got your items back. <gray><dropped> didn't fit in your inventory and are on the ground at your feet."
+  recovered: "<success>Gave grave #<id> (<player>) to <white><to></white>."
+  none: "<gray>No graves for <white><player></white>."
+  list-header: "<gray>Graves for <white><player></white> (<count>):"
+  list-entry: "<dark_gray>• <white>#<id></white> <gray><player> <dark_gray>-</dark_gray> <white><world> <x>, <y>, <z></white> <dark_gray>(<items> items, <time>)"
+  list-entry-no-block: "<dark_gray>• <white>#<id></white> <gray><player> <dark_gray>-</dark_gray> no block: <white>/graves claim <id></white> <dark_gray>(<items> items, <time>)"
+  not-found: "<red>There is no open grave #<id>."
+  go-there: "<gray>That grave is at <white><world> <x>, <y>, <z></white>: right-click it to collect it."
+  inspecting: "<gray>Grave #<id> of <white><player></white> (look only)."
+  owner-offline: "<red><player> isn't online. Use /graves recover <id> <player> when they are."
+  world-missing: "<red>That grave's world (<world>) isn't loaded."
+
+# ---- Teleport requests (tpa.yml) ----
+# <player> the other player, <seconds> countdown, <expire> seconds a request lasts, <cost>, <balance>
+tpa:
+  self: "<red>You can't send a request to yourself."
+  blocked: "<red><white><player></white> isn't taking teleport requests right now."
+  frozen: "<red>Frozen players can't teleport."
+  cooldown: "<red>Wait <white><left></white>s before sending another request."
+  sent: "<gray>Asked <white><player></white> if you can teleport to them. <dark_gray>(expires in <expire>s, /tpacancel to take it back)"
+  sent-here: "<gray>Asked <white><player></white> to teleport to you. <dark_gray>(expires in <expire>s, /tpacancel to take it back)"
+  received: "<white><player></white> <gray>wants to teleport to you. <click:run_command:'/tpaccept <player>'><hover:show_text:'<gray>Let them come'><success>[Accept]</success></hover></click> <click:run_command:'/tpdeny <player>'><hover:show_text:'<gray>Say no'><red>[Deny]</red></hover></click> <dark_gray>(<expire>s)"
+  received-here: "<white><player></white> <gray>wants you to teleport to them. <click:run_command:'/tpaccept <player>'><hover:show_text:'<gray>Go to them'><success>[Accept]</success></hover></click> <click:run_command:'/tpdeny <player>'><hover:show_text:'<gray>Say no'><red>[Deny]</red></hover></click> <dark_gray>(<expire>s)"
+  nothing: "<red>You have no teleport requests to answer."
+  nothing-sent: "<gray>You have no requests waiting."
+  cancelled: "<gray>Your teleport requests were taken back."
+  left: "<red>That player isn't online any more."
+  busy: "<red><white><player></white> is already teleporting."
+  accepted: "<success>Accepted <white><player></white>'s request."
+  accepted-sender: "<success><white><player></white> accepted your request."
+  denied: "<gray>Denied <white><player></white>'s request."
+  denied-sender: "<red><white><player></white> denied your request."
+  expired-sender: "<gray>Your request to <white><player></white> expired."
+  started: "<gray>Teleporting to <white><player></white> in <white><seconds></white> seconds. Don't move!"
+  countdown:
+    text: "<gray>Teleporting to <white><player></white> in <accent><seconds></accent>..."
+    channel: actionbar
+  cancelled-moved: "<red>Teleport cancelled: you moved."
+  cancelled-moved-other: "<red><white><player></white> moved, so the teleport was cancelled."
+  cancelled-left: "<red>Teleport cancelled: <white><player></white> left."
+  no-coins: "<red>You need <cost> to teleport."
+  done: "<success>Teleported to <white><player></white>. <gray>(/back takes you back)"
+  done-paid: "<success>Teleported to <white><player></white>. <gray>(-<cost>, balance <balance>)"
+  failed: "<red>Couldn't teleport you (something blocked it)."
+  toggled-off: "<gray>Teleport requests to you are now <red>off</red>. <dark_gray>(/tptoggle to turn them back on)"
+  toggled-on: "<gray>Teleport requests to you are now <success>on</success>."
+
 # ---- General commands (commands.yml) ----
 commands:
   disabled: "<red>That command is turned off on this server."
@@ -381,6 +512,8 @@ playtime:
 # ---- Moderation ----
 # Placeholders: <player> <reason> <actor> <id> <duration> <remaining> <expires> <date>
 moderation:
+  tp-offline: "<red><white><player></white> isn't online any more, so you can't teleport to them."
+  tp-failed: "<red>Couldn't teleport you to <white><player></white>."
   not-yourself: "<red>You can't punish yourself."
   outranked: "<red>You can't punish <white><player></white>: their rank is the same as or higher than yours."
   over-limit: "<red>Your rank can give a <type> of at most <white><limit></white>. Ask an Admin for longer or permanent ones."

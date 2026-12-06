@@ -1,0 +1,22 @@
+# ==============================================================
+#  PHUWMC Core - /back
+# ==============================================================
+# Apply changes with /phuwmc reload back
+#
+# /back takes a player back to where they last teleported from: before /home, /spawn,
+# /tp, /team tp or /back itself. Ender pearls, portals and PHUWMC's own teleports (joining
+# at spawn, the void rescue, being frozen) don't count. The place is saved on the player, so
+# it survives a restart.
+#
+# 1. /back shows where it goes and what it costs.
+# 2. /back confirm starts the countdown: stand still (looking around is fine).
+# 3. The coins are taken only when the teleport happens (and given back if it fails).
+
+# Coins it costs (shown with the coin symbol from economy.yml). 0 = free.
+cost: 5
+# Seconds to stand still after /back confirm.
+countdown-seconds: 3
+# Moving more than this many blocks cancels it.
+max-move: 0.5
+# How long /back confirm is accepted after /back.
+confirm-seconds: 30

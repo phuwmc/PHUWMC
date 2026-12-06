@@ -72,6 +72,36 @@ public final class CommandVisibility implements Listener {
         plugin.getServer().getOnlinePlayers().forEach(Player::updateCommands);
     }
 
+    /**
+     * Whether a player may see a command: everything {@link #visible(String)} allows, plus Minecraft's
+     * own commands their rank grants by name in ranks.yml (e.g. minecraft.command.teleport for /tp),
+     * so staff keep /tp while the allowlist hides it from everyone else.
+     */
+    boolean visible(Player p, String label) {
+        if (visible(label)) {
+            return true;
+        }
+        String l = label.toLowerCase(Locale.ROOT);
+        if (l.indexOf(':') >= 0) {
+            return false;
+        }
+        return grantedVanilla(p, l);
+    }
+
+    /** True if the player was given this Minecraft command's permission explicitly (by their rank). */
+    static boolean grantedVanilla(Player p, String label) {
+        Command c = p.getServer().getCommandMap().getKnownCommands().get("minecraft:" + label);
+        if (c == null || c.getPermission() == null) {
+            return false;
+        }
+        for (String node : c.getPermission().split(";")) {
+            if (p.isPermissionSet(node) && p.hasPermission(node)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether a player may see a command label (no namespace). Visible for tests via the module. */
     boolean visible(String label) {
         Settings s = settings;
@@ -101,7 +131,8 @@ public final class CommandVisibility implements Listener {
         if (!settings.enabled() || event.getPlayer().hasPermission(SEE_ALL)) {
             return;
         }
-        event.getCommands().removeIf(label -> !visible(label));
+        Player p = event.getPlayer();
+        event.getCommands().removeIf(label -> !visible(p, label));
     }
 
     /** Before anything else handles the command (moderation's freeze check is LOWEST too, and harmless). */
@@ -112,7 +143,7 @@ public final class CommandVisibility implements Listener {
             return;
         }
         String label = firstWord(event.getMessage());
-        if (label.isEmpty() || visible(label)) {
+        if (label.isEmpty() || visible(event.getPlayer(), label)) {
             return;
         }
         event.setCancelled(true);

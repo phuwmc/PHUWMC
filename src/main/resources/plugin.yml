@@ -36,6 +36,7 @@ permissions:
       phuwmc.spawn.reload: true
       phuwmc.spawn.bypass: true
       phuwmc.resourcepack.admin: true
+      phuwmc.graves.admin: true
       phuwmc.staff: true
       phuwmc.gamemode.others: true
       phuwmc.fly.others: true
@@ -299,6 +300,24 @@ permissions:
   phuwmc.team:
     description: /team - create, join and manage teams
     default: true
+  phuwmc.homes:
+    description: /home - set and go to your homes (how many comes from homes.yml)
+    default: true
+  phuwmc.back:
+    description: /back - go back to where you last teleported from (costs coins, back.yml)
+    default: true
+  phuwmc.graves:
+    description: /graves - your graves; collecting your own grave
+    default: true
+  phuwmc.tpa:
+    description: /tpa, /tpahere, /tpaccept, /tpdeny, /tpacancel, /tptoggle
+    default: true
+  phuwmc.tpa.bypass:
+    description: Send teleport requests to players who turned them off
+    default: op
+  phuwmc.graves.admin:
+    description: /graves list, inspect, recover and tp for any grave
+    default: op
   phuwmc.team.tp:
     description: /team tp - teleport to a teammate (costs coins)
     default: true

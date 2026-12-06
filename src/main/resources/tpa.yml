@@ -1,0 +1,26 @@
+# ==============================================================
+#  PHUWMC Core - teleport requests
+# ==============================================================
+# Apply changes with /phuwmc reload tpa
+#
+# /tpa <player>       ask to teleport to a player
+# /tpahere <player>   ask a player to teleport to you
+# /tpaccept [player]  accept (the newest request, or that player's)   also /tpyes
+# /tpdeny [player]    deny                                            also /tpno
+# /tpacancel          take back the requests you sent
+# /tptoggle           stop (or allow again) requests to you
+#
+# The player who moves stands still for the countdown (the same as /team tp and /back), and
+# /back can take them back afterwards. Staff with phuwmc.tpa.bypass reach players who
+# turned requests off. Staff teleporting without asking use /tp (Mods and Admins).
+
+# Seconds a request waits for an answer.
+expire-seconds: 60
+# Seconds between requests from the same player.
+cooldown-seconds: 10
+# Seconds the moving player stands still after the request is accepted.
+countdown-seconds: 3
+# Moving more than this many blocks cancels it.
+max-move: 0.5
+# Coins the moving player pays, only when the teleport happens. 0 = free.
+cost: 0

@@ -477,6 +477,7 @@ public final class ModerationModule extends Module implements Listener {
                 ? plugin.spawn().spawnFor(p) : null;
         if (spawn != null) {
             ownTeleport.add(p.getUniqueId());
+            plugin.teleports().notForBack(p);
             p.teleportAsync(spawn, PlayerTeleportEvent.TeleportCause.PLUGIN).whenComplete((ok, err) -> ownTeleport.remove(p.getUniqueId()));
         }
         if (tell) {

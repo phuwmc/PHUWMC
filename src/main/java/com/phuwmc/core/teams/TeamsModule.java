@@ -96,24 +96,11 @@ public final class TeamsModule extends Module implements Listener {
     public record Ranked(int teamId, String name, int members, double averageLevel, double averageCoins, long score) {
     }
 
-    private final class PendingTp {
-        final UUID target;
-        final Location start;
-        int ticksLeft;
-
-        PendingTp(UUID target, Location start, int ticks) {
-            this.target = target;
-            this.start = start;
-            this.ticksLeft = ticks;
-        }
-    }
-
     private final ConfigFile file;
     private volatile Settings settings;
     private final Map<Integer, Team> teams = new ConcurrentHashMap<>();
     private final Map<UUID, Integer> memberOf = new ConcurrentHashMap<>();
     private final Map<UUID, Invite> invites = new ConcurrentHashMap<>();
-    private final Map<UUID, PendingTp> teleports = new ConcurrentHashMap<>();
     private final Set<UUID> busy = ConcurrentHashMap.newKeySet();
     private volatile List<Ranked> ranking = List.of();
 
@@ -137,7 +124,6 @@ public final class TeamsModule extends Module implements Listener {
             return ReloadResult.FAILED;
         }
         listen(this);
-        repeat(this::tickTeleports, 1, 1);
         repeat(this::refreshRanking, 40, Math.max(200, settings.refreshMs() / 50));
         registerPlaceholders();
         return loaded.result();
@@ -159,7 +145,6 @@ public final class TeamsModule extends Module implements Listener {
         for (String k : placeholderKeys()) {
             plugin.placeholders().unregister(k);
         }
-        teleports.clear();
         invites.clear();
     }
 
@@ -399,104 +384,36 @@ public final class TeamsModule extends Module implements Listener {
 
     // ---- Teleport -----------------------------------------------------------------------
 
-    private void tickTeleports() {
-        if (teleports.isEmpty()) {
-            return;
-        }
-        Settings s = settings;
-        for (var it = teleports.entrySet().iterator(); it.hasNext(); ) {
-            var entry = it.next();
-            Player p = plugin.getServer().getPlayer(entry.getKey());
-            PendingTp tp = entry.getValue();
-            Player target = plugin.getServer().getPlayer(tp.target);
-            if (p == null) {
-                it.remove();
-                continue;
-            }
-            Team team = teamOf(p.getUniqueId());
-            if (target == null || team == null || !team.members.contains(tp.target)) {
-                it.remove();
-                plugin.messages().send(p, "teams.tp-cancelled-target");
-                continue;
-            }
-            Location now = p.getLocation();
-            if (!now.getWorld().equals(tp.start.getWorld()) || now.distanceSquared(tp.start) > s.tpMaxMove() * s.tpMaxMove()) {
-                it.remove();
-                plugin.messages().send(p, "teams.tp-cancelled-moved");
-                continue;
-            }
-            if (tp.ticksLeft % 20 == 0 && tp.ticksLeft > 0) {
-                plugin.messages().send(p, "teams.tp-countdown", Placeholder.unparsed("player", target.getName()),
-                        Placeholder.unparsed("seconds", String.valueOf(tp.ticksLeft / 20)));
-            }
-            if (tp.ticksLeft-- <= 0) {
-                it.remove();
-                finishTeleport(p, target);
-            }
-        }
-    }
-
-    private void finishTeleport(Player p, Player target) {
+    /** After the countdown: pay and go (the shared teleport code refunds if it can't happen). */
+    private void finishTeleport(Player p, UUID targetId) {
         long cost = settings.tpCost();
-        UUID id = p.getUniqueId();
-        CompletableFuture<Long> charge = cost <= 0 || !plugin.isModuleEnabled("economy")
-                ? CompletableFuture.completedFuture(-1L)
-                : plugin.database().transaction(c -> CoinLedger.spend(c, id, cost, "team-tp", "/team tp " + target.getName()));
-        charge.whenComplete((balance, e) -> plugin.sync(() -> {
-            if (e != null) {
-                Throwable cause = e instanceof java.util.concurrent.CompletionException && e.getCause() != null ? e.getCause() : e;
-                if (cause instanceof CoinLedger.CoinException) {
-                    plugin.messages().send(p, "teams.tp-no-coins", EconomyModule.amountTag("cost", cost));
-                } else {
-                    plugin.getLogger().warning("[Teams] Could not charge " + p.getName() + " for /team tp: " + cause.getMessage());
-                    plugin.messages().send(p, "command-error");
-                }
+        Player first = plugin.getServer().getPlayer(targetId);
+        String name = first == null ? "?" : first.getName();
+        plugin.teleports().paidTeleport(p, () -> {
+            Player target = plugin.getServer().getPlayer(targetId);
+            return target == null ? null : target.getLocation();
+        }, cost, "team-tp", "/team tp " + name, (result, balance) -> {
+            if (!p.isOnline()) {
                 return;
             }
-            boolean charged = balance >= 0;
-            EconomyModule eco = plugin.economy();
-            if (charged && eco != null) {
-                eco.cached(id, balance);
-            }
-            if (!p.isOnline() || !target.isOnline()) {
-                refund(id, charged ? cost : 0, "the player left");
-                return;
-            }
-            p.teleportAsync(target.getLocation(), PlayerTeleportEvent.TeleportCause.COMMAND).whenComplete((ok, err) -> plugin.sync(() -> {
-                if (Boolean.TRUE.equals(ok)) {
-                    plugin.getLogger().info("[Teams] " + p.getName() + " teleported to " + target.getName()
-                            + (charged ? " for " + cost + " coin(s)." : "."));
-                    plugin.messages().send(p, charged ? "teams.tp-done-paid" : "teams.tp-done",
-                            Placeholder.unparsed("player", target.getName()), EconomyModule.amountTag("cost", cost),
-                            EconomyModule.amountTag("balance", Math.max(0, balance)));
-                } else {
-                    refund(id, charged ? cost : 0, "the teleport was blocked");
-                    if (p.isOnline()) {
-                        plugin.messages().send(p, "teams.tp-failed");
-                    }
+            switch (result) {
+                case DONE -> {
+                    boolean charged = balance >= 0;
+                    plugin.getLogger().info("[Teams] " + p.getName() + " teleported to " + name + (charged ? " for " + cost + " coin(s)." : "."));
+                    plugin.messages().send(p, charged ? "teams.tp-done-paid" : "teams.tp-done", Placeholder.unparsed("player", name),
+                            EconomyModule.amountTag("cost", cost), EconomyModule.amountTag("balance", Math.max(0, balance)));
                 }
-            }));
-        }));
-    }
-
-    private void refund(UUID id, long amount, String why) {
-        if (amount <= 0) {
-            return;
-        }
-        EconomyModule eco = plugin.economy();
-        long max = eco != null ? eco.settings().maxBalance() : Long.MAX_VALUE;
-        plugin.database().transaction(c -> CoinLedger.give(c, id, amount, max, "refund", "CONSOLE", "/team tp refund: " + why))
-                .whenComplete((b, e) -> plugin.sync(() -> {
-                    if (e == null && eco != null) {
-                        eco.cached(id, b);
-                    }
-                }));
+                case NO_COINS -> plugin.messages().send(p, "teams.tp-no-coins", EconomyModule.amountTag("cost", cost));
+                case NO_DESTINATION, LEFT -> plugin.messages().send(p, "teams.tp-cancelled-target");
+                case FAILED -> plugin.messages().send(p, "teams.tp-failed");
+                case ERROR -> plugin.messages().send(p, "command-error");
+            }
+        });
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
-        teleports.remove(id);
         invites.remove(id);
     }
 
@@ -745,7 +662,7 @@ public final class TeamsModule extends Module implements Listener {
             Player kicked = plugin.getServer().getPlayer(id);
             if (kicked != null) {
                 messages().send(kicked, "teams.you-were-kicked", m.teamTag(t));
-                m.teleports.remove(id);
+                plugin.teleports().cancel(id);
             }
             m.refreshRanking();
         }
@@ -879,10 +796,21 @@ public final class TeamsModule extends Module implements Listener {
                 messages().send(p, "teams.tp-frozen");
                 return;
             }
-            m.teleports.put(p.getUniqueId(), m.new PendingTp(target.getUniqueId(), p.getLocation(), s.tpSeconds() * 20));
             messages().send(p, "teams.tp-started", Placeholder.unparsed("player", target.getName()),
                     Placeholder.unparsed("seconds", String.valueOf(s.tpSeconds())),
                     EconomyModule.amountTag("cost", s.tpCost()));
+            UUID targetId = target.getUniqueId();
+            String targetName = target.getName();
+            plugin.teleports().countdown(p, s.tpSeconds(), s.tpMaxMove(),
+                    sec -> messages().send(p, "teams.tp-countdown", Placeholder.unparsed("player", targetName),
+                            Placeholder.unparsed("seconds", String.valueOf(sec))),
+                    () -> {
+                        Team team = m.teamOf(p.getUniqueId());
+                        return plugin.getServer().getPlayer(targetId) != null && team != null && team.members.contains(targetId);
+                    },
+                    () -> messages().send(p, "teams.tp-cancelled-target"),
+                    () -> messages().send(p, "teams.tp-cancelled-moved"),
+                    () -> m.finishTeleport(p, targetId));
         }
 
         @Override

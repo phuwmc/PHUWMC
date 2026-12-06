@@ -38,6 +38,8 @@ final class RanksUpgrade {
                 "admin", List.of("phuwmc.verify.reset", "phuwmc.level.admin")));
         UPGRADES.put("3.1-antispam", Map.of("mod", List.of("phuwmc.antispam.bypass")));
         UPGRADES.put("4.0-moderation-gui", Map.of("mod", List.of("phuwmc.moderation.gui")));
+        // Minecraft's own /tp (and /teleport) for staff only: Mods, and Admins through inheriting.
+        UPGRADES.put("5.0-staff-teleport", Map.of("mod", List.of("minecraft.command.teleport", "minecraft.command.tp")));
     }
 
     private RanksUpgrade() {

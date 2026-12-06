@@ -1,0 +1,24 @@
+# ==============================================================
+#  PHUWMC Core - homes
+# ==============================================================
+# Apply changes with /phuwmc reload homes
+#
+# /home set <name>     save where you stand (setting an existing name moves it)
+# /home <name>         go there            /home   go home (if you have one), or list them
+# /home list           your homes (click one to go)
+# /home delete <name>  remove one
+#
+# Homes are saved in data/phuwmc.db with the world, position and facing, so they survive
+# restarts. Going home is a normal teleport, so /back takes you back to where you were.
+# Names: a-z, 0-9, - and _, up to 16 (sub-command words like "set" or "list" can't be names).
+
+# How many homes each PHUWMC rank (ranks.yml id) may have. "default" is everyone else.
+limits:
+  default: 1
+  patron: 3
+
+teleport:
+  # Seconds to stand still before going home (0 = straight away).
+  countdown-seconds: 0
+  # Moving more than this many blocks during the countdown cancels it.
+  max-move: 0.5

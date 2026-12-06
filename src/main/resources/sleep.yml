@@ -1,0 +1,27 @@
+# ==============================================================
+#  PHUWMC Core - multiplayer sleep
+# ==============================================================
+# Apply changes with /phuwmc reload sleep
+#
+# Not everyone has to sleep: the night (and rain and thunder) is skipped once this share of
+# the players in the Overworld are asleep. It uses Minecraft's own sleep rule
+# (playersSleepingPercentage), so beds work exactly as usual; PHUWMC sets the percentage,
+# leaves AFK and vanished players out of the count, clears the weather and tells players how
+# many more need to sleep. Players in the Nether or the End never count.
+
+# Share of the counted players that must sleep, in percent (25 = one in four, rounded up,
+# so 1 of 1-4 players, 2 of 5-8...). 100 = everyone, like vanilla.
+percentage: 25
+
+# Worlds this applies to. Empty = every Overworld-type world.
+worlds: []
+
+# AFK players and vanished staff don't count (they can't keep the night going).
+ignore-afk: true
+ignore-vanished: true
+
+# Clear rain and thunderstorms when the night is skipped (even with doWeatherCycle off).
+clear-weather: true
+
+# The messages are sleep.progress, sleep.enough, sleep.skipped and sleep.skipped-weather in
+# messages.yml (shown in the action bar by default).

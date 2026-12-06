@@ -200,6 +200,7 @@ public final class SpawnModule extends Module implements Listener {
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
                 Location spawn = spawnFor(player);
                 if (player.isOnline() && spawn != null) {
+                    plugin.teleports().notForBack(player);
                     player.teleportAsync(spawn);
                 }
             }, Math.max(1, s.joinDelayTicks()));
@@ -374,6 +375,7 @@ public final class SpawnModule extends Module implements Listener {
             if (spawn != null && spawn.getWorld().equals(player.getWorld())) {
                 event.setCancelled(true);
                 player.setFallDistance(0);
+                plugin.teleports().notForBack(player);
                 player.teleportAsync(spawn);
                 return;
             }
