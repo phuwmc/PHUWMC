@@ -883,6 +883,8 @@ Only `announcements.yml`, `hud.yml`, `holograms/<name>.json` and `resourcepack/p
 Each player gets their own **sidebar**, **boss bars** and an optional always-on **action bar**, drawn for them, so placeholders show their own values.
 
 - **Sidebar presets** (`sidebars:`): each has a title (one line, or frames that rotate), up to 15 lines, and optional `worlds` and `permission`. A player gets the first preset that matches them, so you can have one for the lobby and one for survival, or one for staff. No score numbers are shown on the right.
+- **The default sidebar** shows the server logo as its title, the rank's tag (its glyph, `%rank_prefix%`) and name, level and level bar, coins, playtime, team and players online. `%rank%` is the rank's *name*; `%rank_prefix%` is its tag.
+- **The logo in the sidebar:** `%logo%` in a sidebar title shows the logo at a size made for the sidebar (`%logo_hud%`, set by `logo.hud` in resourcepack.yml). It reaches up above the sidebar and down into its first line, which is why the default sidebar starts with an empty line.
 - **Boss bars** (`boss-bars:`): text, colour, style and progress. Progress can be a placeholder, e.g. `%xp_progress%` for level progress. The example ships switched off.
 - **Action bar** (`action-bar:`): a line above the hotbar, refreshed every 2 seconds. Switched off by default.
 - `/hud sidebar|bossbar|actionbar|all [on|off]` lets each player hide parts for themselves (remembered). `/hud title <player|all> <title> [| subtitle]` (`phuwmc.hud.admin`) shows a title.
@@ -1086,7 +1088,7 @@ Errors don't stop the pack being sent unless it can't be used at all (not a ZIP,
   - What is sent is `phuwmcpack.zip` plus PHUWMC's additions (the logo and the locator-bar faces), built in memory; `phuwmcpack.zip` itself is never changed or copied. The checksum sent is that of exactly those bytes. `phuwmc-additions: false` sends `phuwmcpack.zip` exactly as it is.
   - When the pack changes, the previous version stays downloadable for 10 minutes, so a player sent the old link mid-update doesn't fail.
   - The download address is built from the address each player used to join. Set `public-address` if that doesn't reach the machine: behind a proxy, or a domain with an SRV record (the domain's IP isn't the server's).
-- **Hosting (`hosting.mode: url`):** upload `phuwmcpack.zip` somewhere and put its **direct download** link in `hosting.url`. On every load PHUWMC downloads that link itself, checks it, and sends players the checksum and glyph names of what is really there, so they always match. If it differs from your local `phuwmcpack.zip`, or the link is broken or a web page, the console says so. PHUWMC can't add the logo or faces to a file it doesn't send, so `%logo%` stays empty in this mode (unless your pack has a glyph named `logo`).
+- **Hosting (`hosting.mode: url`):** upload `phuwmcpack.zip` somewhere and put its **direct download** link in `hosting.url`. On every load PHUWMC downloads that link itself, checks it, and sends players the checksum and glyph names of what is really there, so they always match. If it differs from your local `phuwmcpack.zip`, or the link is broken or a web page, the console says so. PHUWMC can't change a file it doesn't send, so for the logo it writes **`resourcepack/upload/phuwmcpack.zip`**: your pack with the logo added. Upload that file to your link instead and run `/resourcepack reload`, and `%logo%` works (the console says so while the logo is missing). Locator faces still need self-hosting.
 - **On join:** players are asked to download it (`prompt`, after `delay-ticks`).
 - **Required:** with `required: true`, players who decline are kicked with *"This server requires you to install the resource pack"*, plus instructions. They can rejoin and accept. A failed download gets its own message. Staff with `phuwmc.resourcepack.bypass` are never kicked.
 - **Changing the pack:** after `/resourcepack reload` with a new pack, everyone online gets it again (`resend-on-change`).
@@ -1604,6 +1606,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] The sidebar looks right (title animates, your coins and level are yours); `/hud sidebar off` hides it and it stays hidden after rejoining.
 - [ ] After a restart, other players show as their faces on your locator bar (not dots).
 - [ ] The tab list shows the server logo above PHUWMC (adjust `logo.height`, `ascent` and `space-lines` in resourcepack.yml if it overlaps).
+- [ ] The sidebar title shows the server logo, and the rank line shows the rank's glyph (adjust `logo.hud` in resourcepack.yml if the logo overlaps).
 - [ ] Nametags: a friend sees your rank tag(s) with your name under it, centred together (e.g. `:bt:` then `:admin:`, name below), and no second vanilla name. Change your rank or tags: it updates at once.
 
 **Moderation menus** (the bot checks that the menus open, list players and show the right buttons for a Mod; the pop-up forms need a real 26.3 client)

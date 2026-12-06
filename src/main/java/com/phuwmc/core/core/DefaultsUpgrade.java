@@ -45,7 +45,9 @@ public final class DefaultsUpgrade {
             // The player's name under the rank tags on nametags (the vanilla name is hidden), sitting lower.
             new Upgrade("nametag-name", List.of("nametags.yml")),
             // A little blank space above the logo in the tab list header.
-            new Upgrade("tab-logo-space", List.of("tab.yml")));
+            new Upgrade("tab-logo-space", List.of("tab.yml")),
+            // The new round PHUWMC logo, and the sidebar showing the rank's tag (glyph) instead of its name.
+            new Upgrade("hud-logo", List.of("hud.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }
@@ -73,7 +75,8 @@ public final class DefaultsUpgrade {
                     }
                 }
             }
-            upgradeBinary(plugin, "icons/server-icon.png", "upgrades/" + upgrade.id() + "/server-icon.png");
+            upgradeBinary(plugin, "icons/server-icon.png", "icons/server-icon.png", "upgrades/" + upgrade.id() + "/server-icon.png");
+            upgradeBinary(plugin, "resourcepack/logo.png", "pack-extras/logo.png", "upgrades/" + upgrade.id() + "/logo.png");
             done.add(upgrade.id());
             changed = true;
         }
@@ -134,14 +137,14 @@ public final class DefaultsUpgrade {
     }
 
     /** Replaces a bundled image (e.g. the server icon) only if the server still has the old default. */
-    private static void upgradeBinary(JavaPlugin plugin, String path, String oldResource) {
+    private static void upgradeBinary(JavaPlugin plugin, String path, String newResource, String oldResource) {
         File file = new File(plugin.getDataFolder(), path);
-        try (InputStream old = plugin.getResource(oldResource)) {
-            if (old == null || !file.exists()) {
+        try (InputStream old = plugin.getResource(oldResource); InputStream fresh = plugin.getResource(newResource)) {
+            if (old == null || fresh == null || !file.exists()) {
                 return;
             }
             if (java.util.Arrays.equals(old.readAllBytes(), java.nio.file.Files.readAllBytes(file.toPath()))) {
-                plugin.saveResource(path, true);
+                java.nio.file.Files.write(file.toPath(), fresh.readAllBytes());
                 plugin.getLogger().info(path + ": replaced the old default with the new PHUWMC one.");
             }
         } catch (Exception e) {

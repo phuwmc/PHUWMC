@@ -50,11 +50,14 @@ public final class ResourcePackModule extends Module implements Listener {
     /** Stable id, so re-sending replaces the old copy on the client instead of stacking packs. */
     public static final UUID PACK_ID = UUID.nameUUIDFromBytes("phuwmc:resourcepack".getBytes(StandardCharsets.UTF_8));
     private static final Key DEFAULT_FONT = Key.key("phuwmc", "ranks");
+    /** The logo's second glyph, sized for the sidebar title. */
+    public static final String HUD_LOGO = "logo_hud";
 
     public record Settings(boolean sendOnJoin, int delayTicks, boolean required, String prompt,
                            boolean kickOnDecline, String declineMessage, String failedMessage, boolean resendOnChange,
                            String mode, String bindAddress, int port, String publicAddress, String url,
-                           boolean additions, boolean logo, int logoHeight, int logoAscent, int logoSpace, String oldFile) {
+                           boolean additions, boolean logo, int logoHeight, int logoAscent, int logoSpace,
+                           int hudLogoHeight, int hudLogoAscent, String oldFile) {
         static Settings from(Cfg c) {
             return new Settings(
                     c.bool("send-on-join"), c.integer("delay-ticks", 0, 600),
@@ -66,6 +69,7 @@ public final class ResourcePackModule extends Module implements Listener {
                     c.bool("phuwmc-additions"),
                     c.bool("logo.enabled"), c.integer("logo.height", 4, 256), c.integer("logo.ascent", -256, 256),
                     c.integer("logo.space-lines", 0, 20),
+                    c.integer("logo.hud.height", 4, 256), c.integer("logo.hud.ascent", -256, 256),
                     c.user().getString("file", "").trim());
         }
     }
@@ -109,6 +113,14 @@ public final class ResourcePackModule extends Module implements Listener {
                 return "";
             }
             return "<white><glyph:logo></white>" + "\n".repeat(s.logoSpace());
+        });
+        // %logo_hud%: the same logo sized for one-line places (the sidebar title), with no lines under it.
+        plugin.placeholders().register(HUD_LOGO, p -> {
+            Settings s = settings;
+            if (pack == null || !s.logo() || !pack.glyphs().containsKey(HUD_LOGO)) {
+                return "";
+            }
+            return "<white><glyph:" + HUD_LOGO + "></white>";
         });
         return result;
     }
@@ -168,6 +180,7 @@ public final class ResourcePackModule extends Module implements Listener {
         generation.incrementAndGet();
         stopHosting();
         plugin.placeholders().unregister("logo");
+        plugin.placeholders().unregister(HUD_LOGO);
         Glyphs.update(Map.of());
         loaded.clear();
     }
@@ -232,6 +245,11 @@ public final class ResourcePackModule extends Module implements Listener {
 
     /** The owner's pack plus PHUWMC's own images (the logo, faces). The owner's file is never changed. */
     private byte[] withAdditions(PackFile original) throws IOException {
+        return withAdditions(original, true);
+    }
+
+    /** @param generated also the other modules' images and files (locator faces), which change as players join */
+    private byte[] withAdditions(PackFile original, boolean generated) throws IOException {
         Settings s = settings;
         List<PackExtras.Glyph> extras = new java.util.ArrayList<>();
         if (s.logo()) {
@@ -244,10 +262,12 @@ public final class ResourcePackModule extends Module implements Listener {
                 }
             }
             if (Files.exists(logo)) {
-                extras.add(new PackExtras.Glyph("logo", Files.readAllBytes(logo), s.logoHeight(), s.logoAscent()));
+                byte[] image = Files.readAllBytes(logo);
+                extras.add(new PackExtras.Glyph("logo", image, s.logoHeight(), s.logoAscent()));
+                extras.add(new PackExtras.Glyph(HUD_LOGO, image, s.hudLogoHeight(), s.hudLogoAscent()));
             }
         }
-        for (var source : extraSources.values()) {
+        for (var source : generated ? extraSources.values() : List.<java.util.function.Supplier<List<PackExtras.Glyph>>>of()) {
             try {
                 extras.addAll(source.get());
             } catch (RuntimeException e) {
@@ -255,7 +275,7 @@ public final class ResourcePackModule extends Module implements Listener {
             }
         }
         Map<String, byte[]> files = new java.util.LinkedHashMap<>();
-        for (var source : fileSources.values()) {
+        for (var source : generated ? fileSources.values() : List.<java.util.function.Supplier<Map<String, byte[]>>>of()) {
             try {
                 files.putAll(source.get());
             } catch (RuntimeException e) {
@@ -337,6 +357,11 @@ public final class ResourcePackModule extends Module implements Listener {
             apply(null, Set.of(), new Status("missing", null, null, "no " + PackFile.NAME, List.of()), false);
             return ReloadResult.WARNINGS;
         }
+        try {
+            Files.deleteIfExists(folder().resolve(UPLOAD)); // only url hosting needs a copy to upload
+        } catch (IOException ignored) {
+            // harmless: nothing reads it in self-host mode
+        }
         PackFile served = local;
         Set<String> added = Set.of();
         if (s.additions()) {
@@ -390,7 +415,11 @@ public final class ResourcePackModule extends Module implements Listener {
             return;
         }
         List<PackCheck.Problem> problems = new java.util.ArrayList<>(remote.check().problems());
-        if (local != null && !local.sha1().equals(remote.sha1())) {
+        // PHUWMC can't change a file someone else hosts, so it prepares the copy to upload: the
+        // owner's pack plus the logo (and locator faces), in resourcepack/upload/phuwmcpack.zip.
+        String uploadSha = local == null ? null : writeUploadCopy(s, local);
+        boolean isUploadCopy = uploadSha != null && uploadSha.equals(remote.sha1());
+        if (local != null && !local.sha1().equals(remote.sha1()) && !isUploadCopy) {
             problems.add(new PackCheck.Problem(PackCheck.Level.WARNING, "The file at hosting.url is not the same as resourcepack/"
                     + PackFile.NAME + " (SHA-1 " + remote.sha1() + " there, " + local.sha1() + " here). Players get the one at the URL;"
                     + " upload the new " + PackFile.NAME + " if that's the one you want."));
@@ -403,11 +432,47 @@ public final class ResourcePackModule extends Module implements Listener {
                     + "; make sure it is the link to that file."));
         }
         if (s.logo() && !remote.glyphs().containsKey("logo")) {
-            problems.add(new PackCheck.Problem(PackCheck.Level.WARNING, "With hosting.mode: url PHUWMC can't add the logo or the locator faces"
-                    + " (players get your uploaded file exactly), so %logo% is empty. Use self-host, or add a glyph named 'logo' in Rank Studio."));
+            problems.add(new PackCheck.Problem(PackCheck.Level.WARNING, "The pack at hosting.url has no logo, so %logo% (tab list) and"
+                    + " %logo_hud% (sidebar) are empty: with hosting.mode: url players get your uploaded file exactly. "
+                    + (uploadSha != null ? "Upload resourcepack/" + UPLOAD + " instead (your " + PackFile.NAME
+                            + " with the logo added), then /resourcepack reload. Or use self-host."
+                            : "Use self-host, or put resourcepack/" + PackFile.NAME + " here so PHUWMC can prepare a copy with the logo.")));
         }
         apply(remote, Set.of(), new Status(local == null ? "missing" : "found", local == null ? null : local.sha1(), s.url(), null,
                 List.copyOf(problems)), resend);
+    }
+
+    /** Where the copy to upload goes in url mode (inside resourcepack/). */
+    static final String UPLOAD = "upload/" + PackFile.NAME;
+
+    /**
+     * url mode: writes resourcepack/upload/phuwmcpack.zip (the owner's file with PHUWMC's additions),
+     * only when it changed. @return its SHA-1, or null when there is nothing to add or it failed
+     */
+    private String writeUploadCopy(Settings s, PackFile local) {
+        Path out = folder().resolve(UPLOAD);
+        try {
+            if (!s.additions()) {
+                Files.deleteIfExists(out);
+                return null;
+            }
+            byte[] merged = withAdditions(local, false); // the logo only: faces change too often to re-upload
+            if (java.util.Arrays.equals(merged, local.bytes())) {
+                Files.deleteIfExists(out);
+                return null;
+            }
+            String sha = PackFile.sha1(merged);
+            if (Files.notExists(out) || !sha.equals(PackFile.sha1(Files.readAllBytes(out)))) {
+                Files.createDirectories(out.getParent());
+                Files.write(out, merged);
+                plugin.getLogger().info("[resource pack] Wrote resourcepack/" + UPLOAD + ": your " + PackFile.NAME
+                        + " with the logo added, ready to upload to hosting.url (SHA-1 " + sha + ").");
+            }
+            return sha;
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().warning("[resource pack] Could not prepare resourcepack/" + UPLOAD + ": " + e.getMessage());
+            return null;
+        }
     }
 
     /** Puts a checked pack in place: registry, web server, log, and (if it changed) players. */

@@ -368,6 +368,11 @@ WEB_PID=$!
 sleep 1
 sed -i 's/^  mode: self-host/  mode: url/; s|^  url: ""|  url: "http://127.0.0.1:8099/files/phuwmcpack.zip"|' plugins/PHUWMC/resourcepack.yml
 rc5 "resourcepack reload" "sleep:3" "resourcepack check" "sleep:3"
+# PHUWMC prepared upload/phuwmcpack.zip (the pack with the logo): uploading that one gives players the logo.
+cp plugins/PHUWMC/resourcepack/upload/phuwmcpack.zip upload-copy.zip 2>/dev/null
+cp upload-copy.zip webroot/files/phuwmcpack.zip 2>/dev/null
+rc5 "resourcepack reload" "sleep:3"
+grep -c 'is not the same as resourcepack/phuwmcpack.zip' "$LOG" > mismatch-after-upload.txt
 cp "$ROOT/.github/test-pack.zip" webroot/files/phuwmcpack.zip      # an old upload, not the current pack
 rc5 "resourcepack reload" "sleep:3"
 sed -i 's|files/phuwmcpack.zip"|files/missing/phuwmcpack.zip"|' plugins/PHUWMC/resourcepack.yml   # a broken link
@@ -422,17 +427,19 @@ check "grep -q 'feature is turned off' '$OUT'" "commands of a disabled module sa
 check "grep -q 'tab.yml has a YAML error' '$LOG' && grep -q 'Could not reload' '$OUT'" "broken YAML is reported and old settings kept"
 check "grep -q 'Reloaded' '$OUT'" "reload commands report success"
 
-check "grep -q 'Resource pack phuwmcpack.zip loaded: 7 glyphs (from phuwmc-glyphs.json), format 97' '$LOG'" "the pack is read (6 glyphs, plus PHUWMC's logo) and checked"
-check "grep -q 'Resource pack phuwmcpack.zip loaded: 35 glyphs (from phuwmc-glyphs.json), format 97 (server 9[0-9.]*), [0-9]* KB, SHA-1 [0-9a-f]*, sent by self-host, with PHUWMC.s additions: logo, locator faces if any. Check: no problems.' '$LOG'" "the owner's real phuwmcpack.zip loads with all 34 glyphs (+ logo) and no problems"
-check "grep -q 'Glyphs: 35' '$OUT5' && grep -q 'Pack check: no problems' '$OUT5' && grep -q 'phuwmcpack.zip' '$OUT5'" "/resourcepack check reports the pack, its glyphs and the link players get"
+check "grep -q 'Resource pack phuwmcpack.zip loaded: 8 glyphs (from phuwmc-glyphs.json), format 97' '$LOG'" "the pack is read (6 glyphs, plus PHUWMC's logo in two sizes) and checked"
+check "grep -q 'Resource pack phuwmcpack.zip loaded: 36 glyphs (from phuwmc-glyphs.json), format 97 (server 9[0-9.]*), [0-9]* KB, SHA-1 [0-9a-f]*, sent by self-host, with PHUWMC.s additions: logo, locator faces if any. Check: no problems.' '$LOG'" "the owner's real phuwmcpack.zip loads with all 34 glyphs (+ logo) and no problems"
+check "grep -q 'Glyphs: 36' '$OUT5' && grep -q 'Pack check: no problems' '$OUT5' && grep -q 'phuwmcpack.zip' '$OUT5'" "/resourcepack check reports the pack, its glyphs and the link players get"
 check "grep -q 'The pack web server on this machine: downloaded [0-9]* KB, SHA-1 matches' '$LOG' && grep -q 'The link players get: downloaded [0-9]* KB, SHA-1 matches' '$LOG'" "/resourcepack check really downloads the link players get, and its SHA-1 matches"
 check "[ \"\$(cat pack-links.txt)\" = '200 200' ] && [ '$OLD_SHA' != '$NEW_SHA' ]" "after the pack changes, the old link still downloads for a while (no failed downloads mid-update)"
-check "grep -q 'exit 0' owner-validate.txt && grep -q 'glyphs=35' owner-validate.txt" "an independent check of what players download (the owner's pack + logo) finds no errors"
+check "grep -q 'exit 0' owner-validate.txt && grep -q 'glyphs=36' owner-validate.txt" "an independent check of what players download (the owner's pack + logo) finds no errors"
 check "grep -q 'Resource pack phuwmcpack.zip loaded: 34 glyphs .*sent by http://127.0.0.1:8099/files/phuwmcpack.zip' '$LOG'" "url hosting: PHUWMC downloads the link itself and uses what is really there (34 glyphs, its checksum)"
-check "grep -q \"With hosting.mode: url PHUWMC can't add the logo\" '$LOG'" "url hosting explains that the logo can't be added to a file PHUWMC doesn't send"
+check "grep -q 'The pack at hosting.url has no logo' '$LOG' && grep -q 'Upload resourcepack/upload/phuwmcpack.zip instead' '$LOG' && grep -q 'Wrote resourcepack/upload/phuwmcpack.zip' '$LOG'" "url hosting: PHUWMC explains the missing logo and prepares upload/phuwmcpack.zip with it"
+check "unzip -l upload-copy.zip | grep -q phuwmc_extra_logo.png && cmp -s plugins/PHUWMC/resourcepack/phuwmcpack.zip '$ROOT/src/test/resources/packs/phuwmcpack.zip'" "the upload copy holds the logo, and phuwmcpack.zip itself is untouched"
+check "grep -q 'Resource pack phuwmcpack.zip loaded: 36 glyphs .*sent by http://127.0.0.1:8099/files/phuwmcpack.zip' '$LOG' && [ \"\$(cat mismatch-after-upload.txt)\" = 0 ]" "url hosting with the upload copy: players get the logo, and it isn't reported as a different file"
 check "grep -q 'The file at hosting.url is not the same as resourcepack/phuwmcpack.zip' '$LOG' && grep -q 'loaded: 6 glyphs .*sent by http://127.0.0.1:8099' '$LOG'" "url hosting: a stale upload is detected, and players get the checksum of what is really at the link"
 check "grep -q 'Could not download hosting.url (http://127.0.0.1:8099/files/missing/phuwmcpack.zip): the server answered HTTP 404' '$LOG'" "url hosting: a broken link is reported clearly (and the previous pack stays)"
-check "[ \"\$(grep -c 'Resource pack phuwmcpack.zip loaded: 35 glyphs' '$LOG')\" -ge 2 ]" "back to self-host, the pack is served again with its additions"
+check "[ \"\$(grep -c 'Resource pack phuwmcpack.zip loaded: 36 glyphs' '$LOG')\" -ge 2 ]" "back to self-host, the pack is served again with its additions"
 check "grep -q 'Renamed resourcepack/pack.zip to phuwmcpack.zip' '$LOG' && [ ! -e plugins/PHUWMC/resourcepack/pack.zip ] && [ -f plugins/PHUWMC/resourcepack/phuwmcpack.zip ]" "an old pack.zip is renamed to phuwmcpack.zip, once"
 check "grep -q 'Removed resourcepack/served-pack.zip' '$LOG' && [ ! -e plugins/PHUWMC/resourcepack/served-pack.zip ] && [ \$(ls plugins/PHUWMC/resourcepack/*.zip | wc -l) -eq 1 ]" "the old served-pack.zip copy is removed, and phuwmcpack.zip is the only ZIP left"
 check "[ '$FILE_SHA' = '$ORIGINAL_SHA' ] && [ -n '$PACK_SHA' ] && [ '$PACK_SHA' != '$ORIGINAL_SHA' ]" "phuwmcpack.zip itself is never changed; what is sent has the logo added (and its own checksum)"
@@ -441,7 +448,7 @@ check "grep -q 'exit 0' served-validate.txt && grep -q 'errors=0' served-validat
 check "[ \"\$(sha1sum current.zip | cut -d' ' -f1)\" = '$PACK_SHA' ]" "/phuwmcpack.zip on the pack server is the current version"
 check "unzip -l served.zip | grep -q 'assets/phuwmc/textures/font/phuwmc_extra_logo.png' && unzip -p served.zip assets/phuwmc/font/ranks.json | grep -q 'phuwmc_extra_logo.png' && unzip -l served.zip | grep -q 'admin.png'" "the served pack holds the logo texture and its glyph, next to the pack's own"
 check "[ -f plugins/PHUWMC/resourcepack/logo.png ] && grep -q '%logo%' plugins/PHUWMC/tab.yml" "logo.png is created, and the tab header starts with %logo%"
-check "grep -q 'Glyphs (35) from the resource pack' '$OUT6'" "/glyphs lists every glyph from the pack's registry (35)"
+check "grep -q 'Glyphs (36) from the resource pack' '$OUT6'" "/glyphs lists every glyph from the pack's registry (36)"
 check "grep -q ':coin_gold:' '$OUT6' && grep -q ':logo:' '$OUT6' && grep -q 'Added by PHUWMC' '$OUT6' && grep -q 'Icons' '$OUT6'" "/glyphs shows each glyph's :name:, grouped (Icons, Added by PHUWMC)"
 check "grep -q ':coin_gold:' rcon-glyphs-coin.txt && ! grep -q ':logo:' rcon-glyphs-coin.txt" "/glyphs <filter> lists only matching glyphs"
 check "python3 -c \"import sys; l=[x.strip() for x in open('plugins/PHUWMC/tab.yml') if x.strip() and not x.strip().startswith('#')]; i=l.index('- \\\"%logo%\\\"'); sys.exit(0 if l[i-1]=='- \\\"\\\"' else 1)\"" "the tab header has a blank line above the logo"
@@ -584,7 +591,7 @@ check "[ -f plugins/PHUWMC/announcements.yml ]" "announcements.yml is created"
 check "grep -q '3 announcements:' '$OUT4'" "/announcements list shows the 3 default announcements"
 check "grep -q 'Announcement tips is now off' '$OUT4' && grep -q 'Announcement tips is now on' '$OUT4'" "/announcements toggle switches one off and on"
 check "grep -q 'tips every 20m' '$OUT4' && grep -q '(off)' '$OUT4'" "the list shows intervals and which are off"
-check "grep -q 'Events' '$OUT4'" "/announcements preview shows a chosen message"
+check "grep -q 'Event announcements' '$OUT4'" "/announcements preview shows a chosen message"
 check "grep -q 'Sent discord to 0 player(s)' '$OUT4' && grep -q \"\\[Announcements\\] 'discord' (2/2) to 0\" '$LOG'" "/announcements broadcast sends one (and logs it)"
 check "grep -q 'Next: ' '$OUT4'" "/announcements next says what's next"
 check "grep -q \"There's no announcement called nope\" '$OUT4' && grep -q \"isn't a message number\" '$OUT4'" "bad ids and message numbers are explained"

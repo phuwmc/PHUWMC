@@ -50,6 +50,12 @@ logo:
   ascent: 8
   # Empty lines %logo% adds below the logo, so the text under it doesn't overlap.
   space-lines: 3
+  # The same image as %logo_hud%, for the sidebar (hud.yml) title, which is one line.
+  # (%logo% in a sidebar title is shown as this one.) It reaches up above the sidebar
+  # and down into its first line, so start the sidebar's lines with an empty "".
+  hud:
+    height: 24
+    ascent: 16
 
 hosting:
   # self-host = this plugin serves the pack itself (needs one extra port open).
@@ -65,5 +71,7 @@ hosting:
   # For mode: url. A DIRECT download link to your uploaded phuwmcpack.zip (opening it must
   # download the ZIP, not show a web page). PHUWMC downloads it itself on every load and uses
   # the checksum and glyphs of what is really there, so players' downloads always match.
-  # (PHUWMC can't add the logo or faces to a file it doesn't send itself.)
+  # PHUWMC can't change a file it doesn't send itself, so for the logo it writes
+  # resourcepack/upload/phuwmcpack.zip (your pack with the logo added): upload THAT file to
+  # this link, then /resourcepack reload. (Locator faces still need self-host.)
   url: ""

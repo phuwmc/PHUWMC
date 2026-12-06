@@ -143,6 +143,18 @@ public final class HudModule extends Module implements Listener {
         return Text.parse(plugin.placeholders().apply(text, p));
     }
 
+    /**
+     * A sidebar title or line is one line of text: %logo% (sized for the tab list, with empty
+     * lines under it) becomes %logo_hud%, the logo sized for the sidebar, and line breaks go.
+     */
+    static String oneLine(String text) {
+        return text.replace("%logo%", "%" + com.phuwmc.core.resourcepack.ResourcePackModule.HUD_LOGO + "%");
+    }
+
+    private Component renderLine(String text, Player p) {
+        return Text.parse(plugin.placeholders().apply(oneLine(text), p).replace("\n", "").replace("<newline>", "").replace("<br>", ""));
+    }
+
     // ---- Drawing ----------------------------------------------------------------------------
 
     private void tick() {
@@ -188,7 +200,7 @@ public final class HudModule extends Module implements Listener {
         if (fresh || ticks % preset.frameTicks() == 0) {
             List<String> frames = preset.titleFrames();
             String frame = frames.isEmpty() ? "" : frames.get((int) ((ticks / preset.frameTicks()) % frames.size()));
-            b.objective.displayName(render(frame, p));
+            b.objective.displayName(renderLine(frame, p));
         }
         if (!fresh && !redraw) {
             return;
@@ -198,7 +210,7 @@ public final class HudModule extends Module implements Listener {
         for (int i = 0; i < lines.size(); i++) {
             var score = b.objective.getScore("line" + i);
             score.setScore(lines.size() - i);
-            score.customName(render(lines.get(i), p));
+            score.customName(renderLine(lines.get(i), p));
         }
         for (int i = lines.size(); i < b.lines; i++) {
             b.scoreboard.resetScores("line" + i);

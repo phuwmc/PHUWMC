@@ -120,7 +120,7 @@ public final class GlyphsCommand extends CoreCommand {
             if (!filter.isEmpty() && !name.contains(filter)) {
                 continue;
             }
-            String group = rankGlyphs.contains(name) ? "Ranks and tags" : name.equals("logo") ? "Added by PHUWMC" : "Icons";
+            String group = rankGlyphs.contains(name) ? "Ranks and tags" : (name.equals("logo") || name.equals(ResourcePackModule.HUD_LOGO)) ? "Added by PHUWMC" : "Icons";
             out.get(group).add(name);
         }
         return out;

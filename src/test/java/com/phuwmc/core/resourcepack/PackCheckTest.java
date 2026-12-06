@@ -88,13 +88,14 @@ class PackCheckTest {
     void theOwnersPackStaysValidWithPhuwmcsLogoAndAFaceAdded() throws Exception {
         PackFile original = PackFile.of(ownersPack(), SERVER);
         byte[] merged = PackExtras.merge(original.bytes(), original.font(), original.glyphs().keySet(),
-                List.of(new PackExtras.Glyph("logo", png(64, 64), 32, 8)),
+                List.of(new PackExtras.Glyph("logo", png(64, 64), 32, 8), new PackExtras.Glyph("logo_hud", png(64, 64), 24, 16)),
                 Map.of("assets/phuwmc/textures/gui/sprites/hud/locator_bar_dot/face_1.png", png(8, 8),
                         "assets/phuwmc/waypoint_style/face_1.json", "{\"sprites\":[\"phuwmc:face_1\"]}".getBytes(StandardCharsets.UTF_8))).bytes();
         PackCheck.Result r = PackCheck.check(merged, SERVER);
         assertEquals(List.of(), r.problems());
-        assertEquals(35, r.glyphs().size());
+        assertEquals(36, r.glyphs().size());
         assertTrue(r.glyphs().containsKey("logo"));
+        assertTrue(r.glyphs().containsKey("logo_hud"));
         assertEquals(original.glyphs().get("bt"), r.glyphs().get("bt"));
     }
 

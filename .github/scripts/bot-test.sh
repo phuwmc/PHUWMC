@@ -257,7 +257,8 @@ check(any(re.search(r"⚒ MOD Staffer: build team hello$", l) for l in alllog), 
 hud = d.get("hud", {})
 side = "\n".join(hud.get("sidebar", []))
 print("hud:", json.dumps({k: (v[:6] if isinstance(v, list) else v) for k, v in hud.items()}, ensure_ascii=False)[:2500])
-check("PHUWMC" in side and "Coins:" in side and "Playtime:" in side, "the sidebar shows (title and per-player lines with placeholders)")
+check("Online:" in side and not re.search(r"%[a-z_]+%", side), "the sidebar shows (per-player lines with placeholders filled in)")
+check("\ue8fe" in side and "\n" not in "".join(t for t in hud.get("sidebar", []) if "\ue8fe" in t), "the sidebar title shows the server logo (%logo% as the one-line sidebar logo)")
 check(any("Level" in b and "bar" in b for b in hud.get("bossbars", [])), "a boss bar from hud.yml shows, with placeholders")
 check(hud.get("sidebarRemoved") is True and any("sidebar" in m and "hidden" in m for m in hud.get("messages", [])), "/hud sidebar off hides the sidebar")
 own = d.get("ownToggle", {})
@@ -330,7 +331,7 @@ val = open("pack-validate.txt").read() if __import__("os").path.exists("pack-val
 req = pk["packer"].get("request") or {}
 print("pack request:", req, "download:", {k: pk["packer"].get(k) for k in ("http", "bytes", "sha1", "contentType")})
 check(not pk["errors"], "the pack bots ran without errors " + str(pk["errors"]))
-check(bool(re.search(r"Resource pack phuwmcpack\.zip loaded: 35 glyphs \(from phuwmc-glyphs\.json\), format 97", log)), "the owner's phuwmcpack.zip loads: its 34 glyphs plus PHUWMC's logo, format 97")
+check(bool(re.search(r"Resource pack phuwmcpack\.zip loaded: 36 glyphs \(from phuwmc-glyphs\.json\), format 97", log)), "the owner's phuwmcpack.zip loads: its 34 glyphs plus PHUWMC's logo (tab and sidebar sizes), format 97")
 check("Check: no problems." in log, "the pack check finds no problems in the owner's pack (or in what PHUWMC adds)")
 check(req.get("url", "").endswith("/phuwmcpack.zip") and req.get("forced") is True, "a joining player is sent a link to phuwmcpack.zip, as a required pack")
 check(pk["packer"].get("http") == 200 and pk["packer"].get("sha1") == req.get("hash") and pk["packer"].get("bytes", 0) > 10000,

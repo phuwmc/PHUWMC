@@ -1,0 +1,54 @@
+# ==============================================================
+#  PHUWMC Core - HUD (sidebar, boss bars, action bar)
+# ==============================================================
+# Made with the PHUWMC Creator Studio HUD Studio (studio/hud-studio).
+# Apply changes with /phuwmc reload hud
+#
+# Everything is drawn for each player, so placeholders show their own values
+# (%player_name%, %coins%, %level%, %playtime%, %team%, %rank%, %online_players%...).
+
+# How often (ticks) lines and bars are redrawn. 20 = once a second.
+update-interval-ticks: 20
+
+# Sidebar presets. Each player gets the FIRST one whose worlds and permission match them.
+#   title: one line, or a list of frames that rotate every title-interval-ticks
+#   lines: up to 15, top to bottom. worlds: empty = all. permission: empty = everyone.
+sidebars:
+  main:
+    enabled: true
+    title: "%logo%"
+    title-interval-ticks: 40
+    lines:
+      - ""
+      - "%rank% %player_name%"
+      - "%level_tag% %level_bar%"
+      - ""
+      - ":coin_gold: <accent>%coins%"
+      - ":clock: <white>%playtime%"
+      - ":users: %team%"
+      - ""
+      - "<gray>Online: <primary>%online_players%</primary>"
+      - ""
+    worlds: []
+    permission: ""
+
+# Boss bars at the top of the screen. Several can show at once.
+#   color: pink, blue, red, green, yellow, purple, white
+#   style: progress, notched_6, notched_10, notched_12, notched_20
+#   progress: 0 to 1, or a placeholder giving 0-100 (e.g. %xp_progress%)
+boss-bars:
+  level:
+    enabled: false
+    text: "<gray>%xp_next% XP required to level up!"
+    color: red
+    style: progress
+    progress: 0.25
+    worlds: []
+    permission: ""
+
+# A line above the hotbar, sent every 2 seconds. Other action-bar messages still show.
+action-bar:
+  enabled: false
+  text: "<gray>Coins: <accent>%coins%</accent> <dark_gray>|</dark_gray> <gray>Level: %level_tag%"
+  worlds: []
+  permission: ""
