@@ -61,9 +61,16 @@ logo:
     ascent: 16
 
 hosting:
-  # self-host = this plugin serves the pack itself (needs one extra port open).
-  # url = you upload phuwmcpack.zip somewhere yourself and paste the link below.
-  mode: self-host
+  # Who sends the pack to players:
+  #   auto      = your host if it already does (e.g. Minehut's Resource Packs page, or
+  #               resource-pack= in server.properties), otherwise PHUWMC itself. Leave this.
+  #   external  = always your host / server.properties. PHUWMC sends nothing and opens no port;
+  #               it reads that pack for glyph names, and if it has no logo it writes
+  #               resourcepack/upload/phuwmcpack.zip (the same pack plus the logo) to upload
+  #               there instead.
+  #   self-host = PHUWMC serves it itself (needs one extra port open, below).
+  #   url       = you upload phuwmcpack.zip somewhere yourself and paste the link below.
+  mode: auto
   # Port for self-hosting. It must be open/forwarded on your host, like the game port.
   port: 8163
   # Network address to listen on. "" = all.

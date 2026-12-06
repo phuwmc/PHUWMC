@@ -107,7 +107,7 @@ public final class ResourcePackCommand extends CoreCommand {
                 Placeholder.unparsed("size", pack == null ? "-" : (pack.bytes().length / 1024) + " KB"),
                 Placeholder.unparsed("sha1", pack == null ? "-" : pack.sha1()),
                 Placeholder.unparsed("glyphs", String.valueOf(Glyphs.names().size())),
-                Placeholder.unparsed("hosting", s.mode() + (s.mode().equals("self-host")
+                Placeholder.unparsed("hosting", packs.mode() + (s.mode().equals("auto") ? " (auto)" : "") + (packs.mode().equals("self-host")
                         ? (packs.isServing() ? " (port " + s.port() + ", running)" : " (NOT running, see console)") : "")),
                 Placeholder.unparsed("url", url == null ? "-" : url),
                 Placeholder.unparsed("required", String.valueOf(s.required())));

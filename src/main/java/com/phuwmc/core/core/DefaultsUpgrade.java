@@ -49,7 +49,9 @@ public final class DefaultsUpgrade {
             // The new round PHUWMC logo, and the sidebar showing the rank's tag (glyph) instead of its name.
             new Upgrade("hud-logo", List.of("hud.yml")),
             // The round PHUWMC logo as the server icon too (the logo is now made from the server icon).
-            new Upgrade("round-logo", List.of()));
+            new Upgrade("round-logo", List.of()),
+            // hosting.mode: auto, so a host that sends the pack itself (Minehut's Resource Packs) is used.
+            new Upgrade("pack-auto", List.of("resourcepack.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

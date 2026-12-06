@@ -63,7 +63,7 @@ public final class ResourcePackModule extends Module implements Listener {
                     c.bool("send-on-join"), c.integer("delay-ticks", 0, 600),
                     c.bool("required"), c.string("prompt"), c.bool("kick-on-decline"),
                     c.string("decline-kick-message"), c.string("failed-kick-message"), c.bool("resend-on-change"),
-                    c.choice("hosting.mode", "self-host", "url"),
+                    c.choice("hosting.mode", "auto", "self-host", "url", "external"),
                     c.string("hosting.bind-address"), c.integer("hosting.port", 1, 65535),
                     c.string("hosting.public-address").trim(), c.string("hosting.url").trim(),
                     c.bool("phuwmc-additions"),
@@ -167,7 +167,7 @@ public final class ResourcePackModule extends Module implements Listener {
         Settings old = settings;
         settings = loadedSettings.value();
         ReloadResult result = loadedSettings.result();
-        if (server == null || !old.mode().equals(settings.mode()) || old.port() != settings.port()
+        if (server == null || !mode().equals(hostingMode) || old.port() != settings.port()
                 || !old.bindAddress().equals(settings.bindAddress())) {
             stopHosting();
             result = result.and(startHosting());
@@ -321,7 +321,39 @@ public final class ResourcePackModule extends Module implements Listener {
                 localError = e.getMessage();
             }
         }
-        if (s.mode().equals("url")) {
+        if (mode().equals("external")) {
+            String from = externalUrl();
+            if (from == null) {
+                // Nothing to download: what players get is taken to be the local file.
+                if (local == null) {
+                    plugin.getLogger().warning("[resource pack] hosting.mode is external, but there is no resourcepack/" + PackFile.NAME
+                            + " and no link to read it from, so PHUWMC knows no glyph names.");
+                    apply(null, Set.of(), new Status("missing", null, null, "no " + PackFile.NAME, List.of()), false);
+                    return ReloadResult.WARNINGS;
+                }
+                fromExternal(s, local, "resourcepack/" + PackFile.NAME + " (taken to be what your host sends)");
+                return ReloadResult.SUCCESS;
+            }
+            fetch(from).whenComplete((bytes, err) -> plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (gen != generation.get() || !isEnabled()) {
+                    return;
+                }
+                if (err != null) {
+                    String why = err.getCause() != null ? err.getCause().getMessage() : err.getMessage();
+                    plugin.getLogger().severe("[resource pack] Could not download the pack your host sends (" + from + "): " + why + ".");
+                    status = new Status("found", null, from, why, List.of());
+                    return;
+                }
+                try {
+                    fromExternal(s, PackFile.of(bytes, serverFormat), from);
+                } catch (IOException e) {
+                    plugin.getLogger().severe("[resource pack] The pack your host sends (" + from + ") is not a usable resource pack: " + e.getMessage());
+                    status = new Status("found", null, from, e.getMessage(), List.of());
+                }
+            }));
+            return ReloadResult.SUCCESS;
+        }
+        if (mode().equals("url")) {
             if (s.url().isBlank()) {
                 plugin.getLogger().warning("[resourcepack.yml] hosting.mode is url but hosting.url is empty, so no pack is sent.");
                 apply(null, Set.of(), new Status(local == null ? "missing" : "found", local == null ? null : local.sha1(), null,
@@ -387,6 +419,28 @@ public final class ResourcePackModule extends Module implements Listener {
         }
         parts.add("locator faces if any");
         return String.join(", ", parts);
+    }
+
+    /**
+     * external mode: the pack players get (downloaded from the host's link, or the local file).
+     * PHUWMC reads its glyph names; if it has no logo, it writes resourcepack/upload/phuwmcpack.zip
+     * (that pack plus the logo) for the owner to upload instead.
+     */
+    private void fromExternal(Settings s, PackFile sent, String source) {
+        List<PackCheck.Problem> problems = new java.util.ArrayList<>(sent.check().problems());
+        if (s.logo() && !sent.glyphs().containsKey("logo")) {
+            String upload = writeUploadCopy(s, sent);
+            problems.add(new PackCheck.Problem(PackCheck.Level.WARNING, "The pack your host sends has no logo, so %logo% and %logo_hud% are empty. "
+                    + (upload != null ? "Upload resourcepack/" + UPLOAD + " (the same pack with the logo added) on your host's Resource Packs"
+                    + " page in place of the old one, then restart." : "")));
+        } else {
+            try {
+                Files.deleteIfExists(folder().resolve(UPLOAD));
+            } catch (IOException ignored) {
+                // harmless
+            }
+        }
+        apply(sent, Set.of(), new Status("found", sent.sha1(), "your host (" + source + ")", null, List.copyOf(problems)), false);
     }
 
     /** url mode: what is really at the URL is what players get. */
@@ -504,7 +558,11 @@ public final class ResourcePackModule extends Module implements Listener {
         if (p.glyphs().containsKey("logo")) {
             return null;
         }
-        if (s.mode().equals("url")) {
+        if (mode().equals("external")) {
+            return "the pack your host sends has no logo. Upload resourcepack/" + UPLOAD + " (the same pack with the logo added) on your"
+                    + " host's Resource Packs page in place of the old one, then restart.";
+        }
+        if (mode().equals("url")) {
             return "hosting.mode is url and the file at hosting.url has no logo. Upload resourcepack/" + UPLOAD
                     + " (your pack with the logo) to that link and run /resourcepack reload, or use self-host.";
         }
@@ -512,6 +570,25 @@ public final class ResourcePackModule extends Module implements Listener {
             return "phuwmc-additions is false in resourcepack.yml, so PHUWMC sends your pack without the logo.";
         }
         return "the logo couldn't be added to the pack (see the console when the pack loaded).";
+    }
+
+    /**
+     * The hosting mode in use. "auto" (the default) is "external" when the server already sends
+     * a pack by itself (server.properties resource-pack=, which is what a host's Resource Packs
+     * page such as Minehut's sets), and "self-host" otherwise.
+     */
+    public String mode() {
+        Settings s = settings;
+        if (s.mode().equals("auto")) {
+            return vanillaPackUrl() != null ? "external" : "self-host";
+        }
+        return s.mode();
+    }
+
+    /** external mode: where the pack players get can be downloaded from, or null if PHUWMC can't see it. */
+    String externalUrl() {
+        String v = vanillaPackUrl();
+        return v != null ? v : settings.url().isBlank() ? null : settings.url();
     }
 
     /** server.properties' own resource-pack= link, if set (Minecraft then sends that pack too). */
@@ -650,8 +727,18 @@ public final class ResourcePackModule extends Module implements Listener {
         });
     }
 
+    /** The mode hosting was last started for, so a reload restarts it when that changes. */
+    private String hostingMode;
+
     private ReloadResult startHosting() {
-        if (!settings.mode().equals("self-host")) {
+        hostingMode = mode();
+        if (!hostingMode.equals("self-host")) {
+            if (hostingMode.equals("external")) {
+                plugin.getLogger().info("[resource pack] " + (vanillaPackUrl() != null
+                        ? "Your host sends the resource pack (server.properties resource-pack=, e.g. Minehut's Resource Packs page),"
+                        + " so PHUWMC doesn't send one itself or open a port. It reads that pack for glyph names and the logo."
+                        : "hosting.mode is external: another service sends the resource pack, so PHUWMC doesn't send one itself."));
+            }
             return ReloadResult.SUCCESS;
         }
         try {
@@ -704,7 +791,10 @@ public final class ResourcePackModule extends Module implements Listener {
         if (pack == null) {
             return null;
         }
-        if (settings.mode().equals("url")) {
+        if (mode().equals("external")) {
+            return externalUrl();
+        }
+        if (mode().equals("url")) {
             return settings.url().isBlank() ? null : settings.url();
         }
         if (server == null) {
@@ -752,7 +842,8 @@ public final class ResourcePackModule extends Module implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
-        if (!settings.sendOnJoin() || pack == null) {
+        // external: the host already sends it on join (a second copy would be downloaded twice)
+        if (!settings.sendOnJoin() || pack == null || mode().equals("external")) {
             return;
         }
         Player player = event.getPlayer();
@@ -771,12 +862,27 @@ public final class ResourcePackModule extends Module implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onStatus(PlayerResourcePackStatusEvent event) {
-        if (!PACK_ID.equals(event.getID())) {
+        boolean external = mode().equals("external");
+        if (!PACK_ID.equals(event.getID()) && !external) {
             return;
         }
         Player player = event.getPlayer();
         Settings s = settings;
         answers.put(player.getUniqueId(), event.getStatus().name());
+        if (external && !PACK_ID.equals(event.getID())) {
+            // The host's own pack: its required/kick settings are the host's; just note what happened.
+            switch (event.getStatus()) {
+                case SUCCESSFULLY_LOADED -> {
+                    loaded.add(player.getUniqueId());
+                    plugin.getLogger().info(player.getName() + " loaded the resource pack (sent by your host).");
+                }
+                case DECLINED, FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD -> plugin.getLogger().warning(player.getName()
+                        + " could not load the resource pack your host sends (" + event.getStatus() + ").");
+                default -> {
+                }
+            }
+            return;
+        }
         switch (event.getStatus()) {
             case SUCCESSFULLY_LOADED -> {
                 loaded.add(player.getUniqueId());
@@ -804,7 +910,7 @@ public final class ResourcePackModule extends Module implements Listener {
     private String hint(PlayerResourcePackStatusEvent.Status st) {
         Settings s = settings;
         return switch (st) {
-            case FAILED_DOWNLOAD -> s.mode().equals("self-host")
+            case FAILED_DOWNLOAD -> mode().equals("self-host")
                     ? ". Their game couldn't download it: is port " + s.port() + " open on your host, and does the address reach this"
                       + " machine? (A domain with an SRV record or a proxy needs hosting.public-address.) /resourcepack check tests it."
                     : ". Their game couldn't download hosting.url, or the file there changed since PHUWMC read it (run /resourcepack reload).";

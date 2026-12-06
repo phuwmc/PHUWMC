@@ -366,7 +366,7 @@ mkdir -p webroot/files && cp "$ROOT/src/test/resources/packs/phuwmcpack.zip" web
 python3 -m http.server 8099 --bind 127.0.0.1 --directory webroot > /dev/null 2>&1 &
 WEB_PID=$!
 sleep 1
-sed -i 's/^  mode: self-host/  mode: url/; s|^  url: ""|  url: "http://127.0.0.1:8099/files/phuwmcpack.zip"|' plugins/PHUWMC/resourcepack.yml
+sed -i 's/^  mode: \(self-host\|auto\)/  mode: url/; s|^  url: ""|  url: "http://127.0.0.1:8099/files/phuwmcpack.zip"|' plugins/PHUWMC/resourcepack.yml
 rc5 "resourcepack reload" "sleep:3" "resourcepack check" "sleep:3"
 # PHUWMC prepared upload/phuwmcpack.zip (the pack with the logo): uploading that one gives players the logo.
 cp plugins/PHUWMC/resourcepack/upload/phuwmcpack.zip upload-copy.zip 2>/dev/null
@@ -377,7 +377,17 @@ cp "$ROOT/.github/test-pack.zip" webroot/files/phuwmcpack.zip      # an old uplo
 rc5 "resourcepack reload" "sleep:3"
 sed -i 's|files/phuwmcpack.zip"|files/missing/phuwmcpack.zip"|' plugins/PHUWMC/resourcepack.yml   # a broken link
 rc5 "resourcepack reload" "sleep:3"
-sed -i 's/^  mode: url/  mode: self-host/' plugins/PHUWMC/resourcepack.yml
+# Minehut-style: the host sends the pack itself (server.properties resource-pack=); mode auto uses it.
+cp "$ROOT/src/test/resources/packs/phuwmcpack.zip" webroot/files/host.zip
+sed -i 's/^  mode: url/  mode: auto/' plugins/PHUWMC/resourcepack.yml
+echo 'resource-pack=http\://127.0.0.1\:8099/files/host.zip' >> server.properties
+rm -f plugins/PHUWMC/resourcepack/upload/phuwmcpack.zip
+rc5 "resourcepack reload" "sleep:4" "resourcepack check" "sleep:3"
+curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:8163/phuwmcpack.zip" > port-while-external.txt
+cp plugins/PHUWMC/resourcepack/upload/phuwmcpack.zip host-upload.zip 2>/dev/null
+cp host-upload.zip webroot/files/host.zip 2>/dev/null
+rc5 "resourcepack reload" "sleep:4"
+sed -i '/^resource-pack=http/d' server.properties
 rc5 "resourcepack reload" "sleep:2"
 kill "$WEB_PID" 2>/dev/null
 sed -i 's/§.//g' "$OUT5"
@@ -437,6 +447,10 @@ check "grep -q 'Resource pack phuwmcpack.zip loaded: 34 glyphs .*sent by http://
 check "grep -q 'The pack at hosting.url has no logo' '$LOG' && grep -q 'Upload resourcepack/upload/phuwmcpack.zip instead' '$LOG' && grep -q 'Wrote resourcepack/upload/phuwmcpack.zip' '$LOG'" "url hosting: PHUWMC explains the missing logo and prepares upload/phuwmcpack.zip with it"
 check "unzip -l upload-copy.zip | grep -q phuwmc_extra_logo.png && cmp -s plugins/PHUWMC/resourcepack/phuwmcpack.zip '$ROOT/src/test/resources/packs/phuwmcpack.zip'" "the upload copy holds the logo, and phuwmcpack.zip itself is untouched"
 check "grep -q 'Resource pack phuwmcpack.zip loaded: 36 glyphs .*sent by http://127.0.0.1:8099/files/phuwmcpack.zip' '$LOG' && [ \"\$(cat mismatch-after-upload.txt)\" = 0 ]" "url hosting with the upload copy: players get the logo, and it isn't reported as a different file"
+check "grep -q 'Your host sends the resource pack (server.properties resource-pack=' '$LOG' && grep -q 'loaded: 34 glyphs .*sent by your host (http://127.0.0.1:8099/files/host.zip)' '$LOG'" "a host that sends the pack itself (Minehut's Resource Packs): PHUWMC reads that pack and doesn't send its own"
+check "[ \"\$(cat port-while-external.txt)\" = 000 ]" "while the host sends the pack, PHUWMC opens no port of its own"
+check "grep -q 'The pack your host sends has no logo' '$LOG' && unzip -l host-upload.zip | grep -q phuwmc_extra_logo.png" "PHUWMC prepares upload/phuwmcpack.zip (the host's pack plus the logo) to upload there instead"
+check "grep -q 'loaded: 36 glyphs .*sent by your host (http://127.0.0.1:8099/files/host.zip)' '$LOG'" "once that copy is uploaded, the logo is in the pack players get"
 check "grep -q 'The file at hosting.url is not the same as resourcepack/phuwmcpack.zip' '$LOG' && grep -q 'loaded: 6 glyphs .*sent by http://127.0.0.1:8099' '$LOG'" "url hosting: a stale upload is detected, and players get the checksum of what is really at the link"
 check "grep -q 'Could not download hosting.url (http://127.0.0.1:8099/files/missing/phuwmcpack.zip): the server answered HTTP 404' '$LOG'" "url hosting: a broken link is reported clearly (and the previous pack stays)"
 check "[ \"\$(grep -c 'Resource pack phuwmcpack.zip loaded: 36 glyphs' '$LOG')\" -ge 2 ]" "back to self-host, the pack is served again with its additions"
