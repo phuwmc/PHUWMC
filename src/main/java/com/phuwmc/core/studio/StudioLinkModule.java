@@ -238,6 +238,8 @@ public final class StudioLinkModule extends Module {
             ex.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
             ex.getResponseHeaders().set("Access-Control-Allow-Headers", "Authorization, Content-Type");
             ex.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+            // Chrome asks this before a page reaches a server on a local network address.
+            ex.getResponseHeaders().set("Access-Control-Allow-Private-Network", "true");
             if (ex.getRequestMethod().equals("OPTIONS")) {
                 ex.sendResponseHeaders(204, -1);
                 return;

@@ -1208,12 +1208,15 @@
   $("texBtn").addEventListener("click", texturesModal);
 
   function exportJSON() { return M.stringify(M.exportDoc(doc)); }
+  /** The file name Studio Link accepts: holograms/<a-z 0-9 _ -, up to 32>.json */
+  function fileName(name) { return (String(name || "hologram").toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32)) || "hologram"; }
   $("exportBtn").addEventListener("click", () => {
     const probs = M.check(doc), bad = probs.filter((p) => p.level === "bad");
     const name = doc.name;
     const back = modal("Export for the PHUWMC plugin", `
       ${probs.map((p) => `<div class="msg ${p.level}" style="margin-bottom:6px">${esc(p.text)}</div>`).join("")}
-      <div class="inline" style="margin:6px 0 14px"><button class="btn primary" id="dlJson" ${bad.length ? "disabled" : ""}>Download ${esc(name)}.json</button><button class="btn" id="copyJson">Copy JSON</button></div>
+      <div class="inline" style="margin:6px 0 14px"><button class="btn primary" id="dlJson" ${bad.length ? "disabled" : ""}>Download ${esc(name)}.json</button><button class="btn" id="copyJson">Copy JSON</button><span id="sendSlot"></span></div>
+      <p class="hint" style="margin:-6px 0 14px">Or send it straight to your server with Studio Link: it arrives as <code>holograms/${esc(fileName(name))}.json</code> once an admin runs <code>/studio apply</code>. Then load it as below.</p>
       <ol class="steps" style="margin:0;padding-left:20px;display:grid;gap:8px">
         <li>Put the file in <code>plugins/PHUWMC/holograms/</code> on your server.</li>
         <li>In game, stand where it should be and run:<div class="cmds" style="margin-top:6px"><div class="cmd"><code>/hologram load ${esc(name)} here</code><button class="btn sm" data-copy="/hologram load ${esc(name)} here">Copy</button></div></div>
@@ -1224,6 +1227,9 @@
       <p class="hint" style="margin-top:12px">To edit a hologram made with <code>/hologram create</code>, run <code>/hologram export &lt;name&gt;</code> and open the file from <code>plugins/PHUWMC/holograms/export/</code> here.</p>`);
     back.querySelector("#dlJson").addEventListener("click", async () => { if (await S.download(name + ".json", new Blob([exportJSON()], { type: "application/json" }))) S.toast("Exported " + name + ".json"); });
     back.querySelector("#copyJson").addEventListener("click", () => copy(exportJSON(), "JSON copied."));
+    const send = S.link.button(() => ({ file: "holograms/" + fileName(name) + ".json", data: new Blob([exportJSON()], { type: "application/json" }) }));
+    if (bad.length) send.disabled = true;
+    back.querySelector("#sendSlot").replaceWith(send);
     back.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => copy(b.dataset.copy, "Command copied.")));
   });
   async function copy(text, msg) { try { await navigator.clipboard.writeText(text); S.toast(msg); } catch (e) { S.toast("Couldn't copy here. Select the text and copy it instead.", "bad"); } }

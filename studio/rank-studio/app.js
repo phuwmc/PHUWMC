@@ -630,6 +630,13 @@
       if (await S.download("pack.zip", blob)) S.toast(`Exported pack.zip (${Math.ceil(blob.size / 1024)} KB, ${project.textures.length} textures). Put it in plugins/PHUWMC/resourcepack/ and run /resourcepack reload.`);
     } catch (e) { S.toast("Export failed: " + e.message, "bad"); }
   };
+  // Studio Link: the pack straight to the server (it replaces resourcepack/pack.zip on /studio apply).
+  $("exportBtn").before(S.link.button(async () => {
+    commitFloating();
+    const problems = E.problems(project);
+    if (problems.length) { modal("Fix these before sending", `<ul>${problems.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`, `<button class="btn primary" data-close>OK</button>`); return null; }
+    try { return { file: "resourcepack/pack.zip", data: await E.buildPack(project) }; } catch (e) { S.toast("Couldn't build the pack: " + e.message, "bad"); return null; }
+  }, "Send pack to server"));
   async function loadProject(p, label) {
     project = p; hist.undo.length = 0; hist.redo.length = 0; E.useProject(project);
     if (!project.selected && project.textures[0]) project.selected = project.textures[0].id;

@@ -114,6 +114,23 @@ input[type=checkbox] { width: 16px; height: 16px; min-height: 0; accent-color: v
 .modal .panel-body { overflow-y: auto; padding: 16px; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
+/* ---------- Studio Link ---------- */
+.nav-foot { display: grid; gap: 8px; }
+.link-chip { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font: 500 12px/1.3 var(--font); color: var(--ink-2); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 7px 9px; cursor: pointer; }
+.link-chip:hover { border-color: var(--line-2); color: var(--ink); }
+.link-chip b { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); }
+.dot.on { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent); }
+.link-modal { width: min(520px, 100%); }
+.link-form { display: grid; gap: 12px; }
+.link-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; }
+.link-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--ink-2); font-size: 13px; }
+.link-now { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 10px; font-size: 13px; }
+.link-now .btn { margin-left: auto; }
+.link-error { color: var(--bad); font-size: 13px; }
+.link-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 860px) { .link-chip .link-label { display: none; } .link-chip { width: auto; } }
+
 /* ---------- Toasts ---------- */
 #studio-toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 80; max-width: min(420px, calc(100vw - 32px)); }
 .toast { background: var(--panel-3); border: 1px solid var(--line-2); border-left: 3px solid var(--good); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); animation: fade .2s ease-out; transition: opacity .5s; }

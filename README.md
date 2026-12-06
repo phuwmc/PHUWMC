@@ -44,18 +44,19 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 29. [Studio Link (`studio-link.yml`, `/studio`)](#29-studio-link-studio-linkyml-studio)
 30. [HUD (`hud.yml`, `/hud`)](#30-hud-hudyml-hud)
 31. [NPCs with FancyNpcs](#31-npcs-with-fancynpcs)
-32. [Locator heads (`locator.yml`)](#32-locator-heads-locatoryml)
-33. [Ambient sounds (`ambient-sounds.yml`)](#33-ambient-sounds-ambient-soundsyml)
-34. [Custom textures and the resource pack](#34-custom-textures-and-the-resource-pack)
-35. [PHUWMC Creator Studio](#35-phuwmc-creator-studio)
-36. [Placeholders and animations](#36-placeholders-and-animations)
-37. [Commands](#37-commands)
-38. [Permissions](#38-permissions)
-39. [Reloading](#39-reloading)
-40. [Moving from SimpleChat](#40-moving-from-simplechat)
-41. [Building from source](#41-building-from-source)
-42. [Verification status and test checklist](#42-verification-status-and-test-checklist)
-43. [Known limitations](#43-known-limitations)
+32. [WorldGuard and nightcore](#32-worldguard-and-nightcore)
+33. [Locator heads (`locator.yml`)](#33-locator-heads-locatoryml)
+34. [Ambient sounds (`ambient-sounds.yml`)](#34-ambient-sounds-ambient-soundsyml)
+35. [Custom textures and the resource pack](#35-custom-textures-and-the-resource-pack)
+36. [PHUWMC Creator Studio](#36-phuwmc-creator-studio)
+37. [Placeholders and animations](#37-placeholders-and-animations)
+38. [Commands](#38-commands)
+39. [Permissions](#39-permissions)
+40. [Reloading](#40-reloading)
+41. [Moving from SimpleChat](#41-moving-from-simplechat)
+42. [Building from source](#42-building-from-source)
+43. [Verification status and test checklist](#43-verification-status-and-test-checklist)
+44. [Known limitations](#44-known-limitations)
 
 ---
 
@@ -63,7 +64,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 
 1. Stop the server.
 2. Put `PHUWMC-Core-1.0.0.jar` in `plugins/`.
-3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#40-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub. PHUWMC also has its own `/msg`, `/ban`, `/mute`, `/kick`, `/vanish`, `/fly` and coins, so remove plugins like EssentialsX, LiteBans, AdvancedBan or SuperVanish rather than run them side by side. (Vanilla `/ban` lists still work alongside PHUWMC's bans.)
+3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#41-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub. PHUWMC also has its own `/msg`, `/ban`, `/mute`, `/kick`, `/vanish`, `/fly` and coins, so remove plugins like EssentialsX, LiteBans, AdvancedBan or SuperVanish rather than run them side by side. (Vanilla `/ban` lists still work alongside PHUWMC's bans.)
 4. Start the server. `plugins/PHUWMC/` is created with every config file.
 
 > **Note:** since Minecraft 26.3, a **newly created** server has `white-list=true` in `server.properties`. If players can't join, either add them with `whitelist add <name>` or run `whitelist off`.
@@ -404,7 +405,7 @@ The file format is documented in `studio/spec/hologram-format.md`.
   - stops explosion damage to blocks
   - sends players who fall into the void back to spawn
 
-  Players with `phuwmc.spawn.bypass` (operators by default) can still build.
+  Players with `phuwmc.spawn.bypass` (operators by default) can still build. With WorldGuard installed, its regions decide building and PvP inside them (see [WorldGuard and nightcore](#32-worldguard-and-nightcore)).
 - **Other commands:** `/serverinfo` (text set in `spawn.yml`), and `/hideplayers`, which hides or shows other players. The hide setting resets when the player leaves. Staff with `phuwmc.hideplayers.exempt` stay visible.
 
 ## 10. Colours and gradients
@@ -864,8 +865,8 @@ So one level counts as much as 100 coins. Change the weights in `top.level-weigh
 The Creator Studio can send files straight to the server. **Nothing changes until an admin runs `/studio apply`.**
 
 1. `/studio link` (Admins, `phuwmc.studio.admin`) gives a one-time code, valid for 10 minutes.
-2. In the Studio, **Link to server**: your server's address, the Studio Link port (8164 by default; it must be open on your host) and the code.
-3. Send files from the Studio tools. Admins online are told, and `/studio status` lists what's waiting.
+2. In the Studio, click **Not linked to a server** at the bottom of the sidebar (or any **Send to server** button) and enter your server's address, the Studio Link port (8164 by default; it must be open on your host) and the code. The sidebar then shows **Linked to <server>**. The link is kept in that browser only; click it again to link another server or unlink.
+3. Send files with **Send to server**: in the Announcement Editor and HUD Studio next to Download, in the Hologram Animator's Export dialog, and **Send pack to server** in Rank Studio. Admins online are told, and `/studio status` lists what's waiting.
 4. `/studio apply [file]` checks each file, backs up the current one into `backups/<date>/`, puts the new one in place and reloads that part of the plugin. `/studio discard` throws them away.
 
 Only `announcements.yml`, `hud.yml`, `holograms/<name>.json` and `resourcepack/pack.zip` are accepted, each up to `max-upload-mb`. A wrong code or token is refused, and too many wrong tries from one address are blocked for a minute. `/studio unlink` forgets every linked Studio.
@@ -892,7 +893,26 @@ PHUWMC has no NPCs of its own: use **[FancyNpcs](https://hangar.papermc.io/Olive
 - **Other plugins' commands from NPCs:** PHUWMC hides other plugins' commands from players (`command-visibility` in `commands.yml`). If an NPC makes a player run another plugin's command, add that command to `command-visibility.allowed`. Commands an NPC runs as the console are never affected.
 - `/npc` is FancyNpcs' command; as with other admin commands, only ops and staff with FancyNpcs' permissions see it.
 
-## 32. Locator heads (`locator.yml`)
+## 32. WorldGuard and nightcore
+
+Both are optional. PHUWMC finds them when they're installed, and `/phuwmc integrations` shows what it's doing with each one (and PlaceholderAPI, FancyNpcs and DiscordSRV). They're tested together with PHUWMC on Paper 26.3 in every CI run.
+
+**[WorldGuard](https://modrinth.com/plugin/worldguard)** (needs WorldEdit):
+
+- **Spawn protection steps aside inside regions.** PHUWMC protects a circle around spawn (`spawn.yml`). Inside a WorldGuard region, WorldGuard's flags decide building, interacting, PvP and explosions instead, so a region you set up at spawn (a build area, a PvP arena) works the way you flagged it. PHUWMC still handles hunger, fall damage and the void there. Set `protection.worldguard-regions-decide: false` to have PHUWMC protect the whole circle as well.
+- **Ambient sounds by region:** `region: spawn` instead of `location`/`range` plays a sound to everyone inside that region, whatever its shape (see [Ambient sounds](#34-ambient-sounds-ambient-soundsyml)).
+- **`%region%`** is the region a player is in (the highest-priority one, empty outside regions). It works in the HUD, scoreboard, tab list and chat, and as `%phuwmc_region%` through PlaceholderAPI.
+- PHUWMC never undoes something WorldGuard has blocked (it only ever blocks more), so flags such as `pvp`, `build`, `send-chat` and `entry` keep working with `/spawn`, `/team tp`, chat and moderation.
+- `/phuwmc integrations x y z [world]` lists the regions at a spot, highest priority first.
+
+**[nightcore](https://modrinth.com/plugin/nightcore)** is the library NightExpress's plugins run on (ExcellentShop, ExcellentCrates and others). PHUWMC doesn't need it and still runs without it (everything PHUWMC does stays inside PHUWMC). When nightcore is installed:
+
+- **PHUWMC coins become a nightcore currency** with the id `phuwmc_coins` (`economy.yml` → `nightcore`). Put that id where a NightExpress plugin asks for a currency, and shops, crates and rewards are priced in PHUWMC coins.
+- Every purchase and reward goes through PHUWMC's own coin ledger: balances stay in `data/phuwmc.db`, `max-balance` still applies, a purchase the player can't afford changes nothing, and each change is in `coin_log` with kind `nightcore`.
+- PHUWMC starts before ExcellentShop, ExcellentCrates, ExcellentJobs, ExcellentQuests, ExcellentClaims and SunLight, so the currency is there when they load.
+- `/phuwmc integrations <player>` reads a balance back through nightcore, the same way those plugins do.
+
+## 33. Locator heads (`locator.yml`)
 
 Minecraft's locator bar (above the hotbar, 1.21.6+) shows nearby players as coloured dots. With locator heads on, each player shows as **their own face**.
 
@@ -901,7 +921,7 @@ Minecraft's locator bar (above the hotbar, 1.21.6+) shows nearby players as colo
 - `color: white` keeps faces in their real colours (the bar tints its icons otherwise). Skins are downloaded again every `refresh-skins-every` (7 days).
 - Needs a resource pack and an online-mode server, since skins come from Mojang.
 
-## 33. Ambient sounds (`ambient-sounds.yml`)
+## 34. Ambient sounds (`ambient-sounds.yml`)
 
 Sounds that play now and then to players near a spot (a fountain, a forest, a cave) or anywhere in a world (wind, distant birds). Each player hears them on their own timer, and only they hear their copy, so it costs almost nothing. Vanilla sounds and your resource pack's own sounds both work.
 
@@ -921,9 +941,11 @@ sounds:
     time: day              # any, day or night
 ```
 
-The two examples in the file are switched off (`enabled: false`); set your own spots and switch them on, then `/phuwmc reload ambient`.
+With WorldGuard installed, `region: <id>` (instead of `location` and `range`) plays a sound to everyone inside that region.
 
-## 34. Custom textures and the resource pack
+The examples in the file are switched off (`enabled: false`); set your own spots and switch them on, then `/phuwmc reload ambient`.
+
+## 35. Custom textures and the resource pack
 
 Custom rank textures use Minecraft's **font system**:
 - The resource pack holds a font, `phuwmc:ranks`, that maps each texture (a PNG) to a private-use Unicode character (U+E000 and up). It never replaces normal letters, so it can't clash with other packs.
@@ -976,7 +998,7 @@ Open the file in any browser. It needs no install or internet, and it opens with
 - **The server list (MOTD)** is drawn before the pack downloads, so don't use textures there. Colours and gradients are fine.
 - **Bedrock players** (Geyser) can't use Java resource packs.
 
-## 35. PHUWMC Creator Studio
+## 36. PHUWMC Creator Studio
 
 `studio/` is a set of browser tools for PHUWMC. Open `studio/index.html` by double-clicking it. It needs no install, no server and no internet, and work in every tool is autosaved in the browser.
 
@@ -1076,7 +1098,7 @@ The exported pack is installed the same way as before: `plugins/PHUWMC/resourcep
 - **Player screen:** a 16:9 game view (plain sky, hills and grass, drawn by the Studio, no game textures) with the HUD placed where the Minecraft client draws it: the sidebar on the right (translucent box, title centred on a darker strip, lines left-aligned, no score numbers), the boss bars at the top centre, coloured, notched and filled by their progress (only as many as fit in the top third of the screen, like the game), and the action bar above the hotbar, hearts and XP bar. Text is drawn with the Studio's MiniMessage renderer. Title frames animate at their interval (**Pause**/**Play**). **GUI scale** switches between 4, 3 and 2 on a 1080p screen, and **Full screen** enlarges the view.
 - **Preview as:** the world, the permissions the player has (every permission used in the file is listed), and sample values for player name, rank, level (`%level_tag%` uses the default level colours), coins, playtime, players online, team and level progress (`%xp_progress%`). The list under the screen shows which preset that player gets and why the others were skipped. **Open preset** shows the preset you are editing whoever the player is, and **Show parts that are off** draws switched-off bars too.
 - **Checks** follow the plugin: at most 15 lines (the rest is marked "not shown"), colours and styles from the lists above, progress a number from 0 to 1 (or 0-100) or a placeholder, the frame interval a whole number of ticks of at least 1, the update interval 2 to 200, names not empty, without a dot and different from each other. Notes point out a preset that can never be shown because an earlier one already matches all its players, a sidebar with no lines (Minecraft doesn't show it), and empty text. Problems are marked next to the field and counted at the top; the **YAML** tab lists them all.
-- **Export:** **Download .yml** or **Copy YAML** give the same file (the **YAML** tab shows it). Text is always quoted, so the file reads back exactly the same, in the Studio and on the server. Put it in `plugins/PHUWMC/` and run `/phuwmc reload hud`.
+- **Export:** **Download .yml** or **Copy YAML** give the same file (the **YAML** tab shows it). Text is always quoted, so the file reads back exactly the same, in the Studio and on the server. Put it in `plugins/PHUWMC/` and run `/phuwmc reload hud`, or use **Send to server** ([Studio Link](#29-studio-link-studio-linkyml-studio)) and `/studio apply`.
 
 **What the preview can't show exactly:** the letters use the Studio's pixel font rather than Minecraft's (sizes and spacing match), placeholders show sample values rather than each player's own, and players who hid parts with `/hud` aren't simulated.
 
@@ -1088,9 +1110,9 @@ The exported pack is installed the same way as before: `plugins/PHUWMC/resourcep
 - **Messages** are edited as multi-line MiniMessage text, with buttons to insert bold, italic, underline, `<brand>`, a gradient, a link, a command, a hover, a colour or a placeholder. Next to each one is a **chat preview** of exactly what players receive (spacing, header, style and footer included): colours, HEX, gradients, `<bold>`/`<italic>`/`<underlined>`, the branding tags (`<primary>`, `<accent>`, `<highlight>`, `<success>`, `<error>`, `<info>`, `<brand>`…) and `<prefix>`. Text inside `<click>` or `<hover>` is underlined and shows its hover text and click action as a tooltip. `%placeholders%` get sample values, which you can change under **Preview values**.
 - **File settings:** first delay, minimum gap, default style, spacing, header, footer and the sound list.
 - **Checks** follow the plugin: names use letters, numbers, `-` and `_` (up to 32) and must be different, the interval must be a time of at least 10s, every announcement needs a message, and mode must be rotate, random or fixed. Problems are marked next to the field and counted at the top; the **YAML** tab lists them all.
-- **Export:** **Download .yml** or **Copy YAML** give the same file (the **YAML** tab shows it). Multi-line messages are written as `|` blocks and other text is quoted where YAML needs it, so the file reads back exactly the same. Put it in `plugins/PHUWMC/` and run `/announcements reload`.
+- **Export:** **Download .yml** or **Copy YAML** give the same file (the **YAML** tab shows it). Multi-line messages are written as `|` blocks and other text is quoted where YAML needs it, so the file reads back exactly the same. Put it in `plugins/PHUWMC/` and run `/announcements reload`, or use **Send to server** ([Studio Link](#29-studio-link-studio-linkyml-studio)) and `/studio apply`.
 
-## 36. Placeholders and animations
+## 37. Placeholders and animations
 
 These placeholders work in the tab list, MOTD, holograms, join, quit and welcome messages, rules and server info.
 
@@ -1108,6 +1130,7 @@ These placeholders work in the tab list, MOTD, holograms, join, quit and welcome
 | `%rank_tag%` | Rank tag without the trailing space (used on nametags) | yes |
 | `%rank_color%` | Opening colour tag for the rank's name colour | yes |
 | `%discord_link%` | The Discord invite from `commands.yml` | no |
+| `%region%` | The WorldGuard region the player is in (highest priority; empty outside regions or without WorldGuard) | yes |
 | `%afk%` | `tag` from afk.yml while AFK, otherwise empty | yes |
 | `%verified%` | The ✓ (plus a space) once they accepted the rules, otherwise empty | yes |
 | `%verified_status%` | `yes` or `no` | yes |
@@ -1140,13 +1163,15 @@ animations:
       - "<brand:0>PHUWMC</brand>"
 ```
 
-## 37. Commands
+## 38. Commands
 
 | Command | What it does | Permission |
 |---|---|---|
 | `/phuwmc` | Help | everyone |
 | `/phuwmc info` | Version and module status | `phuwmc.info` |
 | `/phuwmc reload [module]` | Reload everything, or one module | `phuwmc.reload` |
+| `/phuwmc parse <text>` | Show text with its placeholders filled in | `phuwmc.info` |
+| `/phuwmc integrations [player \| x y z [world]]` | What PHUWMC does with WorldGuard, nightcore, PlaceholderAPI, FancyNpcs and DiscordSRV; regions at a spot; a balance read through nightcore | `phuwmc.info` |
 | `/rank` | Rank help | everyone |
 | `/rank list` | List ranks | `phuwmc.rank.list` |
 | `/rank view <player>` | Show a player's rank (short form: `/rank <player>`) | `phuwmc.rank.view` |
@@ -1201,7 +1226,7 @@ animations:
 - **Tab completion:** every command tab-completes, and players only see the options they're allowed to use.
 - **Name clashes:** if another plugin uses the same command name, use the `phuwmc:` prefix, for example `/phuwmc:spawn`.
 
-## 38. Permissions
+## 39. Permissions
 
 | Node | Default | Meaning |
 |---|---|---|
@@ -1251,7 +1276,7 @@ Ranks hand out permissions through `ranks.yml`. To take an "everyone" permission
 
 **Existing servers:** when this version first starts, it adds the new staff permissions (including `/verify`, `/level` and anti-spam bypass) to your `mod` and `admin` ranks in `ranks.yml` (only nodes the rank doesn't already list, granted or denied), says so in the console, and records it in `applied-upgrades` so it happens only once. Patron gets nothing new (no `/fly`). Remove any you don't want.
 
-## 39. Reloading
+## 40. Reloading
 
 | Command | Reloads |
 |---|---|
@@ -1263,15 +1288,15 @@ The data files (`data/players.yml`, `data/spawns.yml`, `data/phuwmc.db`) are man
 
 Don't use Bukkit's `/reload` (Paper does not support it). Restart the server instead when updating the jar.
 
-## 40. Moving from SimpleChat
+## 41. Moving from SimpleChat
 
 On first start, if `plugins/SimpleChat/ranks.yml` exists and `plugins/PHUWMC/data/players.yml` does not, every player's rank is copied across automatically (the file format is the same). The console says when this happens. Then:
 
 1. Delete the SimpleChat jar, because both plugins use `/rank`.
 2. SimpleChat's colours are already PHUWMC's defaults. If you changed them in SimpleChat's `config.yml`, copy them into `ranks.yml` (`tag-color` is now `prefix-color`, `show-tag` is `show-prefix`, `tag-bold` is `prefix-bold`).
-3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#38-permissions)).
+3. SimpleChat's `simplechat.*` permission nodes become `phuwmc.*` (see [Permissions](#39-permissions)).
 
-## 41. Building from source
+## 42. Building from source
 
 Requires JDK 25.
 
@@ -1314,7 +1339,7 @@ The resource pack generator is `tools/resource-pack-generator.html`, built from 
 
 Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.PlayerRankChangeEvent`.
 
-## 42. Verification status and test checklist
+## 43. Verification status and test checklist
 
 **Tested automatically on every push.** GitHub Actions does all of the following:
 
@@ -1333,6 +1358,7 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
      - Switching the module off in config.yml removes them, and switching it back on restores them.
      - Unloading the chunk removes them, and loading it again brings them back.
    - **Disabled modules:** their commands reply "this feature is turned off".
+   - **Other plugins:** FancyNpcs, PlaceholderAPI, WorldEdit, WorldGuard and nightcore start next to PHUWMC with no errors; `%phuwmc_...%` works through PlaceholderAPI; `/phuwmc integrations` lists the WorldGuard regions at a spot in priority order; PHUWMC coins are registered in nightcore and a balance read through nightcore matches the database, also after a reload.
    - **Resource pack and textures** (using a pack exported by the generator):
      - The pack is read with all 6 of its glyphs.
      - The built-in web server starts, serves the exact file (checksum checked), and returns 404 for anything else.
@@ -1386,7 +1412,9 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
 - coins and rewards with real players: `/pay` between two players, an hourly reward arriving in game
 - a banned player trying to join (the ban screen), a muted player chatting, a frozen player trying to move, teleport and use commands, `/banish` on an online player, warnings shown on join
 - vanish as seen by another player: tab list, player count in the server list, no join message after rejoining
-- PlaceholderAPI (it isn't installed on the test server, so the hook has only been compiled against its API)
+- PlaceholderAPI with a player (CI installs it and checks `%phuwmc_...%` from the console)
+- WorldGuard with a player: building in a region at spawn, a region ambient sound, `%region%` on screen (CI installs WorldEdit and WorldGuard and checks that region lookups are right)
+- nightcore with a real NightExpress plugin buying something (CI installs nightcore and checks that a balance read through it matches PHUWMC's database; buying and refunds are covered by unit tests against a stand-in ledger)
 - `/hideplayers`
 
 Please go through this list on a test server (or a copy of your world) before using it on the live server.
@@ -1454,6 +1482,9 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] The server list shows the red PHUWMC MOTD and the logo icon.
 - [ ] In third-person view (F5) you see your own rank tag above your head.
 - [ ] With FancyNpcs and PlaceholderAPI: an NPC named `%phuwmc_top_coins_1_name%` shows the richest player, and a `player_command vote` action opens the vote menu.
+- [ ] With WorldGuard: make a region at spawn with `build allow`; a player can build inside it but not elsewhere in the spawn circle. `/phuwmc integrations` in the region lists it, and `%region%` on the HUD shows its id.
+- [ ] With WorldGuard: an ambient sound with `region: <id>` plays only inside that region.
+- [ ] With nightcore and a NightExpress plugin (e.g. ExcellentShop): set an item's currency to `phuwmc_coins`, buy it, and `/coins` goes down by the price; with too few coins the purchase is refused.
 - [ ] The sidebar looks right (title animates, your coins and level are yours); `/hud sidebar off` hides it and it stays hidden after rejoining.
 - [ ] After a restart, other players show as their faces on your locator bar (not dots).
 - [ ] The tab list shows the server logo above PHUWMC (adjust `logo.height`, `ascent` and `space-lines` in resourcepack.yml if it overlaps).
@@ -1473,7 +1504,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] Teams with a friend: create, invite (click Accept), `/team info`, `/team tp` (stand still 3 s, 1 coin taken; walking cancels it), `/topteams`, leave, disband.
 - [ ] With DiscordSRV installed: `/discord` shows the PHUWMC invite, and `/discord link` gives DiscordSRV's linking code.
 
-## 43. Known limitations
+## 44. Known limitations
 
 - **Per-player text only in animated holograms, and it costs entities.** Normal holograms show the same text to everyone. In animated holograms, "each player sees their own copy" gives every nearby player their own text entity (hidden from everyone else), which is fine for a few holograms at spawn but not for hundreds.
 - **Items and blocks can't fade.** Minecraft only has opacity for text, so fade and keyframe opacity only affect text elements.

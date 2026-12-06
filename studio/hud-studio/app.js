@@ -718,6 +718,13 @@
     const ok = await S.download("hud.yml", new Blob([HM.dump(doc)], { type: "text/yaml" }));
     if (ok) S.toast("Downloaded hud.yml. Put it in plugins/PHUWMC and run /phuwmc reload hud." + exportWarning(), exportWarning() ? "bad" : "");
   };
+  // Studio Link: straight to the server (an admin applies it with /studio apply).
+  $("download").before(S.link.button(() => {
+    check();
+    const w = exportWarning();
+    if (w) S.toast("Sending anyway." + w, "bad");
+    return { file: "hud.yml", data: new Blob([HM.dump(doc)], { type: "text/yaml" }) };
+  }));
   $("copyYaml").onclick = async () => {
     check();
     const text = HM.dump(doc);
