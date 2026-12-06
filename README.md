@@ -103,7 +103,7 @@ plugins/PHUWMC/
   nametags.yml    rank lines above player names
   afk.yml         /afk and auto-AFK
   resourcepack.yml  sending the resource pack, self-hosting
-  resourcepack/   pack.zip from the generator goes here
+  resourcepack/   phuwmcpack.zip (the server's only pack) goes here
   commands.yml    /discord, game mode, /fly, private messages, which commands players see
   economy.yml     coins: names, starting balance, limits
   playtime.yml    saving playtime, hourly coin rewards, /playtimetop
@@ -294,7 +294,7 @@ Player4
 - **`update-interval-ticks`** controls refreshes for animations and ping. Set it to `0` to update only when someone joins, leaves or changes rank. Only text that actually changed is sent to players.
 
 
-**The server logo** sits above the title: the header starts with `%logo%`. PHUWMC adds the logo to your resource pack itself when it serves it (your `pack.zip` isn't changed), from `plugins/PHUWMC/resourcepack/logo.png`. Swap that PNG for any image and run `/resourcepack reload`. Its size and the space below it are `logo:` in `resourcepack.yml`. Without a resource pack, `%logo%` is simply empty.
+**The server logo** sits above the title: the header starts with `%logo%`. PHUWMC adds the logo to your resource pack itself when it serves it (your `phuwmcpack.zip` isn't changed), from `plugins/PHUWMC/resourcepack/logo.png`. Swap that PNG for any image and run `/resourcepack reload`. Its size and the space below it are `logo:` in `resourcepack.yml`. Without a resource pack, `%logo%` is simply empty.
 
 ## 7. MOTD (`motd.yml`)
 
@@ -869,7 +869,7 @@ The Creator Studio can send files straight to the server. **Nothing changes unti
 3. Send files with **Send to server**: in the Announcement Editor and HUD Studio next to Download, in the Hologram Animator's Export dialog, and **Send pack to server** in Rank Studio. Admins online are told, and `/studio status` lists what's waiting.
 4. `/studio apply [file]` checks each file, backs up the current one into `backups/<date>/`, puts the new one in place and reloads that part of the plugin. `/studio discard` throws them away.
 
-Only `announcements.yml`, `hud.yml`, `holograms/<name>.json` and `resourcepack/pack.zip` are accepted, each up to `max-upload-mb`. A wrong code or token is refused, and too many wrong tries from one address are blocked for a minute. `/studio unlink` forgets every linked Studio.
+Only `announcements.yml`, `hud.yml`, `holograms/<name>.json` and `resourcepack/phuwmcpack.zip` are accepted, each up to `max-upload-mb`. A wrong code or token is refused, and too many wrong tries from one address are blocked for a minute. `/studio unlink` forgets every linked Studio.
 
 ## 30. HUD (`hud.yml`, `/hud`)
 
@@ -916,7 +916,7 @@ Both are optional. PHUWMC finds them when they're installed, and `/phuwmc integr
 
 Minecraft's locator bar (above the hotbar, 1.21.6+) shows nearby players as coloured dots. With locator heads on, each player shows as **their own face**.
 
-- The bar can only draw pictures from the resource pack, so PHUWMC saves each player's face (cut from their skin, hat layer included) in `data/faces/` when they join, and adds the faces to the pack it serves (your `pack.zip` isn't changed).
+- The bar can only draw pictures from the resource pack, so PHUWMC saves each player's face (cut from their skin, hat layer included) in `data/faces/` when they join, and adds the faces to the pack it serves (your `phuwmcpack.zip` isn't changed).
 - A new face is in the pack from the next server restart or `/resourcepack reload`, so everyone online always has the same pack. Until then a brand-new player shows as a normal dot.
 - `color: white` keeps faces in their real colours (the bar tints its icons otherwise). Skins are downloaded again every `refresh-skins-every` (7 days).
 - Needs a resource pack and an online-mode server, since skins come from Mojang.
@@ -966,7 +966,7 @@ Open the file in any browser. It needs no install or internet, and it opens with
 - **+ Gap:** invisible spacing, including negative spacing, to fine-tune combinations such as `:admin::gap::star:`.
 - **Character settings:** each texture's character, height and ascent (vertical position) can be changed. "Centre on the text line" works these out for you.
 - **Preview:** shows the tab list, a nametag above a player and chat lines drawn with your textures, as you type. Lettering is an approximation of Minecraft's font.
-- **Export pack ZIP** builds the complete pack:
+- **Export phuwmcpack.zip** builds the complete pack:
   - `pack.mcmeta` (format 97 for 26.3)
   - `pack.png`
   - the font JSON
@@ -976,22 +976,36 @@ Open the file in any browser. It needs no install or internet, and it opens with
 
 ### 2. Install it
 
-1. Save the export as `plugins/PHUWMC/resourcepack/pack.zip`.
-2. Run `/resourcepack reload`. The console confirms how many textures it found.
+**The server's pack is always `plugins/PHUWMC/resourcepack/phuwmcpack.zip`.** No other file is read or sent. An older `pack.zip` is renamed to `phuwmcpack.zip` once (with a console line), other ZIPs in the folder are ignored with a warning, and the `served-pack.zip` copy older versions wrote is deleted.
+
+1. Put the export (`phuwmcpack.zip`) in `plugins/PHUWMC/resourcepack/`, or send it from Rank Studio with **Send pack to server** and run `/studio apply`.
+2. Run `/resourcepack reload`. The console prints one line: how many glyphs it found and from where, the pack's format and the server's, the size and SHA-1, how it is sent, and the result of the pack check.
 3. Use the textures anywhere, for example `prefix: "<glyph:helper>"` with `prefix-color: "white"`. White keeps a texture's real colours, because Minecraft tints textures with the text colour. `/resourcepack glyphs` lists every texture; click one to copy its tag.
+
+**The pack check.** Every time the pack loads, PHUWMC checks it the way Minecraft reads it and prints anything wrong in the console:
+- `pack.mcmeta`: present at the top of the ZIP (not inside a folder), a description, valid `min_format`/`max_format`, and whether they include the server's own format (read from the server jar, e.g. 97.1 for 26.3).
+- Every JSON file parses; fonts have valid providers; every bitmap's image exists, is a real PNG and splits evenly into its characters; `ascent` is not above `height`; no character is drawn twice in a font.
+- Every glyph name in `phuwmc-glyphs.json` points to a character the font really draws (otherwise `:name:` would show a box). A pack made without Rank Studio still gets glyph names: one per image, from its file name.
+- Sounds in `sounds.json` and textures in models that aren't in the pack, paths Minecraft ignores (capital letters, spaces), duplicate files, and the 250 MB limit.
+- A Rank Studio project file (`.phuwmcpack`, which is JSON) renamed to `.zip` is recognised and explained.
+
+Errors don't stop the pack being sent unless it can't be used at all (not a ZIP, no `pack.mcmeta`); then the previous pack stays.
 
 ### 3. How players get it (`resourcepack.yml`)
 
-- **Hosting (`hosting.mode: self-host`):** the plugin serves the ZIP itself from port **8163**. Open that port on your host, the same way as the game port.
-  - The download address is built from the address each player used to join. Set `public-address` if that doesn't reach the machine, for example behind a proxy.
-  - The plugin works out the SHA-1 checksum automatically.
-  - Alternatively, use `hosting.mode: url` and upload the ZIP somewhere yourself: upload `resourcepack/served-pack.zip` (your pack with PHUWMC's logo added), not `pack.zip`.
+- **Hosting (`hosting.mode: self-host`, the default):** the plugin serves the pack itself from port **8163**, at `http://<address>:8163/<sha1>/phuwmcpack.zip`. Open that port on your host, the same way as the game port.
+  - What is sent is `phuwmcpack.zip` plus PHUWMC's additions (the logo and the locator-bar faces), built in memory; `phuwmcpack.zip` itself is never changed or copied. The checksum sent is that of exactly those bytes. `phuwmc-additions: false` sends `phuwmcpack.zip` exactly as it is.
+  - When the pack changes, the previous version stays downloadable for 10 minutes, so a player sent the old link mid-update doesn't fail.
+  - The download address is built from the address each player used to join. Set `public-address` if that doesn't reach the machine: behind a proxy, or a domain with an SRV record (the domain's IP isn't the server's).
+- **Hosting (`hosting.mode: url`):** upload `phuwmcpack.zip` somewhere and put its **direct download** link in `hosting.url`. On every load PHUWMC downloads that link itself, checks it, and sends players the checksum and glyph names of what is really there, so they always match. If it differs from your local `phuwmcpack.zip`, or the link is broken or a web page, the console says so. PHUWMC can't add the logo or faces to a file it doesn't send, so `%logo%` stays empty in this mode (unless your pack has a glyph named `logo`).
 - **On join:** players are asked to download it (`prompt`, after `delay-ticks`).
 - **Required:** with `required: true`, players who decline are kicked with *"This server requires you to install the resource pack"*, plus instructions. They can rejoin and accept. A failed download gets its own message. Staff with `phuwmc.resourcepack.bypass` are never kicked.
 - **Changing the pack:** after `/resourcepack reload` with a new pack, everyone online gets it again (`resend-on-change`).
 - **Commands:**
   - `/resourcepack` lets players download it again.
   - `/resourcepack info` shows the file, checksum, hosting and download address.
+  - `/resourcepack check [player]` lists the check results, shows the exact link and SHA-1 a player is sent, then **downloads that link** from the server and says whether it matches. (Some hosts can't reach their own public address even when players can; then try the link in a browser.)
+- **When a player's download fails,** the console names the player, the link and the usual cause (port not open, wrong address, or a pack their game couldn't apply).
 
 **Limitations:**
 - **Players without the pack** see empty boxes where textures should be. The tab list and nametags look the same to every player, so they can't show text instead to just those players. That's why the pack is required by default.
@@ -1050,7 +1064,7 @@ The homepage groups the tools into categories:
     - `phuwmc-rankstudio.json`, the full project, so an exported pack can be reopened and edited
   - **Pack settings:** description, font id, format and icon.
 
-The exported pack is installed the same way as before: `plugins/PHUWMC/resourcepack/pack.zip`, then `/resourcepack reload`. The plugin's server test uses a pack exported from Rank Studio.
+The exported pack is `phuwmcpack.zip`: put it in `plugins/PHUWMC/resourcepack/` and run `/resourcepack reload` (or use **Send pack to server**). The plugin's server test uses a pack exported from Rank Studio.
 
 ### Hologram Animator
 
@@ -1200,6 +1214,7 @@ animations:
 | `/afk` (alias `/away`) | Toggle AFK | `phuwmc.afk` |
 | `/resourcepack` (alias `/rp`) | Download the resource pack again | `phuwmc.resourcepack` |
 | `/resourcepack info` / `glyphs` | Pack details / list textures | `phuwmc.resourcepack.admin` |
+| `/resourcepack check [player]` | Check the pack and test-download the link a player gets | `phuwmc.resourcepack.admin` |
 | `/resourcepack send <player\|all>` | Send the pack again | `phuwmc.resourcepack.admin` |
 | `/resourcepack reload` | Reload resourcepack.yml and the pack file | `phuwmc.resourcepack.admin` |
 | `/discord` | Discord invite | `phuwmc.discord` |

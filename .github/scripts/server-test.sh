@@ -146,7 +146,8 @@ for p in somethingelse.zip pack.zip "$PACK_SHA.zip" "0000/phuwmcpack.zip"; do
   curl -s -o /dev/null -w "%{http_code} " "http://127.0.0.1:8163/$p"
 done | tee http-404.txt; echo
 SERVED_SHA=$(sha1sum served.zip | cut -d' ' -f1)
-echo "expected $PACK_SHA served $SERVED_SHA"
+FILE_SHA=$(sha1sum plugins/PHUWMC/resourcepack/phuwmcpack.zip | cut -d' ' -f1)
+echo "expected $PACK_SHA served $SERVED_SHA; phuwmcpack.zip $FILE_SHA (was $ORIGINAL_SHA)"
 SERVER_FORMAT=$(sed -n 's/.*uses resource pack format \([0-9.]*\)\..*/\1/p' "$LOG" | head -1)
 echo "server resource pack format: $SERVER_FORMAT"
 python3 -I "$ROOT/.github/scripts/validate-pack.py" served.zip "$SERVER_FORMAT" > served-validate.txt 2>&1; echo "exit $?" >> served-validate.txt
@@ -431,7 +432,7 @@ check "grep -q 'Could not download hosting.url (http://127.0.0.1:8099/files/miss
 check "[ \"\$(grep -c 'Resource pack phuwmcpack.zip loaded: 35 glyphs' '$LOG')\" -ge 2 ]" "back to self-host, the pack is served again with its additions"
 check "grep -q 'Renamed resourcepack/pack.zip to phuwmcpack.zip' '$LOG' && [ ! -e plugins/PHUWMC/resourcepack/pack.zip ] && [ -f plugins/PHUWMC/resourcepack/phuwmcpack.zip ]" "an old pack.zip is renamed to phuwmcpack.zip, once"
 check "grep -q 'Removed resourcepack/served-pack.zip' '$LOG' && [ ! -e plugins/PHUWMC/resourcepack/served-pack.zip ] && [ \$(ls plugins/PHUWMC/resourcepack/*.zip | wc -l) -eq 1 ]" "the old served-pack.zip copy is removed, and phuwmcpack.zip is the only ZIP left"
-check "[ \"\$(sha1sum plugins/PHUWMC/resourcepack/phuwmcpack.zip | cut -d' ' -f1)\" = '$ORIGINAL_SHA' ] && [ -n '$PACK_SHA' ] && [ '$PACK_SHA' != '$ORIGINAL_SHA' ]" "phuwmcpack.zip itself is never changed; what is sent has the logo added (and its own checksum)"
+check "[ '$FILE_SHA' = '$ORIGINAL_SHA' ] && [ -n '$PACK_SHA' ] && [ '$PACK_SHA' != '$ORIGINAL_SHA' ]" "phuwmcpack.zip itself is never changed; what is sent has the logo added (and its own checksum)"
 check "grep -qE \"uses resource pack format 9[0-9]\" '$LOG'" "the server's real resource pack format is read from the 26.3 jar ($SERVER_FORMAT)"
 check "grep -q 'exit 0' served-validate.txt && grep -q 'errors=0' served-validate.txt" "an independent check of the pack players download finds no errors (format, fonts, images, glyph names)"
 check "[ \"\$(sha1sum current.zip | cut -d' ' -f1)\" = '$PACK_SHA' ]" "/phuwmcpack.zip on the pack server is the current version"
@@ -625,7 +626,7 @@ check "grep -q 'Took the .*Build Team tag from Tester' '$OUT4' && grep -q 'Teste
 # Studio Link.
 check "grep -q 'Listening on port 8164' '$LOG' && [ -n '$CODE' ]" "Studio Link starts and /studio link gives a code"
 check "grep -q 'project as pack: (422' '$STUDIO' && grep -q 'project file' '$STUDIO'" "Studio Link refuses a Rank Studio project file sent as the pack, and says what it is"
-check "grep -q \"old pack name: (200, {'ok': True, 'staged': 'resourcepack/phuwmcpack.zip'}\" '$STUDIO'" "a pack sent under the old name pack.zip is saved as resourcepack/phuwmcpack.zip"
+check "grep -q \"old pack name: (200, {'ok': True, 'staged': 'resourcepack/phuwmcpack.zip'\" '$STUDIO'" "a pack sent under the old name pack.zip is saved as resourcepack/phuwmcpack.zip"
 check "grep -q \"wrong code: (403\" '$STUDIO' && grep -q 'pair: 200' '$STUDIO' && grep -q 'reuse code: 403' '$STUDIO'" "pairing needs the right code, which works only once"
 check "grep -q 'no token: 401' '$STUDIO' && grep -q 'bad name: (400' '$STUDIO' && grep -q 'bad yaml: (422' '$STUDIO'" "uploads need the token, only known files, and valid YAML"
 check "grep -q 'upload: (200' '$STUDIO' && grep \"'waiting'\" '$STUDIO' | grep -F \"'hud.yml'\" | grep -qF \"'resourcepack/phuwmcpack.zip'\"" "uploads wait in the inbox"
