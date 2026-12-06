@@ -41,7 +41,11 @@ public final class DefaultsUpgrade {
             // The moderation menus' duration slider presets (1 minute to 30 days, permanent).
             new Upgrade("duration-picker", List.of("moderation-gui.yml")),
             // The server logo above PHUWMC in the tab list header.
-            new Upgrade("tab-logo", List.of("tab.yml")));
+            new Upgrade("tab-logo", List.of("tab.yml")),
+            // The player's name under the rank tags on nametags (the vanilla name is hidden), sitting lower.
+            new Upgrade("nametag-name", List.of("nametags.yml")),
+            // A little blank space above the logo in the tab list header.
+            new Upgrade("tab-logo-space", List.of("tab.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

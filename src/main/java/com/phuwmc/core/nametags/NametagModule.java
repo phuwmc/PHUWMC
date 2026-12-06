@@ -62,7 +62,7 @@ public final class NametagModule extends Module implements Listener {
 
     public record Settings(List<String> lines, double height, double scale, String background, boolean shadow,
                            boolean seeThrough, double viewRange, boolean hideOwn, int sneakOpacity,
-                           int updateIntervalTicks, int smoothingTicks, boolean ride) {
+                           int updateIntervalTicks, int smoothingTicks, boolean ride, boolean hideVanillaName) {
         static Settings from(Cfg cfg) {
             return new Settings(
                     cfg.lines("lines"),
@@ -76,7 +76,8 @@ public final class NametagModule extends Module implements Listener {
                     cfg.integer("sneak-opacity-percent", 0, 100),
                     cfg.integer("update-interval-ticks", 0, 72000),
                     cfg.integer("smoothing-ticks", 0, 10),
-                    cfg.choice("mode", "ride", "follow").equals("ride"));
+                    cfg.choice("mode", "ride", "follow").equals("ride"),
+                    cfg.bool("hide-vanilla-name"));
         }
     }
 
@@ -87,11 +88,12 @@ public final class NametagModule extends Module implements Listener {
         final Set<UUID> hiddenFrom = new HashSet<>();
     }
 
-    public static final String SELF = "phuwmc.nametag.self";
+    /** The scoreboard team that hides Minecraft's own name above players (PHUWMC's tag shows it instead). */
+    static final String TEAM = "phuwmc_names";
 
     private final ConfigFile file;
     private final NamespacedKey key;
-    /** Each player's own choice (/nametag on|off), saved with their player data. */
+    /** The old per-player choice from the removed /nametag command; cleared when seen. */
     private final NamespacedKey ownKey;
     private Settings settings;
     private final Map<UUID, Tag> tags = new HashMap<>();
@@ -127,6 +129,71 @@ public final class NametagModule extends Module implements Listener {
     @Override
     protected void onDisable() {
         removeAll();
+        removeTeams();
+    }
+
+    // ---- Hiding Minecraft's own name ----------------------------------------------------
+
+    /**
+     * Minecraft draws each player's name above their head by itself. PHUWMC's tag has the name in
+     * it (under the rank tags, centred with them), so the vanilla name is hidden with a scoreboard
+     * team whose name tags are "never" shown, on every scoreboard players are looking at (the
+     * server's, and the HUD's own sidebar boards). Players already in another plugin's team on a
+     * board are left in it.
+     */
+    private void syncTeams() {
+        boolean hide = settings.hideVanillaName();
+        Set<org.bukkit.scoreboard.Scoreboard> boards = new HashSet<>();
+        boards.add(plugin.getServer().getScoreboardManager().getMainScoreboard());
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            boards.add(p.getScoreboard());
+        }
+        for (org.bukkit.scoreboard.Scoreboard board : boards) {
+            org.bukkit.scoreboard.Team team = board.getTeam(TEAM);
+            if (!hide) {
+                if (team != null) {
+                    team.unregister();
+                }
+                continue;
+            }
+            if (team == null) {
+                team = board.registerNewTeam(TEAM);
+                team.setOption(org.bukkit.scoreboard.Team.Option.NAME_TAG_VISIBILITY, org.bukkit.scoreboard.Team.OptionStatus.NEVER);
+                team.setCanSeeFriendlyInvisibles(false);
+                team.setAllowFriendlyFire(true);
+            }
+            for (Player p : plugin.getServer().getOnlinePlayers()) {
+                String name = p.getName();
+                org.bukkit.scoreboard.Team current = board.getEntryTeam(name);
+                if (current == null) {
+                    team.addEntry(name);
+                } else if (!current.equals(team) && warnedTeam.add(name + "@" + current.getName())) {
+                    plugin.getLogger().info("[Nametags] " + name + " is in the scoreboard team '" + current.getName()
+                            + "' (another plugin's), so their vanilla name isn't hidden; they may show two names.");
+                }
+            }
+            for (String entry : new HashSet<>(team.getEntries())) {
+                if (plugin.getServer().getPlayerExact(entry) == null) {
+                    team.removeEntry(entry);
+                }
+            }
+        }
+    }
+
+    private final Set<String> warnedTeam = new HashSet<>();
+
+    private void removeTeams() {
+        Set<org.bukkit.scoreboard.Scoreboard> boards = new HashSet<>();
+        boards.add(plugin.getServer().getScoreboardManager().getMainScoreboard());
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            boards.add(p.getScoreboard());
+        }
+        for (org.bukkit.scoreboard.Scoreboard board : boards) {
+            org.bukkit.scoreboard.Team team = board.getTeam(TEAM);
+            if (team != null) {
+                team.unregister();
+            }
+        }
     }
 
     // ---- Main loop --------------------------------------------------------------------
@@ -135,6 +202,9 @@ public final class NametagModule extends Module implements Listener {
         ticks++;
         boolean refreshText = settings.updateIntervalTicks() > 0 && ticks % settings.updateIntervalTicks() == 0;
         boolean refreshVisibility = ticks % 20 == 0;
+        if (refreshVisibility) {
+            syncTeams();
+        }
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             Tag tag = tags.get(player.getUniqueId());
             if (tag == null || refreshText) {
@@ -196,7 +266,7 @@ public final class NametagModule extends Module implements Listener {
     private Tag updateText(Player player, Tag tag) {
         Rank rank = plugin.rankOf(player.getUniqueId());
         List<String> lines = rank != null && !rank.nametagLines().isEmpty() ? rank.nametagLines() : settings.lines();
-        Component text = Text.parse(plugin.placeholders().apply(String.join("\n", lines), player));
+        Component text = render(lines, player);
         if (PlainTextComponentSerializer.plainText().serialize(text).isBlank()) {
             if (tag != null) {
                 removeDisplay(tag);
@@ -222,6 +292,23 @@ public final class NametagModule extends Module implements Listener {
             }
         }
         return tag;
+    }
+
+    /**
+     * The tag's text: each line on its own, without lines that come out empty (a Guest has no rank
+     * tag, so only their name shows) and without spaces at either end of a line, so every line is
+     * centred on what is really drawn: rank and extra tags as one group, the name under them.
+     */
+    Component render(List<String> lines, Player player) {
+        List<Component> out = new java.util.ArrayList<>();
+        for (String line : lines) {
+            String filled = plugin.placeholders().apply(line, player).strip();
+            Component c = Text.parse(filled);
+            if (!PlainTextComponentSerializer.plainText().serialize(c).isBlank()) {
+                out.add(c);
+            }
+        }
+        return Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), out);
     }
 
     /** Forces a re-render now (rank change, AFK change, join). */
@@ -310,67 +397,9 @@ public final class NametagModule extends Module implements Listener {
         }
     }
 
-    /** Whether a player sees their own tag (in third person): their choice, else hide-own-tag. */
+    /** Whether a player sees their own tag (in third person): hide-own-tag in nametags.yml. */
     public boolean seesOwnTag(Player p) {
-        Byte choice = p.getPersistentDataContainer().get(ownKey, PersistentDataType.BYTE);
-        return choice != null ? choice == 1 : !settings.hideOwn();
-    }
-
-    /** Saves a player's choice and applies it at once. */
-    public void setSeesOwnTag(Player p, boolean see) {
-        p.getPersistentDataContainer().set(ownKey, PersistentDataType.BYTE, (byte) (see ? 1 : 0));
-        Tag tag = tags.get(p.getUniqueId());
-        if (tag != null) {
-            syncVisibility(p, tag);
-        }
-    }
-
-    // ---- /nametag ---------------------------------------------------------------------
-
-    public static java.util.List<com.phuwmc.core.core.CoreCommand> commands(PHUWMCCore plugin, NametagModule module) {
-        return java.util.List.of(new NametagCommand(plugin, module));
-    }
-
-    /** /nametag [on|off] (also /nametag self [on|off]): see your own rank tag in third person, or not. */
-    static final class NametagCommand extends com.phuwmc.core.core.CoreCommand {
-        private final NametagModule module;
-
-        NametagCommand(PHUWMCCore plugin, NametagModule module) {
-            super(plugin, "nametag", "Show or hide your own rank tag (third-person view)", java.util.List.of(),
-                    "nametags", SELF);
-            this.module = module;
-        }
-
-        @Override
-        protected void run(org.bukkit.command.CommandSender sender, String[] args) {
-            Player p = requirePlayer(sender);
-            if (p == null) {
-                return;
-            }
-            String arg = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
-            if (args.length > 0 && arg.equals("self")) {
-                arg = "";
-            }
-            boolean see;
-            switch (arg) {
-                case "" -> see = !module.seesOwnTag(p);
-                case "on", "show" -> see = true;
-                case "off", "hide" -> see = false;
-                default -> {
-                    messages().send(p, "usage", net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed(
-                            "usage", "/nametag [on|off]"));
-                    return;
-                }
-            }
-            module.setSeesOwnTag(p, see);
-            messages().send(p, see ? "nametags.self-shown" : "nametags.self-hidden");
-        }
-
-        @Override
-        protected java.util.List<String> complete(org.bukkit.command.CommandSender sender, String[] args) {
-            return args.length == 1 ? java.util.List.of("on", "off", "self") : args.length == 2 && args[0].equalsIgnoreCase("self")
-                    ? java.util.List.of("on", "off") : java.util.List.of();
-        }
+        return !settings.hideOwn();
     }
 
     private void removeDisplay(Tag tag) {
@@ -391,6 +420,8 @@ public final class NametagModule extends Module implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
+        // The removed /nametag command saved a choice on the player; it no longer applies.
+        event.getPlayer().getPersistentDataContainer().remove(ownKey);
         refresh(event.getPlayer());
         // The new player must not see tags of players hidden from them.
         for (Map.Entry<UUID, Tag> entry : tags.entrySet()) {

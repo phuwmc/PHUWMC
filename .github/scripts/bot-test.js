@@ -95,6 +95,10 @@ function join(name) {
         session.actionbars.push(typeof data.text === "string" ? data.text : JSON.stringify(data));
       }
     });
+    // The scoreboard team that hides Minecraft's own name (PHUWMC's tag shows it instead).
+    bot._client.on("teams", (p) => {
+      if (p.team === "phuwmc_names") (session.nameTeam = session.nameTeam || []).push({ mode: p.mode, visibility: p.nameTagVisibility, players: p.players });
+    });
     // Whether the server lets this player fly (abilities flag 0x04 "may fly").
     bot._client.on("abilities", (p) => { session.mayFly = !!(p.flags & 4); session.abilityUpdates = (session.abilityUpdates || 0) + 1; });
     // Sounds as sent (category 8 = ambient). Names can be mislabelled after translating versions.
@@ -315,11 +319,12 @@ async function say(bot, text, wait = 2600) {
     await say(staff.bot, "/gmc");
     await say(staff.bot, "/gms", 3000);
     fly.afterGamemode = !!staff.session.mayFly;
-    // Each player can hide their own rank tag (/nametag off); the choice is remembered.
+    // /nametag was removed: it's an unknown command now, and the tag (rank, then the name) stays.
     const tagOf = (b) => Object.values(b.entities).find((e) => e.name === "text_display" && deepText(e.metadata).join("").includes("MOD"));
     const own = (result.ownToggle = {});
     await say(staff.bot, "/nametag off", 2000);
     own.afterOff = !!tagOf(staff.bot);
+    own.text = tagOf(staff.bot) ? deepText(tagOf(staff.bot).metadata).join("|") : "";
     staff.bot.quit();
     await sleep(3000);
     const staff2 = await join("Staffer");
@@ -327,9 +332,7 @@ async function say(bot, text, wait = 2600) {
     await sleep(5000);
     fly.afterRejoin = !!staff2.session.mayFly;
     own.afterRejoin = !!tagOf(staff2.bot);
-    await say(staff2.bot, "/nametag on", 2000);
-    own.afterOn = !!tagOf(staff2.bot);
-    own.messages = staff.session.messages.concat(staff2.session.messages).filter((m) => /own rank tag/i.test(m));
+    own.messages = staff.session.messages.concat(staff2.session.messages).filter((m) => /Unknown or incomplete command/i.test(m));
     await say(staff2.bot, "/fly");
     fly.off = !!staff2.session.mayFly;
     fly.messages = staff.session.messages.concat(staff2.session.messages).filter((m) => /Flight|fly/i.test(m));

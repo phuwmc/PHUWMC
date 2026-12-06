@@ -220,6 +220,13 @@ resourcepack:
     - "<gray>Hosting: <white><hosting></white>"
     - "<gray>Download address: <white><url></white>"
 
+# ---- /glyphs ----
+glyphs:
+  none: "<red>The resource pack has no glyphs loaded. <gray>Check <white>/resourcepack check</white>."
+  no-match: "<red>No glyph names contain <white><filter></white>."
+  header: "<brand><bold>Glyphs</bold></brand> <gray>(<count>) from the resource pack. Hover for details, <white>click one to copy</white> its :name: to your clipboard."
+  footer: "<dark_gray>Paste with Ctrl+V. Use :name: (or \\<glyph:name>) in chat, ranks.yml, holograms, the tab list... <gray>/glyphs \\<part of a name></gray> narrows the list."
+
 # ---- Multiplayer sleep (sleep.yml) ----
 # <player> who went to bed, <sleeping>, <needed>, <more> (still needed), <percentage>
 sleep:
@@ -399,10 +406,6 @@ hud:
   shown: "<gray>Your <white><part></white> is showing again."
   title-sent: "<gray>Title shown to <white><count></white> player(s)."
 
-# ---- Nametags ----
-nametags:
-  self-shown: "<gray>You'll now see your own rank tag in third-person view (F5). <dark_gray>/nametag off to hide it"
-  self-hidden: "<gray>Your own rank tag is now hidden from you; others still see it. <dark_gray>/nametag on to show it"
 
 # ---- Teams (settings in teams.yml) ----
 teams:

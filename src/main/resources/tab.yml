@@ -28,6 +28,8 @@ update-interval-ticks: 20
 header:
   enabled: true
   lines:
+    # A blank line first gives the logo a little room above it (add more "" for more).
+    - ""
     # %logo% = the server logo from the resource pack, with space below it (empty without a pack).
     - "%logo%"
     - "%animation:title%"

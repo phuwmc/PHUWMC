@@ -37,6 +37,7 @@ permissions:
       phuwmc.spawn.bypass: true
       phuwmc.resourcepack.admin: true
       phuwmc.graves.admin: true
+      phuwmc.glyphs: true
       phuwmc.staff: true
       phuwmc.gamemode.others: true
       phuwmc.fly.others: true
@@ -294,9 +295,6 @@ permissions:
   phuwmc.rank.tag:
     description: /rank tag add|remove - give or take extra tags such as Build Team
     default: op
-  phuwmc.nametag.self:
-    description: /nametag on|off - see your own rank tag in third-person view, or not
-    default: true
   phuwmc.team:
     description: /team - create, join and manage teams
     default: true
@@ -309,6 +307,9 @@ permissions:
   phuwmc.graves:
     description: /graves - your graves; collecting your own grave
     default: true
+  phuwmc.glyphs:
+    description: /glyphs - every glyph in the resource pack, click to copy (Admins)
+    default: op
   phuwmc.tpa:
     description: /tpa, /tpahere, /tpaccept, /tpdeny, /tpacancel, /tptoggle
     default: true

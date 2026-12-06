@@ -3,22 +3,32 @@
 # ==============================================================
 # Apply changes with /phuwmc reload nametags
 #
-#        [Helper]        <- this module (any lines you like)
-#        PlayerName      <- the normal Minecraft name
+#      [BT] [ADMIN]      <- the rank tag, with any extra tags (Build Team...) to its left
+#       PlayerName       <- the player's name, in their rank's name colour
+#
+# Both are one text above the head, every line centred, so the tags and the name line up
+# as one group whatever their widths. Minecraft's own name is hidden (hide-vanilla-name)
+# so the name doesn't show twice. Lines that come out empty are left out (a Guest has no
+# rank tag, so only the name shows), and spaces at the ends of a line are ignored.
 #
 # Lines use MiniMessage: colours, HEX, gradients, Unicode symbols and
 # resource pack textures (<glyph:name> or :name:).
 # Placeholders: %rank_tag% (the rank prefix), %rank%, %rank_name%,
 # %player_name%, %player_name_colored%, %afk%, %animation:<name>% and more.
 # Individual ranks can use their own lines with 'nametag:' in ranks.yml.
-# Players whose lines come out empty (e.g. Guest, who has no prefix) get no extra tag.
 
 lines:
   - "%rank_tag%%afk%"
+  - "%player_name_colored%"
 
-# Height above the player's head, in blocks. Raise it if the tag overlaps the
-# normal name, lower it to bring it closer.
-height: 0.8
+# Hide Minecraft's own name above players (done with a scoreboard team), since the lines
+# above show the name. false = keep it (then take %player_name_colored% out of lines).
+# Players another plugin has put in its own scoreboard team keep their vanilla name.
+hide-vanilla-name: true
+
+# Height above the player's head, in blocks (the bottom line sits about where Minecraft's
+# own name would be).
+height: 0.3
 
 # Text size (1.0 = the same size as the normal name).
 scale: 1.0
@@ -37,10 +47,8 @@ sneak-opacity-percent: 40
 # How far away tags can be seen (1.0 = normal entity range).
 view-range: 1.0
 
-# false = you see your own rank tag above your head in third-person view (F5).
-# true = only other players see it.
-# This is the default: each player can choose for themselves with /nametag on|off
-# (phuwmc.nametag.self, everyone), and their choice is remembered.
+# false = you see your own tag above your head in third-person view (F5).
+# true = only other players see it. (Minecraft never shows you your own vanilla name.)
 hide-own-tag: false
 
 # How often (in ticks) the text is redrawn for animations and placeholders.

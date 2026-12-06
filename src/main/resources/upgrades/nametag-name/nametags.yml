@@ -1,0 +1,60 @@
+# ==============================================================
+#  PHUWMC Core - nametags (rank shown above player names)
+# ==============================================================
+# Apply changes with /phuwmc reload nametags
+#
+#        [Helper]        <- this module (any lines you like)
+#        PlayerName      <- the normal Minecraft name
+#
+# Lines use MiniMessage: colours, HEX, gradients, Unicode symbols and
+# resource pack textures (<glyph:name> or :name:).
+# Placeholders: %rank_tag% (the rank prefix), %rank%, %rank_name%,
+# %player_name%, %player_name_colored%, %afk%, %animation:<name>% and more.
+# Individual ranks can use their own lines with 'nametag:' in ranks.yml.
+# Players whose lines come out empty (e.g. Guest, who has no prefix) get no extra tag.
+
+lines:
+  - "%rank_tag%%afk%"
+
+# Height above the player's head, in blocks. Raise it if the tag overlaps the
+# normal name, lower it to bring it closer.
+height: 0.8
+
+# Text size (1.0 = the same size as the normal name).
+scale: 1.0
+
+# default = Minecraft's dark box (like the normal name); none = no box;
+# or "#RRGGBB" / "#AARRGGBB".
+background: default
+shadow: false
+
+# Show the tag through walls, like the normal name does (it stops while the player sneaks).
+see-through-walls: true
+
+# Sneaking players' tags fade to this opacity.
+sneak-opacity-percent: 40
+
+# How far away tags can be seen (1.0 = normal entity range).
+view-range: 1.0
+
+# false = you see your own rank tag above your head in third-person view (F5).
+# true = only other players see it.
+# This is the default: each player can choose for themselves with /nametag on|off
+# (phuwmc.nametag.self, everyone), and their choice is remembered.
+hide-own-tag: false
+
+# How often (in ticks) the text is redrawn for animations and placeholders.
+# Rank and AFK changes always update immediately. 0 = only on changes.
+update-interval-ticks: 20
+
+# ride   = the tag rides on the player, so it moves exactly with them, with no delay,
+#          also in your own third-person view. Teleports drop it for a moment and it
+#          is put straight back.
+# follow = the tag is moved to the player every tick. It can trail a little behind
+#          (by the player's ping). Use this only if another plugin has trouble with
+#          players carrying a passenger.
+mode: ride
+
+# Movement smoothing in ticks (follow mode only). 3 matches how other players' movement is smoothed,
+# so the tag keeps up with the player. 0 = no smoothing (jumpy).
+smoothing-ticks: 3

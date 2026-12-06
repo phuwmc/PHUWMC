@@ -84,6 +84,13 @@ function join(name) {
       if (n === "position" || n === "position_look" || n === "look" || n === "flying") return;
       write(n, data);
     };
+    bot.rawWrite = write;
+    bot._client.on("packet", (data, meta) => {
+      if (meta.name === "action_bar" || meta.name === "set_action_bar_text" || (meta.name === "system_chat" && (data.isActionBar || data.overlay))) {
+        rec.actionbars.push(deepText(data).join(""));
+      }
+      if (meta.name === "acknowledge_player_digging" || meta.name === "block_changed_ack") (rec.acks = rec.acks || []).push(data.sequenceId || data.sequence || 1);
+    });
     bot.on("messagestr", (msg, position) => {
       if (position === "game_info") rec.actionbars.push(msg); else rec.messages.push(msg);
     });
@@ -100,6 +107,19 @@ function join(name) {
   });
 }
 async function say(bot, text, wait = 1800) { bot.chat(text); await sleep(wait); }
+// Tell the server exactly where the bot is (the server's own idea of it), so it accepts block clicks.
+function nudge(bot) {
+  try {
+    const p = bot.entity.position;
+    bot.rawWrite("position_look", { x: p.x, y: p.y, z: p.z, yaw: bot.entity.yaw, pitch: bot.entity.pitch, onGround: true,
+      flags: { onGround: true, hasHorizontalCollision: false } });
+  } catch (e) { result.errors.push("nudge: " + e.message); }
+}
+async function use(bot, block, face) {
+  nudge(bot);
+  await sleep(300);
+  await bot.activateBlock(block, face);
+}
 const pos = (bot) => bot.entity ? { x: +bot.entity.position.x.toFixed(2), y: +bot.entity.position.y.toFixed(2), z: +bot.entity.position.z.toFixed(2) } : null;
 
 // The test portal: a staircase-shaped inside (not a rectangle), in the plane z = Z0.
@@ -132,11 +152,13 @@ async function phaseA() {
   await rc("sleep", "time set 13000");
   await sleep(1500);
   try {
+    nudge(sleeper);
+    await sleep(300);
     await sleeper.sleep(sleeper.blockAt(new Vec3(0, -60, 0)));
     result.slept = true;
   } catch (e) { result.errors.push("sleep: " + e.message); }
   await sleep(9000);
-  result.daytime = await rc("sleep", "time query daytime");
+  result.sleepLog = (fs.readFileSync(CONSOLE, "utf8").match(/\[Sleep\].*/g) || []).slice(-5);
 
   // ---- Homes ----
   await say(walker, "/home set base");
@@ -218,7 +240,7 @@ async function phaseA() {
     result.graveBlock = await rc("grave", `execute if block ${g.x} ${g.y} ${g.z} minecraft:player_head`);
     await rc("grave", `tp Sleeper ${g.x + 0.5} ${g.y} ${g.z + 2.5}`);
     await sleep(2000);
-    try { await sleeper.activateBlock(sleeper.blockAt(new Vec3(g.x, g.y, g.z))); } catch (e) { result.errors.push("sleeper click grave: " + e.message); }
+    try { await use(sleeper, sleeper.blockAt(new Vec3(g.x, g.y, g.z))); } catch (e) { result.errors.push("sleeper click grave: " + e.message); }
     await sleep(2000);
     result.graveBlockAfterOther = await rc("grave", `execute if block ${g.x} ${g.y} ${g.z} minecraft:player_head`);
   }
@@ -237,7 +259,7 @@ async function phaseB(prev) {
     await rc("grave", `tp Walker ${g.x + 0.5} ${g.y} ${g.z + 2.5}`);
     await sleep(2500);
     result.nameAbove = Object.values(walker.entities).filter((e) => e.name === "text_display").map((e) => deepText(e.metadata).join("")).filter((t) => t.includes("grave"));
-    try { await walker.activateBlock(walker.blockAt(new Vec3(g.x, g.y, g.z))); } catch (e) { result.errors.push("walker click grave: " + e.message); }
+    try { await use(walker, walker.blockAt(new Vec3(g.x, g.y, g.z))); } catch (e) { result.errors.push("walker click grave: " + e.message); }
     await sleep(2500);
     result.sword = await rc("grave", 'data get entity Walker Inventory[{id:"minecraft:diamond_sword"}]');
     result.cobble = await rc("grave", 'data get entity Walker Inventory[{id:"minecraft:cobblestone"}].count');
@@ -262,7 +284,7 @@ async function phaseB(prev) {
     await sleep(2000);
     try {
       if (flint()) await walker.equip(flint(), "hand");
-      await walker.activateBlock(walker.blockAt(new Vec3(X, PY - 1, PZ)), new Vec3(0, 1, 0));
+      await use(walker, walker.blockAt(new Vec3(X, PY - 1, PZ)), new Vec3(0, 1, 0));
     } catch (e) { result.errors.push("light " + key + ": " + e.message); }
     await sleep(2000);
     result[key] = [];
@@ -271,8 +293,8 @@ async function phaseB(prev) {
   // Travel stays vanilla: a pig walks through to the Nether.
   await rc("portal", `summon minecraft:pig ${PX + 0.5} ${PY} ${PZ + 0.5} {Tags:["portaltest"],NoAI:1b}`);
   await sleep(20000);
-  result.pigInNether = await rc("portal", 'execute in minecraft:the_nether if entity @e[tag=portaltest]');
-  result.pigInOverworld = await rc("portal", 'execute in minecraft:overworld if entity @e[tag=portaltest]');
+  result.pigInNether = await rc("portal", 'execute in minecraft:the_nether positioned 0 64 0 if entity @e[tag=portaltest,distance=0..100000]');
+  result.pigInOverworld = await rc("portal", 'execute in minecraft:overworld positioned 0 -60 0 if entity @e[tag=portaltest,distance=0..100000]');
   result.portalStill = await rcon(`execute if block ${PX} ${PY} ${PZ} minecraft:nether_portal`);
   walker.quit();
   await sleep(1000);
