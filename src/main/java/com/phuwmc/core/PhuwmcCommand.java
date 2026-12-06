@@ -29,6 +29,7 @@ final class PhuwmcCommand extends CoreCommand {
             case "reload" -> reload(sender, args);
             case "info" -> info(sender);
             case "parse" -> parse(sender, args);
+            case "integrations" -> integrations(sender, args);
             default -> messages().sendList(sender, "phuwmc.help");
         }
     }
@@ -72,6 +73,86 @@ final class PhuwmcCommand extends CoreCommand {
         }
     }
 
+    /**
+     * /phuwmc integrations [player | x y z [world]]: which optional plugins PHUWMC works with right now,
+     * the WorldGuard regions at a spot, and a balance read back through nightcore.
+     */
+    private void integrations(CommandSender sender, String[] args) {
+        if (!require(sender, INFO)) {
+            return;
+        }
+        var pm = plugin.getServer().getPluginManager();
+        org.bukkit.Location at = sender instanceof org.bukkit.entity.Player p ? p.getLocation() : null;
+        java.util.UUID who = sender instanceof org.bukkit.entity.Player p ? p.getUniqueId() : null;
+        String whoName = sender.getName();
+        if (args.length >= 4) {
+            try {
+                org.bukkit.World world = args.length >= 5 ? plugin.getServer().getWorld(args[4])
+                        : at != null ? at.getWorld() : plugin.getServer().getWorlds().getFirst();
+                if (world == null) {
+                    sender.sendMessage(Text.parse("<red>No world called " + Text.escape(args[4]) + "."));
+                    return;
+                }
+                at = new org.bukkit.Location(world, Double.parseDouble(args[1]), Double.parseDouble(args[2]), Double.parseDouble(args[3]));
+            } catch (NumberFormatException e) {
+                sender.sendMessage(Text.parse("<red>Use /phuwmc integrations [player | x y z [world]]"));
+                return;
+            }
+        } else if (args.length >= 2) {
+            var target = plugin.resolveKnown(args[1]);
+            if (target == null) {
+                sender.sendMessage(Text.parse("<red>No player called " + Text.escape(args[1]) + " has joined this server."));
+                return;
+            }
+            who = target.uuid();
+            whoName = args[1];
+            org.bukkit.entity.Player online = plugin.getServer().getPlayer(target.uuid());
+            at = online != null ? online.getLocation() : null;
+        }
+        List<String> lines = new ArrayList<>();
+        lines.add("<gold>PHUWMC integrations</gold>");
+        lines.add(line("PlaceholderAPI", pm.getPlugin("PlaceholderAPI"),
+                plugin.placeholders().hasPapi() ? "<green>hooked</green>: %phuwmc_...% works in other plugins" : "<red>installed but not hooked</red>"));
+        String wg;
+        if (!com.phuwmc.core.integrations.WorldGuardBridge.active()) {
+            wg = "<red>installed but its regions can't be read</red> (see the startup log)";
+        } else if (at == null) {
+            wg = "<green>hooked</green> (give a player online or x y z to see the regions there)";
+        } else {
+            List<String> regions = com.phuwmc.core.integrations.WorldGuardBridge.regionsAt(at);
+            wg = "<green>hooked</green>: regions at " + at.getWorld().getName() + " " + at.getBlockX() + " " + at.getBlockY() + " "
+                    + at.getBlockZ() + ": " + (regions.isEmpty() ? "none" : Text.escape(String.join(", ", regions)));
+        }
+        lines.add(line("WorldGuard", pm.getPlugin("WorldGuard"), wg));
+        String nc;
+        String id = com.phuwmc.core.integrations.NightcoreBridge.id();
+        if (id == null) {
+            nc = plugin.economy() == null || !plugin.economy().isEnabled() ? "<red>coins are off</red> (economy module)"
+                    : "<red>coins not added</red> (economy.yml nightcore.enabled, or see the startup log)";
+        } else {
+            nc = "<green>hooked</green>: coins are the currency '" + id + "'";
+            Double bal = who == null ? null : com.phuwmc.core.integrations.NightcoreBridge.balance(who);
+            if (bal != null) {
+                nc += "; " + Text.escape(whoName) + " has " + Text.escape(com.phuwmc.core.core.Currency.plain(bal.longValue())) + " through nightcore";
+            }
+        }
+        lines.add(line("nightcore", pm.getPlugin("nightcore"), nc));
+        lines.add(line("FancyNpcs", pm.getPlugin("FancyNpcs"), "<green>installed</green>: use %phuwmc_...% in NPC text (needs PlaceholderAPI)"));
+        lines.add(line("DiscordSRV", pm.getPlugin("DiscordSRV"), "<green>installed</green>: /discord shows its link"));
+        lines.forEach(l -> sender.sendMessage(Text.parse(l)));
+    }
+
+    /** One line of /phuwmc integrations: "name version: what PHUWMC does with it", or "not installed". */
+    private static String line(String name, org.bukkit.plugin.Plugin other, String state) {
+        if (other == null) {
+            return "<gray>" + name + ": not installed</gray>";
+        }
+        if (!other.isEnabled()) {
+            return "<white>" + name + "</white> <red>installed but not enabled</red>";
+        }
+        return "<white>" + name + " " + Text.escape(other.getPluginMeta().getVersion()) + "</white><gray>:</gray> " + state;
+    }
+
     private void info(CommandSender sender) {
         if (!require(sender, INFO)) {
             return;
@@ -96,6 +177,7 @@ final class PhuwmcCommand extends CoreCommand {
             if (sender.hasPermission(INFO)) {
                 options.add("info");
                 options.add("parse");
+                options.add("integrations");
             }
             return options;
         }

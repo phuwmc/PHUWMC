@@ -57,7 +57,7 @@ public final class SpawnModule extends Module implements Listener {
             boolean titleEnabled, String title, String subtitle, int fadeIn, int stay, int fadeOut,
             boolean protection, int radius, boolean preventBreak, boolean preventPlace, boolean preventInteract,
             boolean preventPvp, boolean preventFall, boolean preventAllDamage, boolean preventHunger,
-            boolean preventExplosions, boolean voidTeleport,
+            boolean preventExplosions, boolean voidTeleport, boolean worldGuardDecides,
             boolean visibilityEnabled,
             boolean infoEnabled, List<String> info,
             boolean joinSoundsEnabled, List<Sounds.Entry> joinSounds, List<Sounds.Entry> firstJoinSounds,
@@ -82,7 +82,7 @@ public final class SpawnModule extends Module implements Listener {
                     c.bool("protection.prevent-interaction"), c.bool("protection.prevent-pvp"),
                     c.bool("protection.prevent-fall-damage"), c.bool("protection.prevent-all-damage"),
                     c.bool("protection.prevent-hunger"), c.bool("protection.prevent-explosions"),
-                    c.bool("protection.void-teleport"),
+                    c.bool("protection.void-teleport"), c.bool("protection.worldguard-regions-decide"),
                     c.bool("player-visibility.enabled"),
                     c.bool("server-info.enabled"), c.lines("server-info.lines"),
                     c.bool("join-sounds.enabled"), Sounds.parse(c, "join-sounds.joining-player"),
@@ -312,8 +312,18 @@ public final class SpawnModule extends Module implements Listener {
         return dx * dx + dz * dz <= (double) s.radius() * s.radius();
     }
 
+    /**
+     * True if PHUWMC guards building, interacting, PvP and explosions here: inside the spawn
+     * radius, except inside a WorldGuard region when protection.worldguard-regions-decide is on
+     * (then WorldGuard's flags for that region decide).
+     */
+    private boolean guarded(Location location) {
+        return isProtected(location)
+                && !(settings.worldGuardDecides() && com.phuwmc.core.integrations.WorldGuardBridge.inAnyRegion(location));
+    }
+
     private boolean blocked(Player player, Location location) {
-        if (player.hasPermission(BYPASS) || !isProtected(location)) {
+        if (player.hasPermission(BYPASS) || !guarded(location)) {
             return false;
         }
         player.sendActionBar(plugin.messages().get("spawn.protected"));
@@ -343,7 +353,7 @@ public final class SpawnModule extends Module implements Listener {
         }
         if (event.getAction() == Action.PHYSICAL) {
             // Trampling farmland and pressure plates: no message, it would spam.
-            if (!event.getPlayer().hasPermission(BYPASS) && isProtected(block.getLocation())) {
+            if (!event.getPlayer().hasPermission(BYPASS) && guarded(block.getLocation())) {
                 event.setUseInteractedBlock(Event.Result.DENY);
             }
             return;
@@ -384,7 +394,7 @@ public final class SpawnModule extends Module implements Listener {
         Entity damager = event.getDamager();
         boolean byPlayer = damager instanceof Player
                 || (damager instanceof Projectile projectile && projectile.getShooter() instanceof Player);
-        if (byPlayer && isProtected(victim.getLocation())) {
+        if (byPlayer && guarded(victim.getLocation())) {
             event.setCancelled(true);
         }
     }
@@ -400,14 +410,14 @@ public final class SpawnModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
         if (settings.preventExplosions()) {
-            event.blockList().removeIf(block -> isProtected(block.getLocation()));
+            event.blockList().removeIf(block -> guarded(block.getLocation()));
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent event) {
         if (settings.preventExplosions()) {
-            event.blockList().removeIf(block -> isProtected(block.getLocation()));
+            event.blockList().removeIf(block -> guarded(block.getLocation()));
         }
     }
 

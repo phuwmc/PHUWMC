@@ -62,6 +62,7 @@ phuwmc:
     - "<brand><bold>PHUWMC Core</bold></brand>"
     - "<highlight>/phuwmc info</highlight> <dark_gray>-</dark_gray> <gray>version and module status"
     - "<highlight>/phuwmc reload [module]</highlight> <dark_gray>-</dark_gray> <gray>reload everything, or one module"
+    - "<highlight>/phuwmc integrations</highlight> <dark_gray>-</dark_gray> <gray>WorldGuard, nightcore, PlaceholderAPI and other plugins PHUWMC works with"
     - "<highlight>/rank</highlight> <dark_gray>-</dark_gray> <gray>ranks"
     - "<highlight>/hologram</highlight> <dark_gray>-</dark_gray> <gray>holograms"
     - "<highlight>/tab</highlight>, <highlight>/motd</highlight> <dark_gray>-</dark_gray> <gray>tab list and server list"

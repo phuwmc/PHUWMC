@@ -29,14 +29,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * Coins: /coins, /pay and /givecoins. Balances live in the database (CoinLedger); online
  * players' balances are also kept in memory for the %coins% placeholder.
  */
-public final class EconomyModule extends Module implements Listener {
+public final class EconomyModule extends Module implements Listener, com.phuwmc.core.integrations.CoinAccess {
 
     public static final String COINS = "phuwmc.coins", COINS_OTHERS = "phuwmc.coins.others",
             PAY = "phuwmc.pay", GIVE = "phuwmc.coins.give";
     static final UUID CONSOLE = new UUID(0, 0);
 
     public record Settings(String singular, String plural, String symbol, String format, long starting,
-                           long maxBalance, long maxPayment, boolean logToConsole) {
+                           long maxBalance, long maxPayment, boolean logToConsole,
+                           boolean nightcore, String nightcoreId) {
         static Settings from(Cfg c) {
             long max = Math.max(1, c.user().isSet("max-balance") ? c.user().getLong("max-balance", 1_000_000_000_000L)
                     : c.bundled().getLong("max-balance"));
@@ -47,7 +48,18 @@ public final class EconomyModule extends Module implements Listener {
             }
             return new Settings(c.string("currency.singular"), c.string("currency.plural"),
                     c.string("currency.symbol"), format, Math.max(0, c.integer("starting-balance", 0, Integer.MAX_VALUE)), max,
-                    Math.max(1, c.integer("max-payment", 1, Integer.MAX_VALUE)), c.bool("log-to-console"));
+                    Math.max(1, c.integer("max-payment", 1, Integer.MAX_VALUE)), c.bool("log-to-console"),
+                    c.bool("nightcore.enabled"), nightcoreId(c));
+        }
+
+        /** A currency id nightcore accepts: lower case letters, digits and _. */
+        private static String nightcoreId(Cfg c) {
+            String id = c.string("nightcore.currency-id").trim().toLowerCase(java.util.Locale.ROOT);
+            if (!id.matches("[a-z0-9_]{1,32}")) {
+                c.warn("nightcore.currency-id '" + id + "' should be letters, digits and _ only (like phuwmc_coins). Using phuwmc_coins.");
+                id = "phuwmc_coins";
+            }
+            return id;
         }
     }
 
@@ -73,6 +85,7 @@ public final class EconomyModule extends Module implements Listener {
         plugin.getServer().getOnlinePlayers().forEach(this::load);
         plugin.placeholders().register("coins", p -> p == null ? "" : number(cache.getOrDefault(p.getUniqueId(), 0L)));
         plugin.placeholders().register("coins_name", p -> p == null ? settings.plural() : name(cache.getOrDefault(p.getUniqueId(), 0L)));
+        startNightcore();
         return loaded.result();
     }
 
@@ -84,6 +97,7 @@ public final class EconomyModule extends Module implements Listener {
         }
         settings = loaded.value();
         applyCurrency();
+        startNightcore();
         return loaded.result();
     }
 
@@ -92,8 +106,15 @@ public final class EconomyModule extends Module implements Listener {
         Currency.update(s.symbol(), s.format(), s.singular(), s.plural());
     }
 
+    /** With nightcore installed: PHUWMC coins become a currency NightExpress plugins can use. */
+    private void startNightcore() {
+        Settings s = settings;
+        com.phuwmc.core.integrations.NightcoreBridge.start(plugin, this, s.nightcore(), s.nightcoreId());
+    }
+
     @Override
     protected void onDisable() {
+        com.phuwmc.core.integrations.NightcoreBridge.stop();
         plugin.placeholders().unregister("coins");
         plugin.placeholders().unregister("coins_name");
         cache.clear();
@@ -160,6 +181,47 @@ public final class EconomyModule extends Module implements Listener {
         if (plugin.getServer().getPlayer(id) != null) {
             cache.put(id, balance);
         }
+    }
+
+    // ---- For other plugins (through nightcore) -------------------------------------------
+
+    @Override
+    public String pluralName() {
+        return settings.plural();
+    }
+
+    /** The balance in memory for an online player, or null (offline, or not loaded yet). */
+    @Override
+    public Long cachedBalance(UUID id) {
+        return cache.get(id);
+    }
+
+    /** A player's balance from the database (online or not). */
+    @Override
+    public java.util.concurrent.CompletableFuture<Long> balance(UUID id) {
+        return plugin.database().query(c -> CoinLedger.balance(c, id));
+    }
+
+    /** Adds coins (logged as {@code kind}); completes with the new balance. Fails with TOO_RICH above max-balance. */
+    @Override
+    public java.util.concurrent.CompletableFuture<Long> deposit(UUID id, long amount, String kind, String actor, String note) {
+        return plugin.database().transaction(c -> CoinLedger.give(c, id, amount, settings.maxBalance(), kind, actor, note))
+                .whenComplete((bal, e) -> {
+                    if (e == null) {
+                        cached(id, bal);
+                    }
+                });
+    }
+
+    /** Takes coins (logged as {@code kind}); completes with the new balance. Fails with NOT_ENOUGH, changing nothing. */
+    @Override
+    public java.util.concurrent.CompletableFuture<Long> withdraw(UUID id, long amount, String kind, String note) {
+        return plugin.database().transaction(c -> CoinLedger.spend(c, id, amount, kind, note))
+                .whenComplete((bal, e) -> {
+                    if (e == null) {
+                        cached(id, bal);
+                    }
+                });
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

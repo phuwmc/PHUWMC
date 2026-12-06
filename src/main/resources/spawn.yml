@@ -109,6 +109,11 @@ protection:
   prevent-explosions: true
   # Players who fall into the void in the spawn's world are sent back to spawn.
   void-teleport: true
+  # With WorldGuard installed: inside a WorldGuard region, WorldGuard's flags decide building,
+  # interacting, PvP and explosions (so a region you made at spawn works the way you set it).
+  # PHUWMC still stops hunger, fall damage and the void there. false = PHUWMC protects the
+  # whole radius as well. Without WorldGuard this does nothing.
+  worldguard-regions-decide: true
 
 # /hideplayers lets players hide everyone else (resets when they leave).
 player-visibility:

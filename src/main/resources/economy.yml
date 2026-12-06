@@ -33,3 +33,12 @@ max-balance: 1000000000000
 
 # Write every /pay to the console and log. /givecoins and rewards are always logged.
 log-to-console: true
+
+# nightcore (the library NightExpress's plugins run on: ExcellentShop, ExcellentCrates and others).
+# When nightcore is installed, PHUWMC coins are a currency those plugins can use: put this id
+# where their configs ask for a currency (e.g. Currency: phuwmc_coins). Their purchases and
+# rewards go through PHUWMC's own ledger and show in coin_log with kind "nightcore".
+# Without nightcore this does nothing.
+nightcore:
+  enabled: true
+  currency-id: phuwmc_coins

@@ -91,10 +91,17 @@ public final class AmbientModule extends Module implements Listener {
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             Map<String, Long> mine = next.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>());
             World w = p.getWorld();
+            java.util.List<String> regions = null; // WorldGuard regions the player is in, looked up once if needed
             for (AmbientSound a : s.sounds()) {
-                boolean near = a.enabled() && w.getName().equalsIgnoreCase(a.world()) && timeMatches(w, a.time())
-                        && (a.everywhere() || p.getLocation().distanceSquared(new org.bukkit.Location(w, a.x(), a.y(), a.z()))
-                        <= a.range() * a.range());
+                boolean near = a.enabled() && w.getName().equalsIgnoreCase(a.world()) && timeMatches(w, a.time());
+                if (near && a.region() != null) {
+                    if (regions == null) {
+                        regions = com.phuwmc.core.integrations.WorldGuardBridge.regionsAt(p.getLocation());
+                    }
+                    near = regions.stream().anyMatch(a.region()::equalsIgnoreCase);
+                } else if (near && !a.everywhere()) {
+                    near = p.getLocation().distanceSquared(new org.bukkit.Location(w, a.x(), a.y(), a.z())) <= a.range() * a.range();
+                }
                 if (!near) {
                     mine.remove(a.id());
                     continue;

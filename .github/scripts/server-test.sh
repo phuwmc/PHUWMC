@@ -12,12 +12,42 @@ PASS_RCON="ci-test"
 mkdir -p "$SERVER/plugins"
 cp build/libs/PHUWMC-Core-*.jar "$SERVER/plugins/"
 # PHUWMC must work next to FancyNpcs (the server's NPCs) and PlaceholderAPI.
-echo "::group::Download FancyNpcs and PlaceholderAPI"
+echo "::group::Download FancyNpcs, PlaceholderAPI, WorldEdit, WorldGuard and nightcore"
 for proj in Oliver/FancyNpcs HelpChat/PlaceholderAPI; do
   V=$(curl -fsSL "https://hangar.papermc.io/api/v1/projects/$proj/latestrelease" || true)
   echo "$proj $V"
   [ -n "$V" ] && curl -fsSL -o "$SERVER/plugins/${proj#*/}.jar" "https://hangar.papermc.io/api/v1/projects/$proj/versions/$V/PAPER/download" || echo "could not download $proj"
 done
+# The owner also runs WorldGuard (with WorldEdit) and nightcore, from Modrinth.
+for slug in worldedit worldguard nightcore; do
+  API="https://api.modrinth.com/v2/project/$slug/version"
+  Q='loaders=%5B%22paper%22%5D&game_versions=%5B%2226.3%22%5D'
+  J=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "$API?$Q" || true)
+  URL=$(echo "$J" | jq -r '([.[] | select(.version_type=="release")] + .)[0].files | (map(select(.primary)) + .)[0].url' 2>/dev/null || true)
+  echo "$slug: $(echo "$J" | jq -r '([.[] | select(.version_type=="release")] + .)[0].version_number' 2>/dev/null) $URL"
+  [ -n "$URL" ] && [ "$URL" != "null" ] && curl -fsSL -o "$SERVER/plugins/$slug.jar" "$URL" || echo "could not download $slug"
+done
+# Two overlapping WorldGuard regions around 0,0 (the higher priority one first in /phuwmc integrations).
+mkdir -p "$SERVER/plugins/WorldGuard/worlds/world"
+cat > "$SERVER/plugins/WorldGuard/worlds/world/regions.yml" <<'EOF2'
+regions:
+    phuwmc_test:
+        min: {x: -40.0, y: -64.0, z: -40.0}
+        max: {x: 40.0, y: 319.0, z: 40.0}
+        members: {}
+        owners: {}
+        flags: {}
+        type: cuboid
+        priority: 5
+    inner:
+        min: {x: -5.0, y: -64.0, z: -5.0}
+        max: {x: 5.0, y: 319.0, z: 5.0}
+        members: {}
+        owners: {}
+        flags: {}
+        type: cuboid
+        priority: 10
+EOF2
 ls -la "$SERVER/plugins/"
 echo "::endgroup::"
 cd "$SERVER"
@@ -296,6 +326,9 @@ for r in c.execute("select service, username, protocol, paid is null from votes 
     print("vote", *r)
 PY2
 echo "::group::Votes"; cat "$VOTES"; echo "::endgroup::"
+# WorldGuard regions and nightcore, read back through PHUWMC.
+rc4 "phuwmc integrations 0 64 0 world" "phuwmc integrations 20 64 20 world" "phuwmc integrations 500 64 500 world" \
+    "phuwmc integrations Tester" "phuwmc integrations Nobody" "phuwmc reload economy" "phuwmc integrations Tester"
 sed -i 's/§.//g' "$OUT4"   # colour codes off, so the checks read plain text
 echo "::group::Stage 1 command replies"; cat "$OUT4"; echo "::endgroup::"
 
@@ -500,6 +533,19 @@ check "grep -q 'PlaceholderAPI found' '$LOG'" "PHUWMC hooks into PlaceholderAPI"
 check "grep -q 'papi-top:Tester' '$OUT4' && grep -q 'papi-online:0' '$OUT4' && grep -q 'papi-discord:https://discord.gg/CyUtxre6W8' '$OUT4'" "PHUWMC placeholders work through PlaceholderAPI (%phuwmc_top_coins_1_name% etc.), as FancyNpcs uses them"
 check "! grep -A2 '> npc list' '$OUT4' | grep -q 'NPCs (\\|No NPCs yet'" "/npc is FancyNpcs' command (PHUWMC no longer has one)"
 check "! grep -i 'fancynpcs' '$LOG' | grep -qi 'exception'" "no errors from FancyNpcs next to PHUWMC"
+# Next to WorldGuard (with WorldEdit) and nightcore.
+check "grep -q 'Enabling WorldEdit' '$LOG' && grep -q 'Enabling WorldGuard' '$LOG' && grep -q 'Enabling nightcore' '$LOG'" "WorldEdit, WorldGuard and nightcore start on the same server as PHUWMC"
+check "! grep -iE 'worldguard|worldedit|nightcore|sk89q|nightexpress' '$LOG' | grep -qiE 'exception|error occurred|could not'" "no errors from WorldEdit, WorldGuard or nightcore next to PHUWMC"
+check "grep -q 'WorldGuard .* found: its region flags decide' '$LOG'" "PHUWMC finds WorldGuard"
+check "grep -q 'regions at world 0 64 0: inner, phuwmc_test' '$OUT4'" "/phuwmc integrations lists the WorldGuard regions at a spot, highest priority first"
+check "grep -q 'regions at world 20 64 20: phuwmc_test' '$OUT4' && grep -q 'regions at world 500 64 500: none' '$OUT4'" "only the regions that contain the spot are listed"
+check "grep -q \"nightcore .* found: PHUWMC coins are the currency 'phuwmc_coins'\" '$LOG'" "PHUWMC coins are added to nightcore's economy bridge"
+NC_BAL=$(grep -o 'Tester has [0-9,]* Coins\{0,1\} through nightcore' "$OUT4" | head -1 | grep -o '[0-9,]*' | head -1 | tr -d ,)
+DB_BAL=$(python3 -c "import sqlite3; c=sqlite3.connect('plugins/PHUWMC/data/phuwmc.db'); print(c.execute(\"select coins from balances where uuid='11111111-1111-4111-8111-111111111111'\").fetchone()[0])" 2>/dev/null)
+echo "Tester's coins: through nightcore '$NC_BAL', in the database '$DB_BAL'"
+check "[ -n '$NC_BAL' ] && [ '$NC_BAL' = '$DB_BAL' ] && [ '$NC_BAL' != '0' ]" "a balance read through nightcore (as NightExpress plugins do) matches PHUWMC's database"
+check "[ \$(grep -c \"coins are the currency 'phuwmc_coins'\" '$OUT4') -ge 2 ]" "coins are still in nightcore after /phuwmc reload economy"
+check "grep -q 'No player called Nobody has joined' '$OUT4'" "/phuwmc integrations with an unknown player says so"
 
 # Leaderboard placeholders with heads (worked out every minute).
 check "grep -q '= <head:Tester>Tester has <coin> 1,175 Coins' '$OUT4'" "%top_coins_1_head/name/value% give the richest player's head, name and coins"

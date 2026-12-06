@@ -17,10 +17,11 @@ import java.util.random.RandomGenerator;
  * to players near a spot (or anywhere in a world). Plain data; checked when read.
  *
  * @param x,y,z      the spot, or null for "anywhere in the world" (then it plays around the player)
+ * @param region     a WorldGuard region id: heard by players inside it (instead of within range), or null
  * @param minMs,maxMs time between plays for one player (random in between)
  * @param time       any, day or night
  */
-public record AmbientSound(String id, boolean enabled, String world, Double x, Double y, Double z, double range,
+public record AmbientSound(String id, boolean enabled, String world, Double x, Double y, Double z, double range, String region,
                            List<Choice> pool, long minMs, long maxMs, Sound.Source source, String time) {
 
     /** One sound in the pool. */
@@ -80,6 +81,15 @@ public record AmbientSound(String id, boolean enabled, String world, Double x, D
                 y = loc.get(1);
                 z = loc.get(2);
             }
+            String region = s.getString("region", "").trim();
+            if (region.isEmpty()) {
+                region = null;
+            } else if (!com.phuwmc.core.integrations.WorldGuardBridge.active()) {
+                if (!s.isBoolean("enabled") || s.getBoolean("enabled")) {
+                    c.warn(where + ".region needs WorldGuard, which isn't installed (or couldn't be read). Skipped.");
+                }
+                continue;
+            }
             double range = s.getDouble("range", 16);
             if (range < 1 || range > 512) {
                 c.warn(where + ".range should be 1 to 512. Using 16.");
@@ -133,7 +143,7 @@ public record AmbientSound(String id, boolean enabled, String world, Double x, D
                 c.warn(where + ".time should be any, day or night. Using any.");
                 time = "any";
             }
-            out.add(new AmbientSound(id, !s.isBoolean("enabled") || s.getBoolean("enabled"), world, x, y, z, range,
+            out.add(new AmbientSound(id, !s.isBoolean("enabled") || s.getBoolean("enabled"), world, x, y, z, range, region,
                     List.copyOf(pool), interval[0], interval[1], source, time));
         }
         return out;

@@ -4,8 +4,13 @@ main: com.phuwmc.core.PHUWMCCore
 api-version: '26.3'
 description: All-in-one server management for PHUWMC - ranks, chat, tab list, MOTD, holograms and spawn.
 authors: [Phuw]
-# Optional: PlaceholderAPI placeholders in PHUWMC text, and %phuwmc_...% for other plugins.
-softdepend: [PlaceholderAPI]
+# Optional, each used only when installed:
+#   PlaceholderAPI - its placeholders in PHUWMC text, and %phuwmc_...% for other plugins
+#   WorldGuard     - its regions at spawn, region ambient sounds and %region%
+#   nightcore      - PHUWMC coins as a currency for NightExpress plugins
+softdepend: [PlaceholderAPI, WorldGuard, nightcore]
+# Start before NightExpress's shop/crate plugins, so the PHUWMC coins currency is there when they load.
+loadbefore: [ExcellentShop, ExcellentCrates, ExcellentJobs, ExcellentQuests, ExcellentClaims, SunLight]
 # SQLite for data/phuwmc.db. Paper downloads it once (from Maven Central) and caches it in libraries/.
 libraries:
   - org.xerial:sqlite-jdbc:3.47.1.0

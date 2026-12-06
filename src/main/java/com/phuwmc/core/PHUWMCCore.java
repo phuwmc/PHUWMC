@@ -96,6 +96,7 @@ public final class PHUWMCCore extends JavaPlugin {
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);
         loadCoreFiles();
         hookPlaceholderApi();
+        hookWorldGuard();
         database = new Database(getLogger(), getDataFolder().toPath().resolve("data").resolve("phuwmc.db"));
         if (database.open()) {
             getLogger().info("Storage: data/phuwmc.db ready (SQLite, schema " + database.schemaVersion() + ").");
@@ -149,6 +150,20 @@ public final class PHUWMCCore extends JavaPlugin {
 
     private com.phuwmc.core.core.PapiHook papiHook;
 
+    /** Optional: only when WorldGuard is installed (soft-depend). Adds %region%: the region a player is in. */
+    private void hookWorldGuard() {
+        com.phuwmc.core.integrations.WorldGuardBridge.start(this);
+        if (com.phuwmc.core.integrations.WorldGuardBridge.active()) {
+            placeholders.register("region", p -> {
+                if (p == null) {
+                    return "";
+                }
+                List<String> here = com.phuwmc.core.integrations.WorldGuardBridge.regionsAt(p.getLocation());
+                return here.isEmpty() ? "" : here.getFirst();
+            });
+        }
+    }
+
     /** Optional: only when PlaceholderAPI is installed (plugin.yml soft-depends on it, so it is enabled first). */
     private void hookPlaceholderApi() {
         if (papiHook != null || !getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
@@ -167,6 +182,7 @@ public final class PHUWMCCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        com.phuwmc.core.integrations.WorldGuardBridge.stop();
         if (papiHook != null) {
             papiHook.unregister();
             papiHook = null;

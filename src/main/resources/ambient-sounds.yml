@@ -12,6 +12,8 @@
 #   world      the world it's in
 #   location   [x, y, z] where it comes from; leave it out to play anywhere in the world
 #   range      how close (blocks) players must be to hear it (with a location)
+#   region     (WorldGuard installed) a region id: everyone inside that region hears it, whatever
+#              its shape; use it instead of range. With a location too, the sound comes from there.
 #   pool       one or more sounds; one is picked at random each time (weight = how often)
 #              volume: 0 to 10 (above 1 = heard further away); pitch: 1.0 or [0.9, 1.1] for a random pitch
 #   interval   time between plays for each player: 20s, or a random range like 8s-20s
@@ -51,3 +53,14 @@ sounds:
     interval: 20s-40s
     category: ambient
     time: night
+  # Needs WorldGuard: everyone inside the region "spawn" hears it.
+  spawn-region-wind:
+    enabled: false
+    world: world
+    region: spawn
+    pool:
+      - sound: minecraft:item.elytra.flying
+        volume: 0.08
+        pitch: [0.6, 0.8]
+    interval: 25s-50s
+    category: ambient

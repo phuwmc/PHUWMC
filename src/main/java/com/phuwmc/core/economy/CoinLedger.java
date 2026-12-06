@@ -19,7 +19,7 @@ public final class CoinLedger {
     public static final class CoinException extends SQLException {
         public final Failure failure;
 
-        CoinException(Failure failure) {
+        public CoinException(Failure failure) {
             super(failure.name());
             this.failure = failure;
         }
