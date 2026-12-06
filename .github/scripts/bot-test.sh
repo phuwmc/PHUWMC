@@ -62,6 +62,9 @@ sounds:
     interval: 1s
 AMB
 
+# The HUD: the default sidebar, plus the level boss bar switched on.
+printf 'boss-bars:\n  level:\n    text: "<gray>Level %%level%% bar"\n    color: red\n    style: notched_10\n    progress: "%%xp_progress%%"\n' > plugins/PHUWMC/hud.yml
+
 # Faster community rewards for the test: 5 messages instead of 50.
 cat > plugins/PHUWMC/community-rewards.yml <<'EOF'
 messages-needed: 5
