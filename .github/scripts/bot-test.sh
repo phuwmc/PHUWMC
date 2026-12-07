@@ -467,6 +467,8 @@ check("Flight speed back to normal" in boss and any(abs(s - 0.05) < 0.002 for s 
 h = r.get("hide") or {}
 print("hide:", h)
 check(h.get("saw") and h.get("hidden") and h.get("otherStillSees") and h.get("shown"), "hiding players removes the other bot from view, and showing them brings it back")
+check(h.get("hiddenBeforeRelog") and h.get("backAfterRelog") and h.get("otherSeesAfterRelog"), "/hideplayers resets when the player leaves: after a relog the hidden player is visible again (seen: %s)" % h.get("backAfterRelogNames"))
+check(h.get("hidesAgainAfterRelog") and h.get("shownAgainAfterRelog"), "/hideplayers after a relog starts from shown: it hides, then shows again")
 check("players are now hidden" in boss and "players are now visible" in boss, "an Admin can use /hideplayers")
 check("players are now hidden" in pat and "players are now visible" in pat, "a Patron can use /hideplayers")
 check("hideplayers" in P("Pat").get("commands", []) and "flyspeed" not in P("Pat").get("commands", []) and "setafkpool" not in P("Pat").get("commands", []), "a Patron sees /hideplayers but not /flyspeed or /setafkpool")
