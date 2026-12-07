@@ -124,8 +124,10 @@ public final class VerificationModule extends Module implements Listener {
     /**
      * The first time rules.yml is created: if spawn.yml still has rules an owner wrote
      * (/rules used to live there), carry them over so nothing is lost.
+     * Called from startup before the bundled files are copied, and again when this module starts.
      */
-    private void migrateRules() {
+    public static void migrateRules(PHUWMCCore plugin) {
+        ConfigFile rulesFile = new ConfigFile(plugin, "rules.yml");
         File rulesYml = rulesFile.file();
         if (rulesYml.exists()) {
             return;
@@ -138,7 +140,7 @@ public final class VerificationModule extends Module implements Listener {
         try {
             YamlConfiguration spawnYaml = YamlConfiguration.loadConfiguration(spawn);
             List<String> lines = spawnYaml.getStringList("rules.lines");
-            if (lines.isEmpty() || isDefaultRules(lines)) {
+            if (lines.isEmpty() || isDefaultRules(plugin, lines)) {
                 return;
             }
             YamlConfiguration rules = new YamlConfiguration();
@@ -152,7 +154,7 @@ public final class VerificationModule extends Module implements Listener {
         }
     }
 
-    private boolean isDefaultRules(List<String> lines) {
+    private static boolean isDefaultRules(PHUWMCCore plugin, List<String> lines) {
         for (String resource : List.of("upgrades/branding/spawn.yml")) {
             try (var in = plugin.getResource(resource)) {
                 if (in != null && YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8))
@@ -177,7 +179,7 @@ public final class VerificationModule extends Module implements Listener {
             plugin.getLogger().severe("Verification needs the database (data/phuwmc.db), which isn't available. The verification module is OFF.");
             return ReloadResult.FAILED;
         }
-        migrateRules();
+        migrateRules(plugin);
         file.saveDefault();
         ReloadResult result = load();
         // Loaded before the module counts as ready, so chat never shows a wrong state for long.

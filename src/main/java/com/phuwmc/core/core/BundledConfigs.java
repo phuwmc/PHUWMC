@@ -1,0 +1,23 @@
+package com.phuwmc.core.core;
+
+import java.util.List;
+
+/**
+ * YAML copied out of the jar into plugins/PHUWMC/ on startup, whether or not that module is on.
+ * plugin.yml is the plugin descriptor and is not one of these files.
+ */
+public final class BundledConfigs {
+
+    public static final List<String> FILES = List.of(
+            "config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
+            "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
+            "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml",
+            "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml",
+            "moderation-gui.yml", "announcements.yml", "teams.yml", "ambient-sounds.yml", "locator.yml",
+            "hud.yml", "studio-link.yml",
+            "back.yml", "graves.yml", "homes.yml", "portals.yml", "rules.yml", "sleep.yml", "tpa.yml",
+            "verification.yml");
+
+    private BundledConfigs() {
+    }
+}

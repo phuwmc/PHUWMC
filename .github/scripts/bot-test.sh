@@ -162,8 +162,10 @@ console = [re.sub(r"^\[[^]]*\]: (\[Not Secure\] )?", "", l.rstrip("\n"))
            for l in open(sys.argv[2], encoding="utf-8", errors="replace") if "Newbie: " in l]
 print("chat lines seen by the server:", *console, sep="\n  ")
 fail = False
+named = 0
 def check(ok, what):
-    global fail
+    global fail, named
+    named += 1
     print(("PASS: " if ok else "::error::FAIL: ") + what)
     fail = fail or not ok
 check(not d["errors"], "the bot joined and played without errors " + str(d["errors"]))
@@ -405,5 +407,6 @@ check(any("MOD" in l and "Staffer" in l for l in P(ga, "Staffer").get("sidebar")
 check("Test passed" in (gb.get("pigInNether") or ""), "an animal goes through the custom portal to the Nether (vanilla travel)")
 check("Test passed" in (gb.get("portalStill") or ""), "the custom portal stays after being used")
 check(bool(re.search(r"\[Portals\] Walker lit a 6-block custom Nether portal", log2)), "lighting a custom portal is logged")
+print("named checks:", named)
 sys.exit(1 if fail else 0)
 PY

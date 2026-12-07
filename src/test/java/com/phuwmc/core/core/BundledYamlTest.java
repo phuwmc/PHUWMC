@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -36,5 +37,17 @@ class BundledYamlTest {
             }
         }
         assertEquals(List.of(), bad);
+    }
+
+    /** Every config YAML in the jar is copied on startup. plugin.yml is the plugin descriptor, not a config. */
+    @Test
+    void everyBundledConfigIsSavedOnStartup() {
+        TreeSet<String> onDisk = new TreeSet<>();
+        File[] files = new File("src/main/resources").listFiles((d, n) -> n.endsWith(".yml") && !n.equals("plugin.yml"));
+        for (File f : files) {
+            onDisk.add(f.getName());
+        }
+        assertEquals(onDisk.size(), BundledConfigs.FILES.size());
+        assertEquals(onDisk, new TreeSet<>(BundledConfigs.FILES));
     }
 }

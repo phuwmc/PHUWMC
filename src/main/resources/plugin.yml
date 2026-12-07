@@ -2,13 +2,19 @@ name: PHUWMC
 version: '${version}'
 main: com.phuwmc.core.PHUWMCCore
 api-version: '26.3'
-description: All-in-one server management for PHUWMC - ranks, chat, tab list, MOTD, holograms and spawn.
+description: All-in-one server management for PHUWMC.
 authors: [Phuw]
-# Optional, each used only when installed:
+# Optional. PHUWMC looks each of these up and works without them.
+# Soft-depend only, so they load first when installed. There is no hard depend.
 #   PlaceholderAPI - its placeholders in PHUWMC text, and %phuwmc_...% for other plugins
 #   WorldGuard     - its regions at spawn, region ambient sounds and %region%
 #   nightcore      - PHUWMC coins as a currency for NightExpress plugins
-softdepend: [PlaceholderAPI, WorldGuard, nightcore]
+#   FancyNpcs      - /phuwmc integrations reports it; NPC text can use %phuwmc_...% (needs PlaceholderAPI)
+#   DiscordSRV     - /discord shows the PHUWMC invite; /discord link and the rest go to DiscordSRV
+# Not listed, because PHUWMC never looks them up: CustomVoting and NuVotifier (they run
+# "phuwmc reward ..."), Extra Flags Plus (its flags belong to WorldGuard) and WorldEdit
+# (WorldGuard loads it). The Excellent* plugins below are loadbefore, not softdepend.
+softdepend: [PlaceholderAPI, WorldGuard, nightcore, FancyNpcs, DiscordSRV]
 # Start before NightExpress's shop/crate plugins, so the PHUWMC coins currency is there when they load.
 loadbefore: [ExcellentShop, ExcellentCrates, ExcellentJobs, ExcellentQuests, ExcellentClaims, SunLight]
 # SQLite for data/phuwmc.db. Paper downloads it once (from Maven Central) and caches it in libraries/.

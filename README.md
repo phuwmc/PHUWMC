@@ -153,6 +153,18 @@ modules:
   antispam: true
   community: true
   firstjoin: true
+  announcements: true
+  teams: true
+  ambient: true
+  locator: true
+  hud: true
+  studiolink: true
+  sleep: true
+  homes: true
+  back: true
+  graves: true
+  tpa: true
+  portals: true
 ```
 Set one to `false` and run `/phuwmc reload`. That module stops completely: its listeners and timers are removed, and holograms and tab names are cleared. Its commands stay registered until the next restart, but reply "this feature is turned off".
 
@@ -1393,7 +1405,7 @@ Ranks hand out permissions through `ranks.yml`. To take an "everyone" permission
 | Command | Reloads |
 |---|---|
 | `/phuwmc reload` | config.yml, messages.yml and every module, starting or stopping modules to match config.yml |
-| `/phuwmc reload <module>` | One module (resourcepack, ranks, chat, afk, tab, nametags, motd, holograms, spawn, messaging, commands, economy, playtime, moderation, levels, verification, antispam, community or firstjoin) |
+| `/phuwmc reload <module>` | One module, by its id under `modules:` in config.yml (resourcepack, ranks, chat, afk, tab, nametags, motd, holograms, spawn, messaging, commands, economy, playtime, moderation, levels, verification, antispam, community, firstjoin, announcements, teams, ambient, locator, hud, studiolink, sleep, homes, back, graves, tpa, portals) |
 | `/rank reload`, `/tab reload`, `/motd reload`, `/hologram reload`, `/spawn reload`, `/resourcepack reload` | That module's file |
 
 The data files (`data/players.yml`, `data/spawns.yml`, `data/phuwmc.db`) are managed by commands and aren't reloaded from disk. Only edit or copy them while the server is stopped.
@@ -1433,16 +1445,33 @@ tab/                 tab list
 motd/                server list
 holograms/           holograms (holograms.yml) and animated/ (Creator Studio files: format,
                      animation maths shared with the editor, entities, clicks, commands)
-spawn/               spawn, join messages, protection, /rules, /serverinfo, /hideplayers
+spawn/               spawn, join messages, protection, /serverinfo, /hideplayers
 nametags/            rank lines above player names
 afk/                 /afk, auto-AFK, PlayerAfkChangeEvent
-resourcepack/        reading the pack, its glyph names, the built-in web server, sending to players
-commands/            /discord, /gms /gmc /gmsp, /fly
+resourcepack/        reading the pack, its glyph names, the built-in web server, sending to players, /glyphs
+commands/            /discord, /gms /gmc /gmsp, /fly, which commands players see
 messaging/           /msg, /tell, /r
 playtime/            playtime tracking, hourly rewards (PlaytimeStore), /playtime, /playtimetop
 economy/             coins (CoinLedger: all balance changes), /coins, /pay, /givecoins
-moderation/          punishments (Punishments: the history), bans, mutes, freeze, banish, /history, Vanish
+moderation/          punishments (Punishments: the history), bans, mutes, freeze, banish, /history, vanish, /moderation menus
 core/Database        the SQLite connection, its single database thread and schema upgrades
+verify/              /rules, accepting them, the check mark and /verify
+levels/              levels 1-50, XP, the curve, milestone rewards, /level, /leveltop
+antispam/            chat cooldowns, duplicates, flood, caps and repeated characters
+community/           coins and XP for chatting
+firstjoin/           the first-visit broadcast, welcome and gift
+announcements/       timed broadcasts, /announcements
+teams/               /team, /team tp, /topteams
+ambient/             sounds near a spot or across a world
+locator/             player faces on the locator bar
+hud/                 sidebar, boss bars, action bar, /hud
+studio/              Creator Studio link, /studio
+sleep/               multiplayer sleep
+homes/               /home
+teleport/            /back, /tpa, and the shared teleport countdown
+graves/              a grave where a player died, until they collect it
+portals/             custom-shaped Nether portals
+integrations/        WorldGuard regions and nightcore coins, loaded only when those plugins are installed
 ```
 
 **Unit tests** (`./gradlew test`, part of `build`) check the animated-hologram code against the editor: `studio/spec/animation-cases.json` (made by `node studio/spec/make-cases.js` from the editor's own animation code) and the editor's templates in `studio/spec/templates/` (made by `node studio/spec/export-templates.js`). CI regenerates both and fails if they're out of date.
@@ -1456,8 +1485,8 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
 **Tested automatically on every push.** GitHub Actions does all of the following:
 
 1. Compiles with JDK 25 against Paper API `26.3.build.273-stable`. There are no compile warnings and no deprecated API.
-2. **Downloads the newest Paper 26.3 server, starts it with the plugin, and runs these checks** (`.github/scripts/server-test.sh`):
-   - **Startup:** the plugin enables, all six modules start with no errors or stack traces, and every config file is created.
+2. **Downloads the newest Paper 26.3 server, starts it with the plugin, and runs these checks** (`.github/scripts/server-test.sh`, through RCON). Together with the bot script in step 4, that is **377 named checks**: 232 from RCON and 145 from the bot. Each named check is one `PASS` line.
+   - **Startup:** the plugin enables with no errors or stack traces. 24 modules start cleanly. verification, sleep, homes, back, graves, tpa and portals start switched off, their YAML files are still created, and they are switched on before the other checks. Every config file is created.
    - **Server list:** a real ping returns the PHUWMC MOTD and the icon.
    - **Console commands:**
      - `/phuwmc info` and `/phuwmc reload` (which reports every module) work.
@@ -1472,7 +1501,7 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
    - **Disabled modules:** their commands reply "this feature is turned off".
    - **Other plugins:** FancyNpcs, PlaceholderAPI, WorldEdit, WorldGuard and nightcore start next to PHUWMC with no errors; `%phuwmc_...%` works through PlaceholderAPI; `/phuwmc integrations` lists the WorldGuard regions at a spot in priority order; PHUWMC coins are registered in nightcore and a balance read through nightcore matches the database, also after a reload.
    - **Resource pack and textures** (using a pack exported by the generator):
-     - The pack is read with all 6 of its glyphs.
+     - The small test pack is read as 8 glyphs (its own 6, plus the logo in tab and sidebar sizes). The owner's phuwmcpack.zip is read as 36 (its 34, plus the logo) and the pack check reports no problems.
      - The built-in web server starts, serves the exact file (checksum checked), and returns 404 for anything else.
      - `/resourcepack info` and `glyphs` work.
      - `:admin:` and `<glyph:heart>` turn into the pack's characters U+E000 and U+E004.
@@ -1490,9 +1519,9 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
      - A broken file is reported (in the console and `/hologram files`) and the others still load; a file without a location asks for `here` when loaded from the console.
      - All five editor templates load without a single warning.
      - `/hologram export` writes a valid file with one element per line.
-   - **New modules:** nametags, AFK and the resource pack start and reload cleanly.
+   - **Nametags, AFK and the resource pack** reload cleanly.
    - **Branding upgrade:** an old `messages.yml` has its untouched default texts turned PHUWMC red while an edited message is kept; the old default icon is replaced; the upgrade is recorded so it runs once; messages really use `#ED1C43`.
-   - **Verification and levels:** `/verify` and `/verify reset` on an offline player; the new files are created; `/level givexp` (2,700 XP = level 10), the level 5 and 10 milestone coins paid once and **not again after `/level setxp 0` and levelling again**; reward flags, XP and milestone coins in the database; `/leveltop` by name; `/level curve` (115,215 XP for level 50); database schema 4; an old `ranks.yml` gets the new permissions once; `chat.yml` has the ✓ and level; anti-spam, community and first-join modules start and reload.
+   - **Verification and levels:** `/verify` and `/verify reset` on an offline player; the new files are created; `/level givexp` (2,700 XP = level 10), the level 5 and 10 milestone coins paid once and **not again after `/level setxp 0` and levelling again**; reward flags, XP and milestone coins in the database; `/leveltop` by name; `/level curve` (115,215 XP for level 50); database schema 8; an old `ranks.yml` gets the new permissions once; `chat.yml` has the ✓ and level; anti-spam, community and first-join modules start and reload.
 3. **Unit tests** compare the plugin's animation code with the editor's for 364 cases (every animation type, easing, repeat mode and trigger), and read every editor template. They also check:
    - the database (schema upgrades, rolled-back transactions change nothing)
    - coins: payments, refusals, the maximum balance, and **800 payments sent at the same time from shared balances: no balance goes negative and no coin appears or disappears**
@@ -1503,7 +1532,8 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
    - anti-spam: normal conversation passes untouched ("ok" twice, "1000000"), cooldown, duplicates (case, punctuation and stretched letters ignored), flood, shortening repeated letters, lowering caps, blocking modes, formatting
    - community rewards: one reward per 50 messages, progress kept across a restart
    - branding: palette tags and gradients, changing the palette, every default message parses, the default-text upgrade keeps edited values
-4. **Plays as a bot** (`.github/scripts/bot-test.sh`): a second Paper 26.3 server with ViaVersion and ViaBackwards lets a bot player (mineflayer, a 1.21.4 client) join and play through the new features. It checks the first-join broadcast and 10-coin gift, the rules reminder, that `/me` and `/minecraft:tell` are refused and missing from tab completion (only PHUWMC commands and `/trigger` are listed, nothing namespaced), that `/pay` needs verification, that `/rules accept` needs `/rules` first, accepting (25 coins and 100 XP), the chat line before (`[1] Newbie: …`) and after (`✓ [1] Newbie: …`) verifying, anti-spam blocking a duplicate and a too-fast message, a community reward (set to 5 messages for the test), the level-up message and `[2]` in chat straight after, the balance (40 coins), and that rejoining is not a first join, brings no reminder and keeps the ✓. This step doesn't stop a dev build if ViaVersion itself breaks on a new Minecraft version.
+   - the files copied on startup are exactly the YAML in `src/main/resources` (apart from `plugin.yml`), and `softdepend` is exactly the plugins the code looks up, with no hard depend
+4. **Plays as a bot** (`.github/scripts/bot-test.sh`): a second Paper 26.3 server with ViaVersion and ViaBackwards lets a bot player (mineflayer, a 1.21.4 client) join and play through the new features. It checks the first-join broadcast and 10-coin gift, the rules reminder, that `/me` and `/minecraft:tell` are refused and missing from tab completion (only PHUWMC commands and `/trigger` are listed, nothing namespaced), that `/pay` needs verification, that `/rules accept` needs `/rules` first, accepting (25 coins and 100 XP), the chat line before (`[1] Newbie: …`) and after (`✓ [1] Newbie: …`) verifying, anti-spam blocking a duplicate and a too-fast message, a community reward (set to 5 messages for the test), the level-up message and `[2]` in chat straight after, the balance (40 coins), and that rejoining is not a first join, brings no reminder and keeps the ✓. The same run also covers teams, the HUD, nametags, moderation menus, ambient sounds, flight, the resource pack a player downloads, multiplayer sleep, homes, `/back`, `/tpa`, graves and custom portals. This step doesn't stop a dev build if ViaVersion itself breaks on a new Minecraft version.
 5. **Tests the generator** in a headless browser: the page loads without errors, the export is a valid ZIP whose font JSON, PNGs and manifest are correct, re-importing restores every texture, and the phone layout doesn't scroll sideways. (This was run during development, not on every push.)
    - **Broken YAML:** a broken `tab.yml` is reported in the console, the reload command says the old settings are still active, and fixing the file reloads cleanly.
 
