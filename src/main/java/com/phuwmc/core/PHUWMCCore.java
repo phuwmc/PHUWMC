@@ -77,6 +77,7 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.levels.LevelsModule levels;
     private com.phuwmc.core.verify.VerificationModule verification;
     private com.phuwmc.core.announcements.AnnouncementsModule announcements;
+    private com.phuwmc.core.challenges.ChallengesModule challenges;
     private com.phuwmc.core.teams.TeamsModule teams;
     private com.phuwmc.core.hud.HudModule hud;
     private com.phuwmc.core.studio.StudioLinkModule studioLink;
@@ -89,7 +90,7 @@ public final class PHUWMCCore extends JavaPlugin {
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
                 "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml", "announcements.yml", "teams.yml", "ambient-sounds.yml", "locator.yml", "hud.yml", "studio-link.yml")) {
+                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml", "announcements.yml", "teams.yml", "ambient-sounds.yml", "locator.yml", "hud.yml", "studio-link.yml", "challenges.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);
@@ -139,6 +140,7 @@ public final class PHUWMCCore extends JavaPlugin {
         graves = add(new com.phuwmc.core.graves.GravesModule(this));
         tpa = add(new com.phuwmc.core.teleport.TpaModule(this));
         add(new com.phuwmc.core.portals.PortalsModule(this));
+        challenges = add(new com.phuwmc.core.challenges.ChallengesModule(this));
 
         registerCommands();
 
@@ -228,6 +230,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.levels.LevelCommands.all(this, levels));
         commands.addAll(com.phuwmc.core.verify.VerificationModule.commands(this, verification));
         commands.addAll(com.phuwmc.core.announcements.AnnouncementsModule.commands(this, announcements));
+        commands.addAll(com.phuwmc.core.challenges.ChallengesModule.commands(this, challenges));
         commands.addAll(com.phuwmc.core.teams.TeamsModule.commands(this, teams));
         commands.addAll(com.phuwmc.core.hud.HudModule.commands(this, hud));
         commands.addAll(com.phuwmc.core.studio.StudioLinkModule.commands(this, studioLink));
@@ -415,6 +418,11 @@ public final class PHUWMCCore extends JavaPlugin {
 
     public HologramModule holograms() {
         return holograms;
+    }
+
+    /** Timed announcements, including the once-a-second clock other features can ride. */
+    public com.phuwmc.core.announcements.AnnouncementsModule announcements() {
+        return announcements;
     }
 
     /** The economy module, or null when it is off. */

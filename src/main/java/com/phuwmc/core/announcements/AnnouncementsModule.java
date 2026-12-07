@@ -11,6 +11,7 @@ import com.phuwmc.core.core.Sounds;
 import com.phuwmc.core.core.Text;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -23,7 +24,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
+import java.util.logging.Level;
 
 /**
  * Timed announcements (announcements.yml).
@@ -55,8 +59,25 @@ public final class AnnouncementsModule extends Module {
     private final ConfigFile file;
     private volatile Settings settings;
     private final Map<String, State> states = new HashMap<>();
+    private final List<Rider> riders = new CopyOnWriteArrayList<>();
     private long nextAllowed;
     private File stateFile;
+
+    /** Another feature on this module's once-a-second clock, so it does not start a second timer. */
+    public interface Rider {
+        void onSecond(long nowMs);
+    }
+
+    /** Registers a rider. Adding the same one twice does nothing. */
+    public void addRider(Rider rider) {
+        if (rider != null && !riders.contains(rider)) {
+            riders.add(rider);
+        }
+    }
+
+    public void removeRider(Rider rider) {
+        riders.remove(rider);
+    }
 
     public AnnouncementsModule(PHUWMCCore plugin) {
         super(plugin, "announcements");
@@ -147,6 +168,13 @@ public final class AnnouncementsModule extends Module {
 
     private void tick() {
         long now = System.currentTimeMillis();
+        for (Rider rider : riders) {
+            try {
+                rider.onSecond(now);
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.WARNING, "An announcements rider failed", e);
+            }
+        }
         if (now < nextAllowed) {
             return;
         }
@@ -275,6 +303,61 @@ public final class AnnouncementsModule extends Module {
             y.set(id + ".last-sent", st.lastSent);
         });
         plugin.writer().write(stateFile.toPath(), y.saveToString());
+    }
+
+    /**
+     * Sends one message in the announcement style (header, footer, spacing, sound) without
+     * moving the saved rotation or waiting for min-gap. Used by features that announce
+     * through this module instead of starting their own broadcast loop.
+     *
+     * @return how many players received it
+     */
+    public int broadcastBody(String logId, String body, Predicate<Player> audience, TagResolver... tags) {
+        Settings s = settings;
+        if (s == null || body == null || body.isEmpty()) {
+            return 0;
+        }
+        int sent = 0;
+        Component sample = null;
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            if (audience != null && !audience.test(p)) {
+                continue;
+            }
+            Component message = renderBody(s, body, p, tags);
+            sample = message;
+            p.sendMessage(message);
+            Sounds.play(p, s.sound());
+            sent++;
+        }
+        if (sample == null) {
+            sample = renderBody(s, body, null, tags);
+        }
+        String plain = PlainTextComponentSerializer.plainText().serialize(sample).replace('\n', ' ').trim();
+        plugin.getLogger().info("[Announcements] '" + logId + "' to " + sent + " player(s): "
+                + (plain.length() > 120 ? plain.substring(0, 117) + "..." : plain));
+        return sent;
+    }
+
+    private Component renderBody(Settings s, String body, Player player, TagResolver... tags) {
+        List<String> parts = new ArrayList<>();
+        if (s.spacing()) {
+            parts.add("");
+        }
+        if (!s.header().isEmpty()) {
+            parts.add(s.header());
+        }
+        parts.add(body);
+        if (!s.footer().isEmpty()) {
+            parts.add(s.footer());
+        }
+        if (s.spacing()) {
+            parts.add("");
+        }
+        String text = String.join("\n", parts);
+        if (player != null) {
+            text = plugin.placeholders().apply(text, player);
+        }
+        return plugin.messages().render(s.style(), text, tags);
     }
 
     // ---- For the command ----------------------------------------------------------------------

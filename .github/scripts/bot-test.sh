@@ -63,6 +63,32 @@ AMB
 # The HUD: the default sidebar, plus the level boss bar switched on.
 printf 'boss-bars:\n  level:\n    text: "<gray>Level %%level%% bar"\n    color: red\n    style: notched_10\n    progress: "%%xp_progress%%"\n' > plugins/PHUWMC/hud.yml
 
+# Random challenges stay quiet during the other scenes (long delay) and the jump
+# one is short, so a bot can finish it at the end. XP and coins are fixed amounts.
+cat > plugins/PHUWMC/challenges.yml <<'EOF'
+enabled: true
+start-delay: 60m
+min-interval: 60m
+max-interval: 60m
+cooldown: 60m
+duration: 2m
+min-players: 1
+boss-bar: false
+action-bar: true
+guaranteed-xp: 15
+reward-pool:
+  coins:
+    type: coins
+    weight: 1
+    min: 7
+    max: 7
+challenges:
+  jump:
+    enabled: true
+    type: jump
+    count: 3
+EOF
+
 # Faster community rewards for the test: 5 messages instead of 50.
 cat > plugins/PHUWMC/community-rewards.yml <<'EOF'
 messages-needed: 5
@@ -138,6 +164,11 @@ sleep 3
 echo "::group::Gameplay, phase B (after a restart: homes and the grave; custom portals)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/gameplay-bot.js" B "$SERVER/gameplay-b.json" "$LOG2" "$SERVER/gameplay-a.json" || echo "gameplay bot B exited with $?"
 cat gameplay-b.json 2>/dev/null
+echo "::endgroup::"
+
+echo "::group::Random challenge (a player jumps 3 times)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 90 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" || echo "challenge bot exited with $?"
+cat challenge-bot.json 2>/dev/null
 echo "::endgroup::"
 
 kill "$SERVER_PID" 2>/dev/null; sleep 5; kill -9 "$SERVER_PID" 2>/dev/null || true
@@ -405,5 +436,14 @@ check(any("MOD" in l and "Staffer" in l for l in P(ga, "Staffer").get("sidebar")
 check("Test passed" in (gb.get("pigInNether") or ""), "an animal goes through the custom portal to the Nether (vanilla travel)")
 check("Test passed" in (gb.get("portalStill") or ""), "the custom portal stays after being used")
 check(bool(re.search(r"\[Portals\] Walker lit a 6-block custom Nether portal", log2)), "lighting a custom portal is logged")
+check(bool(re.search(r"\[Challenges\] Jumper won 'jump' \(jump 3 times\): 15 XP and 7 Coins", log2)), "jumping 3 times wins the challenge and pays 15 XP and 7 coins once")
+check(bool(re.search(r"\[Announcements\] 'challenge'", log2)), "the challenge winner is announced through the announcements module")
+try:
+    ch = json.load(open("challenge-bot.json"))
+except Exception as e:
+    ch = {"error": str(e), "messages": []}
+print("challenge bot messages:", ch.get("messages"))
+check(any("won the challenge" in m for m in ch.get("messages") or []), "the jumping player sees the winner announcement")
+check(any("jump 3 times" in m for m in ch.get("messages") or []), "the jumping player was told the objective")
 sys.exit(1 if fail else 0)
 PY

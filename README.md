@@ -58,6 +58,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 43. [Building from source](#43-building-from-source)
 44. [Verification status and test checklist](#44-verification-status-and-test-checklist)
 45. [Known limitations](#45-known-limitations)
+46. [Random challenges (`challenges.yml`)](#46-random-challenges-challengesyml)
 
 ---
 
@@ -99,6 +100,7 @@ plugins/PHUWMC/
   antispam.yml    chat cooldowns, duplicate, flood, caps and repeated-character checks
   first-join.yml  a new player's first visit: broadcast, welcome, 10-coin gift
   announcements.yml  timed broadcasts
+  challenges.yml  random event challenges (one at a time, first to finish wins)
   moderation-gui.yml  the /moderation menus
   branding.yml    the PHUWMC colour palette (<primary>, <brand>...) used everywhere
   nametags.yml    rank tags and the player's name above their head
@@ -1238,6 +1240,7 @@ These placeholders work in the tab list, MOTD, holograms, join, quit and welcome
 | `%xp%`, `%xp_next%`, `%xp_progress%` | Total XP, XP still needed for the next level, percent into the level | yes |
 | `%level_bar%` | A small progress bar | yes |
 | `%community_progress%`, `%community_goal%` | Counted chat messages towards the next community reward, and the goal (50) | yes / no |
+| `%challenge%`, `%challenge_time%` | The open challenge's objective, and the time left (empty when none is running) | no |
 | `%coins%`, `%playtime%`, `%playtime_hours%` | Balance and playtime | yes |
 | `%online_players%` | Players online | no |
 | `%max_players%` | Server slots | no |
@@ -1328,6 +1331,8 @@ animations:
 | `/graves` (alias `/grave`), `/graves claim <id>` | Your graves and where they are | `phuwmc.graves` |
 | `/graves list [player]`, `inspect <id>`, `recover <id> [player]`, `tp <id>` | Look after anyone's graves | `phuwmc.graves.admin` |
 | `/glyphs [filter]` | Every glyph in the pack; click one to copy its `:name:` | `phuwmc.glyphs` |
+| `/challenge` (alias `/challenges`) | The current random challenge, and your progress | `phuwmc.challenge` |
+| `/challenge start [id]`, `stop`, `reload` | Start one now, end it with no winner, or reload `challenges.yml` | `phuwmc.challenge.admin` |
 
 - **Console:** every command except the ones that need a position (`/setspawn`, `/hologram create`, `movehere`, `teleport`, `load … here`) works from the console without the slash.
 - **Tab completion:** every command tab-completes, and players only see the options they're allowed to use.
@@ -1369,6 +1374,8 @@ animations:
 | `phuwmc.vanish`, `phuwmc.vanish.see` | op (and Mod) | `/vanish`, see vanished staff |
 | `phuwmc.staff` | op | Every Mod moderation node at once (also `verify.check`, `level.others`, `antispam.bypass`) |
 | `phuwmc.announcements` | op (and Admin) | `/announcements` |
+| `phuwmc.challenge` | everyone | `/challenge` — see the current random challenge |
+| `phuwmc.challenge.admin` | op (and Admin, through `phuwmc.admin`) | `/challenge start`, `stop`, `reload` |
 | `phuwmc.moderation.gui` | op (and Mod) | `/moderation` (each action still needs its own permission) |
 | `phuwmc.verify.check` | op (and Mod) | `/verify <player>` |
 | `phuwmc.verify.reset` | op (and Admin) | `/verify reset` |
@@ -1393,7 +1400,7 @@ Ranks hand out permissions through `ranks.yml`. To take an "everyone" permission
 | Command | Reloads |
 |---|---|
 | `/phuwmc reload` | config.yml, messages.yml and every module, starting or stopping modules to match config.yml |
-| `/phuwmc reload <module>` | One module (resourcepack, ranks, chat, afk, tab, nametags, motd, holograms, spawn, messaging, commands, economy, playtime, moderation, levels, verification, antispam, community or firstjoin) |
+| `/phuwmc reload <module>` | One module (resourcepack, ranks, chat, afk, tab, nametags, motd, holograms, spawn, messaging, commands, economy, playtime, moderation, levels, verification, antispam, community, firstjoin, announcements, challenges, or any other id from config.yml) |
 | `/rank reload`, `/tab reload`, `/motd reload`, `/hologram reload`, `/spawn reload`, `/resourcepack reload` | That module's file |
 
 The data files (`data/players.yml`, `data/spawns.yml`, `data/phuwmc.db`) are managed by commands and aren't reloaded from disk. Only edit or copy them while the server is stopped.
@@ -1615,6 +1622,12 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] Teams with a friend: create, invite (click Accept), `/team info`, `/team tp` (stand still 3 s, 1 coin taken; walking cancels it), `/topteams`, leave, disband.
 - [ ] With DiscordSRV installed: `/discord` shows the PHUWMC invite, and `/discord link` gives DiscordSRV's linking code.
 
+**Random challenges** (the automatic tests start one from the console and have a bot jump; these are what only you can judge)
+- [ ] A challenge appears in chat in the announcement style, with a boss bar counting down. `/challenge` shows your own progress.
+- [ ] Jumping, breaking oak logs, killing a hostile mob, crafting a diamond pickaxe, picking up cobblestone, catching a fish, and walking 100 blocks each complete the matching challenge. The first player to finish is named, with the XP and the extra reward, and a second player does not get it.
+- [ ] If the time runs out, chat says there was no winner. `/challenge stop` does the same. `/challenge start jump` runs that one immediately.
+- [ ] Inside a WorldGuard region that blocks the action (no breaking, no crafting), that action does not count.
+
 ## 45. Known limitations
 
 - **Per-player text only in animated holograms, and it costs entities.** Normal holograms show the same text to everyone. In animated holograms, "each player sees their own copy" gives every nearby player their own text entity (hidden from everyone else), which is fine for a few holograms at spawn but not for hundreds.
@@ -1636,3 +1649,41 @@ Please go through this list on a test server (or a copy of your world) before us
 - **The moderation forms are Minecraft's own dialogs** (added in 1.21.6). Paper still marks the dialog API as experimental, so a future Paper update could need a small change there.
 - **Hidden commands use an allowlist.** If you add another plugin, add its commands to `command-visibility.allowed` in `commands.yml` (or switch to `mode: hide-vanilla`), or non-op players won't see them.
 - **"Cosmetics" as level rewards** are permissions or console commands: PHUWMC has no cosmetics shop of its own.
+- **Random challenges share the announcements clock.** If the announcements module is off, challenges do not start and do not time out. Challenge lines use the announcement style and sound, and they do not wait for `min-gap`. A region or spawn protection that cancels the action (breaking, picking up, crafting) means that action does not count.
+
+## 46. Random challenges (`challenges.yml`)
+
+One challenge is open at a time. It starts on its own, the first eligible player to finish it wins, and chat says who won and what they received — or that it ended with no winner. The timer is the announcements module's once-a-second clock (no second scheduler). The lines use the announcement style, header, footer and sound. They do not wait for `min-gap`, so the winner is announced in the same second.
+
+`/challenge` shows the objective and, for you, your progress. `%challenge%` and `%challenge_time%` are empty when nothing is running.
+
+| Command | What it does | Permission |
+|---|---|---|
+| `/challenge`, `/challenge status` (alias `/challenges`) | The current challenge and your progress | `phuwmc.challenge` (everyone) |
+| `/challenge start [id]` | Start one now. With no id, a weighted random enabled challenge. With an id, that one, even if it is turned off | `phuwmc.challenge.admin` |
+| `/challenge stop` | End it and announce that nobody wins | `phuwmc.challenge.admin` |
+| `/challenge reload` | Reload `challenges.yml` | `phuwmc.challenge.admin` |
+
+`phuwmc.challenge.admin` is a child of `phuwmc.admin`, so the Admin rank and operators already have it.
+
+**Timing.** After a start or a reload, the first challenge waits `start-delay` (3m). It opens only when at least `min-players` eligible players are online; an empty server stays due and opens on the next second someone eligible is there. The challenge lasts `duration` (5m). After it ends, the next one waits `cooldown` (2m) plus a random time from `min-interval` to `max-interval` (10m–18m). `enabled: false` stops the automatic clock. `/challenge start` still runs one.
+
+**Who can win.** Players in `modes` (survival and adventure) and, if `worlds` is not empty, in one of those worlds. Spectators never compete. Joining late is allowed; progress starts at zero for that challenge and is kept if they disconnect and come back before it ends.
+
+**The seven defaults.** `count` is fixed. Set `min` and `max` instead to roll the number when the challenge starts. `weight` (default 1) is how often that challenge is picked.
+
+| id | What the first player has to do |
+|---|---|
+| `jump` | Jump 20 times. Flight, elytra, vehicles, ladders and water do not count. |
+| `oak-logs` | Break 10 oak logs. Stripped logs do not count unless you add them. |
+| `hunt` | Kill one hostile mob. Name a mob (`zombie`) instead of `hostile` to require that mob. |
+| `diamond-pickaxe` | Craft one diamond pickaxe. A shift-click counts every pickaxe the grid can make. |
+| `cobblestone` | Pick up 16 cobblestone. Breaking it counts when the drops are picked up. |
+| `fish` | Catch one fish (cod, salmon, pufferfish or tropical fish). Junk does not count. `any` counts every successful catch. |
+| `travel` | Travel 100 blocks horizontally, on foot, swimming or with an elytra. A move longer than `travel-max-step` (16) is a teleport and does not count. Boats and minecarts do not count unless `travel-vehicles` is true. |
+
+**Rewards.** Every winner gets `guaranteed-xp` (50) plus one roll from `reward-pool`. Each entry has a `weight`, a `min` and a `max`, and a type: `coins`, `bonus-xp`, or `command`. The default pool is 20–60 coins (weight 55) or 30–80 bonus XP (weight 45). A command entry runs once, as console, after the coins and XP are saved. Placeholders: `%player%`, `%uuid%`, `%amount%`, `%challenge%`, `%objective%`. The file's command example is a comment, so nothing runs it until you add an entry with a weight. Coins and XP go through the economy and levels modules, on the database thread. The same challenge cannot be paid twice. If the economy or levels module is off, that half is skipped and the announcement does not claim it was given.
+
+**Adding a challenge of an existing type** is a new block under `challenges:` (an id, a type, a count, and the block, item or mob). **Adding a type** is a code change: register the id, emit a signal from the one listener, and add an `objective-...` line in `messages.yml`.
+
+Sentences players read are in `messages.yml` under `challenges:`. `/challenge reload` reloads the file. A challenge that is already open keeps its objective; the new settings apply to the next one.

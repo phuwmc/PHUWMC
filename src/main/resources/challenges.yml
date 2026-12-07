@@ -1,0 +1,129 @@
+# ==============================================================
+#  PHUWMC Core - random event challenges
+# ==============================================================
+# One challenge runs at a time. It starts on its own, the first player to finish
+# it wins, and the result is announced with the timed announcements (same style
+# and sound). Apply changes with /challenge reload or /phuwmc reload challenges.
+#
+# Times use 30s, 10m, 2m, 1h. The shortest automatic gap is 10s.
+# Player-facing sentences live in messages.yml under challenges:.
+# Turn the whole feature off with modules.challenges in config.yml.
+
+# false stops the automatic clock. /challenge start can still run one.
+enabled: true
+
+# How long after a start or a reload before the first challenge may open.
+start-delay: 3m
+
+# After a challenge ends, wait cooldown, then a random time from min to max, then start another.
+# The random time is measured from the end, so two challenges never overlap.
+min-interval: 10m
+max-interval: 18m
+cooldown: 2m
+
+# How long a challenge stays open. If nobody finishes, it ends with no winner.
+duration: 5m
+
+# Don't start while fewer than this many eligible players are online.
+# The challenge stays due and opens on the next second that has enough players.
+min-players: 1
+
+# Empty = every world. Otherwise only players in these worlds see it and can win it.
+worlds: []
+
+# Who can compete. spectator is never eligible. creative is off so a staff member
+# in creative does not finish a break or craft challenge by accident.
+modes:
+  - survival
+  - adventure
+
+# A boss bar with the objective and the time left, on the same once-a-second clock.
+boss-bar: true
+
+# A short action bar for the player who just made progress.
+action-bar: true
+
+# Travel: horizontal distance only (a ladder or a fall is not a shortcut).
+travel-horizontal: true
+
+# One move longer than this (blocks) is a teleport and does not count.
+travel-max-step: 16
+
+# Boats, minecarts and horses. Walking, swimming and elytra still count.
+travel-vehicles: false
+
+# XP every winner gets, on top of one roll from reward-pool.
+# Paid through the levels module. If levels are off, this half is skipped.
+guaranteed-xp: 50
+
+# One entry is picked by weight. min and max are the amount, inclusive.
+# type: coins, bonus-xp, or command.
+# A command runs once, as console, after the XP and coins are saved.
+# Placeholders: %player% %uuid% %amount% %challenge% %objective%
+# weight: 0 turns that entry off.
+reward-pool:
+  coins:
+    type: coins
+    weight: 55
+    min: 20
+    max: 60
+  bonus-xp:
+    type: bonus-xp
+    weight: 45
+    min: 30
+    max: 80
+  # Example of another reward. weight 0 keeps it off, so nothing runs it.
+  # crate-key:
+  #   type: command
+  #   weight: 0
+  #   min: 1
+  #   max: 1
+  #   command: "say %player% won %amount% crate key"
+
+# Each challenge: type, and count (or min and max, rolled when it starts).
+# weight (default 1) is how often it is picked against the others.
+# Types: jump, break, kill, craft, collect, fish, travel.
+challenges:
+  jump:
+    enabled: true
+    type: jump
+    count: 20
+  oak-logs:
+    enabled: true
+    type: break
+    # Add stripped_oak_log here if stripped logs should count too.
+    blocks:
+      - oak_log
+    count: 10
+  hunt:
+    enabled: true
+    type: kill
+    # hostile = any hostile mob. Or name one: zombie, skeleton, creeper.
+    targets:
+      - hostile
+    count: 1
+  diamond-pickaxe:
+    enabled: true
+    type: craft
+    item: diamond_pickaxe
+    count: 1
+  cobblestone:
+    enabled: true
+    type: collect
+    # Picking the item up. Breaking it counts when the drops are picked up.
+    item: cobblestone
+    count: 16
+  fish:
+    enabled: true
+    type: fish
+    # any = every successful catch, including junk. These four are fish.
+    items:
+      - cod
+      - salmon
+      - pufferfish
+      - tropical_fish
+    count: 1
+  travel:
+    enabled: true
+    type: travel
+    count: 100

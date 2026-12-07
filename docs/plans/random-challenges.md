@@ -33,7 +33,7 @@ Defaults (change in `challenges.yml`): start delay 3m, interval 10m–18m, coold
 
 ## One listener
 
-`ChallengeListener` is registered once for the life of the module. Every handler returns immediately when no challenge is running, and the move handler returns unless the active type is `jump` or `travel`. Events are `MONITOR` and ignore cancelled events, so WorldGuard (and spawn protection) still decide whether the action happened. The craft handler is `HIGHEST` so the grid still has ingredients, and it still ignores a cancelled craft.
+`ChallengeListener` is registered once for the life of the module. Every handler returns immediately unless that type is the one open now, and the move handler returns unless the active type is `travel`. Events are `MONITOR` and ignore cancelled events, so WorldGuard (and spawn protection) still decide whether the action happened. The craft handler is `HIGHEST` so the grid still has ingredients, and it still ignores a cancelled craft.
 
 ## Types
 
@@ -41,7 +41,7 @@ A definition in `challenges.yml` names a type. Adding another objective of an ex
 
 | id | type | Default | What counts |
 |---|---|---|---|
-| `jump` | `jump` | 20 | The player leaves the ground moving up. Not flight, elytra, a vehicle, a ladder, water, or lava. One leaving-the-ground counts as one jump. |
+| `jump` | `jump` | 20 | Paper's jump event, or the vanilla JUMP statistic going up by 1. The two signals for one jump are collapsed. Flight, elytra, a vehicle, a ladder, water, and lava do not count. A statistic increase of more than 1 is ignored. |
 | `oak-logs` | `break` | 10 `oak_log` | Breaking that block. Stripped logs are not included. |
 | `hunt` | `kill` | 1 `hostile` | The player's kill of an `Enemy` (zombie, skeleton, creeper, and the other hostile mobs). A named entity type can replace `hostile`. |
 | `diamond-pickaxe` | `craft` | 1 `diamond_pickaxe` | Taking that recipe's result. A shift-click counts the crafts the grid could make; if the grid is already empty, it counts one. |
@@ -51,7 +51,7 @@ A definition in `challenges.yml` names a type. Adding another objective of an ex
 
 `count` is fixed. Optional `min` and `max` roll the number when the challenge starts. Optional `weight` (default 1) biases which enabled challenge is picked. Eligible players are in `modes` (default survival and adventure) and, if `worlds` is not empty, in one of those worlds. Spectators never compete. Progress is per player and starts at zero when the challenge starts; joining late is allowed. Disconnecting keeps progress for a rejoin during the same challenge.
 
-Jumps use a ground-leave check rather than the vanilla JUMP statistic. The statistic is easy to miss when the client owns it, and the ground-leave check is what "jump 20 times" means in game. Stairs and small steps are filtered by the upward-speed requirement.
+A jump is Paper's player-jump event, with the vanilla JUMP statistic (an increase of exactly 1) as a second signal. The two are collapsed within 250ms so one jump counts once. Flight, elytra, vehicles, ladders and liquids are ignored. A larger statistic jump is ignored, because that is a stat sync rather than many jumps.
 
 ## Rewards
 
@@ -82,7 +82,7 @@ There is no separate ranks upgrade. The Admin rank already has `phuwmc.admin`, a
 
 ## Tests
 
-- Unit: clock (one at a time, cooldown, not enough players), first-to-finish progress, type matching, jump and travel filters, weighted rewards and amount bounds, shift-click craft counts, bundled `challenges.yml` parses with no warnings, and two database claims of one event pay once.
+- Unit: clock (one at a time, cooldown, not enough players), first-to-finish progress, type matching, travel filters, weighted rewards and amount bounds, shift-click craft counts, bundled `challenges.yml` parses with no warnings, and two database claims of one event pay once.
 - `server-test.sh`: file created, module starts, `/challenge` status, start, second start refused, stop, unknown id, reload, and the announcements log line.
 - `bot-test.sh`: a seeded long delay so other bot scenes are not interrupted, then a bot jumps a 3-jump challenge and the win pays the seeded XP and coins.
 
