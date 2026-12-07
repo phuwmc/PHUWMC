@@ -86,6 +86,7 @@ public final class PHUWMCCore extends JavaPlugin {
     @Override
     public void onEnable() {
         writer = new AsyncWriter(getLogger());
+        com.phuwmc.core.core.Messages.packProbe(this::packLoaded);
         placeholders = new Placeholders(this);
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
@@ -490,6 +491,11 @@ public final class PHUWMCCore extends JavaPlugin {
 
     public ResourcePackModule resourcePack() {
         return resourcePack != null && resourcePack.isEnabled() ? resourcePack : null;
+    }
+
+    /** True when this player has finished loading the server resource pack. */
+    public boolean packLoaded(org.bukkit.entity.Player player) {
+        return player != null && resourcePack != null && resourcePack.isEnabled() && resourcePack.hasLoaded(player);
     }
 
     /** The teams module, or null when it is off. */

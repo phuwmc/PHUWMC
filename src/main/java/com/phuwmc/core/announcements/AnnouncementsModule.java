@@ -272,7 +272,8 @@ public final class AnnouncementsModule extends Module {
         if (player != null) {
             text = plugin.placeholders().apply(text, player);
         }
-        return plugin.messages().render(a.style() != null ? a.style() : s.style(), text);
+        return plugin.messages().render(a.style() != null ? a.style() : s.style(), text,
+                player != null && plugin.packLoaded(player));
     }
 
     // ---- Saved schedule ---------------------------------------------------------------------
@@ -357,7 +358,7 @@ public final class AnnouncementsModule extends Module {
         if (player != null) {
             text = plugin.placeholders().apply(text, player);
         }
-        return plugin.messages().render(s.style(), text, tags);
+        return plugin.messages().render(s.style(), text, player != null && plugin.packLoaded(player), tags);
     }
 
     // ---- For the command ----------------------------------------------------------------------

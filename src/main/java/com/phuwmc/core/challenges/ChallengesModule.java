@@ -40,7 +40,8 @@ public final class ChallengesModule extends Module {
     private final AnnouncementsModule.Rider rider = this::onSecond;
     private volatile ChallengeSettings settings;
     private volatile Running active;
-    private BossBar bar;
+    /** One bar per viewer, so the coin glyph matches whether that player has the pack. */
+    private final Map<UUID, BossBar> bars = new HashMap<>();
 
     public ChallengesModule(PHUWMCCore plugin) {
         super(plugin, "challenges");
@@ -241,14 +242,14 @@ public final class ChallengesModule extends Module {
 
     void remind(Player player) {
         Running running = active;
-        if (running == null || !eligible(player)) {
+        if (running == null || player == null) {
             return;
         }
         String text = ChallengeText.splice(raw("challenges.joined"), running.objective.label(), null);
         if (text.isEmpty()) {
             return;
         }
-        player.sendMessage(plugin.messages().render("announcement", text,
+        player.sendMessage(plugin.messages().render("announcement", text, plugin.packLoaded(player),
                 Placeholder.unparsed("time", ChallengeText.clock(Math.max(0, running.endsAt - System.currentTimeMillis())))));
     }
 
@@ -374,18 +375,23 @@ public final class ChallengesModule extends Module {
         }
         AnnouncementsModule announcements = plugin.announcements();
         if (announcements != null && announcements.isEnabled()) {
-            announcements.broadcastBody("challenge", body, this::eligible, extra);
+            announcements.broadcastBody("challenge", body, null, extra);
             return;
         }
-        Component component = plugin.messages().render("announcement", body, extra);
         int sent = 0;
+        String plain = "";
         for (Player player : plugin.getServer().getOnlinePlayers()) {
-            if (eligible(player)) {
-                player.sendMessage(component);
-                sent++;
+            Component component = plugin.messages().render("announcement", body, plugin.packLoaded(player), extra);
+            player.sendMessage(component);
+            sent++;
+            if (plain.isEmpty()) {
+                plain = PlainTextComponentSerializer.plainText().serialize(component).replace('\n', ' ').trim();
             }
         }
-        String plain = PlainTextComponentSerializer.plainText().serialize(component).replace('\n', ' ').trim();
+        if (plain.isEmpty()) {
+            plain = PlainTextComponentSerializer.plainText().serialize(
+                    plugin.messages().render("announcement", body, false, extra)).replace('\n', ' ').trim();
+        }
         plugin.getLogger().info("[Challenges] (announcements off) to " + sent + ": "
                 + (plain.length() > 120 ? plain.substring(0, 117) + "..." : plain));
     }
@@ -403,7 +409,7 @@ public final class ChallengesModule extends Module {
         if (text.isEmpty()) {
             return;
         }
-        player.sendActionBar(Text.parse(text,
+        player.sendActionBar(Text.parse(text, plugin.packLoaded(player),
                 Placeholder.unparsed("progress", String.valueOf((int) Math.floor(now))),
                 Placeholder.unparsed("goal", String.valueOf((int) Math.round(goal)))));
     }
@@ -415,30 +421,40 @@ public final class ChallengesModule extends Module {
             hideBar();
             return;
         }
-        if (bar == null) {
-            bar = BossBar.bossBar(Component.empty(), 1f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
-        }
         long left = Math.max(0, running.endsAt - now);
         long total = Math.max(1, current.durationMs());
-        bar.progress((float) Math.min(1.0, Math.max(0.0, left / (double) total)));
-        bar.name(Text.parse(ChallengeText.splice(raw("challenges.bossbar"), running.objective.label(), null),
-                Placeholder.unparsed("time", ChallengeText.clock(left))));
+        float progress = (float) Math.min(1.0, Math.max(0.0, left / (double) total));
+        String title = ChallengeText.splice(raw("challenges.bossbar"), running.objective.label(), null);
+        String time = ChallengeText.clock(left);
+        java.util.Set<UUID> online = new java.util.HashSet<>();
         for (Player player : plugin.getServer().getOnlinePlayers()) {
-            if (eligible(player)) {
-                player.showBossBar(bar);
-            } else {
-                player.hideBossBar(bar);
-            }
+            online.add(player.getUniqueId());
+            BossBar bar = bars.computeIfAbsent(player.getUniqueId(),
+                    id -> BossBar.bossBar(Component.empty(), 1f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS));
+            bar.progress(progress);
+            bar.name(Text.parse(title, plugin.packLoaded(player), Placeholder.unparsed("time", time)));
+            player.showBossBar(bar);
         }
+        bars.entrySet().removeIf(entry -> {
+            if (online.contains(entry.getKey())) {
+                return false;
+            }
+            Player gone = plugin.getServer().getPlayer(entry.getKey());
+            if (gone != null) {
+                gone.hideBossBar(entry.getValue());
+            }
+            return true;
+        });
     }
 
     private void hideBar() {
-        if (bar == null) {
-            return;
+        for (Map.Entry<UUID, BossBar> entry : bars.entrySet()) {
+            Player player = plugin.getServer().getPlayer(entry.getKey());
+            if (player != null) {
+                player.hideBossBar(entry.getValue());
+            }
         }
-        for (Player player : plugin.getServer().getOnlinePlayers()) {
-            player.hideBossBar(bar);
-        }
+        bars.clear();
     }
 
     private Map<String, String> templates() {
@@ -467,8 +483,9 @@ public final class ChallengesModule extends Module {
             if (sender instanceof Player player) {
                 progress = String.valueOf((int) Math.floor(running.progress.score(player.getUniqueId())));
             }
+            boolean pack = sender instanceof Player player && plugin.packLoaded(player);
             sender.sendMessage(plugin.messages().render("default",
-                    ChallengeText.splice(raw("challenges.status-active"), running.objective.label(), null),
+                    ChallengeText.splice(raw("challenges.status-active"), running.objective.label(), null), pack,
                     Placeholder.unparsed("progress", progress),
                     Placeholder.unparsed("goal", String.valueOf((int) Math.round(running.objective.goal()))),
                     Placeholder.unparsed("time", ChallengeText.clock(Math.max(0, running.endsAt - System.currentTimeMillis())))));
@@ -519,8 +536,9 @@ public final class ChallengesModule extends Module {
             messages.send(sender, "challenges.already", Placeholder.unparsed("id", def.id()));
             return;
         }
+        boolean pack = sender instanceof Player viewer && plugin.packLoaded(viewer);
         sender.sendMessage(plugin.messages().render("default",
-                ChallengeText.splice(raw("challenges.admin-started"), active.objective.label(), null),
+                ChallengeText.splice(raw("challenges.admin-started"), active.objective.label(), null), pack,
                 Placeholder.unparsed("id", active.objective.id())));
     }
 

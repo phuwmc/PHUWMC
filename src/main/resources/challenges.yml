@@ -28,11 +28,12 @@ duration: 5m
 # The challenge stays due and opens on the next second that has enough players.
 min-players: 1
 
-# Empty = every world. Otherwise only players in these worlds see it and can win it.
+# Empty = every world. A list limits who can make progress and win.
+# The announcement, the boss bar and the end message still go to every online player.
 worlds: []
 
-# Who can compete. spectator is never eligible. creative is off so a staff member
-# in creative does not finish a break or craft challenge by accident.
+# Who can make progress and win. Creative and spectator still see the announcement,
+# the boss bar and the end message. They cannot make progress or win.
 modes:
   - survival
   - adventure
@@ -112,8 +113,10 @@ challenges:
   cobblestone:
     enabled: true
     type: collect
-    # Picking the item up off the ground. A stack you dropped, or that spilled from a chest,
-    # barrel, shulker, hopper, dropper or dispenser you broke, does not count.
+    # Picking the item up off the ground. Only items that appeared after the challenge
+    # started count, and only from a block the player broke or a mob drop.
+    # A stack you dropped, another player's drop, a chest broken before or during the
+    # challenge, and anything a dropper or dispenser shot out do not count.
     # /give and taking the stack straight from a chest do not count either.
     item: cobblestone
     count: 16

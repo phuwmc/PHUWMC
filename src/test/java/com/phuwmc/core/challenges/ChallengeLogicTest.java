@@ -196,17 +196,44 @@ class ChallengeLogicTest {
     }
 
     @Test
-    void aDroppedOrSpilledStackDoesNotCountAsCollected() {
+    void jumpsInLiquidOnALadderOrInAVehicleDoNotCount() {
+        assertTrue(ChallengeJumps.counts(false, false, false, false, false), "a jump on land counts");
+        assertFalse(ChallengeJumps.counts(true, false, false, false, false), "flight");
+        assertFalse(ChallengeJumps.counts(false, true, false, false, false), "elytra");
+        assertFalse(ChallengeJumps.counts(false, false, true, false, false), "a minecart or other vehicle");
+        assertFalse(ChallengeJumps.counts(false, false, false, true, false), "a ladder");
+        assertFalse(ChallengeJumps.counts(false, false, false, false, true), "water or lava");
+        assertTrue(ChallengeJumps.firstOfPair(null, 1_000, 250));
+        assertFalse(ChallengeJumps.firstOfPair(1_000L, 1_200, 250), "the jump event and the statistic are one jump");
+        assertTrue(ChallengeJumps.firstOfPair(1_000L, 1_250, 250), "a later jump counts again");
+    }
+
+    @Test
+    void onlyItemsSpawnedForThisChallengeCount() {
         FreshPickup fresh = new FreshPickup();
+        UUID alreadyThere = UUID.randomUUID();
         UUID mined = UUID.randomUUID();
+        UUID mobDrop = UUID.randomUUID();
         UUID thrown = UUID.randomUUID();
+        UUID someoneElses = UUID.randomUUID();
         UUID spilled = UUID.randomUUID();
-        assertTrue(fresh.counts(mined, null));
-        assertFalse(fresh.counts(thrown, UUID.randomUUID()), "a thrown item is not new, whoever picks it up");
-        fresh.stale(spilled);
-        assertFalse(fresh.counts(spilled, null), "items spilled from a container are marked");
+        UUID dispensed = UUID.randomUUID();
+        assertFalse(fresh.counts(alreadyThere), "an item already on the ground was never allowed");
+        fresh.allow(mined);
+        fresh.allow(mobDrop);
+        assertTrue(fresh.counts(mined), "a block broken during the challenge");
+        assertTrue(fresh.counts(mobDrop), "a mob drop during the challenge");
+        fresh.deny(thrown);
+        fresh.deny(someoneElses);
+        fresh.deny(spilled);
+        fresh.deny(dispensed);
+        fresh.allow(thrown);
+        assertFalse(fresh.counts(thrown), "a drop and re-pickup stays denied");
+        assertFalse(fresh.counts(someoneElses), "another player's drop");
+        assertFalse(fresh.counts(spilled), "a chest broken before or during the challenge");
+        assertFalse(fresh.counts(dispensed), "a dropper or dispenser");
         fresh.clear();
-        assertTrue(fresh.counts(spilled, null));
+        assertFalse(fresh.counts(mined), "the next challenge starts with an empty allow-list");
         assertTrue(FreshPickup.storedContainer(Material.CHEST));
         assertTrue(FreshPickup.storedContainer(Material.TRAPPED_CHEST));
         assertTrue(FreshPickup.storedContainer(Material.BARREL));

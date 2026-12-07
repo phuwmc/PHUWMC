@@ -7,40 +7,40 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Which picked-up items are new for a collect challenge.
- *
- * <p>Mining a block drops an item with no thrower, and that counts. An item a player threw
- * (drop key, or clicking it out of an inventory) keeps that player as its thrower, so picking
- * it up again does not count, including when someone else picks it up. Items that spill out of
- * a container the player broke (a chest, barrel, shulker, hopper, dropper, dispenser or crafter)
- * are marked too, because those often have no thrower. Taking a stack straight from a chest
- * into an inventory is not a pickup at all, so it never counts.
+ * Items a collect challenge may count. Nothing counts unless it was allowed after the
+ * challenge started. Allowed sources are a block the player broke (not a container) and a
+ * mob drop. Thrown items, dispensed items, container spills and anything already on the
+ * ground are never allowed. A denied id stays denied, so a later allow cannot launder it.
  */
 public final class FreshPickup {
 
-    private final Set<UUID> stale = new HashSet<>();
+    private final Set<UUID> allowed = new HashSet<>();
+    private final Set<UUID> denied = new HashSet<>();
 
-    public void stale(UUID itemEntityId) {
-        if (itemEntityId != null) {
-            stale.add(itemEntityId);
+    public void allow(UUID itemEntityId) {
+        if (itemEntityId != null && !denied.contains(itemEntityId)) {
+            allowed.add(itemEntityId);
         }
+    }
+
+    public void deny(UUID itemEntityId) {
+        if (itemEntityId == null) {
+            return;
+        }
+        denied.add(itemEntityId);
+        allowed.remove(itemEntityId);
+    }
+
+    public boolean counts(UUID itemEntityId) {
+        return itemEntityId != null && allowed.contains(itemEntityId);
     }
 
     public void clear() {
-        stale.clear();
+        allowed.clear();
+        denied.clear();
     }
 
-    /**
-     * @param thrower who threw the item, or null when the world dropped it (a broken block)
-     */
-    public boolean counts(UUID itemEntityId, UUID thrower) {
-        if (itemEntityId != null && stale.contains(itemEntityId)) {
-            return false;
-        }
-        return thrower == null;
-    }
-
-    /** A block whose broken drops are items someone had stored, not items the world just made. */
+    /** A block whose broken drops were stored by someone, not made by breaking that block. */
     public static boolean storedContainer(Material type) {
         if (type == null) {
             return false;

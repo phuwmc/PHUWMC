@@ -65,6 +65,8 @@ function finish(bot) {
   result.won = result.messages.some((m) => m.includes("won the challenge"));
   const winner = result.messages.filter((m) => m.includes("won the challenge")).join("\n");
   result.coinGlyph = (winner.includes("\u26c3") || winner.includes("\ue009")) && winner.includes("Coins");
+  // This bot never accepts the resource pack, so the private-use glyph must not be what it sees.
+  result.coinFallback = winner.includes("\u26c3") && winner.includes("Coins") && !winner.includes("\ue009");
   try { fs.writeFileSync(OUT, JSON.stringify(result, null, 2)); } catch (e) { /* the shell reports a missing file */ }
   try { bot.quit(); } catch (e) { /* already gone */ }
   setTimeout(() => process.exit(0), 300);
@@ -128,10 +130,17 @@ bot.once("spawn", async () => {
     result.denied = count("don't have permission") >= 3;
     await rcon("forceload add 200 0");
     await rcon("tp Jumper 200.5 -60 0.5");
-    await rcon("gamemode survival Jumper");
+    await rcon("gamemode creative Jumper");
     await sleep(800);
     result.coinsBefore = await rcon("coins Jumper");
+    const winsBefore = count("won the challenge");
     result.started = await rcon("challenge start oak-logs");
+    result.creativeSaw = await waitFor("First to finish", 1, 5000);
+    await breakLog();
+    await sleep(1200);
+    result.creativeIgnored = result.creativeSaw && count("won the challenge") === winsBefore;
+    await rcon("gamemode survival Jumper");
+    await sleep(400);
     await breakLog();
     await waitFor("won the challenge", 1, 8000);
     await sleep(1000);

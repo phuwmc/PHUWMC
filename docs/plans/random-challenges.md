@@ -45,13 +45,13 @@ A definition in `challenges.yml` names a type. Adding another objective of an ex
 | `oak-logs` | `break` | 10 `oak_log` | Breaking that block. Stripped logs are not included. |
 | `hunt` | `kill` | 1 `hostile` | The player's kill of an `Enemy` (zombie, skeleton, creeper, and the other hostile mobs). A named entity type can replace `hostile`. |
 | `diamond-pickaxe` | `craft` | 1 `diamond_pickaxe` | Taking that recipe's result. A shift-click counts the crafts the grid could make; if the grid is already empty, it counts one. |
-| `cobblestone` | `collect` | 16 `cobblestone` | Picking the item up off the ground. A thrown item (the player who dropped it, or anyone else) does not count, and neither do items that spill from a chest, barrel, shulker, hopper, dropper, dispenser or crafter. Taking a stack from a chest into an inventory is not a pickup. |
+| `cobblestone` | `collect` | 16 `cobblestone` | Picking up an item that spawned after the challenge started, from a non-container block a player broke or from a mob drop. Thrown items, another player's drop, container spills (including a chest broken before the challenge), dispensed items, `/give`, and taking a stack from a chest do not count. |
 | `fish` | `fish` | 1 of cod, salmon, pufferfish, tropical fish | A successful catch of one of those items. Junk does not count. `any` counts every successful catch. |
 | `travel` | `travel` | 100 | Horizontal distance, on foot or swimming or elytra. One move longer than `travel-max-step` (16 blocks) is a teleport and does not count. Vehicles do not count (`travel-vehicles: false`). |
 
 `count` is fixed. Optional `min` and `max` roll the number when the challenge starts. Optional `weight` (default 1) biases which enabled challenge is picked. Eligible players are in `modes` (default survival and adventure) and, if `worlds` is not empty, in one of those worlds. Spectators never compete. Progress is per player and starts at zero when the challenge starts; joining late is allowed. Disconnecting keeps progress for a rejoin during the same challenge.
 
-A jump is Paper's player-jump event, with the vanilla JUMP statistic (an increase of exactly 1) as a second signal. The two are collapsed within 250ms so one jump counts once. Flight, elytra, vehicles, ladders and liquids are ignored. A larger statistic jump is ignored, because that is a stat sync rather than many jumps.
+A jump is Paper's player-jump event, with the vanilla JUMP statistic (an increase of exactly 1) as a second signal. Both paths use the same checks, and the two are collapsed within 250ms so one jump counts once. Flight, elytra, vehicles, ladders and liquids are ignored on both. A larger statistic jump is ignored, because that is a stat sync rather than many jumps.
 
 ## Rewards
 
@@ -63,7 +63,7 @@ Payment goes through `Progression.reward` on the single database thread, inside 
 2. The same transaction writes the winner's own flag (history only) and pays coins and XP.
 3. If the transaction rolls back, nothing was paid. The in-memory challenge is already closed, so a second player cannot win that event either. A failed payout is logged and not retried. That prefers "paid at most once" over "retry until it sticks".
 
-The winner message uses the amounts actually paid. Coin amounts use `Currency.display`, the same glyph, number and name as `/coins`. The objective and the reward sentence are spliced into the message before it is parsed, so `:name:` glyphs in either one, and in the boss bar, action bar, status line and join reminder, resolve the same way announcements do. Optional `text` on a reward entry replaces the reward sentence. If the economy or levels module is off, that half is skipped by `Progression` and the text does not claim it was given. The economy cache and level delivery use the same path as community rewards.
+The winner message uses the amounts actually paid. Coin amounts use `Currency.display`, then each player is parsed with whether they have the resource pack: the pack glyph, or `currency.fallback` (empty means the glyphs.yml symbol). `/coins` uses the same per-player symbol. A private-use character is never sent to a player without the pack. The objective and the reward sentence are spliced into the message before it is parsed, so `:name:` glyphs in either one, and in the boss bar, action bar, status line and join reminder, resolve the same way announcements do, per player. Optional `text` on a reward entry replaces the reward sentence. If the economy or levels module is off, that half is skipped by `Progression` and the text does not claim it was given. The economy cache and level delivery use the same path as community rewards.
 
 ## Commands and permissions
 
@@ -84,7 +84,7 @@ There is no separate ranks upgrade. The Admin rank already has `phuwmc.admin`, a
 
 - Unit: clock (one at a time, cooldown, not enough players), first-to-finish progress, type matching, travel filters, weighted rewards and amount bounds, shift-click craft counts, bundled `challenges.yml` parses with no warnings, and two database claims of one event pay once.
 - `server-test.sh`: file created, module starts, `/challenge` status, start, second start refused, stop, unknown id, reload, and the announcements log line.
-- `bot-test.sh`: a seeded long delay so other bot scenes are not interrupted, then a bot breaks one oak log outside spawn protection. The same bot is refused `/challenge start` as a Guest, sees the coin glyph on the winner line, then (after a reload) sees a challenge start on its own and time out with no winner, then wins a command reward. A jumping client is kicked for invalid movement on this test server, so jump, fish, craft, travel, and kill stay for an in-game check.
+- `bot-test.sh`: a seeded long delay so other bot scenes are not interrupted, then a bot in creative sees the announcement and breaking a log does not win, then the same bot in survival breaks one oak log outside spawn protection and wins. The bot is refused `/challenge start` as a Guest, sees the coin glyph on the winner line, then (after a reload) sees a challenge start on its own and time out with no winner, then wins a command reward. A jumping client is kicked for invalid movement on this test server, so water, ladder and minecart jumps stay for an in-game check. Fish, craft, travel and kill stay for an in-game check too.
 
 ## Still needs a person in game
 
@@ -94,7 +94,7 @@ Chat and boss bar layout, jump feel (stairs, slime blocks, knockback), fishing a
 
 - Quiet time is `cooldown` plus a random `min-interval`–`max-interval`, measured from the end, not from the start. RandomChallenge used one fixed interval instead.
 - Minimum players defaults to 1, not 5.
-- Creative and spectator are not eligible. Survival and adventure are.
+- Creative and spectator see the announcement, the boss bar and the end message, and they cannot make progress or win. Survival and adventure can.
 - Vehicles do not count for travel. Elytra does. Teleports do not.
 - Challenge lines use the announcement style but do not wait for `min-gap`.
 - A database error during payout ends the event unpaid and does not retry.

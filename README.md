@@ -527,17 +527,18 @@ Shows the player's rank tags and their name above their head, as one centred gro
 | `/pay <player> <amount>` | Sends coins. Checks you have enough; no negatives, no decimals, not yourself. The other player can be offline. |
 | `/givecoins <player> <amount>` | Creates coins (Admin). Always logged. |
 
-**How coins look** is set once, in `economy.yml` → `currency`, and used by every coin message: balances, payments, the hourly reward, verification, first-join, community and level rewards, and the moderation menus.
+**How coins look** is set in `economy.yml` → `currency`, and used by every coin message: balances, payments, the hourly reward, verification, first-join, community and level rewards, and the moderation menus. The symbol is chosen per player.
 
 ```yaml
 currency:
   singular: "Coin"
   plural: "Coins"
-  symbol: "<white>:coin_gold:</white>"   # "" for none
+  symbol: "<white>:coin_gold:</white>"   # "" for none. Players with the pack see this.
+  fallback: ""                           # empty = the glyphs.yml symbol (⛃), for everyone else
   format: "<symbol> <amount> <name>"     # e.g. "<amount> <name> <symbol>"
 ```
 
-- `:coin_gold:` is your resource pack's coin glyph. Without it (no pack, or a pack without that glyph) it shows ⛃, from `glyphs.yml`.
+- `:coin_gold:` is your resource pack's coin glyph. A player who has loaded the pack sees it. Everyone else sees `fallback`, or ⛃ from `glyphs.yml` when `fallback` is empty. A private-use pack character is never sent to someone without the pack. `/coins` and challenge rewards use this.
 - `<coin>` in any PHUWMC text is the symbol, for your own messages.
 - In reward messages, `<coins_amount>` is the paid amount written this way; `<coins>` is still just the number.
 - Untouched reward messages from older versions switch to `<coins_amount>` once; edited ones are kept.
@@ -1622,9 +1623,12 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] Teams with a friend: create, invite (click Accept), `/team info`, `/team tp` (stand still 3 s, 1 coin taken; walking cancels it), `/topteams`, leave, disband.
 - [ ] With DiscordSRV installed: `/discord` shows the PHUWMC invite, and `/discord link` gives DiscordSRV's linking code.
 
-**Random challenges** (the automatic tests start one from the console and have a bot jump; these are what only you can judge)
-- [ ] A challenge appears in chat in the announcement style, with a boss bar counting down. `/challenge` shows your own progress.
-- [ ] Jumping, breaking oak logs, killing a hostile mob, crafting a diamond pickaxe, picking up cobblestone, catching a fish, and walking 100 blocks each complete the matching challenge. The first player to finish is named, with the XP and the extra reward, and a second player does not get it.
+**Random challenges** (the automatic tests cover the oak-log win, a creative player seeing but not finishing it, the coin fallback for a client without the pack, a Guest being refused, the timer, and a command reward. These are what only you can judge)
+- [ ] A challenge appears in chat in the announcement style, with a boss bar counting down, including for a creative or spectator player. `/challenge` shows your own progress. Creative and spectator progress stays at zero.
+- [ ] A jump on land counts once. A jump in water, on a ladder, or in a minecart does not count.
+- [ ] Picking up cobblestone from a block you broke during the challenge counts. Dropping it and picking it up, another player's drop, a chest broken before the challenge, a dropper or dispenser, and `/give` do not.
+- [ ] With the resource pack loaded, the winner line and `/coins` show the coin glyph. With the pack declined, both show the fallback (⛃) and never the private-use character.
+- [ ] Killing a hostile mob, crafting a diamond pickaxe, catching a fish, and walking 100 blocks each complete the matching challenge. The first player to finish is named, with the XP and the extra reward, and a second player does not get it.
 - [ ] If the time runs out, chat says there was no winner. `/challenge stop` does the same. `/challenge start jump` runs that one immediately.
 - [ ] Inside a WorldGuard region that blocks the action (no breaking, no crafting), that action does not count.
 
@@ -1668,21 +1672,21 @@ One challenge is open at a time. It starts on its own, the first eligible player
 
 **Timing.** After a start or a reload, the first challenge waits `start-delay` (3m). It opens only when at least `min-players` eligible players are online; an empty server stays due and opens on the next second someone eligible is there. The challenge lasts `duration` (5m). After it ends, the next one waits `cooldown` (2m) plus a random time from `min-interval` to `max-interval` (10m–18m). `enabled: false` stops the automatic clock. `/challenge start` still runs one.
 
-**Who can win.** Players in `modes` (survival and adventure) and, if `worlds` is not empty, in one of those worlds. Spectators never compete. Joining late is allowed; progress starts at zero for that challenge and is kept if they disconnect and come back before it ends.
+**Who can win.** Players in `modes` (survival and adventure) and, if `worlds` is not empty, in one of those worlds. Creative and spectator players still get the announcement, the boss bar and the end-of-challenge message, and they cannot make progress or win. Joining late is allowed; progress starts at zero for that challenge and is kept if they disconnect and come back before it ends.
 
 **The seven defaults.** `count` is fixed. Set `min` and `max` instead to roll the number when the challenge starts. `weight` (default 1) is how often that challenge is picked.
 
 | id | What the first player has to do |
 |---|---|
-| `jump` | Jump 20 times. Flight, elytra, vehicles, ladders and water do not count. |
+| `jump` | Jump 20 times. Flight, elytra, vehicles, ladders and water do not count, on both the jump and the statistic. One jump counts once. |
 | `oak-logs` | Break 10 oak logs. Stripped logs do not count unless you add them. |
 | `hunt` | Kill one hostile mob. Name a mob (`zombie`) instead of `hostile` to require that mob. |
 | `diamond-pickaxe` | Craft one diamond pickaxe. A shift-click counts every pickaxe the grid can make. |
-| `cobblestone` | Pick up 16 cobblestone from the ground. A stack you dropped, or that spilled from a chest, barrel, shulker, hopper, dropper or dispenser, does not count. `/give` and taking it straight from a chest do not count either. |
+| `cobblestone` | Pick up 16 cobblestone that appeared after the challenge started, from a block a player broke or a mob drop. A stack you dropped, another player's drop, a chest broken before or during the challenge, and items from a dropper or dispenser do not count. `/give` and taking it straight from a chest do not count either. |
 | `fish` | Catch one fish (cod, salmon, pufferfish or tropical fish). Junk does not count. `any` counts every successful catch. |
 | `travel` | Travel 100 blocks horizontally, on foot, swimming or with an elytra. A move longer than `travel-max-step` (16) is a teleport and does not count. Boats and minecarts do not count unless `travel-vehicles` is true. |
 
-**Rewards.** Every winner gets `guaranteed-xp` (50) plus one roll from `reward-pool`. Each entry has a `weight`, a `min` and a `max`, and a type: `coins`, `bonus-xp`, or `command`. The default pool is 20–60 coins (weight 55) or 30–80 bonus XP (weight 45). Coin amounts in the winner line use the same symbol as `/coins` and `/pay`. `:name:` glyphs in the objective, the reward sentence, the boss bar and the action bar are drawn the same way as in announcements. Optional `text:` on a reward entry replaces that sentence (`%xp%`, `%coins%`, `%amount%`, `%bonus%`). A command entry runs once, as console, after the coins and XP are saved. Placeholders: `%player%`, `%uuid%`, `%amount%`, `%challenge%`, `%objective%`. The file's command example is a comment, so nothing runs it until you add an entry with a weight. Coins and XP go through the economy and levels modules, on the database thread. The same challenge cannot be paid twice. If the economy or levels module is off, that half is skipped and the announcement does not claim it was given.
+**Rewards.** Every winner gets `guaranteed-xp` (50) plus one roll from `reward-pool`. Each entry has a `weight`, a `min` and a `max`, and a type: `coins`, `bonus-xp`, or `command`. The default pool is 20–60 coins (weight 55) or 30–80 bonus XP (weight 45). Coin amounts in the winner line and in `/coins` use that player's own symbol: the resource-pack glyph when they have the pack, and `currency.fallback` in `economy.yml` (or the glyphs.yml symbol, ⛃) when they do not. A private-use pack character is never sent to someone without the pack. `:name:` glyphs in the objective, the reward sentence, the boss bar and the action bar follow the same rule. Optional `text:` on a reward entry replaces that sentence (`%xp%`, `%coins%`, `%amount%`, `%bonus%`). A command entry runs once, as console, after the coins and XP are saved. Placeholders: `%player%`, `%uuid%`, `%amount%`, `%challenge%`, `%objective%`. The file's command example is a comment, so nothing runs it until you add an entry with a weight. Coins and XP go through the economy and levels modules, on the database thread. The same challenge cannot be paid twice. If the economy or levels module is off, that half is skipped and the announcement does not claim it was given.
 
 **Adding a challenge of an existing type** is a new block under `challenges:` (an id, a type, a count, and the block, item or mob). **Adding a type** is a code change: register the id, emit a signal from the one listener, and add an `objective-...` line in `messages.yml`.
 

@@ -9,6 +9,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
+import java.util.function.Predicate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -47,6 +48,17 @@ public final class Messages {
     }
 
     public static final String DEFAULT_STYLE = "default";
+
+    /** Set by the plugin. Used so a message sent to a player uses that player's pack. */
+    private static volatile Predicate<Player> packProbe = player -> false;
+
+    public static void packProbe(Predicate<Player> probe) {
+        packProbe = probe == null ? player -> false : probe;
+    }
+
+    static boolean packLoaded(CommandSender sender) {
+        return sender instanceof Player player && packProbe.test(player);
+    }
 
     private final Map<String, String> text;
     private final Map<String, List<String>> lists;
@@ -205,13 +217,21 @@ public final class Messages {
      * {@code <message>} is. Unknown styles use {@code default}. Usable by any feature.
      */
     public Component render(String style, String text, TagResolver... resolvers) {
+        return render(style, text, true, resolvers);
+    }
+
+    /**
+     * Same as {@link #render(String, String, TagResolver...)}, for one viewer.
+     * A player without the resource pack does not receive a private-use pack character.
+     */
+    public Component render(String style, String text, boolean packLoaded, TagResolver... resolvers) {
         TagResolver tags = TagResolver.resolver(TagResolver.resolver(resolvers), prefixTag);
-        Component body = Text.parse(text, tags);
+        Component body = Text.parse(text, packLoaded, tags);
         String template = styles.getOrDefault(style == null ? DEFAULT_STYLE : style.toLowerCase(Locale.ROOT),
                 styles.get(DEFAULT_STYLE));
         // Only <message> and <prefix> in the template: a caller's own placeholder called "message"
         // (e.g. a private message's text) must never replace the slot the text goes into.
-        return Text.parse(template, TagResolver.resolver(Placeholder.component("message", body), prefixTag));
+        return Text.parse(template, packLoaded, TagResolver.resolver(Placeholder.component("message", body), prefixTag));
     }
 
     /** Sends any text in a style. Empty text is not sent. */
@@ -219,7 +239,7 @@ public final class Messages {
         if (text == null || text.isEmpty()) {
             return;
         }
-        to.sendMessage(render(style, text, resolvers));
+        to.sendMessage(render(style, text, packLoaded(to), resolvers));
     }
 
     /** Sends a configured message (its style, channel and sound). Empty messages are not sent. */
@@ -229,7 +249,7 @@ public final class Messages {
         if (message.isEmpty()) {
             return;
         }
-        Component out = render(spec != null ? spec.style() : DEFAULT_STYLE, message, resolvers);
+        Component out = render(spec != null ? spec.style() : DEFAULT_STYLE, message, packLoaded(to), resolvers);
         if (spec != null && spec.channel() == Channel.ACTIONBAR && to instanceof Player p) {
             p.sendActionBar(out);
         } else {
@@ -243,8 +263,9 @@ public final class Messages {
     /** Sends a list of lines (help pages) without the prefix. */
     public void sendList(CommandSender to, String key, TagResolver... resolvers) {
         TagResolver tags = TagResolver.resolver(TagResolver.resolver(resolvers), prefixTag);
+        boolean pack = packLoaded(to);
         for (String line : lists.getOrDefault(key, List.of("<red>Missing message: " + key))) {
-            to.sendMessage(Text.parse(line, tags));
+            to.sendMessage(Text.parse(line, pack, tags));
         }
     }
 

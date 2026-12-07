@@ -7,8 +7,10 @@ import java.util.Locale;
  * How coins look everywhere, from one place (economy.yml, currency section).
  *
  * <ul>
- *   <li>{@code <coin>} in any PHUWMC text is the coin symbol ({@code symbol}, by default the
- *       {@code :coin_gold:} glyph, or ⛃ from glyphs.yml when the pack has none).</li>
+ *   <li>{@code <coin>} in any PHUWMC text is the coin symbol ({@code symbol}). A player who has
+ *       the resource pack sees the pack glyph. Everyone else sees {@code fallback}, or the
+ *       glyphs.yml symbol for that shortcode (⛃ by default). A private-use pack character is
+ *       never sent to someone who does not have the pack.</li>
  *   <li>{@link #display(long)} writes an amount the configured way ({@code format}), e.g.
  *       "⛃ 250 Coins". Every coin message, reward and menu uses it.</li>
  * </ul>
@@ -19,30 +21,60 @@ public final class Currency {
     public static final String DEFAULT_SYMBOL = "<white>:coin_gold:</white>";
     public static final String DEFAULT_FORMAT = "<symbol> <amount> <name>";
 
-    private record State(String symbol, String format, String singular, String plural) {
+    private record State(String symbol, String format, String singular, String plural, String fallback) {
     }
 
-    private static volatile State state = new State(DEFAULT_SYMBOL, DEFAULT_FORMAT, "Coin", "Coins");
+    private static volatile State state = new State(DEFAULT_SYMBOL, DEFAULT_FORMAT, "Coin", "Coins", "");
 
     private Currency() {
     }
 
     public static void update(String symbol, String format, String singular, String plural) {
-        state = new State(symbol == null ? "" : symbol, format == null || format.isBlank() ? DEFAULT_FORMAT : format,
-                singular, plural);
+        update(symbol, format, singular, plural, "");
     }
 
-    /** The symbol as MiniMessage text (may be empty). */
+    /**
+     * @param fallback what players without the pack see. Empty means the glyphs.yml symbol
+     *                 for the shortcode in {@code symbol}. A private-use character is ignored.
+     */
+    public static void update(String symbol, String format, String singular, String plural, String fallback) {
+        state = new State(symbol == null ? "" : symbol, format == null || format.isBlank() ? DEFAULT_FORMAT : format,
+                singular, plural, fallback == null ? "" : fallback);
+    }
+
+    /** The symbol as MiniMessage text (may be empty). This is the pack form. */
     public static String symbol() {
         return state.symbol();
     }
 
-    /** Replaces {@code <coin>} with the symbol. Runs before glyph shortcodes, so :coin_gold: works. */
+    /**
+     * The symbol for one viewer. Pack players get {@code symbol}. Everyone else gets a symbol
+     * that contains no private-use character: the configured fallback, then the glyphs.yml
+     * symbol, then nothing.
+     */
+    public static String symbolFor(boolean packLoaded) {
+        State s = state;
+        if (packLoaded || !Glyphs.usesPrivateUse(s.symbol())) {
+            return s.symbol();
+        }
+        if (!s.fallback().isBlank() && !Glyphs.containsPrivateUse(s.fallback())) {
+            return s.fallback();
+        }
+        String derived = Glyphs.symbolsFor(s.symbol());
+        return derived != null && !Glyphs.containsPrivateUse(derived) ? derived : "";
+    }
+
+    /** Replaces {@code <coin>} with the pack symbol. Runs before glyph shortcodes. */
     public static String expand(String text) {
+        return expand(text, true);
+    }
+
+    /** Replaces {@code <coin>} with the symbol that viewer should see. */
+    public static String expand(String text, boolean packLoaded) {
         if (text == null || !text.contains("<coin>")) {
             return text;
         }
-        return text.replace("<coin>", state.symbol());
+        return text.replace("<coin>", symbolFor(packLoaded));
     }
 
     public static String number(long n) {

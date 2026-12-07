@@ -10,10 +10,18 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityDropItemEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.ItemMergeEvent;
+import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerFishEvent;
@@ -27,7 +35,10 @@ import org.bukkit.inventory.RecipeChoice;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.inventory.ShapelessRecipe;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -44,7 +55,13 @@ final class ChallengeListener implements Listener {
     private final ChallengesModule module;
     private final FreshPickup fresh = new FreshPickup();
     private final Map<UUID, Long> lastJump = new HashMap<>();
+    /** Recent mob deaths and dispenser shots, so a spawned item can be tied to its source. */
+    private final List<Spot> mobDrops = new ArrayList<>();
+    private final List<Spot> dispenses = new ArrayList<>();
     private String tracking;
+
+    private record Spot(UUID world, int x, int y, int z, int tick) {
+    }
 
     ChallengeListener(ChallengesModule module) {
         this.module = module;
@@ -64,12 +81,9 @@ final class ChallengeListener implements Listener {
         if (!watching("jump")) {
             return;
         }
-        Player player = event.getPlayer();
-        if (player.isFlying() || player.isGliding() || player.isInsideVehicle() || player.isClimbing()
-                || player.isInWater() || player.isInLava()) {
-            return;
+        if (jumpCounts(event.getPlayer())) {
+            countJump(event.getPlayer());
         }
-        countJump(player);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -79,9 +93,17 @@ final class ChallengeListener implements Listener {
         }
         int delta = event.getNewValue() - event.getPreviousValue();
         // A real jump adds 1. A larger jump is a stat sync, not twenty jumps at once.
-        if (delta == 1) {
+        // The same liquid, ladder and vehicle checks as the jump event, or this path
+        // counts a jump that event correctly ignored.
+        if (delta == 1 && jumpCounts(event.getPlayer())) {
             countJump(event.getPlayer());
         }
+    }
+
+    private static boolean jumpCounts(Player player) {
+        boolean liquid = player.isInWater() || player.isInLava() || player.getLocation().getBlock().isLiquid();
+        return ChallengeJumps.counts(player.isFlying(), player.isGliding(), player.isInsideVehicle(),
+                player.isClimbing(), liquid);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -110,17 +132,75 @@ final class ChallengeListener implements Listener {
         if (!watching("collect")) {
             return;
         }
-        fresh.stale(event.getItemDrop().getUniqueId());
+        fresh.deny(event.getItemDrop().getUniqueId());
     }
 
-    /** Items spilling out of a chest (or barrel, shulker, hopper, dropper, dispenser, crafter) are not new. */
+    /** A normal block the player broke. Container spills are denied, not allowed. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onContainerSpill(BlockDropItemEvent event) {
-        if (!watching("collect") || !FreshPickup.storedContainer(event.getBlockState().getType())) {
+    public void onBlockDrops(BlockDropItemEvent event) {
+        if (!watching("collect")) {
             return;
         }
+        boolean stored = FreshPickup.storedContainer(event.getBlockState().getType());
         for (Item item : event.getItems()) {
-            fresh.stale(item.getUniqueId());
+            if (stored) {
+                fresh.deny(item.getUniqueId());
+            } else {
+                fresh.allow(item.getUniqueId());
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDispense(BlockDispenseEvent event) {
+        if (!watching("collect")) {
+            return;
+        }
+        mark(dispenses, event.getBlock());
+    }
+
+    /** A mob dying can drop items on this tick or the next. Player deaths are their own items. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMobDeath(EntityDeathEvent event) {
+        if (!watching("collect") || event.getEntity() instanceof Player) {
+            return;
+        }
+        mark(mobDrops, event.getEntity().getLocation());
+    }
+
+    /** Chickens, and other entities that drop an item without dying. Players use the drop event. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEntityDrop(EntityDropItemEvent event) {
+        if (!watching("collect") || event.getEntity() instanceof Player) {
+            return;
+        }
+        fresh.allow(event.getItemDrop().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onItemSpawn(ItemSpawnEvent event) {
+        if (!watching("collect")) {
+            return;
+        }
+        Item item = event.getEntity();
+        Location at = item.getLocation();
+        if (near(at, dispenses)) {
+            fresh.deny(item.getUniqueId());
+            return;
+        }
+        if (near(at, mobDrops)) {
+            fresh.allow(item.getUniqueId());
+        }
+    }
+
+    /** Merging a fresh drop into a stack that was already on the ground must not make the old stack count. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMerge(ItemMergeEvent event) {
+        if (!watching("collect")) {
+            return;
+        }
+        if (!fresh.counts(event.getEntity().getUniqueId()) || !fresh.counts(event.getTarget().getUniqueId())) {
+            fresh.deny(event.getTarget().getUniqueId());
         }
     }
 
@@ -130,7 +210,7 @@ final class ChallengeListener implements Listener {
             return;
         }
         Item dropped = event.getItem();
-        if (!fresh.counts(dropped.getUniqueId(), dropped.getThrower())) {
+        if (!fresh.counts(dropped.getUniqueId())) {
             return;
         }
         ItemStack stack = dropped.getItemStack();
@@ -194,7 +274,7 @@ final class ChallengeListener implements Listener {
         rememberCurrent();
         long now = System.currentTimeMillis();
         Long last = lastJump.get(player.getUniqueId());
-        if (last != null && now - last < JUMP_DEDUPE_MS) {
+        if (!ChallengeJumps.firstOfPair(last, now, JUMP_DEDUPE_MS)) {
             return;
         }
         lastJump.put(player.getUniqueId(), now);
@@ -218,7 +298,45 @@ final class ChallengeListener implements Listener {
             tracking = id;
             lastJump.clear();
             fresh.clear();
+            mobDrops.clear();
+            dispenses.clear();
         }
+    }
+
+    private void mark(List<Spot> spots, Block block) {
+        mark(spots, block.getLocation());
+    }
+
+    private void mark(List<Spot> spots, Location location) {
+        World world = location.getWorld();
+        if (world == null) {
+            return;
+        }
+        spots.add(new Spot(world.getUID(), location.getBlockX(), location.getBlockY(), location.getBlockZ(), Bukkit.getCurrentTick()));
+    }
+
+    private boolean near(Location location, List<Spot> spots) {
+        World world = location.getWorld();
+        if (world == null) {
+            return false;
+        }
+        int tick = Bukkit.getCurrentTick();
+        UUID id = world.getUID();
+        int x = location.getBlockX();
+        int y = location.getBlockY();
+        int z = location.getBlockZ();
+        boolean found = false;
+        for (Iterator<Spot> it = spots.iterator(); it.hasNext(); ) {
+            Spot spot = it.next();
+            if (tick - spot.tick > 2) {
+                it.remove();
+                continue;
+            }
+            if (spot.world.equals(id) && Math.abs(spot.x - x) <= 3 && Math.abs(spot.y - y) <= 3 && Math.abs(spot.z - z) <= 3) {
+                found = true;
+            }
+        }
+        return found;
     }
 
     private static Objectives.Signal signal(String type, Material material, double amount) {

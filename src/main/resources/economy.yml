@@ -16,9 +16,12 @@ currency:
   singular: "Coin"
   plural: "Coins"
   # The coin symbol, shown with every coin amount: /coins, /pay, rewards, votes, menus.
-  # It's also <coin> in any PHUWMC text. :coin_gold: is your resource pack's glyph; without
-  # the pack it shows ⛃ (glyphs.yml). Use "" for no symbol.
+  # It's also <coin> in any PHUWMC text. :coin_gold: is your resource pack's glyph. Players
+  # who have the pack see that glyph. Use "" for no symbol.
   symbol: "<white>:coin_gold:</white>"
+  # What everyone else sees. Empty uses the glyphs.yml symbol for the shortcode above (⛃).
+  # A private-use character here is ignored, so a pack glyph is never shown with the wrong meaning.
+  fallback: ""
   # How an amount is written: <symbol>, <amount> (e.g. 1,250) and <name> (Coin or Coins).
   format: "<symbol> <amount> <name>"
 

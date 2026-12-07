@@ -35,8 +35,8 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
             PAY = "phuwmc.pay", GIVE = "phuwmc.coins.give";
     static final UUID CONSOLE = new UUID(0, 0);
 
-    public record Settings(String singular, String plural, String symbol, String format, long starting,
-                           long maxBalance, long maxPayment, boolean logToConsole,
+    public record Settings(String singular, String plural, String symbol, String format, String fallback,
+                           long starting, long maxBalance, long maxPayment, boolean logToConsole,
                            boolean nightcore, String nightcoreId) {
         static Settings from(Cfg c) {
             long max = Math.max(1, c.user().isSet("max-balance") ? c.user().getLong("max-balance", 1_000_000_000_000L)
@@ -47,7 +47,8 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
                 format = Currency.DEFAULT_FORMAT;
             }
             return new Settings(c.string("currency.singular"), c.string("currency.plural"),
-                    c.string("currency.symbol"), format, Math.max(0, c.integer("starting-balance", 0, Integer.MAX_VALUE)), max,
+                    c.string("currency.symbol"), format, c.string("currency.fallback"),
+                    Math.max(0, c.integer("starting-balance", 0, Integer.MAX_VALUE)), max,
                     Math.max(1, c.integer("max-payment", 1, Integer.MAX_VALUE)), c.bool("log-to-console"),
                     c.bool("nightcore.enabled"), nightcoreId(c));
         }
@@ -103,7 +104,7 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
 
     private void applyCurrency() {
         Settings s = settings;
-        Currency.update(s.symbol(), s.format(), s.singular(), s.plural());
+        Currency.update(s.symbol(), s.format(), s.singular(), s.plural(), s.fallback());
     }
 
     /** With nightcore installed: PHUWMC coins become a currency NightExpress plugins can use. */
@@ -139,14 +140,27 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
         return number(n) + " " + name(n);
     }
 
-    /** An amount the configured way, with the coin symbol ("⛃ 250 Coins"), ready to send. */
+    /** An amount the configured way, with the pack coin symbol, ready to send. */
     public static net.kyori.adventure.text.Component display(long n) {
-        return Text.parse(Currency.display(n));
+        return display(n, true);
     }
 
-    /** {@code <name>} as a coin amount with the symbol, for any message. */
+    /** The same amount for one viewer. Without the pack, the fallback symbol is used. */
+    public static net.kyori.adventure.text.Component display(long n, boolean packLoaded) {
+        return Text.parse(Currency.display(n), packLoaded);
+    }
+
+    /**
+     * {@code <name>} as a coin amount. The symbol is chosen when the message is parsed,
+     * so the player it is sent to sees their own glyph or fallback.
+     */
     public static TagResolver amountTag(String name, long n) {
-        return Placeholder.component(name, display(n));
+        return Placeholder.parsed(name, Currency.display(n));
+    }
+
+    /** {@code <name>} as a coin amount for one viewer. */
+    public static TagResolver amountTag(String name, long n, boolean packLoaded) {
+        return Placeholder.component(name, display(n, packLoaded));
     }
 
     /** A whole, positive number of coins ("1,000" allowed), or -1. */
@@ -234,9 +248,10 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
         cache.remove(event.getPlayer().getUniqueId());
     }
 
-    private TagResolver tags(String player, long amount, long balance) {
-        return TagResolver.resolver(Placeholder.unparsed("player", player), amountTag("amount", amount),
-                amountTag("balance", balance));
+    private TagResolver tags(CommandSender viewer, String player, long amount, long balance) {
+        boolean pack = viewer instanceof Player p && plugin.packLoaded(p);
+        return TagResolver.resolver(Placeholder.unparsed("player", player), amountTag("amount", amount, pack),
+                amountTag("balance", balance, pack));
     }
 
     // ---- Commands ---------------------------------------------------------------------
@@ -282,7 +297,7 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
                     return;
                 }
                 m.cached(id, bal);
-                messages().send(sender, self ? "economy.balance" : "economy.balance-other", m.tags(target.name(), 0, bal));
+                messages().send(sender, self ? "economy.balance" : "economy.balance-other", m.tags(sender, target.name(), 0, bal));
             }));
         }
 
@@ -327,7 +342,8 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
             }
             Settings s = m.settings();
             if (amount > s.maxPayment()) {
-                messages().send(sender, "economy.too-much", amountTag("amount", s.maxPayment()));
+                messages().send(sender, "economy.too-much", amountTag("amount", s.maxPayment(),
+                        sender instanceof Player viewer && plugin.packLoaded(viewer)));
                 return;
             }
             UUID fromId = from.getUniqueId();
@@ -339,9 +355,9 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
                             if (cause instanceof CoinLedger.CoinException ce) {
                                 if (ce.failure == CoinLedger.Failure.NOT_ENOUGH) {
                                     plugin.database().query(c -> CoinLedger.balance(c, fromId)).thenAccept(bal -> plugin.sync(() ->
-                                            messages().send(sender, "economy.not-enough", m.tags(to.name(), amount, bal))));
+                                            messages().send(sender, "economy.not-enough", m.tags(sender, to.name(), amount, bal))));
                                 } else {
-                                    messages().send(sender, "economy.receiver-full", m.tags(to.name(), amount, 0));
+                                    messages().send(sender, "economy.receiver-full", m.tags(sender, to.name(), amount, 0));
                                 }
                             } else {
                                 plugin.getLogger().warning("Payment from " + actor + " failed: " + cause);
@@ -351,10 +367,10 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
                         }
                         m.cached(fromId, paid.fromBalance());
                         m.cached(to.uuid(), paid.toBalance());
-                        messages().send(sender, "economy.paid", m.tags(to.name(), amount, paid.fromBalance()));
+                        messages().send(sender, "economy.paid", m.tags(sender, to.name(), amount, paid.fromBalance()));
                         Player receiver = plugin.getServer().getPlayer(to.uuid());
                         if (receiver != null) {
-                            messages().send(receiver, "economy.received", m.tags(actor, amount, paid.toBalance()));
+                            messages().send(receiver, "economy.received", m.tags(receiver, actor, amount, paid.toBalance()));
                         }
                         if (s.logToConsole()) {
                             plugin.getLogger().info("[Coins] " + actor + " paid " + to.name() + " " + m.amount(amount) + ".");
@@ -404,7 +420,7 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
                         if (e != null) {
                             Throwable cause = e.getCause() != null ? e.getCause() : e;
                             if (cause instanceof CoinLedger.CoinException) {
-                                messages().send(sender, "economy.receiver-full", m.tags(to.name(), amount, 0));
+                                messages().send(sender, "economy.receiver-full", m.tags(sender, to.name(), amount, 0));
                             } else {
                                 plugin.getLogger().warning("/givecoins failed: " + cause);
                                 messages().send(sender, "storage-error");
@@ -412,10 +428,10 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
                             return;
                         }
                         m.cached(to.uuid(), bal);
-                        messages().send(sender, "economy.given", m.tags(to.name(), amount, bal));
+                        messages().send(sender, "economy.given", m.tags(sender, to.name(), amount, bal));
                         Player receiver = plugin.getServer().getPlayer(to.uuid());
                         if (receiver != null && receiver != sender) {
-                            messages().send(receiver, "economy.given-to-you", m.tags(actor, amount, bal));
+                            messages().send(receiver, "economy.given-to-you", m.tags(receiver, actor, amount, bal));
                         }
                         // Always logged: staff creating coins.
                         plugin.getLogger().info("[Coins] " + actor + " gave " + to.name() + " " + m.amount(amount)

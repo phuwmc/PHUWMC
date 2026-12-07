@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.Tag;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 
@@ -50,11 +51,35 @@ public final class Text {
     private Text() {
     }
 
-    /** Parses configured text: legacy codes, glyph shortcodes, then MiniMessage. */
+    /** Parses configured text for a player who has the resource pack. */
     public static Component parse(String text, TagResolver... resolvers) {
-        String prepared = Branding.expandGradients(Glyphs.expandShortcodes(Currency.expand(convertLegacy(text == null ? "" : text))));
-        return MM.deserialize(prepared, TagResolver.resolver(TagResolver.resolver(resolvers), Glyphs.resolver(),
-                Branding.resolver(), Heads.RESOLVER));
+        return parse(text, true, resolvers);
+    }
+
+    /**
+     * Parses configured text for one viewer. When {@code packLoaded} is false, a private-use
+     * pack character is never included: shortcodes use the glyphs.yml symbol instead.
+     */
+    public static Component parse(String text, boolean packLoaded, TagResolver... resolvers) {
+        String prepared = Currency.expand(convertLegacy(text == null ? "" : text), packLoaded);
+        prepared = Glyphs.expandShortcodes(prepared, packLoaded);
+        if (!packLoaded) {
+            prepared = Glyphs.stripPrivateUse(prepared);
+        }
+        prepared = Branding.expandGradients(prepared);
+        return MM.deserialize(prepared, TagResolver.resolver(TagResolver.resolver(resolvers), coinTag(packLoaded),
+                Glyphs.resolver(packLoaded), Branding.resolver(), Heads.RESOLVER));
+    }
+
+    /** {@code <coin>} inside a placeholder, resolved for this viewer. The symbol itself is not parsed as {@code <coin>}. */
+    private static TagResolver coinTag(boolean packLoaded) {
+        return TagResolver.resolver("coin", (args, context) -> {
+            String symbol = Glyphs.expandShortcodes(Currency.symbolFor(packLoaded), packLoaded);
+            if (!packLoaded) {
+                symbol = Glyphs.stripPrivateUse(symbol);
+            }
+            return Tag.selfClosingInserting(MM.deserialize(symbol, Glyphs.resolver(packLoaded), Branding.resolver()));
+        });
     }
 
     /** Joins lines with real line breaks, which tab headers, MOTDs and holograms all support. */
