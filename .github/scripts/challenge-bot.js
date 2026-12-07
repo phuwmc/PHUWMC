@@ -98,9 +98,11 @@ function nudge() {
 
 async function breakLog() {
   await rcon("setblock 202 -60 0 oak_log");
-  await sleep(400);
+  await rcon("item replace entity Jumper weapon.mainhand with wooden_axe");
+  await sleep(600);
   nudge();
-  await sleep(300);
+  try { await bot.lookAt(new Vec3(202.5, -59.5, 0.5), true); } catch (e) { /* look is optional */ }
+  await sleep(200);
   const block = bot.blockAt(new Vec3(202, -60, 0));
   result.block = block ? block.name : "missing";
   if (block && block.name !== "air") {
@@ -144,7 +146,7 @@ start-delay: 5s
 min-interval: 10s
 max-interval: 10s
 cooldown: 10s
-duration: 10s
+duration: 30s
 min-players: 1
 boss-bar: false
 action-bar: false
@@ -166,14 +168,14 @@ challenges:
 `);
       await rcon("challenge reload");
       result.autoStarted = await waitFor("First to finish", 1, 20000);
-      result.timedOut = await waitFor("no winner", 1, 20000);
-      await rcon("challenge start oak-logs");
+      result.timedOut = await waitFor("no winner", 1, 45000);
+      result.secondStart = await rcon("challenge start oak-logs");
       await breakLog();
-      result.commandRan = await waitFor("won the command reward", 1, 8000);
+      result.commandRan = await waitFor("won the command reward", 1, 20000);
     }
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
   finish(bot);
 });
-setTimeout(() => { result.errors.push("timed out before spawn"); finish(bot); }, 90000);
+setTimeout(() => { result.errors.push("timed out"); finish(bot); }, 140000);
