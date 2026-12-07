@@ -84,7 +84,7 @@ There is no separate ranks upgrade. The Admin rank already has `phuwmc.admin`, a
 
 - Unit: clock (one at a time, cooldown, not enough players), first-to-finish progress, type matching, travel filters, weighted rewards and amount bounds, shift-click craft counts, bundled `challenges.yml` parses with no warnings, and two database claims of one event pay once.
 - `server-test.sh`: file created, module starts, `/challenge` status, start, second start refused, stop, unknown id, reload, and the announcements log line.
-- `bot-test.sh`: a seeded long delay so other bot scenes are not interrupted, then a bot jumps a 3-jump challenge and the win pays the seeded XP and coins.
+- `bot-test.sh`: a seeded long delay so other bot scenes are not interrupted, then a bot breaks one oak log outside spawn protection. A jumping client is kicked for invalid movement on this test server, so jump, fish, craft, travel, and kill stay for an in-game check. The win pays the seeded XP and coins.
 
 ## Still needs a person in game
 
