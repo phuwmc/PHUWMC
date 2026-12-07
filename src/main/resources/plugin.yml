@@ -6,7 +6,7 @@ description: All-in-one server management for PHUWMC - ranks, chat, tab list, MO
 authors: [Phuw]
 # Optional, each used only when installed:
 #   PlaceholderAPI - its placeholders in PHUWMC text, and %phuwmc_...% for other plugins
-#   WorldGuard     - its regions at spawn, region ambient sounds and %region%
+#   WorldGuard     - its regions at spawn, region ambient sounds, %region% and the AFK Pool flag phuwmc-afk-pool
 #   nightcore      - PHUWMC coins as a currency for NightExpress plugins
 softdepend: [PlaceholderAPI, WorldGuard, nightcore]
 # Start before NightExpress's shop/crate plugins, so the PHUWMC coins currency is there when they load.

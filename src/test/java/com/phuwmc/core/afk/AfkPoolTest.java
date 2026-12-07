@@ -116,7 +116,8 @@ class AfkPoolTest {
         YamlConfiguration y = new YamlConfiguration();
         y.loadFromString(updated);
         assertEquals(600, y.getInt("pool.reward.interval-seconds"));
-        assertEquals("stack", y.getString("pool.reward-mode"));
+        assertEquals("replace", y.getString("pool.reward-mode"));
+        assertEquals("auto", y.getString("pool.source"));
         assertNull(AfkPoolUpgrade.withPoolSection(updated, bundled), "only once");
         assertNull(AfkPoolUpgrade.withPoolSection("broken: [", bundled), "broken YAML is left alone");
     }
@@ -141,7 +142,8 @@ class AfkPoolTest {
         AfkPool.Settings stack = AfkPool.Settings.from(new Cfg("afk.yml", defaults, defaults, w -> { }));
         assertEquals(1, stack.coins(), "afk.yml pool.reward.coins");
         assertEquals(5, stack.xp(), "afk.yml pool.reward.xp");
-        assertEquals(AfkPool.Mode.STACK, stack.mode());
+        assertEquals(AfkPool.Mode.REPLACE, stack.mode(), "the shipped default is replace");
+        assertEquals(AfkPool.Source.AUTO, stack.source(), "the shipped pool.source is auto");
 
         YamlConfiguration custom = new YamlConfiguration();
         custom.loadFromString(bundled);
@@ -187,5 +189,52 @@ class AfkPoolTest {
         assertEquals(50, db.query(c -> XpLedger.get(c, stacking).xp()).get(), "stack: AFK XP for the hour");
         assertEquals(0, db.query(c -> XpLedger.get(c, replacing).xp()).get(), "replace: that hour is not AFK XP");
         db.close();
+    }
+
+    private static AfkPool.Settings settings(String yaml) throws Exception {
+        String bundled = new String(AfkPoolTest.class.getResourceAsStream("/afk.yml").readAllBytes());
+        YamlConfiguration defaults = new YamlConfiguration();
+        defaults.loadFromString(bundled);
+        YamlConfiguration user = new YamlConfiguration();
+        user.loadFromString(yaml);
+        return AfkPool.Settings.from(new Cfg("afk.yml", user, defaults, w -> warnings.add(w)));
+    }
+
+    private static final java.util.List<String> warnings = new java.util.ArrayList<>();
+
+    @Test
+    void rewardModeAndSourceAreReadAndBadValuesUseTheDefaults() throws Exception {
+        warnings.clear();
+        assertEquals(AfkPool.Mode.STACK, settings("pool:\n  reward-mode: stack\n").mode());
+        assertEquals(AfkPool.Mode.REPLACE, settings("pool:\n  reward-mode: Replace\n").mode());
+        assertEquals(AfkPool.Mode.REPLACE, settings("pool:\n  reward-mode: both\n").mode(), "unknown mode: the default");
+        assertEquals(1, warnings.size());
+
+        warnings.clear();
+        assertEquals(AfkPool.Source.BOX, settings("pool:\n  source: box\n").source());
+        assertEquals(AfkPool.Source.REGION, settings("pool:\n  source: Region\n").source());
+        assertEquals(AfkPool.Source.FLAG, settings("pool:\n  source: flag\n").source());
+        assertEquals(AfkPool.Source.AUTO, settings("pool:\n  source: everywhere\n").source(), "unknown source: auto");
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).contains("pool.source"));
+    }
+
+    @Test
+    void poolSourceChoosesWhichAreasCount() {
+        // auto: the named region if one is set (and WorldGuard runs), otherwise the box; flagged regions always as well.
+        assertEquals(new AfkPool.Areas(true, false, true), AfkPool.areasFor(AfkPool.Source.AUTO, false));
+        assertEquals(new AfkPool.Areas(false, true, true), AfkPool.areasFor(AfkPool.Source.AUTO, true));
+        // Explicit sources use exactly one kind.
+        assertEquals(new AfkPool.Areas(true, false, false), AfkPool.areasFor(AfkPool.Source.BOX, true));
+        assertEquals(new AfkPool.Areas(false, true, false), AfkPool.areasFor(AfkPool.Source.REGION, false));
+        assertEquals(new AfkPool.Areas(false, false, true), AfkPool.areasFor(AfkPool.Source.FLAG, true));
+    }
+
+    @Test
+    void replaceModeOnlyMovesAfkTimeInThePoolOutOfTheHourlyReward() {
+        assertEquals(AfkPool.Bucket.POOL, AfkPool.bucket(true, true), "replace, AFK, in the pool");
+        assertEquals(AfkPool.Bucket.AFK, AfkPool.bucket(false, true), "not replace or not in the pool: normal AFK time");
+        assertEquals(AfkPool.Bucket.ACTIVE, AfkPool.bucket(true, false), "not AFK: active time, in the pool or not");
+        assertEquals(AfkPool.Bucket.ACTIVE, AfkPool.bucket(false, false));
     }
 }

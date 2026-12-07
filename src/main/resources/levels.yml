@@ -20,7 +20,7 @@
 # XP for each hour of active play (counted to the second; partial hours carry over).
 xp-per-active-hour: 100
 # XP for each hour spent AFK. 0 = none. (The AFK Pool in afk.yml pays its own XP; with
-# pool.reward-mode: replace, time earning in the pool doesn't also get this.)
+# pool.reward-mode: replace, the default, AFK time in the pool doesn't also get this.)
 xp-per-afk-hour: 0
 
 max-level: 50

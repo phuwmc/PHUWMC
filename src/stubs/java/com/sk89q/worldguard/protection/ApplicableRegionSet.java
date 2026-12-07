@@ -3,4 +3,7 @@
 package com.sk89q.worldguard.protection;
 
 public interface ApplicableRegionSet extends Iterable<com.sk89q.worldguard.protection.regions.ProtectedRegion> {
+    com.sk89q.worldguard.protection.flags.StateFlag.State queryState(
+            com.sk89q.worldguard.protection.association.RegionAssociable subject,
+            com.sk89q.worldguard.protection.flags.StateFlag... flags);
 }

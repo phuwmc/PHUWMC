@@ -134,12 +134,10 @@ public final class PlaytimeModule extends Module implements Listener {
             d = 0;
         }
         synchronized (s) {
-            if (plugin.afkPoolReplacesPlaytime(id)) {
-                s.pool += d;
-            } else if (plugin.isAfk(id)) {
-                s.afk += d;
-            } else {
-                s.active += d;
+            switch (com.phuwmc.core.afk.AfkPool.bucket(plugin.afkPoolReplacesPlaytime(id), plugin.isAfk(id))) {
+                case POOL -> s.pool += d;
+                case AFK -> s.afk += d;
+                case ACTIVE -> s.active += d;
             }
             s.last = now;
         }

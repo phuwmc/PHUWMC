@@ -413,7 +413,7 @@ The file format is documented in `studio/spec/hologram-format.md`.
 
   Players with `phuwmc.spawn.bypass` (operators by default) can still build. With WorldGuard installed, its regions decide building and PvP inside them (see [WorldGuard and nightcore](#32-worldguard-and-nightcore)).
 - **Other commands:** `/serverinfo` (text set in `spawn.yml`), and `/hideplayers`, which hides or shows other players. The hide setting resets when the player leaves. Staff with `phuwmc.hideplayers.exempt` stay visible.
-- **`/hideplayers` is for Patrons and Admins only** (`phuwmc.hideplayers`, given to the `patron` and `admin` ranks; Mods inherit Patron, so `mod` has `-phuwmc.hideplayers`). Existing servers get these three lines once, through the `6.0-hideplayers-patron` ranks upgrade; remove one afterwards and it stays removed. If you renamed or added ranks, give them `phuwmc.hideplayers` yourself. A player who loses the permission keeps others hidden until they rejoin.
+- **`/hideplayers` is for Patrons and Admins only** (`phuwmc.hideplayers`, given to the `patron` and `admin` ranks; Mods inherit Patron, so `mod` has `-phuwmc.hideplayers`). Existing servers get these three lines once, through the `6.0-hideplayers-patron` ranks upgrade; remove one afterwards and it stays removed. If you renamed or added ranks, give them `phuwmc.hideplayers` yourself. `/hideplayers` only lasts for the current visit: it is kept in memory and reset when the player leaves the server (quitting or being kicked) and when they join, so everyone is visible again on the next join. A player who loses the permission (Patron) therefore doesn't keep others hidden after rejoining. It only hides players from the one who used it, so what others see doesn't change.
 
 ## 10. Colours and gradients
 
@@ -490,8 +490,9 @@ A place where AFK players earn a small reward: the same coins and XP as everythi
 
 **Setting it up**
 1. Stand where players should arrive and type **`/setafkpool`**. That's the `/afkpool` point.
-2. Choose the pool area, one of:
+2. Choose the pool area, any of:
    - **a WorldGuard region** (recommended): `region: afk_pool` in `afk.yml` → `pool:`, then `/phuwmc reload afk`. Make the region in WorldGuard yourself; PHUWMC only reads it.
+   - **a WorldGuard flag:** `/rg flag <region> phuwmc-afk-pool allow` on any region (see [WorldGuard flag](#afk-pool-worldguard-flag) below).
    - **a box:** stand in two opposite corners and type `/setafkpool pos1` and `/setafkpool pos2`.
    - **neither:** a cube `radius` blocks (default 5) around the point.
 3. `/setafkpool info` shows the point, the area, the reward and who's earning. `/setafkpool clearbox` removes the corners. Locations are saved in `data/afk-pool.yml`.
@@ -506,11 +507,22 @@ A place where AFK players earn a small reward: the same coins and XP as everythi
 - Each reward is claimed in the database before it's paid, and only one reward can be in flight per player, so nothing is paid twice.
 - Rewards go to players with `phuwmc.afkpool` (everyone by default).
 
-**`reward-mode`** (`stack` by default): what happens to the normal AFK playtime reward while someone is in the pool.
+**`reward-mode`** (`replace` by default): what happens to the normal AFK playtime reward while someone is in the pool.
 - `stack`: pool time also counts as AFK playtime (`playtime.yml` `afk-coins-per-hour`, `levels.yml` `afk-xp-per-hour`), so pool players get both. With the defaults that's 6 coins and 30 XP an hour from the pool, plus the small AFK playtime reward.
-- `replace`: time spent earning in the pool only pays the pool reward; it still counts towards total playtime and `/playtime`, but not the AFK playtime coins or XP.
+- `replace` (default): AFK time while a player is in the pool only pays the pool reward; it still counts towards total playtime and `/playtime`, but not the AFK playtime coins or XP.
 
 Other settings: `enabled`, `look-threshold-degrees` (10), `check-interval-ticks` (20), `mark-afk` (mark idle pool players AFK, quietly un-marked when they leave), `enter-message`, `reward.notify`, `teleport.max-move`. Messages are under `afk-pool:` in `messages.yml`. Servers that already have an `afk.yml` get the `pool:` section added at the end once, with its comments; nothing else in the file changes.
+
+#### AFK Pool WorldGuard flag
+
+WorldGuard Extra Flags Plus has no AFK pool flag: its 4.4.6 source registers 49 flags and none mentions AFK ([GitHub](https://github.com/tinsware/WorldGuardExtraFlagsPlus), [Modrinth flag list](https://modrinth.com/plugin/worldguard-extraflags-plus)). So PHUWMC adds its own WorldGuard flag, **`phuwmc-afk-pool`** (allow/deny, deny by default). It is a soft dependency: PHUWMC registers it in its `onLoad`, before WorldGuard locks its flag list, only when WorldGuard is installed, and all WorldGuard code for it is in one class that is never loaded otherwise. PHUWMC only registers the flag; it never sets it on a region and never edits WorldGuard's region files.
+
+To make a region the pool:
+1. Select or stand in the region and run **`/rg flag <region> phuwmc-afk-pool allow`**.
+2. Leave `pool.source: auto` in `afk.yml` (the default), then `/phuwmc reload afk`. With `auto`, flagged regions count **as well as** the named region (`pool.region`) or the `/setafkpool` box. Use `pool.source: flag` if only flagged regions should count, or `box` / `region` to ignore the flag.
+3. `/setafkpool info` lists the areas that count. `/afkpool` still takes players to the `/setafkpool` point, so set that point inside the region.
+
+WorldGuard decides between overlapping regions and parent regions as it does for its own flags, so a higher-priority region with `phuwmc-afk-pool deny` inside an allowed one is not the pool. Don't set the flag on `__global__`, or the whole world is the pool.
 
 **WorldGuard and WorldGuard Extra Flags Plus in the pool region.** Use a plain region and leave these off it, or they work against the pool:
 - `teleport-on-entry` / `teleport-on-exit`, `command-on-entry` / `command-on-exit`, `console-command-on-entry` / `console-command-on-exit` and anything with `repeat` or a timer: they can teleport players out (cycling the cooldown) or give a second, unchecked reward.
@@ -945,7 +957,7 @@ Both are optional. PHUWMC finds them when they're installed, and `/phuwmc integr
 - **`%region%`** is the region a player is in (the highest-priority one, empty outside regions). It works in the HUD, scoreboard, tab list and chat, and as `%phuwmc_region%` through PlaceholderAPI.
 - PHUWMC never undoes something WorldGuard has blocked (it only ever blocks more), so flags such as `pvp`, `build`, `send-chat` and `entry` keep working with `/spawn`, `/team tp`, chat and moderation.
 - `/phuwmc integrations x y z [world]` lists the regions at a spot, highest priority first.
-- **The AFK Pool can be a region** (`afk.yml` → `pool.region`); see [AFK Pool](#afk-pool-afkyml--pool) for the flags to leave off it.
+- **The AFK Pool can be a region** (`afk.yml` → `pool.region`) or any region with PHUWMC's own flag `phuwmc-afk-pool: allow`; see [AFK Pool WorldGuard flag](#afk-pool-worldguard-flag) and the flags to leave off the pool region.
 - **WorldGuard Extra Flags Plus** works next to PHUWMC (tested in CI). Its `fly-speed` flag overrides `/flyspeed` inside a region, `fly` overrides `/fly`, and its `hide-players` hides players separately from `/hideplayers` (leaving the region shows them again even if `/hideplayers` is on; type it again).
 
 **[nightcore](https://modrinth.com/plugin/nightcore)** is the library NightExpress's plugins run on (ExcellentShop, ExcellentCrates and others). PHUWMC doesn't need it and still runs without it (everything PHUWMC does stays inside PHUWMC). When nightcore is installed:

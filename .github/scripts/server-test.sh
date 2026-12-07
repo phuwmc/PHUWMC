@@ -398,6 +398,12 @@ sed -i 's/^  region: ""/  region: "phuwmc_test"/' plugins/PHUWMC/afk.yml
 rcp "phuwmc reload afk" "setafkpool info"
 sed -i 's/^  region: "phuwmc_test"/  region: ""/; s/^  reward-mode: stack/  reward-mode: replace/' plugins/PHUWMC/afk.yml
 rcp "phuwmc reload afk" "setafkpool info" "phuwmc reload playtime"
+# PHUWMC's own WorldGuard flag for the pool: set it on "inner" from the console, then pool.source flag.
+rcp "rg flag -w world inner phuwmc-afk-pool allow"
+sed -i 's/^  source: auto/  source: flag/' plugins/PHUWMC/afk.yml
+rcp "phuwmc reload afk" "setafkpool info"
+sed -i 's/^  source: flag/  source: auto/' plugins/PHUWMC/afk.yml
+rcp "rg flag -w world inner phuwmc-afk-pool" "phuwmc reload afk"
 sed -i 's/§.//g' "$OUTP"
 echo "::group::AFK Pool console replies"; cat "$OUTP"; echo "::endgroup::"
 
@@ -686,6 +692,8 @@ check "[ \$(grep -c 'Only players can use this command' '$OUTP') -ge 3 ]" "/flys
 check "grep -q 'Point: not set' '$OUTP'" "/setafkpool info works from the console before the pool is set"
 check "grep -q 'WorldGuard region phuwmc_test' '$OUTP' && grep -q 'Point: world 10 -60 10' '$OUTP'" "the pool can be a WorldGuard region (afk.yml pool.region)"
 check "grep -q '5 -61 5 to 15 -55 15' '$OUTP' && grep -q 'reward mode replace' '$OUTP'" "without a region the pool is the /setafkpool box; reward-mode replace is read"
+check "grep -q 'WorldGuard flag phuwmc-afk-pool registered' '$LOG'" "PHUWMC registers its phuwmc-afk-pool WorldGuard flag while WorldGuard starts"
+check "grep -q 'regions with the WorldGuard flag phuwmc-afk-pool: allow' '$OUTP'" "pool.source: flag makes flagged regions the pool (/setafkpool info)"
 check "[ \$(grep -cE 'afk.*: ok' '$OUTP') -ge 2 ] && grep -qE 'playtime.*: ok' '$OUTP'" "the afk and playtime modules reload cleanly with the pool settings"
 check "grep -q '6.0-hideplayers-patron' plugins/PHUWMC/ranks.yml && grep -q \"gave rank 'patron' the new permissions phuwmc.hideplayers\" '$LOG' && grep -q -- '- -phuwmc.hideplayers' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets /hideplayers for Patron and Admin (and a deny for Mod) once"
 check "[ ! -f plugins/worldguard-extraflags-plus.jar ] || grep -qiE 'Enabling WorldGuardExtraFlags' '$LOG'" "WorldGuard Extra Flags Plus starts next to PHUWMC"

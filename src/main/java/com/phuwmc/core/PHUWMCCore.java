@@ -83,6 +83,12 @@ public final class PHUWMCCore extends JavaPlugin {
     private Database database;
 
     @Override
+    public void onLoad() {
+        // WorldGuard only accepts new flags before it enables, so the AFK Pool flag is registered here.
+        com.phuwmc.core.integrations.WorldGuardBridge.registerPoolFlag(this);
+    }
+
+    @Override
     public void onEnable() {
         writer = new AsyncWriter(getLogger());
         placeholders = new Placeholders(this);

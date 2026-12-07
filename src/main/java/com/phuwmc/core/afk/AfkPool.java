@@ -51,7 +51,29 @@ public final class AfkPool {
 
     public enum Mode { STACK, REPLACE }
 
-    public record Settings(boolean enabled, String region, int radius, long afkAfterMs, double lookDegrees,
+    /**
+     * What counts as the pool area (afk.yml pool.source). AUTO is how the pool worked before the
+     * flag existed: the named WorldGuard region if pool.region is set and WorldGuard runs, otherwise
+     * the /setafkpool box (or radius). Regions with the WorldGuard flag phuwmc-afk-pool: allow are
+     * added to that in AUTO, and are the only area in FLAG.
+     */
+    public enum Source { AUTO, BOX, REGION, FLAG }
+
+    /** Which kinds of area a source uses. */
+    public record Areas(boolean box, boolean region, boolean flag) {
+    }
+
+    /** Pure: which kinds of area count for a source. */
+    static Areas areasFor(Source source, boolean regionNamed) {
+        return switch (source) {
+            case BOX -> new Areas(true, false, false);
+            case REGION -> new Areas(false, true, false);
+            case FLAG -> new Areas(false, false, true);
+            case AUTO -> regionNamed ? new Areas(false, true, true) : new Areas(true, false, true);
+        };
+    }
+
+    public record Settings(boolean enabled, Source source, String region, int radius, long afkAfterMs, double lookDegrees,
                            long reentryMs, int checkTicks, boolean markAfk, boolean enterMessage,
                            long intervalMs, long coins, long xp, int maxPerSession, int maxPerDay, Mode mode,
                            boolean notifyRewards, int tpSeconds, double tpMaxMove) {
@@ -61,11 +83,22 @@ public final class AfkPool {
                 case "stack" -> Mode.STACK;
                 case "replace" -> Mode.REPLACE;
                 default -> {
-                    c.warn("pool.reward-mode should be stack or replace. Using stack.");
-                    yield Mode.STACK;
+                    c.warn("pool.reward-mode should be stack or replace. Using replace (the default).");
+                    yield Mode.REPLACE;
                 }
             };
-            return new Settings(c.bool("pool.enabled"), c.string("pool.region").trim(), c.integer("pool.radius", 1, 64),
+            String src = c.string("pool.source").trim().toLowerCase(Locale.ROOT);
+            Source source = switch (src) {
+                case "auto", "" -> Source.AUTO;
+                case "box" -> Source.BOX;
+                case "region" -> Source.REGION;
+                case "flag" -> Source.FLAG;
+                default -> {
+                    c.warn("pool.source should be auto, box, region or flag. Using auto.");
+                    yield Source.AUTO;
+                }
+            };
+            return new Settings(c.bool("pool.enabled"), source, c.string("pool.region").trim(), c.integer("pool.radius", 1, 64),
                     c.integer("pool.afk-after-seconds", 5, 3600) * 1000L, c.decimal("pool.look-threshold-degrees", 0.5, 180),
                     c.integer("pool.reentry-cooldown-seconds", 0, 3600) * 1000L, c.integer("pool.check-interval-ticks", 5, 200),
                     c.bool("pool.mark-afk"), c.bool("pool.enter-message"),
@@ -113,9 +146,19 @@ public final class AfkPool {
                 area = PoolArea.none();
             }
         }
-        if (s.enabled() && !s.region().isEmpty() && !WorldGuardBridge.active()) {
+        Areas use = areasFor(s.source(), !s.region().isEmpty());
+        if (s.enabled() && use.region() && !s.region().isEmpty() && !WorldGuardBridge.active()) {
             plugin.getLogger().warning("afk.yml pool.region is '" + s.region() + "' but WorldGuard isn't running;"
-                    + " the AFK Pool uses its /setafkpool area instead.");
+                    + (s.source() == Source.REGION ? " with pool.source: region the AFK Pool has no area."
+                    : " the AFK Pool uses its /setafkpool area instead."));
+        }
+        if (s.enabled() && s.source() == Source.REGION && s.region().isEmpty()) {
+            plugin.getLogger().warning("afk.yml pool.source is region but pool.region is empty, so the AFK Pool has no area."
+                    + " Name a WorldGuard region in pool.region, or use pool.source: auto.");
+        }
+        if (s.enabled() && s.source() == Source.FLAG && !WorldGuardBridge.poolFlagAvailable()) {
+            plugin.getLogger().warning("afk.yml pool.source is flag but the WorldGuard flag phuwmc-afk-pool isn't available"
+                    + " (WorldGuard missing or the flag couldn't be registered), so the AFK Pool has no area.");
         }
         // Daily slots older than a week are only history.
         if (plugin.database().isOpen()) {
@@ -144,28 +187,52 @@ public final class AfkPool {
     /** Whether rewards can work at all (on, and a place to be). */
     boolean active() {
         Settings s = settings;
-        return s != null && s.enabled() && (area.hasPoint() || usesRegion());
+        return s != null && s.enabled() && (area.hasPoint() || usesRegion() || usesFlag());
     }
 
+    /** The kinds of area the configured source uses. */
+    private Areas areas() {
+        Settings s = settings;
+        if (s == null) {
+            return new Areas(true, false, false);
+        }
+        return areasFor(s.source(), !s.region().isEmpty() && WorldGuardBridge.active());
+    }
+
+    /** Whether the named WorldGuard region (pool.region) is one of the pool areas and can be read. */
     private boolean usesRegion() {
         Settings s = settings;
-        return s != null && !s.region().isEmpty() && WorldGuardBridge.active();
+        return s != null && areas().region() && !s.region().isEmpty() && WorldGuardBridge.active();
     }
 
-    /** Whether a location is in the pool: the WorldGuard region if one is set, otherwise the box. */
+    /** Whether regions flagged phuwmc-afk-pool: allow are pool areas and the flag is registered. */
+    private boolean usesFlag() {
+        return areas().flag() && WorldGuardBridge.poolFlagAvailable();
+    }
+
+    /**
+     * Whether a location is in the pool: any of the areas the source uses (pool.source):
+     * the /setafkpool box (or radius), the named WorldGuard region (pool.region), and any
+     * WorldGuard region with phuwmc-afk-pool: allow.
+     */
     public boolean contains(Location loc) {
         if (loc == null || loc.getWorld() == null) {
             return false;
         }
         Settings s = settings;
         PoolArea a = area;
-        if (usesRegion()) {
-            if (a.hasPoint() && !a.world().equalsIgnoreCase(loc.getWorld().getName())) {
-                return false;
+        Areas use = areas();
+        if (use.region() && usesRegion()) {
+            // The named region only counts in the /setafkpool world, when a point is set (as before).
+            if (!(a.hasPoint() && !a.world().equalsIgnoreCase(loc.getWorld().getName()))
+                    && WorldGuardBridge.inRegion(loc, s.region())) {
+                return true;
             }
-            return WorldGuardBridge.inRegion(loc, s.region());
         }
-        return a.contains(loc.getWorld().getName(), loc.getX(), loc.getY(), loc.getZ(), s.radius());
+        if (use.flag() && WorldGuardBridge.inPoolFlagRegion(loc)) {
+            return true;
+        }
+        return use.box() && a.contains(loc.getWorld().getName(), loc.getX(), loc.getY(), loc.getZ(), s.radius());
     }
 
     // ---- Input from the AFK module's listeners -----------------------------------------
@@ -217,15 +284,36 @@ public final class AfkPool {
         }
     }
 
-    /** For playtime: in replace mode, time earning pool rewards doesn't also count towards hourly AFK rewards. */
+    /**
+     * For playtime: in replace mode, AFK time while the player is in the pool doesn't also count
+     * towards the hourly AFK reward or AFK XP. This is about being in the pool area, not about
+     * earning: it also applies during the idle wait, the re-entry cooldown and after a cap, and
+     * stops as soon as the player leaves the pool.
+     */
     public boolean replacesPlaytime(UUID id) {
         Settings s = settings;
         if (s == null || !s.enabled() || s.mode() != Mode.REPLACE) {
             return false;
         }
-        PoolTracker t = trackers.get(id);
-        return t != null && t.eligible();
+        Player p = plugin.getServer().getPlayer(id);
+        return p != null && contains(p.getLocation());
     }
+
+    /**
+     * Pure: which playtime bucket a slice of time goes to.
+     *
+     * @param replaceInPool whether pool.reward-mode is replace and the player is inside the pool area
+     * @param afk           whether the player is AFK
+     */
+    public static Bucket bucket(boolean replaceInPool, boolean afk) {
+        if (!afk) {
+            return Bucket.ACTIVE;
+        }
+        return replaceInPool ? Bucket.POOL : Bucket.AFK;
+    }
+
+    /** Where a slice of playtime is counted (see {@link #bucket}). */
+    public enum Bucket { ACTIVE, AFK, POOL }
 
     public boolean inPool(UUID id) {
         PoolTracker t = trackers.get(id);
@@ -475,17 +563,30 @@ public final class AfkPool {
     void info(CommandSender sender) {
         Settings s = settings;
         PoolArea a = area;
-        String how;
-        if (usesRegion()) {
-            how = "WorldGuard region " + s.region();
-        } else if (a.hasBox()) {
-            how = "box " + a.corner1()[0] + " " + a.corner1()[1] + " " + a.corner1()[2] + " to "
-                    + a.corner2()[0] + " " + a.corner2()[1] + " " + a.corner2()[2];
-        } else if (a.hasPoint()) {
-            how = s.radius() + " blocks around the point";
-        } else {
-            how = "not set";
+        Areas use = areas();
+        List<String> parts = new ArrayList<>();
+        if (use.region()) {
+            if (s.region().isEmpty()) {
+                parts.add("WorldGuard region (pool.region is empty)");
+            } else if (!WorldGuardBridge.active()) {
+                parts.add("WorldGuard region " + s.region() + " (WorldGuard isn't running)");
+            } else {
+                parts.add("WorldGuard region " + s.region());
+            }
         }
+        if (use.box()) {
+            if (a.hasBox()) {
+                parts.add("box " + a.corner1()[0] + " " + a.corner1()[1] + " " + a.corner1()[2] + " to "
+                        + a.corner2()[0] + " " + a.corner2()[1] + " " + a.corner2()[2]);
+            } else if (a.hasPoint()) {
+                parts.add(s.radius() + " blocks around the point");
+            }
+        }
+        if (use.flag()) {
+            parts.add(WorldGuardBridge.poolFlagAvailable() ? "regions with the WorldGuard flag phuwmc-afk-pool: allow"
+                    : "the WorldGuard flag phuwmc-afk-pool (not available)");
+        }
+        String how = parts.isEmpty() ? "not set" : String.join(", or ", parts);
         List<String> in = new ArrayList<>();
         trackers.forEach((id, t) -> {
             Player p = plugin.getServer().getPlayer(id);
