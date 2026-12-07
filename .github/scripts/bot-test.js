@@ -217,15 +217,6 @@ async function say(bot, text, wait = 2600) {
     await say(bot, "back again everyone");
     await say(bot, "/coins");
     await say(bot, "/moderation"); // a Guest: hidden command
-    // The voting menu: sites, which one was voted on, and clicking one for its link.
-    const vw = nextWindow(bot);
-    bot.chat("/vote");
-    const vwin = await vw;
-    if (vwin) {
-      result.voteMenu = snapshot(vwin);
-      try { await bot.clickWindow(11, 0, 0); } catch (e) { result.errors.push("click vote site: " + e.message); }
-      await sleep(1500);
-    }
 
     // ---- A Mod uses the moderation menus (Newbie stays online to be managed) ----
     const staff = await join("Staffer");

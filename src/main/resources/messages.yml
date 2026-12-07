@@ -62,6 +62,7 @@ phuwmc:
     - "<brand><bold>PHUWMC Core</bold></brand>"
     - "<highlight>/phuwmc info</highlight> <dark_gray>-</dark_gray> <gray>version and module status"
     - "<highlight>/phuwmc reload [module]</highlight> <dark_gray>-</dark_gray> <gray>reload everything, or one module"
+    - "<highlight>/phuwmc reward \\<player> \\<coins> \\<xp> [reason]</highlight> <dark_gray>-</dark_gray> <gray>pay coins and XP (for CustomVoting's reward commands)"
     - "<highlight>/phuwmc integrations</highlight> <dark_gray>-</dark_gray> <gray>WorldGuard, nightcore, PlaceholderAPI and other plugins PHUWMC works with"
     - "<highlight>/rank</highlight> <dark_gray>-</dark_gray> <gray>ranks"
     - "<highlight>/hologram</highlight> <dark_gray>-</dark_gray> <gray>holograms"
@@ -473,16 +474,16 @@ teams:
   tp-done: "<success>Teleported to <white><player></white>."
   tp-done-paid: "<success>Teleported to <white><player></white> <gray>(-<cost>, balance <balance>)."
 
-# ---- Voting (the rest is in votes.yml) ----
-votes:
-  setup-running: "<success>The vote receiver is running on port <white><port></white>."
-  setup-not-running: "<error>The vote receiver isn't running (port <white><port></white>). Check the console, or receiver.enabled in votes.yml."
-  setup:
-    - "<gray>Give vote sites: your server address, port <white><port></white>, and:"
-    - "<gray> Token (Votifier v2): <click:copy_to_clipboard:'<token>'><hover:show_text:'<gray>Click to copy'><highlight><token></highlight></hover></click>"
-    - "<gray> Public key (v1): <click:copy_to_clipboard:'<key>'><hover:show_text:'<gray>Click to copy'><highlight>click to copy</highlight></hover></click> <dark_gray>(also in data/votifier/rsa/public.key)"
-  test-sent: "<success>Sent a test vote for <white><player></white> from <white><site></white>. It's paid now if they're online, or when they join."
-  test-failed: "<error>The test vote couldn't be sent. Is the vote receiver running? (/vote setup)"
+# ---- Rewards (/phuwmc reward, e.g. from CustomVoting's reward commands) ----
+# Placeholders: <player> <coins> <coins_amount> (with the coin symbol) <xp> <reason>
+# A reason can have its own message: for-<reason> (the first word), e.g. for-vote.
+rewards:
+  received: "<gray>You received <accent><coins_amount></accent> and <highlight><xp> XP</highlight>."
+  for-vote: "<gold><bold>Thanks for voting!</bold></gold> <gray>+<accent><coins_amount></accent> and +<highlight><xp> XP</highlight>."
+  given: "<gray>Paid <white><player></white> <accent><coins_amount></accent> and <highlight><xp> XP</highlight> <dark_gray>(<reason>)"
+  given-offline: "<gray>Paid <white><player></white> <accent><coins_amount></accent> and <highlight><xp> XP</highlight> <dark_gray>(<reason>; offline, it's in their balance)"
+  unknown-player: "<red><white><input></white> has never joined this server, so there's no account to pay."
+  bad-amount: "<red>Use whole numbers of 0 or more for coins and XP (not both 0): /phuwmc reward \\<player> \\<coins> \\<xp> [reason]"
 
 # ---- Coins ----
 economy:

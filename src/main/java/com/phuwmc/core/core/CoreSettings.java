@@ -15,9 +15,14 @@ public record CoreSettings(
         Map<String, Animation> animations
 ) {
 
+    /** Modules that were removed, and what replaced them (an old config.yml line is explained, not an error). */
+    public static final Map<String, String> RETIRED = Map.of("votes",
+            "voting was removed from PHUWMC in 1.0.1; use a voting plugin such as CustomVoting, with reward commands like"
+            + " \"phuwmc reward %PLAYER% 15 50 vote\". This line can be deleted.");
+
     public static final List<String> MODULE_IDS = List.of("resourcepack", "ranks", "chat", "afk", "tab",
             "nametags", "motd", "holograms", "spawn", "messaging", "commands", "economy", "playtime", "moderation",
-            "levels", "verification", "antispam", "community", "firstjoin", "announcements", "votes", "teams", "ambient", "locator", "hud", "studiolink", "sleep", "homes", "back", "graves", "tpa", "portals");
+            "levels", "verification", "antispam", "community", "firstjoin", "announcements", "teams", "ambient", "locator", "hud", "studiolink", "sleep", "homes", "back", "graves", "tpa", "portals");
 
     /** Text that cycles through frames. Used anywhere as %animation:name%. */
     public record Animation(int intervalTicks, List<String> frames) {
@@ -38,7 +43,9 @@ public record CoreSettings(
         ConfigurationSection section = cfg.section("modules");
         if (section != null) {
             for (String key : section.getKeys(false)) {
-                if (!MODULE_IDS.contains(key)) {
+                if (RETIRED.containsKey(key)) {
+                    cfg.warn("modules." + key + ": " + RETIRED.get(key));
+                } else if (!MODULE_IDS.contains(key)) {
                     cfg.warn("modules." + key + " is not a module. Valid modules: " + String.join(", ", MODULE_IDS));
                 }
             }

@@ -322,23 +322,9 @@ cp plugins/PHUWMC/hud.yml hud-before.yml
 rc4 "studio status" "studio apply" "studio apply" "studio discard"
 echo "::group::Studio Link"; cat studio-code.txt "$STUDIO"; echo "::endgroup::"
 
-# Voting: votes sent exactly the way vote sites send them, to the built-in receiver.
-VOTES="$PWD/votes.txt"; : > "$VOTES"
-TOKEN=$(sed -n 's/^ *default: *["'"'"']\{0,1\}\([a-z0-9]*\).*/\1/p' plugins/PHUWMC/data/votifier/tokens.yml | head -1)
-SV() { python3 "$ROOT/.github/scripts/send-vote.py" "$@" >> "$VOTES" 2>&1; }
-SV v2 8192 "$TOKEN" TestSite Tester 1000
-SV v2 8192 "$TOKEN" TestSite Tester 1000          # the same vote again (a site re-sending)
-SV v2 8192 not-the-token TestSite Tester 2000     # forged
-SV v1 8192 plugins/PHUWMC/data/votifier/rsa/public.key OldSite Helper 3000
-rc4 "vote test Tester" "vote setup" "vote test" "sleep:2"
-sleep 2
-python3 - plugins/PHUWMC/data/phuwmc.db >> "$VOTES" 2>&1 <<'PY2'
-import sqlite3, sys
-c = sqlite3.connect(sys.argv[1])
-for r in c.execute("select service, username, protocol, paid is null from votes order by id"):
-    print("vote", *r)
-PY2
-echo "::group::Votes"; cat "$VOTES"; echo "::endgroup::"
+# Rewards for other plugins' reward commands (CustomVoting runs e.g. "phuwmc reward %PLAYER% 15 50 vote").
+rc4 "coins Tester" "phuwmc reward Tester 15 50 vote" "coins Tester" "phuwmc reward Nobody 15 50 vote" \
+    "phuwmc reward Tester -5 0" "phuwmc reward Tester 0 0" "phuwmc reward Tester abc 1" "phuwmc reward Tester 0 20 event prize"
 # WorldGuard regions and nightcore, read back through PHUWMC.
 rc4 "phuwmc integrations 0 64 0 world" "phuwmc integrations 20 64 20 world" "phuwmc integrations 500 64 500 world" \
     "phuwmc integrations Tester" "phuwmc integrations Nobody" "phuwmc reload economy" "phuwmc integrations Tester"
@@ -521,6 +507,10 @@ check "[ \$(grep -c 'Reloaded\\|reloaded\\|: ok' '$OUT4') -ge 2 ]" "commands and
 # Stage 2: coins and playtime.
 # Amounts now start with the coin symbol (⛃ without a pack); RCON may not keep it, so allow anything there.
 check "grep -q 'Gave Tester .\\{0,6\\}100 Coins. Their balance: .\\{0,6\\}100 Coins' '$OUT4' && grep -q 'Gave Tester .\\{0,6\\}1,000 Coins. Their balance: .\\{0,6\\}1,100 Coins' '$OUT4'" "/givecoins adds coins (with thousands separators)"
+check "grep -q 'Paid Tester .\\{0,6\\}15 Coins and 50 XP (vote' '$OUT4' && grep -q '\\[Rewards\\] CONSOLE paid Tester 15 coins and 50 XP (vote)' '$LOG'" "/phuwmc reward pays coins and XP to an offline player, logged (for CustomVoting's reward commands)"
+check "grep -q 'Nobody has never joined this server' '$OUT4' && [ \$(grep -c 'Use whole numbers of 0 or more' '$OUT4') -ge 3 ]" "/phuwmc reward refuses unknown players and bad amounts"
+check "grep -q 'Paid Tester .\\{0,6\\}0 Coins and 20 XP (event prize' '$OUT4'" "/phuwmc reward with XP only and a reason of several words"
+check "! grep -q 'votes' plugins/PHUWMC/config.yml && [ ! -f plugins/PHUWMC/votes.yml ] && ! grep -qi 'Receiving votes' '$LOG'" "voting is gone from PHUWMC (no votes.yml, no vote port)"
 check "grep -q \"Tester's balance: .\\{0,6\\}1,100 Coins\" '$OUT4'" "/coins <player> shows the saved balance"
 check "[ \$(grep -c \"isn't a valid amount\" '$OUT4') -ge 2 ]" "negative and non-numeric amounts are refused"
 check "grep -q 'Unknown player Nobody' '$OUT4'" "/givecoins to an unknown player is refused"
@@ -673,15 +663,6 @@ check "ls plugins/PHUWMC/backups/*/hud.yml >/dev/null 2>&1 && cmp -s hud-before.
 check "grep -q 'Nothing is waiting from the Creator Studio' '$OUT4'" "nothing is applied twice"
 
 # Voting.
-check "grep -q 'Receiving votes on port 8192' '$LOG'" "the vote receiver opens port 8192"
-check "[ -s plugins/PHUWMC/data/votifier/rsa/public.key ] && [ -n '$TOKEN' ]" "a key pair and a token for vote sites are made on first start"
-check "grep -q 'vote TestSite Tester v2 1' '$VOTES' && [ \$(grep -c 'vote TestSite Tester' '$VOTES') -eq 1 ]" "a v2 vote is saved once (the repeat is ignored), waiting because Tester is offline"
-check "grep -q '\"status\": *\"error\"\\|\"status\":\"error\"' '$VOTES' && grep -q 'Refused a vote from 127.0.0.1: Signature is not valid' '$LOG'" "a vote with the wrong token is refused"
-check "grep -q 'vote OldSite Helper v1 1' '$VOTES'" "a v1 vote (RSA public key) is accepted"
-check "grep -q 'Ignored a repeated vote from TestSite for Tester' '$LOG'" "the repeated vote is logged as ignored"
-check "grep -q 'Sent a test vote for Tester' '$OUT4' && grep -q 'vote PHUWMC-Test Tester v2 1' '$VOTES'" "/vote test sends a real signed vote through the receiver"
-check "grep -q 'Token (Votifier v2): $TOKEN' '$OUT4' && grep -q 'running on port 8192' '$OUT4'" "/vote setup shows the port and token"
-check "[ -f plugins/PHUWMC/votes.yml ]" "votes.yml is created"
 
 # Moderation menus (the clicking itself is in the bot test).
 check "[ -f plugins/PHUWMC/moderation-gui.yml ]" "moderation-gui.yml is created"

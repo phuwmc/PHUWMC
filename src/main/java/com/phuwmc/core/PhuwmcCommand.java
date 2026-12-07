@@ -17,6 +17,8 @@ final class PhuwmcCommand extends CoreCommand {
 
     static final String RELOAD = "phuwmc.reload";
     static final String INFO = "phuwmc.info";
+    /** /phuwmc reward: pays coins and XP, for other plugins' reward commands (e.g. CustomVoting). */
+    static final String REWARD = "phuwmc.reward";
 
     PhuwmcCommand(PHUWMCCore plugin) {
         super(plugin, "phuwmc", "PHUWMC Core help, info and reload", List.of("phuwmccore"), null, null);
@@ -30,8 +32,77 @@ final class PhuwmcCommand extends CoreCommand {
             case "info" -> info(sender);
             case "parse" -> parse(sender, args);
             case "integrations" -> integrations(sender, args);
+            case "reward" -> reward(sender, args);
             default -> messages().sendList(sender, "phuwmc.help");
         }
+    }
+
+    /**
+     * /phuwmc reward <player> <coins> <xp> [reason...]: pays coins and XP in one step, for other
+     * plugins' reward commands (CustomVoting: "phuwmc reward %PLAYER% 15 50 vote"). Works for
+     * offline players who have joined before; the player is told if online. A reason with its own
+     * message (rewards.for-<reason> in messages.yml, e.g. for-vote) uses that message.
+     */
+    private void reward(CommandSender sender, String[] args) {
+        if (!require(sender, REWARD)) {
+            return;
+        }
+        if (args.length < 4) {
+            messages().send(sender, "usage", Placeholder.unparsed("usage", "/phuwmc reward <player> <coins> <xp> [reason]"));
+            return;
+        }
+        com.phuwmc.core.ranks.RankModule.Target to = plugin.resolveKnown(args[1]);
+        if (to == null) {
+            messages().send(sender, "rewards.unknown-player", Placeholder.unparsed("input", args[1]));
+            return;
+        }
+        long coins, xp;
+        try {
+            coins = Long.parseLong(args[2].replace(",", ""));
+            xp = Long.parseLong(args[3].replace(",", ""));
+        } catch (NumberFormatException e) {
+            messages().send(sender, "rewards.bad-amount");
+            return;
+        }
+        if (coins < 0 || xp < 0 || coins > 1_000_000_000L || xp > 100_000_000L || (coins == 0 && xp == 0)) {
+            messages().send(sender, "rewards.bad-amount");
+            return;
+        }
+        String reason = args.length > 4 ? String.join(" ", java.util.Arrays.copyOfRange(args, 4, args.length)) : "reward";
+        String kind = reason.split(" ")[0].toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "");
+        java.util.UUID id = to.uuid();
+        var ctx = plugin.rewardContext();
+        String actor = sender.getName();
+        plugin.settle(sender, plugin.database().transaction(c ->
+                com.phuwmc.core.levels.Progression.reward(c, id, coins, xp, kind.isEmpty() ? "reward" : kind, reason + " (by " + actor + ")", ctx)))
+                .whenComplete((paid, e) -> plugin.sync(() -> {
+                    if (e != null) {
+                        plugin.getLogger().warning("[Rewards] Could not pay " + to.name() + ": " + e);
+                        messages().send(sender, "storage-error");
+                        return;
+                    }
+                    var eco = plugin.economy();
+                    if (eco != null && paid.balance() >= 0) {
+                        eco.cached(id, paid.balance());
+                    }
+                    plugin.deliverLevels(id, paid.levels());
+                    var tags = net.kyori.adventure.text.minimessage.tag.resolver.TagResolver.resolver(
+                            Placeholder.unparsed("player", to.name()),
+                            Placeholder.unparsed("reason", reason),
+                            Placeholder.unparsed("coins", String.valueOf(paid.coins())),
+                            com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", paid.coins()),
+                            Placeholder.unparsed("xp", String.valueOf(paid.xp())));
+                    plugin.getLogger().info("[Rewards] " + actor + " paid " + to.name() + " " + paid.coins() + " coins and " + paid.xp()
+                            + " XP (" + reason + ").");
+                    org.bukkit.entity.Player receiver = plugin.getServer().getPlayer(id);
+                    if (receiver != null) {
+                        String own = "rewards.for-" + kind;
+                        messages().send(receiver, messages().keys().contains(own) ? own : "rewards.received", tags);
+                    }
+                    if (receiver != sender) {
+                        messages().send(sender, receiver != null ? "rewards.given" : "rewards.given-offline", tags);
+                    }
+                }));
     }
 
     private void reload(CommandSender sender, String[] args) {
@@ -179,7 +250,13 @@ final class PhuwmcCommand extends CoreCommand {
                 options.add("parse");
                 options.add("integrations");
             }
+            if (sender.hasPermission(REWARD)) {
+                options.add("reward");
+            }
             return options;
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("reward") && sender.hasPermission(REWARD)) {
+            return plugin.knownNames(sender, true);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("reload") && sender.hasPermission(RELOAD)) {
             return CoreSettings.MODULE_IDS;

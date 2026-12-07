@@ -77,7 +77,6 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.levels.LevelsModule levels;
     private com.phuwmc.core.verify.VerificationModule verification;
     private com.phuwmc.core.announcements.AnnouncementsModule announcements;
-    private com.phuwmc.core.votes.VotesModule votes;
     private com.phuwmc.core.teams.TeamsModule teams;
     private com.phuwmc.core.hud.HudModule hud;
     private com.phuwmc.core.studio.StudioLinkModule studioLink;
@@ -90,7 +89,7 @@ public final class PHUWMCCore extends JavaPlugin {
         Sounds.init(this);
         for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
                 "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml", "announcements.yml", "votes.yml", "teams.yml", "ambient-sounds.yml", "locator.yml", "hud.yml", "studio-link.yml")) {
+                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml", "announcements.yml", "teams.yml", "ambient-sounds.yml", "locator.yml", "hud.yml", "studio-link.yml")) {
             new ConfigFile(this, name).saveDefault();
         }
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);
@@ -129,7 +128,6 @@ public final class PHUWMCCore extends JavaPlugin {
         add(new com.phuwmc.core.community.CommunityModule(this));
         add(new com.phuwmc.core.firstjoin.FirstJoinModule(this));
         announcements = add(new com.phuwmc.core.announcements.AnnouncementsModule(this));
-        votes = add(new com.phuwmc.core.votes.VotesModule(this));
         teams = add(new com.phuwmc.core.teams.TeamsModule(this));
         add(new com.phuwmc.core.ambient.AmbientModule(this));
         add(new com.phuwmc.core.locator.LocatorModule(this));
@@ -230,7 +228,6 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.levels.LevelCommands.all(this, levels));
         commands.addAll(com.phuwmc.core.verify.VerificationModule.commands(this, verification));
         commands.addAll(com.phuwmc.core.announcements.AnnouncementsModule.commands(this, announcements));
-        commands.addAll(com.phuwmc.core.votes.VotesModule.commands(this, votes));
         commands.addAll(com.phuwmc.core.teams.TeamsModule.commands(this, teams));
         commands.addAll(com.phuwmc.core.hud.HudModule.commands(this, hud));
         commands.addAll(com.phuwmc.core.studio.StudioLinkModule.commands(this, studioLink));

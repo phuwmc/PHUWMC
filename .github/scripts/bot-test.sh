@@ -39,8 +39,6 @@ announcements:
       - "<primary>Announcement two"
 AEOF
 
-# Votes pay coins only here, so the level checks below stay as they are.
-printf 'reward:\n  coins: 10\n  xp: 0\n' > plugins/PHUWMC/votes.yml
 
 # Ambient sounds: one across the whole world every 2-3 s, one far away (nobody is near it).
 cat > plugins/PHUWMC/ambient-sounds.yml <<'AMB'
@@ -99,9 +97,6 @@ for i in $(seq 1 180); do
 done
 sleep 3
 
-# Newbie votes before ever joining (sent twice, as a site re-sending it): paid once, on the first join.
-TOKEN=$(sed -n 's/^ *default: *["'"'"']\{0,1\}\([a-z0-9]*\).*/\1/p' plugins/PHUWMC/data/votifier/tokens.yml | head -1)
-for i in 1 2; do python3 "$ROOT/.github/scripts/send-vote.py" v2 8192 "$TOKEN" MinecraftServers.org Newbie 4242; done
 
 echo "::group::Run the bot"
 mkdir -p "$ROOT/.bot" && cd "$ROOT/.bot"
@@ -191,16 +186,7 @@ check("Slow down a little" in m1, "anti-spam cooldown")
 check("Community Reward!" in m1, "community reward after 5 counted messages (test setting)")
 check("Community Rewards" in bars, "community progress in the action bar")
 check("PHUWMC LEVEL UP!" in m1, "level-up message (verification + community XP passed level 2)")
-check("balance: ⛃ 50 Coins" in m1 or "balance: ⛃ 55 Coins" in m1, "coins: 10 gift + 10 vote (once) + 25 verification + community rewards, shown with the coin symbol")
-check("Thanks for voting!" in m1 and "Minecraft Servers" in m1 and "+⛃ 10 Coins" in m1, "a vote made while offline is paid on the first join, with the site's name")
-check(m1.count("Thanks for voting!") == 1, "the vote re-sent by the site is paid only once")
-vmenu = d.get("voteMenu") or {}
-print("vote menu:", json.dumps(vmenu, ensure_ascii=False)[:800])
-# The title is a gradient (one piece per letter), which the bot's text reader only partly joins.
-check("PHUWMC" in vmenu.get("title", "") and len(vmenu.get("items", {})) > 0, "/vote opens the voting menu")
-vitems = " | ".join(vmenu.get("items", {}).values())
-check("Minecraft Servers" in vitems and "recently" in vitems and "Click to vote" in vitems, "the menu shows the sites, marking the one voted on recently")
-check("Vote on Minecraft Servers: click here" in m2, "clicking a site sends its link")
+check("balance: ⛃ 40 Coins" in m1 or "balance: ⛃ 45 Coins" in m1, "coins: 10 gift + 25 verification + community rewards, shown with the coin symbol")
 check("Reward: ⛃ 25 Coins" in m1, "the verification reward shows the coin symbol")
 check(len(cmds) > 5 and "rules" in cmds and "spawn" in cmds, "players see PHUWMC commands in tab completion: " + ",".join(sorted(cmds))[:300])
 check(not any(":" in c for c in cmds), "no namespaced commands in tab completion")

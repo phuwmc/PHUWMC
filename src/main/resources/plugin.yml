@@ -49,7 +49,7 @@ permissions:
       phuwmc.level.admin: true
       phuwmc.commands.seeall: true
       phuwmc.announcements: true
-      phuwmc.vote.admin: true
+      phuwmc.reward: true
       phuwmc.rank.tag: true
       phuwmc.hud.admin: true
       phuwmc.studio.admin: true
@@ -325,9 +325,6 @@ permissions:
   phuwmc.team.top:
     description: /topteams - the team leaderboard
     default: true
-  phuwmc.vote:
-    description: /vote - the voting menu
-    default: true
-  phuwmc.vote.admin:
-    description: /vote setup and /vote test
+  phuwmc.reward:
+    description: /phuwmc reward - pay coins and XP (for other plugins' reward commands, e.g. CustomVoting)
     default: op

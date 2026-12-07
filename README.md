@@ -39,7 +39,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 24. [Hidden commands (`commands.yml`)](#24-hidden-commands-commandsyml)
 25. [Branding (`branding.yml`)](#25-branding-brandingyml)
 26. [Announcements (`announcements.yml`)](#26-announcements-announcementsyml)
-27. [Voting (`votes.yml`, `/vote`)](#27-voting-votesyml-vote)
+27. [Voting (CustomVoting + `/phuwmc reward`)](#27-voting-customvoting--phuwmc-reward)
 28. [Teams (`teams.yml`, `/team`, `/topteams`)](#28-teams-teamsyml-team-topteams)
 29. [Studio Link (`studio-link.yml`, `/studio`)](#29-studio-link-studio-linkyml-studio)
 30. [HUD (`hud.yml`, `/hud`)](#30-hud-hudyml-hud)
@@ -117,7 +117,6 @@ plugins/PHUWMC/
   moderation.yml  limits for Mods, ban/kick screens, mute and freeze rules, vanish
   glyphs.yml      :name: shortcodes for Unicode symbols (no pack needed)
   teams.yml       team size, names, /team tp cost and countdown, /topteams scoring
-  votes.yml       /vote menu, vote sites, vote rewards and the vote receiver's port
   holograms/      animated holograms from the Hologram Animator (one .json each)
   messages.yml    every command message
   icons/          server list icons (server-icon.png is your logo, scaled to 64x64)
@@ -811,33 +810,25 @@ The `/announcements` replies are written this way as examples. Other commands ca
 
 **Ready for the Creator Studio.** Each announcement is plain data: id, enabled, interval, mode, messages, style, spacing, permission and worlds. The file is checked and loaded the same way whoever writes it, so a future Studio editor can create, edit, preview and switch announcements by writing this same file.
 
-## 27. Voting (`votes.yml`, `/vote`)
+## 27. Voting (CustomVoting + `/phuwmc reward`)
 
-PHUWMC receives votes from vote sites itself, so **no NuVotifier or other vote plugin is needed**. It speaks the Votifier protocol vote sites use: v2 (a token) and v1 (an RSA public key).
+Since 1.0.1 PHUWMC has **no voting of its own**: voting is done by **[CustomVoting](https://www.spigotmc.org/resources/customvoting-1-14-26-3.28103/)** (its `/vote`, vote sites, vote parties, streaks and top voters), which receives votes through **NuVotifier**. PHUWMC pays the rewards in its own coins and XP.
 
-**Setting up a vote site**
-1. Open the vote port on your host: `receiver.port` in `votes.yml`, 8192 by default. It's a separate port from the game's; some hosts give you an extra port, others need a request.
-2. Run `/vote setup` (Admin, also from the console). It shows the port, the **token** (click to copy) and the **public key**.
-3. On the vote site: your server address, the port, and the token (sites that ask for "Votifier v2" or a token) or the public key (older sites).
-4. Vote once yourself. The console shows `[Votes] Vote from <site> for <name>`; that site name is the `service` to put in `votes.yml` for that site.
+**Setting it up**
+1. Install **NuVotifier** and **CustomVoting**. NuVotifier listens on port 8192 by default, the same port PHUWMC used, so a host port that already forwards to 8192 (e.g. Minehut's TCP port) keeps working.
+2. Keep the vote sites you've already set up: copy `plugins/PHUWMC/data/votifier/rsa/` (`public.key`, `private.key`) into NuVotifier's `plugins/Votifier/rsa/`, and the token from `plugins/PHUWMC/data/votifier/tokens.yml` into NuVotifier's `config.yml` under `tokens: default:`. Restart. The sites then need no changes.
+3. In CustomVoting's rewards (`/votesettings` → Rewards, or its config), add the command reward **`phuwmc reward %PLAYER% 15 50 vote`** (15 coins, 50 XP). Leave CustomVoting's money reward at 0: it pays money through Vault, and PHUWMC's coins aren't a Vault economy.
+4. Test with CustomVoting's `/fakevote`.
 
-Coming from NuVotifier? Copy its `rsa/` folder into `plugins/PHUWMC/data/votifier/` and its token into `data/votifier/tokens.yml`, and your vote sites keep working without changes.
+**`/phuwmc reward <player> <coins> <xp> [reason]`** (console and `phuwmc.reward`, Admins)
+- Pays coins and XP in one step, logged as `[Rewards] ... paid <player> 15 coins and 50 XP (vote)`, with level-ups and milestone rewards as usual.
+- Works for offline players who have joined before (it goes straight into their balance). A name that has never joined is refused.
+- The player sees `rewards.received` in messages.yml, or `rewards.for-<reason>` if there's one for the reason's first word: `for-vote` ("Thanks for voting! +15 Coins and +50 XP") is included.
+- Any plugin's reward commands can use it (crates, events, quests).
 
-**Rewards**
-- Each vote pays `reward.coins` and `reward.xp` (10 coins and 50 XP by default), or a site's own `coins`/`xp`.
-- Every vote is saved before it's paid, and paying marks it paid in the same step, so a vote is never paid twice or lost in a crash. A site re-sending the same vote is ignored.
-- Players who are offline are paid the next time they join.
-- `broadcast` tells everyone who voted; `message` and `sound` are for the voter.
+**CustomVoting's placeholders in PHUWMC text** (with PlaceholderAPI): `%CV_PLAYER_VOTES%`, `%CV_SERVER_VOTES%`, `%CV_VOTE_PARTY_UNTIL%` and its others work in the HUD, tab list, holograms and announcements.
 
-**The `/vote` menu** lists the sites from `sites:` (name, item, slot, lore). `<status>` in the lore shows whether the player voted there within `menu.voted-for` (24h). Clicking a site sends its link in chat, because a menu can't open a browser itself.
-
-| Command | |
-|---|---|
-| `/vote` | The voting menu (everyone) |
-| `/vote setup` | Port, token and public key for vote sites (Admin) |
-| `/vote test <player> [site]` | Sends a real signed vote to your own receiver, to check the whole path (Admin) |
-
-Votes and their payment are in the `votes` table of `data/phuwmc.db`. The keys and tokens are in `data/votifier/`; keep them private.
+Old PHUWMC vote data stays in the `votes` table of `data/phuwmc.db` (nothing is deleted). `votes.yml` is no longer used and can be deleted, and so can `votes: true` in config.yml (the console says so).
 
 ## 28. Teams (`teams.yml`, `/team`, `/topteams`)
 
@@ -1313,7 +1304,7 @@ animations:
 | `/resourcepack reload` | Reload resourcepack.yml and the pack file | `phuwmc.resourcepack.admin` |
 | `/discord` | Discord invite | `phuwmc.discord` |
 | `/team ...`, `/topteams` | Teams and the team leaderboard | `phuwmc.team`, `phuwmc.team.tp`, `phuwmc.team.top` (everyone) |
-| `/vote` | Voting menu; `/vote setup`, `/vote test` for Admins | `phuwmc.vote`, `phuwmc.vote.admin` |
+| `/phuwmc reward <player> <coins> <xp> [reason]` | Pay coins and XP (for CustomVoting's and other plugins' reward commands) | `phuwmc.reward` |
 | `/gms`, `/gmc`, `/gmsp [player]` | Game mode (another player needs `phuwmc.gamemode.others`) | `phuwmc.gamemode.survival` / `.creative` / `.spectator` |
 | `/fly [player]` | Toggle flight | `phuwmc.fly` (`phuwmc.fly.others`) |
 | `/msg`, `/tell`, `/w <player> <message>` | Private message | `phuwmc.msg` |
@@ -1618,10 +1609,8 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] As a Mod, a ban over 1 day isn't offered, and you can't lift an Admin's ban.
 - [ ] Banish asks twice. Esc on a form closes it without doing anything.
 
-**Voting, chat hover and Discord** (CI sends real signed votes and the bot checks payment, the menu and the hover text; these need your server and a real site)
-- [ ] `/vote setup` shows port 8192 as running. Add the server to one real vote site with the token or public key, vote: the console logs the vote, you get the reward once, and everyone sees the broadcast.
-- [ ] Vote while offline, then join: the reward arrives a few seconds after joining.
-- [ ] `/vote`: the menu looks right, the site you voted on shows as voted, clicking a site gives a clickable link.
+**Voting, chat hover and Discord** (the bot checks the hover text; `/phuwmc reward` is checked from the console; these need your check in game)
+- [ ] With NuVotifier and CustomVoting installed: `/fakevote <you>` (or a real vote) runs `phuwmc reward`, and you get "Thanks for voting!" with the coins and XP.
 - [ ] Hover over a name in chat: rank, level, playtime and join date; clicking the name puts `/msg <name> ` in the chat box.
 - [ ] Teams with a friend: create, invite (click Accept), `/team info`, `/team tp` (stand still 3 s, 1 coin taken; walking cancels it), `/topteams`, leave, disband.
 - [ ] With DiscordSRV installed: `/discord` shows the PHUWMC invite, and `/discord link` gives DiscordSRV's linking code.
