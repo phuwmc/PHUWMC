@@ -295,17 +295,25 @@ public final class AfkPool {
                 Placeholder.unparsed("xp", String.valueOf(s.xp())));
     }
 
+    /**
+     * Reasons rewards pause even inside the pool: dead, riding, no permission, creative,
+     * spectator, or frozen. Survival and adventure, alive and on foot, are not blocked.
+     */
+    static boolean rewardsBlocked(boolean dead, boolean inVehicle, boolean canUse, GameMode mode, boolean frozen) {
+        if (dead || inVehicle || !canUse) {
+            return true;
+        }
+        if (mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR) {
+            return true;
+        }
+        return frozen;
+    }
+
     /** Reasons rewards pause even inside the pool. */
     private boolean blocked(Player p) {
-        if (p.isDead() || p.isInsideVehicle() || !p.hasPermission(USE)) {
-            return true;
-        }
-        GameMode gm = p.getGameMode();
-        if (gm == GameMode.CREATIVE || gm == GameMode.SPECTATOR) {
-            return true;
-        }
         var mod = plugin.moderation();
-        return mod != null && mod.isEnabled() && mod.isFrozen(p);
+        boolean frozen = mod != null && mod.isEnabled() && mod.isFrozen(p);
+        return rewardsBlocked(p.isDead(), p.isInsideVehicle(), p.hasPermission(USE), p.getGameMode(), frozen);
     }
 
     private void pay(Player p, PoolTracker t, Settings s) {

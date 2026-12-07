@@ -20,4 +20,18 @@ class FlySpeedTest {
         assertEquals(1.0f, UtilityModule.flySpeedFor(99), 1e-6);
         assertEquals(0.1f, UtilityModule.flySpeedFor(0), 1e-6);
     }
+
+    @Test
+    void zeroNegativeAndFractionsAreRefused() {
+        assertNull(UtilityModule.flySpeedLevel("0"));
+        assertNull(UtilityModule.flySpeedLevel("-1"));
+        assertNull(UtilityModule.flySpeedLevel("5.5"));
+        assertNull(UtilityModule.flySpeedLevel("fast"));
+        assertNull(UtilityModule.flySpeedLevel("25"));
+        assertNull(UtilityModule.flySpeedLevel(""));
+        assertEquals(5, UtilityModule.flySpeedLevel("5"));
+        assertEquals(1, UtilityModule.flySpeedLevel("reset"));
+        assertEquals(1, UtilityModule.flySpeedLevel("1"));
+        assertEquals(20, UtilityModule.flySpeedLevel("20"));
+    }
 }

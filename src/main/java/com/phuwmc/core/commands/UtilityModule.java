@@ -349,6 +349,28 @@ public final class UtilityModule extends Module implements Listener {
         return (float) (0.1 + (n - 1) * 0.9 / 19.0);
     }
 
+    /**
+     * The /flyspeed argument as a level, or null when it must be refused.
+     * {@code reset}, {@code default} and {@code normal} are level 1. 0, negatives and
+     * anything that isn't a whole number from 1 to 20 (such as 5.5) are refused.
+     */
+    static Integer flySpeedLevel(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String in = raw.trim().toLowerCase(Locale.ROOT);
+        if (in.equals("reset") || in.equals("default") || in.equals("normal")) {
+            return 1;
+        }
+        int level;
+        try {
+            level = Integer.parseInt(in);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        return level >= 1 && level <= 20 ? level : null;
+    }
+
     /** /flyspeed &lt;1-20|reset&gt;: the player's own flight speed. Doesn't turn flight on or off (that's /fly). */
     static final class FlySpeedCommand extends CoreCommand {
         private static final List<String> OPTIONS;
@@ -387,20 +409,12 @@ public final class UtilityModule extends Module implements Listener {
                 return;
             }
             String in = args[0].trim().toLowerCase(Locale.ROOT);
-            int level;
-            if (in.equals("reset") || in.equals("default") || in.equals("normal")) {
-                level = 1;
-            } else {
-                try {
-                    level = Integer.parseInt(in);
-                } catch (NumberFormatException e) {
-                    level = -1;
-                }
-                if (level < 1 || level > 20) {
-                    messages().send(sender, "commands.flyspeed.invalid");
-                    return;
-                }
+            Integer parsed = flySpeedLevel(in);
+            if (parsed == null) {
+                messages().send(sender, "commands.flyspeed.invalid");
+                return;
             }
+            int level = parsed;
             float speed = flySpeedFor(level);
             p.setFlySpeed(speed);
             if (level == 1 && !Character.isDigit(in.charAt(0))) {

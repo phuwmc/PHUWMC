@@ -120,12 +120,42 @@ class PoolTrackerTest {
     }
 
     @Test
+    void waterDriftStillPaysAndASwimStrokeDoesNot() {
+        // Drift is no key at all: the idle player stays eligible and is paid on time.
+        PoolTracker drift = new PoolTracker(0, Long.MIN_VALUE);
+        drift.update(0, true, false, R);
+        assertEquals(0, run(drift, S, 104 * S, true, false));
+        assertEquals(REWARD, drift.update(105 * S, true, false, R));
+
+        // A swim stroke (or any movement key) is input: the interval in progress is cancelled.
+        PoolTracker swim = new PoolTracker(0, Long.MIN_VALUE);
+        swim.update(0, true, false, R);
+        run(swim, S, 80 * S, true, false);
+        assertTrue(swim.input(80 * S));
+        assertEquals(0, run(swim, 81 * S, 184 * S, true, false));
+        assertEquals(REWARD, swim.update(185 * S, true, false, R));
+    }
+
+    @Test
     void vehiclesAndOtherBlocksPauseRewards() {
         PoolTracker t = new PoolTracker(0, Long.MIN_VALUE);
         t.update(0, true, false, R);
         run(t, S, 100 * S, true, false);
         assertEquals(BLOCKED, t.update(101 * S, true, true, R));
         assertEquals(0, run(t, 102 * S, 1000 * S, true, true));
+    }
+
+    @Test
+    void stayingBlockedTheWholeVisitPaysNothing() {
+        // Creative, spectator, frozen and dead are this "blocked" flag (AfkPool.rewardsBlocked).
+        PoolTracker t = new PoolTracker(0, Long.MIN_VALUE);
+        assertEquals(ENTERED, t.update(0, true, true, R));
+        assertEquals(0, run(t, S, 3600 * S, true, true));
+        // The block cancels the interval only. The idle clock is untouched, so someone who
+        // was already still starts a new interval the moment the block lifts.
+        assertEquals(IDLE, t.update(3601 * S, true, false, R));
+        assertEquals(0, run(t, 3602 * S, 3660 * S, true, false));
+        assertEquals(REWARD, t.update(3661 * S, true, false, R));
     }
 
     @Test

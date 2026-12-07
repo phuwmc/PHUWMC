@@ -76,7 +76,10 @@ function join(name) {
   return new Promise((resolve) => {
     const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline",
       version: process.env.BOT_VERSION || "1.21.4", hideErrors: false });
-    const rec = (result.players[name] = { messages: [], actionbars: [], commands: [] });
+    const rec = (result.players[name] = { messages: [], actionbars: [], commands: [], flySpeeds: [] });
+    bot._client.on("abilities", (p) => {
+      if (p && typeof p.flyingSpeed === "number") rec.flySpeeds.push(p.flyingSpeed);
+    });
     bot.once("login", () => { bot.physicsEnabled = false; });
     const write = bot._client.write.bind(bot._client);
     bot._client.write = (n, data) => {
@@ -125,21 +128,91 @@ async function waitFor(name, re, ms) {
   return false;
 }
 const count = (name, re) => msgs(name).filter((m) => re.test(m)).length;
+const lastSpeed = (name) => {
+  const s = ((result.players[name] || {}).flySpeeds || []);
+  return s.length ? s[s.length - 1] : null;
+};
+function playerNames(bot) {
+  const out = [];
+  for (const e of Object.values((bot && bot.entities) || {})) {
+    const n = e && e.username;
+    if (n && n !== bot.username) out.push(n);
+  }
+  return out;
+}
+async function untilSeen(viewer, name, want, ms) {
+  const end = Date.now() + ms;
+  let names = [];
+  while (Date.now() < end) {
+    names = playerNames(viewer);
+    if (names.includes(name) === want) return { ok: true, names };
+    await sleep(200);
+  }
+  return { ok: false, names };
+}
+function prepend(arr, older) {
+  const arrived = arr.slice();
+  arr.length = 0;
+  arr.push(...older, ...arrived);
+}
+async function rejoin(old, name) {
+  const prev = result.players[name] || { messages: [], actionbars: [], flySpeeds: [], commands: [] };
+  const oldMessages = prev.messages.slice(), oldBars = prev.actionbars.slice();
+  const oldSpeeds = (prev.flySpeeds || []).slice(), oldCommands = (prev.commands || []).slice();
+  try { old.quit(); } catch (e) { }
+  await sleep(1500);
+  const bot = await join(name);
+  const neu = result.players[name];
+  result.relogSpeeds = (neu.flySpeeds || []).slice();
+  // Keep the arrays the packet handlers push to, or a later ability/message is dropped.
+  prepend(neu.messages, oldMessages);
+  prepend(neu.actionbars, oldBars);
+  prepend(neu.flySpeeds, oldSpeeds);
+  if (!neu.commands || !neu.commands.length) neu.commands = oldCommands;
+  return bot;
+}
 
 (async () => {
   try {
     // ---- Who can use what ----
-    const boss = await join("Boss");     // Admin
+    let boss = await join("Boss");       // Admin
     const pat = await join("Pat");       // Patron
     const staff = await join("Staffer"); // Mod
     await sleep(4000);
-    boss._client.on("abilities", (p) => { (result.flySpeeds = result.flySpeeds || []).push(p.flyingSpeed); });
     await say(boss, "/flyspeed 5");
+    result.fly = { afterSet: lastSpeed("Boss") };
+    await say(boss, "/flyspeed 0");
+    await say(boss, "/flyspeed -1");
+    await say(boss, "/flyspeed 5.5");
     await say(boss, "/flyspeed 25");
     await say(boss, "/flyspeed fast");
+    result.fly.afterInvalid = lastSpeed("Boss");
+    await rc("death", "gamerule doImmediateRespawn true");
+    const speedsBeforeDeath = (result.players.Boss.flySpeeds || []).length;
+    await rc("death", "kill Boss");
+    await sleep(2500);
+    const afterDeath = (result.players.Boss.flySpeeds || []).slice(speedsBeforeDeath);
+    result.fly.afterDeath = afterDeath.length ? afterDeath[afterDeath.length - 1] : null;
+    result.fly.deathNbt = await rc("flyNbt", "data get entity Boss abilities");
+    result.fly.deathAttr = await rc("flyNbt", "attribute Boss minecraft:flying_speed get");
+    boss = await rejoin(boss, "Boss");
+    result.fly.onRelog = (result.relogSpeeds || []).slice();
+    result.fly.relogNbt = await rc("flyNbt", "data get entity Boss abilities");
     await say(boss, "/flyspeed reset");
+    result.fly.afterReset = lastSpeed("Boss");
+    result.flySpeeds = result.players.Boss.flySpeeds.slice();
+
+    // /hideplayers must actually remove the other player, not only print the message.
+    const saw = await untilSeen(boss, "Pat", true, 8000);
     await say(boss, "/hideplayers");
+    const hidden = await untilSeen(boss, "Pat", false, 5000);
+    const patSees = await untilSeen(pat, "Boss", true, 3000);
     await say(boss, "/hideplayers");
+    const shown = await untilSeen(boss, "Pat", true, 5000);
+    result.hide = {
+      saw: saw.ok, sawNames: saw.names, hidden: hidden.ok, hiddenNames: hidden.names,
+      otherStillSees: patSees.ok, otherNames: patSees.names, shown: shown.ok, shownNames: shown.names
+    };
     await say(pat, "/hideplayers");
     await say(pat, "/hideplayers");
     await say(pat, "/flyspeed 5");
@@ -160,6 +233,14 @@ const count = (name, re) => msgs(name).filter((m) => re.test(m)).length;
     // ---- Idler: /afkpool, idle, reward 1 ----
     let idler = await join("Idler");
     await sleep(3000);
+    // Existing /afk, before the pool: it still toggles, and activity (an arm swing, past the
+    // 3 s grace) still clears it. The broadcast is what Boss sees.
+    await say(idler, "/afk", 500);
+    result.afkOn = await waitFor("Idler", /You are now AFK/, 4000);
+    await sleep(3200);
+    try { idler.swingArm("right"); } catch (e) { }
+    result.afkOff = await waitFor("Idler", /no longer AFK/, 5000);
+    result.afkBroadcast = msgs("Boss").some((m) => /Idler is now AFK/.test(m));
     mark("teleport", "Idler");
     await say(idler, "/afkpool", 3500);
     result.idlerPos = pos(idler);
@@ -171,13 +252,40 @@ const count = (name, re) => msgs(name).filter((m) => re.test(m)).length;
     for (let i = 0; i < 14; i++) { try { idler.swingArm("right"); } catch (e) { } await sleep(1500); }
     result.clickerRewards = count("Idler", /AFK Pool: \+/) - before;
 
-    // ---- Stop clicking: reward 2, then the visit's cap (2) ----
+    // ---- A boat, then a minecart, each while a reward is due and the daily cap is not full (1 of 3). ----
+    result.idleBeforeBoat = await waitFor("Idler", /you're idle, rewards every/, 15000);
+    mark("boat", "Idler");
+    const beforeBoat = count("Idler", /AFK Pool: \+/);
+    result.boat = [
+      await rc("boat", "summon minecraft:oak_boat 200.5 -60 200.5"),
+      await rc("boat", "ride Idler mount @e[type=minecraft:oak_boat,limit=1,sort=nearest,x=200,y=-60,z=200]")
+    ];
+    result.vehicleMsg = await waitFor("Idler", /don't count while riding/, 8000);
+    await sleep(12000);
+    result.boatRewards = count("Idler", /AFK Pool: \+/) - beforeBoat;
+    await rc("boat", "ride Idler dismount");
+    await rc("boat", "kill @e[type=minecraft:oak_boat]");
+    await rc("boat", "tp Idler 200.5 -60 200.5");
+
+    result.idleBeforeCart = await waitFor("Idler", /you're idle, rewards every/, 15000);
+    mark("cart", "Idler");
+    const beforeCart = count("Idler", /AFK Pool: \+/);
+    result.minecart = [
+      await rc("cart", "setblock 200 -61 200 minecraft:rail"),
+      await rc("cart", "summon minecraft:minecart 200.5 -60 200.5"),
+      await rc("cart", "ride Idler mount @e[type=minecraft:minecart,limit=1,sort=nearest,x=200,y=-60,z=200]")
+    ];
+    result.cartMsg = await waitFor("Idler", /don't count while riding/, 8000);
+    await sleep(12000);
+    result.cartRewards = count("Idler", /AFK Pool: \+/) - beforeCart;
+    await rc("cart", "ride Idler dismount");
+    await rc("cart", "kill @e[type=minecraft:minecart]");
+    await rc("cart", "tp Idler 200.5 -60 200.5");
+
+    // ---- The reward the vehicles held back, then the visit's cap (2) ----
     mark("reward2", "Idler");
     result.reward2 = await waitFor("Idler", /\(2\/2 this visit\)/, 25000);
     result.sessionCap = await waitFor("Idler", /most AFK Pool rewards for this visit/, 5000);
-
-    // ---- Riding something pauses it (the console puts Idler in a boat) ----
-    // (After the cap nothing is counting, so just check the console accepted it; the message needs a running interval.)
 
     // ---- Relog inside the pool: the re-entry cooldown still applies; then a new visit pays again (reward 3) ----
     idler.quit();
@@ -188,14 +296,6 @@ const count = (name, re) => msgs(name).filter((m) => re.test(m)).length;
     result.relogCooldown = await waitFor("Idler", /left the AFK Pool too recently/, 8000);
     result.reenter = await waitFor("Idler", /You're in the AFK Pool/, 15000);
     result.reward3 = await waitFor("Idler", /\(1\/2 this visit\)/, 25000);
-    // Vehicle: once idle again, a boat pauses rewards.
-    await waitFor("Idler", /you're idle, rewards every/, 3000);
-    mark("vehicle", "Idler");
-    result.boat = [await rc("boat", "summon minecraft:oak_boat 200.5 -60 200.5"), await rc("boat", "ride Idler mount @e[type=minecraft:oak_boat,limit=1,sort=nearest,x=200,y=-60,z=200]")];
-    result.vehicleMsg = await waitFor("Idler", /don't count while riding/, 12000);
-    await rc("boat", "ride Idler dismount");
-    await rc("boat", "kill @e[type=minecraft:oak_boat]");
-    await rc("boat", "tp Idler 200.5 -60 200.5");
     // The daily cap (3): the next reward is refused.
     mark("daycap", "Idler");
     result.dayCap = await waitFor("Idler", /today's AFK Pool rewards/, 35000);
@@ -212,7 +312,8 @@ const count = (name, re) => msgs(name).filter((m) => re.test(m)).length;
     await sleep(1000);
     if (CONSOLE) {
       const log = fs.readFileSync(CONSOLE, "utf8");
-      result.paidLines = (log.match(/\[AFK Pool\] Gave Idler/g) || []).length;
+      result.paid = [...log.matchAll(/\[AFK Pool\] Gave Idler (\d+) coins and (\d+) XP\./g)].map((m) => [Number(m[1]), Number(m[2])]);
+      result.paidLines = result.paid.length;
       result.errorsInLog = (log.match(/(Exception|Error).*phuwmc/gi) || []).slice(0, 5);
     }
   } catch (e) {

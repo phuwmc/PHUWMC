@@ -24,8 +24,10 @@ tag: " <gray>[AFK]"
 skip-sleep-vote: true
 
 # true = walking to another block ends AFK. Looking around, chatting, commands, clicks and
-# pressing movement/jump/sneak keys always do. Being carried into another block by water,
-# a bubble column or a vehicle (with no movement key held) does not.
+# pressing movement, jump, sneak or sprint keys always do. Holding one of those keys counts
+# even when you stay on the same block, including holding forward against a wall: the key
+# itself is the input. Being carried into another block by water, a bubble column or a
+# vehicle, with no movement key held, does not.
 return-on-move: true
 
 # ---- AFK Pool -------------------------------------------------------------------------
@@ -38,12 +40,14 @@ return-on-move: true
 # data/afk-pool.yml. Apply changes here with /phuwmc reload afk.
 #
 # Anti-exploit: rewards need BOTH being inside the pool AND being genuinely idle, for a whole
-# interval at a time. Real input (movement/jump/sneak/sprint keys, turning your view by
-# look-threshold-degrees or more, clicking, even with an autoclicker, inventory, dropping items,
-# chat, commands) pauses rewards and the interval starts again from zero. Water currents and
-# bubble columns don't count as input. Riding anything, creative/spectator mode, being frozen or
-# dead pauses rewards too. Leaving or logging out stops them at once; nothing is paid on entry
-# or for part of an interval.
+# interval at a time. Real input pauses rewards and the interval starts again from zero:
+# movement, jump, sneak or sprint keys (holding one against a wall counts, even though you
+# don't move), turning your view by look-threshold-degrees or more, clicking (even with an
+# autoclicker), inventory, dropping items, chat and commands. Swimming holds a movement key,
+# so it earns nothing. Water currents and bubble columns with no key held do not count, so an
+# idle player drifting in water still earns. Riding anything, creative or spectator mode,
+# being frozen or dead pauses rewards too. Leaving or logging out stops them at once; nothing
+# is paid on entry or for part of an interval.
 #
 # Permissions: phuwmc.afkpool        /afkpool and earning pool rewards (everyone)
 #              phuwmc.afkpool.admin  /setafkpool (Admin, part of phuwmc.admin)

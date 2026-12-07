@@ -151,7 +151,7 @@ NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/game
 cat gameplay-b.json 2>/dev/null
 echo "::endgroup::"
 echo "::group::AFK Pool, /flyspeed and /hideplayers"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/afk-pool-bot.js" "$SERVER/afk-pool.json" "$LOG2" || echo "AFK Pool bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 480 node "$ROOT/.github/scripts/afk-pool-bot.js" "$SERVER/afk-pool.json" "$LOG2" || echo "AFK Pool bot exited with $?"
 cat afk-pool.json 2>/dev/null
 echo "::endgroup::"
 
@@ -442,14 +442,35 @@ print("errors:", r.get("errors"))
 boss, pat, staff = M("Boss"), M("Pat"), M("Staffer")
 check("Flight speed set to 5/20" in boss, "an Admin sets their flight speed with /flyspeed 5")
 speeds = r.get("flySpeeds") or []
+fly = r.get("fly") or {}
 print("fly speeds sent:", speeds)
-check(any(abs(s - 0.2895 / 2) < 0.002 for s in speeds), "/flyspeed 5 sends the mapped speed (0.2895 in Bukkit's 0-1 range)")
-check(boss.count("whole number from 1 to 20") >= 2, "/flyspeed 25 and /flyspeed fast are refused with a clear message")
+print("fly:", {k: fly.get(k) for k in ("afterSet", "afterInvalid", "afterDeath", "onRelog", "afterReset", "deathNbt", "deathAttr", "relogNbt")})
+TARGET = 0.2895 / 2
+def close(v, t):
+    return isinstance(v, (int, float)) and abs(v - t) < 0.002
+def nbt_speed(text):
+    m = re.search(r"flyingSpeed:\s*([0-9.]+)", text or "")
+    if m: return float(m.group(1))
+    m = re.search(r"([0-9.]+)", text or "")
+    return float(m.group(1)) if m else None
+def kept(packet, nbt):
+    # The abilities packet carries half of Bukkit's speed. NBT may store either one.
+    n = nbt_speed(nbt) if isinstance(nbt, str) else None
+    packets = packet if isinstance(packet, list) else [packet]
+    return any(close(s, TARGET) or close(s, 0.2895) for s in packets) or close(n, TARGET) or close(n, 0.2895)
+check(any(abs(s - TARGET) < 0.002 for s in speeds), "/flyspeed 5 sends the mapped speed (0.2895 in Bukkit's 0-1 range)")
+check(boss.count("whole number from 1 to 20") >= 5, "/flyspeed rejects 0, -1, 5.5, 25 and fast")
+check(close(fly.get("afterInvalid"), TARGET), "/flyspeed 0, -1 and 5.5 are refused and the speed stays")
+check(kept(fly.get("afterDeath"), fly.get("deathNbt")) or kept(None, fly.get("deathAttr")), "flight speed survives death")
+check(kept(fly.get("onRelog"), fly.get("relogNbt")), "flight speed survives a relog")
 check("Flight speed back to normal" in boss and any(abs(s - 0.05) < 0.002 for s in speeds[1:]), "/flyspeed reset goes back to the normal speed")
+h = r.get("hide") or {}
+print("hide:", h)
+check(h.get("saw") and h.get("hidden") and h.get("otherStillSees") and h.get("shown"), "hiding players removes the other bot from view, and showing them brings it back")
 check("players are now hidden" in boss and "players are now visible" in boss, "an Admin can use /hideplayers")
 check("players are now hidden" in pat and "players are now visible" in pat, "a Patron can use /hideplayers")
 check("hideplayers" in P("Pat").get("commands", []) and "flyspeed" not in P("Pat").get("commands", []) and "setafkpool" not in P("Pat").get("commands", []), "a Patron sees /hideplayers but not /flyspeed or /setafkpool")
-check("Flight speed" not in pat, "a Patron can't use /flyspeed")
+check("Flight speed" not in pat, "a non-admin (Patron) is denied /flyspeed")
 check("players are now hidden" not in staff and "hideplayers" not in P("Staffer").get("commands", []), "a Mod can't use /hideplayers (Patron and Admin only)")
 check("Flight speed" not in staff and "flyspeed" not in P("Staffer").get("commands", []), "a Mod can't use /flyspeed")
 check("afkpool" in P("Idler").get("commands", []) and "hideplayers" not in P("Idler").get("commands", []) and "setafkpool" not in P("Idler").get("commands", []), "a guest sees /afkpool, but not /hideplayers or /setafkpool")
@@ -459,10 +480,13 @@ print("Idler after /afkpool:", ip, "rcon:", r.get("rcon", {}).get("boat"), r.get
 check(abs(ip.get("x", 0) - 200.5) < 1.5 and abs(ip.get("z", 0) - 200.5) < 1.5, "/afkpool teleports to the pool point after its countdown")
 check(r.get("reward1"), "standing idle in the pool pays a reward after the idle time and one full interval")
 check(r.get("clickerRewards") == 0, "an autoclicker (arm swings every 1.5 s for 20 s) gets no pool rewards")
+check(r.get("afkOn") and r.get("afkOff") and r.get("afkBroadcast"), "existing /afk still toggles, activity clears it, and others are told")
+check(r.get("vehicleMsg") and r.get("boatRewards") == 0, "riding a boat stops a reward while the daily cap is not full (paid during the boat: %s)" % r.get("boatRewards"))
+check(r.get("cartMsg") and r.get("cartRewards") == 0, "riding a minecart stops a reward while the daily cap is not full (paid during the cart: %s)" % r.get("cartRewards"))
 check(r.get("reward2") and r.get("sessionCap"), "a second idle interval pays, then the per-visit cap stops rewards")
 check(r.get("relogCooldown") and r.get("reenter") and r.get("reward3"), "relogging keeps the re-entry cooldown; after it a new visit pays again")
-check(r.get("vehicleMsg"), "riding a boat in the pool stops rewards")
 check(r.get("dayCap"), "the daily cap stops rewards")
+check(r.get("paid") == [[1, 5], [1, 5], [1, 5]], "pool rewards pay the configured 1 coin and 5 XP (got %s)" % r.get("paid"))
 check(r.get("left") and r.get("cooldown"), "leaving the pool stops rewards, and walking straight back in starts the re-entry cooldown")
 check(r.get("paidLines") == 3, "exactly 3 pool rewards were paid and logged (got %s)" % r.get("paidLines"))
 check(not r.get("errorsInLog"), "no PHUWMC errors in the console during the AFK Pool test: %s" % r.get("errorsInLog"))

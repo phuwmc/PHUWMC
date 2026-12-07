@@ -251,16 +251,35 @@ public final class AfkModule extends Module implements Listener {
         }
     }
 
-    /** True when a block change came from the player: a movement key held, or on land and not riding. */
-    static boolean walked(Player player) {
-        if (player.isInsideVehicle()) {
+    /**
+     * A movement, jump, sneak or sprint key. True while the key is held, including against a wall
+     * where the player never changes block. Swimming holds one of these, so it counts.
+     */
+    static boolean keyActivity(boolean forward, boolean backward, boolean left, boolean right,
+                               boolean jump, boolean sneak, boolean sprint) {
+        return forward || backward || left || right || jump || sneak || sprint;
+    }
+
+    /**
+     * A block change is the player's own walking when a movement or jump key is held, or they are
+     * on land and not riding. Water, a bubble column or lava with no key held is drift, not walking.
+     */
+    static boolean walked(boolean inVehicle, boolean movementOrJump, boolean inWater, boolean bubbleColumn, boolean inLava) {
+        if (inVehicle) {
             return false;
         }
-        Input in = player.getCurrentInput();
-        if (in != null && (in.isForward() || in.isBackward() || in.isLeft() || in.isRight() || in.isJump())) {
+        if (movementOrJump) {
             return true;
         }
-        return !player.isInWater() && player.getLocation().getBlock().getType() != org.bukkit.Material.BUBBLE_COLUMN && !player.isInLava();
+        return !inWater && !bubbleColumn && !inLava;
+    }
+
+    /** True when a block change came from the player: a movement key held, or on land and not riding. */
+    static boolean walked(Player player) {
+        Input in = player.getCurrentInput();
+        boolean key = in != null && (in.isForward() || in.isBackward() || in.isLeft() || in.isRight() || in.isJump());
+        return walked(player.isInsideVehicle(), key, player.isInWater(),
+                player.getLocation().getBlock().getType() == org.bukkit.Material.BUBBLE_COLUMN, player.isInLava());
     }
 
     /** Looking around: AFK status only (the pool decides with its threshold). */
@@ -278,7 +297,7 @@ public final class AfkModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onInput(PlayerInputEvent event) {
         Input in = event.getInput();
-        if (in.isForward() || in.isBackward() || in.isLeft() || in.isRight() || in.isJump() || in.isSneak() || in.isSprint()) {
+        if (keyActivity(in.isForward(), in.isBackward(), in.isLeft(), in.isRight(), in.isJump(), in.isSneak(), in.isSprint())) {
             activity(event.getPlayer());
         }
     }
