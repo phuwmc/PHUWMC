@@ -18,8 +18,8 @@ for proj in Oliver/FancyNpcs HelpChat/PlaceholderAPI; do
   echo "$proj $V"
   [ -n "$V" ] && curl -fsSL -o "$SERVER/plugins/${proj#*/}.jar" "https://hangar.papermc.io/api/v1/projects/$proj/versions/$V/PAPER/download" || echo "could not download $proj"
 done
-# The owner also runs WorldGuard (with WorldEdit) and nightcore, from Modrinth.
-for slug in worldedit worldguard nightcore; do
+# The owner also runs WorldGuard (with WorldEdit), WorldGuard Extra Flags Plus and nightcore, from Modrinth.
+for slug in worldedit worldguard worldguard-extraflags-plus nightcore; do
   API="https://api.modrinth.com/v2/project/$slug/version"
   Q='loaders=%5B%22paper%22%5D&game_versions=%5B%2226.3%22%5D'
   J=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "$API?$Q" || true)
@@ -83,6 +83,8 @@ cp "$ROOT/src/main/resources/upgrades/branding/server-icon.png" plugins/PHUWMC/i
 cp "$ROOT/src/main/resources/upgrades/discord-link/commands.yml" plugins/PHUWMC/commands.yml
 cp "$ROOT/src/main/resources/upgrades/coin-glyph/first-join.yml" plugins/PHUWMC/first-join.yml
 grep -v 'coin_gold' "$ROOT/src/main/resources/glyphs.yml" > plugins/PHUWMC/glyphs.yml
+# An afk.yml from before the AFK Pool, with an owner's edit: the pool settings are added at the end, once.
+{ echo "# Our own note, keep me"; sed -n '/^# ---- AFK Pool/q;p' "$ROOT/src/main/resources/afk.yml" | sed 's/^auto-afk-minutes: .*/auto-afk-minutes: 7/'; } > plugins/PHUWMC/afk.yml
 
 # Two players who have "joined before" (offline), for coins, playtime and moderation tests.
 mkdir -p plugins/PHUWMC/data
@@ -387,6 +389,18 @@ kill "$WEB_PID" 2>/dev/null
 sed -i 's/§.//g' "$OUT5"
 echo "::group::Resource pack replies"; cat "$OUT5"; echo "::endgroup::"
 
+# AFK Pool, /flyspeed and /setafkpool from the console (checked below; the player side is in the bot test).
+OUTP="$PWD/rcon-afkpool.txt"; : > "$OUTP"
+rcp() { python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" >> "$OUTP" 2>&1; }
+rcp "flyspeed 5" "afkpool" "setafkpool" "setafkpool info"
+printf 'world: world\nx: 10.5\ny: -60.0\nz: 10.5\nyaw: 0.0\npitch: 0.0\npos1: [5, -61, 5]\npos2: [15, -55, 15]\n' > plugins/PHUWMC/data/afk-pool.yml
+sed -i 's/^  region: ""/  region: "phuwmc_test"/' plugins/PHUWMC/afk.yml
+rcp "phuwmc reload afk" "setafkpool info"
+sed -i 's/^  region: "phuwmc_test"/  region: ""/; s/^  reward-mode: stack/  reward-mode: replace/' plugins/PHUWMC/afk.yml
+rcp "phuwmc reload afk" "setafkpool info" "phuwmc reload playtime"
+sed -i 's/§.//g' "$OUTP"
+echo "::group::AFK Pool console replies"; cat "$OUTP"; echo "::endgroup::"
+
 rcon "stop"
 for i in $(seq 1 60); do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
 kill "$SERVER_PID" 2>/dev/null || true
@@ -664,6 +678,17 @@ check "ls plugins/PHUWMC/backups/*/hud.yml >/dev/null 2>&1 && cmp -s hud-before.
 check "grep -q 'Nothing is waiting from the Creator Studio' '$OUT4'" "nothing is applied twice"
 
 # Voting.
+
+# AFK Pool, /flyspeed and /hideplayers (the player side is in the bot test).
+check "grep -q 'afk.yml: added the new AFK Pool settings' '$LOG' && [ \$(grep -c '^pool:' plugins/PHUWMC/afk.yml) -eq 1 ]" "an old afk.yml gets the AFK Pool settings added once"
+check "grep -q '# Our own note, keep me' plugins/PHUWMC/afk.yml && grep -q '^auto-afk-minutes: 7' plugins/PHUWMC/afk.yml && grep -q 'reward-mode:' plugins/PHUWMC/afk.yml" "the AFK Pool upgrade keeps the owner's edits and comments"
+check "[ \$(grep -c 'Only players can use this command' '$OUTP') -ge 3 ]" "/flyspeed, /afkpool and /setafkpool from the console ask for a player"
+check "grep -q 'Point: not set' '$OUTP'" "/setafkpool info works from the console before the pool is set"
+check "grep -q 'WorldGuard region phuwmc_test' '$OUTP' && grep -q 'Point: world 10 -60 10' '$OUTP'" "the pool can be a WorldGuard region (afk.yml pool.region)"
+check "grep -q '5 -61 5 to 15 -55 15' '$OUTP' && grep -q 'reward mode replace' '$OUTP'" "without a region the pool is the /setafkpool box; reward-mode replace is read"
+check "[ \$(grep -cE 'afk.*: ok' '$OUTP') -ge 2 ] && grep -qE 'playtime.*: ok' '$OUTP'" "the afk and playtime modules reload cleanly with the pool settings"
+check "grep -q '6.0-hideplayers-patron' plugins/PHUWMC/ranks.yml && grep -q \"gave rank 'patron' the new permissions phuwmc.hideplayers\" '$LOG' && grep -q -- '- -phuwmc.hideplayers' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets /hideplayers for Patron and Admin (and a deny for Mod) once"
+check "[ ! -f plugins/worldguard-extraflags-plus.jar ] || grep -qiE 'Enabling WorldGuardExtraFlags' '$LOG'" "WorldGuard Extra Flags Plus starts next to PHUWMC"
 
 # Moderation menus (the clicking itself is in the bot test).
 check "[ -f plugins/PHUWMC/moderation-gui.yml ]" "moderation-gui.yml is created"

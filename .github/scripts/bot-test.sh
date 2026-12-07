@@ -25,6 +25,17 @@ echo "::endgroup::"
 STAFF_UUID=$(python3 -c "import hashlib,uuid; h=bytearray(hashlib.md5(b'OfflinePlayer:Staffer').digest()); h[6]=h[6]&0x0f|0x30; h[8]=h[8]&0x3f|0x80; print(uuid.UUID(bytes=bytes(h)))")
 mkdir -p plugins/PHUWMC/data
 printf 'players:\n  %s:\n    name: Staffer\n    rank: mod\n' "$STAFF_UUID" > plugins/PHUWMC/data/players.yml
+# AFK Pool / flyspeed / hideplayers players: "Boss" is an Admin, "Pat" a Patron ("Idler" is a new guest).
+for who in Boss:admin Pat:patron; do
+  U=$(python3 -c "import hashlib,uuid,sys; h=bytearray(hashlib.md5(b'OfflinePlayer:'+sys.argv[1].encode()).digest()); h[6]=h[6]&0x0f|0x30; h[8]=h[8]&0x3f|0x80; print(uuid.UUID(bytes=bytes(h)))" "${who%%:*}")
+  printf '  %s:\n    name: %s\n    rank: %s\n' "$U" "${who%%:*}" "${who##*:}" >> plugins/PHUWMC/data/players.yml
+done
+# A fast AFK Pool for afk-pool-bot.js: idle after 5 s, a reward every 10 s, re-entry cooldown 8 s,
+# 2 rewards per visit and 3 per day, checked every 5 ticks, a 1 s /afkpool countdown.
+sed -e 's/^  afk-after-seconds: .*/  afk-after-seconds: 5/' -e 's/^  reentry-cooldown-seconds: .*/  reentry-cooldown-seconds: 8/' \
+    -e 's/^  check-interval-ticks: .*/  check-interval-ticks: 5/' -e 's/^    interval-seconds: .*/    interval-seconds: 10/' \
+    -e 's/^    max-per-session: .*/    max-per-session: 2/' -e 's/^    max-per-day: .*/    max-per-day: 3/' \
+    -e 's/^    countdown-seconds: .*/    countdown-seconds: 1/' "$ROOT/src/main/resources/afk.yml" > plugins/PHUWMC/afk.yml
 
 # A fast announcement for the test: first after 5 s, then every 20 s, rotating.
 cat > plugins/PHUWMC/announcements.yml <<'AEOF'
@@ -138,6 +149,10 @@ sleep 3
 echo "::group::Gameplay, phase B (after a restart: homes and the grave; custom portals)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/gameplay-bot.js" B "$SERVER/gameplay-b.json" "$LOG2" "$SERVER/gameplay-a.json" || echo "gameplay bot B exited with $?"
 cat gameplay-b.json 2>/dev/null
+echo "::endgroup::"
+echo "::group::AFK Pool, /flyspeed and /hideplayers"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/afk-pool-bot.js" "$SERVER/afk-pool.json" "$LOG2" || echo "AFK Pool bot exited with $?"
+cat afk-pool.json 2>/dev/null
 echo "::endgroup::"
 
 kill "$SERVER_PID" 2>/dev/null; sleep 5; kill -9 "$SERVER_PID" 2>/dev/null || true
@@ -407,3 +422,51 @@ check("Test passed" in (gb.get("portalStill") or ""), "the custom portal stays a
 check(bool(re.search(r"\[Portals\] Walker lit a 6-block custom Nether portal", log2)), "lighting a custom portal is logged")
 sys.exit(1 if fail else 0)
 PY
+BOT_RC=$?
+
+# ---- AFK Pool, /flyspeed and /hideplayers (afk-pool-bot.js) ----
+python3 - afk-pool.json <<'PY'
+import json, re, sys
+fail = 0
+def check(ok, what):
+    global fail
+    print(("PASS: " if ok else "::error::FAIL: ") + what)
+    if not ok: fail = 1
+try:
+    r = json.load(open(sys.argv[1]))
+except Exception as e:
+    print("::error::FAIL: the AFK Pool bot did not produce a log:", e); sys.exit(1)
+P = lambda n: r.get("players", {}).get(n, {})
+M = lambda n: "\n".join(P(n).get("messages", []))
+print("errors:", r.get("errors"))
+boss, pat, staff = M("Boss"), M("Pat"), M("Staffer")
+check("Flight speed set to 5/20" in boss, "an Admin sets their flight speed with /flyspeed 5")
+speeds = r.get("flySpeeds") or []
+print("fly speeds sent:", speeds)
+check(any(abs(s - 0.2895 / 2) < 0.002 for s in speeds), "/flyspeed 5 sends the mapped speed (0.2895 in Bukkit's 0-1 range)")
+check(boss.count("whole number from 1 to 20") >= 2, "/flyspeed 25 and /flyspeed fast are refused with a clear message")
+check("Flight speed back to normal" in boss and any(abs(s - 0.05) < 0.002 for s in speeds[1:]), "/flyspeed reset goes back to the normal speed")
+check("players are now hidden" in boss and "players are now visible" in boss, "an Admin can use /hideplayers")
+check("players are now hidden" in pat and "players are now visible" in pat, "a Patron can use /hideplayers")
+check("hideplayers" in P("Pat").get("commands", []) and "flyspeed" not in P("Pat").get("commands", []) and "setafkpool" not in P("Pat").get("commands", []), "a Patron sees /hideplayers but not /flyspeed or /setafkpool")
+check("Flight speed" not in pat, "a Patron can't use /flyspeed")
+check("players are now hidden" not in staff and "hideplayers" not in P("Staffer").get("commands", []), "a Mod can't use /hideplayers (Patron and Admin only)")
+check("Flight speed" not in staff and "flyspeed" not in P("Staffer").get("commands", []), "a Mod can't use /flyspeed")
+check("afkpool" in P("Idler").get("commands", []) and "hideplayers" not in P("Idler").get("commands", []) and "setafkpool" not in P("Idler").get("commands", []), "a guest sees /afkpool, but not /hideplayers or /setafkpool")
+check("AFK Pool point set" in boss and "AFK Pool" in boss and "Point:" in boss, "an Admin sets the pool with /setafkpool and reads /setafkpool info")
+ip = r.get("idlerPos") or {}
+print("Idler after /afkpool:", ip, "rcon:", r.get("rcon", {}).get("boat"), r.get("coins"))
+check(abs(ip.get("x", 0) - 200.5) < 1.5 and abs(ip.get("z", 0) - 200.5) < 1.5, "/afkpool teleports to the pool point after its countdown")
+check(r.get("reward1"), "standing idle in the pool pays a reward after the idle time and one full interval")
+check(r.get("clickerRewards") == 0, "an autoclicker (arm swings every 1.5 s for 20 s) gets no pool rewards")
+check(r.get("reward2") and r.get("sessionCap"), "a second idle interval pays, then the per-visit cap stops rewards")
+check(r.get("relogCooldown") and r.get("reenter") and r.get("reward3"), "relogging keeps the re-entry cooldown; after it a new visit pays again")
+check(r.get("vehicleMsg"), "riding a boat in the pool stops rewards")
+check(r.get("dayCap"), "the daily cap stops rewards")
+check(r.get("left") and r.get("cooldown"), "leaving the pool stops rewards, and walking straight back in starts the re-entry cooldown")
+check(r.get("paidLines") == 3, "exactly 3 pool rewards were paid and logged (got %s)" % r.get("paidLines"))
+check(not r.get("errorsInLog"), "no PHUWMC errors in the console during the AFK Pool test: %s" % r.get("errorsInLog"))
+sys.exit(1 if fail else 0)
+PY
+POOL_RC=$?
+exit $(( BOT_RC || POOL_RC ))

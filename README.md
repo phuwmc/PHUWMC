@@ -413,6 +413,7 @@ The file format is documented in `studio/spec/hologram-format.md`.
 
   Players with `phuwmc.spawn.bypass` (operators by default) can still build. With WorldGuard installed, its regions decide building and PvP inside them (see [WorldGuard and nightcore](#32-worldguard-and-nightcore)).
 - **Other commands:** `/serverinfo` (text set in `spawn.yml`), and `/hideplayers`, which hides or shows other players. The hide setting resets when the player leaves. Staff with `phuwmc.hideplayers.exempt` stay visible.
+- **`/hideplayers` is for Patrons and Admins only** (`phuwmc.hideplayers`, given to the `patron` and `admin` ranks; Mods inherit Patron, so `mod` has `-phuwmc.hideplayers`). Existing servers get these three lines once, through the `6.0-hideplayers-patron` ranks upgrade; remove one afterwards and it stays removed. If you renamed or added ranks, give them `phuwmc.hideplayers` yourself. A player who loses the permission keeps others hidden until they rejoin.
 
 ## 10. Colours and gradients
 
@@ -481,6 +482,41 @@ Shows the player's rank tags and their name above their head, as one centred gro
 - **Auto-AFK:** after **5 minutes** without activity (`auto-afk-minutes`, 0 turns it off). Players with `phuwmc.afk.exempt` are never marked automatically.
 - **Coming back:** looking around, walking to another block, chatting, using a command or interacting ends AFK. Movement in the first 3 seconds after typing `/afk` doesn't count.
 - **Sleeping:** AFK players don't count towards the players needed to skip the night (`skip-sleep-vote`).
+- **What counts as activity:** walking to another block (pressing a movement or jump key, so water currents and bubble columns pushing an idle player don't count), looking around (10° or more inside the AFK Pool), any key press, chatting, commands, clicking (also on air, and also where WorldGuard blocks the click), swinging the arm, inventory clicks and dropping items.
+
+### AFK Pool (`afk.yml` → `pool:`)
+
+A place where AFK players earn a small reward: the same coins and XP as everything else (the `afk-pool` kind in `coin_log`, levels as usual), paid through PHUWMC's economy and levels on the database thread.
+
+**Setting it up**
+1. Stand where players should arrive and type **`/setafkpool`**. That's the `/afkpool` point.
+2. Choose the pool area, one of:
+   - **a WorldGuard region** (recommended): `region: afk_pool` in `afk.yml` → `pool:`, then `/phuwmc reload afk`. Make the region in WorldGuard yourself; PHUWMC only reads it.
+   - **a box:** stand in two opposite corners and type `/setafkpool pos1` and `/setafkpool pos2`.
+   - **neither:** a cube `radius` blocks (default 5) around the point.
+3. `/setafkpool info` shows the point, the area, the reward and who's earning. `/setafkpool clearbox` removes the corners. Locations are saved in `data/afk-pool.yml`.
+4. Players use **`/afkpool`**: a 3-second countdown (`teleport.countdown-seconds`), cancelled by moving, like `/home` and `/team tp`.
+
+**How rewards are earned (anti-exploit).** Being *in* the pool and being *idle* are tracked separately, and a reward needs both for one whole interval:
+- A player becomes idle only after `afk-after-seconds` (45) with **no activity**, counted from when they entered (idle time outside doesn't count). Then the interval (`reward.interval-seconds`, 600) starts. Any activity cancels it, so an autoclicker, jumping, swimming, sneaking, looking around and tiny movements all restart the wait; nothing is paid for part of an interval.
+- Water currents and bubble columns don't count as moving, so an idle player floating in water can still earn.
+- Leaving, disconnecting, dying, riding something (boats, minecarts, animals), creative or spectator mode and being frozen stop rewards at once.
+- After leaving (or logging out), rewards can't start again for `reentry-cooldown-seconds` (45), so walking in and out, or relogging, earns nothing.
+- Caps: `reward.max-per-session` (12, per visit/login) and `reward.max-per-day` (24, per player per server day, kept in the database, so restarts don't reset it). 0 = no cap.
+- Each reward is claimed in the database before it's paid, and only one reward can be in flight per player, so nothing is paid twice.
+- Rewards go to players with `phuwmc.afkpool` (everyone by default).
+
+**`reward-mode`** (`stack` by default): what happens to the normal AFK playtime reward while someone is in the pool.
+- `stack`: pool time also counts as AFK playtime (`playtime.yml` `afk-coins-per-hour`, `levels.yml` `afk-xp-per-hour`), so pool players get both. With the defaults that's 6 coins and 30 XP an hour from the pool, plus the small AFK playtime reward.
+- `replace`: time spent earning in the pool only pays the pool reward; it still counts towards total playtime and `/playtime`, but not the AFK playtime coins or XP.
+
+Other settings: `enabled`, `look-threshold-degrees` (10), `check-interval-ticks` (20), `mark-afk` (mark idle pool players AFK, quietly un-marked when they leave), `enter-message`, `reward.notify`, `teleport.max-move`. Messages are under `afk-pool:` in `messages.yml`. Servers that already have an `afk.yml` get the `pool:` section added at the end once, with its comments; nothing else in the file changes.
+
+**WorldGuard and WorldGuard Extra Flags Plus in the pool region.** Use a plain region and leave these off it, or they work against the pool:
+- `teleport-on-entry` / `teleport-on-exit`, `command-on-entry` / `command-on-exit`, `console-command-on-entry` / `console-command-on-exit` and anything with `repeat` or a timer: they can teleport players out (cycling the cooldown) or give a second, unchecked reward.
+- `fly`, `fly-speed`, `walk-speed`, `hide-players`, `glide`, `godmode`, `frostwalker`, `nether-portals`: not needed, and `fly`/`fly-speed` override `/fly` and `/flyspeed` while inside.
+- `entry deny`, `entry-permission`, `entry-min-level`, `player-count-limit`: these block the `/afkpool` teleport (players see "something blocked the teleport").
+- Fine to use: `pvp deny`, `mob-spawning deny`, `build deny`, `use deny`, `greeting`/`farewell`, `item-drop deny`, `invincible allow`. Clicks that WorldGuard blocks still count as activity.
 
 ## 13. General commands (`commands.yml`)
 
@@ -492,6 +528,11 @@ Shows the player's rank tags and their name above their head, as one centred gro
   - Landing after flight is turned off doesn't hurt (`fly.no-fall-damage-seconds`).
   - Creative and spectator players always fly, so `/fly` leaves them alone.
   - It comes back after dying (Minecraft switches it off when you respawn) and after `/gmc` then `/gms`.
+- **`/flyspeed <1-20>`** (Admins, `phuwmc.flyspeed`) sets your own flight speed; `/flyspeed reset` goes back to normal. It doesn't turn flight on or off, so `/fly` works as before.
+  - **Mapping:** level *n* is `0.1 + (n − 1) × 0.9 / 19` in Bukkit's 0–1 flight-speed range. 1 = 0.1 (Minecraft's normal speed), 10 ≈ 0.53, 20 = 1.0 (10× normal). Other values (0, 21, `fast`) get a clear error; tab completion offers 1–20.
+  - The speed lasts until you change it, rejoin or the server restarts (Minecraft resets it on join).
+  - A WorldGuard Extra Flags Plus `fly-speed` region overrides it while you're inside (you're told), and restores your old speed when you leave.
+  - `commands.yml` → `flyspeed.enabled: false` turns it off.
 - **Join sounds** (in `spawn.yml` → `join-sounds`): what the joining player hears, what a brand-new player hears, what everyone else hears, and a different sound per rank. Every sound plays only for one player (nobody nearby hears it), so it's "client-side". Any Minecraft sound name works, and so do custom sounds from your resource pack. Vanished staff don't trigger any.
 
 ## 14. Private messages
@@ -904,6 +945,8 @@ Both are optional. PHUWMC finds them when they're installed, and `/phuwmc integr
 - **`%region%`** is the region a player is in (the highest-priority one, empty outside regions). It works in the HUD, scoreboard, tab list and chat, and as `%phuwmc_region%` through PlaceholderAPI.
 - PHUWMC never undoes something WorldGuard has blocked (it only ever blocks more), so flags such as `pvp`, `build`, `send-chat` and `entry` keep working with `/spawn`, `/team tp`, chat and moderation.
 - `/phuwmc integrations x y z [world]` lists the regions at a spot, highest priority first.
+- **The AFK Pool can be a region** (`afk.yml` → `pool.region`); see [AFK Pool](#afk-pool-afkyml--pool) for the flags to leave off it.
+- **WorldGuard Extra Flags Plus** works next to PHUWMC (tested in CI). Its `fly-speed` flag overrides `/flyspeed` inside a region, `fly` overrides `/fly`, and its `hide-players` hides players separately from `/hideplayers` (leaving the region shows them again even if `/hideplayers` is on; type it again).
 
 **[nightcore](https://modrinth.com/plugin/nightcore)** is the library NightExpress's plugins run on (ExcellentShop, ExcellentCrates and others). PHUWMC doesn't need it and still runs without it (everything PHUWMC does stays inside PHUWMC). When nightcore is installed:
 
@@ -1295,8 +1338,10 @@ animations:
 | `/level givexp`, `/level setxp <player> <amount>` | Change someone's XP | `phuwmc.level.admin` |
 | `/leveltop [page]` | Highest levels | `phuwmc.level.top` |
 | `/serverinfo` | Show server info | `phuwmc.serverinfo` |
-| `/hideplayers` | Hide or show other players | `phuwmc.hideplayers` |
+| `/hideplayers` | Hide or show other players | `phuwmc.hideplayers` (Patron and Admin) |
 | `/afk` (alias `/away`) | Toggle AFK | `phuwmc.afk` |
+| `/afkpool` | Teleport to the AFK Pool (countdown) | `phuwmc.afkpool` |
+| `/setafkpool [pos1 \| pos2 \| clearbox \| info]` | Set the pool point (where you stand), its box corners, or show its settings | `phuwmc.afkpool.admin` |
 | `/resourcepack` (alias `/rp`) | Download the resource pack again | `phuwmc.resourcepack` |
 | `/resourcepack info` / `glyphs` | Pack details / list textures | `phuwmc.resourcepack.admin` |
 | `/resourcepack check [player]` | Check the pack and test-download the link a player gets | `phuwmc.resourcepack.admin` |
@@ -1307,6 +1352,7 @@ animations:
 | `/phuwmc reward <player> <coins> <xp> [reason]` | Pay coins and XP (for CustomVoting's and other plugins' reward commands) | `phuwmc.reward` |
 | `/gms`, `/gmc`, `/gmsp [player]` | Game mode (another player needs `phuwmc.gamemode.others`) | `phuwmc.gamemode.survival` / `.creative` / `.spectator` |
 | `/fly [player]` | Toggle flight | `phuwmc.fly` (`phuwmc.fly.others`) |
+| `/flyspeed <1-20 \| reset>` | Set your own flight speed | `phuwmc.flyspeed` |
 | `/msg`, `/tell`, `/w <player> <message>` | Private message | `phuwmc.msg` |
 | `/r`, `/reply <message>` | Reply | `phuwmc.msg` |
 | `/playtime [player]` | Playtime | `phuwmc.playtime` (`phuwmc.playtime.others`) |
@@ -1347,6 +1393,8 @@ animations:
 | `phuwmc.chat.glyphs` | op (and the Admin rank) | Pack textures in chat with `:name:` |
 | `phuwmc.afk` | everyone | `/afk` |
 | `phuwmc.afk.exempt` | nobody | Never marked AFK automatically |
+| `phuwmc.afkpool` | everyone | `/afkpool`, and earning AFK Pool rewards |
+| `phuwmc.afkpool.admin` | op (and Admin) | `/setafkpool` |
 | `phuwmc.resourcepack` | everyone | `/resourcepack` (download again) |
 | `phuwmc.resourcepack.admin` | op | `/resourcepack reload`, `send`, `info`, `glyphs` |
 | `phuwmc.resourcepack.bypass` | nobody | Not kicked for declining the required pack |
@@ -1354,12 +1402,14 @@ animations:
 | `phuwmc.spawn` | everyone | `/spawn` |
 | `phuwmc.spawn.others`, `phuwmc.spawn.set`, `phuwmc.spawn.reload` | op | Send others to spawn, set spawns, reload |
 | `phuwmc.spawn.bypass` | op | Build and interact inside spawn protection |
-| `phuwmc.rules`, `phuwmc.serverinfo`, `phuwmc.hideplayers` | everyone | `/rules`, `/serverinfo`, `/hideplayers` |
+| `phuwmc.rules`, `phuwmc.serverinfo` | everyone | `/rules`, `/serverinfo` |
+| `phuwmc.hideplayers` | op (and the Patron and Admin ranks) | `/hideplayers` |
 | `phuwmc.hideplayers.exempt` | nobody | Stay visible to players using `/hideplayers` |
 | `phuwmc.discord`, `phuwmc.msg`, `phuwmc.playtime`, `phuwmc.playtime.top`, `phuwmc.coins`, `phuwmc.pay` | everyone | `/discord`, private messages, playtime, coins, `/pay` |
 | `phuwmc.gamemode.survival`, `.creative`, `.spectator` | op (and Mod) | `/gms`, `/gmc`, `/gmsp` |
 | `phuwmc.fly` | op (and Mod) | `/fly` |
 | `phuwmc.gamemode.others`, `phuwmc.fly.others` | op (and Admin) | Change someone else's game mode or flight |
+| `phuwmc.flyspeed` | op (and Admin) | `/flyspeed` |
 | `phuwmc.playtime.others`, `phuwmc.coins.others` | op (and Mod) | Someone else's playtime or balance |
 | `phuwmc.coins.give` | op (and Admin) | `/givecoins` |
 | `phuwmc.kick`, `.warn`, `.mute`, `.unmute`, `.ban`, `.unban`, `.freeze`, `.unfreeze`, `.history` | op (and Mod) | Moderation commands |
@@ -1471,6 +1521,7 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
      - Unloading the chunk removes them, and loading it again brings them back.
    - **Disabled modules:** their commands reply "this feature is turned off".
    - **Other plugins:** FancyNpcs, PlaceholderAPI, WorldEdit, WorldGuard and nightcore start next to PHUWMC with no errors; `%phuwmc_...%` works through PlaceholderAPI; `/phuwmc integrations` lists the WorldGuard regions at a spot in priority order; PHUWMC coins are registered in nightcore and a balance read through nightcore matches the database, also after a reload.
+   - **AFK Pool, `/flyspeed`, `/hideplayers`:** an old `afk.yml` gets the `pool:` section once (keeping edits), an old `ranks.yml` gets `/hideplayers` for Patron and Admin once, the pool reads a WorldGuard region or a box, both reward modes load, the console is told these commands need a player, and WorldGuard Extra Flags Plus starts next to PHUWMC. The bot test (`afk-pool-bot.js`) checks who can use `/flyspeed` and `/hideplayers`, the mapped fly speed, `/setafkpool`, `/afkpool`, a reward after a full idle interval, no rewards for an autoclicker, the per-visit and daily caps, the re-entry cooldown across a relog, leaving, and a boat.
    - **Resource pack and textures** (using a pack exported by the generator):
      - The pack is read with all 6 of its glyphs.
      - The built-in web server starts, serves the exact file (checksum checked), and returns 404 for anything else.
@@ -1527,7 +1578,7 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
 - PlaceholderAPI with a player (CI installs it and checks `%phuwmc_...%` from the console)
 - WorldGuard with a player: building in a region at spawn, a region ambient sound, `%region%` on screen (CI installs WorldEdit and WorldGuard and checks that region lookups are right)
 - nightcore with a real NightExpress plugin buying something (CI installs nightcore and checks that a balance read through it matches PHUWMC's database; buying and refunds are covered by unit tests against a stand-in ledger)
-- `/hideplayers`
+- `/hideplayers` hiding players from a second real client (the bot test checks who can use it)
 
 Please go through this list on a test server (or a copy of your world) before using it on the live server.
 
@@ -1582,7 +1633,15 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] `/banish Friend test`, then `/banish confirm`: inventory empty, rank Guest, kicked.
 - [ ] Join, quit and welcome messages show.
 - [ ] A non-op can't break blocks at spawn. PvP and fall damage are blocked there, and falling into the void returns you to spawn.
-- [ ] `/hideplayers` hides and shows players.
+- [ ] `/hideplayers` hides and shows players as a Patron and an Admin; a Guest and a Mod get no such command.
+
+**AFK Pool, `/flyspeed`** (the bot checks rewards, caps, the cooldown, an autoclicker and a boat with fast test settings; these need your check in game)
+- [ ] `/flyspeed 1`, `10`, `20` feel right (20 is very fast), `/flyspeed reset` is normal, and `/fly` still turns flight on and off.
+- [ ] Make the pool a WorldGuard region (`pool.region`), `/setafkpool` inside it, `/afkpool` from elsewhere.
+- [ ] Stand still in the pool: after 45 s the action bar says you're idle, and 10 minutes later you get the reward (`/coins`, `/level`). Moving, jumping, clicking or looking around restarts it; floating in water doesn't.
+- [ ] Walking out says rewards stopped; walking straight back in says to wait.
+- [ ] In a WGEFP `fly-speed` region, `/flyspeed` warns that the region overrides it, and your speed comes back when you leave.
+
 
 **Verification, levels and rewards** (the bot checks the basics; these are what only you can judge)
 - [ ] On a new account: the yellow "has joined for the first time!" line, the welcome title and the 10-coin gift look right, then the rules reminder.
@@ -1636,3 +1695,4 @@ Please go through this list on a test server (or a copy of your world) before us
 - **The moderation forms are Minecraft's own dialogs** (added in 1.21.6). Paper still marks the dialog API as experimental, so a future Paper update could need a small change there.
 - **Hidden commands use an allowlist.** If you add another plugin, add its commands to `command-visibility.allowed` in `commands.yml` (or switch to `mode: hide-vanilla`), or non-op players won't see them.
 - **"Cosmetics" as level rewards** are permissions or console commands: PHUWMC has no cosmetics shop of its own.
+- **AFK Pool limits:** the per-visit cap starts again on rejoin (the daily cap and re-entry cooldown still apply); "a day" is the server's time zone; there's no per-IP limit, so alts can each earn their own daily cap; a reward already being paid when a player logs out still arrives (that interval was complete). On land, being pushed to another block (by a piston or another player) counts as activity and restarts the wait; keep the pool area simple.

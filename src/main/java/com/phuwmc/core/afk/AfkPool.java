@@ -485,7 +485,7 @@ public final class AfkPool {
                 in.add(p.getName() + (t.eligible() ? " (earning, " + t.sessionRewards() + " paid)" : " (not idle yet)"));
             }
         });
-        plugin.messages().send(sender, "afk-pool.info", TagResolver.resolver(
+        plugin.messages().sendList(sender, "afk-pool.info", TagResolver.resolver(
                 Placeholder.unparsed("state", s.enabled() ? "on" : "off"),
                 Placeholder.unparsed("point", a.hasPoint() ? a.world() + " " + (int) Math.floor(a.x()) + " " + (int) Math.floor(a.y())
                         + " " + (int) Math.floor(a.z()) : "not set"),
