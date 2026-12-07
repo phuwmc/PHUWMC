@@ -1,7 +1,11 @@
 package com.phuwmc.core.challenges;
 
 import com.phuwmc.core.core.Cfg;
+import com.phuwmc.core.core.Currency;
 import com.phuwmc.core.core.Durations;
+import com.phuwmc.core.core.Glyphs;
+import com.phuwmc.core.core.Text;
+import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
@@ -166,6 +170,52 @@ class ChallengeLogicTest {
         }
         assertTrue(coins > 900 && coins < 1_300, "coins were picked " + coins + " of 2000 times, weight is 55%");
         assertNull(RewardPool.pick(List.of(), random));
+    }
+
+    @Test
+    void rewardLineUsesTheCoinSymbolAndGlyphsInTheSameParse() {
+        Map<String, String> previous = Glyphs.symbols();
+        try {
+            Glyphs.updateSymbols(Map.of("coin_gold", "⛃", "logo", "★"));
+            Currency.update("<white>:coin_gold:</white>", Currency.DEFAULT_FORMAT, "Coin", "Coins");
+            String phrase = ChallengeText.fillReward("%xp% XP and %coins% :logo:", 15, 7, 0, 7);
+            String line = ChallengeText.splice("<white><reward></white>", null, phrase);
+            String plain = Text.plain(Text.parse(line));
+            assertFalse(plain.contains(":coin_gold:"), plain);
+            assertFalse(plain.contains(":logo:"), plain);
+            assertTrue(plain.contains("⛃"), plain);
+            assertTrue(plain.contains("★"), plain);
+            assertTrue(plain.contains("15"), plain);
+            assertTrue(plain.contains("7"), plain);
+            assertTrue(plain.contains("Coins"), plain);
+            assertEquals("15 XP and 7 Coins", ChallengeText.plainReward(15, 7, false));
+        } finally {
+            Glyphs.updateSymbols(previous);
+            Currency.update(Currency.DEFAULT_SYMBOL, Currency.DEFAULT_FORMAT, "Coin", "Coins");
+        }
+    }
+
+    @Test
+    void aDroppedOrSpilledStackDoesNotCountAsCollected() {
+        FreshPickup fresh = new FreshPickup();
+        UUID mined = UUID.randomUUID();
+        UUID thrown = UUID.randomUUID();
+        UUID spilled = UUID.randomUUID();
+        assertTrue(fresh.counts(mined, null));
+        assertFalse(fresh.counts(thrown, UUID.randomUUID()), "a thrown item is not new, whoever picks it up");
+        fresh.stale(spilled);
+        assertFalse(fresh.counts(spilled, null), "items spilled from a container are marked");
+        fresh.clear();
+        assertTrue(fresh.counts(spilled, null));
+        assertTrue(FreshPickup.storedContainer(Material.CHEST));
+        assertTrue(FreshPickup.storedContainer(Material.TRAPPED_CHEST));
+        assertTrue(FreshPickup.storedContainer(Material.BARREL));
+        assertTrue(FreshPickup.storedContainer(Material.WHITE_SHULKER_BOX));
+        assertTrue(FreshPickup.storedContainer(Material.HOPPER));
+        assertTrue(FreshPickup.storedContainer(Material.DROPPER));
+        assertTrue(FreshPickup.storedContainer(Material.DISPENSER));
+        assertFalse(FreshPickup.storedContainer(Material.COBBLESTONE));
+        assertFalse(FreshPickup.storedContainer(null));
     }
 
     @Test

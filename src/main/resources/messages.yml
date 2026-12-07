@@ -718,10 +718,12 @@ challenges:
   objective-fish: "catch %count% %item%"
   objective-travel: "travel %count% blocks"
   objective-travel-one: "travel 1 block"
-  reward-both: "%xp% XP and %coins% %coin_name%"
+  # %coins% is the coin amount the way /coins shows it (the coin glyph, then the number and name).
+  # :name: glyphs in these lines, and in an objective, are drawn the same way as in announcements.
+  reward-both: "%xp% XP and %coins%"
   reward-xp: "%xp% XP"
   reward-xp-bonus: "%xp% XP, including %bonus% bonus XP"
-  reward-coins: "%coins% %coin_name%"
+  reward-coins: "%coins%"
   reward-command: "%xp% XP and a bonus reward"
   reward-command-only: "a bonus reward"
   reward-none: "nothing"

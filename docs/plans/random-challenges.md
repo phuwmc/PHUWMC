@@ -45,7 +45,7 @@ A definition in `challenges.yml` names a type. Adding another objective of an ex
 | `oak-logs` | `break` | 10 `oak_log` | Breaking that block. Stripped logs are not included. |
 | `hunt` | `kill` | 1 `hostile` | The player's kill of an `Enemy` (zombie, skeleton, creeper, and the other hostile mobs). A named entity type can replace `hostile`. |
 | `diamond-pickaxe` | `craft` | 1 `diamond_pickaxe` | Taking that recipe's result. A shift-click counts the crafts the grid could make; if the grid is already empty, it counts one. |
-| `cobblestone` | `collect` | 16 `cobblestone` | Picking the item up. Breaking it counts when the drops are picked up. |
+| `cobblestone` | `collect` | 16 `cobblestone` | Picking the item up off the ground. A thrown item (the player who dropped it, or anyone else) does not count, and neither do items that spill from a chest, barrel, shulker, hopper, dropper, dispenser or crafter. Taking a stack from a chest into an inventory is not a pickup. |
 | `fish` | `fish` | 1 of cod, salmon, pufferfish, tropical fish | A successful catch of one of those items. Junk does not count. `any` counts every successful catch. |
 | `travel` | `travel` | 100 | Horizontal distance, on foot or swimming or elytra. One move longer than `travel-max-step` (16 blocks) is a teleport and does not count. Vehicles do not count (`travel-vehicles: false`). |
 
@@ -63,7 +63,7 @@ Payment goes through `Progression.reward` on the single database thread, inside 
 2. The same transaction writes the winner's own flag (history only) and pays coins and XP.
 3. If the transaction rolls back, nothing was paid. The in-memory challenge is already closed, so a second player cannot win that event either. A failed payout is logged and not retried. That prefers "paid at most once" over "retry until it sticks".
 
-The winner message uses the amounts actually paid. If the economy or levels module is off, that half is skipped by `Progression` and the text does not claim it was given. The economy cache and level delivery use the same path as community rewards.
+The winner message uses the amounts actually paid. Coin amounts use `Currency.display`, the same glyph, number and name as `/coins`. The objective and the reward sentence are spliced into the message before it is parsed, so `:name:` glyphs in either one, and in the boss bar, action bar, status line and join reminder, resolve the same way announcements do. Optional `text` on a reward entry replaces the reward sentence. If the economy or levels module is off, that half is skipped by `Progression` and the text does not claim it was given. The economy cache and level delivery use the same path as community rewards.
 
 ## Commands and permissions
 
@@ -84,7 +84,7 @@ There is no separate ranks upgrade. The Admin rank already has `phuwmc.admin`, a
 
 - Unit: clock (one at a time, cooldown, not enough players), first-to-finish progress, type matching, travel filters, weighted rewards and amount bounds, shift-click craft counts, bundled `challenges.yml` parses with no warnings, and two database claims of one event pay once.
 - `server-test.sh`: file created, module starts, `/challenge` status, start, second start refused, stop, unknown id, reload, and the announcements log line.
-- `bot-test.sh`: a seeded long delay so other bot scenes are not interrupted, then a bot breaks one oak log outside spawn protection. A jumping client is kicked for invalid movement on this test server, so jump, fish, craft, travel, and kill stay for an in-game check. The win pays the seeded XP and coins.
+- `bot-test.sh`: a seeded long delay so other bot scenes are not interrupted, then a bot breaks one oak log outside spawn protection. The same bot is refused `/challenge start` as a Guest, sees the coin glyph on the winner line, then (after a reload) sees a challenge start on its own and time out with no winner, then wins a command reward. A jumping client is kicked for invalid movement on this test server, so jump, fish, craft, travel, and kill stay for an in-game check.
 
 ## Still needs a person in game
 

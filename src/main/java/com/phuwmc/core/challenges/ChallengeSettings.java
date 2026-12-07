@@ -188,6 +188,10 @@ public record ChallengeSettings(
             }
             String type = entry.getString("type", id).trim().toLowerCase(Locale.ROOT).replace('_', '-');
             String command = entry.getString("command", "").trim();
+            String text = entry.getString("text", "");
+            if (text == null) {
+                text = "";
+            }
             RewardPool.Kind kind = switch (type) {
                 case "coins", "coin" -> RewardPool.Kind.COINS;
                 case "bonus-xp", "bonusxp", "xp" -> RewardPool.Kind.BONUS_XP;
@@ -202,7 +206,7 @@ public record ChallengeSettings(
                 c.warn(where + " is a command reward with no command. Skipped.");
                 continue;
             }
-            out.add(new RewardPool.Entry(id, kind, weight, min, max, command));
+            out.add(new RewardPool.Entry(id, kind, weight, min, max, command, text.trim()));
         }
         if (out.isEmpty()) {
             c.warn("reward-pool has no weighted rewards. Winners only get the guaranteed XP.");

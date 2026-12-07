@@ -4,7 +4,6 @@ import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.announcements.AnnouncementsModule;
 import com.phuwmc.core.core.ConfigFile;
 import com.phuwmc.core.core.CoreCommand;
-import com.phuwmc.core.core.Currency;
 import com.phuwmc.core.core.Messages;
 import com.phuwmc.core.core.Module;
 import com.phuwmc.core.core.ReloadResult;
@@ -177,10 +176,9 @@ public final class ChallengesModule extends Module {
                 ChallengeText.label(def.type(), count, def.targets(), templates()), count, def.targets());
         active = new Running(UUID.randomUUID().toString(), objective, endsAt);
         plugin.getLogger().info("[Challenges] Started '" + def.id() + "': " + objective.label());
-        announce("challenges.started", TagResolver.resolver(
-                Placeholder.unparsed("objective", objective.label()),
+        announce("challenges.started", objective.label(), null,
                 Placeholder.unparsed("time", ChallengeText.clock(Math.max(0, endsAt - System.currentTimeMillis()))),
-                Placeholder.unparsed("id", def.id())));
+                Placeholder.unparsed("id", def.id()));
         refreshBar(System.currentTimeMillis());
         return true;
     }
@@ -212,7 +210,7 @@ public final class ChallengesModule extends Module {
         active = null;
         hideBar();
         plugin.getLogger().info("[Challenges] Ended '" + running.objective.id() + "' with no winner.");
-        announce("challenges.nobody", Placeholder.unparsed("objective", running.objective.label()));
+        announce("challenges.nobody", running.objective.label(), null);
     }
 
     // ---- Play -------------------------------------------------------------------------------
@@ -246,12 +244,11 @@ public final class ChallengesModule extends Module {
         if (running == null || !eligible(player)) {
             return;
         }
-        String text = raw("challenges.joined");
+        String text = ChallengeText.splice(raw("challenges.joined"), running.objective.label(), null);
         if (text.isEmpty()) {
             return;
         }
         player.sendMessage(plugin.messages().render("announcement", text,
-                Placeholder.unparsed("objective", running.objective.label()),
                 Placeholder.unparsed("time", ChallengeText.clock(Math.max(0, running.endsAt - System.currentTimeMillis())))));
     }
 
@@ -267,6 +264,7 @@ public final class ChallengesModule extends Module {
         long bonusXp = roll != null && roll.entry().kind() == RewardPool.Kind.BONUS_XP ? roll.amount() : 0;
         String command = roll != null && roll.entry().kind() == RewardPool.Kind.COMMAND ? roll.entry().command() : "";
         long commandAmount = command.isEmpty() ? 0 : roll.amount();
+        String rewardText = roll == null ? "" : roll.entry().text();
         Progression.Context ctx = plugin.rewardContext();
         String name = player.getName();
         UUID id = player.getUniqueId();
@@ -275,17 +273,16 @@ public final class ChallengesModule extends Module {
         long guaranteed = settings.guaranteedXp();
         plugin.database().transaction(c -> ChallengeRewards.pay(c, id, running.eventId, guaranteed, bonusCoins, bonusXp, ctx))
                 .whenComplete((result, error) -> plugin.sync(() ->
-                        paid(result, error, id, name, objective, challengeId, command, commandAmount, bonusXp)));
+                        paid(result, error, id, name, objective, challengeId, command, commandAmount, bonusXp, rewardText)));
     }
 
     private void paid(ChallengeRewards.Result result, Throwable error, UUID id, String name, String objective,
-                      String challengeId, String command, long commandAmount, long bonusXp) {
+                      String challengeId, String command, long commandAmount, long bonusXp, String customReward) {
         if (error != null) {
             Throwable cause = error.getCause() != null ? error.getCause() : error;
             plugin.getLogger().warning("[Challenges] Could not pay " + name + " for '" + challengeId + "': "
                     + cause.getMessage() + ". That challenge is closed and was not paid.");
-            announce("challenges.pay-failed", TagResolver.resolver(
-                    Placeholder.unparsed("player", name), Placeholder.unparsed("objective", objective)));
+            announce("challenges.pay-failed", objective, null, Placeholder.unparsed("player", name));
             return;
         }
         if (result == null || !result.paid()) {
@@ -298,12 +295,11 @@ public final class ChallengesModule extends Module {
         }
         plugin.deliverLevels(id, result.levels());
         boolean commandBonus = !command.isEmpty();
-        String reward = rewardText(result, bonusXp, commandBonus);
-        plugin.getLogger().info("[Challenges] " + name + " won '" + challengeId + "' (" + objective + "): " + reward);
-        announce("challenges.winner", TagResolver.resolver(
-                Placeholder.unparsed("player", name),
-                Placeholder.unparsed("objective", objective),
-                Placeholder.unparsed("reward", reward)));
+        long shownAmount = result.coins() > 0 ? result.coins() : (bonusXp > 0 ? bonusXp : commandAmount);
+        String reward = rewardSentence(result, bonusXp, commandBonus, customReward, shownAmount);
+        plugin.getLogger().info("[Challenges] " + name + " won '" + challengeId + "' (" + objective + "): "
+                + ChallengeText.plainReward(result.xp(), result.coins(), commandBonus));
+        announce("challenges.winner", objective, reward, Placeholder.unparsed("player", name));
         if (commandBonus) {
             String safeName = name.replace('\n', ' ').replace('\r', ' ');
             String cmd = command.replace("%player%", safeName)
@@ -315,19 +311,12 @@ public final class ChallengesModule extends Module {
         }
     }
 
-    private String rewardText(ChallengeRewards.Result result, long bonusXp, boolean commandBonus) {
-        String coins = Currency.number(result.coins());
-        String coinName = "coins";
-        EconomyModule economy = plugin.economy();
-        if (economy != null) {
-            coins = economy.number(result.coins());
-            if (result.coins() > 0) {
-                coinName = economy.name(result.coins());
-            }
-        }
+    private String rewardSentence(ChallengeRewards.Result result, long bonusXp, boolean commandBonus, String custom, long amount) {
         boolean bonusPaid = bonusXp > 0 && result.xp() > settings.guaranteedXp();
         String key;
-        if (result.coins() > 0 && result.xp() > 0) {
+        if (custom != null && !custom.isBlank()) {
+            key = null;
+        } else if (result.coins() > 0 && result.xp() > 0) {
             key = "challenges.reward-both";
         } else if (bonusPaid) {
             key = "challenges.reward-xp-bonus";
@@ -342,10 +331,8 @@ public final class ChallengesModule extends Module {
         } else {
             key = "challenges.reward-none";
         }
-        return raw(key).replace("%xp%", String.valueOf(result.xp()))
-                .replace("%bonus%", String.valueOf(bonusXp))
-                .replace("%coins%", coins)
-                .replace("%coin_name%", coinName);
+        String template = key == null ? custom : raw(key);
+        return ChallengeText.fillReward(template, result.xp(), result.coins(), bonusXp, amount);
     }
 
     boolean eligible(Player player) {
@@ -380,17 +367,17 @@ public final class ChallengesModule extends Module {
 
     // ---- Telling people ---------------------------------------------------------------------
 
-    private void announce(String key, TagResolver tags) {
-        String body = raw(key);
+    private void announce(String key, String objective, String reward, TagResolver... extra) {
+        String body = ChallengeText.splice(raw(key), objective, reward);
         if (body.isEmpty()) {
             return;
         }
         AnnouncementsModule announcements = plugin.announcements();
         if (announcements != null && announcements.isEnabled()) {
-            announcements.broadcastBody("challenge", body, this::eligible, tags);
+            announcements.broadcastBody("challenge", body, this::eligible, extra);
             return;
         }
-        Component component = plugin.messages().render("announcement", body, tags);
+        Component component = plugin.messages().render("announcement", body, extra);
         int sent = 0;
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             if (eligible(player)) {
@@ -412,14 +399,13 @@ public final class ChallengesModule extends Module {
         if (running.objective.type().equals("travel") && (int) now / 10 == (int) before / 10 && now + 0.01 < goal) {
             return;
         }
-        String text = raw("challenges.progress");
+        String text = ChallengeText.splice(raw("challenges.progress"), running.objective.label(), null);
         if (text.isEmpty()) {
             return;
         }
         player.sendActionBar(Text.parse(text,
                 Placeholder.unparsed("progress", String.valueOf((int) Math.floor(now))),
-                Placeholder.unparsed("goal", String.valueOf((int) Math.round(goal))),
-                Placeholder.unparsed("objective", running.objective.label())));
+                Placeholder.unparsed("goal", String.valueOf((int) Math.round(goal)))));
     }
 
     private void refreshBar(long now) {
@@ -435,8 +421,7 @@ public final class ChallengesModule extends Module {
         long left = Math.max(0, running.endsAt - now);
         long total = Math.max(1, current.durationMs());
         bar.progress((float) Math.min(1.0, Math.max(0.0, left / (double) total)));
-        bar.name(Text.parse(raw("challenges.bossbar"),
-                Placeholder.unparsed("objective", running.objective.label()),
+        bar.name(Text.parse(ChallengeText.splice(raw("challenges.bossbar"), running.objective.label(), null),
                 Placeholder.unparsed("time", ChallengeText.clock(left))));
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             if (eligible(player)) {
@@ -482,11 +467,11 @@ public final class ChallengesModule extends Module {
             if (sender instanceof Player player) {
                 progress = String.valueOf((int) Math.floor(running.progress.score(player.getUniqueId())));
             }
-            messages.send(sender, "challenges.status-active",
-                    Placeholder.unparsed("objective", running.objective.label()),
+            sender.sendMessage(plugin.messages().render("default",
+                    ChallengeText.splice(raw("challenges.status-active"), running.objective.label(), null),
                     Placeholder.unparsed("progress", progress),
                     Placeholder.unparsed("goal", String.valueOf((int) Math.round(running.objective.goal()))),
-                    Placeholder.unparsed("time", ChallengeText.clock(Math.max(0, running.endsAt - System.currentTimeMillis()))));
+                    Placeholder.unparsed("time", ChallengeText.clock(Math.max(0, running.endsAt - System.currentTimeMillis())))));
             return;
         }
         if (current != null && !current.enabled()) {
@@ -534,9 +519,9 @@ public final class ChallengesModule extends Module {
             messages.send(sender, "challenges.already", Placeholder.unparsed("id", def.id()));
             return;
         }
-        messages.send(sender, "challenges.admin-started",
-                Placeholder.unparsed("id", active.objective.id()),
-                Placeholder.unparsed("objective", active.objective.label()));
+        sender.sendMessage(plugin.messages().render("default",
+                ChallengeText.splice(raw("challenges.admin-started"), active.objective.label(), null),
+                Placeholder.unparsed("id", active.objective.id())));
     }
 
     void staffStop(CommandSender sender) {
@@ -550,7 +535,7 @@ public final class ChallengesModule extends Module {
         hideBar();
         clock.end(System.currentTimeMillis(), gapAfter());
         plugin.getLogger().info("[Challenges] Stopped '" + running.objective.id() + "' with no winner.");
-        announce("challenges.stopped", Placeholder.unparsed("objective", running.objective.label()));
+        announce("challenges.stopped", running.objective.label(), null);
         messages.send(sender, "challenges.admin-stopped", Placeholder.unparsed("id", running.objective.id()));
     }
 

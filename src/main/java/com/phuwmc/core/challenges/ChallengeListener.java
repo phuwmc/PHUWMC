@@ -11,9 +11,11 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -40,6 +42,7 @@ final class ChallengeListener implements Listener {
     private static final long JUMP_DEDUPE_MS = 250;
 
     private final ChallengesModule module;
+    private final FreshPickup fresh = new FreshPickup();
     private final Map<UUID, Long> lastJump = new HashMap<>();
     private String tracking;
 
@@ -103,11 +106,34 @@ final class ChallengeListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent event) {
+        if (!watching("collect")) {
+            return;
+        }
+        fresh.stale(event.getItemDrop().getUniqueId());
+    }
+
+    /** Items spilling out of a chest (or barrel, shulker, hopper, dropper, dispenser, crafter) are not new. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onContainerSpill(BlockDropItemEvent event) {
+        if (!watching("collect") || !FreshPickup.storedContainer(event.getBlockState().getType())) {
+            return;
+        }
+        for (Item item : event.getItems()) {
+            fresh.stale(item.getUniqueId());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPickup(EntityPickupItemEvent event) {
         if (!watching("collect") || !(event.getEntity() instanceof Player player)) {
             return;
         }
-        ItemStack stack = event.getItem().getItemStack();
+        Item dropped = event.getItem();
+        if (!fresh.counts(dropped.getUniqueId(), dropped.getThrower())) {
+            return;
+        }
+        ItemStack stack = dropped.getItemStack();
         module.offer(player, signal("collect", stack.getType(), stack.getAmount()));
     }
 
@@ -191,6 +217,7 @@ final class ChallengeListener implements Listener {
         if (!id.equals(tracking)) {
             tracking = id;
             lastJump.clear();
+            fresh.clear();
         }
     }
 

@@ -59,7 +59,9 @@ guaranteed-xp: 50
 # One entry is picked by weight. min and max are the amount, inclusive.
 # type: coins, bonus-xp, or command.
 # A command runs once, as console, after the XP and coins are saved.
-# Placeholders: %player% %uuid% %amount% %challenge% %objective%
+# Placeholders in the command: %player% %uuid% %amount% %challenge% %objective%
+# text: optional sentence shown instead of the usual reward line. MiniMessage and :name: glyphs
+# work. Placeholders: %xp% %coins% (the coin glyph and the amount) %amount% %bonus% %coin_name%
 # weight: 0 turns that entry off.
 reward-pool:
   coins:
@@ -110,7 +112,9 @@ challenges:
   cobblestone:
     enabled: true
     type: collect
-    # Picking the item up. Breaking it counts when the drops are picked up.
+    # Picking the item up off the ground. A stack you dropped, or that spilled from a chest,
+    # barrel, shulker, hopper, dropper or dispenser you broke, does not count.
+    # /give and taking the stack straight from a chest do not count either.
     item: cobblestone
     count: 16
   fish:

@@ -1,13 +1,17 @@
-// A player breaks one oak log and wins that challenge.
-// Movement packets are not sent: a client that walks is kicked ("invalid player movement")
-// through ViaVersion, which is what happened when this bot tried to jump.
+// A Guest breaks one oak log and wins that challenge, then the same player watches a
+// challenge start on its own and time out, then wins a command reward.
+// Movement packets are not sent: a client that walks is kicked ("invalid player movement").
 const mineflayer = require("mineflayer");
 const { Vec3 } = require("vec3");
 const fs = require("fs");
 const net = require("net");
 
 const OUT = process.argv[2];
-const result = { errors: [], messages: [], coinsBefore: "", coinsAfter: "", level: "", started: "", summon: "" };
+const SERVER = process.argv[3];
+const result = {
+  errors: [], messages: [], coinsBefore: "", coinsAfter: "", level: "", started: "",
+  denied: false, autoStarted: false, timedOut: false, commandRan: false, coinGlyph: false
+};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function rcon(command) {
@@ -46,8 +50,21 @@ function rcon(command) {
   });
 }
 
+function count(part) {
+  return result.messages.filter((m) => m.includes(part)).length;
+}
+
+async function waitFor(part, extra, ms) {
+  const before = count(part);
+  const deadline = Date.now() + ms;
+  while (Date.now() < deadline && count(part) < before + extra) await sleep(200);
+  return count(part) >= before + extra;
+}
+
 function finish(bot) {
   result.won = result.messages.some((m) => m.includes("won the challenge"));
+  const winner = result.messages.filter((m) => m.includes("won the challenge")).join("\n");
+  result.coinGlyph = (winner.includes("\u26c3") || winner.includes("\ue009")) && winner.includes("Coins");
   try { fs.writeFileSync(OUT, JSON.stringify(result, null, 2)); } catch (e) { /* the shell reports a missing file */ }
   try { bot.quit(); } catch (e) { /* already gone */ }
   setTimeout(() => process.exit(0), 300);
@@ -71,7 +88,6 @@ bot.once("login", () => {
   bot.rawWrite = write;
 });
 
-// Tell the server the position it already has, so it accepts the block break.
 function nudge() {
   const p = bot.entity.position;
   bot.rawWrite("position_look", {
@@ -80,42 +96,84 @@ function nudge() {
   });
 }
 
+async function breakLog() {
+  await rcon("setblock 202 -60 0 oak_log");
+  await sleep(400);
+  nudge();
+  await sleep(300);
+  const block = bot.blockAt(new Vec3(202, -60, 0));
+  result.block = block ? block.name : "missing";
+  if (block && block.name !== "air") {
+    try {
+      await bot.dig(block);
+      result.dug = block.name;
+    } catch (e) {
+      result.digError = String(e && e.message || e);
+    }
+  } else {
+    result.digError = "oak log was not loaded at 202 -60 0";
+  }
+}
+
 bot.once("spawn", async () => {
   try {
-    await sleep(3000);
-    // Far from 0,0 so spawn protection (48 blocks) does not cancel the break.
+    await sleep(2500);
+    // A Guest. The console (rcon) is the one allowed to start a challenge.
+    for (const command of ["/challenge start oak-logs", "/challenge stop", "/challenge reload"]) {
+      bot.chat(command);
+      await sleep(700);
+    }
+    result.denied = count("don't have permission") >= 3;
     await rcon("forceload add 200 0");
     await rcon("tp Jumper 200.5 -60 0.5");
-    await rcon("setblock 202 -60 0 oak_log");
     await rcon("gamemode survival Jumper");
-    await sleep(1000);
+    await sleep(800);
     result.coinsBefore = await rcon("coins Jumper");
     result.started = await rcon("challenge start oak-logs");
-    await sleep(800);
-    nudge();
-    await sleep(300);
-    const block = bot.blockAt(new Vec3(202, -60, 0));
-    result.block = block ? block.name : "missing";
-    if (block && block.name !== "air") {
-      try {
-        await bot.dig(block);
-        result.dug = block.name;
-      } catch (e) {
-        result.digError = String(e && e.message || e);
-      }
-    } else {
-      result.digError = "oak log was not loaded at 202 -60 0";
-    }
-    const deadline = Date.now() + 8000;
-    while (Date.now() < deadline && !result.messages.some((m) => m.includes("won the challenge"))) {
-      await sleep(200);
-    }
-    await sleep(1500);
+    await breakLog();
+    await waitFor("won the challenge", 1, 8000);
+    await sleep(1000);
     result.coinsAfter = await rcon("coins Jumper");
     result.level = await rcon("level Jumper");
+
+    // A short clock: it must open by itself, then end with no winner, then a command reward.
+    if (SERVER) {
+      fs.writeFileSync(SERVER + "/plugins/PHUWMC/challenges.yml", `
+enabled: true
+start-delay: 5s
+min-interval: 10s
+max-interval: 10s
+cooldown: 10s
+duration: 10s
+min-players: 1
+boss-bar: false
+action-bar: false
+guaranteed-xp: 15
+reward-pool:
+  cheer:
+    type: command
+    weight: 1
+    min: 1
+    max: 1
+    text: "%xp% XP and :coin_gold: a cheer"
+    command: "say %player% won the command reward"
+challenges:
+  oak-logs:
+    enabled: true
+    type: break
+    blocks: [oak_log]
+    count: 1
+`);
+      await rcon("challenge reload");
+      result.autoStarted = await waitFor("First to finish", 1, 20000);
+      result.timedOut = await waitFor("no winner", 1, 20000);
+      await rcon("challenge start oak-logs");
+      await breakLog();
+      result.commandRan = await waitFor("won the command reward", 1, 8000);
+    }
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
   finish(bot);
 });
-setTimeout(() => { result.errors.push("timed out before spawn"); finish(bot); }, 50000);
+setTimeout(() => { result.errors.push("timed out before spawn"); finish(bot); }, 90000);

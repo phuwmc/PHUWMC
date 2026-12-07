@@ -168,7 +168,7 @@ cat gameplay-b.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::Random challenge (a player breaks one oak log)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 90 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" || echo "challenge bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" "$SERVER" || echo "challenge bot exited with $?"
 cat challenge-bot.json 2>/dev/null
 echo "::endgroup::"
 
@@ -443,8 +443,14 @@ try:
     ch = json.load(open("challenge-bot.json"))
 except Exception as e:
     ch = {"error": str(e), "messages": []}
-print("challenge bot:", ch.get("dug"), ch.get("digError"), ch.get("messages"))
+print("challenge bot:", ch.get("dug"), ch.get("digError"), ch.get("denied"), ch.get("autoStarted"), ch.get("timedOut"), ch.get("commandRan"), ch.get("coinGlyph"))
+print("challenge messages:", ch.get("messages"))
 check(any("won the challenge" in m for m in ch.get("messages") or []), "the player who broke the log sees the winner announcement")
 check(any("oak log" in m for m in ch.get("messages") or []), "that player was told the objective")
+check(ch.get("coinGlyph") is True, "the coin reward in the winner line uses the coin glyph, like /coins")
+check(ch.get("denied") is True, "a Guest is refused /challenge start, stop and reload")
+check(ch.get("autoStarted") is True, "a challenge starts on its own after the configured delay")
+check(ch.get("timedOut") is True, "a challenge nobody finishes says it ended with no winner")
+check(ch.get("commandRan") is True or "won the command reward" in log2, "a command reward runs once, as console, for the winner")
 sys.exit(1 if fail else 0)
 PY

@@ -8,7 +8,14 @@ public final class RewardPool {
 
     public enum Kind { COINS, BONUS_XP, COMMAND }
 
-    public record Entry(String id, Kind kind, int weight, long min, long max, String command) {
+    /**
+     * @param text optional reward sentence (MiniMessage, :name: glyphs, %xp% %coins% %amount% %bonus%).
+     *             Empty means the standard line from messages.yml.
+     */
+    public record Entry(String id, Kind kind, int weight, long min, long max, String command, String text) {
+        public Entry(String id, Kind kind, int weight, long min, long max, String command) {
+            this(id, kind, weight, min, max, command, "");
+        }
     }
 
     public record Roll(Entry entry, long amount) {
