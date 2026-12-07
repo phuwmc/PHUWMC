@@ -108,9 +108,11 @@ public final class FirstJoinModule extends Module implements Listener {
                 + (paid.coins() > 0 ? " (welcome gift: " + paid.coins() + " coins)." : "."));
         if (!plugin.isVanished(player)) {
             for (String line : s.broadcast()) {
-                Component c = Text.parse(plugin.placeholders().apply(line, player));
-                plugin.getServer().getOnlinePlayers().forEach(p -> p.sendMessage(c));
-                plugin.getServer().getConsoleSender().sendMessage(c);
+                String text = plugin.placeholders().apply(line, player);
+                plugin.getServer().getConsoleSender().sendMessage(Text.parse(text, false));
+                for (Player online : plugin.getServer().getOnlinePlayers()) {
+                    online.sendMessage(Text.parse(text, plugin.packLoaded(online)));
+                }
             }
         }
         EconomyModule eco = plugin.economy();
@@ -122,15 +124,15 @@ public final class FirstJoinModule extends Module implements Listener {
                 return;
             }
             for (String line : s.welcome()) {
-                player.sendMessage(Text.parse(plugin.placeholders().apply(line, player)));
+                player.sendMessage(Text.parse(plugin.placeholders().apply(line, player), plugin.packLoaded(player)));
             }
             if (s.titleOn()) {
-                player.showTitle(Title.title(Text.parse(plugin.placeholders().apply(s.title(), player)),
-                        Text.parse(plugin.placeholders().apply(s.subtitle(), player)),
+                player.showTitle(Title.title(Text.parse(plugin.placeholders().apply(s.title(), player), plugin.packLoaded(player)),
+                        Text.parse(plugin.placeholders().apply(s.subtitle(), player), plugin.packLoaded(player)),
                         Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(3), Duration.ofMillis(800))));
             }
             if (paid.coins() > 0 && !s.rewardMessage().isEmpty()) {
-                player.sendMessage(Text.parse(s.rewardMessage(), Placeholder.unparsed("coins",
+                player.sendMessage(Text.parse(s.rewardMessage(), plugin.packLoaded(player), Placeholder.unparsed("coins",
                         eco != null ? eco.number(paid.coins()) : String.valueOf(paid.coins())),
                             com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", paid.coins())));
                 Sounds.play(player, s.sound());

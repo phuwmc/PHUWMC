@@ -267,7 +267,7 @@ public final class VerificationModule extends Module implements Listener {
     private void remind(Player p) {
         TagResolver tags = rewardTags();
         for (String line : settings.reminder()) {
-            p.sendMessage(Text.parse(line, tags));
+            p.sendMessage(Text.parse(line, plugin.packLoaded(p), tags));
         }
     }
 
@@ -346,7 +346,7 @@ public final class VerificationModule extends Module implements Listener {
                             com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", paid.coins()),
                         Placeholder.unparsed("xp", String.valueOf(paid.xp())));
                 for (String line : rewarded ? s.rewardMessage() : s.noRewardMessage()) {
-                    player.sendMessage(Text.parse(line, tags));
+                    player.sendMessage(Text.parse(line, plugin.packLoaded(player), tags));
                 }
                 Sounds.play(player, s.sound());
                 if (plugin.tab() != null && plugin.tab().isEnabled()) {

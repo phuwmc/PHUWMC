@@ -98,11 +98,14 @@ function nudge() {
   });
 }
 
-async function breakLog() {
+async function breakLog(options) {
+  const nudgeFirst = !options || options.nudge !== false;
   await rcon("setblock 202 -60 0 oak_log");
   await rcon("item replace entity Jumper weapon.mainhand with wooden_axe");
   await sleep(600);
-  nudge();
+  // A position packet while creative, then two more later, gets the bot kicked.
+  // The creative break is in range without one. The two survival breaks still send it.
+  if (nudgeFirst) nudge();
   try { await bot.lookAt(new Vec3(202.5, -59.5, 0.5), true); } catch (e) { /* look is optional */ }
   await sleep(200);
   const block = bot.blockAt(new Vec3(202, -60, 0));
@@ -134,11 +137,14 @@ bot.once("spawn", async () => {
     await sleep(800);
     result.coinsBefore = await rcon("coins Jumper");
     const winsBefore = count("won the challenge");
+    const seenBefore = count("First to finish");
     result.started = await rcon("challenge start oak-logs");
-    result.creativeSaw = await waitFor("First to finish", 1, 5000);
-    await breakLog();
+    result.creativeSaw = count("First to finish") > seenBefore || await waitFor("First to finish", 1, 5000);
+    await breakLog({ nudge: false });
+    result.creativeDug = result.dug;
     await sleep(1200);
-    result.creativeIgnored = result.creativeSaw && count("won the challenge") === winsBefore;
+    result.creativeIgnored = result.creativeSaw && result.creativeDug === "oak_log"
+        && count("won the challenge") === winsBefore;
     await rcon("gamemode survival Jumper");
     await sleep(400);
     await breakLog();
