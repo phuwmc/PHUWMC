@@ -37,8 +37,17 @@ public final class PlaytimeStore {
 
     /** Adds played time (active and AFK) and pays any rewards now due. */
     public static List<Reward> add(Connection c, UUID id, long activeMs, long afkMs, Rules rules) throws SQLException {
+        return add(c, id, activeMs, afkMs, 0, rules);
+    }
+
+    /**
+     * As above, plus {@code unrewardedAfkMs}: AFK time that counts as playtime (and AFK time) but not
+     * towards the hourly reward, because the AFK Pool paid for it instead (pool.reward-mode: replace).
+     */
+    public static List<Reward> add(Connection c, UUID id, long activeMs, long afkMs, long unrewardedAfkMs, Rules rules) throws SQLException {
         activeMs = Math.max(0, activeMs);
         afkMs = Math.max(0, afkMs);
+        unrewardedAfkMs = Math.max(0, unrewardedAfkMs);
         try (PreparedStatement s = c.prepareStatement("INSERT OR IGNORE INTO playtime(uuid) VALUES(?)")) {
             s.setString(1, id.toString());
             s.executeUpdate();
@@ -56,8 +65,8 @@ public final class PlaytimeStore {
                 paid = rs.getLong(5);
             }
         }
-        total += activeMs + afkMs;
-        afkTotal += afkMs;
+        total += activeMs + afkMs + unrewardedAfkMs;
+        afkTotal += afkMs + unrewardedAfkMs;
         List<Reward> rewards = new ArrayList<>();
         if (rules.enabled() && rules.intervalMs() > 0) {
             window += activeMs + afkMs;

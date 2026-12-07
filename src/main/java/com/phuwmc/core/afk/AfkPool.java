@@ -1,0 +1,549 @@
+package com.phuwmc.core.afk;
+
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.Cfg;
+import com.phuwmc.core.core.CoreCommand;
+import com.phuwmc.core.core.Durations;
+import com.phuwmc.core.core.RewardFlags;
+import com.phuwmc.core.economy.EconomyModule;
+import com.phuwmc.core.integrations.WorldGuardBridge;
+import com.phuwmc.core.levels.Progression;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerTeleportEvent;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.logging.Level;
+
+/**
+ * The AFK Pool, part of the AFK module (afk.yml "pool:"). Players who stay genuinely idle inside
+ * the pool area earn coins and XP every interval, through the same reward path as every other
+ * PHUWMC reward (Progression: coins ledger, levels, milestones), on the database thread.
+ *
+ * Being inside and being idle are tracked separately ({@link PoolTracker}); the AFK module's
+ * listeners report real input here, so there is no second set of movement listeners.
+ */
+public final class AfkPool {
+
+    public static final String USE = "phuwmc.afkpool";
+    public static final String ADMIN = "phuwmc.afkpool.admin";
+    /** reward_flags prefix for daily slots: afk-pool:2026-12-08:1, :2, ... */
+    static final String SLOT = "afk-pool:";
+
+    public enum Mode { STACK, REPLACE }
+
+    public record Settings(boolean enabled, String region, int radius, long afkAfterMs, double lookDegrees,
+                           long reentryMs, int checkTicks, boolean markAfk, boolean enterMessage,
+                           long intervalMs, long coins, long xp, int maxPerSession, int maxPerDay, Mode mode,
+                           boolean notifyRewards, int tpSeconds, double tpMaxMove) {
+        static Settings from(Cfg c) {
+            String m = c.string("pool.reward-mode").trim().toLowerCase(Locale.ROOT);
+            Mode mode = switch (m) {
+                case "stack" -> Mode.STACK;
+                case "replace" -> Mode.REPLACE;
+                default -> {
+                    c.warn("pool.reward-mode should be stack or replace. Using stack.");
+                    yield Mode.STACK;
+                }
+            };
+            return new Settings(c.bool("pool.enabled"), c.string("pool.region").trim(), c.integer("pool.radius", 1, 64),
+                    c.integer("pool.afk-after-seconds", 5, 3600) * 1000L, c.decimal("pool.look-threshold-degrees", 0.5, 180),
+                    c.integer("pool.reentry-cooldown-seconds", 0, 3600) * 1000L, c.integer("pool.check-interval-ticks", 5, 200),
+                    c.bool("pool.mark-afk"), c.bool("pool.enter-message"),
+                    c.integer("pool.reward.interval-seconds", 10, 86_400) * 1000L, c.integer("pool.reward.coins", 0, 1_000_000),
+                    c.integer("pool.reward.xp", 0, 1_000_000), c.integer("pool.reward.max-per-session", 0, 100_000),
+                    c.integer("pool.reward.max-per-day", 0, 100_000), mode, c.bool("pool.reward.notify"),
+                    c.integer("pool.teleport.countdown-seconds", 0, 60), c.decimal("pool.teleport.max-move", 0.1, 16));
+        }
+
+        PoolTracker.Rules rules() {
+            return new PoolTracker.Rules(afkAfterMs, intervalMs, reentryMs, maxPerSession);
+        }
+    }
+
+    private final PHUWMCCore plugin;
+    private final AfkModule afk;
+    private final Path dataFile;
+    private volatile Settings settings;
+    private volatile PoolArea area = PoolArea.none();
+    private final Map<UUID, PoolTracker> trackers = new HashMap<>();
+    /** When players left the pool, kept across a relog so logging out and in doesn't skip the cooldown. */
+    private final Map<UUID, Long> leftAt = new HashMap<>();
+    /** Where each player was last looking while still (for the look threshold). */
+    private final Map<UUID, float[]> look = new HashMap<>();
+    private LocalDate day = LocalDate.now(ZoneId.systemDefault());
+    private boolean regionWarned;
+
+    AfkPool(PHUWMCCore plugin, AfkModule afk) {
+        this.plugin = plugin;
+        this.afk = afk;
+        this.dataFile = plugin.getDataFolder().toPath().resolve("data").resolve("afk-pool.yml");
+    }
+
+    void load(Settings s) {
+        settings = s;
+        regionWarned = false;
+        if (Files.exists(dataFile)) {
+            try {
+                YamlConfiguration y = new YamlConfiguration();
+                y.load(dataFile.toFile());
+                area = PoolArea.read(y);
+            } catch (Exception e) {
+                plugin.getLogger().log(Level.SEVERE, "Could not read data/afk-pool.yml. The AFK Pool has no location until it is fixed"
+                        + " (the file has NOT been changed).", e);
+                area = PoolArea.none();
+            }
+        }
+        if (s.enabled() && !s.region().isEmpty() && !WorldGuardBridge.active()) {
+            plugin.getLogger().warning("afk.yml pool.region is '" + s.region() + "' but WorldGuard isn't running;"
+                    + " the AFK Pool uses its /setafkpool area instead.");
+        }
+        // Daily slots older than a week are only history.
+        if (plugin.database().isOpen()) {
+            long cutoff = System.currentTimeMillis() - 7 * Durations.DAY;
+            plugin.database().transaction(c -> prune(c, cutoff));
+        }
+    }
+
+    void clear() {
+        trackers.clear();
+        look.clear();
+    }
+
+    Settings settings() {
+        return settings;
+    }
+
+    PoolArea area() {
+        return area;
+    }
+
+    private void save() {
+        plugin.writer().write(dataFile, area.toYaml());
+    }
+
+    /** Whether rewards can work at all (on, and a place to be). */
+    boolean active() {
+        Settings s = settings;
+        return s != null && s.enabled() && (area.hasPoint() || usesRegion());
+    }
+
+    private boolean usesRegion() {
+        Settings s = settings;
+        return s != null && !s.region().isEmpty() && WorldGuardBridge.active();
+    }
+
+    /** Whether a location is in the pool: the WorldGuard region if one is set, otherwise the box. */
+    public boolean contains(Location loc) {
+        if (loc == null || loc.getWorld() == null) {
+            return false;
+        }
+        Settings s = settings;
+        PoolArea a = area;
+        if (usesRegion()) {
+            if (a.hasPoint() && !a.world().equalsIgnoreCase(loc.getWorld().getName())) {
+                return false;
+            }
+            return WorldGuardBridge.inRegion(loc, s.region());
+        }
+        return a.contains(loc.getWorld().getName(), loc.getX(), loc.getY(), loc.getZ(), s.radius());
+    }
+
+    // ---- Input from the AFK module's listeners -----------------------------------------
+
+    /** Real input from a player (keys, clicks, chat, commands, walking on land...). */
+    void input(Player p) {
+        PoolTracker t = trackers.get(p.getUniqueId());
+        if (t == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        look.put(p.getUniqueId(), new float[]{p.getLocation().getYaw(), p.getLocation().getPitch()});
+        if (t.input(now)) {
+            plugin.messages().send(p, "afk-pool.paused");
+        }
+    }
+
+    /** A look change: real input only past the threshold, counted from where they were last looking while still. */
+    void looked(Player p, Location to) {
+        if (!trackers.containsKey(p.getUniqueId())) {
+            return;
+        }
+        float[] from = look.get(p.getUniqueId());
+        if (from == null) {
+            look.put(p.getUniqueId(), new float[]{to.getYaw(), to.getPitch()});
+            return;
+        }
+        if (PoolTracker.lookCounts(from[0], from[1], to.getYaw(), to.getPitch(), settings.lookDegrees())) {
+            input(p);
+        }
+    }
+
+    void join(Player p) {
+        UUID id = p.getUniqueId();
+        long now = System.currentTimeMillis();
+        trackers.put(id, new PoolTracker(now, leftAt.getOrDefault(id, Long.MIN_VALUE)));
+        look.put(id, new float[]{p.getLocation().getYaw(), p.getLocation().getPitch()});
+    }
+
+    void quit(Player p) {
+        UUID id = p.getUniqueId();
+        PoolTracker t = trackers.remove(id);
+        look.remove(id);
+        if (t != null) {
+            t.leave(System.currentTimeMillis());
+            if (t.leftAt() != Long.MIN_VALUE) {
+                leftAt.put(id, t.leftAt());
+            }
+        }
+    }
+
+    /** For playtime: in replace mode, time earning pool rewards doesn't also count towards hourly AFK rewards. */
+    public boolean replacesPlaytime(UUID id) {
+        Settings s = settings;
+        if (s == null || !s.enabled() || s.mode() != Mode.REPLACE) {
+            return false;
+        }
+        PoolTracker t = trackers.get(id);
+        return t != null && t.eligible();
+    }
+
+    public boolean inPool(UUID id) {
+        PoolTracker t = trackers.get(id);
+        return t != null && t.inside();
+    }
+
+    // ---- The check -----------------------------------------------------------------------
+
+    void tick() {
+        Settings s = settings;
+        if (!active()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        LocalDate today = LocalDate.now(ZoneId.systemDefault());
+        boolean newDay = !today.equals(day);
+        day = today;
+        PoolTracker.Rules rules = s.rules();
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            PoolTracker t = trackers.get(p.getUniqueId());
+            if (t == null) {
+                join(p);
+                t = trackers.get(p.getUniqueId());
+            }
+            if (newDay) {
+                t.newDay();
+            }
+            boolean inside = contains(p.getLocation());
+            PoolTracker.Step step = t.update(now, inside, blocked(p), rules);
+            switch (step) {
+                case ENTERED -> {
+                    leftAt.remove(p.getUniqueId());
+                    if (s.enterMessage()) {
+                        plugin.messages().send(p, "afk-pool.entered", times(s));
+                    }
+                }
+                case COOLDOWN -> plugin.messages().send(p, "afk-pool.cooldown",
+                        Placeholder.unparsed("seconds", String.valueOf(Math.max(1, (s.reentryMs() - (now - t.leftAt()) + 999) / 1000))));
+                case LEFT -> {
+                    leftAt.put(p.getUniqueId(), now);
+                    plugin.messages().send(p, "afk-pool.left");
+                    if (s.markAfk() && afk.isAfk(p.getUniqueId()) && afk.markedByPool(p.getUniqueId())) {
+                        afk.setAfk(p, false, false);
+                    }
+                }
+                case IDLE -> {
+                    plugin.messages().send(p, "afk-pool.idle", times(s));
+                    if (s.markAfk() && !afk.isAfk(p.getUniqueId())) {
+                        afk.markAfkForPool(p);
+                    }
+                }
+                case BLOCKED -> plugin.messages().send(p, p.isInsideVehicle() ? "afk-pool.vehicle" : "afk-pool.paused");
+                case SESSION_CAP -> plugin.messages().send(p, "afk-pool.session-cap",
+                        Placeholder.unparsed("max", String.valueOf(s.maxPerSession())));
+                case REWARD -> pay(p, t, s);
+                default -> {
+                }
+            }
+        }
+    }
+
+    private TagResolver times(Settings s) {
+        return TagResolver.resolver(Placeholder.unparsed("afk_after", Durations.format(s.afkAfterMs())),
+                Placeholder.unparsed("interval", Durations.format(s.intervalMs())),
+                Placeholder.unparsed("coins", String.valueOf(s.coins())),
+                EconomyModule.amountTag("coins_amount", s.coins()),
+                Placeholder.unparsed("xp", String.valueOf(s.xp())));
+    }
+
+    /** Reasons rewards pause even inside the pool. */
+    private boolean blocked(Player p) {
+        if (p.isDead() || p.isInsideVehicle() || !p.hasPermission(USE)) {
+            return true;
+        }
+        GameMode gm = p.getGameMode();
+        if (gm == GameMode.CREATIVE || gm == GameMode.SPECTATOR) {
+            return true;
+        }
+        var mod = plugin.moderation();
+        return mod != null && mod.isEnabled() && mod.isFrozen(p);
+    }
+
+    private void pay(Player p, PoolTracker t, Settings s) {
+        UUID id = p.getUniqueId();
+        String name = p.getName();
+        if (s.coins() <= 0 && s.xp() <= 0) {
+            t.rewarded(true);
+            return;
+        }
+        Progression.Context ctx = plugin.rewardContext();
+        String today = day.toString();
+        int maxDay = s.maxPerDay();
+        plugin.database().transaction(c -> {
+            if (!claimDaily(c, id, today, maxDay)) {
+                return null;
+            }
+            return Progression.reward(c, id, s.coins(), s.xp(), "afk-pool", "AFK Pool", ctx);
+        }).whenComplete((paid, e) -> plugin.sync(() -> {
+            PoolTracker now = trackers.get(id);
+            if (e != null) {
+                plugin.getLogger().warning("[AFK Pool] Could not pay " + name + ": " + e.getMessage());
+                if (now == t) {
+                    t.rewarded(true); // let the next interval try again; nothing was saved
+                }
+                return;
+            }
+            if (paid == null) {
+                t.rewarded(false);
+                if (p.isOnline()) {
+                    plugin.messages().send(p, "afk-pool.day-cap", Placeholder.unparsed("max", String.valueOf(maxDay)));
+                }
+                return;
+            }
+            t.rewarded(true);
+            plugin.getLogger().info("[AFK Pool] Gave " + name + " " + paid.coins() + " coins and " + paid.xp() + " XP.");
+            EconomyModule eco = plugin.economy();
+            if (eco != null && paid.balance() >= 0) {
+                eco.cached(id, paid.balance());
+            }
+            plugin.deliverLevels(id, paid.levels());
+            if (s.notifyRewards() && p.isOnline()) {
+                plugin.messages().send(p, "afk-pool.reward", TagResolver.resolver(
+                        Placeholder.unparsed("coins", eco != null ? eco.number(paid.coins()) : String.valueOf(paid.coins())),
+                        EconomyModule.amountTag("coins_amount", paid.coins()),
+                        Placeholder.unparsed("xp", String.valueOf(paid.xp())),
+                        Placeholder.unparsed("count", String.valueOf(t.sessionRewards())),
+                        Placeholder.unparsed("max", s.maxPerSession() > 0 ? String.valueOf(s.maxPerSession()) : "∞")));
+            }
+        }));
+    }
+
+    /**
+     * Takes the next daily reward slot for this player, in the payout's own transaction.
+     * @return false when the daily cap is reached (nothing may be paid). maxPerDay 0 = no limit.
+     */
+    static boolean claimDaily(Connection c, UUID id, String day, int maxPerDay) throws SQLException {
+        if (maxPerDay <= 0) {
+            return true;
+        }
+        int used;
+        try (PreparedStatement s = c.prepareStatement("SELECT COUNT(*) FROM reward_flags WHERE uuid=? AND reward LIKE ?")) {
+            s.setString(1, id.toString());
+            s.setString(2, SLOT + day + ":%");
+            try (ResultSet rs = s.executeQuery()) {
+                used = rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+        for (int n = used + 1; n <= maxPerDay; n++) {
+            if (RewardFlags.claim(c, id, SLOT + day + ":" + n)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static int prune(Connection c, long before) throws SQLException {
+        try (PreparedStatement s = c.prepareStatement("DELETE FROM reward_flags WHERE reward LIKE ? AND time < ?")) {
+            s.setString(1, SLOT + "%");
+            s.setLong(2, before);
+            return s.executeUpdate();
+        }
+    }
+
+    // ---- Commands --------------------------------------------------------------------------
+
+    void teleport(Player p) {
+        Settings s = settings;
+        PoolArea a = area;
+        if (!s.enabled()) {
+            plugin.messages().send(p, "afk-pool.disabled");
+            return;
+        }
+        World w = a.hasPoint() ? plugin.getServer().getWorld(a.world()) : null;
+        if (w == null) {
+            plugin.messages().send(p, a.hasPoint() ? "afk-pool.world-missing" : "afk-pool.not-set",
+                    Placeholder.unparsed("world", a.world()));
+            return;
+        }
+        var mod = plugin.moderation();
+        if (mod != null && mod.isEnabled() && mod.isFrozen(p)) {
+            plugin.messages().send(p, "afk-pool.frozen");
+            return;
+        }
+        if (s.tpSeconds() > 0) {
+            plugin.messages().send(p, "afk-pool.teleport-started", Placeholder.unparsed("seconds", String.valueOf(s.tpSeconds())));
+        }
+        plugin.teleports().countdown(p, s.tpSeconds(), s.tpMaxMove(),
+                sec -> plugin.messages().send(p, "afk-pool.teleport-countdown", Placeholder.unparsed("seconds", String.valueOf(sec))),
+                () -> plugin.getServer().getWorld(a.world()) != null,
+                () -> plugin.messages().send(p, "afk-pool.world-missing", Placeholder.unparsed("world", a.world())),
+                () -> plugin.messages().send(p, "afk-pool.teleport-moved"),
+                () -> {
+                    World world = plugin.getServer().getWorld(a.world());
+                    if (world == null) {
+                        plugin.messages().send(p, "afk-pool.world-missing", Placeholder.unparsed("world", a.world()));
+                        return;
+                    }
+                    Location to = new Location(world, a.x(), a.y(), a.z(), a.yaw(), a.pitch());
+                    p.teleportAsync(to, PlayerTeleportEvent.TeleportCause.COMMAND).thenAccept(ok -> plugin.sync(() -> {
+                        // WorldGuard (entry deny) or Extra Flags Plus (entry-permission, player-count-limit...) can refuse it.
+                        plugin.messages().send(p, Boolean.TRUE.equals(ok) ? "afk-pool.teleported" : "afk-pool.teleport-blocked");
+                    }));
+                });
+    }
+
+    void set(CommandSender sender, Player p, String sub) {
+        Location l = p.getLocation();
+        String w = l.getWorld().getName();
+        switch (sub) {
+            case "", "here", "point" -> {
+                area = area.withPoint(w, l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch());
+                save();
+                plugin.messages().send(sender, "afk-pool.set-point", coords(w, l.getBlockX(), l.getBlockY(), l.getBlockZ()));
+            }
+            case "pos1", "pos2" -> {
+                area = area.withCorner(sub.equals("pos1") ? 1 : 2, w, l.getBlockX(), l.getBlockY(), l.getBlockZ());
+                save();
+                plugin.messages().send(sender, "afk-pool.set-corner", coords(w, l.getBlockX(), l.getBlockY(), l.getBlockZ()),
+                        Placeholder.unparsed("corner", sub));
+            }
+            case "clearbox" -> {
+                area = area.withoutBox();
+                save();
+                plugin.messages().send(sender, "afk-pool.box-cleared", Placeholder.unparsed("radius", String.valueOf(settings.radius())));
+            }
+            default -> {
+                plugin.messages().send(sender, "usage", Placeholder.unparsed("usage", "/setafkpool [pos1|pos2|clearbox|info]"));
+                return;
+            }
+        }
+        if (area.hasPoint()) {
+            World world = plugin.getServer().getWorld(area.world());
+            if (world != null && !contains(new Location(world, area.x(), area.y(), area.z()))) {
+                plugin.messages().send(sender, "afk-pool.point-outside");
+            }
+        }
+    }
+
+    void info(CommandSender sender) {
+        Settings s = settings;
+        PoolArea a = area;
+        String how;
+        if (usesRegion()) {
+            how = "WorldGuard region " + s.region();
+        } else if (a.hasBox()) {
+            how = "box " + a.corner1()[0] + " " + a.corner1()[1] + " " + a.corner1()[2] + " to "
+                    + a.corner2()[0] + " " + a.corner2()[1] + " " + a.corner2()[2];
+        } else if (a.hasPoint()) {
+            how = s.radius() + " blocks around the point";
+        } else {
+            how = "not set";
+        }
+        List<String> in = new ArrayList<>();
+        trackers.forEach((id, t) -> {
+            Player p = plugin.getServer().getPlayer(id);
+            if (p != null && t.inside()) {
+                in.add(p.getName() + (t.eligible() ? " (earning, " + t.sessionRewards() + " paid)" : " (not idle yet)"));
+            }
+        });
+        plugin.messages().send(sender, "afk-pool.info", TagResolver.resolver(
+                Placeholder.unparsed("state", s.enabled() ? "on" : "off"),
+                Placeholder.unparsed("point", a.hasPoint() ? a.world() + " " + (int) Math.floor(a.x()) + " " + (int) Math.floor(a.y())
+                        + " " + (int) Math.floor(a.z()) : "not set"),
+                Placeholder.unparsed("area", how),
+                Placeholder.unparsed("mode", s.mode().name().toLowerCase(Locale.ROOT)),
+                Placeholder.unparsed("players", in.isEmpty() ? "nobody" : String.join(", ", in)),
+                times(s)));
+    }
+
+    private static TagResolver coords(String world, int x, int y, int z) {
+        return TagResolver.resolver(Placeholder.unparsed("world", world), Placeholder.unparsed("x", String.valueOf(x)),
+                Placeholder.unparsed("y", String.valueOf(y)), Placeholder.unparsed("z", String.valueOf(z)));
+    }
+
+    static final class AfkPoolCommand extends CoreCommand {
+        private final AfkModule afk;
+
+        AfkPoolCommand(PHUWMCCore plugin, AfkModule afk) {
+            super(plugin, "afkpool", "Teleport to the AFK Pool", List.of(), "afk", USE);
+            this.afk = afk;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            Player p = requirePlayer(sender);
+            if (p != null) {
+                afk.pool().teleport(p);
+            }
+        }
+    }
+
+    static final class SetAfkPoolCommand extends CoreCommand {
+        private final AfkModule afk;
+
+        SetAfkPoolCommand(PHUWMCCore plugin, AfkModule afk) {
+            super(plugin, "setafkpool", "Set the AFK Pool location and area", List.of(), "afk", ADMIN);
+            this.afk = afk;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            if (!require(sender, ADMIN)) {
+                return;
+            }
+            String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+            if (sub.equals("info")) {
+                afk.pool().info(sender);
+                return;
+            }
+            Player p = requirePlayer(sender);
+            if (p != null) {
+                afk.pool().set(sender, p, sub);
+            }
+        }
+
+        @Override
+        protected List<String> complete(CommandSender sender, String[] args) {
+            return args.length == 1 ? List.of("pos1", "pos2", "clearbox", "info") : List.of();
+        }
+    }
+}

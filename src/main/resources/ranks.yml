@@ -53,6 +53,8 @@ ranks:
       # Colours, gradients and resource pack textures in their own chat messages.
       - phuwmc.chat.color
       - phuwmc.chat.glyphs
+      # /hideplayers back for Admins (Mod, which Admin inherits, denies it).
+      - phuwmc.hideplayers
       # Vanilla commands are NOT granted automatically. Add the ones you want, for example:
       # - minecraft.command.gamemode
       # - minecraft.command.give
@@ -77,6 +79,8 @@ ranks:
       - phuwmc.gamemode.creative
       - phuwmc.gamemode.spectator
       - phuwmc.fly
+      # /hideplayers is for Patrons and Admins only: Mods inherit it from Patron, so it's denied here.
+      - -phuwmc.hideplayers
       - phuwmc.playtime.others
       - phuwmc.coins.others
       # Moderation. Mods can ban for at most 1 day (moderation.yml: limits).
@@ -113,7 +117,9 @@ ranks:
     chat-color: ""
     inherits: [guest]
     can-manage: []
-    permissions: []
+    permissions:
+      # /hideplayers: hide everyone else (Patrons and Admins only).
+      - phuwmc.hideplayers
       # Donor perks go here, for example:
       # - phuwmc.chat.color     colours and gradients in chat
       # - phuwmc.chat.glyphs    resource pack textures in chat (:name:)
@@ -131,8 +137,9 @@ ranks:
     chat-color: ""
     inherits: []
     can-manage: []
-    # Basic commands (/spawn, /rules, /hideplayers, chat) are allowed for everyone by default,
-    # so nothing is needed here. Use a - entry to take one away, e.g. - phuwmc.hideplayers
+    # Basic commands (/spawn, /rules, /afkpool, chat) are allowed for everyone by default,
+    # so nothing is needed here. Use a - entry to take one away, e.g. - phuwmc.afkpool
+    # (/hideplayers is a Patron perk: see the patron rank.)
     permissions: []
 
 # Extra tags a player can have on top of their rank, as many as they like: for teams such as
@@ -154,3 +161,4 @@ applied-upgrades:
   - 3.1-antispam
   - 4.0-moderation-gui
   - 5.0-staff-teleport
+  - 6.0-hideplayers-patron

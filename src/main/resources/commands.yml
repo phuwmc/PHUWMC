@@ -30,6 +30,13 @@ fly:
   # After flight is turned off, the next fall within this many seconds does no damage.
   no-fall-damage-seconds: 10
 
+# /flyspeed <1-20|reset>: an Admin's own flight speed (phuwmc.flyspeed). 1 is normal speed,
+# 20 is the fastest Minecraft allows (10x normal). It only changes speed, never turns flight
+# on or off, so /fly works as before. A WorldGuard region with Extra Flags Plus' fly-speed flag
+# sets its own speed while you are inside it.
+flyspeed:
+  enabled: true
+
 private-messages:
   # <sender>, <receiver> (names in rank colour) and <message>.
   format:
@@ -71,4 +78,5 @@ command-visibility:
 #   phuwmc.gamemode.others    /gmc <player> etc.            Admin
 #   phuwmc.fly                /fly                          Mod
 #   phuwmc.fly.others         /fly <player>                 Admin
+#   phuwmc.flyspeed           /flyspeed <1-20|reset>        Admin
 #   phuwmc.chat.color         colours and gradients in /msg (as in chat)

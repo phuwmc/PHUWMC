@@ -23,5 +23,73 @@ tag: " <gray>[AFK]"
 # AFK players don't count towards the "players sleeping" needed to skip the night.
 skip-sleep-vote: true
 
-# true = walking to another block ends AFK. Looking around, chatting and commands always do.
+# true = walking to another block ends AFK. Looking around, chatting, commands, clicks and
+# pressing movement/jump/sneak keys always do. Being carried into another block by water,
+# a bubble column or a vehicle (with no movement key held) does not.
 return-on-move: true
+
+# ---- AFK Pool -------------------------------------------------------------------------
+# A place where players can go AFK and earn coins and XP: /afkpool takes them there.
+# Admins set it up with /setafkpool (stand where players should arrive), then either
+#   /setafkpool pos1 + /setafkpool pos2   two corners of the pool area, or
+#   region below                          a WorldGuard region (e.g. one you call afkpool), or
+#   nothing                               a box of "radius" blocks around the /setafkpool point.
+# /setafkpool info shows the set-up and who is in the pool. The location is saved in
+# data/afk-pool.yml. Apply changes here with /phuwmc reload afk.
+#
+# Anti-exploit: rewards need BOTH being inside the pool AND being genuinely idle, for a whole
+# interval at a time. Real input (movement/jump/sneak/sprint keys, turning your view by
+# look-threshold-degrees or more, clicking, even with an autoclicker, inventory, dropping items,
+# chat, commands) pauses rewards and the interval starts again from zero. Water currents and
+# bubble columns don't count as input. Riding anything, creative/spectator mode, being frozen or
+# dead pauses rewards too. Leaving or logging out stops them at once; nothing is paid on entry
+# or for part of an interval.
+#
+# Permissions: phuwmc.afkpool        /afkpool and earning pool rewards (everyone)
+#              phuwmc.afkpool.admin  /setafkpool (Admin, part of phuwmc.admin)
+#
+# WorldGuard: don't put fly-speed, teleport-on-entry/exit, command-on-entry/exit,
+# console-command-*, or hide-players (Extra Flags Plus) on the pool region; see the README.
+pool:
+  enabled: true
+  # A WorldGuard region id to use as the pool area (only when WorldGuard is installed).
+  # Empty = use the /setafkpool corners, or the radius around the /setafkpool point.
+  region: ""
+  # Without corners or a region: the pool is this many blocks around the /setafkpool point.
+  radius: 5
+  # Seconds without any real input, inside the pool, before rewards start counting.
+  afk-after-seconds: 45
+  # How far (degrees) a player must turn their view for it to count as input. Smaller twitches
+  # are ignored. 10 is a deliberate look around.
+  look-threshold-degrees: 10
+  # After leaving the pool (or logging out in it), seconds before entering again counts.
+  reentry-cooldown-seconds: 45
+  # How often (ticks, 20 = 1 second) the pool checks who is inside.
+  check-interval-ticks: 20
+  # Also show idle pool players as AFK (grey [AFK] in the tab list), quietly (no broadcast).
+  mark-afk: true
+  # Tell players when they enter the pool (and leave it).
+  enter-message: true
+  reward:
+    # One reward per this many seconds of being idle in the pool without a break.
+    interval-seconds: 600
+    # Paid every interval (coins need the economy module, XP the levels module). 0 = none.
+    coins: 1
+    xp: 5
+    # Most rewards per visit (since joining the server). 0 = no limit.
+    max-per-session: 12
+    # Most rewards per player per day (the server's date; also across relogs and restarts). 0 = no limit.
+    max-per-day: 24
+    # Tell the player each time they get a pool reward.
+    notify: true
+  # How the pool works with the hourly playtime rewards (playtime.yml rewards.afk-amount) and
+  # AFK XP (levels.yml xp-per-afk-hour):
+  #   stack    time in the pool still counts towards those as AFK time, as anywhere else (default)
+  #   replace  time spent earning pool rewards still counts as playtime, but not towards the
+  #            hourly reward or AFK XP, so the pool replaces them while players are in it
+  reward-mode: stack
+  teleport:
+    # Seconds to stand still before /afkpool teleports (0 = straight away).
+    countdown-seconds: 3
+    # Moving more than this many blocks during the countdown cancels it.
+    max-move: 0.5

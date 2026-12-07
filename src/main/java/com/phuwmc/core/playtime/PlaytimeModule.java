@@ -50,6 +50,8 @@ public final class PlaytimeModule extends Module implements Listener {
         long last;
         long active;
         long afk;
+        /** AFK time spent earning AFK Pool rewards with pool.reward-mode: replace (no hourly reward for it). */
+        long pool;
         /** Saved total, as last read from the database (for placeholders). */
         volatile long saved;
     }
@@ -132,7 +134,9 @@ public final class PlaytimeModule extends Module implements Listener {
             d = 0;
         }
         synchronized (s) {
-            if (plugin.isAfk(id)) {
+            if (plugin.afkPoolReplacesPlaytime(id)) {
+                s.pool += d;
+            } else if (plugin.isAfk(id)) {
                 s.afk += d;
             } else {
                 s.active += d;
@@ -152,7 +156,7 @@ public final class PlaytimeModule extends Module implements Listener {
             return 0;
         }
         synchronized (s) {
-            return s.saved + s.active + s.afk;
+            return s.saved + s.active + s.afk + s.pool;
         }
     }
 
@@ -162,14 +166,16 @@ public final class PlaytimeModule extends Module implements Listener {
 
     /** Writes the unsaved time and pays any rewards due. Completes after the write. */
     private CompletableFuture<Void> save(UUID id, Session s) {
-        long active, afk;
+        long active, afk, pool;
         synchronized (s) {
             active = s.active;
             afk = s.afk;
+            pool = s.pool;
             s.active = 0;
             s.afk = 0;
+            s.pool = 0;
         }
-        if (active + afk == 0) {
+        if (active + afk + pool == 0) {
             return CompletableFuture.completedFuture(null);
         }
         Settings set = settings;
@@ -186,7 +192,7 @@ public final class PlaytimeModule extends Module implements Listener {
                 // Before this time is added, so it is never counted twice.
                 filled = com.phuwmc.core.levels.XpLedger.backfill(c, id, levels.xpPerHour(), levels.curve());
             }
-            List<PlaytimeStore.Reward> rewards = PlaytimeStore.add(c, id, active, afk, rules);
+            List<PlaytimeStore.Reward> rewards = PlaytimeStore.add(c, id, active, afk, pool, rules);
             com.phuwmc.core.levels.Progression.Outcome outcome = null;
             if (levels != null) {
                 var change = com.phuwmc.core.levels.XpLedger.addPlaytime(c, id, active, levels.xpPerHour(), afk,
@@ -201,6 +207,7 @@ public final class PlaytimeModule extends Module implements Listener {
                 synchronized (s) {
                     s.active += active;
                     s.afk += afk;
+                    s.pool += pool;
                 }
                 plugin.getLogger().warning("Could not save playtime: " + e.getMessage());
                 return null;

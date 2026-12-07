@@ -13,7 +13,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.Input;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInputEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -31,6 +36,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * Activity is recorded as a timestamp only (no work per movement), and one
  * timer every 5 seconds checks who has been idle too long.
+ *
+ * Also runs the AFK Pool ({@link AfkPool}, afk.yml "pool:"): the same listeners report real
+ * input to it, so there is one set of activity listeners for both.
  */
 public final class AfkModule extends Module implements Listener {
 
@@ -53,8 +61,19 @@ public final class AfkModule extends Module implements Listener {
         }
     }
 
+    /** Both parts of afk.yml: the AFK settings and the AFK Pool's. */
+    private record All(Settings afk, AfkPool.Settings pool) {
+        static All from(Cfg cfg) {
+            return new All(Settings.from(cfg), AfkPool.Settings.from(cfg));
+        }
+    }
+
     private final ConfigFile file;
     private volatile Settings settings;
+    private final AfkPool pool;
+    private org.bukkit.scheduler.BukkitTask poolTask;
+    /** Players the AFK Pool marked AFK (so leaving the pool can undo just that). */
+    private final java.util.Set<UUID> poolMarked = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Long> lastActivity = new ConcurrentHashMap<>();
     /** AFK players and when they became AFK. */
     private final Map<UUID, Long> afkSince = new ConcurrentHashMap<>();
@@ -62,27 +81,59 @@ public final class AfkModule extends Module implements Listener {
     public AfkModule(PHUWMCCore plugin) {
         super(plugin, "afk");
         this.file = new ConfigFile(plugin, "afk.yml");
+        this.pool = new AfkPool(plugin, this);
     }
 
     @Override
     protected ReloadResult onEnable() {
-        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
-        settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
+        AfkPoolUpgrade.addPoolSection(plugin, file);
+        ConfigFile.Loaded<All> loaded = file.load(All::from);
+        All all = loaded.value() != null ? loaded.value() : file.loadBundled(All::from);
+        settings = all.afk();
         long now = System.currentTimeMillis();
         plugin.getServer().getOnlinePlayers().forEach(p -> lastActivity.put(p.getUniqueId(), now));
         listen(this);
         repeat(this::checkIdle, 100, 100);
+        pool.load(all.pool());
+        plugin.getServer().getOnlinePlayers().forEach(pool::join);
+        schedulePool();
         return loaded.result();
     }
 
     @Override
     protected ReloadResult onReload() {
-        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        ConfigFile.Loaded<All> loaded = file.load(All::from);
         if (loaded.value() == null) {
             return ReloadResult.FAILED;
         }
-        settings = loaded.value();
+        settings = loaded.value().afk();
+        pool.load(loaded.value().pool());
+        schedulePool();
         return loaded.result();
+    }
+
+    /** One AFK Pool check task, only while the pool is switched on. */
+    private void schedulePool() {
+        cancelTask(poolTask);
+        poolTask = null;
+        AfkPool.Settings s = pool.settings();
+        if (s != null && s.enabled()) {
+            poolTask = repeat(pool::tick, s.checkTicks(), s.checkTicks());
+        }
+    }
+
+    public AfkPool pool() {
+        return pool;
+    }
+
+    /** Marks a player AFK quietly because they are idle in the AFK Pool. */
+    void markAfkForPool(Player player) {
+        poolMarked.add(player.getUniqueId());
+        setAfk(player, true, false);
+    }
+
+    boolean markedByPool(UUID id) {
+        return poolMarked.contains(id);
     }
 
     @Override
@@ -95,6 +146,8 @@ public final class AfkModule extends Module implements Listener {
         }
         afkSince.clear();
         lastActivity.clear();
+        poolMarked.clear();
+        pool.clear();
     }
 
     public Settings settings() {
@@ -114,6 +167,7 @@ public final class AfkModule extends Module implements Listener {
         }
         if (!afk) {
             lastActivity.put(id, System.currentTimeMillis());
+            poolMarked.remove(id);
         }
         if (settings.ignoreSleep()) {
             player.setSleepingIgnored(afk);
@@ -136,12 +190,14 @@ public final class AfkModule extends Module implements Listener {
     // ---- Activity ---------------------------------------------------------------------
 
     private void activity(Player player) {
+        pool.input(player);
         UUID id = player.getUniqueId();
         long now = System.currentTimeMillis();
         lastActivity.put(id, now);
         Long since = afkSince.get(id);
         if (since != null && now - since > GRACE_MILLIS) {
-            setAfk(player, false, true);
+            // Marked quietly by the AFK Pool: come back quietly too.
+            setAfk(player, false, !poolMarked.contains(id));
         }
     }
 
@@ -167,11 +223,14 @@ public final class AfkModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         lastActivity.put(event.getPlayer().getUniqueId(), System.currentTimeMillis());
+        pool.join(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
+        pool.quit(event.getPlayer());
+        poolMarked.remove(id);
         lastActivity.remove(id);
         if (afkSince.remove(id) != null && settings.ignoreSleep()) {
             event.getPlayer().setSleepingIgnored(false);
@@ -180,14 +239,71 @@ public final class AfkModule extends Module implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
-        // Looking around or walking to another block counts; being pushed by water inside one block does not.
-        if (event.hasChangedOrientation() || (settings.returnOnMove() && event.hasChangedBlock())) {
+        Player player = event.getPlayer();
+        // Walking to another block counts; being carried there (water currents, bubble columns, a
+        // vehicle, no movement key held) does not, and nor does drifting inside one block.
+        if (settings.returnOnMove() && event.hasChangedBlock() && walked(player)) {
+            activity(player);
+        } else if (event.hasChangedOrientation()) {
+            // Looking around ends AFK; the AFK Pool only counts a turn past its look threshold.
+            lookActivity(player);
+            pool.looked(player, event.getTo());
+        }
+    }
+
+    /** True when a block change came from the player: a movement key held, or on land and not riding. */
+    static boolean walked(Player player) {
+        if (player.isInsideVehicle()) {
+            return false;
+        }
+        Input in = player.getCurrentInput();
+        if (in != null && (in.isForward() || in.isBackward() || in.isLeft() || in.isRight() || in.isJump())) {
+            return true;
+        }
+        return !player.isInWater() && player.getLocation().getBlock().getType() != org.bukkit.Material.BUBBLE_COLUMN && !player.isInLava();
+    }
+
+    /** Looking around: AFK status only (the pool decides with its threshold). */
+    private void lookActivity(Player player) {
+        UUID id = player.getUniqueId();
+        long now = System.currentTimeMillis();
+        lastActivity.put(id, now);
+        Long since = afkSince.get(id);
+        if (since != null && now - since > GRACE_MILLIS && !(poolMarked.contains(id) && pool.inPool(id))) {
+            setAfk(player, false, true);
+        }
+    }
+
+    /** Pressing a movement, jump, sneak or sprint key is real input, even without moving (e.g. jumping in place). */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onInput(PlayerInputEvent event) {
+        Input in = event.getInput();
+        if (in.isForward() || in.isBackward() || in.isLeft() || in.isRight() || in.isJump() || in.isSneak() || in.isSprint()) {
             activity(event.getPlayer());
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    // Clicks count even when another plugin (WorldGuard in a protected area) cancelled them,
+    // and clicking air (cancelled by default); so an autoclicker always counts as activity.
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onInteract(PlayerInteractEvent event) {
+        activity(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onSwing(PlayerArmSwingEvent event) {
+        activity(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onInventoryClick(InventoryClickEvent event) {
+        if (event.getWhoClicked() instanceof Player player) {
+            activity(player);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDrop(PlayerDropItemEvent event) {
         activity(event.getPlayer());
     }
 
@@ -214,6 +330,10 @@ public final class AfkModule extends Module implements Listener {
     }
 
     // ---- /afk -------------------------------------------------------------------------
+
+    public static List<CoreCommand> commands(PHUWMCCore plugin, AfkModule afk) {
+        return List.of(new AfkCommand(plugin, afk), new AfkPool.AfkPoolCommand(plugin, afk), new AfkPool.SetAfkPoolCommand(plugin, afk));
+    }
 
     public static final class AfkCommand extends CoreCommand {
         private final AfkModule afk;
