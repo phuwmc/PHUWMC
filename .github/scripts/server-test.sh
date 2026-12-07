@@ -387,6 +387,54 @@ kill "$WEB_PID" 2>/dev/null
 sed -i 's/§.//g' "$OUT5"
 echo "::group::Resource pack replies"; cat "$OUT5"; echo "::endgroup::"
 
+# Vote coexistence. PHUWMC must not listen on the old vote port (8192) and must not
+# register /vote or any NuVotifier / CustomVoting command. RCON (25575) is open, so a
+# closed 8192 is a real result. A leftover modules.votes line is only a warning.
+echo "::group::Vote coexistence"
+python3 - <<'PY' > vote-ports.txt
+import socket
+def state(port):
+    s = socket.socket()
+    s.settimeout(0.4)
+    try:
+        return "open" if s.connect_ex(("127.0.0.1", port)) == 0 else "closed"
+    finally:
+        s.close()
+print("8192", state(8192))
+print("25575", state(25575))
+PY
+cat vote-ports.txt
+if grep -q 'votes' plugins/PHUWMC/config.yml; then echo present; else echo absent; fi > config-votes-before.txt
+OUTV="$PWD/rcon-vote.txt"; : > "$OUTV"
+python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" \
+  vote votes votetop fakevote votesettings vsettings votifier nuvotifier phuwmc:vote \
+  >> "$OUTV" 2>&1
+python3 - <<'PY'
+from pathlib import Path
+p = Path("plugins/PHUWMC/config.yml")
+text = p.read_text()
+if "\n  votes:" not in text:
+    text = text.replace("modules:\n", "modules:\n  votes: true\n", 1)
+    p.write_text(text)
+PY
+# motd only: a full reload would register the nightcore currency again and break that count.
+python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "phuwmc reload motd" vote >> "$OUTV" 2>&1
+python3 - <<'PY' > vote-ports-after.txt
+import socket
+def state(port):
+    s = socket.socket()
+    s.settimeout(0.4)
+    try:
+        return "open" if s.connect_ex(("127.0.0.1", port)) == 0 else "closed"
+    finally:
+        s.close()
+print("8192", state(8192))
+print("25575", state(25575))
+PY
+sed -i 's/§.//g' "$OUTV"
+cat vote-ports-after.txt "$OUTV"
+echo "::endgroup::"
+
 rcon "stop"
 for i in $(seq 1 60); do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
 kill "$SERVER_PID" 2>/dev/null || true
@@ -508,10 +556,80 @@ check "[ \$(grep -c 'Reloaded\\|reloaded\\|: ok' '$OUT4') -ge 2 ]" "commands and
 # Stage 2: coins and playtime.
 # Amounts now start with the coin symbol (⛃ without a pack); RCON may not keep it, so allow anything there.
 check "grep -q 'Gave Tester .\\{0,6\\}100 Coins. Their balance: .\\{0,6\\}100 Coins' '$OUT4' && grep -q 'Gave Tester .\\{0,6\\}1,000 Coins. Their balance: .\\{0,6\\}1,100 Coins' '$OUT4'" "/givecoins adds coins (with thousands separators)"
-check "grep -q 'Paid Helper .\\{0,6\\}15 Coins and 50 XP (vote' '$OUT4' && grep -q '\\[Rewards\\] .* paid Helper 15 coins and 50 XP (vote)' '$LOG'" "/phuwmc reward pays coins and XP to an offline player, logged (for CustomVoting's reward commands)"
+check "[ \$(grep -c 'Paid Helper .\\{0,6\\}15 Coins and 50 XP (vote' '$OUT4') -eq 1 ] && [ \$(grep -c '\\[Rewards\\] .* paid Helper 15 coins and 50 XP (vote)' '$LOG') -eq 1 ]" "/phuwmc reward for a vote pays coins and XP exactly once"
 check "grep -q 'Nobody has never joined this server' '$OUT4' && [ \$(grep -c 'Use whole numbers of 0 or more' '$OUT4') -ge 3 ]" "/phuwmc reward refuses unknown players and bad amounts"
 check "grep -q 'Paid Helper .\\{0,6\\}0 Coins and 20 XP (event prize' '$OUT4'" "/phuwmc reward with XP only and a reason of several words"
-check "! grep -q 'votes' plugins/PHUWMC/config.yml && [ ! -f plugins/PHUWMC/votes.yml ] && ! grep -qi 'Receiving votes' '$LOG'" "voting is gone from PHUWMC (no votes.yml, no vote port)"
+python3 - plugins/PHUWMC/data/phuwmc.db > db-vote.txt 2>&1 <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+h = "22222222-2222-4222-8222-222222222222"
+coins = c.execute("select count(*), coalesce(sum(amount),0) from coin_log where kind='vote' and to_uuid=?", (h,)).fetchone()
+xp = c.execute("select count(*), coalesce(sum(amount),0) from xp_log where source='vote' and uuid=?", (h,)).fetchone()
+print("vote_coins", coins[0], coins[1])
+print("vote_xp", xp[0], xp[1])
+print("votes_table", c.execute("select count(*) from votes").fetchone()[0])
+PY
+cat db-vote.txt
+check "grep -q 'vote_coins 1 15' db-vote.txt && grep -q 'vote_xp 1 50' db-vote.txt && grep -q 'votes_table 0' db-vote.txt" "one vote reward writes one coin row and one XP row, and the old votes table stays empty"
+check "grep -q '8192 closed' vote-ports.txt && grep -q '25575 open' vote-ports.txt && grep -q '8192 closed' vote-ports-after.txt && grep -q '25575 open' vote-ports-after.txt" "PHUWMC opens no vote port (8192 stays closed while RCON is up, including after modules.votes)"
+check "[ \$(cat config-votes-before.txt) = absent ] && [ ! -f plugins/PHUWMC/votes.yml ] && [ ! -d plugins/PHUWMC/data/votifier ] && ! grep -qi 'Receiving votes' '$LOG'" "a new server has no votes module, no votes.yml and no votifier folder"
+check "grep -q 'modules.votes: voting was removed from PHUWMC' '$LOG'" "a leftover modules.votes line is only a warning"
+python3 - rcon-vote.txt > vote-commands.txt 2>&1 <<'PY'
+import pathlib, re, sys
+text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+blocks = [b for b in re.split(r"(?m)^> ", text) if b.strip()]
+bad = []
+for b in blocks:
+    label, _, rest = b.partition("\n")
+    label = label.strip()
+    if label == "phuwmc reload motd":
+        if "FAILED" in rest or "motd" not in rest:
+            bad.append("reload: " + rest[:300].replace("\n", " | "))
+        continue
+    if "Unknown or incomplete command" not in rest and "Unknown command" not in rest:
+        bad.append(label + ": " + rest[:200].replace("\n", " | "))
+    low = rest.lower()
+    if "thanks for voting" in low or "paid " in low:
+        bad.append(label + " looked like a payment")
+print("commands", len(blocks))
+print("BAD" if bad else "OK")
+print("\n".join(bad))
+PY
+cat vote-commands.txt
+check "grep -q '^commands 11$' vote-commands.txt && grep -q '^OK$' vote-commands.txt" "PHUWMC registers no /vote, /votes, /votetop, /fakevote, /votesettings, /votifier or /nuvotifier"
+unzip -p plugins/phuwmc-core-*.jar plugin.yml > plugin-yml.txt
+check "! grep -E '^[[:space:]]*vote:' plugin-yml.txt && ! grep -E '^depend:' plugin-yml.txt" "the plugin jar lists no /vote command and no hard dependency"
+python3 - plugins/PHUWMC/commands.yml > vote-allowlist.txt 2>&1 <<'PY'
+import pathlib, sys
+lines = pathlib.Path(sys.argv[1]).read_text().splitlines()
+labels = []
+for i, line in enumerate(lines):
+    if line.strip() != "allowed:" and not line.strip().startswith("allowed:"):
+        continue
+    rest = line.split(":", 1)[1].strip()
+    if rest.startswith("[") and "]" in rest:
+        inside = rest[1:rest.index("]")]
+        labels = [part.strip().strip("'\"") for part in inside.split(",") if part.strip()]
+        break
+    for follow in lines[i + 1:]:
+        stripped = follow.strip()
+        if stripped.startswith("- "):
+            labels.append(stripped[2:].strip().strip("'\""))
+        elif stripped.startswith("#") or not stripped:
+            continue
+        else:
+            break
+    break
+print("labels", " ".join(labels))
+need = ["trigger", "vote", "votes", "votetop"]
+admin = ["fakevote", "votesettings", "vsettings", "votifier", "nuvotifier", "voteparty"]
+missing = [name for name in need if name not in labels]
+present = [name for name in admin if name in labels]
+print("missing", " ".join(missing) if missing else "none")
+print("admin", " ".join(present) if present else "none")
+PY
+cat vote-allowlist.txt
+check "grep -q 'labels trigger vote votes votetop' vote-allowlist.txt && grep -q 'missing none' vote-allowlist.txt && grep -q 'admin none' vote-allowlist.txt && grep -q 'vote-allowlist' plugins/PHUWMC/data/applied-upgrades.yml" "an old commands.yml gains CustomVoting's player commands, and not its admin commands"
 check "grep -q \"Tester's balance: .\\{0,6\\}1,100 Coins\" '$OUT4'" "/coins <player> shows the saved balance"
 check "[ \$(grep -c \"isn't a valid amount\" '$OUT4') -ge 2 ]" "negative and non-numeric amounts are refused"
 check "grep -q 'Unknown player Nobody' '$OUT4'" "/givecoins to an unknown player is refused"

@@ -51,7 +51,9 @@ public final class DefaultsUpgrade {
             // The round PHUWMC logo as the server icon too (the logo is now made from the server icon).
             new Upgrade("round-logo", List.of()),
             // hosting.mode: auto, so a host that sends the pack itself (Minehut's Resource Packs) is used.
-            new Upgrade("pack-auto", List.of("resourcepack.yml")));
+            new Upgrade("pack-auto", List.of("resourcepack.yml")),
+            // CustomVoting's player commands stay visible. PHUWMC does not register /vote.
+            new Upgrade("vote-allowlist", List.of("commands.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

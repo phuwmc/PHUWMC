@@ -812,23 +812,51 @@ The `/announcements` replies are written this way as examples. Other commands ca
 
 ## 27. Voting (CustomVoting + `/phuwmc reward`)
 
-Since 1.0.1 PHUWMC has **no voting of its own**: voting is done by **[CustomVoting](https://www.spigotmc.org/resources/customvoting-1-14-26-3.28103/)** (its `/vote`, vote sites, vote parties, streaks and top voters), which receives votes through **NuVotifier**. PHUWMC pays the rewards in its own coins and XP.
+PHUWMC does not run voting. It does not listen for votes, it does not open a vote port, and it does not register `/vote`. **[CustomVoting](https://www.spigotmc.org/resources/customvoting-1-14-26-3.28103/)** does the vote sites, `/vote`, vote parties, streaks and top voters. **NuVotifier** receives the votes. PHUWMC only pays coins and XP when a reward command asks it to. It does not depend on either plugin: the server starts the same way if they are not installed.
 
-**Setting it up**
-1. Install **NuVotifier** and **CustomVoting**. NuVotifier listens on port 8192 by default, the same port PHUWMC used, so a host port that already forwards to 8192 (e.g. Minehut's TCP port) keeps working.
-2. Keep the vote sites you've already set up: copy `plugins/PHUWMC/data/votifier/rsa/` (`public.key`, `private.key`) into NuVotifier's `plugins/Votifier/rsa/`, and the token from `plugins/PHUWMC/data/votifier/tokens.yml` into NuVotifier's `config.yml` under `tokens: default:`. Restart. The sites then need no changes.
-3. In CustomVoting's rewards (`/votesettings` → Rewards, or its config), add the command reward **`phuwmc reward %PLAYER% 15 50 vote`** (15 coins, 50 XP). Leave CustomVoting's money reward at 0: it pays money through Vault, and PHUWMC's coins aren't a Vault economy.
-4. Test with CustomVoting's `/fakevote`.
+**Install**
+1. Put **NuVotifier** and **CustomVoting** in `plugins/` and restart. NuVotifier listens on port 8192 by default, the port PHUWMC used before 1.0.1, so a host port that already forwards to 8192 (for example Minehut's TCP port) keeps working. PHUWMC itself never binds that port.
 
-**`/phuwmc reward <player> <coins> <xp> [reason]`** (console and `phuwmc.reward`, Admins)
-- Pays coins and XP in one step, logged as `[Rewards] ... paid <player> 15 coins and 50 XP (vote)`, with level-ups and milestone rewards as usual.
-- Works for offline players who have joined before (it goes straight into their balance). A name that has never joined is refused.
-- The player sees `rewards.received` in messages.yml, or `rewards.for-<reason>` if there's one for the reason's first word: `for-vote` ("Thanks for voting! +15 Coins and +50 XP") is included.
-- Any plugin's reward commands can use it (crates, events, quests).
+**Old keys, if that folder is still there**
 
-**CustomVoting's placeholders in PHUWMC text** (with PlaceholderAPI): `%CV_PLAYER_VOTES%`, `%CV_SERVER_VOTES%`, `%CV_VOTE_PARTY_UNTIL%` and its others work in the HUD, tab list, holograms and announcements.
+PHUWMC no longer reads `plugins/PHUWMC/data/votifier/`. If it is left over from before 1.0.1, move the keys yourself so the vote sites keep working. Do not paste a key or a token into chat, a ticket, git, or this file.
 
-Old PHUWMC vote data stays in the `votes` table of `data/phuwmc.db` (nothing is deleted). `votes.yml` is no longer used and can be deleted, and so can `votes: true` in config.yml (the console says so).
+1. Stop the server.
+2. Copy `public.key` and `private.key` from `plugins/PHUWMC/data/votifier/rsa/` into NuVotifier's `plugins/Votifier/rsa/`, replacing the two files NuVotifier generated. Keep those filenames.
+3. Open `plugins/PHUWMC/data/votifier/tokens.yml`. Copy the value of `tokens.default` into NuVotifier's `plugins/Votifier/config.yml` under `tokens:` as `default:`.
+4. Start the server. The vote sites do not need new keys.
+5. If `plugins/PHUWMC/data/votifier/` was never there, skip this. Use the keys NuVotifier generated, and register those with the vote sites.
+
+**The reward command**
+
+In CustomVoting (`/votesettings` → Rewards, or its config), add this command and leave CustomVoting's money reward at 0. That money is paid through Vault, and PHUWMC coins are not a Vault economy, so a money reward would not pay PHUWMC coins. One command is the whole payout:
+
+```
+phuwmc reward %PLAYER% <coins> <xp> vote
+```
+
+Replace `<coins>` and `<xp>` with the amounts you want, for example `phuwmc reward %PLAYER% 15 50 vote`.
+
+**Test**
+
+As an operator, run CustomVoting's `/fakevote <name>`. One vote runs that command once. The console logs `[Rewards] ... paid <name> <coins> coins and <xp> XP (vote)`. An online player sees `rewards.for-vote` in messages.yml ("Thanks for voting!"). An offline player who has joined before is paid into their balance. A name that has never joined is refused.
+
+**What players can type**
+
+`/vote`, `/votes` and `/votetop` are in `commands.yml` under `command-visibility.allowed`, so PHUWMC's command allowlist does not hide them. CustomVoting's own permissions still apply (`customvoting.vote` and `customvoting.votetop` are on for everyone by default). Admin commands such as `/fakevote`, `/votesettings` and `/voteparty` stay hidden from normal players; operators see every command. Servers that still have the default allowlist (`trigger` only) gain these three labels on startup. If you already changed `allowed`, add `vote`, `votes` and `votetop` yourself, or players are told the command does not exist. Add any other CustomVoting label the same way when a rank that is not an operator should use it.
+
+**What PHUWMC does**
+
+- Pays the coins and XP from that one command, once, including level-ups and milestone rewards, and logs it.
+- Shows `rewards.for-vote` when the reason's first word is `vote`. Remove that line and the player sees `rewards.received` instead.
+- Lets CustomVoting's PlaceholderAPI placeholders through in the HUD, tab list, holograms and announcements: `%CV_PLAYER_VOTES%`, `%CV_SERVER_VOTES%`, `%CV_VOTE_PARTY_UNTIL%` and the rest.
+- Ignores a leftover `modules.votes` line in config.yml. The console says voting was removed in 1.0.1 and that the line can be deleted. Deleting it changes nothing else.
+
+**What PHUWMC does not do**
+
+- It does not receive votes, open port 8192, register `/vote`, or ship `votes.yml`.
+- It does not grant `votifier.*`, `customvoting.*` or `phuwmc.vote`.
+- It does not pay a second time. Nothing in PHUWMC listens for a vote. The old `votes` table in `data/phuwmc.db` is kept and unused; new votes are not written there, and nothing is deleted from it.
 
 ## 28. Teams (`teams.yml`, `/team`, `/topteams`)
 
