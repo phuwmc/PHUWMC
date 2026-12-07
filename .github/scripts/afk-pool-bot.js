@@ -128,6 +128,16 @@ async function waitFor(name, re, ms) {
   return false;
 }
 const count = (name, re) => msgs(name).filter((m) => re.test(m)).length;
+// A point in the chat and action-bar history, so a later wait ignores messages already seen.
+const cursor = (name) => ({ messages: msgs(name).length, actionbars: bars(name).length });
+async function waitForNew(name, re, ms, from) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (msgs(name).slice(from.messages).some((m) => re.test(m)) || bars(name).slice(from.actionbars).some((m) => re.test(m))) return true;
+    await sleep(250);
+  }
+  return false;
+}
 const lastSpeed = (name) => {
   const s = ((result.players[name] || {}).flySpeeds || []);
   return s.length ? s[s.length - 1] : null;
@@ -235,12 +245,14 @@ async function rejoin(old, name) {
     await sleep(3000);
     // Existing /afk, before the pool: it still toggles, and activity (an arm swing, past the
     // 3 s grace) still clears it. The broadcast is what Boss sees.
+    // broadcast: true (the default) tells everyone "* Name is now AFK", including the player.
+    // The private "You are now AFK" line is only sent when broadcast is off.
     await say(idler, "/afk", 500);
-    result.afkOn = await waitFor("Idler", /You are now AFK/, 4000);
+    result.afkOn = await waitFor("Idler", /is now AFK/, 4000);
     await sleep(3200);
     try { idler.swingArm("right"); } catch (e) { }
-    result.afkOff = await waitFor("Idler", /no longer AFK/, 5000);
-    result.afkBroadcast = msgs("Boss").some((m) => /Idler is now AFK/.test(m));
+    result.afkOff = await waitFor("Idler", /is no longer AFK/, 5000);
+    result.afkBroadcast = msgs("Boss").some((m) => /Idler is now AFK/.test(m)) && msgs("Boss").some((m) => /Idler is no longer AFK/.test(m));
     mark("teleport", "Idler");
     await say(idler, "/afkpool", 3500);
     result.idlerPos = pos(idler);
@@ -253,29 +265,35 @@ async function rejoin(old, name) {
     result.clickerRewards = count("Idler", /AFK Pool: \+/) - before;
 
     // ---- A boat, then a minecart, each while a reward is due and the daily cap is not full (1 of 3). ----
-    result.idleBeforeBoat = await waitFor("Idler", /you're idle, rewards every/, 15000);
+    // The first "you're idle" line is already in the history, from before the autoclicker. Wait for a
+    // new one, which is when the interval starts, and mount before that interval can pay.
+    const boatMark = cursor("Idler");
+    result.idleBeforeBoat = await waitForNew("Idler", /you're idle, rewards every/, 20000, boatMark);
     mark("boat", "Idler");
     const beforeBoat = count("Idler", /AFK Pool: \+/);
+    const beforeRide = cursor("Idler");
     result.boat = [
       await rc("boat", "summon minecraft:oak_boat 200.5 -60 200.5"),
       await rc("boat", "ride Idler mount @e[type=minecraft:oak_boat,limit=1,sort=nearest,x=200,y=-60,z=200]")
     ];
-    result.vehicleMsg = await waitFor("Idler", /don't count while riding/, 8000);
+    result.vehicleMsg = await waitForNew("Idler", /don't count while riding/, 8000, beforeRide);
     await sleep(12000);
     result.boatRewards = count("Idler", /AFK Pool: \+/) - beforeBoat;
     await rc("boat", "ride Idler dismount");
     await rc("boat", "kill @e[type=minecraft:oak_boat]");
     await rc("boat", "tp Idler 200.5 -60 200.5");
 
-    result.idleBeforeCart = await waitFor("Idler", /you're idle, rewards every/, 15000);
+    const cartMark = cursor("Idler");
+    result.idleBeforeCart = await waitForNew("Idler", /you're idle, rewards every/, 20000, cartMark);
     mark("cart", "Idler");
     const beforeCart = count("Idler", /AFK Pool: \+/);
+    const beforeCartRide = cursor("Idler");
     result.minecart = [
       await rc("cart", "setblock 200 -61 200 minecraft:rail"),
       await rc("cart", "summon minecraft:minecart 200.5 -60 200.5"),
       await rc("cart", "ride Idler mount @e[type=minecraft:minecart,limit=1,sort=nearest,x=200,y=-60,z=200]")
     ];
-    result.cartMsg = await waitFor("Idler", /don't count while riding/, 8000);
+    result.cartMsg = await waitForNew("Idler", /don't count while riding/, 8000, beforeCartRide);
     await sleep(12000);
     result.cartRewards = count("Idler", /AFK Pool: \+/) - beforeCart;
     await rc("cart", "ride Idler dismount");
