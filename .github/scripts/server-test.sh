@@ -323,8 +323,9 @@ rc4 "studio status" "studio apply" "studio apply" "studio discard"
 echo "::group::Studio Link"; cat studio-code.txt "$STUDIO"; echo "::endgroup::"
 
 # Rewards for other plugins' reward commands (CustomVoting runs e.g. "phuwmc reward %PLAYER% 15 50 vote").
-rc4 "coins Tester" "phuwmc reward Tester 15 50 vote" "coins Tester" "phuwmc reward Nobody 15 50 vote" \
-    "phuwmc reward Tester -5 0" "phuwmc reward Tester 0 0" "phuwmc reward Tester abc 1" "phuwmc reward Tester 0 20 event prize"
+# (Helper, so Tester's balance and XP checks further down stay exact.)
+rc4 "phuwmc reward Helper 15 50 vote" "phuwmc reward Nobody 15 50 vote" \
+    "phuwmc reward Helper -5 0" "phuwmc reward Helper 0 0" "phuwmc reward Helper abc 1" "phuwmc reward Helper 0 20 event prize"
 # WorldGuard regions and nightcore, read back through PHUWMC.
 rc4 "phuwmc integrations 0 64 0 world" "phuwmc integrations 20 64 20 world" "phuwmc integrations 500 64 500 world" \
     "phuwmc integrations Tester" "phuwmc integrations Nobody" "phuwmc reload economy" "phuwmc integrations Tester"
@@ -507,9 +508,9 @@ check "[ \$(grep -c 'Reloaded\\|reloaded\\|: ok' '$OUT4') -ge 2 ]" "commands and
 # Stage 2: coins and playtime.
 # Amounts now start with the coin symbol (⛃ without a pack); RCON may not keep it, so allow anything there.
 check "grep -q 'Gave Tester .\\{0,6\\}100 Coins. Their balance: .\\{0,6\\}100 Coins' '$OUT4' && grep -q 'Gave Tester .\\{0,6\\}1,000 Coins. Their balance: .\\{0,6\\}1,100 Coins' '$OUT4'" "/givecoins adds coins (with thousands separators)"
-check "grep -q 'Paid Tester .\\{0,6\\}15 Coins and 50 XP (vote' '$OUT4' && grep -q '\\[Rewards\\] CONSOLE paid Tester 15 coins and 50 XP (vote)' '$LOG'" "/phuwmc reward pays coins and XP to an offline player, logged (for CustomVoting's reward commands)"
+check "grep -q 'Paid Helper .\\{0,6\\}15 Coins and 50 XP (vote' '$OUT4' && grep -q '\\[Rewards\\] .* paid Helper 15 coins and 50 XP (vote)' '$LOG'" "/phuwmc reward pays coins and XP to an offline player, logged (for CustomVoting's reward commands)"
 check "grep -q 'Nobody has never joined this server' '$OUT4' && [ \$(grep -c 'Use whole numbers of 0 or more' '$OUT4') -ge 3 ]" "/phuwmc reward refuses unknown players and bad amounts"
-check "grep -q 'Paid Tester .\\{0,6\\}0 Coins and 20 XP (event prize' '$OUT4'" "/phuwmc reward with XP only and a reason of several words"
+check "grep -q 'Paid Helper .\\{0,6\\}0 Coins and 20 XP (event prize' '$OUT4'" "/phuwmc reward with XP only and a reason of several words"
 check "! grep -q 'votes' plugins/PHUWMC/config.yml && [ ! -f plugins/PHUWMC/votes.yml ] && ! grep -qi 'Receiving votes' '$LOG'" "voting is gone from PHUWMC (no votes.yml, no vote port)"
 check "grep -q \"Tester's balance: .\\{0,6\\}1,100 Coins\" '$OUT4'" "/coins <player> shows the saved balance"
 check "[ \$(grep -c \"isn't a valid amount\" '$OUT4') -ge 2 ]" "negative and non-numeric amounts are refused"
