@@ -94,7 +94,7 @@ async function die(key, commands, wait = 3000) {
   const before = result.messages.length;
   for (const c of commands) result.deaths[key + ":rcon"] = (result.deaths[key + ":rcon"] || "") + await rcon(c);
   await sleep(wait);
-  result.deaths[key] = result.messages.slice(before).filter((m) => m.includes("Diver"));
+  result.deaths[key] = result.messages.slice(before).filter((m) => m.includes("Diver") && !m.includes("Announcement"));
   await sleep(1500); // respawned
   // Where Diver respawned: spawn.yml teleport.spread-radius 1 = a random block of the 3x3 pad.
   if (diverBot && diverBot.entity) {
@@ -129,12 +129,17 @@ async function die(key, commands, wait = 3000) {
     await die("fall", ["damage Diver 1000 minecraft:fall"]);
     await die("lava", ["damage Diver 1000 minecraft:lava"]);
     await die("kill", ["kill Diver"]);
-    await rcon("summon minecraft:zombie 303 -60 300 {NoAI:1b,PersistenceRequired:1b,CustomName:\"Gravekeeper\"}");
+    // Peaceful removes hostile mobs at once, so the mob deaths run on easy.
+    result.summon = [await rcon("difficulty easy")];
+    result.summon.push(await rcon("summon minecraft:zombie 303 -60 300 {NoAI:1b,PersistenceRequired:1b,CustomName:\"Gravekeeper\"}"));
     await sleep(500);
     await die("zombie", ["damage Diver 1000 minecraft:mob_attack by @e[type=minecraft:zombie,limit=1,sort=nearest,x=300,y=-60,z=300]"]);
-    await rcon("summon minecraft:creeper 297 -60 300 {NoAI:1b,PersistenceRequired:1b}");
+    result.summon.push(await rcon("summon minecraft:creeper 297 -60 300 {NoAI:1b,PersistenceRequired:1b}"));
     await sleep(500);
     await die("creeper", ["damage Diver 1000 minecraft:explosion by @e[type=minecraft:creeper,limit=1,sort=nearest,x=300,y=-60,z=300]"]);
+    await rcon("kill @e[type=minecraft:zombie,x=300,y=-60,z=300,distance=..20]");
+    await rcon("kill @e[type=minecraft:creeper,x=300,y=-60,z=300,distance=..20]");
+    await rcon("difficulty peaceful");
     await rcon("item replace entity Slayer weapon.mainhand with minecraft:diamond_sword");
     await sleep(500);
     await die("player", ["damage Diver 1000 minecraft:player_attack by Slayer"]);
