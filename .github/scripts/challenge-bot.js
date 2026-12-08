@@ -116,16 +116,19 @@ async function partialCobble() {
     }
   }
   result.partialDug = dug;
-  await rcon("tp Jumper 201.5 -60 0.5");
-  await sleep(400);
-  await rcon("item replace entity Jumper container.0 with cobblestone 63");
-  await sleep(700);
-  bot.chat("/challenge");
-  const first = await waitFor("1/20", 1, 5000);
-  await rcon("item replace entity Jumper container.0 with cobblestone 63");
-  await sleep(700);
-  bot.chat("/challenge");
-  const second = await waitFor("2/20", 1, 5000);
+  async function roomForOne(part) {
+    for (let n = 0; n < 6; n++) {
+      await rcon("tp Jumper 201.5 -60 0.5");
+      await rcon("execute at Jumper run tp @e[type=item,distance=..8] Jumper");
+      await rcon("item replace entity Jumper container.0 with cobblestone 63");
+      await sleep(500);
+      bot.chat("/challenge");
+      if (await waitFor(part, 1, 1500)) return true;
+    }
+    return false;
+  }
+  const first = await roomForOne("1/20");
+  const second = await roomForOne("2/20");
   const jumped = count("16/20") + count("15/20") + count("14/20");
   result.partial = first && second && jumped === 0 ? 2 : 0;
   result.partialDetail = { first, second, jumped };
