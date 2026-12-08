@@ -674,7 +674,7 @@ public final class AnimatedHolograms implements Listener {
             switch (a.type()) {
                 case "player_command" -> player.performCommand(value.startsWith("/") ? value.substring(1) : value);
                 case "console_command" -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), value.startsWith("/") ? value.substring(1) : value);
-                case "message" -> player.sendMessage(Text.parse(plugin.placeholders().apply(a.value(), player)));
+                case "message" -> player.sendMessage(Text.parse(plugin.placeholders().apply(a.value(), player), plugin.packLoaded(player)));
                 case "sound" -> player.playSound(player.getLocation(), a.value(), 1f, 1f);
                 case "play" -> restartClickClips(rt);
                 default -> plugin.getLogger().warning("[holograms/" + rt.owner.name + ".json] Unknown click action '" + a.type() + "'.");
