@@ -534,7 +534,7 @@ public final class AnimatedHolograms implements Listener {
             String rendered = plugin.placeholders().apply(text, viewer);
             String last = viewer == null ? rt.lastText : rt.lastPlayerText.get(viewer.getUniqueId());
             if (!rendered.equals(last)) {
-                td.text(Text.parse(rendered));
+                td.text(Text.parse(rendered, viewer != null && plugin.packLoaded(viewer)));
                 if (viewer == null) rt.lastText = rendered; else rt.lastPlayerText.put(viewer.getUniqueId(), rendered);
             }
             if (fresh || opacity != rt.lastOpacity) {

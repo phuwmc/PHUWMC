@@ -47,11 +47,8 @@ public final class Leaderboards {
                         return "";
                     }
                     Row row = r.get(place);
-                    if (row.coins == null) {
-                        return row.value;
-                    }
-                    boolean pack = p != null && plugin.packLoaded(p);
-                    return Currency.expand(Currency.display(row.coins), pack);
+                    // Keep <coin> in the value. The line that draws it picks the glyph or the fallback.
+                    return row.coins == null ? row.value : Currency.display(row.coins);
                 });
                 ph.register("top_" + board + "_" + i + "_head", p -> {
                     List<Row> r = rows(board);

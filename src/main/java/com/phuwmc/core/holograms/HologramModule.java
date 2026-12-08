@@ -355,8 +355,8 @@ public final class HologramModule extends Module implements Listener {
     }
 
     private Component render(String line) {
-        // Holograms are shared by everyone, so only server-wide placeholders apply.
-        return Text.parse(plugin.placeholders().apply(line, null));
+        // One text entity is seen by everyone, so a private-use pack character is not used.
+        return Text.parse(plugin.placeholders().apply(line, null), false);
     }
 
     private void despawn(Hologram h) {
