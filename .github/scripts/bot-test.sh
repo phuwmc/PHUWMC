@@ -14,10 +14,17 @@ cp "$ROOT/test-server/paper.jar" "$SERVER/paper.jar"
 cd "$SERVER"
 
 echo "::group::Download ViaVersion and ViaBackwards"
+# From Hangar, or from Modrinth when Hangar is down.
 for p in ViaVersion ViaBackwards; do
-  V=$(curl -fsSL "https://hangar.papermc.io/api/v1/projects/ViaVersion/$p/latestrelease")
+  V=$(curl -fsSL "https://hangar.papermc.io/api/v1/projects/ViaVersion/$p/latestrelease" || true)
   echo "$p $V"
-  curl -fsSL -o "plugins/$p.jar" "https://hangar.papermc.io/api/v1/projects/ViaVersion/$p/versions/$V/PAPER/download"
+  if ! { [ -n "$V" ] && curl -fsSL -o "plugins/$p.jar" "https://hangar.papermc.io/api/v1/projects/ViaVersion/$p/versions/$V/PAPER/download"; }; then
+    mr=$(echo "$p" | tr 'A-Z' 'a-z')
+    URL=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "https://api.modrinth.com/v2/project/$mr/version?loaders=%5B%22paper%22%5D" \
+      | jq -r '([.[] | select(.version_type=="release")] + .)[0].files | (map(select(.primary)) + .)[0].url')
+    echo "$p from Modrinth: $URL"
+    curl -fsSL -o "plugins/$p.jar" "$URL"
+  fi
 done
 echo "::endgroup::"
 

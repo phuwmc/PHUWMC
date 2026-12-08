@@ -13,10 +13,17 @@ mkdir -p "$SERVER/plugins"
 cp build/libs/phuwmc-core-*.jar "$SERVER/plugins/"
 # PHUWMC must work next to FancyNpcs (the server's NPCs) and PlaceholderAPI.
 echo "::group::Download FancyNpcs, PlaceholderAPI, WorldEdit, WorldGuard and nightcore"
-for proj in Oliver/FancyNpcs HelpChat/PlaceholderAPI; do
+# From Hangar, or from Modrinth when Hangar is down (both publish the same releases).
+for entry in Oliver/FancyNpcs:fancynpcs HelpChat/PlaceholderAPI:placeholderapi; do
+  proj=${entry%%:*}; mr=${entry#*:}
   V=$(curl -fsSL "https://hangar.papermc.io/api/v1/projects/$proj/latestrelease" || true)
   echo "$proj $V"
-  [ -n "$V" ] && curl -fsSL -o "$SERVER/plugins/${proj#*/}.jar" "https://hangar.papermc.io/api/v1/projects/$proj/versions/$V/PAPER/download" || echo "could not download $proj"
+  if ! { [ -n "$V" ] && curl -fsSL -o "$SERVER/plugins/${proj#*/}.jar" "https://hangar.papermc.io/api/v1/projects/$proj/versions/$V/PAPER/download"; }; then
+    J=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "https://api.modrinth.com/v2/project/$mr/version?loaders=%5B%22paper%22%5D" || true)
+    URL=$(echo "$J" | jq -r '([.[] | select(.version_type=="release")] + .)[0].files | (map(select(.primary)) + .)[0].url' 2>/dev/null || true)
+    echo "$proj from Modrinth: $URL"
+    [ -n "$URL" ] && [ "$URL" != "null" ] && curl -fsSL -o "$SERVER/plugins/${proj#*/}.jar" "$URL" || echo "could not download $proj"
+  fi
 done
 # The owner also runs WorldGuard (with WorldEdit), WorldGuard Extra Flags Plus and nightcore, from Modrinth.
 for slug in worldedit worldguard worldguard-extraflags-plus nightcore; do
