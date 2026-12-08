@@ -140,7 +140,7 @@ public final class HudModule extends Module implements Listener {
     }
 
     private Component render(String text, Player p) {
-        return Text.parse(plugin.placeholders().apply(text, p));
+        return Text.parse(plugin.placeholders().apply(text, p), plugin.packLoaded(p));
     }
 
     /**
@@ -152,7 +152,8 @@ public final class HudModule extends Module implements Listener {
     }
 
     private Component renderLine(String text, Player p) {
-        return Text.parse(plugin.placeholders().apply(oneLine(text), p).replace("\n", "").replace("<newline>", "").replace("<br>", ""));
+        return Text.parse(plugin.placeholders().apply(oneLine(text), p).replace("\n", "").replace("<newline>", "").replace("<br>", ""),
+                plugin.packLoaded(p));
     }
 
     // ---- Drawing ----------------------------------------------------------------------------

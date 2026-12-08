@@ -274,11 +274,12 @@ public final class VerificationModule extends Module implements Listener {
     /** /rules */
     void showRules(CommandSender sender) {
         Settings s = settings;
+        boolean pack = sender instanceof Player player && plugin.packLoaded(player);
         for (String line : s.header()) {
-            sender.sendMessage(Text.parse(line));
+            sender.sendMessage(Text.parse(line, pack));
         }
         for (String line : s.rules()) {
-            sender.sendMessage(Text.parse(line));
+            sender.sendMessage(Text.parse(line, pack));
         }
         if (sender instanceof Player p) {
             viewed.add(p.getUniqueId());
@@ -286,7 +287,7 @@ public final class VerificationModule extends Module implements Listener {
             List<String> footer = at == null ? s.acceptFooter() : s.verifiedFooter();
             TagResolver date = Placeholder.unparsed("date", at == null ? "" : DATE.format(Instant.ofEpochMilli(at)));
             for (String line : footer) {
-                sender.sendMessage(Text.parse(line, date));
+                sender.sendMessage(Text.parse(line, pack, date));
             }
         }
     }
@@ -432,7 +433,7 @@ public final class VerificationModule extends Module implements Listener {
         if (s.blockedCommands().contains(label) || s.blockedCommands().contains(plugin.commandName(label))) {
             event.setCancelled(true);
             if (!s.blockedMessage().isEmpty()) {
-                event.getPlayer().sendMessage(Text.parse(s.blockedMessage()));
+                event.getPlayer().sendMessage(Text.parse(s.blockedMessage(), plugin.packLoaded(event.getPlayer())));
             }
         }
     }

@@ -42,6 +42,7 @@ public final class ChallengesModule extends Module {
     private volatile Running active;
     /** One bar per viewer, so the coin glyph matches whether that player has the pack. */
     private final Map<UUID, BossBar> bars = new HashMap<>();
+    private ChallengeListener gameplay;
 
     public ChallengesModule(PHUWMCCore plugin) {
         super(plugin, "challenges");
@@ -72,7 +73,7 @@ public final class ChallengesModule extends Module {
         if (result == ReloadResult.FAILED) {
             return result;
         }
-        listen(new ChallengeListener(this));
+        listen(gameplay = new ChallengeListener(this));
         AnnouncementsModule announcements = plugin.announcements();
         if (announcements != null) {
             announcements.addRider(rider);
@@ -103,6 +104,7 @@ public final class ChallengesModule extends Module {
         }
         hideBar();
         active = null;
+        resetRound();
         plugin.placeholders().unregister("challenge");
         plugin.placeholders().unregister("challenge_time");
     }
@@ -175,6 +177,7 @@ public final class ChallengesModule extends Module {
         }
         Objectives.Objective objective = new Objectives.Objective(def.id(), def.type(),
                 ChallengeText.label(def.type(), count, def.targets(), templates()), count, def.targets());
+        resetRound();
         active = new Running(UUID.randomUUID().toString(), objective, endsAt);
         plugin.getLogger().info("[Challenges] Started '" + def.id() + "': " + objective.label());
         announce("challenges.started", objective.label(), null,
@@ -210,6 +213,7 @@ public final class ChallengesModule extends Module {
         }
         active = null;
         hideBar();
+        resetRound();
         plugin.getLogger().info("[Challenges] Ended '" + running.objective.id() + "' with no winner.");
         announce("challenges.nobody", running.objective.label(), null);
     }
@@ -259,6 +263,7 @@ public final class ChallengesModule extends Module {
         }
         active = null;
         hideBar();
+        resetRound();
         clock.end(System.currentTimeMillis(), gapAfter());
         RewardPool.Roll roll = RewardPool.pick(settings.rewards(), ThreadLocalRandom.current());
         long bonusCoins = roll != null && roll.entry().kind() == RewardPool.Kind.COINS ? roll.amount() : 0;
@@ -467,6 +472,12 @@ public final class ChallengesModule extends Module {
         return out;
     }
 
+    private void resetRound() {
+        if (gameplay != null) {
+            gameplay.reset();
+        }
+    }
+
     private String raw(String key) {
         String text = plugin.messages().raw(key);
         return text.startsWith("<red>Missing message:") ? "" : text;
@@ -551,6 +562,7 @@ public final class ChallengesModule extends Module {
         }
         active = null;
         hideBar();
+        resetRound();
         clock.end(System.currentTimeMillis(), gapAfter());
         plugin.getLogger().info("[Challenges] Stopped '" + running.objective.id() + "' with no winner.");
         announce("challenges.stopped", running.objective.label(), null);

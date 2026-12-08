@@ -240,9 +240,10 @@ public final class PlaytimeModule extends Module implements Listener {
                         + ", balance " + economy.amount(r.balance()) + ".");
             }
             if (p != null && settings.notifyPlayer()) {
+                boolean pack = plugin.packLoaded(p);
                 plugin.messages().send(p, r.afk() ? "playtime.reward-afk" : "playtime.reward",
-                        com.phuwmc.core.economy.EconomyModule.amountTag("amount", r.amount()),
-                        com.phuwmc.core.economy.EconomyModule.amountTag("balance", r.balance()));
+                        com.phuwmc.core.economy.EconomyModule.amountTag("amount", r.amount(), pack),
+                        com.phuwmc.core.economy.EconomyModule.amountTag("balance", r.balance(), pack));
                 Sounds.play(p, settings.rewardSound());
             }
         }

@@ -80,9 +80,9 @@ public final class BackModule extends Module implements Listener {
         return settings;
     }
 
-    private TagResolver tags(Teleports.BackPoint b) {
+    private TagResolver tags(Player viewer, Teleports.BackPoint b) {
         Settings s = settings;
-        return TagResolver.resolver(EconomyModule.amountTag("cost", s.cost()),
+        return TagResolver.resolver(EconomyModule.amountTag("cost", s.cost(), plugin.packLoaded(viewer)),
                 Placeholder.unparsed("seconds", String.valueOf(s.countdown())),
                 Placeholder.unparsed("world", b == null ? "-" : b.world()),
                 Placeholder.unparsed("x", b == null ? "-" : String.valueOf((int) Math.floor(b.x()))),
@@ -113,15 +113,15 @@ public final class BackModule extends Module implements Listener {
             return;
         }
         if (b.toLocation(plugin) == null) {
-            plugin.messages().send(p, "back.world-missing", tags(b));
+            plugin.messages().send(p, "back.world-missing", tags(p, b));
             return;
         }
         if (paid() && balance(p) < settings.cost()) {
-            plugin.messages().send(p, "back.no-coins", tags(b), EconomyModule.amountTag("balance", balance(p)));
+            plugin.messages().send(p, "back.no-coins", tags(p, b), EconomyModule.amountTag("balance", balance(p), plugin.packLoaded(p)));
             return;
         }
         pending.put(p.getUniqueId(), new Pending(b, System.currentTimeMillis() + settings.confirmMs()));
-        plugin.messages().send(p, paid() ? "back.confirm" : "back.confirm-free", tags(b),
+        plugin.messages().send(p, paid() ? "back.confirm" : "back.confirm-free", tags(p, b),
                 Placeholder.unparsed("confirm_seconds", String.valueOf(settings.confirmMs() / 1000)));
     }
 
@@ -144,11 +144,11 @@ public final class BackModule extends Module implements Listener {
             return;
         }
         if (b.toLocation(plugin) == null) {
-            plugin.messages().send(p, "back.world-missing", tags(b));
+            plugin.messages().send(p, "back.world-missing", tags(p, b));
             return;
         }
         if (paid() && balance(p) < settings.cost()) {
-            plugin.messages().send(p, "back.no-coins", tags(b), EconomyModule.amountTag("balance", balance(p)));
+            plugin.messages().send(p, "back.no-coins", tags(p, b), EconomyModule.amountTag("balance", balance(p), plugin.packLoaded(p)));
             return;
         }
         var mod = plugin.moderation();
@@ -157,11 +157,11 @@ public final class BackModule extends Module implements Listener {
             return;
         }
         Settings s = settings;
-        plugin.messages().send(p, "back.started", tags(b));
+        plugin.messages().send(p, "back.started", tags(p, b));
         t.countdown(p, s.countdown(), s.maxMove(),
-                sec -> plugin.messages().send(p, "back.countdown", tags(b), Placeholder.unparsed("seconds", String.valueOf(sec))),
+                sec -> plugin.messages().send(p, "back.countdown", tags(p, b), Placeholder.unparsed("seconds", String.valueOf(sec))),
                 () -> b.toLocation(plugin) != null,
-                () -> plugin.messages().send(p, "back.cancelled-destination", tags(b)),
+                () -> plugin.messages().send(p, "back.cancelled-destination", tags(p, b)),
                 () -> plugin.messages().send(p, "back.cancelled-moved"),
                 () -> go(p, b));
     }
@@ -176,12 +176,12 @@ public final class BackModule extends Module implements Listener {
                 case DONE -> {
                     plugin.getLogger().info("[Back] " + p.getName() + " went back to " + b.world() + " " + (int) b.x() + " "
                             + (int) b.y() + " " + (int) b.z() + (balance >= 0 ? " for " + cost + " coin(s)." : "."));
-                    plugin.messages().send(p, balance >= 0 ? "back.done-paid" : "back.done", tags(b),
-                            EconomyModule.amountTag("balance", Math.max(0, balance)));
+                    plugin.messages().send(p, balance >= 0 ? "back.done-paid" : "back.done", tags(p, b),
+                            EconomyModule.amountTag("balance", Math.max(0, balance), plugin.packLoaded(p)));
                 }
-                case NO_COINS -> plugin.messages().send(p, "back.no-coins", tags(b), EconomyModule.amountTag("balance", balance(p)));
-                case NO_DESTINATION, LEFT -> plugin.messages().send(p, "back.cancelled-destination", tags(b));
-                case FAILED -> plugin.messages().send(p, "back.failed", tags(b));
+                case NO_COINS -> plugin.messages().send(p, "back.no-coins", tags(p, b), EconomyModule.amountTag("balance", balance(p), plugin.packLoaded(p)));
+                case NO_DESTINATION, LEFT -> plugin.messages().send(p, "back.cancelled-destination", tags(p, b));
+                case FAILED -> plugin.messages().send(p, "back.failed", tags(p, b));
                 case ERROR -> plugin.messages().send(p, "command-error");
             }
         });

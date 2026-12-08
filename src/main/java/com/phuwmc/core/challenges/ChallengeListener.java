@@ -12,8 +12,13 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
@@ -29,11 +34,14 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerStatisticIncrementEvent;
 import org.bukkit.inventory.CraftingInventory;
+import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.RecipeChoice;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.inventory.ShapelessRecipe;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -49,14 +57,13 @@ import java.util.UUID;
  */
 final class ChallengeListener implements Listener {
 
-    /** Two signals for one jump (the move, and the jump statistic) arrive together. */
-    private static final long JUMP_DEDUPE_MS = 250;
+    /** Marks a loot-table drop so the item entity can be allowed without a nearby-block guess. */
+    private static final NamespacedKey LOOT = NamespacedKey.fromString("phuwmc:collect_loot");
 
     private final ChallengesModule module;
     private final FreshPickup fresh = new FreshPickup();
-    private final Map<UUID, Long> lastJump = new HashMap<>();
-    /** Recent mob deaths and dispenser shots, so a spawned item can be tied to its source. */
-    private final List<Spot> mobDrops = new ArrayList<>();
+    private final Map<UUID, Integer> lastJump = new HashMap<>();
+    /** Recent dispenser shots, so a spawned item with no thrower can be refused. */
     private final List<Spot> dispenses = new ArrayList<>();
     private String tracking;
 
@@ -135,18 +142,27 @@ final class ChallengeListener implements Listener {
         fresh.deny(event.getItemDrop().getUniqueId());
     }
 
-    /** A normal block the player broke. Container spills are denied, not allowed. */
+    /** A block the player broke. Stored items are denied. The block's own drop is allowed. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockDrops(BlockDropItemEvent event) {
         if (!watching("collect")) {
             return;
         }
-        boolean stored = FreshPickup.storedContainer(event.getBlockState().getType());
-        for (Item item : event.getItems()) {
-            if (stored) {
+        List<Item> items = event.getItems();
+        BlockState state = event.getBlockState();
+        List<FreshPickup.Stack> stored = FreshPickup.holdsItems(state) ? FreshPickup.stored(state) : List.of();
+        if (stored == null) {
+            for (Item item : items) {
                 fresh.deny(item.getUniqueId());
+            }
+            return;
+        }
+        boolean[] keep = FreshPickup.notCovered(stored, stacks(items));
+        for (int i = 0; i < items.size(); i++) {
+            if (keep[i]) {
+                fresh.allow(items.get(i).getUniqueId());
             } else {
-                fresh.allow(item.getUniqueId());
+                fresh.deny(items.get(i).getUniqueId());
             }
         }
     }
@@ -159,37 +175,61 @@ final class ChallengeListener implements Listener {
         mark(dispenses, event.getBlock());
     }
 
-    /** A mob dying can drop items on this tick or the next. Player deaths are their own items. */
+    /**
+     * Tags loot-table drops and nothing else. Equipment and inventory stay untagged, so a
+     * zombie's picked-up cobblestone, a donkey's chest and an armor stand do not count.
+     */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMobDeath(EntityDeathEvent event) {
-        if (!watching("collect") || event.getEntity() instanceof Player) {
+        if (!watching("collect") || event.getEntity() instanceof Player || LOOT == null) {
             return;
         }
-        mark(mobDrops, event.getEntity().getLocation());
+        List<ItemStack> drops = event.getDrops();
+        boolean[] loot = FreshPickup.notCovered(carried(event.getEntity()), stacksOf(drops));
+        for (int i = 0; i < drops.size(); i++) {
+            if (!loot[i]) {
+                continue;
+            }
+            ItemStack stack = drops.get(i);
+            if (stack != null) {
+                stack.editPersistentDataContainer(pdc -> pdc.set(LOOT, PersistentDataType.BYTE, (byte) 1));
+            }
+        }
     }
 
-    /** Chickens, and other entities that drop an item without dying. Players use the drop event. */
+    /** A chicken's egg and other drops a living mob makes. Frames, stands and chest boats do not. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityDrop(EntityDropItemEvent event) {
         if (!watching("collect") || event.getEntity() instanceof Player) {
             return;
         }
-        fresh.allow(event.getItemDrop().getUniqueId());
+        Entity entity = event.getEntity();
+        Item dropped = event.getItemDrop();
+        boolean carried = matches(carried(entity), dropped.getItemStack());
+        if (FreshPickup.livingDropCounts(entity instanceof LivingEntity, entity instanceof ArmorStand,
+                entity instanceof InventoryHolder || entity instanceof ItemFrame, carried)) {
+            fresh.allow(dropped.getUniqueId());
+        } else {
+            fresh.deny(dropped.getUniqueId());
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onItemSpawn(ItemSpawnEvent event) {
-        if (!watching("collect")) {
+        if (!watching("collect") || LOOT == null) {
             return;
         }
         Item item = event.getEntity();
-        Location at = item.getLocation();
-        if (near(at, dispenses)) {
-            fresh.deny(item.getUniqueId());
+        ItemStack stack = item.getItemStack();
+        if (stack != null && stack.getPersistentDataContainer().has(LOOT, PersistentDataType.BYTE)) {
+            fresh.allow(item.getUniqueId());
+            ItemStack clean = stack.clone();
+            clean.editPersistentDataContainer(pdc -> pdc.remove(LOOT));
+            item.setItemStack(clean);
             return;
         }
-        if (near(at, mobDrops)) {
-            fresh.allow(item.getUniqueId());
+        if (near(item.getLocation(), dispenses)) {
+            fresh.deny(item.getUniqueId());
         }
     }
 
@@ -272,13 +312,22 @@ final class ChallengeListener implements Listener {
 
     private void countJump(Player player) {
         rememberCurrent();
-        long now = System.currentTimeMillis();
-        Long last = lastJump.get(player.getUniqueId());
-        if (!ChallengeJumps.firstOfPair(last, now, JUMP_DEDUPE_MS)) {
+        int tick = Bukkit.getCurrentTick();
+        Integer last = lastJump.get(player.getUniqueId());
+        // Same tick or the next tick is the statistic catching up with the jump event.
+        if (!ChallengeJumps.firstOfPair(last, tick)) {
             return;
         }
-        lastJump.put(player.getUniqueId(), now);
+        lastJump.put(player.getUniqueId(), tick);
         module.offer(player, new Objectives.Signal("jump", null, false, 1));
+    }
+
+    /** Forget items and jump pairs from the challenge that just ended or is about to start. */
+    void reset() {
+        tracking = "";
+        lastJump.clear();
+        fresh.clear();
+        dispenses.clear();
     }
 
     private Objectives.Objective current() {
@@ -298,9 +347,68 @@ final class ChallengeListener implements Listener {
             tracking = id;
             lastJump.clear();
             fresh.clear();
-            mobDrops.clear();
             dispenses.clear();
         }
+    }
+
+    private static List<FreshPickup.Stack> stacks(List<Item> items) {
+        List<FreshPickup.Stack> out = new ArrayList<>();
+        for (Item item : items) {
+            out.add(FreshPickup.Stack.of(item.getItemStack()));
+        }
+        return out;
+    }
+
+    private static List<FreshPickup.Stack> stacksOf(List<ItemStack> items) {
+        List<FreshPickup.Stack> out = new ArrayList<>();
+        for (ItemStack stack : items) {
+            out.add(FreshPickup.Stack.of(stack));
+        }
+        return out;
+    }
+
+    /** Equipment and inventory. Not loot. */
+    private static List<FreshPickup.Stack> carried(Entity entity) {
+        List<FreshPickup.Stack> out = new ArrayList<>();
+        if (entity instanceof LivingEntity living) {
+            EntityEquipment equipment = living.getEquipment();
+            if (equipment != null) {
+                add(out, equipment.getItemInMainHand());
+                add(out, equipment.getItemInOffHand());
+                for (ItemStack piece : equipment.getArmorContents()) {
+                    add(out, piece);
+                }
+            }
+        }
+        if (entity instanceof ItemFrame frame) {
+            add(out, frame.getItem());
+        }
+        if (entity instanceof InventoryHolder holder && holder.getInventory() != null) {
+            for (ItemStack stack : holder.getInventory().getContents()) {
+                add(out, stack);
+            }
+        }
+        return out;
+    }
+
+    private static void add(List<FreshPickup.Stack> out, ItemStack stack) {
+        FreshPickup.Stack one = FreshPickup.Stack.of(stack);
+        if (one != null) {
+            out.add(one);
+        }
+    }
+
+    private static boolean matches(List<FreshPickup.Stack> carried, ItemStack drop) {
+        FreshPickup.Stack one = FreshPickup.Stack.of(drop);
+        if (one == null) {
+            return false;
+        }
+        for (FreshPickup.Stack stack : carried) {
+            if (stack != null && one.material().equals(stack.material())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void mark(List<Spot> spots, Block block) {

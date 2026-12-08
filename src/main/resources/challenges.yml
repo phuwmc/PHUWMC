@@ -113,11 +113,14 @@ challenges:
   cobblestone:
     enabled: true
     type: collect
-    # Picking the item up off the ground. Only items that appeared after the challenge
-    # started count, and only from a block the player broke or a mob drop.
-    # A stack you dropped, another player's drop, a chest broken before or during the
-    # challenge, and anything a dropper or dispenser shot out do not count.
-    # /give and taking the stack straight from a chest do not count either.
+    # Picking the item up off the ground, and only after this challenge started.
+    # A block's own drop counts (the cobblestone from mining cobblestone). Anything a
+    # block was storing does not: chests, copper chests, furnaces, pots, shelves,
+    # lecterns, jukeboxes, campfires, brushable blocks, and the other holders.
+    # A mob's loot-table drop counts (a chicken's feathers). Equipment, inventory,
+    # item frames, armor stands, chest boats and chest minecarts do not.
+    # A stack you dropped, another player's drop, a dispenser, and /give do not either.
+    # Progress and those allowed items are forgotten when the challenge ends.
     item: cobblestone
     count: 16
   fish:

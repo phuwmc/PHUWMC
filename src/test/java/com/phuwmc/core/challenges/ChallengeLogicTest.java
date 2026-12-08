@@ -5,7 +5,6 @@ import com.phuwmc.core.core.Currency;
 import com.phuwmc.core.core.Durations;
 import com.phuwmc.core.core.Glyphs;
 import com.phuwmc.core.core.Text;
-import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
@@ -203,9 +202,11 @@ class ChallengeLogicTest {
         assertFalse(ChallengeJumps.counts(false, false, true, false, false), "a minecart or other vehicle");
         assertFalse(ChallengeJumps.counts(false, false, false, true, false), "a ladder");
         assertFalse(ChallengeJumps.counts(false, false, false, false, true), "water or lava");
-        assertTrue(ChallengeJumps.firstOfPair(null, 1_000, 250));
-        assertFalse(ChallengeJumps.firstOfPair(1_000L, 1_200, 250), "the jump event and the statistic are one jump");
-        assertTrue(ChallengeJumps.firstOfPair(1_000L, 1_250, 250), "a later jump counts again");
+        assertTrue(ChallengeJumps.firstOfPair(null, 100));
+        assertFalse(ChallengeJumps.firstOfPair(100, 100), "the jump event and the statistic on the same tick are one jump");
+        assertFalse(ChallengeJumps.firstOfPair(100, 101), "the statistic on the next tick is still that jump");
+        assertTrue(ChallengeJumps.firstOfPair(100, 102), "a jump two ticks later counts again");
+        assertTrue(ChallengeJumps.firstOfPair(100, 104), "a ceiling tap a few ticks later counts");
     }
 
     @Test
@@ -233,16 +234,53 @@ class ChallengeLogicTest {
         assertFalse(fresh.counts(spilled), "a chest broken before or during the challenge");
         assertFalse(fresh.counts(dispensed), "a dropper or dispenser");
         fresh.clear();
-        assertFalse(fresh.counts(mined), "the next challenge starts with an empty allow-list");
-        assertTrue(FreshPickup.storedContainer(Material.CHEST));
-        assertTrue(FreshPickup.storedContainer(Material.TRAPPED_CHEST));
-        assertTrue(FreshPickup.storedContainer(Material.BARREL));
-        assertTrue(FreshPickup.storedContainer(Material.WHITE_SHULKER_BOX));
-        assertTrue(FreshPickup.storedContainer(Material.HOPPER));
-        assertTrue(FreshPickup.storedContainer(Material.DROPPER));
-        assertTrue(FreshPickup.storedContainer(Material.DISPENSER));
-        assertFalse(FreshPickup.storedContainer(Material.COBBLESTONE));
-        assertFalse(FreshPickup.storedContainer(null));
+        assertFalse(fresh.counts(mined), "stopping and starting again forgets items from the last challenge");
+    }
+
+    @Test
+    void storedItemsAreNotTheBlocksOwnDrop() {
+        FreshPickup.Stack cobble = new FreshPickup.Stack("COBBLESTONE", 2);
+        FreshPickup.Stack furnace = new FreshPickup.Stack("FURNACE", 1);
+        FreshPickup.Stack pot = new FreshPickup.Stack("DECORATED_POT", 1);
+        FreshPickup.Stack copperChest = new FreshPickup.Stack("COPPER_CHEST", 1);
+        FreshPickup.Stack shelf = new FreshPickup.Stack("OAK_SHELF", 1);
+        boolean[] fromFurnace = FreshPickup.notCovered(List.of(cobble), List.of(cobble, furnace));
+        assertFalse(fromFurnace[0], "cobblestone that was inside the furnace");
+        assertTrue(fromFurnace[1], "the furnace item is the block's own drop");
+        boolean[] fromPot = FreshPickup.notCovered(List.of(cobble), List.of(cobble, pot));
+        assertFalse(fromPot[0]);
+        assertTrue(fromPot[1]);
+        boolean[] fromChest = FreshPickup.notCovered(List.of(cobble), List.of(cobble, copperChest));
+        assertFalse(fromChest[0], "a copper chest spills its contents");
+        assertTrue(fromChest[1]);
+        boolean[] fromShelf = FreshPickup.notCovered(List.of(cobble), List.of(cobble, shelf));
+        assertFalse(fromShelf[0]);
+        assertTrue(fromShelf[1]);
+        boolean[] mined = FreshPickup.notCovered(List.of(), List.of(cobble));
+        assertTrue(mined[0], "cobblestone from the block itself");
+        boolean[] unread = FreshPickup.notCovered(null, List.of(cobble));
+        assertTrue(unread[0]);
+    }
+
+    @Test
+    void lootDropsSkipWhatTheMobWasCarrying() {
+        FreshPickup.Stack flesh = new FreshPickup.Stack("ROTTEN_FLESH", 1);
+        FreshPickup.Stack cobble = new FreshPickup.Stack("COBBLESTONE", 16);
+        FreshPickup.Stack feather = new FreshPickup.Stack("FEATHER", 2);
+        FreshPickup.Stack chicken = new FreshPickup.Stack("CHICKEN", 1);
+        boolean[] zombie = FreshPickup.notCovered(List.of(cobble), List.of(flesh, cobble));
+        assertTrue(zombie[0], "rotten flesh is the loot table");
+        assertFalse(zombie[1], "cobblestone the zombie picked up is equipment");
+        boolean[] bird = FreshPickup.notCovered(List.of(), List.of(feather, chicken));
+        assertTrue(bird[0]);
+        assertTrue(bird[1], "a chicken's own drops still count");
+        boolean[] stand = FreshPickup.notCovered(List.of(cobble), List.of(cobble));
+        assertFalse(stand[0], "an armor stand only drops what it was wearing");
+        assertFalse(FreshPickup.livingDropCounts(false, false, false, false), "an item frame");
+        assertFalse(FreshPickup.livingDropCounts(true, true, false, false), "an armor stand");
+        assertFalse(FreshPickup.livingDropCounts(false, false, true, false), "a chest boat or chest minecart");
+        assertFalse(FreshPickup.livingDropCounts(true, false, false, true), "something the mob was holding");
+        assertTrue(FreshPickup.livingDropCounts(true, false, false, false), "a chicken laying an egg");
     }
 
     @Test

@@ -627,7 +627,7 @@ public final class ModerationGui {
                 Placeholder.component("level", levels == null ? Component.text("-") : Text.parse(levels.tagFor(info.level()))),
                 Placeholder.unparsed("playtime", Durations.format(info.playtimeMs())),
                 Placeholder.unparsed("coins", economy != null ? economy.number(info.coins()) : String.valueOf(info.coins())),
-                            com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", info.coins()),
+                            com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", info.coins(), plugin.packLoaded(viewer)),
                 Placeholder.parsed("status", status(id)),
                 Placeholder.unparsed("warnings", String.valueOf(info.counts()[Type.WARN.ordinal()])),
                 Placeholder.unparsed("punishments", String.valueOf(info.counts()[info.counts().length - 1])),
@@ -636,7 +636,8 @@ public final class ModerationGui {
                 Placeholder.unparsed("team", plugin.teams() == null || plugin.teams().teamName(id).isEmpty() ? "none"
                         : plugin.teams().teamName(id)));
         Menu menu = new Menu(viewer, 6, title("player", Placeholder.unparsed("player", target.name())));
-        menu.set(4, Items.head(id, target.name(), "<white><bold>" + Text.escape(target.name()), settings.playerInfo(), tags),
+        menu.set(4, Items.head(id, target.name(), "<white><bold>" + Text.escape(target.name()), settings.playerInfo(),
+                plugin.packLoaded(viewer), tags),
                 (p, c) -> openPlayer(p, target));
 
         boolean mayAct = m.service().mayAct(viewer, id);

@@ -45,13 +45,13 @@ A definition in `challenges.yml` names a type. Adding another objective of an ex
 | `oak-logs` | `break` | 10 `oak_log` | Breaking that block. Stripped logs are not included. |
 | `hunt` | `kill` | 1 `hostile` | The player's kill of an `Enemy` (zombie, skeleton, creeper, and the other hostile mobs). A named entity type can replace `hostile`. |
 | `diamond-pickaxe` | `craft` | 1 `diamond_pickaxe` | Taking that recipe's result. A shift-click counts the crafts the grid could make; if the grid is already empty, it counts one. |
-| `cobblestone` | `collect` | 16 `cobblestone` | Picking up an item that spawned after the challenge started, from a non-container block a player broke or from a mob drop. Thrown items, another player's drop, container spills (including a chest broken before the challenge), dispensed items, `/give`, and taking a stack from a chest do not count. |
+| `cobblestone` | `collect` | 16 `cobblestone` | Picking up an item that spawned after this challenge started. The block's own drop counts; anything that block was storing does not (any inventory holder, plus campfires and brushable blocks). A mob's loot-table drop counts; equipment, inventory, item frames, armor stands, chest boats and chest minecarts do not. Thrown items, dispensed items, `/give`, and taking a stack from a chest do not count. The allow-list and progress are cleared when the challenge starts and when it ends. |
 | `fish` | `fish` | 1 of cod, salmon, pufferfish, tropical fish | A successful catch of one of those items. Junk does not count. `any` counts every successful catch. |
 | `travel` | `travel` | 100 | Horizontal distance, on foot or swimming or elytra. One move longer than `travel-max-step` (16 blocks) is a teleport and does not count. Vehicles do not count (`travel-vehicles: false`). |
 
 `count` is fixed. Optional `min` and `max` roll the number when the challenge starts. Optional `weight` (default 1) biases which enabled challenge is picked. Eligible players are in `modes` (default survival and adventure) and, if `worlds` is not empty, in one of those worlds. Spectators never compete. Progress is per player and starts at zero when the challenge starts; joining late is allowed. Disconnecting keeps progress for a rejoin during the same challenge.
 
-A jump is Paper's player-jump event, with the vanilla JUMP statistic (an increase of exactly 1) as a second signal. Both paths use the same checks, and the two are collapsed within 250ms so one jump counts once. Flight, elytra, vehicles, ladders and liquids are ignored on both. A larger statistic jump is ignored, because that is a stat sync rather than many jumps.
+A jump is Paper's player-jump event, with the vanilla JUMP statistic (an increase of exactly 1) as a second signal. Both paths use the same checks, and the two are the same jump only on the same server tick or the next one. Flight, elytra, vehicles, ladders and liquids are ignored on both. A larger statistic jump is ignored, because that is a stat sync rather than many jumps.
 
 ## Rewards
 

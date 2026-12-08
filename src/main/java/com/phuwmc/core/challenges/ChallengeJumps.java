@@ -14,8 +14,15 @@ public final class ChallengeJumps {
         return !flying && !gliding && !vehicle && !climbing && !liquid;
     }
 
-    /** The jump event and the jump statistic are one jump when they arrive inside this window. */
-    public static boolean firstOfPair(Long previousMs, long nowMs, long windowMs) {
-        return previousMs == null || nowMs - previousMs >= windowMs;
+    /**
+     * The jump event and the jump statistic are one jump only when they land on the same
+     * server tick or the next one. A later jump, even a few ticks later, counts again.
+     */
+    public static boolean firstOfPair(Integer previousTick, int nowTick) {
+        if (previousTick == null) {
+            return true;
+        }
+        int delta = nowTick - previousTick;
+        return delta < 0 || delta > 1;
     }
 }

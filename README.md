@@ -1678,11 +1678,11 @@ One challenge is open at a time. It starts on its own, the first eligible player
 
 | id | What the first player has to do |
 |---|---|
-| `jump` | Jump 20 times. Flight, elytra, vehicles, ladders and water do not count, on both the jump and the statistic. One jump counts once. |
+| `jump` | Jump 20 times. Flight, elytra, vehicles, ladders and water do not count, on both the jump and the statistic. Those two signals are one jump only on the same server tick or the next one. |
 | `oak-logs` | Break 10 oak logs. Stripped logs do not count unless you add them. |
 | `hunt` | Kill one hostile mob. Name a mob (`zombie`) instead of `hostile` to require that mob. |
 | `diamond-pickaxe` | Craft one diamond pickaxe. A shift-click counts every pickaxe the grid can make. |
-| `cobblestone` | Pick up 16 cobblestone that appeared after the challenge started, from a block a player broke or a mob drop. A stack you dropped, another player's drop, a chest broken before or during the challenge, and items from a dropper or dispenser do not count. `/give` and taking it straight from a chest do not count either. |
+| `cobblestone` | Pick up 16 cobblestone that appeared after this challenge started. A block's own drop counts, and a mob's loot-table drop counts. Items stored in a block (chest, copper chest, furnace, pot, shelf, and the other holders), equipment, item frames, armor stands, chest boats, another player's drop, a dispenser, and `/give` do not. Progress does not carry into the next challenge. |
 | `fish` | Catch one fish (cod, salmon, pufferfish or tropical fish). Junk does not count. `any` counts every successful catch. |
 | `travel` | Travel 100 blocks horizontally, on foot, swimming or with an elytra. A move longer than `travel-max-step` (16) is a teleport and does not count. Boats and minecarts do not count unless `travel-vehicles` is true. |
 

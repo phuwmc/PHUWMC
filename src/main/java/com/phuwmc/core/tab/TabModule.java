@@ -148,7 +148,7 @@ public final class TabModule extends Module implements Listener {
             if (afkFormat != null) {
                 format = afkFormat;
             }
-            name = Text.parse(plugin.placeholders().apply(format, player));
+            name = Text.parse(plugin.placeholders().apply(format, player), plugin.packLoaded(player));
             if (before == null || !name.equals(before.name())) {
                 player.playerListName(name);
             }
@@ -164,7 +164,7 @@ public final class TabModule extends Module implements Listener {
         if (!section.enabled()) {
             return Component.empty();
         }
-        return Text.parse(plugin.placeholders().apply(String.join("\n", section.currentFrame()), player));
+        return Text.parse(plugin.placeholders().apply(String.join("\n", section.currentFrame()), player), plugin.packLoaded(player));
     }
 
     private void reset(Player player) {

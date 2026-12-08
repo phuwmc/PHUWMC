@@ -400,10 +400,11 @@ public final class TeamsModule extends Module implements Listener {
                 case DONE -> {
                     boolean charged = balance >= 0;
                     plugin.getLogger().info("[Teams] " + p.getName() + " teleported to " + name + (charged ? " for " + cost + " coin(s)." : "."));
+                    boolean pack = plugin.packLoaded(p);
                     plugin.messages().send(p, charged ? "teams.tp-done-paid" : "teams.tp-done", Placeholder.unparsed("player", name),
-                            EconomyModule.amountTag("cost", cost), EconomyModule.amountTag("balance", Math.max(0, balance)));
+                            EconomyModule.amountTag("cost", cost, pack), EconomyModule.amountTag("balance", Math.max(0, balance), pack));
                 }
-                case NO_COINS -> plugin.messages().send(p, "teams.tp-no-coins", EconomyModule.amountTag("cost", cost));
+                case NO_COINS -> plugin.messages().send(p, "teams.tp-no-coins", EconomyModule.amountTag("cost", cost, plugin.packLoaded(p)));
                 case NO_DESTINATION, LEFT -> plugin.messages().send(p, "teams.tp-cancelled-target");
                 case FAILED -> plugin.messages().send(p, "teams.tp-failed");
                 case ERROR -> plugin.messages().send(p, "command-error");
@@ -747,7 +748,8 @@ public final class TeamsModule extends Module implements Listener {
                         Placeholder.unparsed("max", String.valueOf(m.settings().maxMembers())),
                         Placeholder.component("list", Text.parse(String.join("<gray>, ", names))),
                         Placeholder.unparsed("level", mine == null ? "-" : String.format(Locale.ROOT, "%.1f", mine.averageLevel())),
-                        EconomyModule.amountTag("coins", mine == null ? 0 : Math.round(mine.averageCoins())),
+                        EconomyModule.amountTag("coins", mine == null ? 0 : Math.round(mine.averageCoins()),
+                                sender instanceof Player viewer && plugin.packLoaded(viewer)),
                         Placeholder.unparsed("score", mine == null ? "-" : com.phuwmc.core.core.Currency.number(mine.score())),
                         Placeholder.unparsed("place", place == 0 ? "-" : "#" + place));
             }));
@@ -798,7 +800,7 @@ public final class TeamsModule extends Module implements Listener {
             }
             messages().send(p, "teams.tp-started", Placeholder.unparsed("player", target.getName()),
                     Placeholder.unparsed("seconds", String.valueOf(s.tpSeconds())),
-                    EconomyModule.amountTag("cost", s.tpCost()));
+                    EconomyModule.amountTag("cost", s.tpCost(), plugin.packLoaded(p)));
             UUID targetId = target.getUniqueId();
             String targetName = target.getName();
             plugin.teleports().countdown(p, s.tpSeconds(), s.tpMaxMove(),
@@ -882,7 +884,8 @@ public final class TeamsModule extends Module implements Listener {
                     messages().send(sender, "teams.top-line", Placeholder.unparsed("place", String.valueOf(i + 1)),
                             Placeholder.unparsed("team", x.name()), Placeholder.unparsed("members", String.valueOf(x.members())),
                             Placeholder.unparsed("level", String.format(Locale.ROOT, "%.1f", x.averageLevel())),
-                            EconomyModule.amountTag("coins", Math.round(x.averageCoins())),
+                            EconomyModule.amountTag("coins", Math.round(x.averageCoins()),
+                                    sender instanceof Player viewer && plugin.packLoaded(viewer)),
                             Placeholder.unparsed("score", com.phuwmc.core.core.Currency.number(x.score())));
                 }
                 if (sender instanceof Player pl) {
