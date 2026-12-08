@@ -1,0 +1,138 @@
+// Custom death messages (death-messages.yml), played by bots on the CI server.
+//   node death-bot.js <out.json> <server dir>
+// Diver dies in several ways (fall, lava, /kill, a named zombie, a creeper, another player with a
+// diamond sword); every death must give exactly one message, from death-messages.yml, never Minecraft's.
+const mineflayer = require("mineflayer");
+const fs = require("fs");
+const net = require("net");
+
+const OUT = process.argv[2];
+const SERVER = process.argv[3];
+const result = { errors: [], messages: [], deaths: {} };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function rcon(command) {
+  return new Promise((resolve) => {
+    const sock = net.connect(25576, "127.0.0.1");
+    const packet = (id, type, body) => {
+      const b = Buffer.from(body, "utf8");
+      const buf = Buffer.alloc(14 + b.length);
+      buf.writeInt32LE(10 + b.length, 0);
+      buf.writeInt32LE(id, 4);
+      buf.writeInt32LE(type, 8);
+      b.copy(buf, 12);
+      return buf;
+    };
+    let got = Buffer.alloc(0), authed = false;
+    const done = (v) => {
+      try { sock.destroy(); } catch (e) { /* already closed */ }
+      resolve(v == null ? "" : String(v).replace(/§./g, ""));
+    };
+    setTimeout(() => done(""), 8000);
+    sock.on("connect", () => sock.write(packet(1, 3, "bottest")));
+    sock.on("data", (d) => {
+      got = Buffer.concat([got, d]);
+      while (got.length >= 4 && got.length >= got.readInt32LE(0) + 4) {
+        const len = got.readInt32LE(0), id = got.readInt32LE(4);
+        const body = got.slice(12, 4 + len - 2).toString("utf8");
+        got = got.slice(4 + len);
+        if (!authed) {
+          if (id === -1) return done("");
+          authed = true;
+          sock.write(packet(2, 2, command));
+        } else return done(body);
+      }
+    });
+    sock.on("error", (e) => { result.errors.push("rcon: " + e.message); done(""); });
+  });
+}
+
+function count(part) {
+  return result.messages.filter((m) => m.includes(part)).length;
+}
+
+async function waitFor(part, extra, ms) {
+  const before = count(part);
+  const deadline = Date.now() + ms;
+  while (Date.now() < deadline && count(part) < before + extra) await sleep(200);
+  return count(part) >= before + extra;
+}
+
+
+function finish(bots) {
+  try { fs.writeFileSync(OUT, JSON.stringify(result, null, 2)); } catch (e) { /* the shell reports a missing file */ }
+  for (const b of bots) { try { b.quit(); } catch (e) { /* already gone */ } }
+  setTimeout(() => process.exit(0), 300);
+}
+
+function join(name, onMessage) {
+  return new Promise((resolve) => {
+    const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline",
+      version: process.env.BOT_VERSION || "1.21.4", hideErrors: false });
+    if (onMessage) bot.on("messagestr", onMessage);
+    bot.on("error", (e) => result.errors.push(name + ": " + e.message));
+    bot.on("kicked", (r) => result.errors.push(name + " kicked " + (typeof r === "string" ? r : JSON.stringify(r))));
+    bot.once("login", () => { bot.physicsEnabled = false; });
+    bot.once("spawn", () => resolve(bot));
+    setTimeout(() => resolve(bot), 20000);
+  });
+}
+
+// Every chat line Diver gets after a death that mentions Diver.
+async function die(key, commands, wait = 3000) {
+  // Away from spawn (spawn protection would stop the damage); a respawn puts Diver back at spawn.
+  await rcon("tp Diver 300.5 -60 300.5");
+  await sleep(700);
+  const before = result.messages.length;
+  for (const c of commands) result.deaths[key + ":rcon"] = (result.deaths[key + ":rcon"] || "") + await rcon(c);
+  await sleep(wait);
+  result.deaths[key] = result.messages.slice(before).filter((m) => m.includes("Diver"));
+  await sleep(1500); // respawned
+}
+
+(async () => {
+  let diver, slayer;
+  try {
+    diver = await join("Diver", (m) => result.messages.push(m));
+    slayer = await join("Slayer");
+    await sleep(2500);
+    await rcon("forceload add 300 300");
+    await rcon("gamerule show_death_messages true");
+    await rcon("gamerule showDeathMessages true");
+    for (const p of ["Diver", "Slayer"]) {
+      await rcon("gamemode survival " + p);
+      await rcon("tp " + p + " 300.5 -60 300.5");
+    }
+    await sleep(1000);
+    await die("fall", ["damage Diver 1000 minecraft:fall"]);
+    await die("lava", ["damage Diver 1000 minecraft:lava"]);
+    await die("kill", ["kill Diver"]);
+    await rcon("summon minecraft:zombie 303 -60 300 {NoAI:1b,PersistenceRequired:1b,CustomName:\"Gravekeeper\"}");
+    await sleep(500);
+    await die("zombie", ["damage Diver 1000 minecraft:mob_attack by @e[type=minecraft:zombie,limit=1,sort=nearest,x=300,y=-60,z=300]"]);
+    await rcon("summon minecraft:creeper 297 -60 300 {NoAI:1b,PersistenceRequired:1b}");
+    await sleep(500);
+    await die("creeper", ["damage Diver 1000 minecraft:explosion by @e[type=minecraft:creeper,limit=1,sort=nearest,x=300,y=-60,z=300]"]);
+    await rcon("item replace entity Slayer weapon.mainhand with minecraft:diamond_sword");
+    await sleep(500);
+    await die("player", ["damage Diver 1000 minecraft:player_attack by Slayer"]);
+    // Glyphs, HEX and {death_cause} from an edited file, applied with a reload (no restart).
+    if (SERVER) {
+      const path = SERVER + "/plugins/PHUWMC/death-messages.yml";
+      const original = fs.readFileSync(path, "utf8");
+      fs.writeFileSync(path, original.replace(
+        /  kill:\n    name: "\/kill"\n    damage-types: \[generic_kill\]\n    messages:\n      - .*\n/,
+        '  kill:\n    name: "the kill command"\n    damage-types: [generic_kill]\n    messages:\n      - "<#FF00AA>:swords: {player} was erased by {death_cause}"\n'));
+      result.reload = await rcon("deathmessages reload");
+      await die("edited", ["kill Diver"]);
+      fs.writeFileSync(path, original);
+      await rcon("deathmessages reload");
+    }
+    await rcon("kill @e[type=minecraft:zombie,x=300,y=-60,z=300,distance=..20]");
+    await rcon("kill @e[type=minecraft:creeper,x=300,y=-60,z=300,distance=..20]");
+  } catch (e) {
+    result.errors.push(String(e && e.stack || e));
+  }
+  finish([diver, slayer].filter(Boolean));
+})();
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 120000);

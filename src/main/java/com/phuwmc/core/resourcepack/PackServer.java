@@ -108,7 +108,7 @@ final class PackServer {
         if (ex != null && (path.equals("/" + extrasName) || path.equals(path(ex, extrasName)))) {
             return ex;
         }
-        if (path.endsWith("/" + extrasName)) {
+        if (path.endsWith("/" + extrasName) && path.length() > extrasName.length() + 2) {
             Object[] o = oldExtras.get(path.substring(1, path.length() - extrasName.length() - 1));
             return o == null ? null : (PackFile) o[0];
         }
@@ -116,7 +116,7 @@ final class PackServer {
         if (now0 != null && (path.equals("/" + PackFile.NAME) || path.equals(path(now0)))) {
             return now0;
         }
-        if (path.endsWith("/" + PackFile.NAME)) {
+        if (path.endsWith("/" + PackFile.NAME) && path.length() > PackFile.NAME.length() + 2) {
             String sha = path.substring(1, path.length() - PackFile.NAME.length() - 1);
             Object[] o = old.get(sha);
             return o == null ? null : (PackFile) o[0];

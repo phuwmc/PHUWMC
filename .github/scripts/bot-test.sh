@@ -190,6 +190,11 @@ NODE_PATH="$ROOT/.bot/node_modules" timeout 480 node "$ROOT/.github/scripts/afk-
 cat afk-pool.json 2>/dev/null
 echo "::endgroup::"
 
+echo "::group::Death messages (death-bot.js)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/death-bot.js" "$SERVER/death-bot.json" "$SERVER" || echo "death bot exited with $?"
+cat death-bot.json 2>/dev/null
+echo "::endgroup::"
+
 echo "::group::Random challenge (a player breaks one oak log)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" "$SERVER" || echo "challenge bot exited with $?"
 cat challenge-bot.json 2>/dev/null
@@ -490,6 +495,25 @@ check(ch.get("denied") is True, "a Guest is refused /challenge start, stop and r
 check(ch.get("autoStarted") is True, "a challenge starts on its own after the configured delay")
 check(ch.get("timedOut") is True, "a challenge nobody finishes says it ended with no winner")
 check(ch.get("commandRan") is True or "won the command reward" in log2, "a command reward runs once, as console, for the winner")
+try:
+    dm = json.load(open("death-bot.json"))
+except Exception as e:
+    dm = {"error": str(e), "deaths": {}}
+d = dm.get("deaths", {})
+print("death bot:", json.dumps(d, ensure_ascii=False)[:3000], dm.get("errors"))
+def one(key, pattern):
+    lines = d.get(key) or []
+    return len(lines) == 1 and re.search(pattern, lines[0]) is not None
+VANILLA = re.compile(r"Diver (hit the ground too hard|fell from a high place|tried to swim in lava|was killed|was slain by|was blown up by|blew up|fell out of the world)")
+check(one("fall", r"Diver (met the ground at full speed|forgot their parachute|found out gravity always wins)"), "a fall death shows one of the fall messages from death-messages.yml, once")
+check(one("lava", r"Diver (went for a dip in the lava|became one with the lava)"), "a lava death shows a lava message, once")
+check(one("kill", r"Diver was removed from existence"), "/kill shows the kill category's message")
+check(one("zombie", r"Diver (was hunted down by|was no match for) Gravekeeper"), "a named mob's kill uses the mob category with {killer} = its name")
+check(one("creeper", r"Diver (got too close to a Creeper|heard a hiss)"), "a creeper's explosion uses the creeper's own lines (mobs: creeper)")
+check(one("player", r"(Diver was taken down by Slayer wielding|Slayer defeated Diver with|Diver lost a duel to Slayer)"), "a player kill uses the PvP category with {killer}")
+check(any("Diamond Sword" in l for l in d.get("player") or []) or one("player", r"lost a duel"), "{weapon} is the killer's held item (Diamond Sword)")
+check(one("edited", r"\u2694 Diver was erased by the kill command") or one("edited", r"[\ue000-\uf8ff] Diver was erased by the kill command"), "an edited death-messages.yml applies after /deathmessages reload: a :glyph:, HEX and {death_cause}")
+check(not any(VANILLA.search(l) for v in d.values() if isinstance(v, list) for l in v), "Minecraft's own death messages never appear (no double messages)")
 print("named checks:", named)
 sys.exit(1 if fail else 0)
 PY

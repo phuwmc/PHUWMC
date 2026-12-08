@@ -310,6 +310,8 @@ rc4 "ban Tester 2d griefing" "mute Tester 1h spamming chat" "warn Tester be nice
     "vanish" "unmute Tester" "unfreeze Tester" "phuwmc reload moderation"
 # Removed commands: one /mod for the menus (no /moderation, /modmenu, /staffmenu), no /history or /modlog
 # (history is in the menus), no /whisper (/msg, /tell, /w, /m stay).
+rc4 "deathmessages list" "deathmessages test fall" "deathmessages test player Herobrine" "deathmessages test nope" \
+    "deathmessages test all" "deathmessages reload"
 OUTRM="$PWD/rcon-removed.txt"; : > "$OUTRM"
 for c in "moderation" "modmenu" "staffmenu" "history Tester" "modlog Tester" "whisper Nobody hi"; do
   echo "== $c" >> "$OUTRM"; python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$c" >> "$OUTRM" 2>&1
@@ -525,7 +527,7 @@ check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "brandin
 check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
 check "grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the PHUWMC red (#ED1C43) from branding.yml"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud studiolink challenges; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud studiolink challenges deathmessages; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -729,6 +731,12 @@ check "grep -q 'Banned Tester for 9d 0h 0m: griefing again' '$OUT4'" "combined d
 check "grep -q 'Unbanned Tester' '$OUT4' && grep -q \"Tester isn't banned\" '$OUT4'" "/unban, and a clear reply when there is nothing to lift"
 check "grep -q 'Muted Tester permanently: bad' '$OUT4'" "no time = permanent (console/Admin)"
 cat "$OUTRM"
+sed 's/§.//g' "$OUT4" > out4-plain.txt
+check "grep -q 'Death messages' out4-plain.txt && grep -q 'fall' out4-plain.txt && grep -q 'Fall damage' out4-plain.txt && grep -q 'creeper' out4-plain.txt" "/deathmessages list shows the categories from death-messages.yml and the mobs with their own lines"
+check "grep -qE 'Steve (met the ground at full speed|forgot their parachute|found out gravity always wins|was knocked off a ledge by)' out4-plain.txt" "/deathmessages test fall shows a random fall message with {player} filled in"
+check "grep -qE '(Steve was taken down by Herobrine wielding|Herobrine defeated Steve with|Steve lost a duel to Herobrine)' out4-plain.txt" "/deathmessages test player <killer> fills in {killer} and {weapon}"
+check "grep -q 'There is no category called nope' out4-plain.txt && grep -q 'Reloaded death-messages.yml' out4-plain.txt" "an unknown category is explained, and /deathmessages reload works"
+check "[ -f plugins/PHUWMC/death-messages.yml ]" "death-messages.yml is created"
 check "[ \$(grep -c 'Unknown or incomplete command' '$OUTRM') -ge 6 ]" "/moderation, /modmenu, /staffmenu, /history, /modlog and /whisper are gone (one /mod for staff)"
 check "grep -q 'Type /banish confirm' '$OUT4' && grep -q 'Banished Helper: rank set to Guest' '$OUT4' && grep -q 'no banish waiting' '$OUT4'" "/banish asks for confirmation, runs once, and resets the rank"
 check "grep -A2 '22222222-2222-4222-8222-222222222222' plugins/PHUWMC/data/players.yml | grep -q 'rank: guest'" "banish changes the rank through the rank system (players.yml)"

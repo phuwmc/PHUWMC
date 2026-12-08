@@ -773,3 +773,20 @@ challenges:
   reward-command: "%xp% XP and a bonus reward"
   reward-command-only: "a bonus reward"
   reward-none: "nothing"
+
+# /deathmessages (death-messages.yml)
+death-messages:
+  reloaded:
+    style: success
+    text: "Reloaded death-messages.yml: <white><count></white> categories."
+  reload-failed:
+    style: error
+    text: "death-messages.yml has an error, so the old messages are still used. See the console."
+  list-header: "<brand><bold>Death messages</bold></brand> <gray>(/deathmessages test <category>)"
+  list-line: "<highlight><category></highlight> <dark_gray>-</dark_gray> <gray><name>, <white><count></white> message(s) <dark_gray>[<types>]"
+  list-mobs: "<gray>Mobs with their own lines: <white><mobs>"
+  unknown-category:
+    style: error
+    text: "There is no category called <white><category></white>. Categories: <categories>"
+  test-line: "<dark_gray>[test: <category>]"
+  test-empty: "<gray>Category <white><category></white> has no messages (Minecraft's message is used)."

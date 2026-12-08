@@ -329,6 +329,9 @@ permissions:
   phuwmc.glyphs:
     description: /glyphs - every glyph in the resource pack, click to copy (Admins)
     default: op
+  phuwmc.deathmessages:
+    description: /deathmessages - test, list and reload the custom death messages
+    default: op
   phuwmc.tpa:
     description: /tpa, /tpahere, /tpaccept, /tpdeny, /tpacancel, /tptoggle
     default: true

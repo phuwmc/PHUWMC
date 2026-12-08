@@ -1,0 +1,182 @@
+# ==============================================================
+#  PHUWMC Core - death messages
+# ==============================================================
+# Apply changes with /phuwmc reload deathmessages (or /deathmessages reload). No restart needed.
+#
+# These replace Minecraft's death messages. There is still exactly one message per death:
+# it goes to everyone, the console logs it, and chat bridges such as DiscordSRV see it.
+# Turn the whole feature off in config.yml (modules: deathmessages: false) to get Minecraft's back.
+#
+# Each category below has several messages; one is picked at random each time (never the
+# same one twice in a row). Write them like any PHUWMC text:
+#   - colours and HEX: <red>, <#FF5555>, <gradient:#ff0000:#ffaa00>...</gradient>
+#   - glyphs from your resource pack: :skull: or <glyph:skull> (see /glyphs). Players without the
+#     pack see the glyphs.yml symbol instead, never an empty box.
+#   - ordinary Unicode symbols: ☠ ⚔ ♨ ✦
+#   - PHUWMC placeholders for the player who died: %rank_prefix%, %player_name_colored% ...
+#   - {player}       the player who died
+#     {killer}       the player or mob responsible (a named mob shows its name)
+#     {weapon}       what the killer was holding (hover to see the item), or no-weapon below
+#     {death_cause}  the category's name, e.g. "Fall damage"
+#
+# How a death is sorted:
+#   1. Killed by a player: "player" (melee) or "player-ranged" (arrows, tridents...).
+#   2. Killed by a mob: its own lines under "mobs:" if it has some, else "mob" or "mob-ranged".
+#   3. Anything else: the category whose damage-types has the death's damage type. If a player or
+#      mob is to blame (knocked off a cliff, pushed into lava), its "with-killer" lines are used.
+#   4. Nothing matched: "other".
+# Damage types are Minecraft's names (https://minecraft.wiki/w/Damage_type), without "minecraft:".
+#
+# Try them in game: /deathmessages test <category|all> [killer]    List: /deathmessages list
+
+# A category with no messages: true keeps Minecraft's message for it, false shows nothing.
+vanilla-when-empty: true
+# {weapon} when the killer holds nothing.
+no-weapon: "their bare hands"
+# {killer} when there is nobody to blame (only used if you put {killer} in a message that can happen alone).
+unknown-killer: "something"
+
+categories:
+  player:
+    name: "PvP"
+    damage-types: [player_attack, mace_smash, thorns, generic]
+    messages:
+      - "<gray>☠ <white>{player}</white> was taken down by <red>{killer}</red> wielding <yellow>{weapon}</yellow>"
+      - "<gray>⚔ <red>{killer}</red> defeated <white>{player}</white> with <yellow>{weapon}</yellow>"
+      - "<gray>☠ <white>{player}</white> lost a duel to <red>{killer}</red>"
+  player-ranged:
+    name: "PvP (ranged)"
+    damage-types: [arrow, trident, thrown, fireworks, fireball, wind_charge, mob_projectile]
+    messages:
+      - "<gray>➶ <white>{player}</white> took an arrow from <red>{killer}</red> and their <yellow>{weapon}</yellow>"
+      - "<gray>➶ <red>{killer}</red> sniped <white>{player}</white> from afar"
+  mob:
+    name: "Mobs"
+    damage-types: [mob_attack, mob_attack_no_aggro, sting, sonic_boom, thorns, generic]
+    messages:
+      - "<gray>☠ <white>{player}</white> was hunted down by <red>{killer}</red>"
+      - "<gray>☠ <white>{player}</white> was no match for <red>{killer}</red>"
+  mob-ranged:
+    name: "Mobs (ranged)"
+    damage-types: [arrow, trident, mob_projectile, spit, fireball, unattributed_fireball, wither_skull, thrown, wind_charge]
+    messages:
+      - "<gray>➶ <white>{player}</white> was picked off by <red>{killer}</red>"
+      - "<gray>➶ <white>{player}</white> couldn't dodge <red>{killer}</red>"
+  fall:
+    name: "Fall damage"
+    damage-types: [fall, ender_pearl]
+    messages:
+      - "<gray>☠ <white>{player}</white> met the ground at full speed"
+      - "<gray>☠ <white>{player}</white> forgot their parachute"
+      - "<gray>☠ <white>{player}</white> found out gravity always wins"
+    with-killer:
+      - "<gray>☠ <white>{player}</white> was knocked off a ledge by <red>{killer}</red>"
+  drowning:
+    name: "Drowning"
+    damage-types: [drown, dry_out]
+    messages:
+      - "<gray>≈ <white>{player}</white> forgot to come up for air"
+      - "<gray>≈ <white>{player}</white> is sleeping with the fishes"
+    with-killer:
+      - "<gray>≈ <white>{player}</white> drowned while escaping <red>{killer}</red>"
+  lava:
+    name: "Lava"
+    damage-types: [lava]
+    messages:
+      - "<gray>♨ <white>{player}</white> went for a dip in the lava"
+      - "<gray>♨ <white>{player}</white> became one with the lava"
+    with-killer:
+      - "<gray>♨ <white>{player}</white> was pushed into lava by <red>{killer}</red>"
+  fire:
+    name: "Fire"
+    damage-types: [in_fire, on_fire, campfire, hot_floor]
+    messages:
+      - "<gray>♨ <white>{player}</white> got a little too toasty"
+      - "<gray>♨ <white>{player}</white> was cooked well done"
+    with-killer:
+      - "<gray>♨ <white>{player}</white> was set ablaze by <red>{killer}</red>"
+  explosion:
+    name: "Explosion"
+    damage-types: [explosion, player_explosion, bad_respawn_point, fireworks]
+    messages:
+      - "<gray>✸ <white>{player}</white> went out with a bang"
+      - "<gray>✸ <white>{player}</white> was scattered across the landscape"
+    with-killer:
+      - "<gray>✸ <white>{player}</white> was blown up by <red>{killer}</red>"
+  void:
+    name: "The void"
+    damage-types: [out_of_world, outside_border]
+    messages:
+      - "<gray>☠ <white>{player}</white> stared into the void, and it stared back"
+      - "<gray>☠ <white>{player}</white> was swallowed by the void"
+    with-killer:
+      - "<gray>☠ <white>{player}</white> was knocked into the void by <red>{killer}</red>"
+  suffocation:
+    name: "Suffocation"
+    damage-types: [in_wall, cramming]
+    messages:
+      - "<gray>☠ <white>{player}</white> tried to become one with the wall"
+      - "<gray>☠ <white>{player}</white> was squeezed out of existence"
+  starvation:
+    name: "Starvation"
+    damage-types: [starve]
+    messages:
+      - "<gray>☠ <white>{player}</white> ran out of snacks"
+      - "<gray>☠ <white>{player}</white> forgot to eat"
+  freezing:
+    name: "Freezing"
+    damage-types: [freeze]
+    messages:
+      - "<gray>❄ <white>{player}</white> turned into an ice sculpture"
+  lightning:
+    name: "Lightning"
+    damage-types: [lightning_bolt]
+    messages:
+      - "<gray>⚡ <white>{player}</white> was smitten by the sky"
+  magic:
+    name: "Magic"
+    damage-types: [magic, indirect_magic, wither, dragon_breath]
+    messages:
+      - "<gray>✦ <white>{player}</white> was undone by dark magic"
+      - "<gray>✦ <white>{player}</white> faded into dust"
+    with-killer:
+      - "<gray>✦ <white>{player}</white> was cursed by <red>{killer}</red>"
+  prickle:
+    name: "Cactus and berry bushes"
+    damage-types: [cactus, sweet_berry_bush]
+    messages:
+      - "<gray>✱ <white>{player}</white> hugged a cactus"
+    with-killer:
+      - "<gray>✱ <white>{player}</white> walked into a cactus while escaping <red>{killer}</red>"
+  falling-block:
+    name: "Falling blocks"
+    damage-types: [falling_block, falling_anvil, falling_stalactite, stalagmite]
+    messages:
+      - "<gray>☠ <white>{player}</white> was flattened from above"
+      - "<gray>☠ <white>{player}</white> should have looked up"
+  kinetic:
+    name: "Flying into a wall"
+    damage-types: [fly_into_wall]
+    messages:
+      - "<gray>☠ <white>{player}</white> forgot how to brake"
+  kill:
+    name: "/kill"
+    damage-types: [generic_kill]
+    messages:
+      - "<gray>☠ <white>{player}</white> was removed from existence"
+  other:
+    name: "Other"
+    damage-types: []
+    messages:
+      - "<gray>☠ <white>{player}</white> met an unfortunate end"
+    with-killer:
+      - "<gray>☠ <white>{player}</white> met their end because of <red>{killer}</red>"
+
+# Optional: lines for one kind of mob, used for anything it kills (a creeper's explosion too).
+# The key is the mob's id: zombie, creeper, warden, ender_dragon ...
+mobs:
+  creeper:
+    - "<gray>✸ <white>{player}</white> got too close to a <green>Creeper</green>"
+    - "<gray>✸ <white>{player}</white> heard a hiss... and then nothing"
+  warden:
+    - "<gray>☠ <white>{player}</white> woke the <dark_aqua>Warden</dark_aqua>"
