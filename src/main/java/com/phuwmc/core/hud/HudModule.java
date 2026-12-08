@@ -151,9 +151,9 @@ public final class HudModule extends Module implements Listener {
         return text.replace("%logo%", "%" + com.phuwmc.core.resourcepack.ResourcePackModule.HUD_LOGO + "%");
     }
 
-    private Component renderLine(String text, Player p) {
+    private Component renderLine(String text, Player p, boolean packLoaded) {
         return Text.parse(plugin.placeholders().apply(oneLine(text), p).replace("\n", "").replace("<newline>", "").replace("<br>", ""),
-                plugin.packLoaded(p));
+                packLoaded);
     }
 
     // ---- Drawing ----------------------------------------------------------------------------
@@ -201,7 +201,8 @@ public final class HudModule extends Module implements Listener {
         if (fresh || ticks % preset.frameTicks() == 0) {
             List<String> frames = preset.titleFrames();
             String frame = frames.isEmpty() ? "" : frames.get((int) ((ticks / preset.frameTicks()) % frames.size()));
-            b.objective.displayName(renderLine(frame, p));
+            // The title is the server logo. It stays the pack character; the lines below follow the player's pack.
+            b.objective.displayName(renderLine(frame, p, true));
         }
         if (!fresh && !redraw) {
             return;
@@ -211,7 +212,7 @@ public final class HudModule extends Module implements Listener {
         for (int i = 0; i < lines.size(); i++) {
             var score = b.objective.getScore("line" + i);
             score.setScore(lines.size() - i);
-            score.customName(renderLine(lines.get(i), p));
+            score.customName(renderLine(lines.get(i), p, plugin.packLoaded(p)));
         }
         for (int i = lines.size(); i < b.lines; i++) {
             b.scoreboard.resetScores("line" + i);
