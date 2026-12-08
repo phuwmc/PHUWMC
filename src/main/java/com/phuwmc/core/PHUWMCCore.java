@@ -12,6 +12,7 @@ import com.phuwmc.core.playtime.PlaytimeModule;
 import com.phuwmc.core.moderation.ModerationCommands;
 import com.phuwmc.core.moderation.ModerationModule;
 import com.phuwmc.core.core.AsyncWriter;
+import com.phuwmc.core.core.BundledConfigs;
 import com.phuwmc.core.core.ColorSpec;
 import com.phuwmc.core.core.ConfigFile;
 import com.phuwmc.core.core.CoreCommand;
@@ -87,9 +88,10 @@ public final class PHUWMCCore extends JavaPlugin {
         writer = new AsyncWriter(getLogger());
         placeholders = new Placeholders(this);
         Sounds.init(this);
-        for (String name : List.of("config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
-                "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-                "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml", "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml", "moderation-gui.yml", "announcements.yml", "teams.yml", "ambient-sounds.yml", "locator.yml", "hud.yml", "studio-link.yml")) {
+        // rules.yml may copy custom rules out of an old spawn.yml the first time it is created.
+        // That has to happen before saveDefault, which would otherwise write the bundled file and skip the copy.
+        com.phuwmc.core.verify.VerificationModule.migrateRules(this);
+        for (String name : BundledConfigs.FILES) {
             new ConfigFile(this, name).saveDefault();
         }
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);

@@ -84,6 +84,21 @@ cp "$ROOT/src/main/resources/upgrades/discord-link/commands.yml" plugins/PHUWMC/
 cp "$ROOT/src/main/resources/upgrades/coin-glyph/first-join.yml" plugins/PHUWMC/first-join.yml
 grep -v 'coin_gold' "$ROOT/src/main/resources/glyphs.yml" > plugins/PHUWMC/glyphs.yml
 
+# These modules start off, so their YAML has to come from the central saveDefault list
+# rather than from the module. They are switched on again before any check that uses them.
+cp "$ROOT/src/main/resources/config.yml" plugins/PHUWMC/config.yml
+python3 - <<'PY'
+import re
+from pathlib import Path
+p = Path("plugins/PHUWMC/config.yml")
+text = p.read_text()
+for key in ("verification", "sleep", "homes", "back", "graves", "tpa", "portals"):
+    text, n = re.subn(rf'^(\s*{re.escape(key)}:\s*)true\s*$', r'\1false', text, count=1, flags=re.M)
+    if n != 1:
+        raise SystemExit(f"could not switch {key} off in config.yml")
+p.write_text(text)
+PY
+
 # Two players who have "joined before" (offline), for coins, playtime and moderation tests.
 mkdir -p plugins/PHUWMC/data
 cat > plugins/PHUWMC/data/players.yml <<'EOF2'
@@ -171,6 +186,20 @@ players:
   hover: []
   count-text: ""
 EOF2
+
+# The modules switched off above have had their files created. Turn them on for the rest of the run.
+python3 - <<'PY'
+import re
+from pathlib import Path
+p = Path("plugins/PHUWMC/config.yml")
+text = p.read_text()
+for key in ("verification", "sleep", "homes", "back", "graves", "tpa", "portals"):
+    text, n = re.subn(rf'^(\s*{re.escape(key)}:\s*)false\s*$', r'\1true', text, count=1, flags=re.M)
+    if n != 1:
+        raise SystemExit(f"could not switch {key} on in config.yml")
+p.write_text(text)
+PY
+rcon "phuwmc reload"
 
 rcon "resourcepack info" "resourcepack glyphs" "afk" "motd reload" "motd preview" "phuwmc reload nametags" \
      "phuwmc reload afk" "phuwmc reload resourcepack"
@@ -399,7 +428,8 @@ cat "$LOG"
 echo "::endgroup::"
 
 FAIL=0
-check() { if eval "$1"; then echo "PASS: $2"; else echo "::error::FAIL: $2"; FAIL=1; fi; }
+NAMED=0
+check() { if eval "$1"; then echo "PASS: $2"; NAMED=$((NAMED+1)); else echo "::error::FAIL: $2"; FAIL=1; fi; }
 
 check "grep -q 'Enabling PHUWMC' '$LOG'" "plugin enabled"
 check "grep -q 'messages.yml: updated' '$LOG' && grep -q '<brand>PHUWMC</brand>' plugins/PHUWMC/messages.yml" "branding upgrade recolours untouched default messages"
@@ -407,7 +437,7 @@ check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "brandin
 check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
 check "grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the PHUWMC red (#ED1C43) from branding.yml"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels verification antispam community announcements; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud studiolink; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -663,7 +693,14 @@ check "grep -q 'Waiting: hud.yml' '$OUT4' && grep -q 'hud.yml applied' '$OUT4' &
 check "ls plugins/PHUWMC/backups/*/hud.yml >/dev/null 2>&1 && cmp -s hud-before.yml \$(ls plugins/PHUWMC/backups/*/hud.yml | head -1)" "the old file is backed up first"
 check "grep -q 'Nothing is waiting from the Creator Studio' '$OUT4'" "nothing is applied twice"
 
-# Voting.
+# verification, sleep, homes, back, graves, tpa and portals were off at startup (their files still
+# have to exist) and were switched on before the checks above. /phuwmc reward is checked further up.
+for m in verification sleep homes back graves tpa portals; do
+  check "grep -q 'Module $m: disabled in config.yml' '$LOG' && grep -qE '$m.*: started' '$OUT'" "module $m was off at startup and is switched on before the other checks"
+done
+for f in back.yml graves.yml homes.yml portals.yml rules.yml sleep.yml tpa.yml verification.yml; do
+  check "[ -f plugins/PHUWMC/$f ]" "$f exists after startup even though its module started off"
+done
 
 # Moderation menus (the clicking itself is in the bot test).
 check "[ -f plugins/PHUWMC/moderation-gui.yml ]" "moderation-gui.yml is created"
@@ -672,4 +709,5 @@ check "grep -qiE 'only players|must be a player|in game' '$OUT4'" "/moderation f
 check "python3 -c \"import re,sys; t=open('db-levels.txt').read(); m=re.search(r'via \\((\\d+), (\\d+)\\)', t); sys.exit(0 if m and int(m.group(1))>0 and m.group(1)==m.group(2) else 1)\"" "every command-made punishment is recorded as coming from a command"
 check "[ \$(grep -cE '(antispam|community).*: ok' '$OUT4') -ge 2 ]" "anti-spam and community rewards reload cleanly"
 
+echo "named checks: $NAMED"
 exit $FAIL
