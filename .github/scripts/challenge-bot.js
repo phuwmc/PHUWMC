@@ -98,6 +98,57 @@ function nudge() {
   });
 }
 
+async function placeOak() {
+  await rcon("setblock 203 -60 0 stone");
+  await rcon("item replace entity Jumper weapon.mainhand with oak_log");
+  await sleep(300);
+  const ref = bot.blockAt(new Vec3(203, -60, 0));
+  if (!ref || ref.name === "air") {
+    result.placeError = "stone was not loaded";
+    return false;
+  }
+  try {
+    await bot.placeBlock(ref, new Vec3(1, 0, 0));
+  } catch (e) {
+    result.placeError = String(e && e.message || e);
+    return false;
+  }
+  await sleep(400);
+  const placed = bot.blockAt(new Vec3(204, -60, 0));
+  result.placedBlock = placed ? placed.name : "missing";
+  if (!placed || placed.name !== "oak_log") return false;
+  try { await bot.dig(placed); } catch (e) { result.placeError = "dig " + (e && e.message || e); return false; }
+  return true;
+}
+
+async function partialCobble() {
+  await rcon("challenge start cobblestone");
+  await sleep(500);
+  for (let i = 0; i < 36; i++) await rcon("item replace entity Jumper container." + i + " with dirt 64");
+  await rcon("item replace entity Jumper weapon.mainhand with wooden_pickaxe");
+  for (let i = 0; i < 16; i++) {
+    await rcon("setblock 201 -60 0 cobblestone");
+    await sleep(200);
+    const block = bot.blockAt(new Vec3(201, -60, 0));
+    if (block && block.name !== "air") {
+      try { await bot.dig(block); } catch (e) { result.partialError = String(e && e.message || e); }
+    }
+  }
+  await sleep(800);
+  await rcon("item replace entity Jumper container.0 with cobblestone 63");
+  await sleep(800);
+  bot.chat("/challenge");
+  const first = await waitFor("1/20", 1, 4000);
+  await rcon("item replace entity Jumper container.0 with cobblestone 63");
+  await sleep(800);
+  bot.chat("/challenge");
+  const second = await waitFor("2/20", 1, 4000);
+  const jumped = count("16/20") > 0 || count("15/20") > 0;
+  result.partial = first && second && !jumped ? 2 : 0;
+  result.partialDetail = { first, second, jumped };
+  await rcon("challenge stop");
+}
+
 async function breakLog(options) {
   const nudgeFirst = !options || options.nudge !== false;
   await rcon("setblock 202 -60 0 oak_log");
@@ -147,11 +198,16 @@ bot.once("spawn", async () => {
         && count("won the challenge") === winsBefore;
     await rcon("gamemode survival Jumper");
     await sleep(400);
+    const winsAtPlace = count("won the challenge");
+    const placed = await placeOak();
+    await sleep(600);
+    result.placeIgnored = placed && count("won the challenge") === winsAtPlace;
     await breakLog();
     await waitFor("won the challenge", 1, 8000);
     await sleep(1000);
     result.coinsAfter = await rcon("coins Jumper");
     result.level = await rcon("level Jumper");
+    await partialCobble();
 
     // A short clock: it must open by itself, then end with no winner, then a command reward.
     if (SERVER) {
@@ -193,4 +249,4 @@ challenges:
   }
   finish(bot);
 });
-setTimeout(() => { result.errors.push("timed out"); finish(bot); }, 140000);
+setTimeout(() => { result.errors.push("timed out"); finish(bot); }, 190000);

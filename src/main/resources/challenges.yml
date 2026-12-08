@@ -114,6 +114,8 @@ challenges:
     enabled: true
     type: collect
     # Picking the item up off the ground, and only after this challenge started.
+    # A partial pickup counts only what entered the inventory. A block a player placed
+    # during this challenge does not count when it is broken.
     # A block's own drop counts (the cobblestone from mining cobblestone). Anything a
     # block was storing does not: chests, copper chests, furnaces, pots, shelves,
     # lecterns, jukeboxes, campfires, brushable blocks, and the other holders.

@@ -74,7 +74,11 @@ public final class Currency {
         if (text == null || !text.contains("<coin>")) {
             return text;
         }
-        return text.replace("<coin>", symbolFor(packLoaded));
+        String symbol = symbolFor(packLoaded);
+        if (symbol.isEmpty()) {
+            return text.replace("<coin> ", "").replace(" <coin>", "").replace("<coin>", "");
+        }
+        return text.replace("<coin>", symbol);
     }
 
     public static String number(long n) {

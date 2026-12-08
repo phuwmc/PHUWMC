@@ -208,8 +208,8 @@ public final class Glyphs {
 
     /**
      * Same as {@link #expandShortcodes(String)}, but a player without the pack never receives
-     * a private-use pack character. They see the glyphs.yml symbol, or the :name: shortcode
-     * when there is no safe symbol.
+     * a private-use pack character. They see the glyphs.yml symbol. A shortcode with no
+     * symbol stays as typed, for every player.
      */
     public static String expandShortcodes(String text, boolean packLoaded) {
         State current = state;
@@ -218,7 +218,7 @@ public final class Glyphs {
             return text;
         }
         if (current.glyphs().isEmpty() && syms.isEmpty()) {
-            return packLoaded ? text : SHORTCODE.matcher(text).replaceAll("");
+            return text;
         }
         Matcher matcher = SHORTCODE.matcher(text);
         StringBuilder out = new StringBuilder(text.length());
@@ -232,10 +232,8 @@ public final class Glyphs {
                 replacement = "<glyph:" + name + ">";
             } else if (symbol != null && (packLoaded || !containsPrivateUse(symbol))) {
                 replacement = symbol;
-            } else if (packLoaded) {
-                replacement = matcher.group();
             } else {
-                replacement = "";
+                replacement = matcher.group();
             }
             matcher.appendReplacement(out, Matcher.quoteReplacement(replacement));
         }

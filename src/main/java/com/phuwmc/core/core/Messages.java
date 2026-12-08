@@ -77,7 +77,8 @@ public final class Messages {
         // <prefix> = the main prefix, <prefix:staff> = a named one (unknown names fall back to the main one).
         this.prefixTag = TagResolver.resolver("prefix", (args, ctx) -> {
             String name = args.hasNext() ? args.pop().value().toLowerCase(Locale.ROOT) : DEFAULT_STYLE;
-            return Tag.selfClosingInserting(Text.parse(prefixes.getOrDefault(name, prefixes.getOrDefault(DEFAULT_STYLE, ""))));
+            return Tag.selfClosingInserting(Text.parse(
+                    prefixes.getOrDefault(name, prefixes.getOrDefault(DEFAULT_STYLE, "")), Text.packNow()));
         });
     }
 

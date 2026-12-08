@@ -75,12 +75,12 @@ class CurrencyTest {
     }
 
     @Test
-    void aPlayerWithoutThePackNeverSeesARawShortcode() {
+    void unknownShortcodesStayAndKnownGlyphsUseTheFallback() {
         Glyphs.update(Map.of("clock", "\uE010", "logo_hud", "\uE8FE"), Key.key("phuwmc", "ranks"));
         Glyphs.updateSymbols(Map.of("check", "✔", "users", "☺"));
         String plain = Text.plain(Text.parse(":clock: :users: :check: :missing: <click:run_command:'/banish confirm'>go</click>", false));
-        assertFalse(plain.contains(":clock:"), plain);
-        assertFalse(plain.contains(":missing:"), plain);
+        assertTrue(plain.contains(":clock:"), plain);
+        assertTrue(plain.contains(":missing:"), plain);
         assertTrue(plain.contains("go"), plain);
         assertFalse(plain.contains("\uE010"), plain);
         assertFalse(plain.contains("\uE8FE"), plain);
@@ -92,6 +92,12 @@ class CurrencyTest {
 
     @Test
     void customFormatAndNoSymbol() {
+        Glyphs.update(Map.of("coin_gold", "\uE009"), Key.key("phuwmc", "ranks"));
+        Glyphs.updateSymbols(Map.of());
+        Currency.update("<white>:coin_gold:</white>", "<symbol> <amount> <name>", "Coin", "Coins", "");
+        String bare = Text.plain(Text.parse(Currency.display(5), false));
+        assertFalse(bare.startsWith(" "), bare);
+        assertTrue(bare.startsWith("5"), bare);
         Currency.update("", "<amount> <name>", "Gem", "Gems");
         assertEquals("3 Gems", Text.plain(Text.parse(Currency.display(3))));
         Currency.update("$", "<symbol><amount>", "Dollar", "Dollars");

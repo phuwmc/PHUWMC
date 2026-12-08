@@ -43,7 +43,7 @@ final class ChallengeCommand extends CoreCommand {
                 }
                 ReloadResult result = module.reload();
                 messages().send(sender, result == ReloadResult.FAILED ? "challenges.reload-failed" : "challenges.reloaded",
-                        Placeholder.unparsed("count", String.valueOf(module.settings().challenges().size())),
+                        Placeholder.unparsed("count", String.valueOf(module.settings().enabledChallenges().size())),
                         Placeholder.unparsed("warnings", result == ReloadResult.SUCCESS ? "" : " (with warnings, see the console)"));
             }
             default -> messages().sendList(sender, "challenges.help");

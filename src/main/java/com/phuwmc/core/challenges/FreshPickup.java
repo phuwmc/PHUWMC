@@ -75,6 +75,33 @@ public final class FreshPickup {
         return allowed(itemEntityId) > 0;
     }
 
+    /** Items that moved into an inventory. {@code remaining} is what stayed on the ground. */
+    public static int picked(int stackAmount, int remaining) {
+        return Math.max(0, stackAmount - Math.max(0, remaining));
+    }
+
+    /**
+     * Credits up to {@code requested} from this entity and remembers what is left, so a later
+     * pickup of the same pile cannot count the same items again.
+     */
+    public int take(UUID itemEntityId, int requested) {
+        if (itemEntityId == null || requested <= 0) {
+            return 0;
+        }
+        int have = allowed(itemEntityId);
+        int used = Math.min(have, requested);
+        if (used <= 0) {
+            return 0;
+        }
+        int left = have - used;
+        if (left <= 0) {
+            amounts.remove(itemEntityId);
+        } else {
+            amounts.put(itemEntityId, left);
+        }
+        return used;
+    }
+
     /**
      * One item entity absorbs another. The survivor keeps the sum of what each side was
      * allowed to count, and nothing that was refused.

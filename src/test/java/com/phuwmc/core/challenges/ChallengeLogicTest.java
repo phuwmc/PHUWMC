@@ -295,6 +295,32 @@ class ChallengeLogicTest {
     }
 
     @Test
+    void aPartialPickupCreditsOnlyWhatEnteredTheInventory() {
+        FreshPickup fresh = new FreshPickup();
+        UUID pile = UUID.randomUUID();
+        fresh.allow(pile, 16);
+        assertEquals(1, FreshPickup.picked(16, 15));
+        assertEquals(1, fresh.take(pile, FreshPickup.picked(16, 15)));
+        assertEquals(15, fresh.allowed(pile));
+        assertEquals(1, fresh.take(pile, FreshPickup.picked(15, 14)));
+        assertEquals(14, fresh.allowed(pile));
+        assertEquals(0, fresh.take(pile, FreshPickup.picked(14, 14)));
+        assertEquals(14, fresh.allowed(pile));
+    }
+
+    @Test
+    void aBlockPlacedDuringTheRoundDoesNotCountWhenBroken() {
+        PlacedBlocks placed = new PlacedBlocks();
+        assertFalse(placed.contains("world", 1, 2, 3));
+        placed.add("World", 1, 2, 3);
+        assertTrue(placed.contains("world", 1, 2, 3));
+        assertFalse(placed.contains("world", 1, 2, 4));
+        placed.clear();
+        assertFalse(placed.contains("world", 1, 2, 3));
+        assertEquals(0, placed.size());
+    }
+
+    @Test
     void lootDropsSkipWhatTheMobWasCarrying() {
         FreshPickup.Stack flesh = new FreshPickup.Stack("ROTTEN_FLESH", 1);
         FreshPickup.Stack cobble = new FreshPickup.Stack("COBBLESTONE", 16);

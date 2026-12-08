@@ -148,7 +148,8 @@ public final class TabModule extends Module implements Listener {
             if (afkFormat != null) {
                 format = afkFormat;
             }
-            name = Text.parse(plugin.placeholders().apply(format, player), plugin.packLoaded(player));
+            // One name is sent to every viewer, so it uses the fallback instead of this player's pack.
+            name = Text.parse(plugin.placeholders().apply(format, player), false);
             if (before == null || !name.equals(before.name())) {
                 player.playerListName(name);
             }

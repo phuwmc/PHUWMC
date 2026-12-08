@@ -20,6 +20,7 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -65,6 +66,7 @@ final class ChallengeListener implements Listener {
     private final Map<UUID, Integer> lastJump = new HashMap<>();
     /** Recent dispenser shots, so a spawned item with no thrower can be refused. */
     private final List<Spot> dispenses = new ArrayList<>();
+    private final PlacedBlocks placed = new PlacedBlocks();
     private String tracking;
 
     private record Spot(UUID world, int x, int y, int z, int tick) {
@@ -114,8 +116,21 @@ final class ChallengeListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent event) {
+        Objectives.Objective objective = current();
+        if (objective == null || !("break".equals(objective.type()) || "collect".equals(objective.type()))) {
+            return;
+        }
+        Block block = event.getBlockPlaced();
+        if (!targets(objective, block.getType().name())) {
+            return;
+        }
+        placed.add(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
-        if (!watching("break")) {
+        if (!watching("break") || placedBlock(event.getBlock())) {
             return;
         }
         module.offer(event.getPlayer(), signal("break", event.getBlock().getType(), 1));
@@ -150,6 +165,12 @@ final class ChallengeListener implements Listener {
         }
         List<Item> items = event.getItems();
         BlockState state = event.getBlockState();
+        if (placedBlock(event.getBlock())) {
+            for (Item item : items) {
+                fresh.deny(item.getUniqueId());
+            }
+            return;
+        }
         List<FreshPickup.Stack> stored = FreshPickup.holdsItems(state) ? FreshPickup.stored(state) : List.of();
         if (stored == null) {
             for (Item item : items) {
@@ -251,12 +272,11 @@ final class ChallengeListener implements Listener {
             return;
         }
         Item dropped = event.getItem();
-        int allowed = fresh.allowed(dropped.getUniqueId());
-        if (allowed <= 0) {
+        ItemStack stack = dropped.getItemStack();
+        int count = fresh.take(dropped.getUniqueId(), FreshPickup.picked(stack.getAmount(), event.getRemaining()));
+        if (count <= 0) {
             return;
         }
-        ItemStack stack = dropped.getItemStack();
-        int count = Math.min(allowed, stack.getAmount());
         module.offer(player, signal("collect", stack.getType(), count));
     }
 
@@ -272,8 +292,9 @@ final class ChallengeListener implements Listener {
     }
 
     /**
-     * HIGHEST, not MONITOR: protection plugins cancel earlier, and the grid still
-     * has its ingredients here, which a shift-click needs in order to count.
+     * HIGHEST, not MONITOR. ignoreCancelled still drops crafts a protection plugin
+     * cancelled. MONITOR runs after the grid has been emptied, so a shift-click can
+     * no longer be counted from the ingredients that were there.
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCraft(CraftItemEvent event) {
@@ -331,6 +352,7 @@ final class ChallengeListener implements Listener {
         lastJump.clear();
         fresh.clear();
         dispenses.clear();
+        placed.clear();
     }
 
     private Objectives.Objective current() {
@@ -351,7 +373,26 @@ final class ChallengeListener implements Listener {
             lastJump.clear();
             fresh.clear();
             dispenses.clear();
+            placed.clear();
         }
+    }
+
+    private boolean placedBlock(Block block) {
+        return block != null && block.getWorld() != null
+                && placed.contains(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
+    }
+
+    private static boolean targets(Objectives.Objective objective, String materialName) {
+        if (objective.targets() == null || materialName == null) {
+            return false;
+        }
+        String name = materialName.toLowerCase(java.util.Locale.ROOT);
+        for (String target : objective.targets()) {
+            if (target != null && target.equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static List<FreshPickup.Stack> stacks(List<Item> items) {

@@ -88,6 +88,11 @@ challenges:
     type: break
     blocks: [oak_log]
     count: 1
+  cobblestone:
+    enabled: true
+    type: collect
+    item: cobblestone
+    count: 20
 EOF
 
 # Faster community rewards for the test: 5 messages instead of 50.
@@ -168,7 +173,7 @@ cat gameplay-b.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::Random challenge (a player breaks one oak log)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" "$SERVER" || echo "challenge bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 200 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" "$SERVER" || echo "challenge bot exited with $?"
 cat challenge-bot.json 2>/dev/null
 echo "::endgroup::"
 
@@ -455,6 +460,8 @@ check(any("won the challenge" in m for m in ch.get("messages") or []), "the play
 check(any("oak log" in m for m in ch.get("messages") or []), "that player was told the objective")
 check(ch.get("coinGlyph") is True, "the coin reward in the winner line uses the coin glyph, like /coins")
 check(ch.get("creativeIgnored") is True, "a creative player sees the challenge and breaking a block does not win it")
+check(ch.get("placeIgnored") is True, "breaking an oak log the player placed does not finish the challenge")
+check(ch.get("partial") == 2, "picking up one cobblestone from a mined stack of 16 counts 1, twice")
 check(ch.get("coinFallback") is True, "a client that has not loaded the pack sees the coin fallback, not the private-use glyph")
 check(ch.get("denied") is True, "a Guest is refused /challenge start, stop and reload")
 check(ch.get("autoStarted") is True, "a challenge starts on its own after the configured delay")

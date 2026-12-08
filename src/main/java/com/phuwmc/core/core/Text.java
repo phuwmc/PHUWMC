@@ -26,6 +26,13 @@ public final class Text {
 
     public static final MiniMessage MM = MiniMessage.miniMessage();
 
+    /** The pack flag of the parse currently running, so a nested tag such as <prefix> matches it. */
+    private static final ThreadLocal<Boolean> PACK_NOW = ThreadLocal.withInitial(() -> Boolean.TRUE);
+
+    public static boolean packNow() {
+        return Boolean.TRUE.equals(PACK_NOW.get());
+    }
+
     /** What players with phuwmc.chat.color may use in their own messages: styling only, never click, hover or insert. */
     private static final MiniMessage PLAYER_STYLE = MiniMessage.builder()
             .tags(TagResolver.builder()
@@ -61,14 +68,20 @@ public final class Text {
      * pack character is never included: shortcodes use the glyphs.yml symbol instead.
      */
     public static Component parse(String text, boolean packLoaded, TagResolver... resolvers) {
-        String prepared = Currency.expand(convertLegacy(text == null ? "" : text), packLoaded);
-        prepared = Glyphs.expandShortcodes(prepared, packLoaded);
-        if (!packLoaded) {
-            prepared = Glyphs.stripPrivateUse(prepared);
+        Boolean previous = PACK_NOW.get();
+        PACK_NOW.set(packLoaded);
+        try {
+            String prepared = Currency.expand(convertLegacy(text == null ? "" : text), packLoaded);
+            prepared = Glyphs.expandShortcodes(prepared, packLoaded);
+            if (!packLoaded) {
+                prepared = Glyphs.stripPrivateUse(prepared);
+            }
+            prepared = Branding.expandGradients(prepared);
+            return MM.deserialize(prepared, TagResolver.resolver(TagResolver.resolver(resolvers), coinTag(packLoaded),
+                    Glyphs.resolver(packLoaded), Branding.resolver(), Heads.RESOLVER));
+        } finally {
+            PACK_NOW.set(previous);
         }
-        prepared = Branding.expandGradients(prepared);
-        return MM.deserialize(prepared, TagResolver.resolver(TagResolver.resolver(resolvers), coinTag(packLoaded),
-                Glyphs.resolver(packLoaded), Branding.resolver(), Heads.RESOLVER));
     }
 
     /** {@code <coin>} inside a placeholder, resolved for this viewer. The symbol itself is not parsed as {@code <coin>}. */
