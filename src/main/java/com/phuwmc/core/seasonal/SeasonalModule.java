@@ -131,7 +131,7 @@ public final class SeasonalModule extends Module implements Listener {
                     }
                 }
             }
-            return new Settings(zone, c.string("default-icon"), Map.copyOf(events), c.bool("overlays-enabled"));
+            return new Settings(zone, c.string("default-icon"), java.util.Collections.unmodifiableMap(events), c.bool("overlays-enabled"));
         }
     }
 

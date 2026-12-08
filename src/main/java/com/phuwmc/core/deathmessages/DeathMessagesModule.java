@@ -81,7 +81,7 @@ public final class DeathMessagesModule extends Module implements Listener {
                 }
                 String key = id.toLowerCase(Locale.ROOT);
                 categories.put(key, new Category(key, s.getString("name", id), Set.copyOf(types),
-                        List.copyOf(Cfg.linesFrom(s, "messages")), List.copyOf(Cfg.linesFrom(s, "with-killer"))));
+                        lines(s, "messages"), lines(s, "with-killer")));
             }
             if (!categories.containsKey("other")) {
                 c.warn("death-messages.yml has no \"other\" category; deaths that fit no category keep Minecraft's message.");
@@ -91,14 +91,19 @@ public final class DeathMessagesModule extends Module implements Listener {
                     : c.bundled() == null ? null : c.bundled().getConfigurationSection("mobs");
             if (mobSection != null) {
                 for (String mob : mobSection.getKeys(false)) {
-                    List<String> lines = Cfg.linesFrom(mobSection, mob);
+                    List<String> lines = lines(mobSection, mob);
                     if (!lines.isEmpty()) {
                         mobs.put(mob.toLowerCase(Locale.ROOT).replace("minecraft:", ""), List.copyOf(lines));
                     }
                 }
             }
             return new Settings(c.bool("vanilla-when-empty"), c.string("no-weapon"), c.string("unknown-killer"),
-                    Map.copyOf(categories), Map.copyOf(mobs));
+                    java.util.Collections.unmodifiableMap(categories), java.util.Collections.unmodifiableMap(mobs));
+        }
+
+        private static List<String> lines(ConfigurationSection section, String path) {
+            List<String> l = Cfg.linesFrom(section, path);
+            return l == null ? List.of() : List.copyOf(l);
         }
 
         /** The category for a damage type, not counting the four attacker categories. */
