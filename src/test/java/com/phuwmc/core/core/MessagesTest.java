@@ -12,9 +12,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class MessagesTest {
+public class MessagesTest {
 
-    static Messages load(String user, List<String> warnings) throws Exception {
+    public static Messages load(String user, List<String> warnings) throws Exception {
         YamlConfiguration bundled = YamlConfiguration.loadConfiguration(new File("src/main/resources/messages.yml"));
         YamlConfiguration u = new YamlConfiguration();
         u.loadFromString(user);

@@ -5,6 +5,9 @@ import com.phuwmc.core.core.Currency;
 import com.phuwmc.core.core.Durations;
 import com.phuwmc.core.core.Glyphs;
 import com.phuwmc.core.core.Text;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.Bisected;
+import org.bukkit.block.data.type.Bed;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
@@ -315,27 +318,79 @@ class ChallengeLogicTest {
     @Test
     void aBlockPlacedDuringTheRoundDoesNotCountWhenBroken() {
         PlacedBlocks placed = new PlacedBlocks();
-        assertFalse(placed.contains("world", 1, 2, 3));
-        placed.add("World", 1, 2, 3);
-        assertTrue(placed.contains("world", 1, 2, 3));
-        assertFalse(placed.contains("world", 1, 2, 4));
+        UUID world = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        UUID other = UUID.fromString("22222222-2222-2222-2222-222222222222");
+        assertFalse(placed.contains(world, 1, 2, 3));
+        placed.add(world, 1, 2, 3);
+        assertTrue(placed.contains(world, 1, 2, 3));
+        assertFalse(placed.contains(other, 1, 2, 3), "the same coordinates in another world are a different block");
+        assertTrue(PlacedBlocks.key(world, 1, 2, 3).startsWith(world.toString()));
+        assertFalse(placed.contains(world, 1, 2, 4));
         placed.clear();
-        assertFalse(placed.contains("world", 1, 2, 3));
+        assertFalse(placed.contains(world, 1, 2, 3));
         assertEquals(0, placed.size());
-        placed.add("world", 4, 5, 6);
-        placed.remove("world", 4, 5, 6);
-        assertFalse(placed.contains("world", 4, 5, 6), "breaking the block frees the coordinate");
-        placed.add("world", 0, 0, 0);
-        placed.add("world", 1, 0, 0);
-        placed.shift("world", java.util.List.of(new int[] {0, 0, 0}, new int[] {1, 0, 0}, new int[] {9, 0, 0}), 1, 0, 0);
-        assertFalse(placed.contains("world", 0, 0, 0));
-        assertTrue(placed.contains("world", 1, 0, 0), "the block from x=0 moved here");
-        assertTrue(placed.contains("world", 2, 0, 0), "the block from x=1 moved here");
-        assertFalse(placed.contains("world", 9, 0, 0));
-        assertFalse(placed.contains("world", 10, 0, 0));
-        placed.shift("world", java.util.List.of(new int[] {2, 0, 0}), -1, 0, 0);
-        assertFalse(placed.contains("world", 2, 0, 0));
-        assertTrue(placed.contains("world", 1, 0, 0), "a sticky retract pulls it back");
+        placed.add(world, 4, 5, 6);
+        placed.remove(world, 4, 5, 6);
+        assertFalse(placed.contains(world, 4, 5, 6), "breaking the block frees the coordinate");
+    }
+
+    @Test
+    void aStickyPullMovesTheMarkBackAndAChainDoesNotClobber() {
+        PlacedBlocks placed = new PlacedBlocks();
+        UUID world = UUID.randomUUID();
+        placed.add(world, 1, 0, 0);
+        int[] push = ChallengeListener.pistonDelta(BlockFace.EAST);
+        placed.shift(world, List.of(new int[] {1, 0, 0}), push[0], push[1], push[2]);
+        assertFalse(placed.contains(world, 1, 0, 0));
+        assertTrue(placed.contains(world, 2, 0, 0));
+        // Paper's retract event already reports the pull direction.
+        int[] pull = ChallengeListener.pistonDelta(BlockFace.WEST);
+        assertArrayEquals(new int[] {-1, 0, 0}, pull);
+        placed.shift(world, List.of(new int[] {2, 0, 0}), pull[0], pull[1], pull[2]);
+        assertTrue(placed.contains(world, 1, 0, 0), "the placed block is marked where the piston pulled it");
+        assertFalse(placed.contains(world, 2, 0, 0), "the cell it was pushed to is free for a natural block");
+        assertFalse(placed.contains(world, 3, 0, 0));
+
+        placed.clear();
+        placed.add(world, 0, 0, 0);
+        placed.add(world, 1, 0, 0);
+        placed.add(world, 2, 0, 0);
+        placed.shift(world, List.of(new int[] {0, 0, 0}, new int[] {1, 0, 0}, new int[] {2, 0, 0}), 1, 0, 0);
+        assertFalse(placed.contains(world, 0, 0, 0));
+        assertTrue(placed.contains(world, 1, 0, 0));
+        assertTrue(placed.contains(world, 2, 0, 0));
+        assertTrue(placed.contains(world, 3, 0, 0));
+        assertEquals(3, placed.size());
+        placed.shift(world, List.of(new int[] {1, 0, 0}, new int[] {2, 0, 0}, new int[] {3, 0, 0}), -1, 0, 0);
+        assertTrue(placed.contains(world, 0, 0, 0));
+        assertTrue(placed.contains(world, 1, 0, 0));
+        assertTrue(placed.contains(world, 2, 0, 0));
+        assertFalse(placed.contains(world, 3, 0, 0));
+        assertEquals(3, placed.size());
+    }
+
+    @Test
+    void aDoorAndABedMarkBothHalves() {
+        assertArrayEquals(new int[] {0, 1, 0}, ChallengeListener.otherHalfDelta(Bisected.Half.BOTTOM));
+        assertArrayEquals(new int[] {0, -1, 0}, ChallengeListener.otherHalfDelta(Bisected.Half.TOP));
+        assertArrayEquals(new int[] {0, 0, 1}, ChallengeListener.bedOtherHalf(Bed.Part.HEAD, BlockFace.NORTH));
+        assertArrayEquals(new int[] {0, 0, -1}, ChallengeListener.bedOtherHalf(Bed.Part.FOOT, BlockFace.NORTH));
+
+        PlacedBlocks placed = new PlacedBlocks();
+        UUID world = UUID.randomUUID();
+        int[] bottom = {4, 64, 8};
+        int[] doorTop = ChallengeListener.otherHalfDelta(Bisected.Half.BOTTOM);
+        int[] bedFoot = ChallengeListener.bedOtherHalf(Bed.Part.HEAD, BlockFace.NORTH);
+        placed.add(world, bottom[0], bottom[1], bottom[2]);
+        placed.add(world, bottom[0] + doorTop[0], bottom[1] + doorTop[1], bottom[2] + doorTop[2]);
+        placed.add(world, 10, 64, 10);
+        placed.add(world, 10 + bedFoot[0], 64 + bedFoot[1], 10 + bedFoot[2]);
+        assertTrue(placed.contains(world, 4, 64, 8));
+        assertTrue(placed.contains(world, 4, 65, 8), "the upper half of a door is marked too");
+        assertTrue(placed.contains(world, 10, 64, 10));
+        assertTrue(placed.contains(world, 10, 64, 11), "the other half of a bed is marked too");
+        assertFalse(placed.contains(world, 5, 64, 8));
+        assertEquals(4, placed.size());
     }
 
     @Test

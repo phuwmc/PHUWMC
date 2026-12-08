@@ -16,6 +16,8 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.data.Bisected;
+import org.bukkit.block.data.type.Bed;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemFrame;
@@ -24,6 +26,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockFadeEvent;
+import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -130,11 +133,50 @@ final class ChallengeListener implements Listener {
         if (objective == null || !("break".equals(objective.type()) || "collect".equals(objective.type()))) {
             return;
         }
-        Block block = event.getBlockPlaced();
-        if (!targets(objective, block.getType().name())) {
+        if (event instanceof BlockMultiPlaceEvent multi) {
+            // The snapshots are the old blocks (usually air). The live block is what was placed.
+            for (BlockState state : multi.getReplacedBlockStates()) {
+                mark(objective, state.getBlock());
+            }
             return;
         }
-        placed.add(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
+        Block block = event.getBlockPlaced();
+        mark(objective, block);
+        mark(objective, otherHalf(block));
+    }
+
+    /** The other half of a door, tall plant, or bed. Null for an ordinary block. */
+    static Block otherHalf(Block block) {
+        if (block == null) {
+            return null;
+        }
+        var data = block.getBlockData();
+        if (data instanceof Bisected bisected) {
+            int[] delta = otherHalfDelta(bisected.getHalf());
+            return block.getRelative(delta[0], delta[1], delta[2]);
+        }
+        if (data instanceof Bed bed) {
+            int[] delta = bedOtherHalf(bed.getPart(), bed.getFacing());
+            return block.getRelative(delta[0], delta[1], delta[2]);
+        }
+        return null;
+    }
+
+    static int[] otherHalfDelta(Bisected.Half half) {
+        return half == Bisected.Half.TOP ? new int[] {0, -1, 0} : new int[] {0, 1, 0};
+    }
+
+    /** Head's other half is behind it. Foot's other half is the way the bed faces. */
+    static int[] bedOtherHalf(Bed.Part part, BlockFace facing) {
+        BlockFace toward = part == Bed.Part.HEAD ? facing.getOppositeFace() : facing;
+        return new int[] {toward.getModX(), toward.getModY(), toward.getModZ()};
+    }
+
+    private void mark(Objectives.Objective objective, Block block) {
+        if (block == null || block.getWorld() == null || !targets(objective, block.getType().name())) {
+            return;
+        }
+        placed.add(block.getWorld().getUID(), block.getX(), block.getY(), block.getZ());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -145,8 +187,7 @@ final class ChallengeListener implements Listener {
         }
         if (wasPlaced) {
             // The drop event runs after this one, so remember the spot until then.
-            brokenPlaced.add(PlacedBlocks.key(event.getBlock().getWorld().getName(),
-                    event.getBlock().getX(), event.getBlock().getY(), event.getBlock().getZ()));
+            brokenPlaced.add(placedKey(event.getBlock()));
             forget(event.getBlock());
         }
     }
@@ -210,13 +251,23 @@ final class ChallengeListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPistonExtend(BlockPistonExtendEvent event) {
-        shift(event.getBlock(), event.getBlocks(), event.getDirection(), false);
+        // Paper 26.3 sets getDirection() to the way the blocks move, not merely the facing.
+        shift(event.getBlock(), event.getBlocks(), pistonDelta(event.getDirection()));
     }
 
     /** Sticky pistons pull blocks back. A normal piston's retract list is empty. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPistonRetract(BlockPistonRetractEvent event) {
-        shift(event.getBlock(), event.getBlocks(), event.getDirection(), true);
+        // On retract, getDirection() is already the pull direction. Flipping it again
+        // leaves the mark where the block used to be.
+        shift(event.getBlock(), event.getBlocks(), pistonDelta(event.getDirection()));
+    }
+
+    static int[] pistonDelta(BlockFace direction) {
+        if (direction == null) {
+            return new int[] {0, 0, 0};
+        }
+        return new int[] {direction.getModX(), direction.getModY(), direction.getModZ()};
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -438,33 +489,25 @@ final class ChallengeListener implements Listener {
 
     private boolean placedBlock(Block block) {
         return block != null && block.getWorld() != null
-                && placed.contains(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
+                && placed.contains(block.getWorld().getUID(), block.getX(), block.getY(), block.getZ());
     }
 
     private static String placedKey(Block block) {
         if (block == null || block.getWorld() == null) {
             return "";
         }
-        return PlacedBlocks.key(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
+        return PlacedBlocks.key(block.getWorld().getUID(), block.getX(), block.getY(), block.getZ());
     }
 
     private void forget(Block block) {
         if (block != null && block.getWorld() != null) {
-            placed.remove(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
+            placed.remove(block.getWorld().getUID(), block.getX(), block.getY(), block.getZ());
         }
     }
 
-    private void shift(Block piston, java.util.List<Block> blocks, BlockFace direction, boolean retract) {
-        if (piston == null || piston.getWorld() == null || blocks == null || direction == null) {
+    private void shift(Block piston, java.util.List<Block> blocks, int[] delta) {
+        if (piston == null || piston.getWorld() == null || blocks == null || delta == null) {
             return;
-        }
-        int dx = direction.getModX();
-        int dy = direction.getModY();
-        int dz = direction.getModZ();
-        if (retract) {
-            dx = -dx;
-            dy = -dy;
-            dz = -dz;
         }
         java.util.List<int[]> coords = new java.util.ArrayList<>();
         for (Block block : blocks) {
@@ -472,7 +515,7 @@ final class ChallengeListener implements Listener {
                 coords.add(new int[] {block.getX(), block.getY(), block.getZ()});
             }
         }
-        placed.shift(piston.getWorld().getName(), coords, dx, dy, dz);
+        placed.shift(piston.getWorld().getUID(), coords, delta[0], delta[1], delta[2]);
     }
 
     private static boolean targets(Objectives.Objective objective, String materialName) {

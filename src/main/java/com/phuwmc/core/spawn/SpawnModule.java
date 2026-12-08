@@ -7,6 +7,8 @@ import com.phuwmc.core.core.Module;
 import com.phuwmc.core.core.ReloadResult;
 import com.phuwmc.core.core.Sounds;
 import com.phuwmc.core.core.Text;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -261,15 +263,21 @@ public final class SpawnModule extends Module implements Listener {
         Settings s = settings;
         List<String> lines = firstJoin && !s.firstJoinLines().isEmpty() ? s.firstJoinLines() : s.welcomeLines();
         boolean pack = plugin.packLoaded(player);
+        TagResolver prefix = plugin.messages().prefixTag();
         for (String line : lines) {
-            player.sendMessage(Text.parse(plugin.placeholders().apply(line, player), pack));
+            player.sendMessage(renderSpawnText(plugin.placeholders().apply(line, player), pack, prefix));
         }
         if (s.titleEnabled()) {
             player.showTitle(Title.title(
-                    Text.parse(plugin.placeholders().apply(s.title(), player), pack),
-                    Text.parse(plugin.placeholders().apply(s.subtitle(), player), pack),
+                    renderSpawnText(plugin.placeholders().apply(s.title(), player), pack, prefix),
+                    renderSpawnText(plugin.placeholders().apply(s.subtitle(), player), pack, prefix),
                     Title.Times.times(ticks(s.fadeIn()), ticks(s.stay()), ticks(s.fadeOut()))));
         }
+    }
+
+    /** Welcome lines and the join title. {@code <prefix>} uses this player's pack state. */
+    static Component renderSpawnText(String text, boolean packLoaded, TagResolver prefix) {
+        return Text.parse(text, packLoaded, prefix == null ? TagResolver.empty() : prefix);
     }
 
     private static Duration ticks(int ticks) {
