@@ -433,6 +433,12 @@ check(any("\ue8fe" in t and "\n" not in t for t in st), "with the pack, the side
 th = P(ga, "Staffer").get("tabHeader") or ""
 print("Staffer tab header:", repr(th[:200]))
 check("\ue8ff" in th, "with the pack, the tab list header shows the server logo at the top (%logo%)")
+def private_use(text):
+    return any((0xE000 <= ord(ch) <= 0xF8FF) or (0xF0000 <= ord(ch) <= 0xFFFFD) or (0x100000 <= ord(ch) <= 0x10FFFD) for ch in text)
+nb = P(ga, "Newbie")
+declined = "\n".join(nb.get("sidebarTitles") or []) + "\n" + "\n".join(nb.get("sidebar") or []) + "\n" + (nb.get("tabHeader") or "") + "\n" + "\n".join(nb.get("actionbars") or [])
+check(not private_use(declined) and ":clock:" not in declined and ":users:" not in declined,
+      "a player who has not loaded the pack gets no private-use characters or raw shortcodes in the HUD")
 check(any("MOD" in l and "Staffer" in l for l in P(ga, "Staffer").get("sidebar") or []), "the sidebar shows the rank's tag before the name (%rank_prefix%)")
 check("Test passed" in (gb.get("pigInNether") or ""), "an animal goes through the custom portal to the Nether (vanilla travel)")
 check("Test passed" in (gb.get("portalStill") or ""), "the custom portal stays after being used")

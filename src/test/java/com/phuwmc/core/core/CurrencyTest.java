@@ -75,6 +75,20 @@ class CurrencyTest {
     }
 
     @Test
+    void aPlayerWithoutThePackNeverSeesARawShortcode() {
+        Glyphs.update(Map.of("clock", "\uE010", "logo_hud", "\uE8FE"), Key.key("phuwmc", "ranks"));
+        Glyphs.updateSymbols(Map.of("check", "✔", "users", "☺"));
+        String plain = Text.plain(Text.parse(":clock: :users: :check: :missing:", false));
+        assertFalse(plain.contains(":"), plain);
+        assertFalse(plain.contains("\uE010"), plain);
+        assertFalse(plain.contains("\uE8FE"), plain);
+        assertTrue(plain.contains("☺"), plain);
+        assertTrue(plain.contains("✔"), plain);
+        assertEquals("", Text.plain(Glyphs.shown("logo_hud", false)));
+        assertTrue(Text.plain(Glyphs.shown("logo_hud", true)).contains("\uE8FE"));
+    }
+
+    @Test
     void customFormatAndNoSymbol() {
         Currency.update("", "<amount> <name>", "Gem", "Gems");
         assertEquals("3 Gems", Text.plain(Text.parse(Currency.display(3))));

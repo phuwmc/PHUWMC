@@ -244,22 +244,54 @@ class ChallengeLogicTest {
         FreshPickup.Stack pot = new FreshPickup.Stack("DECORATED_POT", 1);
         FreshPickup.Stack copperChest = new FreshPickup.Stack("COPPER_CHEST", 1);
         FreshPickup.Stack shelf = new FreshPickup.Stack("OAK_SHELF", 1);
-        boolean[] fromFurnace = FreshPickup.notCovered(List.of(cobble), List.of(cobble, furnace));
-        assertFalse(fromFurnace[0], "cobblestone that was inside the furnace");
-        assertTrue(fromFurnace[1], "the furnace item is the block's own drop");
-        boolean[] fromPot = FreshPickup.notCovered(List.of(cobble), List.of(cobble, pot));
-        assertFalse(fromPot[0]);
-        assertTrue(fromPot[1]);
-        boolean[] fromChest = FreshPickup.notCovered(List.of(cobble), List.of(cobble, copperChest));
-        assertFalse(fromChest[0], "a copper chest spills its contents");
-        assertTrue(fromChest[1]);
-        boolean[] fromShelf = FreshPickup.notCovered(List.of(cobble), List.of(cobble, shelf));
-        assertFalse(fromShelf[0]);
-        assertTrue(fromShelf[1]);
-        boolean[] mined = FreshPickup.notCovered(List.of(), List.of(cobble));
-        assertTrue(mined[0], "cobblestone from the block itself");
-        boolean[] unread = FreshPickup.notCovered(null, List.of(cobble));
-        assertTrue(unread[0]);
+        int[] fromFurnace = FreshPickup.unmatched(List.of(cobble), List.of(cobble, furnace));
+        assertEquals(0, fromFurnace[0], "cobblestone that was inside the furnace");
+        assertEquals(1, fromFurnace[1], "the furnace item is the block's own drop");
+        int[] fromPot = FreshPickup.unmatched(List.of(cobble), List.of(cobble, pot));
+        assertEquals(0, fromPot[0]);
+        assertEquals(1, fromPot[1]);
+        int[] fromChest = FreshPickup.unmatched(List.of(cobble), List.of(cobble, copperChest));
+        assertEquals(0, fromChest[0], "a copper chest spills its contents");
+        assertEquals(1, fromChest[1]);
+        int[] fromShelf = FreshPickup.unmatched(List.of(cobble), List.of(cobble, shelf));
+        assertEquals(0, fromShelf[0]);
+        assertEquals(1, fromShelf[1]);
+        int[] mined = FreshPickup.unmatched(List.of(), List.of(cobble));
+        assertEquals(2, mined[0], "cobblestone from the block itself");
+        int[] unread = FreshPickup.unmatched(null, List.of(cobble));
+        assertEquals(2, unread[0]);
+    }
+
+    @Test
+    void lootKeepsOnlyTheUnmatchedAmount() {
+        FreshPickup.Stack held = new FreshPickup.Stack("ROTTEN_FLESH", 1);
+        FreshPickup.Stack natural = new FreshPickup.Stack("ROTTEN_FLESH", 2);
+        FreshPickup.Stack one = new FreshPickup.Stack("ROTTEN_FLESH", 1);
+        int[] separate = FreshPickup.unmatched(List.of(held), List.of(natural, one));
+        assertEquals(2, separate[0], "the natural stack");
+        assertEquals(0, separate[1], "the held stack");
+        int[] merged = FreshPickup.unmatched(List.of(held), List.of(new FreshPickup.Stack("ROTTEN_FLESH", 3)));
+        assertEquals(2, merged[0], "a mixed stack counts only the part that was not held");
+        assertEquals(0, FreshPickup.certain(List.of(new FreshPickup.Carried("ROTTEN_FLESH", 1, 0f))).size(),
+                "drop chance 0 never falls, so it is not subtracted");
+        assertEquals(0, FreshPickup.certain(List.of(new FreshPickup.Carried("ROTTEN_FLESH", 1, 0.085f))).size(),
+                "the default chance is not treated as a drop that happened");
+        assertEquals(1, FreshPickup.certain(List.of(new FreshPickup.Carried("ROTTEN_FLESH", 1, 2f))).getFirst().amount());
+        int[] naturalOnly = FreshPickup.unmatched(FreshPickup.certain(List.of(new FreshPickup.Carried("ROTTEN_FLESH", 1, 0f))),
+                List.of(one));
+        assertEquals(1, naturalOnly[0], "one natural drop still counts when the held item did not fall");
+    }
+
+    @Test
+    void aMergedStackCountsOnlyItsAllowedPortion() {
+        FreshPickup fresh = new FreshPickup();
+        UUID loot = UUID.randomUUID();
+        UUID thrown = UUID.randomUUID();
+        fresh.allow(loot, 2);
+        fresh.deny(thrown);
+        fresh.merge(loot, thrown);
+        assertEquals(2, fresh.allowed(thrown), "the thrown stack absorbs the loot but only the loot counts");
+        assertFalse(fresh.counts(loot));
     }
 
     @Test
@@ -268,14 +300,14 @@ class ChallengeLogicTest {
         FreshPickup.Stack cobble = new FreshPickup.Stack("COBBLESTONE", 16);
         FreshPickup.Stack feather = new FreshPickup.Stack("FEATHER", 2);
         FreshPickup.Stack chicken = new FreshPickup.Stack("CHICKEN", 1);
-        boolean[] zombie = FreshPickup.notCovered(List.of(cobble), List.of(flesh, cobble));
-        assertTrue(zombie[0], "rotten flesh is the loot table");
-        assertFalse(zombie[1], "cobblestone the zombie picked up is equipment");
-        boolean[] bird = FreshPickup.notCovered(List.of(), List.of(feather, chicken));
-        assertTrue(bird[0]);
-        assertTrue(bird[1], "a chicken's own drops still count");
-        boolean[] stand = FreshPickup.notCovered(List.of(cobble), List.of(cobble));
-        assertFalse(stand[0], "an armor stand only drops what it was wearing");
+        int[] zombie = FreshPickup.unmatched(List.of(cobble), List.of(flesh, cobble));
+        assertEquals(1, zombie[0], "rotten flesh is the loot table");
+        assertEquals(0, zombie[1], "cobblestone the zombie picked up is equipment");
+        int[] bird = FreshPickup.unmatched(List.of(), List.of(feather, chicken));
+        assertEquals(2, bird[0]);
+        assertEquals(1, bird[1], "a chicken's own drops still count");
+        int[] stand = FreshPickup.unmatched(List.of(cobble), List.of(cobble));
+        assertEquals(0, stand[0], "an armor stand only drops what it was wearing");
         assertFalse(FreshPickup.livingDropCounts(false, false, false, false), "an item frame");
         assertFalse(FreshPickup.livingDropCounts(true, true, false, false), "an armor stand");
         assertFalse(FreshPickup.livingDropCounts(false, false, true, false), "a chest boat or chest minecart");

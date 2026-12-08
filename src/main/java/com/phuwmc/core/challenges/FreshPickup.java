@@ -34,13 +34,24 @@ public final class FreshPickup {
         }
     }
 
-    private final Set<UUID> allowed = new HashSet<>();
+    /** Equipment that may or may not fall, so only a certain drop (chance of 1 or more) is subtracted. */
+    public record Carried(String material, int amount, float dropChance) {
+    }
+
+    private final Map<UUID, Integer> amounts = new HashMap<>();
     private final Set<UUID> denied = new HashSet<>();
 
+    /** The whole stack counts. A later deny still wins. */
     public void allow(UUID itemEntityId) {
-        if (itemEntityId != null && !denied.contains(itemEntityId)) {
-            allowed.add(itemEntityId);
+        allow(itemEntityId, Integer.MAX_VALUE);
+    }
+
+    /** Only this many of the stack count. */
+    public void allow(UUID itemEntityId, int amount) {
+        if (itemEntityId == null || amount <= 0 || denied.contains(itemEntityId)) {
+            return;
         }
+        amounts.put(itemEntityId, amount);
     }
 
     public void deny(UUID itemEntityId) {
@@ -48,15 +59,43 @@ public final class FreshPickup {
             return;
         }
         denied.add(itemEntityId);
-        allowed.remove(itemEntityId);
+        amounts.remove(itemEntityId);
+    }
+
+    /** How many of this item entity may count. Zero when it was never allowed or was denied. */
+    public int allowed(UUID itemEntityId) {
+        if (itemEntityId == null || denied.contains(itemEntityId)) {
+            return 0;
+        }
+        Integer n = amounts.get(itemEntityId);
+        return n == null ? 0 : n;
     }
 
     public boolean counts(UUID itemEntityId) {
-        return itemEntityId != null && allowed.contains(itemEntityId);
+        return allowed(itemEntityId) > 0;
+    }
+
+    /**
+     * One item entity absorbs another. The survivor keeps the sum of what each side was
+     * allowed to count, and nothing that was refused.
+     */
+    public void merge(UUID source, UUID target) {
+        if (target == null) {
+            return;
+        }
+        long sum = (long) allowed(source) + allowed(target);
+        amounts.remove(source);
+        denied.remove(source);
+        if (sum <= 0) {
+            deny(target);
+            return;
+        }
+        denied.remove(target);
+        amounts.put(target, sum > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) sum);
     }
 
     public void clear() {
-        allowed.clear();
+        amounts.clear();
         denied.clear();
     }
 
@@ -96,40 +135,63 @@ public final class FreshPickup {
     }
 
     /**
-     * Which drops are not explained by {@code covered}. For a broken block, covered is what
-     * it stored and the rest is the block's own drop. For a death, covered is equipment and
-     * inventory and the rest is the loot table.
+     * How much of each drop is not explained by {@code covered}. A covered piece is taken off
+     * one stack: an exact stack first, otherwise the unmatched part of a larger stack. The
+     * rest of that stack still counts.
      */
-    public static boolean[] notCovered(List<Stack> covered, List<Stack> drops) {
-        Map<String, Integer> left = new HashMap<>();
-        if (covered != null) {
-            for (Stack stack : covered) {
-                if (stack != null && stack.amount > 0 && stack.material != null) {
-                    left.merge(stack.material, stack.amount, Integer::sum);
-                }
-            }
-        }
-        boolean[] keep = new boolean[drops.size()];
-        for (int i = 0; i < drops.size(); i++) {
+    public static int[] unmatched(List<Stack> covered, List<Stack> drops) {
+        int n = drops.size();
+        int[] left = new int[n];
+        String[] mats = new String[n];
+        for (int i = 0; i < n; i++) {
             Stack drop = drops.get(i);
             if (drop == null || drop.amount <= 0 || drop.material == null) {
                 continue;
             }
-            int have = left.getOrDefault(drop.material, 0);
-            if (have <= 0) {
-                keep[i] = true;
+            left[i] = drop.amount;
+            mats[i] = drop.material;
+        }
+        if (covered == null) {
+            return left;
+        }
+        for (Stack piece : covered) {
+            if (piece == null || piece.amount <= 0 || piece.material == null) {
                 continue;
             }
-            int used = Math.min(have, drop.amount);
-            int remain = have - used;
-            if (remain == 0) {
-                left.remove(drop.material);
-            } else {
-                left.put(drop.material, remain);
+            int exact = -1;
+            int larger = -1;
+            for (int i = 0; i < n; i++) {
+                if (!piece.material.equals(mats[i]) || left[i] < piece.amount) {
+                    continue;
+                }
+                if (left[i] == piece.amount) {
+                    exact = i;
+                    break;
+                }
+                if (larger < 0) {
+                    larger = i;
+                }
             }
-            keep[i] = used < drop.amount;
+            int pick = exact >= 0 ? exact : larger;
+            if (pick >= 0) {
+                left[pick] -= piece.amount;
+            }
         }
-        return keep;
+        return left;
+    }
+
+    /** Equipment that is sure to fall (drop chance of 1 or more). A lower chance is not subtracted. */
+    public static List<Stack> certain(List<Carried> pieces) {
+        List<Stack> out = new ArrayList<>();
+        if (pieces == null) {
+            return out;
+        }
+        for (Carried piece : pieces) {
+            if (piece != null && piece.dropChance >= 1f && piece.amount > 0 && piece.material != null) {
+                out.add(new Stack(piece.material, piece.amount));
+            }
+        }
+        return out;
     }
 
     /**

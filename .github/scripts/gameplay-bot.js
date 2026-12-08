@@ -73,12 +73,20 @@ async function rc(key, command) {
   return r || "";
 }
 
-function join(name) {
+function join(name, acceptPack) {
   return new Promise((resolve) => {
     const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline",
       version: process.env.BOT_VERSION || "1.21.4", hideErrors: false });
     const rec = (result.players[name] = { messages: [], actionbars: [], commands: [] });
     bot.once("login", () => { bot.physicsEnabled = false; });
+    if (acceptPack) {
+      bot._client.on("add_resource_pack", (p) => {
+        const status = (code) => bot._client.write("resource_pack_receive", { uuid: p.uuid, result: code });
+        status(3); // accepted
+        status(4); // downloaded
+        status(0); // successfully loaded
+      });
+    }
     const write = bot._client.write.bind(bot._client);
     bot._client.write = (n, data) => {
       if (n === "position" || n === "position_look" || n === "look" || n === "flying") return;
@@ -142,7 +150,7 @@ function frameOf(inside) {
 async function phaseA() {
   const sleeper = await join("Sleeper");
   const walker = await join("Walker");
-  const staff = await join("Staffer");
+  const staff = await join("Staffer", true);
   await sleep(5000);
   await rc("setup", "tp Sleeper 0.5 -60 -1.5");
   await rc("setup", "tp Walker 3.5 -60 -0.5");

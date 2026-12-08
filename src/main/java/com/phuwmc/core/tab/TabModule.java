@@ -164,8 +164,8 @@ public final class TabModule extends Module implements Listener {
         if (!section.enabled()) {
             return Component.empty();
         }
-        // The header logo is a pack character. Players without the pack still receive it; that is a follow-up.
-        return Text.parse(plugin.placeholders().apply(String.join("\n", section.currentFrame()), player));
+        return Text.parse(plugin.placeholders().apply(String.join("\n", section.currentFrame()), player),
+                plugin.packLoaded(player));
     }
 
     private void reset(Player player) {

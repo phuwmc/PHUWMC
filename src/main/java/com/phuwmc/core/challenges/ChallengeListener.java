@@ -157,12 +157,13 @@ final class ChallengeListener implements Listener {
             }
             return;
         }
-        boolean[] keep = FreshPickup.notCovered(stored, stacks(items));
+        int[] keep = FreshPickup.unmatched(stored, stacks(items));
         for (int i = 0; i < items.size(); i++) {
-            if (keep[i]) {
-                fresh.allow(items.get(i).getUniqueId());
+            Item item = items.get(i);
+            if (keep[i] <= 0) {
+                fresh.deny(item.getUniqueId());
             } else {
-                fresh.deny(items.get(i).getUniqueId());
+                fresh.allow(item.getUniqueId(), keep[i]);
             }
         }
     }
@@ -185,14 +186,15 @@ final class ChallengeListener implements Listener {
             return;
         }
         List<ItemStack> drops = event.getDrops();
-        boolean[] loot = FreshPickup.notCovered(carried(event.getEntity()), stacksOf(drops));
+        int[] loot = FreshPickup.unmatched(FreshPickup.certain(guaranteed(event.getEntity())), stacksOf(drops));
         for (int i = 0; i < drops.size(); i++) {
-            if (!loot[i]) {
+            if (loot[i] <= 0) {
                 continue;
             }
             ItemStack stack = drops.get(i);
+            int count = loot[i];
             if (stack != null) {
-                stack.editPersistentDataContainer(pdc -> pdc.set(LOOT, PersistentDataType.BYTE, (byte) 1));
+                stack.editPersistentDataContainer(pdc -> pdc.set(LOOT, PersistentDataType.INTEGER, count));
             }
         }
     }
@@ -208,7 +210,7 @@ final class ChallengeListener implements Listener {
         boolean carried = matches(carried(entity), dropped.getItemStack());
         if (FreshPickup.livingDropCounts(entity instanceof LivingEntity, entity instanceof ArmorStand,
                 entity instanceof InventoryHolder || entity instanceof ItemFrame, carried)) {
-            fresh.allow(dropped.getUniqueId());
+            fresh.allow(dropped.getUniqueId(), dropped.getItemStack().getAmount());
         } else {
             fresh.deny(dropped.getUniqueId());
         }
@@ -221,8 +223,9 @@ final class ChallengeListener implements Listener {
         }
         Item item = event.getEntity();
         ItemStack stack = item.getItemStack();
-        if (stack != null && stack.getPersistentDataContainer().has(LOOT, PersistentDataType.BYTE)) {
-            fresh.allow(item.getUniqueId());
+        Integer loot = stack == null ? null : stack.getPersistentDataContainer().get(LOOT, PersistentDataType.INTEGER);
+        if (loot != null && loot > 0) {
+            fresh.allow(item.getUniqueId(), loot);
             ItemStack clean = stack.clone();
             clean.editPersistentDataContainer(pdc -> pdc.remove(LOOT));
             item.setItemStack(clean);
@@ -239,9 +242,7 @@ final class ChallengeListener implements Listener {
         if (!watching("collect")) {
             return;
         }
-        if (!fresh.counts(event.getEntity().getUniqueId()) || !fresh.counts(event.getTarget().getUniqueId())) {
-            fresh.deny(event.getTarget().getUniqueId());
-        }
+        fresh.merge(event.getEntity().getUniqueId(), event.getTarget().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -250,11 +251,13 @@ final class ChallengeListener implements Listener {
             return;
         }
         Item dropped = event.getItem();
-        if (!fresh.counts(dropped.getUniqueId())) {
+        int allowed = fresh.allowed(dropped.getUniqueId());
+        if (allowed <= 0) {
             return;
         }
         ItemStack stack = dropped.getItemStack();
-        module.offer(player, signal("collect", stack.getType(), stack.getAmount()));
+        int count = Math.min(allowed, stack.getAmount());
+        module.offer(player, signal("collect", stack.getType(), count));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -367,7 +370,33 @@ final class ChallengeListener implements Listener {
         return out;
     }
 
-    /** Equipment and inventory. Not loot. */
+    /**
+     * What to subtract from the death drops. Equipment counts only when its drop chance is at
+     * least 1, so a held item that did not fall is not taken out of the loot. Inventory
+     * contents (a donkey's chest) always fall.
+     */
+    private static List<FreshPickup.Carried> guaranteed(Entity entity) {
+        List<FreshPickup.Carried> out = new ArrayList<>();
+        if (entity instanceof LivingEntity living) {
+            EntityEquipment equipment = living.getEquipment();
+            if (equipment != null) {
+                carried(out, equipment.getItemInMainHand(), equipment.getItemInMainHandDropChance());
+                carried(out, equipment.getItemInOffHand(), equipment.getItemInOffHandDropChance());
+                carried(out, equipment.getHelmet(), equipment.getHelmetDropChance());
+                carried(out, equipment.getChestplate(), equipment.getChestplateDropChance());
+                carried(out, equipment.getLeggings(), equipment.getLeggingsDropChance());
+                carried(out, equipment.getBoots(), equipment.getBootsDropChance());
+            }
+        }
+        if (entity instanceof InventoryHolder holder && holder.getInventory() != null) {
+            for (ItemStack stack : holder.getInventory().getContents()) {
+                carried(out, stack, 1f);
+            }
+        }
+        return out;
+    }
+
+    /** Equipment and inventory, for a drop while the entity is still alive. */
     private static List<FreshPickup.Stack> carried(Entity entity) {
         List<FreshPickup.Stack> out = new ArrayList<>();
         if (entity instanceof LivingEntity living) {
@@ -389,6 +418,13 @@ final class ChallengeListener implements Listener {
             }
         }
         return out;
+    }
+
+    private static void carried(List<FreshPickup.Carried> out, ItemStack stack, float chance) {
+        FreshPickup.Stack one = FreshPickup.Stack.of(stack);
+        if (one != null) {
+            out.add(new FreshPickup.Carried(one.material(), one.amount(), chance));
+        }
     }
 
     private static void add(List<FreshPickup.Stack> out, ItemStack stack) {

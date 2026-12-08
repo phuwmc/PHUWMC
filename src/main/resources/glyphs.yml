@@ -78,6 +78,12 @@ symbols:
   heart_outline: "♡"
   warning: "⚠"
   info: "ℹ"
+  # HUD and announcement icons. The pack texture wins when the player has it.
+  clock: "⌚"
+  users: "☺"
+  contract: "✎"
+  lightbulb: "☀"
+  globe: "●"
   music: "♫"
   note: "♪"
   mail: "✉"

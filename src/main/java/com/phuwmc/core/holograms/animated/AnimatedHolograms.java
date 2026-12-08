@@ -134,6 +134,7 @@ public final class AnimatedHolograms implements Listener {
         boolean someoneNear;
         String lastText;
         final Map<UUID, String> lastPlayerText = new HashMap<>();
+        final Map<UUID, Boolean> lastPack = new HashMap<>();
         Transformation lastTf;
         int lastOpacity = -2;
 
@@ -469,6 +470,7 @@ public final class AnimatedHolograms implements Listener {
             rt.perPlayer.values().forEach(this::remove);
             rt.perPlayer.clear();
             rt.lastPlayerText.clear();
+            rt.lastPack.clear();
             if (rt.hitbox != null) { byHitbox.remove(rt.hitbox.getUniqueId()); remove(rt.hitbox); rt.hitbox = null; }
             rt.shownTo.clear();
             rt.fresh.clear();
@@ -532,10 +534,17 @@ public final class AnimatedHolograms implements Listener {
         }
         if (d instanceof TextDisplay td && text != null) {
             String rendered = plugin.placeholders().apply(text, viewer);
+            boolean pack = viewer != null && plugin.packLoaded(viewer);
             String last = viewer == null ? rt.lastText : rt.lastPlayerText.get(viewer.getUniqueId());
-            if (!rendered.equals(last)) {
-                td.text(Text.parse(rendered, viewer != null && plugin.packLoaded(viewer)));
-                if (viewer == null) rt.lastText = rendered; else rt.lastPlayerText.put(viewer.getUniqueId(), rendered);
+            Boolean wasPack = viewer == null ? null : rt.lastPack.get(viewer.getUniqueId());
+            if (!rendered.equals(last) || (viewer != null && (wasPack == null || wasPack != pack))) {
+                td.text(Text.parse(rendered, pack));
+                if (viewer == null) {
+                    rt.lastText = rendered;
+                } else {
+                    rt.lastPlayerText.put(viewer.getUniqueId(), rendered);
+                    rt.lastPack.put(viewer.getUniqueId(), pack);
+                }
             }
             if (fresh || opacity != rt.lastOpacity) {
                 // Minecraft treats opacity 0-3 as fully opaque, so fading out stops at 4 (invisible).
@@ -631,12 +640,14 @@ public final class AnimatedHolograms implements Listener {
                 p.showEntity(plugin, d);
                 rt.perPlayer.put(p.getUniqueId(), d);
                 rt.lastPlayerText.remove(p.getUniqueId());
+                rt.lastPack.remove(p.getUniqueId());
             }
         }
         rt.perPlayer.entrySet().removeIf(e -> {
             if (keep.contains(e.getKey())) return false;
             remove(e.getValue());
             rt.lastPlayerText.remove(e.getKey());
+            rt.lastPack.remove(e.getKey());
             return true;
         });
     }
@@ -734,6 +745,7 @@ public final class AnimatedHolograms implements Listener {
                 TextDisplay d = rt.perPlayer.remove(id);
                 if (d != null) remove(d);
                 rt.lastPlayerText.remove(id);
+                rt.lastPack.remove(id);
                 rt.shownTo.remove(id);
                 rt.lastClick.remove(id);
             }

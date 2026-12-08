@@ -117,7 +117,7 @@ public final class Glyphs {
             return Component.text(symbol);
         }
         if (glyph != null && !packLoaded) {
-            return Component.text(":" + name + ":", NamedTextColor.GRAY);
+            return Component.empty();
         }
         return component(name);
     }
@@ -213,8 +213,11 @@ public final class Glyphs {
     public static String expandShortcodes(String text, boolean packLoaded) {
         State current = state;
         Map<String, String> syms = symbols;
-        if ((current.glyphs().isEmpty() && syms.isEmpty()) || text.indexOf(':') < 0) {
+        if (text.indexOf(':') < 0) {
             return text;
+        }
+        if (current.glyphs().isEmpty() && syms.isEmpty()) {
+            return packLoaded ? text : SHORTCODE.matcher(text).replaceAll("");
         }
         Matcher matcher = SHORTCODE.matcher(text);
         StringBuilder out = new StringBuilder(text.length());
@@ -228,8 +231,10 @@ public final class Glyphs {
                 replacement = "<glyph:" + name + ">";
             } else if (symbol != null && (packLoaded || !containsPrivateUse(symbol))) {
                 replacement = symbol;
-            } else {
+            } else if (packLoaded) {
                 replacement = matcher.group();
+            } else {
+                replacement = "";
             }
             matcher.appendReplacement(out, Matcher.quoteReplacement(replacement));
         }

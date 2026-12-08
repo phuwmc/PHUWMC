@@ -622,9 +622,11 @@ public final class ModerationGui {
         TagResolver tags = TagResolver.resolver(
                 Placeholder.unparsed("player", target.name()),
                 Placeholder.unparsed("rank", rank == null ? "-" : rank.displayName()),
-                Placeholder.parsed("verified", verification == null ? "<gray>-"
-                        : verification.isVerified(id) ? "<white>:check:</white> <success>Yes" : "<red>No"),
-                Placeholder.component("level", levels == null ? Component.text("-") : Text.parse(levels.tagFor(info.level()))),
+                Placeholder.component("verified", Text.parse(verification == null ? "<gray>-"
+                        : verification.isVerified(id) ? "<white>:check:</white> <success>Yes" : "<red>No",
+                        plugin.packLoaded(viewer))),
+                Placeholder.component("level", levels == null ? Component.text("-")
+                        : Text.parse(levels.tagFor(info.level()), plugin.packLoaded(viewer))),
                 Placeholder.unparsed("playtime", Durations.format(info.playtimeMs())),
                 Placeholder.unparsed("coins", economy != null ? economy.number(info.coins()) : String.valueOf(info.coins())),
                             com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", info.coins(), plugin.packLoaded(viewer)),

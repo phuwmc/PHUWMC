@@ -201,8 +201,7 @@ public final class HudModule extends Module implements Listener {
         if (fresh || ticks % preset.frameTicks() == 0) {
             List<String> frames = preset.titleFrames();
             String frame = frames.isEmpty() ? "" : frames.get((int) ((ticks / preset.frameTicks()) % frames.size()));
-            // The title is the server logo. It stays the pack character; the lines below follow the player's pack.
-            b.objective.displayName(renderLine(frame, p, true));
+            b.objective.displayName(renderLine(frame, p, plugin.packLoaded(p)));
         }
         if (!fresh && !redraw) {
             return;
