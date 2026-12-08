@@ -104,14 +104,19 @@ async function partialCobble() {
   await rcon("item replace entity Jumper weapon.mainhand with netherite_pickaxe");
   await rcon("challenge start cobblestone");
   await sleep(400);
+  let dug = 0;
   for (let i = 0; i < 16; i++) {
     await rcon("setblock 201 -60 0 cobblestone");
+    await sleep(350);
+    try { await bot.lookAt(new Vec3(201.5, -59.5, 0.5), true); } catch (e) { /* look is optional */ }
     const block = bot.blockAt(new Vec3(201, -60, 0));
-    if (block && block.name !== "air") {
-      try { await bot.dig(block, true); } catch (e) { result.partialError = String(e && e.message || e); }
+    if (block && block.name === "cobblestone") {
+      try { await bot.dig(block); dug++; } catch (e) { result.partialError = String(e && e.message || e); }
     }
   }
-  await sleep(600);
+  result.partialDug = dug;
+  await rcon("tp Jumper 201.5 -60 0.5");
+  await sleep(400);
   await rcon("item replace entity Jumper container.0 with cobblestone 63");
   await sleep(700);
   bot.chat("/challenge");
