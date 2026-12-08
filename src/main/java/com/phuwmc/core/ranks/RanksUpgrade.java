@@ -13,7 +13,7 @@ import java.util.logging.Logger;
 /**
  * Adds the permissions of new PHUWMC features to an existing ranks.yml, once.
  *
- * Only ranks with the standard ids (mod, admin) are changed, only nodes that the rank
+ * Only ranks with the standard ids (patron, mod, admin) are changed, only nodes that the rank
  * doesn't already list (granted or denied with "-") are added, and the upgrade is
  * recorded in applied-upgrades so removing a node later is respected.
  */
@@ -40,6 +40,12 @@ final class RanksUpgrade {
         UPGRADES.put("4.0-moderation-gui", Map.of("mod", List.of("phuwmc.moderation.gui")));
         // Minecraft's own /tp (and /teleport) for staff only: Mods, and Admins through inheriting.
         UPGRADES.put("5.0-staff-teleport", Map.of("mod", List.of("minecraft.command.teleport", "minecraft.command.tp")));
+        // /hideplayers became a Patron perk (it used to be everyone's): Patrons get it, Mods (who inherit
+        // Patron) are denied it, and Admins (who inherit Mod) get it back. A "-node" entry is a denial.
+        UPGRADES.put("6.0-hideplayers-patron", Map.of(
+                "patron", List.of("phuwmc.hideplayers"),
+                "mod", List.of("-phuwmc.hideplayers"),
+                "admin", List.of("phuwmc.hideplayers")));
     }
 
     private RanksUpgrade() {
@@ -69,7 +75,8 @@ final class RanksUpgrade {
                 List<String> perms = new ArrayList<>(rank.getStringList("permissions"));
                 List<String> added = new ArrayList<>();
                 for (String node : e.getValue()) {
-                    if (!perms.contains(node) && !perms.contains("-" + node)) {
+                    String bare = node.startsWith("-") ? node.substring(1) : node;
+                    if (!perms.contains(bare) && !perms.contains("-" + bare)) {
                         perms.add(node);
                         added.add(node);
                     }
@@ -77,7 +84,7 @@ final class RanksUpgrade {
                 if (!added.isEmpty()) {
                     rank.set("permissions", perms);
                     logger.info("ranks.yml: gave rank '" + e.getKey() + "' the new permissions " + String.join(", ", added)
-                            + ". Remove any you don't want (or deny them with \"-node\").");
+                            + " (a - in front denies it). Remove any you don't want (or deny them with \"-node\").");
                 }
             }
             applied.add(upgrade.getKey());

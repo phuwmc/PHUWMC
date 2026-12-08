@@ -7,7 +7,7 @@ authors: [Phuw]
 # Optional. PHUWMC looks each of these up and works without them.
 # Soft-depend only, so they load first when installed. There is no hard depend.
 #   PlaceholderAPI - its placeholders in PHUWMC text, and %phuwmc_...% for other plugins
-#   WorldGuard     - its regions at spawn, region ambient sounds and %region%
+#   WorldGuard     - its regions at spawn, region ambient sounds, %region% and the AFK Pool flag phuwmc-afk-pool
 #   nightcore      - PHUWMC coins as a currency for NightExpress plugins
 #   FancyNpcs      - /phuwmc integrations reports it; NPC text can use %phuwmc_...% (needs PlaceholderAPI)
 #   DiscordSRV     - /discord shows the PHUWMC invite; /discord link and the rest go to DiscordSRV
@@ -59,6 +59,9 @@ permissions:
       phuwmc.rank.tag: true
       phuwmc.hud.admin: true
       phuwmc.studio.admin: true
+      phuwmc.flyspeed: true
+      phuwmc.hideplayers: true
+      phuwmc.afkpool.admin: true
 
   phuwmc.reload:
     description: /phuwmc reload
@@ -96,6 +99,12 @@ permissions:
   phuwmc.afk.exempt:
     description: Never marked AFK automatically.
     default: false
+  phuwmc.afkpool:
+    description: /afkpool, and earning AFK Pool rewards
+    default: true
+  phuwmc.afkpool.admin:
+    description: /setafkpool (set the AFK Pool point and area)
+    default: op
 
   phuwmc.resourcepack:
     description: /resourcepack (download the pack again)
@@ -140,8 +149,8 @@ permissions:
     description: /serverinfo
     default: true
   phuwmc.hideplayers:
-    description: /hideplayers
-    default: true
+    description: /hideplayers (the Patron and Admin ranks; Mods are denied it in ranks.yml)
+    default: op
   phuwmc.hideplayers.exempt:
     description: Stay visible to players who used /hideplayers (for example, staff).
     default: false
@@ -170,6 +179,9 @@ permissions:
     default: op
   phuwmc.fly.others:
     description: /fly <player>
+    default: op
+  phuwmc.flyspeed:
+    description: /flyspeed <1-20|reset>, your own flight speed (Admin)
     default: op
 
   # ---- Playtime and coins ----

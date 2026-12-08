@@ -84,6 +84,12 @@ public final class PHUWMCCore extends JavaPlugin {
     private Database database;
 
     @Override
+    public void onLoad() {
+        // WorldGuard only accepts new flags before it enables, so the AFK Pool flag is registered here.
+        com.phuwmc.core.integrations.WorldGuardBridge.registerPoolFlag(this);
+    }
+
+    @Override
     public void onEnable() {
         writer = new AsyncWriter(getLogger());
         placeholders = new Placeholders(this);
@@ -219,7 +225,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new MotdCommand(this, motd));
         commands.add(new HologramCommand(this, holograms));
         commands.addAll(SpawnCommands.all(this, spawn));
-        commands.add(new AfkModule.AfkCommand(this, afk));
+        commands.addAll(AfkModule.commands(this, afk));
         commands.add(new ResourcePackCommand(this, resourcePack));
         commands.add(new com.phuwmc.core.resourcepack.GlyphsCommand(this));
         commands.addAll(UtilityModule.commands(this, utility));
@@ -660,6 +666,12 @@ public final class PHUWMCCore extends JavaPlugin {
     public boolean isAfk(UUID id) {
         AfkModule module = afk;
         return module != null && module.isEnabled() && module.isAfk(id);
+    }
+
+    /** True while the player earns AFK Pool rewards with afk.yml pool.reward-mode: replace (main thread). */
+    public boolean afkPoolReplacesPlaytime(UUID id) {
+        AfkModule module = afk;
+        return module != null && module.isEnabled() && module.pool().replacesPlaytime(id);
     }
 
     /** The player's rank, or null when the ranks module is off. Safe from any thread. */

@@ -43,10 +43,12 @@ public final class UtilityModule extends Module implements Listener {
     public static final String FLY = "phuwmc.fly";
     public static final String FLY_OTHERS = "phuwmc.fly.others";
     public static final String GAMEMODE_OTHERS = "phuwmc.gamemode.others";
+    public static final String FLY_SPEED = "phuwmc.flyspeed";
 
     public record Settings(boolean discordEnabled, String discordLink, List<String> discordLines,
                            boolean gamemodeEnabled, boolean flyEnabled, boolean flyRestoreOnJoin,
-                           boolean flyKeepOnWorldChange, Set<String> flyDisabledWorlds, int noFallSeconds) {
+                           boolean flyKeepOnWorldChange, Set<String> flyDisabledWorlds, int noFallSeconds,
+                           boolean flySpeedEnabled) {
         static Settings from(Cfg c) {
             Set<String> worlds = new java.util.HashSet<>();
             c.lines("fly.disabled-worlds").forEach(w -> worlds.add(w.trim().toLowerCase(Locale.ROOT)));
@@ -56,7 +58,8 @@ public final class UtilityModule extends Module implements Listener {
             }
             return new Settings(c.bool("discord.enabled"), link, c.lines("discord.message"),
                     c.bool("gamemode.enabled"), c.bool("fly.enabled"), c.bool("fly.restore-on-join"),
-                    c.bool("fly.keep-on-world-change"), Set.copyOf(worlds), c.integer("fly.no-fall-damage-seconds", 0, 120));
+                    c.bool("fly.keep-on-world-change"), Set.copyOf(worlds), c.integer("fly.no-fall-damage-seconds", 0, 120),
+                    c.bool("flyspeed.enabled"));
         }
     }
 
@@ -333,7 +336,106 @@ public final class UtilityModule extends Module implements Listener {
                 new GamemodeCommand(plugin, module, "gms", GameMode.SURVIVAL, "phuwmc.gamemode.survival", List.of()),
                 new GamemodeCommand(plugin, module, "gmc", GameMode.CREATIVE, "phuwmc.gamemode.creative", List.of()),
                 new GamemodeCommand(plugin, module, "gmsp", GameMode.SPECTATOR, "phuwmc.gamemode.spectator", List.of()),
-                new FlyCommand(plugin, module));
+                new FlyCommand(plugin, module),
+                new FlySpeedCommand(plugin, module));
+    }
+
+    /**
+     * /flyspeed 1-20 as Bukkit's fly speed: 1 is Minecraft's normal 0.1, 20 is the fastest (1.0),
+     * evenly spaced in between (each step adds 0.9 / 19, about 0.047).
+     */
+    public static float flySpeedFor(int level) {
+        int n = Math.max(1, Math.min(20, level));
+        return (float) (0.1 + (n - 1) * 0.9 / 19.0);
+    }
+
+    /**
+     * The /flyspeed argument as a level, or null when it must be refused.
+     * {@code reset}, {@code default} and {@code normal} are level 1. 0, negatives and
+     * anything that isn't a whole number from 1 to 20 (such as 5.5) are refused.
+     */
+    static Integer flySpeedLevel(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String in = raw.trim().toLowerCase(Locale.ROOT);
+        if (in.equals("reset") || in.equals("default") || in.equals("normal")) {
+            return 1;
+        }
+        int level;
+        try {
+            level = Integer.parseInt(in);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        return level >= 1 && level <= 20 ? level : null;
+    }
+
+    /** /flyspeed &lt;1-20|reset&gt;: the player's own flight speed. Doesn't turn flight on or off (that's /fly). */
+    static final class FlySpeedCommand extends CoreCommand {
+        private static final List<String> OPTIONS;
+
+        static {
+            List<String> o = new java.util.ArrayList<>();
+            for (int i = 1; i <= 20; i++) {
+                o.add(String.valueOf(i));
+            }
+            o.add("reset");
+            OPTIONS = List.copyOf(o);
+        }
+
+        private final UtilityModule module;
+
+        FlySpeedCommand(PHUWMCCore plugin, UtilityModule module) {
+            super(plugin, "flyspeed", "Set your own flight speed (1-20)", List.of(), "commands", FLY_SPEED);
+            this.module = module;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            if (!module.settings().flySpeedEnabled()) {
+                messages().send(sender, "commands.disabled");
+                return;
+            }
+            if (!require(sender, FLY_SPEED)) {
+                return;
+            }
+            Player p = requirePlayer(sender);
+            if (p == null) {
+                return;
+            }
+            if (args.length != 1) {
+                messages().send(sender, "usage", Placeholder.unparsed("usage", "/flyspeed <1-20|reset>"));
+                return;
+            }
+            String in = args[0].trim().toLowerCase(Locale.ROOT);
+            Integer parsed = flySpeedLevel(in);
+            if (parsed == null) {
+                messages().send(sender, "commands.flyspeed.invalid");
+                return;
+            }
+            int level = parsed;
+            float speed = flySpeedFor(level);
+            p.setFlySpeed(speed);
+            if (level == 1 && !Character.isDigit(in.charAt(0))) {
+                messages().send(p, "commands.flyspeed.reset");
+            } else {
+                messages().send(p, "commands.flyspeed.set", Placeholder.unparsed("speed", String.valueOf(level)),
+                        Placeholder.unparsed("multiplier", String.format(Locale.ROOT, "%.1f", speed / 0.1f)));
+            }
+            plugin.getLogger().info("[Fly] " + p.getName() + " set their flight speed to " + level + "/20 (" + speed + ").");
+            // A WorldGuard Extra Flags Plus fly-speed region flag sets the speed back; say so rather than look broken.
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (p.isOnline() && Math.abs(p.getFlySpeed() - speed) > 0.001f) {
+                    messages().send(p, "commands.flyspeed.overridden");
+                }
+            }, 2L);
+        }
+
+        @Override
+        protected List<String> complete(CommandSender sender, String[] args) {
+            return args.length == 1 ? OPTIONS : List.of();
+        }
     }
 
     static final class DiscordCommand extends CoreCommand {

@@ -106,8 +106,8 @@ public final class SpawnModule extends Module implements Listener {
     private final ConfigFile file;
     private Settings settings;
     private SpawnStore store;
-    /** Players who have hidden everyone else with /hideplayers. Reset when they leave. */
-    private final Set<UUID> hidingOthers = new HashSet<>();
+    /** Players who have hidden everyone else with /hideplayers. Reset when they leave or join. */
+    private final HidePlayersState hidingOthers = new HidePlayersState();
 
     public SpawnModule(PHUWMCCore plugin) {
         super(plugin, "spawn");
@@ -176,6 +176,8 @@ public final class SpawnModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.NORMAL)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        // /hideplayers only lasts for one visit: a new visit starts with everyone visible.
+        hidingOthers.joined(player.getUniqueId());
         boolean firstJoin = !player.hasPlayedBefore();
         Settings s = settings;
 
@@ -220,7 +222,7 @@ public final class SpawnModule extends Module implements Listener {
         }
 
         if (s.visibilityEnabled() && !player.hasPermission(VISIBILITY_EXEMPT)) {
-            for (UUID viewerId : hidingOthers) {
+            for (UUID viewerId : hidingOthers.viewers()) {
                 Player viewer = plugin.getServer().getPlayer(viewerId);
                 if (viewer != null) {
                     viewer.hidePlayer(plugin, player);
@@ -283,7 +285,13 @@ public final class SpawnModule extends Module implements Listener {
             default -> {
             }
         }
-        hidingOthers.remove(player.getUniqueId());
+        hidingOthers.left(player.getUniqueId());
+    }
+
+    /** A kick ends the visit too (Paper fires the quit event as well; this makes it explicit). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onKick(org.bukkit.event.player.PlayerKickEvent event) {
+        hidingOthers.left(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -427,10 +435,7 @@ public final class SpawnModule extends Module implements Listener {
 
     /** @return true if the player now hides others */
     public boolean toggleVisibility(Player viewer) {
-        boolean hide = hidingOthers.add(viewer.getUniqueId());
-        if (!hide) {
-            hidingOthers.remove(viewer.getUniqueId());
-        }
+        boolean hide = hidingOthers.toggle(viewer.getUniqueId());
         for (Player other : plugin.getServer().getOnlinePlayers()) {
             if (other.equals(viewer)) {
                 continue;
@@ -445,7 +450,7 @@ public final class SpawnModule extends Module implements Listener {
     }
 
     private void showEveryoneAgain() {
-        for (UUID id : hidingOthers) {
+        for (UUID id : hidingOthers.viewers()) {
             Player viewer = plugin.getServer().getPlayer(id);
             if (viewer != null) {
                 plugin.getServer().getOnlinePlayers().forEach(other -> viewer.showPlayer(plugin, other));

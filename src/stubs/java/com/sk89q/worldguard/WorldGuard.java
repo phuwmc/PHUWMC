@@ -5,4 +5,5 @@ package com.sk89q.worldguard;
 public final class WorldGuard {
     public static WorldGuard getInstance() { throw new UnsupportedOperationException(); }
     public com.sk89q.worldguard.internal.platform.WorldGuardPlatform getPlatform() { throw new UnsupportedOperationException(); }
+    public com.sk89q.worldguard.protection.flags.registry.FlagRegistry getFlagRegistry() { throw new UnsupportedOperationException(); }
 }

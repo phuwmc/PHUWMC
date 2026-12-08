@@ -198,6 +198,45 @@ afk:
   now-afk-broadcast: "<gray>* <white><player></white> is now AFK."
   no-longer-afk-broadcast: "<gray>* <white><player></white> is no longer AFK."
 
+# ---- AFK Pool (afk.yml pool:) ----
+# <afk_after> <interval> idle time and reward interval, <coins> <coins_amount> <xp> the reward,
+# <count>/<max> rewards this visit, <seconds>, <world> <x> <y> <z>
+afk-pool:
+  entered: "<success>You're in the AFK Pool.</success> <gray>Stay still: after <white><afk_after></white> idle you earn <coins_amount> and <white><xp> XP</white> every <white><interval></white>."
+  left: "<gray>You left the AFK Pool. Pool rewards stopped."
+  cooldown: "<red>You left the AFK Pool too recently. <gray>Pool rewards can start again in <white><seconds>s</white>."
+  idle:
+    text: "<gray>AFK Pool: you're idle, rewards every <white><interval></white>."
+    channel: actionbar
+  paused:
+    text: "<gray>AFK Pool paused: you moved. Stay idle to start again."
+    channel: actionbar
+  vehicle: "<red>AFK Pool rewards don't count while riding something."
+  reward: "<success>AFK Pool:</success> <gray>+<coins_amount> and <white>+<xp> XP</white> <dark_gray>(<count>/<max> this visit)"
+  session-cap: "<gray>You've had the most AFK Pool rewards for this visit (<white><max></white>). <dark_gray>Come back next time you join."
+  day-cap: "<gray>You've had today's AFK Pool rewards (<white><max></white>). <dark_gray>More tomorrow."
+  disabled: "<red>The AFK Pool is turned off."
+  not-set: "<red>The AFK Pool hasn't been set up yet."
+  world-missing: "<red>The AFK Pool is in the world <white><world></white>, which isn't loaded right now."
+  frozen: "<red>You can't teleport while frozen."
+  teleport-started: "<gray>Going to the AFK Pool in <white><seconds></white> seconds. Don't move!"
+  teleport-countdown:
+    text: "<gray>AFK Pool in <accent><seconds></accent>..."
+    channel: actionbar
+  teleport-moved: "<red>Teleport cancelled: you moved."
+  teleported: "<success>Welcome to the AFK Pool.</success>"
+  teleport-blocked: "<red>Couldn't take you to the AFK Pool: something blocked the teleport (for example a WorldGuard entry rule)."
+  set-point: "<success>AFK Pool point set</success> <gray>at <white><world> <x>, <y>, <z></white>. /afkpool comes here."
+  set-corner: "<success>AFK Pool <corner> set</success> <gray>at <white><world> <x>, <y>, <z></white>."
+  box-cleared: "<gray>AFK Pool corners removed: the pool is now <white><radius></white> blocks around the point (or the region in afk.yml)."
+  point-outside: "<yellow>Note: the /afkpool point is outside the pool area, so players won't be in the pool when they arrive."
+  info:
+    - "<brand><bold>AFK Pool</bold></brand> <dark_gray>(<state>, reward mode <mode>)"
+    - "<gray>Point: <white><point></white>"
+    - "<gray>Area: <white><area></white>"
+    - "<gray>Reward: <coins_amount> and <white><xp> XP</white> every <white><interval></white> after <white><afk_after></white> idle"
+    - "<gray>In the pool: <white><players></white>"
+
 resourcepack:
   help:
     - "<brand><bold>Resource pack</bold></brand>"
@@ -375,6 +414,12 @@ commands:
     not-needed: "<gray>Players in <white><mode></white> mode can always fly."
     world-disabled: "<red>Flight isn't allowed in <white><world></white>."
     lost-permission: "<gray>Flight <red>disabled</red>: you no longer have permission to fly."
+  # /flyspeed: <speed> is 1-20, <multiplier> is how many times the normal speed.
+  flyspeed:
+    set: "<gray>Flight speed set to <white><speed></white>/20 <dark_gray>(<multiplier>x normal)</dark_gray>."
+    reset: "<gray>Flight speed back to normal <dark_gray>(1/20)</dark_gray>."
+    invalid: "<red>Flight speed must be a whole number from 1 to 20 (or reset). <gray>1 is normal, 20 is the fastest."
+    overridden: "<yellow>Something changed your flight speed straight back, probably a WorldGuard region's fly-speed flag. It applies again once you leave that region."
 
 # ---- Private messages ----
 messaging:

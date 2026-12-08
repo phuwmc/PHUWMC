@@ -22,6 +22,8 @@ rewards:
   # or this many if they were AFK for more than afk-share of that time (0.5 = half).
   afk-amount: 1
   afk-share: 0.5
+  # The AFK Pool (afk.yml pool:) pays its own AFK coins and XP on top of these (pool.reward-mode:
+  # stack), or instead of these while players are AFK in the pool (pool.reward-mode: replace, the default).
   # Partial hours carry over between sessions and restarts; an hour is never paid twice.
   # Tell the player when they get a reward.
   notify: true

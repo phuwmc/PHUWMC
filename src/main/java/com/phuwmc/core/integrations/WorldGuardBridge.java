@@ -82,4 +82,58 @@ public final class WorldGuardBridge {
         }
         return false;
     }
+
+    // ---- AFK Pool flag (phuwmc-afk-pool) ---------------------------------------------------
+
+    private static volatile boolean poolFlagRegistered;
+    private static volatile boolean poolFlagFailed;
+
+    /**
+     * Registers PHUWMC's {@code phuwmc-afk-pool} flag. Call from onLoad: WorldGuard only accepts new
+     * flags before it enables. Does nothing without WorldGuard. Never changes any region.
+     */
+    public static void registerPoolFlag(Plugin plugin) {
+        logger = plugin.getLogger();
+        Plugin wg = plugin.getServer().getPluginManager().getPlugin("WorldGuard");
+        if (wg == null) {
+            return;
+        }
+        try {
+            String outcome = WorldGuardPoolFlag.register();
+            poolFlagRegistered = WorldGuardPoolFlag.registered();
+            if (poolFlagRegistered) {
+                plugin.getLogger().info("WorldGuard flag " + WorldGuardPoolFlag.NAME + " " + outcome
+                        + ": regions with it set to allow count as the AFK Pool (afk.yml pool.source).");
+            } else {
+                plugin.getLogger().warning("WorldGuard flag " + WorldGuardPoolFlag.NAME + " " + outcome
+                        + ". The AFK Pool still works with its /setafkpool area or pool.region.");
+            }
+        } catch (RuntimeException | LinkageError e) {
+            plugin.getLogger().warning("Could not register the WorldGuard flag " + WorldGuardPoolFlag.NAME + " (" + e
+                    + "). The AFK Pool still works with its /setafkpool area or pool.region.");
+        }
+    }
+
+    /** True if the phuwmc-afk-pool flag is registered with WorldGuard. */
+    public static boolean poolFlagAvailable() {
+        return active && poolFlagRegistered && !poolFlagFailed;
+    }
+
+    /** True if the location is in a WorldGuard region with phuwmc-afk-pool set to allow. */
+    public static boolean inPoolFlagRegion(Location location) {
+        if (!poolFlagAvailable() || location == null || location.getWorld() == null) {
+            return false;
+        }
+        try {
+            return WorldGuardPoolFlag.allowedAt(location);
+        } catch (RuntimeException | LinkageError e) {
+            poolFlagFailed = true;
+            Logger log = logger;
+            if (log != null) {
+                log.warning("Reading the WorldGuard flag " + WorldGuardPoolFlag.NAME + " failed (" + e
+                        + "); the AFK Pool stops using it until the next restart.");
+            }
+            return false;
+        }
+    }
 }
