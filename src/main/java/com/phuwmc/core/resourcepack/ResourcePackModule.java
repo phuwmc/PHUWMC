@@ -873,8 +873,24 @@ public final class ResourcePackModule extends Module implements Listener {
         return true;
     }
 
+    /**
+     * Whether this player's game shows pack glyphs, so text can use them (otherwise the plain
+     * glyphs.yml symbols are used). Any pack that loaded counts, including one your host or
+     * server.properties sends. Plain symbols are used only when PHUWMC knows the player has no
+     * pack: they declined or failed it, or PHUWMC sent its own and is still waiting for it.
+     */
     public boolean hasLoaded(Player player) {
-        return loaded.contains(player.getUniqueId());
+        UUID id = player.getUniqueId();
+        if (loaded.contains(id)) {
+            return true;
+        }
+        String answer = answers.get(id);
+        if (answer != null && !answer.equals("ACCEPTED") && !answer.equals("DOWNLOADED")) {
+            return false; // declined or failed
+        }
+        // PHUWMC doesn't send a pack itself (your host does, or there's nothing to send):
+        // it can't always see that pack's answer, so it doesn't hide glyphs on a guess.
+        return mode().equals("external") || pack == null || !settings.sendOnJoin();
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -900,6 +916,10 @@ public final class ResourcePackModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onStatus(PlayerResourcePackStatusEvent event) {
         boolean external = mode().equals("external");
+        if (event.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) {
+            // Any pack that loaded (PHUWMC's, the host's, server.properties') shows the glyphs.
+            loaded.add(event.getPlayer().getUniqueId());
+        }
         if (!PACK_ID.equals(event.getID()) && !external) {
             return;
         }

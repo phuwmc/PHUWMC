@@ -503,7 +503,11 @@ public final class PHUWMCCore extends JavaPlugin {
 
     /** True when this player has finished loading the server resource pack. */
     public boolean packLoaded(org.bukkit.entity.Player player) {
-        return player != null && resourcePack != null && resourcePack.isEnabled() && resourcePack.hasLoaded(player);
+        if (player == null) {
+            return false;
+        }
+        // Without PHUWMC's resource pack module, it can't know: don't hide glyphs on a guess.
+        return resourcePack == null || !resourcePack.isEnabled() || resourcePack.hasLoaded(player);
     }
 
     /** The teams module, or null when it is off. */
