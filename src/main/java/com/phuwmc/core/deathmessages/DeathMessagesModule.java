@@ -80,7 +80,7 @@ public final class DeathMessagesModule extends Module implements Listener {
                     types.add(t.toLowerCase(Locale.ROOT).replace("minecraft:", "").trim());
                 }
                 String key = id.toLowerCase(Locale.ROOT);
-                categories.put(key, new Category(key, s.getString("name", id), Set.copyOf(types),
+                categories.put(key, new Category(key, s.getString("name", id), java.util.Collections.unmodifiableSet(types),
                         lines(s, "messages"), lines(s, "with-killer")));
             }
             if (!categories.containsKey("other")) {

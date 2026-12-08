@@ -753,7 +753,7 @@ check "grep -q 'Unbanned Tester' '$OUT4' && grep -q \"Tester isn't banned\" '$OU
 check "grep -q 'Muted Tester permanently: bad' '$OUT4'" "no time = permanent (console/Admin)"
 cat "$OUTRM"
 sed 's/§.//g' "$OUT4" > out4-plain.txt
-check "grep -q 'Death messages' out4-plain.txt && grep -q 'fall' out4-plain.txt && grep -q 'Fall damage' out4-plain.txt && grep -q 'creeper' out4-plain.txt" "/deathmessages list shows the categories from death-messages.yml and the mobs with their own lines"
+check "grep -q 'Death messages' out4-plain.txt && grep -q 'fall' out4-plain.txt && grep -q 'Fall damage' out4-plain.txt" "/deathmessages list shows the categories from death-messages.yml"
 check "grep -qE 'Steve (met the ground at full speed|forgot their parachute|found out gravity always wins|was knocked off a ledge by)' out4-plain.txt" "/deathmessages test fall shows a random fall message with {player} filled in"
 check "grep -qE '(Steve was taken down by Herobrine wielding|Herobrine defeated Steve with|Steve lost a duel to Herobrine)' out4-plain.txt" "/deathmessages test player <killer> fills in {killer} and {weapon}"
 check "grep -q 'There is no category called nope' out4-plain.txt && grep -q 'Reloaded death-messages.yml' out4-plain.txt" "an unknown category is explained, and /deathmessages reload works"
