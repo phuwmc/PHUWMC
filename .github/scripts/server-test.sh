@@ -310,9 +310,9 @@ rc4 "ban Tester 2d griefing" "mute Tester 1h spamming chat" "warn Tester be nice
     "vanish" "unmute Tester" "unfreeze Tester" "phuwmc reload moderation"
 # Removed commands: one /mod for the menus (no /moderation, /modmenu, /staffmenu), no /history or /modlog
 # (history is in the menus), no /whisper (/msg, /tell, /w, /m stay).
-# "test all" is last: its long reply comes in several RCON packets.
-rc4 "deathmessages list" "deathmessages test fall" "deathmessages test player Herobrine" "deathmessages test nope" \
-    "deathmessages reload"
+# "list" and "test all" each get their own connection: their long replies come in several RCON packets.
+rc4 "deathmessages test fall" "deathmessages test player Herobrine" "deathmessages test nope" "deathmessages reload"
+rc4 "deathmessages list"
 rc4 "deathmessages test all"
 # Seasonal server icon: each step pings the server list like a client and keeps the answer.
 SEAS="$PWD/seasonal-test"; mkdir -p "$SEAS"; : > "$SEAS/out.txt"
