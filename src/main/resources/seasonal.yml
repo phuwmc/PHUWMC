@@ -1,0 +1,70 @@
+# ==============================================================
+#  PHUWMC Core - seasonal server icon
+# ==============================================================
+# Apply changes with /seasonal reload (or /phuwmc reload seasonal). No restart needed.
+#
+# During an event the multiplayer server list shows that event's logo; when no event is on,
+# the normal logo from motd.yml comes back by itself. Your image files are only read, never
+# changed or overwritten: the icon is made in memory.
+#
+# Where the images go (64x64 PNG; other sizes are scaled to 64x64):
+#   plugins/PHUWMC/icons/seasonal/   one image per event (image: below)
+#   plugins/PHUWMC/icons/overlays/   promotional overlays: PNGs with a transparent background,
+#                                    drawn on top of whichever logo is showing (sale.png is an example)
+#   plugins/PHUWMC/icons/server-icon.png   your normal logo (motd.yml)
+#
+# When do players see it? The icon is part of the server list "ping", not the game itself.
+# A player sees the new icon the next time their server list refreshes (opening Multiplayer,
+# or pressing Refresh). Nobody needs to reconnect, and players already online aren't affected.
+#
+# Commands (phuwmc.seasonal, operators):
+#   /seasonal status                    what is showing now, and why; the next event; Easter this year
+#   /seasonal set <event>               show an event's logo now, whatever the date (until /seasonal reset)
+#   /seasonal reset                     back to automatic (also clears /seasonal date)
+#   /seasonal date <yyyy-mm-dd|reset>   test: pretend it is that day, e.g. /seasonal date 2027-10-31
+#   /seasonal overlay enable <name>     add an overlay (several can be on; they stack in that order)
+#   /seasonal overlay disable [name]    remove one overlay, or all of them
+#   /seasonal overlay list              the overlays in icons/overlays/ and which are on
+#   /seasonal reload                    re-read this file and the images
+
+# The time zone "today" is worked out in (Australia/Darwin is ACST, UTC+9:30, no daylight saving).
+# Examples: Australia/Sydney, Australia/Perth, Pacific/Auckland, Europe/London, America/New_York.
+timezone: "Australia/Darwin"
+
+# Your normal logo in plugins/PHUWMC/icons/. Used under an overlay when no event is on
+# (with no event and no overlay, motd.yml's own icon is shown as usual).
+default-icon: "server-icon.png"
+
+# false hides every overlay without forgetting which ones you turned on.
+overlays-enabled: true
+
+# Events. start and end are MM-DD (end is included). For Easter, use easter (Easter Sunday,
+# worked out for each year), or easter-2 (Good Friday), easter+1 (Easter Monday) and so on.
+# A range can run over New Year (start: "12-20", end: "01-05"). If two events overlap, the
+# one higher in this list wins. enabled: false switches one off.
+events:
+  valentines:
+    name: "Valentine's Day"
+    image: valentines.png
+    start: "02-14"
+    end: "02-14"
+  easter:
+    name: "Easter"
+    image: easter.png
+    start: "easter-2"   # Good Friday
+    end: "easter+1"     # Easter Monday
+  pride:
+    name: "Pride Month"
+    image: pride.png
+    start: "06-01"
+    end: "06-30"
+  halloween:
+    name: "Halloween"
+    image: halloween.png
+    start: "10-31"
+    end: "10-31"
+  christmas:
+    name: "Christmas"
+    image: christmas.png
+    start: "12-01"
+    end: "12-31"

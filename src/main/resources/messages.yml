@@ -790,3 +790,44 @@ death-messages:
     text: "There is no category called <white><category></white>. Categories: <categories>"
   test-line: "<dark_gray>[test: <category>]"
   test-empty: "<gray>Category <white><category></white> has no messages (Minecraft's message is used)."
+
+# /seasonal (seasonal.yml)
+seasonal:
+  reloaded:
+    style: success
+    text: "Reloaded seasonal.yml: <white><count></white> events."
+  reload-failed:
+    style: error
+    text: "seasonal.yml has an error, so the old settings are still used. See the console."
+  unknown-event:
+    style: error
+    text: "There is no event called <white><event></white>. Events: <events>"
+  unknown-overlay:
+    style: error
+    text: "There is no overlay called <white><overlay></white> in icons/overlays/. Overlays: <overlays>"
+  set:
+    style: success
+    text: "The server list now shows the <white><event></white> logo until <highlight>/seasonal reset</highlight>. Refresh your server list to see it."
+  reset:
+    style: success
+    text: "Back to automatic. Showing: <white><icon></white>."
+  date:
+    style: info
+    text: "Pretending it is <white><date></white>. Showing: <white><icon></white>. <gray>(/seasonal date reset)"
+  overlay-on:
+    style: success
+    text: "Overlay <white><overlay></white> is on. Showing: <white><icon></white>."
+  overlays-off:
+    style: info
+    text: "Overlay <white><overlay></white> is on, but overlays-enabled is false in seasonal.yml, so it isn't shown yet."
+  overlay-off:
+    style: success
+    text: "Turned off <white><overlay></white>. Showing: <white><icon></white>."
+  overlay-list: "<gray>Overlays in icons/overlays/: <white><overlays></white>. On: <white><active>"
+  status-icon: "<brand><bold>Seasonal icon</bold></brand> <gray>Showing <white><icon></white> <dark_gray>(<reason>)"
+  status-date: "<gray>Today: <white><date></white> <dark_gray>(<zone>)</dark_gray><yellow><test>"
+  status-next: "<gray>Next: <white><event></white> on <white><date>"
+  status-easter: "<gray>Easter Sunday this year: <white><date>"
+  status-events: "<gray>Events: <white><events>"
+  status-overlays: "<gray>Overlays on: <white><active></white><yellow><off>"
+  status-missing: "<red>⚠ <problem>"

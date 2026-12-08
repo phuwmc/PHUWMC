@@ -59,6 +59,8 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 44. [Verification status and test checklist](#44-verification-status-and-test-checklist)
 45. [Known limitations](#45-known-limitations)
 46. [Random challenges (`challenges.yml`)](#46-random-challenges-challengesyml)
+47. [Death messages (`death-messages.yml`)](#47-death-messages-death-messagesyml)
+48. [Seasonal server icon (`seasonal.yml`)](#48-seasonal-server-icon-seasonalyml)
 
 ---
 
@@ -990,6 +992,7 @@ PHUWMC has no NPCs of its own: use **[FancyNpcs](https://hangar.papermc.io/Olive
 - **PHUWMC commands from NPCs:** give an NPC a player-command action, e.g. `/npc action shop ANY_CLICK add player_command vote` for the vote menu, or `spawn`, `rules`, `team info`, `discord`. These work for every player.
 - **Other plugins' commands from NPCs:** PHUWMC hides other plugins' commands from players (`command-visibility` in `commands.yml`). If an NPC makes a player run another plugin's command, add that command to `command-visibility.allowed`. Commands an NPC runs as the console are never affected.
 - `/npc` is FancyNpcs' command; as with other admin commands, only ops and staff with FancyNpcs' permissions see it.
+- **Resource pack glyphs in NPCs:** with PlaceholderAPI, `%phuwmc_glyph_<name>%` puts any glyph from your pack (the same names as `/glyphs` and `:name:`) into display names, hologram lines and dialogue, mixed with ordinary text, colours and HEX: `/npc displayname shop %phuwmc_glyph_coin_gold% <#FFD700>Shopkeeper`. In `/glyphs`, **shift-click** a glyph to put its placeholder in your chat box. It is written as MiniMessage with the glyph's font, so FancyNpcs draws the texture, and a player without the pack gets the glyphs.yml symbol instead (never an empty box). Nothing changes in your pack. You can also type `<font:phuwmc:ranks>` yourself around a character; a pasted private-use character without its font shows as a box. *Tested:* the placeholders through `papi parse` on the CI server. *Not tested:* how FancyNpcs itself draws them, because no game client could look at an NPC in CI; check one NPC in game first (see the test list).
 
 ## 32. WorldGuard and nightcore
 
@@ -1432,6 +1435,8 @@ animations:
 | `/back`, `/back confirm` | Go back to where you last teleported from (costs coins) | `phuwmc.back` |
 | `/tpa`, `/tpahere <player>` | Ask to teleport to a player, or them to you | `phuwmc.tpa` |
 | `/tpaccept`, `/tpdeny [player]` (`/tpyes`, `/tpno`), `/tpacancel`, `/tptoggle` | Answer, cancel or block teleport requests | `phuwmc.tpa` |
+| `/deathmessages <test\|list\|reload>` | Try, list and reload the custom death messages | `phuwmc.deathmessages` |
+| `/seasonal <status\|set\|reset\|date\|overlay\|reload>` | Seasonal server-list icon and overlays | `phuwmc.seasonal` |
 | `/tp`, `/teleport` | Minecraft's teleport, for Mods and Admins only | `minecraft.command.teleport` (Mod rank) |
 | `/graves` (alias `/grave`), `/graves claim <id>` | Your graves and where they are | `phuwmc.graves` |
 | `/graves list [player]`, `inspect <id>`, `recover <id> [player]`, `tp <id>` | Look after anyone's graves | `phuwmc.graves.admin` |
@@ -1828,3 +1833,49 @@ One challenge is open at a time. It starts on its own, the first eligible player
 **Adding a challenge of an existing type** is a new block under `challenges:` (an id, a type, a count, and the block, item or mob). **Adding a type** is a code change: register the id, emit a signal from the one listener, and add an `objective-...` line in `messages.yml`.
 
 Sentences players read are in `messages.yml` under `challenges:`. `/challenge reload` reloads the file. A challenge that is already open keeps its objective; the new settings apply to the next one.
+
+## 47. Death messages (`death-messages.yml`)
+
+PHUWMC replaces Minecraft's death messages with its own. There is still exactly one message per death: everyone gets it, the console logs it, and chat bridges such as DiscordSRV see it. Turn the module off in `config.yml` (`deathmessages: false`) to get Minecraft's back.
+
+- **Categories:** `player` and `player-ranged` (killed by a player), `mob` and `mob-ranged`, `fall`, `drowning`, `lava`, `fire`, `explosion`, `void`, `suffocation`, `starvation`, `freezing`, `lightning`, `magic`, `prickle` (cactus, berry bushes), `falling-block`, `kinetic`, `kill` (`/kill`) and `other`. Each lists Minecraft's damage types it covers, so you can move a type or add a category.
+- **Random variations:** give a category several messages; one is picked each time, never the same twice in a row. `with-killer:` lines are used when someone is to blame (pushed into lava, knocked off a ledge).
+- **Mobs:** `mobs:` gives one kind of mob its own lines (the default file has `creeper` and `warden`), used for anything it kills.
+- **Placeholders:** `{player}`, `{killer}` (a player's name, a named mob's name, or the mob type), `{weapon}` (the killer's held item, with its tooltip on hover), `{death_cause}` (the category's `name`), and every PHUWMC `%placeholder%` for the player who died.
+- **Formatting:** MiniMessage colours, HEX (`<#FF5555>`), gradients, ordinary Unicode (☠ ⚔ ❄) and pack glyphs (`:skull:` or `<glyph:skull>`). If someone online has no resource pack, they get the same message with glyphs.yml symbols instead of pack glyphs.
+- Vanished staff still die quietly, and the `show_death_messages` gamerule still turns all of them off.
+- `/deathmessages test <category|all> [killer]` shows a message to you only. `/deathmessages list` lists the categories. `/deathmessages reload` (or `/phuwmc reload deathmessages`) applies edits with no restart.
+
+## 48. Seasonal server icon (`seasonal.yml`)
+
+During an event the multiplayer server list shows that event's logo, and the normal logo comes back by itself afterwards. Promotional overlays can be layered on top.
+
+**Where the images go** (64x64 PNG; other sizes are scaled):
+
+| Folder | What |
+|---|---|
+| `plugins/PHUWMC/icons/seasonal/` | one image per event: `valentines.png`, `easter.png`, `pride.png`, `halloween.png`, `christmas.png` (your five logos are put there on first start) |
+| `plugins/PHUWMC/icons/overlays/` | overlays: PNGs with a transparent background, e.g. the example `sale.png` |
+| `plugins/PHUWMC/icons/server-icon.png` | your normal logo (`motd.yml`) |
+
+Your image files are only read, never changed. The icon players see is made in memory, and the example images are only written into folders that don't exist yet.
+
+**Events and dates** (all editable): Valentine's Day 14 Feb, Easter from Good Friday to Easter Monday (`easter-2` to `easter+1`, worked out for every year), Pride Month all of June, Halloween 31 Oct, Christmas all of December. Dates are `MM-DD`, a range can run over New Year, and if two overlap the one higher in the file wins. "Today" is worked out in `timezone:` (default `Australia/Darwin`, ACST).
+
+**When players see it:** the icon is part of the server-list ping, not the game. Players see a new icon the next time their server list refreshes (opening Multiplayer, or **Refresh**). Nobody needs to reconnect, and nothing changes for players already online. Paper lets a plugin set the icon on each ping (`PaperServerListPingEvent`), which is what PHUWMC does, after the MOTD module has picked its icon.
+
+**Commands** (`phuwmc.seasonal`, operators):
+
+| Command | What it does |
+|---|---|
+| `/seasonal status` | what's showing and why, today's date in your time zone, the next event, Easter this year, any missing image |
+| `/seasonal set <event>` | show an event's logo now, until `/seasonal reset` |
+| `/seasonal reset` | back to automatic (also clears a test date) |
+| `/seasonal date <yyyy-mm-dd\|reset>` | test without waiting: pretend it's that day, e.g. `/seasonal date 2027-10-31` |
+| `/seasonal overlay enable <name>` | add an overlay (several stack in the order you add them) |
+| `/seasonal overlay disable [name]` | remove one overlay, or all |
+| `/seasonal overlay list` | the overlays in `icons/overlays/` and which are on |
+| `/seasonal reload` | re-read `seasonal.yml` and the images |
+
+What the commands choose is kept in `data/seasonal.yml`, so it survives restarts. `overlays-enabled: false` in `seasonal.yml` hides every overlay without forgetting them.
+

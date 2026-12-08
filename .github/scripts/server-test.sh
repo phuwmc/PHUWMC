@@ -312,6 +312,25 @@ rc4 "ban Tester 2d griefing" "mute Tester 1h spamming chat" "warn Tester be nice
 # (history is in the menus), no /whisper (/msg, /tell, /w, /m stay).
 rc4 "deathmessages list" "deathmessages test fall" "deathmessages test player Herobrine" "deathmessages test nope" \
     "deathmessages test all" "deathmessages reload"
+# Seasonal server icon: each step pings the server list like a client and keeps the answer.
+SEAS="$PWD/seasonal-test"; mkdir -p "$SEAS"; : > "$SEAS/out.txt"
+sping() { sleep 1; python3 "$ROOT/.github/scripts/ping.py" > "$SEAS/$1.json" 2>&1; }
+rcs() { python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" >> "$SEAS/out.txt" 2>&1; }
+cp -r plugins/PHUWMC/icons "$SEAS/icons-before"
+rcs "seasonal overlay disable" "seasonal date 2026-12-25" "seasonal status"; sping christmas
+rcs "seasonal date 2027-03-26" "seasonal status"; sping easter
+rcs "seasonal date 2027-07-15" "seasonal status"; sping none
+rcs "seasonal overlay list" "seasonal overlay enable sale"; sping sale
+rcs "seasonal set halloween"; sping halloween-sale
+rcs "seasonal set nope" "seasonal overlay enable nope" "seasonal date 2027-13-01" "seasonal overlay disable" "seasonal reset" "seasonal status"
+rcs "seasonal date 2027-06-15" "seasonal reload"; sping pride-after-reload
+rcs "seasonal reset"
+ic() { java "$ROOT/.github/scripts/IconCompare.java" "$SEAS/$1.json" "${@:2}" > "$SEAS/$1.cmp" 2>&1; cat "$SEAS/$1.cmp"; }
+IC=plugins/PHUWMC/icons
+ic christmas $IC/seasonal/christmas.png; ic easter $IC/seasonal/easter.png; ic none $IC/server-icon.png
+ic sale $IC/server-icon.png $IC/overlays/sale.png; ic halloween-sale $IC/seasonal/halloween.png $IC/overlays/sale.png
+ic pride-after-reload $IC/seasonal/pride.png
+sed 's/§.//g' "$SEAS/out.txt" > "$SEAS/out-plain.txt"; cat "$SEAS/out-plain.txt"
 OUTRM="$PWD/rcon-removed.txt"; : > "$OUTRM"
 for c in "moderation" "modmenu" "staffmenu" "history Tester" "modlog Tester" "whisper Nobody hi"; do
   echo "== $c" >> "$OUTRM"; python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$c" >> "$OUTRM" 2>&1
@@ -527,7 +546,7 @@ check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "brandin
 check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
 check "grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the PHUWMC red (#ED1C43) from branding.yml"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud studiolink challenges deathmessages; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud studiolink challenges deathmessages seasonal; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -737,6 +756,14 @@ check "grep -qE 'Steve (met the ground at full speed|forgot their parachute|foun
 check "grep -qE '(Steve was taken down by Herobrine wielding|Herobrine defeated Steve with|Steve lost a duel to Herobrine)' out4-plain.txt" "/deathmessages test player <killer> fills in {killer} and {weapon}"
 check "grep -q 'There is no category called nope' out4-plain.txt && grep -q 'Reloaded death-messages.yml' out4-plain.txt" "an unknown category is explained, and /deathmessages reload works"
 check "[ -f plugins/PHUWMC/death-messages.yml ]" "death-messages.yml is created"
+check "grep -q match '$SEAS/christmas.cmp' && grep -q match '$SEAS/easter.cmp'" "seasonal icon: on 25 Dec the server list shows christmas.png, on Good Friday 2027 (Easter worked out: 28 Mar) easter.png"
+check "grep -q match '$SEAS/none.cmp'" "seasonal icon: with no event the normal logo (motd.yml) comes back by itself"
+check "grep -q match '$SEAS/sale.cmp' && grep -q match '$SEAS/halloween-sale.cmp'" "promotional overlay: sale.png is layered on the normal logo, and on an event's logo (/seasonal set halloween)"
+check "grep -q match '$SEAS/pride-after-reload.cmp'" "/seasonal date and /seasonal reload: a June day shows pride.png (the test date is kept in data/seasonal.yml)"
+check "grep -q 'Easter Sunday this year: Sun 28 Mar 2027' '$SEAS/out-plain.txt' && grep -q 'Showing Christmas (icons/seasonal/christmas.png)' '$SEAS/out-plain.txt'" "/seasonal status shows the icon, why, and Easter's date"
+check "grep -q 'There is no event called nope' '$SEAS/out-plain.txt' && grep -q 'no overlay called nope' '$SEAS/out-plain.txt' && grep -q 'Usage: /seasonal date' '$SEAS/out-plain.txt'" "/seasonal explains unknown events, overlays and bad dates"
+check "diff -r '$SEAS/icons-before' plugins/PHUWMC/icons >/dev/null && cmp -s plugins/PHUWMC/icons/seasonal/christmas.png '$ROOT/src/main/resources/icons/seasonal/christmas.png'" "the logo files are never changed (the icon is made in memory)"
+check "grep -q 'Australia/Darwin' '$SEAS/out-plain.txt' && [ -f plugins/PHUWMC/seasonal.yml ]" "seasonal.yml is created, with the Australia/Darwin time zone"
 check "[ \$(grep -c 'Unknown or incomplete command' '$OUTRM') -ge 6 ]" "/moderation, /modmenu, /staffmenu, /history, /modlog and /whisper are gone (one /mod for staff)"
 check "grep -q 'Type /banish confirm' '$OUT4' && grep -q 'Banished Helper: rank set to Guest' '$OUT4' && grep -q 'no banish waiting' '$OUT4'" "/banish asks for confirmation, runs once, and resets the rank"
 check "grep -A2 '22222222-2222-4222-8222-222222222222' plugins/PHUWMC/data/players.yml | grep -q 'rank: guest'" "banish changes the rank through the rank system (players.yml)"
