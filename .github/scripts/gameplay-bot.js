@@ -94,7 +94,7 @@ function join(name, acceptPack) {
     };
     bot.rawWrite = write;
     for (const packet of ["sound_effect", "entity_sound_effect"]) {
-      bot._client.on(packet, (p) => { (rec.sounds = rec.sounds || []).push({ t: Date.now(), volume: p.volume, pitch: p.pitch }); });
+      bot._client.on(packet, (p) => { (rec.sounds = rec.sounds || []).push({ t: Date.now(), category: p.soundCategory, volume: p.volume, pitch: p.pitch }); });
     }
     bot._client.on("packet", (data, meta) => {
       if (meta.name === "action_bar" || meta.name === "set_action_bar_text" || (meta.name === "system_chat" && (data.isActionBar || data.overlay))) {
@@ -208,7 +208,9 @@ async function phaseA() {
   result.coinsAfterCancel = await rc("back", "coins Walker");
 
   // ---- /tpa ----
-  const soundsSince = (name, t) => ((result.players[name] || {}).sounds || []).filter((x) => x.t >= t).length;
+  // PHUWMC's own sounds use the "master" category (0); ambient sounds (ambient-sounds.yml) are not counted.
+  const soundsSince = (name, t) => ((result.players[name] || {}).sounds || [])
+    .filter((x) => x.t >= t && (x.category === 0 || x.category === "master")).length;
   const tpaAt = Date.now();
   await say(walker, "/tpa Sleeper", 1500);
   result.tpaRequestSounds = soundsSince("Sleeper", tpaAt);
