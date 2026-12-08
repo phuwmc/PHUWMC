@@ -514,6 +514,11 @@ check(one("player", r"(Diver was taken down by Slayer wielding|Slayer defeated D
 check(any("Diamond Sword" in l for l in d.get("player") or []) or one("player", r"lost a duel"), "{weapon} is the killer's held item (Diamond Sword)")
 check(one("edited", r"\u2694 Diver was erased by the kill command") or one("edited", r"[\ue000-\uf8ff] Diver was erased by the kill command"), "an edited death-messages.yml applies after /deathmessages reload: a :glyph:, HEX and {death_cause}")
 check(not any(VANILLA.search(l) for v in d.values() if isinstance(v, list) for l in v), "Minecraft's own death messages never appear (no double messages)")
+rs = dm.get("respawns") or []
+print("respawns:", rs)
+on_pad = [r for r in rs if abs(r["x"] - 500.5) <= 1.01 and abs(r["z"] - 500.5) <= 1.01 and abs(r["y"] + 60) <= 1.01]
+check(len(rs) >= 5 and len(on_pad) == len(rs), "every respawn lands on the 3x3 spawn pad (spawn.yml teleport.spread-radius: 1)")
+check(len({(round(r["x"]), round(r["z"])) for r in on_pad}) >= 2, "respawns are spread over different blocks of the pad, not one spot")
 print("named checks:", named)
 sys.exit(1 if fail else 0)
 PY

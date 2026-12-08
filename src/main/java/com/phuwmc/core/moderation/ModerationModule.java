@@ -474,7 +474,7 @@ public final class ModerationModule extends Module implements Listener {
             p.setInvulnerable(true);
         }
         Location spawn = settings.freezeToSpawn() && plugin.spawn() != null && plugin.spawn().isEnabled()
-                ? plugin.spawn().spawnFor(p) : null;
+                ? plugin.spawn().arrivalFor(p) : null;
         if (spawn != null) {
             ownTeleport.add(p.getUniqueId());
             plugin.teleports().notForBack(p);

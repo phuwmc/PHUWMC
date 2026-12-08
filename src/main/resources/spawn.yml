@@ -19,6 +19,11 @@ teleport:
   # If true, /spawn uses a spawn named after the player's current world when one exists
   # (create one with /setspawn <worldname>), and the main spawn otherwise.
   per-world-spawns: false
+  # Players arriving at spawn (joining, respawning, /spawn) land on a random block around it,
+  # so they don't all stand inside each other. 1 = the 3x3 pad around the spawn (9 blocks),
+  # 2 = 5x5, 0 = always the exact spot. Only safe blocks are used (solid floor, room to stand,
+  # no lava, fire or cactus); if none is, the exact spawn is used. Facing stays the same.
+  spread-radius: 1
 
 join-messages:
   # custom = the messages below; vanilla = Minecraft's own; none = no message.

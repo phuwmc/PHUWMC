@@ -419,6 +419,7 @@ The file format is documented in `studio/spec/hologram-format.md`.
   - `/setspawn <name>` sets extra named spawns, and players use `/spawn <name>`.
   - With `per-world-spawns: true`, `/setspawn world_nether` makes `/spawn` take players in the Nether to that point.
 - **Teleports:** on first join (default on), on every join (default off), with an optional delay, and after death when the player has no bed or respawn anchor.
+- **Spawn pad:** `teleport.spread-radius: 1` (default) puts each arriving player (join, respawn, `/spawn`, void rescue, freeze) on a random safe block of the 3x3 pad around the spawn, so players don't stand inside each other. `2` = 5x5, `0` = the exact spot. A block is used only if it has a solid floor and room to stand, with no lava, fire, cactus or the like; if none is safe the exact spawn is used. Facing is kept. Named spawns (`/spawn <name>`) are exact.
 - **Messages:** join and quit broadcasts (`custom`, `vanilla` or `none`), a private welcome message and an optional title. A player's very first join is handled by `first-join.yml` (see [First join](#23-first-join-first-joinyml)). The welcome is sent before the resource pack has finished loading, so even a player who accepts the pack sees the glyph fallbacks on that one message.
 - **Protection** covers a circle around the main spawn (`radius`):
   - stops block breaking and placing

@@ -53,7 +53,7 @@ public final class SpawnModule extends Module implements Listener {
 
     public record Settings(
             boolean teleportOnFirstJoin, boolean teleportOnEveryJoin, int joinDelayTicks,
-            boolean teleportOnRespawn, boolean perWorld,
+            boolean teleportOnRespawn, boolean perWorld, int spread,
             String joinMode, String joinMessage, String firstJoinMessage, String quitMode, String quitMessage,
             boolean welcomeEnabled, int welcomeDelayTicks, List<String> welcomeLines, List<String> firstJoinLines,
             boolean titleEnabled, String title, String subtitle, int fadeIn, int stay, int fadeOut,
@@ -69,7 +69,7 @@ public final class SpawnModule extends Module implements Listener {
             return new Settings(
                     c.bool("teleport.on-first-join"), c.bool("teleport.on-every-join"),
                     c.integer("teleport.join-delay-ticks", 0, 1200), c.bool("teleport.on-respawn"),
-                    c.bool("teleport.per-world-spawns"),
+                    c.bool("teleport.per-world-spawns"), c.integer("teleport.spread-radius", 0, 5),
                     c.choice("join-messages.mode", "custom", "vanilla", "none"),
                     c.string("join-messages.join"), c.string("join-messages.first-join"),
                     c.choice("quit-messages.mode", "custom", "vanilla", "none"),
@@ -161,6 +161,60 @@ public final class SpawnModule extends Module implements Listener {
         return store;
     }
 
+    /**
+     * Where a player arriving at spawn is put: a random standable block within teleport.spread-radius
+     * of the spawn (1 = the 3x3 pad around it), so players arriving together don't stand inside
+     * each other. Facing is kept. Falls back to the exact spawn when no nearby block is safe.
+     */
+    public Location arrivalFor(Player player) {
+        Location spawn = spawnFor(player);
+        return spawn == null ? null : spread(spawn, settings.spread());
+    }
+
+    /** A random safe block within radius of the spot (same height, or one up or down), else the spot itself. */
+    public static Location spread(Location spot, int radius) {
+        if (radius <= 0 || spot.getWorld() == null || !spot.getWorld().isChunkLoaded(spot.getBlockX() >> 4, spot.getBlockZ() >> 4)) {
+            return spot;
+        }
+        List<int[]> offsets = new java.util.ArrayList<>();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                offsets.add(new int[]{dx, dz});
+            }
+        }
+        java.util.Collections.shuffle(offsets);
+        for (int[] o : offsets) {
+            for (int dy : new int[]{0, 1, -1}) {
+                Location candidate = spot.clone().add(o[0], dy, o[1]);
+                if (standable(candidate)) {
+                    return candidate;
+                }
+            }
+        }
+        return spot;
+    }
+
+    private static boolean standable(Location at) {
+        var world = at.getWorld();
+        int x = at.getBlockX(), y = at.getBlockY(), z = at.getBlockZ();
+        if (!world.isChunkLoaded(x >> 4, z >> 4) || y <= world.getMinHeight() || y + 1 >= world.getMaxHeight()) {
+            return false;
+        }
+        org.bukkit.block.Block feet = world.getBlockAt(x, y, z);
+        org.bukkit.block.Block head = world.getBlockAt(x, y + 1, z);
+        org.bukkit.block.Block below = world.getBlockAt(x, y - 1, z);
+        return feet.isPassable() && !feet.isLiquid() && head.isPassable() && !head.isLiquid()
+                && below.getType().isSolid() && !isHarmful(below.getType()) && !isHarmful(feet.getType());
+    }
+
+    private static boolean isHarmful(org.bukkit.Material m) {
+        return switch (m) {
+            case LAVA, FIRE, SOUL_FIRE, CAMPFIRE, SOUL_CAMPFIRE, MAGMA_BLOCK, CACTUS, SWEET_BERRY_BUSH, WITHER_ROSE,
+                 POWDER_SNOW, POINTED_DRIPSTONE -> true;
+            default -> false;
+        };
+    }
+
     /** The spawn a player should use: their world's own spawn if per-world spawns are on, otherwise main. */
     public Location spawnFor(Player player) {
         if (settings.perWorld()) {
@@ -202,7 +256,7 @@ public final class SpawnModule extends Module implements Listener {
 
         if ((firstJoin && s.teleportOnFirstJoin()) || s.teleportOnEveryJoin()) {
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                Location spawn = spawnFor(player);
+                Location spawn = arrivalFor(player);
                 if (player.isOnline() && spawn != null) {
                     plugin.teleports().notForBack(player);
                     player.teleportAsync(spawn);
@@ -306,7 +360,7 @@ public final class SpawnModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onRespawn(PlayerRespawnEvent event) {
         if (settings.teleportOnRespawn() && !event.isBedSpawn() && !event.isAnchorSpawn()) {
-            Location spawn = spawnFor(event.getPlayer());
+            Location spawn = arrivalFor(event.getPlayer());
             if (spawn != null) {
                 event.setRespawnLocation(spawn);
             }
@@ -388,7 +442,7 @@ public final class SpawnModule extends Module implements Listener {
         }
         Settings s = settings;
         if (event.getCause() == EntityDamageEvent.DamageCause.VOID && s.voidTeleport()) {
-            Location spawn = spawnFor(player);
+            Location spawn = arrivalFor(player);
             if (spawn != null && spawn.getWorld().equals(player.getWorld())) {
                 event.setCancelled(true);
                 player.setFallDistance(0);

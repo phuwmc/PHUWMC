@@ -91,7 +91,7 @@ public final class SpawnCommands {
                     messages().send(sender, "spawn.not-set");
                     return;
                 }
-                location = spawn.spawnFor(target);
+                location = spawn.arrivalFor(target);
             }
             if (location == null) {
                 messages().send(sender, "spawn.world-not-loaded", Placeholder.unparsed("name", name));

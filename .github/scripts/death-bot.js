@@ -2,13 +2,15 @@
 //   node death-bot.js <out.json> <server dir>
 // Diver dies in several ways (fall, lava, /kill, a named zombie, a creeper, another player with a
 // diamond sword); every death must give exactly one message, from death-messages.yml, never Minecraft's.
+// Each respawn lands on a random block of the 3x3 spawn pad (spawn.yml teleport.spread-radius: 1).
 const mineflayer = require("mineflayer");
 const fs = require("fs");
 const net = require("net");
 
 const OUT = process.argv[2];
 const SERVER = process.argv[3];
-const result = { errors: [], messages: [], deaths: {} };
+const result = { errors: [], messages: [], deaths: {}, respawns: [] };
+let diverBot = null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function rcon(command) {
@@ -88,6 +90,11 @@ async function die(key, commands, wait = 3000) {
   await sleep(wait);
   result.deaths[key] = result.messages.slice(before).filter((m) => m.includes("Diver"));
   await sleep(1500); // respawned
+  // Where Diver respawned: spawn.yml teleport.spread-radius 1 = a random block of the 3x3 pad.
+  if (diverBot && diverBot.entity) {
+    const p = diverBot.entity.position;
+    result.respawns.push({ x: p.x, y: p.y, z: p.z });
+  }
 }
 
 (async () => {
@@ -95,7 +102,16 @@ async function die(key, commands, wait = 3000) {
   try {
     diver = await join("Diver", (m) => result.messages.push(m));
     slayer = await join("Slayer");
+    diverBot = diver;
     await sleep(2500);
+    // A spawn at 500.5 -60 500.5 (on the flat world's grass), set by Slayer as an operator.
+    await rcon("forceload add 500 500");
+    await rcon("op Slayer");
+    await rcon("tp Slayer 500.5 -60 500.5");
+    await sleep(1000);
+    slayer.chat("/setspawn");
+    await sleep(1500);
+    await rcon("deop Slayer");
     await rcon("forceload add 300 300");
     await rcon("gamerule show_death_messages true");
     await rcon("gamerule showDeathMessages true");
@@ -128,6 +144,7 @@ async function die(key, commands, wait = 3000) {
       fs.writeFileSync(path, original);
       await rcon("deathmessages reload");
     }
+    await rcon("delspawn main");
     await rcon("kill @e[type=minecraft:zombie,x=300,y=-60,z=300,distance=..20]");
     await rcon("kill @e[type=minecraft:creeper,x=300,y=-60,z=300,distance=..20]");
   } catch (e) {
