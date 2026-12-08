@@ -75,6 +75,12 @@ function join(name, onMessage) {
     bot.on("error", (e) => result.errors.push(name + ": " + e.message));
     bot.on("kicked", (r) => result.errors.push(name + " kicked " + (typeof r === "string" ? r : JSON.stringify(r))));
     bot.once("login", () => { bot.physicsEnabled = false; });
+    // Movement packets from a bot with physics off get it kicked for invalid movement, so they are dropped.
+    const write = bot._client.write.bind(bot._client);
+    bot._client.write = (n, data) => {
+      if (n === "position" || n === "position_look" || n === "look" || n === "flying") return;
+      write(n, data);
+    };
     bot.once("spawn", () => resolve(bot));
     setTimeout(() => resolve(bot), 20000);
   });
