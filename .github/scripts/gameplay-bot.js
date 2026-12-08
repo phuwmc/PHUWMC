@@ -210,7 +210,7 @@ async function phaseA() {
   // ---- /tpa ----
   // PHUWMC's own sounds use the "master" category (0); ambient sounds (ambient-sounds.yml) are not counted.
   const soundsSince = (name, t) => ((result.players[name] || {}).sounds || [])
-    .filter((x) => x.t >= t && (x.category === 0 || x.category === "master")).length;
+    .filter((x) => x.t >= t && (x.category === undefined || x.category === 0 || x.category === "master")).length;
   const tpaAt = Date.now();
   await say(walker, "/tpa Sleeper", 1500);
   result.tpaRequestSounds = soundsSince("Sleeper", tpaAt);
