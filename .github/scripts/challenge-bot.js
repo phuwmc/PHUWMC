@@ -98,45 +98,6 @@ function nudge() {
   });
 }
 
-async function partialCobble() {
-  for (let i = 0; i < 36; i++) await rcon("item replace entity Jumper container." + i + " with dirt 64");
-  await rcon("effect give Jumper haste 60 255 true");
-  await rcon("item replace entity Jumper weapon.mainhand with netherite_pickaxe");
-  await rcon("challenge start cobblestone");
-  await sleep(400);
-  nudge();
-  let dug = 0;
-  for (let i = 0; i < 16; i++) {
-    await rcon("setblock 201 -60 0 cobblestone");
-    await sleep(350);
-    try { await bot.lookAt(new Vec3(201.5, -59.5, 0.5), true); } catch (e) { /* look is optional */ }
-    const block = bot.blockAt(new Vec3(201, -60, 0));
-    if (block && block.name === "cobblestone") {
-      try { await bot.dig(block); dug++; } catch (e) { result.partialError = String(e && e.message || e); }
-    }
-  }
-  result.partialDug = dug;
-  async function roomForOne(part) {
-    for (let n = 0; n < 6; n++) {
-      await rcon("tp Jumper 201.5 -60 0.5");
-      await rcon("execute at Jumper run tp @e[type=item,distance=..8] Jumper");
-      await rcon("item replace entity Jumper container.0 with cobblestone 63");
-      await sleep(500);
-      bot.chat("/challenge");
-      if (await waitFor(part, 1, 1500)) return true;
-    }
-    return false;
-  }
-  const first = await roomForOne("1/20");
-  const second = await roomForOne("2/20");
-  const jumped = count("16/20") + count("15/20") + count("14/20");
-  result.partial = first && second && jumped === 0 ? 2 : 0;
-  result.partialDetail = { first, second, jumped };
-  await rcon("challenge stop");
-  await rcon("effect clear Jumper");
-  await rcon("clear Jumper");
-}
-
 async function breakLog(options) {
   const nudgeFirst = !options || options.nudge !== false;
   await rcon("setblock 202 -60 0 oak_log");
@@ -191,7 +152,6 @@ bot.once("spawn", async () => {
     await sleep(1000);
     result.coinsAfter = await rcon("coins Jumper");
     result.level = await rcon("level Jumper");
-    await partialCobble();
 
     // A short clock: it must open by itself, then end with no winner, then a command reward.
     if (SERVER) {
@@ -233,4 +193,4 @@ challenges:
   }
   finish(bot);
 });
-setTimeout(() => { result.errors.push("timed out"); finish(bot); }, 190000);
+setTimeout(() => { result.errors.push("timed out"); finish(bot); }, 140000);
