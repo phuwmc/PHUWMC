@@ -54,8 +54,14 @@ command-visibility:
   # hide-vanilla = only Minecraft/Bukkit/Paper commands are hidden; other plugins' commands stay.
   mode: allowlist
   # Extra commands players may still see and use. "trigger" is used by datapacks (keep it).
+  # vote, votes and votetop are CustomVoting's player commands. PHUWMC does not register
+  # them; they are listed here so this allowlist does not hide them. Operators already see
+  # every command, including /fakevote and /votesettings. If you edit this list, keep these.
   allowed:
     - trigger
+    - vote
+    - votes
+    - votetop
   # Block "namespace:command" forms such as /minecraft:me, /bukkit:plugins or /phuwmc:pay,
   # which would otherwise get around the list (and /me around mutes and anti-spam).
   hide-namespaced: true

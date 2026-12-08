@@ -1,0 +1,74 @@
+# ==============================================================
+#  PHUWMC Core - general player commands
+# ==============================================================
+# Apply changes with /phuwmc reload commands (and /phuwmc reload messaging)
+# Text uses MiniMessage, HEX colours (<#ED1C43>), gradients and the branding.yml tags (<primary>, <brand>...).
+# Who can use each command is set with permissions in ranks.yml
+# (see the list at the bottom of this file). Command messages are in messages.yml.
+
+discord:
+  enabled: true
+  # Your Discord invite link: the one place to change it. %discord_link% shows it in any
+  # other PHUWMC text (announcements, MOTD, join messages, holograms...).
+  link: "https://discord.gg/CyUtxre6W8"
+  # Sent to the player. <link> is the link above; clicking it opens it.
+  message:
+    - "<gray>Join our Discord: <click:open_url:'<link>'><hover:show_text:'<gray>Click to open'><gradient:#5865F2:#8EA1FF><underlined><link></underlined></gradient></hover></click>"
+
+gamemode:
+  # /gms, /gmc and /gmsp (and /gmc <player> etc. with phuwmc.gamemode.others).
+  enabled: true
+
+fly:
+  enabled: true
+  # Give /fly flight back when the player rejoins (if they still have the permission).
+  restore-on-join: true
+  # Keep flight when changing worlds. If false, it turns off.
+  keep-on-world-change: true
+  # Worlds where /fly is not allowed (flight turns off on entering them).
+  disabled-worlds: []
+  # After flight is turned off, the next fall within this many seconds does no damage.
+  no-fall-damage-seconds: 10
+
+private-messages:
+  # <sender>, <receiver> (names in rank colour) and <message>.
+  format:
+    to-sender: "<dark_gray>[<gray>You</gray> <dark_gray>→</dark_gray> <receiver><dark_gray>]</dark_gray> <white><message>"
+    to-receiver: "<dark_gray>[<sender> <dark_gray>→</dark_gray> <gray>You</gray><dark_gray>]</dark_gray> <white><message>"
+  # How the console is named when it sends or receives messages.
+  console-name: "<red>Console"
+  # Write private messages to the server console/log.
+  log-to-console: true
+  # Played to the receiver only. [] = no sound.
+  receive-sound:
+    - sound: minecraft:entity.experience_orb.pickup
+      volume: 0.4
+      pitch: 1.6
+
+# Which commands players can see and use. Operators (and phuwmc.commands.seeall) see
+# everything as normal; the console is never affected.
+command-visibility:
+  enabled: true
+  # allowlist   = players only see PHUWMC's commands (the ones their rank may use) plus "allowed".
+  #               Best for this all-in-one server. If you add another plugin, list its commands below.
+  # hide-vanilla = only Minecraft/Bukkit/Paper commands are hidden; other plugins' commands stay.
+  mode: allowlist
+  # Extra commands players may still see and use. "trigger" is used by datapacks (keep it).
+  allowed:
+    - trigger
+  # Block "namespace:command" forms such as /minecraft:me, /bukkit:plugins or /phuwmc:pay,
+  # which would otherwise get around the list (and /me around mutes and anti-spam).
+  hide-namespaced: true
+  # The reply to a hidden command, like Minecraft's own for a command that doesn't exist.
+  unknown-command: "<red>Unknown or incomplete command. See your available commands by pressing / and Tab."
+
+# Permissions (add them to ranks in ranks.yml, or remove with "-node"):
+#   phuwmc.discord            /discord                      everyone
+#   phuwmc.msg                /msg /tell /r /reply          everyone
+#   phuwmc.gamemode.survival  /gms                          Mod
+#   phuwmc.gamemode.creative  /gmc                          Mod
+#   phuwmc.gamemode.spectator /gmsp                         Mod
+#   phuwmc.gamemode.others    /gmc <player> etc.            Admin
+#   phuwmc.fly                /fly                          Mod
+#   phuwmc.fly.others         /fly <player>                 Admin
+#   phuwmc.chat.color         colours and gradients in /msg (as in chat)
