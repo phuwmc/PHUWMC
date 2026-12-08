@@ -152,6 +152,10 @@ public final class ResourcePackCommand extends CoreCommand {
         out.add(logoWhy == null
                 ? "<gray>Logo:</gray> " + esc(packs.logoSource()) + " <dark_gray>→</dark_gray> <green>in the pack</green> <gray>as %logo% and %logo_hud%</gray>"
                 : "<gray>Logo:</gray> <red>%logo% is empty:</red> " + esc(logoWhy));
+        PackFile faces = packs.extrasPack();
+        if (faces != null) {
+            out.add("<gray>Faces pack (locator heads):</gray> sent as well, SHA-1 " + faces.sha1() + " <dark_gray>" + esc(String.valueOf(packs.extrasUrl(who))));
+        }
         String vanilla = packs.vanillaPackUrl();
         boolean external = packs.mode().equals("external");
         if (external) {

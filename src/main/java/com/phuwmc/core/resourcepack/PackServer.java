@@ -52,7 +52,26 @@ final class PackServer {
     }
 
     static String path(PackFile pack) {
-        return "/" + pack.sha1() + "/" + PackFile.NAME;
+        return path(pack, PackFile.NAME);
+    }
+
+    static String path(PackFile pack, String name) {
+        return "/" + pack.sha1() + "/" + name;
+    }
+
+    /** The faces pack (url/external modes), served as /<sha1>/phuwmc-faces.zip next to the main pack. */
+    private volatile PackFile extras;
+    private final Map<String, Object[]> oldExtras = new LinkedHashMap<>();
+
+    synchronized void setExtras(PackFile file) {
+        PackFile before = extras;
+        if (before != null && (file == null || !before.sha1().equals(file.sha1()))) {
+            oldExtras.put(before.sha1(), new Object[]{before, System.currentTimeMillis()});
+        }
+        extras = file;
+        if (file != null) {
+            oldExtras.remove(file.sha1());
+        }
     }
 
     synchronized void setPack(PackFile file) {
@@ -79,6 +98,20 @@ final class PackServer {
                 it.remove();
             }
         }
+        for (Iterator<Object[]> it = oldExtras.values().iterator(); it.hasNext(); ) {
+            if (now - (long) it.next()[1] > KEEP_OLD_MS) {
+                it.remove();
+            }
+        }
+        String extrasName = ResourcePackModule.EXTRAS_NAME;
+        PackFile ex = extras;
+        if (ex != null && (path.equals("/" + extrasName) || path.equals(path(ex, extrasName)))) {
+            return ex;
+        }
+        if (path.endsWith("/" + extrasName)) {
+            Object[] o = oldExtras.get(path.substring(1, path.length() - extrasName.length() - 1));
+            return o == null ? null : (PackFile) o[0];
+        }
         PackFile now0 = current;
         if (now0 != null && (path.equals("/" + PackFile.NAME) || path.equals(path(now0)))) {
             return now0;
@@ -100,7 +133,8 @@ final class PackServer {
                 return;
             }
             exchange.getResponseHeaders().set("Content-Type", "application/zip");
-            exchange.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + PackFile.NAME + "\"");
+            String name = exchange.getRequestURI().getPath().endsWith("/" + ResourcePackModule.EXTRAS_NAME) ? ResourcePackModule.EXTRAS_NAME : PackFile.NAME;
+            exchange.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + name + "\"");
             exchange.getResponseHeaders().set("Cache-Control", "no-cache");
             exchange.getResponseHeaders().set("X-PHUWMC-SHA1", pack.sha1());
             if (method.equals("HEAD")) {

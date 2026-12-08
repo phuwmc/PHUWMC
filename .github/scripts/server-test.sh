@@ -406,7 +406,7 @@ sed -i 's|files/phuwmcpack.zip"|files/missing/phuwmcpack.zip"|' plugins/PHUWMC/r
 rc5 "resourcepack reload" "sleep:3"
 # Minehut-style: the host sends the pack itself (server.properties resource-pack=); mode auto uses it.
 cp "$ROOT/src/test/resources/packs/phuwmcpack.zip" webroot/files/host.zip
-sed -i 's/^  mode: url/  mode: auto/; s|^  url: ".*"|  url: ""|' plugins/PHUWMC/resourcepack.yml
+sed -i 's/^  mode: url/  mode: auto/; s|^  url: ".*"|  url: ""|; s|^  public-address: ".*"|  public-address: "faces.example.test:10763"|' plugins/PHUWMC/resourcepack.yml
 grep -n '^  url:\|^  mode:' plugins/PHUWMC/resourcepack.yml
 sed -i 's|^resource-pack=.*|resource-pack=http\\://127.0.0.1\\:8099/files/host.zip|' server.properties
 grep -q '^resource-pack=http' server.properties || echo 'resource-pack=http\://127.0.0.1\:8099/files/host.zip' >> server.properties
@@ -414,6 +414,8 @@ grep '^resource-pack=' server.properties
 rm -f plugins/PHUWMC/resourcepack/upload/phuwmcpack.zip
 rc5 "resourcepack reload" "sleep:4" "resourcepack check" "sleep:3"
 curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:8163/phuwmcpack.zip" > port-while-external.txt
+# Locator heads: the faces can't go into the host's pack, so PHUWMC serves a faces-only pack.
+curl -s -o faces-pack.zip -w "%{http_code}" "http://127.0.0.1:8163/phuwmc-faces.zip" > faces-pack-code.txt
 cp plugins/PHUWMC/resourcepack/upload/phuwmcpack.zip host-upload.zip 2>/dev/null
 cp host-upload.zip webroot/files/host.zip 2>/dev/null
 rc5 "resourcepack reload" "sleep:4"
@@ -421,6 +423,7 @@ rc5 "resourcepack reload" "sleep:4"
 cp webroot/files/host.zip host-good.zip; rm -f webroot/files/host.zip
 rc5 "resourcepack reload" "sleep:4"
 sed -i 's|^resource-pack=http.*|resource-pack=|' server.properties
+sed -i 's|^  public-address: ".*"|  public-address: ""|' plugins/PHUWMC/resourcepack.yml
 cp "$ROOT/src/test/resources/packs/phuwmcpack.zip" plugins/PHUWMC/resourcepack/phuwmcpack.zip
 rc5 "resourcepack reload" "sleep:2"
 kill "$WEB_PID" 2>/dev/null
@@ -549,7 +552,9 @@ check "grep -q 'The pack at hosting.url has no logo' '$LOG' && grep -q 'Upload r
 check "unzip -l upload-copy.zip | grep -q phuwmc_extra_logo.png && cmp -s plugins/PHUWMC/resourcepack/phuwmcpack.zip '$ROOT/src/test/resources/packs/phuwmcpack.zip'" "the upload copy holds the logo, and phuwmcpack.zip itself is untouched"
 check "grep -q 'Resource pack phuwmcpack.zip loaded: 36 glyphs .*sent by http://127.0.0.1:8099/files/phuwmcpack.zip' '$LOG' && [ \"\$(cat mismatch-after-upload.txt)\" = 0 ]" "url hosting with the upload copy: players get the logo, and it isn't reported as a different file"
 check "grep -q 'Your host sends the resource pack (server.properties resource-pack=' '$LOG' && grep -q 'loaded: 34 glyphs .*sent by your host (http://127.0.0.1:8099/files/host.zip)' '$LOG'" "a host that sends the pack itself (Minehut's Resource Packs): PHUWMC reads that pack and doesn't send its own"
-check "[ \"\$(cat port-while-external.txt)\" = 000 ]" "while the host sends the pack, PHUWMC opens no port of its own"
+check "[ \"\$(cat port-while-external.txt)\" = 404 ]" "while the host sends the pack, PHUWMC doesn't serve a main pack of its own"
+check "[ \"\$(cat faces-pack-code.txt)\" = 200 ] && unzip -l faces-pack.zip | grep -q 'sprites/hud/locator_bar_dot/face_11111111111141118111111111111111.png' && unzip -p faces-pack.zip assets/phuwmc/waypoint_style/face_11111111111141118111111111111111.json | grep -q phuwmc:face_ && unzip -p faces-pack.zip pack.mcmeta | grep -q min_format" "with the host's pack, the locator faces are served as a second pack (phuwmc-faces.zip)"
+check "grep -q 'Serving the faces pack (phuwmc-faces.zip, locator heads) on port 8163' '$LOG' && grep -q 'Faces pack (locator heads): sent as well, SHA-1 [0-9a-f]* http://faces.example.test:10763/[0-9a-f]*/phuwmc-faces.zip' '$OUT5'" "the faces pack link uses hosting.public-address host:port (a Minehut TCP port)"
 check "grep -q 'The pack your host sends has no logo' '$LOG' && unzip -l host-upload.zip | grep -q phuwmc_extra_logo.png" "PHUWMC prepares upload/phuwmcpack.zip (the host's pack plus the logo) to upload there instead"
 check "grep -q 'loaded: 36 glyphs .*sent by your host (http://127.0.0.1:8099/files/host.zip)' '$LOG'" "once that copy is uploaded, the logo is in the pack players get"
 check "grep -q 'Saved a copy of the pack your host sends as resourcepack/phuwmcpack.zip' '$LOG' && grep -q 'Could not download the pack your host sends (http://127.0.0.1:8099/files/host.zip): the server answered HTTP 404. Using resourcepack/phuwmcpack.zip instead' '$LOG' && grep -q 'loaded: 36 glyphs .*sent by your host (resourcepack/phuwmcpack.zip, as http' '$LOG'" "if the host's link can't be read, PHUWMC uses the copy it saved (glyphs and logo keep working)"

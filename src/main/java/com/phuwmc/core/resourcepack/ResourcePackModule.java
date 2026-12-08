@@ -49,6 +49,9 @@ public final class ResourcePackModule extends Module implements Listener {
 
     /** Stable id, so re-sending replaces the old copy on the client instead of stacking packs. */
     public static final UUID PACK_ID = UUID.nameUUIDFromBytes("phuwmc:resourcepack".getBytes(StandardCharsets.UTF_8));
+    /** The faces pack (locator heads) sent next to a pack PHUWMC doesn't host itself. */
+    public static final UUID EXTRAS_ID = UUID.nameUUIDFromBytes("phuwmc:faces-pack".getBytes(StandardCharsets.UTF_8));
+    public static final String EXTRAS_NAME = "phuwmc-faces.zip";
     private static final Key DEFAULT_FONT = Key.key("phuwmc", "ranks");
     /** The logo's second glyph, sized for the sidebar title. */
     public static final String HUD_LOGO = "logo_hud";
@@ -57,7 +60,7 @@ public final class ResourcePackModule extends Module implements Listener {
                            boolean kickOnDecline, String declineMessage, String failedMessage, boolean resendOnChange,
                            String mode, String bindAddress, int port, String publicAddress, String url,
                            boolean additions, boolean logo, int logoHeight, int logoAscent, int logoSpace,
-                           int hudLogoHeight, int hudLogoAscent, String logoImage, String oldFile) {
+                           int hudLogoHeight, int hudLogoAscent, String logoImage, boolean extraPack, String oldFile) {
         static Settings from(Cfg c) {
             return new Settings(
                     c.bool("send-on-join"), c.integer("delay-ticks", 0, 600),
@@ -71,6 +74,7 @@ public final class ResourcePackModule extends Module implements Listener {
                     c.integer("logo.space-lines", 0, 20),
                     c.integer("logo.hud.height", 4, 256), c.integer("logo.hud.ascent", -256, 256),
                     c.string("logo.image").trim(),
+                    c.bool("hosting.extra-pack"),
                     c.user().getString("file", "").trim());
         }
     }
@@ -689,7 +693,13 @@ public final class ResourcePackModule extends Module implements Listener {
         String oldSha = pack == null ? null : pack.sha1();
         status = newStatus;
         pack = next;
-        servedFiles = added;
+        updateExtras(resend);
+        Set<String> all = new java.util.HashSet<>(added);
+        PackFile ex = extras;
+        if (ex != null) {
+            all.addAll(extrasFiles);
+        }
+        servedFiles = Set.copyOf(all);
         Glyphs.update(next == null ? Map.of() : next.glyphs());
         if (server != null) {
             server.setPack(next);
@@ -762,6 +772,148 @@ public final class ResourcePackModule extends Module implements Listener {
                 throw new java.util.concurrent.CompletionException(e);
             }
         });
+    }
+
+    // ---- The faces pack ------------------------------------------------------------------
+    // PHUWMC adds the locator faces to the pack it serves. When another service sends the main
+    // pack (Minehut's Resource Packs page, hosting.url), PHUWMC can't change that pack, so it
+    // serves a small second pack with only the faces on its own port and sends it as well
+    // (Minecraft stacks server packs). hosting.extra-pack: false turns this off.
+
+    private volatile PackFile extras;
+    private volatile Set<String> extrasFiles = Set.of();
+
+    /** The faces pack PHUWMC sends next to the main pack, or null. */
+    public PackFile extrasPack() {
+        return extras;
+    }
+
+    /** Builds the faces pack for url/external modes, starts or stops its web server, and sends it if it changed. */
+    private void updateExtras(boolean resend) {
+        Settings s = settings;
+        PackFile before = extras;
+        PackFile next = null;
+        Map<String, byte[]> files = new java.util.TreeMap<>();
+        if (!mode().equals("self-host") && s.extraPack()) {
+            for (var source : fileSources.values()) {
+                try {
+                    Map<String, byte[]> got = source.get();
+                    if (got != null) {
+                        files.putAll(got);
+                    }
+                } catch (RuntimeException e) {
+                    plugin.getLogger().warning("[resource pack] Could not add files to the faces pack: " + e.getMessage());
+                }
+            }
+            if (!files.isEmpty()) {
+                try {
+                    next = PackFile.of(extrasZip(files), serverFormat);
+                } catch (IOException | RuntimeException e) {
+                    plugin.getLogger().warning("[resource pack] Could not build the faces pack: " + e.getMessage());
+                }
+            }
+        }
+        extras = next;
+        extrasFiles = next == null ? Set.of() : Set.copyOf(files.keySet());
+        if (next != null && server == null) {
+            try {
+                server = new PackServer(s.bindAddress(), s.port());
+                plugin.getLogger().info("[resource pack] Serving the faces pack (" + EXTRAS_NAME + ", locator heads) on port "
+                        + server.port() + "; players get it as well as the main pack. Link: " + extrasUrl(null));
+            } catch (IOException | RuntimeException | LinkageError e) {
+                plugin.getLogger().warning("[resource pack] Could not start the web server for the faces pack on port " + s.port()
+                        + ": " + e.getMessage() + ". Locator heads stay dots.");
+                extras = null;
+                extrasFiles = Set.of();
+                return;
+            }
+        }
+        if (server != null) {
+            server.setExtras(extras);
+            if (extras == null && !mode().equals("self-host")) {
+                stopHosting();
+            }
+        }
+        if (extras != null && (before == null || !before.sha1().equals(extras.sha1()))) {
+            plugin.getLogger().info("[resource pack] Faces pack: " + files.size() / 2 + " face(s), " + Math.max(1, extras.bytes().length / 1024)
+                    + " KB, SHA-1 " + extras.sha1() + ".");
+            if (resend && settings.resendOnChange()) {
+                plugin.getServer().getOnlinePlayers().forEach(this::sendExtras);
+            }
+        }
+    }
+
+    /** A pack.mcmeta for the server's format plus the files, with fixed times so the SHA-1 only changes with the files. */
+    private byte[] extrasZip(Map<String, byte[]> files) throws IOException {
+        int major = serverFormat == null ? 97 : serverFormat.major();
+        String meta = "{\"pack\":{\"description\":\"PHUWMC player faces (locator bar)\",\"pack_format\":" + major
+                + ",\"min_format\":" + major + ",\"max_format\":" + major + "}}";
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(bytes)) {
+            Map<String, byte[]> all = new java.util.TreeMap<>(files);
+            all.put("pack.mcmeta", meta.getBytes(StandardCharsets.UTF_8));
+            for (var e : all.entrySet()) {
+                java.util.zip.ZipEntry entry = new java.util.zip.ZipEntry(e.getKey());
+                entry.setTime(315532800000L);
+                zip.putNextEntry(entry);
+                zip.write(e.getValue());
+                zip.closeEntry();
+            }
+        }
+        return bytes.toByteArray();
+    }
+
+    /** The host and port players download from: hosting.public-address ("host" or "host:port"), else the address they joined with. */
+    private String[] publicHostPort(Player player) {
+        String host = settings.publicAddress();
+        String port = server == null ? String.valueOf(settings.port()) : String.valueOf(server.port());
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^([^:\\[\\]/]+):(\\d{1,5})$").matcher(host);
+        if (m.matches()) {
+            host = m.group(1);
+            port = m.group(2);
+        }
+        if (host.isBlank() && player != null) {
+            InetSocketAddress virtualHost = player.getVirtualHost();
+            if (virtualHost != null) {
+                host = virtualHost.getHostString();
+            }
+        }
+        if (host.isBlank()) {
+            host = plugin.getServer().getIp();
+        }
+        if (host.isBlank()) {
+            host = "localhost";
+        }
+        if (host.contains(":") && !host.startsWith("[")) {
+            host = "[" + host + "]";
+        }
+        return new String[]{host, port};
+    }
+
+    /** The faces pack's link, or null when there is none. */
+    public String extrasUrl(Player player) {
+        PackFile ex = extras;
+        if (ex == null || server == null) {
+            return null;
+        }
+        String[] hp = publicHostPort(player);
+        return "http://" + hp[0] + ":" + hp[1] + PackServer.path(ex, EXTRAS_NAME);
+    }
+
+    /** Sends the faces pack (not required; it only adds the locator faces). */
+    public boolean sendExtras(Player player) {
+        PackFile ex = extras;
+        String url = extrasUrl(player);
+        if (ex == null || url == null) {
+            return false;
+        }
+        ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(EXTRAS_ID, URI.create(url), ex.sha1());
+        player.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
+                .packs(info)
+                .required(false)
+                .replace(false)
+                .prompt(Text.parse("<gray>Players' faces on the locator bar")));
+        return true;
     }
 
     /** The mode hosting was last started for, so a reload restarts it when that changes. */
@@ -837,24 +989,8 @@ public final class ResourcePackModule extends Module implements Listener {
         if (server == null) {
             return null;
         }
-        String host = settings.publicAddress();
-        if (host.isBlank() && player != null) {
-            // The address the player typed to join is the one that reaches this machine.
-            InetSocketAddress virtualHost = player.getVirtualHost();
-            if (virtualHost != null) {
-                host = virtualHost.getHostString();
-            }
-        }
-        if (host.isBlank()) {
-            host = plugin.getServer().getIp();
-        }
-        if (host.isBlank()) {
-            host = "localhost";
-        }
-        if (host.contains(":") && !host.startsWith("[")) {
-            host = "[" + host + "]"; // IPv6
-        }
-        return "http://" + host + ":" + server.port() + PackServer.path(pack);
+        String[] hp = publicHostPort(player);
+        return "http://" + hp[0] + ":" + hp[1] + PackServer.path(pack);
     }
 
     /** @return false if there is no pack to send */
@@ -895,11 +1031,19 @@ public final class ResourcePackModule extends Module implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        if (settings.sendOnJoin() && extras != null) {
+            // After the main pack (the host's or PHUWMC's), so it stacks on top of it.
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (isEnabled() && player.isOnline()) {
+                    sendExtras(player);
+                }
+            }, Math.max(1, settings.delayTicks()) + 20);
+        }
         // external: the host already sends it on join (a second copy would be downloaded twice)
         if (!settings.sendOnJoin() || pack == null || mode().equals("external")) {
             return;
         }
-        Player player = event.getPlayer();
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             if (isEnabled() && player.isOnline()) {
                 send(player);
@@ -916,6 +1060,19 @@ public final class ResourcePackModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onStatus(PlayerResourcePackStatusEvent event) {
         boolean external = mode().equals("external");
+        if (EXTRAS_ID.equals(event.getID())) {
+            switch (event.getStatus()) {
+                case SUCCESSFULLY_LOADED -> plugin.getLogger().info(event.getPlayer().getName() + " loaded the faces pack (locator heads).");
+                case DECLINED -> plugin.getLogger().info(event.getPlayer().getName() + " declined the faces pack (locator heads stay dots for them).");
+                case FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD -> plugin.getLogger().warning(event.getPlayer().getName()
+                        + " could not load the faces pack (" + event.getStatus() + "). URL: " + extrasUrl(event.getPlayer())
+                        + ". Is that port open (on Minehut: a TCP port with internal port " + settings.port()
+                        + ") and is hosting.public-address its address, e.g. host:port?");
+                default -> {
+                }
+            }
+            return;
+        }
         if (event.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) {
             // Any pack that loaded (PHUWMC's, the host's, server.properties') shows the glyphs.
             loaded.add(event.getPlayer().getUniqueId());

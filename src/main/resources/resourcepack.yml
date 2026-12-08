@@ -77,7 +77,15 @@ hosting:
   bind-address: ""
   # Address players' games download from. "" = the address they used to join (works for most servers).
   # Set it if players join through a proxy or a domain that points elsewhere, e.g. "play.phuwmc.net".
+  # When the host maps the port to another number (Minehut's TCP ports), add it: "host:port",
+  # e.g. "TCPext1.minehut.me:10763" (the address and External Port Minehut shows for internal
+  # port 8163).
   public-address: ""
+  # Locator heads with mode external or url: PHUWMC can't add the players' faces to a pack it
+  # doesn't host, so it serves a small second pack with just the faces on "port" and sends it
+  # as well (Minecraft stacks the two). Needs that port reachable (public-address above).
+  # false = no faces pack (locator heads stay dots).
+  extra-pack: true
   # For mode: url. A DIRECT download link to your uploaded phuwmcpack.zip (opening it must
   # download the ZIP, not show a web page). PHUWMC downloads it itself on every load and uses
   # the checksum and glyphs of what is really there, so players' downloads always match.

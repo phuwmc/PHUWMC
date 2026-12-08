@@ -1103,6 +1103,8 @@ Minecraft's locator bar (above the hotbar, 1.21.6+) shows nearby players as colo
 - A new face is in the pack from the next server restart or `/resourcepack reload`, so everyone online always has the same pack. Until then a brand-new player shows as a normal dot.
 - `color: white` keeps faces in their real colours (the bar tints its icons otherwise). Skins are downloaded again every `refresh-skins-every` (7 days).
 - Needs a resource pack and an online-mode server, since skins come from Mojang.
+- **When your host sends the pack** (Minehut's Resource Packs page, or `hosting.mode: url`), PHUWMC can't add faces to that pack, so it serves a small **second pack with only the faces** (`phuwmc-faces.zip`) on `hosting.port` (8163) and sends it as well; Minecraft stacks the two. On Minehut, add a TCP port with internal port **8163** and put the address and External Port it shows in `resourcepack.yml` → `hosting.public-address`, e.g. `"TCPext1.minehut.me:10763"`. `/resourcepack check` shows the faces pack's link; the console logs who loaded it, or why a download failed. `hosting.extra-pack: false` turns it off.
+- Mods such as *Locator Heads* draw heads on the player's own computer instead; they work only for players who install them, and need nothing from the server.
 
 ## 35. Ambient sounds (`ambient-sounds.yml`)
 
