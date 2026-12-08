@@ -78,8 +78,10 @@ class CurrencyTest {
     void aPlayerWithoutThePackNeverSeesARawShortcode() {
         Glyphs.update(Map.of("clock", "\uE010", "logo_hud", "\uE8FE"), Key.key("phuwmc", "ranks"));
         Glyphs.updateSymbols(Map.of("check", "✔", "users", "☺"));
-        String plain = Text.plain(Text.parse(":clock: :users: :check: :missing:", false));
-        assertFalse(plain.contains(":"), plain);
+        String plain = Text.plain(Text.parse(":clock: :users: :check: :missing: <click:run_command:'/banish confirm'>go</click>", false));
+        assertFalse(plain.contains(":clock:"), plain);
+        assertFalse(plain.contains(":missing:"), plain);
+        assertTrue(plain.contains("go"), plain);
         assertFalse(plain.contains("\uE010"), plain);
         assertFalse(plain.contains("\uE8FE"), plain);
         assertTrue(plain.contains("☺"), plain);

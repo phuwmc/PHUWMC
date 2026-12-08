@@ -28,7 +28,8 @@ import java.util.regex.Pattern;
  */
 public final class Glyphs {
 
-    private static final Pattern SHORTCODE = Pattern.compile(":([a-z0-9_\\-]{1,32}):");
+    /** A :name: that is not the colon inside a MiniMessage tag such as <click:run_command:'...'>. */
+    private static final Pattern SHORTCODE = Pattern.compile("(?<![A-Za-z0-9_]):([a-z0-9_\\-]{1,32}):");
     private static final TextColor WHITE = TextColor.color(0xFFFFFF);
 
     /** One glyph: the character(s) it is drawn with and the font they are in. */
