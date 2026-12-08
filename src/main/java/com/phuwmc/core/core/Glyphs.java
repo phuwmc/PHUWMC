@@ -208,8 +208,9 @@ public final class Glyphs {
 
     /**
      * Same as {@link #expandShortcodes(String)}, but a player without the pack never receives
-     * a private-use pack character. They see the glyphs.yml symbol. A shortcode with no
-     * symbol stays as typed, for every player.
+     * a private-use pack character. A glyphs.yml symbol is used when there is one.
+     * A name the pack does not define stays as typed. A pack glyph with no safe
+     * fallback is removed, so a decliner never sees the private-use character.
      */
     public static String expandShortcodes(String text, boolean packLoaded) {
         State current = state;
@@ -232,6 +233,8 @@ public final class Glyphs {
                 replacement = "<glyph:" + name + ">";
             } else if (symbol != null && (packLoaded || !containsPrivateUse(symbol))) {
                 replacement = symbol;
+            } else if (glyph != null && !packLoaded) {
+                replacement = "";
             } else {
                 replacement = matcher.group();
             }

@@ -296,16 +296,20 @@ class ChallengeLogicTest {
 
     @Test
     void aPartialPickupCreditsOnlyWhatEnteredTheInventory() {
+        // Paper 26.3 sets the item stack to the amount entering the inventory.
+        // getRemaining() is what stays on the ground and is not subtracted again.
         FreshPickup fresh = new FreshPickup();
-        UUID pile = UUID.randomUUID();
-        fresh.allow(pile, 16);
-        assertEquals(1, FreshPickup.picked(16, 15));
-        assertEquals(1, fresh.take(pile, FreshPickup.picked(16, 15)));
-        assertEquals(15, fresh.allowed(pile));
-        assertEquals(1, fresh.take(pile, FreshPickup.picked(15, 14)));
-        assertEquals(14, fresh.allowed(pile));
-        assertEquals(0, fresh.take(pile, FreshPickup.picked(14, 14)));
-        assertEquals(14, fresh.allowed(pile));
+        UUID oneOfFifteen = UUID.randomUUID();
+        fresh.allow(oneOfFifteen, 15);
+        assertEquals(1, fresh.take(oneOfFifteen, 1), "stack=1, remaining=14 credits 1");
+        assertEquals(14, fresh.allowed(oneOfFifteen));
+        UUID tenOfSixteen = UUID.randomUUID();
+        fresh.allow(tenOfSixteen, 16);
+        assertEquals(10, fresh.take(tenOfSixteen, 10), "stack=10, remaining=6 credits 10");
+        assertEquals(6, fresh.allowed(tenOfSixteen));
+        assertEquals(6, fresh.take(tenOfSixteen, 6));
+        assertEquals(0, fresh.allowed(tenOfSixteen));
+        assertFalse(fresh.counts(tenOfSixteen));
     }
 
     @Test
@@ -318,6 +322,20 @@ class ChallengeLogicTest {
         placed.clear();
         assertFalse(placed.contains("world", 1, 2, 3));
         assertEquals(0, placed.size());
+        placed.add("world", 4, 5, 6);
+        placed.remove("world", 4, 5, 6);
+        assertFalse(placed.contains("world", 4, 5, 6), "breaking the block frees the coordinate");
+        placed.add("world", 0, 0, 0);
+        placed.add("world", 1, 0, 0);
+        placed.shift("world", java.util.List.of(new int[] {0, 0, 0}, new int[] {1, 0, 0}, new int[] {9, 0, 0}), 1, 0, 0);
+        assertFalse(placed.contains("world", 0, 0, 0));
+        assertTrue(placed.contains("world", 1, 0, 0), "the block from x=0 moved here");
+        assertTrue(placed.contains("world", 2, 0, 0), "the block from x=1 moved here");
+        assertFalse(placed.contains("world", 9, 0, 0));
+        assertFalse(placed.contains("world", 10, 0, 0));
+        placed.shift("world", java.util.List.of(new int[] {2, 0, 0}), -1, 0, 0);
+        assertFalse(placed.contains("world", 2, 0, 0));
+        assertTrue(placed.contains("world", 1, 0, 0), "a sticky retract pulls it back");
     }
 
     @Test

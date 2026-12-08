@@ -19,8 +19,15 @@ import org.bukkit.block.BlockState;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemFrame;
+import org.bukkit.block.BlockFace;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFadeEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -67,6 +74,8 @@ final class ChallengeListener implements Listener {
     /** Recent dispenser shots, so a spawned item with no thrower can be refused. */
     private final List<Spot> dispenses = new ArrayList<>();
     private final PlacedBlocks placed = new PlacedBlocks();
+    /** Placed blocks broken this challenge whose drop event has not run yet. */
+    private final java.util.Set<String> brokenPlaced = new java.util.HashSet<>();
     private String tracking;
 
     private record Spot(UUID world, int x, int y, int z, int tick) {
@@ -130,10 +139,16 @@ final class ChallengeListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
-        if (!watching("break") || placedBlock(event.getBlock())) {
-            return;
+        boolean wasPlaced = placedBlock(event.getBlock());
+        if (watching("break") && !wasPlaced) {
+            module.offer(event.getPlayer(), signal("break", event.getBlock().getType(), 1));
         }
-        module.offer(event.getPlayer(), signal("break", event.getBlock().getType(), 1));
+        if (wasPlaced) {
+            // The drop event runs after this one, so remember the spot until then.
+            brokenPlaced.add(PlacedBlocks.key(event.getBlock().getWorld().getName(),
+                    event.getBlock().getX(), event.getBlock().getY(), event.getBlock().getZ()));
+            forget(event.getBlock());
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -165,10 +180,13 @@ final class ChallengeListener implements Listener {
         }
         List<Item> items = event.getItems();
         BlockState state = event.getBlockState();
-        if (placedBlock(event.getBlock())) {
+        Block broken = event.getBlock();
+        boolean fromPlaced = placedBlock(broken) || brokenPlaced.remove(placedKey(broken));
+        if (fromPlaced) {
             for (Item item : items) {
                 fresh.deny(item.getUniqueId());
             }
+            forget(broken);
             return;
         }
         List<FreshPickup.Stack> stored = FreshPickup.holdsItems(state) ? FreshPickup.stored(state) : List.of();
@@ -187,6 +205,42 @@ final class ChallengeListener implements Listener {
                 fresh.allow(item.getUniqueId(), keep[i]);
             }
         }
+        forget(event.getBlock());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPistonExtend(BlockPistonExtendEvent event) {
+        shift(event.getBlock(), event.getBlocks(), event.getDirection(), false);
+    }
+
+    /** Sticky pistons pull blocks back. A normal piston's retract list is empty. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPistonRetract(BlockPistonRetractEvent event) {
+        shift(event.getBlock(), event.getBlocks(), event.getDirection(), true);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onExplode(BlockExplodeEvent event) {
+        for (Block block : event.blockList()) {
+            forget(block);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEntityExplode(EntityExplodeEvent event) {
+        for (Block block : event.blockList()) {
+            forget(block);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBurn(BlockBurnEvent event) {
+        forget(event.getBlock());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFade(BlockFadeEvent event) {
+        forget(event.getBlock());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -273,7 +327,10 @@ final class ChallengeListener implements Listener {
         }
         Item dropped = event.getItem();
         ItemStack stack = dropped.getItemStack();
-        int count = fresh.take(dropped.getUniqueId(), FreshPickup.picked(stack.getAmount(), event.getRemaining()));
+        // Paper 26.3: getItem() is the stack being picked up (its amount is what enters
+        // the inventory). getRemaining() is what stays on the ground, so subtracting it
+        // would count the same gap twice.
+        int count = fresh.take(dropped.getUniqueId(), stack.getAmount());
         if (count <= 0) {
             return;
         }
@@ -353,6 +410,7 @@ final class ChallengeListener implements Listener {
         fresh.clear();
         dispenses.clear();
         placed.clear();
+        brokenPlaced.clear();
     }
 
     private Objectives.Objective current() {
@@ -374,12 +432,47 @@ final class ChallengeListener implements Listener {
             fresh.clear();
             dispenses.clear();
             placed.clear();
+            brokenPlaced.clear();
         }
     }
 
     private boolean placedBlock(Block block) {
         return block != null && block.getWorld() != null
                 && placed.contains(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
+    }
+
+    private static String placedKey(Block block) {
+        if (block == null || block.getWorld() == null) {
+            return "";
+        }
+        return PlacedBlocks.key(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
+    }
+
+    private void forget(Block block) {
+        if (block != null && block.getWorld() != null) {
+            placed.remove(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
+        }
+    }
+
+    private void shift(Block piston, java.util.List<Block> blocks, BlockFace direction, boolean retract) {
+        if (piston == null || piston.getWorld() == null || blocks == null || direction == null) {
+            return;
+        }
+        int dx = direction.getModX();
+        int dy = direction.getModY();
+        int dz = direction.getModZ();
+        if (retract) {
+            dx = -dx;
+            dy = -dy;
+            dz = -dz;
+        }
+        java.util.List<int[]> coords = new java.util.ArrayList<>();
+        for (Block block : blocks) {
+            if (block != null) {
+                coords.add(new int[] {block.getX(), block.getY(), block.getZ()});
+            }
+        }
+        placed.shift(piston.getWorld().getName(), coords, dx, dy, dz);
     }
 
     private static boolean targets(Objectives.Objective objective, String materialName) {

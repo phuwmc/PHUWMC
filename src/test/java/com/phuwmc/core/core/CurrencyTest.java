@@ -76,16 +76,22 @@ class CurrencyTest {
 
     @Test
     void unknownShortcodesStayAndKnownGlyphsUseTheFallback() {
-        Glyphs.update(Map.of("clock", "\uE010", "logo_hud", "\uE8FE"), Key.key("phuwmc", "ranks"));
+        Glyphs.update(Map.of("clock", "\uE010", "logo_hud", "\uE8FE", "admin", "\uE000"), Key.key("phuwmc", "ranks"));
         Glyphs.updateSymbols(Map.of("check", "✔", "users", "☺"));
-        String plain = Text.plain(Text.parse(":clock: :users: :check: :missing: <click:run_command:'/banish confirm'>go</click>", false));
-        assertTrue(plain.contains(":clock:"), plain);
+        String plain = Text.plain(Text.parse(":clock: :admin: :users: :check: :missing: <click:run_command:'/banish confirm'>go</click>", false));
+        assertFalse(plain.contains(":clock:"), plain);
+        assertFalse(plain.contains(":admin:"), plain);
         assertTrue(plain.contains(":missing:"), plain);
         assertTrue(plain.contains("go"), plain);
         assertFalse(plain.contains("\uE010"), plain);
+        assertFalse(plain.contains("\uE000"), plain);
         assertFalse(plain.contains("\uE8FE"), plain);
+        String withPack = Text.plain(Text.parse(":admin:", true));
+        assertTrue(withPack.contains("\uE000"), withPack);
         assertTrue(plain.contains("☺"), plain);
         assertTrue(plain.contains("✔"), plain);
+        assertEquals("", Text.plain(Glyphs.shown("admin", false)));
+        assertEquals("", Text.plain(Glyphs.shown("clock", false)));
         assertEquals("", Text.plain(Glyphs.shown("logo_hud", false)));
         assertTrue(Text.plain(Glyphs.shown("logo_hud", true)).contains("\uE8FE"));
     }

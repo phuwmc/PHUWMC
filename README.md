@@ -404,7 +404,7 @@ The file format is documented in `studio/spec/hologram-format.md`.
   - `/setspawn <name>` sets extra named spawns, and players use `/spawn <name>`.
   - With `per-world-spawns: true`, `/setspawn world_nether` makes `/spawn` take players in the Nether to that point.
 - **Teleports:** on first join (default on), on every join (default off), with an optional delay, and after death when the player has no bed or respawn anchor.
-- **Messages:** join and quit broadcasts (`custom`, `vanilla` or `none`), a private welcome message and an optional title. A player's very first join is handled by `first-join.yml` (see [First join](#23-first-join-first-joinyml)).
+- **Messages:** join and quit broadcasts (`custom`, `vanilla` or `none`), a private welcome message and an optional title. A player's very first join is handled by `first-join.yml` (see [First join](#23-first-join-first-joinyml)). The welcome is sent before the resource pack has finished loading, so even a player who accepts the pack sees the glyph fallbacks on that one message.
 - **Protection** covers a circle around the main spawn (`radius`):
   - stops block breaking and placing
   - stops interaction (optional)
@@ -1679,10 +1679,10 @@ One challenge is open at a time. It starts on its own, the first eligible player
 | id | What the first player has to do |
 |---|---|
 | `jump` | Jump 20 times. Flight, elytra, vehicles, ladders and water do not count, on both the jump and the statistic. Those two signals are one jump only on the same server tick or the next one. |
-| `oak-logs` | Break 10 oak logs. A log a player placed during the challenge does not count. Stripped logs do not count unless you add them. |
+| `oak-logs` | Break 10 oak logs. A log a player placed during the challenge does not count, including after a piston pushes or pulls it. Once that block is broken or destroyed, a natural block in the same spot can count. Stripped logs do not count unless you add them. |
 | `hunt` | Kill one hostile mob. Name a mob (`zombie`) instead of `hostile` to require that mob. |
 | `diamond-pickaxe` | Craft one diamond pickaxe. A shift-click counts every pickaxe the grid can make. |
-| `cobblestone` | Pick up 16 cobblestone that appeared after this challenge started. A block's own drop counts, and a mob's loot-table drop counts. Only the items that entered the inventory count, so a partial pickup of a stack of 16 counts as 1. A block a player placed during the challenge does not count. Items stored in a block, equipment that actually fell, item frames, armor stands, chest boats, another player's drop, a dispenser, and `/give` do not. Progress does not carry into the next challenge. |
+| `cobblestone` | Pick up 16 cobblestone that appeared after this challenge started. A block's own drop counts, and a mob's loot-table drop counts. The credit is the amount Paper puts on the picked-up stack (what entered the inventory). The amount left on the ground is not subtracted again, so room for 10 of a 16-pile credits 10. A block a player placed during the challenge does not count, including after a piston moves it. Once that block is gone, a natural block in the same spot can count. Items stored in a block, equipment that actually fell, item frames, armor stands, chest boats, another player's drop, a dispenser, and `/give` do not. Progress does not carry into the next challenge. |
 | `fish` | Catch one fish (cod, salmon, pufferfish or tropical fish). Junk does not count. `any` counts every successful catch. |
 | `travel` | Travel 100 blocks horizontally, on foot, swimming or with an elytra. A move longer than `travel-max-step` (16) is a teleport and does not count. Boats and minecarts do not count unless `travel-vehicles` is true. |
 

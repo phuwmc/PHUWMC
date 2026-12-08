@@ -75,11 +75,6 @@ public final class FreshPickup {
         return allowed(itemEntityId) > 0;
     }
 
-    /** Items that moved into an inventory. {@code remaining} is what stayed on the ground. */
-    public static int picked(int stackAmount, int remaining) {
-        return Math.max(0, stackAmount - Math.max(0, remaining));
-    }
-
     /**
      * Credits up to {@code requested} from this entity and remembers what is left, so a later
      * pickup of the same pile cannot count the same items again.
