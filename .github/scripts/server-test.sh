@@ -314,7 +314,7 @@ rc4 "deathmessages list" "deathmessages test fall" "deathmessages test player He
     "deathmessages test all" "deathmessages reload"
 # Seasonal server icon: each step pings the server list like a client and keeps the answer.
 SEAS="$PWD/seasonal-test"; mkdir -p "$SEAS"; : > "$SEAS/out.txt"
-sping() { sleep 1; python3 "$ROOT/.github/scripts/ping.py" > "$SEAS/$1.json" 2>&1; }
+sping() { sleep 1; python3 "$ROOT/.github/scripts/ping.py" --favicon > "$SEAS/$1.json" 2>&1; }
 rcs() { python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" >> "$SEAS/out.txt" 2>&1; }
 cp -r plugins/PHUWMC/icons "$SEAS/icons-before"
 rcs "seasonal overlay disable" "seasonal date 2026-12-25" "seasonal status"; sping christmas

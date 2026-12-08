@@ -50,7 +50,7 @@ def ping(host="127.0.0.1", port=25565):
 
 if __name__ == "__main__":
     status = ping()
-    if "favicon" in status:
+    if "favicon" in status and "--favicon" not in sys.argv:
         status["favicon"] = "<present, %d chars>" % len(status["favicon"])
     print(json.dumps(status, indent=1))
     sys.exit(0)
