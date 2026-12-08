@@ -13,7 +13,7 @@ public final class BundledConfigs {
             "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
             "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml",
             "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml",
-            "moderation-gui.yml", "announcements.yml", "teams.yml", "ambient-sounds.yml", "locator.yml",
+            "moderation-gui.yml", "announcements.yml", "challenges.yml", "teams.yml", "ambient-sounds.yml", "locator.yml",
             "hud.yml", "studio-link.yml",
             "back.yml", "graves.yml", "homes.yml", "portals.yml", "rules.yml", "sleep.yml", "tpa.yml",
             "verification.yml");

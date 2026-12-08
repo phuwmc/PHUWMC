@@ -22,7 +22,7 @@ public final class Leaderboards {
 
     public static final int SIZE = 10;
 
-    record Row(String name, String value) {
+    record Row(String name, String value, Long coins) {
     }
 
     private final PHUWMCCore plugin;
@@ -43,7 +43,12 @@ public final class Leaderboards {
                 });
                 ph.register("top_" + board + "_" + i + "_value", p -> {
                     List<Row> r = rows(board);
-                    return place < r.size() ? r.get(place).value() : "";
+                    if (place >= r.size()) {
+                        return "";
+                    }
+                    Row row = r.get(place);
+                    // Keep <coin> in the value. The line that draws it picks the glyph or the fallback.
+                    return row.coins == null ? row.value : Currency.display(row.coins);
                 });
                 ph.register("top_" + board + "_" + i + "_head", p -> {
                     List<Row> r = rows(board);
@@ -84,17 +89,17 @@ public final class Leaderboards {
                 s.setInt(1, SIZE);
                 try (var rs = s.executeQuery()) {
                     while (rs.next()) {
-                        co.add(new Row(name(rs.getString(2), rs.getString(1)), Currency.display(rs.getLong(3))));
+                        co.add(new Row(name(rs.getString(2), rs.getString(1)), "", rs.getLong(3)));
                     }
                 }
             }
             List<Row> lv = new ArrayList<>();
             for (XpLedger.Entry e : XpLedger.top(c, 0, SIZE)) {
-                lv.add(new Row(name(e.name(), e.uuid().toString()), String.valueOf(e.level())));
+                lv.add(new Row(name(e.name(), e.uuid().toString()), String.valueOf(e.level()), null));
             }
             List<Row> pt = new ArrayList<>();
             for (PlaytimeStore.Entry e : PlaytimeStore.top(c, 0, SIZE)) {
-                pt.add(new Row(name(e.name(), e.uuid().toString()), Durations.format(e.totalMs())));
+                pt.add(new Row(name(e.name(), e.uuid().toString()), Durations.format(e.totalMs()), null));
             }
             coins = List.copyOf(co);
             levels = List.copyOf(lv);

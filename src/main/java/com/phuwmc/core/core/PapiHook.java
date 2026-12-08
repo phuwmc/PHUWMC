@@ -73,7 +73,9 @@ public final class PapiHook {
                 return null;
             }
             // Other plugins expect legacy colour codes, so MiniMessage values are converted.
-            return legacy.serialize(Text.parse(value));
+            // No player means the fallback symbol: the request is not for one viewer's pack.
+            boolean pack = player != null && plugin.packLoaded(player);
+            return legacy.serialize(Text.parse(value, pack));
         }
     }
 }

@@ -260,13 +260,14 @@ public final class SpawnModule extends Module implements Listener {
     private void welcome(Player player, boolean firstJoin) {
         Settings s = settings;
         List<String> lines = firstJoin && !s.firstJoinLines().isEmpty() ? s.firstJoinLines() : s.welcomeLines();
+        boolean pack = plugin.packLoaded(player);
         for (String line : lines) {
-            player.sendMessage(Text.parse(plugin.placeholders().apply(line, player)));
+            player.sendMessage(Text.parse(plugin.placeholders().apply(line, player), pack));
         }
         if (s.titleEnabled()) {
             player.showTitle(Title.title(
-                    Text.parse(plugin.placeholders().apply(s.title(), player)),
-                    Text.parse(plugin.placeholders().apply(s.subtitle(), player)),
+                    Text.parse(plugin.placeholders().apply(s.title(), player), pack),
+                    Text.parse(plugin.placeholders().apply(s.subtitle(), player), pack),
                     Title.Times.times(ticks(s.fadeIn()), ticks(s.stay()), ticks(s.fadeOut()))));
         }
     }

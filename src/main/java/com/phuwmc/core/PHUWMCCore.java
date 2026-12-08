@@ -78,6 +78,7 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.levels.LevelsModule levels;
     private com.phuwmc.core.verify.VerificationModule verification;
     private com.phuwmc.core.announcements.AnnouncementsModule announcements;
+    private com.phuwmc.core.challenges.ChallengesModule challenges;
     private com.phuwmc.core.teams.TeamsModule teams;
     private com.phuwmc.core.hud.HudModule hud;
     private com.phuwmc.core.studio.StudioLinkModule studioLink;
@@ -92,6 +93,7 @@ public final class PHUWMCCore extends JavaPlugin {
     @Override
     public void onEnable() {
         writer = new AsyncWriter(getLogger());
+        com.phuwmc.core.core.Messages.packProbe(this::packLoaded);
         placeholders = new Placeholders(this);
         Sounds.init(this);
         // rules.yml may copy custom rules out of an old spawn.yml the first time it is created.
@@ -147,6 +149,7 @@ public final class PHUWMCCore extends JavaPlugin {
         graves = add(new com.phuwmc.core.graves.GravesModule(this));
         tpa = add(new com.phuwmc.core.teleport.TpaModule(this));
         add(new com.phuwmc.core.portals.PortalsModule(this));
+        challenges = add(new com.phuwmc.core.challenges.ChallengesModule(this));
 
         registerCommands();
 
@@ -236,6 +239,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.levels.LevelCommands.all(this, levels));
         commands.addAll(com.phuwmc.core.verify.VerificationModule.commands(this, verification));
         commands.addAll(com.phuwmc.core.announcements.AnnouncementsModule.commands(this, announcements));
+        commands.addAll(com.phuwmc.core.challenges.ChallengesModule.commands(this, challenges));
         commands.addAll(com.phuwmc.core.teams.TeamsModule.commands(this, teams));
         commands.addAll(com.phuwmc.core.hud.HudModule.commands(this, hud));
         commands.addAll(com.phuwmc.core.studio.StudioLinkModule.commands(this, studioLink));
@@ -425,6 +429,11 @@ public final class PHUWMCCore extends JavaPlugin {
         return holograms;
     }
 
+    /** Timed announcements, including the once-a-second clock other features can ride. */
+    public com.phuwmc.core.announcements.AnnouncementsModule announcements() {
+        return announcements;
+    }
+
     /** The economy module, or null when it is off. */
     public EconomyModule economy() {
         return economy != null && economy.isEnabled() ? economy : null;
@@ -490,6 +499,11 @@ public final class PHUWMCCore extends JavaPlugin {
 
     public ResourcePackModule resourcePack() {
         return resourcePack != null && resourcePack.isEnabled() ? resourcePack : null;
+    }
+
+    /** True when this player has finished loading the server resource pack. */
+    public boolean packLoaded(org.bukkit.entity.Player player) {
+        return player != null && resourcePack != null && resourcePack.isEnabled() && resourcePack.hasLoaded(player);
     }
 
     /** The teams module, or null when it is off. */

@@ -23,14 +23,18 @@ public final class Items {
     }
 
     public static ItemStack item(Material material, String name, List<String> lore, TagResolver tags) {
+        return item(material, name, lore, true, tags);
+    }
+
+    public static ItemStack item(Material material, String name, List<String> lore, boolean packLoaded, TagResolver tags) {
         ItemStack item = ItemStack.of(material == null || !material.isItem() || material.isAir() ? Material.PAPER : material);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(plain(Text.parse(name, tags)));
+        meta.displayName(plain(Text.parse(name, packLoaded, tags)));
         List<Component> lines = new ArrayList<>();
         for (String line : lore) {
             // A line with "\n" in a placeholder value becomes several lines.
             for (String part : line.split("\n", -1)) {
-                lines.add(plain(Text.parse(part, tags)));
+                lines.add(plain(Text.parse(part, packLoaded, tags)));
             }
         }
         meta.lore(lines);
@@ -41,7 +45,11 @@ public final class Items {
 
     /** A player's head. The game fetches the skin itself (from the name and UUID), so this never waits. */
     public static ItemStack head(UUID uuid, String name, String displayName, List<String> lore, TagResolver tags) {
-        ItemStack item = item(Material.PLAYER_HEAD, displayName, lore, tags);
+        return head(uuid, name, displayName, lore, true, tags);
+    }
+
+    public static ItemStack head(UUID uuid, String name, String displayName, List<String> lore, boolean packLoaded, TagResolver tags) {
+        ItemStack item = item(Material.PLAYER_HEAD, displayName, lore, packLoaded, tags);
         try {
             item.setData(DataComponentTypes.PROFILE, ResolvableProfile.resolvableProfile(Bukkit.createProfile(uuid, name)));
         } catch (RuntimeException ignored) {

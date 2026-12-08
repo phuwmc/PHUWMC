@@ -297,7 +297,7 @@ public final class LevelsModule extends Module implements Listener {
                         + " XP for their earlier playtime (level " + outcome.change().levelAfter() + ").");
                 plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
                     if (player.isOnline() && !settings.backfillMessage().isEmpty()) {
-                        player.sendMessage(Text.parse(settings.backfillMessage(), tags(outcome.change().levelAfter(),
+                        player.sendMessage(Text.parse(settings.backfillMessage(), plugin.packLoaded(player), tags(outcome.change().levelAfter(),
                                 Placeholder.unparsed("xp", String.valueOf(outcome.change().gained())))));
                     }
                 }, 60);
@@ -341,9 +341,12 @@ public final class LevelsModule extends Module implements Listener {
             for (int l = outcome.change().levelBefore() + 1; l <= level; l++) {
                 if (settings.broadcastLevels().contains(l) && player != null && !settings.broadcast().isEmpty()
                         && !plugin.isVanished(player)) {
-                    Component line = Text.parse(settings.broadcast(), tags(l, Placeholder.unparsed("player", name)));
-                    plugin.getServer().getOnlinePlayers().forEach(p -> p.sendMessage(line));
-                    plugin.getServer().getConsoleSender().sendMessage(line);
+                    String broadcast = settings.broadcast();
+                    TagResolver broadcastTags = tags(l, Placeholder.unparsed("player", name));
+                    for (Player online : plugin.getServer().getOnlinePlayers()) {
+                        online.sendMessage(Text.parse(broadcast, plugin.packLoaded(online), broadcastTags));
+                    }
+                    plugin.getServer().getConsoleSender().sendMessage(Text.parse(broadcast, false, broadcastTags));
                 }
             }
         }
@@ -374,9 +377,10 @@ public final class LevelsModule extends Module implements Listener {
             }
             if (player != null) {
                 for (String line : m.message()) {
-                    player.sendMessage(Text.parse(line, tags(m.level(),
+                    boolean pack = plugin.packLoaded(player);
+                    player.sendMessage(Text.parse(line, pack, tags(m.level(),
                             Placeholder.unparsed("coins", economy != null ? economy.number(m.coins()) : String.valueOf(m.coins())),
-                            com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", m.coins()),
+                            com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", m.coins(), pack),
                             Placeholder.unparsed("xp", String.valueOf(m.xp())))));
                 }
             }
@@ -398,14 +402,15 @@ public final class LevelsModule extends Module implements Listener {
         for (String line : s.levelUpMessage()) {
             if (max && (line.contains("<next>") || line.contains("<xp_next>") || line.contains("<hours_next>"))) {
                 if (!s.maxLevelLine().isEmpty()) {
-                    player.sendMessage(Text.parse(s.maxLevelLine(), tags));
+                    player.sendMessage(Text.parse(s.maxLevelLine(), plugin.packLoaded(player), tags));
                 }
                 continue;
             }
-            player.sendMessage(Text.parse(line, tags));
+            player.sendMessage(Text.parse(line, plugin.packLoaded(player), tags));
         }
         if (!s.title().isEmpty() || !s.subtitle().isEmpty()) {
-            player.showTitle(Title.title(Text.parse(s.title(), tags), Text.parse(s.subtitle(), tags),
+            boolean pack = plugin.packLoaded(player);
+            player.showTitle(Title.title(Text.parse(s.title(), pack, tags), Text.parse(s.subtitle(), pack, tags),
                     Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(2500), Duration.ofMillis(700))));
         }
         Sounds.play(player, s.sound());

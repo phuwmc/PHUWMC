@@ -194,19 +194,20 @@ public final class CommunityModule extends Module implements Listener {
                     eco.cached(id, paid.balance());
                 }
                 if (p.isOnline()) {
+                    boolean pack = plugin.packLoaded(p);
                     TagResolver tags = TagResolver.resolver(
                             Placeholder.unparsed("coins", eco != null ? eco.number(paid.coins()) : String.valueOf(paid.coins())),
-                            com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", paid.coins()),
+                            com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", paid.coins(), pack),
                             Placeholder.unparsed("xp", String.valueOf(paid.xp())),
                             Placeholder.unparsed("goal", String.valueOf(s.needed())));
                     for (String line : s.message()) {
-                        p.sendMessage(Text.parse(line, tags));
+                        p.sendMessage(Text.parse(line, pack, tags));
                     }
                     Sounds.play(p, s.sound());
                 }
                 plugin.deliverLevels(id, paid.levels());
             } else if (s.progressEvery() > 0 && progress % s.progressEvery() == 0 && p.isOnline() && !s.progress().isEmpty()) {
-                p.sendActionBar(Text.parse(s.progress(), Placeholder.unparsed("progress", String.valueOf(progress)),
+                p.sendActionBar(Text.parse(s.progress(), plugin.packLoaded(p), Placeholder.unparsed("progress", String.valueOf(progress)),
                         Placeholder.unparsed("goal", String.valueOf(s.needed()))));
             }
         }));

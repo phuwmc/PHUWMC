@@ -28,7 +28,8 @@ import java.util.regex.Pattern;
  */
 public final class Glyphs {
 
-    private static final Pattern SHORTCODE = Pattern.compile(":([a-z0-9_\\-]{1,32}):");
+    /** A :name: that is not the colon inside a MiniMessage tag such as <click:run_command:'...'>. */
+    private static final Pattern SHORTCODE = Pattern.compile("(?<![A-Za-z0-9_]):([a-z0-9_\\-]{1,32}):");
     private static final TextColor WHITE = TextColor.color(0xFFFFFF);
 
     /** One glyph: the character(s) it is drawn with and the font they are in. */
@@ -95,28 +96,148 @@ public final class Glyphs {
         return text.build();
     }
 
-    /** The {@code <glyph:name>} MiniMessage tag. */
+    /** The {@code <glyph:name>} MiniMessage tag. A private-use pack character is only inserted for someone with the pack. */
     public static TagResolver resolver() {
+        return resolver(true);
+    }
+
+    public static TagResolver resolver(boolean packLoaded) {
         return TagResolver.resolver("glyph", (args, context) ->
-                Tag.selfClosingInserting(component(args.popOr("<glyph> needs a name, e.g. <glyph:admin>").value())));
+                Tag.selfClosingInserting(shown(args.popOr("<glyph> needs a name, e.g. <glyph:admin>").value(), packLoaded)));
+    }
+
+    /** What one viewer should see for this name. Never a private-use character when the pack is not loaded. */
+    public static Component shown(String name, boolean packLoaded) {
+        String key = name.toLowerCase(Locale.ROOT);
+        Glyph glyph = state.glyphs().get(key);
+        if (glyph != null && (!containsPrivateUse(glyph.chars()) || packLoaded)) {
+            return component(name);
+        }
+        String symbol = symbols.get(key);
+        if (symbol != null && !containsPrivateUse(symbol)) {
+            return Component.text(symbol);
+        }
+        if (glyph != null && !packLoaded) {
+            return Component.empty();
+        }
+        return component(name);
+    }
+
+    /** True when the text itself contains a private-use character. */
+    public static boolean containsPrivateUse(String text) {
+        if (text == null || text.isEmpty()) {
+            return false;
+        }
+        return text.codePoints().anyMatch(Glyphs::isPrivateUse);
+    }
+
+    /**
+     * True when showing this text to someone without the pack would send a private-use
+     * character: the text contains one, or a :name: in it is a pack glyph that does.
+     */
+    public static boolean usesPrivateUse(String text) {
+        if (containsPrivateUse(text)) {
+            return true;
+        }
+        if (text == null || text.indexOf(':') < 0) {
+            return false;
+        }
+        Matcher matcher = SHORTCODE.matcher(text);
+        while (matcher.find()) {
+            Glyph glyph = state.glyphs().get(matcher.group(1));
+            if (glyph != null && containsPrivateUse(glyph.chars())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Replaces :name: shortcodes with their glyphs.yml symbols. Returns null when a shortcode
+     * has no symbol, so the caller can choose another fallback.
+     */
+    public static String symbolsFor(String text) {
+        if (text == null || text.indexOf(':') < 0) {
+            return null;
+        }
+        Matcher matcher = SHORTCODE.matcher(text);
+        StringBuilder out = new StringBuilder(text.length());
+        boolean any = false;
+        while (matcher.find()) {
+            String symbol = symbols.get(matcher.group(1));
+            if (symbol == null) {
+                return null;
+            }
+            any = true;
+            matcher.appendReplacement(out, Matcher.quoteReplacement(symbol));
+        }
+        if (!any) {
+            return null;
+        }
+        matcher.appendTail(out);
+        return out.toString();
+    }
+
+    /** Removes private-use characters. Used as a last check before text is sent without the pack. */
+    public static String stripPrivateUse(String text) {
+        if (text == null || text.isEmpty() || !containsPrivateUse(text)) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder(text.length());
+        text.codePoints().forEach(cp -> {
+            if (!isPrivateUse(cp)) {
+                out.appendCodePoint(cp);
+            }
+        });
+        return out.toString();
+    }
+
+    public static boolean isPrivateUse(int codePoint) {
+        return (codePoint >= 0xE000 && codePoint <= 0xF8FF)
+                || (codePoint >= 0xF0000 && codePoint <= 0xFFFFD)
+                || (codePoint >= 0x100000 && codePoint <= 0x10FFFD);
     }
 
     /**
      * Turns :name: into <glyph:name> for every name the pack defines, and into the symbol
-     * for names in glyphs.yml. Other text is left alone.
+     * for names in glyphs.yml. Other text is left alone. Pack players see the glyph.
      */
     public static String expandShortcodes(String text) {
+        return expandShortcodes(text, true);
+    }
+
+    /**
+     * Same as {@link #expandShortcodes(String)}, but a player without the pack never receives
+     * a private-use pack character. A glyphs.yml symbol is used when there is one.
+     * A name the pack does not define stays as typed. A pack glyph with no safe
+     * fallback is removed, so a decliner never sees the private-use character.
+     */
+    public static String expandShortcodes(String text, boolean packLoaded) {
         State current = state;
         Map<String, String> syms = symbols;
-        if ((current.glyphs().isEmpty() && syms.isEmpty()) || text.indexOf(':') < 0) {
+        if (text.indexOf(':') < 0) {
+            return text;
+        }
+        if (current.glyphs().isEmpty() && syms.isEmpty()) {
             return text;
         }
         Matcher matcher = SHORTCODE.matcher(text);
         StringBuilder out = new StringBuilder(text.length());
         while (matcher.find()) {
             String name = matcher.group(1);
-            String replacement = current.glyphs().containsKey(name) ? "<glyph:" + name + ">"
-                    : syms.containsKey(name) ? syms.get(name) : matcher.group();
+            Glyph glyph = current.glyphs().get(name);
+            String symbol = syms.get(name);
+            boolean packGlyph = glyph != null && (packLoaded || !containsPrivateUse(glyph.chars()));
+            String replacement;
+            if (packGlyph) {
+                replacement = "<glyph:" + name + ">";
+            } else if (symbol != null && (packLoaded || !containsPrivateUse(symbol))) {
+                replacement = symbol;
+            } else if (glyph != null && !packLoaded) {
+                replacement = "";
+            } else {
+                replacement = matcher.group();
+            }
             matcher.appendReplacement(out, Matcher.quoteReplacement(replacement));
         }
         matcher.appendTail(out);

@@ -55,6 +55,7 @@ permissions:
       phuwmc.level.admin: true
       phuwmc.commands.seeall: true
       phuwmc.announcements: true
+      phuwmc.challenge.admin: true
       phuwmc.reward: true
       phuwmc.rank.tag: true
       phuwmc.hud.admin: true
@@ -345,4 +346,10 @@ permissions:
     default: true
   phuwmc.reward:
     description: /phuwmc reward - pay coins and XP (for other plugins' reward commands, e.g. CustomVoting)
+    default: op
+  phuwmc.challenge:
+    description: /challenge - see the current random challenge
+    default: true
+  phuwmc.challenge.admin:
+    description: /challenge start, stop and reload
     default: op

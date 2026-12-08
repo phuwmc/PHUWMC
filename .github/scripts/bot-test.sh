@@ -74,6 +74,33 @@ AMB
 # The HUD: the default sidebar, plus the level boss bar switched on.
 printf 'boss-bars:\n  level:\n    text: "<gray>Level %%level%% bar"\n    color: red\n    style: notched_10\n    progress: "%%xp_progress%%"\n' > plugins/PHUWMC/hud.yml
 
+# Random challenges stay quiet during the other scenes (a long delay). At the end a
+# bot breaks one oak log. Jumping is not used here: a moving client is kicked.
+cat > plugins/PHUWMC/challenges.yml <<'EOF'
+enabled: true
+start-delay: 60m
+min-interval: 60m
+max-interval: 60m
+cooldown: 60m
+duration: 2m
+min-players: 1
+boss-bar: false
+action-bar: false
+guaranteed-xp: 15
+reward-pool:
+  coins:
+    type: coins
+    weight: 1
+    min: 7
+    max: 7
+challenges:
+  oak-logs:
+    enabled: true
+    type: break
+    blocks: [oak_log]
+    count: 1
+EOF
+
 # Faster community rewards for the test: 5 messages instead of 50.
 cat > plugins/PHUWMC/community-rewards.yml <<'EOF'
 messages-needed: 5
@@ -153,6 +180,11 @@ echo "::endgroup::"
 echo "::group::AFK Pool, /flyspeed and /hideplayers"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 480 node "$ROOT/.github/scripts/afk-pool-bot.js" "$SERVER/afk-pool.json" "$LOG2" || echo "AFK Pool bot exited with $?"
 cat afk-pool.json 2>/dev/null
+echo "::endgroup::"
+
+echo "::group::Random challenge (a player breaks one oak log)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" "$SERVER" || echo "challenge bot exited with $?"
+cat challenge-bot.json 2>/dev/null
 echo "::endgroup::"
 
 kill "$SERVER_PID" 2>/dev/null; sleep 5; kill -9 "$SERVER_PID" 2>/dev/null || true
@@ -418,10 +450,33 @@ check(any("\ue8fe" in t and "\n" not in t for t in st), "with the pack, the side
 th = P(ga, "Staffer").get("tabHeader") or ""
 print("Staffer tab header:", repr(th[:200]))
 check("\ue8ff" in th, "with the pack, the tab list header shows the server logo at the top (%logo%)")
+def private_use(text):
+    return any((0xE000 <= ord(ch) <= 0xF8FF) or (0xF0000 <= ord(ch) <= 0xFFFFD) or (0x100000 <= ord(ch) <= 0x10FFFD) for ch in text)
+nb = P(ga, "Newbie")
+declined = "\n".join(nb.get("sidebarTitles") or []) + "\n" + "\n".join(nb.get("sidebar") or []) + "\n" + (nb.get("tabHeader") or "") + "\n" + "\n".join(nb.get("actionbars") or [])
+check(not private_use(declined) and ":clock:" not in declined and ":users:" not in declined,
+      "a player who has not loaded the pack gets no private-use characters or raw shortcodes in the HUD")
 check(any("MOD" in l and "Staffer" in l for l in P(ga, "Staffer").get("sidebar") or []), "the sidebar shows the rank's tag before the name (%rank_prefix%)")
 check("Test passed" in (gb.get("pigInNether") or ""), "an animal goes through the custom portal to the Nether (vanilla travel)")
 check("Test passed" in (gb.get("portalStill") or ""), "the custom portal stays after being used")
 check(bool(re.search(r"\[Portals\] Walker lit a 6-block custom Nether portal", log2)), "lighting a custom portal is logged")
+check(bool(re.search(r"\[Challenges\] Jumper won 'oak-logs' \(break 1 oak log\): 15 XP and 7 Coins", log2)), "breaking one oak log wins the challenge and pays 15 XP and 7 coins once")
+check(bool(re.search(r"\[Announcements\] 'challenge'", log2)), "the challenge winner is announced through the announcements module")
+try:
+    ch = json.load(open("challenge-bot.json"))
+except Exception as e:
+    ch = {"error": str(e), "messages": []}
+print("challenge bot:", ch.get("dug"), ch.get("digError"), ch.get("denied"), ch.get("autoStarted"), ch.get("timedOut"), ch.get("commandRan"), ch.get("coinGlyph"))
+print("challenge messages:", ch.get("messages"))
+check(any("won the challenge" in m for m in ch.get("messages") or []), "the player who broke the log sees the winner announcement")
+check(any("oak log" in m for m in ch.get("messages") or []), "that player was told the objective")
+check(ch.get("coinGlyph") is True, "the coin reward in the winner line uses the coin glyph, like /coins")
+check(ch.get("creativeIgnored") is True, "a creative player sees the challenge and breaking a block does not win it")
+check(ch.get("coinFallback") is True, "a client that has not loaded the pack sees the coin fallback, not the private-use glyph")
+check(ch.get("denied") is True, "a Guest is refused /challenge start, stop and reload")
+check(ch.get("autoStarted") is True, "a challenge starts on its own after the configured delay")
+check(ch.get("timedOut") is True, "a challenge nobody finishes says it ended with no winner")
+check(ch.get("commandRan") is True or "won the command reward" in log2, "a command reward runs once, as console, for the winner")
 print("named checks:", named)
 sys.exit(1 if fail else 0)
 PY

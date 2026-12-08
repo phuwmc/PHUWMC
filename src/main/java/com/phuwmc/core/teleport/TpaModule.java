@@ -98,9 +98,10 @@ public final class TpaModule extends Module implements Listener {
         return settings;
     }
 
-    private TagResolver tags(String player) {
+    private TagResolver tags(Player viewer, String player) {
         Settings s = settings;
-        return TagResolver.resolver(Placeholder.unparsed("player", player), EconomyModule.amountTag("cost", s.cost()),
+        return TagResolver.resolver(Placeholder.unparsed("player", player),
+                EconomyModule.amountTag("cost", s.cost(), plugin.packLoaded(viewer)),
                 Placeholder.unparsed("seconds", String.valueOf(s.countdown())),
                 Placeholder.unparsed("expire", String.valueOf(s.expireMs() / 1000)));
     }
@@ -119,7 +120,7 @@ public final class TpaModule extends Module implements Listener {
                     Player from = plugin.getServer().getPlayer(r.from());
                     Player to = plugin.getServer().getPlayer(r.to());
                     if (from != null) {
-                        plugin.messages().send(from, "tpa.expired-sender", tags(to == null ? "?" : to.getName()));
+                        plugin.messages().send(from, "tpa.expired-sender", tags(from, to == null ? "?" : to.getName()));
                     }
                 }
             }
@@ -140,7 +141,7 @@ public final class TpaModule extends Module implements Listener {
             return;
         }
         if (!accepting(to) && !from.hasPermission("phuwmc.tpa.bypass")) {
-            plugin.messages().send(from, "tpa.blocked", tags(to.getName()));
+            plugin.messages().send(from, "tpa.blocked", tags(from, to.getName()));
             return;
         }
         var mod = plugin.moderation();
@@ -159,8 +160,8 @@ public final class TpaModule extends Module implements Listener {
         map.remove(from.getUniqueId());
         map.put(from.getUniqueId(), r);
         lastSent.put(from.getUniqueId(), now);
-        plugin.messages().send(from, here ? "tpa.sent-here" : "tpa.sent", tags(to.getName()));
-        plugin.messages().send(to, here ? "tpa.received-here" : "tpa.received", tags(from.getName()));
+        plugin.messages().send(from, here ? "tpa.sent-here" : "tpa.sent", tags(from, to.getName()));
+        plugin.messages().send(to, here ? "tpa.received-here" : "tpa.received", tags(to, from.getName()));
     }
 
     /** The request to answer: from that player, or the newest. */
@@ -201,7 +202,7 @@ public final class TpaModule extends Module implements Listener {
         Player dest = plugin.getServer().getPlayer(r.destination());
         Teleports t = plugin.teleports();
         if (t.counting(mover)) {
-            plugin.messages().send(to, "tpa.busy", tags(mover.getName()));
+            plugin.messages().send(to, "tpa.busy", tags(to, mover.getName()));
             return;
         }
         var mod = plugin.moderation();
@@ -209,21 +210,21 @@ public final class TpaModule extends Module implements Listener {
             plugin.messages().send(to, "tpa.frozen");
             return;
         }
-        plugin.messages().send(to, "tpa.accepted", tags(from.getName()));
-        plugin.messages().send(from, "tpa.accepted-sender", tags(to.getName()));
+        plugin.messages().send(to, "tpa.accepted", tags(to, from.getName()));
+        plugin.messages().send(from, "tpa.accepted-sender", tags(from, to.getName()));
         Settings s = settings;
         UUID destId = dest.getUniqueId();
         String destName = dest.getName();
-        plugin.messages().send(mover, "tpa.started", tags(destName));
+        plugin.messages().send(mover, "tpa.started", tags(mover, destName));
         t.countdown(mover, s.countdown(), s.maxMove(),
-                sec -> plugin.messages().send(mover, "tpa.countdown", tags(destName), Placeholder.unparsed("seconds", String.valueOf(sec))),
+                sec -> plugin.messages().send(mover, "tpa.countdown", tags(mover, destName), Placeholder.unparsed("seconds", String.valueOf(sec))),
                 () -> plugin.getServer().getPlayer(destId) != null,
-                () -> plugin.messages().send(mover, "tpa.cancelled-left", tags(destName)),
+                () -> plugin.messages().send(mover, "tpa.cancelled-left", tags(mover, destName)),
                 () -> {
                     plugin.messages().send(mover, "tpa.cancelled-moved");
                     Player d = plugin.getServer().getPlayer(destId);
                     if (d != null) {
-                        plugin.messages().send(d, "tpa.cancelled-moved-other", tags(mover.getName()));
+                        plugin.messages().send(d, "tpa.cancelled-moved-other", tags(d, mover.getName()));
                     }
                 },
                 () -> go(mover, destId, destName));
@@ -241,12 +242,12 @@ public final class TpaModule extends Module implements Listener {
             switch (result) {
                 case DONE -> {
                     plugin.getLogger().info("[TPA] " + mover.getName() + " teleported to " + destName + ".");
-                    plugin.messages().send(mover, balance >= 0 ? "tpa.done-paid" : "tpa.done", tags(destName),
-                            EconomyModule.amountTag("balance", Math.max(0, balance)));
+                    plugin.messages().send(mover, balance >= 0 ? "tpa.done-paid" : "tpa.done", tags(mover, destName),
+                            EconomyModule.amountTag("balance", Math.max(0, balance), plugin.packLoaded(mover)));
                 }
-                case NO_COINS -> plugin.messages().send(mover, "tpa.no-coins", tags(destName));
-                case NO_DESTINATION, LEFT -> plugin.messages().send(mover, "tpa.cancelled-left", tags(destName));
-                case FAILED -> plugin.messages().send(mover, "tpa.failed", tags(destName));
+                case NO_COINS -> plugin.messages().send(mover, "tpa.no-coins", tags(mover, destName));
+                case NO_DESTINATION, LEFT -> plugin.messages().send(mover, "tpa.cancelled-left", tags(mover, destName));
+                case FAILED -> plugin.messages().send(mover, "tpa.failed", tags(mover, destName));
                 case ERROR -> plugin.messages().send(mover, "command-error");
             }
         });
@@ -260,9 +261,9 @@ public final class TpaModule extends Module implements Listener {
         }
         Player from = plugin.getServer().getPlayer(r.from());
         String name = from == null ? "?" : from.getName();
-        plugin.messages().send(to, "tpa.denied", tags(name));
+        plugin.messages().send(to, "tpa.denied", tags(to, name));
         if (from != null) {
-            plugin.messages().send(from, "tpa.denied-sender", tags(to.getName()));
+            plugin.messages().send(from, "tpa.denied-sender", tags(from, to.getName()));
         }
     }
 
