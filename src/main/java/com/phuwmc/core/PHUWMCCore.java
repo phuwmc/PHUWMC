@@ -116,6 +116,7 @@ public final class PHUWMCCore extends JavaPlugin {
         getServer().getPluginManager().registerEvents(directory, this);
         getServer().getOnlinePlayers().forEach(directory::seen);
         teleports = new com.phuwmc.core.teleport.Teleports(this);
+        com.phuwmc.core.core.Skins.start(this);
         teleports.start();
 
         resourcePack = add(new ResourcePackModule(this));
@@ -199,6 +200,7 @@ public final class PHUWMCCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        com.phuwmc.core.core.Skins.stop();
         com.phuwmc.core.integrations.WorldGuardBridge.stop();
         if (papiHook != null) {
             papiHook.unregister();

@@ -43,7 +43,7 @@ public final class Items {
         return item;
     }
 
-    /** A player's head. The game fetches the skin itself (from the name and UUID), so this never waits. */
+    /** A player's head with their real skin, also when they're offline (see {@link com.phuwmc.core.core.Skins}). Never waits. */
     public static ItemStack head(UUID uuid, String name, String displayName, List<String> lore, TagResolver tags) {
         return head(uuid, name, displayName, lore, true, tags);
     }
@@ -51,7 +51,7 @@ public final class Items {
     public static ItemStack head(UUID uuid, String name, String displayName, List<String> lore, boolean packLoaded, TagResolver tags) {
         ItemStack item = item(Material.PLAYER_HEAD, displayName, lore, packLoaded, tags);
         try {
-            item.setData(DataComponentTypes.PROFILE, ResolvableProfile.resolvableProfile(Bukkit.createProfile(uuid, name)));
+            item.setData(DataComponentTypes.PROFILE, ResolvableProfile.resolvableProfile(com.phuwmc.core.core.Skins.profile(uuid, name)));
         } catch (RuntimeException ignored) {
             // A plain head is fine.
         }

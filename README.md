@@ -657,6 +657,8 @@ What Paper can't hide: opening a chest still moves its lid for nearby players, a
 
 `/moderation` (aliases `/modmenu`, `/staffmenu`) opens a menu for everything the moderation commands do. `/moderation <player>` goes straight to one player. Mods and Admins have it (`phuwmc.moderation.gui`).
 
+**Player heads show real skins, also for offline players.** A head only carries a skin when the server hands it the player's signed skin data, which it has only while they're online. So PHUWMC keeps that data from every join in `data/skins.yml`, and for someone it has never seen join it asks Mojang once in the background (the head shows the skin from the next time the menu opens). The same applies to every player head PHUWMC draws in menus.
+
 **Main menu**
 
 | Button | What it does |
