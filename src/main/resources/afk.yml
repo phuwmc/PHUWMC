@@ -115,6 +115,11 @@ pool:
   #            cooldown and after a cap, and the hourly AFK reward counts again once they leave.
   #            Time in the pool when not AFK counts as active playtime, as anywhere else.
   reward-mode: replace
+  # Players who are idle (no movement, looking around, chat or commands) for this many seconds
+  # are moved to the AFK Pool by themselves, straight away. 0 = off. Not players with
+  # phuwmc.afk.exempt, in creative/spectator, in a vehicle, or already in the pool.
+  # /back takes them back to where they were.
+  auto-send-after-seconds: 15
   teleport:
     # Seconds to stand still before /afkpool teleports (0 = straight away).
     countdown-seconds: 3

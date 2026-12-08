@@ -148,8 +148,9 @@ public final class TabModule extends Module implements Listener {
             if (afkFormat != null) {
                 format = afkFormat;
             }
-            // One name is sent to every viewer, so it uses the fallback instead of this player's pack.
-            name = Text.parse(plugin.placeholders().apply(format, player), false);
+            // One name is sent to every viewer. The server's pack is required for everyone, so the
+            // rank glyphs are used (players without it see the glyphs.yml symbol only where one exists).
+            name = Text.parse(plugin.placeholders().apply(format, player), true);
             if (before == null || !name.equals(before.name())) {
                 player.playerListName(name);
             }

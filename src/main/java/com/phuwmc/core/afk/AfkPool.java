@@ -76,7 +76,7 @@ public final class AfkPool {
     public record Settings(boolean enabled, Source source, String region, int radius, long afkAfterMs, double lookDegrees,
                            long reentryMs, int checkTicks, boolean markAfk, boolean enterMessage,
                            long intervalMs, long coins, long xp, int maxPerSession, int maxPerDay, Mode mode,
-                           boolean notifyRewards, int tpSeconds, double tpMaxMove) {
+                           boolean notifyRewards, int tpSeconds, double tpMaxMove, long autoSendMs) {
         static Settings from(Cfg c) {
             String m = c.string("pool.reward-mode").trim().toLowerCase(Locale.ROOT);
             Mode mode = switch (m) {
@@ -105,7 +105,8 @@ public final class AfkPool {
                     c.integer("pool.reward.interval-seconds", 10, 86_400) * 1000L, c.integer("pool.reward.coins", 0, 1_000_000),
                     c.integer("pool.reward.xp", 0, 1_000_000), c.integer("pool.reward.max-per-session", 0, 100_000),
                     c.integer("pool.reward.max-per-day", 0, 100_000), mode, c.bool("pool.reward.notify"),
-                    c.integer("pool.teleport.countdown-seconds", 0, 60), c.decimal("pool.teleport.max-move", 0.1, 16));
+                    c.integer("pool.teleport.countdown-seconds", 0, 60), c.decimal("pool.teleport.max-move", 0.1, 16),
+                    c.integer("pool.auto-send-after-seconds", 0, 86_400) * 1000L);
         }
 
         PoolTracker.Rules rules() {
@@ -525,6 +526,39 @@ public final class AfkPool {
                         plugin.messages().send(p, Boolean.TRUE.equals(ok) ? "afk-pool.teleported" : "afk-pool.teleport-blocked");
                     }));
                 });
+    }
+
+    /** pool.auto-send-after-seconds, in ms (0 = off). */
+    long autoSendMs() {
+        Settings s = settings;
+        return s == null || !s.enabled() ? 0 : s.autoSendMs();
+    }
+
+    /**
+     * Sends an idle player to the pool point straight away (pool.auto-send-after-seconds): no
+     * countdown, as they are away. Not when already in the pool, the pool has no point, or they
+     * couldn't earn pool rewards anyway (no permission, dead, in a vehicle, creative/spectator,
+     * frozen). /back still returns them to where they were.
+     * @return true if a teleport was started
+     */
+    boolean autoSend(Player p) {
+        PoolArea a = area;
+        if (!active() || !a.hasPoint() || contains(p.getLocation()) || blocked(p) || plugin.teleports().counting(p)) {
+            return false;
+        }
+        World world = plugin.getServer().getWorld(a.world());
+        if (world == null) {
+            return false;
+        }
+        Location to = new Location(world, a.x(), a.y(), a.z(), a.yaw(), a.pitch());
+        long seconds = settings.autoSendMs() / 1000;
+        p.teleportAsync(to, PlayerTeleportEvent.TeleportCause.PLUGIN).thenAccept(ok -> plugin.sync(() -> {
+            if (Boolean.TRUE.equals(ok) && p.isOnline()) {
+                plugin.messages().send(p, "afk-pool.auto-sent", Placeholder.unparsed("seconds", String.valueOf(seconds)));
+                plugin.getLogger().info("[AFK Pool] " + p.getName() + " was idle for " + seconds + "s and was moved to the AFK Pool.");
+            }
+        }));
+        return true;
     }
 
     void set(CommandSender sender, Player p, String sub) {

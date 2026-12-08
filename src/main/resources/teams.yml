@@ -38,8 +38,8 @@ teleport:
   max-move: 0.5
 
 # /topteams and the %topteam_...% placeholders.
-# A team's score uses its AVERAGE member, so a team can't win just by being bigger:
-#   score = average level x level-weight + average coins x coin-weight
+# A team's score adds up all its members (bigger, active teams rank higher):
+#   score = total levels x level-weight + total coins x coin-weight
 # With 100 and 1, one level counts as much as 100 coins.
 top:
   level-weight: 100

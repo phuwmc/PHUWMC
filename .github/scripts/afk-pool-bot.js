@@ -344,6 +344,18 @@ async function rejoin(old, name) {
     await rc("move", "tp Idler 200.5 -60 200.5");
     result.cooldown = await waitFor("Idler", /left the AFK Pool too recently/, 5000);
     result.coins = await rc("coins", "coins Idler");
+
+    // ---- Idle players are moved to the pool by themselves (pool.auto-send-after-seconds) ----
+    const afkFile = require("path").join(require("path").dirname(OUT), "plugins/PHUWMC/afk.yml");
+    const setAutoSend = (n) => fs.writeFileSync(afkFile, fs.readFileSync(afkFile, "utf8").replace(/^  auto-send-after-seconds: .*$/m, "  auto-send-after-seconds: " + n));
+    setAutoSend(4);
+    await rc("reloadAfkOn", "phuwmc reload afk");
+    await rc("move", "tp Idler 0 -60 0");
+    result.autoSent = await waitFor("Idler", /moved to the AFK Pool/, 15000);
+    await sleep(1500);
+    result.autoSentPos = pos(idler);
+    setAutoSend(0);
+    await rc("reloadAfkOff", "phuwmc reload afk");
     idler.quit();
     boss.quit();
     await sleep(1000);

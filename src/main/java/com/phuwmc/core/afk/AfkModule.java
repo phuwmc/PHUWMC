@@ -94,6 +94,7 @@ public final class AfkModule extends Module implements Listener {
         plugin.getServer().getOnlinePlayers().forEach(p -> lastActivity.put(p.getUniqueId(), now));
         listen(this);
         repeat(this::checkIdle, 100, 100);
+        repeat(this::autoSendToPool, 20, 20);
         pool.load(all.pool());
         plugin.getServer().getOnlinePlayers().forEach(pool::join);
         schedulePool();
@@ -201,6 +202,32 @@ public final class AfkModule extends Module implements Listener {
         }
     }
 
+    /** When each player was last sent to the pool automatically (so a blocked teleport isn't retried every second). */
+    private final Map<UUID, Long> autoSent = new ConcurrentHashMap<>();
+
+    /** pool.auto-send-after-seconds: idle players go to the AFK Pool by themselves. */
+    private void autoSendToPool() {
+        long after = pool.autoSendMs();
+        if (after <= 0) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            UUID id = player.getUniqueId();
+            if (player.hasPermission(EXEMPT)) {
+                continue;
+            }
+            long last = lastActivity.computeIfAbsent(id, k -> now);
+            Long sent = autoSent.get(id);
+            if (now - last < after || (sent != null && sent >= last)) {
+                continue; // not idle long enough, or already sent since their last activity
+            }
+            if (pool.autoSend(player)) {
+                autoSent.put(id, now);
+            }
+        }
+    }
+
     private void checkIdle() {
         Settings s = settings;
         if (s.autoMinutes() <= 0) {
@@ -232,6 +259,7 @@ public final class AfkModule extends Module implements Listener {
         pool.quit(event.getPlayer());
         poolMarked.remove(id);
         lastActivity.remove(id);
+        autoSent.remove(id);
         if (afkSince.remove(id) != null && settings.ignoreSleep()) {
             event.getPlayer().setSleepingIgnored(false);
         }

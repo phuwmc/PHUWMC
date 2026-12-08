@@ -936,7 +936,7 @@ Players can form teams of up to 10 (`max-members`). The player who creates a tea
 | `/team create <name>` | Start a team (3 to 16 letters, numbers, `-` or `_`) |
 | `/team invite <player>` | Leader: invite an online player. They get clickable **[Accept]** and **[Deny]**; the invite lasts 5 minutes (`invite-expiry`). |
 | `/team accept`, `/team deny` | Answer an invite |
-| `/team info [team or player]` | Members (online in green, the leader marked ★), average level and coins, score and place |
+| `/team info [team or player]` | Members (online in green, the leader marked ★), total levels and coins, score and place |
 | `/team list` | Every team |
 | `/team tp <player>` | Teleport to an online teammate |
 | `/team leave` | Leave. The leader first passes it on with `/team transfer <player>`, or closes it with `/team disband` (asks to confirm). |
@@ -945,15 +945,15 @@ Players can form teams of up to 10 (`max-members`). The player who creates a tea
 
 **`/team tp`** costs 1 coin (`teleport.cost`) and starts a 3-second countdown (`countdown-seconds`). Moving more than half a block, the teammate leaving, or being frozen cancels it. The coin is only taken when the teleport actually happens, and refunded if it's blocked. It's a separate command, so `/tp` and other plugins' teleports are untouched.
 
-**Score.** `/topteams` ranks teams by their **average** member, so a team can't win just by being bigger:
+**Score.** `/topteams` ranks teams by **all their members added up**:
 
 ```
-score = average level × 100 + average coins × 1
+score = total levels × 100 + total coins × 1
 ```
 
 So one level counts as much as 100 coins. Change the weights in `top.level-weight` and `top.coin-weight`, and set `top.min-members` to leave very small teams off the leaderboard.
 
-**Placeholders:** `%team%`, `%team_members%`, `%team_leader%`, `%team_rank%`. For a leaderboard hologram, `%topteam_1_name%`, `%topteam_1_score%`, `%topteam_1_members%` and `%topteam_1_level%`, with 1 to 10 for the place. The chat hover shows the team for players in one.
+**Placeholders:** `%team%`, `%team_members%`, `%team_leader%`, `%team_rank%`. For a leaderboard hologram, `%topteam_1_name%`, `%topteam_1_score%`, `%topteam_1_members%`, `%topteam_1_level%` (total levels) and `%topteam_1_coins%` (total coins), with 1 to 10 for the place. The chat hover shows the team for players in one.
 
 ## 29. Studio Link (`studio-link.yml`, `/studio`)
 

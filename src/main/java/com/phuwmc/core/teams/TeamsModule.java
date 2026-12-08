@@ -93,7 +93,7 @@ public final class TeamsModule extends Module implements Listener {
     }
 
     /** A team's place on the leaderboard. */
-    public record Ranked(int teamId, String name, int members, double averageLevel, double averageCoins, long score) {
+    public record Ranked(int teamId, String name, int members, long totalLevels, long totalCoins, long score) {
     }
 
     private final ConfigFile file;
@@ -260,7 +260,11 @@ public final class TeamsModule extends Module implements Listener {
             });
             ph.register("topteam_" + i + "_level", p -> {
                 List<Ranked> r = ranking;
-                return place < r.size() ? String.format(Locale.ROOT, "%.1f", r.get(place).averageLevel()) : "";
+                return place < r.size() ? String.valueOf(r.get(place).totalLevels()) : "";
+            });
+            ph.register("topteam_" + i + "_coins", p -> {
+                List<Ranked> r = ranking;
+                return place < r.size() ? com.phuwmc.core.core.Currency.number(r.get(place).totalCoins()) : "";
             });
         }
     }
@@ -274,8 +278,8 @@ public final class TeamsModule extends Module implements Listener {
         teams.values().forEach(t -> names.put(t.id, t.name));
         return plugin.database().query(c -> {
             List<Ranked> out = new ArrayList<>();
-            try (PreparedStatement q = c.prepareStatement("SELECT m.team_id, COUNT(*), AVG(COALESCE(l.level, 1)),"
-                    + " AVG(COALESCE(b.coins, 0)) FROM team_members m LEFT JOIN levels l ON l.uuid = m.uuid"
+            try (PreparedStatement q = c.prepareStatement("SELECT m.team_id, COUNT(*), SUM(COALESCE(l.level, 1)),"
+                    + " SUM(COALESCE(b.coins, 0)) FROM team_members m LEFT JOIN levels l ON l.uuid = m.uuid"
                     + " LEFT JOIN balances b ON b.uuid = m.uuid GROUP BY m.team_id")) {
                 try (var rs = q.executeQuery()) {
                     while (rs.next()) {
@@ -284,7 +288,7 @@ public final class TeamsModule extends Module implements Listener {
                         if (name == null || members < s.topMinMembers()) {
                             continue;
                         }
-                        double level = rs.getDouble(3), coins = rs.getDouble(4);
+                        long level = rs.getLong(3), coins = rs.getLong(4);
                         out.add(new Ranked(rs.getInt(1), name, members, level, coins,
                                 TeamScore.score(level, coins, s.levelWeight(), s.coinWeight())));
                     }
@@ -747,8 +751,8 @@ public final class TeamsModule extends Module implements Listener {
                         Placeholder.unparsed("count", String.valueOf(team.members.size())),
                         Placeholder.unparsed("max", String.valueOf(m.settings().maxMembers())),
                         Placeholder.component("list", Text.parse(String.join("<gray>, ", names))),
-                        Placeholder.unparsed("level", mine == null ? "-" : String.format(Locale.ROOT, "%.1f", mine.averageLevel())),
-                        EconomyModule.amountTag("coins", mine == null ? 0 : Math.round(mine.averageCoins()),
+                        Placeholder.unparsed("level", mine == null ? "-" : String.valueOf(mine.totalLevels())),
+                        EconomyModule.amountTag("coins", mine == null ? 0 : mine.totalCoins(),
                                 sender instanceof Player viewer && plugin.packLoaded(viewer)),
                         Placeholder.unparsed("score", mine == null ? "-" : com.phuwmc.core.core.Currency.number(mine.score())),
                         Placeholder.unparsed("place", place == 0 ? "-" : "#" + place));
@@ -883,8 +887,8 @@ public final class TeamsModule extends Module implements Listener {
                     Ranked x = rk.get(i);
                     messages().send(sender, "teams.top-line", Placeholder.unparsed("place", String.valueOf(i + 1)),
                             Placeholder.unparsed("team", x.name()), Placeholder.unparsed("members", String.valueOf(x.members())),
-                            Placeholder.unparsed("level", String.format(Locale.ROOT, "%.1f", x.averageLevel())),
-                            EconomyModule.amountTag("coins", Math.round(x.averageCoins()),
+                            Placeholder.unparsed("level", String.valueOf(x.totalLevels())),
+                            EconomyModule.amountTag("coins", x.totalCoins(),
                                     sender instanceof Player viewer && plugin.packLoaded(viewer)),
                             Placeholder.unparsed("score", com.phuwmc.core.core.Currency.number(x.score())));
                 }

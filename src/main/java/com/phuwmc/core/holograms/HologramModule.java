@@ -355,8 +355,8 @@ public final class HologramModule extends Module implements Listener {
     }
 
     private Component render(String line) {
-        // One text entity is seen by everyone, so a private-use pack character is not used.
-        return Text.parse(plugin.placeholders().apply(line, null), false);
+        // One text entity is seen by everyone; like the tab list it uses the server's pack glyphs.
+        return Text.parse(plugin.placeholders().apply(line, null), true);
     }
 
     private void despawn(Hologram h) {

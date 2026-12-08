@@ -42,7 +42,8 @@ done
 sed -e 's/^  afk-after-seconds: .*/  afk-after-seconds: 5/' -e 's/^  reentry-cooldown-seconds: .*/  reentry-cooldown-seconds: 8/' \
     -e 's/^  check-interval-ticks: .*/  check-interval-ticks: 5/' -e 's/^    interval-seconds: .*/    interval-seconds: 10/' \
     -e 's/^    max-per-session: .*/    max-per-session: 2/' -e 's/^    max-per-day: .*/    max-per-day: 3/' \
-    -e 's/^    countdown-seconds: .*/    countdown-seconds: 1/' "$ROOT/src/main/resources/afk.yml" > plugins/PHUWMC/afk.yml
+    -e 's/^    countdown-seconds: .*/    countdown-seconds: 1/' -e 's/^  auto-send-after-seconds: .*/  auto-send-after-seconds: 0/' \
+    "$ROOT/src/main/resources/afk.yml" > plugins/PHUWMC/afk.yml
 
 # A fast announcement for the test: first after 5 s, then every 20 s, rotating.
 cat > plugins/PHUWMC/announcements.yml <<'AEOF'
@@ -545,6 +546,9 @@ check("AFK Pool point set" in boss and "AFK Pool" in boss and "Point:" in boss, 
 ip = r.get("idlerPos") or {}
 print("Idler after /afkpool:", ip, "rcon:", r.get("rcon", {}).get("boat"), r.get("coins"))
 check(abs(ip.get("x", 0) - 200.5) < 1.5 and abs(ip.get("z", 0) - 200.5) < 1.5, "/afkpool teleports to the pool point after its countdown")
+asp = r.get("autoSentPos") or {}
+print("Idler auto-sent:", r.get("autoSent"), asp)
+check(bool(r.get("autoSent")) and abs(asp.get("x", 0) - 200.5) < 1.5 and abs(asp.get("z", 0) - 200.5) < 1.5, "an idle player is moved to the AFK Pool by itself after auto-send-after-seconds, and told")
 check(r.get("reward1"), "standing idle in the pool pays a reward after the idle time and one full interval")
 check(r.get("clickerRewards") == 0, "an autoclicker (arm swings every 1.5 s for 20 s) gets no pool rewards")
 check(r.get("afkOn") and r.get("afkOff") and r.get("afkBroadcast"), "existing /afk still toggles, activity clears it, and others are told")

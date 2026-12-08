@@ -5,8 +5,7 @@ import java.util.Locale;
 /**
  * Team names and the /topteams score. Plain logic, unit-tested.
  *
- * <p>The score uses each team's <b>average</b> member, so a team can't win by size alone:
- * {@code score = average level × levelWeight + average coins × coinWeight}.
+ * <p>The score adds up every member: {@code score = total levels × levelWeight + total coins × coinWeight}.
  * With the defaults (100 and 1), one level is worth 100 coins.
  */
 public final class TeamScore {
@@ -14,8 +13,8 @@ public final class TeamScore {
     private TeamScore() {
     }
 
-    public static long score(double averageLevel, double averageCoins, double levelWeight, double coinWeight) {
-        return Math.round(averageLevel * levelWeight + averageCoins * coinWeight);
+    public static long score(double totalLevels, double totalCoins, double levelWeight, double coinWeight) {
+        return Math.round(totalLevels * levelWeight + totalCoins * coinWeight);
     }
 
     /** Why a team name can't be used, or null if it's fine. */
