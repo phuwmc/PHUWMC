@@ -255,7 +255,7 @@ check(d.get("tagRides") is True, "the rank tag rides on the player (moves with t
 check(d.get("tagRidesAfterTeleport") is True, "after a teleport (/spawn) the rank tag is back on the player")
 menus = d.get("menus", [])
 print("menus:", json.dumps(menus, ensure_ascii=False)[:3000])
-check(len(menus) >= 1 and "Moderation" in menus[0]["title"], "/moderation opens the main menu for a Mod")
+check(len(menus) >= 1 and "Moderation" in menus[0]["title"], "/mod opens the main menu for a Mod")
 main = menus[0]["items"] if menus else {}
 check(any("Online Players" in v for v in main.values()) and any("Active Bans" in v for v in main.values()), "the main menu has its buttons")
 check(not any("Reload" in v for v in main.values()), "a Mod doesn't get the Admin-only settings button")
@@ -268,7 +268,7 @@ check(len(menus) >= 3 and "Newbie" in menus[2]["title"], "clicking a head opens 
 check(all(x in names for x in ("Ban", "Mute", "Freeze", "Warn", "Kick")), "a Mod sees ban, mute, freeze, warn and kick for a Guest")
 check("Banish" not in names, "a Mod doesn't see Banish (Admins only)")
 tail = m2.split("back again everyone")[-1]
-check("Unknown or incomplete command" in tail, "a Guest can't use /moderation (hidden command)")
+check("Unknown or incomplete command" in tail, "a Guest can't use /mod (hidden command)")
 check("Please read our rules" not in m2, "verified players are not reminded again")
 check(any(re.match(r"^[^\s\[]+ \[2\] Newbie: back again everyone", l) for l in console), "the check mark and new level stay after rejoining")
 check(any(l.startswith("✔ [1] Newbie") for l in console), "without a 'check' pack glyph, :check: falls back to ✔")
@@ -430,6 +430,8 @@ before, after, cancel = nums(ga.get("coinsBefore")), nums(ga.get("coinsAfter")),
 check(bool(before and after) and before[0] - after[0] == 5, "/back takes 5 coins when it happens")
 check("you moved. No coins were taken" in mw and bool(after and cancel) and after[0] == cancel[0], "moving during the countdown cancels /back, and no coins are taken")
 check("wants to teleport to you" in msgs(ga, "Sleeper") and near(ga.get("afterTpa"), (ga.get("sleeperPos") or {}).get("x", 99), (ga.get("sleeperPos") or {}).get("z", 99)), "/tpa + /tpaccept teleports the asker to the other player")
+check((ga.get("tpaRequestSounds") or 0) >= 1, "the player who gets a /tpa request hears a sound (tpa.yml request-sound, the XP pickup)")
+check(ga.get("tpaBlockedSounds") == 0, "no sound when requests are turned off (/tptoggle)")
 check("denied your request" in msgs(ga, "Sleeper"), "/tpdeny tells the asker")
 check("isn't taking teleport requests" in mw, "/tptoggle stops requests")
 check("tp" not in P(ga, "Walker")["commands"] and "Unknown or incomplete command" in mw, "/tp is hidden from and refused to non-staff")

@@ -123,6 +123,39 @@ public final class Glyphs {
         return component(name);
     }
 
+    /**
+     * The glyph as plain MiniMessage text for other plugins (FancyNpcs, holograms, menus):
+     * {@code <font:phuwmc:ranks><white>\uE005</white></font>}. Anything that reads MiniMessage shows
+     * the texture without knowing about PHUWMC. Without the pack it is the glyphs.yml symbol, or
+     * nothing. Returns null for a name that is neither a glyph nor a symbol.
+     */
+    public static String miniMessage(String name, boolean packLoaded) {
+        String key = name.toLowerCase(Locale.ROOT);
+        Glyph glyph = state.glyphs().get(key);
+        String symbol = symbols.get(key);
+        if (glyph != null && (packLoaded || !containsPrivateUse(glyph.chars()))) {
+            String chars = escapeMini(glyph.chars());
+            if (glyph.font().equals(Key.key("minecraft", "default"))) {
+                return "<white>" + chars + "</white>";
+            }
+            return "<font:" + glyph.font().asString() + "><white>" + chars + "</white></font>";
+        }
+        if (symbol != null && (packLoaded || !containsPrivateUse(symbol))) {
+            return escapeMini(symbol);
+        }
+        return glyph != null || symbol != null ? "" : null;
+    }
+
+    /** The glyph's bare character(s), for plugins that do not read MiniMessage. Null when unknown. */
+    public static String chars(String name) {
+        Glyph glyph = state.glyphs().get(name.toLowerCase(Locale.ROOT));
+        return glyph == null ? null : glyph.chars();
+    }
+
+    private static String escapeMini(String s) {
+        return s.replace("\\", "\\\\").replace("<", "\\<");
+    }
+
     /** True when the text itself contains a private-use character. */
     public static boolean containsPrivateUse(String text) {
         if (text == null || text.isEmpty()) {

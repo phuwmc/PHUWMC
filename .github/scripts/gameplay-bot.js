@@ -93,6 +93,9 @@ function join(name, acceptPack) {
       write(n, data);
     };
     bot.rawWrite = write;
+    for (const packet of ["sound_effect", "entity_sound_effect"]) {
+      bot._client.on(packet, (p) => { (rec.sounds = rec.sounds || []).push({ t: Date.now(), volume: p.volume, pitch: p.pitch }); });
+    }
     bot._client.on("packet", (data, meta) => {
       if (meta.name === "action_bar" || meta.name === "set_action_bar_text" || (meta.name === "system_chat" && (data.isActionBar || data.overlay))) {
         rec.actionbars.push(deepText(data).join(""));
@@ -205,7 +208,10 @@ async function phaseA() {
   result.coinsAfterCancel = await rc("back", "coins Walker");
 
   // ---- /tpa ----
+  const soundsSince = (name, t) => ((result.players[name] || {}).sounds || []).filter((x) => x.t >= t).length;
+  const tpaAt = Date.now();
   await say(walker, "/tpa Sleeper", 1500);
+  result.tpaRequestSounds = soundsSince("Sleeper", tpaAt);
   await say(sleeper, "/tpaccept", 5000);
   result.afterTpa = pos(walker);
   result.sleeperPos = pos(sleeper);
@@ -213,7 +219,9 @@ async function phaseA() {
   await say(walker, "/tpdeny", 1500);
   await say(sleeper, "/tptoggle", 1000);
   await sleep(10500); // past the request cooldown
+  const blockedAt = Date.now();
   await say(walker, "/tpa Sleeper", 1500);
+  result.tpaBlockedSounds = soundsSince("Sleeper", blockedAt);
 
   // ---- Staff-only /tp ----
   await say(walker, "/tp Staffer", 1500);     // a Guest (now Patron): unknown command
@@ -224,7 +232,7 @@ async function phaseA() {
   await rc("tp", "tp Staffer -30.5 -60 -30.5");
   await sleep(1500);
   const w = nextWindow(staff);
-  staff.chat("/moderation Walker");
+  staff.chat("/mod Walker");
   const win = await w;
   result.modMenu = win ? snapshot(win) : null;
   if (win) {

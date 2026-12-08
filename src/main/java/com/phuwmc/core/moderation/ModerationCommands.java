@@ -3,8 +3,6 @@ package com.phuwmc.core.moderation;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.CoreCommand;
 import com.phuwmc.core.core.Durations;
-import com.phuwmc.core.core.Text;
-import com.phuwmc.core.moderation.Punishments.Entry;
 import com.phuwmc.core.moderation.Punishments.Type;
 import com.phuwmc.core.ranks.Rank;
 import com.phuwmc.core.ranks.RankModule;
@@ -15,10 +13,9 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** /ban /mute /freeze /warn /kick /banish /unban /unmute /unfreeze /history /vanish */
+/** /ban /mute /freeze /warn /kick /banish /unban /unmute /unfreeze /vanish (history is in the /mod menus) */
 public final class ModerationCommands {
 
     private ModerationCommands() {
@@ -35,7 +32,6 @@ public final class ModerationCommands {
                 new Lift(plugin, m, "unmute", Type.MUTE, "phuwmc.unmute", List.of()),
                 new Lift(plugin, m, "unfreeze", Type.FREEZE, "phuwmc.unfreeze", List.of()),
                 new Banish(plugin, m),
-                new History(plugin, m),
                 new VanishCommand(plugin, m),
                 new ModerationGui.Command(plugin, m.gui()));
     }
@@ -208,99 +204,6 @@ public final class ModerationCommands {
             names.add("confirm");
             names.add("cancel");
             return names;
-        }
-    }
-
-    /** /history <player> [page] */
-    static final class History extends CoreCommand {
-        private static final int PAGE = 8;
-        private final ModerationModule m;
-
-        History(PHUWMCCore plugin, ModerationModule m) {
-            super(plugin, "history", "Every punishment a player has had", List.of("modlog"), "moderation", "phuwmc.history");
-            this.m = m;
-        }
-
-        @Override
-        protected void run(CommandSender sender, String[] args) {
-            if (args.length == 0) {
-                messages().send(sender, "usage", Placeholder.unparsed("usage", "/history <player> [page]"));
-                return;
-            }
-            RankModule.Target target = plugin.resolveKnown(args[0]);
-            if (target == null) {
-                messages().send(sender, "player-not-found", Placeholder.unparsed("input", args[0]));
-                return;
-            }
-            int page = 1;
-            if (args.length > 1) {
-                try {
-                    page = Math.max(1, Integer.parseInt(args[1]));
-                } catch (NumberFormatException e) {
-                    messages().send(sender, "usage", Placeholder.unparsed("usage", "/history <player> [page]"));
-                    return;
-                }
-            }
-            int offset = (page - 1) * PAGE;
-            int shown = page;
-            UUID id = target.uuid();
-            plugin.settle(sender, plugin.database().query(c -> new Object[]{Punishments.history(c, id, offset, PAGE), Punishments.counts(c, id)}))
-                    .whenComplete((r, err) -> plugin.sync(() -> {
-                        if (err != null) {
-                            messages().send(sender, "storage-error");
-                            return;
-                        }
-                        @SuppressWarnings("unchecked")
-                        List<Entry> list = (List<Entry>) r[0];
-                        int[] n = (int[]) r[1];
-                        int total = n[n.length - 1];
-                        int pages = Math.max(1, (total + PAGE - 1) / PAGE);
-                        messages().send(sender, "moderation.history-header", Placeholder.unparsed("player", target.name()),
-                                Placeholder.unparsed("total", String.valueOf(total)),
-                                Placeholder.unparsed("bans", String.valueOf(n[Type.BAN.ordinal()])),
-                                Placeholder.unparsed("mutes", String.valueOf(n[Type.MUTE.ordinal()])),
-                                Placeholder.unparsed("warns", String.valueOf(n[Type.WARN.ordinal()])),
-                                Placeholder.unparsed("kicks", String.valueOf(n[Type.KICK.ordinal()])),
-                                Placeholder.unparsed("freezes", String.valueOf(n[Type.FREEZE.ordinal()])),
-                                Placeholder.unparsed("banishes", String.valueOf(n[Type.BANISH.ordinal()])),
-                                Placeholder.unparsed("page", String.valueOf(shown)), Placeholder.unparsed("pages", String.valueOf(pages)));
-                        if (list.isEmpty()) {
-                            messages().send(sender, "moderation.history-empty");
-                            return;
-                        }
-                        long now = System.currentTimeMillis();
-                        for (Entry e : list) {
-                            String status;
-                            if (!e.type().lasting()) {
-                                status = "";
-                            } else if (e.activeAt(now)) {
-                                status = messages().raw("moderation.status-active")
-                                        .replace("<remaining>", e.expires() == null ? "permanent" : Durations.format(e.expires() - now) + " left");
-                            } else if (e.ended() == null || "expired".equals(e.endNote())) {
-                                status = messages().raw("moderation.status-expired");
-                            } else if ("replaced".equals(e.endNote())) {
-                                status = messages().raw("moderation.status-replaced");
-                            } else {
-                                status = messages().raw("moderation.status-lifted")
-                                        .replace("<by>", Text.escape(e.endedBy() == null ? "?" : e.endedBy()))
-                                        .replace("<note>", Text.escape(e.endNote() == null ? "" : e.endNote()));
-                            }
-                            sender.sendMessage(Text.parse(messages().raw("moderation.history-line"), m.tags(e),
-                                    Placeholder.parsed("status", status),
-                                    Placeholder.unparsed("type_upper", e.type().name()),
-                                    Placeholder.unparsed("length", e.type().lasting()
-                                            ? (e.expires() == null ? "permanent" : Durations.format(e.expires() - e.created())) : "-")));
-                        }
-                        if (shown < pages) {
-                            messages().send(sender, "moderation.history-more", Placeholder.unparsed("player", target.name()),
-                                    Placeholder.unparsed("next", String.valueOf(shown + 1)));
-                        }
-                    }));
-        }
-
-        @Override
-        protected List<String> complete(CommandSender sender, String[] args) {
-            return args.length == 1 ? plugin.knownNames(sender, true) : List.of();
         }
     }
 

@@ -30,7 +30,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 15. [Playtime and coins (`playtime.yml`, `economy.yml`)](#15-playtime-and-coins-playtimeyml-economyyml)
 16. [Moderation (`moderation.yml`)](#16-moderation-moderationyml)
 17. [Vanish](#17-vanish)
-18. [Moderation menus (`/moderation`, `moderation-gui.yml`)](#18-moderation-menus-moderation-moderation-guiyml)
+18. [Moderation menus (`/mod`, `moderation-gui.yml`)](#18-moderation-menus-mod-moderation-guiyml)
 19. [Rules and verification (`rules.yml`, `verification.yml`)](#19-rules-and-verification-rulesyml-verificationyml)
 20. [Levels (`levels.yml`, `level-rewards.yml`)](#20-levels-levelsyml-level-rewardsyml)
 21. [Community rewards (`community-rewards.yml`)](#21-community-rewards-community-rewardsyml)
@@ -101,13 +101,13 @@ plugins/PHUWMC/
   first-join.yml  a new player's first visit: broadcast, welcome, 10-coin gift
   announcements.yml  timed broadcasts
   challenges.yml  random event challenges (one at a time, first to finish wins)
-  moderation-gui.yml  the /moderation menus
+  moderation-gui.yml  the /mod menus
   branding.yml    the PHUWMC colour palette (<primary>, <brand>...) used everywhere
   nametags.yml    rank tags and the player's name above their head
   sleep.yml       multiplayer sleep: how many must sleep, weather
   homes.yml       /home: how many homes per rank
   back.yml        /back: cost, confirm, countdown
-  tpa.yml         /tpa: expiry, cooldown, countdown, cost
+  tpa.yml         /tpa: expiry, cooldown, countdown, cost, request sound
   graves.yml      graves: expiry, what happens then, the name above
   portals.yml     custom-shaped Nether portals: frame blocks, size limits
   afk.yml         /afk and auto-AFK
@@ -564,7 +564,7 @@ WorldGuard decides between overlapping regions and parent regions as it does for
 
 ## 14. Private messages
 
-`/msg <player> <message>` (also `/tell`, `/w`, `/whisper`) and `/r <message>` (also `/reply`).
+`/msg <player> <message>` (also `/tell`, `/w`, `/m`) and `/r <message>` (also `/reply`).
 
 - Shown as `[You → Name] message` and `[Name → You] message`, with names in their rank colour. Change the format in `commands.yml` → `private-messages.format`.
 - `/r` answers whoever you last messaged or last heard from, whichever was more recent.
@@ -629,8 +629,7 @@ Placeholders: `%playtime%`, `%playtime_hours%`, `%coins%`, `%coins_name%` (and `
 | `/freeze <player> [time] [reason]` | Teleports to spawn and holds them: no moving, jumping, flying, teleporting, commands, building, items or damage. Survives rejoining and restarts. | Mod (at most 1 day), Admin |
 | `/banish <player> [reason]` | After `/banish confirm`: clears their inventory (and optionally ender chest), sets their rank to the lowest (Guest) through the rank system, and kicks them. If they're offline, the rank changes now and the inventory is cleared when they next join. | Admin |
 | `/unban`, `/unmute`, `/unfreeze <player> [reason]` | Lifts it (aliases: `/pardon`) | Mod |
-| `/moderation [player]` (aliases `/modmenu`, `/staffmenu`) | The moderation menus | `phuwmc.moderation.gui` |
-| `/history <player> [page]` | Everything that player has had: what, when, by whom, why, how long, and whether it's active, expired, replaced or lifted (and by whom) | Mod |
+| `/mod [player]` | The moderation menus (the one staff command; history is in here) | `phuwmc.moderation.gui` |
 
 **Durations:** `y` years, `m` months, `w` weeks, `d` days, `h` hours, `min` minutes, `s` seconds, combined like `1w2d`, `2d5h` or `1h30min`; `perm` for permanent. Months are 30 days and years 365.
 
@@ -653,9 +652,9 @@ Placeholders: `%playtime%`, `%playtime_hours%`, `%coins%`, `%coins_name%` (and `
 
 What Paper can't hide: opening a chest still moves its lid for nearby players, and other plugins' commands may still list or accept your name.
 
-## 18. Moderation menus (`/moderation`, `moderation-gui.yml`)
+## 18. Moderation menus (`/mod`, `moderation-gui.yml`)
 
-`/moderation` (aliases `/modmenu`, `/staffmenu`) opens a menu for everything the moderation commands do. `/moderation <player>` goes straight to one player. Mods and Admins have it (`phuwmc.moderation.gui`).
+`/mod` opens a menu for everything the moderation commands do (it is the only menu command: `/moderation`, `/modmenu`, `/staffmenu`, `/history` and `/modlog` were removed; a player's history is on their page). `/mod <player>` goes straight to one player. Mods and Admins have it (`phuwmc.moderation.gui`).
 
 **Player heads show real skins, also for offline players.** A head only carries a skin when the server hands it the player's signed skin data, which it has only while they're online. So PHUWMC keeps that data from every join in `data/skins.yml`, and for someone it has never seen join it asks Mojang once in the background (the head shows the skin from the next time the menu opens). The same applies to every player head PHUWMC draws in menus.
 
@@ -763,7 +762,7 @@ Checks every public chat message. A blocked message isn't sent, the player gets 
 | Repeated characters | more than 5 in a row are **shortened** ("heyyyyyyyy" → "heyyyyy"); numbers are never changed |
 | Capitals | messages with 8+ letters and over 70% capitals are sent in **lower case** |
 | Formatting | more than 8 colour codes/tags (only matters for players allowed to use colours) |
-| Auto-mute | off by default; when on, 6 blocked messages within 60 s mute the player for 5 minutes through `/mute` (so it's in `/history`) |
+| Auto-mute | off by default; when on, 6 blocked messages within 60 s mute the player for 5 minutes through `/mute` (so it's in the `/mod` history) |
 
 Mutes are checked first: a muted player sees the mute message, never an anti-spam warning. Mods and Admins (`phuwmc.antispam.bypass`) aren't checked.
 
@@ -1047,6 +1046,7 @@ Each has its own file and can be switched off in `config.yml` (`modules:`). Mess
 - The other player answers with `/tpaccept` or `/tpdeny` (also `/tpyes` and `/tpno`), or clicks **[Accept]** or **[Deny]**.
 - Requests expire after 60 seconds. There is a 10-second wait between requests. `/tpacancel` takes yours back.
 - `/tptoggle` stops requests reaching you; staff with `phuwmc.tpa.bypass` still can.
+- The player who gets a request hears the XP pickup sound (`request-sound` in tpa.yml; `[]` turns it off). Only they hear it, and nothing plays when requests are turned off.
 - The player who moves stands still for 3 seconds (the same countdown as `/team tp` and `/back`). `cost` charges them only if it happens; it's 0 by default. `/back` works afterwards.
 
 ### Staff-only `/tp`
@@ -1356,6 +1356,8 @@ Placeholders that need a player do nothing in the MOTD and normal holograms, bec
 
 **PlaceholderAPI** (optional): when PlaceholderAPI is installed, any of its placeholders (for example `%vault_eco_balance%` with its expansions) also work everywhere in the table above, after PHUWMC's own. PHUWMC also offers its placeholders to other plugins as `%phuwmc_<name>%`, for example `%phuwmc_rank%`, `%phuwmc_rank_prefix%` or `%phuwmc_afk%` (converted to legacy colour codes, which other plugins expect). Without PlaceholderAPI nothing changes.
 
+**Glyphs in other plugins (FancyNpcs names, holograms, dialogue):** `%phuwmc_glyph_<name>%` gives a pack glyph from the same registry as `/glyphs` and `:name:`, written as MiniMessage with its font (`<font:phuwmc:ranks><white>\uE005</white></font>`), so any plugin that reads MiniMessage shows the texture. Mix it with text, colours and HEX as usual, e.g. `/npc displayname shop %phuwmc_glyph_coin_gold% <#FFD700>Shopkeeper`. Without the pack the player gets the glyphs.yml symbol for that name, or nothing (never an empty box). `%phuwmc_glyphchar_<name>%` gives only the character, for plugins that put text in the default font themselves. In `/glyphs`, **shift-click** a glyph to put its `%phuwmc_glyph_<name>%` in your chat box. You can also type the font tag yourself in anything that reads MiniMessage; a pasted private-use character on its own shows as a box, because it needs the font. Glyphs added to the pack appear after `/resourcepack reload`. Both placeholders need PlaceholderAPI, and FancyNpcs's PlaceholderAPI support.
+
 **Animations** are defined in `config.yml` and can be used anywhere above:
 ```yaml
 animations:
@@ -1425,7 +1427,6 @@ animations:
 | `/warn`, `/kick <player> [reason]` | Warn, kick | `phuwmc.warn` / `.kick` |
 | `/unban`, `/unmute`, `/unfreeze <player>` | Lift | `phuwmc.unban` / `.unmute` / `.unfreeze` |
 | `/banish <player>`, `/banish confirm` | Banish | `phuwmc.banish` |
-| `/history <player> [page]` | Moderation history | `phuwmc.history` |
 | `/vanish` | Vanish | `phuwmc.vanish` |
 | `/home [name]`, `/home set\|delete <name>`, `/home list` (alias `/homes`) | Homes | `phuwmc.homes` |
 | `/back`, `/back confirm` | Go back to where you last teleported from (costs coins) | `phuwmc.back` |
@@ -1484,7 +1485,7 @@ animations:
 | `phuwmc.announcements` | op (and Admin) | `/announcements` |
 | `phuwmc.challenge` | everyone | `/challenge` — see the current random challenge |
 | `phuwmc.challenge.admin` | op (and Admin, through `phuwmc.admin`) | `/challenge start`, `stop`, `reload` |
-| `phuwmc.moderation.gui` | op (and Mod) | `/moderation` (each action still needs its own permission) |
+| `phuwmc.moderation.gui` | op (and Mod) | `/mod` (each action still needs its own permission) |
 | `phuwmc.verify.check` | op (and Mod) | `/verify <player>` |
 | `phuwmc.verify.reset` | op (and Admin) | `/verify reset` |
 | `phuwmc.level`, `phuwmc.level.top` | everyone | `/level`, `/level curve`, `/leveltop` |
@@ -1556,7 +1557,7 @@ commands/            /discord, /gms /gmc /gmsp, /fly, which commands players see
 messaging/           /msg, /tell, /r
 playtime/            playtime tracking, hourly rewards (PlaytimeStore), /playtime, /playtimetop
 economy/             coins (CoinLedger: all balance changes), /coins, /pay, /givecoins
-moderation/          punishments (Punishments: the history), bans, mutes, freeze, banish, /history, vanish, /moderation menus
+moderation/          punishments (Punishments: the history), bans, mutes, freeze, banish, vanish, /mod menus
 core/Database        the SQLite connection, its single database thread and schema upgrades
 verify/              /rules, accepting them, the check mark and /verify
 levels/              levels 1-50, XP, the curve, milestone rewards, /level, /leveltop
@@ -1614,7 +1615,7 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
    - **Storage:** the SQLite database opens on the real server (driver downloaded by Paper from `plugin.yml` → `libraries`) and has the PHUWMC tables; an old `ranks.yml` gets the new staff permissions exactly once and keeps its own.
    - **General commands:** `/discord` sends the link; `/gmc`, `/fly`, `/msg`, `/tell`, `/w`, `/r` and `/reply` are PHUWMC's (not vanilla's) and answer correctly from the console.
    - **Coins and playtime** (with two made-up offline players): `/givecoins` adds coins (with thousands separators) and writes `coin_log`; `/coins <player>` shows the saved balance; negative, non-numeric and unknown-player cases are refused; `/playtime <player>` and `/playtimetop` work.
-   - **Moderation:** `/ban` with times, combined times (`1w2d`), minutes (`30min`) and permanent; replacing a ban; `/mute`, `/warn`, `/freeze`, `/unban`, `/unmute`, `/unfreeze`; `/kick` needs the player online; `/banish` asks for confirmation, runs once and resets the rank through `players.yml`; `/history` shows lifted and replaced entries with who did it; the database has every action; offline players' warning, banish and end of freeze wait for their next join.
+   - **Moderation:** `/ban` with times, combined times (`1w2d`), minutes (`30min`) and permanent; replacing a ban; `/mute`, `/warn`, `/freeze`, `/unban`, `/unmute`, `/unfreeze`; `/kick` needs the player online; `/banish` asks for confirmation, runs once and resets the rank through `players.yml`; the database has every action; offline players' warning, banish and end of freeze wait for their next join.
    - **Hologram facing:** `/hologram face` (direction, degrees with tilt, player), `rotate`, `nudge` on normal and animated holograms, saved to their files; bad input is explained.
    - **Symbols:** `:swords:` from `glyphs.yml` becomes ⚔ without a pack; unknown shortcodes stay as typed.
    - **Animated holograms** (using the example file from the format spec):
@@ -1712,7 +1713,7 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] `/givecoins Friend 100`, Friend `/pay You 30`: both balances right. `/pay You 1000` is refused.
 - [ ] As a Mod: `/ban Friend 2d test` is refused (over 1 day); `/ban Friend 1h test` works and Friend sees the ban screen when rejoining. As Admin, `/unban Friend`.
 - [ ] `/mute Friend 10min`: Friend can't chat or `/msg`, but receives messages. `/freeze Friend 5min`: Friend is sent to spawn, can't walk, jump, fly, `/spawn` or `/tp`; rejoining keeps them frozen. `/unfreeze`.
-- [ ] `/history Friend` lists everything with who did it and when.
+- [ ] `/mod Friend` → **History** lists everything with who did it and when.
 - [ ] `/vanish`: Friend can't see you, you're gone from their tab list and the server list count; rejoin: still vanished, no join message.
 - [ ] `/banish Friend test`, then `/banish confirm`: inventory empty, rank Guest, kicked.
 - [ ] Join, quit and welcome messages show.
@@ -1747,8 +1748,8 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] Nametags: a friend sees your rank tag(s) with your name under it, centred together (e.g. `:bt:` then `:admin:`, name below), and no second vanilla name. Change your rank or tags: it updates at once.
 
 **Moderation menus** (the bot checks that the menus open, list players and show the right buttons for a Mod; the pop-up forms need a real 26.3 client)
-- [ ] `/moderation` → a player → **Ban**: the picker's ◀ ▶, bar and presets feel right; durations over your limit are locked; **Custom duration…** accepts `2d12h`; **Type a reason…** opens a text box; the review screen shows everything.
-- [ ] After confirming, the player page refreshes and shows **Unban**; `/history` shows the ban like one made with `/ban`.
+- [ ] `/mod` → a player → **Ban**: the picker's ◀ ▶, bar and presets feel right; durations over your limit are locked; **Custom duration…** accepts `2d12h`; **Type a reason…** opens a text box; the review screen shows everything.
+- [ ] After confirming, the player page refreshes and shows **Unban**; the History page shows the ban like one made with `/ban`.
 - [ ] As a Mod, a ban over 1 day isn't offered, and you can't lift an Admin's ban.
 - [ ] Banish asks twice. Esc on a form closes it without doing anything.
 

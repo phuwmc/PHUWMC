@@ -54,7 +54,7 @@ formatting:
   enabled: true
   max-codes: 8
 
-# Optional: mute a player who keeps getting blocked (through /mute, so it shows in /history).
+# Optional: mute a player who keeps getting blocked (through /mute, so it shows in the /mod history).
 auto-mute:
   enabled: false
   blocked-messages: 6

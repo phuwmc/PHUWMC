@@ -702,7 +702,8 @@ public final class ResourcePackModule extends Module implements Listener {
         servedFiles = Set.copyOf(all);
         Glyphs.update(next == null ? Map.of() : next.glyphs());
         if (server != null) {
-            server.setPack(next);
+            // In url/external modes the web server only exists for the faces pack: the main pack comes from elsewhere.
+            server.setPack(mode().equals("self-host") ? next : null);
         }
         if (next != null) {
             log(next, newStatus);

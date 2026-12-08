@@ -40,7 +40,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * /moderation: inventory menus for every moderation feature. Nothing here decides who may
+ * /mod: inventory menus for every moderation feature. Nothing here decides who may
  * do what: every action is handed to {@link ModerationService}, exactly like the commands,
  * and is checked again (permission, rank order, Mod limits) at the moment it happens.
  * Menus only hide the buttons a viewer couldn't use anyway.
@@ -1073,13 +1073,13 @@ public final class ModerationGui {
         }));
     }
 
-    // ---- /moderation ------------------------------------------------------------------------
+    // ---- /mod ------------------------------------------------------------------------
 
     static final class Command extends CoreCommand {
         private final ModerationGui gui;
 
         Command(PHUWMCCore plugin, ModerationGui gui) {
-            super(plugin, "moderation", "Open the moderation menus", List.of("modmenu", "staffmenu"), "moderation", USE);
+            super(plugin, "mod", "Open the moderation menus", List.of(), "moderation", USE);
             this.gui = gui;
         }
 

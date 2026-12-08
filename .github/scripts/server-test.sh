@@ -306,8 +306,14 @@ rc4 "givecoins Tester 100" "givecoins Tester 1,000" "coins Tester" "givecoins Te
 # Stage 3: moderation from the console (Tester is a Guest, Helper a Mod; both offline).
 rc4 "ban Tester 2d griefing" "mute Tester 1h spamming chat" "warn Tester be nice" "kick Tester bye" \
     "freeze Tester 30min checking" "ban Tester 1w2d griefing again" "unban Tester appeal accepted" "unban Tester" \
-    "mute Tester bad" "ban Nobody 1d x" "history Tester" "banish Helper being rude" "banish confirm" "banish confirm" \
-    "history Helper" "vanish" "unmute Tester" "unfreeze Tester" "history Tester" "phuwmc reload moderation"
+    "mute Tester bad" "ban Nobody 1d x" "banish Helper being rude" "banish confirm" "banish confirm" \
+    "vanish" "unmute Tester" "unfreeze Tester" "phuwmc reload moderation"
+# Removed commands: one /mod for the menus (no /moderation, /modmenu, /staffmenu), no /history or /modlog
+# (history is in the menus), no /whisper (/msg, /tell, /w, /m stay).
+OUTRM="$PWD/rcon-removed.txt"; : > "$OUTRM"
+for c in "moderation" "modmenu" "staffmenu" "history Tester" "modlog Tester" "whisper Nobody hi"; do
+  echo "== $c" >> "$OUTRM"; python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$c" >> "$OUTRM" 2>&1
+done
 # Stage 4: facing. "test" is the holograms.yml hologram, "example" the animated one.
 ROTT="data get entity @e[type=minecraft:text_display,limit=1,sort=nearest,x=0.5,y=100,z=0.5] Rotation"
 rc4 "hologram face test north" "$ROTT" "hologram face test 45 -20" "hologram rotate test 15" "hologram face test player" \
@@ -317,7 +323,7 @@ rc4 "hologram face test north" "$ROTT" "hologram face test 45 -20" "hologram rot
 rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "level Tester" "level givexp Tester 2700" "coins Tester" \
     "level Tester" "level setxp Tester 0" "level givexp Tester 2700" "coins Tester" "level givexp Tester abc" \
     "leveltop" "level curve" "phuwmc reload levels" "phuwmc reload verification" \
-    "phuwmc reload antispam" "phuwmc reload community" "moderation" "phuwmc reload moderation" \
+    "phuwmc reload antispam" "phuwmc reload community" "mod" "phuwmc reload moderation" \
     "announcements list" "announcements toggle tips" "announcements list" "announcements toggle tips" \
     "announcements preview discord 2" "announcements broadcast discord 2" "announcements next" \
     "announcements broadcast nope" "announcements broadcast rules 7" "announcements reload" \
@@ -328,6 +334,8 @@ rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "level Tester" "
 cp plugins/PHUWMC/data/players.yml players-with-tag.yml
 rc4 "sleep:65" "phuwmc parse %top_coins_1_head%%top_coins_1_name% has %top_coins_1_value%" "phuwmc parse #1 level: %top_level_1_name% (%top_level_1_value%)" "phuwmc parse empty: [%top_coins_9_name%]" \
     "papi parse --null papi-top:%phuwmc_top_coins_1_name%" "papi parse --null papi-online:%phuwmc_online_players%" "papi parse --null papi-discord:%phuwmc_discord_link%" \
+    "papi parse --null papi-glyph:%phuwmc_glyph_logo%" "papi parse --null papi-glyphchar:%phuwmc_glyphchar_logo%" \
+    "papi parse --null papi-sym:%phuwmc_glyph_swords%" "papi parse --null papi-noglyph:%phuwmc_glyph_nosuchglyph%" \
     "fancynpcs version" "npc list"
 rc4 "rank tag remove Tester bt" "rank tag list Tester" \
     "minecraft:waypoint modify @a[limit=1] style set phuwmc:face_11111111111141118111111111111111" "minecraft:waypoint modify @a[limit=1] color white"
@@ -720,7 +728,8 @@ check "grep -q 'Froze Tester for 30m: checking' '$OUT4'" "/freeze with minutes (
 check "grep -q 'Banned Tester for 9d 0h 0m: griefing again' '$OUT4'" "combined durations (1w2d) and re-banning replaces the old ban"
 check "grep -q 'Unbanned Tester' '$OUT4' && grep -q \"Tester isn't banned\" '$OUT4'" "/unban, and a clear reply when there is nothing to lift"
 check "grep -q 'Muted Tester permanently: bad' '$OUT4'" "no time = permanent (console/Admin)"
-check "grep -q 'History of Tester' '$OUT4' && grep -q 'lifted by CONSOLE' '$OUT4' && grep -q 'replaced' '$OUT4'" "/history shows lifted and replaced punishments with who did it"
+cat "$OUTRM"
+check "[ \$(grep -c 'Unknown or incomplete command' '$OUTRM') -ge 6 ]" "/moderation, /modmenu, /staffmenu, /history, /modlog and /whisper are gone (one /mod for staff)"
 check "grep -q 'Type /banish confirm' '$OUT4' && grep -q 'Banished Helper: rank set to Guest' '$OUT4' && grep -q 'no banish waiting' '$OUT4'" "/banish asks for confirmation, runs once, and resets the rank"
 check "grep -A2 '22222222-2222-4222-8222-222222222222' plugins/PHUWMC/data/players.yml | grep -q 'rank: guest'" "banish changes the rank through the rank system (players.yml)"
 check "grep -q 'Unmuted Tester' '$OUT4' && grep -q 'Unfroze Tester' '$OUT4'" "/unmute and /unfreeze"
@@ -812,6 +821,19 @@ check "grep -q \"\\[Challenges\\] Started 'jump'\" '$LOG'" "starting a challenge
 check "grep -q 'Enabling FancyNpcs' '$LOG' && ! grep -qi 'Error occurred while enabling FancyNpcs\\|Could not load .*FancyNpcs' '$LOG'" "FancyNpcs starts on the same server as PHUWMC"
 check "grep -q 'PlaceholderAPI found' '$LOG'" "PHUWMC hooks into PlaceholderAPI"
 check "grep -q 'papi-top:Tester' '$OUT4' && grep -q 'papi-online:0' '$OUT4' && grep -q 'papi-discord:https://discord.gg/CyUtxre6W8' '$OUT4'" "PHUWMC placeholders work through PlaceholderAPI (%phuwmc_top_coins_1_name% etc.), as FancyNpcs uses them"
+python3 - "$OUT4" > papi-glyph.txt 2>&1 <<'PY'
+import re, sys
+t = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+pua = "[\ue000-\uf8ff]"
+print("mini", bool(re.search(r"papi-glyph:(<font:[a-z0-9_.\-]+:[a-z0-9_/.\-]+><white>)?" + pua, t)))
+print("font", bool(re.search(r"papi-glyph:<font:[a-z0-9_.\-]+:[a-z0-9_/.\-]+><white>" + pua + "</white></font>", t)))
+print("char", bool(re.search(r"papi-glyphchar:" + pua + r"(\s|$)", t)))
+print("sym", "papi-sym:\u2694" in t)
+print("unknown", "papi-noglyph:%phuwmc_glyph_nosuchglyph%" in t)
+PY
+cat papi-glyph.txt
+check "grep -q 'mini True' papi-glyph.txt && grep -q 'char True' papi-glyph.txt" "%phuwmc_glyph_<name>% gives the pack glyph with its font as MiniMessage, %phuwmc_glyphchar_<name>% the bare character (FancyNpcs names, holograms, dialogue)"
+check "grep -q 'sym True' papi-glyph.txt && grep -q 'unknown True' papi-glyph.txt" "%phuwmc_glyph_<name>% also gives glyphs.yml symbols (swords -> ⚔), and an unknown name is left as typed"
 check "! grep -A2 '> npc list' '$OUT4' | grep -q 'NPCs (\\|No NPCs yet'" "/npc is FancyNpcs' command (PHUWMC no longer has one)"
 check "! grep -i 'fancynpcs' '$LOG' | grep -qi 'exception'" "no errors from FancyNpcs next to PHUWMC"
 # Next to WorldGuard (with WorldEdit) and nightcore.
@@ -882,7 +904,7 @@ check "[ ! -f plugins/worldguard-extraflags-plus.jar ] || grep -qiE 'Enabling Wo
 # Moderation menus (the clicking itself is in the bot test).
 check "[ -f plugins/PHUWMC/moderation-gui.yml ]" "moderation-gui.yml is created"
 check "grep -q '4.0-moderation-gui' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.moderation.gui' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the /moderation permission for Mods once"
-check "grep -qiE 'only players|must be a player|in game' '$OUT4'" "/moderation from the console explains it needs a player"
+check "grep -qiE 'only players|must be a player|in game' '$OUT4'" "/mod from the console explains it needs a player"
 check "python3 -c \"import re,sys; t=open('db-levels.txt').read(); m=re.search(r'via \\((\\d+), (\\d+)\\)', t); sys.exit(0 if m and int(m.group(1))>0 and m.group(1)==m.group(2) else 1)\"" "every command-made punishment is recorded as coming from a command"
 check "[ \$(grep -cE '(antispam|community).*: ok' '$OUT4') -ge 2 ]" "anti-spam and community rewards reload cleanly"
 

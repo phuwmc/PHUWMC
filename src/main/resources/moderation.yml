@@ -3,7 +3,7 @@
 # ==============================================================
 # Apply changes with /phuwmc reload moderation
 # Everything is recorded in data/phuwmc.db (table punishments): who, what, why,
-# when, for how long, and when and by whom it ended. /history <player> shows it.
+# when, for how long, and when and by whom it ended. /mod <player> > History shows it.
 #
 # Durations: y (years), m (months), w (weeks), d (days), h (hours), min (minutes),
 # s (seconds), combined like 1w2d or 1h30min, or "perm" for permanent.
@@ -12,7 +12,7 @@
 #   /freeze <player> [time] [reason]
 #   /warn <player> [reason]   /kick <player> [reason]
 #   /banish <player> [reason] then /banish confirm
-#   /unban /unmute /unfreeze <player> [reason]   /history <player> [page]   /vanish
+#   /unban /unmute /unfreeze <player> [reason]   /vanish   /mod [player] (menus, history)
 #
 # Rules that always apply:
 # - Staff can only punish players of a LOWER rank (by weight in ranks.yml). The console can punish anyone.

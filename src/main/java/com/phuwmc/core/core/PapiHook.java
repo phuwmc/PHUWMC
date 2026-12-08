@@ -67,6 +67,22 @@ public final class PapiHook {
         @Override
         public String onRequest(OfflinePlayer offline, String params) {
             Player player = offline == null ? null : offline.getPlayer();
+            // %phuwmc_glyph_<name>%: the pack glyph as MiniMessage with its font, for plugins that read
+            // MiniMessage (FancyNpcs names, holograms and dialogue). Legacy colour codes cannot carry a
+            // font, so this one is not converted. %phuwmc_glyphchar_<name>%: only the character.
+            // With no viewer (a request not made for one player) the glyph itself is returned.
+            if (params.startsWith("glyph_")) {
+                boolean pack = player == null || plugin.packLoaded(player);
+                return Glyphs.miniMessage(params.substring("glyph_".length()), pack);
+            }
+            if (params.startsWith("glyphchar_")) {
+                String name = params.substring("glyphchar_".length());
+                if (player != null && !plugin.packLoaded(player)) {
+                    String chars = Glyphs.chars(name);
+                    return chars == null ? null : "";
+                }
+                return Glyphs.chars(name);
+            }
             String token = "%" + params + "%";
             String value = plugin.placeholders().applyOwn(token, player);
             if (value.equals(token)) {

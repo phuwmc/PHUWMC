@@ -71,7 +71,7 @@ ranks:
     inherits: [patron]
     can-manage: []
     permissions:
-      # Minecraft's /tp and /teleport: staff only (also the Teleport button in /moderation).
+      # Minecraft's /tp and /teleport: staff only (also the Teleport button in /mod).
       - minecraft.command.teleport
       - minecraft.command.tp
       - phuwmc.spawn.others

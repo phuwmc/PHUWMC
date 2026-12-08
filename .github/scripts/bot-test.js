@@ -216,7 +216,7 @@ async function say(bot, text, wait = 2600) {
     await sleep(6000);
     await say(bot, "back again everyone");
     await say(bot, "/coins");
-    await say(bot, "/moderation"); // a Guest: hidden command
+    await say(bot, "/mod"); // a Guest: hidden command
 
     // ---- A Mod uses the moderation menus (Newbie stays online to be managed) ----
     const staff = await join("Staffer");
@@ -234,7 +234,7 @@ async function say(bot, text, wait = 2600) {
     await sleep(3000);
     result.tagRidesAfterTeleport = riding();
     let w = nextWindow(staff.bot);
-    staff.bot.chat("/moderation");
+    staff.bot.chat("/mod");
     let win = await w;
     if (win) {
       menus.push(snapshot(win));
@@ -331,7 +331,7 @@ async function say(bot, text, wait = 2600) {
     // ---- More menu actions: freeze + unfreeze, kick (Newbie online), then ban + unban (offline) ----
     const flow2 = (result.modFlow2 = []);
     let w2 = nextWindow(staff2.bot);
-    staff2.bot.chat("/moderation Newbie");
+    staff2.bot.chat("/mod Newbie");
     if (await w2) {
       await clickText(staff2.bot, "Freeze", flow2);
       await clickText(staff2.bot, "Next: reason", flow2);
@@ -355,7 +355,7 @@ async function say(bot, text, wait = 2600) {
       await clickText(staff2.bot, "Confirm", flow2);
       await sleep(1000);
     } else {
-      flow2.push({ missing: "/moderation Newbie", reason: "no menu" });
+      flow2.push({ missing: "/mod Newbie", reason: "no menu" });
     }
     staff2.bot.quit();
     bot.quit();

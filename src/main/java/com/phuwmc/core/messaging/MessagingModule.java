@@ -26,7 +26,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Private messages: /msg and /tell (also /w and /whisper), /r and /reply.
+ * Private messages: /msg and /tell (also /w and /m), /r and /reply.
  *
  * The reply target is whoever you last messaged or were messaged by, updated on
  * every message. Muted players can't send but still receive. Vanished staff can't be
@@ -152,7 +152,7 @@ public final class MessagingModule extends Module implements Listener {
     // ---- Commands ---------------------------------------------------------------------
 
     public static List<CoreCommand> commands(PHUWMCCore plugin, MessagingModule module) {
-        return List.of(new MsgCommand(plugin, module, "msg", List.of("w", "whisper", "m")),
+        return List.of(new MsgCommand(plugin, module, "msg", List.of("w", "m")),
                 new MsgCommand(plugin, module, "tell", List.of()),
                 new ReplyCommand(plugin, module, "reply", List.of("r")));
     }

@@ -36,12 +36,13 @@ public final class TpaModule extends Module implements Listener {
 
     public static final String USE = "phuwmc.tpa";
 
-    public record Settings(long expireMs, long cooldownMs, int countdown, double maxMove, long cost) {
+    public record Settings(long expireMs, long cooldownMs, int countdown, double maxMove, long cost,
+                           java.util.List<com.phuwmc.core.core.Sounds.Entry> requestSound) {
         static Settings from(Cfg c) {
             return new Settings(c.integer("expire-seconds", 10, 600) * 1000L, c.integer("cooldown-seconds", 0, 600) * 1000L,
                     c.integer("countdown-seconds", 0, 60),
                     Math.max(0.1, c.user().getDouble("max-move", c.bundled().getDouble("max-move", 0.5))),
-                    c.integer("cost", 0, 1_000_000));
+                    c.integer("cost", 0, 1_000_000), com.phuwmc.core.core.Sounds.parse(c, "request-sound"));
         }
     }
 
@@ -162,6 +163,7 @@ public final class TpaModule extends Module implements Listener {
         lastSent.put(from.getUniqueId(), now);
         plugin.messages().send(from, here ? "tpa.sent-here" : "tpa.sent", tags(from, to.getName()));
         plugin.messages().send(to, here ? "tpa.received-here" : "tpa.received", tags(to, from.getName()));
+        com.phuwmc.core.core.Sounds.play(to, s.requestSound());
     }
 
     /** The request to answer: from that player, or the newest. */

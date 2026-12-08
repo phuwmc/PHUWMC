@@ -1,9 +1,9 @@
 # ==============================================================
-#  PHUWMC Core - moderation menus (/moderation)
+#  PHUWMC Core - moderation menus (/mod)
 # ==============================================================
 # Apply changes with /phuwmc reload moderation
 #
-# /moderation (phuwmc.moderation.gui, Mod and Admin) opens menus for everything the
+# /mod (phuwmc.moderation.gui, Mod and Admin) opens menus for everything the
 # moderation commands do. Every action goes through the same code as /ban, /mute and
 # the rest: the same rank and Mod limits, the same history and staff messages. Each
 # button only appears if you're allowed to use it, and is checked again when you click.

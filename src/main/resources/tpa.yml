@@ -24,3 +24,8 @@ countdown-seconds: 3
 max-move: 0.5
 # Coins the moving player pays, only when the teleport happens. 0 = free.
 cost: 0
+# Sound the player hears when someone sends them a request (only they hear it). [] = none.
+request-sound:
+  - sound: minecraft:entity.experience_orb.pickup
+    volume: 1.0
+    pitch: 1.0

@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  * /glyphs (Admins): every glyph in the server's resource pack, read from the glyph registry
  * that is built from phuwmcpack.zip itself (nothing is listed by hand), so glyphs added in
  * Rank Studio show up after /resourcepack reload. Each one shows the glyph and its :name:;
- * clicking copies :name: to the clipboard.
+ * clicking copies :name: to the clipboard, shift-clicking inserts %phuwmc_glyph_name% (for other plugins).
  */
 public final class GlyphsCommand extends CoreCommand {
 
@@ -81,6 +81,10 @@ public final class GlyphsCommand extends CoreCommand {
                 .append(Component.newline())
                 .append(Component.text("then paste it into chat or a config (Ctrl+V).", NamedTextColor.GRAY))
                 .append(Component.newline())
+                .append(Component.text("Shift-click to put %phuwmc_glyph_" + name + "% in your chat box:", NamedTextColor.GRAY))
+                .append(Component.newline())
+                .append(Component.text("that works in FancyNpcs names, holograms and dialogue.", NamedTextColor.GRAY))
+                .append(Component.newline())
                 .append(Component.text("Font " + g.font().asString() + ", " + codepoints(g.chars()), NamedTextColor.DARK_GRAY))
                 .build();
         return Component.text()
@@ -88,6 +92,7 @@ public final class GlyphsCommand extends CoreCommand {
                 .append(Component.text(" " + code, NamedTextColor.GRAY))
                 .hoverEvent(HoverEvent.showText(hover))
                 .clickEvent(ClickEvent.copyToClipboard(code))
+                .insertion("%phuwmc_glyph_" + name + "%")
                 .build();
     }
 
