@@ -465,6 +465,9 @@ declined = "\n".join(nb.get("sidebarTitles") or []) + "\n" + "\n".join(nb.get("s
 check(not private_use(declined) and ":clock:" not in declined and ":users:" not in declined,
       "a player who has not loaded the pack gets no private-use characters or raw shortcodes in the HUD")
 check(any("MOD" in l and "Staffer" in l for l in P(ga, "Staffer").get("sidebar") or []), "the sidebar shows the rank's tag before the name (%rank_prefix%)")
+tn = P(ga, "Walker").get("tabNames") or []
+print("tab names Walker saw:", [t[:60] for t in tn[-8:]])
+check(any("Staffer" in t and "\ue005" in t for t in tn), "with the pack, the tab list shows Staffer's rank tag glyph (the Build Team tag), not only the coloured name")
 check("Test passed" in (gb.get("pigInNether") or ""), "an animal goes through the custom portal to the Nether (vanilla travel)")
 check("Test passed" in (gb.get("portalStill") or ""), "the custom portal stays after being used")
 check(bool(re.search(r"\[Portals\] Walker lit a 6-block custom Nether portal", log2)), "lighting a custom portal is logged")

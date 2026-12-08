@@ -101,6 +101,8 @@ function join(name, acceptPack) {
       if (meta.name === "scoreboard_objective") (rec.sidebarTitles = rec.sidebarTitles || []).push(deepText(data.displayText !== undefined ? data.displayText : data).join(""));
       if (meta.name === "scoreboard_score") (rec.sidebar = rec.sidebar || []).push(deepText(data).join(""));
       if (meta.name === "playerlist_header") rec.tabHeader = deepText(data.header).join("");
+      // Tab list names, as sent (player_info "update display name" entries).
+      if (meta.name === "player_info") for (const e of (data.data || [])) if (e && e.displayName) (rec.tabNames = rec.tabNames || []).push(deepText(e.displayName).join(""));
       if (meta.name === "acknowledge_player_digging" || meta.name === "block_changed_ack") (rec.acks = rec.acks || []).push(data.sequenceId || data.sequence || 1);
     });
     bot.on("messagestr", (msg, position) => {
