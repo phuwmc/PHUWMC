@@ -104,6 +104,7 @@ async function partialCobble() {
   await rcon("item replace entity Jumper weapon.mainhand with netherite_pickaxe");
   await rcon("challenge start cobblestone");
   await sleep(400);
+  nudge();
   let dug = 0;
   for (let i = 0; i < 16; i++) {
     await rcon("setblock 201 -60 0 cobblestone");
