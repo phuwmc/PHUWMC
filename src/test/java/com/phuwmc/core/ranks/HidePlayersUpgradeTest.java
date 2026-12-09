@@ -62,6 +62,8 @@ class HidePlayersUpgradeTest {
                 """);
         RanksUpgrade.apply(new File(f.toString()), Logger.getAnonymousLogger());
         List<String> mod = YamlConfiguration.loadConfiguration(f.toFile()).getStringList("ranks.mod.permissions");
-        assertEquals(List.of("phuwmc.hideplayers"), mod, "an owner who gave Mods /hideplayers on purpose keeps that");
+        assertTrue(mod.contains("phuwmc.hideplayers") && !mod.contains("-phuwmc.hideplayers"),
+                "an owner who gave Mods /hideplayers on purpose keeps that: " + mod);
+        assertEquals(List.of("phuwmc.hideplayers", "phuwmc.minigames.mod"), mod, "later upgrades only add their own nodes");
     }
 }
