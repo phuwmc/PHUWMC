@@ -637,7 +637,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                 var mg = plugin.minigames();
                 if (mg != null && mg.isEnabled()) {
                     for (var g : mg.settings().games().values()) {
-                        var type = mg.registry().get(g.id());
+                        var gameType = mg.registry().get(g.id());
                         String status = mg.status(g);
                         String colour = switch (status) {
                             case "Open" -> "<success>";
@@ -647,7 +647,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                         Map<String, String> vars = vars("name", g.name() + "<reset>", "id", g.id(),
                                 "description", g.description().isEmpty() ? "" : "<gray>" + String.join("\n<gray>", g.description()),
                                 "waiting", String.valueOf(mg.waiting(g.id())), "playing", String.valueOf(mg.playing(g.id())),
-                                "max", String.valueOf(type == null ? 0 : type.maxPlayers()), "min", String.valueOf(g.minPlayers()),
+                                "max", String.valueOf(gameType == null ? 0 : gameType.maxPlayers()), "min", String.valueOf(g.minPlayers()),
                                 "status", colour + status, "joinable", status.equals("Open") || status.equals("Starting") ? "yes" : "");
                         out.add(new Row(null, null, g.material(), g.icon().isBlank() ? null : g.icon(), vars, Map.of("id", g.id()), null));
                     }
