@@ -282,7 +282,7 @@ public final class HomesModule extends Module implements Listener {
         }
         plugin.messages().send(p, "homes.list-header", tags(p, ""));
         for (Home h : mine.values()) {
-            plugin.messages().send(p, "homes.list-entry", Placeholder.unparsed("name", h.name()),
+            plugin.messages().send(p, "homes.list-entry", com.phuwmc.core.core.Messages.literal("name", h.name()),
                     Placeholder.unparsed("world", h.world()), Placeholder.unparsed("x", String.valueOf((int) Math.floor(h.x()))),
                     Placeholder.unparsed("y", String.valueOf((int) Math.floor(h.y()))),
                     Placeholder.unparsed("z", String.valueOf((int) Math.floor(h.z()))));

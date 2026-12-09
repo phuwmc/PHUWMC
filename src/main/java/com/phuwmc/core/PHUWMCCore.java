@@ -694,6 +694,12 @@ public final class PHUWMCCore extends JavaPlugin {
         return module != null && module.isEnabled() && module.isAfk(id);
     }
 
+    /** True while the player stands in the AFK Pool (the pool is on and they are inside it). Main thread. */
+    public boolean inAfkPool(org.bukkit.entity.Player p) {
+        AfkModule module = afk;
+        return p != null && module != null && module.isEnabled() && module.pool().isInside(p);
+    }
+
     /** True while the player earns AFK Pool rewards with afk.yml pool.reward-mode: replace (main thread). */
     public boolean afkPoolReplacesPlaytime(UUID id) {
         AfkModule module = afk;

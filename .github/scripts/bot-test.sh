@@ -583,6 +583,11 @@ check(abs(ip.get("x", 0) - 200.5) < 1.5 and abs(ip.get("z", 0) - 200.5) < 1.5, "
 asp = r.get("autoSentPos") or {}
 print("Idler auto-sent:", r.get("autoSent"), asp)
 check(bool(r.get("autoSent")) and abs(asp.get("x", 0) - 200.5) < 1.5 and abs(asp.get("z", 0) - 200.5) < 1.5, "an idle player is moved to the AFK Pool by itself after auto-send-after-seconds, and told")
+bp = r.get("backPos") or {}
+print("back from the pool:", r.get("backPoolFree"), r.get("backDone"), bp, r.get("coinsBeforeBack"), r.get("coinsAfterBack"))
+check(r.get("backPoolFree") is True and r.get("backDone") is True and abs(bp.get("x", 99) - 0.5) < 1.5 and abs(bp.get("z", 99) - 0.5) < 1.5,
+      "/back from inside the AFK Pool says it's free and takes the player back to where they were")
+check(r.get("backDone") is True and r.get("backPaid") is False, "/back from the AFK Pool costs nothing (no coins taken)")
 check(r.get("reward1"), "standing idle in the pool pays a reward after the idle time and one full interval")
 check(r.get("clickerRewards") == 0, "an autoclicker (arm swings every 1.5 s for 20 s) gets no pool rewards")
 check(r.get("afkOn") and r.get("afkOff") and r.get("afkBroadcast"), "existing /afk still toggles, activity clears it, and others are told")

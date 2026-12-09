@@ -97,4 +97,39 @@ public class MessagesTest {
         }
         return null;
     }
+
+    /** The command a component's (first) click event runs, searching children. */
+    static String clickValue(Component c) {
+        if (c.clickEvent() != null) {
+            return String.valueOf(c.clickEvent()); // e.g. ClickEvent{action=run_command, payload=...value="/tpaccept Steve"}
+        }
+        for (Component child : c.children()) {
+            String v = clickValue(child);
+            if (v != null) {
+                return v;
+            }
+        }
+        return null;
+    }
+
+    @Test
+    void tpaAcceptClickRunsTheRealName() throws Exception {
+        Messages m = load("", new ArrayList<>());
+        String text = m.raw("tpa.received");
+        // MiniMessage leaves <player> inside the quoted click value as typed...
+        Component plainTag = m.render("plain", text, Placeholder.unparsed("player", "Steve"),
+                Placeholder.unparsed("expire", "60"));
+        assertTrue(clickValue(plainTag).contains("/tpaccept <player>"), clickValue(plainTag));
+        // ...so Messages.literal also writes it there.
+        Component fixed = m.render("plain", text, Messages.literal("player", "Steve"), Placeholder.unparsed("expire", "60"));
+        assertTrue(clickValue(fixed).contains("/tpaccept Steve") && !clickValue(fixed).contains("<player>"), clickValue(fixed));
+        assertTrue(plain(fixed).contains("Steve wants to teleport to you"), plain(fixed));
+        // A quote in a value can't end the click value early.
+        assertEquals("<click:run_command:'/home a\\'b'>x</click>",
+                Messages.fillClickValues("<click:run_command:'/home <name>'>x</click>", Messages.literal("name", "a'b")));
+        Component home = m.render("plain", m.raw("homes.list-entry"), Messages.literal("name", "base"),
+                Placeholder.unparsed("world", "world"), Placeholder.unparsed("x", "1"), Placeholder.unparsed("y", "2"),
+                Placeholder.unparsed("z", "3"));
+        assertTrue(clickValue(home).contains("/home base"), clickValue(home));
+    }
 }

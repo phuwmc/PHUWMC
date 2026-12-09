@@ -100,6 +100,11 @@ public final class BackModule extends Module implements Listener {
         return settings.cost() > 0 && plugin.isModuleEnabled("economy");
     }
 
+    /** Free while the player stands in the AFK Pool (coming back from being AFK); otherwise the normal price. */
+    private boolean charges(Player p) {
+        return paid() && !plugin.inAfkPool(p);
+    }
+
     /** /back: checks there is somewhere to go and that the player can pay, then asks to confirm. */
     void ask(Player p) {
         Teleports t = plugin.teleports();
@@ -116,12 +121,12 @@ public final class BackModule extends Module implements Listener {
             plugin.messages().send(p, "back.world-missing", tags(p, b));
             return;
         }
-        if (paid() && balance(p) < settings.cost()) {
+        if (charges(p) && balance(p) < settings.cost()) {
             plugin.messages().send(p, "back.no-coins", tags(p, b), EconomyModule.amountTag("balance", balance(p), plugin.packLoaded(p)));
             return;
         }
         pending.put(p.getUniqueId(), new Pending(b, System.currentTimeMillis() + settings.confirmMs()));
-        plugin.messages().send(p, paid() ? "back.confirm" : "back.confirm-free", tags(p, b),
+        plugin.messages().send(p, charges(p) ? "back.confirm" : paid() ? "back.confirm-pool" : "back.confirm-free", tags(p, b),
                 Placeholder.unparsed("confirm_seconds", String.valueOf(settings.confirmMs() / 1000)));
     }
 
@@ -147,7 +152,7 @@ public final class BackModule extends Module implements Listener {
             plugin.messages().send(p, "back.world-missing", tags(p, b));
             return;
         }
-        if (paid() && balance(p) < settings.cost()) {
+        if (charges(p) && balance(p) < settings.cost()) {
             plugin.messages().send(p, "back.no-coins", tags(p, b), EconomyModule.amountTag("balance", balance(p), plugin.packLoaded(p)));
             return;
         }
@@ -163,11 +168,11 @@ public final class BackModule extends Module implements Listener {
                 () -> b.toLocation(plugin) != null,
                 () -> plugin.messages().send(p, "back.cancelled-destination", tags(p, b)),
                 () -> plugin.messages().send(p, "back.cancelled-moved"),
-                () -> go(p, b));
+                () -> go(p, b, charges(p)));
     }
 
-    private void go(Player p, Teleports.BackPoint b) {
-        long cost = paid() ? settings.cost() : 0;
+    private void go(Player p, Teleports.BackPoint b, boolean charge) {
+        long cost = charge ? settings.cost() : 0;
         plugin.teleports().paidTeleport(p, () -> b.toLocation(plugin), cost, "back", "/back", (result, balance) -> {
             if (!p.isOnline()) {
                 return;

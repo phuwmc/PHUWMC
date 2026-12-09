@@ -162,7 +162,9 @@ public final class TpaModule extends Module implements Listener {
         map.put(from.getUniqueId(), r);
         lastSent.put(from.getUniqueId(), now);
         plugin.messages().send(from, here ? "tpa.sent-here" : "tpa.sent", tags(from, to.getName()));
-        plugin.messages().send(to, here ? "tpa.received-here" : "tpa.received", tags(to, from.getName()));
+        // The name also goes into the [Accept]/[Deny] click commands (Messages.literal must be passed on its own).
+        plugin.messages().send(to, here ? "tpa.received-here" : "tpa.received", tags(to, from.getName()),
+                com.phuwmc.core.core.Messages.literal("player", from.getName()));
         com.phuwmc.core.core.Sounds.play(to, s.requestSound());
     }
 

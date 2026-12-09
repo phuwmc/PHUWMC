@@ -26,6 +26,12 @@
 #   /seasonal overlay disable [name]    remove one overlay, or all of them
 #   /seasonal overlay list              the overlays in icons/overlays/ and which are on
 #   /seasonal reload                    re-read this file and the images
+#   /seasonal export                    save the icon showing now as plugins/PHUWMC/current-icon.png
+#
+# Minehut (and some other hosts) put a proxy in front of the server that answers the server
+# list itself. On Minehut, leave BOTH "Server List Favicon" and "Server List MOTD" empty in the
+# panel: then Minehut asks this server, and the seasonal icon and motd.yml are used. If your host
+# still shows its own icon, /seasonal export saves the current icon to upload there by hand.
 
 # The time zone "today" is worked out in (Australia/Darwin is ACST, UTC+9:30, no daylight saving).
 # Examples: Australia/Sydney, Australia/Perth, Pacific/Auckland, Europe/London, America/New_York.

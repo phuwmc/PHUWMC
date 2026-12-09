@@ -377,6 +377,32 @@ public final class SeasonalModule extends Module implements Listener {
         return cachedIcon;
     }
 
+    /**
+     * /seasonal export: saves the icon showing now (event logo + overlays, or the normal logo) as
+     * plugins/PHUWMC/current-icon.png, 64x64, for a host panel that wants the icon uploaded by hand.
+     */
+    File exportCurrent() throws IOException {
+        Event e = active();
+        Map<String, BufferedImage> imgs = images;
+        BufferedImage base = e != null ? imgs.get(e.id()) : null;
+        if (base == null) {
+            base = imgs.get("default");
+        }
+        if (base == null) {
+            throw new IOException("no image to export (icons/" + settings.defaultIcon() + " is missing)");
+        }
+        BufferedImage out = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = out.createGraphics();
+        g.drawImage(base, 0, 0, null);
+        for (String o : activeOverlays()) {
+            g.drawImage(imgs.get("overlay:" + o), 0, 0, null);
+        }
+        g.dispose();
+        File file = new File(plugin.getDataFolder(), "current-icon.png");
+        ImageIO.write(out, "png", file);
+        return file;
+    }
+
     /** What the server list shows, for /seasonal status and the console. */
     String describe() {
         Event e = active();
@@ -507,7 +533,16 @@ public final class SeasonalModule extends Module implements Listener {
                             Placeholder.unparsed("icon", m.describe()));
                 }
                 case "overlay" -> overlay(sender, args);
-                default -> messages().send(sender, "usage", Placeholder.unparsed("usage", "/seasonal <status|set|reset|date|overlay|reload>"));
+                case "export" -> {
+                    try {
+                        File f = m.exportCurrent();
+                        messages().send(sender, "seasonal.exported", Placeholder.unparsed("icon", m.describe()),
+                                Placeholder.unparsed("kb", String.valueOf(Math.max(1, f.length() / 1024))));
+                    } catch (IOException e) {
+                        messages().send(sender, "seasonal.export-failed", Placeholder.unparsed("reason", String.valueOf(e.getMessage())));
+                    }
+                }
+                default -> messages().send(sender, "usage", Placeholder.unparsed("usage", "/seasonal <status|set|reset|date|overlay|export|reload>"));
             }
         }
 
@@ -592,7 +627,7 @@ public final class SeasonalModule extends Module implements Listener {
         @Override
         protected List<String> complete(CommandSender sender, String[] args) {
             if (args.length == 1) {
-                return List.of("status", "set", "reset", "date", "overlay", "reload");
+                return List.of("status", "set", "reset", "date", "overlay", "export", "reload");
             }
             if (args.length == 2 && args[0].equalsIgnoreCase("set")) {
                 return new ArrayList<>(m.settings.events().keySet());

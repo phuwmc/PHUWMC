@@ -244,6 +244,7 @@ resourcepack:
     - "<highlight>/resourcepack</highlight> <dark_gray>-</dark_gray> <gray>download the server resource pack again"
     - "<highlight>/resourcepack info</highlight> <dark_gray>-</dark_gray> <gray>file, checksum, hosting and download address"
     - "<highlight>/resourcepack check [player]</highlight> <dark_gray>-</dark_gray> <gray>check the pack, and download the link players get to test it"
+    - "<highlight>/resourcepack combine</highlight> <dark_gray>-</dark_gray> <gray>one pack (your host's pack + locator faces) to upload to your host"
     - "<highlight>/resourcepack glyphs</highlight> <dark_gray>-</dark_gray> <gray>list every texture (click one to use it)"
     - "<highlight>/resourcepack send <player|all></highlight> <dark_gray>-</dark_gray> <gray>send the pack again"
     - "<highlight>/resourcepack reload</highlight> <dark_gray>-</dark_gray> <gray>reload resourcepack.yml and the pack file"
@@ -316,6 +317,8 @@ back:
   world-missing: "<red>The place you'd go back to is in <white><world></white>, which isn't loaded right now."
   no-coins: "<red>/back costs <cost>, and you have <balance>."
   confirm: "<gray>Go back to <white><world> <x>, <y>, <z></white> for <cost>? <click:run_command:'/back confirm'><hover:show_text:'<gray>Click to confirm'><success>[Confirm]</success></hover></click> <dark_gray>or type</dark_gray> <white>/back confirm</white> <dark_gray>(within <confirm_seconds>s). You'll need to stand still for <seconds> seconds; you only pay if it works."
+  # /back is free while the player is in the AFK Pool (coming back from being AFK).
+  confirm-pool: "<gray>Go back to <white><world> <x>, <y>, <z></white>? It's <success>free</success> from the AFK Pool. <click:run_command:'/back confirm'><hover:show_text:'<gray>Click to confirm'><success>[Confirm]</success></hover></click> <dark_gray>or type</dark_gray> <white>/back confirm</white> <dark_gray>(within <confirm_seconds>s, then stand still for <seconds> seconds)."
   confirm-free: "<gray>Go back to <white><world> <x>, <y>, <z></white>? <click:run_command:'/back confirm'><hover:show_text:'<gray>Click to confirm'><success>[Confirm]</success></hover></click> <dark_gray>or type</dark_gray> <white>/back confirm</white>."
   no-pending: "<red>Type <white>/back</white> first to see where it goes and what it costs."
   changed: "<red>You've teleported since then. <gray>Type <white>/back</white> again to see the new place."
@@ -831,3 +834,9 @@ seasonal:
   status-events: "<gray>Events: <white><events>"
   status-overlays: "<gray>Overlays on: <white><active></white><yellow><off>"
   status-missing: "<red>⚠ <problem>"
+  exported:
+    style: success
+    text: "Saved <white>plugins/PHUWMC/current-icon.png</white> (<white><icon></white>, 64x64, <kb> KB). Upload it on your host's panel if the host shows its own icon instead of the server's."
+  export-failed:
+    style: error
+    text: "Could not save the icon: <reason>"

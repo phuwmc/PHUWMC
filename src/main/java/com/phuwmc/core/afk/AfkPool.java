@@ -316,6 +316,12 @@ public final class AfkPool {
     /** Where a slice of playtime is counted (see {@link #bucket}). */
     public enum Bucket { ACTIVE, AFK, POOL }
 
+    /** Whether the pool is switched on and the player is standing in it. */
+    public boolean isInside(Player p) {
+        Settings s = settings;
+        return s != null && s.enabled() && contains(p.getLocation());
+    }
+
     public boolean inPool(UUID id) {
         PoolTracker t = trackers.get(id);
         return t != null && t.inside();

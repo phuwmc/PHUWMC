@@ -226,6 +226,7 @@ public final class Messages {
      * A player without the resource pack does not receive a private-use pack character.
      */
     public Component render(String style, String text, boolean packLoaded, TagResolver... resolvers) {
+        text = fillClickValues(text, resolvers);
         TagResolver tags = TagResolver.resolver(TagResolver.resolver(resolvers), prefixTag);
         Component body = Text.parse(text, packLoaded, tags);
         String template = styles.getOrDefault(style == null ? DEFAULT_STYLE : style.toLowerCase(Locale.ROOT),
@@ -233,6 +234,61 @@ public final class Messages {
         // Only <message> and <prefix> in the template: a caller's own placeholder called "message"
         // (e.g. a private message's text) must never replace the slot the text goes into.
         return Text.parse(template, packLoaded, TagResolver.resolver(Placeholder.component("message", body), prefixTag));
+    }
+
+    /**
+     * A placeholder (plain text, like {@link Placeholder#unparsed}) whose value is also written into
+     * click and insert values: MiniMessage leaves a tag inside {@code <click:run_command:'/tpaccept <player>'>}
+     * as typed, so without this the click would run "/tpaccept <player>" literally.
+     */
+    public record Literal(String name, String value) implements TagResolver {
+        @Override
+        public Tag resolve(String tagName, net.kyori.adventure.text.minimessage.tag.resolver.ArgumentQueue arguments,
+                           net.kyori.adventure.text.minimessage.Context ctx) {
+            return has(tagName) ? Tag.inserting(Component.text(value)) : null;
+        }
+
+        @Override
+        public boolean has(String tagName) {
+            return tagName.equals(name);
+        }
+    }
+
+    public static TagResolver literal(String name, String value) {
+        return new Literal(name, value == null ? "" : value);
+    }
+
+    private static final java.util.regex.Pattern CLICK_VALUE = java.util.regex.Pattern.compile(
+            "(<(?:click|insert)(?::[a-z_]+)?:)('(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\")");
+
+    /** Puts {@link Literal} values into quoted click/insert values. Public for tests. */
+    public static String fillClickValues(String text, TagResolver... resolvers) {
+        if (text == null || text.indexOf('<') < 0) {
+            return text;
+        }
+        List<Literal> literals = new ArrayList<>();
+        for (TagResolver r : resolvers) {
+            if (r instanceof Literal l) {
+                literals.add(l);
+            }
+        }
+        if (literals.isEmpty()) {
+            return text;
+        }
+        java.util.regex.Matcher m = CLICK_VALUE.matcher(text);
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            String quoted = m.group(2);
+            char q = quoted.charAt(0);
+            String inner = quoted.substring(1, quoted.length() - 1);
+            for (Literal l : literals) {
+                String escaped = l.value().replace("\\", "\\\\").replace(String.valueOf(q), "\\" + q);
+                inner = inner.replace("<" + l.name() + ">", escaped);
+            }
+            m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(m.group(1) + q + inner + q));
+        }
+        m.appendTail(out);
+        return out.toString();
     }
 
     /** Sends any text in a style. Empty text is not sent. */

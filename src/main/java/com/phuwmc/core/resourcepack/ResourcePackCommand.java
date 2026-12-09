@@ -67,6 +67,11 @@ public final class ResourcePackCommand extends CoreCommand {
                     check(sender, args);
                 }
             }
+            case "combine" -> {
+                if (require(sender, ADMIN)) {
+                    combine(sender);
+                }
+            }
             default -> messages().sendList(sender, "resourcepack.help");
         }
     }
@@ -154,7 +159,10 @@ public final class ResourcePackCommand extends CoreCommand {
                 : "<gray>Logo:</gray> <red>%logo% is empty:</red> " + esc(logoWhy));
         PackFile faces = packs.extrasPack();
         if (faces != null) {
-            out.add("<gray>Faces pack (locator heads):</gray> sent as well, SHA-1 " + faces.sha1() + " <dark_gray>" + esc(String.valueOf(packs.extrasUrl(who))));
+            out.add(packs.extrasCovered()
+                    ? "<gray>Faces (locator heads):</gray> <green>in your host's pack (/resourcepack combine): " + packs.facesCoverage()[0] + " face(s)</green>"
+                            + (packs.facesCoverage()[1] > 0 ? " <yellow>" + packs.facesCoverage()[1] + " newer face(s) show after another /resourcepack combine and upload</yellow>" : "")
+                    : "<gray>Faces pack (locator heads):</gray> sent as well, SHA-1 " + faces.sha1() + " <dark_gray>" + esc(String.valueOf(packs.extrasUrl(who))));
         }
         String vanilla = packs.vanillaPackUrl();
         boolean external = packs.mode().equals("external");
@@ -181,15 +189,24 @@ public final class ResourcePackCommand extends CoreCommand {
             return;
         }
         // Real downloads, off the main thread; the answers come back as they finish.
+        // {label, url, expected SHA-1}
         List<String[]> tests = new ArrayList<>();
-        if (packs.isServing()) {
-            tests.add(new String[]{"The pack web server on this machine", "http://127.0.0.1:" + packs.servingPort() + PackServer.path(pack)});
+        if (packs.isServing() && packs.mode().equals("self-host")) {
+            tests.add(new String[]{"The pack web server on this machine", "http://127.0.0.1:" + packs.servingPort() + PackServer.path(pack), pack.sha1()});
         }
         if (url != null) {
-            tests.add(new String[]{"The link players get", url});
+            tests.add(new String[]{"The link players get", url, pack.sha1()});
         }
-        String expected = pack.sha1();
+        String facesUrl = faces == null || packs.extrasCovered() ? null : packs.extrasUrl(who);
+        if (faces != null && packs.isServing() && !packs.extrasCovered()) {
+            tests.add(new String[]{"Faces pack from the web server on this machine (port " + packs.servingPort() + ")",
+                    "http://127.0.0.1:" + packs.servingPort() + PackServer.path(faces, ResourcePackModule.EXTRAS_NAME), faces.sha1()});
+        }
+        if (facesUrl != null) {
+            tests.add(new String[]{"Faces pack from its public link", facesUrl, faces.sha1()});
+        }
         for (String[] t : tests) {
+            String expected = t[2];
             ResourcePackModule.fetch(t[1]).whenComplete((bytes, err) -> plugin.getServer().getScheduler().runTask(plugin, () -> {
                 String line;
                 if (err != null) {
@@ -197,6 +214,9 @@ public final class ResourcePackCommand extends CoreCommand {
                     line = "<red>✘ " + esc(t[0]) + ": download failed (" + esc(String.valueOf(cause.getMessage() == null ? cause : cause.getMessage())) + ")."
                             + (t[1].startsWith("http://127.0.0.1") ? "" : " <gray>Some hosts can't reach their own public address even when players can,"
                             + " so also try it from your own computer: open the link in a browser.</gray>") + "</red>";
+                    if (t[0].startsWith("Faces pack from its public link")) {
+                        probe(sender, t[1]);
+                    }
                 } else {
                     String got = PackFile.sha1(bytes);
                     line = got.equals(expected) ? "<green>✔ " + esc(t[0]) + ": downloaded " + Math.max(1, bytes.length / 1024)
@@ -212,6 +232,76 @@ public final class ResourcePackCommand extends CoreCommand {
                             + net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(msg));
                 }
             }));
+        }
+    }
+
+    /**
+     * When the faces pack's public link fails: connects to that address and port and listens for
+     * a moment, to tell "nothing answers" from "a different program answers" (a Minehut TCP port
+     * that forwards to NuVotifier greets with "VOTIFIER 2 ...", not a web page).
+     */
+    private void probe(CommandSender sender, String url) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^http://([^/:]+):(\\d+)/").matcher(url);
+        if (!m.find()) {
+            return;
+        }
+        String host = m.group(1);
+        int port = Integer.parseInt(m.group(2));
+        plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
+            String verdict;
+            try (java.net.Socket socket = new java.net.Socket()) {
+                socket.connect(new java.net.InetSocketAddress(host, port), 4000);
+                socket.setSoTimeout(1500);
+                byte[] buf = new byte[64];
+                int n;
+                try {
+                    n = socket.getInputStream().read(buf);
+                } catch (java.net.SocketTimeoutException e) {
+                    n = 0;
+                }
+                String greeting = n > 0 ? new String(buf, 0, n, java.nio.charset.StandardCharsets.ISO_8859_1).trim() : "";
+                if (greeting.startsWith("VOTIFIER")) {
+                    verdict = "<red>" + esc(host + ":" + port) + " goes to NuVotifier (the vote listener), not to PHUWMC's pack web server."
+                            + " That port can only do one job: give the faces pack its own port that forwards to " + packs.servingPort()
+                            + ", or use /resourcepack combine.</red>";
+                } else if (!greeting.isEmpty()) {
+                    verdict = "<red>" + esc(host + ":" + port) + " answers, but with something else (\"" + esc(greeting.replaceAll("[^ -~]", "?"))
+                            + "\"), not PHUWMC's pack web server. Check which internal port it forwards to: it must be " + packs.servingPort() + ".</red>";
+                } else {
+                    verdict = "<yellow>" + esc(host + ":" + port) + " accepts connections but the download still failed. Check that it forwards to port "
+                            + packs.servingPort() + " on this server.</yellow>";
+                }
+            } catch (java.io.IOException e) {
+                verdict = "<red>Nothing answers at " + esc(host + ":" + port) + " (" + esc(String.valueOf(e.getMessage()))
+                        + "). Check the address in hosting.public-address and that the port forwards to " + packs.servingPort()
+                        + ". Without a working port, /resourcepack combine makes one pack to upload to your host instead.</red>";
+            }
+            String line = verdict;
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                var msg = com.phuwmc.core.core.Text.parse(line);
+                sender.sendMessage(msg);
+                if (!(sender instanceof Player)) {
+                    plugin.getLogger().info("[resource pack check] "
+                            + net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(msg));
+                }
+            });
+        });
+    }
+
+    /**
+     * /resourcepack combine: one zip with the main pack and everyone's locator faces, to upload to
+     * your host's resource pack page when the faces pack can't be downloaded on its own.
+     */
+    private void combine(CommandSender sender) {
+        try {
+            ResourcePackModule.Combined c = packs.exportCombined();
+            sender.sendMessage(com.phuwmc.core.core.Text.parse("<green>Made " + esc(c.path()) + "</green> <gray>(" + Math.max(1, c.bytes() / 1024)
+                    + " KB: your pack plus " + c.faces() + " player face(s)).</gray>"));
+            sender.sendMessage(com.phuwmc.core.core.Text.parse("<gray>Download it from your server files and upload it on your host's resource pack page"
+                    + " (Minehut: Resource Packs) in place of the current pack. Faces of players who join later are added the next time you run"
+                    + " /resourcepack combine and upload again. While a port to the faces pack works, you don't need this.</gray>"));
+        } catch (Exception e) {
+            sender.sendMessage(com.phuwmc.core.core.Text.parse("<red>Could not make the combined pack: " + esc(String.valueOf(e.getMessage())) + "</red>"));
         }
     }
 
@@ -243,7 +333,7 @@ public final class ResourcePackCommand extends CoreCommand {
         if (args.length == 1) {
             List<String> options = new ArrayList<>(List.of("help"));
             if (sender.hasPermission(ADMIN)) {
-                options.addAll(List.of("reload", "send", "info", "glyphs", "check"));
+                options.addAll(List.of("reload", "send", "info", "glyphs", "check", "combine"));
             }
             return options;
         }

@@ -356,6 +356,18 @@ async function rejoin(old, name) {
     result.autoSentPos = pos(idler);
     setAutoSend(0);
     await rc("reloadAfkOff", "phuwmc reload afk");
+    // ---- /back is free from the AFK Pool (back to where they were before being moved) ----
+    result.coinsBeforeBack = await rc("coinsBeforeBack", "coins Idler");
+    const beforeBack = cursor("Idler");
+    await say(idler, "/back", 1500);
+    result.backPoolFree = await waitForNew("Idler", /free from the AFK Pool/, 4000, beforeBack);
+    await say(idler, "/back confirm", 500);
+    result.backDone = await waitForNew("Idler", /Back where you were/, 12000, beforeBack);
+    await sleep(1000);
+    result.backPos = pos(idler);
+    result.coinsAfterBack = await rc("coinsAfterBack", "coins Idler");
+    // A paid /back ends with "(-5 coins, balance ...)"; the free one doesn't.
+    result.backPaid = msgs("Idler").slice(beforeBack.messages).some((m) => /Back where you were.*balance/.test(m));
     idler.quit();
     boss.quit();
     await sleep(1000);

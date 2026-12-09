@@ -323,7 +323,7 @@ rcs "seasonal overlay disable" "seasonal date 2026-12-25" "seasonal status"; spi
 rcs "seasonal date 2027-03-26" "seasonal status"; sping easter
 rcs "seasonal date 2027-07-15" "seasonal status"; sping none
 rcs "seasonal overlay list" "seasonal overlay enable sale"; sping sale
-rcs "seasonal set halloween"; sping halloween-sale
+rcs "seasonal set halloween" "seasonal export"; sping halloween-sale
 rcs "seasonal set nope" "seasonal overlay enable nope" "seasonal date 2027-13-01" "seasonal overlay disable" "seasonal reset" "seasonal status"
 rcs "seasonal date 2027-06-15" "seasonal reload"; sping pride-after-reload
 rcs "seasonal reset"
@@ -447,6 +447,27 @@ rc5 "resourcepack reload" "sleep:4" "resourcepack check" "sleep:3"
 curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:8163/phuwmcpack.zip" > port-while-external.txt
 # Locator heads: the faces can't go into the host's pack, so PHUWMC serves a faces-only pack.
 curl -s -o faces-pack.zip -w "%{http_code}" "http://127.0.0.1:8163/phuwmc-faces.zip" > faces-pack-code.txt
+# A public address whose port goes to NuVotifier instead (a Minehut TCP port forwarded to the vote
+# listener): /resourcepack check must say so. A tiny stand-in greets like NuVotifier does.
+python3 -c '
+import socket
+s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("127.0.0.1", 18192)); s.listen(5)
+while True:
+    c, _ = s.accept(); c.sendall(b"VOTIFIER 2 0123456789abcdef\n"); c.close()
+' > /dev/null 2>&1 &
+VOTI_PID=$!
+sleep 1
+sed -i 's|^  public-address: ".*"|  public-address: "127.0.0.1:18192"|' plugins/PHUWMC/resourcepack.yml
+rc5 "resourcepack reload" "sleep:4" "resourcepack check" "sleep:6"
+kill "$VOTI_PID" 2>/dev/null
+sed -i 's|^  public-address: ".*"|  public-address: "faces.example.test:10763"|' plugins/PHUWMC/resourcepack.yml
+# No working port at all: /resourcepack combine makes one pack (host pack + faces) to upload instead.
+rc5 "resourcepack reload" "sleep:4" "resourcepack combine" "sleep:1"
+cp plugins/PHUWMC/resourcepack/phuwmc-combined.zip combined.zip 2>/dev/null
+cp webroot/files/host.zip host-before-combine.zip
+cp combined.zip webroot/files/host.zip 2>/dev/null
+rc5 "resourcepack reload" "sleep:4" "resourcepack check" "sleep:4"
+cp host-before-combine.zip webroot/files/host.zip
 cp plugins/PHUWMC/resourcepack/upload/phuwmcpack.zip host-upload.zip 2>/dev/null
 cp host-upload.zip webroot/files/host.zip 2>/dev/null
 rc5 "resourcepack reload" "sleep:4"
@@ -583,6 +604,11 @@ check "grep -q 'The pack at hosting.url has no logo' '$LOG' && grep -q 'Upload r
 check "unzip -l upload-copy.zip | grep -q phuwmc_extra_logo.png && cmp -s plugins/PHUWMC/resourcepack/phuwmcpack.zip '$ROOT/src/test/resources/packs/phuwmcpack.zip'" "the upload copy holds the logo, and phuwmcpack.zip itself is untouched"
 check "grep -q 'Resource pack phuwmcpack.zip loaded: 36 glyphs .*sent by http://127.0.0.1:8099/files/phuwmcpack.zip' '$LOG' && [ \"\$(cat mismatch-after-upload.txt)\" = 0 ]" "url hosting with the upload copy: players get the logo, and it isn't reported as a different file"
 check "grep -q 'Your host sends the resource pack (server.properties resource-pack=' '$LOG' && grep -q 'loaded: 34 glyphs .*sent by your host (http://127.0.0.1:8099/files/host.zip)' '$LOG'" "a host that sends the pack itself (Minehut's Resource Packs): PHUWMC reads that pack and doesn't send its own"
+check "grep -q 'Faces pack from the web server on this machine (port 8163): downloaded' '$LOG'" "/resourcepack check downloads the faces pack from this machine's web server"
+check "grep -q 'Nothing answers at faces.example.test:10763' '$LOG'" "/resourcepack check says when nothing answers at the faces pack's public address"
+check "grep -q '127.0.0.1:18192 goes to NuVotifier' '$LOG'" "/resourcepack check spots a public port that goes to NuVotifier instead of the pack web server"
+check "unzip -l combined.zip | grep -q 'sprites/hud/locator_bar_dot/face_11111111111141118111111111111111.png' && unzip -l combined.zip | grep -q 'assets/phuwmc/font/' && unzip -p combined.zip pack.mcmeta | grep -q pack" "/resourcepack combine makes one pack: the host's pack plus the locator faces"
+check "grep -q 'Faces (locator heads): in your host' '$OUT5'" "with the combined pack uploaded, the faces come from the host's pack and no second pack is sent"
 check "[ \"\$(cat port-while-external.txt)\" = 404 ]" "while the host sends the pack, PHUWMC doesn't serve a main pack of its own"
 check "[ \"\$(cat faces-pack-code.txt)\" = 200 ] && unzip -l faces-pack.zip | grep -q 'sprites/hud/locator_bar_dot/face_11111111111141118111111111111111.png' && unzip -p faces-pack.zip assets/phuwmc/waypoint_style/face_11111111111141118111111111111111.json | grep -q phuwmc:face_ && unzip -p faces-pack.zip pack.mcmeta | grep -q min_format" "with the host's pack, the locator faces are served as a second pack (phuwmc-faces.zip)"
 check "grep -q 'Serving the faces pack (phuwmc-faces.zip, locator heads) on port 8163' '$LOG' && grep -q 'Faces pack (locator heads): sent as well, SHA-1 [0-9a-f]* http://faces.example.test:10763/[0-9a-f]*/phuwmc-faces.zip' '$OUT5'" "the faces pack link uses hosting.public-address host:port (a Minehut TCP port)"
@@ -765,6 +791,7 @@ check "grep -q match '$SEAS/pride-after-reload.cmp'" "/seasonal date and /season
 check "grep -q 'Easter Sunday this year: Sun 28 Mar 2027' '$SEAS/out-plain.txt' && grep -q 'Showing Christmas (icons/seasonal/christmas.png)' '$SEAS/out-plain.txt'" "/seasonal status shows the icon, why, and Easter's date"
 check "grep -q 'There is no event called nope' '$SEAS/out-plain.txt' && grep -q 'no overlay called nope' '$SEAS/out-plain.txt' && grep -q 'Usage: /seasonal date' '$SEAS/out-plain.txt'" "/seasonal explains unknown events, overlays and bad dates"
 check "diff -r '$SEAS/icons-before' plugins/PHUWMC/icons >/dev/null && cmp -s plugins/PHUWMC/icons/seasonal/christmas.png '$ROOT/src/main/resources/icons/seasonal/christmas.png'" "the logo files are never changed (the icon is made in memory)"
+check "python3 -c \"import struct,sys; d=open('plugins/PHUWMC/current-icon.png','rb').read(); sys.exit(0 if d[:8]==b'\\x89PNG\\r\\n\\x1a\\n' and struct.unpack('>II', d[16:24])==(64,64) and len(d) < 32768 else 1)\" && grep -q 'Saved plugins/PHUWMC/current-icon.png (Halloween' '$SEAS/out-plain.txt'" "/seasonal export saves the icon showing now as a 64x64 PNG under 32 KB (for a host panel)"
 check "grep -q 'Australia/Darwin' '$SEAS/out-plain.txt' && [ -f plugins/PHUWMC/seasonal.yml ]" "seasonal.yml is created, with the Australia/Darwin time zone"
 check "[ \$(grep -c 'Unknown or incomplete command' '$OUTRM') -ge 6 ]" "/moderation, /modmenu, /staffmenu, /history, /modlog and /whisper are gone (one /mod for staff)"
 check "grep -q 'Type /banish confirm' '$OUT4' && grep -q 'Banished Helper: rank set to Guest' '$OUT4' && grep -q 'no banish waiting' '$OUT4'" "/banish asks for confirmation, runs once, and resets the rank"

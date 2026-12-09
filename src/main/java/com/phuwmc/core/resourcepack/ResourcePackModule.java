@@ -697,7 +697,8 @@ public final class ResourcePackModule extends Module implements Listener {
         Set<String> all = new java.util.HashSet<>(added);
         PackFile ex = extras;
         if (ex != null) {
-            all.addAll(extrasFiles);
+            // With a combined host pack, only the faces that pack really has.
+            all.addAll(extrasCovered() ? facesInMain : extrasFiles);
         }
         servedFiles = Set.copyOf(all);
         Glyphs.update(next == null ? Map.of() : next.glyphs());
@@ -816,6 +817,7 @@ public final class ResourcePackModule extends Module implements Listener {
         }
         extras = next;
         extrasFiles = next == null ? Set.of() : Set.copyOf(files.keySet());
+        facesInMain = next == null ? Set.of() : mainPackHas(files);
         if (next != null && server == null) {
             try {
                 server = new PackServer(s.bindAddress(), s.port());
@@ -842,6 +844,60 @@ public final class ResourcePackModule extends Module implements Listener {
                 plugin.getServer().getOnlinePlayers().forEach(this::sendExtras);
             }
         }
+    }
+
+    /** What /resourcepack combine made. */
+    public record Combined(String path, long bytes, int faces) {
+    }
+
+    /**
+     * The main pack (the one players get now) with the faces pack's files added, as one zip in
+     * plugins/PHUWMC/resourcepack/phuwmc-combined.zip. Face files replace older copies of
+     * themselves (a re-uploaded combined pack gets updated skins); everything else, pack.mcmeta
+     * included, is the main pack's.
+     */
+    public Combined exportCombined() throws IOException {
+        PackFile main = pack;
+        if (main == null) {
+            throw new IOException("there is no main pack yet (see /resourcepack check)");
+        }
+        Map<String, byte[]> faces = new java.util.TreeMap<>();
+        for (var source : fileSources.values()) {
+            Map<String, byte[]> got = source.get();
+            if (got != null) {
+                faces.putAll(got);
+            }
+        }
+        Map<String, byte[]> all = new java.util.LinkedHashMap<>();
+        try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(main.bytes()))) {
+            java.util.zip.ZipEntry e;
+            while ((e = in.getNextEntry()) != null) {
+                if (!e.isDirectory()) {
+                    all.put(e.getName(), in.readAllBytes());
+                }
+            }
+        }
+        all.putAll(faces);
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(bytes)) {
+            for (var e : all.entrySet()) {
+                java.util.zip.ZipEntry entry = new java.util.zip.ZipEntry(e.getKey());
+                entry.setTime(315532800000L);
+                zip.putNextEntry(entry);
+                zip.write(e.getValue());
+                zip.closeEntry();
+            }
+        }
+        byte[] out = bytes.toByteArray();
+        PackFile.of(out, serverFormat); // the same checks as any pack; throws if it is broken
+        java.io.File dir = new java.io.File(plugin.getDataFolder(), "resourcepack");
+        dir.mkdirs();
+        java.io.File file = new java.io.File(dir, "phuwmc-combined.zip");
+        java.nio.file.Files.write(file.toPath(), out);
+        int faceCount = (int) faces.keySet().stream().filter(k -> k.endsWith(".png")).count();
+        plugin.getLogger().info("[resource pack] Wrote " + file.getPath() + " (" + out.length / 1024 + " KB, main pack + "
+                + faceCount + " face(s)) for uploading to your host.");
+        return new Combined("plugins/PHUWMC/resourcepack/phuwmc-combined.zip", out.length, faceCount);
     }
 
     /** A pack.mcmeta for the server's format plus the files, with fixed times so the SHA-1 only changes with the files. */
@@ -901,11 +957,51 @@ public final class ResourcePackModule extends Module implements Listener {
         return "http://" + hp[0] + ":" + hp[1] + PackServer.path(ex, EXTRAS_NAME);
     }
 
+    /**
+     * Face files the main pack already has: the host's pack is a /resourcepack combine pack. Then
+     * no second pack is sent, and only those faces are used (a face added later needs another
+     * combine and upload).
+     */
+    private volatile Set<String> facesInMain = Set.of();
+
+    /** True when the host's pack has the faces itself (from /resourcepack combine). */
+    public boolean extrasCovered() {
+        return !facesInMain.isEmpty();
+    }
+
+    /** How many faces (pictures) the main pack has, and how many PHUWMC has that it doesn't. */
+    public int[] facesCoverage() {
+        Set<String> all = extrasFiles;
+        Set<String> in = facesInMain;
+        long have = in.stream().filter(p -> p.endsWith(".png")).count();
+        long total = all.stream().filter(p -> p.endsWith(".png")).count();
+        return new int[]{(int) have, (int) (total - have)};
+    }
+
+    private Set<String> mainPackHas(Map<String, byte[]> files) {
+        PackFile main = pack;
+        if (main == null || files.isEmpty()) {
+            return Set.of();
+        }
+        Set<String> found = new java.util.HashSet<>();
+        try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(main.bytes()))) {
+            java.util.zip.ZipEntry e;
+            while ((e = in.getNextEntry()) != null) {
+                if (files.containsKey(e.getName())) {
+                    found.add(e.getName());
+                }
+            }
+        } catch (IOException ex) {
+            return Set.of();
+        }
+        return Set.copyOf(found);
+    }
+
     /** Sends the faces pack (not required; it only adds the locator faces). */
     public boolean sendExtras(Player player) {
         PackFile ex = extras;
         String url = extrasUrl(player);
-        if (ex == null || url == null) {
+        if (ex == null || url == null || extrasCovered()) {
             return false;
         }
         ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(EXTRAS_ID, URI.create(url), ex.sha1());
