@@ -314,6 +314,28 @@ rc4 "ban Tester 2d griefing" "mute Tester 1h spamming chat" "warn Tester be nice
 rc4 "deathmessages test fall" "deathmessages test player Herobrine" "deathmessages test nope" "deathmessages reload"
 rc4 "deathmessages list"
 rc4 "deathmessages test all"
+# Minigames, stage 1: games, an arena world, arena setup and validation from the console.
+OUTMG="$PWD/rcon-minigames.txt"; : > "$OUTMG"
+mg() { for c in "$@"; do echo "== $c" >> "$OUTMG"; python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$c" >> "$OUTMG" 2>&1; done; }
+mg "minigames" "minigames world create mgtest" "minigames world list" "minigames createarena nosuchgame a1" \
+   "minigames createarena pillars Test-1" "minigames createarena pillars Test-1" "minigames validate Test-1" \
+   "minigames enable Test-1" "minigames arenas" "minigames setpillar Test-1 1" "minigames deletearena Test-1"
+# Points and corners are set by standing there; the file is what those commands write, so a finished arena is written here.
+mkdir -p plugins/PHUWMC/minigames/arenas
+python3 - <<'PY'
+pts = [(8,0),(6,6),(0,8),(-6,6),(-8,0),(-6,-6),(0,-8),(6,-6)]
+def pos(x, y, z): return "    world: mgtest\n    x: %s\n    y: %s\n    z: %s\n    yaw: 0.0\n    pitch: 0.0\n" % (x, y, z)
+out = "game: pillars\nenabled: false\ncorner1:\n" + pos(-20.0, 40.0, -20.0).replace("    ", "  ") + "corner2:\n" + pos(20.0, 100.0, 20.0).replace("    ", "  ")
+out += "points:\n  pillar:\n"
+for i, (x, z) in enumerate(pts, 1):
+    out += "    '%d':\n" % i + pos(x + 0.5, 70.0, z + 0.5).replace("    ", "      ")
+open("plugins/PHUWMC/minigames/arenas/Sky.yml", "w").write(out)
+open("plugins/PHUWMC/minigames/arenas/Broken.yml", "w").write(out.replace("x: 8.5", "x: 300.5").replace("    '8':", "    '9':"))
+PY
+mg "minigames reload" "minigames validate Sky" "minigames enable Sky" "minigames validate Broken" "minigames enable Broken"
+mg "minigames arenas"
+mg "minigames"
+sed 's/§.//g' "$OUTMG" > rcon-minigames-plain.txt; cat rcon-minigames-plain.txt
 OUTRM="$PWD/rcon-removed.txt"; : > "$OUTRM"
 for c in "moderation" "modmenu" "staffmenu" "history Tester" "modlog Tester" "whisper Nobody hi"; do
   echo "== $c" >> "$OUTRM"; python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$c" >> "$OUTRM" 2>&1
@@ -554,7 +576,7 @@ check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "brandin
 check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
 check "grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the PHUWMC red (#ED1C43) from branding.yml"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud studiolink challenges deathmessages menus; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud studiolink challenges deathmessages menus minigames; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -769,6 +791,15 @@ check "grep -q 'Banned Tester for 9d 0h 0m: griefing again' '$OUT4'" "combined d
 check "grep -q 'Unbanned Tester' '$OUT4' && grep -q \"Tester isn't banned\" '$OUT4'" "/unban, and a clear reply when there is nothing to lift"
 check "grep -q 'Muted Tester permanently: bad' '$OUT4'" "no time = permanent (console/Admin)"
 cat "$OUTRM"
+MGP=rcon-minigames-plain.txt
+check "grep -q 'Pillars of Fortune (pillars) no arena ready yet' $MGP && grep -q 'Pillars of Fortune (pillars) 1 arena(s) ready' $MGP" "/minigames lists the games; Pillars of Fortune shows no arena, then 1 arena ready"
+check "grep -q 'The empty world mgtest is ready' $MGP && [ -d mgtest ] && grep -q 'mgtest' plugins/PHUWMC/minigames/worlds.yml" "/minigames world create makes an empty arena world and remembers it"
+check "grep -q 'nosuchgame isn.t a game' $MGP && grep -q 'Created the arena Test-1' $MGP && grep -q 'already an arena called Test-1' $MGP" "/minigames createarena: unknown game refused, created once, a second one with the same name refused"
+check "grep -q \"box isn't set\" $MGP && grep -q 'It has 0 pillar point(s) and needs at least 2' $MGP && grep -q \"Test-1 isn't ready\" $MGP" "an unfinished arena lists what is missing and can't be switched on"
+check "grep -q 'Deleted the arena Test-1' $MGP || grep -q 'To go ahead: /minigames deletearena Test-1 confirm' $MGP" "/minigames deletearena asks to confirm"
+check "grep -q 'Sky is now open for matches' $MGP && grep -q 'Holds 8 player(s) of 8' $MGP && grep -q 'Complete' $MGP" "a complete 8-pillar arena validates, holds 8 and can be switched on"
+check "grep -q 'pillar 1 (mgtest 300, 70, 0) is outside the arena.s box' $MGP && grep -q 'numbered 1 to 8 with no gaps; 8 is missing' $MGP && grep -q \"Broken isn't ready\" $MGP" "a broken arena (a pillar outside the box, a gap in the numbers) is explained and stays off"
+check "grep -q 'Only players can use this command' $MGP" "setting a point from the console says it needs a player"
 sed 's/§.//g' "$OUT4" > out4-plain.txt
 check "grep -q 'Death messages' out4-plain.txt && grep -q 'fall' out4-plain.txt && grep -q 'Fall damage' out4-plain.txt" "/deathmessages list shows the categories from death-messages.yml"
 check "grep -qE 'Steve (met the ground at full speed|forgot their parachute|found out gravity always wins|was knocked off a ledge by)' out4-plain.txt" "/deathmessages test fall shows a random fall message with {player} filled in"
@@ -834,7 +865,7 @@ PY
 cat db-levels.txt
 check "grep -q \"flags \\['level:10', 'level:5'\\]\" db-levels.txt && grep -q 'level 2700 10' db-levels.txt" "milestone flags and XP are saved"
 check "grep -q 'milestone coins (2, 75)' db-levels.txt" "milestone coins are in the coin history"
-check "grep -q 'schema 8' db-levels.txt" "database schema 8 (verification, levels, reward flags, community, moderation 'via', votes, teams, homes, graves)"
+check "grep -q 'schema 9' db-levels.txt" "database schema 9 (verification, levels, reward flags, community, moderation 'via', votes, teams, homes, graves, minigames)"
 check "grep -q '3.0-verification-levels' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.verify.check' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the verification and level permissions once"
 check "grep -q '<verified><level><prefix>' plugins/PHUWMC/chat.yml" "chat format shows the check mark and level"
 check "[ -f plugins/PHUWMC/antispam.yml ] && [ -f plugins/PHUWMC/community-rewards.yml ]" "antispam.yml and community-rewards.yml are created"

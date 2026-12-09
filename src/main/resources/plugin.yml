@@ -332,6 +332,17 @@ permissions:
   phuwmc.glyphs:
     description: /glyphs - every glyph in the resource pack, click to copy (Admins)
     default: op
+  phuwmc.minigames:
+    description: /minigames - see and join minigames
+    default: true
+  phuwmc.minigames.mod:
+    description: Minigames - see arenas and match status, stop matches
+    default: op
+  phuwmc.minigames.admin:
+    description: Minigames - hub, worlds, arenas and all setup commands
+    default: op
+    children:
+      phuwmc.minigames.mod: true
   phuwmc.deathmessages:
     description: /deathmessages - test, list and reload the custom death messages
     default: op

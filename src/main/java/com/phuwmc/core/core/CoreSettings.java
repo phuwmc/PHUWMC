@@ -22,7 +22,7 @@ public record CoreSettings(
 
     public static final List<String> MODULE_IDS = List.of("resourcepack", "ranks", "chat", "afk", "tab",
             "nametags", "motd", "holograms", "spawn", "messaging", "commands", "economy", "playtime", "moderation",
-            "levels", "verification", "antispam", "community", "firstjoin", "announcements", "teams", "ambient", "locator", "hud", "studiolink", "sleep", "homes", "back", "graves", "tpa", "portals", "challenges", "deathmessages", "menus");
+            "levels", "verification", "antispam", "community", "firstjoin", "announcements", "teams", "ambient", "locator", "hud", "studiolink", "sleep", "homes", "back", "graves", "tpa", "portals", "challenges", "deathmessages", "menus", "minigames");
 
     /** Text that cycles through frames. Used anywhere as %animation:name%. */
     public record Animation(int intervalTicks, List<String> frames) {

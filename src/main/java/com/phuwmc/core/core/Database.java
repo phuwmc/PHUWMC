@@ -115,6 +115,19 @@ public final class Database {
                             + " placed INTEGER NOT NULL, claimed INTEGER, claimed_by TEXT, claim_note TEXT)",
                     "CREATE INDEX graves_owner ON graves(owner)",
                     "CREATE INDEX graves_open ON graves(claimed)"
+            },
+            // 9: minigames. Statistics per player and game, every match, and the rewards paid for it (once each).
+            new String[]{
+                    "CREATE TABLE minigame_stats (uuid TEXT NOT NULL, game TEXT NOT NULL, played INTEGER NOT NULL DEFAULT 0,"
+                            + " wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, kills INTEGER NOT NULL DEFAULT 0,"
+                            + " deaths INTEGER NOT NULL DEFAULT 0, streak INTEGER NOT NULL DEFAULT 0, best_streak INTEGER NOT NULL DEFAULT 0,"
+                            + " play_ms INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uuid, game))",
+                    "CREATE TABLE minigame_matches (id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT NOT NULL, arena TEXT NOT NULL,"
+                            + " started INTEGER NOT NULL, ended INTEGER, players INTEGER NOT NULL, winner TEXT, result TEXT)",
+                    "CREATE TABLE minigame_rewards (match_id INTEGER NOT NULL, uuid TEXT NOT NULL, kind TEXT NOT NULL,"
+                            + " coins INTEGER NOT NULL DEFAULT 0, xp INTEGER NOT NULL DEFAULT 0, time INTEGER NOT NULL,"
+                            + " PRIMARY KEY (match_id, uuid, kind))",
+                    "CREATE INDEX minigame_stats_game ON minigame_stats(game)"
             }
     );
 

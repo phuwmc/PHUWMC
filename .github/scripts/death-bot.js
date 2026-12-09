@@ -155,6 +155,28 @@ async function die(key, commands, wait = 3000) {
       fs.writeFileSync(path, original);
       await rcon("deathmessages reload");
     }
+    // ---- Minigames: what a player had is saved before a game and given back, also after leaving mid-game ----
+    const items = (b) => b.inventory.items().map((i) => i.name + "x" + i.count).sort().join(",");
+    await rcon("give Slayer minecraft:golden_apple 3");
+    await rcon("xp set Slayer 7 levels");
+    await sleep(1000);
+    result.session = { before: items(slayer), levelBefore: slayer.experience.level };
+    result.session.saveReply = await rcon("minigames session save Slayer");
+    await sleep(1200);
+    result.session.during = items(slayer);
+    result.session.levelDuring = slayer.experience.level;
+    result.session.gamemodeDuring = slayer.game.gameMode;
+    if (SERVER) result.session.files = fs.readdirSync(SERVER + "/plugins/PHUWMC/data/minigames/sessions").filter((f) => f.endsWith(".yml")).length;
+    slayer.quit();
+    await sleep(1500);
+    const back = [];
+    slayer = await join("Slayer", (m) => back.push(m));
+    await sleep(3000);
+    result.session.after = items(slayer);
+    result.session.levelAfter = slayer.experience.level;
+    result.session.gamemodeAfter = slayer.game.gameMode;
+    result.session.told = back.some((m) => m.includes("has been given back"));
+    if (SERVER) result.session.filesAfter = fs.readdirSync(SERVER + "/plugins/PHUWMC/data/minigames/sessions").filter((f) => f.endsWith(".yml")).length;
     await rcon("delspawn main");
     await rcon("kill @e[type=minecraft:zombie,x=300,y=-60,z=300,distance=..20]");
     await rcon("kill @e[type=minecraft:creeper,x=300,y=-60,z=300,distance=..20]");

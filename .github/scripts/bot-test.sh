@@ -564,6 +564,13 @@ check(one("player", r"(Diver was taken down by Slayer wielding|Slayer defeated D
 check(any("Diamond Sword" in l for l in d.get("player") or []) or one("player", r"lost a duel"), "{weapon} is the killer's held item (Diamond Sword)")
 check(one("edited", r"\u2694 Diver was erased by the kill command") or one("edited", r"[\ue000-\uf8ff] Diver was erased by the kill command"), "an edited death-messages.yml applies after /deathmessages reload: a :glyph:, HEX and {death_cause}")
 check(not any(VANILLA.search(l) for v in d.values() if isinstance(v, list) for l in v), "Minecraft's own death messages never appear (no double messages)")
+se = dm.get("session") or {}
+print("minigames session:", se)
+check("diamond_swordx1" in (se.get("before") or "") and "golden_applex3" in (se.get("before") or "") and se.get("levelBefore") == 7, "(setup) the bot holds a sword, 3 golden apples and 7 levels before the save")
+check(se.get("during") == "" and se.get("levelDuring") == 0 and se.get("gamemodeDuring") == "adventure" and se.get("files") == 1,
+      "minigames: the player's inventory and XP are saved to disk, then they get an empty Adventure-mode game state")
+check(se.get("after") == se.get("before") and se.get("levelAfter") == 7 and se.get("gamemodeAfter") == "survival" and se.get("filesAfter") == 0 and se.get("told") is True,
+      "minigames: leaving mid-game loses nothing: on the next join items, XP and game mode are back, the file is gone and the player is told")
 rs = dm.get("respawns") or []
 print("respawns:", rs)
 on_pad = [r for r in rs if abs(r["x"] - 500.5) <= 1.01 and abs(r["z"] - 500.5) <= 1.01 and abs(r["y"] + 60) <= 1.01]

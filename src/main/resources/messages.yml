@@ -807,3 +807,9 @@ death-messages:
   test-line: "<dark_gray>[test: <category>]"
   test-empty: "<gray>Category <white><category></white> has no messages (Minecraft's message is used)."
 
+
+# Minigames (minigames.yml)
+minigames:
+  restored:
+    style: info
+    text: "Your last game ended while you were away. Everything you had before it has been given back."

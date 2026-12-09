@@ -1,0 +1,40 @@
+# ==============================================================
+#  PHUWMC Core - minigames
+# ==============================================================
+# Apply changes with /minigames reload (or /phuwmc reload minigames). No restart needed.
+#
+# The minigames framework: the games players can join, arenas, queues, statistics and rewards.
+# It is being built in stages. This version has the foundation: games are registered, arenas
+# can be created and checked, arena worlds load by themselves, and what a player had before
+# a game is saved to disk and always given back (also after a crash).
+#
+# Set by commands, not in this file:
+#   /minigames sethub                 where players return after a game (default: the server spawn)
+#   /minigames setwaiting <game>      a game's waiting lobby
+#   /minigames world create <name>    an empty void world for arenas, loaded at every start
+#   /minigames createarena <game> <name>, setarena <arena> <1|2> (two opposite corners),
+#   /minigames setpillar <arena> <n>, setcage <arena> <n>, validate <arena>, enable <arena>
+# They are saved in plugins/PHUWMC/minigames/ (locations.yml, worlds.yml, arenas/<name>.yml).
+#
+# Permissions: phuwmc.minigames (everyone), phuwmc.minigames.mod, phuwmc.minigames.admin.
+
+# The games shown in the minigames menu, in this order.
+#   name         shown to players (MiniMessage, HEX and glyphs allowed)
+#   icon         a PHUWMC icon or glyph name for the menu button (see /glyphs)
+#   material     the Minecraft item shown to players without the resource pack
+#   description  a few short lines
+#   enabled      false = shown as unavailable; nobody can join
+#   min-players  how many players a match needs to start
+# A game listed here that this version of PHUWMC can't run yet is shown as "coming soon"
+# and can't be joined, whatever "enabled" says.
+games:
+  pillars:
+    name: "<#ED1C43><bold>Pillars of Fortune</bold>"
+    icon: icon_trophy
+    material: QUARTZ_PILLAR
+    description:
+      - "Everyone starts on their own pillar."
+      - "Random items arrive every few seconds."
+      - "Build, fight, survive. Last one standing wins."
+    enabled: true
+    min-players: 2
