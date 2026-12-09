@@ -4,9 +4,10 @@
 # Apply changes with /minigames reload (or /phuwmc reload minigames). No restart needed.
 #
 # The minigames framework: the games players can join, arenas, queues, statistics and rewards.
-# It is being built in stages. This version has the foundation: games are registered, arenas
-# can be created and checked, arena worlds load by themselves, and what a player had before
-# a game is saved to disk and always given back (also after a crash).
+# Players join with /minigames join <game> (an NPC can run that command), wait in the lobby,
+# play in a free arena and come back to the hub. What a player had before a game is saved to
+# disk and always given back (also after a crash); nothing from a game leaves it.
+# Each game's own rules are in its own file (pillars.yml).
 #
 # Set by commands, not in this file:
 #   /minigames sethub                 where players return after a game (default: the server spawn)
@@ -14,9 +15,28 @@
 #   /minigames world create <name>    an empty void world for arenas, loaded at every start
 #   /minigames createarena <game> <name>, setarena <arena> <1|2> (two opposite corners),
 #   /minigames setpillar <arena> <n>, setcage <arena> <n>, validate <arena>, enable <arena>
+#   /minigames save <arena>           save the arena's blocks again after changing the build
+#   /minigames reset <arena>, stop <arena>, forcestart <game>, status, arenas
 # They are saved in plugins/PHUWMC/minigames/ (locations.yml, worlds.yml, arenas/<name>.yml).
 #
 # Permissions: phuwmc.minigames (everyone), phuwmc.minigames.mod, phuwmc.minigames.admin.
+
+# The waiting lobby. A game's countdown starts when it has its min-players (below); when the
+# lobby is full it drops to full-countdown-seconds. It stops if players leave and too few remain.
+lobby:
+  countdown-seconds: 30
+  full-countdown-seconds: 10
+
+# Seconds the result stays on screen before everyone goes back to the hub.
+end-seconds: 8
+
+# How many blocks are checked per tick when an arena is put back after a match. Higher is
+# faster; lower is lighter on the server. 40000 restores a typical arena in under a second.
+reset-blocks-per-tick: 40000
+
+# Commands that still work in a waiting lobby and during a match (without the /). /leave
+# and /minigames always work; everything else is blocked so nobody teleports out with items.
+allowed-commands: [msg, tell, w, m, r, reply, rules, discord, vote]
 
 # The games shown in the minigames menu, in this order.
 #   name         shown to players (MiniMessage, HEX and glyphs allowed)
@@ -38,3 +58,12 @@ games:
       - "Build, fight, survive. Last one standing wins."
     enabled: true
     min-players: 2
+    # Coins and XP (PHUWMC's own, the same as everywhere else). Paid once per match.
+    # A match pays nothing if it had fewer than 2 players or the game lasted under
+    # min-seconds, and someone who leaves while still alive gets no "play" reward.
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 3, xp: 10}
+      win: {coins: 25, xp: 100}
+      min-seconds: 30
+      max-kills-paid: 7

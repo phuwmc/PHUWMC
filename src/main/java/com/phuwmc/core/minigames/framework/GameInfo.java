@@ -7,5 +7,5 @@ import java.util.List;
  * code isn't in this build (a future game) is shown as coming soon and can't be joined.
  */
 public record GameInfo(String id, String name, String icon, String material, List<String> description,
-                       boolean enabled, int slot, int minPlayers) {
+                       boolean enabled, int slot, int minPlayers, Results.Rewards rewards) {
 }

@@ -1,0 +1,339 @@
+package com.phuwmc.core.minigames.framework;
+
+import com.phuwmc.core.core.Text;
+import com.phuwmc.core.minigames.MinigamesModule;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.title.Title;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerTeleportEvent;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * One running match in one arena. The framework part: who is in it, who is alive, who is
+ * watching, the state it is in, eliminations and the end. A game extends it with its own
+ * rules through the hooks at the bottom.
+ */
+public abstract class Match {
+
+    protected final MinigamesModule minigames;
+    protected final GameType game;
+    protected final Arena arena;
+    private MatchState state = MatchState.STARTING;
+    /** Everyone who started the match, with their place number (pillar 1-8...). */
+    private final Map<UUID, Integer> places = new LinkedHashMap<>();
+    private final Map<UUID, String> names = new LinkedHashMap<>();
+    private final Set<UUID> alive = new LinkedHashSet<>();
+    private final Set<UUID> spectators = new LinkedHashSet<>();
+    private final Map<UUID, Integer> kills = new LinkedHashMap<>();
+    /** In the order they went out: the last entry is the runner-up. */
+    private final List<UUID> eliminated = new ArrayList<>();
+    /** How long each eliminated player lasted in the running game (ms), and who walked out. */
+    private final Map<UUID, Long> lasted = new LinkedHashMap<>();
+    private final Set<UUID> leavers = new LinkedHashSet<>();
+    private int seconds;
+    private int endCountdown = -1;
+    private UUID winner;
+    private final long created = System.currentTimeMillis();
+    private long startedRunning;
+    private long finalMs = -1;
+
+    protected Match(MinigamesModule minigames, GameType game, Arena arena) {
+        this.minigames = minigames;
+        this.game = game;
+        this.arena = arena;
+    }
+
+    public GameType game() {
+        return game;
+    }
+
+    public Arena arena() {
+        return arena;
+    }
+
+    public MatchState state() {
+        return state;
+    }
+
+    public Set<UUID> alive() {
+        return java.util.Collections.unmodifiableSet(alive);
+    }
+
+    public Set<UUID> spectators() {
+        return java.util.Collections.unmodifiableSet(spectators);
+    }
+
+    public Map<UUID, Integer> places() {
+        return java.util.Collections.unmodifiableMap(places);
+    }
+
+    public Map<UUID, String> names() {
+        return java.util.Collections.unmodifiableMap(names);
+    }
+
+    public int kills(UUID id) {
+        return kills.getOrDefault(id, 0);
+    }
+
+    public List<UUID> eliminated() {
+        return java.util.Collections.unmodifiableList(eliminated);
+    }
+
+    public UUID winner() {
+        return winner;
+    }
+
+    /** Seconds since the match was created (start countdown included). */
+    public int seconds() {
+        return seconds;
+    }
+
+    /** How long the game itself has been running, in milliseconds. */
+    public long playedMs() {
+        return finalMs >= 0 ? finalMs : startedRunning == 0 ? 0 : System.currentTimeMillis() - startedRunning;
+    }
+
+    public long created() {
+        return created;
+    }
+
+    public boolean isAlive(UUID id) {
+        return alive.contains(id);
+    }
+
+    public boolean isSpectator(UUID id) {
+        return spectators.contains(id);
+    }
+
+    public boolean has(UUID id) {
+        return alive.contains(id) || spectators.contains(id);
+    }
+
+    public World world() {
+        return Bukkit.getWorld(arena.world());
+    }
+
+    /** The middle of the arena's box: where spectators arrive. */
+    public Location centre() {
+        return new Location(world(), (arena.minX() + arena.maxX() + 1) / 2.0, Math.min(arena.maxY(), (arena.minY() + arena.maxY()) / 2.0 + 8),
+                (arena.minZ() + arena.maxZ() + 1) / 2.0);
+    }
+
+    /** Online players in the match, alive and watching. */
+    public List<Player> online() {
+        List<Player> out = new ArrayList<>();
+        for (UUID id : alive) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                out.add(p);
+            }
+        }
+        for (UUID id : spectators) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    public List<Player> alivePlayers() {
+        List<Player> out = new ArrayList<>();
+        for (UUID id : alive) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    public void tell(String key, TagResolver... tags) {
+        for (Player p : online()) {
+            minigames.plugin().messages().send(p, key, tags);
+        }
+    }
+
+    public void title(Player p, String title, String subtitle, int stayTicks) {
+        p.showTitle(Title.title(Text.parse(title), Text.parse(subtitle),
+                Title.Times.times(Duration.ofMillis(150), Duration.ofMillis(stayTicks * 50L), Duration.ofMillis(300))));
+    }
+
+    // ---- Life of the match ------------------------------------------------------------------
+
+    /** Puts the players in: each gets a place number and is handed to the game to position. */
+    public final void begin(List<Player> players) {
+        int place = 1;
+        for (Player p : players) {
+            places.put(p.getUniqueId(), place);
+            names.put(p.getUniqueId(), p.getName());
+            alive.add(p.getUniqueId());
+            Sessions.clean(p);
+            prepare(p, place);
+            place++;
+        }
+        prepared();
+    }
+
+    /** Called by the game when its start countdown is over. */
+    protected final void run() {
+        if (state == MatchState.STARTING) {
+            state = MatchState.RUNNING;
+            startedRunning = System.currentTimeMillis();
+            started();
+        }
+    }
+
+    /** Once a second. */
+    public final void tick() {
+        seconds++;
+        if (state == MatchState.ENDING) {
+            if (--endCountdown <= 0) {
+                minigames.close(this);
+            }
+            return;
+        }
+        if (state == MatchState.STARTING || state == MatchState.RUNNING) {
+            // Spectators stay near the arena.
+            for (UUID id : spectators) {
+                Player p = Bukkit.getPlayer(id);
+                if (p != null && !near(p.getLocation(), 12)) {
+                    p.teleportAsync(centre(), PlayerTeleportEvent.TeleportCause.PLUGIN);
+                }
+            }
+            second();
+        }
+    }
+
+    public boolean near(Location l, int margin) {
+        return l.getWorld() != null && l.getWorld().getName().equals(arena.world())
+                && l.getX() >= arena.minX() - margin && l.getX() < arena.maxX() + 1 + margin
+                && l.getY() >= arena.minY() - margin && l.getY() < arena.maxY() + 1 + margin + 64
+                && l.getZ() >= arena.minZ() - margin && l.getZ() < arena.maxZ() + 1 + margin;
+    }
+
+    /**
+     * A living player is out: they become a spectator, the killer (if any) gets the kill, and
+     * the match ends when one player is left.
+     *
+     * @param reason a short word for the summary and the message: "void", "killed", "left"...
+     */
+    public final void eliminate(Player p, Player killer, String reason) {
+        UUID id = p.getUniqueId();
+        if (!alive.remove(id) || state == MatchState.ENDING || state == MatchState.RESETTING) {
+            return;
+        }
+        eliminated.add(id);
+        lasted.put(id, playedMs());
+        if (reason.equals("left")) {
+            leavers.add(id);
+        }
+        if (killer != null && !killer.getUniqueId().equals(id) && alive.contains(killer.getUniqueId())) {
+            kills.merge(killer.getUniqueId(), 1, Integer::sum);
+        } else {
+            killer = null;
+        }
+        boolean gone = reason.equals("left") || !p.isOnline();
+        if (!gone) {
+            spectate(p);
+        }
+        out(p, killer, reason);
+        if (alive.size() <= 1) {
+            finish(alive.isEmpty() ? null : alive.iterator().next());
+        }
+    }
+
+    /** Makes a player a spectator of this match: flying, unseen by the living, unable to touch anything. */
+    public final void spectate(Player p) {
+        spectators.add(p.getUniqueId());
+        Sessions.clean(p);
+        p.setGameMode(GameMode.SPECTATOR);
+        if (!near(p.getLocation(), 0)) {
+            p.teleportAsync(centre(), PlayerTeleportEvent.TeleportCause.PLUGIN);
+        }
+    }
+
+    /** A player leaves for good (their own choice, or they went offline). */
+    public final void remove(Player p) {
+        if (alive.contains(p.getUniqueId())) {
+            eliminate(p, minigames.lastAttacker(p), "left");
+        }
+        spectators.remove(p.getUniqueId());
+    }
+
+    /** Ends the match with a winner, or with none (everyone left, time ran out, an admin stopped it). */
+    public final void finish(UUID winnerId) {
+        if (state == MatchState.ENDING || state == MatchState.RESETTING) {
+            return;
+        }
+        winner = winnerId;
+        finalMs = playedMs();
+        state = MatchState.ENDING;
+        endCountdown = Math.max(1, minigames.endSeconds());
+        ended();
+        minigames.finished(this);
+    }
+
+    /** Called by the framework when players have been sent back and the arena is being restored. */
+    public final void resetting() {
+        state = MatchState.RESETTING;
+        alive.clear();
+        spectators.clear();
+    }
+
+    /** How long a player was alive in the running game. */
+    public long lastedMs(UUID id) {
+        return lasted.getOrDefault(id, playedMs());
+    }
+
+    public boolean left(UUID id) {
+        return leavers.contains(id);
+    }
+
+    public Component nameOf(UUID id) {
+        return Component.text(names.getOrDefault(id, "?"));
+    }
+
+    // ---- What a game defines ----------------------------------------------------------------
+
+    /** Put one player in their starting place (the match is STARTING). */
+    protected abstract void prepare(Player p, int place);
+
+    /** Everyone is in place: start the game's own countdown, then call {@link #run()}. */
+    protected abstract void prepared();
+
+    /** The match is now RUNNING. */
+    protected abstract void started();
+
+    /** Once a second while STARTING or RUNNING. */
+    protected abstract void second();
+
+    /** A player went out (already a spectator unless they left). Announce it. */
+    protected abstract void out(Player p, Player killer, String reason);
+
+    /** The match has a result ({@link #winner()} may be null). Announce it; players go home in a few seconds. */
+    protected abstract void ended();
+
+    /** Whether living players may place and break blocks inside the arena right now. */
+    public boolean canBuild() {
+        return state == MatchState.RUNNING;
+    }
+
+    /** Whether living players can be hurt right now. */
+    public boolean canBeHurt() {
+        return state == MatchState.RUNNING;
+    }
+}

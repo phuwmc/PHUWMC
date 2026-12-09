@@ -19,4 +19,12 @@ public interface GameType {
 
     /** What an arena for this game must have. */
     ArenaRequirements requirements();
+
+    /** Reads the game's own settings file. Called when the module starts and on every reload. */
+    default com.phuwmc.core.core.ReloadResult reload(com.phuwmc.core.PHUWMCCore plugin) {
+        return com.phuwmc.core.core.ReloadResult.SUCCESS;
+    }
+
+    /** A new match of this game in an arena. The framework fills it with players and runs it. */
+    Match createMatch(com.phuwmc.core.minigames.MinigamesModule minigames, Arena arena);
 }

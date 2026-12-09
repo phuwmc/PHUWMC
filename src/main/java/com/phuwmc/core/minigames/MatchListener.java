@@ -1,0 +1,308 @@
+package com.phuwmc.core.minigames;
+
+import com.phuwmc.core.minigames.framework.Arena;
+import com.phuwmc.core.minigames.framework.Match;
+import com.phuwmc.core.minigames.framework.MatchState;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Location;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+
+import java.util.Locale;
+
+/**
+ * The rules every minigame shares, enforced on the server: nobody in a waiting lobby can be
+ * hurt or build; in a match you can only build and fight while it is running and only inside
+ * the arena's box; a fatal hit or a fall out of the arena makes you a spectator instead of
+ * killing you (no death screen, no dropped items, no death message); other commands are off
+ * while you play.
+ */
+final class MatchListener implements Listener {
+
+    private final MinigamesModule m;
+    private final Runtime rt;
+
+    MatchListener(MinigamesModule m, Runtime rt) {
+        this.m = m;
+        this.rt = rt;
+    }
+
+    private Match matchAt(Location l) {
+        for (Match match : rt.matches()) {
+            Arena a = match.arena();
+            if (a.contains(l.getWorld().getName(), l.getX(), l.getY(), l.getZ())) {
+                return match;
+            }
+        }
+        return null;
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player p)) {
+            return;
+        }
+        if (rt.lobbyOf(p.getUniqueId()) != null) {
+            event.setCancelled(true);
+            if (event.getCause() == EntityDamageEvent.DamageCause.VOID) {
+                Runtime.Lobby lobby = rt.lobbyOf(p.getUniqueId());
+                var waiting = m.waitingPlace(lobby.game);
+                Location to = waiting == null ? null : waiting.location();
+                p.teleportAsync(to != null ? to : m.hubFor(p), PlayerTeleportEvent.TeleportCause.PLUGIN);
+            }
+            return;
+        }
+        Match match = rt.matchOf(p.getUniqueId());
+        if (match == null) {
+            return;
+        }
+        if (!match.isAlive(p.getUniqueId()) || !match.canBeHurt()) {
+            event.setCancelled(true);
+            if (event.getCause() == EntityDamageEvent.DamageCause.VOID && match.state() == MatchState.STARTING) {
+                // Fell out before the start (a broken cage): back to their place.
+                var pillar = match.arena().points("pillar").get(match.places().get(p.getUniqueId()));
+                if (pillar != null && pillar.location() != null) {
+                    p.teleportAsync(pillar.location(), PlayerTeleportEvent.TeleportCause.PLUGIN);
+                }
+            }
+            return;
+        }
+        Player attacker = null;
+        if (event instanceof EntityDamageByEntityEvent by) {
+            Entity d = by.getDamager();
+            if (d instanceof Player dp) {
+                attacker = dp;
+            } else if (d instanceof Projectile proj && proj.getShooter() instanceof Player sp) {
+                attacker = sp;
+            } else if (d instanceof org.bukkit.entity.TNTPrimed tnt && tnt.getSource() instanceof Player tp) {
+                attacker = tp;
+            }
+            if (attacker != null) {
+                Match theirs = rt.matchOf(attacker.getUniqueId());
+                if (theirs != match || !match.isAlive(attacker.getUniqueId())) {
+                    event.setCancelled(true); // spectators and outsiders can't hurt players
+                    return;
+                }
+                if (attacker != p) {
+                    rt.hit(p, attacker);
+                }
+            }
+        }
+        boolean fatal = event.getCause() == EntityDamageEvent.DamageCause.VOID
+                || event.getFinalDamage() >= p.getHealth() + p.getAbsorptionAmount()
+                && p.getInventory().getItemInMainHand().getType() != org.bukkit.Material.TOTEM_OF_UNDYING
+                && p.getInventory().getItemInOffHand().getType() != org.bukkit.Material.TOTEM_OF_UNDYING;
+        if (fatal) {
+            event.setCancelled(true);
+            Player killer = attacker != null && attacker != p ? attacker : rt.lastAttacker(p);
+            match.eliminate(p, killer, event.getCause() == EntityDamageEvent.DamageCause.VOID ? "void" : "killed");
+        }
+    }
+
+    /** Leaving the arena's box (sideways or below) while alive is a fall into the void. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMove(PlayerMoveEvent event) {
+        Location to = event.getTo();
+        Location from = event.getFrom();
+        if (to.getBlockX() == from.getBlockX() && to.getBlockY() == from.getBlockY() && to.getBlockZ() == from.getBlockZ()) {
+            return;
+        }
+        Player p = event.getPlayer();
+        Match match = rt.matchOf(p.getUniqueId());
+        if (match == null || !match.isAlive(p.getUniqueId())) {
+            return;
+        }
+        Arena a = match.arena();
+        boolean below = to.getY() < a.minY();
+        boolean outside = to.getX() < a.minX() || to.getX() >= a.maxX() + 1 || to.getZ() < a.minZ() || to.getZ() >= a.maxZ() + 1;
+        if (!below && !outside) {
+            return;
+        }
+        if (match.state() == MatchState.RUNNING) {
+            match.eliminate(p, rt.lastAttacker(p), "void");
+        } else if (match.state() == MatchState.STARTING) {
+            var pillar = a.points("pillar").get(match.places().get(p.getUniqueId()));
+            if (pillar != null && pillar.location() != null) {
+                p.teleportAsync(pillar.location(), PlayerTeleportEvent.TeleportCause.PLUGIN);
+            }
+        }
+    }
+
+    private boolean mayBuild(Player p, Block b) {
+        if (rt.lobbyOf(p.getUniqueId()) != null) {
+            return false;
+        }
+        Match match = rt.matchOf(p.getUniqueId());
+        if (match == null) {
+            // Someone who isn't playing can't touch an arena while a match uses it (admins setting up can, when it is free).
+            return matchAt(b.getLocation()) == null;
+        }
+        return match.isAlive(p.getUniqueId()) && match.canBuild()
+                && match.arena().contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent event) {
+        if (!mayBuild(event.getPlayer(), event.getBlock())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent event) {
+        if (!mayBuild(event.getPlayer(), event.getBlock())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBucket(PlayerBucketEmptyEvent event) {
+        if (!mayBuild(event.getPlayer(), event.getBlock())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Water and lava stop at the edge of the arena's box. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFlow(BlockFromToEvent event) {
+        Match match = matchAt(event.getBlock().getLocation());
+        if (match != null) {
+            Block to = event.getToBlock();
+            if (!match.arena().contains(to.getWorld().getName(), to.getX(), to.getY(), to.getZ())) {
+                event.setCancelled(true);
+            }
+        }
+    }
+
+    /** Explosions only break blocks inside the arena they happen in. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onExplode(EntityExplodeEvent event) {
+        Match match = matchAt(event.getLocation());
+        if (match != null) {
+            Arena a = match.arena();
+            event.blockList().removeIf(b -> !a.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockExplode(BlockExplodeEvent event) {
+        Match match = matchAt(event.getBlock().getLocation());
+        if (match != null) {
+            Arena a = match.arena();
+            event.blockList().removeIf(b -> !a.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()));
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent event) {
+        Player p = event.getPlayer();
+        Match match = rt.matchOf(p.getUniqueId());
+        if (rt.lobbyOf(p.getUniqueId()) != null || match != null && match.state() != MatchState.RUNNING) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onFood(FoodLevelChangeEvent event) {
+        if (event.getEntity() instanceof Player p) {
+            Match match = rt.matchOf(p.getUniqueId());
+            if (rt.lobbyOf(p.getUniqueId()) != null || match != null && match.state() != MatchState.RUNNING) {
+                event.setCancelled(true);
+            }
+        }
+    }
+
+    /** While you play, only the commands in minigames.yml work (and /leave). Admins are not limited. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onCommand(PlayerCommandPreprocessEvent event) {
+        Player p = event.getPlayer();
+        if (rt.lobbyOf(p.getUniqueId()) == null && rt.matchOf(p.getUniqueId()) == null || p.hasPermission(MinigamesModule.ADMIN)) {
+            return;
+        }
+        String label = event.getMessage().substring(1).split(" ", 2)[0].toLowerCase(Locale.ROOT);
+        if (label.contains(":")) {
+            label = label.substring(label.indexOf(':') + 1);
+        }
+        if (label.equals("leave") || label.equals("minigames") || label.equals("mg") || label.equals("games")
+                || m.settings().allowedCommands().contains(label)) {
+            return;
+        }
+        event.setCancelled(true);
+        m.plugin().messages().send(p, "minigames.command-blocked", Placeholder.unparsed("command", "/" + label));
+    }
+
+    /** Players in a match stay in its arena: no teleporting out by other means than leaving. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        Player p = event.getPlayer();
+        Match match = rt.matchOf(p.getUniqueId());
+        if (match == null || event.getCause() == PlayerTeleportEvent.TeleportCause.PLUGIN
+                || match.state() == MatchState.ENDING || match.state() == MatchState.RESETTING) {
+            return;
+        }
+        Location to = event.getTo();
+        if (match.isAlive(p.getUniqueId())
+                ? !match.arena().contains(to.getWorld().getName(), to.getX(), to.getY(), to.getZ()) : !match.near(to, 12)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onQuit(PlayerQuitEvent event) {
+        rt.quit(event.getPlayer());
+    }
+
+    // A real death should not happen (fatal hits are caught above), but if something kills a
+    // player anyway they lose nothing and are out, not sent to their bed.
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onDeath(PlayerDeathEvent event) {
+        Player p = event.getPlayer();
+        Match match = rt.matchOf(p.getUniqueId());
+        if (match == null && rt.lobbyOf(p.getUniqueId()) == null) {
+            return;
+        }
+        event.getDrops().clear();
+        event.setDroppedExp(0);
+        event.setKeepInventory(true);
+        event.setKeepLevel(true);
+        event.deathMessage(null);
+        if (match != null) {
+            match.eliminate(p, rt.lastAttacker(p), "killed");
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onRespawn(PlayerRespawnEvent event) {
+        Player p = event.getPlayer();
+        Match match = rt.matchOf(p.getUniqueId());
+        if (match != null && match.state() != MatchState.RESETTING) {
+            event.setRespawnLocation(match.centre());
+            m.plugin().getServer().getScheduler().runTask(m.plugin(), () -> {
+                if (p.isOnline() && rt.matchOf(p.getUniqueId()) == match) {
+                    match.spectate(p);
+                }
+            });
+        }
+    }
+}

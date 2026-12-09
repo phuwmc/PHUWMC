@@ -813,3 +813,63 @@ minigames:
   restored:
     style: info
     text: "Your last game ended while you were away. Everything you had before it has been given back."
+  unknown-game:
+    style: error
+    text: "There is no game called <white><game></white>. See <white>/minigames</white>."
+  coming-soon:
+    style: info
+    text: "<game><reset><gray> is coming soon."
+  disabled:
+    style: error
+    text: "<game><reset><red> is closed at the moment."
+  no-arena:
+    style: error
+    text: "<game><reset><red> has no arena ready right now. Try again soon."
+  full:
+    style: error
+    text: "The lobby for <game><reset><red> is full. Try again in a moment."
+  already-in:
+    style: error
+    text: "You are already in a game. Use <white>/leave</white> first."
+  not-in:
+    style: error
+    text: "You are not in a game."
+  save-failed:
+    style: error
+    text: "Your inventory could not be saved, so you were not moved. Please tell a staff member."
+  joined: "<gray>[<green>+</green>] <white><player></white> joined <game><reset> <dark_gray>(<white><count></white>/<max>, <min> needed)"
+  left: "<gray>[<red>-</red>] <white><player></white> left <dark_gray>(<white><count></white> waiting)"
+  you-left:
+    style: info
+    text: "You left the game. Everything you had before it is back."
+  countdown-started:
+    style: info
+    text: "Enough players! The game starts in <white><seconds></white> seconds."
+  countdown-full:
+    style: info
+    text: "The lobby is full: starting in <white><seconds></white> seconds."
+  countdown: "<gray>Starting in <white><seconds></white>..."
+  countdown-cancelled:
+    style: info
+    text: "Not enough players any more: the countdown stopped. <white><min></white> are needed."
+  waiting-for-arena:
+    style: info
+    text: "Every arena is in use. Your game starts as soon as one is free."
+  command-blocked:
+    style: error
+    text: "<white><command></white> doesn't work while you are in a game. <white>/leave</white> takes you out."
+  reward:
+    style: success
+    text: "Match rewards: <white>+<coins></white> coins, <white>+<xp></white> XP."
+  pillars:
+    starting: "<gray>Arena <white><arena></white>, <white><players></white> players. The cages open in <white><seconds></white> seconds."
+    started: "<green><bold>GO!</bold></green> <gray>Everyone gets a random item every <white><seconds></white> seconds. Last one standing wins."
+    inventory-full: "<yellow>Your inventory is full: the item is at your feet."
+    out-killed: "<gray>☠ <white><player></white> was eliminated by <red><killer></red>. <dark_gray>(<white><left></white> left)"
+    out-void: "<gray>☠ <white><player></white> fell. <dark_gray>(<white><left></white> left)"
+    out-left: "<gray>☠ <white><player></white> left the game. <dark_gray>(<white><left></white> left)"
+    out: "<gray>☠ <white><player></white> is out. <dark_gray>(<white><left></white> left)"
+    you-are-out: "<gray>You're out. You can fly around and watch, or use <white>/leave</white> to go back."
+    winner: "<gold><bold>★ <player> wins Pillars of Fortune!</bold></gold> <gray>(<white><kills></white> kills, arena <arena>)"
+    draw: "<gray>The game is over. Nobody won this time."
+    time-up: "<gray>Time is up!"

@@ -195,6 +195,11 @@ NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/deat
 cat death-bot.json 2>/dev/null
 echo "::endgroup::"
 
+echo "::group::Pillars of Fortune: a whole match (pillars-bot.js)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 200 node "$ROOT/.github/scripts/pillars-bot.js" "$SERVER/pillars-bot.json" "$SERVER" || echo "pillars bot exited with $?"
+cat pillars-bot.json 2>/dev/null | head -c 12000
+echo "::endgroup::"
+
 echo "::group::Random challenge (a player breaks one oak log)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" "$SERVER" || echo "challenge bot exited with $?"
 cat challenge-bot.json 2>/dev/null
@@ -571,6 +576,40 @@ check(se.get("during") == "" and se.get("levelDuring") == 0 and se.get("gamemode
       "minigames: the player's inventory and XP are saved to disk, then they get an empty Adventure-mode game state")
 check(se.get("after") == se.get("before") and se.get("levelAfter") == 7 and se.get("gamemodeAfter") == "survival" and se.get("filesAfter") == 0 and se.get("told") is True,
       "minigames: leaving mid-game loses nothing: on the next join items, XP and game mode are back, the file is gone and the player is told")
+try:
+    pf = json.load(open("pillars-bot.json"))
+except Exception as e:
+    pf = {"error": str(e), "steps": {}}
+ps = pf.get("steps", {})
+print("pillars bot errors:", pf.get("errors"))
+passed = lambda v: isinstance(v, str) and "Test passed" in v
+near = lambda p, x, y, z: p is not None and abs(p["x"] - x) < 1.2 and abs(p["y"] - y) < 1.6 and abs(p["z"] - z) < 1.2
+check("Trio is now open for matches" in (ps.get("enable") or "") and "1 arena(s) ready" in re.sub("§.", "", ps.get("list") or ""), "pillars: an arena built in an empty world is saved and opened with /minigames enable")
+check(ps.get("joinedAlone") is True and ps.get("itemsInLobby") == "" and ps.get("doubleJoin") is True, "lobby: joining saves and clears the inventory, shows 1/8, and a second join is refused")
+check(ps.get("commandBlocked") is True, "lobby: other commands (/spawn) are blocked while in a game")
+check(ps.get("leftLobby") is True and ps.get("itemsAfterLeave") == "stickx3" and ps.get("leaveNothing") is True, "lobby: /leave gives everything back; /leave again says you're not in a game")
+check(ps.get("countdown") is True and ps.get("cagesMessage") is True, "lobby: the countdown starts at 2 players and moves everyone into the arena")
+pl = ps.get("placeInCage") or [None, None, None]
+check(near(pl[0], 8.5, 70, 0.5) and near(pl[1], -7.5, 70, 0.5) and near(pl[2], 0.5, 70, 8.5) and passed(ps.get("cageBlock")), "pillars: each player is put on their own pillar inside a glass cage")
+check(ps.get("itemsInCage") == ["", "", ""] and "Cy was eliminated" not in " ".join(pf.get("chat", {}).get("Ace", [])[:0]), "pillars: players start with nothing")
+check(ps.get("go") is True and passed(ps.get("cageGone")), "pillars: after the countdown the cages are removed and the game starts")
+lo = ps.get("loot") or ["", "", ""]
+check(all(x != "" for x in lo), "pillars: every living player gets random items on the timer: " + str(lo)[:200])
+check(ps.get("cyOut") is True and ps.get("cySpectator") == "spectator" and ps.get("cyItems") == "", "pillars: a fatal hit eliminates the player (credited to the attacker) and makes them an empty-handed spectator")
+check(ps.get("beaOut") is True and ps.get("winner") is True, "pillars: falling into the void eliminates, and the last player alive is announced as the winner")
+check(ps.get("reward") is True and "+33 coins, +130 XP" in (ps.get("rewardLine") or ""), "rewards: the winner gets play + kill + win (5+3+25 coins, 20+10+100 XP): " + str(ps.get("rewardLine")))
+check("+5 coins, +20 XP" in (ps.get("loserReward") or ""), "rewards: a player who played to the end gets the play reward: " + str(ps.get("loserReward")))
+check(ps.get("ownAfter") == ["stickx3", "paperx2", ""] and ps.get("modesAfter") == ["survival", "survival", "survival"] and ps.get("sessions") == 0,
+      "after the match everyone is back with exactly what they had before (no game items), in Survival")
+hb, ha = ps.get("hub"), ps.get("homeAgain")
+check(hb is not None and ha is not None and abs(hb["x"] - ha["x"]) < 3 and abs(hb["z"] - ha["z"]) < 3, "after the match players are back at the hub")
+check(passed(ps.get("goldGone")) and passed(ps.get("pillarBack")) and passed(ps.get("itemsGone")), "arena reset: placed blocks are gone, broken blocks are back, dropped items are removed")
+sa = re.sub("§.", "", ps.get("statsAce") or ""); sb = re.sub("§.", "", ps.get("statsBea") or "")
+check("Games 1  Wins 1  Losses 0  Win rate 100%" in sa and "Kills 1" in sa and "Games 1  Wins 0  Losses 1" in sb, "statistics: games, wins, losses, kills and win rate are saved")
+check("1. Ace - 1" in re.sub("§.", "", ps.get("top") or ""), "/minigames top lists the winner")
+check(ps.get("secondStart") is True and "Stopped the match in Trio" in (ps.get("stop") or "") and ps.get("afterStop") == ["stickx3", "paperx2"]
+      and "Trio (pillars, pofarena) ready" in re.sub("§.", "", ps.get("arenasEnd") or ""),
+      "a second match starts in the restored arena; an admin stop sends everyone home with their things and frees the arena")
 iv = dm.get("inventories") or {}
 print("inventories:", iv)
 check(iv.get("home1") == "stickx5|4" and iv.get("arena1") == "|0", "inventories: going to a world in another group leaves items and XP behind (empty start there)")

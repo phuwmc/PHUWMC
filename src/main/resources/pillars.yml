@@ -1,0 +1,117 @@
+# ==============================================================
+#  PHUWMC Core - Pillars of Fortune
+# ==============================================================
+# Apply changes with /minigames reload. A running match keeps the settings it started with.
+#
+# Solo, up to 8 players. Everyone starts in a cage on their own pillar; when the countdown
+# ends the cages open and every few seconds each living player gets a random item. Fall,
+# get knocked off or get killed and you're out. The last one alive wins.
+# How many players a match needs, and the waiting lobby's countdown, are in minigames.yml.
+
+# Seconds in the cage before the game starts.
+start-countdown-seconds: 10
+
+# The block the starting cages are made of.
+cage:
+  material: GLASS
+
+# An effect every player gets when the cages open. type: none for no effect.
+start-effect:
+  type: slow_falling
+  seconds: 8
+  level: 1
+
+# A match with no winner after this long ends as a draw.
+max-minutes: 15
+
+loot:
+  # Every living player gets one item this often. Each player's item is picked separately.
+  interval-seconds: 5
+
+  # Items nobody ever gets, on top of the ones PHUWMC always leaves out (command blocks,
+  # barriers, bedrock, structure blocks, spawn eggs, spawners, light, debug stick...).
+  banned:
+    - ELYTRA
+    - END_CRYSTAL
+    - RESPAWN_ANCHOR
+    - TOTEM_OF_UNDYING
+    - ENDER_CHEST
+    - SHULKER_BOX
+    - WITHER_SKELETON_SKULL
+    - DRAGON_EGG
+    - ENCHANTED_GOLDEN_APPLE
+    - NETHERITE_SWORD
+    - NETHERITE_AXE
+    - MACE
+
+  # A category is picked by weight (bigger = more often), then one item from it.
+  # An item is "NAME", "NAME 4" or "NAME 2-6"; add "weight=3" to make it 3 times as likely
+  # as its neighbours. ANY = any item in the game that isn't banned (the classic surprise).
+  categories:
+    blocks:
+      weight: 40
+      items:
+        - OAK_PLANKS 8-16 weight=3
+        - COBBLESTONE 8-16 weight=3
+        - WHITE_WOOL 8-16 weight=2
+        - SANDSTONE 6-12
+        - OBSIDIAN 1-3
+        - SCAFFOLDING 6-12
+        - LADDER 4-8
+        - SLIME_BLOCK 1-2
+    weapons:
+      weight: 12
+      items:
+        - WOODEN_SWORD weight=3
+        - STONE_SWORD weight=3
+        - IRON_SWORD weight=2
+        - DIAMOND_SWORD
+        - STONE_AXE weight=2
+        - IRON_AXE
+        - BOW weight=2
+        - CROSSBOW
+        - ARROW 4-12 weight=4
+        - TRIDENT
+        - FISHING_ROD weight=2
+    armour:
+      weight: 10
+      items:
+        - LEATHER_HELMET weight=2
+        - LEATHER_CHESTPLATE weight=2
+        - CHAINMAIL_CHESTPLATE
+        - IRON_HELMET
+        - IRON_CHESTPLATE
+        - IRON_LEGGINGS
+        - IRON_BOOTS
+        - DIAMOND_BOOTS
+        - SHIELD weight=2
+    tools:
+      weight: 8
+      items:
+        - STONE_PICKAXE weight=2
+        - IRON_PICKAXE
+        - SHEARS
+        - WATER_BUCKET weight=2
+        - LAVA_BUCKET
+        - FLINT_AND_STEEL
+    food:
+      weight: 8
+      items:
+        - BREAD 2-4 weight=2
+        - COOKED_BEEF 1-3 weight=2
+        - GOLDEN_APPLE
+        - APPLE 2-4
+    utility:
+      weight: 10
+      items:
+        - ENDER_PEARL 1-2 weight=2
+        - SNOWBALL 4-16 weight=3
+        - EGG 4-16 weight=2
+        - TNT 1-3 weight=2
+        - WIND_CHARGE 2-6 weight=2
+        - COBWEB 1-3
+        - FIREWORK_ROCKET 2-4
+    surprise:
+      weight: 12
+      items:
+        - ANY

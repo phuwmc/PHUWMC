@@ -1,0 +1,220 @@
+// A whole Pillars of Fortune match, played by three bots on the CI server.
+//   node pillars-bot.js <out.json> <server dir>
+// Builds a small arena, then: join and leave the lobby, the countdown, cages, the start, random
+// items, a kill, a fall, the winner, rewards and statistics, everyone back with what they had
+// before, and the arena put back block for block.
+const mineflayer = require("mineflayer");
+const fs = require("fs");
+const net = require("net");
+
+const OUT = process.argv[2];
+const SERVER = process.argv[3];
+const result = { errors: [], chat: {}, steps: {} };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function rcon(command) {
+  return new Promise((resolve) => {
+    const sock = net.connect(25576, "127.0.0.1");
+    const packet = (id, type, body) => {
+      const b = Buffer.from(body, "utf8");
+      const buf = Buffer.alloc(14 + b.length);
+      buf.writeInt32LE(10 + b.length, 0);
+      buf.writeInt32LE(id, 4);
+      buf.writeInt32LE(type, 8);
+      b.copy(buf, 12);
+      return buf;
+    };
+    let got = Buffer.alloc(0), authed = false;
+    const done = (v) => {
+      try { sock.destroy(); } catch (e) { /* already closed */ }
+      resolve(v == null ? "" : String(v).replace(/§./g, ""));
+    };
+    setTimeout(() => done(""), 8000);
+    sock.on("connect", () => sock.write(packet(1, 3, "bottest")));
+    sock.on("data", (d) => {
+      got = Buffer.concat([got, d]);
+      while (got.length >= 4 && got.length >= got.readInt32LE(0) + 4) {
+        const len = got.readInt32LE(0), id = got.readInt32LE(4);
+        const body = got.slice(12, 4 + len - 2).toString("utf8");
+        got = got.slice(4 + len);
+        if (!authed) {
+          if (id === -1) return done("");
+          authed = true;
+          sock.write(packet(2, 2, command));
+        } else return done(body);
+      }
+    });
+    sock.on("error", (e) => { result.errors.push("rcon: " + e.message); done(""); });
+  });
+}
+
+function count(part) {
+  return result.messages.filter((m) => m.includes(part)).length;
+}
+
+async function waitFor(part, extra, ms) {
+  const before = count(part);
+  const deadline = Date.now() + ms;
+  while (Date.now() < deadline && count(part) < before + extra) await sleep(200);
+  return count(part) >= before + extra;
+}
+
+
+
+function finish(bots) {
+  try { fs.writeFileSync(OUT, JSON.stringify(result, null, 2)); } catch (e) { /* the shell reports a missing file */ }
+  for (const b of bots) { try { b.quit(); } catch (e) { /* already gone */ } }
+  setTimeout(() => process.exit(0), 300);
+}
+
+function join(name) {
+  result.chat[name] = [];
+  return new Promise((resolve) => {
+    const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline",
+      version: process.env.BOT_VERSION || "1.21.4", hideErrors: false });
+    bot.on("messagestr", (m) => result.chat[name].push(m));
+    bot.on("error", (e) => result.errors.push(name + ": " + e.message));
+    bot.on("kicked", (r) => result.errors.push(name + " kicked " + (typeof r === "string" ? r : JSON.stringify(r))));
+    bot.once("login", () => { bot.physicsEnabled = false; });
+    const write = bot._client.write.bind(bot._client);
+    bot._client.write = (n, data) => {
+      if (n === "position" || n === "position_look" || n === "look" || n === "flying") return;
+      write(n, data);
+    };
+    bot.once("spawn", () => resolve(bot));
+    setTimeout(() => resolve(bot), 20000);
+  });
+}
+
+const items = (b) => b.inventory.items().map((i) => i.name + "x" + i.count).sort().join(",");
+const pos = (b) => (b.entity ? { x: +b.entity.position.x.toFixed(1), y: +b.entity.position.y.toFixed(1), z: +b.entity.position.z.toFixed(1) } : null);
+async function waitChat(name, re, ms) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    if (result.chat[name].some((m) => re.test(m))) return true;
+    await sleep(200);
+  }
+  return false;
+}
+const W = "execute in minecraft:pofarena run ";
+
+(async () => {
+  const bots = [];
+  try {
+    const s = result.steps;
+    // ---- An arena: three stone pillars in an empty world ----
+    s.world = await rcon("minigames world create pofarena");
+    await rcon(W + "forceload add -32 -32 31 31");
+    await sleep(1500);
+    const pillars = [[8, 0], [-8, 0], [0, 8]];
+    for (const [x, z] of pillars) await rcon(W + `fill ${x} 60 ${z} ${x} 69 ${z} minecraft:stone`);
+    const P = (x, y, z) => `    world: pofarena\n    x: ${x}\n    y: ${y}\n    z: ${z}\n    yaw: 0.0\n    pitch: 0.0\n`;
+    let yml = "game: pillars\nenabled: false\ncorner1:\n" + P(-20.0, 40.0, -20.0).replace(/    /g, "  ") + "corner2:\n" + P(20.0, 100.0, 20.0).replace(/    /g, "  ") + "points:\n  pillar:\n";
+    pillars.forEach(([x, z], i) => { yml += `    '${i + 1}':\n` + P(x + 0.5, 70.0, z + 0.5).replace(/    /g, "      "); });
+    fs.mkdirSync(SERVER + "/plugins/PHUWMC/minigames/arenas", { recursive: true });
+    fs.writeFileSync(SERVER + "/plugins/PHUWMC/minigames/arenas/Trio.yml", yml);
+    const edit = (file, pairs) => {
+      const f = SERVER + "/plugins/PHUWMC/" + file;
+      let t = fs.readFileSync(f, "utf8");
+      for (const [a, b] of pairs) t = t.replace(a, b);
+      fs.writeFileSync(f, t);
+    };
+    edit("minigames.yml", [["countdown-seconds: 30", "countdown-seconds: 6"], ["min-seconds: 30", "min-seconds: 3"]]);
+    edit("pillars.yml", [["start-countdown-seconds: 10", "start-countdown-seconds: 5"], ["interval-seconds: 5", "interval-seconds: 2"]]);
+    s.reload = await rcon("minigames reload");
+    s.enable = await rcon("minigames enable Trio");
+    s.list = await rcon("minigames");
+
+    // ---- Players, each holding something of their own ----
+    for (const n of ["Ace", "Bea", "Cy"]) bots.push(await join(n));
+    const [ace, bea, cy] = bots;
+    await sleep(2500);
+    for (const n of ["Ace", "Bea", "Cy"]) { await rcon("gamemode survival " + n); await rcon("clear " + n); }
+    await rcon("give Ace minecraft:stick 3");
+    await rcon("give Bea minecraft:paper 2");
+    await sleep(1000);
+    s.ownBefore = [items(ace), items(bea), items(cy)];
+    const hub = pos(ace);
+
+    // ---- Join alone, then leave: nothing starts, and the stick is back ----
+    ace.chat("/minigames join pillars");
+    s.joinedAlone = await waitChat("Ace", /Ace joined .*1\/8/, 5000);
+    await sleep(1500);
+    s.itemsInLobby = items(ace);
+    ace.chat("/minigames join pillars");
+    s.doubleJoin = await waitChat("Ace", /already in a game/, 4000);
+    ace.chat("/spawn");
+    s.commandBlocked = await waitChat("Ace", /doesn't work while you are in a game/, 4000);
+    ace.chat("/leave");
+    s.leftLobby = await waitChat("Ace", /You left the game/, 5000);
+    await sleep(1200);
+    s.itemsAfterLeave = items(ace);
+    ace.chat("/leave");
+    s.leaveNothing = await waitChat("Ace", /You are not in a game/, 4000);
+
+    // ---- Three join: countdown, then the match ----
+    ace.chat("/minigames join pillars");
+    await sleep(600);
+    bea.chat("/minigames join pillars");
+    s.countdown = await waitChat("Bea", /starts in 6 seconds/, 6000);
+    await sleep(600);
+    cy.chat("/minigames join pillars");
+    s.status = await rcon("minigames status");
+    s.cagesMessage = await waitChat("Cy", /The cages open in 5 seconds/, 12000);
+    await sleep(1200);
+    s.placeInCage = [pos(ace), pos(bea), pos(cy)];
+    s.cageBlock = await rcon(W + "if block 9 70 0 minecraft:glass");
+    s.itemsInCage = [items(ace), items(bea), items(cy)];
+    // Nobody can be hurt before the start.
+    s.damageBeforeStart = await rcon("damage Cy 5 minecraft:generic");
+    s.go = await waitChat("Ace", /GO!/, 12000);
+    await sleep(800);
+    s.cageGone = await rcon(W + "if block 9 70 0 minecraft:air");
+    await sleep(6500); // three item rounds at 2 seconds
+    s.loot = [items(ace), items(bea), items(cy)];
+    s.statusRunning = await rcon("minigames status");
+    // Something to restore: blocks added and removed while the match runs.
+    await rcon(W + "setblock 0 75 0 minecraft:gold_block");
+    await rcon(W + "setblock 8 69 0 minecraft:air");
+    await rcon(W + "summon minecraft:item 0 76 0 {Item:{id:\"minecraft:diamond\",count:1}}");
+
+    // ---- Cy is killed by Ace, Bea falls: Ace wins ----
+    s.kill = await rcon("damage Cy 1000 minecraft:player_attack by Ace");
+    s.cyOut = await waitChat("Ace", /Cy was eliminated by Ace.*2 left/, 5000);
+    await sleep(1000);
+    s.cySpectator = cy.game.gameMode;
+    s.cyItems = items(cy);
+    s.fall = await rcon("damage Bea 1000 minecraft:out_of_world");
+    s.beaOut = await waitChat("Ace", /Bea fell/, 5000);
+    s.winner = await waitChat("Cy", /Ace wins Pillars of Fortune/, 5000);
+    s.reward = await waitChat("Ace", /Match rewards: \+\d+ coins, \+\d+ XP/, 6000);
+    s.rewardLine = result.chat.Ace.find((m) => /Match rewards/.test(m)) || null;
+    s.loserReward = result.chat.Bea.find((m) => /Match rewards/.test(m)) || null;
+    await sleep(11000); // the end screen, then home, then the arena is restored
+    s.ownAfter = [items(ace), items(bea), items(cy)];
+    s.modesAfter = [ace.game.gameMode, bea.game.gameMode, cy.game.gameMode];
+    s.homeAgain = pos(ace);
+    s.hub = hub;
+    s.goldGone = await rcon(W + "if block 0 75 0 minecraft:air");
+    s.pillarBack = await rcon(W + "if block 8 69 0 minecraft:stone");
+    s.itemsGone = await rcon(W + "execute unless entity @e[type=minecraft:item,x=0,y=70,z=0,distance=..40]");
+    s.statsAce = await rcon("minigames stats Ace");
+    s.statsBea = await rcon("minigames stats Bea");
+    s.top = await rcon("minigames top wins");
+    s.arenas = await rcon("minigames arenas");
+    s.sessions = fs.readdirSync(SERVER + "/plugins/PHUWMC/data/minigames/sessions").filter((f) => f.endsWith(".yml")).length;
+    // A second match straight away in the same (restored) arena, stopped by an admin.
+    ace.chat("/minigames join pillars");
+    await sleep(500);
+    bea.chat("/minigames join pillars");
+    s.secondStart = await waitChat("Bea", /The cages open in 5 seconds[^]*/, 15000) && result.chat.Bea.filter((m) => /The cages open/.test(m)).length >= 2;
+    s.stop = await rcon("minigames stop Trio");
+    await sleep(12000);
+    s.afterStop = [items(ace), items(bea)];
+    s.arenasEnd = await rcon("minigames arenas");
+  } catch (e) {
+    result.errors.push(String(e && e.stack || e));
+  }
+  finish(bots);
+})();
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 170000);
