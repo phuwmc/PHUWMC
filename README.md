@@ -60,7 +60,6 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 45. [Known limitations](#45-known-limitations)
 46. [Random challenges (`challenges.yml`)](#46-random-challenges-challengesyml)
 47. [Death messages (`death-messages.yml`)](#47-death-messages-death-messagesyml)
-48. [Seasonal server icon (`seasonal.yml`)](#48-seasonal-server-icon-seasonalyml)
 
 ---
 
@@ -1441,7 +1440,6 @@ animations:
 | `/tpa`, `/tpahere <player>` | Ask to teleport to a player, or them to you | `phuwmc.tpa` |
 | `/tpaccept`, `/tpdeny [player]` (`/tpyes`, `/tpno`), `/tpacancel`, `/tptoggle` | Answer, cancel or block teleport requests | `phuwmc.tpa` |
 | `/deathmessages <test\|list\|reload>` | Try, list and reload the custom death messages | `phuwmc.deathmessages` |
-| `/seasonal <status\|set\|reset\|date\|overlay\|reload>` | Seasonal server-list icon and overlays | `phuwmc.seasonal` |
 | `/tp`, `/teleport` | Minecraft's teleport, for Mods and Admins only | `minecraft.command.teleport` (Mod rank) |
 | `/graves` (alias `/grave`), `/graves claim <id>` | Your graves and where they are | `phuwmc.graves` |
 | `/graves list [player]`, `inspect <id>`, `recover <id> [player]`, `tp <id>` | Look after anyone's graves | `phuwmc.graves.admin` |
@@ -1850,40 +1848,3 @@ PHUWMC replaces Minecraft's death messages with its own. There is still exactly 
 - **Formatting:** MiniMessage colours, HEX (`<#FF5555>`), gradients, ordinary Unicode (☠ ⚔ ❄) and pack glyphs (`:skull:` or `<glyph:skull>`). If someone online has no resource pack, they get the same message with glyphs.yml symbols instead of pack glyphs.
 - Vanished staff still die quietly, and the `show_death_messages` gamerule still turns all of them off.
 - `/deathmessages test <category|all> [killer]` shows a message to you only. `/deathmessages list` lists the categories. `/deathmessages reload` (or `/phuwmc reload deathmessages`) applies edits with no restart.
-
-## 48. Seasonal server icon (`seasonal.yml`)
-
-During an event the multiplayer server list shows that event's logo, and the normal logo comes back by itself afterwards. Promotional overlays can be layered on top.
-
-**Where the images go** (64x64 PNG; other sizes are scaled):
-
-| Folder | What |
-|---|---|
-| `plugins/PHUWMC/icons/seasonal/` | one image per event: `valentines.png`, `easter.png`, `pride.png`, `halloween.png`, `christmas.png` (your five logos are put there on first start) |
-| `plugins/PHUWMC/icons/overlays/` | overlays: PNGs with a transparent background, e.g. the example `sale.png` |
-| `plugins/PHUWMC/icons/server-icon.png` | your normal logo (`motd.yml`) |
-
-Your image files are only read, never changed. The icon players see is made in memory, and the example images are only written into folders that don't exist yet.
-
-**Events and dates** (all editable): Valentine's Day 14 Feb, Easter from Good Friday to Easter Monday (`easter-2` to `easter+1`, worked out for every year), Pride Month all of June, Halloween 31 Oct, Christmas all of December. Dates are `MM-DD`, a range can run over New Year, and if two overlap the one higher in the file wins. "Today" is worked out in `timezone:` (default `Australia/Darwin`, ACST).
-
-**When players see it:** the icon is part of the server-list ping, not the game. Players see a new icon the next time their server list refreshes (opening Multiplayer, or **Refresh**). Nobody needs to reconnect, and nothing changes for players already online. Paper lets a plugin set the icon on each ping (`PaperServerListPingEvent`), which is what PHUWMC does, after the MOTD module has picked its icon.
-
-**Commands** (`phuwmc.seasonal`, operators):
-
-| Command | What it does |
-|---|---|
-| `/seasonal status` | what's showing and why, today's date in your time zone, the next event, Easter this year, any missing image |
-| `/seasonal set <event>` | show an event's logo now, until `/seasonal reset` |
-| `/seasonal reset` | back to automatic (also clears a test date) |
-| `/seasonal date <yyyy-mm-dd\|reset>` | test without waiting: pretend it's that day, e.g. `/seasonal date 2027-10-31` |
-| `/seasonal overlay enable <name>` | add an overlay (several stack in the order you add them) |
-| `/seasonal overlay disable [name]` | remove one overlay, or all |
-| `/seasonal overlay list` | the overlays in `icons/overlays/` and which are on |
-| `/seasonal reload` | re-read `seasonal.yml` and the images |
-| `/seasonal export` | save the icon showing now as `plugins/PHUWMC/current-icon.png` (64x64, under 32 KB), to upload on a host panel by hand |
-
-**On Minehut:** Minehut's proxy answers the server list for you. Leave both **Server List Favicon** and **Server List MOTD** empty in the panel (put your MOTD in `motd.yml`) so Minehut asks this server; if it still shows Minehut's icon, upload the file from `/seasonal export` there.
-
-What the commands choose is kept in `data/seasonal.yml`, so it survives restarts. `overlays-enabled: false` in `seasonal.yml` hides every overlay without forgetting them.
-

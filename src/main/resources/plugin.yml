@@ -329,9 +329,6 @@ permissions:
   phuwmc.glyphs:
     description: /glyphs - every glyph in the resource pack, click to copy (Admins)
     default: op
-  phuwmc.seasonal:
-    description: /seasonal - seasonal server icon and overlays (status, set, reset, date, overlay, reload)
-    default: op
   phuwmc.deathmessages:
     description: /deathmessages - test, list and reload the custom death messages
     default: op

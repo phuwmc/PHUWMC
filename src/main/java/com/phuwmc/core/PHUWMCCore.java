@@ -152,7 +152,6 @@ public final class PHUWMCCore extends JavaPlugin {
         add(new com.phuwmc.core.portals.PortalsModule(this));
         challenges = add(new com.phuwmc.core.challenges.ChallengesModule(this));
         deathMessages = add(new com.phuwmc.core.deathmessages.DeathMessagesModule(this));
-        seasonal = add(new com.phuwmc.core.seasonal.SeasonalModule(this));
 
         registerCommands();
 
@@ -252,7 +251,6 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.graves.GravesModule.commands(this, graves));
         commands.addAll(com.phuwmc.core.teleport.TpaModule.commands(this, tpa));
         commands.addAll(com.phuwmc.core.deathmessages.DeathMessagesModule.commands(this, deathMessages));
-        commands.addAll(com.phuwmc.core.seasonal.SeasonalModule.commands(this, seasonal));
         for (CoreCommand command : commands) {
             commandNames.put(command.name(), command.name());
             command.aliases().forEach(a -> commandNames.put(a.toLowerCase(java.util.Locale.ROOT), command.name()));
@@ -498,7 +496,6 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.graves.GravesModule graves;
     private com.phuwmc.core.teleport.TpaModule tpa;
     private com.phuwmc.core.deathmessages.DeathMessagesModule deathMessages;
-    private com.phuwmc.core.seasonal.SeasonalModule seasonal;
 
     /** Shared teleporting: countdowns, paid teleports and /back locations. */
     public com.phuwmc.core.teleport.Teleports teleports() {
