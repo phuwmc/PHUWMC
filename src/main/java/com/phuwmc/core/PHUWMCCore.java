@@ -153,6 +153,7 @@ public final class PHUWMCCore extends JavaPlugin {
         challenges = add(new com.phuwmc.core.challenges.ChallengesModule(this));
         deathMessages = add(new com.phuwmc.core.deathmessages.DeathMessagesModule(this));
         minigames = add(new com.phuwmc.core.minigames.MinigamesModule(this));
+        inventories = add(new com.phuwmc.core.inventories.InventoriesModule(this));
         menus = add(new com.phuwmc.core.menus.MenusModule(this));
 
         registerCommands();
@@ -254,6 +255,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.teleport.TpaModule.commands(this, tpa));
         commands.addAll(com.phuwmc.core.deathmessages.DeathMessagesModule.commands(this, deathMessages));
         commands.addAll(com.phuwmc.core.minigames.MinigamesModule.commands(this, minigames));
+        commands.addAll(com.phuwmc.core.inventories.InventoriesModule.commands(this, inventories));
         commands.addAll(com.phuwmc.core.menus.MenusModule.commands(this, menus));
         for (CoreCommand command : commands) {
             commandNames.put(command.name(), command.name());
@@ -501,6 +503,11 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.teleport.TpaModule tpa;
     private com.phuwmc.core.deathmessages.DeathMessagesModule deathMessages;
     private com.phuwmc.core.minigames.MinigamesModule minigames;
+    private com.phuwmc.core.inventories.InventoriesModule inventories;
+
+    public com.phuwmc.core.inventories.InventoriesModule inventories() {
+        return inventories;
+    }
 
     public com.phuwmc.core.minigames.MinigamesModule minigames() {
         return minigames;

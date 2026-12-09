@@ -295,7 +295,12 @@ public final class MinigamesModule extends Module implements Listener {
             return;
         }
         if (sessions.end(p) != null) {
-            p.teleportAsync(hubFor(p), PlayerTeleportEvent.TeleportCause.PLUGIN);
+            // Then the hub; if that is in another inventory group, the inventories module swaps on arrival.
+            p.teleportAsync(hubFor(p), PlayerTeleportEvent.TeleportCause.PLUGIN).thenRun(() -> {
+                if (p.isOnline() && plugin.inventories() != null && plugin.inventories().isEnabled()) {
+                    plugin.inventories().sync(p);
+                }
+            });
             plugin.messages().send(p, "minigames.restored");
             plugin.getLogger().info("[Minigames] Gave " + p.getName() + " back what they had before their last game.");
         }

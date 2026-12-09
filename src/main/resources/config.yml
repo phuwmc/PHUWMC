@@ -86,6 +86,8 @@ modules:
   menus: true
   # Minigames framework: games, arenas, arena worlds, saved inventories (minigames.yml)
   minigames: true
+  # Separate inventories per group of worlds, like Multiverse-Inventories (inventories.yml)
+  inventories: true
   # Nether portals of any closed shape, crying obsidian optional (portals.yml)
   portals: true
   # Random event challenges: one at a time, first to finish wins (challenges.yml)

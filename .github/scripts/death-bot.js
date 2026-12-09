@@ -177,6 +177,36 @@ async function die(key, commands, wait = 3000) {
     result.session.gamemodeAfter = slayer.game.gameMode;
     result.session.told = back.some((m) => m.includes("has been given back"));
     if (SERVER) result.session.filesAfter = fs.readdirSync(SERVER + "/plugins/PHUWMC/data/minigames/sessions").filter((f) => f.endsWith(".yml")).length;
+    // ---- Inventories per group of worlds: Diver's items stay behind when they go to a world in another group ----
+    if (SERVER) {
+      const inv = (result.inventories = {});
+      inv.create = await rcon("minigames world create invtest");
+      const cfg = SERVER + "/plugins/PHUWMC/inventories.yml";
+      fs.writeFileSync(cfg, fs.readFileSync(cfg, "utf8").replace("groups: {}", "groups:\n  arena:\n    worlds: [invtest]"));
+      inv.reload = await rcon("inventories reload");
+      inv.status = await rcon("inventories");
+      await rcon("gamemode creative Diver"); // so floating in the empty world isn't treated as flying
+      await rcon("clear Diver");
+      await rcon("give Diver minecraft:stick 5");
+      await rcon("xp set Diver 4 levels");
+      await sleep(1000);
+      inv.home1 = items(diver) + "|" + diver.experience.level;
+      await rcon("execute in minecraft:invtest run tp Diver 0.5 100 0.5");
+      await sleep(2500);
+      inv.arena1 = items(diver) + "|" + diver.experience.level;
+      await rcon("give Diver minecraft:emerald 2");
+      await sleep(800);
+      await rcon("execute in minecraft:overworld run tp Diver 300.5 -60 300.5");
+      await sleep(2500);
+      inv.home2 = items(diver) + "|" + diver.experience.level;
+      await rcon("execute in minecraft:invtest run tp Diver 0.5 100 0.5");
+      await sleep(2500);
+      inv.arena2 = items(diver) + "|" + diver.experience.level;
+      await rcon("execute in minecraft:overworld run tp Diver 300.5 -60 300.5");
+      await sleep(1500);
+      await rcon("gamemode survival Diver");
+      inv.files = fs.existsSync(SERVER + "/plugins/PHUWMC/data/inventories/arena") && fs.existsSync(SERVER + "/plugins/PHUWMC/data/inventories/default");
+    }
     await rcon("delspawn main");
     await rcon("kill @e[type=minecraft:zombie,x=300,y=-60,z=300,distance=..20]");
     await rcon("kill @e[type=minecraft:creeper,x=300,y=-60,z=300,distance=..20]");

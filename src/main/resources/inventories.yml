@@ -1,0 +1,42 @@
+# ==============================================================
+#  PHUWMC Core - separate inventories per group of worlds
+# ==============================================================
+# Apply changes with /inventories reload (or /phuwmc reload inventories). No restart needed.
+#
+# Worlds in the same group share one inventory. When a player goes to a world in another
+# group, what they carry is saved for the group they left and replaced by what they have in
+# the group they entered (empty the first time). Going back swaps it again.
+#
+# Nothing is ever deleted: each group's inventory is a file in
+# plugins/PHUWMC/data/inventories/<group>/<player uuid>.yml. If a world ends up in the wrong
+# group, fix it here and reload; the items are still there.
+#
+# A world that is in no group belongs to the group "default". With no groups below, every
+# world is in "default", so nothing is separated.
+#
+# A world name may end in * : "world*" covers world, world_nether and world_the_end.
+# /inventories shows which group every loaded world is in.
+#
+# Minigames don't need a group: a game saves what the player had and gives it back by
+# itself (minigames.yml). Putting arena worlds in a group as well is fine.
+#
+# Staff who should keep one inventory everywhere: permission phuwmc.inventories.bypass.
+
+groups: {}
+# Example (remove the {} above):
+# groups:
+#   survival:
+#     worlds: [world, world_nether, world_the_end]
+#   lobby:
+#     worlds: [lobby]
+#   creative:
+#     worlds: [plots]
+
+# What each group keeps for itself. false = that thing stays the same in every world.
+separate:
+  inventory: true      # items, armour, off hand
+  ender-chest: true
+  xp: true             # the experience bar (not PHUWMC levels or coins: those are server-wide)
+  health: true
+  hunger: true
+  effects: true        # potion effects

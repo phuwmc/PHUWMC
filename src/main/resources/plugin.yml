@@ -332,6 +332,12 @@ permissions:
   phuwmc.glyphs:
     description: /glyphs - every glyph in the resource pack, click to copy (Admins)
     default: op
+  phuwmc.inventories.admin:
+    description: /inventories - see the world groups, reload
+    default: op
+  phuwmc.inventories.bypass:
+    description: Keep one inventory in every world (no swapping between world groups)
+    default: false
   phuwmc.minigames:
     description: /minigames - see and join minigames
     default: true

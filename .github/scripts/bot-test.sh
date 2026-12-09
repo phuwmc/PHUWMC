@@ -571,6 +571,10 @@ check(se.get("during") == "" and se.get("levelDuring") == 0 and se.get("gamemode
       "minigames: the player's inventory and XP are saved to disk, then they get an empty Adventure-mode game state")
 check(se.get("after") == se.get("before") and se.get("levelAfter") == 7 and se.get("gamemodeAfter") == "survival" and se.get("filesAfter") == 0 and se.get("told") is True,
       "minigames: leaving mid-game loses nothing: on the next join items, XP and game mode are back, the file is gone and the player is told")
+iv = dm.get("inventories") or {}
+print("inventories:", iv)
+check(iv.get("home1") == "stickx5|4" and iv.get("arena1") == "|0", "inventories: going to a world in another group leaves items and XP behind (empty start there)")
+check(iv.get("home2") == "stickx5|4" and iv.get("arena2") == "emeraldx2|0" and iv.get("files") is True, "inventories: coming back gives the first group's items and XP again, and each group keeps its own (saved on disk)")
 rs = dm.get("respawns") or []
 print("respawns:", rs)
 on_pad = [r for r in rs if abs(r["x"] - 500.5) <= 1.01 and abs(r["z"] - 500.5) <= 1.01 and abs(r["y"] + 60) <= 1.01]
