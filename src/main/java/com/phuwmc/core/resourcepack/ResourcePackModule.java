@@ -61,6 +61,23 @@ public final class ResourcePackModule extends Module implements Listener {
                            String mode, String bindAddress, int port, String publicAddress, String url,
                            boolean additions, boolean logo, int logoHeight, int logoAscent, int logoSpace,
                            int hudLogoHeight, int hudLogoAscent, String logoImage, boolean extraPack, String oldFile) {
+        /**
+         * hosting.public-address. Minehut's panel shows a "TCP" badge right before the address
+         * (TCP ext1.minehut.me:10763); copied together that becomes "TCPext1.minehut.me", which
+         * doesn't exist. That one mistake is fixed here, with a warning.
+         */
+        static String publicAddress(Cfg c) {
+            String raw = c.string("hosting.public-address").trim();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)^tcp\\s*(ext\\d*\\.minehut\\.me(:\\d{1,5})?)$").matcher(raw);
+            if (m.matches()) {
+                String fixed = m.group(1).toLowerCase(java.util.Locale.ROOT);
+                c.warn("hosting.public-address \"" + raw + "\": \"TCP\" is Minehut's label, not part of the address. Using \""
+                        + fixed + "\"; change it in resourcepack.yml to stop this warning.");
+                return fixed;
+            }
+            return raw;
+        }
+
         static Settings from(Cfg c) {
             return new Settings(
                     c.bool("send-on-join"), c.integer("delay-ticks", 0, 600),
@@ -68,7 +85,7 @@ public final class ResourcePackModule extends Module implements Listener {
                     c.string("decline-kick-message"), c.string("failed-kick-message"), c.bool("resend-on-change"),
                     c.choice("hosting.mode", "auto", "self-host", "url", "external"),
                     c.string("hosting.bind-address"), c.integer("hosting.port", 1, 65535),
-                    c.string("hosting.public-address").trim(), c.string("hosting.url").trim(),
+                    publicAddress(c), c.string("hosting.url").trim(),
                     c.bool("phuwmc-additions"),
                     c.bool("logo.enabled"), c.integer("logo.height", 4, 256), c.integer("logo.ascent", -256, 256),
                     c.integer("logo.space-lines", 0, 20),

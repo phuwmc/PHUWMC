@@ -449,6 +449,10 @@ cp webroot/files/host.zip host-before-combine.zip
 cp combined.zip webroot/files/host.zip 2>/dev/null
 rc5 "resourcepack reload" "sleep:4" "resourcepack check" "sleep:4"
 cp host-before-combine.zip webroot/files/host.zip
+# Minehut's "TCP" badge copied with the address: PHUWMC uses ext1.minehut.me and warns.
+sed -i 's|^  public-address: ".*"|  public-address: "TCPext1.minehut.me:10763"|' plugins/PHUWMC/resourcepack.yml
+rc5 "resourcepack reload" "sleep:3" "resourcepack check" "sleep:2"
+sed -i 's|^  public-address: ".*"|  public-address: "faces.example.test:10763"|' plugins/PHUWMC/resourcepack.yml
 cp plugins/PHUWMC/resourcepack/upload/phuwmcpack.zip host-upload.zip 2>/dev/null
 cp host-upload.zip webroot/files/host.zip 2>/dev/null
 rc5 "resourcepack reload" "sleep:4"
@@ -587,6 +591,7 @@ check "grep -q 'Resource pack phuwmcpack.zip loaded: 36 glyphs .*sent by http://
 check "grep -q 'Your host sends the resource pack (server.properties resource-pack=' '$LOG' && grep -q 'loaded: 34 glyphs .*sent by your host (http://127.0.0.1:8099/files/host.zip)' '$LOG'" "a host that sends the pack itself (Minehut's Resource Packs): PHUWMC reads that pack and doesn't send its own"
 check "grep -q 'Faces pack from the web server on this machine (port 8163): downloaded' '$LOG'" "/resourcepack check downloads the faces pack from this machine's web server"
 check "grep -q 'Nothing answers at faces.example.test:10763' '$LOG'" "/resourcepack check says when nothing answers at the faces pack's public address"
+check "grep -q 'TCP.* is Minehut.s label, not part of the address. Using .ext1.minehut.me:10763' '$LOG' && grep -q 'http://ext1.minehut.me:10763/' '$OUT5'" "a public address copied with Minehut's TCP label (TCPext1.minehut.me) is corrected, with a warning"
 check "grep -q '127.0.0.1:18192 goes to NuVotifier' '$LOG'" "/resourcepack check spots a public port that goes to NuVotifier instead of the pack web server"
 check "unzip -l combined.zip | grep -q 'sprites/hud/locator_bar_dot/face_11111111111141118111111111111111.png' && unzip -l combined.zip | grep -q 'assets/phuwmc/font/' && unzip -p combined.zip pack.mcmeta | grep -q pack" "/resourcepack combine makes one pack: the host's pack plus the locator faces"
 check "grep -q 'Faces (locator heads): in your host' '$OUT5'" "with the combined pack uploaded, the faces come from the host's pack and no second pack is sent"

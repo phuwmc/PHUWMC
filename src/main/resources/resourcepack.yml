@@ -78,7 +78,7 @@ hosting:
   # Address players' games download from. "" = the address they used to join (works for most servers).
   # Set it if players join through a proxy or a domain that points elsewhere, e.g. "play.phuwmc.net".
   # When the host maps the port to another number (Minehut's TCP ports), add it: "host:port",
-  # e.g. "TCPext1.minehut.me:10763" (the address and External Port Minehut shows for internal
+  # e.g. "ext1.minehut.me:10763" (the address and External Port Minehut shows for internal
   # port 8163). One external port does one job: the one NuVotifier uses for votes can't also
   # serve packs. /resourcepack check tests the address and says what answers there.
   public-address: ""
