@@ -97,6 +97,13 @@ async function waitChat(name, re, ms) {
   return false;
 }
 const W = "execute in minecraft:pofarena run ";
+const IF = "execute in minecraft:pofarena if block ";
+// Where the server has a player (a bot with physics off doesn't track its own position across worlds).
+async function where(name) {
+  const r = await rcon("data get entity " + name + " Pos");
+  const m = /\[(-?[\d.]+)d?, (-?[\d.]+)d?, (-?[\d.]+)d?\]/.exec(r);
+  return m ? { x: +(+m[1]).toFixed(1), y: +(+m[2]).toFixed(1), z: +(+m[3]).toFixed(1) } : null;
+}
 
 (async () => {
   const bots = [];
@@ -126,21 +133,32 @@ const W = "execute in minecraft:pofarena run ";
     s.list = await rcon("minigames");
 
     // ---- Players, each holding something of their own ----
-    for (const n of ["Ace", "Bea", "Cy"]) bots.push(await join(n));
-    const [ace, bea, cy] = bots;
+    for (const n of ["Ace", "Bea", "Cy", "Dee"]) bots.push(await join(n));
+    const [ace, bea, cy, dee] = bots;
+    let opened = null;
+    ace.on("windowOpen", (w) => { opened = { title: JSON.stringify(w.title).slice(0, 300), slots: w.slots.filter((x) => x).length }; });
+    const board = (b) => { try { return JSON.stringify(Object.values(b.scoreboard.sidebar.itemsMap).map((i) => i.displayName)).replace(/\\u00a7./g, ""); } catch (e) { return "no sidebar: " + e.message; } };
     await sleep(2500);
     for (const n of ["Ace", "Bea", "Cy"]) { await rcon("gamemode survival " + n); await rcon("clear " + n); }
     await rcon("give Ace minecraft:stick 3");
     await rcon("give Bea minecraft:paper 2");
     await sleep(1000);
     s.ownBefore = [items(ace), items(bea), items(cy)];
-    const hub = pos(ace);
+    const hub = await where("Ace");
+
+    // ---- The games menu ----
+    ace.chat("/minigames");
+    await sleep(1500);
+    s.menu = opened;
+    if (ace.currentWindow) ace.closeWindow(ace.currentWindow);
+    await sleep(500);
 
     // ---- Join alone, then leave: nothing starts, and the stick is back ----
     ace.chat("/minigames join pillars");
     s.joinedAlone = await waitChat("Ace", /Ace joined .*1\/8/, 5000);
-    await sleep(1500);
+    await sleep(2500);
     s.itemsInLobby = items(ace);
+    s.lobbyBoard = board(ace);
     ace.chat("/minigames join pillars");
     s.doubleJoin = await waitChat("Ace", /already in a game/, 4000);
     ace.chat("/spawn");
@@ -162,17 +180,44 @@ const W = "execute in minecraft:pofarena run ";
     s.status = await rcon("minigames status");
     s.cagesMessage = await waitChat("Cy", /The cages open in 5 seconds/, 12000);
     await sleep(1200);
-    s.placeInCage = [pos(ace), pos(bea), pos(cy)];
-    s.cageBlock = await rcon(W + "if block 9 70 0 minecraft:glass");
+    s.placeInCage = [await where("Ace"), await where("Bea"), await where("Cy")];
+    s.cageBlock = await rcon(IF + "9 70 0 minecraft:glass");
     s.itemsInCage = [items(ace), items(bea), items(cy)];
     // Nobody can be hurt before the start.
     s.damageBeforeStart = await rcon("damage Cy 5 minecraft:generic");
     s.go = await waitChat("Ace", /GO!/, 12000);
     await sleep(800);
-    s.cageGone = await rcon(W + "if block 9 70 0 minecraft:air");
+    s.cageGone = await rcon(IF + "9 70 0 minecraft:air");
     await sleep(6500); // three item rounds at 2 seconds
     s.loot = [items(ace), items(bea), items(cy)];
     s.statusRunning = await rcon("minigames status");
+    s.matchBoard = board(ace);
+    // Chat: the match talks among itself; the server outside doesn't reach it.
+    const mark = { ace: result.chat.Ace.length, bea: result.chat.Bea.length, dee: result.chat.Dee.length };
+    dee.chat("hello-from-outside");
+    ace.chat("gg-inside");
+    await sleep(1500);
+    s.chat = {
+      beaHeardAce: result.chat.Bea.slice(mark.bea).some((m) => m.includes("gg-inside")),
+      deeHeardAce: result.chat.Dee.slice(mark.dee).some((m) => m.includes("gg-inside")),
+      aceHeardDee: result.chat.Ace.slice(mark.ace).some((m) => m.includes("hello-from-outside")),
+    };
+    // Staff watch unseen: Dee (a Mod here) is vanished and flying, and is not a player of the match.
+    await rcon("rank set Dee mod");
+    await sleep(500);
+    dee.chat("/minigames watch Trio");
+    s.watching = await waitChat("Dee", /You are watching Trio unseen/, 5000);
+    await sleep(1500);
+    s.watchMode = dee.game.gameMode;
+    s.watchWhere = await where("Dee");
+    s.watchStatus = await rcon("minigames status");
+    s.aceSeesDee = Object.keys(ace.players).includes("Dee") && !!ace.players.Dee.entity;
+    dee.chat("/minigames stop Trio");
+    s.modCannotStop = await waitChat("Dee", /don't have permission/, 4000);
+    dee.chat("/leave");
+    s.stoppedWatching = await waitChat("Dee", /You stopped watching/, 5000);
+    await sleep(1200);
+    s.deeAfter = { mode: dee.game.gameMode, where: await where("Dee") };
     // Something to restore: blocks added and removed while the match runs.
     await rcon(W + "setblock 0 75 0 minecraft:gold_block");
     await rcon(W + "setblock 8 69 0 minecraft:air");
@@ -193,10 +238,10 @@ const W = "execute in minecraft:pofarena run ";
     await sleep(11000); // the end screen, then home, then the arena is restored
     s.ownAfter = [items(ace), items(bea), items(cy)];
     s.modesAfter = [ace.game.gameMode, bea.game.gameMode, cy.game.gameMode];
-    s.homeAgain = pos(ace);
+    s.homeAgain = await where("Ace");
     s.hub = hub;
-    s.goldGone = await rcon(W + "if block 0 75 0 minecraft:air");
-    s.pillarBack = await rcon(W + "if block 8 69 0 minecraft:stone");
+    s.goldGone = await rcon(IF + "0 75 0 minecraft:air");
+    s.pillarBack = await rcon(IF + "8 69 0 minecraft:stone");
     s.itemsGone = await rcon(W + "execute unless entity @e[type=minecraft:item,x=0,y=70,z=0,distance=..40]");
     s.statsAce = await rcon("minigames stats Ace");
     s.statsBea = await rcon("minigames stats Bea");
@@ -207,7 +252,12 @@ const W = "execute in minecraft:pofarena run ";
     ace.chat("/minigames join pillars");
     await sleep(500);
     bea.chat("/minigames join pillars");
-    s.secondStart = await waitChat("Bea", /The cages open in 5 seconds[^]*/, 15000) && result.chat.Bea.filter((m) => /The cages open/.test(m)).length >= 2;
+    s.secondStart = false;
+    for (let i = 0; i < 80 && !s.secondStart; i++) {
+      s.secondStart = result.chat.Bea.filter((m) => /The cages open/.test(m)).length >= 2;
+      if (!s.secondStart) await sleep(250);
+    }
+    s.statusSecond = await rcon("minigames status");
     s.stop = await rcon("minigames stop Trio");
     await sleep(12000);
     s.afterStop = [items(ace), items(bea)];

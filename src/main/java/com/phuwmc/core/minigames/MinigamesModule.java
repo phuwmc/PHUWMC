@@ -691,7 +691,7 @@ public final class MinigamesModule extends Module implements Listener {
             for (GameType g : m.registry.all()) {
                 GameInfo info = m.settings.games().get(g.id());
                 String title = info == null ? g.id() : info.name();
-                plugin.database().query(c -> com.phuwmc.core.minigames.framework.Results.stats(c, id, g.id()))
+                plugin.settle(sender, plugin.database().query(c -> com.phuwmc.core.minigames.framework.Results.stats(c, id, g.id())))
                         .whenComplete((st, error) -> plugin.sync(() -> {
                             if (error != null || st == null) {
                                 say(sender, "error", "Could not read the statistics. See the console.");
@@ -718,7 +718,7 @@ public final class MinigamesModule extends Module implements Listener {
                 say(sender, "error", "<white>" + esc(game) + "</white> isn't a game. Games: " + gameIds());
                 return;
             }
-            plugin.database().query(c -> com.phuwmc.core.minigames.framework.Results.top(c, game, by, 10))
+            plugin.settle(sender, plugin.database().query(c -> com.phuwmc.core.minigames.framework.Results.top(c, game, by, 10)))
                     .whenComplete((rows, error) -> plugin.sync(() -> {
                         if (error != null || rows == null) {
                             say(sender, "error", "Could not read the leaderboard. See the console.");

@@ -595,6 +595,18 @@ check(ps.get("itemsInCage") == ["", "", ""] and "Cy was eliminated" not in " ".j
 check(ps.get("go") is True and passed(ps.get("cageGone")), "pillars: after the countdown the cages are removed and the game starts")
 lo = ps.get("loot") or ["", "", ""]
 check(all(x != "" for x in lo), "pillars: every living player gets random items on the timer: " + str(lo)[:200])
+check(isinstance(ps.get("menu"), dict) and ps["menu"].get("slots", 0) >= 3, "/minigames opens the games menu: " + str(ps.get("menu"))[:200])
+check("Players" in (ps.get("lobbyBoard") or "") and "Alive" in (ps.get("matchBoard") or "") and "Next item" in (ps.get("matchBoard") or ""),
+      "the lobby and the match have their own scoreboards: " + str(ps.get("lobbyBoard"))[:160] + " / " + str(ps.get("matchBoard"))[:200])
+ch = ps.get("chat") or {}
+check(ch.get("beaHeardAce") is True and ch.get("deeHeardAce") is False and ch.get("aceHeardDee") is False, "match chat stays in the match, and outside chat doesn't reach it: " + str(ch))
+ww = ps.get("watchWhere") or {}
+check(ps.get("watching") is True and ps.get("watchMode") == "spectator" and abs(ww.get("x", 99)) < 21 and abs(ww.get("z", 99)) < 21
+      and "2 alive of 3" not in "" and "3 alive of 3" in re.sub("§.", "", ps.get("watchStatus") or "") and ps.get("aceSeesDee") is False,
+      "staff: /minigames watch puts a Mod in the arena as an unseen spectator who isn't counted as a player")
+da = ps.get("deeAfter") or {}
+check(ps.get("modCannotStop") is True and ps.get("stoppedWatching") is True and da.get("mode") == "survival",
+      "staff: a Mod can't stop a match (Admins only); /leave ends watching and gives their state back")
 check(ps.get("cyOut") is True and ps.get("cySpectator") == "spectator" and ps.get("cyItems") == "", "pillars: a fatal hit eliminates the player (credited to the attacker) and makes them an empty-handed spectator")
 check(ps.get("beaOut") is True and ps.get("winner") is True, "pillars: falling into the void eliminates, and the last player alive is announced as the winner")
 check(ps.get("reward") is True and "+33 coins, +130 XP" in (ps.get("rewardLine") or ""), "rewards: the winner gets play + kill + win (5+3+25 coins, 20+10+100 XP): " + str(ps.get("rewardLine")))
