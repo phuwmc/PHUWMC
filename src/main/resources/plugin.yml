@@ -342,10 +342,10 @@ permissions:
     description: /minigames - see and join minigames
     default: true
   phuwmc.minigames.mod:
-    description: Minigames - see arenas and match status, stop matches
+    description: Minigames - see arenas and live matches, and watch them (stopping a match is phuwmc.minigames.admin)
     default: op
   phuwmc.minigames.admin:
-    description: Minigames - hub, worlds, arenas and all setup commands
+    description: Minigames - hub, worlds, arenas, all setup commands, stopping a match
     default: op
     children:
       phuwmc.minigames.mod: true

@@ -102,7 +102,7 @@ ranks:
       - phuwmc.vanish.see
       - phuwmc.moderation.notify
       - phuwmc.moderation.gui
-      # See live minigame matches and stop one.
+      # See and watch live minigame matches (stopping a match is for Admins).
       - phuwmc.minigames.mod
       # Verification, levels and anti-spam.
       - phuwmc.verify.check
