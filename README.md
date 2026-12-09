@@ -1043,11 +1043,12 @@ Each has its own file and can be switched off in `config.yml` (`modules:`). Mess
   2. `/back confirm` (within 30 seconds) starts a 3-second countdown. Stand still.
   3. The coins are taken only when the teleport happens. Moving, the place becoming unavailable or the teleport failing costs nothing. Confirming twice doesn't start a second countdown.
 - Without enough coins, it says how many you have.
+- **Free from the AFK Pool:** while a player stands in the AFK Pool, `/back` costs nothing (the confirm message says so), so coming back from being AFK is free. Anywhere else it's the normal price.
 
 ### Teleport requests (`tpa.yml`)
 
 - `/tpa <player>` asks to go to them. `/tpahere <player>` asks them to come to you.
-- The other player answers with `/tpaccept` or `/tpdeny` (also `/tpyes` and `/tpno`), or clicks **[Accept]** or **[Deny]**.
+- The other player answers with `/tpaccept` or `/tpdeny` (also `/tpyes` and `/tpno`), or clicks **[Accept]** or **[Deny]** (the click runs `/tpaccept <their name>`).
 - Requests expire after 60 seconds. There is a 10-second wait between requests. `/tpacancel` takes yours back.
 - `/tptoggle` stops requests reaching you; staff with `phuwmc.tpa.bypass` still can.
 - The player who gets a request hears the XP pickup sound (`request-sound` in tpa.yml; `[]` turns it off). Only they hear it, and nothing plays when requests are turned off.
@@ -1108,6 +1109,8 @@ Minecraft's locator bar (above the hotbar, 1.21.6+) shows nearby players as colo
 - `color: white` keeps faces in their real colours (the bar tints its icons otherwise). Skins are downloaded again every `refresh-skins-every` (7 days).
 - Needs a resource pack and an online-mode server, since skins come from Mojang.
 - **When your host sends the pack** (Minehut's Resource Packs page, or `hosting.mode: url`), PHUWMC can't add faces to that pack, so it serves a small **second pack with only the faces** (`phuwmc-faces.zip`) on `hosting.port` (8163) and sends it as well; Minecraft stacks the two. On Minehut, add a TCP port with internal port **8163** and put the address and External Port it shows in `resourcepack.yml` → `hosting.public-address`, e.g. `"TCPext1.minehut.me:10763"`. `/resourcepack check` shows the faces pack's link; the console logs who loaded it, or why a download failed. `hosting.extra-pack: false` turns it off.
+- **If the faces pack won't download** ("1 out of 1 pack(s) failed to download"): `/resourcepack check` test-downloads it from this machine and from its public link, and says what answers at that address (nothing, NuVotifier, or something else). A Minehut TCP port does one job: the vote port can't also serve packs.
+- **No port to spare?** `/resourcepack combine` writes `resourcepack/upload/phuwmc-combined.zip`: your host's pack plus everyone's faces, one pack. Upload it on your host's resource pack page. While the host's pack has the faces, PHUWMC sends no second pack; faces of players who join later appear after the next combine and upload.
 - Mods such as *Locator Heads* draw heads on the player's own computer instead; they work only for players who install them, and need nothing from the server.
 
 ## 35. Ambient sounds (`ambient-sounds.yml`)
@@ -1412,6 +1415,7 @@ animations:
 | `/resourcepack` (alias `/rp`) | Download the resource pack again | `phuwmc.resourcepack` |
 | `/resourcepack info` / `glyphs` | Pack details / list textures | `phuwmc.resourcepack.admin` |
 | `/resourcepack check [player]` | Check the pack and test-download the link a player gets | `phuwmc.resourcepack.admin` |
+| `/resourcepack combine` | One pack (your host's pack + locator faces) to upload to your host | `phuwmc.resourcepack.admin` |
 | `/resourcepack send <player\|all>` | Send the pack again | `phuwmc.resourcepack.admin` |
 | `/resourcepack reload` | Reload resourcepack.yml and the pack file | `phuwmc.resourcepack.admin` |
 | `/discord` | Discord invite | `phuwmc.discord` |
@@ -1877,6 +1881,9 @@ Your image files are only read, never changed. The icon players see is made in m
 | `/seasonal overlay disable [name]` | remove one overlay, or all |
 | `/seasonal overlay list` | the overlays in `icons/overlays/` and which are on |
 | `/seasonal reload` | re-read `seasonal.yml` and the images |
+| `/seasonal export` | save the icon showing now as `plugins/PHUWMC/current-icon.png` (64x64, under 32 KB), to upload on a host panel by hand |
+
+**On Minehut:** Minehut's proxy answers the server list for you. Leave both **Server List Favicon** and **Server List MOTD** empty in the panel (put your MOTD in `motd.yml`) so Minehut asks this server; if it still shows Minehut's icon, upload the file from `/seasonal export` there.
 
 What the commands choose is kept in `data/seasonal.yml`, so it survives restarts. `overlays-enabled: false` in `seasonal.yml` hides every overlay without forgetting them.
 
