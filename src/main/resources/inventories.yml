@@ -11,8 +11,7 @@
 # plugins/PHUWMC/data/inventories/<group>/<player uuid>.yml. If a world ends up in the wrong
 # group, fix it here and reload; the items are still there.
 #
-# A world that is in no group belongs to the group "default". With no groups below, every
-# world is in "default", so nothing is separated.
+# A world that is in no group belongs to the group "default".
 #
 # A world name may end in * : "world*" covers world, world_nether and world_the_end.
 # /inventories shows which group every loaded world is in.
@@ -24,15 +23,15 @@
 # rank). Mods and players don't. The bypass never applies inside a minigame: joining a game
 # always saves and clears the player, Admins included, and gives it back afterwards.
 
-groups: {}
-# Example (remove the {} above):
-# groups:
-#   survival:
-#     worlds: [world, world_nether, world_the_end]
-#   lobby:
-#     worlds: [lobby]
-#   creative:
-#     worlds: [plots]
+# These names are placeholders: change the world names to your own (see /inventories for the
+# worlds that are loaded). A name that matches no world does nothing.
+groups:
+  survival:
+    worlds: ["survival*"]            # survival, survival_nether, survival_the_end
+  lobby:
+    worlds: [lobby]
+  pillarsoffortune:
+    worlds: ["pillarsoffortune*"]    # the arena world(s) for Pillars of Fortune
 
 # What each group keeps for itself. false = that thing stays the same in every world.
 separate:
