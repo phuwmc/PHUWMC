@@ -1611,8 +1611,9 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
 **Tested automatically on every push.** GitHub Actions does all of the following:
 
 1. Compiles with JDK 25 against Paper API `26.3.build.273-stable`. There are no compile warnings and no deprecated API.
-2. **Downloads the newest Paper 26.3 server, starts it with the plugin, and runs these checks** (`.github/scripts/server-test.sh`, through RCON). Together with the bot script in step 4, that is **377 named checks**: 232 from RCON and 145 from the bot. Each named check is one `PASS` line.
+2. **Downloads the newest Paper 26.3 server, starts it with the plugin, and runs these checks** (`.github/scripts/server-test.sh`, through RCON). Together with the bot script in step 4, that is **517 named checks**: 281 from RCON and 236 from the bots. Each named check is one `PASS` line.
    - **Startup:** the plugin enables with no errors or stack traces. 25 modules start cleanly, including challenges. verification, sleep, homes, back, graves, tpa and portals start switched off, their YAML files are still created, and they are switched on before the other checks. Every config file is created.
+   - **Menus, the hotbar HUD and the interface art:** the menus module starts cleanly; the pack players get holds PHUWMC's interface fonts, icon items and menu window, and your own font file is unchanged by them; `/resourcepack combine` includes them; `/glyphs` lists the PHUWMC Icons in their own group. Bot players then use them: one without the pack (normal chest window, glass frame, plain symbols, every button of the main menu, Back, the coins leaderboard with real balances, a settings toggle, `/profile` for yourself and for someone else, statistics, rules, ranks, the players list, homes, an unknown menu, a command button, no hotbar HUD) and one with it (PHUWMC's window in the title, icon items, no glass frame, the hotbar HUD with real coins and level, `/hud layout`, `/hud hotbar on|off`).
    - **Server list:** a real ping returns the PHUWMC MOTD and the icon.
    - **Console commands:**
      - `/phuwmc info` and `/phuwmc reload` (which reports every module) work.
@@ -1903,7 +1904,7 @@ There is no cosmetics menu: the plugin has no cosmetics yet, and a button that d
 
 **How the menus stay honest**
 - A button is left out when its module is off, when the player lacks its permission, or when it runs a command the server doesn't have (the Voting button needs a `/vote` command, for example CustomVoting's).
-- A click checks the permission again, and then runs the same command a player would type, so the menu can never do more than the command.
+- A click checks the permission again, and then runs the command exactly as if the player had typed it: whatever stops a typed command (being frozen, `/pay` before accepting the rules, hidden commands) stops the button too.
 - `menus.yml` is checked when it loads: a button that opens a menu that doesn't exist is reported.
 
 **One look for every menu.** `/menu`, `/mod` and graves all get the same window:

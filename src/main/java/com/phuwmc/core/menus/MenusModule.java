@@ -513,10 +513,10 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                 case "refresh" -> render(viewer, o);
                 case "command" -> {
                     viewer.closeInventory();
-                    viewer.performCommand(stripSlash(arg));
+                    dispatch(viewer, arg);
                 }
                 case "run" -> {
-                    viewer.performCommand(stripSlash(arg));
+                    dispatch(viewer, arg);
                     plugin.getServer().getScheduler().runTask(plugin, () -> {
                         Open now = open.get(viewer.getUniqueId());
                         if (now == o && viewer.isOnline()) {
@@ -536,6 +536,21 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                         + " (menu, back, close, refresh, command, run, console, message, suggest).");
             }
         }
+    }
+
+    /**
+     * Runs a command exactly as if the player had typed it: everything that listens for typed
+     * commands still gets its say first (a frozen player, /pay before accepting the rules,
+     * hidden commands), so a menu can never do more than the chat box can.
+     */
+    private void dispatch(Player viewer, String command) {
+        org.bukkit.event.player.PlayerCommandPreprocessEvent typed =
+                new org.bukkit.event.player.PlayerCommandPreprocessEvent(viewer, "/" + stripSlash(command));
+        plugin.getServer().getPluginManager().callEvent(typed);
+        if (typed.isCancelled()) {
+            return;
+        }
+        viewer.performCommand(stripSlash(typed.getMessage()));
     }
 
     private static String stripSlash(String command) {
