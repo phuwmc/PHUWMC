@@ -86,7 +86,7 @@ hosting:
   # doesn't host, so it serves a small second pack with just the faces on "port" and sends it
   # as well (Minecraft stacks the two). Needs that port reachable (public-address above).
   # false = no faces pack (locator heads stay dots).
-  # No port you can use? /resourcepack combine writes resourcepack/phuwmc-combined.zip (your
+  # No port you can use? /resourcepack combine writes resourcepack/upload/phuwmc-combined.zip (your
   # host's pack + the faces) to upload on your host's resource pack page instead. While the
   # host's pack has the faces, no second pack is sent; faces of newer players appear after
   # the next combine + upload.

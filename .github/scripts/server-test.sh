@@ -463,7 +463,7 @@ kill "$VOTI_PID" 2>/dev/null
 sed -i 's|^  public-address: ".*"|  public-address: "faces.example.test:10763"|' plugins/PHUWMC/resourcepack.yml
 # No working port at all: /resourcepack combine makes one pack (host pack + faces) to upload instead.
 rc5 "resourcepack reload" "sleep:4" "resourcepack combine" "sleep:1"
-cp plugins/PHUWMC/resourcepack/phuwmc-combined.zip combined.zip 2>/dev/null
+cp plugins/PHUWMC/resourcepack/upload/phuwmc-combined.zip combined.zip 2>/dev/null
 cp webroot/files/host.zip host-before-combine.zip
 cp combined.zip webroot/files/host.zip 2>/dev/null
 rc5 "resourcepack reload" "sleep:4" "resourcepack check" "sleep:4"

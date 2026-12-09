@@ -211,7 +211,7 @@ public final class ResourcePackCommand extends CoreCommand {
                 String line;
                 if (err != null) {
                     Throwable cause = err.getCause() != null ? err.getCause() : err;
-                    line = "<red>✘ " + esc(t[0]) + ": download failed (" + esc(String.valueOf(cause.getMessage() == null ? cause : cause.getMessage())) + ")."
+                    line = "<red>✘ " + esc(t[0]) + ": download failed (" + esc(reason(cause)) + ")."
                             + (t[1].startsWith("http://127.0.0.1") ? "" : " <gray>Some hosts can't reach their own public address even when players can,"
                             + " so also try it from your own computer: open the link in a browser.</gray>") + "</red>";
                     if (t[0].startsWith("Faces pack from its public link")) {
@@ -272,7 +272,7 @@ public final class ResourcePackCommand extends CoreCommand {
                             + packs.servingPort() + " on this server.</yellow>";
                 }
             } catch (java.io.IOException e) {
-                verdict = "<red>Nothing answers at " + esc(host + ":" + port) + " (" + esc(String.valueOf(e.getMessage()))
+                verdict = "<red>Nothing answers at " + esc(host + ":" + port) + " (" + esc(reason(e))
                         + "). Check the address in hosting.public-address and that the port forwards to " + packs.servingPort()
                         + ". Without a working port, /resourcepack combine makes one pack to upload to your host instead.</red>";
             }
@@ -303,6 +303,21 @@ public final class ResourcePackCommand extends CoreCommand {
         } catch (Exception e) {
             sender.sendMessage(com.phuwmc.core.core.Text.parse("<red>Could not make the combined pack: " + esc(String.valueOf(e.getMessage())) + "</red>"));
         }
+    }
+
+    /** A failure in words ("connection refused"), not a Java class name. */
+    private static String reason(Throwable t) {
+        if (t instanceof java.net.ConnectException) {
+            return "connection refused or timed out";
+        }
+        if (t instanceof java.net.UnknownHostException) {
+            return "unknown address " + t.getMessage();
+        }
+        if (t instanceof java.net.http.HttpTimeoutException || t instanceof java.net.SocketTimeoutException) {
+            return "timed out";
+        }
+        String m = t.getMessage();
+        return m == null || m.isBlank() ? t.getClass().getSimpleName().replace("Exception", " error") : m;
     }
 
     private static String esc(String s) {

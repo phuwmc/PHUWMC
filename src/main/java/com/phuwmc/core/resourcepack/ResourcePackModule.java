@@ -852,9 +852,9 @@ public final class ResourcePackModule extends Module implements Listener {
 
     /**
      * The main pack (the one players get now) with the faces pack's files added, as one zip in
-     * plugins/PHUWMC/resourcepack/phuwmc-combined.zip. Face files replace older copies of
+     * plugins/PHUWMC/resourcepack/upload/phuwmc-combined.zip. Face files replace older copies of
      * themselves (a re-uploaded combined pack gets updated skins); everything else, pack.mcmeta
-     * included, is the main pack's.
+     * included, is the main pack's. Written to resourcepack/upload/phuwmc-combined.zip.
      */
     public Combined exportCombined() throws IOException {
         PackFile main = pack;
@@ -890,14 +890,14 @@ public final class ResourcePackModule extends Module implements Listener {
         }
         byte[] out = bytes.toByteArray();
         PackFile.of(out, serverFormat); // the same checks as any pack; throws if it is broken
-        java.io.File dir = new java.io.File(plugin.getDataFolder(), "resourcepack");
+        java.io.File dir = new java.io.File(plugin.getDataFolder(), "resourcepack/upload");
         dir.mkdirs();
         java.io.File file = new java.io.File(dir, "phuwmc-combined.zip");
         java.nio.file.Files.write(file.toPath(), out);
         int faceCount = (int) faces.keySet().stream().filter(k -> k.endsWith(".png")).count();
         plugin.getLogger().info("[resource pack] Wrote " + file.getPath() + " (" + out.length / 1024 + " KB, main pack + "
                 + faceCount + " face(s)) for uploading to your host.");
-        return new Combined("plugins/PHUWMC/resourcepack/phuwmc-combined.zip", out.length, faceCount);
+        return new Combined("plugins/PHUWMC/resourcepack/upload/phuwmc-combined.zip", out.length, faceCount);
     }
 
     /** A pack.mcmeta for the server's format plus the files, with fixed times so the SHA-1 only changes with the files. */
