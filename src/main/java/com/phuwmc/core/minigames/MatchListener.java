@@ -279,6 +279,14 @@ final class MatchListener implements Listener {
         }
         java.util.UUID sender = event.getPlayer().getUniqueId();
         Object group = rt.lobbyOf(sender) != null ? rt.lobbyOf(sender) : rt.matchOf(sender);
+        Match in = rt.matchOf(sender);
+        String prefix = m.settings().chatFormat();
+        if (in != null && !in.isAlive(sender) && prefix != null && !prefix.isBlank()) {
+            // Someone who is out still talks to their match, marked so the players left know.
+            net.kyori.adventure.text.Component mark = com.phuwmc.core.core.Text.parse(prefix);
+            io.papermc.paper.chat.ChatRenderer before = event.renderer();
+            event.renderer((source, name, message, viewer) -> mark.append(before.render(source, name, message, viewer)));
+        }
         event.viewers().removeIf(viewer -> {
             if (!(viewer instanceof Player p)) {
                 return false; // the console sees everything

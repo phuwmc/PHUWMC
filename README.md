@@ -63,6 +63,8 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 48. [Menus (`menus.yml`, `/menu`)](#48-menus-menusyml-menu)
 49. [Hotbar HUD (`hud.yml`)](#49-hotbar-hud-hudyml)
 50. [PHUWMC Icons and the interface art](#50-phuwmc-icons-and-the-interface-art)
+51. [Minigames (`minigames.yml`, `pillars.yml`, `/minigames`)](#51-minigames-minigamesyml-pillarsyml-minigames)
+52. [Inventories per world (`inventories.yml`)](#52-inventories-per-world-inventoriesyml)
 
 ---
 
@@ -1973,3 +1975,96 @@ Small panels beside and above the hotbar: coins on the left, level and XP bar on
 - A glyph in your own pack with the same name as an icon wins in text.
 - `phuwmc-interface: false` in `resourcepack.yml` keeps it out of the pack.
 - You do **not** need to add the icons to your pack in the Studio for the menus to use them. Add them there when you want them in your own font, for example to use `:icon_home:` in chat for players who only have your host's pack.
+
+---
+
+## 51. Minigames (`minigames.yml`, `pillars.yml`, `/minigames`)
+
+One framework for every minigame, with **Pillars of Fortune** (solo, up to 8 players) as the
+first game. A player picks a game from the menu or an NPC, waits in that game's lobby, is
+moved to a free arena when enough people have joined, plays, and goes back to the hub with
+exactly what they had before.
+
+**How it fits together**
+
+- **The hub** is your normal lobby. `/minigames sethub` marks where players return to.
+- **Each game has a waiting lobby** (`/minigames setwaiting <game>`), and one or more **arenas**.
+- **Arenas are separate from the game.** An arena is a box in a world plus numbered points
+  (pillars, cages). The game only says which points it needs.
+- **A player's own things are safe.** On joining, their inventory, armour, XP, health, food,
+  effects, game mode and position are saved to disk and cleared; on leaving, on the match ending,
+  or the next time they join after a crash, everything comes back. Nothing from a game comes home.
+- **After a match the arena is put back** block by block from a saved copy, then opens again.
+
+**Setting up Pillars of Fortune**
+
+1. `/minigames world create pillars`: an empty void world. `/minigames world tp pillars`.
+2. Build the arena: one pillar per player (2 to 8), spaced apart.
+3. `/minigames createarena <name> pillars`.
+4. Stand at one corner of the arena's box and run `/minigames setarena <name> 1`, then the
+   opposite corner with `2`. Leave room above and below: leaving the box means being out.
+5. Stand on each pillar and run `/minigames setpillar <name>`. Each call adds the next pillar.
+6. `/minigames validate <name>` lists anything missing.
+7. `/minigames enable <name>` saves the copy the arena is restored from. After changing the
+   build later, run `/minigames save <name>`.
+8. In your lobby: `/minigames sethub`, and `/minigames setwaiting pillars` where players wait.
+9. For an NPC, give it the command `minigames join pillars`.
+
+**Players**
+
+| Command | What it does |
+|---|---|
+| `/minigames` | The games menu |
+| `/minigames join <game>` | Join that game's waiting lobby |
+| `/leave` or `/minigames leave` | Leave the lobby or the match |
+| `/minigames stats [player]` | Games, wins, kills |
+| `/minigames top <game>` | Most wins |
+
+**Staff**
+
+| Command | Who | What it does |
+|---|---|---|
+| `/minigames arenas` | Mod | Every arena and what it's doing |
+| `/minigames watch <arena>` | Mod | Watch a match unseen (vanished spectator); `/leave` to stop |
+| `/mod` → Live Games | Mod | The same, as a menu |
+| `/minigames stop <arena>` | Admin | End a match now, with no winner and no rewards |
+| `/minigames forcestart <game>` | Admin | Start a lobby without waiting |
+| `/minigames reset <arena>` | Admin | Put an arena back from its saved copy |
+| `/minigames disable <arena>` | Admin | Take an arena out of use |
+| `/minigames reload` | Admin | Re-read the files |
+
+**Settings.** `minigames.yml` holds each game's player counts and rewards, the lobby countdown,
+the commands allowed in a game, the lobby scoreboard and chat. `pillars.yml` holds the cage
+block, the start countdown, how often items arrive, the match time limit, the scoreboard and
+the item table (categories with weights, and items that never appear).
+
+**Rewards** are paid once per match: for playing, per kill (capped) and for winning. A match
+with fewer than two players or shorter than `min-seconds` pays nothing, and leaving while
+still alive forfeits the play reward.
+
+**Placeholders** for NPCs and holograms: `%phuwmc_minigame_<game>_waiting%`, `_playing%`,
+`_max%`, `_min%`, `_name%`, `_status%`.
+
+## 52. Inventories per world (`inventories.yml`)
+
+Worlds are put into groups, and each group has its own inventory, armour, ender chest, XP,
+health and food. Walking from a `lobby` world into a `survival` world swaps what you carry;
+walking back swaps it again. Worlds in the same group (a survival world with its Nether and
+End) share one.
+
+```yaml
+groups:
+  survival:
+    worlds: ["survival*"]
+  lobby:
+    worlds: [lobby]
+  pillarsoffortune:
+    worlds: ["pillarsoffortune*"]
+```
+
+The names are placeholders: put your real world names in. `*` matches the rest of a name.
+
+- Players in a minigame are left alone: the minigame keeps and returns their things itself.
+- `phuwmc.inventories.bypass` (Admins only by default) keeps one inventory across groups. It
+  never applies inside a game.
+- `/inventories status` shows the groups and which one you are in; `/inventories reload` re-reads the file.
