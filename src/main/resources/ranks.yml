@@ -55,6 +55,11 @@ ranks:
       - phuwmc.chat.glyphs
       # /hideplayers back for Admins (Mod, which Admin inherits, denies it).
       - phuwmc.hideplayers
+      # Minigames setup, and the world-group inventories. bypass = one inventory in every world
+      # group (it never applies inside a minigame: a game always saves and clears the player).
+      - phuwmc.minigames.admin
+      - phuwmc.inventories.admin
+      - phuwmc.inventories.bypass
       # Vanilla commands are NOT granted automatically. Add the ones you want, for example:
       # - minecraft.command.gamemode
       # - minecraft.command.give
@@ -97,6 +102,8 @@ ranks:
       - phuwmc.vanish.see
       - phuwmc.moderation.notify
       - phuwmc.moderation.gui
+      # See live minigame matches and stop one.
+      - phuwmc.minigames.mod
       # Verification, levels and anti-spam.
       - phuwmc.verify.check
       - phuwmc.level.others
@@ -162,3 +169,4 @@ applied-upgrades:
   - 4.0-moderation-gui
   - 5.0-staff-teleport
   - 6.0-hideplayers-patron
+  - 7.0-minigames-inventories

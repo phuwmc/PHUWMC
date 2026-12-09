@@ -20,7 +20,9 @@
 # Minigames don't need a group: a game saves what the player had and gives it back by
 # itself (minigames.yml). Putting arena worlds in a group as well is fine.
 #
-# Staff who should keep one inventory everywhere: permission phuwmc.inventories.bypass.
+# Admins keep one inventory in every group (permission phuwmc.inventories.bypass, in the Admin
+# rank). Mods and players don't. The bypass never applies inside a minigame: joining a game
+# always saves and clears the player, Admins included, and gives it back afterwards.
 
 groups: {}
 # Example (remove the {} above):

@@ -49,6 +49,9 @@ import java.util.Map;
  *
  * <p>While a minigame holds a player's saved state, this module leaves them alone; the
  * game gives the state back first, then the normal swap happens on the way to the hub.
+ *
+ * <p>phuwmc.inventories.bypass (Admins) only skips the swap between world groups. It has no
+ * effect on games: a game saves and clears every player who joins it.
  */
 public final class InventoriesModule extends Module implements Listener {
 

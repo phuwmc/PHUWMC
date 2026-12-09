@@ -46,6 +46,11 @@ final class RanksUpgrade {
                 "patron", List.of("phuwmc.hideplayers"),
                 "mod", List.of("-phuwmc.hideplayers"),
                 "admin", List.of("phuwmc.hideplayers")));
+        // Minigames and per-world inventories. Mods can see matches; setup is for Admins, and only
+        // Admins keep one inventory across world groups (never inside a game: games always clear).
+        UPGRADES.put("7.0-minigames-inventories", Map.of(
+                "mod", List.of("phuwmc.minigames.mod"),
+                "admin", List.of("phuwmc.minigames.admin", "phuwmc.inventories.admin", "phuwmc.inventories.bypass")));
     }
 
     private RanksUpgrade() {

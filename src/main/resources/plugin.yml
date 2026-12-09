@@ -336,7 +336,7 @@ permissions:
     description: /inventories - see the world groups, reload
     default: op
   phuwmc.inventories.bypass:
-    description: Keep one inventory in every world (no swapping between world groups)
+    description: Admins - keep one inventory in every world group. Never applies inside a minigame.
     default: false
   phuwmc.minigames:
     description: /minigames - see and join minigames
