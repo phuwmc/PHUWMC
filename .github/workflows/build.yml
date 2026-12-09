@@ -29,6 +29,9 @@ jobs:
           git diff --exit-code studio/spec/
           test -z "$(git status --porcelain studio/spec/)"
 
+      - name: PHUWMC Icons match their source art
+        run: node studio/glyph-art/build.js --check
+
       - name: Build (compile + unit tests)
         run: |
           chmod +x gradlew

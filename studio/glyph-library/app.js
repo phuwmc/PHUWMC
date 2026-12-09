@@ -8,7 +8,7 @@
   S.shell({ tool: "glyph-library" });
   S.setSaveState("saved");
 
-  $("libStats").textContent = `${G.pixel.length} pixel glyphs · ${G.unicode.length} Unicode symbols`;
+  $("libStats").textContent = `${G.pixel.length} pixel glyphs${G.icons ? ` (${G.icons} PHUWMC Icons)` : ""} · ${G.unicode.length} Unicode symbols`;
 
   /* ---------- Views ---------- */
   function setView(v) {
@@ -63,6 +63,35 @@
     });
     table.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => { const t = project.textures.find((x) => x.name === b.dataset.copy); if (t) GP.copy(String.fromCharCode(t.char), `U+${hex4(t.char)} (${t.name})`); }));
   }
+  /* ---------- The pack itself: open the server's current one, generate the new one ---------- */
+  /** Builds phuwmcpack.zip from the project: every glyph already in it plus the ones added here. */
+  async function generatePack() {
+    await loadProject();
+    if (!project || !project.textures.length) { S.toast("Your pack has no glyphs yet. Pick some in Browse and use Add to pack, or open your current pack ZIP first.", "bad"); return null; }
+    const problems = E.problems(project);
+    if (problems.length) { S.toast("Fix this first: " + problems[0], "bad"); setView("pack"); return null; }
+    let blob;
+    try { blob = await E.buildPack(project); } catch (e) { S.toast("Couldn't build the pack: " + e.message, "bad"); return null; }
+    if (await S.download("phuwmcpack.zip", blob)) S.toast(`phuwmcpack.zip is ready: ${project.textures.length} glyphs, ${Math.ceil(blob.size / 1024)} KB. Upload it where your server's pack lives, then /resourcepack check.`);
+    return blob;
+  }
+  /** Replaces the project with the glyphs of an existing PHUWMC pack, so they keep their names and characters. */
+  async function openPack(file) {
+    if (!file) [file] = await S.pickFiles(".zip,application/zip");
+    if (!file) return null;
+    await loadProject();
+    if (project && project.textures.length && !confirm(`Replace the ${project.textures.length} glyphs in this browser's project with the ones in ${file.name}?\n\nGlyphs you added here and didn't export yet would be lost.`)) return null;
+    let opened;
+    try { opened = await E.importPack(await S.readBuffer(file)); } catch (e) { S.toast("Couldn't open " + file.name + ": " + e.message, "bad"); return null; }
+    await GP.saveStoredProject(opened);
+    await loadProject(); renderPack(); renderPackCount(); await api.refresh();
+    S.toast(`Opened ${file.name}: ${opened.textures.length} glyphs, each keeping its name and character.`);
+    return opened;
+  }
+  $("genPack").addEventListener("click", generatePack);
+  $("genPack2").addEventListener("click", generatePack);
+  $("openPack").addEventListener("click", () => openPack());
+
   $("reloadPack").addEventListener("click", async () => { await loadProject(); if (manifest) report = check(manifest); renderPack(); renderReport(); renderPackCount(); S.toast("Reloaded the Rank Studio project."); });
 
   /* ---------- Conflict check ---------- */
@@ -152,7 +181,7 @@
   window.__glyphLibrary = {
     api, GP,
     get project() { return project; }, get report() { return report; },
-    importZip, fixChars, fixNames, check: (m) => { manifest = m; report = check(m); renderPack(); renderReport(); return report; },
+    importZip, fixChars, fixNames, generatePack, openPack, check: (m) => { manifest = m; report = check(m); renderPack(); renderReport(); return report; },
     loadProject, setView,
   };
 })();

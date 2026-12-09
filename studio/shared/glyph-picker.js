@@ -45,6 +45,10 @@
     return itemCache.concat((customs || []).map(customItem));
   };
   GP.isPixel = (it) => it && (it.kind === "pixel" || it.kind === "custom");
+  /** Preview backgrounds: where a glyph ends up in game. */
+  const BGS = [["checker", "Grid"], ["chat", "Chat"], ["menu", "Menu"], ["tooltip", "Tooltip"], ["light", "Light"]];
+  const stage = { bg: "checker" };
+  try { const b = localStorage.getItem("glyph-library:preview-bg"); if (BGS.some(([i]) => i === b)) stage.bg = b; } catch (e) { /* private mode */ }
 
   async function loadFavs() { const f = await S.store.get(FAV_KEY); favs = new Set(Array.isArray(f) ? f : []); return favs; }
   async function saveFavs() { await S.store.set(FAV_KEY, [...favs]); summary(); }
@@ -115,6 +119,9 @@
   GP.packIndex = function (project) {
     const m = new Map();
     if (project) for (const t of project.textures) if (t.preset && !m.has(t.preset)) m.set(t.preset, t);
+    // A texture opened from a pack ZIP has no preset reference; one named exactly like a library
+    // glyph is that glyph, so the library shows it as already in the pack.
+    if (project) for (const t of project.textures) if (!t.preset && t.kind !== "space" && !m.has(t.name) && P().pixel.some((x) => x.id === t.name)) m.set(t.name, t);
     return m;
   };
   GP.glyphSpec = (it) => ({ name: it.glyphName, buffer: GP.bufferOf(it), height: it.height, ascent: it.ascent, preset: it.preset });
@@ -203,6 +210,7 @@
             <button type="button" data-kind="pixel" aria-pressed="false" title="Pixel art that goes into the resource pack">Pack glyphs</button>
             <button type="button" data-kind="unicode" aria-pressed="false" title="Characters Minecraft already draws: they work in chat without the pack">Unicode</button>
           </div>
+          ${opts.mode !== "insert" ? `<button type="button" class="btn sm gp-all" title="Select every pack glyph shown that isn't in the pack yet">Select shown</button>` : ""}
           <button type="button" class="btn sm gp-create">${ICON.plus}<span>Create glyph</span></button>
         </div>
         <div class="gp-subs" role="group" aria-label="Sub-categories"></div>
@@ -324,11 +332,23 @@
       const info = GP.infoOf(it, st.project, st.index), fav = favs && favs.has(it.key);
       let preview;
       if (it.kind === "unicode") preview = `<div class="gp-big gp-big-u" aria-hidden="true">${esc(it.char)}</div>`;
-      else { const sc = Math.max(2, Math.min(10, Math.floor(150 / it.w), Math.floor(96 / it.h))); preview = `<div class="gp-big checker"><img src="${GP.dataURL(it)}" alt="" width="${it.w * sc}" height="${it.h * sc}"></div>`; }
+      else {
+        const sc = Math.max(2, Math.min(10, Math.floor(150 / it.w), Math.floor(96 / it.h)));
+        // In game the glyph is drawn `height` GUI pixels tall whatever its texture size, and one GUI
+        // pixel is 1-4 screen pixels (the player's GUI scale). The strip shows exactly that.
+        const tall = it.height || it.h, wide = it.w * tall / it.h;
+        const sizes = [1, 2, 3, 4].map((g) => `<figure><span class="gp-ingame"><img src="${GP.dataURL(it)}" alt="" width="${Math.round(wide * g)}" height="${Math.round(tall * g)}"><i style="font-size:${7 * g}px;line-height:${9 * g}px">Abc</i></span><figcaption>GUI ${g}</figcaption></figure>`).join("");
+        preview = `<div class="gp-big gp-bg-${stage.bg}"><img src="${GP.dataURL(it)}" alt="" width="${it.w * sc}" height="${it.h * sc}"></div>
+          <div class="gp-stage">
+            <div class="seg gp-bgs" role="group" aria-label="Preview background">${BGS.map(([idb, label]) => `<button type="button" data-bg="${idb}" class="${stage.bg === idb ? "on" : ""}" aria-pressed="${stage.bg === idb}" title="Preview on: ${label}">${label}</button>`).join("")}</div>
+            <div class="gp-sizes gp-bg-${stage.bg}" aria-label="Size in game at each GUI scale">${sizes}</div>
+            ${it.h !== tall ? `<p class="hint">Drawn ${it.w}×${it.h}, shown ${tall} px tall: sharpest at GUI scale 2 and 4.</p>` : ""}
+          </div>`;
+      }
       const meta = it.kind === "unicode"
         ? `<div class="gp-badge good">No pack needed</div><p class="hint">Minecraft's own font draws this character, so it works in chat, signs, books and holograms on any server. <span class="mono">U+${hex4(it.code)}</span></p>`
         : `<div class="gp-badge ${info.inPack ? "good" : "warn"}">${info.inPack ? `In the pack · U+${hex4(info.code)}` : "Not in the pack yet"}</div>
-           <p class="hint">${it.w}×${it.h} px · shows ${it.height} px tall in game, ascent ${it.ascent}. ${info.inPack ? `Rank Studio texture <code>${esc(info.name)}</code>.` : `Players see it once it's in the resource pack: add it, then export the pack in Rank Studio.`}</p>`;
+           <p class="hint">${it.w}×${it.h} px · shows ${it.height} px tall in game, ascent ${it.ascent}. ${info.inPack ? `Rank Studio texture <code>${esc(info.name)}</code>.` : `Players see it once it's in the resource pack: add it, then generate phuwmcpack.zip.`}</p>`;
       const btn = (act, label, cls, extra) => `<button type="button" class="btn sm ${cls || ""}" data-act="${act}" ${extra || ""}>${label}</button>`;
       const copies = it.kind === "unicode"
         ? btn("copy-char", `${ICON.copy}Copy ${esc(it.char)}`, "", `aria-label="Copy the character ${esc(it.name)}"`) + btn("copy-code", `${ICON.copy}Copy &amp;#x${hex4(it.code)};`, "ghost")
@@ -361,7 +381,7 @@
         else {
           const r = await GP.addToStoredProject(pix);
           added = r.added;
-          S.toast(`Added ${added.length} glyph${added.length === 1 ? "" : "s"} to Rank Studio — export the pack there`);
+          S.toast(`Added ${added.length} glyph${added.length === 1 ? "" : "s"} to your pack. Generate phuwmcpack.zip here or in Rank Studio when you're done.`);
         }
       } catch (e) { S.toast("Couldn't add: " + e.message, "bad"); return []; }
       await refreshProject();
@@ -398,6 +418,16 @@
       const kind = t.closest("[data-kind]");
       if (kind) { st.kind = kind.dataset.kind; root.querySelectorAll("[data-kind]").forEach((b) => b.setAttribute("aria-pressed", b === kind)); st.sub = null; renderTabs(); renderSubs(); renderGrid(); return; }
       if (t.closest(".gp-create")) { createAndShow(); return; }
+      const bg = t.closest("[data-bg]");
+      if (bg) { stage.bg = bg.dataset.bg; try { localStorage.setItem("glyph-library:preview-bg", stage.bg); } catch (err) { /* private mode */ } renderDetail(); return; }
+      if (t.closest(".gp-all")) {
+        // Everything on screen that can go into the pack and isn't there yet.
+        const fresh = visible().filter((it) => GP.isPixel(it) && !st.index.has(it.preset));
+        if (!fresh.length) { S.toast("Everything shown here is already in the pack."); return; }
+        fresh.forEach((it) => st.picked.add(it.key));
+        renderGrid(); renderBulk();
+        return;
+      }
       const mine = t.closest("[data-mine]");
       if (mine) {
         if (mine.dataset.mine === "create") createAndShow();

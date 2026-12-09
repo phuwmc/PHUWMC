@@ -23,7 +23,8 @@
         <button type="button" role="tab" id="tabPack" aria-controls="viewPack" aria-selected="false" tabindex="-1" data-view="pack">Pack &amp; conflicts <span class="count" id="packCount"></span></button>
       </div>
       <div class="top-actions">
-        <a class="btn primary" href="../rank-studio/index.html" title="Export the resource pack with your glyphs">Open Rank Studio</a>
+        <a class="btn" href="../rank-studio/index.html" title="Edit rank textures, the pack icon and the logo">Open Rank Studio</a>
+        <button type="button" class="btn primary" id="genPack" title="Build phuwmcpack.zip from the glyphs in your pack">Generate phuwmcpack.zip</button>
       </div>
     </header>
 
@@ -33,7 +34,7 @@
 
     <div class="lib-body lib-pack" id="viewPack" role="tabpanel" aria-labelledby="tabPack" hidden>
       <section class="panel lib-panel" aria-labelledby="pcTitle">
-        <div class="panel-head"><h3 id="pcTitle">Pack characters</h3><div class="row-actions"><button type="button" class="btn sm" id="reloadPack">Reload</button></div></div>
+        <div class="panel-head"><h3 id="pcTitle">Pack characters</h3><div class="row-actions"><button type="button" class="btn sm" id="openPack" title="Start from the phuwmcpack.zip your server uses now">Open my pack ZIP</button><button type="button" class="btn sm" id="reloadPack">Reload</button><button type="button" class="btn sm primary" id="genPack2">Generate phuwmcpack.zip</button></div></div>
         <div class="panel-body">
           <p class="hint" id="pcIntro"></p>
           <div class="pc-table-wrap"><table class="pc-table" id="pcTable"></table></div>
@@ -55,8 +56,10 @@
 <script src="../shared/pixel.js"></script>
 <script src="../shared/zip.js"></script>
 <script src="../shared/studio.js"></script>
+<script src="../rank-studio/logo-data.js"></script>
 <script src="../rank-studio/engine.js"></script>
 <script src="../shared/glyph-presets.js"></script>
+<script src="../shared/glyph-icons.js"></script>
 <script src="../shared/glyph-picker.js"></script>
 <script src="app.js"></script>
 </body>

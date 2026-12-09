@@ -36,6 +36,7 @@
     leaf: ["#c8f59a", "#7fcf45", "#4a9a2a", "#25581a"],
     paper: ["#ffffff", "#f3ead2", "#d8c9a0", "#9a8659"],
     teal: ["#c8fff0", "#4fe0c0", "#1fa58c", "#0d5c50"],
+    skin: ["#ffe3c9", "#f4bd94", "#d18f63", "#8c5536"],
   };
   const FIXED = { k: "#17181f", w: "#ffffff", x: "#3a3f4b" };
 
