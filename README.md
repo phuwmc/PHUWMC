@@ -60,6 +60,9 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 45. [Known limitations](#45-known-limitations)
 46. [Random challenges (`challenges.yml`)](#46-random-challenges-challengesyml)
 47. [Death messages (`death-messages.yml`)](#47-death-messages-death-messagesyml)
+48. [Menus (`menus.yml`, `/menu`)](#48-menus-menusyml-menu)
+49. [Hotbar HUD (`hud.yml`)](#49-hotbar-hud-hudyml)
+50. [PHUWMC Icons and the interface art](#50-phuwmc-icons-and-the-interface-art)
 
 ---
 
@@ -103,6 +106,7 @@ plugins/PHUWMC/
   announcements.yml  timed broadcasts
   challenges.yml  random event challenges (one at a time, first to finish wins)
   moderation-gui.yml  the /mod menus
+  menus.yml       /menu and every menu it opens; the shared look of all PHUWMC menus
   branding.yml    the PHUWMC colour palette (<primary>, <brand>...) used everywhere
   nametags.yml    rank tags and the player's name above their head
   sleep.yml       multiplayer sleep: how many must sleep, weather
@@ -971,14 +975,14 @@ Only `announcements.yml`, `hud.yml`, `holograms/<name>.json` and `resourcepack/p
 
 ## 30. HUD (`hud.yml`, `/hud`)
 
-Each player gets their own **sidebar**, **boss bars** and an optional always-on **action bar**, drawn for them, so placeholders show their own values.
+Each player gets their own **hotbar HUD** (see [Hotbar HUD](#49-hotbar-hud-hudyml)), **sidebar**, **boss bars** and an optional always-on **action bar**, drawn for them, so placeholders show their own values.
 
 - **Sidebar presets** (`sidebars:`): each has a title (one line, or frames that rotate), up to 15 lines, and optional `worlds` and `permission`. A player gets the first preset that matches them, so you can have one for the lobby and one for survival, or one for staff. No score numbers are shown on the right.
 - **The default sidebar** shows the server logo as its title, the rank's tag (its glyph, `%rank_prefix%`) and name, level and level bar, coins, playtime, team and players online. `%rank%` is the rank's *name*; `%rank_prefix%` is its tag.
 - **The logo in the sidebar:** `%logo%` in a sidebar title shows the logo at a size made for the sidebar (`%logo_hud%`, set by `logo.hud` in resourcepack.yml). It reaches up above the sidebar and down into its first line, which is why the default sidebar starts with an empty line.
 - **Boss bars** (`boss-bars:`): text, colour, style and progress. Progress can be a placeholder, e.g. `%xp_progress%` for level progress. The example ships switched off.
 - **Action bar** (`action-bar:`): a line above the hotbar, refreshed every 2 seconds. Switched off by default.
-- `/hud sidebar|bossbar|actionbar|all [on|off]` lets each player hide parts for themselves (remembered). `/hud title <player|all> <title> [| subtitle]` (`phuwmc.hud.admin`) shows a title.
+- `/hud hotbar|sidebar|bossbar|actionbar|all [on|off]` lets each player hide parts for themselves (remembered), and `/hud layout [name]` picks a hotbar HUD layout. `/hud title <player|all> <title> [| subtitle]` (`phuwmc.hud.admin`) shows a title.
 - The sidebar gives each player their own scoreboard, so vanilla scoreboard teams or objectives from datapacks don't show for players who have a sidebar.
 
 ## 31. NPCs with FancyNpcs
@@ -1289,11 +1293,14 @@ The exported pack is `phuwmcpack.zip`: put it in `plugins/PHUWMC/resourcepack/` 
 
 ### Glyph Library
 
-- **Two kinds of symbol**, both searchable and in the same five categories (Ranks & Status, Fantasy & RPG, Decorative, Currency & Economy, Miscellaneous), each with sub-categories such as crowns, staff, swords, runes, potions, borders, arrows, coins, shopping, hearts, warnings and social icons:
+- **The PHUWMC Icons** come first: 68 detailed 16×16 icons in seven categories (Player & Social, Economy & Rewards, Progression, Server & Navigation, Gameplay, Seasonal & Special, Interface). They are the icons the plugin's menus and hotbar HUD use. See [PHUWMC Icons and the interface art](#50-phuwmc-icons-and-the-interface-art).
+- **Preview where it will be seen:** the detail panel shows the selected glyph on a chat, menu, tooltip or light background, and at its real size next to text for GUI scale 1 to 4.
+- **Your pack in one place:** **Open my pack ZIP** (Pack & conflicts) loads the `phuwmcpack.zip` your server uses now, with every glyph keeping its name and character. **Select shown** picks everything in view that isn't in the pack yet, and **Generate phuwmcpack.zip** builds the pack: font definitions, textures and `phuwmc-glyphs.json`, with no JSON to edit.
+- **Two more kinds of symbol**, both searchable and in five more categories (Ranks & Status, Fantasy & RPG, Decorative, Currency & Economy, Miscellaneous), each with sub-categories such as crowns, staff, swords, runes, potions, borders, arrows, coins, shopping, hearts, warnings and social icons:
   - **383 pixel glyphs** (232 original designs plus colour variants, mostly 8×8, with 9×9 coins and badges like VIP, MVP, OWNER, ADMIN). These go into the resource pack, so players need the pack to see them.
   - **734 Unicode symbols** (★ ⚔ ❤ ➜ ⛃ …) that Minecraft's own font draws, marked "no pack needed". Copy and paste them anywhere.
 - **Previews, copy and favourites:** a large preview, buttons to copy the symbol, `<glyph:name>`, `:name:` or the pack character, and a star to favourite. Favourites are shared by every tool.
-- **Add to pack:** pick one or many and add them to your Rank Studio project, then export the pack there as usual. The library shows which glyphs are already in the pack and their character (U+E0xx).
+- **Add to pack:** pick one or many and add them to your pack (the Rank Studio project), then generate the pack here or export it in Rank Studio. The library shows which glyphs are already in the pack and their character (U+E0xx).
 - **No clashes:** characters are given out by Rank Studio's allocator, which skips every character already used and stays inside the private-use area (U+E000–U+F8FF). **Pack & conflicts** lists your pack's characters, and **Import pack ZIP** checks another PHUWMC pack against your project, with one-click fixes for clashing characters or names.
 - **Create your own:** draw in a pixel editor (8×8, 9×9, 16×9 or 16×16; pencil, eraser, fill, picker, mirror, undo) or upload a PNG (scaled down if needed), with a live chat preview. They go into **My glyphs**, can be added to the pack, and can be exported or imported as a file.
 - **Also inside the other tools:** Rank Studio has a **Glyph Library** button (adds the glyph to the project; with a text layer selected it can insert `:name:`), and the Hologram Animator's **Glyph** and **Symbols** buttons insert into hologram text (a glyph not yet in the pack can be added in one click).
@@ -1380,6 +1387,11 @@ animations:
 |---|---|---|
 | `/phuwmc` | Help | everyone |
 | `/phuwmc info` | Version and module status | `phuwmc.info` |
+| `/menu [name]` (`/menus`, `/gui`) | The server menu, or one menu by name | `phuwmc.menu` |
+| `/profile [player]` | Your profile, or an online player's | `phuwmc.menu` |
+| `/settings` | Your HUD, visibility and teleport settings | `phuwmc.menu` |
+| `/hud hotbar\|sidebar\|bossbar\|actionbar\|all [on\|off]` | Show or hide parts of your HUD | `phuwmc.hud` |
+| `/hud layout [name]` | Pick a hotbar HUD layout | `phuwmc.hud` |
 | `/phuwmc reload [module]` | Reload everything, or one module | `phuwmc.reload` |
 | `/phuwmc parse <text>` | Show text with its placeholders filled in | `phuwmc.info` |
 | `/phuwmc integrations [player \| x y z [world]]` | What PHUWMC does with WorldGuard, nightcore, PlaceholderAPI, FancyNpcs and DiscordSRV; regions at a spot; a balance read through nightcore | `phuwmc.info` |
@@ -1457,6 +1469,7 @@ animations:
 |---|---|---|
 | `phuwmc.admin` | op | All management nodes below |
 | `phuwmc.reload`, `phuwmc.info` | op | `/phuwmc reload`, `/phuwmc info` |
+| `phuwmc.menu` | everyone | `/menu`, `/profile`, `/settings`. Each button still needs its feature's own permission |
 | `phuwmc.rank.list`, `phuwmc.rank.view` | everyone | List ranks, view a player's rank |
 | `phuwmc.rank.set` | op | Set and remove ranks (players are also limited by `can-manage`) |
 | `phuwmc.rank.reload` | op | `/rank reload` |
@@ -1750,6 +1763,12 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] With WorldGuard: an ambient sound with `region: <id>` plays only inside that region.
 - [ ] With nightcore and a NightExpress plugin (e.g. ExcellentShop): set an item's currency to `phuwmc_coins`, buy it, and `/coins` goes down by the price; with too few coins the purchase is refused.
 - [ ] The sidebar looks right (title animates, your coins and level are yours); `/hud sidebar off` hides it and it stays hidden after rejoining.
+- [ ] **Menus:** `/menu` opens with PHUWMC's own window (dark, red header, the title in white, slots lined up with the items). The buttons are the PHUWMC Icons, not Minecraft items. Hovering a button shows its name and lore. Back, Close and every button work.
+- [ ] If the window is a pixel or two off the items, or the "Inventory" label shows through, send a screenshot: the picture's offsets are two numbers in the plugin.
+- [ ] `/mod` and a grave open with the same window.
+- [ ] **Hotbar HUD:** coins sit left of the hotbar and the level and XP bar right of it, level with the hotbar, clear of the off-hand slot; the rotating panel sits one line above. Numbers are readable and the panels have a dark backdrop. `/hud layout minimal` and `/hud layout strip` change it; `/hud hotbar` hides it.
+- [ ] A teleport countdown or other action bar message still appears above the hotbar while the HUD is showing.
+- [ ] **PHUWMC Icons** look sharp in a menu title and in chat (`:icon_home:` after adding it to your pack in the Glyph Library) at your GUI scale.
 - [ ] After a restart, other players show as their faces on your locator bar (not dots).
 - [ ] The tab list shows the server logo above PHUWMC (adjust `logo.height`, `ascent` and `space-lines` in resourcepack.yml if it overlaps).
 - [ ] The sidebar title shows the server logo, and the rank line shows the rank's glyph (adjust `logo.hud` in resourcepack.yml if the logo overlaps).
@@ -1781,6 +1800,12 @@ Please go through this list on a test server (or a copy of your world) before us
 - **Per-player text only in animated holograms, and it costs entities.** Normal holograms show the same text to everyone. In animated holograms, "each player sees their own copy" gives every nearby player their own text entity (hidden from everyone else), which is fine for a few holograms at spawn but not for hundreds.
 - **Items and blocks can't fade.** Minecraft only has opacity for text, so fade and keyframe opacity only affect text elements.
 - **Click boxes don't rotate or move with animations.** Minecraft's click areas are upright boxes at the element's position.
+- **Menus and the hotbar HUD look their best only with PHUWMC's interface art.** It travels with the resource pack. Without it a player still gets every menu, as a normal chest window with Minecraft items, and no hotbar HUD. How the window, the icon items and the HUD look in a real game client has not been checked yet (CI has no game client); see the checklist.
+- **The hotbar HUD is drawn on the action bar line.** PHUWMC's own action bar messages are shown with it. An action bar message from Minecraft itself or another plugin shows until the HUD's next redraw (up to a second), then the HUD replaces it.
+- **The hotbar HUD is measured from the middle of the screen**, which is where Minecraft draws the hotbar. It can sit beside or above the hotbar; it can't be pinned to a screen corner, because the server is never told how wide a player's screen is.
+- **HUD text has its own small font** with letters, digits and common punctuation. Other characters show as `?`.
+- **PHUWMC Icons are 16×16 shown 8 pixels tall.** They are pixel-exact at GUI scale 2 and 4. At GUI scale 1 and 3 some of their lines look uneven.
+- **Menu lists show online data.** The players list and profiles are for online players; the leaderboards update once a minute.
 - **Disabled modules keep their commands until a restart.** Paper registers commands at startup. The commands still answer, but they say the feature is off.
 - **Wildcard permissions** (`*` or `plugin.*`) aren't supported in `ranks.yml`. List nodes individually, or use a plugin's own parent node (like `phuwmc.admin`).
 - **Players without the resource pack see boxes** instead of textures in the tab list and nametags, which look the same for every viewer. The pack is required by default for this reason.
@@ -1848,3 +1873,102 @@ PHUWMC replaces Minecraft's death messages with its own. There is still exactly 
 - **Formatting:** MiniMessage colours, HEX (`<#FF5555>`), gradients, ordinary Unicode (☠ ⚔ ❄) and pack glyphs (`:skull:` or `<glyph:skull>`). If someone online has no resource pack, they get the same message with glyphs.yml symbols instead of pack glyphs.
 - Vanished staff still die quietly, and the `show_death_messages` gamerule still turns all of them off.
 - `/deathmessages test <category|all> [killer]` shows a message to you only. `/deathmessages list` lists the categories. `/deathmessages reload` (or `/phuwmc reload deathmessages`) applies edits with no restart.
+
+## 48. Menus (`menus.yml`, `/menu`)
+
+`/menu` opens the server menu: one place to reach everything, with every value the player's real one.
+
+| Menu | What it shows | Opens from |
+|---|---|---|
+| `main` | Your head with level, coins, playtime and team, and a button per feature | `/menu` |
+| `profile` | Rank, first join, team, level and XP, coins, playtime, rules; for another player also Message, Teleport request and Pay | `/profile [player]`, the players list |
+| `stats` | Playtime, level, coins, kills, deaths, distance, fish | profile, main |
+| `ranks` | Every rank, highest first; yours is the enchanted book | main |
+| `coins` | Balance, pay, richest players, how to earn | main |
+| `rewards` | What pays coins and XP: playing, levels, chat, the rules, challenges, voting, Discord | main |
+| `teams` | Your team, create/invite/accept/leave, teleport, all teams, top teams | main |
+| `leaderboards`, `top-coins`, `top-levels`, `top-playtime`, `top-teams` | The top 10 of each, as player heads | main |
+| `travel` | Spawn, homes, /back, teleport to a player or teammate, AFK Pool, graves | main |
+| `homes` | Your homes: click to go, right-click to delete, a button to set one | travel, main |
+| `players` | Everyone online, by rank; a click opens their profile | travel, server |
+| `settings` | Hotbar HUD, sidebar, boss bars, hide players, teleport requests, AFK, the resource pack | `/settings`, main |
+| `server` | Players online, version, TPS, Discord, rules, help | main |
+| `rules` | The rules from rules.yml, and Read and accept | main |
+| `help` | The commands, grouped by what they do | main |
+| `afk` | The AFK Pool, your AFK status | main |
+| `challenges` | The running challenge and its time left | main |
+| Staff | Opens `/mod` (only for `phuwmc.moderation.gui`) | main |
+
+There is no cosmetics menu: the plugin has no cosmetics yet, and a button that did nothing would be worse than none.
+
+**How the menus stay honest**
+- A button is left out when its module is off, when the player lacks its permission, or when it runs a command the server doesn't have (the Voting button needs a `/vote` command, for example CustomVoting's).
+- A click checks the permission again, and then runs the same command a player would type, so the menu can never do more than the command.
+- `menus.yml` is checked when it loads: a button that opens a menu that doesn't exist is reported.
+
+**One look for every menu.** `/menu`, `/mod` and graves all get the same window:
+- With PHUWMC's interface art, the window is PHUWMC's own (dark, red header, white title) and buttons are the PHUWMC Icons.
+- Without it, the window is the normal chest with a glass frame (`theme.filler`) and Minecraft items (`material`). Glyphs in text fall back to the plain symbols in glyphs.yml.
+- `theme.background: false` switches the drawn window off for everyone.
+
+**Editing.** Each menu in `menus.yml` is a title, a number of rows and buttons. The file's header explains every setting. The short version:
+
+```yaml
+menus:
+  main:
+    title: "<bold>PHUWMC</bold> Menu"
+    glyph: icon_compass
+    rows: 6
+    items:
+      homes:
+        slot: 20                 # 0 = top left, 9 per row
+        icon: icon_home          # the PHUWMC Icon shown as the item
+        material: RED_BED        # the item for players without the interface art
+        module: homes            # hidden when that module is off
+        name: "<primary><bold>Homes"
+        lore: ["<gray>You have <white>%homes%</white> of <white>%homes_limit%</white> homes."]
+        click: ["menu homes"]    # menu, back, close, command, run, suggest, message, console, refresh
+```
+
+- The bottom row is kept for **Back**, **Close** and the page buttons, which every menu gets by itself.
+- A menu you don't have in your file uses the built-in one, so new menus in an update appear without editing. `enabled: false` removes one.
+- Open menus redraw their values every `theme.refresh-seconds`.
+- New placeholders for menus (they work in any PHUWMC text): `%first_join%`, `%homes%`, `%homes_limit%`, `%stat_deaths%`, `%stat_player_kills%`, `%stat_mob_kills%`, `%stat_distance%`, `%stat_jumps%`, `%stat_fish%`, `%hud_hotbar%`, `%hud_sidebar%`, `%hud_bossbar%`, `%hud_actionbar%` (on/off) and `%hud_layout%`.
+
+## 49. Hotbar HUD (`hud.yml`)
+
+Small panels beside and above the hotbar: coins on the left, level and XP bar on the right, and one line above that takes turns showing playtime, players online, your team, the running challenge and AFK.
+
+- **It is drawn with PHUWMC's interface art**, so it has its own icons, panels and progress bar and is not a scoreboard. Only players who have the art see it.
+- **Layouts** (`hotbar-hud.layouts`): `classic`, `minimal` (coins and level, no panels) and `strip` (one row above the hotbar). Players choose with `/hud layout <name>` and switch the HUD with `/hud hotbar`; both are remembered. Add your own layouts in `hud.yml`.
+- **A panel** has an `anchor` (left or right of the hotbar, or center), a `row` (0 = level with the hotbar, 1 and 2 above), an `offset` in pixels, an `icon` (any PHUWMC Icon), `text` with placeholders, a `color`, an optional `bar` (`%xp_progress%`) and `backdrop`. `show-if`, `permission` and `worlds` decide who sees it and when. `cycle:` gives a panel several faces that take turns; a face with nothing to show (no team, no challenge) is skipped.
+- **Not everything at once:** the default shows two values all the time and rotates the rest through one panel.
+- `hotbar-hud.update-interval-ticks` is how often it redraws (20 = once a second, at most 40).
+- It hides in Spectator mode, where there is no hotbar.
+- **How it works:** the HUD is one line of action bar text. Spacing characters move each panel sideways from the middle of the screen, and three fonts with a lowered baseline (`phuwmc:hud0` to `hud2`) put the rows beside and above the hotbar. Every panel moves back by exactly as much as it moved out, so the line has no width and a real action bar message still appears centred.
+
+## 50. PHUWMC Icons and the interface art
+
+**The PHUWMC Icons** are 68 original icons, 16×16, in seven categories:
+
+| Category | Icons |
+|---|---|
+| Player & Social | profile, friends, team, party, player settings, online, statistics, chat, mail |
+| Economy & Rewards | gold coin, silver coin, currency, treasure chest, shop, rewards, daily rewards, voting |
+| Progression | XP, level, level up, achievement, trophy, challenge, quest, leaderboard |
+| Server & Navigation | home, spawn, compass, teleport, world, warps, settings, information, help, rules |
+| Gameplay | sword, pickaxe, diamond, emerald, heart, shield, armour, fishing, mining, farming |
+| Seasonal & Special | Christmas, Halloween, Easter, Valentine's Day, Pride, birthday, sale, special event |
+| Interface | playtime, AFK, AFK Pool, back, next, close, confirm, rank, patron, staff, vanish, notifications, locked, grave, cosmetics |
+
+- **One name everywhere.** An icon's id (`icon_home`) is its texture's file name, its name in text (`:icon_home:`, `<glyph:icon_home>`), its name in the Studio, and the `icon:` of a menu button or HUD panel.
+- **Where they are kept.** `studio/glyph-art/icons.src.js` is the original artwork (flat colours on a 14×14 grid). `node studio/glyph-art/build.js` shades and outlines every icon the same way and writes the Minecraft-ready PNGs (`studio/assets/glyphs/icons/`), the Glyph Library's data, `studio/spec/glyph-registry.json` (every glyph in the Library) and the copies inside the plugin. `studio/glyph-art/README.md` explains how to draw one. CI fails if the generated files don't match the art.
+- **They show 8 pixels tall**, like the 8×8 glyphs, so they sit on a line of text with twice the detail.
+
+**The interface art** is what the plugin adds to the pack for its menus and HUD: the icons as a font and as items, the menu window and the HUD's fonts. It is separate from your glyphs:
+- It lives in PHUWMC's own files (`assets/phuwmc/font/ui.json`, `hud0-2.json`, `items/ui/`, `textures/font/ui/`), so your font (`phuwmc:ranks`) and your `phuwmcpack.zip` are never changed.
+- **Self-hosting:** it is added to what PHUWMC sends, like the logo. Nothing to do.
+- **Your host sends the pack (Minehut, `hosting.url`):** it travels in the second pack PHUWMC serves (the one that carries the locator faces), or run `/resourcepack combine` and upload `resourcepack/upload/phuwmc-combined.zip`, which has everything in one file. After a plugin update that changes the art, combine and upload again; until then PHUWMC says so in the console and uses the plain look.
+- A glyph in your own pack with the same name as an icon wins in text.
+- `phuwmc-interface: false` in `resourcepack.yml` keeps it out of the pack.
+- You do **not** need to add the icons to your pack in the Studio for the menus to use them. Add them there when you want them in your own font, for example to use `:icon_home:` in chat for players who only have your host's pack.

@@ -200,6 +200,11 @@ NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/chal
 cat challenge-bot.json 2>/dev/null
 echo "::endgroup::"
 
+echo "::group::Menus and the hotbar HUD (menu-bot.js)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node "$ROOT/.github/scripts/menu-bot.js" "$SERVER/menu-bot.json" || echo "menu bot exited with $?"
+cat menu-bot.json 2>/dev/null | head -c 60000
+echo "::endgroup::"
+
 kill "$SERVER_PID" 2>/dev/null; sleep 5; kill -9 "$SERVER_PID" 2>/dev/null || true
 echo "::group::Bot log"; cat bot-log.json 2>/dev/null; echo "::endgroup::"
 echo "::group::Bot server console after the restart"; cat "$LOG2" 2>/dev/null; echo "::endgroup::"
@@ -495,6 +500,50 @@ check(ch.get("denied") is True, "a Guest is refused /challenge start, stop and r
 check(ch.get("autoStarted") is True, "a challenge starts on its own after the configured delay")
 check(ch.get("timedOut") is True, "a challenge nobody finishes says it ended with no winner")
 check(ch.get("commandRan") is True or "won the command reward" in log2, "a command reward runs once, as console, for the winner")
+# ---- Menus and the hotbar HUD (menu-bot.js) ----
+try:
+    mb_ = json.load(open("menu-bot.json"))
+except Exception as e:
+    mb_ = {"errors": ["no menu-bot.json: %s" % e], "plain": {}, "artist": {}}
+MP, MA = mb_.get("plain") or {}, mb_.get("artist") or {}
+def items(snap):
+    return (snap or {}).get("items") or {}
+def has(snap, text):
+    return any(text in v for v in items(snap).values())
+def pua(text):
+    return any(0xE000 <= ord(ch) <= 0xF8FF for ch in text or "")
+check(not mb_.get("errors"), "the menu bots ran without errors " + str(mb_.get("errors")))
+main = MP.get("main") or {}
+check("PHUWMC" in main.get("title", "") and "Menu" in main.get("title", ""), "/menu opens the main menu")
+check(not pua(main.get("title", "")) and not pua(" ".join(items(main).values())), "a player without the pack gets no private-use characters in a menu (plain symbols instead)")
+check(all(has(main, t) for t in ("Travel", "Homes", "Teams", "Ranks", "Leaderboards", "Rewards", "Coins", "Statistics", "Rules", "Help", "Server", "Settings")), "the main menu has a button for each feature")
+check("Plain" in items(main).get("4", "") and re.search(r"Coins [45]0", items(main).get("4", "")) is not None, "the profile button shows the viewer's own name and coins")
+check("stained_glass_pane" in ((main.get("raw") or {}).get("0") or ""), "without the pack, the menu is framed with glass panes")
+check(not has(main, "Staff"), "the Staff button is hidden from a Guest")
+check("Travel" in (MP.get("travel") or {}).get("title", "") and has(MP.get("travel"), "Spawn") and has(MP.get("travel"), "Back"), "a button opens its menu, which has a Back button")
+check("Menu" in (MP.get("backToMain") or {}).get("title", ""), "Back returns to the menu you came from")
+check("Richest" in (MP.get("richest") or {}).get("title", "") and has(MP.get("richest"), "#1") and has(MP.get("richest"), "Artist"), "the coins leaderboard lists real balances (Artist first)")
+check(has(MP.get("sidebarOff"), "Now off") and has(MP.get("sidebarOn"), "Now on"), "a settings toggle runs its command and the menu shows the new state")
+check("Artist" in (MP.get("profileOther") or {}).get("title", "") and has(MP.get("profileOther"), "Message") and not has(MP.get("profileOther"), "Statistics"), "/profile <player> shows that player, with the buttons for someone else")
+check(has(MP.get("profileSelf"), "Statistics") and not has(MP.get("profileSelf"), "Message"), "your own profile has your buttons, not Message or Pay")
+check("Statistics" in (MP.get("stats") or {}).get("title", "") and has(MP.get("stats"), "Deaths"), "the statistics menu opens from the profile")
+check(len(items(MP.get("rules"))) >= 3 and has(MP.get("rules"), "Read and accept"), "the rules menu lists the rules from rules.yml")
+check(has(MP.get("ranks"), "Admin") and has(MP.get("ranks"), "Guest"), "the ranks menu lists the server's ranks")
+check(has(MP.get("players"), "Artist") and "Artist" in (MP.get("playerProfile") or {}).get("title", ""), "the players list opens a player's profile")
+check(has(MP.get("homes"), "base"), "the homes menu lists the player's homes")
+check(any("no menu called" in m for m in MP.get("unknown") or []), "/menu <unknown> says there is no such menu")
+check((MP.get("spawnClick") or {}).get("closed") is True, "a command button closes the menu and runs its command (/spawn)")
+check((MP.get("hud") or {}).get("bars") == 0, "a player without PHUWMC's interface art gets no hotbar HUD")
+am = MA.get("main") or {}
+check("\ue706" in am.get("rawTitle", "").lower() or "" in am.get("rawTitle", ""), "with the pack, the menu's title draws PHUWMC's window (the 6-row background)")
+check("phuwmc:ui" in am.get("rawTitle", ""), "the window is drawn in PHUWMC's interface font")
+check("0" not in items(am) and "phuwmc:ui/icon_teleport" in ((am.get("raw") or {}).get("19") or ""), "with the pack there is no glass frame and buttons are the PHUWMC Icons (item models)")
+check(MA.get("hudBars", 0) >= 2, "with the pack, the hotbar HUD is drawn on the action bar (font phuwmc:hud0)")
+check(re.search(r"1,2[56]0", MA.get("hudSample", "")) is not None and "Lv 1" in MA.get("hudSample", ""), "the hotbar HUD shows the player's real coins and level")
+check(any("minimal" in m for m in MA.get("layoutMessages") or []) and "Lv" not in MA.get("minimalSample", "Lv"), "/hud layout switches the layout")
+check(any("no layout called" in m for m in MA.get("layoutUnknown") or []), "/hud layout <unknown> lists the layouts")
+check(MA.get("barsAfterOff", 9) == 0 and MA.get("barsAfterOn", 0) >= 1, "/hud hotbar switches the hotbar HUD off and on")
+check("Only players" in (mb_.get("console") or ""), "/menu from the console says it is for players")
 try:
     dm = json.load(open("death-bot.json"))
 except Exception as e:

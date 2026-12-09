@@ -1,0 +1,194 @@
+// The server menus (menus.yml) and the hotbar HUD (hud.yml), played by bots on the CI server.
+//   node menu-bot.js <out.json>
+// Plain never answers the resource pack request, so it gets the fallback look: Minecraft items, the
+// glass frame, no hotbar HUD. Artist loads the pack, so it gets PHUWMC's window (drawn through the
+// title), the icon items and the hotbar HUD on the action bar.
+const mineflayer = require("mineflayer");
+const fs = require("fs");
+const net = require("net");
+
+const OUT = process.argv[2];
+const result = { errors: [], plain: {}, artist: {}, players: {} };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const NOT_TEXT = new Set(["string", "compound", "list", "byte", "int", "short", "long", "float", "double", "end"]);
+function deepText(o, out = []) {
+  if (o === null || o === undefined) return out;
+  if (typeof o === "string") {
+    if (!NOT_TEXT.has(o) && !/^#[0-9a-fA-F]{6}$/.test(o) && !/^[a-z_]+$/.test(o)) {
+      try { const j = JSON.parse(o); if (typeof j === "object") return deepText(j, out); } catch (e) { /* plain */ }
+      out.push(o);
+    }
+    return out;
+  }
+  if (Array.isArray(o)) { o.forEach((x) => deepText(x, out)); return out; }
+  if (typeof o === "object") for (const [k, v] of Object.entries(o)) { if (!["color", "font", "type", "insertion"].includes(k)) deepText(v, out); }
+  return out;
+}
+// A menu as the client got it: title text, the raw title (fonts included) and every item's text and raw data.
+function snapshot(window) {
+  const items = {}, raw = {};
+  window.slots.forEach((it, i) => {
+    if (it && i < window.inventoryStart) { items[i] = deepText([it.customName, it.components, it.nbt]).join(""); raw[i] = it.name + " " + JSON.stringify(it.components || it.nbt || ""); }
+  });
+  return { title: deepText(window.title).join(""), rawTitle: JSON.stringify(window.title), items, raw };
+}
+function nextWindow(bot, ms = 5000) {
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(null), ms);
+    bot.once("windowOpen", (w) => { clearTimeout(t); setTimeout(() => resolve(w), 700); });
+  });
+}
+function rcon(command) {
+  return new Promise((resolve) => {
+    const sock = net.connect(25576, "127.0.0.1");
+    const packet = (id, type, body) => { const b = Buffer.from(body, "utf8"); const buf = Buffer.alloc(14 + b.length); buf.writeInt32LE(10 + b.length, 0); buf.writeInt32LE(id, 4); buf.writeInt32LE(type, 8); b.copy(buf, 12); return buf; };
+    let got = Buffer.alloc(0), authed = false;
+    const done = (v) => { try { sock.destroy(); } catch (e) { /* closed */ } resolve(v == null ? "" : String(v).replace(/§./g, "")); };
+    setTimeout(() => done(""), 8000);
+    sock.on("connect", () => sock.write(packet(1, 3, "bottest")));
+    sock.on("data", (d) => {
+      got = Buffer.concat([got, d]);
+      while (got.length >= 4 && got.length >= got.readInt32LE(0) + 4) {
+        const len = got.readInt32LE(0), id = got.readInt32LE(4), body = got.slice(12, 4 + len - 2).toString("utf8");
+        got = got.slice(4 + len);
+        if (!authed) { if (id === -1) return done(""); authed = true; sock.write(packet(2, 2, command)); } else return done(body);
+      }
+    });
+    sock.on("error", (e) => { result.errors.push("rcon: " + e.message); done(""); });
+  });
+}
+function join(name, acceptPack) {
+  return new Promise((resolve) => {
+    const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline", version: process.env.BOT_VERSION || "1.21.4", hideErrors: false });
+    const rec = (result.players[name] = { messages: [], actionbars: [], rawBars: [] });
+    bot.once("login", () => { bot.physicsEnabled = false; });
+    if (acceptPack) {
+      bot._client.on("add_resource_pack", (p) => {
+        const status = (code) => bot._client.write("resource_pack_receive", { uuid: p.uuid, result: code });
+        status(3); status(4); status(0);
+      });
+    }
+    const write = bot._client.write.bind(bot._client);
+    bot._client.write = (n, data) => { if (n === "position" || n === "position_look" || n === "look" || n === "flying") return; write(n, data); };
+    bot._client.on("packet", (data, meta) => {
+      if (meta.name === "action_bar" || meta.name === "set_action_bar_text" || (meta.name === "system_chat" && (data.isActionBar || data.overlay))) {
+        rec.actionbars.push(deepText(data).join(""));
+        rec.rawBars.push(JSON.stringify(data));
+      }
+    });
+    bot.on("messagestr", (msg, position) => { if (position !== "game_info") rec.messages.push(msg); });
+    bot.on("kicked", (r) => { rec.kicked = typeof r === "string" ? r : JSON.stringify(r); });
+    bot.on("error", (e) => result.errors.push(name + " error: " + e.message));
+    bot.once("spawn", () => resolve(bot));
+    setTimeout(() => resolve(bot), 20000);
+  });
+}
+// Runs a command that should open a menu; returns its snapshot (or null).
+async function openWith(bot, command) {
+  const w = nextWindow(bot);
+  bot.chat(command);
+  const win = await w;
+  return win ? snapshot(win) : null;
+}
+// Clicks the first item whose text contains `text`; returns the menu that opens (or the same menu redrawn).
+async function click(bot, text, expectNew = true, button = 0) {
+  const win = bot.currentWindow;
+  if (!win) return { missing: text, reason: "no menu open" };
+  const snap = snapshot(win);
+  const slot = Object.keys(snap.items).find((k) => snap.items[k].includes(text));
+  if (slot === undefined) return { missing: text, menu: snap.items };
+  const w = expectNew ? nextWindow(bot) : null;
+  try { await bot.clickWindow(Number(slot), button, 0); } catch (e) { return { error: text + ": " + e.message }; }
+  if (expectNew) { const next = await w; return next ? snapshot(next) : { closed: true }; }
+  await sleep(900);
+  return bot.currentWindow ? snapshot(bot.currentWindow) : { closed: true };
+}
+function close(bot) { try { if (bot.currentWindow) bot.closeWindow(bot.currentWindow); } catch (e) { /* gone */ } }
+
+function finish(bots) {
+  try { fs.writeFileSync(OUT, JSON.stringify(result, null, 2)); } catch (e) { /* the shell reports a missing file */ }
+  for (const b of bots) { try { b.quit(); } catch (e) { /* gone */ } }
+  setTimeout(() => process.exit(0), 300);
+}
+
+(async () => {
+  const bots = [];
+  try {
+    const plain = await join("Plain", false);
+    bots.push(plain);
+    const artist = await join("Artist", true);
+    bots.push(artist);
+    await sleep(2500);
+    const started = Date.now();
+    result.give = await rcon("givecoins Artist 1250");
+    result.give2 = await rcon("givecoins Plain 40");
+    const P = result.plain, A = result.artist;
+
+    // ---- Plain: the fallback look, navigation, lists, toggles ----
+    P.main = await openWith(plain, "/menu");
+    P.travel = await click(plain, "Travel");
+    P.backToMain = await click(plain, "Return to the last menu");
+    close(plain); await sleep(500);
+    P.settings = await openWith(plain, "/settings");
+    P.sidebarOff = await click(plain, "Sidebar", false);
+    P.sidebarOn = await click(plain, "Sidebar", false);
+    close(plain); await sleep(500);
+    P.profileOther = await openWith(plain, "/profile Artist");
+    close(plain); await sleep(500);
+    P.profileSelf = await openWith(plain, "/profile");
+    P.stats = await click(plain, "Statistics");
+    close(plain); await sleep(500);
+    P.rules = await openWith(plain, "/menu rules");
+    close(plain); await sleep(500);
+    P.ranks = await openWith(plain, "/menu ranks");
+    close(plain); await sleep(500);
+    P.players = await openWith(plain, "/menu players");
+    P.playerProfile = await click(plain, "Artist");
+    close(plain); await sleep(500);
+    plain.chat("/home set base"); await sleep(1500);
+    P.homes = await openWith(plain, "/menu homes");
+    close(plain); await sleep(500);
+    const before = result.players.Plain.messages.length;
+    plain.chat("/menu nosuchmenu"); await sleep(1200);
+    P.unknown = result.players.Plain.messages.slice(before);
+    // A click on Spawn closes the menu and runs /spawn.
+    P.travel2 = await openWith(plain, "/menu travel");
+    const b2 = result.players.Plain.messages.length;
+    P.spawnClick = await click(plain, "Spawn", false);
+    await sleep(1500);
+    P.afterSpawn = result.players.Plain.messages.slice(b2);
+    P.hud = { bars: result.players.Plain.rawBars.filter((b) => b.includes("phuwmc:hud")).length };
+
+    // ---- Artist: PHUWMC's window, icon items, the hotbar HUD ----
+    A.main = await openWith(artist, "/menu");
+    A.travel = await click(artist, "Travel");
+    close(artist); await sleep(500);
+    await sleep(2500);
+    const bars = result.players.Artist.rawBars;
+    A.hudBars = bars.filter((b) => b.includes("phuwmc:hud0")).length;
+    A.hudSample = bars.filter((b) => b.includes("phuwmc:hud0")).slice(-1)[0] || "";
+    A.hudText = result.players.Artist.actionbars.slice(-1)[0] || "";
+    const m0 = result.players.Artist.messages.length;
+    artist.chat("/hud layout minimal"); await sleep(2500);
+    A.layoutMessages = result.players.Artist.messages.slice(m0);
+    A.minimalSample = result.players.Artist.rawBars.slice(-1)[0] || "";
+    artist.chat("/hud layout nosuch"); await sleep(800);
+    A.layoutUnknown = result.players.Artist.messages.slice(m0);
+    artist.chat("/hud hotbar off"); await sleep(1500);
+    const n1 = result.players.Artist.rawBars.filter((b) => b.includes("phuwmc:hud")).length;
+    await sleep(3000);
+    A.barsAfterOff = result.players.Artist.rawBars.filter((b) => b.includes("phuwmc:hud")).length - n1;
+    artist.chat("/hud hotbar on"); await sleep(2500);
+    A.barsAfterOn = result.players.Artist.rawBars.filter((b) => b.includes("phuwmc:hud")).length - n1;
+    result.console = await rcon("menu");
+    // The leaderboards are read from the database once a minute: wait until the new balances are in.
+    while (Date.now() - started < 75000) await sleep(1000);
+    P.leaderboardsMain = await openWith(plain, "/menu");
+    P.leaderboards = await click(plain, "Leaderboards");
+    P.richest = await click(plain, "Richest");
+  } catch (e) {
+    result.errors.push("run: " + (e && e.stack || e));
+  }
+  finish(bots);
+})();

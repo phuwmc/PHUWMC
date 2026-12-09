@@ -121,11 +121,16 @@ public final class GlyphsCommand extends CoreCommand {
         out.put("Ranks and tags", new ArrayList<>());
         out.put("Added by PHUWMC", new ArrayList<>());
         out.put("Icons", new ArrayList<>());
+        out.put("PHUWMC Icons", new ArrayList<>());
         for (String name : new TreeMap<String, Boolean>(names.stream().collect(java.util.stream.Collectors.toMap(n -> n, n -> true))).keySet()) {
             if (!filter.isEmpty() && !name.contains(filter)) {
                 continue;
             }
-            String group = rankGlyphs.contains(name) ? "Ranks and tags" : (name.equals("logo") || name.equals(ResourcePackModule.HUD_LOGO)) ? "Added by PHUWMC" : "Icons";
+            // The icon set of PHUWMC's own interface font (menus, the hotbar HUD) is listed apart from the owner's glyphs.
+            Glyphs.Glyph glyph = Glyphs.all().get(name);
+            boolean own = glyph != null && glyph.font().equals(com.phuwmc.core.core.ui.Ui.FONT);
+            String group = rankGlyphs.contains(name) ? "Ranks and tags" : (name.equals("logo") || name.equals(ResourcePackModule.HUD_LOGO)) ? "Added by PHUWMC"
+                    : own ? "PHUWMC Icons" : "Icons";
             out.get(group).add(name);
         }
         return out;

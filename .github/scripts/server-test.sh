@@ -554,7 +554,7 @@ check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "brandin
 check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
 check "grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the PHUWMC red (#ED1C43) from branding.yml"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud studiolink challenges deathmessages; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud studiolink challenges deathmessages menus; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -611,10 +611,15 @@ check "grep -qE \"uses resource pack format 9[0-9]\" '$LOG'" "the server's real 
 check "grep -q 'exit 0' served-validate.txt && grep -q 'errors=0' served-validate.txt" "an independent check of the pack players download finds no errors (format, fonts, images, glyph names)"
 check "[ \"\$(sha1sum current.zip | cut -d' ' -f1)\" = '$PACK_SHA' ]" "/phuwmcpack.zip on the pack server is the current version"
 check "unzip -l served.zip | grep -q 'assets/phuwmc/textures/font/phuwmc_extra_logo.png' && unzip -p served.zip assets/phuwmc/font/ranks.json | grep -q 'phuwmc_extra_logo.png' && unzip -l served.zip | grep -q 'admin.png'" "the served pack holds the logo texture and its glyph, next to the pack's own"
+check "unzip -l served.zip | grep -q 'assets/phuwmc/font/ui.json' && unzip -l served.zip | grep -q 'assets/phuwmc/font/hud0.json' && unzip -l served.zip | grep -q 'assets/phuwmc/textures/font/ui/icon_home.png' && unzip -p served.zip assets/phuwmc/items/ui/icon_home.json | grep -q 'phuwmc:item/ui/icon_home' && unzip -l served.zip | grep -q 'assets/phuwmc/textures/font/ui/menu_6.png'" "the served pack holds PHUWMC's interface art: the icon font and items, the menu window and the HUD fonts"
+check "unzip -p served.zip assets/phuwmc/font/ranks.json | grep -vq 'font/ui/'" "the interface art is in PHUWMC's own fonts; the owner's font file is not touched by it"
+check "unzip -l combined.zip | grep -q 'assets/phuwmc/font/ui.json'" "/resourcepack combine includes the interface art for hosts that send the pack themselves"
 check "grep -q 'Logo: plugins/PHUWMC/icons/server-icon.png is in the pack as %logo%' '$LOG' && grep -q '%logo%' plugins/PHUWMC/tab.yml" "the logo is made from the server icon, and the tab header starts with %logo%"
 check "grep -q 'Logo:.*in the pack' '$OUT5'" "/resourcepack check says the logo is in the pack players get"
 check "grep -q '%logo% and %logo_hud% are empty: hosting.mode is url' '$LOG'" "when the logo can't be shown, the console says why"
-check "grep -q 'Glyphs (36) from the resource pack' '$OUT6'" "/glyphs lists every glyph from the pack's registry (36)"
+ICONS=$(python3 -c "import json; print(len(json.load(open('$ROOT/src/main/resources/pack-extras/icons/index.json'))['icons']))")
+check "grep -q \"Glyphs ($((36 + ICONS))) from the resource pack\" '$OUT6'" "/glyphs lists every glyph: the pack's registry (36) and the PHUWMC Icons ($ICONS)"
+check "grep -q \"PHUWMC Icons ($ICONS)\" '$OUT6' && grep -q ':icon_home:' '$OUT6'" "/glyphs lists the PHUWMC Icons in their own group"
 check "grep -q ':coin_gold:' '$OUT6' && grep -q ':logo:' '$OUT6' && grep -q 'Added by PHUWMC' '$OUT6' && grep -q 'Icons' '$OUT6'" "/glyphs shows each glyph's :name:, grouped (Icons, Added by PHUWMC)"
 check "grep -q ':coin_gold:' rcon-glyphs-coin.txt && ! grep -q ':logo:' rcon-glyphs-coin.txt" "/glyphs <filter> lists only matching glyphs"
 check "python3 -c \"import sys; l=[x.strip() for x in open('plugins/PHUWMC/tab.yml') if x.strip() and not x.strip().startswith('#')]; i=l.index('- \\\"%logo%\\\"'); sys.exit(0 if l[i-1]=='- \\\"\\\"' else 1)\"" "the tab header has a blank line above the logo"
