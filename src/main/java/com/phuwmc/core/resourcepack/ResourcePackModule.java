@@ -167,7 +167,7 @@ public final class ResourcePackModule extends Module implements Listener {
                         + e.getMessage() + "); menus use plain items and the hotbar HUD is off.");
             }
         }
-        // Whole files in PHUWMC's own names (font phuwmc:ui, phuwmc:hud0-2, item models), so the owner's fonts are untouched.
+        // Whole files in PHUWMC's own names (font phuwmc:ui, phuwmc:hud0-3, item models), so the owner's fonts are untouched.
         registerFiles("interface", () -> ui != null && uiEnabled ? ui.files() : Map.of());
         serverFormat = ServerPackFormat.detect();
         plugin.getLogger().info("This server's Minecraft uses resource pack format "

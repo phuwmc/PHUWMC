@@ -39,7 +39,7 @@ resend-on-change: true
 phuwmc-additions: true
 
 # PHUWMC's interface art: the PHUWMC Icons, the menu window and the hotbar HUD's fonts.
-# They are files in PHUWMC's own names (font phuwmc:ui and phuwmc:hud0-2, item models
+# They are files in PHUWMC's own names (font phuwmc:ui and phuwmc:hud0-3, item models
 # phuwmc:ui/...), so nothing of yours is replaced. With self-hosting they go into what
 # PHUWMC sends; when your host sends the pack they travel in the second pack below, or in
 # /resourcepack combine's phuwmc-combined.zip. Players without them still get every menu,

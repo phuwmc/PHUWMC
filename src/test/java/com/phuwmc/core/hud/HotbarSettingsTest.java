@@ -43,7 +43,7 @@ class HotbarSettingsTest {
         for (HudSettings.Layout l : hb.layouts().values()) {
             assertFalse(l.elements().isEmpty(), l.id());
             for (HudSettings.Element e : l.elements()) {
-                assertTrue(e.row() >= 0 && e.row() <= 2);
+                assertTrue(e.row() >= 0 && e.row() <= 3);
                 for (HudSettings.Face f : e.faces()) {
                     assertTrue(f.icon().isEmpty() || ui.hasIcon(f.icon()), l.id() + "." + e.id() + ": " + f.icon());
                 }

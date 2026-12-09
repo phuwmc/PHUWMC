@@ -1941,11 +1941,11 @@ Small panels beside and above the hotbar: coins on the left, level and XP bar on
 
 - **It is drawn with PHUWMC's interface art**, so it has its own icons, panels and progress bar and is not a scoreboard. Only players who have the art see it.
 - **Layouts** (`hotbar-hud.layouts`): `classic`, `minimal` (coins and level, no panels) and `strip` (one row above the hotbar). Players choose with `/hud layout <name>` and switch the HUD with `/hud hotbar`; both are remembered. Add your own layouts in `hud.yml`.
-- **A panel** has an `anchor` (left or right of the hotbar, or center), a `row` (0 = level with the hotbar, 1 and 2 above), an `offset` in pixels, an `icon` (any PHUWMC Icon), `text` with placeholders, a `color`, an optional `bar` (`%xp_progress%`) and `backdrop`. `show-if`, `permission` and `worlds` decide who sees it and when. `cycle:` gives a panel several faces that take turns; a face with nothing to show (no team, no challenge) is skipped.
+- **A panel** has an `anchor` (left or right of the hotbar, or center), a `row` (0 = level with the hotbar, 1 and 2 beside the hearts and armour, 3 above them for centred panels), an `offset` in pixels, an `icon` (any PHUWMC Icon), `text` with placeholders, a `color`, an optional `bar` (`%xp_progress%`) and `backdrop`. `show-if`, `permission` and `worlds` decide who sees it and when. `cycle:` gives a panel several faces that take turns; a face with nothing to show (no team, no challenge) is skipped.
 - **Not everything at once:** the default shows two values all the time and rotates the rest through one panel.
 - `hotbar-hud.update-interval-ticks` is how often it redraws (20 = once a second, at most 40).
 - It hides in Spectator mode, where there is no hotbar.
-- **How it works:** the HUD is one line of action bar text. Spacing characters move each panel sideways from the middle of the screen, and three fonts with a lowered baseline (`phuwmc:hud0` to `hud2`) put the rows beside and above the hotbar. Every panel moves back by exactly as much as it moved out, so the line has no width and a real action bar message still appears centred.
+- **How it works:** the HUD is one line of action bar text. Spacing characters move each panel sideways from the middle of the screen, and four fonts with a lowered baseline (`phuwmc:hud0` to `hud3`) put the rows beside and above the hotbar. Every panel moves back by exactly as much as it moved out, so the line has no width and a real action bar message still appears centred.
 
 ## 50. PHUWMC Icons and the interface art
 
@@ -1966,7 +1966,7 @@ Small panels beside and above the hotbar: coins on the left, level and XP bar on
 - **They show 8 pixels tall**, like the 8×8 glyphs, so they sit on a line of text with twice the detail.
 
 **The interface art** is what the plugin adds to the pack for its menus and HUD: the icons as a font and as items, the menu window and the HUD's fonts. It is separate from your glyphs:
-- It lives in PHUWMC's own files (`assets/phuwmc/font/ui.json`, `hud0-2.json`, `items/ui/`, `textures/font/ui/`), so your font (`phuwmc:ranks`) and your `phuwmcpack.zip` are never changed.
+- It lives in PHUWMC's own files (`assets/phuwmc/font/ui.json`, `hud0-3.json`, `items/ui/`, `textures/font/ui/`), so your font (`phuwmc:ranks`) and your `phuwmcpack.zip` are never changed.
 - **Self-hosting:** it is added to what PHUWMC sends, like the logo. Nothing to do.
 - **Your host sends the pack (Minehut, `hosting.url`):** it travels in the second pack PHUWMC serves (the one that carries the locator faces), or run `/resourcepack combine` and upload `resourcepack/upload/phuwmc-combined.zip`, which has everything in one file. After a plugin update that changes the art, combine and upload again; until then PHUWMC says so in the console and uses the plain look.
 - A glyph in your own pack with the same name as an icon wins in text.

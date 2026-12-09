@@ -7,7 +7,7 @@ import net.kyori.adventure.text.format.TextColor;
 
 /**
  * The layout rules of PHUWMC's own interface font ({@code phuwmc:ui}) and HUD fonts
- * ({@code phuwmc:hud0..2}): which characters are what, how wide they are, and how to move
+ * ({@code phuwmc:hud0..3}): which characters are what, how wide they are, and how to move
  * the text cursor left and right. {@link UiAssets} writes the fonts from the same numbers,
  * so the plugin and the pack can't disagree.
  */
@@ -16,8 +16,12 @@ public final class Ui {
     /** Menu icons as text, menu backgrounds and the spacing characters. */
     public static final Key FONT = Key.key("phuwmc", "ui");
     public static final String FONT_FILE = "assets/phuwmc/font/ui.json";
-    /** HUD rows: 0 is level with the hotbar, 1 and 2 are one and two lines above it. */
-    public static final int HUD_ROWS = 3;
+    /**
+     * HUD rows: 0 is level with the hotbar, 1 and 2 are one and two lines above it (beside the
+     * hearts and armour, so for panels left and right of the hotbar), 3 is above everything
+     * Minecraft draws there, where a centred panel is clear of the hearts, armour and XP bar.
+     */
+    public static final int HUD_ROWS = 4;
 
     static final int ICON_FIRST = 0xE000;
     static final int MENU_BG = 0xE700;
@@ -28,7 +32,7 @@ public final class Ui {
     /** The progress bar's inside, in pixels. */
     public static final int BAR_INNER = 48;
     /** How far below the action bar line each HUD row is drawn, in GUI pixels. */
-    static final int[] ROW_SHIFT = {56, 42, 28};
+    static final int[] ROW_SHIFT = {56, 42, 28, 8};
 
     private static final TextColor WHITE = TextColor.color(0xFFFFFF);
 

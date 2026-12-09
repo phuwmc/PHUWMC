@@ -227,13 +227,13 @@ public final class HudModule extends Module implements Listener {
         if (pack == null || pack.ui() == null) {
             return;
         }
-        Component line = HotbarHud.render(plugin, pack.ui(), layoutFor(p, s.hotbar()), p, ticks);
         Held h = held.get(p.getUniqueId());
         if (h != null && h.until() < ticks) {
             held.remove(p.getUniqueId());
             h = null;
         }
         Component message = h != null ? h.message() : wantsActionBar(p, s) ? render(s.actionBar().text(), p) : null;
+        Component line = HotbarHud.render(plugin, pack.ui(), layoutFor(p, s.hotbar()), p, ticks, message != null);
         if (line == null && message == null) {
             return;
         }

@@ -15,7 +15,7 @@ import java.util.Locale;
 
 /**
  * Draws the hotbar HUD: one line of action bar text whose pieces are moved sideways with
- * spacing characters and downwards by fonts with a lowered baseline ({@code phuwmc:hud0..2}).
+ * spacing characters and downwards by fonts with a lowered baseline ({@code phuwmc:hud0..3}).
  *
  * <p>The action bar is centred on the screen, so every panel is written as "move to its place,
  * draw, move back": the line's total width stays zero and its start stays the middle of the
@@ -30,8 +30,12 @@ final class HotbarHud {
     private HotbarHud() {
     }
 
-    /** The whole line for one player, or null when nothing is showing. */
-    static Component render(PHUWMCCore plugin, UiAssets assets, HudSettings.Layout layout, Player p, long tick) {
+    /**
+     * The whole line for one player, or null when nothing is showing.
+     *
+     * @param message an action bar message is being shown with the HUD
+     */
+    static Component render(PHUWMCCore plugin, UiAssets assets, HudSettings.Layout layout, Player p, long tick, boolean message) {
         TextComponent.Builder line = Component.text();
         boolean any = false;
         for (HudSettings.Element e : layout.elements()) {
@@ -40,6 +44,9 @@ final class HotbarHud {
             }
             if (!e.permission().isBlank() && !p.hasPermission(e.permission())) {
                 continue;
+            }
+            if (message && e.row() == 3 && e.anchor().equals("center")) {
+                continue; // the top row's middle is where an action bar message is written: make room for it
             }
             Component panel = panel(plugin, assets, e, p, tick);
             if (panel != null) {

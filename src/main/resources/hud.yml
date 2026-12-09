@@ -66,7 +66,10 @@ action-bar:
 #
 # A panel:
 #   anchor: left | right | center   left/right of the hotbar, or centred on the screen
-#   row: 0 | 1 | 2                  0 = level with the hotbar, 1 and 2 = one and two lines higher
+#   row: 0 | 1 | 2 | 3              0 = level with the hotbar, 1 and 2 = one and two lines higher
+#                                   (beside the hearts and armour: use them left and right of the
+#                                   hotbar), 3 = above the hearts and armour (for centred panels;
+#                                   a centred panel there steps aside while an action bar message shows)
 #   offset: 30                      pixels from the hotbar's edge (for center: from the middle,
 #                                   negative = left). The off-hand slot takes about 30 on the left.
 #   icon: icon_coin_gold            any PHUWMC Icon (the Glyph Library's first seven categories)
@@ -139,7 +142,7 @@ hotbar-hud:
     strip:
       coins:
         anchor: center
-        row: 2
+        row: 3
         offset: -62
         icon: icon_coin_gold
         text: "%coins%"
@@ -147,7 +150,7 @@ hotbar-hud:
         backdrop: true
       level:
         anchor: center
-        row: 2
+        row: 3
         offset: 0
         icon: icon_level
         text: "Lv %level%"
@@ -155,7 +158,7 @@ hotbar-hud:
         backdrop: true
       time:
         anchor: center
-        row: 2
+        row: 3
         offset: 66
         icon: icon_clock
         text: "%playtime%"

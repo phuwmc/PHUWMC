@@ -33,10 +33,10 @@ window.PHUWMC_TOOLS = [
     icon: "glyph",
     href: "glyph-library/index.html",
     status: "ready",
-    summary: "Pixel glyphs and Unicode symbols",
+    summary: "PHUWMC Icons, pixel glyphs and your pack",
     start: "Browse the library",
-    description: "Browse hundreds of ready-made pixel glyphs and Unicode symbols, star favourites, draw your own, and add them to your resource pack without character clashes.",
-    tags: ["Pixel glyphs", "Unicode symbols", "Favourites", "Conflict check"],
+    description: "Browse the PHUWMC Icons and hundreds of pixel glyphs and Unicode symbols, preview them on game backgrounds at every GUI scale, pick the ones you want and generate phuwmcpack.zip, with no character clashes.",
+    tags: ["PHUWMC Icons", "Previews", "Pack generator", "Conflict check"],
   },
   {
     id: "hologram-animator",

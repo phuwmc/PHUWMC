@@ -29,7 +29,7 @@ public record HudSettings(int updateTicks, Map<String, Sidebar> sidebars, List<B
      * One panel.
      *
      * @param anchor     left (of the hotbar), right (of the hotbar) or center
-     * @param row        0 = level with the hotbar, 1 and 2 = one and two lines higher
+     * @param row        0 = level with the hotbar, 1 and 2 = one and two lines higher, 3 = above the hearts and armour
      * @param offset     pixels from the hotbar's edge, or from the middle of the screen for center
      * @param cycleTicks how long each face shows when there are several
      */
@@ -63,8 +63,8 @@ public record HudSettings(int updateTicks, Map<String, Sidebar> sidebars, List<B
                         anchor = "left";
                     }
                     int row = e.getInt("row", 0);
-                    if (row < 0 || row > 2) {
-                        c.warn(where + ".row should be 0, 1 or 2. Using 0.");
+                    if (row < 0 || row > 3) {
+                        c.warn(where + ".row should be 0, 1, 2 or 3. Using 0.");
                         row = 0;
                     }
                     List<Face> faces = new ArrayList<>();

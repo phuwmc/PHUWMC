@@ -20,8 +20,8 @@ import java.util.function.Function;
 /**
  * PHUWMC's own interface art, bundled in the jar under {@code pack-extras/} (made by
  * {@code studio/glyph-art/build.js}): the PHUWMC Icons, the menu backgrounds and the HUD
- * pieces. This class turns them into resource pack files: one font for menus, three for
- * the HUD rows and an item model per icon. They are whole files in PHUWMC's own names, so
+ * pieces. This class turns them into resource pack files: one font for menus, one per
+ * HUD row and an item model per icon. They are whole files in PHUWMC's own names, so
  * they never touch the owner's fonts and can travel in the main pack or the second pack.
  */
 public final class UiAssets {
