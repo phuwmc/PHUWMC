@@ -268,6 +268,31 @@ final class MatchListener implements Listener {
         }
     }
 
+    /**
+     * Match chat stays in the match: players in a lobby or a match talk to each other (staff
+     * watching hear it too), and the rest of the server's chat doesn't reach people in a match.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onChat(io.papermc.paper.event.player.AsyncChatEvent event) {
+        if (!m.settings().separateChat()) {
+            return;
+        }
+        java.util.UUID sender = event.getPlayer().getUniqueId();
+        Object group = rt.lobbyOf(sender) != null ? rt.lobbyOf(sender) : rt.matchOf(sender);
+        event.viewers().removeIf(viewer -> {
+            if (!(viewer instanceof Player p)) {
+                return false; // the console sees everything
+            }
+            java.util.UUID id = p.getUniqueId();
+            Object theirs = rt.lobbyOf(id) != null ? rt.lobbyOf(id) : rt.matchOf(id) != null ? rt.matchOf(id) : rt.watched(id);
+            if (group != null) {
+                return theirs != group;
+            }
+            // Someone outside any game: people in a match don't hear them; staff who are watching still do.
+            return theirs != null && rt.watched(id) == null && rt.lobbyOf(id) == null;
+        });
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
         rt.quit(event.getPlayer());

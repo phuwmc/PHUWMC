@@ -17,6 +17,11 @@
 #   /minigames setpillar <arena> <n>, setcage <arena> <n>, validate <arena>, enable <arena>
 #   /minigames save <arena>           save the arena's blocks again after changing the build
 #   /minigames reset <arena>, stop <arena>, forcestart <game>, status, arenas
+# Staff (phuwmc.minigames.mod): /minigames status, and /minigames watch <arena> to watch a match
+# unseen (vanished, flying, not part of the game; /leave stops). Also "Live games" in /mod and /menu.
+# NPCs: make a FancyNpcs NPC run the command "minigames join pillars" as the player, or
+# "minigames" to open the games menu. Live numbers for holograms: %phuwmc_minigame_pillars_waiting%,
+# %phuwmc_minigame_pillars_playing%, %phuwmc_minigame_pillars_max%, %phuwmc_minigame_pillars_status%.
 # They are saved in plugins/PHUWMC/minigames/ (locations.yml, worlds.yml, arenas/<name>.yml).
 #
 # Permissions: phuwmc.minigames (everyone), phuwmc.minigames.mod, phuwmc.minigames.admin.
@@ -26,6 +31,27 @@
 lobby:
   countdown-seconds: 30
   full-countdown-seconds: 10
+  # The sidebar shown in a waiting lobby (in place of the normal one). lines: [] = no change.
+  # %mg_game% %mg_waiting% %mg_max% %mg_min% %mg_needed% %mg_countdown% %mg_state%
+  scoreboard:
+    title: "%logo_hud%"
+    lines:
+      - ""
+      - "%mg_game%"
+      - ""
+      - "<gray>Players <white>%mg_waiting%</white><dark_gray>/</dark_gray><white>%mg_max%"
+      - "<gray>Needed <white>%mg_needed% more"
+      - "<gray>Starts in <white>%mg_countdown%"
+      - ""
+      - "<gray>%mg_state%"
+      - ""
+      - "<muted>/leave to go back"
+
+# Chat in a waiting lobby or a match only reaches the people in it (and staff watching), and
+# the rest of the server's chat doesn't reach players in a match. false = one chat for all.
+chat:
+  separate: true
+  spectator-prefix: "<dark_gray>[Spectator] "
 
 # Seconds the result stays on screen before everyone goes back to the hub.
 end-seconds: 8

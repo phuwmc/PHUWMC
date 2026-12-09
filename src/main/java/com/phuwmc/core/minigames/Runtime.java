@@ -57,8 +57,11 @@ final class Runtime {
     private final Map<String, Lobby> lobbies = new LinkedHashMap<>();
     /** arena name (lower case) -> its match, from the start until the arena is restored. */
     private final Map<String, Match> matches = new LinkedHashMap<>();
-    private final Map<UUID, Lobby> inLobby = new HashMap<>();
-    private final Map<UUID, Match> inMatch = new HashMap<>();
+    // Read by the chat event, which runs off the server thread.
+    private final Map<UUID, Lobby> inLobby = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Match> inMatch = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Staff watching a match unseen: not players of it. Value: the match, and whether vanish was already on. */
+    private final Map<UUID, Object[]> watching = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, BukkitTask> resets = new HashMap<>();
     private final Map<UUID, Object[]> lastHit = new HashMap<>();
 
@@ -104,6 +107,126 @@ final class Runtime {
             }
         }
         return n;
+    }
+
+    Match watched(UUID id) {
+        Object[] w = watching.get(id);
+        return w == null ? null : (Match) w[0];
+    }
+
+    /** What this player's lobby or match shows for a scoreboard value. */
+    String value(Player p, String key) {
+        Lobby lobby = inLobby.get(p.getUniqueId());
+        if (lobby != null) {
+            GameType type = m.registry().get(lobby.game);
+            GameInfo info = m.settings().games().get(lobby.game);
+            int min = info == null ? type.defaultMinPlayers() : info.minPlayers();
+            return switch (key) {
+                case "game" -> info == null ? lobby.game : info.name();
+                case "state" -> lobby.waitingForArena ? "Waiting for an arena" : lobby.countdown >= 0 ? "Starting" : "Waiting for players";
+                case "waiting", "players" -> String.valueOf(lobby.players.size());
+                case "max" -> String.valueOf(type.maxPlayers());
+                case "min" -> String.valueOf(min);
+                case "needed" -> String.valueOf(Math.max(0, min - lobby.players.size()));
+                case "countdown" -> lobby.countdown >= 0 ? lobby.countdown + "s" : "-";
+                default -> "";
+            };
+        }
+        Match match = inMatch.get(p.getUniqueId());
+        if (match == null) {
+            match = watched(p.getUniqueId());
+        }
+        if (match == null) {
+            return "";
+        }
+        String own = match.value(key, p);
+        if (own != null) {
+            return own;
+        }
+        GameInfo info = m.settings().games().get(match.game().id());
+        long secs = match.playedMs() / 1000;
+        return switch (key) {
+            case "game" -> info == null ? match.game().id() : info.name();
+            case "arena" -> match.arena().name();
+            case "state" -> switch (match.state()) {
+                case STARTING -> "Starting";
+                case RUNNING -> "Playing";
+                case ENDING -> "Game over";
+                default -> "";
+            };
+            case "alive" -> String.valueOf(match.alive().size());
+            case "players" -> String.valueOf(match.names().size());
+            case "out" -> String.valueOf(match.names().size() - match.alive().size());
+            case "spectators" -> String.valueOf(match.spectators().size());
+            case "kills" -> String.valueOf(match.kills(p.getUniqueId()));
+            case "time" -> String.format("%d:%02d", secs / 60, secs % 60);
+            case "max" -> String.valueOf(match.game().maxPlayers());
+            default -> "";
+        };
+    }
+
+    /** Puts the lobby's or the game's scoreboard on a player, or gives them their normal one back. */
+    private void board(Player p) {
+        var hud = plugin.hud();
+        if (hud == null || !hud.isEnabled()) {
+            return;
+        }
+        Lobby lobby = inLobby.get(p.getUniqueId());
+        Match match = lobby != null ? null : inMatch.get(p.getUniqueId());
+        if (match == null && lobby == null) {
+            match = watched(p.getUniqueId());
+        }
+        if (lobby != null && !m.settings().lobbyBoardLines().isEmpty()) {
+            hud.override(p.getUniqueId(), "minigames-lobby", m.settings().lobbyBoardTitle(), m.settings().lobbyBoardLines());
+        } else if (match != null && !match.game().scoreboardLines().isEmpty()) {
+            hud.override(p.getUniqueId(), "minigames-" + match.game().id(), match.game().scoreboardTitle(), match.game().scoreboardLines());
+        } else {
+            hud.override(p.getUniqueId(), null, List.of(), List.of());
+        }
+    }
+
+    // ---- Staff watching, unseen -----------------------------------------------------------------
+
+    /** Puts a staff member in a match as a hidden observer: vanished, flying, not part of the game. */
+    boolean watch(Player staff, Match match) {
+        if (inLobby.containsKey(staff.getUniqueId()) || inMatch.containsKey(staff.getUniqueId())) {
+            plugin.messages().send(staff, "minigames.already-in");
+            return false;
+        }
+        if (match.state() == MatchState.RESETTING) {
+            return false;
+        }
+        Object[] before = watching.get(staff.getUniqueId());
+        boolean wasVanished = before != null ? (boolean) before[1] : plugin.isVanished(staff);
+        if (before == null && !m.sessions().begin(staff)) {
+            plugin.messages().send(staff, "minigames.save-failed");
+            return false;
+        }
+        var moderation = plugin.moderation();
+        if (!plugin.isVanished(staff) && moderation != null && moderation.isEnabled()) {
+            moderation.vanish().set(staff, true);
+        }
+        watching.put(staff.getUniqueId(), new Object[]{match, wasVanished});
+        com.phuwmc.core.minigames.framework.Sessions.clean(staff);
+        staff.setGameMode(org.bukkit.GameMode.SPECTATOR);
+        staff.teleportAsync(match.centre(), PlayerTeleportEvent.TeleportCause.PLUGIN);
+        board(staff);
+        plugin.messages().send(staff, "minigames.watching", Placeholder.unparsed("arena", match.arena().name()));
+        plugin.getLogger().info("[Minigames] " + staff.getName() + " is watching the match in " + match.arena().name() + " (vanished).");
+        return true;
+    }
+
+    private boolean unwatch(Player staff) {
+        Object[] w = watching.remove(staff.getUniqueId());
+        if (w == null) {
+            return false;
+        }
+        sendHome(staff);
+        var moderation = plugin.moderation();
+        if (!(boolean) w[1] && moderation != null && moderation.isEnabled() && plugin.isVanished(staff)) {
+            moderation.vanish().set(staff, false); // vanish goes back to how it was before watching
+        }
+        return true;
     }
 
     // ---- Hits (for kill credit when someone is knocked into the void) ---------------------------
@@ -233,6 +356,7 @@ final class Runtime {
         }
         lobby.players.add(p.getUniqueId());
         inLobby.put(p.getUniqueId(), lobby);
+        board(p);
         Pos waiting = m.waitingPlace(type.id());
         Location to = waiting == null ? null : waiting.location();
         p.teleportAsync(to != null ? to : m.hubFor(p), PlayerTeleportEvent.TeleportCause.PLUGIN);
@@ -250,6 +374,12 @@ final class Runtime {
 
     /** Takes a player out of whatever they are in, gives their things back and sends them to the hub. */
     boolean leave(Player p, boolean tell) {
+        if (unwatch(p)) {
+            if (tell) {
+                plugin.messages().send(p, "minigames.stopped-watching");
+            }
+            return true;
+        }
         Lobby lobby = inLobby.remove(p.getUniqueId());
         Match match = inMatch.remove(p.getUniqueId());
         if (lobby == null && match == null) {
@@ -286,6 +416,14 @@ final class Runtime {
             match.remove(p);
         }
         lastHit.remove(p.getUniqueId());
+        Object[] w = watching.remove(p.getUniqueId());
+        var moderation = plugin.moderation();
+        if (w != null && !(boolean) w[1] && moderation != null && moderation.isEnabled() && plugin.isVanished(p)) {
+            moderation.vanish().set(p, false);
+        }
+        if (plugin.hud() != null) {
+            plugin.hud().override(p.getUniqueId(), null, List.of(), List.of());
+        }
     }
 
     /** Gives back what the player had before the game and takes them to the hub. */
@@ -294,6 +432,9 @@ final class Runtime {
             return;
         }
         m.sessions().end(p);
+        if (plugin.hud() != null) {
+            plugin.hud().override(p.getUniqueId(), null, List.of(), List.of());
+        }
         p.setFallDistance(0f);
         p.teleportAsync(m.hubFor(p), PlayerTeleportEvent.TeleportCause.PLUGIN).thenRun(() -> {
             if (p.isOnline() && plugin.inventories() != null && plugin.inventories().isEnabled()) {
@@ -398,6 +539,7 @@ final class Runtime {
         matches.put(arena.name().toLowerCase(Locale.ROOT), match);
         for (Player p : players) {
             inMatch.put(p.getUniqueId(), match);
+            board(p);
         }
         plugin.getLogger().info("[Minigames] " + type.id() + " match started in " + arena.name() + " with " + players.size() + " player(s).");
         match.begin(players);
@@ -418,6 +560,13 @@ final class Runtime {
             sendHome(p);
         }
         inMatch.values().removeIf(x -> x == match);
+        for (UUID id : new ArrayList<>(watching.keySet())) {
+            Player staff = Bukkit.getPlayer(id);
+            if (watched(id) == match && staff != null) {
+                unwatch(staff);
+                plugin.messages().send(staff, "minigames.stopped-watching");
+            }
+        }
         match.resetting();
         reset(match.arena(), null);
     }
@@ -554,6 +703,14 @@ final class Runtime {
                 p.teleport(m.hubFor(p));
             }
         }
+        for (UUID id : new ArrayList<>(watching.keySet())) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                m.sessions().end(p);
+                p.teleport(m.hubFor(p));
+            }
+        }
+        watching.clear();
         for (BukkitTask t : resets.values()) {
             t.cancel();
         }

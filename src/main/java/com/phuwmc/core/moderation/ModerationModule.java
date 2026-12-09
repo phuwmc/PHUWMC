@@ -101,6 +101,10 @@ public final class ModerationModule extends Module implements Listener {
     /** Teleports this module makes itself (to spawn when frozen) are allowed through the freeze. */
     private final Set<UUID> ownTeleport = ConcurrentHashMap.newKeySet();
     final Vanish vanish;
+
+    public Vanish vanish() {
+        return vanish;
+    }
     private final ModerationService service;
     private final ModerationGui gui;
     private final ConfigFile guiFile;

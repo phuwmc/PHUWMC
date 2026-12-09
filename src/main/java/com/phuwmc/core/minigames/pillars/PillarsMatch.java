@@ -53,6 +53,17 @@ public final class PillarsMatch extends Match {
     }
 
     @Override
+    public String value(String key, Player viewer) {
+        return switch (key) {
+            case "next_item" -> state() == MatchState.RUNNING ? nextLoot + "s" : "-";
+            case "countdown" -> state() == MatchState.STARTING ? String.valueOf(Math.max(0, countdown)) : "";
+            case "round" -> String.valueOf(rounds);
+            case "event" -> "None";
+            default -> null;
+        };
+    }
+
+    @Override
     protected void prepare(Player p, int place) {
         Pos pillar = arena.points("pillar").get(place);
         Pos cage = arena.points("cage").getOrDefault(place, pillar);

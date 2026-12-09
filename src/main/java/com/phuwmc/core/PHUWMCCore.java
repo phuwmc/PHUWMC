@@ -81,6 +81,10 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.challenges.ChallengesModule challenges;
     private com.phuwmc.core.teams.TeamsModule teams;
     private com.phuwmc.core.hud.HudModule hud;
+
+    public com.phuwmc.core.hud.HudModule hud() {
+        return hud;
+    }
     private com.phuwmc.core.studio.StudioLinkModule studioLink;
     private Database database;
 

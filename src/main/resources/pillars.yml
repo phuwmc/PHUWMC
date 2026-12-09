@@ -24,6 +24,25 @@ start-effect:
 # A match with no winner after this long ends as a draw.
 max-minutes: 15
 
+# The sidebar during a match (in place of the normal one). lines: [] = no change.
+# %mg_arena% %mg_alive% %mg_players% %mg_out% %mg_kills% %mg_time% %mg_next_item% %mg_state% %mg_event%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#ED1C43><bold>Pillars of Fortune"
+    - "<gray>Arena <white>%mg_arena%"
+    - ""
+    - "<gray>Alive <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
+    - "<gray>Eliminated <white>%mg_out%"
+    - "<gray>Your kills <white>%mg_kills%"
+    - ""
+    - "<gray>Next item <white>%mg_next_item%"
+    - "<gray>Event <white>%mg_event%"
+    - "<gray>Time <white>%mg_time%"
+    - ""
+    - "<muted>%mg_state%"
+
 loot:
   # Every living player gets one item this often. Each player's item is picked separately.
   interval-seconds: 5

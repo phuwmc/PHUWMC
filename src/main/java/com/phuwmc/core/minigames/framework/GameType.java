@@ -25,6 +25,15 @@ public interface GameType {
         return com.phuwmc.core.core.ReloadResult.SUCCESS;
     }
 
+    /** The match scoreboard: title frames and lines (MiniMessage, with %mg_...% placeholders). Empty = none. */
+    default java.util.List<String> scoreboardTitle() {
+        return java.util.List.of();
+    }
+
+    default java.util.List<String> scoreboardLines() {
+        return java.util.List.of();
+    }
+
     /** A new match of this game in an arena. The framework fills it with players and runs it. */
     Match createMatch(com.phuwmc.core.minigames.MinigamesModule minigames, Arena arena);
 }

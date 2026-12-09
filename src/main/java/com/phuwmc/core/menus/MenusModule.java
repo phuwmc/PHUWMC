@@ -633,6 +633,38 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                     }
                 }
             }
+            case "minigames" -> {
+                var mg = plugin.minigames();
+                if (mg != null && mg.isEnabled()) {
+                    for (var g : mg.settings().games().values()) {
+                        var type = mg.registry().get(g.id());
+                        String status = mg.status(g);
+                        String colour = switch (status) {
+                            case "Open" -> "<success>";
+                            case "Starting" -> "<yellow>";
+                            default -> "<muted>";
+                        };
+                        Map<String, String> vars = vars("name", g.name() + "<reset>", "id", g.id(),
+                                "description", g.description().isEmpty() ? "" : "<gray>" + String.join("\n<gray>", g.description()),
+                                "waiting", String.valueOf(mg.waiting(g.id())), "playing", String.valueOf(mg.playing(g.id())),
+                                "max", String.valueOf(type == null ? 0 : type.maxPlayers()), "min", String.valueOf(g.minPlayers()),
+                                "status", colour + status, "joinable", status.equals("Open") || status.equals("Starting") ? "yes" : "");
+                        out.add(new Row(null, null, g.material(), g.icon().isBlank() ? null : g.icon(), vars, Map.of("id", g.id()), null));
+                    }
+                }
+            }
+            case "matches" -> {
+                var mg = plugin.minigames();
+                if (mg != null && mg.isEnabled()) {
+                    for (String[] match : mg.liveMatches()) {
+                        long secs = Long.parseLong(match[5]);
+                        Map<String, String> vars = vars("arena", Text.escape(match[0]), "game", match[1] + "<reset>", "state", match[2],
+                                "alive", match[3], "players", match[4], "time", String.format("%d:%02d", secs / 60, secs % 60),
+                                "names", Text.escape(match[6]));
+                        out.add(new Row(null, null, null, null, vars, Map.of("arena", match[0]), null));
+                    }
+                }
+            }
             case "players" -> {
                 List<Player> online = new ArrayList<>();
                 for (Player p : plugin.getServer().getOnlinePlayers()) {

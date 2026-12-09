@@ -90,6 +90,10 @@ main:
     material: WRITABLE_BOOK
     name: "<primary>Moderation History"
     lore: ["<gray>Every action, newest first:", "<gray>who, what, why and when.", "", "<highlight>Click to view"]
+  live:
+    material: SPYGLASS
+    name: "<primary>Live Games"
+    lore: ["<gray><count> minigame match(es) being played.", "<gray>Watch one without being seen.", "", "<highlight>Click to view"]
   vanish:
     material: ENDER_PEARL
     name: "<light_purple>Your Vanish: <status>"

@@ -150,7 +150,30 @@ public final class HudModule extends Module implements Listener {
         p.getPersistentDataContainer().set(hiddenKey, PersistentDataType.STRING, String.join(",", parts));
     }
 
+    /** Sidebars other modules put in place of the normal one (a minigame's scoreboard). */
+    private final Map<UUID, HudSettings.Sidebar> overrides = new HashMap<>();
+
+    /**
+     * Shows this sidebar to the player instead of their hud.yml one, until it is cleared with
+     * null. Lines are MiniMessage with placeholders, redrawn at the HUD's normal interval.
+     */
+    public void override(UUID id, String key, List<String> title, List<String> lines) {
+        if (key == null) {
+            overrides.remove(id);
+            return;
+        }
+        HudSettings.Sidebar now = overrides.get(id);
+        if (now == null || !now.id().equals(key) || !now.lines().equals(lines) || !now.titleFrames().equals(title)) {
+            overrides.put(id, new HudSettings.Sidebar(key, List.copyOf(title), 20,
+                    lines.size() > 15 ? List.copyOf(lines.subList(0, 15)) : List.copyOf(lines), List.of(), ""));
+        }
+    }
+
     HudSettings.Sidebar presetFor(Player p) {
+        HudSettings.Sidebar forced = overrides.get(p.getUniqueId());
+        if (forced != null) {
+            return forced;
+        }
         for (HudSettings.Sidebar s : settings.sidebars().values()) {
             if (matches(p, s.worlds(), s.permission())) {
                 return s;

@@ -327,6 +327,11 @@ public abstract class Match {
     /** The match has a result ({@link #winner()} may be null). Announce it; players go home in a few seconds. */
     protected abstract void ended();
 
+    /** A game's own value for the scoreboard (%mg_<key>%), e.g. "next_item"; null when it has none. */
+    public String value(String key, Player viewer) {
+        return null;
+    }
+
     /** Whether living players may place and break blocks inside the arena right now. */
     public boolean canBuild() {
         return state == MatchState.RUNNING;

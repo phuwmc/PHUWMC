@@ -122,6 +122,10 @@ class MenusYamlTest {
                     if (action.startsWith("menu ")) {
                         todo.add(action.substring(5).trim());
                     }
+                    // The games list opens each game's own page (game-<id>) through /minigames open <id>.
+                    if (action.equals("command minigames open <id>")) {
+                        menus.getKeys(false).stream().filter(k -> k.startsWith("game-")).forEach(todo::add);
+                    }
                 }
             }
         }

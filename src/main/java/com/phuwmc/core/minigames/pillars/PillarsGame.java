@@ -28,7 +28,8 @@ public final class PillarsGame implements GameType {
     public static final String ID = "pillars";
 
     public record Settings(int startCountdown, Material cage, PotionEffectType startEffect, int startEffectSeconds,
-                           int startEffectLevel, int lootInterval, int maxMinutes, LootTable loot, List<Material> anything) {
+                           int startEffectLevel, int lootInterval, int maxMinutes, LootTable loot, List<Material> anything,
+                           List<String> boardTitle, List<String> boardLines) {
 
         static Settings from(Cfg c) {
             Material cage = Material.matchMaterial(c.string("cage.material"));
@@ -103,7 +104,8 @@ public final class PillarsGame implements GameType {
             }
             return new Settings(c.integer("start-countdown-seconds", 3, 60), cage, effect,
                     c.integer("start-effect.seconds", 0, 600), c.integer("start-effect.level", 1, 10),
-                    c.integer("loot.interval-seconds", 1, 120), c.integer("max-minutes", 1, 120), loot, List.copyOf(anything));
+                    c.integer("loot.interval-seconds", 1, 120), c.integer("max-minutes", 1, 120), loot, List.copyOf(anything),
+                    List.of(c.string("scoreboard.title")), List.copyOf(c.lines("scoreboard.lines")));
         }
     }
 
@@ -150,6 +152,16 @@ public final class PillarsGame implements GameType {
 
     public Settings settings() {
         return settings;
+    }
+
+    @Override
+    public List<String> scoreboardTitle() {
+        return settings == null ? List.of() : settings.boardTitle();
+    }
+
+    @Override
+    public List<String> scoreboardLines() {
+        return settings == null ? List.of() : settings.boardLines();
     }
 
     @Override

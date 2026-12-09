@@ -52,7 +52,8 @@ public final class MinigamesModule extends Module implements Listener {
     public static final String USE = "phuwmc.minigames", MOD = "phuwmc.minigames.mod", ADMIN = "phuwmc.minigames.admin";
 
     public record Settings(Map<String, GameInfo> games, int lobbyCountdown, int fullCountdown, int endSeconds,
-                           int resetBlocksPerTick, java.util.Set<String> allowedCommands) {
+                           int resetBlocksPerTick, java.util.Set<String> allowedCommands, boolean separateChat,
+                           String chatFormat, List<String> lobbyBoardTitle, List<String> lobbyBoardLines) {
         static Settings from(Cfg c) {
             Map<String, GameInfo> games = new LinkedHashMap<>();
             ConfigurationSection user = c.user().getConfigurationSection("games");
@@ -90,7 +91,9 @@ public final class MinigamesModule extends Module implements Listener {
             }
             return new Settings(Collections.unmodifiableMap(games), c.integer("lobby.countdown-seconds", 3, 600),
                     c.integer("lobby.full-countdown-seconds", 1, 600), c.integer("end-seconds", 2, 60),
-                    c.integer("reset-blocks-per-tick", 2000, 500000), java.util.Set.copyOf(allowed));
+                    c.integer("reset-blocks-per-tick", 2000, 500000), java.util.Set.copyOf(allowed),
+                    c.bool("chat.separate"), c.string("chat.spectator-prefix"),
+                    List.of(c.string("lobby.scoreboard.title")), List.copyOf(c.lines("lobby.scoreboard.lines")));
         }
 
         private static long amount(ConfigurationSection s, String path) {
@@ -250,6 +253,11 @@ public final class MinigamesModule extends Module implements Listener {
 
     /** %minigame_<game>_waiting%, _playing, _max, _min, _status: for NPC holograms, menus and scoreboards. */
     private void registerPlaceholders() {
+        // For the player's own lobby or match: scoreboards and messages.
+        for (String key : List.of("game", "arena", "state", "alive", "players", "out", "kills", "time", "waiting", "max", "min",
+                "needed", "countdown", "next_item", "round", "event", "spectators")) {
+            plugin.placeholders().register("mg_" + key, p -> p == null ? "" : runtime.value(p, key));
+        }
         for (GameInfo info : settings.games().values()) {
             String id = info.id();
             GameType type = registry.get(id);
@@ -275,6 +283,30 @@ public final class MinigamesModule extends Module implements Listener {
         }
         Runtime.Lobby lobby = runtime.lobby(info.id());
         return lobby != null && lobby.countdown >= 0 ? "Starting" : "Open";
+    }
+
+    /** For menus: every match being played, as arena name, game, state, alive, players, seconds. */
+    public List<String[]> liveMatches() {
+        List<String[]> out = new ArrayList<>();
+        for (com.phuwmc.core.minigames.framework.Match match : runtime.matches()) {
+            if (match.state() == com.phuwmc.core.minigames.framework.MatchState.RESETTING) {
+                continue;
+            }
+            GameInfo info = settings.games().get(match.game().id());
+            out.add(new String[]{match.arena().name(), info == null ? match.game().id() : info.name(),
+                    match.state().name().toLowerCase(Locale.ROOT), String.valueOf(match.alive().size()),
+                    String.valueOf(match.names().size()), String.valueOf(match.playedMs() / 1000),
+                    String.join(", ", match.names().values())});
+        }
+        return out;
+    }
+
+    public int waiting(String game) {
+        return runtime.waiting(game);
+    }
+
+    public int playing(String game) {
+        return runtime.playing(game);
     }
 
     public Settings settings() {
@@ -438,7 +470,8 @@ public final class MinigamesModule extends Module implements Listener {
 
     /** A player with a saved state who isn't in a game (crash, restart, kick): give it back, send them to the hub. */
     private void recover(Player p) {
-        if (!sessions.has(p.getUniqueId()) || runtime.lobbyOf(p.getUniqueId()) != null || runtime.matchOf(p.getUniqueId()) != null) {
+        if (!sessions.has(p.getUniqueId()) || runtime.lobbyOf(p.getUniqueId()) != null || runtime.matchOf(p.getUniqueId()) != null
+                || runtime.watched(p.getUniqueId()) != null) {
             return;
         }
         if (sessions.end(p) != null) {
@@ -519,9 +552,27 @@ public final class MinigamesModule extends Module implements Listener {
 
         @Override
         protected void run(CommandSender sender, String[] args) {
+            if (args.length == 0 && sender instanceof Player p && plugin.menus() != null && plugin.menus().isEnabled()
+                    && plugin.menus().open(p, "minigames")) {
+                return;
+            }
             String sub = args.length == 0 ? "list" : args[0].toLowerCase(Locale.ROOT);
             switch (sub) {
                 case "list", "games" -> list(sender);
+                case "watch" -> {
+                    // Mods and Admins: watch a match unseen (vanished spectator). /leave stops watching.
+                    Player p = require(sender, MOD) ? requirePlayer(sender) : null;
+                    if (p == null) {
+                        return;
+                    }
+                    Arena a = args.length < 2 ? null : m.arenas.get(args[1]);
+                    com.phuwmc.core.minigames.framework.Match match = a == null ? null : m.runtime.matchIn(a);
+                    if (match == null || match.state() == com.phuwmc.core.minigames.framework.MatchState.RESETTING) {
+                        say(sender, "error", "There is no match in that arena. See <white>/minigames status</white>.");
+                        return;
+                    }
+                    m.runtime.watch(p, match);
+                }
                 case "arenas" -> {
                     if (require(sender, MOD)) {
                         arenas(sender);
@@ -551,6 +602,20 @@ public final class MinigamesModule extends Module implements Listener {
                     Player p = requirePlayer(sender);
                     if (p != null && !m.runtime.leave(p, true)) {
                         messages().send(p, "minigames.not-in");
+                    }
+                }
+                case "open" -> {
+                    // A game's own page (menus.yml "game-<id>": its modes, leaderboard...); without one, join straight away.
+                    Player p = requirePlayer(sender);
+                    if (p == null || args.length < 2) {
+                        return;
+                    }
+                    String id = args[1].toLowerCase(Locale.ROOT);
+                    GameInfo info = m.settings.games().get(id);
+                    if (info != null && m.registry.get(id) == null) {
+                        messages().send(p, "minigames.coming-soon", net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.parsed("game", info.name()));
+                    } else if (plugin.menus() == null || !plugin.menus().isEnabled() || !plugin.menus().open(p, "game-" + id)) {
+                        m.runtime.join(p, id);
                     }
                 }
                 case "status" -> {
@@ -1080,6 +1145,7 @@ public final class MinigamesModule extends Module implements Listener {
                 if (sender.hasPermission(MOD)) {
                     out.add("arenas");
                     out.add("status");
+                    out.add("watch");
                 }
                 if (admin) {
                     out.addAll(List.of("sethub", "setwaiting", "createarena", "deletearena", "setarena", "setpillar", "setcage",

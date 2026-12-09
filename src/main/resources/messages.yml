@@ -858,6 +858,12 @@ minigames:
   command-blocked:
     style: error
     text: "<white><command></white> doesn't work while you are in a game. <white>/leave</white> takes you out."
+  watching:
+    style: staff
+    text: "You are watching <white><arena></white> unseen: vanished, and not part of the game. <white>/leave</white> stops."
+  stopped-watching:
+    style: staff
+    text: "You stopped watching. Everything you had is back."
   reward:
     style: success
     text: "Match rewards: <white>+<coins></white> coins, <white>+<xp></white> XP."

@@ -222,6 +222,19 @@ public final class ModerationGui {
         if (viewer.hasPermission("phuwmc.reload")) {
             menu.set(31, spec(main, "settings", count(0)), (p, c) -> openSettings(p));
         }
+        // Live minigame matches: the list (and watching unseen) is the menus module's "live-games" menu.
+        var minigames = plugin.minigames();
+        if (minigames != null && minigames.isEnabled() && viewer.hasPermission("phuwmc.minigames.mod")
+                && plugin.menus() != null && plugin.menus().isEnabled()) {
+            ItemStack live = main.containsKey("live") ? spec(main, "live", count(minigames.liveMatches().size()))
+                    : Items.item(Material.SPYGLASS, "<primary>Live Games", List.of("<gray>" + minigames.liveMatches().size()
+                    + " minigame match(es) being played.", "<gray>Watch one without being seen.", "", "<highlight>Click to view"), TagResolver.empty());
+            menu.set(30, live, (p, c) -> {
+                if (allowed(p, "phuwmc.minigames.mod")) {
+                    plugin.menus().open(p, "live-games");
+                }
+            });
+        }
         frame(menu);
         menu.open(viewer);
     }

@@ -29,7 +29,8 @@
 # <player> is the player the menu is about, <viewer> the one looking at it.
 #
 # A list (content:) fills slots from live data. type is one of:
-#   top-coins, top-levels, top-playtime, top-teams, homes, ranks, rules, players
+#   top-coins, top-levels, top-playtime, top-teams, homes, ranks, rules, players,
+#   minigames (every game in minigames.yml), matches (minigame matches being played)
 # Its item is the template for each entry; the tags it can use are listed at each list below.
 #
 # The built-in menus below are kept up to date by the plugin: a menu you don't have here
@@ -208,6 +209,153 @@ menus:
         name: "<error><bold>Staff"
         lore: ["<gray>The moderation menus.", "", "<highlight>» Click to open"]
         click: ["command mod"]
+      minigames:
+        slot: 40
+        icon: icon_trophy
+        material: QUARTZ_PILLAR
+        module: minigames
+        permission: phuwmc.minigames
+        name: "<primary><bold>Minigames"
+        lore: ["<gray>Pick a game and jump in.", "", "<highlight>» Click to see the games"]
+        click: ["menu minigames"]
+      live-games:
+        slot: 50
+        icon: icon_event
+        material: SPYGLASS
+        module: minigames
+        permission: phuwmc.minigames.mod
+        name: "<error><bold>Live games"
+        lore: ["<gray>Every minigame match being played.", "<gray>Watch one without being seen.", "", "<highlight>» Click to open"]
+        click: ["menu live-games"]
+
+  # ---- Minigames ---------------------------------------------------------------------------
+  # Every game in minigames.yml gets a button here by itself (its name, icon and description
+  # come from that file). Tags: <name> <description> <waiting> <playing> <max> <min> <status> <id>.
+  minigames:
+    title: "Minigames"
+    glyph: icon_trophy
+    rows: 4
+    module: minigames
+    permission: phuwmc.minigames
+    content:
+      type: minigames
+      slots: ["10-16", "19-25"]
+      item:
+        name: "<name>"
+        lore:
+          - "<description>"
+          - ""
+          - "<gray>Waiting <white><waiting></white><dark_gray>/</dark_gray><max>  <gray>Playing <white><playing></white>"
+          - "<gray>Status <status>"
+          - ""
+          - "<highlight>» Click to open"
+        click: ["command minigames open <id>"]
+      empty:
+        icon: icon_trophy
+        material: BARRIER
+        name: "<gray>No games yet"
+        lore: ["<gray>Check back soon."]
+    items:
+      stats:
+        slot: 30
+        icon: icon_stats
+        material: BOOK
+        name: "<primary><bold>Your statistics"
+        lore: ["<gray>Games, wins, kills and win rate.", "", "<highlight>» Click to see them in chat"]
+        click: ["command minigames stats"]
+      top:
+        slot: 31
+        icon: icon_leaderboard
+        material: GOLD_INGOT
+        name: "<primary><bold>Leaderboard"
+        lore: ["<gray>Most wins.", "<muted>Right-click: most kills", "", "<highlight>» Click to see it in chat"]
+        click: ["command minigames top wins"]
+        right-click: ["command minigames top kills"]
+      leave:
+        slot: 32
+        icon: icon_close
+        material: RED_BED
+        show-if: "%mg_game%"
+        name: "<error><bold>Leave your game"
+        lore: ["<gray>Back to the hub with everything", "<gray>you had before.", "", "<highlight>» Click to leave"]
+        click: ["command leave"]
+
+  # Pillars of Fortune: one mode for now. A new mode is another button here.
+  game-pillars:
+    title: "Pillars of Fortune"
+    glyph: icon_trophy
+    rows: 4
+    module: minigames
+    permission: phuwmc.minigames
+    items:
+      about:
+        slot: 4
+        icon: icon_info
+        material: QUARTZ_PILLAR
+        name: "%minigame_pillars_name%"
+        lore:
+          - "<gray>Everyone starts on their own pillar."
+          - "<gray>Random items arrive every few seconds."
+          - "<gray>Build, fight, survive."
+          - "<gray>Last one standing wins."
+      solo:
+        slot: 13
+        icon: icon_sword
+        material: IRON_SWORD
+        name: "<primary><bold>Solo <dark_gray>·</dark_gray> <white>8 players"
+        lore:
+          - "<gray>In the lobby <white>%minigame_pillars_waiting%</white><dark_gray>/</dark_gray>%minigame_pillars_max%"
+          - "<gray>Playing now <white>%minigame_pillars_playing%"
+          - "<gray>Starts with <white>%minigame_pillars_min%</white> players"
+          - "<gray>Status <white>%minigame_pillars_status%"
+          - ""
+          - "<highlight>» Click to join"
+        click: ["command minigames join pillars"]
+      top:
+        slot: 21
+        icon: icon_leaderboard
+        material: GOLD_INGOT
+        name: "<primary><bold>Leaderboard"
+        lore: ["<gray>Most wins.", "<muted>Right-click: most kills", "", "<highlight>» Click to see it in chat"]
+        click: ["command minigames top wins pillars"]
+        right-click: ["command minigames top kills pillars"]
+      stats:
+        slot: 23
+        icon: icon_stats
+        material: BOOK
+        name: "<primary><bold>Your statistics"
+        lore: ["<highlight>» Click to see them in chat"]
+        click: ["command minigames stats"]
+
+  # Staff: matches being played. Clicking one watches it unseen (vanished, flying); /leave stops.
+  # Tags: <arena> <game> <state> <alive> <players> <time> <names>.
+  live-games:
+    title: "Live games"
+    glyph: icon_event
+    rows: 4
+    module: minigames
+    permission: phuwmc.minigames.mod
+    content:
+      type: matches
+      slots: ["10-16", "19-25"]
+      item:
+        icon: icon_event
+        material: SPYGLASS
+        name: "<primary><bold><arena></bold> <dark_gray>·</dark_gray> <game>"
+        lore:
+          - "<gray>State <white><state></white>  <gray>Time <white><time>"
+          - "<gray>Alive <white><alive></white><dark_gray>/</dark_gray><players>"
+          - "<gray><names>"
+          - ""
+          - "<highlight>» Click to watch, unseen"
+          - "<muted>Right-click (Admins): stop the match"
+        click: ["command minigames watch <arena>"]
+        right-click: ["command minigames stop <arena>"]
+      empty:
+        icon: icon_event
+        material: GRAY_DYE
+        name: "<gray>No games are being played"
+        lore: ["<gray>Matches show up here while they run."]
 
   # ---- Profile (yours, or /profile <player>) ----------------------------------------------
   profile:

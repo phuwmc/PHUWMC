@@ -18,7 +18,7 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus) {
 
     /** Every kind of list a menu can fill slots with. */
     public static final Set<String> CONTENT = Set.of("top-coins", "top-levels", "top-playtime", "top-teams", "homes", "ranks",
-            "rules", "players");
+            "rules", "players", "minigames", "matches");
 
     /**
      * The look shared by every menu.
