@@ -308,7 +308,7 @@ public final class Messages {
         }
         Component out = render(spec != null ? spec.style() : DEFAULT_STYLE, message, packLoaded(to), resolvers);
         if (spec != null && spec.channel() == Channel.ACTIONBAR && to instanceof Player p) {
-            p.sendActionBar(out);
+            ActionBars.send(p, out);
         } else {
             to.sendMessage(out);
         }

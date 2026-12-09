@@ -1,0 +1,732 @@
+package com.phuwmc.core.menus;
+
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.ConfigFile;
+import com.phuwmc.core.core.CoreCommand;
+import com.phuwmc.core.core.Module;
+import com.phuwmc.core.core.ReloadResult;
+import com.phuwmc.core.core.Sounds;
+import com.phuwmc.core.core.Text;
+import com.phuwmc.core.core.gui.Items;
+import com.phuwmc.core.core.gui.Menu;
+import com.phuwmc.core.core.ui.Ui;
+import com.phuwmc.core.core.ui.UiAssets;
+import com.phuwmc.core.menus.MenuSettings.ContentDef;
+import com.phuwmc.core.menus.MenuSettings.ItemDef;
+import com.phuwmc.core.menus.MenuSettings.MenuDef;
+import com.phuwmc.core.ranks.Rank;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Material;
+import org.bukkit.Statistic;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The server's menus (menus.yml): /menu and everything it leads to. Each menu is a list of
+ * buttons with a slot, an icon, text and what a click does; text is drawn for the viewer with
+ * PHUWMC's placeholders, so a menu shows real coins, levels, playtime and teams. Lists
+ * (leaderboards, homes, ranks, rules, players) come from the modules that own that data.
+ *
+ * <p>This module is also the {@link Menu.Theme}: every PHUWMC menu, /mod and graves included,
+ * gets the same window.
+ */
+public final class MenusModule extends Module implements Listener, Menu.Theme {
+
+    public static final String USE = "phuwmc.menu";
+    private static final TextColor TITLE = TextColor.color(0xFFFFFF);
+    private static final Pattern TOKEN = Pattern.compile("%[A-Za-z0-9_:.\\-]+%");
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH).withZone(ZoneId.systemDefault());
+
+    private final ConfigFile file;
+    private volatile MenuSettings settings;
+    private final Map<UUID, Open> open = new HashMap<>();
+    private int sinceRefresh;
+
+    /** Where a player came from, for the Back button. */
+    private record Frame(String menu, UUID subject, int page) {
+    }
+
+    /** A menu someone is looking at. */
+    private static final class Open {
+        Menu menu;
+        MenuDef def;
+        UUID subject;
+        int page;
+        final Deque<Frame> history = new ArrayDeque<>();
+    }
+
+    /**
+     * One entry of a list.
+     *
+     * @param vars text for the template, as MiniMessage (names already escaped)
+     * @param args the same values as plain text, for commands
+     */
+    private record Row(UUID headId, String headName, String material, String icon, Map<String, String> vars, Map<String, String> args,
+                       UUID subject) {
+    }
+
+    public MenusModule(PHUWMCCore plugin) {
+        super(plugin, "menus");
+        this.file = new ConfigFile(plugin, "menus.yml");
+    }
+
+    @Override
+    protected ReloadResult onEnable() {
+        ConfigFile.Loaded<MenuSettings> loaded = file.load(MenuSettings::from);
+        settings = loaded.value() != null ? loaded.value() : file.loadBundled(MenuSettings::from);
+        Menu.theme(this);
+        listen(this);
+        repeat(this::refreshOpen, 20, 10);
+        registerPlaceholders();
+        return loaded.result();
+    }
+
+    @Override
+    protected ReloadResult onReload() {
+        ConfigFile.Loaded<MenuSettings> loaded = file.load(MenuSettings::from);
+        if (loaded.value() == null) {
+            return ReloadResult.FAILED;
+        }
+        settings = loaded.value();
+        closeAll();
+        return loaded.result();
+    }
+
+    @Override
+    protected void onDisable() {
+        closeAll();
+        Menu.theme(null);
+        for (String key : List.of("stat_deaths", "stat_player_kills", "stat_mob_kills", "stat_jumps", "stat_distance", "stat_fish",
+                "first_join", "homes", "homes_limit")) {
+            plugin.placeholders().unregister(key);
+        }
+    }
+
+    private void closeAll() {
+        for (UUID id : List.copyOf(open.keySet())) {
+            Player p = plugin.getServer().getPlayer(id);
+            if (p != null) {
+                p.closeInventory();
+            }
+        }
+        open.clear();
+    }
+
+    public MenuSettings settings() {
+        return settings;
+    }
+
+    /** Numbers from Minecraft's own statistics and a few values menus need, as placeholders for any PHUWMC text. */
+    private void registerPlaceholders() {
+        var ph = plugin.placeholders();
+        ph.register("stat_deaths", p -> p == null ? "" : number(p.getStatistic(Statistic.DEATHS)));
+        ph.register("stat_player_kills", p -> p == null ? "" : number(p.getStatistic(Statistic.PLAYER_KILLS)));
+        ph.register("stat_mob_kills", p -> p == null ? "" : number(p.getStatistic(Statistic.MOB_KILLS)));
+        ph.register("stat_jumps", p -> p == null ? "" : number(p.getStatistic(Statistic.JUMP)));
+        ph.register("stat_fish", p -> p == null ? "" : number(p.getStatistic(Statistic.FISH_CAUGHT)));
+        ph.register("stat_distance", p -> {
+            if (p == null) {
+                return "";
+            }
+            long cm = 0;
+            for (Statistic s : List.of(Statistic.WALK_ONE_CM, Statistic.SPRINT_ONE_CM, Statistic.SWIM_ONE_CM, Statistic.FLY_ONE_CM,
+                    Statistic.AVIATE_ONE_CM, Statistic.BOAT_ONE_CM, Statistic.HORSE_ONE_CM, Statistic.CROUCH_ONE_CM)) {
+                cm += p.getStatistic(s);
+            }
+            return cm >= 100_000 ? String.format(Locale.ENGLISH, "%,.1f km", cm / 100_000.0) : number(cm / 100) + " m";
+        });
+        ph.register("first_join", p -> p == null || p.getFirstPlayed() <= 0 ? "" : DATE.format(Instant.ofEpochMilli(p.getFirstPlayed())));
+        ph.register("homes", p -> {
+            var homes = plugin.homesModule();
+            return p == null || homes == null ? "" : String.valueOf(homes.homesOf(p.getUniqueId()).size());
+        });
+        ph.register("homes_limit", p -> {
+            var homes = plugin.homesModule();
+            return p == null || homes == null ? "" : String.valueOf(homes.limit(p.getUniqueId()));
+        });
+    }
+
+    private static String number(long n) {
+        return String.format(Locale.ENGLISH, "%,d", n);
+    }
+
+    // ---- The shared look (Menu.Theme) -----------------------------------------------------
+
+    @Override
+    public boolean background(Player viewer) {
+        MenuSettings s = settings;
+        return s != null && s.theme().background() && plugin.uiLoaded(viewer);
+    }
+
+    @Override
+    public Component title(Player viewer, int rows, Component title) {
+        if (!background(viewer)) {
+            return title;
+        }
+        // Siblings, not parent and child: the title's own text must not inherit the interface font.
+        return Component.empty().append(Ui.image(UiAssets.menuBackground(rows), Ui.FONT)).append(light(title));
+    }
+
+    /** The header band is red, so the title is drawn white; pictures (anything with its own font) keep their colours. */
+    private static Component light(Component c) {
+        Component out = c.font() != null ? c : c.color(TITLE);
+        List<Component> kids = new ArrayList<>();
+        for (Component k : c.children()) {
+            kids.add(light(k));
+        }
+        return out.children(kids);
+    }
+
+    /** Whether text for this viewer may use pack glyphs (icons included). */
+    private boolean glyphs(Player viewer) {
+        var pack = plugin.resourcePack();
+        return pack != null && pack.isEnabled() && pack.uiServed() ? plugin.uiLoaded(viewer) : plugin.packLoaded(viewer);
+    }
+
+    // ---- Opening ----------------------------------------------------------------------------
+
+    /** Opens a menu about the viewer themselves. Returns false (with a message) when it can't be opened. */
+    public boolean open(Player viewer, String id) {
+        return open(viewer, id, viewer, new ArrayDeque<>(), 0);
+    }
+
+    /** Opens a menu about another online player (a profile). */
+    public boolean open(Player viewer, String id, Player subject) {
+        return open(viewer, id, subject, new ArrayDeque<>(), 0);
+    }
+
+    private boolean open(Player viewer, String id, Player subject, Deque<Frame> history, int page) {
+        MenuSettings s = settings;
+        MenuDef def = s.menus().get(id.toLowerCase(Locale.ROOT));
+        if (def == null) {
+            plugin.messages().send(viewer, "menus.unknown", Placeholder.unparsed("menu", id));
+            return false;
+        }
+        if (!def.permission().isBlank() && !viewer.hasPermission(def.permission())) {
+            plugin.messages().send(viewer, "no-permission");
+            return false;
+        }
+        if (!def.module().isBlank() && !plugin.isModuleEnabled(def.module())) {
+            plugin.messages().send(viewer, "module-disabled", Placeholder.unparsed("module", def.module()));
+            return false;
+        }
+        Open o = new Open();
+        o.def = def;
+        o.subject = subject.getUniqueId();
+        o.page = page;
+        o.history.addAll(history);
+        boolean g = glyphs(viewer);
+        String icon = def.glyph().isBlank() ? "" : ":" + def.glyph() + ":";
+        String text = s.theme().title().replace("<icon>", icon).replace("<title>", def.title()).trim();
+        Component title = Text.parse(plugin.placeholders().apply(text, subject), g, nameTags(viewer, subject));
+        o.menu = new Menu(viewer, def.rows(), title);
+        Menu mine = o.menu;
+        o.menu.onClose(() -> {
+            Open now = open.get(viewer.getUniqueId());
+            if (now != null && now.menu == mine) {
+                open.remove(viewer.getUniqueId());
+            }
+        });
+        render(viewer, o);
+        open.put(viewer.getUniqueId(), o);
+        o.menu.open(viewer);
+        Sounds.play(viewer, s.theme().open());
+        return true;
+    }
+
+    private static TagResolver nameTags(Player viewer, Player subject) {
+        return TagResolver.resolver(Placeholder.unparsed("viewer", viewer.getName()), Placeholder.unparsed("player", subject.getName()));
+    }
+
+    // ---- Drawing ----------------------------------------------------------------------------
+
+    private void refreshOpen() {
+        MenuSettings s = settings;
+        if (s.theme().refreshTicks() <= 0 || open.isEmpty()) {
+            return;
+        }
+        sinceRefresh += 10;
+        if (sinceRefresh < s.theme().refreshTicks()) {
+            return;
+        }
+        sinceRefresh = 0;
+        for (var e : List.copyOf(open.entrySet())) {
+            Player viewer = plugin.getServer().getPlayer(e.getKey());
+            if (viewer == null || viewer.getOpenInventory().getTopInventory().getHolder(false) != e.getValue().menu) {
+                open.remove(e.getKey(), e.getValue());
+                continue;
+            }
+            render(viewer, e.getValue());
+        }
+    }
+
+    private void render(Player viewer, Open o) {
+        MenuSettings s = settings;
+        MenuDef def = o.def;
+        Menu menu = o.menu;
+        Player subject = plugin.getServer().getPlayer(o.subject);
+        if (subject == null) {
+            subject = viewer; // they left: show the viewer's own values rather than nothing
+            o.subject = viewer.getUniqueId();
+        }
+        int size = def.rows() * 9;
+        for (int i = 0; i < size; i++) {
+            menu.clear(i);
+        }
+        TagResolver names = nameTags(viewer, subject);
+        for (ItemDef item : def.items()) {
+            if (!visible(item, viewer, subject)) {
+                continue;
+            }
+            ItemStack stack = build(item, viewer, subject, names, null);
+            for (int slot : item.slots()) {
+                menu.set(slot, stack, action(item, null));
+            }
+        }
+        int pages = 1;
+        ContentDef content = def.content();
+        if (content != null && content.item() != null && !content.slots().isEmpty()) {
+            List<Row> rows = rows(content.type(), viewer, subject);
+            int per = content.slots().size();
+            pages = Math.max(1, (rows.size() + per - 1) / per);
+            o.page = Math.max(0, Math.min(pages - 1, o.page));
+            if (rows.isEmpty() && content.empty() != null) {
+                ItemStack stack = build(content.empty(), viewer, subject, names, null);
+                List<Integer> at = content.empty().slots().isEmpty() ? List.of(content.slots().get(per / 2)) : content.empty().slots();
+                at.forEach(slot -> menu.set(slot, stack, action(content.empty(), null)));
+            }
+            for (int i = 0; i < per; i++) {
+                int index = o.page * per + i;
+                if (index >= rows.size()) {
+                    break;
+                }
+                Row row = rows.get(index);
+                List<TagResolver> tags = new ArrayList<>();
+                tags.add(names);
+                row.vars().forEach((k, v) -> tags.add(Placeholder.parsed(k, v)));
+                menu.set(content.slots().get(i), build(content.item(), viewer, subject, TagResolver.resolver(tags), row),
+                        action(content.item(), row));
+            }
+        }
+        if (def.nav()) {
+            int last = size - 9;
+            if (!o.history.isEmpty()) {
+                menu.set(last, build(s.theme().back(), viewer, subject, names, null), (p, click) -> back(p));
+            }
+            menu.set(size - 1, build(s.theme().close(), viewer, subject, names, null), (p, click) -> p.closeInventory());
+            if (pages > 1) {
+                TagResolver pageTags = TagResolver.resolver(names, Placeholder.unparsed("page", String.valueOf(o.page + 1)),
+                        Placeholder.unparsed("pages", String.valueOf(pages)));
+                if (o.page > 0) {
+                    menu.set(last + 3, build(s.theme().previous(), viewer, subject, pageTags, null), (p, click) -> turn(p, -1));
+                }
+                if (o.page < pages - 1) {
+                    menu.set(last + 5, build(s.theme().next(), viewer, subject, pageTags, null), (p, click) -> turn(p, 1));
+                }
+            }
+        }
+        if (!menu.themed() && s.theme().filler() != Material.AIR) {
+            menu.fill(Items.filler(s.theme().filler()));
+        }
+    }
+
+    private void turn(Player viewer, int by) {
+        Open o = open.get(viewer.getUniqueId());
+        if (o != null) {
+            o.page += by;
+            render(viewer, o);
+        }
+    }
+
+    private void back(Player viewer) {
+        Open o = open.get(viewer.getUniqueId());
+        if (o == null || o.history.isEmpty()) {
+            viewer.closeInventory();
+            return;
+        }
+        Deque<Frame> history = new ArrayDeque<>(o.history);
+        Frame f = history.removeLast();
+        Player subject = plugin.getServer().getPlayer(f.subject());
+        if (!open(viewer, f.menu(), subject == null ? viewer : subject, history, f.page())) {
+            viewer.closeInventory();
+        }
+    }
+
+    private boolean visible(ItemDef item, Player viewer, Player subject) {
+        if (!item.permission().isBlank() && !viewer.hasPermission(item.permission())) {
+            return false;
+        }
+        if (!item.module().isBlank() && !plugin.isModuleEnabled(item.module())) {
+            return false;
+        }
+        // A button for a command this server doesn't have (another plugin's /vote, say) would do nothing: leave it out.
+        for (String a : item.click()) {
+            String[] parts = a.trim().split("\\s+", 3);
+            if (parts.length >= 2 && List.of("command", "run", "suggest").contains(parts[0].toLowerCase(Locale.ROOT))
+                    && !plugin.isPhuwmcCommand(stripSlash(parts[1]))
+                    && plugin.getServer().getCommandMap().getCommand(stripSlash(parts[1]).toLowerCase(Locale.ROOT)) == null) {
+                return false;
+            }
+        }
+        boolean self = viewer.getUniqueId().equals(subject.getUniqueId());
+        if (item.who().equals("self") && !self || item.who().equals("other") && self) {
+            return false;
+        }
+        if (!item.showIf().isBlank() && !truthy(plugin.placeholders().apply(item.showIf(), subject))) {
+            return false;
+        }
+        return item.hideIf().isBlank() || !truthy(plugin.placeholders().apply(item.hideIf(), subject));
+    }
+
+    /** A condition holds when its text, placeholders filled in, is not empty, "false", "no", "off" or "0". */
+    static boolean truthy(String value) {
+        String v = Text.plain(Text.parse(value == null ? "" : value)).trim().toLowerCase(Locale.ROOT);
+        return !v.isEmpty() && !v.equals("false") && !v.equals("no") && !v.equals("off") && !v.equals("0");
+    }
+
+    private ItemStack build(ItemDef item, Player viewer, Player subject, TagResolver tags, Row row) {
+        boolean g = glyphs(viewer);
+        var ph = plugin.placeholders();
+        String name = ph.apply(item.name(), subject);
+        List<String> lore = new ArrayList<>();
+        for (String line : item.lore()) {
+            // A line that is only there for its placeholders is dropped when they are all empty ("Team: " with no team).
+            Matcher m = TOKEN.matcher(line);
+            boolean any = false, filled = false;
+            while (m.find()) {
+                any = true;
+                filled |= !ph.apply(m.group(), subject).isEmpty();
+            }
+            if (any && !filled) {
+                continue;
+            }
+            lore.add(ph.apply(line, subject));
+        }
+        ItemStack stack;
+        if (row != null && row.headName() != null) {
+            stack = Items.head(row.headId(), row.headName(), name, lore, g, tags);
+        } else if (item.material().equalsIgnoreCase("HEAD")) {
+            stack = Items.head(subject.getUniqueId(), subject.getName(), name, lore, g, tags);
+        } else {
+            String material = row != null && row.material() != null ? row.material() : item.material();
+            stack = Items.item(Items.material(material, Material.PAPER), name, lore, g, tags);
+        }
+        String icon = row != null && row.icon() != null ? row.icon() : item.icon();
+        var pack = plugin.resourcePack();
+        if (!icon.isBlank() && pack != null && plugin.uiLoaded(viewer) && pack.ui() != null && pack.ui().hasIcon(icon)) {
+            try {
+                stack.setData(DataComponentTypes.ITEM_MODEL, UiAssets.itemModel(icon));
+            } catch (RuntimeException ignored) {
+                // The Minecraft item is shown instead.
+            }
+        }
+        if (item.glow()) {
+            try {
+                stack.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+            } catch (RuntimeException ignored) {
+                // No glint.
+            }
+        }
+        return stack;
+    }
+
+    // ---- Clicks -----------------------------------------------------------------------------
+
+    private Menu.Action action(ItemDef item, Row row) {
+        if (item.click().isEmpty() && item.rightClick().isEmpty()) {
+            return null;
+        }
+        return (viewer, click) -> {
+            Open o = open.get(viewer.getUniqueId());
+            if (o == null) {
+                return;
+            }
+            // What was allowed when the menu was drawn may have changed since.
+            if (!item.permission().isBlank() && !viewer.hasPermission(item.permission())) {
+                plugin.messages().send(viewer, "no-permission");
+                return;
+            }
+            boolean right = click == ClickType.RIGHT || click == ClickType.SHIFT_RIGHT;
+            List<String> actions = right && !item.rightClick().isEmpty() ? item.rightClick() : item.click();
+            Sounds.play(viewer, settings.theme().click());
+            run(viewer, o, actions, row);
+        };
+    }
+
+    private void run(Player viewer, Open o, List<String> actions, Row row) {
+        Player subject = plugin.getServer().getPlayer(o.subject);
+        if (subject == null) {
+            subject = viewer;
+        }
+        for (String raw : actions) {
+            String line = raw.trim().replace("<player>", subject.getName()).replace("<viewer>", viewer.getName());
+            if (row != null) {
+                for (var e : row.args().entrySet()) {
+                    line = line.replace("<" + e.getKey() + ">", e.getValue());
+                }
+            }
+            String[] parts = line.split("\\s+", 2);
+            String verb = parts[0].toLowerCase(Locale.ROOT), arg = parts.length > 1 ? parts[1].trim() : "";
+            switch (verb) {
+                case "menu" -> {
+                    Deque<Frame> history = new ArrayDeque<>(o.history);
+                    history.addLast(new Frame(o.def.id(), o.subject, o.page));
+                    Player about = row != null && row.subject() != null ? plugin.getServer().getPlayer(row.subject()) : subject;
+                    open(viewer, arg, about == null ? subject : about, history, 0);
+                    return; // this menu is gone
+                }
+                case "back" -> {
+                    back(viewer);
+                    return;
+                }
+                case "close" -> {
+                    viewer.closeInventory();
+                    return;
+                }
+                case "refresh" -> render(viewer, o);
+                case "command" -> {
+                    viewer.closeInventory();
+                    viewer.performCommand(stripSlash(arg));
+                }
+                case "run" -> {
+                    viewer.performCommand(stripSlash(arg));
+                    plugin.getServer().getScheduler().runTask(plugin, () -> {
+                        Open now = open.get(viewer.getUniqueId());
+                        if (now == o && viewer.isOnline()) {
+                            render(viewer, o);
+                        }
+                    });
+                }
+                case "console" -> plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), stripSlash(arg));
+                case "message" -> viewer.sendMessage(Text.parse(plugin.placeholders().apply(arg, subject), plugin.packLoaded(viewer)));
+                case "suggest" -> {
+                    viewer.closeInventory();
+                    String command = arg.startsWith("/") ? arg : "/" + arg;
+                    viewer.sendMessage(plugin.messages().get("menus.suggest", Placeholder.unparsed("command", command.trim()))
+                            .clickEvent(ClickEvent.suggestCommand(command.endsWith(" ") ? command : command + " ")));
+                }
+                default -> plugin.getLogger().warning("[menus] " + o.def.id() + ": \"" + raw + "\" is not something a click can do"
+                        + " (menu, back, close, refresh, command, run, console, message, suggest).");
+            }
+        }
+    }
+
+    private static String stripSlash(String command) {
+        return command.startsWith("/") ? command.substring(1) : command;
+    }
+
+    // ---- Lists ------------------------------------------------------------------------------
+
+    private List<Row> rows(String type, Player viewer, Player subject) {
+        List<Row> out = new ArrayList<>();
+        var ph = plugin.placeholders();
+        switch (type) {
+            case "top-coins", "top-levels", "top-playtime" -> {
+                String board = type.equals("top-coins") ? "coins" : type.equals("top-levels") ? "level" : "playtime";
+                for (int i = 1; i <= com.phuwmc.core.core.Leaderboards.SIZE; i++) {
+                    String name = ph.applyOwn("%top_" + board + "_" + i + "_name%", null);
+                    if (name.isEmpty() || name.equals("-") || name.startsWith("%")) {
+                        continue;
+                    }
+                    String plain = Text.plain(Text.parse(name));
+                    Map<String, String> vars = vars("place", String.valueOf(i), "name", name,
+                            "value", ph.applyOwn("%top_" + board + "_" + i + "_value%", null));
+                    var known = plugin.resolveKnown(plain); // their UUID finds the skin PHUWMC kept
+                    out.add(new Row(known == null ? null : known.uuid(), plain, null, null, vars,
+                            Map.of("name", plain, "place", String.valueOf(i)), null));
+                }
+            }
+            case "top-teams" -> {
+                var teams = plugin.teams();
+                if (teams != null) {
+                    int place = 0;
+                    for (var t : teams.ranking()) {
+                        if (++place > 10) {
+                            break;
+                        }
+                        String leader = teams.leaderName(t.teamId());
+                        Map<String, String> vars = vars("place", String.valueOf(place), "name", Text.escape(t.name()),
+                                "value", number(t.score()), "members", String.valueOf(t.members()), "leader", Text.escape(leader));
+                        out.add(new Row(null, leader.isEmpty() ? null : leader, "WHITE_BANNER", null, vars,
+                                Map.of("name", t.name(), "place", String.valueOf(place)), null));
+                    }
+                }
+            }
+            case "homes" -> {
+                var homes = plugin.homesModule();
+                if (homes != null) {
+                    for (var h : homes.homesOf(viewer.getUniqueId())) {
+                        Map<String, String> vars = vars("name", Text.escape(h.name()), "world", Text.escape(h.world()),
+                                "x", String.valueOf((int) Math.floor(h.x())), "y", String.valueOf((int) Math.floor(h.y())),
+                                "z", String.valueOf((int) Math.floor(h.z())));
+                        out.add(new Row(null, null, null, null, vars, Map.of("name", h.name()), null));
+                    }
+                }
+            }
+            case "ranks" -> {
+                var ranks = plugin.ranks();
+                if (ranks != null && ranks.isEnabled()) {
+                    Rank mine = plugin.rankOf(subject.getUniqueId());
+                    List<Rank> all = new ArrayList<>(ranks.registry().all());
+                    all.sort(Comparator.comparingInt(Rank::weight).reversed());
+                    for (Rank r : all) {
+                        boolean yours = mine != null && mine.id().equals(r.id());
+                        Map<String, String> vars = vars("rank", r.displayMiniMessage(), "prefix", r.showPrefix() ? r.prefixMiniMessage() : "",
+                                "id", r.id(), "weight", String.valueOf(r.weight()), "yours", yours ? "yes" : "");
+                        out.add(new Row(null, null, yours ? "ENCHANTED_BOOK" : null, null, vars, Map.of("id", r.id()), null));
+                    }
+                }
+            }
+            case "rules" -> {
+                var v = plugin.verification();
+                if (v != null) {
+                    int n = 0;
+                    for (String rule : v.settings().rules()) {
+                        if (rule.isBlank()) {
+                            continue;
+                        }
+                        n++;
+                        out.add(new Row(null, null, null, null, vars("rule", ph.apply(rule, subject), "number", String.valueOf(n)),
+                                Map.of("number", String.valueOf(n)), null));
+                    }
+                }
+            }
+            case "players" -> {
+                List<Player> online = new ArrayList<>();
+                for (Player p : plugin.getServer().getOnlinePlayers()) {
+                    if (viewer.canSee(p) && plugin.canFind(viewer, p)) {
+                        online.add(p);
+                    }
+                }
+                online.sort(Comparator.comparingInt((Player p) -> {
+                    Rank r = plugin.rankOf(p.getUniqueId());
+                    return r == null ? 0 : -r.weight();
+                }).thenComparing(Player::getName, String.CASE_INSENSITIVE_ORDER));
+                for (Player p : online) {
+                    Rank r = plugin.rankOf(p.getUniqueId());
+                    Map<String, String> vars = vars("name", r == null ? Text.escape(p.getName()) : plugin.nameColor(r).wrap(p.getName()),
+                            "rank", r == null ? "" : r.displayMiniMessage(), "level", ph.applyOwn("%level%", p));
+                    out.add(new Row(p.getUniqueId(), p.getName(), null, null, vars, Map.of("name", p.getName()), p.getUniqueId()));
+                }
+            }
+            default -> {
+            }
+        }
+        return out;
+    }
+
+    private static Map<String, String> vars(String... pairs) {
+        Map<String, String> m = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            m.put(pairs[i], pairs[i + 1] == null ? "" : pairs[i + 1]);
+        }
+        return m;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        open.remove(event.getPlayer().getUniqueId());
+    }
+
+    // ---- Commands ---------------------------------------------------------------------------
+
+    public static List<CoreCommand> commands(PHUWMCCore plugin, MenusModule module) {
+        return List.of(new MenuCommand(plugin, module), new Shortcut(plugin, module, "profile", "See your profile, or another player's", true),
+                new Shortcut(plugin, module, "settings", "Your personal settings", false));
+    }
+
+    /** /menu [name] */
+    static final class MenuCommand extends CoreCommand {
+        private final MenusModule m;
+
+        MenuCommand(PHUWMCCore plugin, MenusModule module) {
+            super(plugin, "menu", "Open the server menu", List.of("menus", "gui"), "menus", USE);
+            this.m = module;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            Player p = requirePlayer(sender);
+            if (p != null) {
+                m.open(p, args.length == 0 ? "main" : args[0]);
+            }
+        }
+
+        @Override
+        protected List<String> complete(CommandSender sender, String[] args) {
+            if (args.length != 1) {
+                return List.of();
+            }
+            List<String> out = new ArrayList<>();
+            for (MenuDef d : m.settings().menus().values()) {
+                if ((d.permission().isBlank() || sender.hasPermission(d.permission()))
+                        && (d.module().isBlank() || plugin.isModuleEnabled(d.module()))) {
+                    out.add(d.id());
+                }
+            }
+            return out;
+        }
+    }
+
+    /** /profile [player], /settings: one menu by its own command. */
+    static final class Shortcut extends CoreCommand {
+        private final MenusModule m;
+        private final boolean others;
+
+        Shortcut(PHUWMCCore plugin, MenusModule module, String menu, String description, boolean others) {
+            super(plugin, menu, description, List.of(), "menus", USE);
+            this.m = module;
+            this.others = others;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            Player p = requirePlayer(sender);
+            if (p == null) {
+                return;
+            }
+            if (!others || args.length == 0) {
+                m.open(p, name());
+                return;
+            }
+            Player target = plugin.findVisiblePlayer(sender, args[0]);
+            if (target == null) {
+                messages().send(sender, "player-not-online", Placeholder.unparsed("input", args[0]));
+                return;
+            }
+            m.open(p, name(), target);
+        }
+
+        @Override
+        protected List<String> complete(CommandSender sender, String[] args) {
+            return others && args.length == 1 ? visiblePlayers(sender) : List.of();
+        }
+    }
+}

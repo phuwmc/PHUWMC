@@ -38,6 +38,15 @@ resend-on-change: true
 # that of exactly what is sent. false = send phuwmcpack.zip exactly as it is (no logo, no faces).
 phuwmc-additions: true
 
+# PHUWMC's interface art: the PHUWMC Icons, the menu window and the hotbar HUD's fonts.
+# They are files in PHUWMC's own names (font phuwmc:ui and phuwmc:hud0-2, item models
+# phuwmc:ui/...), so nothing of yours is replaced. With self-hosting they go into what
+# PHUWMC sends; when your host sends the pack they travel in the second pack below, or in
+# /resourcepack combine's phuwmc-combined.zip. Players without them still get every menu,
+# with Minecraft items and the normal chest window, and no hotbar HUD.
+# false = keep them out of the pack.
+phuwmc-interface: true
+
 # The server logo (one of PHUWMC's additions), added to the pack players get, so it can show
 # in text: %logo% at the top of the tab list, %logo_hud% (or %logo%) as the sidebar title,
 # or <glyph:logo> anywhere. /resourcepack check says whether players have it, and why not.

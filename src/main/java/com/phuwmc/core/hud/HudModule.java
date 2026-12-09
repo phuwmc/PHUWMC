@@ -49,6 +49,15 @@ public final class HudModule extends Module implements Listener {
     private final Map<UUID, Board> boards = new HashMap<>();
     private final Map<UUID, Map<String, BossBar>> bars = new HashMap<>();
     private long ticks;
+    /** The hotbar HUD layout a player chose with /hud layout. */
+    private final NamespacedKey layoutKey;
+    /** Action bar messages shown together with the hotbar HUD until they run out. */
+    private final Map<UUID, Held> held = new HashMap<>();
+
+    private record Held(Component message, long until) {
+    }
+
+    private static final List<String> PARTS = List.of("sidebar", "bossbar", "actionbar", "hotbar");
 
     /** One player's sidebar. */
     private static final class Board {
@@ -62,6 +71,7 @@ public final class HudModule extends Module implements Listener {
         super(plugin, "hud");
         this.file = new ConfigFile(plugin, "hud.yml");
         this.hiddenKey = new NamespacedKey(plugin, "hud_hidden");
+        this.layoutKey = new NamespacedKey(plugin, "hud_layout");
     }
 
     @Override
@@ -70,6 +80,12 @@ public final class HudModule extends Module implements Listener {
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(HudSettings::from);
         listen(this);
         repeat(this::tick, 10, 1);
+        com.phuwmc.core.core.ActionBars.owner(this::showWithHotbar);
+        // For menus and messages: whether each part of this player's HUD is on, and their layout.
+        for (String part : PARTS) {
+            plugin.placeholders().register("hud_" + part, p -> p == null ? "" : hidden(p, part) ? "off" : "on");
+        }
+        plugin.placeholders().register("hud_layout", p -> p == null ? "" : layoutFor(p, settings.hotbar()).id());
         return loaded.result();
     }
 
@@ -86,6 +102,10 @@ public final class HudModule extends Module implements Listener {
 
     @Override
     protected void onDisable() {
+        com.phuwmc.core.core.ActionBars.owner(null);
+        PARTS.forEach(part -> plugin.placeholders().unregister("hud_" + part));
+        plugin.placeholders().unregister("hud_layout");
+        held.clear();
         clearAll();
     }
 
@@ -166,12 +186,70 @@ public final class HudModule extends Module implements Listener {
             drawSidebar(p, s, redraw);
             if (redraw) {
                 drawBars(p, s);
-                if (s.actionBar().enabled() && ticks % 40 == 0 && !hidden(p, "actionbar")
-                        && matches(p, s.actionBar().worlds(), s.actionBar().permission())) {
-                    p.sendActionBar(render(s.actionBar().text(), p));
+            }
+            if (hotbarActive(p, s)) {
+                // The hotbar HUD is drawn on the action bar line and carries the action-bar text with it.
+                if (ticks % s.hotbar().updateTicks() == 0) {
+                    drawHotbar(p, s);
                 }
+            } else if (redraw && wantsActionBar(p, s) && ticks % 40 == 0) {
+                p.sendActionBar(render(s.actionBar().text(), p));
             }
         }
+    }
+
+    // ---- The hotbar HUD ---------------------------------------------------------------------
+
+    private boolean wantsActionBar(Player p, HudSettings s) {
+        return s.actionBar().enabled() && !hidden(p, "actionbar") && matches(p, s.actionBar().worlds(), s.actionBar().permission());
+    }
+
+    /** True when this player sees the hotbar HUD now: it is on, they have the interface art and a hotbar. */
+    private boolean hotbarActive(Player p, HudSettings s) {
+        HudSettings.Hotbar hb = s.hotbar();
+        return hb.enabled() && !hb.layouts().isEmpty() && p.getGameMode() != org.bukkit.GameMode.SPECTATOR
+                && !hidden(p, "hotbar") && plugin.uiLoaded(p);
+    }
+
+    /** The layout a player chose, or the default one. Never null while there is a layout. */
+    HudSettings.Layout layoutFor(Player p, HudSettings.Hotbar hb) {
+        String chosen = p.getPersistentDataContainer().get(layoutKey, PersistentDataType.STRING);
+        HudSettings.Layout layout = chosen == null ? null : hb.layouts().get(chosen);
+        if (layout == null) {
+            layout = hb.layouts().get(hb.defaultLayout());
+        }
+        return layout != null ? layout : hb.layouts().isEmpty() ? new HudSettings.Layout("none", List.of())
+                : hb.layouts().values().iterator().next();
+    }
+
+    private void drawHotbar(Player p, HudSettings s) {
+        var pack = plugin.resourcePack();
+        if (pack == null || pack.ui() == null) {
+            return;
+        }
+        Component line = HotbarHud.render(plugin, pack.ui(), layoutFor(p, s.hotbar()), p, ticks);
+        Held h = held.get(p.getUniqueId());
+        if (h != null && h.until() < ticks) {
+            held.remove(p.getUniqueId());
+            h = null;
+        }
+        Component message = h != null ? h.message() : wantsActionBar(p, s) ? render(s.actionBar().text(), p) : null;
+        if (line == null && message == null) {
+            return;
+        }
+        // The panels add up to no width at all, so the message stays centred where it always is.
+        p.sendActionBar(line == null ? message : message == null ? line : Component.empty().append(line).append(message));
+    }
+
+    /** An action bar message from the rest of PHUWMC: kept on screen with the hotbar HUD for 2.5 seconds. */
+    private boolean showWithHotbar(Player p, Component message) {
+        HudSettings s = settings;
+        if (!isEnabled() || s == null || !hotbarActive(p, s)) {
+            return false;
+        }
+        held.put(p.getUniqueId(), new Held(message, ticks + 50));
+        drawHotbar(p, s);
+        return true;
     }
 
     private void drawSidebar(Player p, HudSettings s, boolean redraw) {
@@ -260,6 +338,7 @@ public final class HudModule extends Module implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
+        held.remove(event.getPlayer().getUniqueId());
         boards.remove(event.getPlayer().getUniqueId());
         bars.remove(event.getPlayer().getUniqueId());
     }
@@ -285,15 +364,22 @@ public final class HudModule extends Module implements Listener {
                 title(sender, args);
                 return;
             }
-            if (List.of("sidebar", "bossbar", "actionbar", "all").contains(sub)) {
+            if (sub.equals("layout")) {
+                layout(sender, args);
+                return;
+            }
+            if (PARTS.contains(sub) || sub.equals("all")) {
                 Player p = requirePlayer(sender);
                 if (p == null) {
                     return;
                 }
                 boolean hide = args.length >= 2 ? args[1].equalsIgnoreCase("off") : !m.hidden(p, sub);
                 m.setHidden(p, sub, hide);
+                if (sub.equals("hotbar") && hide) {
+                    p.sendActionBar(Component.empty()); // clear the line now instead of letting it fade
+                }
                 if (sub.equals("all") && !hide) {
-                    for (String part : List.of("sidebar", "bossbar", "actionbar")) {
+                    for (String part : PARTS) {
                         m.setHidden(p, part, false);
                     }
                 }
@@ -301,6 +387,29 @@ public final class HudModule extends Module implements Listener {
                 return;
             }
             messages().sendList(sender, "hud.help");
+        }
+
+        /** /hud layout [name]: pick one of the hotbar HUD layouts of hud.yml. */
+        private void layout(CommandSender sender, String[] args) {
+            Player p = requirePlayer(sender);
+            if (p == null) {
+                return;
+            }
+            HudSettings.Hotbar hb = m.settings.hotbar();
+            String names = String.join(", ", hb.layouts().keySet());
+            if (args.length < 2) {
+                messages().send(p, "hud.layouts", Placeholder.unparsed("layouts", names),
+                        Placeholder.unparsed("layout", m.layoutFor(p, hb).id()));
+                return;
+            }
+            String name = args[1].toLowerCase(Locale.ROOT);
+            if (!hb.layouts().containsKey(name)) {
+                messages().send(p, "hud.layout-unknown", Placeholder.unparsed("layouts", names), Placeholder.unparsed("layout", args[1]));
+                return;
+            }
+            p.getPersistentDataContainer().set(m.layoutKey, PersistentDataType.STRING, name);
+            m.setHidden(p, "hotbar", false);
+            messages().send(p, "hud.layout-set", Placeholder.unparsed("layout", name));
         }
 
         /** /hud title <player|all> <title> [| subtitle] (Admins) */
@@ -335,7 +444,7 @@ public final class HudModule extends Module implements Listener {
         @Override
         protected List<String> complete(CommandSender sender, String[] args) {
             if (args.length == 1) {
-                List<String> o = new ArrayList<>(List.of("sidebar", "bossbar", "actionbar", "all"));
+                List<String> o = new ArrayList<>(List.of("sidebar", "bossbar", "actionbar", "hotbar", "layout", "all"));
                 if (sender.hasPermission(ADMIN)) {
                     o.add("title");
                 }
@@ -346,6 +455,9 @@ public final class HudModule extends Module implements Listener {
                     List<String> o = new ArrayList<>(visiblePlayers(sender));
                     o.add("all");
                     return o;
+                }
+                if (args[0].equalsIgnoreCase("layout")) {
+                    return new ArrayList<>(m.settings.hotbar().layouts().keySet());
                 }
                 return List.of("on", "off");
             }

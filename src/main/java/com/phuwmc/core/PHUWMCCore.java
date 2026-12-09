@@ -152,6 +152,7 @@ public final class PHUWMCCore extends JavaPlugin {
         add(new com.phuwmc.core.portals.PortalsModule(this));
         challenges = add(new com.phuwmc.core.challenges.ChallengesModule(this));
         deathMessages = add(new com.phuwmc.core.deathmessages.DeathMessagesModule(this));
+        menus = add(new com.phuwmc.core.menus.MenusModule(this));
 
         registerCommands();
 
@@ -251,6 +252,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.graves.GravesModule.commands(this, graves));
         commands.addAll(com.phuwmc.core.teleport.TpaModule.commands(this, tpa));
         commands.addAll(com.phuwmc.core.deathmessages.DeathMessagesModule.commands(this, deathMessages));
+        commands.addAll(com.phuwmc.core.menus.MenusModule.commands(this, menus));
         for (CoreCommand command : commands) {
             commandNames.put(command.name(), command.name());
             command.aliases().forEach(a -> commandNames.put(a.toLowerCase(java.util.Locale.ROOT), command.name()));
@@ -513,6 +515,23 @@ public final class PHUWMCCore extends JavaPlugin {
         }
         // Without PHUWMC's resource pack module, it can't know: don't hide glyphs on a guess.
         return resourcePack == null || !resourcePack.isEnabled() || resourcePack.hasLoaded(player);
+    }
+
+    /** The homes module, or null when it is off. */
+    public com.phuwmc.core.homes.HomesModule homesModule() {
+        return homes != null && homes.isEnabled() ? homes : null;
+    }
+
+    /** The menus module, or null when it is off. */
+    public com.phuwmc.core.menus.MenusModule menus() {
+        return menus != null && menus.isEnabled() ? menus : null;
+    }
+
+    private com.phuwmc.core.menus.MenusModule menus;
+
+    /** True when this player has PHUWMC's menu and HUD art (the interface font and the icon items). */
+    public boolean uiLoaded(org.bukkit.entity.Player player) {
+        return player != null && resourcePack != null && resourcePack.isEnabled() && resourcePack.uiLoaded(player);
     }
 
     /** The teams module, or null when it is off. */

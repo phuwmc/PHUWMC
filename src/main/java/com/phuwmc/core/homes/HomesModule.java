@@ -124,6 +124,12 @@ public final class HomesModule extends Module implements Listener {
         return settings;
     }
 
+    /** An online player's homes, oldest first (empty until they have loaded). */
+    public List<Home> homesOf(UUID id) {
+        Map<String, Home> mine = homes.get(id);
+        return mine == null ? List.of() : List.copyOf(mine.values());
+    }
+
     /** How many homes a player may have: their rank's number, or the default. */
     public int limit(UUID id) {
         Settings s = settings;

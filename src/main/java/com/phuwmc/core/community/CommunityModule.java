@@ -207,7 +207,7 @@ public final class CommunityModule extends Module implements Listener {
                 }
                 plugin.deliverLevels(id, paid.levels());
             } else if (s.progressEvery() > 0 && progress % s.progressEvery() == 0 && p.isOnline() && !s.progress().isEmpty()) {
-                p.sendActionBar(Text.parse(s.progress(), plugin.packLoaded(p), Placeholder.unparsed("progress", String.valueOf(progress)),
+                com.phuwmc.core.core.ActionBars.send(p, Text.parse(s.progress(), plugin.packLoaded(p), Placeholder.unparsed("progress", String.valueOf(progress)),
                         Placeholder.unparsed("goal", String.valueOf(s.needed()))));
             }
         }));

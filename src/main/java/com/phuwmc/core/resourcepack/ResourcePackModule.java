@@ -112,6 +112,43 @@ public final class ResourcePackModule extends Module implements Listener {
     /** Other modules' images to add to the served pack (e.g. players' faces for the locator bar). */
     private final Map<String, java.util.function.Supplier<List<PackExtras.Glyph>>> extraSources = new java.util.LinkedHashMap<>();
 
+    // ---- PHUWMC's interface art (menu icons and backgrounds, HUD fonts) ---------------------
+    private static final String FACE_FILES = "/locator_bar_dot/";
+    private com.phuwmc.core.core.ui.UiAssets ui;
+    private volatile boolean uiEnabled = true;
+    private volatile boolean uiServed, uiInExtras;
+    /** Players who loaded the second pack (it carries the interface when the host sends the main pack). */
+    private final Set<UUID> extrasLoaded = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** The bundled interface art, or null if the jar's copy could not be read. */
+    public com.phuwmc.core.core.ui.UiAssets ui() {
+        return ui;
+    }
+
+    /** True when the pack players get now holds this version of PHUWMC's interface art. */
+    public boolean uiServed() {
+        return uiServed && ui != null;
+    }
+
+    /** True when this player has the interface art, so menus and the HUD can use it. */
+    public boolean uiLoaded(Player player) {
+        return uiServed() && hasLoaded(player) && (!uiInExtras || extrasLoaded.contains(player.getUniqueId()));
+    }
+
+    private static byte[] entryOf(byte[] zip, String path) {
+        try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+            java.util.zip.ZipEntry e;
+            while ((e = in.getNextEntry()) != null) {
+                if (e.getName().equals(path)) {
+                    return in.readAllBytes();
+                }
+            }
+        } catch (IOException ignored) {
+            // treated as not there
+        }
+        return null;
+    }
+
     public ResourcePackModule(PHUWMCCore plugin) {
         super(plugin, "resourcepack");
         this.file = new ConfigFile(plugin, "resourcepack.yml");
@@ -121,6 +158,17 @@ public final class ResourcePackModule extends Module implements Listener {
     protected ReloadResult onEnable() {
         ConfigFile.Loaded<Settings> loadedSettings = file.load(Settings::from);
         settings = loadedSettings.value() != null ? loadedSettings.value() : file.loadBundled(Settings::from);
+        readUiSwitch();
+        if (ui == null) {
+            try {
+                ui = com.phuwmc.core.core.ui.UiAssets.load(plugin::getResource);
+            } catch (IOException | RuntimeException e) {
+                plugin.getLogger().warning("[resource pack] PHUWMC's menu and HUD art could not be read from the jar ("
+                        + e.getMessage() + "); menus use plain items and the hotbar HUD is off.");
+            }
+        }
+        // Whole files in PHUWMC's own names (font phuwmc:ui, phuwmc:hud0-2, item models), so the owner's fonts are untouched.
+        registerFiles("interface", () -> ui != null && uiEnabled ? ui.files() : Map.of());
         serverFormat = ServerPackFormat.detect();
         plugin.getLogger().info("This server's Minecraft uses resource pack format "
                 + (serverFormat == null ? "(unknown: version.json not found)" : serverFormat) + ".");
@@ -145,6 +193,15 @@ public final class ResourcePackModule extends Module implements Listener {
             return "<white><glyph:" + HUD_LOGO + "></white>";
         });
         return result;
+    }
+
+    /** resourcepack.yml phuwmc-interface: false keeps the menu and HUD art out of the pack. */
+    private void readUiSwitch() {
+        try {
+            uiEnabled = file.loadUser().getBoolean("phuwmc-interface", true);
+        } catch (IOException | org.bukkit.configuration.InvalidConfigurationException | RuntimeException e) {
+            uiEnabled = true; // the broken file is reported by the normal load
+        }
     }
 
     /** Other modules' whole files for the served pack (path inside the pack -> bytes). */
@@ -187,6 +244,7 @@ public final class ResourcePackModule extends Module implements Listener {
         }
         Settings old = settings;
         settings = loadedSettings.value();
+        readUiSwitch();
         ReloadResult result = loadedSettings.result();
         if (server == null || !mode().equals(hostingMode) || old.port() != settings.port()
                 || !old.bindAddress().equals(settings.bindAddress())) {
@@ -718,7 +776,30 @@ public final class ResourcePackModule extends Module implements Listener {
             all.addAll(extrasCovered() ? facesInMain : extrasFiles);
         }
         servedFiles = Set.copyOf(all);
-        Glyphs.update(next == null ? Map.of() : next.glyphs());
+        // The interface art counts only when players get exactly this version of it: its font is
+        // either in the main pack (added here, or uploaded with /resourcepack combine) or in the second pack.
+        boolean inMain = false;
+        byte[] want = ui == null || !uiEnabled ? null : ui.files().get(com.phuwmc.core.core.ui.Ui.FONT_FILE);
+        if (want != null && next != null) {
+            byte[] has = entryOf(next.bytes(), com.phuwmc.core.core.ui.Ui.FONT_FILE);
+            inMain = has != null && java.util.Arrays.equals(has, want);
+            if (has != null && !inMain) {
+                plugin.getLogger().warning("[resource pack] The main pack holds PHUWMC's menu and HUD art from another version of"
+                        + " the plugin, so menus use plain items and the hotbar HUD is off. Run /resourcepack combine and upload"
+                        + " the new phuwmc-combined.zip (or remove assets/phuwmc/font/ui.json from your pack).");
+            }
+        }
+        boolean inExtras = want != null && ex != null && !extrasCovered() && extrasFiles.contains(com.phuwmc.core.core.ui.Ui.FONT_FILE);
+        uiServed = inMain || inExtras;
+        uiInExtras = !inMain && inExtras;
+        Map<String, Glyphs.Glyph> registry = new java.util.LinkedHashMap<>();
+        if (uiServed) {
+            registry.putAll(ui.glyphs()); // :icon_home: and the rest; a glyph of the owner's with the same name wins
+        }
+        if (next != null) {
+            registry.putAll(next.glyphs());
+        }
+        Glyphs.update(registry);
         if (server != null) {
             // In url/external modes the web server only exists for the faces pack: the main pack comes from elsewhere.
             server.setPack(mode().equals("self-host") ? next : null);
@@ -855,7 +936,7 @@ public final class ResourcePackModule extends Module implements Listener {
             }
         }
         if (extras != null && (before == null || !before.sha1().equals(extras.sha1()))) {
-            plugin.getLogger().info("[resource pack] Faces pack: " + files.size() / 2 + " face(s), " + Math.max(1, extras.bytes().length / 1024)
+            plugin.getLogger().info("[resource pack] Faces pack: " + files.keySet().stream().filter(k -> k.contains(FACE_FILES)).count() + " face(s), " + Math.max(1, extras.bytes().length / 1024)
                     + " KB, SHA-1 " + extras.sha1() + ".");
             if (resend && settings.resendOnChange()) {
                 plugin.getServer().getOnlinePlayers().forEach(this::sendExtras);
@@ -911,7 +992,7 @@ public final class ResourcePackModule extends Module implements Listener {
         dir.mkdirs();
         java.io.File file = new java.io.File(dir, "phuwmc-combined.zip");
         java.nio.file.Files.write(file.toPath(), out);
-        int faceCount = (int) faces.keySet().stream().filter(k -> k.endsWith(".png")).count();
+        int faceCount = (int) faces.keySet().stream().filter(k -> k.contains(FACE_FILES)).count();
         plugin.getLogger().info("[resource pack] Wrote " + file.getPath() + " (" + out.length / 1024 + " KB, main pack + "
                 + faceCount + " face(s)) for uploading to your host.");
         return new Combined("plugins/PHUWMC/resourcepack/upload/phuwmc-combined.zip", out.length, faceCount);
@@ -990,8 +1071,8 @@ public final class ResourcePackModule extends Module implements Listener {
     public int[] facesCoverage() {
         Set<String> all = extrasFiles;
         Set<String> in = facesInMain;
-        long have = in.stream().filter(p -> p.endsWith(".png")).count();
-        long total = all.stream().filter(p -> p.endsWith(".png")).count();
+        long have = in.stream().filter(p -> p.contains(FACE_FILES)).count();
+        long total = all.stream().filter(p -> p.contains(FACE_FILES)).count();
         return new int[]{(int) have, (int) (total - have)};
     }
 
@@ -1168,6 +1249,7 @@ public final class ResourcePackModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         loaded.remove(event.getPlayer().getUniqueId());
+        extrasLoaded.remove(event.getPlayer().getUniqueId());
         answers.remove(event.getPlayer().getUniqueId());
     }
 
@@ -1176,7 +1258,10 @@ public final class ResourcePackModule extends Module implements Listener {
         boolean external = mode().equals("external");
         if (EXTRAS_ID.equals(event.getID())) {
             switch (event.getStatus()) {
-                case SUCCESSFULLY_LOADED -> plugin.getLogger().info(event.getPlayer().getName() + " loaded the faces pack (locator heads).");
+                case SUCCESSFULLY_LOADED -> {
+                    extrasLoaded.add(event.getPlayer().getUniqueId());
+                    plugin.getLogger().info(event.getPlayer().getName() + " loaded the faces pack (locator heads).");
+                }
                 case DECLINED -> plugin.getLogger().info(event.getPlayer().getName() + " declined the faces pack (locator heads stay dots for them).");
                 case FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD -> plugin.getLogger().warning(event.getPlayer().getName()
                         + " could not load the faces pack (" + event.getStatus() + "). URL: " + extrasUrl(event.getPlayer())

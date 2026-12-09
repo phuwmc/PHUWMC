@@ -414,7 +414,7 @@ public final class ChallengesModule extends Module {
         if (text.isEmpty()) {
             return;
         }
-        player.sendActionBar(Text.parse(text, plugin.packLoaded(player),
+        com.phuwmc.core.core.ActionBars.send(player, Text.parse(text, plugin.packLoaded(player),
                 Placeholder.unparsed("progress", String.valueOf((int) Math.floor(now))),
                 Placeholder.unparsed("goal", String.valueOf((int) Math.round(goal)))));
     }

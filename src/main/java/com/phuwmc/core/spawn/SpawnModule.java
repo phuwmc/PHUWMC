@@ -398,7 +398,7 @@ public final class SpawnModule extends Module implements Listener {
         if (player.hasPermission(BYPASS) || !guarded(location)) {
             return false;
         }
-        player.sendActionBar(plugin.messages().get("spawn.protected"));
+        com.phuwmc.core.core.ActionBars.send(player, plugin.messages().get("spawn.protected"));
         return true;
     }
 

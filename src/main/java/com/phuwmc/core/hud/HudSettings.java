@@ -11,7 +11,96 @@ import java.util.Locale;
 import java.util.Map;
 
 /** hud.yml, checked. Plain data. */
-public record HudSettings(int updateTicks, Map<String, Sidebar> sidebars, List<Bar> bars, ActionBar actionBar) {
+public record HudSettings(int updateTicks, Map<String, Sidebar> sidebars, List<Bar> bars, ActionBar actionBar, Hotbar hotbar) {
+
+    /**
+     * The hotbar HUD: small panels drawn beside and above the hotbar with the resource pack.
+     *
+     * @param updateTicks ticks between redraws (40 at most: the action bar line fades after that)
+     * @param layouts     named presets; players pick one with /hud layout
+     */
+    public record Hotbar(boolean enabled, int updateTicks, String defaultLayout, Map<String, Layout> layouts) {
+    }
+
+    public record Layout(String id, List<Element> elements) {
+    }
+
+    /**
+     * One panel.
+     *
+     * @param anchor     left (of the hotbar), right (of the hotbar) or center
+     * @param row        0 = level with the hotbar, 1 and 2 = one and two lines higher
+     * @param offset     pixels from the hotbar's edge, or from the middle of the screen for center
+     * @param cycleTicks how long each face shows when there are several
+     */
+    public record Element(String id, String anchor, int row, int offset, boolean backdrop, int cycleTicks, List<Face> faces,
+                          List<String> worlds, String permission) {
+    }
+
+    /** What a panel shows: an icon, a short text, and an optional progress bar. Hidden while showIf is empty. */
+    public record Face(String icon, String text, net.kyori.adventure.text.format.TextColor color, String bar, String showIf) {
+    }
+
+    private static Hotbar hotbar(Cfg c) {
+        Map<String, Layout> layouts = new LinkedHashMap<>();
+        ConfigurationSection ls = sectionOf(c, "hotbar-hud.layouts");
+        if (ls != null) {
+            for (String id : ls.getKeys(false)) {
+                ConfigurationSection l = ls.getConfigurationSection(id);
+                if (l == null) {
+                    continue;
+                }
+                List<Element> elements = new ArrayList<>();
+                for (String key : l.getKeys(false)) {
+                    ConfigurationSection e = l.getConfigurationSection(key);
+                    if (e == null || (e.isBoolean("enabled") && !e.getBoolean("enabled"))) {
+                        continue;
+                    }
+                    String where = "hotbar-hud.layouts." + id + "." + key;
+                    String anchor = e.getString("anchor", "left").toLowerCase(Locale.ROOT);
+                    if (!List.of("left", "right", "center").contains(anchor)) {
+                        c.warn(where + ".anchor should be left, right or center. Using left.");
+                        anchor = "left";
+                    }
+                    int row = e.getInt("row", 0);
+                    if (row < 0 || row > 2) {
+                        c.warn(where + ".row should be 0, 1 or 2. Using 0.");
+                        row = 0;
+                    }
+                    List<Face> faces = new ArrayList<>();
+                    if (e.isList("cycle")) {
+                        for (Map<?, ?> m : e.getMapList("cycle")) {
+                            faces.add(face(c, where + ".cycle", m.get("icon"), m.get("text"), m.get("color"), m.get("bar"), m.get("show-if")));
+                        }
+                    } else {
+                        faces.add(face(c, where, e.get("icon"), e.get("text"), e.get("color"), e.get("bar"), e.get("show-if")));
+                    }
+                    elements.add(new Element(key, anchor, row, Math.max(-400, Math.min(400, e.getInt("offset", 8))),
+                            e.getBoolean("backdrop", true), (int) Math.max(20, Math.round(e.getDouble("cycle-seconds", 5) * 20)),
+                            List.copyOf(faces), lower(e.getStringList("worlds")), e.getString("permission", "")));
+                }
+                layouts.put(id.toLowerCase(Locale.ROOT), new Layout(id.toLowerCase(Locale.ROOT), List.copyOf(elements)));
+            }
+        }
+        String def = c.string("hotbar-hud.default-layout").toLowerCase(Locale.ROOT);
+        if (!layouts.isEmpty() && !layouts.containsKey(def)) {
+            String first = layouts.keySet().iterator().next();
+            c.warn("hotbar-hud.default-layout \"" + def + "\" is not one of the layouts. Using " + first + ".");
+            def = first;
+        }
+        return new Hotbar(c.bool("hotbar-hud.enabled"), c.integer("hotbar-hud.update-interval-ticks", 2, 40), def,
+                java.util.Collections.unmodifiableMap(layouts));
+    }
+
+    private static Face face(Cfg c, String where, Object icon, Object text, Object color, Object bar, Object showIf) {
+        net.kyori.adventure.text.format.TextColor col = color == null ? null : com.phuwmc.core.core.Text.parseColor(String.valueOf(color));
+        if (color != null && col == null) {
+            c.warn(where + ".color \"" + color + "\" is not a colour (a name or #RRGGBB). Using white.");
+        }
+        return new Face(icon == null ? "" : String.valueOf(icon).trim().toLowerCase(Locale.ROOT), text == null ? "" : String.valueOf(text),
+                col == null ? net.kyori.adventure.text.format.TextColor.color(0xFFFFFF) : col, bar == null ? "" : String.valueOf(bar),
+                showIf == null ? "" : String.valueOf(showIf));
+    }
 
     /**
      * A sidebar preset. The first one whose worlds and permission match a player is theirs.
@@ -83,7 +172,7 @@ public record HudSettings(int updateTicks, Map<String, Sidebar> sidebars, List<B
         ActionBar ab = new ActionBar(c.bool("action-bar.enabled"), c.string("action-bar.text"),
                 lower(c.lines("action-bar.worlds")), c.string("action-bar.permission"));
         return new HudSettings(c.integer("update-interval-ticks", 2, 200), Map.copyOf(sidebars).isEmpty() ? Map.of()
-                : java.util.Collections.unmodifiableMap(sidebars), List.copyOf(bars), ab);
+                : java.util.Collections.unmodifiableMap(sidebars), List.copyOf(bars), ab, hotbar(c));
     }
 
     private static ConfigurationSection sectionOf(Cfg c, String path) {

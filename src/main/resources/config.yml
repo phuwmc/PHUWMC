@@ -82,6 +82,8 @@ modules:
   tpa: true
   # Custom death messages with glyphs, HEX and random variations (death-messages.yml)
   deathmessages: true
+  # /menu: the server menus, and the shared look of every PHUWMC menu (menus.yml)
+  menus: true
   # Nether portals of any closed shape, crying obsidian optional (portals.yml)
   portals: true
   # Random event challenges: one at a time, first to finish wins (challenges.yml)

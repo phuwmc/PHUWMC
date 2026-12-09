@@ -173,7 +173,7 @@ public final class Vanish implements Listener {
         for (UUID id : vanished) {
             Player p = plugin.getServer().getPlayer(id);
             if (p != null) {
-                p.sendActionBar(bar);
+                com.phuwmc.core.core.ActionBars.send(p, bar);
             }
         }
     }

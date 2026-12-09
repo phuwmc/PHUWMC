@@ -585,6 +585,9 @@ public final class PackCheck {
             if (charsNamed.contains(p.font().asString() + "|" + chars.codePointAt(0))) {
                 continue;
             }
+            if (p.font().namespace().equals("phuwmc") && (p.font().value().equals("ui") || p.font().value().matches("hud\\d"))) {
+                continue; // PHUWMC's own interface fonts: the plugin names those glyphs itself (UiAssets)
+            }
             String file = p.file().substring(p.file().lastIndexOf('/') + 1);
             String name = file.toLowerCase(Locale.ROOT).replaceFirst("\\.png$", "").replaceAll("[^a-z0-9_\\-]", "_");
             if (name.length() > 32) {

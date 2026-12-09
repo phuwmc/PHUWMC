@@ -306,7 +306,10 @@ permissions:
     description: /studio - link the Creator Studio and apply the files it sends
     default: op
   phuwmc.hud:
-    description: /hud - turn your sidebar, boss bars or action bar on or off
+    description: /hud - turn your hotbar HUD, sidebar, boss bars or action bar on or off, and pick a HUD layout
+    default: true
+  phuwmc.menu:
+    description: /menu, /profile and /settings - the server menus
     default: true
   phuwmc.hud.admin:
     description: /hud title - show a title to a player or everyone

@@ -27,14 +27,62 @@ public final class Menu implements InventoryHolder {
         void run(Player player, ClickType click);
     }
 
+    /**
+     * The shared look of every menu (set by the menus module): it may draw PHUWMC's own window
+     * over the chest screen through the title. One theme for /menu, /mod and every other menu.
+     */
+    public interface Theme {
+        /** True when this viewer gets the pack-drawn window (they have PHUWMC's interface art). */
+        boolean background(Player viewer);
+
+        /** The title to show: the given one, with the window drawn behind it when {@link #background} is true. */
+        Component title(Player viewer, int rows, Component title);
+    }
+
+    private static volatile Theme theme;
+
+    /** Sets (or with null removes) the theme used by menus created from now on. */
+    public static void theme(Theme next) {
+        theme = next;
+    }
+
     private final Inventory inventory;
     private final UUID viewer;
     private final Map<Integer, Action> actions = new HashMap<>();
+    private final boolean themed;
     private Runnable onClose;
 
     public Menu(Player viewer, int rows, Component title) {
         this.viewer = viewer.getUniqueId();
-        this.inventory = Bukkit.createInventory(this, Math.max(1, Math.min(6, rows)) * 9, title);
+        int r = Math.max(1, Math.min(6, rows));
+        Theme t = theme;
+        boolean drawn = false;
+        Component shown = title;
+        if (t != null) {
+            try {
+                drawn = t.background(viewer);
+                shown = t.title(viewer, r, title);
+            } catch (RuntimeException e) {
+                drawn = false;
+                shown = title;
+            }
+        }
+        this.themed = drawn;
+        this.inventory = Bukkit.createInventory(this, r * 9, shown);
+    }
+
+    /** True when PHUWMC's own window is drawn for this menu: its slots are part of the picture, so no glass frame is needed. */
+    public boolean themed() {
+        return themed;
+    }
+
+    /** Removes an item and its action. */
+    public Menu clear(int slot) {
+        if (slot >= 0 && slot < inventory.getSize()) {
+            inventory.setItem(slot, null);
+            actions.remove(slot);
+        }
+        return this;
     }
 
     @Override
@@ -64,7 +112,11 @@ public final class Menu implements InventoryHolder {
         return this;
     }
 
+    /** Fills the empty slots (the glass frame). Does nothing when PHUWMC's own window is drawn. */
     public Menu fill(ItemStack item) {
+        if (themed) {
+            return this;
+        }
         for (int i = 0; i < inventory.getSize(); i++) {
             if (inventory.getItem(i) == null) {
                 inventory.setItem(i, item);
