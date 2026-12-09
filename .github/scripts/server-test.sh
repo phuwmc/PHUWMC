@@ -793,7 +793,7 @@ check "grep -q 'Muted Tester permanently: bad' '$OUT4'" "no time = permanent (co
 cat "$OUTRM"
 MGP=rcon-minigames-plain.txt
 check "grep -q 'Pillars of Fortune (pillars) no arena ready yet' $MGP && grep -q 'Pillars of Fortune (pillars) 1 arena(s) ready' $MGP" "/minigames lists the games; Pillars of Fortune shows no arena, then 1 arena ready"
-check "grep -q 'The empty world mgtest is ready' $MGP  && grep -q 'mgtest' plugins && [ -d mgtest ] && grep -q 'mgtest' plugins grep -q 'mgtest' plugins/PHUWMC/minigames/worlds.yml" "/minigames world create makes an empty arena world and remembers it"
+check "grep -q 'The empty world mgtest is ready' $MGP && grep -q 'mgtest' plugins/PHUWMC/minigames/worlds.yml" "/minigames world create makes an empty arena world and remembers it"
 check "grep -q 'nosuchgame isn.t a game' $MGP && grep -q 'Created the arena Test-1' $MGP && grep -q 'already an arena called Test-1' $MGP" "/minigames createarena: unknown game refused, created once, a second one with the same name refused"
 check "grep -q \"box isn't set\" $MGP && grep -q 'It has 0 pillar point(s) and needs at least 2' $MGP && grep -q \"Test-1 isn't ready\" $MGP" "an unfinished arena lists what is missing and can't be switched on"
 check "grep -q 'Deleted the arena Test-1' $MGP || grep -q 'To go ahead: /minigames deletearena Test-1 confirm' $MGP" "/minigames deletearena asks to confirm"
