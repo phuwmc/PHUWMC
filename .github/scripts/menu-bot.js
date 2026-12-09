@@ -11,27 +11,39 @@ const OUT = process.argv[2];
 const result = { errors: [], plain: {}, artist: {}, players: {} };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const NOT_TEXT = new Set(["string", "compound", "list", "byte", "int", "short", "long", "float", "double", "end"]);
-function deepText(o, out = []) {
-  if (o === null || o === undefined) return out;
+const NBT_TYPES = new Set(["string", "compound", "list", "byte", "int", "short", "long", "float", "double", "end", "byteArray", "intArray", "longArray"]);
+// The words of a text component as the client would show them: its own text, then its children, in order.
+// (Components arrive as NBT: {type, value} wrappers around {text, extra, color, font...}.)
+function textOf(o) {
+  if (o === null || o === undefined) return "";
   if (typeof o === "string") {
-    if (!NOT_TEXT.has(o) && !/^#[0-9a-fA-F]{6}$/.test(o) && !/^[a-z_]+$/.test(o)) {
-      try { const j = JSON.parse(o); if (typeof j === "object") return deepText(j, out); } catch (e) { /* plain */ }
-      out.push(o);
-    }
-    return out;
+    if (o.startsWith("{") || o.startsWith("[")) { try { return textOf(JSON.parse(o)); } catch (e) { /* plain text */ } }
+    return o;
   }
-  if (Array.isArray(o)) { o.forEach((x) => deepText(x, out)); return out; }
-  if (typeof o === "object") for (const [k, v] of Object.entries(o)) { if (!["color", "font", "type", "insertion"].includes(k)) deepText(v, out); }
-  return out;
+  if (typeof o !== "object") return "";
+  if (Array.isArray(o)) return o.map(textOf).join("");
+  if (typeof o.type === "string" && NBT_TYPES.has(o.type) && "value" in o) return textOf(o.value);
+  return textOf(o.text) + textOf(o[""]) + textOf(o.extra);
 }
-// A menu as the client got it: title text, the raw title (fonts included) and every item's text and raw data.
+// An item's name and lore lines.
+function itemText(it) {
+  const parts = [];
+  for (const c of it.components || []) {
+    if (c.type === "custom_name" || c.type === "item_name") parts.push(textOf(c.data));
+    if (c.type === "lore") for (const line of (Array.isArray(c.data) ? c.data : [c.data])) parts.push(textOf(line));
+  }
+  return parts.join(" | ");
+}
+// A menu as the client got it: title text, the raw title (fonts included), every item's text, and the raw data of the two slots the checks look at.
 function snapshot(window) {
   const items = {}, raw = {};
   window.slots.forEach((it, i) => {
-    if (it && i < window.inventoryStart) { items[i] = deepText([it.customName, it.components, it.nbt]).join(""); raw[i] = it.name + " " + JSON.stringify(it.components || it.nbt || ""); }
+    if (it && i < window.inventoryStart) {
+      items[i] = itemText(it);
+      if (i === 0 || i === 19) raw[i] = it.name + " " + JSON.stringify(it.components || it.nbt || "");
+    }
   });
-  return { title: deepText(window.title).join(""), rawTitle: JSON.stringify(window.title), items, raw };
+  return { title: textOf(window.title), rawTitle: JSON.stringify(window.title), items, raw };
 }
 function nextWindow(bot, ms = 5000) {
   return new Promise((resolve) => {
@@ -73,7 +85,7 @@ function join(name, acceptPack) {
     bot._client.write = (n, data) => { if (n === "position" || n === "position_look" || n === "look" || n === "flying") return; write(n, data); };
     bot._client.on("packet", (data, meta) => {
       if (meta.name === "action_bar" || meta.name === "set_action_bar_text" || (meta.name === "system_chat" && (data.isActionBar || data.overlay))) {
-        rec.actionbars.push(deepText(data).join(""));
+        rec.actionbars.push(textOf(data.text !== undefined ? data.text : data.content !== undefined ? data.content : data));
         rec.rawBars.push(JSON.stringify(data));
       }
     });

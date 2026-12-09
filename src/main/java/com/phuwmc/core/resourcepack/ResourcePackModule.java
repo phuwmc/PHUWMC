@@ -1001,7 +1001,7 @@ public final class ResourcePackModule extends Module implements Listener {
     /** A pack.mcmeta for the server's format plus the files, with fixed times so the SHA-1 only changes with the files. */
     private byte[] extrasZip(Map<String, byte[]> files) throws IOException {
         int major = serverFormat == null ? 97 : serverFormat.major();
-        String meta = "{\"pack\":{\"description\":\"PHUWMC player faces (locator bar)\",\"pack_format\":" + major
+        String meta = "{\"pack\":{\"description\":\"PHUWMC menus, HUD and player faces\",\"pack_format\":" + major
                 + ",\"min_format\":" + major + ",\"max_format\":" + major + "}}";
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(bytes)) {
@@ -1107,7 +1107,8 @@ public final class ResourcePackModule extends Module implements Listener {
                 .packs(info)
                 .required(false)
                 .replace(false)
-                .prompt(Text.parse("<gray>Players' faces on the locator bar")));
+                .prompt(Text.parse(uiEnabled && ui != null ? "<gray>PHUWMC's menus and HUD, and players' faces on the locator bar"
+                        : "<gray>Players' faces on the locator bar")));
         return true;
     }
 

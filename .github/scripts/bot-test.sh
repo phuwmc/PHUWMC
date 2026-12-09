@@ -202,7 +202,7 @@ echo "::endgroup::"
 
 echo "::group::Menus and the hotbar HUD (menu-bot.js)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node "$ROOT/.github/scripts/menu-bot.js" "$SERVER/menu-bot.json" || echo "menu bot exited with $?"
-cat menu-bot.json 2>/dev/null | head -c 60000
+python3 -c "import json; d = json.load(open('menu-bot.json')); [v.pop('rawBars', None) for v in d.get('players', {}).values()]; print(json.dumps(d, ensure_ascii=False)[:200000])" 2>/dev/null || cat menu-bot.json 2>/dev/null | head -c 20000
 echo "::endgroup::"
 
 kill "$SERVER_PID" 2>/dev/null; sleep 5; kill -9 "$SERVER_PID" 2>/dev/null || true
@@ -517,7 +517,8 @@ main = MP.get("main") or {}
 check("PHUWMC" in main.get("title", "") and "Menu" in main.get("title", ""), "/menu opens the main menu")
 check(not pua(main.get("title", "")) and not pua(" ".join(items(main).values())), "a player without the pack gets no private-use characters in a menu (plain symbols instead)")
 check(all(has(main, t) for t in ("Travel", "Homes", "Teams", "Ranks", "Leaderboards", "Rewards", "Coins", "Statistics", "Rules", "Help", "Server", "Settings")), "the main menu has a button for each feature")
-check("Plain" in items(main).get("4", "") and re.search(r"Coins [45]0", items(main).get("4", "")) is not None, "the profile button shows the viewer's own name and coins")
+check("Plain" in items(main).get("4", "") and re.search(r"Coins [45]0\b", items(main).get("4", "")) is not None and "Playtime" in items(main).get("4", ""), "the profile button shows the viewer's own name, coins and playtime")
+check("Team" not in items(main).get("4", ""), "a line whose value is empty is left out (no 'Team' line without a team)")
 check("stained_glass_pane" in ((main.get("raw") or {}).get("0") or ""), "without the pack, the menu is framed with glass panes")
 check(not has(main, "Staff"), "the Staff button is hidden from a Guest")
 check("Travel" in (MP.get("travel") or {}).get("title", "") and has(MP.get("travel"), "Spawn") and has(MP.get("travel"), "Back"), "a button opens its menu, which has a Back button")
