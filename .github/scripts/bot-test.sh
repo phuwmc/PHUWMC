@@ -197,7 +197,17 @@ echo "::endgroup::"
 
 echo "::group::Pillars of Fortune: a whole match (pillars-bot.js)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 200 node "$ROOT/.github/scripts/pillars-bot.js" "$SERVER/pillars-bot.json" "$SERVER" || echo "pillars bot exited with $?"
-cat pillars-bot.json 2>/dev/null | head -c 12000
+python3 - <<'PY' || true
+import json
+try:
+    d = json.load(open("pillars-bot.json"))
+    cut = lambda v: (v[:400] + "…") if isinstance(v, str) and len(v) > 400 else v
+    print(json.dumps({"errors": d.get("errors"), "steps": {k: cut(v) for k, v in d.get("steps", {}).items()}}, indent=1, ensure_ascii=False)[:30000])
+    for n, c in d.get("chat", {}).items():
+        print(n, "heard:", " / ".join(x.strip() for x in c if x.strip())[:3000])
+except Exception as e:
+    print("no pillars-bot.json to show:", type(e).__name__)
+PY
 echo "::endgroup::"
 
 echo "::group::Random challenge (a player breaks one oak log)"

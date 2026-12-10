@@ -76,6 +76,11 @@ function join(name) {
     bot.on("error", (e) => result.errors.push(name + ": " + e.message));
     bot.on("kicked", (r) => result.errors.push(name + " kicked " + (typeof r === "string" ? r : JSON.stringify(r))));
     bot.once("login", () => { bot.physicsEnabled = false; });
+    // A real client tells the server when a world has finished loading; until then the player
+    // can't be hurt. The bot says so after every world change.
+    const loaded = () => setTimeout(() => { try { bot._client.write("player_loaded", {}); } catch (e) { /* older protocol */ } }, 400);
+    bot.on("respawn", loaded);
+    bot.on("spawn", loaded);
     const write = bot._client.write.bind(bot._client);
     bot._client.write = (n, data) => {
       if (n === "position" || n === "position_look" || n === "look" || n === "flying") return;
@@ -144,7 +149,9 @@ async function where(name) {
     const [ace, bea, cy, dee] = bots;
     let opened = null;
     ace.on("windowOpen", (w) => { opened = { title: JSON.stringify(w.title).slice(0, 300), slots: w.slots.filter((x) => x).length }; });
-    const board = (b) => { const t = b.boardSeen.join(" | ").replace(/\u00a7./g, ""); b.boardSeen = []; return t.slice(0, 6000); };
+    // Only the words of the sidebar packets, in the order sent.
+    const board = (b) => { const t = b.boardSeen.join(" ").replace(/\u00a7./g, ""); b.boardSeen = [];
+      return (t.match(/"(?:text|value)":"[^"]{2,}"/g) || []).map((x) => x.replace(/^"(?:text|value)":"|"$/g, "")).filter((x) => !/^(string|compound|list|byte|white|gray|dark_gray|#[0-9A-Fa-f]{6}|phuwmc_\w+|line\d+)$/.test(x)).join(" ¦ ").slice(-3000); };
     await sleep(2500);
     for (const n of ["Ace", "Bea", "Cy"]) { await rcon("gamemode survival " + n); await rcon("clear " + n); }
     await rcon("give Ace minecraft:stick 3");
@@ -162,6 +169,7 @@ async function where(name) {
 
     // ---- Join alone, then leave: nothing starts, and the stick is back ----
     ace.chat("/minigames join pillars");
+    ace.boardSeen = [];
     s.joinedAlone = await waitChat("Ace", /Ace joined .*1\/8/, 5000);
     await sleep(2500);
     s.itemsInLobby = items(ace);
