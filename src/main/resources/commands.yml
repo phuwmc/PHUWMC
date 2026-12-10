@@ -37,7 +37,10 @@ fly:
 flyspeed:
   enabled: true
 
+# Private messages (/msg, /tell, /w, /r...) are switched off for now: PHUWMC's own are not
+# registered, and every other plugin's and Minecraft's are refused for everyone.
 private-messages:
+  enabled: false
   # <sender>, <receiver> (names in rank colour) and <message>.
   format:
     to-sender: "<dark_gray>[<gray>You</gray> <dark_gray>→</dark_gray> <receiver><dark_gray>]</dark_gray> <white><message>"

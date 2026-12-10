@@ -53,7 +53,9 @@ public final class DefaultsUpgrade {
             // hosting.mode: auto, so a host that sends the pack itself (Minehut's Resource Packs) is used.
             new Upgrade("pack-auto", List.of("resourcepack.yml")),
             // CustomVoting's player commands stay visible. PHUWMC does not register /vote.
-            new Upgrade("vote-allowlist", List.of("commands.yml")));
+            new Upgrade("vote-allowlist", List.of("commands.yml")),
+            // Private messages are off: clicking a name in chat offers their profile, not /msg.
+            new Upgrade("chat-profile-click", List.of("chat.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

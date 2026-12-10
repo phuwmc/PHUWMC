@@ -388,7 +388,7 @@ public final class AfkModule extends Module implements Listener {
         private final AfkModule afk;
 
         public AfkCommand(PHUWMCCore plugin, AfkModule afk) {
-            super(plugin, "afk", "Mark yourself as away from keyboard", List.of("away"), "afk", USE);
+            super(plugin, "afk", "Mark yourself as away from keyboard", List.of(), "afk", USE);
             this.afk = afk;
         }
 

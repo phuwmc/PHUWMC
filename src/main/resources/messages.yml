@@ -412,6 +412,7 @@ commands:
     not-here:
       style: error
       text: "You can't use creative mode in the lobby or in a minigame."
+  private-messages-off: "<gray>Private messages are switched off on this server."
   fly:
     # (Not "on"/"off": YAML reads those words as true/false, so the messages were never found.)
     enabled: "<gray>Flight <green>enabled</green>. Double-tap jump to fly."

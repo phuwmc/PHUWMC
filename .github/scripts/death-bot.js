@@ -183,8 +183,8 @@ async function die(key, commands, wait = 3000) {
       inv.create = await rcon("minigames world create invtest");
       const cfg = SERVER + "/plugins/PHUWMC/inventories.yml";
       fs.writeFileSync(cfg, fs.readFileSync(cfg, "utf8").replace("groups:\n", "groups:\n  arena:\n    worlds: [invtest]\n"));
-      inv.reload = await rcon("inventories reload");
-      inv.status = await rcon("inventories");
+      inv.reload = await rcon("phuwmc reload inventories");
+      inv.status = await rcon("inventories");   // the command is gone: unknown
       await rcon("gamemode creative Diver"); // so floating in the empty world isn't treated as flying
       await rcon("clear Diver");
       await rcon("give Diver minecraft:stick 5");

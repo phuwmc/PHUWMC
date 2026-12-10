@@ -298,8 +298,7 @@ grep -q '"enabled": true' plugins/PHUWMC/holograms/example.json && echo "example
 # ---- New commands (stage 1): run from the console --------------------------------------
 OUT4="$PWD/rcon-commands.txt"; : > "$OUT4"
 rc4() { python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" >> "$OUT4" 2>&1; }
-rc4 "discord" "gmc" "gmc Nobody" "fly" "fly Nobody" "msg Nobody hello" "tell Nobody hello" "w Nobody hello" \
-    "r hello" "reply hello" "msg" "phuwmc reload commands" "phuwmc reload messaging"
+rc4 "discord" "gmc" "gmc Nobody" "fly" "fly Nobody" "phuwmc reload commands"
 # Stage 2: coins and playtime (offline players; payments need a player, so /pay is checked from the console only for refusal).
 rc4 "givecoins Tester 100" "givecoins Tester 1,000" "coins Tester" "givecoins Tester -5" "givecoins Tester abc" \
     "givecoins Nobody 5" "pay Tester 5" "playtime Tester" "playtimetop" "playtimetop 2" "phuwmc reload economy" "phuwmc reload playtime"
@@ -546,7 +545,7 @@ check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "brandin
 check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
 check "grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the PHUWMC red (#ED1C43) from branding.yml"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud challenges deathmessages menus minigames inventories; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud challenges deathmessages menus minigames inventories; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -652,10 +651,8 @@ check "grep -q 'discord.gg/CyUtxre6W8' '$OUT4'" "/discord sends the PHUWMC invit
 check "grep -Eq 'link: \"?https://discord.gg/CyUtxre6W8' plugins/PHUWMC/commands.yml && ! grep -q 'your-invite' plugins/PHUWMC/commands.yml" "an old placeholder Discord link in commands.yml is replaced with the real invite"
 check "grep -q 'coins_amount' plugins/PHUWMC/first-join.yml && grep -q 'coin-glyph' plugins/PHUWMC/data/applied-upgrades.yml" "first-join.yml's untouched gift message gets the coin symbol (upgrade recorded)"
 check "grep -q 'Only players can use this command' '$OUT4'" "/gmc and /fly from the console ask for a player"
-check "[ \$(grep -c 'Nobody is not online' '$OUT4') -ge 5 ]" "/gmc, /fly, /msg, /tell and /w are PHUWMC's (an offline target gets PHUWMC's reply)"
-check "[ \$(grep -c 'Nobody has messaged you yet' '$OUT4') -ge 2 ]" "/r and /reply with nobody to reply to"
-check "grep -q 'Usage: /msg' '$OUT4'" "/msg without arguments shows usage"
-check "[ \$(grep -c 'Reloaded\\|reloaded\\|: ok' '$OUT4') -ge 2 ]" "commands and messaging reload"
+check "[ \$(grep -c 'Nobody is not online' '$OUT4') -ge 2 ]" "/gmc and /fly are PHUWMC's (an offline target gets PHUWMC's reply)"
+check "[ \$(grep -c 'Reloaded\\|reloaded\\|: ok' '$OUT4') -ge 1 ]" "the commands module reloads"
 
 # Stage 2: coins and playtime.
 # Amounts now start with the coin symbol (⛃ without a pack); RCON may not keep it, so allow anything there.

@@ -955,6 +955,11 @@ public final class TeamsModule extends Module implements Listener {
 
         @Override
         protected void run(CommandSender sender, String[] args) {
+            // Players get the leaderboard as a menu; the console (and a page number) still gets the text.
+            if (args.length == 0 && sender instanceof Player viewer && plugin.menus() != null && plugin.menus().isEnabled()
+                    && plugin.menus().open(viewer, "top-teams")) {
+                return;
+            }
             int page = 1;
             if (args.length > 0) {
                 try {

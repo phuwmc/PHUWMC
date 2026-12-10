@@ -38,8 +38,22 @@ public final class CommandVisibility implements Listener {
     /** Namespaces of Minecraft and the server software itself. */
     private static final Set<String> SERVER_NAMESPACES = Set.of("minecraft", "bukkit", "paper", "spigot");
 
+    /**
+     * Every way to send a private message, whoever provides it (Minecraft, PHUWMC, another plugin).
+     * While private messages are off these are gone for everyone, operators included.
+     */
+    static final Set<String> PRIVATE_MESSAGE_COMMANDS = Set.of("msg", "tell", "w", "whisper", "m", "pm", "dm", "message",
+            "r", "reply", "teammsg", "tm", "emsg", "etell", "ewhisper", "er", "ereply");
+
+    /** True for /msg, /minecraft:tell, /essentials:r and so on. */
+    static boolean isPrivateMessage(String label) {
+        String l = label.toLowerCase(Locale.ROOT);
+        int colon = l.indexOf(':');
+        return PRIVATE_MESSAGE_COMMANDS.contains(colon >= 0 ? l.substring(colon + 1) : l);
+    }
+
     public record Settings(boolean enabled, boolean allowlist, Set<String> allowed, boolean hideNamespaced,
-                           String unknownCommand) {
+                           String unknownCommand, boolean privateMessages) {
         static Settings from(Cfg c) {
             Set<String> allowed = new HashSet<>();
             for (String s : c.lines("command-visibility.allowed")) {
@@ -54,7 +68,7 @@ public final class CommandVisibility implements Listener {
             return new Settings(c.bool("command-visibility.enabled"),
                     c.choice("command-visibility.mode", "allowlist", "hide-vanilla").equals("allowlist"),
                     Set.copyOf(allowed), c.bool("command-visibility.hide-namespaced"),
-                    c.string("command-visibility.unknown-command"));
+                    c.string("command-visibility.unknown-command"), c.bool("private-messages.enabled"));
         }
     }
 
@@ -133,6 +147,9 @@ public final class CommandVisibility implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onSend(PlayerCommandSendEvent event) {
+        if (!settings.privateMessages()) {
+            event.getCommands().removeIf(CommandVisibility::isPrivateMessage);
+        }
         if (!settings.enabled() || event.getPlayer().hasPermission(SEE_ALL)) {
             return;
         }
@@ -144,6 +161,11 @@ public final class CommandVisibility implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
         Settings s = settings;
+        if (!s.privateMessages() && isPrivateMessage(firstWord(event.getMessage()))) {
+            event.setCancelled(true);
+            plugin.messages().send(event.getPlayer(), "commands.private-messages-off");
+            return;
+        }
         if (!s.enabled() || event.getPlayer().hasPermission(SEE_ALL)) {
             return;
         }

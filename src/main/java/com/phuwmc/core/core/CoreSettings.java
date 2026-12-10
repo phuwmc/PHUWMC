@@ -21,10 +21,10 @@ public record CoreSettings(
             + " \"phuwmc reward %PLAYER% 15 50 vote\". This line can be deleted.");
 
     /** Modules that no longer exist; an old config.yml may still name them, which is fine. */
-    private static final List<String> RETIRED_MODULES = List.of("studiolink", "seasonal");
+    private static final List<String> RETIRED_MODULES = List.of("studiolink", "seasonal", "messaging");
 
     public static final List<String> MODULE_IDS = List.of("resourcepack", "ranks", "chat", "afk", "tab",
-            "nametags", "motd", "holograms", "spawn", "messaging", "commands", "economy", "playtime", "moderation",
+            "nametags", "motd", "holograms", "spawn", "commands", "economy", "playtime", "moderation",
             "levels", "verification", "antispam", "community", "firstjoin", "announcements", "teams", "ambient", "locator", "hud", "sleep", "homes", "back", "graves", "tpa", "portals", "challenges", "deathmessages", "menus", "minigames", "inventories");
 
     /** Text that cycles through frames. Used anywhere as %animation:name%. */

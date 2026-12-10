@@ -468,17 +468,8 @@ menus:
         name: "<primary><bold>Statistics"
         lore: ["<highlight>» Click to open"]
         click: ["menu stats"]
-      message:
-        slot: 37
-        icon: icon_mail
-        material: PAPER
-        who: other
-        module: messaging
-        name: "<primary><bold>Message"
-        lore: ["<gray>Send <player> a private message.", "", "<highlight>» Click to type it"]
-        click: ["ask Message to <player> | msg <player> {input}"]
       teleport:
-        slot: 38
+        slot: 37
         icon: icon_teleport
         material: ENDER_PEARL
         who: other
@@ -487,7 +478,7 @@ menus:
         lore: ["<gray>Ask to teleport to <player>.", "", "<highlight>» Click to ask"]
         click: ["command tpa <player>"]
       pay:
-        slot: 39
+        slot: 38
         icon: coin_gold
         material: GOLD_NUGGET
         who: other
@@ -1246,7 +1237,7 @@ menus:
         glow: true
         name: "<success><bold>Read and accept"
         lore: ["<gray>I have read the rules and", "<gray>agree to follow them.", "", "<highlight>» Click to accept"]
-        click: ["run rules accept"]
+        click: ["command rules accept"]
       accepted:
         slot: 40
         icon: icon_confirm
@@ -1273,7 +1264,7 @@ menus:
         icon: icon_chat
         material: PAPER
         name: "<primary><bold>Talking"
-        lore: ["<white>/msg <player> <message>", "<white>/r <message>", "<white>/discord"]
+        lore: ["<gray>Chat is for everyone.", "<gray>Right-click a player for their profile.", "<white>/discord"]
       teams:
         slot: 12
         icon: icon_team

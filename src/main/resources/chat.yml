@@ -33,11 +33,11 @@ name-hover:
     - "<gray>Joined: <white><joined>"
     - "<gray>Team: <white>%team%"
     - ""
-    - "<dark_gray>Click to message"
+    - "<dark_gray>Click for their profile"
   # Date style for <joined>: d = day, MMM = month (Dec), yyyy = year.
   date-format: "d MMM yyyy"
   # Clicking the name puts this in the chat box. "" = no click.
-  click: "/msg <player> "
+  click: "/profile <player>"
 
 # Turn all rank tags on or off.
 prefixes-enabled: true

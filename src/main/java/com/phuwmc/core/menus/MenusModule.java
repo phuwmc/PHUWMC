@@ -869,7 +869,8 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         private final boolean others;
 
         Shortcut(PHUWMCCore plugin, MenusModule module, String menu, String description, boolean others) {
-            super(plugin, menu, description, List.of(), "menus", USE);
+            // /options is the same as /settings, for hosts that take /settings for themselves (Minehut does).
+            super(plugin, menu, description, menu.equals("settings") ? List.of("options") : List.of(), "menus", USE);
             this.m = module;
             this.others = others;
         }

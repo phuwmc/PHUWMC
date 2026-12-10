@@ -134,7 +134,7 @@ public final class PHUWMCCore extends JavaPlugin {
         motd = add(new MotdModule(this));
         holograms = add(new HologramModule(this));
         spawn = add(new SpawnModule(this));
-        messaging = add(new MessagingModule(this));
+        // Private messages are switched off for now (the module is kept for when they come back).
         utility = add(new UtilityModule(this));
         economy = add(new EconomyModule(this));
         playtime = add(new PlaytimeModule(this));
@@ -243,7 +243,6 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new ResourcePackCommand(this, resourcePack));
         commands.add(new com.phuwmc.core.resourcepack.GlyphsCommand(this));
         commands.addAll(UtilityModule.commands(this, utility));
-        commands.addAll(MessagingModule.commands(this, messaging));
         commands.addAll(EconomyModule.commands(this, economy));
         commands.addAll(PlaytimeModule.commands(this, playtime));
         commands.addAll(ModerationCommands.all(this, moderation));
@@ -259,7 +258,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.teleport.TpaModule.commands(this, tpa));
         commands.addAll(com.phuwmc.core.deathmessages.DeathMessagesModule.commands(this, deathMessages));
         commands.addAll(com.phuwmc.core.minigames.MinigamesModule.commands(this, minigames));
-        commands.addAll(com.phuwmc.core.inventories.InventoriesModule.commands(this, inventories));
+        // The inventories module has no command of its own: /phuwmc reload inventories re-reads inventories.yml.
         commands.addAll(com.phuwmc.core.menus.MenusModule.commands(this, menus));
         for (CoreCommand command : commands) {
             commandNames.put(command.name(), command.name());
