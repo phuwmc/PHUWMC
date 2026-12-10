@@ -92,7 +92,7 @@ max-interval: 60m
 cooldown: 60m
 time-limit: 2m
 min-players: 1
-modes: [survival, adventure]
+
 guaranteed-xp: 15
 reward-pool:
   coins:
@@ -511,8 +511,8 @@ check(ch.get("saw") is True and any("largest animal" in m for m in ch.get("messa
 check(ch.get("bossBars") == 0, "the challenge is not shown on a boss bar")
 check("largest animal" in (ch.get("status") or ""), "/challenge shows the open question")
 check(ch.get("wrongIgnored") is True, "a wrong answer, or the answer inside a longer sentence, does not win")
-check(ch.get("spectatorIgnored") is True, "a player in a game mode that can't win (spectator) is ignored")
-check(ch.get("wonIt") is True, "the right answer wins whatever its capitals, spacing and full stop (BLUE   Whale.)")
+check(ch.get("mutedIgnored") is True, "a muted player's answer does not win: " + str(ch.get("muted"))[:80])
+check(ch.get("wonIt") is True, "the right answer wins whatever its capitals, spacing and full stop (BLUE   Whale.), and in any game mode (creative here)")
 check(ch.get("winsAfterRepeat") == 1, "answering again after the win does nothing")
 check(ch.get("coinGlyph") is True, "the coin reward in the winner line uses the coin glyph, like /coins")
 check(ch.get("coinFallback") is True, "a client that has not loaded the pack sees the coin fallback, not the private-use glyph")

@@ -23,7 +23,6 @@ public record ChallengeSettings(
         long durationMs,
         int minPlayers,
         List<String> worlds,
-        Set<String> modes,
         long guaranteedXp,
         List<RewardPool.Entry> rewards,
         MathQuestions.Rules math,
@@ -78,7 +77,6 @@ public record ChallengeSettings(
                 worlds.add(world.trim());
             }
         }
-        Set<String> modes = modes(c);
         List<RewardPool.Entry> rewards = rewards(c);
         MathQuestions.Rules math = math(c);
         List<Question> questions = questions(c);
@@ -91,7 +89,7 @@ public record ChallengeSettings(
         }
         return new ChallengeSettings(c.bool("enabled"), time(c, "start-delay", 0, 3 * Durations.MINUTE), min, max,
                 time(c, "cooldown", 0, 2 * Durations.MINUTE), time(c, "time-limit", MIN_GAP, Durations.MINUTE),
-                c.integer("min-players", 1, 1000), List.copyOf(worlds), Set.copyOf(modes),
+                c.integer("min-players", 1, 1000), List.copyOf(worlds),
                 c.integer("guaranteed-xp", 0, 1_000_000), List.copyOf(rewards), math, List.copyOf(questions));
     }
 
@@ -215,31 +213,6 @@ public record ChallengeSettings(
             c.warn(path + " should be a list. Using the default.");
         }
         return c.bundled().getStringList(path);
-    }
-
-    private static Set<String> modes(Cfg c) {
-        Set<String> modes = new LinkedHashSet<>();
-        List<String> names = stringList(c, "modes");
-        if (names.isEmpty()) {
-            names = List.of("survival", "adventure");
-        }
-        for (String mode : names) {
-            String name = mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT);
-            switch (name) {
-                case "survival", "adventure", "creative" -> modes.add(name);
-                case "spectator" -> c.warn("modes cannot include spectator. Players in spectator never compete.");
-                case "" -> {
-                    // blank line
-                }
-                default -> c.warn("modes '" + mode + "' should be survival, adventure or creative. Skipped.");
-            }
-        }
-        if (modes.isEmpty()) {
-            c.warn("modes has nothing usable. Using survival and adventure.");
-            modes.add("survival");
-            modes.add("adventure");
-        }
-        return modes;
     }
 
     private static List<RewardPool.Entry> rewards(Cfg c) {

@@ -33,12 +33,6 @@ min-players: 1
 # Empty = every world. A list limits who can win. Everyone still sees the question.
 worlds: []
 
-# Who can win, by game mode. Spectators never can.
-modes:
-  - survival
-  - adventure
-  - creative
-
 # XP every winner gets, on top of one roll from reward-pool.
 # Paid through the levels module. If levels are off, this half is skipped.
 guaranteed-xp: 50

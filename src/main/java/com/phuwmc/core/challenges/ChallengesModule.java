@@ -74,8 +74,10 @@ public final class ChallengesModule extends Module {
     private final class ChatListener implements Listener {
 
         // Async: only compares text and flips the flag; the win itself runs on the server thread.
-        // A cancelled message (a muted player, the spam filter) is not an answer.
-        @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+        // A message PHUWMC itself stopped (a muted player, the spam filter: both run before this) is
+        // not an answer. This runs before other plugins' later handlers on purpose: a chat plugin
+        // that cancels every message to send its own formatted copy must not hide the answers.
+        @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
         public void onChat(AsyncChatEvent event) {
             Running running = active;
             if (running == null || running.closed.get()) {
@@ -86,7 +88,12 @@ public final class ChallengesModule extends Module {
                 return;
             }
             Player player = event.getPlayer();
-            if (!eligible(player) || !running.closed.compareAndSet(false, true)) {
+            if (!eligible(player)) {
+                plugin.getLogger().info("[Challenges] " + player.getName() + " answered '" + running.id + "' correctly, but their world ("
+                        + player.getWorld().getName() + ") is not in challenges.yml worlds, so it doesn't count.");
+                return;
+            }
+            if (!running.closed.compareAndSet(false, true)) {
                 return;
             }
             plugin.sync(() -> win(player, running));
@@ -382,12 +389,10 @@ public final class ChallengesModule extends Module {
         return ChallengeText.fillReward(template, result.xp(), result.coins(), bonusXp, amount);
     }
 
+    /** Anyone can answer, whatever their game mode; only the worlds list (when there is one) limits it. */
     boolean eligible(Player player) {
         ChallengeSettings current = settings;
         if (current == null || player == null) {
-            return false;
-        }
-        if (!current.modes().contains(player.getGameMode().name().toLowerCase(java.util.Locale.ROOT))) {
             return false;
         }
         if (current.worlds().isEmpty()) {

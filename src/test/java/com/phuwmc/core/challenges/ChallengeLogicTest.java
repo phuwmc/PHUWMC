@@ -195,7 +195,6 @@ class ChallengeLogicTest {
         assertEquals(Durations.MINUTE, settings.durationMs());
         assertEquals(1, settings.minPlayers());
         assertEquals(50, settings.guaranteedXp());
-        assertEquals(Set.of("survival", "adventure", "creative"), settings.modes());
         assertTrue(settings.worlds().isEmpty());
         assertEquals(List.of("coins", "bonus-xp"), settings.rewards().stream().map(RewardPool.Entry::id).toList());
         assertTrue(settings.math().enabled());

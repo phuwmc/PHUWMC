@@ -1,5 +1,5 @@
-// Chat challenges. A Guest sees a question, answers wrongly, answers as a spectator (who can't
-// win), then answers correctly in odd capitals and spacing and wins once. Then a question
+// Chat challenges. A Guest sees a question, answers wrongly, answers while muted (which can't
+// win), then, in creative mode, answers correctly in odd capitals and spacing and wins once. Then a question
 // starts on its own and times out, and a made-up sum is answered for a command reward.
 // Movement packets are not sent: a client that walks is kicked ("invalid player movement").
 const mineflayer = require("mineflayer");
@@ -110,11 +110,14 @@ bot.once("spawn", async () => {
     bot.chat("red whale"); await sleep(2600);
     bot.chat("is it the blue whale"); await sleep(2600);
     result.wrongIgnored = count("answered first") === 0;
-    // A spectator can't win.
-    await rcon("gamemode spectator Jumper"); await sleep(600);
+    // A muted player's message never reaches chat, so it can't win.
+    result.muted = await rcon("mute Jumper 1m testing");
+    await sleep(600);
     bot.chat("whale"); await sleep(2600);
-    result.spectatorIgnored = count("answered first") === 0;
-    await rcon("gamemode survival Jumper"); await sleep(1500);
+    result.mutedIgnored = count("answered first") === 0;
+    await rcon("unmute Jumper"); await sleep(800);
+    // Any game mode can answer: the owner testing in creative wins like anyone else.
+    await rcon("gamemode creative Jumper"); await sleep(1200);
     // Capitals, doubled spaces and a full stop don't matter.
     bot.chat("BLUE   Whale.");
     result.wonIt = await waitFor("answered first", 1, 8000);
