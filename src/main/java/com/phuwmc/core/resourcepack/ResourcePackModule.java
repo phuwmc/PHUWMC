@@ -116,6 +116,8 @@ public final class ResourcePackModule extends Module implements Listener {
     private static final String FACE_FILES = "/locator_bar_dot/";
     private com.phuwmc.core.core.ui.UiAssets ui;
     private volatile boolean uiEnabled = true;
+    private volatile boolean guiEnabled = true;
+    private Map<String, byte[]> gui;
     private volatile boolean uiServed, uiInExtras;
     /** Players who loaded the second pack (it carries the interface when the host sends the main pack). */
     private final Set<UUID> extrasLoaded = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -169,6 +171,16 @@ public final class ResourcePackModule extends Module implements Listener {
         }
         // Whole files in PHUWMC's own names (font phuwmc:ui, phuwmc:hud0-3, item models), so the owner's fonts are untouched.
         registerFiles("interface", () -> ui != null && uiEnabled ? ui.files() : Map.of());
+        if (gui == null) {
+            try {
+                gui = com.phuwmc.core.core.ui.GuiOverhaul.load(plugin::getResource);
+            } catch (IOException | RuntimeException e) {
+                plugin.getLogger().warning("[resource pack] The interface overhaul could not be read from the jar ("
+                        + e.getMessage() + "); Minecraft's own windows and buttons are used.");
+            }
+        }
+        // Minecraft's own windows, buttons, tooltips and hotbar in PHUWMC's style. These replace Minecraft's files.
+        registerFiles("gui-overhaul", () -> gui != null && guiEnabled ? gui : Map.of());
         serverFormat = ServerPackFormat.detect();
         plugin.getLogger().info("This server's Minecraft uses resource pack format "
                 + (serverFormat == null ? "(unknown: version.json not found)" : serverFormat) + ".");
@@ -198,9 +210,12 @@ public final class ResourcePackModule extends Module implements Listener {
     /** resourcepack.yml phuwmc-interface: false keeps the menu and HUD art out of the pack. */
     private void readUiSwitch() {
         try {
-            uiEnabled = file.loadUser().getBoolean("phuwmc-interface", true);
+            var user = file.loadUser();
+            uiEnabled = user.getBoolean("phuwmc-interface", true);
+            guiEnabled = user.getBoolean("gui-overhaul", true);
         } catch (IOException | org.bukkit.configuration.InvalidConfigurationException | RuntimeException e) {
             uiEnabled = true; // the broken file is reported by the normal load
+            guiEnabled = true;
         }
     }
 

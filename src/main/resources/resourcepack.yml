@@ -46,6 +46,14 @@ phuwmc-additions: true
 # false = keep them out of the pack.
 phuwmc-interface: true
 
+# The interface overhaul: Minecraft's own windows (inventory, chests, furnaces, villagers...),
+# buttons, sliders, text boxes, tooltips, pop-ups, the hotbar and the XP bar, in the slate style
+# of PHUWMC's menu window. Unlike everything above, these REPLACE Minecraft's own textures, so
+# every screen of the game changes for players who load the pack (the pause menu and the
+# options screens too). They travel the same way as the interface art.
+# false = Minecraft's own look.
+gui-overhaul: true
+
 # The server logo (one of PHUWMC's additions), added to the pack players get, so it can show
 # in text: %logo% at the top of the tab list, %logo_hud% (or %logo%) as the sidebar title,
 # or <glyph:logo> anywhere. /resourcepack check says whether players have it, and why not.
