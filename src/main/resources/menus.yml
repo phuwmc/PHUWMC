@@ -36,7 +36,7 @@
 # them to the viewer's team.
 #
 # A list (content:) fills slots from live data. type is one of:
-#   top-coins, top-levels, top-playtime, top-afk, top-teams, homes, ranks, rules, players, modules,
+#   top-coins, top-levels, top-playtime, top-afk, top-teams, homes, ranks, rules, players, other-players (everyone but you), modules,
 #   team-members (the viewer's team), minigame-top-wins-<game>, minigame-top-kills-<game>,
 #   minigames (every game in minigames.yml), matches (minigame matches being played)
 # Its item is the template for each entry; the tags it can use are listed at each list below.
@@ -1048,6 +1048,30 @@ menus:
         name: "<name>"
         lore: ["<gray>Rank <rank>", "<gray>Level <white><level>", "", "<highlight>» Click for their profile"]
         click: ["menu profile"]
+
+  # /report: pick who you are reporting; a pop-up then asks what happened.
+  report:
+    title: "Report a player"
+    glyph: icon_report
+    rows: 6
+    module: moderation
+    content:
+      type: other-players
+      slots: ["9-44"]
+      item:
+        name: "<name>"
+        lore: ["<gray>Rank <rank>", "", "<highlight>» Click to report them"]
+        click: ["command report <name>"]
+      empty:
+        material: BARRIER
+        name: "<gray>Nobody else is online"
+    items:
+      about:
+        slot: 4
+        icon: icon_report
+        material: WRITABLE_BOOK
+        name: "<primary><bold>Report a player"
+        lore: ["<gray>Click the player you want to report.", "<gray>You will be asked what happened."]
 
   # ---- Settings ----------------------------------------------------------------------------
   # Each setting is a picture with its switch under it. The switch is two buttons in one slot:

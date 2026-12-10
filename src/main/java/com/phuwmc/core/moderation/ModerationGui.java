@@ -50,7 +50,8 @@ public final class ModerationGui {
     public static final String USE = "phuwmc.moderation.gui";
     private static final int PAGE = 45;
 
-    record ItemSpec(Material material, String name, List<String> lore) {
+    /** icon: a PHUWMC Icon shown instead of the item to staff who have the interface art ("" = none). */
+    record ItemSpec(Material material, String name, List<String> lore, String icon) {
     }
 
     record Settings(Map<String, String> titles, Material filler, List<Long> durations, Long defaultDuration,
@@ -126,8 +127,9 @@ public final class ModerationGui {
             if (Material.matchMaterial(mat) == null) {
                 c.warn(p + ".material: '" + mat + "' isn't an item. Using " + material.name() + ".");
             }
+            String icon = c.user().getString(p + ".icon", c.bundled().getString(p + ".icon", ""));
             out.put(key, new ItemSpec(material, c.string(p + ".name"), c.user().isList(p + ".lore") || c.bundled().isList(p + ".lore")
-                    ? c.lines(p + ".lore") : List.of()));
+                    ? c.lines(p + ".lore") : List.of(), icon == null ? "" : icon.trim()));
         }
         return Map.copyOf(out);
     }
@@ -149,7 +151,17 @@ public final class ModerationGui {
         if (s == null) {
             return Items.item(Material.PAPER, key, List.of(), tags);
         }
-        return Items.item(s.material(), s.name(), s.lore(), tags);
+        ItemStack stack = Items.item(s.material(), s.name(), s.lore(), tags);
+        // The icon as the item's picture. A menu takes it off again for a viewer without the interface art.
+        var pack = plugin.resourcePack();
+        if (!s.icon().isEmpty() && pack != null && pack.ui() != null && pack.ui().hasIcon(s.icon())) {
+            try {
+                stack.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL, com.phuwmc.core.core.ui.UiAssets.itemModel(s.icon()));
+            } catch (RuntimeException ignored) {
+                // The Minecraft item is shown instead.
+            }
+        }
+        return stack;
     }
 
     private ItemStack nav(String key, TagResolver... tags) {
@@ -205,7 +217,7 @@ public final class ModerationGui {
             menu.set(22, spec(main, "warnings", count("…")), (p, c) -> openRecent(p, Type.WARN, 0));
             menu.set(23, spec(main, "history", count(0)), (p, c) -> openRecent(p, null, 0));
             plugin.database().query(c -> Punishments.countRecent(c, Type.WARN)).thenAccept(n -> plugin.sync(() ->
-                    menu.getInventory().setItem(22, spec(main, "warnings", count(n)))));
+                    menu.item(22, spec(main, "warnings", count(n)))));
         }
         if (viewer.hasPermission(Vanish.USE)) {
             boolean on = m.vanish.isVanished(viewer);
@@ -222,6 +234,9 @@ public final class ModerationGui {
         if (viewer.hasPermission("phuwmc.reload")) {
             menu.set(31, spec(main, "settings", count(0)), (p, c) -> openSettings(p));
         }
+        // Player reports waiting for staff. The count needs the database; it is filled in when it arrives.
+        menu.set(32, spec(main, "reports", count("…")), (p, c) -> openReports(p, 0));
+        plugin.database().query(Reports::countOpen).thenAccept(n -> plugin.sync(() -> menu.item(32, spec(main, "reports", count(n)))));
         // Live minigame matches: the list (and watching unseen) is the menus module's "live-games" menu.
         var minigames = plugin.minigames();
         if (minigames != null && minigames.isEnabled() && viewer.hasPermission("phuwmc.minigames.mod")
@@ -435,6 +450,90 @@ public final class ModerationGui {
         if (page + 1 < pages) {
             menu.set(50, nav("next"), (p, c) -> next.accept(p));
         }
+    }
+
+    // ---- Reports -------------------------------------------------------------------------------
+
+    private void openReports(Player viewer, int page) {
+        if (!viewer.hasPermission(USE)) {
+            return;
+        }
+        plugin.database().query(Reports::open).whenComplete((all, error) -> plugin.sync(() -> {
+            if (!viewer.isOnline()) {
+                return;
+            }
+            if (error != null) {
+                plugin.messages().send(viewer, "storage-error");
+                return;
+            }
+            Menu menu = new Menu(viewer, 6, title("reports"));
+            int from = Math.min(page * PAGE, all.size());
+            int slot = 0;
+            for (Reports.Report r : all.subList(from, Math.min(all.size(), from + PAGE))) {
+                List<String> lore = new ArrayList<>();
+                lore.add("<gray>Reported by: <white>" + Reports.escape(r.reporterName()));
+                lore.add("<gray>When: <white>" + Reports.when(r.created()));
+                lore.add("<gray>What happened:");
+                for (String line : wrap(r.reason(), 38)) {
+                    lore.add("<white>" + Text.escape(line));
+                }
+                lore.add("");
+                lore.add("<highlight>Left-click to manage " + Text.escape(r.targetName()));
+                lore.add("<success>Right-click to mark as handled");
+                RankModule.Target target = new RankModule.Target(r.target(), r.targetName());
+                menu.set(slot++, Items.head(r.target(), r.targetName(), "<white>" + Text.escape(r.targetName()) + " <dark_gray>#" + r.id(),
+                        lore, TagResolver.empty()), (p, c) -> {
+                    if (!c.isRightClick()) {
+                        openPlayer(p, target);
+                        return;
+                    }
+                    plugin.database().transaction(con -> Reports.handle(con, r.id(), p.getName(), System.currentTimeMillis()))
+                            .whenComplete((done, err) -> plugin.sync(() -> {
+                                if (err == null && Boolean.TRUE.equals(done)) {
+                                    plugin.getLogger().info("[Reports] #" + r.id() + " (" + r.reporterName() + " about " + r.targetName()
+                                            + ") was marked handled by " + p.getName() + ".");
+                                }
+                                if (p.isOnline()) {
+                                    openReports(p, page);
+                                }
+                            }));
+                });
+            }
+            if (all.isEmpty()) {
+                menu.set(22, Items.item(Material.GRAY_DYE, "<gray>No open reports", List.of(), TagResolver.empty()), null);
+            }
+            pager(menu, page, all.size(), p -> openReports(p, page - 1), p -> openReports(p, page + 1), p -> openReports(p, page));
+            menu.set(45, nav("back"), (p, c) -> openMain(p));
+            frame(menu);
+            menu.open(viewer);
+        }));
+    }
+
+    /** Text broken into lines of at most {@code width} characters, at spaces where it can. */
+    static List<String> wrap(String text, int width) {
+        List<String> out = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split(" ")) {
+            while (word.length() > width) {
+                if (line.length() > 0) {
+                    out.add(line.toString());
+                    line.setLength(0);
+                }
+                out.add(word.substring(0, width));
+                word = word.substring(width);
+            }
+            if (line.length() > 0 && line.length() + 1 + word.length() > width) {
+                out.add(line.toString());
+                line.setLength(0);
+            }
+            if (!word.isEmpty()) {
+                line.append(line.length() > 0 ? " " : "").append(word);
+            }
+        }
+        if (line.length() > 0) {
+            out.add(line.toString());
+        }
+        return out;
     }
 
     // ---- Active punishments and history lists --------------------------------------------------

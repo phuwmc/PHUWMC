@@ -33,7 +33,8 @@ public final class ModerationCommands {
                 new Lift(plugin, m, "unfreeze", Type.FREEZE, "phuwmc.unfreeze", List.of()),
                 new Banish(plugin, m),
                 new VanishCommand(plugin, m),
-                new ModerationGui.Command(plugin, m.gui()));
+                new ModerationGui.Command(plugin, m.gui()),
+                new Reports.Command(plugin, m));
     }
 
     static String usage(Type type) {

@@ -295,6 +295,9 @@ permissions:
   phuwmc.commands.seeall:
     description: See and use every command, including Minecraft's (operators have it). Permissions still apply.
     default: op
+  phuwmc.report:
+    description: /report - report a player to the staff
+    default: true
   phuwmc.moderation.gui:
     description: /mod - the moderation menus (each action still needs its own permission)
     default: op

@@ -70,6 +70,14 @@
   "icon_bell",
   "icon_lock",
   "icon_grave",
-  "icon_cosmetics"
+  "icon_cosmetics",
+  "icon_search",
+  "icon_ban",
+  "icon_mute",
+  "icon_warning",
+  "icon_freeze",
+  "icon_kick",
+  "icon_report",
+  "icon_refresh"
  ]
 }

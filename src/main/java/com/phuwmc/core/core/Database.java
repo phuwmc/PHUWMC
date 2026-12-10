@@ -133,6 +133,13 @@ public final class Database {
             new String[]{
                     "CREATE TABLE afk_scores (uuid TEXT PRIMARY KEY, score INTEGER NOT NULL DEFAULT 0 CHECK (score >= 0))",
                     "CREATE INDEX afk_scores_top ON afk_scores(score DESC)"
+            },
+            // 11: player reports (/report), open until a staff member marks them handled.
+            new String[]{
+                    "CREATE TABLE reports (id INTEGER PRIMARY KEY AUTOINCREMENT, reporter TEXT NOT NULL, reporter_name TEXT NOT NULL,"
+                            + " target TEXT NOT NULL, target_name TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL,"
+                            + " handled_by TEXT, handled_at INTEGER)",
+                    "CREATE INDEX reports_open ON reports(handled_at, created DESC)"
             }
     );
 

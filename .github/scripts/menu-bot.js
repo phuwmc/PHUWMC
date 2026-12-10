@@ -229,6 +229,22 @@ function finish(bots) {
     close(plain); await sleep(500);
     plain.chat("/team disband now"); await sleep(1200);
     close(plain); await sleep(500);
+    // /report: the list of other players, a report with the text typed (the pop-up can't be answered by a bot),
+    // staff are told, and it waits in /mod until it is marked handled.
+    P.reportList = await openWith(plain, "/report");
+    close(plain); await sleep(400);
+    const beforeReport = { plain: result.players.Plain.messages.length, artist: result.players.Artist.messages.length };
+    plain.chat("/report Artist he broke my house and took the door"); await sleep(1500);
+    plain.chat("/report Artist again straight away"); await sleep(800);
+    plain.chat("/report Plain myself"); await sleep(600);
+    P.reportChat = result.players.Plain.messages.slice(beforeReport.plain);
+    P.reportStaff = result.players.Artist.messages.slice(beforeReport.artist);
+    P.modMain = await openWith(artist, "/mod");
+    await sleep(700);
+    P.modMain = artist.currentWindow ? snapshot(artist.currentWindow) : P.modMain;
+    P.modReports = await click(artist, "Player Reports");
+    P.modReportsHandled = await click(artist, "Artist", true, 1);
+    close(artist); await sleep(500);
     // /phuwmc: the server menu for a player, the admin menu (every module, on/off and reload) for an admin.
     P.phuwmcPlain = await openWith(plain, "/phuwmc");
     close(plain); await sleep(500);

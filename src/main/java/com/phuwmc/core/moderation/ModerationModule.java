@@ -108,6 +108,11 @@ public final class ModerationModule extends Module implements Listener {
     private final ModerationService service;
     private final ModerationGui gui;
     private final ConfigFile guiFile;
+    private final Reports reports;
+
+    public Reports reports() {
+        return reports;
+    }
 
     public ModerationModule(PHUWMCCore plugin) {
         super(plugin, "moderation");
@@ -116,10 +121,16 @@ public final class ModerationModule extends Module implements Listener {
         this.service = new ModerationService(plugin, this);
         this.gui = new ModerationGui(plugin, this);
         this.guiFile = new ConfigFile(plugin, "moderation-gui.yml");
+        this.reports = new Reports(plugin);
     }
 
     public ModerationGui gui() {
         return gui;
+    }
+
+    private void loadReports() {
+        ConfigFile.Loaded<Reports.Settings> r = file.load(Reports.Settings::from);
+        reports.update(r.value() != null ? r.value() : file.loadBundled(Reports.Settings::from));
     }
 
     private ReloadResult loadGui() {
@@ -141,6 +152,7 @@ public final class ModerationModule extends Module implements Listener {
     protected ReloadResult onEnable() {
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
+        loadReports();
         if (!plugin.database().isOpen()) {
             plugin.getLogger().severe("Moderation needs the database (data/phuwmc.db), which isn't available."
                     + " The moderation module is OFF, so bans and mutes are NOT enforced.");
@@ -181,6 +193,7 @@ public final class ModerationModule extends Module implements Listener {
             return ReloadResult.FAILED;
         }
         settings = loaded.value();
+        loadReports();
         return loaded.result().and(loadGui());
     }
 

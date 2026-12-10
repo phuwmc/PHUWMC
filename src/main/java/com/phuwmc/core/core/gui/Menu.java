@@ -116,13 +116,39 @@ public final class Menu implements InventoryHolder {
         if (slot < 0 || slot >= inventory.getSize()) {
             return this;
         }
-        inventory.setItem(slot, item);
+        inventory.setItem(slot, forViewer(item));
         if (action == null) {
             actions.remove(slot);
         } else {
             actions.put(slot, action);
         }
         return this;
+    }
+
+    /** Changes a slot's item and keeps its action. */
+    public Menu item(int slot, ItemStack item) {
+        if (slot >= 0 && slot < inventory.getSize()) {
+            inventory.setItem(slot, forViewer(item));
+        }
+        return this;
+    }
+
+    /** A PHUWMC Icon as an item's picture needs the interface art: without it the viewer gets the plain Minecraft item. */
+    private ItemStack forViewer(ItemStack item) {
+        if (themed || item == null) {
+            return item;
+        }
+        try {
+            net.kyori.adventure.key.Key model = item.getData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL);
+            if (model != null && model.namespace().equals("phuwmc") && model.value().startsWith("ui/")) {
+                ItemStack plain = item.clone();
+                plain.resetData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL);
+                return plain;
+            }
+        } catch (RuntimeException ignored) {
+            // Shown as it is.
+        }
+        return item;
     }
 
     /** Fills the empty slots (the glass frame). Does nothing when PHUWMC's own window is drawn. */

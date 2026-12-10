@@ -174,4 +174,22 @@ I("grave", "Grave", C.UI, "Status", ["grave", "death", "tombstone", "rip"], { s:
 I("cosmetics", "Cosmetics", C.UI, "Status", ["cosmetics", "palette", "paint", "style", "customise", "colour"], { a: "brown+", r: "red@a", y: "yellow@a", g: "green@a", b: "blue@a" },
   [E14, "....aaaaaa....", "..aaaaaaaaaa..", ".aarraaayyaaa.", ".aarraaayyaaa.", "aaaaaaaaaaggaa", "aabbaaaaaaggaa", "aabbaaaaaaaaaa", "aaaaaaaaaaa...", ".aaaaaaaaaa...", ".aaaaaaaaaaa..", "..aaaaaaaaaa..", "....aaaaaa....", E14]);
 
+/* Staff tools (the /mod menus and /report). */
+I("search", "Search", C.UI, "Controls", ["search", "find", "magnifier", "lookup"], { g: "silver", l: "ice", h: "brown" },
+  ["...ggggg......", "..gglllgg.....", ".gglllllgg....", ".glllllllg....", ".glllllllg....", ".glllllllg....", ".gglllllgg....", "..gglllggg....", "...ggggghh....", "........hhh...", ".........hhh..", "..........hhh.", "...........hh.", ".............."]);
+I("ban", "Ban", C.UI, "Status", ["ban", "banned", "blocked", "no entry", "forbidden"], { r: "red" },
+  ["....rrrrrr....", "..rrrrrrrrrr..", ".rrrrrrrrrrrr.", ".rrrrrrrrrrrr.", "rrrrrrrrrrrrrr", "rrrrrrrrrrrrrr", "rwwwwwwwwwwwwr", "rwwwwwwwwwwwwr", "rrrrrrrrrrrrrr", "rrrrrrrrrrrrrr", ".rrrrrrrrrrrr.", ".rrrrrrrrrrrr.", "..rrrrrrrrrr..", "....rrrrrr...."]);
+I("mute", "Mute", C.UI, "Status", ["mute", "muted", "silence", "quiet", "chat off"], { b: "silver", r: "red@b" },
+  ["..............", ".bbbbbbbbbbbb.", "bbbbbbbbbbbbbb", "bbbrrbbbbrrbbb", "bbbbrrbbrrbbbb", "bbbbbrrrrbbbbb", "bbbbbrrrrbbbbb", "bbbbrrbbrrbbbb", "bbbrrbbbbrrbbb", "bbbbbbbbbbbbbb", ".bbbbbbbbbbbb.", "...bbb........", "..bbb.........", "..b..........."]);
+I("warning", "Warning", C.UI, "Status", ["warning", "warn", "caution", "alert", "danger"], { y: "yellow" },
+  ["......yy......", "......yy......", ".....yyyy.....", ".....yyyy.....", "....yykkyy....", "....yykkyy....", "...yyykkyyy...", "...yyykkyyy...", "..yyyykkyyyy..", "..yyyyyyyyyy..", ".yyyyykkyyyyy.", ".yyyyykkyyyyy.", "yyyyyyyyyyyyyy", "yyyyyyyyyyyyyy"]);
+I("freeze", "Freeze", C.UI, "Status", ["freeze", "frozen", "snowflake", "ice", "cold"], { c: "ice" },
+  ["......cc......", "...c..cc..c...", "....c.cc.c....", ".c...cccc...c.", "..c...cc...c..", "...cc.cc.cc...", "cccccccccccccc", "cccccccccccccc", "...cc.cc.cc...", "..c...cc...c..", ".c...cccc...c.", "....c.cc.c....", "...c..cc..c...", "......cc......"]);
+I("kick", "Kick", C.UI, "Status", ["kick", "boot", "remove", "disconnect"], { b: "brown", d: "dark" },
+  ["...bbbb.......", "...bbbb.......", "...bbbb.......", "...bbbb.......", "...bbbb.......", "...bbbb.......", "...bbbbb......", "...bbbbbbb....", "...bbbbbbbbb..", "...bbbbbbbbbb.", "...bbbbbbbbbb.", "..dddddddddddd", "..dddddddddddd", ".............."]);
+I("report", "Report", C.UI, "Status", ["report", "flag", "complaint", "alert", "speech"], { r: "red" },
+  ["..............", ".rrrrrrrrrrrr.", "rrrrrrrrrrrrrr", "rrrrrrwwrrrrrr", "rrrrrrwwrrrrrr", "rrrrrrwwrrrrrr", "rrrrrrwwrrrrrr", "rrrrrrrrrrrrrr", "rrrrrrwwrrrrrr", "rrrrrrrrrrrrrr", ".rrrrrrrrrrrr.", "...rrr........", "..rrr.........", "..r..........."]);
+I("refresh", "Refresh", C.UI, "Controls", ["refresh", "reload", "again", "update", "cycle"], { g: "green" },
+  ["....ggggg.....", "..ggggggggg.g.", ".ggg.....ggggg", ".gg.......gggg", "gg.......ggggg", "gg............", "gg............", "............gg", "............gg", "ggggg.......gg", "gggg.......gg.", "ggggg.....ggg.", ".g.ggggggggg..", ".....ggggg...."]);
+
 module.exports = { categories, icons };

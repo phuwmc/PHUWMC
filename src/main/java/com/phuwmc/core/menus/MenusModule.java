@@ -874,10 +874,11 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                     }
                 }
             }
-            case "players" -> {
+            case "players", "other-players" -> {
+                // other-players: everyone but the viewer (the /report list).
                 List<Player> online = new ArrayList<>();
                 for (Player p : plugin.getServer().getOnlinePlayers()) {
-                    if (viewer.canSee(p) && plugin.canFind(viewer, p)) {
+                    if (viewer.canSee(p) && plugin.canFind(viewer, p) && !(type.equals("other-players") && p.equals(viewer))) {
                         online.add(p);
                     }
                 }

@@ -139,6 +139,9 @@ class MenusYamlTest {
         // The admin menu is /phuwmc, for those who run the plugin.
         assertFalse(seen.contains("admin"), "/menu has no way into the admin menu");
         seen.add("admin");
+        // The report list is /report.
+        assertFalse(seen.contains("report"), "/menu has no way into the report list");
+        seen.add("report");
         assertEquals(menus.getKeys(false), seen, "a menu nobody can open from /menu");
     }
 }

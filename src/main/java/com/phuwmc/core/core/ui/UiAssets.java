@@ -81,7 +81,7 @@ public final class UiAssets {
         }
         files.put(Ui.FONT_FILE, font(ui));
 
-        List<String> pieces = new ArrayList<>(List.of("hud_font", "hud_bg_l", "hud_bg_r", "hud_bar_frame"));
+        List<String> pieces = new ArrayList<>(List.of("hud_font", "title_font", "hud_bg_l", "hud_bg_r", "hud_bar_frame"));
         for (int w : Ui.BG_WIDTHS) {
             pieces.add("hud_bg_" + w);
         }
@@ -97,7 +97,7 @@ public final class UiAssets {
             JsonObject sp = spaces();
             sp.getAsJsonObject("advances").addProperty(" ", space);
             title.add(sp);
-            title.add(asciiSheet(widths, 7 + Ui.TITLE_RAISE));
+            title.add(asciiSheet(widths, "title_font", 8 + Ui.TITLE_RAISE, 7 + Ui.TITLE_RAISE));
             files.put(Ui.TITLE_FONT_FILE, font(title));
         }
         for (int row = 0; row < Ui.HUD_ROWS; row++) {
@@ -106,7 +106,7 @@ public final class UiAssets {
             JsonObject space1 = spaces();
             space1.getAsJsonObject("advances").addProperty(" ", space);
             hud.add(space1);
-            hud.add(asciiSheet(widths, top));
+            hud.add(asciiSheet(widths, "hud_font", 8, top));
             for (int i = 0; i < icons.size(); i++) {
                 hud.add(bitmap("phuwmc:font/ui/" + icons.get(i) + ".png", height, top, Ui.ICON_FIRST + i));
             }
@@ -149,11 +149,11 @@ public final class UiAssets {
     }
 
     /** The HUD's letters and digits: 6 rows of 16 cells from U+0020; cells the font doesn't draw are U+0000. */
-    private static JsonObject asciiSheet(Map<String, Integer> widths, int ascent) {
+    private static JsonObject asciiSheet(Map<String, Integer> widths, String sheet, int height, int ascent) {
         JsonObject p = new JsonObject();
         p.addProperty("type", "bitmap");
-        p.addProperty("file", "phuwmc:font/ui/hud_font.png");
-        p.addProperty("height", 8);
+        p.addProperty("file", "phuwmc:font/ui/" + sheet + ".png");
+        p.addProperty("height", height);
         p.addProperty("ascent", ascent);
         JsonArray chars = new JsonArray();
         for (int row = 0; row < 6; row++) {

@@ -75,6 +75,21 @@ banish:
   # Also empty their ender chest.
   clear-ender-chest: false
 
+# /report: a player picks someone from a menu and types what happened. Staff who can open /mod are
+# told at once, and the report waits in /mod (Player Reports) until someone marks it handled.
+reports:
+  enabled: true
+  # How long a player waits between two reports.
+  cooldown-seconds: 60
+  # The shortest and longest text a report may have.
+  min-length: 3
+  max-length: 200
+  # Played to staff when a report comes in. [] = none.
+  staff-sound:
+    - sound: minecraft:block.note_block.pling
+      volume: 1.0
+      pitch: 1.4
+
 vanish:
   # Show players the normal quit message when you vanish, and the join message when you reappear.
   fake-join-quit-messages: true

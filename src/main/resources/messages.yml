@@ -452,6 +452,20 @@ hud:
   title-sent: "<gray>Title shown to <white><count></white> player(s)."
 
 # ---- Menus (settings in menus.yml) ----
+# ---- /report ----
+reports:
+  off: "<red>Reports are switched off on this server."
+  yourself: "<red>You can't report yourself."
+  too-short: "<red>Say a little more about what happened, then send it again."
+  cooldown: "<red>You reported someone a moment ago. Try again in <white><seconds>s</white>."
+  sent: "<success>You reported <white><player></white>. <gray>The staff have been told. Thank you."
+  staff: "<red><bold>REPORT</bold></red> <dark_gray>#<id></dark_gray> <white><reporter></white> <gray>reported <white><player></white><gray>: <white><reason> <dark_gray>(/mod)"
+  form-title: "<red><bold>Report <player>"
+  form-body: "<gray>Tell the staff what <white><player></white> did. Be specific: what, where and when."
+  form-label: "What happened?"
+  form-send: "<success>Send report"
+  form-cancel: "<gray>Cancel"
+
 menus:
   unknown:
     style: error

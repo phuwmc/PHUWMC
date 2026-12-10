@@ -22,6 +22,7 @@ titles:
   warnings: "<dark_gray>Warnings"
   vanished: "<dark_gray>Vanished staff"
   history: "<dark_gray>Moderation history"
+  reports: "<dark_gray>Player reports"
   player: "<dark_gray>Manage <player>"
   player-history: "<dark_gray><player>'s history"
   settings: "<dark_gray>Settings"
@@ -53,55 +54,74 @@ reasons:
   - "Breaking the rules"
 
 # Main menu buttons. <count> is filled in where it makes sense.
+# Every button: icon = a PHUWMC Icon, shown to staff who have PHUWMC's interface art (the resource pack);
+# material = the Minecraft item everyone else sees.
 main:
   search:
+    icon: icon_search
     material: COMPASS
     name: "<primary><bold>Player Management"
     lore: ["<gray>Find any player by name", "<gray>and manage them.", "", "<highlight>Click to search"]
   online:
+    icon: icon_online
     material: PLAYER_HEAD
     name: "<success>Online Players"
     lore: ["<gray><count> online right now", "", "<highlight>Click to view"]
   offline:
+    icon: icon_friends
     material: SKELETON_SKULL
     name: "<info>All Players"
     lore: ["<gray>Everyone who has ever joined,", "<gray>most recent first.", "", "<highlight>Click to view"]
   bans:
+    icon: icon_ban
     material: BARRIER
     name: "<red>Active Bans"
     lore: ["<gray><count> active", "", "<highlight>Click to view and unban"]
   mutes:
+    icon: icon_mute
     material: BOOK
     name: "<accent>Active Mutes"
     lore: ["<gray><count> active", "", "<highlight>Click to view and unmute"]
   warnings:
+    icon: icon_warning
     material: PAPER
     name: "<yellow>Player Warnings"
     lore: ["<gray><count> warnings given", "", "<highlight>Click to review"]
   freezes:
+    icon: icon_freeze
     material: PACKED_ICE
     name: "<aqua>Frozen Players"
     lore: ["<gray><count> frozen", "", "<highlight>Click to view and unfreeze"]
   vanished:
+    icon: icon_vanish
     material: ENDER_EYE
     name: "<light_purple>Vanished Staff"
     lore: ["<gray><count> vanished", "", "<highlight>Click to view"]
   history:
+    icon: icon_clock
     material: WRITABLE_BOOK
     name: "<primary>Moderation History"
     lore: ["<gray>Every action, newest first:", "<gray>who, what, why and when.", "", "<highlight>Click to view"]
   live:
+    icon: icon_sword
     material: SPYGLASS
     name: "<primary>Live Games"
     lore: ["<gray><count> minigame match(es) being played.", "<gray>Watch one without being seen.", "", "<highlight>Click to view"]
   vanish:
+    icon: icon_vanish
     material: ENDER_PEARL
     name: "<light_purple>Your Vanish: <status>"
     lore: ["<gray>Hide from players, the tab list", "<gray>and the player count.", "", "<highlight>Click to turn <toggle>"]
   settings:
+    icon: icon_settings
     material: COMPARATOR
     name: "<gray>Reload / Settings"
     lore: ["<gray>Reload moderation.yml and", "<gray>these menus. (Admins)", "", "<highlight>Click to open"]
+  reports:
+    icon: icon_report
+    material: WRITABLE_BOOK
+    name: "<red>Player Reports"
+    lore: ["<gray><count> waiting", "<gray>Sent by players with /report.", "", "<highlight>Click to view"]
 
 # Shown on each player's head in the lists and on the player page.
 # <rank> <verified> <level> <playtime> <coins> <coins_amount> <status> <warnings> <punishments> <seen>
@@ -119,59 +139,59 @@ player-info:
 
 # Player page buttons. Each only shows if you may use it on this player.
 actions:
-  ban: {material: RED_CONCRETE, name: "<red><bold>Ban", lore: ["<gray>Pick a duration and reason."]}
-  unban: {material: LIME_CONCRETE, name: "<success><bold>Unban", lore: ["<gray>Banned: <white><detail>"]}
-  mute: {material: ORANGE_CONCRETE, name: "<accent><bold>Mute", lore: ["<gray>Pick a duration and reason."]}
-  unmute: {material: LIME_CONCRETE, name: "<success><bold>Unmute", lore: ["<gray>Muted: <white><detail>"]}
-  warn: {material: YELLOW_CONCRETE, name: "<yellow><bold>Warn", lore: ["<gray>Give a formal warning."]}
-  kick: {material: IRON_DOOR, name: "<gray><bold>Kick", lore: ["<gray>Disconnect them (online only)."]}
-  freeze: {material: LIGHT_BLUE_CONCRETE, name: "<aqua><bold>Freeze", lore: ["<gray>Pick a duration and reason."]}
-  unfreeze: {material: LIME_CONCRETE, name: "<success><bold>Unfreeze", lore: ["<gray>Frozen: <white><detail>"]}
+  ban: {icon: icon_ban, material: RED_CONCRETE, name: "<red><bold>Ban", lore: ["<gray>Pick a duration and reason."]}
+  unban: {icon: icon_confirm, material: LIME_CONCRETE, name: "<success><bold>Unban", lore: ["<gray>Banned: <white><detail>"]}
+  mute: {icon: icon_mute, material: ORANGE_CONCRETE, name: "<accent><bold>Mute", lore: ["<gray>Pick a duration and reason."]}
+  unmute: {icon: icon_confirm, material: LIME_CONCRETE, name: "<success><bold>Unmute", lore: ["<gray>Muted: <white><detail>"]}
+  warn: {icon: icon_warning, material: YELLOW_CONCRETE, name: "<yellow><bold>Warn", lore: ["<gray>Give a formal warning."]}
+  kick: {icon: icon_kick, material: IRON_DOOR, name: "<gray><bold>Kick", lore: ["<gray>Disconnect them (online only)."]}
+  freeze: {icon: icon_freeze, material: LIGHT_BLUE_CONCRETE, name: "<aqua><bold>Freeze", lore: ["<gray>Pick a duration and reason."]}
+  unfreeze: {icon: icon_confirm, material: LIME_CONCRETE, name: "<success><bold>Unfreeze", lore: ["<gray>Frozen: <white><detail>"]}
   banish: {material: TNT, name: "<dark_red><bold>Banish", lore: ["<gray>Clear their inventory, reset", "<gray>their rank and kick them.", "<red>Asks twice."]}
-  history: {material: WRITABLE_BOOK, name: "<primary>History", lore: ["<gray>Latest:", "<recent>", "", "<highlight>Click for everything"]}
+  history: {icon: icon_clock, material: WRITABLE_BOOK, name: "<primary>History", lore: ["<gray>Latest:", "<recent>", "", "<highlight>Click for everything"]}
   # Shown to staff who may use /tp, for players online. Runs Minecraft's /tp (no countdown or cost).
-  teleport: {material: ENDER_PEARL, name: "<aqua><bold>Teleport to <player>", lore: ["<gray>Go to them straight away", "<gray>(the same as <white>/tp <player></white>)."]}
+  teleport: {icon: icon_teleport, material: ENDER_PEARL, name: "<aqua><bold>Teleport to <player>", lore: ["<gray>Go to them straight away", "<gray>(the same as <white>/tp <player></white>)."]}
 
 # The duration picker, reason picker and review screen.
 # <action> <player> <duration> <kind> (Temporary/Permanent) <reason>; <to> on - and +; <preset>; <limit>; <choice> (a reason)
 picker:
-  decrease: {material: RED_STAINED_GLASS, name: "<red><bold>◀ Shorter", lore: ["<gray>Change to <white><to>"]}
+  decrease: {icon: icon_arrow_left, material: RED_STAINED_GLASS, name: "<red><bold>◀ Shorter", lore: ["<gray>Change to <white><to>"]}
   decrease-none: {material: GRAY_STAINED_GLASS, name: "<dark_gray>◀ Shortest", lore: []}
-  increase: {material: LIME_STAINED_GLASS, name: "<success><bold>Longer ▶", lore: ["<gray>Change to <white><to>"]}
+  increase: {icon: icon_arrow_right, material: LIME_STAINED_GLASS, name: "<success><bold>Longer ▶", lore: ["<gray>Change to <white><to>"]}
   increase-none: {material: GRAY_STAINED_GLASS, name: "<dark_gray>Longest ▶", lore: ["<gray>Your limit: <white><limit>"]}
-  current: {material: CLOCK, name: "<yellow><bold><duration>", lore: ["<kind>", "", "<gray>Use ◀ ▶, click the bar or a preset.", "<highlight>Click to continue"]}
-  current-permanent: {material: CLOCK, name: "<red><bold>PERMANENT", lore: ["<kind>", "", "<gray>Use ◀ ▶, click the bar or a preset.", "<highlight>Click to continue"]}
+  current: {icon: icon_clock, material: CLOCK, name: "<yellow><bold><duration>", lore: ["<kind>", "", "<gray>Use ◀ ▶, click the bar or a preset.", "<highlight>Click to continue"]}
+  current-permanent: {icon: icon_clock, material: CLOCK, name: "<red><bold>PERMANENT", lore: ["<kind>", "", "<gray>Use ◀ ▶, click the bar or a preset.", "<highlight>Click to continue"]}
   preset: {material: PAPER, name: "<white><preset>", lore: ["<highlight>Click to choose"]}
   preset-selected: {material: FILLED_MAP, name: "<yellow><bold>» <preset> «", lore: ["<gray>Selected"]}
   preset-permanent: {material: RED_DYE, name: "<red><preset>", lore: ["<gray>Never ends", "<highlight>Click to choose"]}
   preset-locked: {material: GRAY_DYE, name: "<dark_gray><preset>", lore: ["<red>Over your limit (<limit>)"]}
   custom: {material: NAME_TAG, name: "<highlight>Custom duration…", lore: ["<gray>Type one, e.g. 2d12h"]}
-  next: {material: LIME_CONCRETE, name: "<success><bold>Next: reason »", lore: ["<gray><duration> <kind>"]}
+  next: {icon: icon_confirm, material: LIME_CONCRETE, name: "<success><bold>Next: reason »", lore: ["<gray><duration> <kind>"]}
   reason: {material: PAPER, name: "<white><choice>", lore: ["<highlight>Click to use this reason"]}
-  type-reason: {material: WRITABLE_BOOK, name: "<highlight><bold>Type a reason…", lore: ["<gray>Opens a text box."]}
-  type-warning: {material: WRITABLE_BOOK, name: "<highlight><bold>Type the warning…", lore: ["<gray>Opens a text box.", "<gray>The player sees this text."]}
-  type-kick: {material: WRITABLE_BOOK, name: "<highlight><bold>Type a kick message…", lore: ["<gray>Opens a text box.", "<gray>Shown on their kick screen."]}
+  type-reason: {icon: icon_chat, material: WRITABLE_BOOK, name: "<highlight><bold>Type a reason…", lore: ["<gray>Opens a text box."]}
+  type-warning: {icon: icon_chat, material: WRITABLE_BOOK, name: "<highlight><bold>Type the warning…", lore: ["<gray>Opens a text box.", "<gray>The player sees this text."]}
+  type-kick: {icon: icon_chat, material: WRITABLE_BOOK, name: "<highlight><bold>Type a kick message…", lore: ["<gray>Opens a text box.", "<gray>Shown on their kick screen."]}
   default-reason: {material: BOOK, name: "<gray>No reason given", lore: ["<gray>Uses: <white><choice>"]}
-  review-duration: {material: CLOCK, name: "<yellow><bold><duration>", lore: ["<kind>", "", "<highlight>Click to change"]}
-  review-permanent: {material: CLOCK, name: "<red><bold>PERMANENT", lore: ["<kind>", "", "<highlight>Click to change"]}
+  review-duration: {icon: icon_clock, material: CLOCK, name: "<yellow><bold><duration>", lore: ["<kind>", "", "<highlight>Click to change"]}
+  review-permanent: {icon: icon_clock, material: CLOCK, name: "<red><bold>PERMANENT", lore: ["<kind>", "", "<highlight>Click to change"]}
   review-reason: {material: BOOK, name: "<white>Reason", lore: ["<gray><reason>", "", "<highlight>Click to change"]}
-  confirm: {material: LIME_CONCRETE, name: "<success><bold>Confirm", lore: ["<white><action> <player>", "<gray><duration> <kind>", "<gray>Reason: <white><reason>"]}
+  confirm: {icon: icon_confirm, material: LIME_CONCRETE, name: "<success><bold>Confirm", lore: ["<white><action> <player>", "<gray><duration> <kind>", "<gray>Reason: <white><reason>"]}
   confirm-banish: {material: TNT, name: "<dark_red><bold>Banish…", lore: ["<gray>Asks once more."]}
   confirm-banish-again: {material: RED_CONCRETE, name: "<dark_red><bold>Yes, banish <player>", lore: ["<gray>Reason: <white><reason>"]}
   banish-warning: {material: TNT, name: "<dark_red><bold>This can't be undone", lore: ["<gray>Their inventory is cleared,", "<gray>their rank is reset to <white><rank></white>", "<gray>and they're kicked."]}
-  cancel: {material: RED_CONCRETE, name: "<red><bold>Cancel", lore: ["<gray>Nothing happens."]}
+  cancel: {icon: icon_close, material: RED_CONCRETE, name: "<red><bold>Cancel", lore: ["<gray>Nothing happens."]}
   lift-what: {material: PAPER, name: "<white><action> <player>", lore: ["<gray>Reason it was given: <white><reason>", "<gray>By: <white><by>", "<gray>Your note: <white><note>"]}
-  lift-note: {material: WRITABLE_BOOK, name: "<highlight>Add a note…", lore: ["<gray>Optional. Opens a text box."]}
-  confirm-lift: {material: LIME_CONCRETE, name: "<success><bold>Confirm <action>", lore: ["<gray>Note: <white><note>"]}
+  lift-note: {icon: icon_chat, material: WRITABLE_BOOK, name: "<highlight>Add a note…", lore: ["<gray>Optional. Opens a text box."]}
+  confirm-lift: {icon: icon_confirm, material: LIME_CONCRETE, name: "<success><bold>Confirm <action>", lore: ["<gray>Note: <white><note>"]}
 
 # Navigation.
 nav:
-  back: {material: ARROW, name: "<gray>« Back"}
-  previous: {material: SPECTRAL_ARROW, name: "<gray>« Previous page"}
-  next: {material: SPECTRAL_ARROW, name: "<gray>Next page »"}
-  page: {material: MAP, name: "<gray>Page <white><page></white>/<white><pages>"}
-  search: {material: COMPASS, name: "<highlight>Search by name"}
-  refresh: {material: SUNFLOWER, name: "<highlight>Refresh"}
+  back: {icon: icon_arrow_left, material: ARROW, name: "<gray>« Back"}
+  previous: {icon: icon_arrow_left, material: SPECTRAL_ARROW, name: "<gray>« Previous page"}
+  next: {icon: icon_arrow_right, material: SPECTRAL_ARROW, name: "<gray>Next page »"}
+  page: {icon: icon_info, material: MAP, name: "<gray>Page <white><page></white>/<white><pages>"}
+  search: {icon: icon_search, material: COMPASS, name: "<highlight>Search by name"}
+  refresh: {icon: icon_refresh, material: SUNFLOWER, name: "<highlight>Refresh"}
 
 # Texts in the forms.
 forms:

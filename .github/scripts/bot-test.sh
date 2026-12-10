@@ -589,6 +589,13 @@ check(MP.get("rulesClosed") is True, "accepting the rules closes the rules menu"
 check(has(MP.get("rulesAfter"), "Rules accepted") and not has(MP.get("rulesAfter"), "Read and accept") and any("Verified!" in m for m in MP.get("acceptChat") or []),
       "the Read and accept button verifies the player and the menu then shows the rules as accepted: " + str(MP.get("acceptChat"))[:160])
 check(not has(main, "Ranks"), "the main menu has no Ranks button")
+_rc, _rs = " | ".join(MP.get("reportChat") or []), " | ".join(MP.get("reportStaff") or [])
+check(has(MP.get("reportList"), "Artist") and not has(MP.get("reportList"), "Plain") and "Report a player" in (MP.get("reportList") or {}).get("title", ""), "/report opens the list of the other players online")
+check("You reported Artist" in _rc and "Try again in" in _rc and "can't report yourself" in _rc, "a report is confirmed to the reporter; a second one straight away and reporting yourself are refused: " + _rc[:200])
+check("REPORT" in _rs and "Plain" in _rs and "he broke my house and took the door" in _rs, "staff are told about a new report at once: " + _rs[:200])
+check(has(MP.get("modMain"), "Player Reports") and has(MP.get("modMain"), "1 waiting"), "/mod shows the reports waiting")
+check(has(MP.get("modReports"), "he broke my house") and has(MP.get("modReports"), "Reported by: Plain"), "the report is listed in /mod with who sent it and what they wrote")
+check(has(MP.get("modReportsHandled"), "No open reports"), "a right click marks a report handled and it leaves the list")
 check(MP.get("itemsBefore", 0) > 0 and MP.get("hiddenOpen") == 0 and MP.get("hiddenAfterClick") == 0 and MP.get("itemsBack", 0) == MP.get("itemsBefore") and "stone" in str(MP.get("itemsServer")),
       "while a menu is open the player's own items are hidden on their screen (also after a click), they come back when it closes, and the server never lost them: "
       + str([MP.get("itemsBefore"), MP.get("hiddenOpen"), MP.get("hiddenAfterClick"), MP.get("itemsBack"), str(MP.get("itemsServer"))[:80]]))

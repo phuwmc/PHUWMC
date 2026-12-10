@@ -215,6 +215,11 @@ put("src/main/resources/pack-extras/icons/index.json", JSON.stringify({ comment:
     if (any) widths[ch] = m.w + 1;
   }
   save("hud_font.png", sheet);
+  // The same letters for menu titles, RAISE pixels above the text line: Minecraft only lifts a glyph as far as it is
+  // tall, so each cell is 8 + RAISE high with the letter at its top (Ui.TITLE_RAISE in the plugin: keep them equal).
+  { const RAISE = 12, CH = 8 + RAISE, t = canvas(128, 6 * CH);
+    for (let r = 0; r < 6; r++) for (let y = 0; y < 8; y++) for (let x = 0; x < 128; x++) if (sheet.d[r * 8 + y][x]) t.set(x, r * CH + y, WHITE);
+    save("title_font.png", t); }
 
   // HUD backdrop (a dark, see-through pill behind each element): end caps and middles of 1..64 px.
   const BACK = C("#15171d", 176), BACKLINE = C("#0b0c10", 210);
