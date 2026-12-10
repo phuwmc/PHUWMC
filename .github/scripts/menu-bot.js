@@ -161,9 +161,20 @@ function finish(bots) {
     P.rulesStillOpen = plain.currentWindow ? snapshot(plain.currentWindow) : { closed: true };
     const beforeAccept = result.players.Plain.messages.length;
     await click(plain, "Read and accept", false);
-    await sleep(3000);
-    P.rulesAfter = plain.currentWindow ? snapshot(plain.currentWindow) : { closed: true };
+    await sleep(2500);
+    P.rulesClosed = !plain.currentWindow;       // accepting closes the menu
+    close(plain); await sleep(400);
+    P.rulesAfter = await openWith(plain, "/rules");
     P.acceptChat = result.players.Plain.messages.slice(beforeAccept);
+    close(plain); await sleep(500);
+    // The leaderboard commands open their menus.
+    P.cmdLevelTop = await openWith(plain, "/leveltop");
+    close(plain); await sleep(500);
+    P.cmdTopTime = await openWith(plain, "/toptime");
+    close(plain); await sleep(500);
+    P.cmdTopTeams = await openWith(plain, "/topteams");
+    close(plain); await sleep(500);
+    P.cmdOptions = await openWith(plain, "/options");
     close(plain); await sleep(500);
     // /team and /teams are the teams menu: before a team, as its leader, and after disbanding.
     P.teamNone = await openWith(plain, "/teams");

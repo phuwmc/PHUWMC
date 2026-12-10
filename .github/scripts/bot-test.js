@@ -291,7 +291,7 @@ async function say(bot, text, wait = 2600) {
     await say(bot, "team chat check");
     await say(bot, "/team tp Staffer", 5500); // 3-second countdown; the bot stands still
     await say(bot, "/coins");
-    await say(staff.bot, "/topteams", 3000);
+    await say(staff.bot, "/topteams 1", 3000); // with a page number it is still the text list; alone it opens the menu
     await say(bot, "/team leave");
     await say(staff.bot, "/team disband");
     await say(staff.bot, "/team disband confirm");
