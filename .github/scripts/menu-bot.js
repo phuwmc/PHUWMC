@@ -174,6 +174,39 @@ function finish(bots) {
     plain.chat("/team disband now"); await sleep(1500);
     P.teamGone = await openWith(plain, "/teams");
     close(plain); await sleep(500);
+    // ---- Left-clicking a player opens their profile, unless the click is a real hit ----
+    await rcon("verify Artist");
+    await rcon("tp Artist Plain"); await sleep(1500);
+    const hit = async () => {
+      const target = plain.players.Artist && plain.players.Artist.entity;
+      if (!target) return { missing: "Artist is not in view" };
+      const w = nextWindow(plain);
+      plain.attack(target);
+      const win = await w;
+      return win ? snapshot(win) : { closed: true };
+    };
+    await rcon("gamemode creative Artist"); await sleep(800);
+    P.clickProfile = await hit();           // creative: the click does no damage, so the profile opens
+    close(plain); await sleep(900);
+    await rcon("gamemode survival Artist"); await sleep(800);
+    await rcon("effect give Artist minecraft:resistance 20 0 true");
+    P.clickHit = await hit();               // a real hit: no menu
+    close(plain); await sleep(900);
+    // The invite button follows how things stand: no team, leader, invite sent, same team.
+    plain.chat("/team create Clickers"); await sleep(1500);
+    P.inviteCan = await openWith(plain, "/profile Artist");
+    const beforeInvite = result.players.Plain.messages.length;
+    await click(plain, "Invite to your team", false);
+    await sleep(2600);
+    P.inviteSent = plain.currentWindow ? snapshot(plain.currentWindow) : { closed: true };
+    close(plain); await sleep(500);
+    plain.chat("/team invite Artist"); await sleep(1200);
+    P.inviteChat = result.players.Plain.messages.slice(beforeInvite);
+    artist.chat("/team accept"); await sleep(1500);
+    P.inviteSame = await openWith(plain, "/profile Artist");
+    close(plain); await sleep(500);
+    plain.chat("/team disband now"); await sleep(1200);
+    close(plain); await sleep(500);
     P.ranks = await openWith(plain, "/menu ranks");
     close(plain); await sleep(500);
     P.players = await openWith(plain, "/menu players");

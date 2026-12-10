@@ -221,6 +221,36 @@ public final class TeamsModule extends Module implements Listener {
         return out;
     }
 
+    /**
+     * Where things stand between a player and someone they might invite to their team, for the
+     * profile menu: self, no_team (the viewer has none), not_leader, same_team, in_team (the
+     * other player has another team), sent (an invite from this team is open), full, or can.
+     */
+    public String inviteState(Player viewer, Player target) {
+        if (viewer.getUniqueId().equals(target.getUniqueId())) {
+            return "self";
+        }
+        Team mine = teamOf(viewer.getUniqueId());
+        Team theirs = teamOf(target.getUniqueId());
+        if (mine != null && theirs != null && mine.id == theirs.id) {
+            return "same_team";
+        }
+        if (mine == null) {
+            return "no_team";
+        }
+        if (theirs != null) {
+            return "in_team";
+        }
+        if (!mine.leader.equals(viewer.getUniqueId())) {
+            return "not_leader";
+        }
+        Team invited = invitedTo(target.getUniqueId());
+        if (invited != null && invited.id == mine.id) {
+            return "sent";
+        }
+        return mine.members.size() >= settings.maxMembers() ? "full" : "can";
+    }
+
     public boolean isLeader(UUID player) {
         Team t = teamOf(player);
         return t != null && t.leader.equals(player);
@@ -628,6 +658,11 @@ public final class TeamsModule extends Module implements Listener {
             }
             if (t.members.size() >= m.settings().maxMembers()) {
                 messages().send(p, "teams.full", Placeholder.unparsed("max", String.valueOf(m.settings().maxMembers())));
+                return;
+            }
+            Team already = m.invitedTo(target.getUniqueId());
+            if (already != null && already.id == t.id) {
+                messages().send(p, "teams.already-invited", Placeholder.unparsed("player", target.getName()));
                 return;
             }
             m.invites.put(target.getUniqueId(), new Invite(t.id, p.getUniqueId(), System.currentTimeMillis() + m.settings().inviteMs()));

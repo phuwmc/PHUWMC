@@ -552,6 +552,15 @@ check("Artist" in (MP.get("profileOther") or {}).get("title", "") and has(MP.get
 check(has(MP.get("profileSelf"), "Statistics") and not has(MP.get("profileSelf"), "Message"), "your own profile has your buttons, not Message or Pay")
 check("Statistics" in (MP.get("stats") or {}).get("title", "") and has(MP.get("stats"), "Deaths"), "the statistics menu opens from the profile")
 check(len(items(MP.get("rules"))) >= 3 and has(MP.get("rules"), "Read and accept"), "the rules menu lists the rules from rules.yml")
+cp_ = MP.get("clickProfile") or {}
+check("Artist" in cp_.get("title", "") and has(cp_, "Minigames") and has(cp_, "AFK score") and has(cp_, "Games played") and has(cp_, "Create a team first"),
+      "left-clicking a player (when the click does no damage) opens their profile, with their statistics: " + str(cp_.get("title") or cp_)[:120])
+check((MP.get("clickHit") or {}).get("closed") is True, "a left click that is a real hit opens nothing: " + str(MP.get("clickHit"))[:120])
+check(has(MP.get("inviteCan"), "Invite to your team") and has(MP.get("inviteSent"), "Invite sent") and not has(MP.get("inviteSent"), "Invite to your team")
+      and any("Invited Artist" in m for m in MP.get("inviteChat") or []),
+      "a team leader gets an Invite button on another player's profile; clicking it sends the invite")
+check(any("already has an invite" in m for m in MP.get("inviteChat") or []), "a second invite to the same player is refused")
+check(has(MP.get("inviteSame"), "In your team") and not has(MP.get("inviteSame"), "Invite to your team"), "once they have joined, the profile shows them as in your team")
 tn_, tm_, tg_ = MP.get("teamNone") or {}, MP.get("teamMine") or {}, MP.get("teamGone") or {}
 check("Teams" in tn_.get("title", "") and has(tn_, "No team yet") and has(tn_, "Create a team") and not has(tn_, "Disband"),
       "/teams opens the teams menu: without a team it offers to create one")

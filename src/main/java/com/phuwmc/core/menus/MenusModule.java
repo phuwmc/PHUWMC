@@ -103,6 +103,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(MenuSettings::from);
         Menu.theme(this);
         listen(this);
+        listen(new ProfileClick(plugin, this));
         repeat(this::refreshOpen, 20, 10);
         registerPlaceholders();
         return loaded.result();
@@ -399,10 +400,46 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         if (item.who().equals("self") && !self || item.who().equals("other") && self) {
             return false;
         }
-        if (!item.showIf().isBlank() && !truthy(plugin.placeholders().apply(item.showIf(), subject))) {
+        if (!item.showIf().isBlank() && !truthy(plugin.placeholders().apply(between(item.showIf(), viewer, subject), subject))) {
             return false;
         }
-        return item.hideIf().isBlank() || !truthy(plugin.placeholders().apply(item.hideIf(), subject));
+        return item.hideIf().isBlank() || !truthy(plugin.placeholders().apply(between(item.hideIf(), viewer, subject), subject));
+    }
+
+    private static final Pattern VIEWER_TOKEN = Pattern.compile("%viewer_([a-z0-9_]+)%"), INVITE_TOKEN = Pattern.compile("%invite_([a-z_]+)%");
+
+    /**
+     * Fills in what depends on both players of a menu about someone else: %viewer_<placeholder>%
+     * is that placeholder for the one looking (the rest are about the player the menu shows), and
+     * %invite_<state>% is "yes" in exactly one state of inviting them to the viewer's team:
+     * can, sent, same_team, in_team (they have another team), not_leader, no_team, full, self.
+     */
+    private String between(String text, Player viewer, Player subject) {
+        if (text.indexOf('%') < 0) {
+            return text;
+        }
+        String out = text;
+        if (out.contains("%viewer_")) {
+            Matcher m = VIEWER_TOKEN.matcher(out);
+            StringBuilder b = new StringBuilder();
+            while (m.find()) {
+                m.appendReplacement(b, Matcher.quoteReplacement(plugin.placeholders().apply("%" + m.group(1) + "%", viewer)));
+            }
+            m.appendTail(b);
+            out = b.toString();
+        }
+        if (out.contains("%invite_")) {
+            var teams = plugin.teams();
+            String state = teams == null || !teams.isEnabled() ? "" : teams.inviteState(viewer, subject);
+            Matcher m = INVITE_TOKEN.matcher(out);
+            StringBuilder b = new StringBuilder();
+            while (m.find()) {
+                m.appendReplacement(b, m.group(1).equals(state) ? "yes" : "");
+            }
+            m.appendTail(b);
+            out = b.toString();
+        }
+        return out;
     }
 
     /** A condition holds when its text, placeholders filled in, is not empty, "false", "no", "off" or "0". */
@@ -414,9 +451,10 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
     private ItemStack build(ItemDef item, Player viewer, Player subject, TagResolver tags, Row row) {
         boolean g = glyphs(viewer);
         var ph = plugin.placeholders();
-        String name = ph.apply(item.name(), subject);
+        String name = ph.apply(between(item.name(), viewer, subject), subject);
         List<String> lore = new ArrayList<>();
-        for (String line : item.lore()) {
+        for (String rawLine : item.lore()) {
+            String line = between(rawLine, viewer, subject);
             // A line that is only there for its placeholders is dropped when they are all empty ("Team: " with no team).
             Matcher m = TOKEN.matcher(line);
             boolean any = false, filled = false;

@@ -22,11 +22,12 @@ class MenusUpgradeTest {
     @Test
     void anUntouchedOldFileBecomesThisVersions() throws Exception {
         String fresh = file("menus.yml");
-        List<String> old = List.of(file("upgrades/menus-3/menus-1.yml"), file("upgrades/menus-3/menus-2.yml"));
+        List<String> old = List.of(file("upgrades/menus-3/menus-1.yml"), file("upgrades/menus-3/menus-2.yml"),
+                file("upgrades/menus-3/menus-3.yml"));
         for (String user : old) {
             MenusUpgrade.Result r = MenusUpgrade.upgrade(user, old, fresh);
             assertTrue(r.kept().isEmpty(), r.kept().toString());
-            assertTrue(r.replaced().contains("settings") && r.replaced().contains("teams") && r.replaced().contains("rules"), r.replaced().toString());
+            assertTrue(r.replaced().contains("profile"), r.replaced().toString());
             YamlConfiguration got = new YamlConfiguration(), want = new YamlConfiguration();
             got.loadFromString(r.text());
             want.loadFromString(fresh);
@@ -36,6 +37,7 @@ class MenusUpgradeTest {
             }
             assertFalse(r.text().contains("run hud hotbar"));
             assertTrue(r.text().contains("toggle sidebar"));
+            assertTrue(r.text().contains("%invite_can%"));
             assertTrue(MenusUpgrade.upgrade(r.text(), old, fresh).replaced().isEmpty(), "nothing left to do the second time");
         }
     }

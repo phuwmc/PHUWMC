@@ -476,6 +476,7 @@ teams:
   target-in-team: "<red><white><player></white> is already in a team."
   full: "<red>Your team is full (<white><max></white> players)."
   invite-sent: "<gray>Invited <white><player></white>. The invite lasts a few minutes."
+  already-invited: "<gray><white><player></white> already has an invite to your team."
   invited:
     text:
       - "<gray><white><player></white> invited you to the team <primary><team></primary>. It expires in <white><time></white>."

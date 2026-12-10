@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** menus.yml, checked. Plain data. */
-public record MenuSettings(Theme theme, Map<String, MenuDef> menus) {
+public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick.Settings playerClick) {
 
     /** Every kind of list a menu can fill slots with. */
     public static final Set<String> CONTENT = Set.of("top-coins", "top-levels", "top-playtime", "top-afk", "top-teams", "team-members", "homes", "ranks",
@@ -133,7 +133,23 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus) {
                 }
             }
         }
-        return new MenuSettings(theme, java.util.Collections.unmodifiableMap(menus));
+        String when = c.string("player-click.when").trim().toLowerCase(Locale.ROOT).replace('_', '-');
+        ProfileClick.When mode = switch (when) {
+            case "no-damage", "" -> ProfileClick.When.NO_DAMAGE;
+            case "sneaking", "sneak" -> ProfileClick.When.SNEAKING;
+            case "always" -> ProfileClick.When.ALWAYS;
+            default -> {
+                c.warn("player-click.when should be no-damage, sneaking or always. Using no-damage.");
+                yield ProfileClick.When.NO_DAMAGE;
+            }
+        };
+        String target = c.string("player-click.menu").trim().toLowerCase(Locale.ROOT);
+        if (!menus.containsKey(target)) {
+            c.warn("player-click.menu \"" + target + "\" is not a menu. Using profile.");
+            target = "profile";
+        }
+        return new MenuSettings(theme, java.util.Collections.unmodifiableMap(menus),
+                new ProfileClick.Settings(c.bool("player-click.enabled"), mode, target));
     }
 
     private static ItemDef button(Cfg c, String name) {

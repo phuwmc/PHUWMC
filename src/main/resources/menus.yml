@@ -30,6 +30,10 @@
 #   suggest <cmd>     close and put a clickable command in chat (the old way; ask is the pop-up)
 #   message <text>    send the player a line of text             console <cmd>   run as the console
 # <player> is the player the menu is about, <viewer> the one looking at it.
+# In a menu about someone else, %viewer_<placeholder>% is that placeholder for the one looking
+# (%viewer_team%), and one of %invite_can%, %invite_sent%, %invite_same_team%, %invite_in_team%,
+# %invite_full%, %invite_not_leader%, %invite_no_team% is "yes": how things stand for inviting
+# them to the viewer's team.
 #
 # A list (content:) fills slots from live data. type is one of:
 #   top-coins, top-levels, top-playtime, top-afk, top-teams, homes, ranks, rules, players,
@@ -77,6 +81,18 @@ theme:
       material: SPECTRAL_ARROW
       name: "<highlight>Next page"
       lore: ["<gray>Page <page> of <pages>"]
+
+# Left-clicking another player opens a menu about them (their profile).
+player-click:
+  enabled: true
+  # A left click is also how you hit someone, so:
+  #   no-damage   the menu opens only when the click did no damage (PvP is off there, or they
+  #               are protected). Where players can fight, a left click stays a hit. (default)
+  #   sneaking    as above, and only while you are sneaking
+  #   always      the menu always opens and the hit never lands (for a server with no PvP at all)
+  when: no-damage
+  # The menu that opens, about the clicked player.
+  menu: profile
 
 menus:
 
@@ -369,7 +385,7 @@ menus:
   profile:
     title: "<player>"
     glyph: icon_profile
-    rows: 5
+    rows: 6
     items:
       head:
         slot: 4
@@ -377,47 +393,72 @@ menus:
         name: "%rank_prefix%%player_name_colored%"
         lore:
           - "<gray>Rank %rank%"
-          - "<gray>First joined <white>%first_join%</white>"
           - "<gray>Team <white>%team%</white>"
+          - "<gray>First joined <white>%first_join%</white>"
           - "<gray>Status %afk%"
       level:
-        slot: 20
+        slot: 19
         icon: icon_level
         material: EXPERIENCE_BOTTLE
         module: levels
         name: "<primary><bold>Level %level%"
         lore: ["%level_bar%", "<gray>XP <white>%xp%</white>", "<gray>To the next level <white>%xp_next%</white> XP"]
       coins:
-        slot: 21
+        slot: 20
         icon: coin_gold
         material: GOLD_NUGGET
         module: economy
         name: "<primary><bold>Coins"
         lore: ["<accent>%coins%</accent> <gray>%coins_name%"]
       playtime:
-        slot: 22
+        slot: 21
         icon: icon_clock
         material: CLOCK
         module: playtime
         name: "<primary><bold>Playtime"
         lore: ["<white>%playtime%"]
-      team:
+      afk:
+        slot: 22
+        icon: icon_afk
+        material: LIGHT_BLUE_BED
+        module: afk
+        name: "<primary><bold>AFK score"
+        lore: ["<gray>Time in the AFK Pool", "<white>%afk_score%"]
+      minigames:
         slot: 23
+        icon: icon_trophy
+        material: IRON_SWORD
+        module: minigames
+        name: "<primary><bold>Minigames"
+        lore:
+          - "<gray>Games played <white>%minigames_played%"
+          - "<gray>Wins <white>%minigames_wins%</white> <dark_gray>·</dark_gray> <gray>Losses <white>%minigames_losses%"
+          - "<gray>Win rate <white>%minigames_winrate%"
+          - "<gray>Kills <white>%minigames_kills%"
+      combat:
+        slot: 24
+        icon: icon_sword
+        material: DIAMOND_SWORD
+        name: "<primary><bold>Survival"
+        lore: ["<gray>Players defeated <white>%stat_player_kills%", "<gray>Mobs defeated <white>%stat_mob_kills%", "<gray>Deaths <white>%stat_deaths%", "<gray>Travelled <white>%stat_distance%"]
+      team:
+        slot: 25
         icon: icon_team
         material: WHITE_BANNER
         module: teams
         show-if: "%team%"
         name: "<primary><bold>Team %team%"
         lore: ["<gray>Leader <white>%team_leader%</white>", "<gray>Members <white>%team_members%</white>", "<gray>Rank <white>#%team_rank%</white>"]
-      rules:
-        slot: 24
-        icon: icon_rules
-        material: WRITABLE_BOOK
-        module: verification
-        name: "<primary><bold>Rules"
-        lore: ["<gray>Accepted the rules: <white>%verified_status%"]
+      no-team:
+        slot: 25
+        icon: icon_team
+        material: GRAY_BANNER
+        module: teams
+        hide-if: "%team%"
+        name: "<primary><bold>No team"
+        lore: ["<gray>Not in a team yet."]
       stats:
-        slot: 31
+        slot: 40
         icon: icon_stats
         material: BOOK
         who: self
@@ -425,7 +466,7 @@ menus:
         lore: ["<highlight>» Click to open"]
         click: ["menu stats"]
       message:
-        slot: 30
+        slot: 37
         icon: icon_mail
         material: PAPER
         who: other
@@ -434,7 +475,7 @@ menus:
         lore: ["<gray>Send <player> a private message.", "", "<highlight>» Click to type it"]
         click: ["ask Message to <player> | msg <player> {input}"]
       teleport:
-        slot: 31
+        slot: 38
         icon: icon_teleport
         material: ENDER_PEARL
         who: other
@@ -443,7 +484,7 @@ menus:
         lore: ["<gray>Ask to teleport to <player>.", "", "<highlight>» Click to ask"]
         click: ["command tpa <player>"]
       pay:
-        slot: 32
+        slot: 39
         icon: coin_gold
         material: GOLD_NUGGET
         who: other
@@ -451,6 +492,75 @@ menus:
         name: "<primary><bold>Pay"
         lore: ["<gray>Give <player> some of your coins.", "", "<highlight>» Click to type the amount"]
         click: ["ask How many coins for <player>? | pay <player> {input}"]
+
+      # Inviting them to your team: one of these shows, by how things stand between you two.
+      # %invite_can% and the others are "yes" in exactly one case (see the note at the top).
+      invite:
+        slot: 42
+        icon: icon_friends
+        material: LIME_BANNER
+        who: other
+        module: teams
+        show-if: "%invite_can%"
+        glow: true
+        name: "<success><bold>Invite to your team"
+        lore: ["<gray>Invite <player> to join", "<gray><white>%viewer_team%</white>.", "", "<highlight>» Click to invite"]
+        click: ["run team invite <player>"]
+      invite-sent:
+        slot: 42
+        icon: icon_mail
+        material: PAPER
+        who: other
+        module: teams
+        show-if: "%invite_sent%"
+        name: "<primary><bold>Invite sent"
+        lore: ["<gray><player> has an invite to", "<gray><white>%viewer_team%</white> waiting."]
+      invite-same:
+        slot: 42
+        icon: icon_confirm
+        material: LIME_DYE
+        who: other
+        module: teams
+        show-if: "%invite_same_team%"
+        name: "<success><bold>In your team"
+        lore: ["<gray><player> is in <white>%team%</white> with you."]
+      invite-taken:
+        slot: 42
+        icon: icon_lock
+        material: GRAY_BANNER
+        who: other
+        module: teams
+        show-if: "%invite_in_team%"
+        name: "<gray><bold>Already in a team"
+        lore: ["<gray><player> is in <white>%team%</white>."]
+      invite-full:
+        slot: 42
+        icon: icon_lock
+        material: GRAY_BANNER
+        who: other
+        module: teams
+        show-if: "%invite_full%"
+        name: "<gray><bold>Your team is full"
+        lore: ["<gray><white>%viewer_team_members%</white> of <white>%team_max%</white> members."]
+      invite-not-leader:
+        slot: 42
+        icon: icon_lock
+        material: GRAY_BANNER
+        who: other
+        module: teams
+        show-if: "%invite_not_leader%"
+        name: "<gray><bold>Only your leader can invite"
+        lore: ["<gray>Ask <white>%viewer_team_leader%</white> to invite <player>."]
+      invite-no-team:
+        slot: 42
+        icon: icon_team
+        material: WHITE_BANNER
+        who: other
+        module: teams
+        show-if: "%invite_no_team%"
+        name: "<primary><bold>Create a team first"
+        lore: ["<gray>You need a team of your own", "<gray>to invite <player>.", "", "<highlight>» Click to open Teams"]
+        click: ["menu teams"]
 
   # ---- Statistics --------------------------------------------------------------------------
   stats:

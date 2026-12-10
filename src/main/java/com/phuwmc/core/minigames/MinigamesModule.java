@@ -313,6 +313,18 @@ public final class MinigamesModule extends Module implements Listener {
                 "needed", "countdown", "next_item", "round", "event", "spectators")) {
             plugin.placeholders().register("mg_" + key, p -> p == null ? "" : runtime.value(p, key));
         }
+        // A player's numbers across every game, for their profile.
+        plugin.placeholders().register("minigames_played", p -> p == null ? "" : String.valueOf(total(p, 0)));
+        plugin.placeholders().register("minigames_wins", p -> p == null ? "" : String.valueOf(total(p, 1)));
+        plugin.placeholders().register("minigames_losses", p -> p == null ? "" : String.valueOf(total(p, 2)));
+        plugin.placeholders().register("minigames_kills", p -> p == null ? "" : String.valueOf(total(p, 3)));
+        plugin.placeholders().register("minigames_winrate", p -> {
+            if (p == null) {
+                return "";
+            }
+            long played = total(p, 0);
+            return (played == 0 ? 0 : Math.round(total(p, 1) * 100.0 / played)) + "%";
+        });
         for (GameInfo info : settings.games().values()) {
             String id = info.id();
             GameType type = registry.get(id);
@@ -337,6 +349,21 @@ public final class MinigamesModule extends Module implements Listener {
                 });
             }
         }
+    }
+
+    /** Games played (0), wins (1), losses (2) or kills (3) of a player, added up over every game. */
+    private long total(Player p, int what) {
+        long sum = 0;
+        for (String game : settings.games().keySet()) {
+            var s = board.of(p.getUniqueId(), game);
+            sum += switch (what) {
+                case 0 -> s.played();
+                case 1 -> s.wins();
+                case 2 -> s.losses();
+                default -> s.kills();
+            };
+        }
+        return sum;
     }
 
     /** One word a player can act on: Open, Starting, Coming soon, Closed, No arena. */
