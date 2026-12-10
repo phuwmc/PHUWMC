@@ -230,18 +230,20 @@ async function rejoin(old, name) {
     await say(staff, "/hideplayers");
     await say(staff, "/flyspeed 5");
 
-    // /hideplayers resets when the player leaves: hide, relog, and the other player is back.
+    // /hideplayers is remembered: hide, relog, and the other player is still hidden.
     await say(boss, "/hideplayers");
     const hiddenAgain = await untilSeen(boss, "Pat", false, 5000);
     boss = await rejoin(boss, "Boss");
     await sleep(2000);
-    const backAfterRelog = await untilSeen(boss, "Pat", true, 8000);
+    const backAfterRelog = await untilSeen(boss, "Pat", false, 8000);
     const patSeesAfterRelog = await untilSeen(pat, "Boss", true, 3000);
-    // And the next /hideplayers hides again (the toggle starts from "shown").
+    // And the next /hideplayers shows them again, the one after hides, and it ends on shown.
+    await say(boss, "/hideplayers");
+    const shownAfterRelog = await untilSeen(boss, "Pat", true, 5000);
     await say(boss, "/hideplayers");
     const hidesAfterRelog = await untilSeen(boss, "Pat", false, 5000);
     await say(boss, "/hideplayers");
-    const shownAfterRelog = await untilSeen(boss, "Pat", true, 5000);
+    await untilSeen(boss, "Pat", true, 5000);
     result.hide.hiddenBeforeRelog = hiddenAgain.ok;
     result.hide.backAfterRelog = backAfterRelog.ok;
     result.hide.backAfterRelogNames = backAfterRelog.names;

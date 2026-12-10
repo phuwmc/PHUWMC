@@ -926,27 +926,68 @@ menus:
         click: ["menu profile"]
 
   # ---- Settings ----------------------------------------------------------------------------
+  # Each setting is a picture with its switch under it. The switch is two buttons in one slot:
+  # the green one shows while the setting is on, the grey one while it is off. "toggle <setting>"
+  # flips it without a chat message, and it is remembered when the player comes back.
+  # Settings: sidebar, bossbar, actionbar (the always-on line of hud.yml), hideplayers, tpa. %setting_<name>% is on or off,
+  # %setting_<name>_state% a coloured ON or OFF.
   settings:
     title: "Settings"
     glyph: icon_settings
-    rows: 4
+    rows: 5
     items:
       sidebar:
-        slot: 11
+        slot: 10
         icon: icon_quest
         material: PAINTING
         module: hud
         name: "<primary><bold>Sidebar"
-        lore: ["<gray>The panel on the right of your screen.", "", "<gray>Now <white>%hud_sidebar%", "", "<highlight>» Click to switch on or off"]
-        click: ["run hud sidebar"]
+        lore: ["<gray>The panel on the right of your screen.", "", "<gray>Now %setting_sidebar_state%", "", "<highlight>» Click to switch"]
+        click: ["toggle sidebar"]
+      sidebar-on:
+        slot: 19
+        icon: icon_confirm
+        material: LIME_DYE
+        module: hud
+        show-if: "%setting_sidebar%"
+        name: "<success><bold>ON"
+        lore: ["<gray>Sidebar", "", "<highlight>» Click to switch off"]
+        click: ["toggle sidebar"]
+      sidebar-off:
+        slot: 19
+        icon: icon_close
+        material: GRAY_DYE
+        module: hud
+        hide-if: "%setting_sidebar%"
+        name: "<error><bold>OFF"
+        lore: ["<gray>Sidebar", "", "<highlight>» Click to switch on"]
+        click: ["toggle sidebar"]
       bossbar:
-        slot: 12
+        slot: 11
         icon: icon_bell
         material: DRAGON_HEAD
         module: hud
         name: "<primary><bold>Boss bars"
-        lore: ["<gray>The bars at the top of your screen.", "", "<gray>Now <white>%hud_bossbar%", "", "<highlight>» Click to switch on or off"]
-        click: ["run hud bossbar"]
+        lore: ["<gray>The bars at the top of your screen.", "", "<gray>Now %setting_bossbar_state%", "", "<highlight>» Click to switch"]
+        click: ["toggle bossbar"]
+      bossbar-on:
+        slot: 20
+        icon: icon_confirm
+        material: LIME_DYE
+        module: hud
+        show-if: "%setting_bossbar%"
+        name: "<success><bold>ON"
+        lore: ["<gray>Boss bars", "", "<highlight>» Click to switch off"]
+        click: ["toggle bossbar"]
+      bossbar-off:
+        slot: 20
+        icon: icon_close
+        material: GRAY_DYE
+        module: hud
+        hide-if: "%setting_bossbar%"
+        name: "<error><bold>OFF"
+        lore: ["<gray>Boss bars", "", "<highlight>» Click to switch on"]
+        click: ["toggle bossbar"]
       hideplayers:
         slot: 14
         icon: icon_vanish
@@ -954,32 +995,61 @@ menus:
         module: spawn
         permission: phuwmc.hideplayers
         name: "<primary><bold>Hide other players"
-        lore: ["<gray>Hide or show everyone else.", "", "<highlight>» Click to switch"]
-        click: ["run hideplayers"]
-      tptoggle:
+        lore: ["<gray>Hide everyone else from your view.", "<gray>Others still see you.", "", "<gray>Now %setting_hideplayers_state%", "", "<highlight>» Click to switch"]
+        click: ["toggle hideplayers"]
+      hideplayers-on:
+        slot: 23
+        icon: icon_confirm
+        material: LIME_DYE
+        module: spawn
+        permission: phuwmc.hideplayers
+        show-if: "%setting_hideplayers%"
+        name: "<success><bold>ON"
+        lore: ["<gray>Hide other players", "", "<highlight>» Click to switch off"]
+        click: ["toggle hideplayers"]
+      hideplayers-off:
+        slot: 23
+        icon: icon_close
+        material: GRAY_DYE
+        module: spawn
+        permission: phuwmc.hideplayers
+        hide-if: "%setting_hideplayers%"
+        name: "<error><bold>OFF"
+        lore: ["<gray>Hide other players", "", "<highlight>» Click to switch on"]
+        click: ["toggle hideplayers"]
+      tpa:
         slot: 15
         icon: icon_teleport
         material: ENDER_PEARL
         module: tpa
         name: "<primary><bold>Teleport requests"
-        lore: ["<gray>Allow or refuse /tpa requests.", "", "<highlight>» Click to switch"]
-        click: ["run tptoggle"]
-      afk:
-        slot: 16
-        icon: icon_afk
-        material: CLOCK
-        module: afk
-        permission: phuwmc.afk
-        name: "<primary><bold>AFK"
-        lore: ["<gray>Mark yourself as away.", "", "<highlight>» Click for /afk"]
-        click: ["command afk"]
+        lore: ["<gray>Let other players send you /tpa requests.", "", "<gray>Now %setting_tpa_state%", "", "<highlight>» Click to switch"]
+        click: ["toggle tpa"]
+      tpa-on:
+        slot: 24
+        icon: icon_confirm
+        material: LIME_DYE
+        module: tpa
+        show-if: "%setting_tpa%"
+        name: "<success><bold>ON"
+        lore: ["<gray>Teleport requests", "", "<highlight>» Click to switch off"]
+        click: ["toggle tpa"]
+      tpa-off:
+        slot: 24
+        icon: icon_close
+        material: GRAY_DYE
+        module: tpa
+        hide-if: "%setting_tpa%"
+        name: "<error><bold>OFF"
+        lore: ["<gray>Teleport requests", "", "<highlight>» Click to switch on"]
+        click: ["toggle tpa"]
       pack:
-        slot: 22
+        slot: 16
         icon: icon_cosmetics
         material: PAINTING
         module: resourcepack
         name: "<primary><bold>Resource pack"
-        lore: ["<gray>Download the server pack again", "<gray>(icons, rank tags, this window).", "", "<highlight>» Click for /resourcepack"]
+        lore: ["<gray>Download the server pack again", "<gray>(icons, rank tags, this window).", "", "<highlight>» Click to download"]
         click: ["command resourcepack"]
 
   # ---- Server ------------------------------------------------------------------------------
@@ -1043,13 +1113,23 @@ menus:
         name: "<rule>"
         lore: []
     items:
+      # Shown until the player has accepted. Opening this menu is not accepting: only this click is.
       accept:
         slot: 40
         icon: icon_confirm
         material: LIME_DYE
+        hide-if: "%verified%"
+        glow: true
         name: "<success><bold>Read and accept"
-        lore: ["<gray>Accepted <white>%verified_status%", "", "<highlight>» Click for /rules"]
-        click: ["command rules"]
+        lore: ["<gray>I have read the rules and", "<gray>agree to follow them.", "", "<highlight>» Click to accept"]
+        click: ["run rules accept"]
+      accepted:
+        slot: 40
+        icon: icon_confirm
+        material: EMERALD
+        show-if: "%verified%"
+        name: "<success><bold>Rules accepted %verified%"
+        lore: ["<gray>You have accepted the rules.", "<gray>Thank you!"]
 
   # ---- Help --------------------------------------------------------------------------------
   help:

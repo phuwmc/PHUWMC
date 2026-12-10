@@ -294,7 +294,12 @@ public final class VerificationModule extends Module implements Listener {
         }
     }
 
-    /** /rules accept */
+    /** The player has the rules in front of them (the rules menu is open): accepting is allowed now. */
+    public void markViewed(Player player) {
+        viewed.add(player.getUniqueId());
+    }
+
+    /** /rules accept, and the Read and accept button of the rules menu. */
     void accept(Player player) {
         UUID id = player.getUniqueId();
         if (isVerified(id)) {
@@ -470,6 +475,13 @@ public final class VerificationModule extends Module implements Listener {
                 if (p != null) {
                     m.accept(p);
                 }
+                return;
+            }
+            // Players read the rules in the rules menu (with its Read and accept button); the console,
+            // "/rules chat" and a server without menus get them as text.
+            var menus = plugin.menus();
+            boolean asText = args.length > 0 && args[0].equalsIgnoreCase("chat");
+            if (!asText && sender instanceof Player p && menus != null && menus.isEnabled() && menus.open(p, "rules")) {
                 return;
             }
             m.showRules(sender);

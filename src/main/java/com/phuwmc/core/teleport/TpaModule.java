@@ -76,6 +76,13 @@ public final class TpaModule extends Module implements Listener {
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
         listen(this);
         repeat(this::expire, 20, 20);
+        plugin.toggles().register("tpa", this::accepting, (p, on) -> {
+            if (on) {
+                p.getPersistentDataContainer().remove(toggleKey);
+            } else {
+                p.getPersistentDataContainer().set(toggleKey, PersistentDataType.BYTE, (byte) 1);
+            }
+        });
         return loaded.result();
     }
 
@@ -91,6 +98,7 @@ public final class TpaModule extends Module implements Listener {
 
     @Override
     protected void onDisable() {
+        plugin.toggles().unregister("tpa");
         incoming.clear();
         lastSent.clear();
     }

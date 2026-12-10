@@ -74,6 +74,14 @@ public final class HudModule extends Module implements Listener {
         // For menus and messages: whether each part of this player's HUD is on.
         for (String part : PARTS) {
             plugin.placeholders().register("hud_" + part, p -> p == null ? "" : hidden(p, part) ? "off" : "on");
+            plugin.toggles().register(part, p -> !hidden(p, part), (p, on) -> {
+                // "all" hid everything at once: switching one part back on keeps the others hidden.
+                if (hidden(p, "all")) {
+                    setHidden(p, "all", false);
+                    PARTS.forEach(other -> setHidden(p, other, true));
+                }
+                setHidden(p, part, !on);
+            });
         }
         return loaded.result();
     }
@@ -92,6 +100,7 @@ public final class HudModule extends Module implements Listener {
     @Override
     protected void onDisable() {
         PARTS.forEach(part -> plugin.placeholders().unregister("hud_" + part));
+        PARTS.forEach(part -> plugin.toggles().unregister(part));
         clearAll();
     }
 

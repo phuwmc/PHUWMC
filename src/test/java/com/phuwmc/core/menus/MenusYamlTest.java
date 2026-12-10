@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The bundled menus.yml: every button points somewhere real. No dead buttons ship. */
 class MenusYamlTest {
 
-    private static final Set<String> VERBS = Set.of("menu", "back", "close", "refresh", "command", "run", "console", "message", "suggest");
+    private static final Set<String> VERBS = Set.of("menu", "back", "close", "refresh", "command", "run", "toggle", "console", "message", "suggest");
 
     @Test
     void everyBundledButtonIsWiredUp() throws Exception {

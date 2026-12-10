@@ -143,8 +143,10 @@ function finish(bots) {
     P.backToMain = await click(plain, "Return to the last menu");
     close(plain); await sleep(500);
     P.settings = await openWith(plain, "/settings");
+    const chatBefore = result.players.Plain.messages.length;
     P.sidebarOff = await click(plain, "Sidebar", false);
-    P.sidebarOn = await click(plain, "Sidebar", false);
+    P.sidebarOn = await click(plain, "Click to switch on", false);
+    P.settingsChat = result.players.Plain.messages.slice(chatBefore);
     close(plain); await sleep(500);
     P.profileOther = await openWith(plain, "/profile Artist");
     close(plain); await sleep(500);
@@ -152,6 +154,16 @@ function finish(bots) {
     P.stats = await click(plain, "Statistics");
     close(plain); await sleep(500);
     P.rules = await openWith(plain, "/menu rules");
+    close(plain); await sleep(500);
+    // /rules is the same menu; its button accepts the rules (opening the menu does not).
+    P.rulesCommand = await openWith(plain, "/rules");
+    await sleep(2600);
+    P.rulesStillOpen = plain.currentWindow ? snapshot(plain.currentWindow) : { closed: true };
+    const beforeAccept = result.players.Plain.messages.length;
+    await click(plain, "Read and accept", false);
+    await sleep(3000);
+    P.rulesAfter = plain.currentWindow ? snapshot(plain.currentWindow) : { closed: true };
+    P.acceptChat = result.players.Plain.messages.slice(beforeAccept);
     close(plain); await sleep(500);
     P.ranks = await openWith(plain, "/menu ranks");
     close(plain); await sleep(500);

@@ -98,6 +98,7 @@ public final class PHUWMCCore extends JavaPlugin {
         writer = new AsyncWriter(getLogger());
         com.phuwmc.core.core.Messages.packProbe(this::packLoaded);
         placeholders = new Placeholders(this);
+        toggles = new com.phuwmc.core.core.PlayerToggles(placeholders);
         Sounds.init(this);
         // rules.yml may copy custom rules out of an old spawn.yml the first time it is created.
         // That has to happen before saveDefault, which would otherwise write the bundled file and skip the copy.
@@ -399,6 +400,13 @@ public final class PHUWMCCore extends JavaPlugin {
     public Messages messages() {
         return messages;
     }
+
+    /** The personal on/off settings of the settings menu. */
+    public com.phuwmc.core.core.PlayerToggles toggles() {
+        return toggles;
+    }
+
+    private com.phuwmc.core.core.PlayerToggles toggles;
 
     public Placeholders placeholders() {
         return placeholders;

@@ -132,6 +132,11 @@ public final class SpawnModule extends Module implements Listener {
             plugin.getLogger().info("No spawn set yet. Stand where you want it and run /setspawn.");
         }
         listen(this);
+        plugin.toggles().register("hideplayers", this::hidingOthers, (p, on) -> {
+            if (hidingOthers(p) != on) {
+                toggleVisibility(p);
+            }
+        });
         return loaded.result();
     }
 
@@ -150,6 +155,7 @@ public final class SpawnModule extends Module implements Listener {
 
     @Override
     protected void onDisable() {
+        plugin.toggles().unregister("hideplayers");
         showEveryoneAgain();
     }
 
@@ -232,8 +238,15 @@ public final class SpawnModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.NORMAL)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        // /hideplayers only lasts for one visit: a new visit starts with everyone visible.
         hidingOthers.joined(player.getUniqueId());
+        // The choice is remembered: someone who hid the others (and may still do so) hides them again.
+        if (player.getPersistentDataContainer().has(hideKey(), org.bukkit.persistence.PersistentDataType.BYTE)) {
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (player.isOnline() && player.hasPermission(SpawnCommands.HIDE) && !hidingOthers.isHiding(player.getUniqueId())) {
+                    toggleVisibility(player);
+                }
+            }, 10L);
+        }
         boolean firstJoin = !player.hasPlayedBefore();
         Settings s = settings;
 
@@ -496,9 +509,22 @@ public final class SpawnModule extends Module implements Listener {
 
     // ---- Player visibility ------------------------------------------------------------
 
+    private org.bukkit.NamespacedKey hideKey() {
+        return new org.bukkit.NamespacedKey(plugin, "hide_players");
+    }
+
+    public boolean hidingOthers(Player viewer) {
+        return hidingOthers.isHiding(viewer.getUniqueId());
+    }
+
     /** @return true if the player now hides others */
     public boolean toggleVisibility(Player viewer) {
         boolean hide = hidingOthers.toggle(viewer.getUniqueId());
+        if (hide) {
+            viewer.getPersistentDataContainer().set(hideKey(), org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+        } else {
+            viewer.getPersistentDataContainer().remove(hideKey());
+        }
         for (Player other : plugin.getServer().getOnlinePlayers()) {
             if (other.equals(viewer)) {
                 continue;

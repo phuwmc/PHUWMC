@@ -528,6 +528,14 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                         }
                     });
                 }
+                case "toggle" -> {
+                    // A personal on/off setting: flipped quietly, and the menu shows the new state at once.
+                    if (plugin.toggles().flip(viewer, arg) == null) {
+                        plugin.getLogger().warning("[menus] " + o.def.id() + ": there is no setting called \"" + arg
+                                + "\" to toggle. Settings: " + String.join(", ", plugin.toggles().ids()));
+                    }
+                    render(viewer, o);
+                }
                 case "console" -> plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), stripSlash(arg));
                 case "message" -> viewer.sendMessage(Text.parse(plugin.placeholders().apply(arg, subject), plugin.packLoaded(viewer)));
                 case "suggest" -> {
@@ -537,7 +545,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                             .clickEvent(ClickEvent.suggestCommand(command.endsWith(" ") ? command : command + " ")));
                 }
                 default -> plugin.getLogger().warning("[menus] " + o.def.id() + ": \"" + raw + "\" is not something a click can do"
-                        + " (menu, back, close, refresh, command, run, console, message, suggest).");
+                        + " (menu, back, close, refresh, command, run, toggle, console, message, suggest).");
             }
         }
     }
@@ -626,6 +634,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
             case "rules" -> {
                 var v = plugin.verification();
                 if (v != null) {
+                    v.markViewed(viewer);
                     int n = 0;
                     for (String rule : v.settings().rules()) {
                         if (rule.isBlank()) {
