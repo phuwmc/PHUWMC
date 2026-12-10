@@ -1,8 +1,8 @@
-// A Guest breaks one oak log and wins that challenge, then the same player watches a
-// challenge start on its own and time out, then wins a command reward.
+// Chat challenges. A Guest sees a question, answers wrongly, answers as a spectator (who can't
+// win), then answers correctly in odd capitals and spacing and wins once. Then a question
+// starts on its own and times out, and a made-up sum is answered for a command reward.
 // Movement packets are not sent: a client that walks is kicked ("invalid player movement").
 const mineflayer = require("mineflayer");
-const { Vec3 } = require("vec3");
 const fs = require("fs");
 const net = require("net");
 
@@ -62,8 +62,8 @@ async function waitFor(part, extra, ms) {
 }
 
 function finish(bot) {
-  result.won = result.messages.some((m) => m.includes("won the challenge"));
-  const winner = result.messages.filter((m) => m.includes("won the challenge")).join("\n");
+  result.won = result.messages.some((m) => m.includes("answered first"));
+  const winner = result.messages.filter((m) => m.includes("answered first")).join("\n");
   result.coinGlyph = (winner.includes("\u26c3") || winner.includes("\ue009")) && winner.includes("Coins");
   // This bot never accepts the resource pack, so the private-use glyph must not be what it sees.
   result.coinFallback = winner.includes("\u26c3") && winner.includes("Coins") && !winner.includes("\ue009");
@@ -71,7 +71,6 @@ function finish(bot) {
   try { bot.quit(); } catch (e) { /* already gone */ }
   setTimeout(() => process.exit(0), 300);
 }
-
 const bot = mineflayer.createBot({
   host: "127.0.0.1", port: 25565, username: "Jumper", auth: "offline",
   version: process.env.BOT_VERSION || "1.21.4", hideErrors: false
@@ -90,70 +89,43 @@ bot.once("login", () => {
   bot.rawWrite = write;
 });
 
-function nudge() {
-  const p = bot.entity.position;
-  bot.rawWrite("position_look", {
-    x: p.x, y: p.y, z: p.z, yaw: bot.entity.yaw, pitch: bot.entity.pitch, onGround: true,
-    flags: { onGround: true, hasHorizontalCollision: false }
-  });
-}
-
-async function breakLog(options) {
-  const nudgeFirst = !options || options.nudge !== false;
-  await rcon("setblock 202 -60 0 oak_log");
-  await rcon("item replace entity Jumper weapon.mainhand with wooden_axe");
-  await sleep(600);
-  // A position packet while creative, then two more later, gets the bot kicked.
-  // The creative break is in range without one. The two survival breaks still send it.
-  if (nudgeFirst) nudge();
-  try { await bot.lookAt(new Vec3(202.5, -59.5, 0.5), true); } catch (e) { /* look is optional */ }
-  await sleep(200);
-  const block = bot.blockAt(new Vec3(202, -60, 0));
-  result.block = block ? block.name : "missing";
-  if (block && block.name !== "air") {
-    try {
-      await bot.dig(block);
-      result.dug = block.name;
-    } catch (e) {
-      result.digError = String(e && e.message || e);
-    }
-  } else {
-    result.digError = "oak log was not loaded at 202 -60 0";
-  }
-}
 
 bot.once("spawn", async () => {
   try {
     await sleep(2500);
     // A Guest. The console (rcon) is the one allowed to start a challenge.
-    for (const command of ["/challenge start oak-logs", "/challenge stop", "/challenge reload"]) {
+    for (const command of ["/challenge start whale", "/challenge stop", "/challenge reload"]) {
       bot.chat(command);
       await sleep(700);
     }
     result.denied = count("don't have permission") >= 3;
-    await rcon("forceload add 200 0");
-    await rcon("tp Jumper 200.5 -60 0.5");
-    await rcon("gamemode creative Jumper");
-    await sleep(800);
     result.coinsBefore = await rcon("coins Jumper");
-    const winsBefore = count("won the challenge");
-    const seenBefore = count("First to finish");
-    result.started = await rcon("challenge start oak-logs");
-    result.creativeSaw = count("First to finish") > seenBefore || await waitFor("First to finish", 1, 5000);
-    await breakLog({ nudge: false });
-    result.creativeDug = result.dug;
+    result.bossBars = 0;
+    bot._client.on("boss_bar", (p) => { if (JSON.stringify(p).toLowerCase().includes("largest animal")) result.bossBars++; });
+    const seen = count("Chat challenge:");
+    result.started = await rcon("challenge start whale");
+    result.saw = count("Chat challenge:") > seen || await waitFor("Chat challenge:", 1, 5000);
+    result.status = await rcon("challenge status");
+    // A wrong answer, and the right words inside a longer sentence: neither wins.
+    bot.chat("red whale"); await sleep(2600);
+    bot.chat("is it the blue whale"); await sleep(2600);
+    result.wrongIgnored = count("answered first") === 0;
+    // A spectator can't win.
+    await rcon("gamemode spectator Jumper"); await sleep(600);
+    bot.chat("blue whale"); await sleep(2600);
+    result.spectatorIgnored = count("answered first") === 0;
+    await rcon("gamemode survival Jumper"); await sleep(1500);
+    // Capitals, doubled spaces and a full stop don't matter.
+    bot.chat("BLUE   Whale.");
+    result.wonIt = await waitFor("answered first", 1, 8000);
     await sleep(1200);
-    result.creativeIgnored = result.creativeSaw && result.creativeDug === "oak_log"
-        && count("won the challenge") === winsBefore;
-    await rcon("gamemode survival Jumper");
-    await sleep(400);
-    await breakLog();
-    await waitFor("won the challenge", 1, 8000);
-    await sleep(1000);
+    // Answering again after it is won pays nothing more.
+    bot.chat("blue whale"); await sleep(1500);
+    result.winsAfterRepeat = count("answered first");
     result.coinsAfter = await rcon("coins Jumper");
     result.level = await rcon("level Jumper");
 
-    // A short clock: it must open by itself, then end with no winner, then a command reward.
+    // A short clock: a question is asked by itself, nobody answers, the answer is shown; then a sum for a command reward.
     if (SERVER) {
       fs.writeFileSync(SERVER + "/plugins/PHUWMC/challenges.yml", `
 enabled: true
@@ -161,10 +133,8 @@ start-delay: 5s
 min-interval: 10s
 max-interval: 10s
 cooldown: 10s
-duration: 30s
+time-limit: 15s
 min-players: 1
-boss-bar: false
-action-bar: false
 guaranteed-xp: 15
 reward-pool:
   cheer:
@@ -174,18 +144,27 @@ reward-pool:
     max: 1
     text: "%xp% XP and :coin_gold: a cheer"
     command: "say %player% won the command reward"
-challenges:
-  oak-logs:
-    enabled: true
-    type: break
-    blocks: [oak_log]
-    count: 1
+math:
+  enabled: false
+  weight: 0
+questions:
+  whale:
+    question: "What is the largest animal on Earth?"
+    answers: ["Blue Whale", "whale"]
 `);
       await rcon("challenge reload");
-      result.autoStarted = await waitFor("First to finish", 1, 20000);
-      result.timedOut = await waitFor("no winner", 1, 45000);
-      result.secondStart = await rcon("challenge start oak-logs");
-      await breakLog();
+      result.autoStarted = await waitFor("Chat challenge:", 1, 20000);
+      result.timedOut = await waitFor("Nobody answered in time. The answer was Blue Whale", 1, 30000);
+      const before = result.messages.length;
+      result.mathStart = await rcon("challenge start math");
+      await waitFor("What is", 1, 5000);
+      const asked = result.messages.slice(before).find((m) => /What is \d+ [+x-] \d+\?/.test(m)) || "";
+      const m = asked.match(/What is (\d+) ([+x-]) (\d+)\?/);
+      result.mathAsked = asked;
+      if (m) {
+        const a = Number(m[1]), b = Number(m[3]);
+        bot.chat(String(m[2] === "+" ? a + b : m[2] === "-" ? a - b : a * b));
+      }
       result.commandRan = await waitFor("won the command reward", 1, 20000);
     }
   } catch (e) {

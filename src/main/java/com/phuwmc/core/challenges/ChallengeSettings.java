@@ -2,9 +2,6 @@ package com.phuwmc.core.challenges;
 
 import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.Durations;
-import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;
@@ -14,8 +11,8 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * challenges.yml, already checked. Broken challenges are skipped with a warning
- * so one bad entry cannot stop the rest.
+ * challenges.yml, already checked. A broken question is skipped with a warning so one bad
+ * entry cannot stop the rest.
  */
 public record ChallengeSettings(
         boolean enabled,
@@ -27,48 +24,48 @@ public record ChallengeSettings(
         int minPlayers,
         List<String> worlds,
         Set<String> modes,
-        boolean bossBar,
-        boolean actionBar,
-        boolean travelHorizontal,
-        double travelMaxStep,
-        boolean travelVehicles,
         long guaranteedXp,
         List<RewardPool.Entry> rewards,
-        List<Def> challenges
+        MathQuestions.Rules math,
+        List<Question> questions
 ) {
 
-    public record Def(String id, boolean enabled, String type, int weight, int minCount, int maxCount, List<String> targets) {
+    /**
+     * One question from challenges.yml.
+     *
+     * @param answers  every accepted answer, in the form {@link Answers} compares
+     * @param shown    the answer as written first in the file, for "the answer was ..."
+     * @param timeMs   this question's own time limit, or 0 for the general one
+     */
+    public record Question(String id, boolean enabled, String category, int weight, String text, Set<String> answers,
+                           String shown, long timeMs) {
     }
-
-    /** Types the listener knows how to score. A config entry of any other type is skipped. */
-    public static final Set<String> TYPES = Set.of("jump", "break", "kill", "craft", "collect", "fish", "travel");
 
     /** Shortest gap the automatic clock will use, so a typo cannot start a challenge every second. */
     public static final long MIN_GAP = 10 * Durations.SECOND;
 
-    private static final List<String> DEFAULT_FISH = List.of("cod", "salmon", "pufferfish", "tropical_fish");
-
-    public List<Def> enabledChallenges() {
-        return challenges.stream().filter(Def::enabled).toList();
+    public List<Question> enabledQuestions() {
+        return questions.stream().filter(Question::enabled).toList();
     }
 
-    public Def byId(String id) {
+    /** How many different things can be asked: the written questions that are on, plus one for made-up sums. */
+    public int pool() {
+        return enabledQuestions().size() + (math.enabled() && math.weight() > 0 ? 1 : 0);
+    }
+
+    public Question byId(String id) {
         if (id == null) {
             return null;
         }
-        for (Def def : challenges) {
-            if (def.id().equalsIgnoreCase(id)) {
-                return def;
+        for (Question q : questions) {
+            if (q.id().equalsIgnoreCase(id)) {
+                return q;
             }
         }
         return null;
     }
 
     public static ChallengeSettings parse(Cfg c) {
-        return parse(c, TYPES);
-    }
-
-    public static ChallengeSettings parse(Cfg c, Set<String> knownTypes) {
         long min = time(c, "min-interval", MIN_GAP, 10 * Durations.MINUTE);
         long max = time(c, "max-interval", MIN_GAP, 18 * Durations.MINUTE);
         if (max < min) {
@@ -83,15 +80,114 @@ public record ChallengeSettings(
         }
         Set<String> modes = modes(c);
         List<RewardPool.Entry> rewards = rewards(c);
-        List<Def> defs = challenges(c, knownTypes);
-        if (defs.stream().noneMatch(Def::enabled)) {
-            c.warn("No challenges are enabled, so none will start until one is.");
+        MathQuestions.Rules math = math(c);
+        List<Question> questions = questions(c);
+        if (questions.stream().noneMatch(Question::enabled) && !(math.enabled() && math.weight() > 0)) {
+            c.warn("No questions are enabled, so no challenge will start until one is.");
+        }
+        if (c.user().isSet("challenges") && !c.user().isSet("questions")) {
+            c.warn("challenges: (jump, break, craft...) is no longer used: challenges are questions answered in chat now."
+                    + " The built-in questions are used until this file has a questions: section.");
         }
         return new ChallengeSettings(c.bool("enabled"), time(c, "start-delay", 0, 3 * Durations.MINUTE), min, max,
-                time(c, "cooldown", 0, 2 * Durations.MINUTE), time(c, "duration", MIN_GAP, 5 * Durations.MINUTE),
-                c.integer("min-players", 1, 1000), List.copyOf(worlds), Set.copyOf(modes), c.bool("boss-bar"),
-                c.bool("action-bar"), c.bool("travel-horizontal"), c.decimal("travel-max-step", 1, 128),
-                c.bool("travel-vehicles"), c.integer("guaranteed-xp", 0, 1_000_000), List.copyOf(rewards), List.copyOf(defs));
+                time(c, "cooldown", 0, 2 * Durations.MINUTE), time(c, "time-limit", MIN_GAP, Durations.MINUTE),
+                c.integer("min-players", 1, 1000), List.copyOf(worlds), Set.copyOf(modes),
+                c.integer("guaranteed-xp", 0, 1_000_000), List.copyOf(rewards), math, List.copyOf(questions));
+    }
+
+    private static MathQuestions.Rules math(Cfg c) {
+        List<String> ops = new ArrayList<>();
+        for (String raw : stringList(c, "math.operations")) {
+            String op = raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT);
+            switch (op) {
+                case "add", "+", "plus" -> ops.add("add");
+                case "subtract", "-", "minus" -> ops.add("subtract");
+                case "multiply", "x", "*", "times" -> ops.add("multiply");
+                case "" -> {
+                    // blank line
+                }
+                default -> c.warn("math.operations '" + raw + "' should be add, subtract or multiply. Skipped.");
+            }
+        }
+        if (ops.isEmpty()) {
+            ops.add("add");
+        }
+        return new MathQuestions.Rules(c.bool("math.enabled"), c.integer("math.weight", 0, 1_000_000), List.copyOf(ops),
+                c.integer("math.add-max", 2, 1_000_000), c.integer("math.multiply-max", 2, 1000));
+    }
+
+    private static List<Question> questions(Cfg c) {
+        ConfigurationSection section = c.user().isSet("questions")
+                ? c.user().getConfigurationSection("questions")
+                : c.bundled().getConfigurationSection("questions");
+        List<Question> out = new ArrayList<>();
+        if (section == null) {
+            if (c.user().isSet("questions")) {
+                c.warn("questions should list named questions, each with question: and answers:.");
+            }
+            return out;
+        }
+        for (String id : section.getKeys(false)) {
+            ConfigurationSection entry = section.getConfigurationSection(id);
+            String where = "questions." + id;
+            if (entry == null) {
+                c.warn(where + " should have question: and answers:. Skipped.");
+                continue;
+            }
+            if (!id.matches("[A-Za-z0-9_-]{1,48}")) {
+                c.warn(where + ": names use letters, numbers, - and _ (up to 48). Skipped.");
+                continue;
+            }
+            String text = entry.getString("question", "");
+            if (text == null || text.isBlank()) {
+                c.warn(where + " has no question. Skipped.");
+                continue;
+            }
+            List<String> raw = new ArrayList<>();
+            if (entry.isList("answers")) {
+                for (Object o : entry.getList("answers", List.of())) {
+                    addAnswer(raw, o);
+                }
+            } else if (entry.isSet("answers")) {
+                addAnswer(raw, entry.get("answers"));
+            }
+            if (entry.isSet("answer")) {
+                addAnswer(raw, entry.get("answer"));
+            }
+            Set<String> answers = Answers.accepted(raw);
+            if (answers.isEmpty()) {
+                c.warn(where + " has no answers, so nobody could win it. Skipped.");
+                continue;
+            }
+            int weight = entry.getInt("weight", 1);
+            if (weight < 0) {
+                c.warn(where + ".weight can't be negative. Using 0 (that question is never picked by chance).");
+                weight = 0;
+            }
+            long timeMs = 0;
+            if (entry.isSet("time-limit")) {
+                Long parsed = Durations.parseInterval(String.valueOf(entry.get("time-limit")).trim());
+                if (parsed == null || parsed < MIN_GAP) {
+                    c.warn(where + ".time-limit should be a time of at least 10s, like 45s or 2m. Using the general time-limit.");
+                } else {
+                    timeMs = parsed;
+                }
+            }
+            String shown = raw.stream().filter(a -> a != null && !a.isBlank()).findFirst().orElse("").strip();
+            out.add(new Question(id, entry.getBoolean("enabled", true), entry.getString("category", "general").trim(), weight,
+                    text.strip(), java.util.Collections.unmodifiableSet(answers), shown, timeMs));
+        }
+        return out;
+    }
+
+    /** YAML reads a bare yes, no, true or false as a switch, not a word: both spellings are accepted then. */
+    private static void addAnswer(List<String> raw, Object o) {
+        if (o instanceof Boolean flag) {
+            raw.add(flag ? "yes" : "no");
+            raw.add(flag ? "true" : "false");
+        } else if (o != null) {
+            raw.add(String.valueOf(o));
+        }
     }
 
     private static long time(Cfg c, String path, long minMs, long fallback) {
@@ -212,184 +308,5 @@ public record ChallengeSettings(
             c.warn("reward-pool has no weighted rewards. Winners only get the guaranteed XP.");
         }
         return out;
-    }
-
-    private static List<Def> challenges(Cfg c, Set<String> knownTypes) {
-        ConfigurationSection section = c.user().isSet("challenges")
-                ? c.user().getConfigurationSection("challenges")
-                : c.bundled().getConfigurationSection("challenges");
-        List<Def> out = new ArrayList<>();
-        if (section == null) {
-            if (c.user().isSet("challenges")) {
-                c.warn("challenges should be a list of named challenges. None are running.");
-            }
-            return out;
-        }
-        for (String id : section.getKeys(false)) {
-            String where = "challenges." + id;
-            if (!id.matches("[A-Za-z0-9_-]{1,32}")) {
-                c.warn(where + ": names use letters, numbers, - and _ (up to 32). Skipped.");
-                continue;
-            }
-            ConfigurationSection entry = section.getConfigurationSection(id);
-            if (entry == null) {
-                c.warn(where + " should have type and count. Skipped.");
-                continue;
-            }
-            String type = entry.getString("type", "").trim().toLowerCase(Locale.ROOT);
-            if (!knownTypes.contains(type)) {
-                c.warn(where + ".type '" + type + "' is not one of " + String.join(", ", knownTypes) + ". Skipped.");
-                continue;
-            }
-            if (entry.isSet("enabled") && !entry.isBoolean("enabled")) {
-                c.warn(where + ".enabled should be true or false. Using true.");
-            }
-            boolean enabled = !entry.isBoolean("enabled") || entry.getBoolean("enabled");
-            int weight = entry.getInt("weight", 1);
-            if (weight < 0) {
-                c.warn(where + ".weight can't be negative. Using 0.");
-                weight = 0;
-            }
-            int[] range = counts(c, where, entry);
-            if (range == null) {
-                continue;
-            }
-            List<String> targets = targets(c, where, type, entry);
-            if (targets == null) {
-                continue;
-            }
-            out.add(new Def(id, enabled, type, weight, range[0], range[1], List.copyOf(targets)));
-        }
-        return out;
-    }
-
-    /** @return [min, max], or null when the entry should be skipped */
-    private static int[] counts(Cfg c, String where, ConfigurationSection entry) {
-        boolean hasMin = entry.isInt("min") || entry.isSet("min");
-        boolean hasMax = entry.isInt("max") || entry.isSet("max");
-        int count = entry.getInt("count", -1);
-        if (!hasMin && !hasMax) {
-            if (count < 1) {
-                c.warn(where + " needs count of at least 1. Skipped.");
-                return null;
-            }
-            return new int[]{count, count};
-        }
-        int min = entry.isSet("min") ? entry.getInt("min") : count;
-        int max = entry.isSet("max") ? entry.getInt("max") : count;
-        if (min < 1 || max < 1) {
-            c.warn(where + " min and max must be at least 1. Skipped.");
-            return null;
-        }
-        if (max < min) {
-            c.warn(where + " max is below min. Swapping them.");
-            return new int[]{max, min};
-        }
-        return new int[]{min, max};
-    }
-
-    /** @return the usable targets, or null when the entry should be skipped */
-    private static List<String> targets(Cfg c, String where, String type, ConfigurationSection entry) {
-        if (type.equals("jump") || type.equals("travel")) {
-            return List.of();
-        }
-        LinkedHashSet<String> names = new LinkedHashSet<>();
-        for (String key : List.of("blocks", "block", "items", "item", "targets", "target")) {
-            if (entry.isList(key)) {
-                for (String raw : entry.getStringList(key)) {
-                    addName(names, raw);
-                }
-            } else if (entry.isString(key)) {
-                addName(names, entry.getString(key));
-            }
-        }
-        if (names.isEmpty() && type.equals("kill")) {
-            names.add("hostile");
-        }
-        if (names.isEmpty() && type.equals("fish")) {
-            names.addAll(DEFAULT_FISH);
-        }
-        if (names.isEmpty()) {
-            c.warn(where + " needs a block, item or target. Skipped.");
-            return null;
-        }
-        List<String> ok = new ArrayList<>();
-        for (String name : names) {
-            if (valid(type, name)) {
-                ok.add(name);
-            } else {
-                c.warn(where + " target '" + name + "' isn't a " + expected(type) + ". Skipped that one.");
-            }
-        }
-        if (ok.isEmpty()) {
-            c.warn(where + " has no usable targets. Skipped.");
-            return null;
-        }
-        return ok;
-    }
-
-    private static void addName(Set<String> names, String raw) {
-        if (raw == null || raw.isBlank()) {
-            return;
-        }
-        names.add(raw.trim().toLowerCase(Locale.ROOT).replace(' ', '_').replace('-', '_'));
-    }
-
-    private static boolean valid(String type, String name) {
-        return switch (type) {
-            case "break" -> block(Material.matchMaterial(name));
-            case "collect", "craft" -> item(Material.matchMaterial(name));
-            case "fish" -> name.equals("any") || item(Material.matchMaterial(name));
-            case "kill" -> name.equals("hostile") || name.equals("any") || entity(name);
-            default -> false;
-        };
-    }
-
-    /**
-     * Air is never a target. {@code isBlock} and {@code isItem} ask the server registry,
-     * which unit tests do not start; if it is missing, a real material name is accepted.
-     */
-    private static boolean block(Material material) {
-        if (material == null || air(material)) {
-            return false;
-        }
-        try {
-            return material.isBlock();
-        } catch (Throwable ignored) {
-            return true;
-        }
-    }
-
-    private static boolean item(Material material) {
-        if (material == null || air(material)) {
-            return false;
-        }
-        try {
-            return material.isItem();
-        } catch (Throwable ignored) {
-            return true;
-        }
-    }
-
-    private static boolean air(Material material) {
-        return material == Material.AIR || material == Material.CAVE_AIR || material == Material.VOID_AIR;
-    }
-
-    private static boolean entity(String name) {
-        try {
-            return Registry.ENTITY_TYPE.get(NamespacedKey.minecraft(name)) != null;
-        } catch (IllegalArgumentException e) {
-            return false;
-        } catch (Throwable ignored) {
-            return name.matches("[a-z0-9_./-]+");
-        }
-    }
-
-    private static String expected(String type) {
-        return switch (type) {
-            case "break" -> "block";
-            case "kill" -> "entity (or hostile)";
-            default -> "item";
-        };
     }
 }

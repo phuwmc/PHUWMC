@@ -82,18 +82,17 @@ AMB
 # The HUD: the default sidebar, plus the level boss bar switched on.
 printf 'boss-bars:\n  level:\n    text: "<gray>Level %%level%% bar"\n    color: red\n    style: notched_10\n    progress: "%%xp_progress%%"\n' > plugins/PHUWMC/hud.yml
 
-# Random challenges stay quiet during the other scenes (a long delay). At the end a
-# bot breaks one oak log. Jumping is not used here: a moving client is kicked.
+# Chat challenges stay quiet during the other scenes (a long delay). At the end a
+# bot answers one in chat.
 cat > plugins/PHUWMC/challenges.yml <<'EOF'
 enabled: true
 start-delay: 60m
 min-interval: 60m
 max-interval: 60m
 cooldown: 60m
-duration: 2m
+time-limit: 2m
 min-players: 1
-boss-bar: false
-action-bar: false
+modes: [survival, adventure]
 guaranteed-xp: 15
 reward-pool:
   coins:
@@ -101,12 +100,13 @@ reward-pool:
     weight: 1
     min: 7
     max: 7
-challenges:
-  oak-logs:
-    enabled: true
-    type: break
-    blocks: [oak_log]
-    count: 1
+math:
+  enabled: true
+  weight: 0
+questions:
+  whale:
+    question: "What is the largest animal on Earth?"
+    answers: ["Blue Whale", "whale"]
 EOF
 
 # Faster community rewards for the test: 5 messages instead of 50.
@@ -210,7 +210,7 @@ except Exception as e:
 PY
 echo "::endgroup::"
 
-echo "::group::Random challenge (a player breaks one oak log)"
+echo "::group::Chat challenge (a player answers a question in chat)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" "$SERVER" || echo "challenge bot exited with $?"
 cat challenge-bot.json 2>/dev/null
 echo "::endgroup::"
@@ -498,22 +498,28 @@ check(any("Staffer" in t and "\ue005" in t for t in tn), "with the pack, the tab
 check("Test passed" in (gb.get("pigInNether") or ""), "an animal goes through the custom portal to the Nether (vanilla travel)")
 check("Test passed" in (gb.get("portalStill") or ""), "the custom portal stays after being used")
 check(bool(re.search(r"\[Portals\] Walker lit a 6-block custom Nether portal", log2)), "lighting a custom portal is logged")
-check(bool(re.search(r"\[Challenges\] Jumper won 'oak-logs' \(break 1 oak log\): 15 XP and 7 Coins", log2)), "breaking one oak log wins the challenge and pays 15 XP and 7 coins once")
-check(bool(re.search(r"\[Announcements\] 'challenge'", log2)), "the challenge winner is announced through the announcements module")
+check(bool(re.search(r"\[Challenges\] Jumper won 'whale' \(What is the largest animal on Earth\?\): 15 XP and 7 Coins", log2)), "the first correct answer in chat wins the challenge and pays 15 XP and 7 coins")
+check(len(re.findall(r"\[Challenges\] Jumper won 'whale'", log2)) == 1, "one question pays one winner once")
+check(bool(re.search(r"\[Announcements\] 'challenge'", log2)), "the question and the winner are announced through the announcements module")
 try:
     ch = json.load(open("challenge-bot.json"))
 except Exception as e:
     ch = {"error": str(e), "messages": []}
-print("challenge bot:", ch.get("dug"), ch.get("digError"), ch.get("denied"), ch.get("autoStarted"), ch.get("timedOut"), ch.get("commandRan"), ch.get("coinGlyph"))
+print("challenge bot:", {k: v for k, v in ch.items() if k != "messages"})
 print("challenge messages:", ch.get("messages"))
-check(any("won the challenge" in m for m in ch.get("messages") or []), "the player who broke the log sees the winner announcement")
-check(any("oak log" in m for m in ch.get("messages") or []), "that player was told the objective")
+check(ch.get("saw") is True and any("largest animal" in m for m in ch.get("messages") or []), "the question is asked in chat")
+check(ch.get("bossBars") == 0, "the challenge is not shown on a boss bar")
+check("largest animal" in (ch.get("status") or ""), "/challenge shows the open question")
+check(ch.get("wrongIgnored") is True, "a wrong answer, or the answer inside a longer sentence, does not win")
+check(ch.get("spectatorIgnored") is True, "a player in a game mode that can't win (spectator) is ignored")
+check(ch.get("wonIt") is True, "the right answer wins whatever its capitals, spacing and full stop (BLUE   Whale.)")
+check(ch.get("winsAfterRepeat") == 1, "answering again after the win does nothing")
 check(ch.get("coinGlyph") is True, "the coin reward in the winner line uses the coin glyph, like /coins")
-check(ch.get("creativeIgnored") is True, "a creative player sees the challenge and breaking a block does not win it")
 check(ch.get("coinFallback") is True, "a client that has not loaded the pack sees the coin fallback, not the private-use glyph")
 check(ch.get("denied") is True, "a Guest is refused /challenge start, stop and reload")
-check(ch.get("autoStarted") is True, "a challenge starts on its own after the configured delay")
-check(ch.get("timedOut") is True, "a challenge nobody finishes says it ended with no winner")
+check(ch.get("autoStarted") is True, "a question is asked on its own after the configured delay")
+check(ch.get("timedOut") is True, "when nobody answers in time the challenge ends and the answer is shown")
+check(bool(re.search(r"What is \d+ [+x-] \d+\?", ch.get("mathAsked") or "")), "/challenge start math asks a made-up sum: " + str(ch.get("mathAsked"))[:80])
 check(ch.get("commandRan") is True or "won the command reward" in log2, "a command reward runs once, as console, for the winner")
 # ---- Menus (menu-bot.js) ----
 try:

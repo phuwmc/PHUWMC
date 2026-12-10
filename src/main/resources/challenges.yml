@@ -1,57 +1,43 @@
 # ==============================================================
-#  PHUWMC Core - random event challenges
+#  PHUWMC Core - chat challenges
 # ==============================================================
-# One challenge runs at a time. It starts on its own, the first player to finish
-# it wins, and the result is announced with the timed announcements (same style
-# and sound). Apply changes with /challenge reload or /phuwmc reload challenges.
+# Every so often a question is asked in chat. The first player to type a correct answer
+# in chat wins and is paid. One question is open at a time; it is announced with the timed
+# announcements (same style and sound). Nothing is shown on a boss bar.
+# Apply changes with /challenge reload or /phuwmc reload challenges.
 #
 # Times use 30s, 10m, 2m, 1h. The shortest automatic gap is 10s.
 # Player-facing sentences live in messages.yml under challenges:.
 # Turn the whole feature off with modules.challenges in config.yml.
 
-# false stops the automatic clock. /challenge start can still run one.
+# false stops the automatic clock. /challenge start can still ask one.
 enabled: true
 
-# How long after a start or a reload before the first challenge may open.
+# How long after a start or a reload before the first question may be asked.
 start-delay: 3m
 
-# After a challenge ends, wait cooldown, then a random time from min to max, then start another.
-# The random time is measured from the end, so two challenges never overlap.
+# After a question ends, wait cooldown, then a random time from min to max, then ask another.
+# The random time is measured from the end, so two questions never overlap.
 min-interval: 10m
 max-interval: 18m
 cooldown: 2m
 
-# How long a challenge stays open. If nobody finishes, it ends with no winner.
-duration: 5m
+# How long players have to answer. If nobody is right in time, the challenge ends and the
+# answer is shown. A question can have its own time-limit.
+time-limit: 60s
 
-# Don't start while fewer than this many eligible players are online.
-# The challenge stays due and opens on the next second that has enough players.
+# Don't ask while fewer than this many eligible players are online.
+# The question stays due and is asked on the next second that has enough players.
 min-players: 1
 
-# Empty = every world. A list limits who can make progress and win.
-# The announcement, the boss bar and the end message still go to every online player.
+# Empty = every world. A list limits who can win. Everyone still sees the question.
 worlds: []
 
-# Who can make progress and win. Creative and spectator still see the announcement,
-# the boss bar and the end message. They cannot make progress or win.
+# Who can win, by game mode. Spectators never can.
 modes:
   - survival
   - adventure
-
-# A boss bar with the objective and the time left, on the same once-a-second clock.
-boss-bar: true
-
-# A short action bar for the player who just made progress.
-action-bar: true
-
-# Travel: horizontal distance only (a ladder or a fall is not a shortcut).
-travel-horizontal: true
-
-# One move longer than this (blocks) is a teleport and does not count.
-travel-max-step: 16
-
-# Boats, minecarts and horses. Walking, swimming and elytra still count.
-travel-vehicles: false
+  - creative
 
 # XP every winner gets, on top of one roll from reward-pool.
 # Paid through the levels module. If levels are off, this half is skipped.
@@ -83,59 +69,125 @@ reward-pool:
   #   max: 1
   #   command: "say %player% won %amount% crate key"
 
-# Each challenge: type, and count (or min and max, rolled when it starts).
-# weight (default 1) is how often it is picked against the others.
-# Types: jump, break, kill, craft, collect, fish, travel.
-challenges:
-  jump:
-    enabled: true
-    type: jump
-    count: 20
-  oak-logs:
-    enabled: true
-    type: break
-    # Add stripped_oak_log here if stripped logs should count too.
-    blocks:
-      - oak_log
-    count: 10
-  hunt:
-    enabled: true
-    type: kill
-    # hostile = any hostile mob. Or name one: zombie, skeleton, creeper.
-    targets:
-      - hostile
-    count: 1
-  diamond-pickaxe:
-    enabled: true
-    type: craft
-    item: diamond_pickaxe
-    count: 1
-  cobblestone:
-    enabled: true
-    type: collect
-    # Picking the item up off the ground, and only after this challenge started.
-    # A partial pickup counts only what entered the inventory. A block a player placed
-    # during this challenge does not count when it is broken.
-    # A block's own drop counts (the cobblestone from mining cobblestone). Anything a
-    # block was storing does not: chests, copper chests, furnaces, pots, shelves,
-    # lecterns, jukeboxes, campfires, brushable blocks, and the other holders.
-    # A mob's loot-table drop counts (a chicken's feathers). Equipment, inventory,
-    # item frames, armor stands, chest boats and chest minecarts do not.
-    # A stack you dropped, another player's drop, a dispenser, and /give do not either.
-    # Progress and those allowed items are forgotten when the challenge ends.
-    item: cobblestone
-    count: 16
-  fish:
-    enabled: true
-    type: fish
-    # any = every successful catch, including junk. These four are fish.
-    items:
-      - cod
-      - salmon
-      - pufferfish
-      - tropical_fish
-    count: 1
-  travel:
-    enabled: true
-    type: travel
-    count: 100
+# Sums made up on the spot ("What is 15 x 8?"), so the maths never repeats in order.
+math:
+  enabled: true
+  # How often a sum is asked, next to the weights of the written questions below.
+  weight: 8
+  # Any of: add, subtract, multiply
+  operations:
+    - add
+    - subtract
+    - multiply
+  # The largest number in an addition or subtraction, and in a multiplication.
+  add-max: 100
+  multiply-max: 12
+
+# ---- Questions ----
+# Add your own here: no code needed, then /challenge reload.
+#   my-question:                 any name (letters, numbers, - and _)
+#     question: "..."            what is asked. MiniMessage colours and :name: glyphs work
+#     answers: ["...", "..."]    every answer that counts. Capitals, extra spaces and a full
+#                                stop at the end don't matter ("The End" = "the end." = "THE  END")
+#     category: minecraft        only a label, for your own order
+#     weight: 1                  how often it is picked against the others (0 = never by chance)
+#     time-limit: 45s            its own time limit (optional)
+#     enabled: false             keep it in the file but don't ask it
+# /challenge start <name> asks one now; /challenge start math asks a sum.
+questions:
+  ender-dragon:
+    category: minecraft
+    question: "Which dimension is the Ender Dragon in?"
+    answers: ["the end", "end"]
+  mine-stone:
+    category: minecraft
+    question: "Which tool mines stone fastest?"
+    answers: ["pickaxe", "a pickaxe", "pick"]
+  creeper-drop:
+    category: minecraft
+    question: "What does a Creeper drop when it is killed?"
+    answers: ["gunpowder", "gun powder"]
+  nether-portal:
+    category: minecraft
+    question: "Which block is a Nether portal frame built from?"
+    answers: ["obsidian"]
+  tame-wolf:
+    category: minecraft
+    question: "What do you feed a wolf to tame it?"
+    answers: ["bone", "bones", "a bone"]
+  bed-nether:
+    category: minecraft
+    question: "What happens if you try to sleep in a bed in the Nether?"
+    answers: ["it explodes", "explodes", "explosion", "it blows up", "blows up", "boom"]
+  enchant-table:
+    category: minecraft
+    question: "Which blocks around an enchanting table raise its level?"
+    answers: ["bookshelves", "bookshelf", "book shelves", "book shelf"]
+  max-stack:
+    category: minecraft
+    question: "How many items are in a full stack of cobblestone?"
+    answers: ["64", "sixty four", "sixty-four"]
+  wither-skulls:
+    category: minecraft
+    question: "How many Wither Skeleton skulls does it take to summon the Wither?"
+    answers: ["3", "three"]
+  eye-of-ender:
+    category: minecraft
+    question: "Which item leads you to a stronghold?"
+    answers: ["eye of ender", "eyes of ender", "ender eye", "ender eyes"]
+  blaze-rod:
+    category: minecraft
+    question: "Which mob drops blaze rods?"
+    answers: ["blaze", "blazes", "a blaze"]
+  smelt-sand:
+    category: minecraft
+    question: "What do you get when you smelt sand?"
+    answers: ["glass"]
+  golden-apple:
+    category: minecraft
+    question: "Which metal is used to craft a golden apple?"
+    answers: ["gold", "gold ingots", "gold ingot"]
+  villager-currency:
+    category: minecraft
+    question: "What do villagers trade with?"
+    answers: ["emeralds", "emerald"]
+  elytra:
+    category: minecraft
+    question: "Which item lets you glide through the air?"
+    answers: ["elytra", "an elytra"]
+  days-in-week:
+    category: general
+    question: "How many days are there in a week?"
+    answers: ["7", "seven"]
+  planet-red:
+    category: general
+    question: "Which planet is known as the Red Planet?"
+    answers: ["mars"]
+  rainbow-colours:
+    category: general
+    question: "How many colours are in a rainbow?"
+    answers: ["7", "seven"]
+  largest-ocean:
+    category: general
+    question: "What is the largest ocean on Earth?"
+    answers: ["pacific", "the pacific", "pacific ocean", "the pacific ocean"]
+  frozen-water:
+    category: general
+    question: "What is frozen water called?"
+    answers: ["ice"]
+  spider-legs:
+    category: general
+    question: "How many legs does a spider have?"
+    answers: ["8", "eight"]
+  minutes-hour:
+    category: general
+    question: "How many minutes are in an hour?"
+    answers: ["60", "sixty"]
+  dozen:
+    category: math
+    question: "How many is a dozen?"
+    answers: ["12", "twelve"]
+  half-hundred:
+    category: math
+    question: "What is half of 100?"
+    answers: ["50", "fifty"]

@@ -353,7 +353,7 @@ rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "level Tester" "
     "announcements list" "announcements toggle tips" "announcements list" "announcements toggle tips" \
     "announcements preview discord 2" "announcements broadcast discord 2" "announcements next" \
     "announcements broadcast nope" "announcements broadcast rules 7" "announcements reload" \
-    "challenge" "challenge status" "challenge start jump" "challenge start oak-logs" "challenge stop" \
+    "challenge" "challenge status" "challenge start ender-dragon" "challenge start mine-stone" "challenge stop" \
     "challenge start nope" "challenge reload" \
     "rank tag add Tester bt" "rank tag add Tester bt" "rank tag add Tester nope" "rank tag list Tester" "rank tag list" \
     "rank view Tester"
@@ -852,17 +852,17 @@ check "grep -q 'Reloaded 3 announcements' '$OUT4'" "/announcements reload"
 check "cmp -s plugins/PHUWMC/announcements.yml '$ROOT/src/main/resources/announcements.yml'" "toggling twice leaves announcements.yml exactly as it was (only the enabled: line is ever changed)"
 check "grep -q 'last-sent' plugins/PHUWMC/data/announcements.yml" "the schedule is saved for restarts"
 
-# Random challenges. Nobody is online, so the automatic clock does not open one; /challenge start does.
+# Chat challenges. Nobody is online, so the automatic clock does not ask one; /challenge start does.
 check "[ -f plugins/PHUWMC/challenges.yml ]" "challenges.yml is created"
-check "grep -q 'Challenges: 7 on' '$LOG'" "the 7 default challenges are on"
-check "grep -q 'No challenge right now' '$OUT4'" "/challenge status while none is running"
-check "grep -q 'Started jump: jump 20 times' '$OUT4'" "/challenge start jump announces the objective"
-check "grep -q 'A challenge is already running' '$OUT4'" "a second start is refused while one is open"
-check "grep -q 'Stopped jump' '$OUT4' && grep -q \"Stopped 'jump' with no winner\" '$LOG'" "/challenge stop ends it with no winner"
-check "grep -q \"There's no challenge called\" '$OUT4'" "an unknown challenge id is explained"
-check "grep -q 'Reloaded 7 challenges' '$OUT4'" "/challenge reload"
+check "grep -q 'Challenges: 24 question(s) on, and made-up sums' '$LOG'" "the 24 default questions and the made-up sums are on"
+check "grep -q 'No challenge right now' '$OUT4'" "/challenge status while none is open"
+check "grep -q 'Asked ender-dragon: Which dimension is the Ender Dragon in?' '$OUT4'" "/challenge start <name> asks that question"
+check "grep -q 'A challenge is already open' '$OUT4'" "a second start is refused while one is open"
+check "grep -q 'Stopped ender-dragon' '$OUT4' && grep -q \"Stopped 'ender-dragon' with no winner\" '$LOG'" "/challenge stop ends it with no winner"
+check "grep -q \"There's no question called\" '$OUT4'" "an unknown question name is explained"
+check "grep -q 'Reloaded 25 challenge question(s)' '$OUT4'" "/challenge reload"
 check "grep -q \"\\[Announcements\\] 'challenge'\" '$LOG'" "challenge lines go out through the announcements module"
-check "grep -q \"\\[Challenges\\] Started 'jump'\" '$LOG'" "starting a challenge is logged"
+check "grep -q \"\\[Challenges\\] Asked 'ender-dragon'\" '$LOG'" "asking a question is logged"
 
 # Next to FancyNpcs and PlaceholderAPI.
 check "grep -q 'Enabling FancyNpcs' '$LOG' && ! grep -qi 'Error occurred while enabling FancyNpcs\\|Could not load .*FancyNpcs' '$LOG'" "FancyNpcs starts on the same server as PHUWMC"

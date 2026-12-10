@@ -10,25 +10,29 @@ import com.phuwmc.core.core.ReloadResult;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.economy.EconomyModule;
 import com.phuwmc.core.levels.Progression;
-import net.kyori.adventure.bossbar.BossBar;
+import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 
 /**
- * Random event challenges. The clock is the announcements module's once-a-second task.
- * One challenge is open at a time. The first eligible player to finish it is paid once,
- * through the same coin and XP path as the other rewards.
+ * Chat challenges. At random intervals a question is asked in chat (a written one from
+ * challenges.yml, or a made-up sum); the first eligible player to type a correct answer in chat
+ * wins and is paid once, through the same coin and XP path as the other rewards. The clock is
+ * the announcements module's once-a-second task. One question is open at a time.
  */
 public final class ChallengesModule extends Module {
 
@@ -41,24 +45,61 @@ public final class ChallengesModule extends Module {
     private volatile ChallengeSettings settings;
     private volatile Running active;
     /** One bar per viewer, so the coin glyph matches whether that player has the pack. */
-    private final Map<UUID, BossBar> bars = new HashMap<>();
-    private ChallengeListener gameplay;
-
     public ChallengesModule(PHUWMCCore plugin) {
         super(plugin, "challenges");
         this.file = new ConfigFile(plugin, "challenges.yml");
     }
 
+    /** The question that is open now. */
     static final class Running {
-        final String eventId;
-        final Objectives.Objective objective;
-        final ChallengeProgress progress = new ChallengeProgress();
+        final String eventId = UUID.randomUUID().toString();
+        final String id;
+        final String question;
+        final Set<String> answers;
+        final String shown;
         final long endsAt;
+        /** Set once, by the first correct answer (or when it ends): nobody can win it after that. */
+        final java.util.concurrent.atomic.AtomicBoolean closed = new java.util.concurrent.atomic.AtomicBoolean();
 
-        Running(String eventId, Objectives.Objective objective, long endsAt) {
-            this.eventId = eventId;
-            this.objective = objective;
+        Running(String id, String question, Set<String> answers, String shown, long endsAt) {
+            this.id = id;
+            this.question = question;
+            this.answers = answers;
+            this.shown = shown;
             this.endsAt = endsAt;
+        }
+    }
+
+    /** Reads chat for the answer, and tells someone who joins that a question is open. */
+    private final class ChatListener implements Listener {
+
+        // Async: only compares text and flips the flag; the win itself runs on the server thread.
+        // A cancelled message (a muted player, the spam filter) is not an answer.
+        @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+        public void onChat(AsyncChatEvent event) {
+            Running running = active;
+            if (running == null || running.closed.get()) {
+                return;
+            }
+            String said = PlainTextComponentSerializer.plainText().serialize(event.message());
+            if (!Answers.correct(said, running.answers)) {
+                return;
+            }
+            Player player = event.getPlayer();
+            if (!eligible(player) || !running.closed.compareAndSet(false, true)) {
+                return;
+            }
+            plugin.sync(() -> win(player, running));
+        }
+
+        @EventHandler
+        public void onJoin(PlayerJoinEvent event) {
+            Player player = event.getPlayer();
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (player.isOnline()) {
+                    remind(player);
+                }
+            }, 60L);
         }
     }
 
@@ -69,11 +110,12 @@ public final class ChallengesModule extends Module {
                     + " The challenges module is OFF.");
             return ReloadResult.FAILED;
         }
+        ChallengesUpgrade.addQuestions(plugin, file);
         ReloadResult result = apply(true);
         if (result == ReloadResult.FAILED) {
             return result;
         }
-        listen(gameplay = new ChallengeListener(this));
+        listen(new ChatListener());
         AnnouncementsModule announcements = plugin.announcements();
         if (announcements != null) {
             announcements.addRider(rider);
@@ -82,7 +124,7 @@ public final class ChallengesModule extends Module {
         }
         plugin.placeholders().register("challenge", p -> {
             Running running = active;
-            return running == null ? "" : running.objective.label();
+            return running == null ? "" : running.question;
         });
         plugin.placeholders().register("challenge_time", p -> {
             Running running = active;
@@ -102,9 +144,7 @@ public final class ChallengesModule extends Module {
         if (announcements != null) {
             announcements.removeRider(rider);
         }
-        hideBar();
         active = null;
-        resetRound();
         plugin.placeholders().unregister("challenge");
         plugin.placeholders().unregister("challenge_time");
     }
@@ -118,7 +158,8 @@ public final class ChallengesModule extends Module {
         if (first || !clock.running()) {
             clock.arm(System.currentTimeMillis(), settings.startDelayMs());
         }
-        plugin.getLogger().info("Challenges: " + settings.enabledChallenges().size() + " on.");
+        plugin.getLogger().info("Challenges: " + settings.enabledQuestions().size() + " question(s) on"
+                + (settings.math().enabled() && settings.math().weight() > 0 ? ", and made-up sums." : "."));
         return loaded.result();
     }
 
@@ -131,7 +172,9 @@ public final class ChallengesModule extends Module {
     }
 
     List<String> ids() {
-        return settings.challenges().stream().map(ChallengeSettings.Def::id).toList();
+        List<String> ids = new java.util.ArrayList<>(settings.questions().stream().map(ChallengeSettings.Question::id).toList());
+        ids.add("math");
+        return ids;
     }
 
     // ---- Clock ------------------------------------------------------------------------------
@@ -149,11 +192,10 @@ public final class ChallengesModule extends Module {
         if (current == null) {
             return;
         }
-        refreshBar(now);
-        boolean canStart = current.enabled() && !current.enabledChallenges().isEmpty() && eligibleCount() >= current.minPlayers();
+        boolean canStart = current.enabled() && current.pool() > 0 && eligibleCount() >= current.minPlayers();
         ChallengeClock.Action action = clock.tick(now, canStart, current.durationMs(), this::gapAfter);
         if (action == ChallengeClock.Action.START) {
-            if (!open(pick(current.enabledChallenges()), clock.endsAt())) {
+            if (!open(pick(current), now, false)) {
                 clock.end(now, gapAfter());
             }
         } else if (action == ChallengeClock.Action.EXPIRE) {
@@ -166,41 +208,67 @@ public final class ChallengesModule extends Module {
         return current.cooldownMs() + ChallengeClock.between(current.minIntervalMs(), current.maxIntervalMs(), ThreadLocalRandom.current());
     }
 
+    /** A written question, or a freshly made-up sum for the id "math". */
+    private Running make(ChallengeSettings.Question q, long now) {
+        ChallengeSettings current = settings;
+        if (q == null) {
+            return null;
+        }
+        if (q == MATH) {
+            MathQuestions.Sum sum = MathQuestions.make(current.math(), ThreadLocalRandom.current());
+            String text = raw("challenges.math-question").replace("%a%", String.valueOf(sum.a()))
+                    .replace("%b%", String.valueOf(sum.b())).replace("%op%", sum.symbol());
+            if (text.isEmpty()) {
+                text = "What is " + sum.a() + " " + sum.symbol() + " " + sum.b() + "?";
+            }
+            String answer = String.valueOf(sum.answer());
+            return new Running("math", text, Set.of(answer), answer, now + current.durationMs());
+        }
+        return new Running(q.id(), q.text(), q.answers(), q.shown(), now + (q.timeMs() > 0 ? q.timeMs() : current.durationMs()));
+    }
+
+    /** Stands for "make up a sum" where a question is picked. */
+    private static final ChallengeSettings.Question MATH = new ChallengeSettings.Question("math", true, "math", 0, "", Set.of(), "", 0);
+
     /** @return false when there was nothing to open */
-    private boolean open(ChallengeSettings.Def def, long endsAt) {
-        if (def == null || active != null) {
+    private boolean open(ChallengeSettings.Question q, long now, boolean forced) {
+        if (q == null || active != null) {
             return false;
         }
-        int count = def.minCount();
-        if (def.maxCount() > def.minCount()) {
-            count += ThreadLocalRandom.current().nextInt(def.maxCount() - def.minCount() + 1);
+        Running running = make(q, now);
+        if (running == null) {
+            return false;
         }
-        Objectives.Objective objective = new Objectives.Objective(def.id(), def.type(),
-                ChallengeText.label(def.type(), count, def.targets(), templates()), count, def.targets());
-        resetRound();
-        active = new Running(UUID.randomUUID().toString(), objective, endsAt);
-        plugin.getLogger().info("[Challenges] Started '" + def.id() + "': " + objective.label());
-        announce("challenges.started", objective.label(), null,
-                Placeholder.unparsed("time", ChallengeText.clock(Math.max(0, endsAt - System.currentTimeMillis()))),
-                Placeholder.unparsed("id", def.id()));
-        refreshBar(System.currentTimeMillis());
+        // A question with its own time limit ends when that runs out, not at the general one.
+        clock.forceStart(now, running.endsAt - now);
+        active = running;
+        plugin.getLogger().info("[Challenges] Asked '" + running.id + "': " + running.question);
+        announce("challenges.question", running.question, null,
+                Placeholder.unparsed("time", ChallengeText.clock(Math.max(0, running.endsAt - System.currentTimeMillis()))),
+                Placeholder.unparsed("id", running.id));
         return true;
     }
 
-    private static ChallengeSettings.Def pick(List<ChallengeSettings.Def> enabled) {
-        int total = 0;
-        for (ChallengeSettings.Def def : enabled) {
-            total += Math.max(0, def.weight());
+    /** One of the questions that are on, by weight; made-up sums take part with math.weight. */
+    private static ChallengeSettings.Question pick(ChallengeSettings current) {
+        List<ChallengeSettings.Question> enabled = current.enabledQuestions();
+        int mathWeight = current.math().enabled() ? Math.max(0, current.math().weight()) : 0;
+        int total = mathWeight;
+        for (ChallengeSettings.Question q : enabled) {
+            total += Math.max(0, q.weight());
         }
-        if (total <= 0 || enabled.isEmpty()) {
+        if (total <= 0) {
             return null;
         }
         int roll = ThreadLocalRandom.current().nextInt(total);
-        int cursor = 0;
-        for (ChallengeSettings.Def def : enabled) {
-            cursor += Math.max(0, def.weight());
+        if (roll < mathWeight) {
+            return MATH;
+        }
+        int cursor = mathWeight;
+        for (ChallengeSettings.Question q : enabled) {
+            cursor += Math.max(0, q.weight());
             if (roll < cursor) {
-                return def;
+                return q;
             }
         }
         return enabled.getLast();
@@ -208,48 +276,22 @@ public final class ChallengesModule extends Module {
 
     private void timeout() {
         Running running = active;
-        if (running == null || running.progress.closed()) {
+        if (running == null || !running.closed.compareAndSet(false, true)) {
             return;
         }
         active = null;
-        hideBar();
-        resetRound();
-        plugin.getLogger().info("[Challenges] Ended '" + running.objective.id() + "' with no winner.");
-        announce("challenges.nobody", running.objective.label(), null);
+        plugin.getLogger().info("[Challenges] '" + running.id + "' ended with no correct answer.");
+        announce("challenges.timeout", running.question, null, Placeholder.unparsed("answer", running.shown));
     }
 
     // ---- Play -------------------------------------------------------------------------------
-
-    /** A game event that might move the open challenge forward. Ignored unless this player can compete. */
-    void offer(Player player, Objectives.Signal signal) {
-        if (player == null || signal == null || !eligible(player)) {
-            return;
-        }
-        Running running = active;
-        if (running == null) {
-            return;
-        }
-        double amount = Objectives.progress(running.objective, signal);
-        if (amount <= 0) {
-            return;
-        }
-        UUID id = player.getUniqueId();
-        double before = running.progress.score(id);
-        switch (running.progress.add(id, amount, running.objective.goal())) {
-            case ADVANCED -> actionBar(player, running, before);
-            case WON -> win(player, running);
-            case IGNORED -> {
-                // already won, or nothing to add
-            }
-        }
-    }
 
     void remind(Player player) {
         Running running = active;
         if (running == null || player == null) {
             return;
         }
-        String text = ChallengeText.splice(raw("challenges.joined"), running.objective.label(), null);
+        String text = ChallengeText.splice(raw("challenges.question-open"), running.question, null);
         if (text.isEmpty()) {
             return;
         }
@@ -257,13 +299,12 @@ public final class ChallengesModule extends Module {
                 Placeholder.unparsed("time", ChallengeText.clock(Math.max(0, running.endsAt - System.currentTimeMillis())))));
     }
 
+    /** The first correct answer. Called once per question (the closed flag was won by this player). */
     private void win(Player player, Running running) {
         if (active != running) {
             return;
         }
         active = null;
-        hideBar();
-        resetRound();
         clock.end(System.currentTimeMillis(), gapAfter());
         RewardPool.Roll roll = RewardPool.pick(settings.rewards(), ThreadLocalRandom.current());
         long bonusCoins = roll != null && roll.entry().kind() == RewardPool.Kind.COINS ? roll.amount() : 0;
@@ -274,8 +315,8 @@ public final class ChallengesModule extends Module {
         Progression.Context ctx = plugin.rewardContext();
         String name = player.getName();
         UUID id = player.getUniqueId();
-        String objective = running.objective.label();
-        String challengeId = running.objective.id();
+        String objective = running.question;
+        String challengeId = running.id;
         long guaranteed = settings.guaranteedXp();
         plugin.database().transaction(c -> ChallengeRewards.pay(c, id, running.eventId, guaranteed, bonusCoins, bonusXp, ctx))
                 .whenComplete((result, error) -> plugin.sync(() ->
@@ -305,7 +346,7 @@ public final class ChallengesModule extends Module {
         String reward = rewardSentence(result, bonusXp, commandBonus, customReward, shownAmount);
         plugin.getLogger().info("[Challenges] " + name + " won '" + challengeId + "' (" + objective + "): "
                 + ChallengeText.plainReward(result.xp(), result.coins(), commandBonus));
-        announce("challenges.winner", objective, reward, Placeholder.unparsed("player", name));
+        announce("challenges.correct", objective, reward, Placeholder.unparsed("player", name));
         if (commandBonus) {
             String safeName = name.replace('\n', ' ').replace('\r', ' ');
             String cmd = command.replace("%player%", safeName)
@@ -401,83 +442,6 @@ public final class ChallengesModule extends Module {
                 + (plain.length() > 120 ? plain.substring(0, 117) + "..." : plain));
     }
 
-    private void actionBar(Player player, Running running, double before) {
-        if (!settings.actionBar()) {
-            return;
-        }
-        double now = running.progress.score(player.getUniqueId());
-        double goal = running.objective.goal();
-        if (running.objective.type().equals("travel") && (int) now / 10 == (int) before / 10 && now + 0.01 < goal) {
-            return;
-        }
-        String text = ChallengeText.splice(raw("challenges.progress"), running.objective.label(), null);
-        if (text.isEmpty()) {
-            return;
-        }
-        com.phuwmc.core.core.ActionBars.send(player, Text.parse(text, plugin.packLoaded(player),
-                Placeholder.unparsed("progress", String.valueOf((int) Math.floor(now))),
-                Placeholder.unparsed("goal", String.valueOf((int) Math.round(goal)))));
-    }
-
-    private void refreshBar(long now) {
-        Running running = active;
-        ChallengeSettings current = settings;
-        if (running == null || current == null || !current.bossBar()) {
-            hideBar();
-            return;
-        }
-        long left = Math.max(0, running.endsAt - now);
-        long total = Math.max(1, current.durationMs());
-        float progress = (float) Math.min(1.0, Math.max(0.0, left / (double) total));
-        String title = ChallengeText.splice(raw("challenges.bossbar"), running.objective.label(), null);
-        String time = ChallengeText.clock(left);
-        java.util.Set<UUID> online = new java.util.HashSet<>();
-        for (Player player : plugin.getServer().getOnlinePlayers()) {
-            online.add(player.getUniqueId());
-            BossBar bar = bars.computeIfAbsent(player.getUniqueId(),
-                    id -> BossBar.bossBar(Component.empty(), 1f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS));
-            bar.progress(progress);
-            bar.name(Text.parse(title, plugin.packLoaded(player), Placeholder.unparsed("time", time)));
-            player.showBossBar(bar);
-        }
-        bars.entrySet().removeIf(entry -> {
-            if (online.contains(entry.getKey())) {
-                return false;
-            }
-            Player gone = plugin.getServer().getPlayer(entry.getKey());
-            if (gone != null) {
-                gone.hideBossBar(entry.getValue());
-            }
-            return true;
-        });
-    }
-
-    private void hideBar() {
-        for (Map.Entry<UUID, BossBar> entry : bars.entrySet()) {
-            Player player = plugin.getServer().getPlayer(entry.getKey());
-            if (player != null) {
-                player.hideBossBar(entry.getValue());
-            }
-        }
-        bars.clear();
-    }
-
-    private Map<String, String> templates() {
-        Map<String, String> out = new HashMap<>();
-        for (String key : List.of("objective-jump", "objective-jump-one", "objective-break", "objective-kill-one",
-                "objective-kill-hostile", "objective-kill", "objective-craft", "objective-collect",
-                "objective-fish-one", "objective-fish-item", "objective-fish", "objective-travel", "objective-travel-one")) {
-            out.put(key, raw("challenges." + key));
-        }
-        return out;
-    }
-
-    private void resetRound() {
-        if (gameplay != null) {
-            gameplay.reset();
-        }
-    }
-
     private String raw(String key) {
         String text = plugin.messages().raw(key);
         return text.startsWith("<red>Missing message:") ? "" : text;
@@ -490,15 +454,9 @@ public final class ChallengesModule extends Module {
         ChallengeSettings current = settings;
         Running running = active;
         if (running != null) {
-            String progress = "-";
-            if (sender instanceof Player player) {
-                progress = String.valueOf((int) Math.floor(running.progress.score(player.getUniqueId())));
-            }
             boolean pack = sender instanceof Player player && plugin.packLoaded(player);
             sender.sendMessage(plugin.messages().render("default",
-                    ChallengeText.splice(raw("challenges.status-active"), running.objective.label(), null), pack,
-                    Placeholder.unparsed("progress", progress),
-                    Placeholder.unparsed("goal", String.valueOf((int) Math.round(running.objective.goal()))),
+                    ChallengeText.splice(raw("challenges.status-question"), running.question, null), pack,
                     Placeholder.unparsed("time", ChallengeText.clock(Math.max(0, running.endsAt - System.currentTimeMillis())))));
             return;
         }
@@ -523,18 +481,18 @@ public final class ChallengesModule extends Module {
             return;
         }
         if (active != null) {
-            messages.send(sender, "challenges.already", Placeholder.unparsed("id", active.objective.id()));
+            messages.send(sender, "challenges.already", Placeholder.unparsed("id", active.id));
             return;
         }
-        ChallengeSettings.Def def;
+        ChallengeSettings.Question def;
         if (id == null || id.isBlank()) {
-            def = pick(settings.enabledChallenges());
+            def = pick(settings);
             if (def == null) {
                 messages.send(sender, "challenges.none-enabled");
                 return;
             }
         } else {
-            def = settings.byId(id);
+            def = id.equalsIgnoreCase("math") ? MATH : settings.byId(id);
             if (def == null) {
                 messages.send(sender, "challenges.unknown", Placeholder.unparsed("id", id),
                         Placeholder.unparsed("ids", String.join(", ", ids())));
@@ -542,31 +500,28 @@ public final class ChallengesModule extends Module {
             }
         }
         long now = System.currentTimeMillis();
-        clock.forceStart(now, settings.durationMs());
-        if (!open(def, clock.endsAt())) {
+        if (!open(def, now, true)) {
             messages.send(sender, "challenges.already", Placeholder.unparsed("id", def.id()));
             return;
         }
         boolean pack = sender instanceof Player viewer && plugin.packLoaded(viewer);
         sender.sendMessage(plugin.messages().render("default",
-                ChallengeText.splice(raw("challenges.admin-started"), active.objective.label(), null), pack,
-                Placeholder.unparsed("id", active.objective.id())));
+                ChallengeText.splice(raw("challenges.admin-started"), active.question, null), pack,
+                Placeholder.unparsed("id", active.id)));
     }
 
     void staffStop(CommandSender sender) {
         Messages messages = plugin.messages();
         Running running = active;
-        if (running == null || running.progress.closed()) {
+        if (running == null || !running.closed.compareAndSet(false, true)) {
             messages.send(sender, "challenges.not-active");
             return;
         }
         active = null;
-        hideBar();
-        resetRound();
         clock.end(System.currentTimeMillis(), gapAfter());
-        plugin.getLogger().info("[Challenges] Stopped '" + running.objective.id() + "' with no winner.");
-        announce("challenges.stopped", running.objective.label(), null);
-        messages.send(sender, "challenges.admin-stopped", Placeholder.unparsed("id", running.objective.id()));
+        plugin.getLogger().info("[Challenges] Stopped '" + running.id + "' with no winner.");
+        announce("challenges.question-stopped", running.question, null);
+        messages.send(sender, "challenges.admin-stopped", Placeholder.unparsed("id", running.id));
     }
 
     public static List<CoreCommand> commands(PHUWMCCore plugin, ChallengesModule module) {
