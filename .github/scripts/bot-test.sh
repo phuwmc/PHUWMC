@@ -547,7 +547,8 @@ check("Menu" in (MP.get("backToMain") or {}).get("title", ""), "Back returns to 
 check("Richest" in (MP.get("richest") or {}).get("title", "") and has(MP.get("richest"), "#1") and has(MP.get("richest"), "Artist"), "the coins leaderboard lists real balances (Artist first)")
 check(has(MP.get("settings"), "Now ON") and has(MP.get("sidebarOff"), "Now OFF") and has(MP.get("sidebarOff"), "Click to switch on") and has(MP.get("sidebarOn"), "Now ON"),
       "settings: a click switches the setting, and its picture and switch show ON or OFF")
-check(MP.get("settingsChat") == [], "settings are switched without chat messages: " + str(MP.get("settingsChat"))[:200])
+sc_ = [m for m in MP.get("settingsChat") or [] if "Announcement" not in m and m.strip()]   # the test server's timed announcements can land here
+check(MP.get("settingsChat") is not None and sc_ == [], "settings are switched without chat messages: " + str(sc_)[:200])
 check("Artist" in (MP.get("profileOther") or {}).get("title", "") and has(MP.get("profileOther"), "Message") and not has(MP.get("profileOther"), "Statistics"), "/profile <player> shows that player, with the buttons for someone else")
 check(has(MP.get("profileSelf"), "Statistics") and not has(MP.get("profileSelf"), "Message"), "your own profile has your buttons, not Message or Pay")
 check("Statistics" in (MP.get("stats") or {}).get("title", "") and has(MP.get("stats"), "Deaths"), "the statistics menu opens from the profile")
