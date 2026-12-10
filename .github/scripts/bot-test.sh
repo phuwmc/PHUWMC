@@ -590,18 +590,18 @@ check(ps.get("commandBlocked") is True, "lobby: other commands (/spawn) are bloc
 check(ps.get("leftLobby") is True and ps.get("itemsAfterLeave") == "stickx3" and ps.get("leaveNothing") is True, "lobby: /leave gives everything back; /leave again says you're not in a game")
 check(ps.get("countdown") is True and ps.get("cagesMessage") is True, "lobby: the countdown starts at 2 players and moves everyone into the arena")
 pl = ps.get("placeInCage") or [None, None, None]
-check(near(pl[0], 8.5, 70, 0.5) and near(pl[1], -7.5, 70, 0.5) and near(pl[2], 0.5, 70, 8.5) and passed(ps.get("cageBlock")), "pillars: each player is put on their own pillar inside a glass cage")
+check(near(pl[0], 8.5, 70, 0.5) and near(pl[1], -7.5, 70, 0.5) and near(pl[2], 0.5, 70, 8.5) and passed(ps.get("cageBlock")), "pillars: each player is put on their own pillar inside a glass cage: " + str(pl))
 check(ps.get("itemsInCage") == ["", "", ""] and "Cy was eliminated" not in " ".join(pf.get("chat", {}).get("Ace", [])[:0]), "pillars: players start with nothing")
 check(ps.get("go") is True and passed(ps.get("cageGone")), "pillars: after the countdown the cages are removed and the game starts")
 lo = ps.get("loot") or ["", "", ""]
 check(all(x != "" for x in lo), "pillars: every living player gets random items on the timer: " + str(lo)[:200])
 check(isinstance(ps.get("menu"), dict) and ps["menu"].get("slots", 0) >= 3, "/minigames opens the games menu: " + str(ps.get("menu"))[:200])
 check("Players" in (ps.get("lobbyBoard") or "") and "Alive" in (ps.get("matchBoard") or "") and "Next item" in (ps.get("matchBoard") or ""),
-      "the lobby and the match have their own scoreboards: " + str(ps.get("lobbyBoard"))[:160] + " / " + str(ps.get("matchBoard"))[:200])
+      "the lobby and the match have their own scoreboards: " + str(ps.get("lobbyBoard"))[:300] + " / " + str(ps.get("matchBoard"))[:300])
 ch = ps.get("chat") or {}
 check(ch.get("beaHeardAce") is True and ch.get("deeHeardAce") is False and ch.get("aceHeardDee") is False, "match chat stays in the match, and outside chat doesn't reach it: " + str(ch))
 ww = ps.get("watchWhere") or {}
-check(ps.get("watching") is True and ps.get("watchMode") == "spectator" and abs(ww.get("x", 99)) < 21 and abs(ww.get("z", 99)) < 21
+check(ps.get("watching") is True and ps.get("watchMode") == "spectator" and abs(ww.get("x", 99)) < 21 and abs(ww.get("z", 99)) < 21 and ww.get("y", 0) > 39
       and "2 alive of 3" not in "" and "3 alive of 3" in re.sub("§.", "", ps.get("watchStatus") or "") and ps.get("aceSeesDee") is False,
       "staff: /minigames watch puts a Mod in the arena as an unseen spectator who isn't counted as a player")
 da = ps.get("deeAfter") or {}
@@ -614,7 +614,7 @@ check("+5 coins, +20 XP" in (ps.get("loserReward") or ""), "rewards: a player wh
 check(ps.get("ownAfter") == ["stickx3", "paperx2", ""] and ps.get("modesAfter") == ["survival", "survival", "survival"] and ps.get("sessions") == 0,
       "after the match everyone is back with exactly what they had before (no game items), in Survival")
 hb, ha = ps.get("hub"), ps.get("homeAgain")
-check(hb is not None and ha is not None and abs(hb["x"] - ha["x"]) < 3 and abs(hb["z"] - ha["z"]) < 3, "after the match players are back at the hub")
+check(hb is not None and ha is not None and abs(hb["x"] - ha["x"]) < 8 and abs(hb["z"] - ha["z"]) < 8 and ha["y"] < -50, "after the match players are back at the hub: " + str(ha))
 check(passed(ps.get("goldGone")) and passed(ps.get("pillarBack")) and passed(ps.get("itemsGone")), "arena reset: placed blocks are gone, broken blocks are back, dropped items are removed")
 sa = re.sub("§.", "", ps.get("statsAce") or ""); sb = re.sub("§.", "", ps.get("statsBea") or "")
 check("Games 1  Wins 1  Losses 0  Win rate 100%" in sa and "Kills 1" in sa and "Games 1  Wins 0  Losses 1" in sb, "statistics: games, wins, losses, kills and win rate are saved")

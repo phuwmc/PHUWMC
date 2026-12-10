@@ -69,7 +69,7 @@ final class MatchListener implements Listener {
                 Runtime.Lobby lobby = rt.lobbyOf(p.getUniqueId());
                 var waiting = m.waitingPlace(lobby.game);
                 Location to = waiting == null ? null : waiting.location();
-                p.teleportAsync(to != null ? to : m.hubFor(p), PlayerTeleportEvent.TeleportCause.PLUGIN);
+                m.move(p, to != null ? to : m.hubFor(p));
             }
             return;
         }
@@ -83,7 +83,7 @@ final class MatchListener implements Listener {
                 // Fell out before the start (a broken cage): back to their place.
                 var pillar = match.arena().points("pillar").get(match.places().get(p.getUniqueId()));
                 if (pillar != null && pillar.location() != null) {
-                    p.teleportAsync(pillar.location(), PlayerTeleportEvent.TeleportCause.PLUGIN);
+                    m.move(p, pillar.location());
                 }
             }
             return;
@@ -144,7 +144,7 @@ final class MatchListener implements Listener {
         } else if (match.state() == MatchState.STARTING) {
             var pillar = a.points("pillar").get(match.places().get(p.getUniqueId()));
             if (pillar != null && pillar.location() != null) {
-                p.teleportAsync(pillar.location(), PlayerTeleportEvent.TeleportCause.PLUGIN);
+                m.move(p, pillar.location());
             }
         }
     }

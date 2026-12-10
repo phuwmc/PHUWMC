@@ -209,7 +209,7 @@ final class Runtime {
         watching.put(staff.getUniqueId(), new Object[]{match, wasVanished});
         com.phuwmc.core.minigames.framework.Sessions.clean(staff);
         staff.setGameMode(org.bukkit.GameMode.SPECTATOR);
-        staff.teleportAsync(match.centre(), PlayerTeleportEvent.TeleportCause.PLUGIN);
+        m.move(staff, match.centre());
         board(staff);
         plugin.messages().send(staff, "minigames.watching", Placeholder.unparsed("arena", match.arena().name()));
         plugin.getLogger().info("[Minigames] " + staff.getName() + " is watching the match in " + match.arena().name() + " (vanished).");
@@ -359,7 +359,7 @@ final class Runtime {
         board(p);
         Pos waiting = m.waitingPlace(type.id());
         Location to = waiting == null ? null : waiting.location();
-        p.teleportAsync(to != null ? to : m.hubFor(p), PlayerTeleportEvent.TeleportCause.PLUGIN);
+        m.move(p, to != null ? to : m.hubFor(p));
         for (UUID id : lobby.players) {
             Player other = Bukkit.getPlayer(id);
             if (other != null) {
@@ -436,7 +436,7 @@ final class Runtime {
             plugin.hud().override(p.getUniqueId(), null, List.of(), List.of());
         }
         p.setFallDistance(0f);
-        p.teleportAsync(m.hubFor(p), PlayerTeleportEvent.TeleportCause.PLUGIN).thenRun(() -> {
+        m.move(p, m.hubFor(p)).thenRun(() -> {
             if (p.isOnline() && plugin.inventories() != null && plugin.inventories().isEnabled()) {
                 plugin.inventories().sync(p);
             }
@@ -700,6 +700,7 @@ final class Runtime {
             Player p = Bukkit.getPlayer(id);
             if (p != null) {
                 m.sessions().end(p);
+                p.eject();
                 p.teleport(m.hubFor(p));
             }
         }
@@ -707,6 +708,7 @@ final class Runtime {
             Player p = Bukkit.getPlayer(id);
             if (p != null) {
                 m.sessions().end(p);
+                p.eject();
                 p.teleport(m.hubFor(p));
             }
         }

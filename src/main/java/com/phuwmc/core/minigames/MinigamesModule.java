@@ -51,6 +51,26 @@ public final class MinigamesModule extends Module implements Listener {
 
     public static final String USE = "phuwmc.minigames", MOD = "phuwmc.minigames.mod", ADMIN = "phuwmc.minigames.admin";
 
+    /**
+     * Moves a player for a game. Anything riding the player (their name tag) is let go first,
+     * because a player who is being ridden can't be sent to another world.
+     */
+    public java.util.concurrent.CompletableFuture<Boolean> move(Player p, Location to) {
+        if (to == null || to.getWorld() == null) {
+            plugin.getLogger().warning("[Minigames] " + p.getName() + " could not be moved: the destination's world is not loaded.");
+            return java.util.concurrent.CompletableFuture.completedFuture(false);
+        }
+        p.leaveVehicle();
+        p.eject();
+        return p.teleportAsync(to, PlayerTeleportEvent.TeleportCause.PLUGIN).thenApply(ok -> {
+            if (!ok) {
+                plugin.getLogger().warning("[Minigames] " + p.getName() + " could not be moved to " + to.getWorld().getName()
+                        + " " + to.getBlockX() + " " + to.getBlockY() + " " + to.getBlockZ() + ": the teleport was refused.");
+            }
+            return ok;
+        });
+    }
+
     public record Settings(Map<String, GameInfo> games, int lobbyCountdown, int fullCountdown, int endSeconds,
                            int resetBlocksPerTick, java.util.Set<String> allowedCommands, boolean separateChat,
                            String chatFormat, List<String> lobbyBoardTitle, List<String> lobbyBoardLines) {
@@ -476,7 +496,7 @@ public final class MinigamesModule extends Module implements Listener {
         }
         if (sessions.end(p) != null) {
             // Then the hub; if that is in another inventory group, the inventories module swaps on arrival.
-            p.teleportAsync(hubFor(p), PlayerTeleportEvent.TeleportCause.PLUGIN).thenRun(() -> {
+            move(p, hubFor(p)).thenRun(() -> {
                 if (p.isOnline() && plugin.inventories() != null && plugin.inventories().isEnabled()) {
                     plugin.inventories().sync(p);
                 }
@@ -581,6 +601,8 @@ public final class MinigamesModule extends Module implements Listener {
                 case "hub" -> {
                     Player p = requirePlayer(sender);
                     if (p != null && !m.runtime.leave(p, true)) {
+                        p.eject();
+                        p.eject();
                         p.teleportAsync(m.hubFor(p), PlayerTeleportEvent.TeleportCause.COMMAND);
                     }
                 }
@@ -1088,6 +1110,8 @@ public final class MinigamesModule extends Module implements Listener {
                         say(sender, "error", "Usage: <white>/minigames world tp <name></white>. Minigames worlds: " + m.worlds);
                         return;
                     }
+                    p.eject();
+                    p.eject();
                     p.teleportAsync(new Location(w, 0.5, 65, 0.5), PlayerTeleportEvent.TeleportCause.COMMAND);
                 }
                 default -> say(sender, "info", "Minigames worlds: <white>" + (m.worlds.isEmpty() ? "none yet (/minigames world create <name>)" : String.join(", ", m.worlds)));

@@ -211,7 +211,7 @@ public abstract class Match {
             for (UUID id : spectators) {
                 Player p = Bukkit.getPlayer(id);
                 if (p != null && !near(p.getLocation(), 12)) {
-                    p.teleportAsync(centre(), PlayerTeleportEvent.TeleportCause.PLUGIN);
+                    minigames.move(p, centre());
                 }
             }
             second();
@@ -262,7 +262,7 @@ public abstract class Match {
         Sessions.clean(p);
         p.setGameMode(GameMode.SPECTATOR);
         if (!near(p.getLocation(), 0)) {
-            p.teleportAsync(centre(), PlayerTeleportEvent.TeleportCause.PLUGIN);
+            minigames.move(p, centre());
         }
     }
 

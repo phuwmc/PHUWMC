@@ -81,6 +81,13 @@ function join(name) {
       if (n === "position" || n === "position_look" || n === "look" || n === "flying") return;
       write(n, data);
     };
+    // The sidebar as sent: objective titles, scores and the teams that carry the lines.
+    bot.boardSeen = [];
+    bot._client.on("packet", (data, meta) => {
+      if (meta.name.startsWith("scoreboard") || meta.name === "teams") {
+        try { bot.boardSeen.push(JSON.stringify(data).slice(0, 600)); } catch (e) { /* not text */ }
+      }
+    });
     bot.once("spawn", () => resolve(bot));
     setTimeout(() => resolve(bot), 20000);
   });
@@ -137,7 +144,7 @@ async function where(name) {
     const [ace, bea, cy, dee] = bots;
     let opened = null;
     ace.on("windowOpen", (w) => { opened = { title: JSON.stringify(w.title).slice(0, 300), slots: w.slots.filter((x) => x).length }; });
-    const board = (b) => { try { return JSON.stringify(Object.values(b.scoreboard.sidebar.itemsMap).map((i) => i.displayName)).replace(/\\u00a7./g, ""); } catch (e) { return "no sidebar: " + e.message; } };
+    const board = (b) => { const t = b.boardSeen.join(" | ").replace(/\u00a7./g, ""); b.boardSeen = []; return t.slice(0, 6000); };
     await sleep(2500);
     for (const n of ["Ace", "Bea", "Cy"]) { await rcon("gamemode survival " + n); await rcon("clear " + n); }
     await rcon("give Ace minecraft:stick 3");

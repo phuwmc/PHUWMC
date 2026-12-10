@@ -69,7 +69,7 @@ public final class PillarsMatch extends Match {
         Pos cage = arena.points("cage").getOrDefault(place, pillar);
         Location at = cage.location();
         buildCage(at);
-        p.teleportAsync(at, PlayerTeleportEvent.TeleportCause.PLUGIN);
+        minigames.move(p, at);
     }
 
     /** A hollow box around the standing spot, only where there is air, so the map itself is never replaced. */
