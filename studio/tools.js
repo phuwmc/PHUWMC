@@ -76,6 +76,19 @@ window.PHUWMC_TOOLS = [
     description: "Write the timed chat announcements with a live chat preview, check them the way the plugin does, and export an announcements.yml ready to reload.",
     tags: ["Chat preview", "MiniMessage", "Checks", "YAML import/export"],
   },
+  {
+    id: "interface-gallery",
+    category: "resource-pack",
+    num: "06",
+    name: "Interface Gallery",
+    icon: "pack",
+    href: "interface-gallery/index.html",
+    status: "ready",
+    summary: "Menu window and the interface overhaul",
+    start: "Browse the textures",
+    description: "See every interface texture PHUWMC adds to the pack: its own menu window, and Minecraft's windows, buttons, tooltips and hotbar in the same slate style. Search them and view them at any size.",
+    tags: ["Menu window", "Containers", "Buttons", "HUD"],
+  },
 ];
 
 /* Links that are not tools but belong in the Studio. */

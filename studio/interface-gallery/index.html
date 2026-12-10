@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interface Gallery · PHUWMC Creator Studio</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../shared/studio.css">
+<style>
+.ig-body { flex: 1; overflow: auto; padding: 20px 24px 40px; }
+.ig-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+.ig-bar input[type=search] { min-height: 34px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--bg-2); color: inherit; font: inherit; min-width: 220px; }
+.ig-bar label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+.ig-group h2 { font-size: 15px; margin: 26px 0 4px; }
+.ig-group p { margin: 0 0 12px; color: var(--muted); }
+.ig-grid { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.ig-item { margin: 0; display: flex; flex-direction: column; gap: 6px; max-width: 100%; }
+.ig-item .frame { background: #1f2a3c; border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; max-width: 100%; }
+.ig-item.light .frame { background: #8fa3bf; }
+.ig-item img { display: block; image-rendering: pixelated; }
+.ig-item figcaption { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; max-width: 360px; }
+.ig-empty { color: var(--muted); padding: 30px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="studio-nav"></aside>
+  <div class="workspace">
+    <header class="topbar" style="padding: 14px 24px 0">
+      <div class="title">
+        <h1>Interface Gallery</h1>
+        <span class="hint" id="igStats"></span>
+      </div>
+    </header>
+    <div class="ig-body">
+      <p class="hint" style="max-width: 760px; margin-top: 0">Every interface texture PHUWMC puts in the resource pack: its own menu window, and Minecraft's windows, buttons, tooltips and hotbar in the same slate style (<code>gui-overhaul</code> in resourcepack.yml). They are made by <code>studio/glyph-art/build.js</code> and <code>studio/gui-overhaul/build.py</code>; this page only shows them.</p>
+      <div class="ig-bar">
+        <input type="search" id="igSearch" placeholder="Search: chest, button, hotbar..." aria-label="Search textures">
+        <label>Size <select id="igZoom" aria-label="Size"><option value="1">1x</option><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option></select></label>
+        <label><input type="checkbox" id="igLight"> Light backdrop</label>
+      </div>
+      <div id="igList"></div>
+    </div>
+  </div>
+</div>
+<script src="../tools.js"></script>
+<script src="../shared/studio.js"></script>
+<script src="../shared/interface-manifest.js"></script>
+<script>
+(function () {
+  "use strict";
+  const S = window.STUDIO, M = window.PHUWMC_INTERFACE || { groups: [] };
+  S.shell({ tool: "interface-gallery" });
+  const list = document.getElementById("igList"), search = document.getElementById("igSearch"), zoom = document.getElementById("igZoom"), light = document.getElementById("igLight");
+  const total = M.groups.reduce((n, g) => n + g.items.length, 0);
+  document.getElementById("igStats").textContent = total + " textures";
+  function draw() {
+    const q = search.value.trim().toLowerCase(), z = Number(zoom.value);
+    list.textContent = "";
+    let shown = 0;
+    for (const g of M.groups) {
+      const items = g.items.filter((it) => !q || it.name.toLowerCase().includes(q) || g.name.toLowerCase().includes(q));
+      if (!items.length) continue;
+      const sec = document.createElement("section");
+      sec.className = "ig-group";
+      const h = document.createElement("h2"); h.textContent = g.name + " (" + items.length + ")";
+      const p = document.createElement("p"); p.textContent = g.about;
+      const grid = document.createElement("div"); grid.className = "ig-grid";
+      for (const it of items) {
+        const fig = document.createElement("figure"); fig.className = "ig-item" + (light.checked ? " light" : "");
+        const frame = document.createElement("div"); frame.className = "frame";
+        const img = document.createElement("img");
+        img.src = "../assets/interface/" + it.file; img.alt = it.name; img.loading = "lazy";
+        img.width = it.w * z; img.height = it.h * z;
+        frame.appendChild(img);
+        const cap = document.createElement("figcaption"); cap.textContent = it.name + " · " + it.w + "×" + it.h;
+        fig.appendChild(frame); fig.appendChild(cap); grid.appendChild(fig);
+        shown++;
+      }
+      sec.appendChild(h); sec.appendChild(p); sec.appendChild(grid); list.appendChild(sec);
+    }
+    if (!shown) { const e = document.createElement("p"); e.className = "ig-empty"; e.textContent = "Nothing matches that search."; list.appendChild(e); }
+  }
+  search.addEventListener("input", draw); zoom.addEventListener("change", draw); light.addEventListener("change", draw);
+  draw();
+})();
+</script>
+</body>
+</html>
