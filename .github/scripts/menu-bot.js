@@ -192,7 +192,13 @@ function finish(bots) {
       const target = plain.players.Artist && plain.players.Artist.entity;
       if (!target) return { missing: "Artist is not in view" };
       const w = nextWindow(plain, 3000);
-      if (right) { try { await plain.activateEntity(target); } catch (e) { return { error: e.message }; } } else plain.attack(target);
+      if (right) {
+        // A right click as a 1.21 client sends it: "interact at" the entity, then "interact", with the main hand.
+        try {
+          plain._client.write("use_entity", { target: target.id, mouse: 2, x: 0, y: 1, z: 0, hand: 0, sneaking: false });
+          plain._client.write("use_entity", { target: target.id, mouse: 0, hand: 0, sneaking: false });
+        } catch (e) { return { error: e.message }; }
+      } else plain.attack(target);
       const win = await w;
       return win ? snapshot(win) : { closed: true };
     };

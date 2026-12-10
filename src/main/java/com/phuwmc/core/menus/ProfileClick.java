@@ -73,8 +73,18 @@ final class ProfileClick implements Listener {
         return before == null || System.currentTimeMillis() - before >= COOLDOWN_MS;
     }
 
-    /** The right click (the default). The event comes once per hand: only the main hand counts. */
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    /** Some clients and protocol versions report a right click on a player only this way. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onRightClickAt(org.bukkit.event.player.PlayerInteractAtEntityEvent event) {
+        onRightClick(event);
+    }
+
+    /**
+     * The right click (the default). The event comes once per hand: only the main hand counts.
+     * It opens even when something has cancelled the click (a protected lobby refuses using
+     * things there): looking at a profile uses nothing.
+     */
+    @EventHandler(priority = EventPriority.HIGH)
     public void onRightClick(org.bukkit.event.player.PlayerInteractEntityEvent event) {
         Settings s = menus.settings().playerClick();
         if (!s.right() || event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND

@@ -62,10 +62,12 @@ final class Podium implements Listener {
             return;
         }
         List<UUID> ids = List.copyOf(players);
+        atResults.addAll(ids);
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             for (UUID id : ids) {
                 org.bukkit.entity.Player p = plugin.getServer().getPlayer(id);
-                if (p == null || m.inAnyGame(id) || !shouldReturn(p.getWorld().equals(results.getWorld()),
+                // Someone who has joined a game since (even one that is over by now) made their own way on.
+                if (!atResults.remove(id) || p == null || m.inAnyGame(id) || !shouldReturn(p.getWorld().equals(results.getWorld()),
                         p.getWorld().equals(results.getWorld()) ? p.getLocation().distance(results) : Double.MAX_VALUE)) {
                     continue;
                 }
@@ -73,6 +75,14 @@ final class Podium implements Listener {
                 plugin.messages().send(p, "minigames.results-over");
             }
         }, seconds * 20L);
+    }
+
+    /** Players brought to a results area who haven't joined anything since. */
+    private final java.util.Set<UUID> atResults = new java.util.HashSet<>();
+
+    /** The player has joined a game (or left the server): they are no longer waiting at a results area. */
+    void forget(UUID id) {
+        atResults.remove(id);
     }
 
     static boolean shouldReturn(boolean sameWorld, double distance) {

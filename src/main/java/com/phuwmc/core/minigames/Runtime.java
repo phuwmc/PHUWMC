@@ -359,6 +359,7 @@ final class Runtime {
         }
         lobby.players.add(p.getUniqueId());
         inLobby.put(p.getUniqueId(), lobby);
+        m.podium().forget(p.getUniqueId());
         board(p);
         Pos waiting = m.waitingPlace(type.id());
         Location to = waiting == null ? null : waiting.location();
