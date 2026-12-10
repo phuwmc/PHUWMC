@@ -60,6 +60,9 @@ final class Runtime {
     // Read by the chat event, which runs off the server thread.
     private final Map<UUID, Lobby> inLobby = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<UUID, Match> inMatch = new java.util.concurrent.ConcurrentHashMap<>();
+    /** So the console is told once, not at every join, that a game has no waiting lobby. */
+    private final java.util.Set<String> noWaitingWarned = new java.util.HashSet<>();
+
     /** Staff watching a match unseen: not players of it. Value: the match, and whether vanish was already on. */
     private final Map<UUID, Object[]> watching = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, BukkitTask> resets = new HashMap<>();
@@ -359,6 +362,21 @@ final class Runtime {
         board(p);
         Pos waiting = m.waitingPlace(type.id());
         Location to = waiting == null ? null : waiting.location();
+        // Without a waiting lobby (or with one in a world that isn't loaded) players wait at the hub.
+        // That looks like "nothing happened", so say why, to the console and to an admin who joins.
+        if (to == null) {
+            String why = waiting == null
+                    ? type.id() + " has no waiting lobby. Stand where players should wait and run /minigames setwaiting " + type.id() + "."
+                    : "The waiting lobby of " + type.id() + " is in the world \"" + waiting.world() + "\", which is not loaded.";
+            if (noWaitingWarned.add(type.id() + ":" + (waiting == null))) {
+                plugin.getLogger().warning("[Minigames] " + why + " Players wait at the hub until then.");
+            }
+            if (p.hasPermission(MinigamesModule.ADMIN)) {
+                plugin.messages().sendText(p, "info", "<gray>" + com.phuwmc.core.core.Text.escape(why) + " <dark_gray>(only admins see this)");
+            }
+        } else {
+            noWaitingWarned.clear();
+        }
         m.move(p, to != null ? to : m.hubFor(p));
         for (UUID id : lobby.players) {
             Player other = Bukkit.getPlayer(id);
