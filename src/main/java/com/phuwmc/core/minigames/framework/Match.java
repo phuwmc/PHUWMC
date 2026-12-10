@@ -35,6 +35,8 @@ public abstract class Match {
     /** Everyone who started the match, with their place number (pillar 1-8...). */
     private final Map<UUID, Integer> places = new LinkedHashMap<>();
     private final Map<UUID, String> names = new LinkedHashMap<>();
+    /** Each player's skin as it was when the match began, for the results area. */
+    private final Map<UUID, com.destroystokyo.paper.profile.PlayerProfile> profiles = new java.util.HashMap<>();
     private final Set<UUID> alive = new LinkedHashSet<>();
     private final Set<UUID> spectators = new LinkedHashSet<>();
     private final Map<UUID, Integer> kills = new LinkedHashMap<>();
@@ -180,6 +182,7 @@ public abstract class Match {
         for (Player p : players) {
             places.put(p.getUniqueId(), place);
             names.put(p.getUniqueId(), p.getName());
+            profiles.put(p.getUniqueId(), p.getPlayerProfile());
             alive.add(p.getUniqueId());
             Sessions.clean(p);
             prepare(p, place);
@@ -292,6 +295,16 @@ public abstract class Match {
         state = MatchState.RESETTING;
         alive.clear();
         spectators.clear();
+    }
+
+    /** The players who are out, in the order they went out (the first out first). */
+    public List<UUID> eliminatedInOrder() {
+        return new java.util.ArrayList<>(lasted.keySet());
+    }
+
+    /** A player's skin as it was when the match began, or null. */
+    public com.destroystokyo.paper.profile.PlayerProfile profile(UUID id) {
+        return profiles.get(id);
     }
 
     /** How long a player was alive in the running game. */

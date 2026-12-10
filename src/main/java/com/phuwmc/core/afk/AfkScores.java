@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The AFK score: points a player has earned in the AFK Pool, kept for good in PHUWMC's database
- * (table afk_scores). Points are added in the same transaction as the pool reward they belong
- * to, so a reward that isn't paid adds nothing and one that is paid adds its points exactly once.
+ * The AFK score: the time a player has spent in the AFK Pool, in seconds, kept for good in
+ * PHUWMC's database (table afk_scores). The pool counts the time by the clock between its
+ * checks and adds it here once a minute and when the player leaves.
  */
 public final class AfkScores {
 
@@ -21,7 +21,7 @@ public final class AfkScores {
     private AfkScores() {
     }
 
-    /** Adds points to a player's score and returns the new total. */
+    /** Adds seconds to a player's score and returns the new total. */
     public static long add(Connection c, UUID id, long points) throws SQLException {
         if (points > 0) {
             try (PreparedStatement s = c.prepareStatement("INSERT INTO afk_scores (uuid, score) VALUES (?, ?)"

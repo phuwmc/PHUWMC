@@ -113,6 +113,7 @@ async function waitChat(name, re, ms) {
   }
   return false;
 }
+const MAIN = "world";
 const W = "execute in minecraft:pofarena run ";
 const IF = "execute in minecraft:pofarena if block ";
 // Where the server has a player (a bot with physics off doesn't track its own position across worlds).
@@ -143,6 +144,10 @@ async function where(name) {
       for (const [a, b] of pairs) t = t.replace(a, b);
       fs.writeFileSync(f, t);
     };
+    // A results area in the main world: players arrive at 30.5 -60 30.5, with three pedestals beside it.
+    const R = (x, z) => `      world: ${MAIN}\n      x: ${x}\n      y: -60.0\n      z: ${z}\n      yaw: 180.0\n      pitch: 0.0\n`;
+    fs.writeFileSync(SERVER + "/plugins/PHUWMC/minigames/locations.yml",
+      "results:\n  pillars:\n    arrive:\n" + R(30.5, 30.5) + "    first:\n" + R(30.5, 34.5) + "    second:\n" + R(28.5, 34.5) + "    third:\n" + R(32.5, 34.5));
     edit("minigames.yml", [["countdown-seconds: 30", "countdown-seconds: 6"], ["min-seconds: 30", "min-seconds: 3"]]);
     edit("pillars.yml", [["start-countdown-seconds: 10", "start-countdown-seconds: 5"], ["interval-seconds: 5", "interval-seconds: 2"]]);
     s.reload = await rcon("minigames reload");
@@ -260,6 +265,15 @@ async function where(name) {
     s.modesAfter = [ace.game.gameMode, bea.game.gameMode, cy.game.gameMode];
     s.homeAgain = await where("Ace");
     s.hub = hub;
+    // The podium: three figures, the winner in the middle, named and wearing the players' skins.
+    s.figures = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium]");
+    const figure = (x, z, what) => rcon(`data get entity @e[type=minecraft:mannequin,tag=phuwmc_podium,x=${x},y=-60,z=${z},distance=..1,limit=1] ${what}`);
+    s.firstName = await figure(30.5, 34.5, "CustomName");
+    s.secondName = await figure(28.5, 34.5, "CustomName");
+    s.thirdName = await figure(32.5, 34.5, "CustomName");
+    s.firstProfile = (await figure(30.5, 34.5, "profile")).slice(0, 300);
+    s.figureHit = await rcon("damage @e[type=minecraft:mannequin,tag=phuwmc_podium,limit=1] 50 minecraft:generic");
+    s.figuresAfterHit = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium]");
     s.goldGone = await rcon(IF + "0 75 0 minecraft:air");
     s.pillarBack = await rcon(IF + "8 69 0 minecraft:stone");
     s.itemsGone = await rcon(W + "execute unless entity @e[type=minecraft:item,x=0,y=70,z=0,distance=..40]");
@@ -281,6 +295,8 @@ async function where(name) {
     s.stop = await rcon("minigames stop Trio");
     await sleep(12000);
     s.afterStop = [items(ace), items(bea)];
+    s.homeAfterStop = await where("Ace");
+    s.figuresAfterStop = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium]");
     s.arenasEnd = await rcon("minigames arenas");
   } catch (e) {
     result.errors.push(String(e && e.stack || e));

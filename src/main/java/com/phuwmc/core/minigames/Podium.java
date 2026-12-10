@@ -1,0 +1,204 @@
+package com.phuwmc.core.minigames;
+
+import com.destroystokyo.paper.profile.PlayerProfile;
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.Text;
+import com.phuwmc.core.minigames.framework.Match;
+import com.phuwmc.core.minigames.framework.Pos;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Mannequin;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The results area of a game: after a match, the players still in it are taken there and the
+ * first three are stood on its pedestals as figures wearing their skins (1st, 2nd, 3rd).
+ * <p>
+ * The figures are Minecraft's own mannequins, so nothing else needs installing. They can't be
+ * hurt, moved or used, are never saved with the world, and are taken away after the configured
+ * time or when the next match of that game shows its own.
+ */
+final class Podium implements Listener {
+
+    /** Marks a figure as ours, so a leftover one (after a crash) is found and removed. */
+    static final String TAG = "phuwmc_podium";
+
+    /**
+     * @param enabled     use results areas at all
+     * @param staySeconds how long the figures stay (0 = until the next match of that game ends)
+     * @param names       the name above each figure: first, second, third. {@code <player>} is the player
+     * @param descriptions the small line under each name
+     */
+    record Settings(boolean enabled, int staySeconds, List<String> names, List<String> descriptions) {
+    }
+
+    private final PHUWMCCore plugin;
+    private final MinigamesModule m;
+    /** game -> the figures standing now */
+    private final Map<String, List<UUID>> standing = new HashMap<>();
+    private final Map<String, BukkitTask> removals = new HashMap<>();
+
+    Podium(PHUWMCCore plugin, MinigamesModule m) {
+        this.plugin = plugin;
+        this.m = m;
+    }
+
+    /** The first three of a finished match: the winner, then whoever lasted longest. */
+    static List<UUID> topThree(UUID winner, List<UUID> eliminatedInOrder) {
+        List<UUID> out = new ArrayList<>();
+        if (winner != null) {
+            out.add(winner);
+        }
+        for (int i = eliminatedInOrder.size() - 1; i >= 0 && out.size() < 3; i--) {
+            UUID id = eliminatedInOrder.get(i);
+            if (!out.contains(id)) {
+                out.add(id);
+            }
+        }
+        return out;
+    }
+
+    /** Where players of this game go after a match, or null when it has no results area (they go to the hub). */
+    Location arrival(String game) {
+        Settings s = m.settings().results();
+        Pos p = m.resultsPlace(game);
+        return s.enabled() && p != null ? p.location() : null;
+    }
+
+    /** Stands the first three of this match on the game's pedestals. */
+    void show(Match match) {
+        Settings s = m.settings().results();
+        String game = match.game().id();
+        if (!s.enabled() || m.resultsPlace(game) == null) {
+            return;
+        }
+        clear(game);
+        List<UUID> top = topThree(match.winner(), match.eliminatedInOrder());
+        List<UUID> spawned = new ArrayList<>();
+        for (int place = 1; place <= 3 && place <= top.size(); place++) {
+            Pos pedestal = m.podiumPlace(game, place);
+            Location at = pedestal == null ? null : pedestal.location();
+            if (at == null) {
+                continue;
+            }
+            UUID id = top.get(place - 1);
+            String name = match.names().getOrDefault(id, "?");
+            PlayerProfile profile = match.profile(id);
+            int index = place - 1;
+            try {
+                removeLeftovers(at);
+                Mannequin figure = at.getWorld().spawn(at, Mannequin.class, e -> {
+                    e.addScoreboardTag(TAG);
+                    e.setPersistent(false);
+                    e.setInvulnerable(true);
+                    e.setImmovable(true);
+                    e.setGravity(false);
+                    e.setSilent(true);
+                    e.setCollidable(false);
+                    if (profile != null) {
+                        e.setProfile(ResolvableProfile.resolvableProfile(profile));
+                    }
+                    e.customName(Text.parse(line(s.names(), index, "<white><player>"), Placeholder.unparsed("player", name)));
+                    e.setCustomNameVisible(true);
+                    String description = line(s.descriptions(), index, "");
+                    e.setDescription(description.isBlank() ? null : Text.parse(description, Placeholder.unparsed("player", name)));
+                });
+                spawned.add(figure.getUniqueId());
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("[Minigames] The figure for place " + place + " of " + game + " could not be placed: "
+                        + e.getMessage());
+            }
+        }
+        if (spawned.isEmpty()) {
+            return;
+        }
+        standing.put(game, spawned);
+        if (s.staySeconds() > 0) {
+            removals.put(game, plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                removals.remove(game);
+                clear(game);
+            }, s.staySeconds() * 20L));
+        }
+    }
+
+    private static String line(List<String> lines, int index, String fallback) {
+        return index < lines.size() ? lines.get(index) : fallback;
+    }
+
+    /** Takes a game's figures away. */
+    void clear(String game) {
+        BukkitTask task = removals.remove(game);
+        if (task != null) {
+            task.cancel();
+        }
+        List<UUID> ids = standing.remove(game);
+        if (ids == null) {
+            return;
+        }
+        for (UUID id : ids) {
+            Entity e = plugin.getServer().getEntity(id);
+            if (e != null) {
+                e.remove();
+            }
+        }
+    }
+
+    void clearAll() {
+        for (String game : new ArrayList<>(standing.keySet())) {
+            clear(game);
+        }
+    }
+
+    /** A figure still standing on this pedestal from before (a crash, a changed setup) goes first. */
+    private void removeLeftovers(Location at) {
+        World w = at.getWorld();
+        for (Entity e : w.getNearbyEntities(at, 1.5, 2.5, 1.5)) {
+            if (e.getScoreboardTags().contains(TAG)) {
+                e.remove();
+            }
+        }
+    }
+
+    // The figures are for looking at.
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent event) {
+        if (event.getEntity().getScoreboardTags().contains(TAG)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onUse(PlayerInteractEntityEvent event) {
+        if (event.getRightClicked().getScoreboardTags().contains(TAG)) {
+            event.setCancelled(true);
+        }
+    }
+
+    static String placeName(int place) {
+        return switch (place) {
+            case 1 -> "first";
+            case 2 -> "second";
+            default -> "third";
+        };
+    }
+
+    static String key(String game, int place) {
+        return game.toLowerCase(Locale.ROOT) + "." + place;
+    }
+}

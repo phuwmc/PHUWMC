@@ -97,7 +97,7 @@ public final class AfkModule extends Module implements Listener {
         repeat(this::autoSendToPool, 20, 20);
         pool.load(all.pool());
         plugin.getServer().getOnlinePlayers().forEach(pool::join);
-        plugin.placeholders().register("afk_score", p -> p == null ? "" : String.format(java.util.Locale.ROOT, "%,d", pool.score(p.getUniqueId())));
+        plugin.placeholders().register("afk_score", p -> p == null ? "" : com.phuwmc.core.core.Durations.format(pool.score(p.getUniqueId()) * 1000L));
         schedulePool();
         return loaded.result();
     }

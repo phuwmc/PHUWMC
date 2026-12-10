@@ -735,7 +735,7 @@ menus:
         material: CLOCK
         module: afk
         name: "<primary><bold>Top AFK score"
-        lore: ["<gray>1st <white>%top_afk_1_name%</white>", "<gray>Your score <white>%afk_score%", "", "<highlight>» Click to open"]
+        lore: ["<gray>Most time in the AFK Pool", "<gray>1st <white>%top_afk_1_name%</white>", "<gray>You <white>%afk_score%", "", "<highlight>» Click to open"]
         click: ["menu top-afk"]
 
   # List tags: <place>, <name>, <value>. The entry is the player's head.
@@ -791,7 +791,7 @@ menus:
       slots: ["11-15", "20-24"]
       item:
         name: "<accent>#<place></accent> <white><name>"
-        lore: ["<gray>AFK score <white><value>"]
+        lore: ["<gray>In the AFK Pool <white><value>"]
       empty:
         material: BARRIER
         name: "<gray>Nobody yet"

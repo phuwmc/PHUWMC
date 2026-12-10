@@ -428,6 +428,11 @@ final class Runtime {
 
     /** Gives back what the player had before the game and takes them to the hub. */
     void sendHome(Player p) {
+        sendHome(p, null);
+    }
+
+    /** As above, but to this place (a game's results area) when there is one. */
+    void sendHome(Player p, org.bukkit.Location to) {
         if (!p.isOnline()) {
             return;
         }
@@ -436,7 +441,7 @@ final class Runtime {
             plugin.hud().override(p.getUniqueId(), null, List.of(), List.of());
         }
         p.setFallDistance(0f);
-        m.move(p, m.hubFor(p)).thenRun(() -> {
+        m.move(p, to != null ? to : m.hubFor(p)).thenRun(() -> {
             if (p.isOnline() && plugin.inventories() != null && plugin.inventories().isEnabled()) {
                 plugin.inventories().sync(p);
             }
@@ -555,9 +560,14 @@ final class Runtime {
 
     /** The end screen is over: players go home and the arena is put back. */
     void close(Match match) {
+        // With a results area the players still here go there, and the first three are stood on its pedestals.
+        org.bukkit.Location results = match.winner() == null ? null : m.podium().arrival(match.game().id());
+        if (results != null) {
+            m.podium().show(match);
+        }
         for (Player p : match.online()) {
             inMatch.remove(p.getUniqueId());
-            sendHome(p);
+            sendHome(p, results);
         }
         inMatch.values().removeIf(x -> x == match);
         for (UUID id : new ArrayList<>(watching.keySet())) {

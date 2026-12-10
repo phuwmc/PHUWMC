@@ -76,7 +76,7 @@ public final class AfkPool {
     public record Settings(boolean enabled, Source source, String region, int radius, long afkAfterMs, double lookDegrees,
                            long reentryMs, int checkTicks, boolean markAfk, boolean enterMessage,
                            long intervalMs, long coins, long xp, int maxPerSession, int maxPerDay, Mode mode,
-                           boolean notifyRewards, int tpSeconds, double tpMaxMove, long autoSendMs, int score) {
+                           boolean notifyRewards, int tpSeconds, double tpMaxMove, long autoSendMs) {
         static Settings from(Cfg c) {
             String m = c.string("pool.reward-mode").trim().toLowerCase(Locale.ROOT);
             Mode mode = switch (m) {
@@ -106,7 +106,7 @@ public final class AfkPool {
                     c.integer("pool.reward.xp", 0, 1_000_000), c.integer("pool.reward.max-per-session", 0, 100_000),
                     c.integer("pool.reward.max-per-day", 0, 100_000), mode, c.bool("pool.reward.notify"),
                     c.integer("pool.teleport.countdown-seconds", 0, 60), c.decimal("pool.teleport.max-move", 0.1, 16),
-                    c.integer("pool.auto-send-after-seconds", 0, 86_400) * 1000L, c.integer("pool.reward.score", 0, 1_000_000));
+                    c.integer("pool.auto-send-after-seconds", 0, 86_400) * 1000L);
         }
 
         PoolTracker.Rules rules() {
@@ -169,6 +169,9 @@ public final class AfkPool {
     }
 
     void clear() {
+        saveScores(null);
+        unsaved.clear();
+        lastTick = 0;
         trackers.clear();
         look.clear();
     }
@@ -277,6 +280,8 @@ public final class AfkPool {
         UUID id = p.getUniqueId();
         PoolTracker t = trackers.remove(id);
         look.remove(id);
+        saveScores(id);
+        scores.remove(id);
         if (t != null) {
             t.leave(System.currentTimeMillis());
             if (t.leftAt() != Long.MIN_VALUE) {
@@ -339,6 +344,13 @@ public final class AfkPool {
         boolean newDay = !today.equals(day);
         day = today;
         PoolTracker.Rules rules = s.rules();
+        // Time since the last check, for the AFK score. Never more than three checks' worth.
+        long elapsed = lastTick == 0 ? 0 : Math.max(0, Math.min(now - lastTick, s.checkTicks() * 150L));
+        lastTick = now;
+        if (now - lastSave >= 60_000) {
+            lastSave = now;
+            saveScores(null);
+        }
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             PoolTracker t = trackers.get(p.getUniqueId());
             if (t == null) {
@@ -349,7 +361,11 @@ public final class AfkPool {
                 t.newDay();
             }
             boolean inside = contains(p.getLocation());
-            PoolTracker.Step step = t.update(now, inside, blocked(p), rules);
+            boolean blockedNow = blocked(p);
+            PoolTracker.Step step = t.update(now, inside, blockedNow, rules);
+            if (t.inside() && !blockedNow) {
+                count(p.getUniqueId(), elapsed);
+            }
             switch (step) {
                 case ENTERED -> {
                     leftAt.remove(p.getUniqueId());
@@ -411,15 +427,70 @@ public final class AfkPool {
         return rewardsBlocked(p.isDead(), p.isInsideVehicle(), p.hasPermission(USE), p.getGameMode(), frozen);
     }
 
-    /** AFK scores of players seen since the start, so %afk_score% needs no database read each time. */
+    // ---- The AFK score: time spent in the pool -------------------------------------------
+
+    /** AFK scores (seconds in the pool) of players seen since the start, so %afk_score% needs no database read each time. */
     private final Map<UUID, Long> scores = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Time in the pool not yet saved, in milliseconds. Saved as whole seconds once a minute and when the player leaves. */
+    private final Map<UUID, Long> unsaved = new HashMap<>();
+    private long lastTick, lastSave;
+
+    /**
+     * Counts this check's time for a player who is in the pool. The time between two checks is
+     * counted once, by the clock, and never more than a few checks' worth, so a lag spike, a
+     * paused server or a second check in the same moment can't add time that wasn't spent.
+     */
+    private void count(UUID id, long elapsedMs) {
+        if (elapsedMs > 0) {
+            unsaved.merge(id, elapsedMs, Long::sum);
+        }
+    }
+
+    /** Writes the whole seconds counted so far to the database, for one player or (null) for everyone. */
+    void saveScores(UUID only) {
+        if (!plugin.database().isOpen()) {
+            return;
+        }
+        Map<UUID, Long> seconds = new HashMap<>();
+        for (var it = unsaved.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            if (only != null && !only.equals(e.getKey())) {
+                continue;
+            }
+            long whole = e.getValue() / 1000;
+            if (whole > 0) {
+                seconds.put(e.getKey(), whole);
+            }
+            long rest = e.getValue() % 1000;
+            if (only != null || rest == 0) {
+                it.remove();
+            } else {
+                e.setValue(rest);
+            }
+        }
+        if (seconds.isEmpty()) {
+            return;
+        }
+        // Shown at once; the database follows.
+        seconds.forEach((id, add) -> scores.computeIfPresent(id, (k, v) -> v + add));
+        plugin.database().transaction(c -> {
+            for (var e : seconds.entrySet()) {
+                scores.put(e.getKey(), AfkScores.add(c, e.getKey(), e.getValue()));
+            }
+            return null;
+        }).exceptionally(e -> {
+            plugin.getLogger().warning("[AFK Pool] Could not save AFK scores: " + e.getMessage());
+            return null;
+        });
+    }
+
     private final java.util.Set<UUID> scoresLoading = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    /** A player's AFK score. The first time it is asked for it is read in the background and shows as 0 until then. */
+    /** A player's AFK score: seconds spent in the pool, including what is not saved yet. The first time it is asked for it is read in the background and shows as 0 until then. */
     public long score(UUID id) {
         Long known = scores.get(id);
         if (known != null) {
-            return known;
+            return known + unsaved.getOrDefault(id, 0L) / 1000;
         }
         if (plugin.database().isOpen() && scoresLoading.add(id)) {
             plugin.database().query(c -> AfkScores.of(c, id)).whenComplete((v, e) -> {
@@ -446,12 +517,7 @@ public final class AfkPool {
             if (!claimDaily(c, id, today, maxDay)) {
                 return null;
             }
-            Progression.Paid result = Progression.reward(c, id, s.coins(), s.xp(), "afk-pool", "AFK Pool", ctx);
-            // The AFK score goes up with the reward, in the same transaction: never without it, never twice.
-            if (result != null) {
-                scores.put(id, AfkScores.add(c, id, s.score()));
-            }
-            return result;
+            return Progression.reward(c, id, s.coins(), s.xp(), "afk-pool", "AFK Pool", ctx);
         }).whenComplete((paid, e) -> plugin.sync(() -> {
             PoolTracker now = trackers.get(id);
             if (e != null) {

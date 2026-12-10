@@ -73,7 +73,8 @@ public final class MinigamesModule extends Module implements Listener {
 
     public record Settings(Map<String, GameInfo> games, int lobbyCountdown, int fullCountdown, int endSeconds,
                            int resetBlocksPerTick, java.util.Set<String> allowedCommands, boolean separateChat,
-                           String chatFormat, List<String> lobbyBoardTitle, List<String> lobbyBoardLines) {
+                           String chatFormat, List<String> lobbyBoardTitle, List<String> lobbyBoardLines,
+                           Podium.Settings results) {
         static Settings from(Cfg c) {
             Map<String, GameInfo> games = new LinkedHashMap<>();
             ConfigurationSection user = c.user().getConfigurationSection("games");
@@ -113,7 +114,9 @@ public final class MinigamesModule extends Module implements Listener {
                     c.integer("lobby.full-countdown-seconds", 1, 600), c.integer("end-seconds", 2, 60),
                     c.integer("reset-blocks-per-tick", 2000, 500000), java.util.Set.copyOf(allowed),
                     c.bool("chat.separate"), c.string("chat.spectator-prefix"),
-                    List.of(c.string("lobby.scoreboard.title")), List.copyOf(c.lines("lobby.scoreboard.lines")));
+                    List.of(c.string("lobby.scoreboard.title")), List.copyOf(c.lines("lobby.scoreboard.lines")),
+                    new Podium.Settings(c.bool("results.enabled"), c.integer("results.stay-seconds", 0, 86_400),
+                            List.copyOf(c.lines("results.names")), List.copyOf(c.lines("results.descriptions"))));
         }
 
         private static long amount(ConfigurationSection s, String path) {
@@ -131,6 +134,23 @@ public final class MinigamesModule extends Module implements Listener {
     private final List<String> worlds = new ArrayList<>();
     private Pos hub;
     private final Map<String, Pos> waiting = new LinkedHashMap<>();
+    /** Each game's results area: where players arrive, and its three pedestals (key "game.1" to "game.3"). */
+    private final Map<String, Pos> results = new LinkedHashMap<>();
+    private final Map<String, Pos> pedestals = new LinkedHashMap<>();
+    private Podium podium;
+
+    Podium podium() {
+        return podium;
+    }
+
+    public Pos resultsPlace(String game) {
+        return results.get(game.toLowerCase(Locale.ROOT));
+    }
+
+    public Pos podiumPlace(String game, int place) {
+        return pedestals.get(Podium.key(game, place));
+    }
+
     private final Runtime runtime;
 
     public MinigamesModule(PHUWMCCore plugin) {
@@ -232,6 +252,8 @@ public final class MinigamesModule extends Module implements Listener {
         ok &= loadArenas();
         listen(this);
         listen(new MatchListener(this, runtime));
+        podium = new Podium(plugin, this);
+        listen(podium);
         repeat(runtime::tick, 20, 20);
         registerPlaceholders();
         runtime.restoreInterrupted();
@@ -260,6 +282,9 @@ public final class MinigamesModule extends Module implements Listener {
 
     @Override
     protected void onDisable() {
+        if (podium != null) {
+            podium.clearAll();
+        }
         runtime.shutdown();
     }
 
@@ -430,12 +455,29 @@ public final class MinigamesModule extends Module implements Listener {
     private void loadPlaces() {
         hub = null;
         waiting.clear();
+        results.clear();
+        pedestals.clear();
         File f = placesFile();
         if (!f.isFile()) {
             return;
         }
         YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
         hub = Pos.read(y.getConfigurationSection("hub"));
+        ConfigurationSection r = y.getConfigurationSection("results");
+        if (r != null) {
+            for (String game : r.getKeys(false)) {
+                Pos arrive = Pos.read(r.getConfigurationSection(game + ".arrive"));
+                if (arrive != null) {
+                    results.put(game.toLowerCase(Locale.ROOT), arrive);
+                }
+                for (int place = 1; place <= 3; place++) {
+                    Pos p = Pos.read(r.getConfigurationSection(game + "." + Podium.placeName(place)));
+                    if (p != null) {
+                        pedestals.put(Podium.key(game, place), p);
+                    }
+                }
+            }
+        }
         ConfigurationSection w = y.getConfigurationSection("waiting");
         if (w != null) {
             for (String game : w.getKeys(false)) {
@@ -455,6 +497,13 @@ public final class MinigamesModule extends Module implements Listener {
         }
         for (Map.Entry<String, Pos> e : waiting.entrySet()) {
             e.getValue().write(y.createSection("waiting." + e.getKey()));
+        }
+        for (Map.Entry<String, Pos> e : results.entrySet()) {
+            e.getValue().write(y.createSection("results." + e.getKey() + ".arrive"));
+        }
+        for (Map.Entry<String, Pos> e : pedestals.entrySet()) {
+            String[] k = e.getKey().split("\\.");
+            e.getValue().write(y.createSection("results." + k[0] + "." + Podium.placeName(Integer.parseInt(k[1]))));
         }
         folder.mkdirs();
         y.save(placesFile());
@@ -671,7 +720,7 @@ public final class MinigamesModule extends Module implements Listener {
                 }
                 case "stats" -> stats(sender, args);
                 case "top" -> top(sender, args);
-                case "sethub", "setwaiting", "createarena", "deletearena", "setarena", "setpoint", "setpillar", "setcage",
+                case "sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpoint", "setpillar", "setcage",
                      "delpoint", "validate", "enable", "disable", "info", "world", "reload", "session", "save", "reset", "stop",
                      "forcestart" -> {
                     if (require(sender, ADMIN)) {
@@ -680,7 +729,7 @@ public final class MinigamesModule extends Module implements Listener {
                 }
                 default -> say(sender, "info", "Usage: <white>/minigames [join <game> | leave | stats [player] | top [wins|kills|played|winrate]]</white>"
                         + (sender.hasPermission(MOD) ? " <white>| status</white>" : "")
-                        + (sender.hasPermission(ADMIN) ? " <white>| arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting <game> | createarena <game> <name> | deletearena <arena>"
+                        + (sender.hasPermission(ADMIN) ? " <white>| arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting <game> | setresults <game> | setpodium <game> <1|2|3> | delresults <game> | createarena <game> <name> | deletearena <arena>"
                         + " | setarena <arena> <1|2> | setpillar <arena> <n> | setcage <arena> <n> | setpoint <arena> <group> <n>"
                         + " | delpoint <arena> <group> <n> | validate <arena> | info <arena> | enable <arena> | disable <arena>"
                         + " | world <create|remove|tp|list> [name] | reload</white>" : ""));
@@ -830,6 +879,69 @@ public final class MinigamesModule extends Module implements Listener {
                     m.waiting.put(args[1].toLowerCase(Locale.ROOT), Pos.of(p.getLocation()));
                     if (savePlaces(sender)) {
                         say(sender, "success", "The waiting lobby for <white>" + args[1].toLowerCase(Locale.ROOT) + "</white> is now here.");
+                    }
+                }
+                case "setresults" -> {
+                    Player p = requirePlayer(sender);
+                    if (p == null) {
+                        return;
+                    }
+                    if (args.length < 2 || m.registry.get(args[1]) == null) {
+                        say(sender, "error", "Usage: <white>/minigames setresults <game></white>. Games: " + gameIds());
+                        return;
+                    }
+                    String game = args[1].toLowerCase(Locale.ROOT);
+                    m.results.put(game, Pos.of(p.getLocation()));
+                    if (savePlaces(sender)) {
+                        say(sender, "success", "After a match of <white>" + game + "</white>, the players still in it arrive here. Now stand on each"
+                                + " pedestal, facing the way the figure should face, and run <white>/minigames setpodium " + game
+                                + " 1</white> (first, the middle), <white>2</white> (second, the left) and <white>3</white> (third, the right).");
+                    }
+                }
+                case "setpodium" -> {
+                    Player p = requirePlayer(sender);
+                    if (p == null) {
+                        return;
+                    }
+                    int place = args.length < 3 ? 0 : switch (args[2].toLowerCase(Locale.ROOT)) {
+                        case "1", "first" -> 1;
+                        case "2", "second" -> 2;
+                        case "3", "third" -> 3;
+                        default -> 0;
+                    };
+                    if (args.length < 3 || m.registry.get(args[1]) == null || place == 0) {
+                        say(sender, "error", "Usage: <white>/minigames setpodium <game> <1|2|3></white>. Stand on the pedestal, facing the way"
+                                + " the figure should face. Games: " + gameIds());
+                        return;
+                    }
+                    String game = args[1].toLowerCase(Locale.ROOT);
+                    m.pedestals.put(Podium.key(game, place), Pos.of(p.getLocation()));
+                    if (savePlaces(sender)) {
+                        List<String> missing = new ArrayList<>();
+                        for (int i = 1; i <= 3; i++) {
+                            if (m.podiumPlace(game, i) == null) {
+                                missing.add(String.valueOf(i));
+                            }
+                        }
+                        say(sender, "success", "The " + Podium.placeName(place) + "-place figure of <white>" + game + "</white> will stand here, facing this way."
+                                + (missing.isEmpty() ? "" : " Still to set: <white>" + String.join(", ", missing) + "</white>.")
+                                + (m.resultsPlace(game) == null ? " Players are only sent here once <white>/minigames setresults " + game
+                                + "</white> is set too." : ""));
+                    }
+                }
+                case "delresults" -> {
+                    if (args.length < 2 || m.registry.get(args[1]) == null) {
+                        say(sender, "error", "Usage: <white>/minigames delresults <game></white>. Games: " + gameIds());
+                        return;
+                    }
+                    String game = args[1].toLowerCase(Locale.ROOT);
+                    m.podium.clear(game);
+                    m.results.remove(game);
+                    for (int i = 1; i <= 3; i++) {
+                        m.pedestals.remove(Podium.key(game, i));
+                    }
+                    if (savePlaces(sender)) {
+                        say(sender, "success", "Removed the results area of <white>" + game + "</white>. Players go to the hub after a match.");
                     }
                 }
                 case "createarena" -> {
@@ -1196,7 +1308,7 @@ public final class MinigamesModule extends Module implements Listener {
                     out.add("watch");
                 }
                 if (admin) {
-                    out.addAll(List.of("sethub", "setwaiting", "createarena", "deletearena", "setarena", "setpillar", "setcage",
+                    out.addAll(List.of("sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpillar", "setcage",
                             "setpoint", "delpoint", "validate", "info", "enable", "disable", "world", "reload", "save", "reset",
                             "stop", "forcestart"));
                 }
@@ -1220,7 +1332,7 @@ public final class MinigamesModule extends Module implements Listener {
             String sub = args[0].toLowerCase(Locale.ROOT);
             if (args.length == 2) {
                 switch (sub) {
-                    case "setwaiting", "createarena", "forcestart" -> {
+                    case "setwaiting", "setresults", "setpodium", "delresults", "createarena", "forcestart" -> {
                         List<String> ids = new ArrayList<>();
                         for (GameType g : m.registry.all()) {
                             ids.add(g.id());

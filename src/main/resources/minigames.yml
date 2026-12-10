@@ -56,6 +56,31 @@ chat:
 # Seconds the result stays on screen before everyone goes back to the hub.
 end-seconds: 8
 
+# The results area. When a game has one, the players still in a match when it ends are taken
+# there (not to the hub), and the first three are stood on its pedestals as figures wearing
+# their skins: the winner, then whoever lasted longest. A match with no winner (stopped, or
+# everyone left) has no podium and players go to the hub as usual.
+# Set it up in game, per game:
+#   /minigames setresults <game>          where the players arrive
+#   /minigames setpodium <game> 1         stand on the pedestal, facing the way the figure
+#   /minigames setpodium <game> 2         should face: 1 = first (the middle), 2 = second
+#   /minigames setpodium <game> 3         (the left), 3 = third (the right)
+#   /minigames delresults <game>          remove it again
+results:
+  enabled: true
+  # How long the figures stay, in seconds. 0 = until the next match of that game ends.
+  stay-seconds: 60
+  # The name above each figure, for first, second and third. <player> is the player.
+  names:
+    - "<gold><bold>1st</bold></gold> <white><player>"
+    - "<gray><bold>2nd</bold></gray> <white><player>"
+    - "<#CD7F32><bold>3rd</bold></#CD7F32> <white><player>"
+  # The small line under each name. "" = none.
+  descriptions:
+    - "<gold>Winner"
+    - ""
+    - ""
+
 # How many blocks are checked per tick when an arena is put back after a match. Higher is
 # faster; lower is lighter on the server. 40000 restores a typical arena in under a second.
 reset-blocks-per-tick: 40000

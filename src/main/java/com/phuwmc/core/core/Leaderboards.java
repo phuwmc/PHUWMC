@@ -13,7 +13,7 @@ import java.util.UUID;
  * Top-10 placeholders for leaderboard holograms, worked out from the database every minute:
  * <pre>
  *   %top_coins_1_name%  %top_coins_1_value%  %top_coins_1_head%
- *   %top_level_1_...%   %top_playtime_1_...%   %top_afk_1_...% (the AFK score)   (1 to 10)
+ *   %top_level_1_...%   %top_playtime_1_...%   %top_afk_1_...% (the AFK score: time in the AFK Pool)   (1 to 10)
  *   %topteam_1_head%    (the team leader's face; the team placeholders are the teams module's)
  * </pre>
  * {@code _head} is the player's face ({@code <head:Name>}, Minecraft 1.21.9+, no pack needed).
@@ -104,7 +104,7 @@ public final class Leaderboards {
             }
             List<Row> af = new ArrayList<>();
             for (com.phuwmc.core.afk.AfkScores.Entry e : com.phuwmc.core.afk.AfkScores.top(c, SIZE)) {
-                af.add(new Row(name(e.name(), e.uuid().toString()), String.format(java.util.Locale.ROOT, "%,d", e.score()), null));
+                af.add(new Row(name(e.name(), e.uuid().toString()), Durations.format(e.score() * 1000L), null));
             }
             afk = List.copyOf(af);
             coins = List.copyOf(co);

@@ -631,7 +631,15 @@ check("+5 coins, +20 XP" in (ps.get("loserReward") or ""), "rewards: a player wh
 check(ps.get("ownAfter") == ["stickx3", "paperx2", ""] and ps.get("modesAfter") == ["survival", "survival", "survival"] and ps.get("sessions") == 0,
       "after the match everyone is back with exactly what they had before (no game items), in Survival")
 hb, ha = ps.get("hub"), ps.get("homeAgain")
-check(hb is not None and ha is not None and abs(ha["x"]) < 3 and abs(ha["z"]) < 3 and ha["y"] < -50, "after the match players are back at the hub (the world spawn here, as no hub is set): " + str(ha))
+check(hb is not None and ha is not None and abs(ha["x"] - 30.5) < 1 and abs(ha["z"] - 30.5) < 1 and ha["y"] < -50, "after a match with a winner the players still in it are taken to the game's results area: " + str(ha))
+check("count: 3" in (ps.get("figures") or "") or "Count: 3" in (ps.get("figures") or ""), "the results area gets three figures: " + str(ps.get("figures"))[:80])
+check("1st" in (ps.get("firstName") or "") and "Ace" in (ps.get("firstName") or ""), "the winner stands in the middle (first place), named: " + str(ps.get("firstName"))[:160])
+check("2nd" in (ps.get("secondName") or "") and "Bea" in (ps.get("secondName") or "") and "3rd" in (ps.get("thirdName") or "") and "Cy" in (ps.get("thirdName") or ""),
+      "second (the last one out) is on the left pedestal and third on the right: " + str(ps.get("secondName"))[:120] + " / " + str(ps.get("thirdName"))[:120])
+check("Ace" in (ps.get("firstProfile") or ""), "a figure wears its player's skin (profile): " + str(ps.get("firstProfile"))[:160])
+check("3" in (ps.get("figuresAfterHit") or ""), "the figures can't be destroyed: " + str(ps.get("figureHit"))[:80])
+hs = ps.get("homeAfterStop") or {"x": 99, "y": 0, "z": 99}
+check(abs(hs["x"]) < 3 and abs(hs["z"]) < 3 and hs["y"] < -50, "a match with no winner (stopped) sends players to the hub, not the results area: " + str(hs))
 check(passed(ps.get("goldGone")) and passed(ps.get("pillarBack")) and passed(ps.get("itemsGone")), "arena reset: placed blocks are gone, broken blocks are back, dropped items are removed")
 sa = re.sub("§.", "", ps.get("statsAce") or ""); sb = re.sub("§.", "", ps.get("statsBea") or "")
 check("Games 1  Wins 1  Losses 0  Win rate 100%" in sa and "Kills 1" in sa and "Games 1  Wins 0  Losses 1" in sb, "statistics: games, wins, losses, kills and win rate are saved")
