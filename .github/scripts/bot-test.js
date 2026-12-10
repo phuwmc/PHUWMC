@@ -307,7 +307,7 @@ async function say(bot, text, wait = 2600) {
     fly.kill = await rcon("kill Staffer");
     await sleep(4000); // the bot respawns by itself
     fly.afterDeath = !!staff.session.mayFly;
-    await say(staff.bot, "/gmc");
+    await say(staff.bot, "/gmsp"); // (a Mod can't use /gmc in the lobby any more)
     await say(staff.bot, "/gms", 3000);
     fly.afterGamemode = !!staff.session.mayFly;
     // /nametag was removed: it's an unknown command now, and the tag (rank, then the name) stays.

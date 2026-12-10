@@ -384,7 +384,7 @@ check(fly.get("before") is False and fly.get("on") is True, "/fly lets a Mod fly
 check(fly.get("afterTeleport") is True, "flight stays after a teleport (/spawn)")
 check(fly.get("kill") is not None, "the test could kill the bot through RCON")
 check(fly.get("afterDeath") is True, "flight comes back after dying and respawning")
-check(fly.get("afterGamemode") is True, "flight comes back after /gmc then /gms")
+check(fly.get("afterGamemode") is True, "flight comes back after /gmsp then /gms")
 check(fly.get("afterRejoin") is True, "flight is restored after rejoining")
 check(any("Flight enabled" in m for m in fly.get("messages", [])), "/fly says flight is enabled (the message used to be missing)")
 check(fly.get("off") is False and any("Flight disabled" in m for m in fly.get("messages", [])), "/fly again turns it off (one /fly, not two)")
