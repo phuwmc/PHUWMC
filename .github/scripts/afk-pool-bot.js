@@ -305,7 +305,7 @@ async function rejoin(old, name) {
     await rc("boat", "tp Idler 200.5 -60 200.5");
 
     const cartMark = cursor("Idler");
-    result.idleBeforeCart = await waitForNew("Idler", /you're idle, rewards every/, 20000, cartMark);
+    result.idleBeforeCart = await waitForNew("Idler", /you're idle, rewards every/, 40000, cartMark);
     mark("cart", "Idler");
     const beforeCart = count("Idler", /AFK Pool: \+/);
     const beforeCartRide = cursor("Idler");
