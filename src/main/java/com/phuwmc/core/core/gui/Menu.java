@@ -37,6 +37,11 @@ public final class Menu implements InventoryHolder {
 
         /** The title to show: the given one, with the window drawn behind it when {@link #background} is true. */
         Component title(Player viewer, int rows, Component title);
+
+        /** True when this viewer's own items are hidden (on their screen only) while a menu is open. */
+        default boolean hideItems(Player viewer) {
+            return false;
+        }
     }
 
     private static volatile Theme theme;
@@ -50,30 +55,38 @@ public final class Menu implements InventoryHolder {
     private final UUID viewer;
     private final Map<Integer, Action> actions = new HashMap<>();
     private final boolean themed;
+    private final boolean hidesItems;
     private Runnable onClose;
 
     public Menu(Player viewer, int rows, Component title) {
         this.viewer = viewer.getUniqueId();
         int r = Math.max(1, Math.min(6, rows));
         Theme t = theme;
-        boolean drawn = false;
+        boolean drawn = false, hide = false;
         Component shown = title;
         if (t != null) {
             try {
                 drawn = t.background(viewer);
                 shown = t.title(viewer, r, title);
+                hide = t.hideItems(viewer);
             } catch (RuntimeException e) {
                 drawn = false;
                 shown = title;
             }
         }
         this.themed = drawn;
+        this.hidesItems = hide;
         this.inventory = Bukkit.createInventory(this, r * 9, shown);
     }
 
     /** True when PHUWMC's own window is drawn for this menu: its slots are part of the picture, so no glass frame is needed. */
     public boolean themed() {
         return themed;
+    }
+
+    /** True when the viewer's own items are not shown under this menu. */
+    public boolean hidesItems() {
+        return hidesItems;
     }
 
     /** Removes an item and its action. */

@@ -27,7 +27,17 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick
      * @param filler     the glass frame for everyone else (AIR = none)
      * @param title      title format: {@code <icon>} the menu's glyph, {@code <title>} its name
      */
-    public record Theme(boolean background, Material filler, String title, int refreshTicks, List<Sounds.Entry> click,
+    /** theme.hide-inventory: window (with PHUWMC's own window), always or never. */
+    private static String hideMode(Cfg c) {
+        String mode = c.string("theme.hide-inventory").trim().toLowerCase(java.util.Locale.ROOT);
+        if (!List.of("window", "always", "never").contains(mode)) {
+            c.warn("theme.hide-inventory: \"" + mode + "\" is not window, always or never. Using window.");
+            return "window";
+        }
+        return mode;
+    }
+
+    public record Theme(boolean background, String hideInventory, Material filler, String title, int refreshTicks, List<Sounds.Entry> click,
                         List<Sounds.Entry> open, ItemDef back, ItemDef close, ItemDef previous, ItemDef next) {
     }
 
@@ -57,7 +67,7 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick
         if (filler != Material.AIR && Material.matchMaterial(c.string("theme.filler").trim()) == null) {
             c.warn("theme.filler: \"" + c.string("theme.filler") + "\" is not an item. Using BLACK_STAINED_GLASS_PANE.");
         }
-        Theme theme = new Theme(c.bool("theme.background"), filler, c.string("theme.title"),
+        Theme theme = new Theme(c.bool("theme.background"), hideMode(c), filler, c.string("theme.title"),
                 (int) Math.round(c.decimal("theme.refresh-seconds", 0, 60) * 20),
                 Sounds.parse(c, "theme.click-sound"), Sounds.parse(c, "theme.open-sound"),
                 button(c, "back"), button(c, "close"), button(c, "previous"), button(c, "next"));

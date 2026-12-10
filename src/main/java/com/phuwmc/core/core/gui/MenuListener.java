@@ -39,6 +39,7 @@ public final class MenuListener implements Listener {
         if (!(event.getWhoClicked() instanceof Player player) || !player.getUniqueId().equals(menu.viewer())) {
             return;
         }
+        hideSoon(player); // a refused click makes the server show the real items again
         // Only clicks in the menu's own slots, never the player's inventory below it.
         if (event.getClickedInventory() == null || event.getClickedInventory() != event.getView().getTopInventory()) {
             return;
@@ -66,6 +67,9 @@ public final class MenuListener implements Listener {
     public void onDrag(InventoryDragEvent event) {
         if (event.getView().getTopInventory().getHolder(false) instanceof Menu) {
             event.setCancelled(true);
+            if (event.getWhoClicked() instanceof Player player) {
+                hideSoon(player);
+            }
         }
     }
 
@@ -73,6 +77,37 @@ public final class MenuListener implements Listener {
     public void onClose(InventoryCloseEvent event) {
         if (event.getInventory().getHolder(false) instanceof Menu menu) {
             menu.closed();
+            if (menu.hidesItems() && event.getPlayer() instanceof Player player) {
+                // Their real items again, unless another menu that hides them opened in the same moment.
+                plugin.getServer().getScheduler().runTask(plugin, () -> {
+                    if (player.isOnline() && !hiding(player)) {
+                        player.updateInventory();
+                    }
+                });
+            }
         }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onOpen(org.bukkit.event.inventory.InventoryOpenEvent event) {
+        if (event.getInventory().getHolder(false) instanceof Menu menu && menu.hidesItems() && event.getPlayer() instanceof Player player) {
+            hideSoon(player);
+        }
+    }
+
+    private static boolean hiding(Player player) {
+        return player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu menu && menu.hidesItems();
+    }
+
+    /** Next tick (after the server has sent what it was going to send): the player's own slots shown empty. */
+    private void hideSoon(Player player) {
+        if (!hiding(player)) {
+            return;
+        }
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (player.isOnline() && hiding(player)) {
+                HiddenItems.hide(plugin, player);
+            }
+        });
     }
 }

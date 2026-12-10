@@ -61,6 +61,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
 
     public static final String USE = "phuwmc.menu";
     private static final TextColor TITLE = TextColor.color(0xFFFFFF);
+    private static final TextColor TAB_TITLE = TextColor.color(0xE9EAEE);
     private static final Pattern TOKEN = Pattern.compile("%[A-Za-z0-9_:.\\-]+%");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH).withZone(ZoneId.systemDefault());
 
@@ -191,8 +192,30 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         if (!background(viewer)) {
             return title;
         }
-        // Siblings, not parent and child: the title's own text must not inherit the interface font.
-        return Component.empty().append(Ui.image(UiAssets.menuBackground(rows), Ui.FONT)).append(light(title));
+        // The window, then the title in capitals, centred on the tab above it. Siblings, not parent and
+        // child: the text must not inherit the interface font.
+        var pack = plugin.resourcePack();
+        UiAssets ui = pack == null ? null : pack.ui();
+        Component window = Component.empty().append(Ui.image(UiAssets.menuBackground(rows), Ui.FONT));
+        if (ui == null) {
+            return window.append(light(title));
+        }
+        String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(title);
+        return window.append(Component.text(ui.tabTitle(plain)).font(Ui.TITLE_FONT).color(TAB_TITLE)
+                .shadowColor(net.kyori.adventure.text.format.ShadowColor.none()));
+    }
+
+    @Override
+    public boolean hideItems(Player viewer) {
+        MenuSettings s = settings;
+        if (s == null) {
+            return false;
+        }
+        return switch (s.theme().hideInventory()) {
+            case "always" -> true;
+            case "never" -> false;
+            default -> background(viewer);
+        };
     }
 
     /** The header band is red, so the title is drawn white; pictures (anything with its own font) keep their colours. */

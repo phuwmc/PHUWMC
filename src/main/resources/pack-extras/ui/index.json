@@ -92,5 +92,7 @@
   "|": 2,
   "~": 6
  },
- "space": 4
+ "space": 4,
+ "menuTab": 10,
+ "menuTabWidth": 132
 }

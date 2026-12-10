@@ -128,6 +128,19 @@ class UiAssetsTest {
     }
 
     @Test
+    void aMenuTitleIsCapitalsCentredOnTheTab() throws Exception {
+        UiAssets ui = assets();
+        // "MENU": M 6, E 6, N 6, U 6 = 24 with the last gap, 23 drawn. Centre of the window is 88, the title starts at 8.
+        assertEquals(Ui.space(80 - 23 / 2) + "MENU", ui.tabTitle("\uE001  Menu "));
+        String longOne = ui.tabTitle("Pillars of Fortune and a great many other words");
+        assertTrue(longOne.endsWith(".."), longOne);
+        String text = longOne.replaceAll("[\\uF000-\\uF0FF]", "");
+        assertTrue(ui.hudWidth(text) - 1 <= Ui.MENU_TAB_WIDTH - 10, text);
+        assertTrue(ui.files().containsKey(Ui.TITLE_FONT_FILE));
+        assertTrue(new String(ui.files().get(Ui.FONT_FILE), java.nio.charset.StandardCharsets.UTF_8).contains("\"height\":232"), "menu_6 is the window plus the tab");
+    }
+
+    @Test
     void theMenuBackgroundReturnsTheCursorToTheTitle() {
         // Back 8 to the window's edge, the 176-wide image advances 177, then back 169: the title starts where it always does.
         String s = UiAssets.menuBackground(6);

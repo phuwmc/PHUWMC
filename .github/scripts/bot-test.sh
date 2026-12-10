@@ -82,6 +82,13 @@ AMB
 # The HUD: the default sidebar, plus the level boss bar switched on.
 printf 'boss-bars:\n  level:\n    text: "<gray>Level %%level%% bar"\n    color: red\n    style: notched_10\n    progress: "%%xp_progress%%"\n' > plugins/PHUWMC/hud.yml
 
+# Menus hide the player's own items for everyone here (normally only with PHUWMC's own window, which a bot never gets).
+if [ -f plugins/PHUWMC/menus.yml ] && grep -q 'hide-inventory: window' plugins/PHUWMC/menus.yml; then
+  sed -i 's/hide-inventory: window/hide-inventory: always/' plugins/PHUWMC/menus.yml
+else
+  printf 'theme:\n  hide-inventory: always\n' > plugins/PHUWMC/menus.yml
+fi
+
 # Chat challenges stay quiet during the other scenes (a long delay). At the end a
 # bot answers one in chat.
 cat > plugins/PHUWMC/challenges.yml <<'EOF'
@@ -582,6 +589,10 @@ check(MP.get("rulesClosed") is True, "accepting the rules closes the rules menu"
 check(has(MP.get("rulesAfter"), "Rules accepted") and not has(MP.get("rulesAfter"), "Read and accept") and any("Verified!" in m for m in MP.get("acceptChat") or []),
       "the Read and accept button verifies the player and the menu then shows the rules as accepted: " + str(MP.get("acceptChat"))[:160])
 check(not has(main, "Ranks"), "the main menu has no Ranks button")
+check(MP.get("itemsBefore", 0) > 0 and MP.get("hiddenOpen") == 0 and MP.get("hiddenAfterClick") == 0 and MP.get("itemsBack", 0) == MP.get("itemsBefore") and "stone" in str(MP.get("itemsServer")),
+      "while a menu is open the player's own items are hidden on their screen (also after a click), they come back when it closes, and the server never lost them: "
+      + str([MP.get("itemsBefore"), MP.get("hiddenOpen"), MP.get("hiddenAfterClick"), MP.get("itemsBack"), str(MP.get("itemsServer"))[:80]]))
+check("can't hide the player's items" not in log2, "hiding items works on this server version (no fallback warning)")
 check("Menu" in (MP.get("phuwmcPlain") or {}).get("title", ""), "/phuwmc opens the server menu for a player")
 _adm = MP.get("admin") or {}
 check("Admin" in _adm.get("title", "") and has(_adm, "graves") and has(_adm, "minigames") and has(_adm, "Reload everything"), "/phuwmc opens the admin menu for an admin: every module and Reload everything: " + str(_adm.get("title")))

@@ -48,9 +48,15 @@ theme:
   # PHUWMC's own window, drawn for players who have the interface art. Everyone else gets
   # the normal chest window with the glass frame below.
   background: true
+  # Your own items under an open menu (the game always draws them there):
+  #   window   hidden for players who get PHUWMC's own window, which has no inventory part
+  #   always   hidden for everyone          never   always shown
+  # They are only hidden on your screen while the menu is open. Nothing is taken or moved.
+  hide-inventory: window
   # The frame for players without the interface art. AIR = none.
   filler: BLACK_STAINED_GLASS_PANE
-  # Menu titles. <icon> = the menu's glyph, <title> = its title.
+  # Menu titles. <icon> = the menu's glyph, <title> = its title. On PHUWMC's own window the title
+  # is written in capitals on the tab above it (letters, digits and punctuation only).
   title: "<icon> <title>"
   # How often an open menu redraws its values (seconds). 0 = only when it opens.
   refresh-seconds: 2

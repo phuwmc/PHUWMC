@@ -139,10 +139,19 @@ function finish(bots) {
     const P = result.plain, A = result.artist;
 
     // ---- Plain: the fallback look, navigation, lists, toggles ----
+    await rcon("give Plain minecraft:stone 3"); await sleep(800);
+    const shown = (bot) => { const w = bot.currentWindow; return w ? w.slots.slice(w.inventoryStart, w.inventoryEnd).filter(Boolean).length : -1; };
+    P.itemsBefore = plain.inventory.items().length;
     P.main = await openWith(plain, "/menu");
+    await sleep(600);
+    P.hiddenOpen = shown(plain);
     P.travel = await click(plain, "Travel");
+    await sleep(600);
+    P.hiddenAfterClick = shown(plain);
+    P.itemsServer = await rcon("data get entity Plain Inventory");
     P.backToMain = await click(plain, "Return to the last menu");
-    close(plain); await sleep(500);
+    close(plain); await sleep(900);
+    P.itemsBack = plain.inventory.items().length;
     P.settings = await openWith(plain, "/settings");
     const chatBefore = result.players.Plain.messages.length;
     P.sidebarOff = await click(plain, "Sidebar", false);

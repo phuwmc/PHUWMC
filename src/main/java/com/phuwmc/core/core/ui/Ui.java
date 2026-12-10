@@ -23,6 +23,14 @@ public final class Ui {
      */
     public static final int HUD_ROWS = 4;
 
+    /** Menu titles: the HUD's letters, raised onto the title tab above the window. */
+    public static final Key TITLE_FONT = Key.key("phuwmc", "title");
+    public static final String TITLE_FONT_FILE = "assets/phuwmc/font/title.json";
+    /** How far the menu picture reaches above the chest window (the title tab), and the tab's width. As in studio/glyph-art/build.js. */
+    public static final int MENU_TAB = 10, MENU_TAB_WIDTH = 132;
+    /** How far above Minecraft's own title line the tab's text is drawn. */
+    static final int TITLE_RAISE = 12;
+
     static final int ICON_FIRST = 0xE000;
     static final int MENU_BG = 0xE700;
     static final int BG_LEFT = 0xE800, BG_RIGHT = 0xE801, BG_MID = 0xE810, BAR_FRAME = 0xE820, BAR_FILL = 0xE830;

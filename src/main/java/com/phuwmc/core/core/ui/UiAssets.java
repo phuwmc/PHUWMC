@@ -74,9 +74,10 @@ public final class UiAssets {
         }
         for (int rows = 1; rows <= 6; rows++) {
             files.put("assets/phuwmc/textures/font/ui/menu_" + rows + ".png", read(resource, "pack-extras/ui/menu_" + rows + ".png"));
-            int h = 114 + rows * 18;
-            // Ascent 13 puts the image's top on the window's top edge: the title is drawn 6 px down, 7 px above its baseline.
-            ui.add(bitmap("phuwmc:font/ui/menu_" + rows + ".png", h, 13, Ui.MENU_BG + rows));
+            int h = 114 + rows * 18 + Ui.MENU_TAB;
+            // Ascent 13 would put the image's top on the window's top edge (the title is drawn 6 px down, 7 px above
+            // its baseline); the title tab is the part of the picture above that.
+            ui.add(bitmap("phuwmc:font/ui/menu_" + rows + ".png", h, 13 + Ui.MENU_TAB, Ui.MENU_BG + rows));
         }
         files.put(Ui.FONT_FILE, font(ui));
 
@@ -89,6 +90,15 @@ public final class UiAssets {
         }
         for (String piece : pieces) {
             files.put("assets/phuwmc/textures/font/ui/" + piece + ".png", read(resource, "pack-extras/ui/" + piece + ".png"));
+        }
+        {
+            // The title font: the HUD's letters, drawn on the tab.
+            JsonArray title = new JsonArray();
+            JsonObject sp = spaces();
+            sp.getAsJsonObject("advances").addProperty(" ", space);
+            title.add(sp);
+            title.add(asciiSheet(widths, 7 + Ui.TITLE_RAISE));
+            files.put(Ui.TITLE_FONT_FILE, font(title));
         }
         for (int row = 0; row < Ui.HUD_ROWS; row++) {
             int top = 7 - Ui.ROW_SHIFT[row]; // the ascent that puts a glyph's top where this row's text starts
@@ -209,6 +219,29 @@ public final class UiAssets {
         int r = Math.max(1, Math.min(6, rows));
         // The title starts 8 px in; the image is 176 wide and advances 177.
         return Ui.space(-8) + Character.toString(Ui.MENU_BG + r) + Ui.space(-169);
+    }
+
+    /**
+     * A menu title for the tab: capitals, only what the font can draw, cut to fit, with the cursor
+     * move that centres it. Expects the cursor where Minecraft starts a container title (8 px in).
+     */
+    public String tabTitle(String text) {
+        StringBuilder clean = new StringBuilder();
+        for (char c : text.toUpperCase(java.util.Locale.ROOT).toCharArray()) {
+            if (c == ' ' ? clean.length() > 0 && clean.charAt(clean.length() - 1) != ' ' : fontWidths.containsKey(String.valueOf(c))) {
+                clean.append(c);
+            }
+        }
+        String t = clean.toString().trim();
+        int max = Ui.MENU_TAB_WIDTH - 10;
+        if (hudWidth(t) - 1 > max) {
+            while (!t.isEmpty() && hudWidth(t + "..") - 1 > max) {
+                t = t.substring(0, t.length() - 1).trim();
+            }
+            t = t + "..";
+        }
+        int w = Math.max(0, hudWidth(t) - 1);
+        return Ui.space(80 - w / 2) + t;
     }
 
     /** What the HUD font can draw of this text (other characters become '?'; none are added). */
