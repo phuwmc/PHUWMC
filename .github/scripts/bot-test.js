@@ -199,13 +199,12 @@ async function say(bot, text, wait = 2600) {
       await say(bot, m);
     }
     await say(bot, "/coins");
-    await say(bot, "/level");
     // /hud: switch the sidebar off, then on again.
     const removedBefore = (result.hud && result.hud.removed) || 0;
-    await say(bot, "/hud sidebar off", 2500);
+    await say(bot, "/phuwmc hud sidebar off", 2500);
     result.hud = result.hud || { sidebar: [], bossbars: [] };
     result.hud.sidebarRemoved = (result.hud.removed || 0) > removedBefore;
-    await say(bot, "/hud sidebar on", 2500);
+    await say(bot, "/phuwmc hud sidebar on", 2500);
     result.hud.messages = session.messages.filter((m) => /sidebar/.test(m));
     bot.quit();
     await sleep(3000);

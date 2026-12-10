@@ -8,12 +8,12 @@
 # can add extra XP on top. Milestone rewards are in level-rewards.yml.
 #
 # Commands:
-#   /level [player]                     your level, XP and progress (phuwmc.level, everyone;
+#   /phuwmc level [player]                     your level, XP and progress (phuwmc.level, everyone;
 #                                       others: phuwmc.level.others, Mod)
-#   /leveltop [page]                    highest levels (phuwmc.level.top, everyone)
-#   /level curve                        XP and hours needed for every level
-#   /level givexp <player> <amount>     (phuwmc.level.admin, Admin) also takes XP with a minus
-#   /level setxp <player> <amount>      (phuwmc.level.admin)
+#   the Top levels menu (/menu)        highest levels (phuwmc.level.top, everyone)
+#   /phuwmc level curve                        XP and hours needed for every level
+#   /phuwmc level givexp <player> <amount>     (phuwmc.level.admin, Admin) also takes XP with a minus
+#   /phuwmc level setxp <player> <amount>      (phuwmc.level.admin)
 # Placeholders: %level% (15), %level_tag% (the coloured [15]), %xp%, %xp_next% (XP still
 # needed), %xp_progress% (percent into the level) and %level_bar% (a small progress bar).
 
@@ -29,7 +29,7 @@ max-level: 50
 #   base + factor x (level - 1) ^ exponent, rounded to the nearest round-to.
 # With these values and 100 XP an hour, the total active play needed is about:
 #   level 5: 7 h   level 10: 27 h   level 20: 126 h   level 30: 331 h   level 40: 666 h   level 50: 1,152 h
-# /level curve lists every level. Changing the curve moves players to their new level at once.
+# /phuwmc level curve lists every level. Changing the curve moves players to their new level at once.
 curve:
   base: 100
   factor: 16
@@ -87,9 +87,9 @@ level-up:
   broadcast: "<tag> <white><player></white> <gray>just reached <white>Level <level></white>!"
 
 # Shown once when a player's earlier playtime is turned into XP.
-backfill-message: "<gray>Your playtime so far earned you <accent><xp> XP</accent>: you are <tag><gray>! See <highlight>/level</highlight>."
+backfill-message: "<gray>Your playtime so far earned you <accent><xp> XP</accent>: you are <tag><gray>! See <highlight>/menu</highlight>."
 
-# /level progress bar (%level_bar% too).
+# The level progress bar (%level_bar% too).
 bar:
   length: 20
   filled: "<primary>|"

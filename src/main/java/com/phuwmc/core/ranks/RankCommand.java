@@ -29,7 +29,7 @@ public final class RankCommand extends CoreCommand {
     private final RankModule ranks;
 
     public RankCommand(PHUWMCCore plugin, RankModule ranks) {
-        super(plugin, "rank", "View and manage player ranks", List.of("ranks"), "ranks", null);
+        super(plugin, "rank", "View and manage player ranks", List.of(), "ranks", null);
         this.ranks = ranks;
     }
 

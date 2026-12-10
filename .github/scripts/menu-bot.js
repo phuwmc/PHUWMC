@@ -8,6 +8,7 @@ const fs = require("fs");
 const net = require("net");
 
 const OUT = process.argv[2];
+const SERVER = require("path").dirname(OUT);
 const result = { errors: [], plain: {}, artist: {}, players: {} };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -168,22 +169,20 @@ function finish(bots) {
     P.acceptChat = result.players.Plain.messages.slice(beforeAccept);
     close(plain); await sleep(500);
     // The leaderboard commands open their menus.
-    P.cmdLevelTop = await openWith(plain, "/leveltop");
-    close(plain); await sleep(500);
-    P.cmdTopTime = await openWith(plain, "/toptime");
+    P.cmdTopTime = await openWith(plain, "/topplaytime");
     close(plain); await sleep(500);
     P.cmdTopTeams = await openWith(plain, "/topteams");
     close(plain); await sleep(500);
     P.cmdOptions = await openWith(plain, "/options");
     close(plain); await sleep(500);
     // /team and /teams are the teams menu: before a team, as its leader, and after disbanding.
-    P.teamNone = await openWith(plain, "/teams");
+    P.teamNone = await openWith(plain, "/team");
     close(plain); await sleep(500);
     plain.chat("/team create Menuers"); await sleep(1500);
     P.teamMine = await openWith(plain, "/team");
     close(plain); await sleep(500);
     plain.chat("/team disband now"); await sleep(1500);
-    P.teamGone = await openWith(plain, "/teams");
+    P.teamGone = await openWith(plain, "/team");
     close(plain); await sleep(500);
     // ---- Right-clicking a player opens their profile; a left click is still just a hit ----
     await rcon("verify Artist");
@@ -221,8 +220,16 @@ function finish(bots) {
     close(plain); await sleep(500);
     plain.chat("/team disband now"); await sleep(1200);
     close(plain); await sleep(500);
-    P.ranks = await openWith(plain, "/menu ranks");
+    // /phuwmc: the server menu for a player, the admin menu (every module, on/off and reload) for an admin.
+    P.phuwmcPlain = await openWith(plain, "/phuwmc");
     close(plain); await sleep(500);
+    P.admin = await openWith(artist, "/phuwmc");
+    P.adminOff = await click(artist, "graves", false);
+    P.gravesOffFile = /^\s*graves:\s*false/m.test(fs.readFileSync(SERVER + "/plugins/PHUWMC/config.yml", "utf8"));
+    P.adminOn = await click(artist, "graves", false);
+    P.gravesOnFile = /^\s*graves:\s*true/m.test(fs.readFileSync(SERVER + "/plugins/PHUWMC/config.yml", "utf8"));
+    P.adminReload = await click(artist, "graves", false, 1);
+    close(artist); await sleep(500);
     P.players = await openWith(plain, "/menu players");
     P.playerProfile = await click(plain, "Artist");
     close(plain); await sleep(500);

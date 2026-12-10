@@ -15,6 +15,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MenusUpgradeTest {
 
+    /** The main menu of a menus.yml. */
+    private static String got(String text) throws Exception {
+        YamlConfiguration y = new YamlConfiguration();
+        y.loadFromString(text);
+        return y.getConfigurationSection("menus.main").getValues(true).toString();
+    }
+
     private static String file(String path) throws Exception {
         return Files.readString(new File("src/main/resources", path).toPath());
     }
@@ -23,15 +30,19 @@ class MenusUpgradeTest {
     void anUntouchedOldFileBecomesThisVersions() throws Exception {
         String fresh = file("menus.yml");
         List<String> old = List.of(file("upgrades/menus-3/menus-1.yml"), file("upgrades/menus-3/menus-2.yml"),
-                file("upgrades/menus-3/menus-3.yml"));
+                file("upgrades/menus-3/menus-3.yml"), file("upgrades/menus-3/menus-4.yml"), file("upgrades/menus-3/menus-5.yml"));
         for (String user : old) {
             MenusUpgrade.Result r = MenusUpgrade.upgrade(user, old, fresh);
             assertTrue(r.kept().isEmpty(), r.kept().toString());
-            assertTrue(r.replaced().contains("profile"), r.replaced().toString());
+            assertTrue(r.replaced().contains("main"), r.replaced().toString());
+            assertFalse(got(r.text()).contains("menu ranks"), "the Ranks button is gone from an unedited main menu");
             YamlConfiguration got = new YamlConfiguration(), want = new YamlConfiguration();
             got.loadFromString(r.text());
             want.loadFromString(fresh);
             for (String id : MenusUpgrade.blocks(user).keySet()) {
+                if (want.getConfigurationSection("menus." + id) == null) {
+                    continue; // a menu this version no longer has (ranks) is left in the owner's file, unreachable
+                }
                 assertEquals(want.getConfigurationSection("menus." + id).getValues(true).toString(),
                         got.getConfigurationSection("menus." + id).getValues(true).toString(), id);
             }

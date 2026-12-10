@@ -264,7 +264,7 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
         private final EconomyModule m;
 
         CoinsCommand(PHUWMCCore plugin, EconomyModule m) {
-            super(plugin, "coins", "Show your coin balance", List.of("balance", "bal"), "economy", COINS);
+            super(plugin, "coins", "Show your coin balance", List.of(), "economy", COINS);
             this.m = m;
         }
 

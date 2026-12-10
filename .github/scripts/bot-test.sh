@@ -274,7 +274,9 @@ check("Reward: ⛃ 25 Coins" in m1, "the verification reward shows the coin symb
 check(len(cmds) > 5 and "rules" in cmds and "spawn" in cmds, "players see PHUWMC commands in tab completion: " + ",".join(sorted(cmds))[:300])
 check(not any(":" in c for c in cmds), "no namespaced commands in tab completion")
 check(not any(c in cmds for c in ("me", "teammsg", "gamemode", "tp", "give", "op", "plugins", "version", "list")), "vanilla commands hidden from tab completion")
-check("trigger" in cmds and "level" in cmds, "allowed commands (trigger, /level) stay visible")
+check("trigger" in cmds and "coins" in cmds, "allowed commands (trigger, /coins) stay visible")
+_gone = ("serverinfo", "challenge", "challenges", "games", "mg", "phuwmccore", "rp", "reload", "rl", "ranks", "teams", "playtimetop", "toptime", "pt", "pttop", "gui", "menus", "hud", "level", "lvl", "lvltop", "leveltop", "xptop", "bal", "balance")
+check(not any(c in cmds for c in _gone) and "topplaytime" in cmds, "the retired commands are gone from the command list, /topplaytime is there: " + str([c for c in _gone if c in cmds]))
 check(not any(c in cmds for c in ("msg", "tell", "w", "r", "reply", "whisper", "teammsg", "away", "inventories")), "private message commands, /away and /inventories are gone from the command list: " + str([c for c in ("msg", "tell", "w", "r", "reply", "whisper", "teammsg", "away", "inventories") if c in cmds]))
 check("Newbie has joined for the first time" not in m2, "rejoining is not a first join again")
 check(d.get("ownTag") is True, "players can see their own rank tag (third-person view)")
@@ -330,7 +332,7 @@ print("hud:", json.dumps({k: (v[:6] if isinstance(v, list) else v) for k, v in h
 check("Online:" in side and not re.search(r"%[a-z_]+%", side), "the sidebar shows (per-player lines with placeholders filled in)")
 check(any(t.strip() == "" for t in hud.get("sidebar", [])[:2]), "without a resource pack the sidebar title is simply empty (no %logo% text)")
 check(any("Level" in b and "bar" in b for b in hud.get("bossbars", [])), "a boss bar from hud.yml shows, with placeholders")
-check(hud.get("sidebarRemoved") is True and any("sidebar" in m and "hidden" in m for m in hud.get("messages", [])), "/hud sidebar off hides the sidebar")
+check(hud.get("sidebarRemoved") is True and any("sidebar" in m and "hidden" in m for m in hud.get("messages", [])), "switching the sidebar off hides it")
 own = d.get("ownToggle", {})
 print("own tag toggle:", json.dumps(own, ensure_ascii=False))
 check(own.get("afterOff") is True and own.get("afterRejoin") is True and any("Unknown or incomplete" in m for m in own.get("messages", [])), "/nametag is gone (an unknown command), and the automatic nametag stays")
@@ -511,17 +513,17 @@ print("challenge bot:", {k: v for k, v in ch.items() if k != "messages"})
 print("challenge messages:", ch.get("messages"))
 check(ch.get("saw") is True and any("largest animal" in m for m in ch.get("messages") or []), "the question is asked in chat")
 check(ch.get("bossBars") == 0, "the challenge is not shown on a boss bar")
-check("largest animal" in (ch.get("status") or ""), "/challenge shows the open question")
+check("largest animal" in (ch.get("status") or ""), "/phuwmc challenge shows the open question")
 check(ch.get("wrongIgnored") is True, "a wrong answer, or the answer inside a longer sentence, does not win")
 check(ch.get("mutedIgnored") is True, "a muted player's answer does not win: " + str(ch.get("muted"))[:80])
 check(ch.get("wonIt") is True, "the right answer wins whatever its capitals, spacing and full stop (BLUE   Whale.), and in any game mode (creative here)")
 check(ch.get("winsAfterRepeat") == 1, "answering again after the win does nothing")
 check(ch.get("coinGlyph") is True, "the coin reward in the winner line uses the coin glyph, like /coins")
 check(ch.get("coinFallback") is True, "a client that has not loaded the pack sees the coin fallback, not the private-use glyph")
-check(ch.get("denied") is True, "a Guest is refused /challenge start, stop and reload")
+check(ch.get("denied") is True, "a Guest is refused /phuwmc challenge start, stop and reload")
 check(ch.get("autoStarted") is True, "a question is asked on its own after the configured delay")
 check(ch.get("timedOut") is True, "when nobody answers in time the challenge ends and the answer is shown")
-check(bool(re.search(r"What is \d+ [+x-] \d+\?", ch.get("mathAsked") or "")), "/challenge start math asks a made-up sum: " + str(ch.get("mathAsked"))[:80])
+check(bool(re.search(r"What is \d+ [+x-] \d+\?", ch.get("mathAsked") or "")), "/phuwmc challenge start math asks a made-up sum: " + str(ch.get("mathAsked"))[:80])
 check(ch.get("commandRan") is True or "won the command reward" in log2, "a command reward runs once, as console, for the winner")
 # ---- Menus (menu-bot.js) ----
 try:
@@ -539,7 +541,7 @@ check(not mb_.get("errors"), "the menu bots ran without errors " + str(mb_.get("
 main = MP.get("main") or {}
 check("PHUWMC" in main.get("title", "") and "Menu" in main.get("title", ""), "/menu opens the main menu")
 check(not pua(main.get("title", "")) and not pua(" ".join(items(main).values())), "a player without the pack gets no private-use characters in a menu (plain symbols instead)")
-check(all(has(main, t) for t in ("Travel", "Homes", "Teams", "Ranks", "Leaderboards", "Rewards", "Coins", "Statistics", "Rules", "Help", "Server", "Settings")), "the main menu has a button for each feature")
+check(all(has(main, t) for t in ("Travel", "Homes", "Teams", "Leaderboards", "Rewards", "Coins", "Statistics", "Rules", "Help", "Server", "Settings")), "the main menu has a button for each feature")
 check("Plain" in items(main).get("4", "") and re.search(r"Coins [45]0\b", items(main).get("4", "")) is not None and "Playtime" in items(main).get("4", ""), "the profile button shows the viewer's own name, coins and playtime")
 check("Team" not in items(main).get("4", ""), "a line whose value is empty is left out (no 'Team' line without a team)")
 check("stained_glass_pane" in ((main.get("raw") or {}).get("0") or ""), "without the pack, the menu is framed with glass panes")
@@ -566,20 +568,28 @@ check(any("already has an invite" in m for m in MP.get("inviteChat") or []), "a 
 check(has(MP.get("inviteSame"), "In your team") and not has(MP.get("inviteSame"), "Invite to your team"), "once they have joined, the profile shows them as in your team")
 tn_, tm_, tg_ = MP.get("teamNone") or {}, MP.get("teamMine") or {}, MP.get("teamGone") or {}
 check("Teams" in tn_.get("title", "") and has(tn_, "No team yet") and has(tn_, "Create a team") and not has(tn_, "Disband"),
-      "/teams opens the teams menu: without a team it offers to create one")
+      "/team opens the teams menu: without a team it offers to create one")
 check("Teams" in tm_.get("title", "") and has(tm_, "Menuers") and has(tm_, "Leader") and has(tm_, "Invite a player") and has(tm_, "Disband the team") and not has(tm_, "Create a team"),
       "/team as a leader shows the team, its members with their role, and the leader's buttons")
 check(has(tg_, "No team yet") and not has(tg_, "Menuers"), "after disbanding, the teams menu is back to having no team")
 check("Rules" in (MP.get("rulesCommand") or {}).get("title", "") and has(MP.get("rulesStillOpen"), "Read and accept"),
       "/rules opens the rules menu, and opening it does not accept the rules")
 tl_ = lambda k: (MP.get(k) or {}).get("title", "")
-check("Highest levels" in tl_("cmdLevelTop") and "Longest played" in tl_("cmdTopTime") and "Top teams" in tl_("cmdTopTeams"),
-      "/leveltop, /toptime and /topteams open their leaderboard menus: " + " | ".join([tl_("cmdLevelTop"), tl_("cmdTopTime"), tl_("cmdTopTeams")])[:200])
+check("Longest played" in tl_("cmdTopTime") and "Top teams" in tl_("cmdTopTeams"),
+      "/topplaytime and /topteams open their leaderboard menus: " + " | ".join([tl_("cmdTopTime"), tl_("cmdTopTeams")])[:200])
 check("Settings" in tl_("cmdOptions"), "/options opens the settings menu (for hosts that take /settings)")
 check(MP.get("rulesClosed") is True, "accepting the rules closes the rules menu")
 check(has(MP.get("rulesAfter"), "Rules accepted") and not has(MP.get("rulesAfter"), "Read and accept") and any("Verified!" in m for m in MP.get("acceptChat") or []),
       "the Read and accept button verifies the player and the menu then shows the rules as accepted: " + str(MP.get("acceptChat"))[:160])
-check(has(MP.get("ranks"), "Admin") and has(MP.get("ranks"), "Guest"), "the ranks menu lists the server's ranks")
+check(not has(main, "Ranks"), "the main menu has no Ranks button")
+check("Menu" in (MP.get("phuwmcPlain") or {}).get("title", ""), "/phuwmc opens the server menu for a player")
+_adm = MP.get("admin") or {}
+check("Admin" in _adm.get("title", "") and has(_adm, "graves") and has(_adm, "minigames") and has(_adm, "Reload everything"), "/phuwmc opens the admin menu for an admin: every module and Reload everything: " + str(_adm.get("title")))
+def _mod(snap, id_):
+    return next((v for v in items(snap).values() if v.startswith(id_) or (" " + id_ + " ") in (" " + v.replace("\n", " ") + " ")), "")
+check("OFF" in _mod(MP.get("adminOff"), "graves") and MP.get("gravesOffFile") is True, "clicking a module in the admin menu switches it off and saves that in config.yml: " + _mod(MP.get("adminOff"), "graves")[:120])
+check("ON" in _mod(MP.get("adminOn"), "graves") and MP.get("gravesOnFile") is True, "clicking it again switches it back on: " + _mod(MP.get("adminOn"), "graves")[:120])
+check("Last reload" in _mod(MP.get("adminReload"), "graves"), "a right click reloads the module and shows the result: " + _mod(MP.get("adminReload"), "graves")[:160])
 check(has(MP.get("players"), "Artist") and "Artist" in (MP.get("playerProfile") or {}).get("title", ""), "the players list opens a player's profile")
 check(has(MP.get("homes"), "base"), "the homes menu lists the player's homes")
 check(any("no menu called" in m for m in MP.get("unknown") or []), "/menu <unknown> says there is no such menu")

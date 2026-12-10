@@ -36,7 +36,7 @@
 # them to the viewer's team.
 #
 # A list (content:) fills slots from live data. type is one of:
-#   top-coins, top-levels, top-playtime, top-afk, top-teams, homes, ranks, rules, players,
+#   top-coins, top-levels, top-playtime, top-afk, top-teams, homes, ranks, rules, players, modules,
 #   team-members (the viewer's team), minigame-top-wins-<game>, minigame-top-kills-<game>,
 #   minigames (every game in minigames.yml), matches (minigame matches being played)
 # Its item is the template for each entry; the tags it can use are listed at each list below.
@@ -140,22 +140,15 @@ menus:
         name: "<primary><bold>Teams"
         lore: ["<gray>Your team <white>%team%</white>", "<gray>Play together and climb /topteams.", "", "<highlight>» Click to open"]
         click: ["menu teams"]
-      ranks:
-        slot: 22
-        icon: icon_rank
-        material: GOLDEN_HELMET
-        name: "<primary><bold>Ranks"
-        lore: ["<gray>Your rank %rank%", "<gray>See every rank on the server.", "", "<highlight>» Click to open"]
-        click: ["menu ranks"]
       leaderboards:
-        slot: 23
+        slot: 22
         icon: icon_leaderboard
         material: GOLD_BLOCK
         name: "<primary><bold>Leaderboards"
         lore: ["<gray>The richest, the highest levels,", "<gray>the longest played and the top teams.", "", "<highlight>» Click to open"]
         click: ["menu leaderboards"]
       challenges:
-        slot: 24
+        slot: 23
         icon: icon_challenge
         material: TARGET
         module: challenges
@@ -163,7 +156,7 @@ menus:
         lore: ["<gray>Now <white>%challenge%</white> <dark_gray>(%challenge_time% left)", "<gray>Random events: first to finish wins.", "", "<highlight>» Click to open"]
         click: ["menu challenges"]
       rewards:
-        slot: 25
+        slot: 24
         icon: icon_gift
         material: CHEST
         name: "<primary><bold>Rewards"
@@ -608,26 +601,35 @@ menus:
         name: "<primary><bold>Fish caught"
         lore: ["<white>%stat_fish%"]
 
-  # ---- Ranks -------------------------------------------------------------------------------
-  # List tags: <rank> its name in its colours, <prefix> its tag, <id>, <weight>, <yours> (not empty for your own rank).
-  ranks:
-    title: "Ranks"
-    glyph: icon_rank
-    rows: 4
+  # ---- /phuwmc: the admin menu ---------------------------------------------------------------
+  # Opened by /phuwmc for those with phuwmc.reload. Click verbs: "module reload <id|all>",
+  # "module toggle <id>" (writes config.yml). List tags: <id>, <state>, <result>.
+  admin:
+    title: "<bold>PHUWMC</bold> Admin"
+    glyph: icon_settings
+    rows: 6
+    permission: phuwmc.reload
     content:
-      type: ranks
-      slots: ["10-16"]
+      type: modules
+      slots: ["9-44"]
       item:
-        material: NAME_TAG
-        name: "<prefix> <rank>"
-        lore: ["<gray>Your rank is %rank%."]
+        name: "<primary><bold><id>"
+        lore: ["<gray>Now <state>", "<result>", "", "<highlight>» Left click<gray> to switch it on or off", "<highlight>» Right click<gray> to reload its file"]
+        click: ["module toggle <id>"]
+        right-click: ["module reload <id>"]
     items:
       about:
         slot: 4
-        icon: icon_rank
-        material: GOLDEN_HELMET
-        name: "<primary><bold>Your rank"
-        lore: ["%rank_prefix%%player_name_colored%", "", "<gray>The enchanted book below is your rank."]
+        icon: icon_info
+        material: BEACON
+        name: "<primary><bold>PHUWMC Core"
+        lore: ["<gray>Every part of the plugin.", "<gray>Switching one off or on is saved in config.yml.", "", "<gray>Text commands: <white>/phuwmc help"]
+      reload-all:
+        slot: 49
+        material: CLOCK
+        name: "<highlight><bold>Reload everything"
+        lore: ["<gray>Reads every file again."]
+        click: ["module reload all"]
 
   # ---- Coins -------------------------------------------------------------------------------
   coins:
@@ -1278,13 +1280,13 @@ menus:
         icon: icon_level
         material: EXPERIENCE_BOTTLE
         name: "<primary><bold>Progress"
-        lore: ["<white>/level <dark_gray>·</dark_gray> /leveltop", "<white>/playtime <dark_gray>·</dark_gray> /playtimetop", "<white>/coins <dark_gray>·</dark_gray> /pay <player> <amount>", "<white>/challenge"]
+        lore: ["<white>/playtime <dark_gray>·</dark_gray> /topplaytime", "<white>/coins <dark_gray>·</dark_gray> /pay <player> <amount>", "<gray>Your level is on the scoreboard."]
       screen:
         slot: 14
         icon: icon_settings
         material: COMPARATOR
         name: "<primary><bold>Your screen"
-        lore: ["<white>/hud sidebar <dark_gray>·</dark_gray> /hud bossbar", "<white>/hideplayers", "", "<highlight>» Click to open Settings"]
+        lore: ["<white>/options", "<white>/hideplayers", "", "<highlight>» Click to open Settings"]
         click: ["menu settings"]
       afk:
         slot: 15

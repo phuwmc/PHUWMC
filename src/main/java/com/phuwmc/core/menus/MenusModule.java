@@ -406,6 +406,9 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         return item.hideIf().isBlank() || !truthy(plugin.placeholders().apply(between(item.hideIf(), viewer, subject), subject));
     }
 
+    /** What the last reload or switch from the admin menu said, by module. */
+    private final Map<String, String> moduleResults = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static final Pattern VIEWER_TOKEN = Pattern.compile("%viewer_([a-z0-9_]+)%"), INVITE_TOKEN = Pattern.compile("%invite_([a-z_]+)%");
 
     /**
@@ -574,6 +577,55 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                     }
                     render(viewer, o);
                 }
+                case "module" -> {
+                    // The admin menu: "module reload <id|all>" and "module toggle <id>", quietly; the menu shows the result.
+                    if (!viewer.hasPermission("phuwmc.reload")) {
+                        plugin.messages().send(viewer, "no-permission");
+                        return;
+                    }
+                    String[] words = arg.split("\\s+");
+                    String what = words[0].toLowerCase(Locale.ROOT), id = words.length > 1 ? words[1].toLowerCase(Locale.ROOT) : "";
+                    if (what.equals("reload") && id.equals("all")) {
+                        viewer.closeInventory();
+                        Map<String, String> report = plugin.reloadAll();
+                        moduleResults.clear();
+                        moduleResults.putAll(report);
+                        plugin.getLogger().info("[menus] " + viewer.getName() + " reloaded everything from the admin menu.");
+                        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                            if (viewer.isOnline() && isEnabled()) {
+                                open(viewer, "admin");
+                            }
+                        }, 2L);
+                        return;
+                    }
+                    if (!com.phuwmc.core.core.CoreSettings.MODULE_IDS.contains(id)) {
+                        return;
+                    }
+                    boolean self = id.equals("menus");
+                    if (what.equals("toggle")) {
+                        if (self) {
+                            return; // this menu is the menus module: it can't switch itself off
+                        }
+                        String result = plugin.setModuleEnabled(id, !plugin.isModuleEnabled(id));
+                        moduleResults.put(id, result == null ? "config.yml could not be changed (see console)" : result);
+                        plugin.getLogger().info("[menus] " + viewer.getName() + " switched the module " + id + " "
+                                + (plugin.isModuleEnabled(id) ? "on" : "off") + " from the admin menu.");
+                    } else if (what.equals("reload")) {
+                        if (self) {
+                            viewer.closeInventory();
+                        }
+                        moduleResults.put(id, plugin.reloadModule(id));
+                        if (self) {
+                            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                                if (viewer.isOnline() && isEnabled()) {
+                                    open(viewer, "admin");
+                                }
+                            }, 2L);
+                            return;
+                        }
+                    }
+                    render(viewer, o);
+                }
                 case "ask", "confirm" -> {
                     // A pop-up: "ask" has a box to type in (a name, an amount), "confirm" only Yes and Cancel.
                     // Then the command runs as the player, and the menu they came from opens again.
@@ -620,7 +672,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                             .clickEvent(ClickEvent.suggestCommand(command.endsWith(" ") ? command : command + " ")));
                 }
                 default -> plugin.getLogger().warning("[menus] " + o.def.id() + ": \"" + raw + "\" is not something a click can do"
-                        + " (menu, back, close, refresh, command, run, toggle, ask, confirm, console, message, suggest).");
+                        + " (menu, back, close, refresh, command, run, toggle, module, ask, confirm, console, message, suggest).");
             }
         }
     }
@@ -769,6 +821,19 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                     }
                 }
             }
+            case "modules" -> {
+                // Every part of the plugin, for the admin menu: is it on, and what the last reload from here said.
+                for (String id : com.phuwmc.core.core.CoreSettings.MODULE_IDS) {
+                    var module = plugin.modules().get(id);
+                    boolean wanted = plugin.coreSettings().moduleEnabled(id);
+                    boolean running = module != null && module.isEnabled();
+                    String state = running ? "<success><bold>ON" : wanted ? "<error><bold>FAILED TO START" : "<error><bold>OFF";
+                    String last = moduleResults.getOrDefault(id, "");
+                    out.add(new Row(null, null, running ? "LIME_DYE" : wanted ? "RED_DYE" : "GRAY_DYE", null,
+                            vars("id", id, "state", state, "result", last.isEmpty() ? "" : "<gray>Last reload: <white>" + Text.escape(last)),
+                            Map.of("id", id), null));
+                }
+            }
             case "team-members" -> {
                 var teams = plugin.teams();
                 if (teams != null) {
@@ -835,7 +900,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         private final MenusModule m;
 
         MenuCommand(PHUWMCCore plugin, MenusModule module) {
-            super(plugin, "menu", "Open the server menu", List.of("menus", "gui"), "menus", USE);
+            super(plugin, "menu", "Open the server menu", List.of(), "menus", USE);
             this.m = module;
         }
 

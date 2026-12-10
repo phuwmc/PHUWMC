@@ -63,11 +63,12 @@ phuwmc:
     - "<highlight>/phuwmc info</highlight> <dark_gray>-</dark_gray> <gray>version and module status"
     - "<highlight>/phuwmc reload [module]</highlight> <dark_gray>-</dark_gray> <gray>reload everything, or one module"
     - "<highlight>/phuwmc reward \\<player> \\<coins> \\<xp> [reason]</highlight> <dark_gray>-</dark_gray> <gray>pay coins and XP (for CustomVoting's reward commands)"
+    - "<highlight>/phuwmc level</highlight>, <highlight>/phuwmc challenge</highlight>, <highlight>/phuwmc hud title</highlight> <dark_gray>-</dark_gray> <gray>staff tools"
     - "<highlight>/phuwmc integrations</highlight> <dark_gray>-</dark_gray> <gray>WorldGuard, nightcore, PlaceholderAPI and other plugins PHUWMC works with"
     - "<highlight>/rank</highlight> <dark_gray>-</dark_gray> <gray>ranks"
     - "<highlight>/hologram</highlight> <dark_gray>-</dark_gray> <gray>holograms"
     - "<highlight>/tab</highlight>, <highlight>/motd</highlight> <dark_gray>-</dark_gray> <gray>tab list and server list"
-    - "<highlight>/spawn</highlight>, <highlight>/setspawn</highlight>, <highlight>/rules</highlight>, <highlight>/serverinfo</highlight>, <highlight>/hideplayers</highlight>"
+    - "<highlight>/spawn</highlight>, <highlight>/setspawn</highlight>, <highlight>/rules</highlight>, <highlight>/hideplayers</highlight>"
   info:
     - "<brand><bold>PHUWMC Core</bold></brand> <gray>v<version>"
     - "<gray>Modules: <modules>"
@@ -413,6 +414,7 @@ commands:
       style: error
       text: "You can't use creative mode in the lobby or in a minigame."
   private-messages-off: "<gray>Private messages are switched off on this server."
+  reload-off: "<gray>/reload is switched off here: it breaks plugins. Use <highlight>/phuwmc reload</highlight>."
   fly:
     # (Not "on"/"off": YAML reads those words as true/false, so the messages were never found.)
     enabled: "<gray>Flight <green>enabled</green>. Double-tap jump to fly."
@@ -443,9 +445,9 @@ storage-error: "<red>Couldn't reach the PHUWMC database just now. Try again, or 
 hud:
   help:
     - "<brand><bold>HUD</bold></brand>"
-    - "<highlight>/hud sidebar|bossbar|actionbar|all [on|off]</highlight> <dark_gray>-</dark_gray> <gray>show or hide parts of your screen"
-    - "<highlight>/hud title <player|all> <title> [| subtitle]</highlight> <dark_gray>-</dark_gray> <gray>admins"
-  hidden: "<gray>Your <white><part></white> is now hidden. <dark_gray>/hud <part> on to show it"
+    - "<highlight>/options</highlight> <dark_gray>-</dark_gray> <gray>show or hide parts of your screen"
+    - "<highlight>/phuwmc hud title <player|all> <title> [| subtitle]</highlight> <dark_gray>-</dark_gray> <gray>admins"
+  hidden: "<gray>Your <white><part></white> is now hidden. <dark_gray>Switch it back on in /options"
   shown: "<gray>Your <white><part></white> is showing again."
   title-sent: "<gray>Title shown to <white><count></white> player(s)."
 
@@ -556,7 +558,7 @@ economy:
 
 # ---- Playtime ----
 playtime:
-  self: "<gray>Your playtime: <highlight><time></highlight> <dark_gray>(#<position> on /playtimetop)"
+  self: "<gray>Your playtime: <highlight><time></highlight> <dark_gray>(#<position> on /topplaytime)"
   other: "<gray><white><player></white>'s playtime: <highlight><time></highlight> <dark_gray>(AFK <afk>, #<position>)"
   next-reward: "<gray>Next reward of <accent><amount></accent> in <highlight><next></highlight> of playtime."
   reward: "<gray>+<accent><amount></accent> for an hour of playtime! Balance: <accent><balance></accent>"
@@ -566,7 +568,7 @@ playtime:
   top-line-you: "<dark_gray><position>.</dark_gray> <yellow><player> (you)</yellow> <dark_gray>-</dark_gray> <highlight><time>"
   top-you: "<gray>You are <yellow>#<position></yellow>."
   top-empty: "<gray>Nobody has any playtime yet."
-  top-more: "<gray>Next page: <highlight>/playtimetop <next>"
+  top-more: "<gray>Next page: <highlight>/topplaytime <next>"
 
 # ---- Moderation ----
 # Placeholders: <player> <reason> <actor> <id> <duration> <remaining> <expires> <date>
@@ -646,15 +648,14 @@ verify:
   reset: "<gray>Reset <white><player></white>'s verification. They need to accept the rules again (without a second reward)."
   reset-notify: "<gray>Staff asked you to read the rules again. Type <highlight>/rules</highlight> and accept them."
 
-# /level and /leveltop
+# /phuwmc level
 levels:
   help:
     - "<brand><bold>Levels</bold></brand>"
-    - "<highlight>/level</highlight> <dark_gray>-</dark_gray> <gray>your level, XP and progress"
-    - "<highlight>/level <player></highlight> <dark_gray>-</dark_gray> <gray>someone else's (staff)"
-    - "<highlight>/level curve</highlight> <dark_gray>-</dark_gray> <gray>XP and play time for every level"
-    - "<highlight>/leveltop [page]</highlight> <dark_gray>-</dark_gray> <gray>highest levels"
-    - "<highlight>/level givexp <player> <amount></highlight>, <highlight>/level setxp <player> <amount></highlight> <dark_gray>-</dark_gray> <gray>admins"
+    - "<highlight>/phuwmc level</highlight> <dark_gray>-</dark_gray> <gray>your level, XP and progress"
+    - "<highlight>/phuwmc level <player></highlight> <dark_gray>-</dark_gray> <gray>someone else's (staff)"
+    - "<highlight>/phuwmc level curve</highlight> <dark_gray>-</dark_gray> <gray>XP and play time for every level"
+    - "<highlight>/phuwmc level givexp <player> <amount></highlight>, <highlight>/phuwmc level setxp <player> <amount></highlight> <dark_gray>-</dark_gray> <gray>admins"
   self:
     - "<brand><bold>Your level</bold></brand> <tag>"
     - "<gray>XP: <accent><xp></accent> <dark_gray>(<into>/<needed> into level <level>, <percent>%)</dark_gray>"
@@ -678,7 +679,7 @@ levels:
   top-line: "<dark_gray>#<position></dark_gray> <tag> <white><player></white> <dark_gray><xp> XP"
   top-line-you: "<dark_gray>#<position></dark_gray> <tag> <highlight><player></highlight> <dark_gray><xp> XP (you)"
   top-empty: "<gray>Nobody has any XP yet."
-  top-more: "<gray>Next page: <highlight>/leveltop <next></highlight>"
+  top-more: "<gray>Next page: <highlight>/menu</highlight>"
 
 # /announcements. These use the section format (style + text), as examples of it.
 announcements:
@@ -726,18 +727,18 @@ announcements:
   list-line-on: " <success>●</success> <white><id></white> <dark_gray>every <interval>, <mode>, <messages> message(s)</dark_gray> <gray>next in <white><next>"
   list-line-off: " <dark_gray>○ <gray><id></gray> every <interval>, <mode>, <messages> message(s) (off)"
 
-# /challenge. The lines players see in chat (started, winner, nobody, stopped) are sent
+# /phuwmc challenge. The lines players see in chat (started, winner, nobody, stopped) are sent
 # through the announcements style. <objective> and the other words are filled in by the plugin.
 challenges:
   help:
     - "<brand><bold>Chat challenges</bold></brand>"
-    - "<highlight>/challenge</highlight> <dark_gray>-</dark_gray> <gray>the question that is open, if any"
-    - "<highlight>/challenge start [name|math]</highlight> <dark_gray>-</dark_gray> <gray>ask one now (staff)"
-    - "<highlight>/challenge stop</highlight> <dark_gray>-</dark_gray> <gray>end it with no winner (staff)"
-    - "<highlight>/challenge reload</highlight> <dark_gray>-</dark_gray> <gray>reload challenges.yml (staff)"
+    - "<highlight>/phuwmc challenge</highlight> <dark_gray>-</dark_gray> <gray>the question that is open, if any"
+    - "<highlight>/phuwmc challenge start [name|math]</highlight> <dark_gray>-</dark_gray> <gray>ask one now (staff)"
+    - "<highlight>/phuwmc challenge stop</highlight> <dark_gray>-</dark_gray> <gray>end it with no winner (staff)"
+    - "<highlight>/phuwmc challenge reload</highlight> <dark_gray>-</dark_gray> <gray>reload challenges.yml (staff)"
   status-idle: "<gray>No challenge right now. Next one in <white><time></white>."
   status-waiting: "<gray>No challenge right now. Waiting for <white><players></white> player(s) to be online."
-  status-off: "<gray>Chat challenges are turned off in challenges.yml. <highlight>/challenge start</highlight> still asks one."
+  status-off: "<gray>Chat challenges are turned off in challenges.yml. <highlight>/phuwmc challenge start</highlight> still asks one."
   status-question: "<white><objective></white> <dark_gray>—</dark_gray> <gray>type the answer in chat, <white><time></white> left."
   # <objective> is the question. These go out through the announcements, in chat only.
   question: "<highlight>Chat challenge:</highlight> <white><objective></white> <gray>Type the answer in chat. First correct answer wins (<time>)."

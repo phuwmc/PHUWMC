@@ -260,6 +260,17 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.minigames.MinigamesModule.commands(this, minigames));
         // The inventories module has no command of its own: /phuwmc reload inventories re-reads inventories.yml.
         commands.addAll(com.phuwmc.core.menus.MenusModule.commands(this, menus));
+        // Commands that no longer have a name of their own. What staff still need of them is a
+        // tool under /phuwmc (/phuwmc level ..., /phuwmc challenge ...); the rest is in the menus.
+        for (var it = commands.iterator(); it.hasNext(); ) {
+            CoreCommand command = it.next();
+            if (RETIRED_COMMANDS.contains(command.name())) {
+                it.remove();
+                if (STAFF_TOOLS.contains(command.name())) {
+                    tools.put(command.name(), command);
+                }
+            }
+        }
         for (CoreCommand command : commands) {
             commandNames.put(command.name(), command.name());
             command.aliases().forEach(a -> commandNames.put(a.toLowerCase(java.util.Locale.ROOT), command.name()));
@@ -272,6 +283,38 @@ public final class PHUWMCCore extends JavaPlugin {
     }
 
     private final Map<String, String> commandNames = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<String> RETIRED_COMMANDS = java.util.Set.of("serverinfo", "challenge", "hud", "level", "leveltop");
+    private static final java.util.Set<String> STAFF_TOOLS = java.util.Set.of("challenge", "level", "hud");
+    private final Map<String, CoreCommand> tools = new java.util.TreeMap<>();
+
+    /** Staff tools under /phuwmc: commands that were retired as names but are still needed (level, challenge). */
+    public Map<String, CoreCommand> tools() {
+        return java.util.Collections.unmodifiableMap(tools);
+    }
+
+    /**
+     * Switches a module on or off in config.yml (the line under "modules:", everything else in
+     * the file as it was) and starts or stops it.
+     *
+     * @return what happened, as /phuwmc reload reports it, or null when the file could not be changed
+     */
+    public String setModuleEnabled(String id, boolean on) {
+        java.nio.file.Path file = getDataFolder().toPath().resolve("config.yml");
+        try {
+            String text = java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8);
+            String updated = com.phuwmc.core.core.CoreSettings.withModule(text, id, on);
+            if (updated == null) {
+                return null;
+            }
+            if (!updated.equals(text)) {
+                com.phuwmc.core.core.AsyncWriter.atomicWrite(file, updated);
+            }
+        } catch (Exception e) {
+            getLogger().warning("Could not change modules." + id + " in config.yml: " + e.getMessage());
+            return null;
+        }
+        return reloadModule(id);
+    }
 
     /** True for any PHUWMC command name or alias. */
     public boolean isPhuwmcCommand(String label) {

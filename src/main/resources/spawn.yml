@@ -126,7 +126,7 @@ player-visibility:
 
 # /rules and accepting the rules are in rules.yml and verification.yml.
 
-# /serverinfo
+# Server information lines (the /serverinfo command was removed; kept for menus and placeholders).
 server-info:
   enabled: true
   lines:

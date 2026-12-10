@@ -55,7 +55,9 @@ public final class DefaultsUpgrade {
             // CustomVoting's player commands stay visible. PHUWMC does not register /vote.
             new Upgrade("vote-allowlist", List.of("commands.yml")),
             // Private messages are off: clicking a name in chat offers their profile, not /msg.
-            new Upgrade("chat-profile-click", List.of("chat.yml")));
+            new Upgrade("chat-profile-click", List.of("chat.yml")),
+            // /level, /leveltop, /playtimetop, /hud, /challenge and /serverinfo are gone: the texts that named them.
+            new Upgrade("commands-cleanup", List.of("messages.yml", "announcements.yml", "levels.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

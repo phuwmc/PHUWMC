@@ -213,7 +213,7 @@ rcon "phuwmc reload"
 rcon "resourcepack info" "resourcepack glyphs" "afk" "motd reload" "motd preview" "phuwmc reload nametags" \
      "phuwmc reload afk" "phuwmc reload resourcepack"
 rcon "phuwmc info" "rank list" "rank view Nobody123" "rank set Nobody123 admin" "motd preview" \
-     "setspawn" "rules" "serverinfo" "hologram list" "tab refresh" "phuwmc reload"
+     "setspawn" "rules" "hologram list" "tab refresh" "phuwmc reload"
 
 # Holograms: one at 0,100,0 in a force-loaded chunk; count its display entities after each step.
 cat > plugins/PHUWMC/holograms.yml <<'EOF'
@@ -301,7 +301,7 @@ rc4() { python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" >> "$OUT4" 2>&
 rc4 "discord" "gmc" "gmc Nobody" "fly" "fly Nobody" "phuwmc reload commands"
 # Stage 2: coins and playtime (offline players; payments need a player, so /pay is checked from the console only for refusal).
 rc4 "givecoins Tester 100" "givecoins Tester 1,000" "coins Tester" "givecoins Tester -5" "givecoins Tester abc" \
-    "givecoins Nobody 5" "pay Tester 5" "playtime Tester" "playtimetop" "playtimetop 2" "phuwmc reload economy" "phuwmc reload playtime"
+    "givecoins Nobody 5" "pay Tester 5" "playtime Tester" "topplaytime" "topplaytime 2" "phuwmc reload economy" "phuwmc reload playtime"
 # Stage 3: moderation from the console (Tester is a Guest, Helper a Mod; both offline).
 rc4 "ban Tester 2d griefing" "mute Tester 1h spamming chat" "warn Tester be nice" "kick Tester bye" \
     "freeze Tester 30min checking" "ban Tester 1w2d griefing again" "unban Tester appeal accepted" "unban Tester" \
@@ -345,15 +345,15 @@ rc4 "hologram face test north" "$ROTT" "hologram face test 45 -20" "hologram rot
     "hologram face example north" "hologram rotate example 90" "hologram nudge example up 0.5" "hologram face example player" \
     "hologram face example sideways" "hologram face nothere north"
 # Verification and levels (Tester is offline; accepting the rules needs a real player clicking).
-rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "level Tester" "level givexp Tester 2700" "coins Tester" \
-    "level Tester" "level setxp Tester 0" "level givexp Tester 2700" "coins Tester" "level givexp Tester abc" \
-    "leveltop" "level curve" "phuwmc reload levels" "phuwmc reload verification" \
+rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "phuwmc level Tester" "phuwmc level givexp Tester 2700" "coins Tester" \
+    "phuwmc level Tester" "phuwmc level setxp Tester 0" "phuwmc level givexp Tester 2700" "coins Tester" "phuwmc level givexp Tester abc" \
+    "level Tester" "leveltop" "serverinfo" "hud" "challenge" "reload" "phuwmc level curve" "phuwmc reload levels" "phuwmc reload verification" \
     "phuwmc reload antispam" "phuwmc reload community" "mod" "phuwmc reload moderation" \
     "announcements list" "announcements toggle tips" "announcements list" "announcements toggle tips" \
     "announcements preview discord 2" "announcements broadcast discord 2" "announcements next" \
     "announcements broadcast nope" "announcements broadcast rules 7" "announcements reload" \
-    "challenge" "challenge status" "challenge start ender-dragon" "challenge start mine-stone" "challenge stop" \
-    "challenge start nope" "challenge reload" \
+    "phuwmc challenge" "phuwmc challenge status" "phuwmc challenge start ender-dragon" "phuwmc challenge start mine-stone" "phuwmc challenge stop" \
+    "phuwmc challenge start nope" "phuwmc challenge reload" \
     "rank tag add Tester bt" "rank tag add Tester bt" "rank tag add Tester nope" "rank tag list Tester" "rank tag list" \
     "rank view Tester"
 cp plugins/PHUWMC/data/players.yml players-with-tag.yml
@@ -745,7 +745,7 @@ PY
 cat db-check.txt
 check "grep -q 'gifts 2 1100' db-check.txt && grep -q 'balance 1175' db-check.txt" "coin gifts are recorded in coin_log and the balance matches (1,100 given + 75 from level milestones)"
 check "grep -q \"Tester's playtime: 0m\" '$OUT4'" "/playtime <player> works for an offline player"
-check "grep -q 'Top playtime' '$OUT4'" "/playtimetop works"
+check "grep -q 'Top playtime' '$OUT4'" "/topplaytime works"
 check "grep -q 'Module economy: ok' '$LOG' && grep -q 'Module playtime: ok' '$LOG'" "economy and playtime modules start"
 
 # Stage 3: moderation.
@@ -816,7 +816,7 @@ check "grep -q 'Gave Tester 2700 XP. They now have 2700 XP (level 10)' '$OUT4'" 
 check "grep -q \"Tester's balance: .\\{0,6\\}1,175 Coins\" '$OUT4' && ! grep -q \"Tester's balance: .\\{0,6\\}1,250 Coins\" '$OUT4'" "level 5 and 10 milestone coins are paid once (25 + 50), not again after a reset"
 check "grep -q 'Set Tester.s XP to 0 (level 1)' '$OUT4'" "/level setxp"
 check "grep -q \"isn't a valid amount of XP\" '$OUT4'" "bad XP amounts are refused"
-check "grep -q 'Top levels' '$OUT4' && grep -q '#1 \\[10\\] Tester 2700 XP' '$OUT4'" "/leveltop lists players by name"
+check "! grep -q 'Top levels' '$OUT4' && grep -q 'reload is switched off' '$OUT4'" "/level, /leveltop, /serverinfo, /hud and /challenge are gone (staff tools are under /phuwmc) and /reload is refused"
 check "grep -q '115215' '$OUT4'" "/level curve lists the total XP for level 50 (115,215)"
 check "grep -q 'Gave Tester the level 5 reward (25 coins)' '$LOG' && grep -q 'Gave Tester the level 10 reward (50 coins)' '$LOG'" "milestone rewards are logged"
 python3 - plugins/PHUWMC/data/phuwmc.db > db-levels.txt 2>&1 <<'PY'

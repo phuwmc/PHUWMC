@@ -34,6 +34,44 @@ public record CoreSettings(
         }
     }
 
+    /**
+     * config.yml with one module switched on or off: its line under "modules:" is changed (or
+     * added there), and nothing else in the file is touched. Null when there is no modules section.
+     */
+    public static String withModule(String text, String id, boolean on) {
+        String[] lines = text.split("\n", -1);
+        int section = -1;
+        for (int i = 0; i < lines.length; i++) {
+            if (lines[i].startsWith("modules:")) {
+                section = i;
+                break;
+            }
+        }
+        if (section < 0 || !MODULE_IDS.contains(id)) {
+            return null;
+        }
+        int end = lines.length;
+        for (int i = section + 1; i < lines.length; i++) {
+            String line = lines[i];
+            if (!line.isEmpty() && !Character.isWhitespace(line.charAt(0)) && line.charAt(0) != '#') {
+                end = i;
+                break;
+            }
+            if (line.matches("\\s+" + java.util.regex.Pattern.quote(id) + ":\\s*(true|false)\\s*(#.*)?\\r?")) {
+                lines[i] = line.replaceFirst(":\\s*(true|false)", ": " + on);
+                return String.join("\n", lines);
+            }
+        }
+        // Not listed yet: add it as the last line of the section (before the blank lines that close it).
+        int at = end;
+        while (at > section + 1 && lines[at - 1].isBlank()) {
+            at--;
+        }
+        java.util.List<String> out = new java.util.ArrayList<>(java.util.List.of(lines));
+        out.add(at, "  " + id + ": " + on);
+        return String.join("\n", out);
+    }
+
     public boolean moduleEnabled(String id) {
         return modules.getOrDefault(id, false);
     }

@@ -28,7 +28,7 @@ public final class ResourcePackCommand extends CoreCommand {
     private final ResourcePackModule packs;
 
     public ResourcePackCommand(PHUWMCCore plugin, ResourcePackModule packs) {
-        super(plugin, "resourcepack", "Download the server resource pack", List.of("rp", "pack"), "resourcepack", USE);
+        super(plugin, "resourcepack", "Download the server resource pack", List.of("pack"), "resourcepack", USE);
         this.packs = packs;
     }
 

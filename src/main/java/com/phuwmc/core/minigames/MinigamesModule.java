@@ -725,7 +725,7 @@ public final class MinigamesModule extends Module implements Listener {
         private final MinigamesModule m;
 
         Command(PHUWMCCore plugin, MinigamesModule m) {
-            super(plugin, "minigames", "Minigames: games, arenas and setup", List.of("mg", "games"), "minigames", USE);
+            super(plugin, "minigames", "Minigames: games, arenas and setup", List.of(), "minigames", USE);
             this.m = m;
         }
 

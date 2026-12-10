@@ -42,7 +42,7 @@ modules:
   commands: true
   # Coins: /coins, /pay, /givecoins (economy.yml)
   economy: true
-  # Playtime, /playtimetop and hourly coin rewards (playtime.yml)
+  # Playtime, /topplaytime and hourly coin rewards (playtime.yml)
   playtime: true
   # Bans, mutes, warnings, kicks, freeze, banish, history and /vanish (moderation.yml)
   moderation: true

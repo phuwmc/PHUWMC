@@ -17,7 +17,7 @@ import java.util.Set;
 public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick.Settings playerClick) {
 
     /** Every kind of list a menu can fill slots with. */
-    public static final Set<String> CONTENT = Set.of("top-coins", "top-levels", "top-playtime", "top-afk", "top-teams", "team-members", "homes", "ranks",
+    public static final Set<String> CONTENT = Set.of("top-coins", "top-levels", "top-playtime", "top-afk", "top-teams", "team-members", "modules", "homes", "ranks",
             "rules", "players", "minigames", "matches");
 
     /**

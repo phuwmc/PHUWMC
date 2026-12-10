@@ -73,6 +73,33 @@ public abstract class CoreCommand implements BasicCommand {
         }
     }
 
+    /**
+     * Runs this command for a sender from somewhere else (a tool under /phuwmc, for a command
+     * that no longer has a name of its own). The command's own permission is checked here, as
+     * the server would have checked it.
+     */
+    public final void runFor(CommandSender sender, String[] args) {
+        if (permission != null && !sender.hasPermission(permission)) {
+            messages().send(sender, "no-permission");
+            return;
+        }
+        if (moduleId != null && !plugin.isModuleEnabled(moduleId)) {
+            messages().send(sender, "module-disabled", Placeholder.unparsed("module", moduleId));
+            return;
+        }
+        try {
+            run(sender, args);
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.SEVERE, "Error running " + name + " " + String.join(" ", args), e);
+            messages().send(sender, "command-error");
+        }
+    }
+
+    /** Tab completions for {@link #runFor}. */
+    public final List<String> completeFor(CommandSender sender, String[] args) {
+        return permission != null && !sender.hasPermission(permission) ? List.of() : complete(sender, args);
+    }
+
     protected abstract void run(CommandSender sender, String[] args);
 
     @Override

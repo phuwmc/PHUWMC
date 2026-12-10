@@ -45,6 +45,28 @@ public final class CommandVisibility implements Listener {
     static final Set<String> PRIVATE_MESSAGE_COMMANDS = Set.of("msg", "tell", "w", "whisper", "m", "pm", "dm", "message",
             "r", "reply", "teammsg", "tm", "emsg", "etell", "ewhisper", "er", "ereply");
 
+    /** /reload restarts every plugin in place and breaks them: gone for everyone, the console included. */
+    static boolean isReload(String label) {
+        String l = label.toLowerCase(Locale.ROOT);
+        int colon = l.indexOf(':');
+        String bare = colon >= 0 ? l.substring(colon + 1) : l;
+        return (bare.equals("reload") || bare.equals("rl")) && (colon < 0 || SERVER_NAMESPACES.contains(l.substring(0, colon)));
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onConsole(org.bukkit.event.server.ServerCommandEvent event) {
+        if (isReload(firstWord(event.getCommand().trim()))) {
+            event.setCancelled(true);
+            plugin.messages().send(event.getSender(), "commands.reload-off");
+        }
+    }
+
+    /** RCON commands are their own event. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onRemote(org.bukkit.event.server.RemoteServerCommandEvent event) {
+        onConsole(event);
+    }
+
     /** True for /msg, /minecraft:tell, /essentials:r and so on. */
     static boolean isPrivateMessage(String label) {
         String l = label.toLowerCase(Locale.ROOT);
@@ -147,6 +169,7 @@ public final class CommandVisibility implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onSend(PlayerCommandSendEvent event) {
+        event.getCommands().removeIf(CommandVisibility::isReload);
         if (!settings.privateMessages()) {
             event.getCommands().removeIf(CommandVisibility::isPrivateMessage);
         }
@@ -161,6 +184,11 @@ public final class CommandVisibility implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
         Settings s = settings;
+        if (isReload(firstWord(event.getMessage()))) {
+            event.setCancelled(true);
+            plugin.messages().send(event.getPlayer(), "commands.reload-off");
+            return;
+        }
         if (!s.privateMessages() && isPrivateMessage(firstWord(event.getMessage()))) {
             event.setCancelled(true);
             plugin.messages().send(event.getPlayer(), "commands.private-messages-off");

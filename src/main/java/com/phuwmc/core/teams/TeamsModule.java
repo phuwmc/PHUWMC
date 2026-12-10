@@ -514,7 +514,7 @@ public final class TeamsModule extends Module implements Listener {
         private final Map<UUID, Long> disbandConfirm = new ConcurrentHashMap<>();
 
         TeamCommand(PHUWMCCore plugin, TeamsModule module) {
-            super(plugin, "team", "Create and manage your team", List.of("teams"), "teams", USE);
+            super(plugin, "team", "Create and manage your team", List.of(), "teams", USE);
             this.m = module;
         }
 

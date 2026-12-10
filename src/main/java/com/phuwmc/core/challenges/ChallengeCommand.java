@@ -16,7 +16,7 @@ final class ChallengeCommand extends CoreCommand {
     private final ChallengesModule module;
 
     ChallengeCommand(PHUWMCCore plugin, ChallengesModule module) {
-        super(plugin, "challenge", "See or run a random event challenge", List.of("challenges"), "challenges",
+        super(plugin, "challenge", "See or run a random event challenge", List.of(), "challenges",
                 ChallengesModule.PERMISSION);
         this.module = module;
     }

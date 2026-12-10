@@ -21,12 +21,23 @@ final class PhuwmcCommand extends CoreCommand {
     static final String REWARD = "phuwmc.reward";
 
     PhuwmcCommand(PHUWMCCore plugin) {
-        super(plugin, "phuwmc", "PHUWMC Core help, info and reload", List.of("phuwmccore"), null, null);
+        super(plugin, "phuwmc", "PHUWMC Core: the admin menu, reload and staff tools", List.of(), null, null);
     }
 
     @Override
     protected void run(CommandSender sender, String[] args) {
+        // /phuwmc on its own is a menu: the admin menu for those who run the plugin, the server menu for everyone else.
+        if (args.length == 0 && sender instanceof org.bukkit.entity.Player viewer && plugin.menus() != null && plugin.menus().isEnabled()
+                && plugin.menus().open(viewer, viewer.hasPermission(RELOAD) ? "admin" : "main")) {
+            return;
+        }
         String sub = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
+        // Staff tools that used to be commands of their own: /phuwmc level ..., /phuwmc challenge ...
+        com.phuwmc.core.core.CoreCommand tool = plugin.tools().get(sub);
+        if (tool != null) {
+            tool.runFor(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
+            return;
+        }
         switch (sub) {
             case "reload" -> reload(sender, args);
             case "info" -> info(sender);
@@ -253,7 +264,15 @@ final class PhuwmcCommand extends CoreCommand {
             if (sender.hasPermission(REWARD)) {
                 options.add("reward");
             }
+            plugin.tools().forEach((name, tool) -> {
+                if (tool.permission() == null || sender.hasPermission(tool.permission())) {
+                    options.add(name);
+                }
+            });
             return options;
+        }
+        if (args.length >= 2 && plugin.tools().containsKey(args[0].toLowerCase(Locale.ROOT))) {
+            return plugin.tools().get(args[0].toLowerCase(Locale.ROOT)).completeFor(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("reward") && sender.hasPermission(REWARD)) {
             return plugin.knownNames(sender, true);

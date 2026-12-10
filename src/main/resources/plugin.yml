@@ -146,7 +146,7 @@ permissions:
     description: /rules and /rules accept
     default: true
   phuwmc.serverinfo:
-    description: /serverinfo
+    description: "not used (/serverinfo was removed)"
     default: true
   phuwmc.hideplayers:
     description: /hideplayers (the Patron and Admin ranks; Mods are denied it in ranks.yml)
@@ -192,7 +192,7 @@ permissions:
     description: /playtime <player>
     default: op
   phuwmc.playtime.top:
-    description: /playtimetop
+    description: /topplaytime
     default: true
   phuwmc.coins:
     description: /coins
@@ -278,16 +278,16 @@ permissions:
     description: /verify reset <player> - make someone accept the rules again (no second reward)
     default: op
   phuwmc.level:
-    description: /level and /level curve
+    description: /phuwmc level and /phuwmc level curve
     default: true
   phuwmc.level.others:
-    description: /level <player>
+    description: /phuwmc level <player>
     default: op
   phuwmc.level.top:
-    description: /leveltop
+    description: the Top levels menu
     default: true
   phuwmc.level.admin:
-    description: /level givexp and /level setxp
+    description: /phuwmc level givexp and setxp
     default: op
   phuwmc.antispam.bypass:
     description: Not checked by anti-spam (staff).
@@ -302,13 +302,13 @@ permissions:
     description: /announcements - list, toggle, send, preview and reload the timed announcements
     default: op
   phuwmc.hud:
-    description: /hud - turn your sidebar, boss bars or action bar on or off
+    description: turn your sidebar, boss bars or action bar on or off
     default: true
   phuwmc.menu:
     description: /menu, /profile and /settings - the server menus
     default: true
   phuwmc.hud.admin:
-    description: /hud title - show a title to a player or everyone
+    description: /phuwmc hud title - show a title to a player or everyone
     default: op
   phuwmc.rank.tag:
     description: /rank tag add|remove - give or take extra tags such as Build Team
@@ -370,8 +370,8 @@ permissions:
     description: /phuwmc reward - pay coins and XP (for other plugins' reward commands, e.g. CustomVoting)
     default: op
   phuwmc.challenge:
-    description: /challenge - see the current random challenge
+    description: /phuwmc challenge - see the open question
     default: true
   phuwmc.challenge.admin:
-    description: /challenge start, stop and reload
+    description: /phuwmc challenge start, stop and reload
     default: op

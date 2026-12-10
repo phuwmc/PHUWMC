@@ -295,7 +295,7 @@ public final class PlaytimeModule extends Module implements Listener {
         private final PlaytimeModule m;
 
         PlaytimeCommand(PHUWMCCore plugin, PlaytimeModule m) {
-            super(plugin, "playtime", "Show how long you have played", List.of("pt"), "playtime", USE);
+            super(plugin, "playtime", "Show how long you have played", List.of(), "playtime", USE);
             this.m = m;
         }
 
@@ -354,7 +354,7 @@ public final class PlaytimeModule extends Module implements Listener {
         private final PlaytimeModule m;
 
         TopCommand(PHUWMCCore plugin, PlaytimeModule m) {
-            super(plugin, "playtimetop", "The players who have played the longest", List.of("pttop", "toptime"), "playtime", TOP);
+            super(plugin, "topplaytime", "The players who have played the longest", List.of(), "playtime", TOP);
             this.m = m;
         }
 
@@ -370,7 +370,7 @@ public final class PlaytimeModule extends Module implements Listener {
                 try {
                     page = Math.max(1, Integer.parseInt(args[0]));
                 } catch (NumberFormatException e) {
-                    messages().send(sender, "usage", Placeholder.unparsed("usage", "/playtimetop [page]"));
+                    messages().send(sender, "usage", Placeholder.unparsed("usage", "/topplaytime [page]"));
                     return;
                 }
             }

@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The bundled menus.yml: every button points somewhere real. No dead buttons ship. */
 class MenusYamlTest {
 
-    private static final Set<String> VERBS = Set.of("menu", "back", "close", "refresh", "command", "run", "toggle", "ask", "confirm", "console", "message", "suggest");
+    private static final Set<String> VERBS = Set.of("menu", "back", "close", "refresh", "command", "run", "toggle", "module", "ask", "confirm", "console", "message", "suggest");
 
     @Test
     void everyBundledButtonIsWiredUp() throws Exception {
@@ -136,6 +136,9 @@ class MenusYamlTest {
         // The staff's live-games list is opened from /mod, never from the players' menu.
         assertFalse(seen.contains("live-games"), "/menu has no way into the staff menus");
         seen.add("live-games");
+        // The admin menu is /phuwmc, for those who run the plugin.
+        assertFalse(seen.contains("admin"), "/menu has no way into the admin menu");
+        seen.add("admin");
         assertEquals(menus.getKeys(false), seen, "a menu nobody can open from /menu");
     }
 }

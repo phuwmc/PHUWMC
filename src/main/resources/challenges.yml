@@ -4,13 +4,13 @@
 # Every so often a question is asked in chat. The first player to type a correct answer
 # in chat wins and is paid. One question is open at a time; it is announced with the timed
 # announcements (same style and sound). Nothing is shown on a boss bar.
-# Apply changes with /challenge reload or /phuwmc reload challenges.
+# Apply changes with /phuwmc reload challenges.
 #
 # Times use 30s, 10m, 2m, 1h. The shortest automatic gap is 10s.
 # Player-facing sentences live in messages.yml under challenges:.
 # Turn the whole feature off with modules.challenges in config.yml.
 
-# false stops the automatic clock. /challenge start can still ask one.
+# false stops the automatic clock. /phuwmc challenge start can still ask one.
 enabled: true
 
 # How long after a start or a reload before the first question may be asked.
@@ -78,7 +78,7 @@ math:
   multiply-max: 12
 
 # ---- Questions ----
-# Add your own here: no code needed, then /challenge reload.
+# Add your own here: no code needed, then /phuwmc reload challenges.
 #   my-question:                 any name (letters, numbers, - and _)
 #     question: "..."            what is asked. MiniMessage colours and :name: glyphs work
 #     answers: ["...", "..."]    every answer that counts. Capitals, extra spaces and a full
@@ -87,7 +87,7 @@ math:
 #     weight: 1                  how often it is picked against the others (0 = never by chance)
 #     time-limit: 45s            its own time limit (optional)
 #     enabled: false             keep it in the file but don't ask it
-# /challenge start <name> asks one now; /challenge start math asks a sum.
+# /phuwmc challenge start <name> asks one now; /phuwmc challenge start math asks a sum.
 questions:
   ender-dragon:
     category: minecraft

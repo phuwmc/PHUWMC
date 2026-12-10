@@ -45,7 +45,7 @@ announcements:
     mode: rotate
     spacing: false
     messages:
-      - ":lightbulb:<bold></bold> <gray>Earn XP and level up just by playing. Check yours with <accent>/level</accent>."
+      - ":lightbulb:<bold></bold> <gray>Earn XP and level up just by playing. Your level is on the scoreboard and in <accent>/menu</accent>."
       - ":lightbulb:<bold></bold> <gray>Be active in chat and earn yourself <accent>Community Rewards</accent>."
-      - ":lightbulb: <gray>See who has played the most with <accent>/playtimetop</accent>."
+      - ":lightbulb: <gray>See who has played the most with <accent>/topplaytime</accent>."
       - ":globe: <gray>There are currently <aqua>%online_players%</aqua> players online!"

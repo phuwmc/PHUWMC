@@ -94,7 +94,7 @@ bot.once("spawn", async () => {
   try {
     await sleep(2500);
     // A Guest. The console (rcon) is the one allowed to start a challenge.
-    for (const command of ["/challenge start whale", "/challenge stop", "/challenge reload"]) {
+    for (const command of ["/phuwmc challenge start whale", "/phuwmc challenge stop", "/phuwmc challenge reload"]) {
       bot.chat(command);
       await sleep(700);
     }
@@ -103,9 +103,9 @@ bot.once("spawn", async () => {
     result.bossBars = 0;
     bot._client.on("boss_bar", (p) => { if (JSON.stringify(p).toLowerCase().includes("largest animal")) result.bossBars++; });
     const seen = count("Chat challenge:");
-    result.started = await rcon("challenge start whale");
+    result.started = await rcon("phuwmc challenge start whale");
     result.saw = count("Chat challenge:") > seen || await waitFor("Chat challenge:", 1, 5000);
-    result.status = await rcon("challenge status");
+    result.status = await rcon("phuwmc challenge status");
     // A wrong answer, and the right words inside a longer sentence: neither wins.
     bot.chat("red whale"); await sleep(2600);
     bot.chat("is it the blue whale"); await sleep(2600);
@@ -128,7 +128,7 @@ bot.once("spawn", async () => {
     bot.chat("Whale!"); await sleep(1500);
     result.winsAfterRepeat = count("answered first");
     result.coinsAfter = await rcon("coins Jumper");
-    result.level = await rcon("level Jumper");
+    result.level = await rcon("phuwmc level Jumper");
 
     // A short clock: a question is asked by itself, nobody answers, the answer is shown; then a sum for a command reward.
     if (SERVER) {
@@ -157,11 +157,11 @@ questions:
     question: "What is the largest animal on Earth?"
     answers: ["Blue Whale", "whale"]
 `);
-      await rcon("challenge reload");
+      await rcon("phuwmc challenge reload");
       result.autoStarted = await waitFor("Chat challenge:", 1, 20000);
       result.timedOut = await waitFor("Nobody answered in time. The answer was Blue Whale", 1, 30000);
       const before = result.messages.length;
-      result.mathStart = await rcon("challenge start math");
+      result.mathStart = await rcon("phuwmc challenge start math");
       await waitFor("What is", 1, 5000);
       const asked = result.messages.slice(before).find((m) => /What is \d+ [+x-] \d+\?/.test(m)) || "";
       const m = asked.match(/What is (\d+) ([+x-]) (\d+)\?/);

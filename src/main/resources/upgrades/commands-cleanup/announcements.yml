@@ -1,0 +1,51 @@
+# ==============================================================
+#  PHUWMC Core - announcements
+# ==============================================================
+# Made with the PHUWMC Creator Studio Announcement Editor (studio/announcement-editor).
+# Apply changes with /announcements reload (or /phuwmc reload announcements).
+#
+# Times: 30s, 10m or 10min (minutes), 2h, 1h30m. The shortest interval is 10s.
+# mode: rotate = the messages in order; random = pick one; fixed = always the first.
+# Text uses MiniMessage. A message written with | can have several lines.
+
+first-delay: 2m
+min-gap: 30s
+style: announcement
+spacing: true
+header: ""
+footer: ""
+
+sound:
+  - sound: minecraft:block.note_block.hat
+    volume: 0.4
+    pitch: 1.4
+
+announcements:
+  discord:
+    enabled: true
+    interval: 10m
+    mode: rotate
+    messages:
+      - |
+        :info: <gray>Join our <click:open_url:'https://discord.gg/CyUtxre6W8'><hover:show_text:'<gray>Open Discord'><blue><underlined>Discord</underlined></blue></hover></click> to stay up to date with server news!
+
+
+      - ":info: <white><gray>Event announcements and giveaways happen on our <click:run_command:'/discord'><blue><underlined>Discord</underlined></blue></click> first."
+
+  rules:
+    enabled: true
+    interval: 15m
+    mode: fixed
+    messages:
+      - ":contract: <gray>Please be kind, don't grief and don't spam. <click:run_command:'/rules'><hover:show_text:'<gray>Read the rules'><primary>/rules</primary></hover></click>."
+
+  tips:
+    enabled: true
+    interval: 20m
+    mode: rotate
+    spacing: false
+    messages:
+      - ":lightbulb:<bold></bold> <gray>Earn XP and level up just by playing. Check yours with <accent>/level</accent>."
+      - ":lightbulb:<bold></bold> <gray>Be active in chat and earn yourself <accent>Community Rewards</accent>."
+      - ":lightbulb: <gray>See who has played the most with <accent>/playtimetop</accent>."
+      - ":globe: <gray>There are currently <aqua>%online_players%</aqua> players online!"

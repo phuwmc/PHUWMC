@@ -8,7 +8,7 @@
 # Commands and permissions (set in ranks.yml):
 #   /playtime            (phuwmc.playtime, everyone)
 #   /playtime <player>   (phuwmc.playtime.others, Mod)
-#   /playtimetop [page]  (phuwmc.playtime.top, everyone)
+#   /topplaytime [page]  (phuwmc.playtime.top, everyone)
 # Placeholders: %playtime% (12d 4h 32m) and %playtime_hours%.
 
 save-interval-seconds: 60
@@ -36,5 +36,5 @@ rewards:
       pitch: 1.2
 
 top:
-  # Players per page of /playtimetop.
+  # Players per page of /topplaytime.
   page-size: 10

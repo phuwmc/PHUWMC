@@ -28,7 +28,7 @@ public final class LevelCommands {
         private final LevelsModule m;
 
         LevelCommand(PHUWMCCore plugin, LevelsModule m) {
-            super(plugin, "level", "Show your level and XP", List.of("lvl", "levels"), "levels", LevelsModule.USE);
+            super(plugin, "level", "Show your level and XP", List.of(), "levels", LevelsModule.USE);
             this.m = m;
         }
 
@@ -128,7 +128,7 @@ public final class LevelCommands {
             }
             boolean set = args[0].equalsIgnoreCase("setxp");
             if (args.length < 3) {
-                messages().send(sender, "usage", Placeholder.unparsed("usage", "/level " + (set ? "setxp" : "givexp") + " <player> <amount>"));
+                messages().send(sender, "usage", Placeholder.unparsed("usage", "/phuwmc level " + (set ? "setxp" : "givexp") + " <player> <amount>"));
                 return;
             }
             RankModule.Target target = plugin.resolveKnown(args[1]);
@@ -196,7 +196,7 @@ public final class LevelCommands {
         private final LevelsModule m;
 
         TopCommand(PHUWMCCore plugin, LevelsModule m) {
-            super(plugin, "leveltop", "The highest levels", List.of("lvltop", "xptop"), "levels", LevelsModule.TOP);
+            super(plugin, "leveltop", "The highest levels", List.of(), "levels", LevelsModule.TOP);
             this.m = m;
         }
 

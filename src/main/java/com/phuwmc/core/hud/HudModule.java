@@ -350,7 +350,7 @@ public final class HudModule extends Module implements Listener {
                 return;
             }
             if (args.length < 3) {
-                messages().send(sender, "usage", Placeholder.unparsed("usage", "/hud title <player|all> <title> [| subtitle]"));
+                messages().send(sender, "usage", Placeholder.unparsed("usage", "/phuwmc hud title <player|all> <title> [| subtitle]"));
                 return;
             }
             String text = String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length));
