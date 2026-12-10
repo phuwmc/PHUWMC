@@ -231,6 +231,7 @@ function finish(bots) {
     close(plain); await sleep(500);
     // /report: the list of other players, a report with the text typed (the pop-up can't be answered by a bot),
     // staff are told, and it waits in /mod until it is marked handled.
+    P.rankUp = await rcon("rank set Artist admin"); await sleep(800); // staff for the report and the admin menu
     P.reportList = await openWith(plain, "/report");
     close(plain); await sleep(400);
     const beforeReport = { plain: result.players.Plain.messages.length, artist: result.players.Artist.messages.length };
@@ -255,6 +256,7 @@ function finish(bots) {
     P.gravesOnFile = /^\s*graves:\s*true/m.test(fs.readFileSync(SERVER + "/plugins/PHUWMC/config.yml", "utf8"));
     P.adminReload = await click(artist, "graves", false, 1);
     close(artist); await sleep(500);
+    await rcon("rank set Artist guest"); await sleep(600);
     P.players = await openWith(plain, "/menu players");
     P.playerProfile = await click(plain, "Artist");
     close(plain); await sleep(500);

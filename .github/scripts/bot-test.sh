@@ -602,7 +602,7 @@ check(MP.get("itemsBefore", 0) > 0 and MP.get("hiddenOpen") == 0 and MP.get("hid
 check("can't hide the player's items" not in log2, "hiding items works on this server version (no fallback warning)")
 check("Menu" in (MP.get("phuwmcPlain") or {}).get("title", ""), "/phuwmc opens the server menu for a player")
 _adm = MP.get("admin") or {}
-check("Admin" in _adm.get("title", "") and has(_adm, "graves") and has(_adm, "minigames") and has(_adm, "Reload everything"), "/phuwmc opens the admin menu for an admin: every module and Reload everything: " + str(_adm.get("title")))
+check("admin" in _adm.get("title", "").lower() and has(_adm, "graves") and has(_adm, "minigames") and has(_adm, "Reload everything"), "/phuwmc opens the admin menu for an admin: every module and Reload everything: " + str(_adm.get("title")))
 def _mod(snap, id_):
     return next((v for v in items(snap).values() if v.startswith(id_) or (" " + id_ + " ") in (" " + v.replace("\n", " ") + " ")), "")
 check("OFF" in _mod(MP.get("adminOff"), "graves") and MP.get("gravesOffFile") is True, "clicking a module in the admin menu switches it off and saves that in config.yml: " + _mod(MP.get("adminOff"), "graves")[:120])
