@@ -202,7 +202,7 @@ import json
 try:
     d = json.load(open("pillars-bot.json"))
     cut = lambda v: (v[:400] + "…") if isinstance(v, str) and len(v) > 400 else v
-    print(json.dumps({"errors": d.get("errors"), "steps": {k: cut(v) for k, v in d.get("steps", {}).items()}}, indent=1, ensure_ascii=False)[:30000])
+    print(json.dumps({"errors": d.get("errors"), "loadedErrors": d.get("loadedErrors"), "steps": {k: cut(v) for k, v in d.get("steps", {}).items()}}, indent=1, ensure_ascii=False)[:30000])
     for n, c in d.get("chat", {}).items():
         print(n, "heard:", " / ".join(x.strip() for x in c if x.strip())[:3000])
 except Exception as e:

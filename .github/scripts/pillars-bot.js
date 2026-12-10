@@ -78,12 +78,17 @@ function join(name) {
     bot.once("login", () => { bot.physicsEnabled = false; });
     // A real client tells the server when a world has finished loading; until then the player
     // can't be hurt. The bot says so after every world change.
-    const loaded = () => setTimeout(() => { try { bot._client.write("player_loaded", {}); } catch (e) { /* older protocol */ } }, 400);
+    const loaded = () => setTimeout(() => { try { bot._client.write("player_loaded", {}); } catch (e) { result.loadedErrors = (result.loadedErrors || 0) + 1; } }, 400);
     bot.on("respawn", loaded);
     bot.on("spawn", loaded);
+    // The bot never walks, so its own movement packets are dropped, except the one a client
+    // must send right after the server places it (that is what completes a teleport).
+    let placedAt = 0;
+    bot._client.on("position", () => { placedAt = Date.now(); });
     const write = bot._client.write.bind(bot._client);
     bot._client.write = (n, data) => {
-      if (n === "position" || n === "position_look" || n === "look" || n === "flying") return;
+      if (n === "position" || n === "look" || n === "flying") return;
+      if (n === "position_look" && Date.now() - placedAt > 250) return;
       write(n, data);
     };
     // The sidebar as sent: objective titles, scores and the teams that carry the lines.
