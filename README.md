@@ -2042,8 +2042,9 @@ the item table (categories with weights, and items that never appear).
 with fewer than two players or shorter than `min-seconds` pays nothing, and leaving while
 still alive forfeits the play reward.
 
-**Placeholders** for NPCs and holograms: `%phuwmc_minigame_<game>_waiting%`, `_playing%`,
-`_max%`, `_min%`, `_name%`, `_status%`.
+**Placeholders** for NPCs and holograms: `%phuwmc_minigame_<game>_players%` (everyone in that
+game now: in its lobby or in a match), `_waiting%`, `_playing%`,
+`_max%`, `_min%`, `_name%`, `_status%`; `%phuwmc_minigames_players%` is every game together.
 
 ## 52. Inventories per world (`inventories.yml`)
 

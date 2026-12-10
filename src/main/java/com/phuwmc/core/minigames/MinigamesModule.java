@@ -344,9 +344,11 @@ public final class MinigamesModule extends Module implements Listener {
             long played = total(p, 0);
             return (played == 0 ? 0 : Math.round(total(p, 1) * 100.0 / played)) + "%";
         });
+        plugin.placeholders().register("minigames_players", p -> String.valueOf(runtime.inGame(null)));
         for (GameInfo info : settings.games().values()) {
             String id = info.id();
             GameType type = registry.get(id);
+            plugin.placeholders().register("minigame_" + id + "_players", p -> String.valueOf(runtime.inGame(id)));
             plugin.placeholders().register("minigame_" + id + "_waiting", p -> String.valueOf(runtime.waiting(id)));
             plugin.placeholders().register("minigame_" + id + "_playing", p -> String.valueOf(runtime.playing(id)));
             plugin.placeholders().register("minigame_" + id + "_max", p -> String.valueOf(type == null ? 0 : type.maxPlayers()));

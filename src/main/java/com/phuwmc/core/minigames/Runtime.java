@@ -102,6 +102,22 @@ final class Runtime {
         return l == null ? 0 : l.players.size();
     }
 
+    /** Everyone in this game right now: waiting in its lobby, playing, or out but still watching their match. null = every game. */
+    int inGame(String game) {
+        int n = 0;
+        for (Lobby l : inLobby.values()) {
+            if (game == null || l.game.equals(game)) {
+                n++;
+            }
+        }
+        for (Match match : inMatch.values()) {
+            if (game == null || match.game().id().equals(game)) {
+                n++;
+            }
+        }
+        return n;
+    }
+
     int playing(String game) {
         int n = 0;
         for (Match match : matches.values()) {

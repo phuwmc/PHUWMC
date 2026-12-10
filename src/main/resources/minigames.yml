@@ -20,8 +20,9 @@
 # Staff (phuwmc.minigames.mod): /minigames status, and /minigames watch <arena> to watch a match
 # unseen (vanished, flying, not part of the game; /leave stops). Also "Live games" in /mod and /menu.
 # NPCs: make a FancyNpcs NPC run the command "minigames join pillars" as the player, or
-# "minigames" to open the games menu. Live numbers for holograms: %phuwmc_minigame_pillars_waiting%,
-# %phuwmc_minigame_pillars_playing%, %phuwmc_minigame_pillars_max%, %phuwmc_minigame_pillars_status%.
+# "minigames" to open the games menu. Live numbers for holograms: %phuwmc_minigame_pillars_players%
+# (everyone in that game now: in its lobby or in a match), %phuwmc_minigame_pillars_waiting%,
+# %phuwmc_minigame_pillars_playing%, %phuwmc_minigames_players% (every game together), %phuwmc_minigame_pillars_max%, %phuwmc_minigame_pillars_status%.
 # They are saved in plugins/PHUWMC/minigames/ (locations.yml, worlds.yml, arenas/<name>.yml).
 #
 # Permissions: phuwmc.minigames (everyone), phuwmc.minigames.mod, phuwmc.minigames.admin.
