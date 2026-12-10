@@ -13,7 +13,7 @@ import java.util.UUID;
  * Top-10 placeholders for leaderboard holograms, worked out from the database every minute:
  * <pre>
  *   %top_coins_1_name%  %top_coins_1_value%  %top_coins_1_head%
- *   %top_level_1_...%   %top_playtime_1_...%  (1 to 10)
+ *   %top_level_1_...%   %top_playtime_1_...%   %top_afk_1_...% (the AFK score)   (1 to 10)
  *   %topteam_1_head%    (the team leader's face; the team placeholders are the teams module's)
  * </pre>
  * {@code _head} is the player's face ({@code <head:Name>}, Minecraft 1.21.9+, no pack needed).
@@ -26,7 +26,7 @@ public final class Leaderboards {
     }
 
     private final PHUWMCCore plugin;
-    private volatile List<Row> coins = List.of(), levels = List.of(), playtime = List.of();
+    private volatile List<Row> coins = List.of(), levels = List.of(), playtime = List.of(), afk = List.of();
 
     public Leaderboards(PHUWMCCore plugin) {
         this.plugin = plugin;
@@ -34,7 +34,7 @@ public final class Leaderboards {
 
     public void start() {
         Placeholders ph = plugin.placeholders();
-        for (String board : List.of("coins", "level", "playtime")) {
+        for (String board : List.of("coins", "level", "playtime", "afk")) {
             for (int i = 1; i <= SIZE; i++) {
                 int place = i - 1;
                 ph.register("top_" + board + "_" + i + "_name", p -> {
@@ -73,11 +73,12 @@ public final class Leaderboards {
         return switch (board) {
             case "coins" -> coins;
             case "level" -> levels;
+            case "afk" -> afk;
             default -> playtime;
         };
     }
 
-    /** Reads the three top-10 lists (off the main thread). */
+    /** Reads the top-10 lists (off the main thread). */
     public void refresh() {
         if (!plugin.database().isOpen()) {
             return;
@@ -101,6 +102,11 @@ public final class Leaderboards {
             for (PlaytimeStore.Entry e : PlaytimeStore.top(c, 0, SIZE)) {
                 pt.add(new Row(name(e.name(), e.uuid().toString()), Durations.format(e.totalMs()), null));
             }
+            List<Row> af = new ArrayList<>();
+            for (com.phuwmc.core.afk.AfkScores.Entry e : com.phuwmc.core.afk.AfkScores.top(c, SIZE)) {
+                af.add(new Row(name(e.name(), e.uuid().toString()), String.format(java.util.Locale.ROOT, "%,d", e.score()), null));
+            }
+            afk = List.copyOf(af);
             coins = List.copyOf(co);
             levels = List.copyOf(lv);
             playtime = List.copyOf(pt);

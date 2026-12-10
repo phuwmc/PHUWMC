@@ -366,36 +366,6 @@ rc4 "sleep:65" "phuwmc parse %top_coins_1_head%%top_coins_1_name% has %top_coins
 rc4 "rank tag remove Tester bt" "rank tag list Tester" \
     "minecraft:waypoint modify @a[limit=1] style set phuwmc:face_11111111111141118111111111111111" "minecraft:waypoint modify @a[limit=1] color white"
 
-# Studio Link: pair with a code from /studio link, send files, then /studio apply.
-STUDIO="$PWD/studio.txt"; : > "$STUDIO"
-python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "studio link" | sed 's/§.//g' > studio-code.txt
-CODE=$(grep -oE '[A-Z0-9]{3}-[A-Z0-9]{3}' studio-code.txt | head -1)
-python3 - "$CODE" "$ROOT/.github/test-pack.zip" >> "$STUDIO" 2>&1 <<'PY2'
-import json, sys, urllib.request, urllib.error
-base = "http://127.0.0.1:8164/studio/"
-def call(path, data=None, token=None, method="POST"):
-    req = urllib.request.Request(base + path, data=data, method=method)
-    if token: req.add_header("Authorization", "Bearer " + token)
-    try:
-        with urllib.request.urlopen(req, timeout=10) as r: return r.status, json.loads(r.read())
-    except urllib.error.HTTPError as e: return e.code, json.loads(e.read())
-print("wrong code:", call("pair", json.dumps({"code": "AAA-AAA"}).encode()))
-st, j = call("pair", json.dumps({"code": sys.argv[1]}).encode()); print("pair:", st, sorted(j)); token = j.get("token")
-print("reuse code:", call("pair", json.dumps({"code": sys.argv[1]}).encode())[0])
-print("no token:", call("upload?file=hud.yml", b"a: 1")[0])
-print("bad name:", call("upload?file=..%2F..%2Fserver.properties", b"x", token))
-print("bad yaml:", call("upload?file=hud.yml", b"a: [", token))
-good = b"update-interval-ticks: 20\nsidebars:\n  main:\n    title: 'From the Studio'\n    lines: ['hello']\n"
-print("upload:", call("upload?file=hud.yml", good, token))
-print("project as pack:", call("upload?file=resourcepack%2Fphuwmcpack.zip", b'{"format":"phuwmc-rankstudio"}', token))
-# An older Studio still sends resourcepack/pack.zip: it must land as phuwmcpack.zip.
-print("old pack name:", call("upload?file=resourcepack%2Fpack.zip", open(sys.argv[2], "rb").read(), token))
-print("status:", call("status", token=token, method="GET"))
-PY2
-cp plugins/PHUWMC/hud.yml hud-before.yml
-rc4 "studio status" "studio apply" "studio apply" "studio discard"
-echo "::group::Studio Link"; cat studio-code.txt "$STUDIO"; echo "::endgroup::"
-
 # Rewards for other plugins' reward commands (CustomVoting runs e.g. "phuwmc reward %PLAYER% 15 50 vote").
 # (Helper, so Tester's balance and XP checks further down stay exact.)
 rc4 "phuwmc reward Helper 15 50 vote" "phuwmc reward Nobody 15 50 vote" \
@@ -576,7 +546,7 @@ check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "brandin
 check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
 check "grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the PHUWMC red (#ED1C43) from branding.yml"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud studiolink challenges deathmessages menus minigames inventories; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn messaging commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud challenges deathmessages menus minigames inventories; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -865,7 +835,7 @@ PY
 cat db-levels.txt
 check "grep -q \"flags \\['level:10', 'level:5'\\]\" db-levels.txt && grep -q 'level 2700 10' db-levels.txt" "milestone flags and XP are saved"
 check "grep -q 'milestone coins (2, 75)' db-levels.txt" "milestone coins are in the coin history"
-check "grep -q 'schema 9' db-levels.txt" "database schema 9 (verification, levels, reward flags, community, moderation 'via', votes, teams, homes, graves, minigames)"
+check "grep -q 'schema 10' db-levels.txt" "database schema 10 (verification, levels, reward flags, community, moderation 'via', votes, teams, homes, graves, minigames)"
 check "grep -q '3.0-verification-levels' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.verify.check' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the verification and level permissions once"
 check "grep -q '<verified><level><prefix>' plugins/PHUWMC/chat.yml" "chat format shows the check mark and level"
 check "[ -f plugins/PHUWMC/antispam.yml ] && [ -f plugins/PHUWMC/community-rewards.yml ]" "antispam.yml and community-rewards.yml are created"
@@ -945,16 +915,6 @@ check "grep -q \"Tester's tags: .*(bt)\" '$OUT4' && grep -q 'Build Team (bt)' '$
 check "grep -A3 'Tester' players-with-tag.yml | grep -q 'bt'" "the tag is saved in players.yml"
 check "grep -q 'Took the .*Build Team tag from Tester' '$OUT4' && grep -q 'Tester has no tags' '$OUT4'" "/rank tag remove takes it away"
 
-# Studio Link.
-check "grep -q 'Listening on port 8164' '$LOG' && [ -n '$CODE' ]" "Studio Link starts and /studio link gives a code"
-check "grep -q 'project as pack: (422' '$STUDIO' && grep -q 'project file' '$STUDIO'" "Studio Link refuses a Rank Studio project file sent as the pack, and says what it is"
-check "grep -q \"old pack name: (200, {'ok': True, 'staged': 'resourcepack/phuwmcpack.zip'\" '$STUDIO'" "a pack sent under the old name pack.zip is saved as resourcepack/phuwmcpack.zip"
-check "grep -q \"wrong code: (403\" '$STUDIO' && grep -q 'pair: 200' '$STUDIO' && grep -q 'reuse code: 403' '$STUDIO'" "pairing needs the right code, which works only once"
-check "grep -q 'no token: 401' '$STUDIO' && grep -q 'bad name: (400' '$STUDIO' && grep -q 'bad yaml: (422' '$STUDIO'" "uploads need the token, only known files, and valid YAML"
-check "grep -q 'upload: (200' '$STUDIO' && grep \"'waiting'\" '$STUDIO' | grep -F \"'hud.yml'\" | grep -qF \"'resourcepack/phuwmcpack.zip'\"" "uploads wait in the inbox"
-check "grep -q 'Waiting: hud.yml' '$OUT4' && grep -q 'hud.yml applied' '$OUT4' && grep -q 'From the Studio' plugins/PHUWMC/hud.yml && grep -q 'Reloaded hud' '$OUT4'" "/studio apply puts the file in place and reloads"
-check "ls plugins/PHUWMC/backups/*/hud.yml >/dev/null 2>&1 && cmp -s hud-before.yml \$(ls plugins/PHUWMC/backups/*/hud.yml | head -1)" "the old file is backed up first"
-check "grep -q 'Nothing is waiting from the Creator Studio' '$OUT4'" "nothing is applied twice"
 
 # verification, sleep, homes, back, graves, tpa and portals were off at startup (their files still
 # have to exist) and were switched on before the checks above. /phuwmc reward is checked further up.

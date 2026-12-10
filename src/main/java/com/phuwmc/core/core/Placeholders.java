@@ -112,7 +112,7 @@ public final class Placeholders {
     private static final java.util.Set<String> OPTIONAL = java.util.Set.of("level", "level_tag", "xp", "xp_next",
             "xp_progress", "level_bar", "verified", "verified_status", "community_progress", "community_goal",
             "coins", "coins_name", "playtime", "playtime_hours", "team", "team_tag", "team_members", "team_leader", "team_rank", "region",
-            "challenge", "challenge_time");
+            "challenge", "challenge_time", "afk_score");
 
     private String value(String key, Player player) {
         var module = extra.get(key);

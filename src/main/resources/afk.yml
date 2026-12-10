@@ -106,6 +106,10 @@ pool:
     max-per-day: 24
     # Tell the player each time they get a pool reward.
     notify: true
+    # AFK score: points added to the player's AFK score with every pool reward. The score is
+    # kept for good and ranked in /menu > Leaderboards > Top AFK score (%afk_score%,
+    # %top_afk_1_name%, %top_afk_1_value%). 0 = no score.
+    score: 1
   # How the pool works with the hourly playtime rewards (playtime.yml rewards.afk-amount) and
   # AFK XP (levels.yml xp-per-afk-hour):
   #   stack    AFK time in the pool still counts towards those, as anywhere else

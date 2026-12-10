@@ -59,7 +59,6 @@ permissions:
       phuwmc.reward: true
       phuwmc.rank.tag: true
       phuwmc.hud.admin: true
-      phuwmc.studio.admin: true
       phuwmc.flyspeed: true
       phuwmc.hideplayers: true
       phuwmc.afkpool.admin: true
@@ -302,11 +301,8 @@ permissions:
   phuwmc.announcements:
     description: /announcements - list, toggle, send, preview and reload the timed announcements
     default: op
-  phuwmc.studio.admin:
-    description: /studio - link the Creator Studio and apply the files it sends
-    default: op
   phuwmc.hud:
-    description: /hud - turn your hotbar HUD, sidebar, boss bars or action bar on or off, and pick a HUD layout
+    description: /hud - turn your sidebar, boss bars or action bar on or off
     default: true
   phuwmc.menu:
     description: /menu, /profile and /settings - the server menus

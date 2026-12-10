@@ -215,7 +215,7 @@ NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/chal
 cat challenge-bot.json 2>/dev/null
 echo "::endgroup::"
 
-echo "::group::Menus and the hotbar HUD (menu-bot.js)"
+echo "::group::Menus (menu-bot.js)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node "$ROOT/.github/scripts/menu-bot.js" "$SERVER/menu-bot.json" || echo "menu bot exited with $?"
 python3 -c "import json; d = json.load(open('menu-bot.json')); [v.pop('rawBars', None) for v in d.get('players', {}).values()]; print(json.dumps(d, ensure_ascii=False)[:200000])" 2>/dev/null || cat menu-bot.json 2>/dev/null | head -c 20000
 echo "::endgroup::"
@@ -515,7 +515,7 @@ check(ch.get("denied") is True, "a Guest is refused /challenge start, stop and r
 check(ch.get("autoStarted") is True, "a challenge starts on its own after the configured delay")
 check(ch.get("timedOut") is True, "a challenge nobody finishes says it ended with no winner")
 check(ch.get("commandRan") is True or "won the command reward" in log2, "a command reward runs once, as console, for the winner")
-# ---- Menus and the hotbar HUD (menu-bot.js) ----
+# ---- Menus (menu-bot.js) ----
 try:
     mb_ = json.load(open("menu-bot.json"))
 except Exception as e:
@@ -549,16 +549,11 @@ check(has(MP.get("players"), "Artist") and "Artist" in (MP.get("playerProfile") 
 check(has(MP.get("homes"), "base"), "the homes menu lists the player's homes")
 check(any("no menu called" in m for m in MP.get("unknown") or []), "/menu <unknown> says there is no such menu")
 check((MP.get("spawnClick") or {}).get("closed") is True, "a command button closes the menu and runs its command (/spawn)")
-check((MP.get("hud") or {}).get("bars") == 0, "a player without PHUWMC's interface art gets no hotbar HUD")
 am = MA.get("main") or {}
 check("\ue706" in am.get("rawTitle", "").lower() or "" in am.get("rawTitle", ""), "with the pack, the menu's title draws PHUWMC's window (the 6-row background)")
 check("phuwmc:ui" in am.get("rawTitle", ""), "the window is drawn in PHUWMC's interface font")
 check("0" not in items(am) and "phuwmc:ui/icon_teleport" in ((am.get("raw") or {}).get("19") or ""), "with the pack there is no glass frame and buttons are the PHUWMC Icons (item models)")
-check(MA.get("hudBars", 0) >= 2, "with the pack, the hotbar HUD is drawn on the action bar (font phuwmc:hud0)")
-check(re.search(r"1,2[56]0", MA.get("hudSample", "")) is not None and "Lv 1" in MA.get("hudSample", ""), "the hotbar HUD shows the player's real coins and level")
-check(any("minimal" in m for m in MA.get("layoutMessages") or []) and "Lv" not in MA.get("minimalSample", "Lv"), "/hud layout switches the layout")
-check(any("no layout called" in m for m in MA.get("layoutUnknown") or []), "/hud layout <unknown> lists the layouts")
-check(MA.get("barsAfterOff", 9) == 0 and MA.get("barsAfterOn", 0) >= 1, "/hud hotbar switches the hotbar HUD off and on")
+check(MA.get("hudBars", 9) == 0 and (MP.get("hud") or {}).get("bars") == 0, "the hotbar HUD is gone: nothing is drawn on the action bar line, with or without the pack")
 check("Only players" in (mb_.get("console") or ""), "/menu from the console says it is for players")
 try:
     dm = json.load(open("death-bot.json"))

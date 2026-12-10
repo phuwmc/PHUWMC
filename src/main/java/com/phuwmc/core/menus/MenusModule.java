@@ -440,6 +440,10 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         }
         String icon = row != null && row.icon() != null ? row.icon() : item.icon();
         var pack = plugin.resourcePack();
+        // An icon may be named without the "icon_" its item carries (coin_gold = PHUWMC's coin item).
+        if (!icon.isBlank() && pack != null && pack.ui() != null && !pack.ui().hasIcon(icon) && pack.ui().hasIcon("icon_" + icon)) {
+            icon = "icon_" + icon;
+        }
         if (!icon.isBlank() && pack != null && plugin.uiLoaded(viewer) && pack.ui() != null && pack.ui().hasIcon(icon)) {
             try {
                 stack.setData(DataComponentTypes.ITEM_MODEL, UiAssets.itemModel(icon));
@@ -563,8 +567,8 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         List<Row> out = new ArrayList<>();
         var ph = plugin.placeholders();
         switch (type) {
-            case "top-coins", "top-levels", "top-playtime" -> {
-                String board = type.equals("top-coins") ? "coins" : type.equals("top-levels") ? "level" : "playtime";
+            case "top-coins", "top-levels", "top-playtime", "top-afk" -> {
+                String board = type.equals("top-coins") ? "coins" : type.equals("top-levels") ? "level" : type.equals("top-afk") ? "afk" : "playtime";
                 for (int i = 1; i <= com.phuwmc.core.core.Leaderboards.SIZE; i++) {
                     String name = ph.applyOwn("%top_" + board + "_" + i + "_name%", null);
                     if (name.isEmpty() || name.equals("-") || name.startsWith("%")) {

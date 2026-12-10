@@ -41,7 +41,7 @@ class MenusYamlTest {
                 problems.add(id + ": rows");
             }
             String glyph = m.getString("glyph", "");
-            if (!glyph.isEmpty() && !ui.hasIcon(glyph)) {
+            if (!glyph.isEmpty() && !ui.hasIcon(glyph) && !ui.hasIcon("icon_" + glyph)) {
                 problems.add(id + ": glyph " + glyph + " is not a PHUWMC Icon");
             }
             List<ConfigurationSection> buttons = new ArrayList<>();
@@ -78,7 +78,7 @@ class MenusYamlTest {
             }
             for (ConfigurationSection b : buttons) {
                 String icon = b.getString("icon", "");
-                if (!icon.isEmpty() && !ui.hasIcon(icon)) {
+                if (!icon.isEmpty() && !ui.hasIcon(icon) && !ui.hasIcon("icon_" + icon)) {
                     problems.add(id + "." + b.getName() + ": icon " + icon + " is not a PHUWMC Icon");
                 }
                 for (String path : List.of("click", "right-click")) {

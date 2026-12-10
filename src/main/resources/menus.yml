@@ -29,7 +29,7 @@
 # <player> is the player the menu is about, <viewer> the one looking at it.
 #
 # A list (content:) fills slots from live data. type is one of:
-#   top-coins, top-levels, top-playtime, top-teams, homes, ranks, rules, players,
+#   top-coins, top-levels, top-playtime, top-afk, top-teams, homes, ranks, rules, players,
 #   minigames (every game in minigames.yml), matches (minigame matches being played)
 # Its item is the template for each entry; the tags it can use are listed at each list below.
 #
@@ -149,7 +149,7 @@ menus:
         click: ["menu rewards"]
       coins:
         slot: 28
-        icon: icon_coin_gold
+        icon: coin_gold
         material: GOLD_NUGGET
         module: economy
         name: "<primary><bold>Coins"
@@ -381,7 +381,7 @@ menus:
         lore: ["%level_bar%", "<gray>XP <white>%xp%</white>", "<gray>To the next level <white>%xp_next%</white> XP"]
       coins:
         slot: 21
-        icon: icon_coin_gold
+        icon: coin_gold
         material: GOLD_NUGGET
         module: economy
         name: "<primary><bold>Coins"
@@ -436,7 +436,7 @@ menus:
         click: ["command tpa <player>"]
       pay:
         slot: 32
-        icon: icon_coin_gold
+        icon: coin_gold
         material: GOLD_NUGGET
         who: other
         module: economy
@@ -466,7 +466,7 @@ menus:
         lore: ["%level_bar%", "<gray>XP <white>%xp%</white>"]
       coins:
         slot: 12
-        icon: icon_coin_gold
+        icon: coin_gold
         material: GOLD_NUGGET
         module: economy
         name: "<primary><bold>Coins"
@@ -520,13 +520,13 @@ menus:
   # ---- Coins -------------------------------------------------------------------------------
   coins:
     title: "Coins"
-    glyph: icon_coin_gold
+    glyph: coin_gold
     rows: 4
     module: economy
     items:
       balance:
         slot: 13
-        icon: icon_coin_gold
+        icon: coin_gold
         material: GOLD_BLOCK
         name: "<accent><bold>%coins%</bold></accent> <gray>%coins_name%"
         lore: ["<gray>Your balance."]
@@ -695,11 +695,11 @@ menus:
   leaderboards:
     title: "Leaderboards"
     glyph: icon_leaderboard
-    rows: 3
+    rows: 4
     items:
       coins:
         slot: 10
-        icon: icon_coin_gold
+        icon: coin_gold
         material: GOLD_NUGGET
         module: economy
         name: "<primary><bold>Richest"
@@ -729,11 +729,19 @@ menus:
         name: "<primary><bold>Top teams"
         lore: ["<highlight>» Click to open"]
         click: ["menu top-teams"]
+      afk:
+        slot: 22
+        icon: icon_afk
+        material: CLOCK
+        module: afk
+        name: "<primary><bold>Top AFK score"
+        lore: ["<gray>1st <white>%top_afk_1_name%</white>", "<gray>Your score <white>%afk_score%", "", "<highlight>» Click to open"]
+        click: ["menu top-afk"]
 
   # List tags: <place>, <name>, <value>. The entry is the player's head.
   top-coins:
     title: "Richest players"
-    glyph: icon_coin_gold
+    glyph: coin_gold
     rows: 4
     module: economy
     content:
@@ -770,6 +778,20 @@ menus:
       item:
         name: "<accent>#<place></accent> <white><name>"
         lore: ["<gray>Played <white><value>"]
+      empty:
+        material: BARRIER
+        name: "<gray>Nobody yet"
+  top-afk:
+    title: "Top AFK score"
+    glyph: icon_afk
+    rows: 4
+    module: afk
+    content:
+      type: top-afk
+      slots: ["11-15", "20-24"]
+      item:
+        name: "<accent>#<place></accent> <white><name>"
+        lore: ["<gray>AFK score <white><value>"]
       empty:
         material: BARRIER
         name: "<gray>Nobody yet"
@@ -909,14 +931,6 @@ menus:
     glyph: icon_settings
     rows: 4
     items:
-      hotbar:
-        slot: 10
-        icon: icon_stats
-        material: ITEM_FRAME
-        module: hud
-        name: "<primary><bold>Hotbar HUD"
-        lore: ["<gray>Coins, level and more beside", "<gray>your hotbar.", "", "<gray>Now <white>%hud_hotbar%</white> <dark_gray>·</dark_gray> layout <white>%hud_layout%", "", "<highlight>» Click to switch on or off"]
-        click: ["run hud hotbar"]
       sidebar:
         slot: 11
         icon: icon_quest
@@ -1075,7 +1089,7 @@ menus:
         icon: icon_settings
         material: COMPARATOR
         name: "<primary><bold>Your screen"
-        lore: ["<white>/hud hotbar <dark_gray>·</dark_gray> /hud sidebar", "<white>/hud layout <name>", "<white>/hideplayers", "", "<highlight>» Click to open Settings"]
+        lore: ["<white>/hud sidebar <dark_gray>·</dark_gray> /hud bossbar", "<white>/hideplayers", "", "<highlight>» Click to open Settings"]
         click: ["menu settings"]
       afk:
         slot: 15

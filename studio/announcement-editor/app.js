@@ -428,13 +428,6 @@
     const ok = await S.download("announcements.yml", new Blob([AM.dump(doc)], { type: "text/yaml" }));
     if (ok) S.toast("Downloaded announcements.yml. Put it in plugins/PHUWMC and run /announcements reload." + exportWarning(), exportWarning() ? "bad" : "");
   };
-  // Studio Link: straight to the server (an admin applies it with /studio apply).
-  $("download").before(S.link.button(() => {
-    check();
-    const w = exportWarning();
-    if (w) S.toast("Sending anyway." + w, "bad");
-    return { file: "announcements.yml", data: new Blob([AM.dump(doc)], { type: "text/yaml" }) };
-  }));
   $("copyYaml").onclick = async () => {
     check();
     const text = AM.dump(doc);

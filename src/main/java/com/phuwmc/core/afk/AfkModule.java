@@ -97,6 +97,7 @@ public final class AfkModule extends Module implements Listener {
         repeat(this::autoSendToPool, 20, 20);
         pool.load(all.pool());
         plugin.getServer().getOnlinePlayers().forEach(pool::join);
+        plugin.placeholders().register("afk_score", p -> p == null ? "" : String.format(java.util.Locale.ROOT, "%,d", pool.score(p.getUniqueId())));
         schedulePool();
         return loaded.result();
     }
@@ -139,6 +140,7 @@ public final class AfkModule extends Module implements Listener {
 
     @Override
     protected void onDisable() {
+        plugin.placeholders().unregister("afk_score");
         for (UUID id : List.copyOf(afkSince.keySet())) {
             Player player = plugin.getServer().getPlayer(id);
             if (player != null) {

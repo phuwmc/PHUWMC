@@ -337,6 +337,30 @@ public final class MinigamesModule extends Module implements Listener {
         return registry;
     }
 
+    /**
+     * True when this player's death, drops and the like belong to a minigame and not to the
+     * rest of the server: they are in a waiting lobby or a match, hold a saved session, or stand
+     * in a world a minigame uses (one PHUWMC made for arenas, or one an arena is in).
+     */
+    public boolean owns(Player p) {
+        java.util.UUID id = p.getUniqueId();
+        if (runtime.lobbyOf(id) != null || runtime.matchOf(id) != null || sessions.has(id)) {
+            return true;
+        }
+        String world = p.getWorld().getName();
+        synchronized (worlds) {
+            if (worlds.stream().anyMatch(w -> w.equalsIgnoreCase(world))) {
+                return true;
+            }
+        }
+        for (Arena a : arenas.all()) {
+            if (world.equalsIgnoreCase(a.world())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public ArenaStore arenas() {
         return arenas;
     }

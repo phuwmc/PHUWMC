@@ -128,6 +128,11 @@ public final class Database {
                             + " coins INTEGER NOT NULL DEFAULT 0, xp INTEGER NOT NULL DEFAULT 0, time INTEGER NOT NULL,"
                             + " PRIMARY KEY (match_id, uuid, kind))",
                     "CREATE INDEX minigame_stats_game ON minigame_stats(game)"
+            },
+            // 10: the AFK score (points earned in the AFK Pool).
+            new String[]{
+                    "CREATE TABLE afk_scores (uuid TEXT PRIMARY KEY, score INTEGER NOT NULL DEFAULT 0 CHECK (score >= 0))",
+                    "CREATE INDEX afk_scores_top ON afk_scores(score DESC)"
             }
     );
 

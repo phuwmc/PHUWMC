@@ -1,8 +1,8 @@
-// The server menus (menus.yml) and the hotbar HUD (hud.yml), played by bots on the CI server.
+// The server menus (menus.yml) played by bots on the CI server.
 //   node menu-bot.js <out.json>
 // Plain never answers the resource pack request, so it gets the fallback look: Minecraft items, the
-// glass frame, no hotbar HUD. Artist loads the pack, so it gets PHUWMC's window (drawn through the
-// title), the icon items and the hotbar HUD on the action bar.
+// glass frame. Artist loads the pack, so it gets PHUWMC's window (drawn through the
+// title), and the icon items.
 const mineflayer = require("mineflayer");
 const fs = require("fs");
 const net = require("net");
@@ -172,27 +172,13 @@ function finish(bots) {
     P.afterSpawn = result.players.Plain.messages.slice(b2);
     P.hud = { bars: result.players.Plain.rawBars.filter((b) => b.includes("phuwmc:hud")).length };
 
-    // ---- Artist: PHUWMC's window, icon items, the hotbar HUD ----
+    // ---- Artist: PHUWMC's window, icon items ----
     A.main = await openWith(artist, "/menu");
     A.travel = await click(artist, "Travel");
     close(artist); await sleep(500);
     await sleep(2500);
     const bars = result.players.Artist.rawBars;
-    A.hudBars = bars.filter((b) => b.includes("phuwmc:hud0")).length;
-    A.hudSample = bars.filter((b) => b.includes("phuwmc:hud0")).slice(-1)[0] || "";
-    A.hudText = result.players.Artist.actionbars.slice(-1)[0] || "";
-    const m0 = result.players.Artist.messages.length;
-    artist.chat("/hud layout minimal"); await sleep(2500);
-    A.layoutMessages = result.players.Artist.messages.slice(m0);
-    A.minimalSample = result.players.Artist.rawBars.slice(-1)[0] || "";
-    artist.chat("/hud layout nosuch"); await sleep(800);
-    A.layoutUnknown = result.players.Artist.messages.slice(m0);
-    artist.chat("/hud hotbar off"); await sleep(1500);
-    const n1 = result.players.Artist.rawBars.filter((b) => b.includes("phuwmc:hud")).length;
-    await sleep(3000);
-    A.barsAfterOff = result.players.Artist.rawBars.filter((b) => b.includes("phuwmc:hud")).length - n1;
-    artist.chat("/hud hotbar on"); await sleep(2500);
-    A.barsAfterOn = result.players.Artist.rawBars.filter((b) => b.includes("phuwmc:hud")).length - n1;
+    A.hudBars = bars.filter((b) => b.includes("phuwmc:hud")).length;
     result.console = await rcon("menu");
     // The leaderboards are read from the database once a minute: wait until the new balances are in.
     while (Date.now() - started < 75000) await sleep(1000);

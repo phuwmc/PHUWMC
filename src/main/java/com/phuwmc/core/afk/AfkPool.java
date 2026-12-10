@@ -76,7 +76,7 @@ public final class AfkPool {
     public record Settings(boolean enabled, Source source, String region, int radius, long afkAfterMs, double lookDegrees,
                            long reentryMs, int checkTicks, boolean markAfk, boolean enterMessage,
                            long intervalMs, long coins, long xp, int maxPerSession, int maxPerDay, Mode mode,
-                           boolean notifyRewards, int tpSeconds, double tpMaxMove, long autoSendMs) {
+                           boolean notifyRewards, int tpSeconds, double tpMaxMove, long autoSendMs, int score) {
         static Settings from(Cfg c) {
             String m = c.string("pool.reward-mode").trim().toLowerCase(Locale.ROOT);
             Mode mode = switch (m) {
@@ -106,7 +106,7 @@ public final class AfkPool {
                     c.integer("pool.reward.xp", 0, 1_000_000), c.integer("pool.reward.max-per-session", 0, 100_000),
                     c.integer("pool.reward.max-per-day", 0, 100_000), mode, c.bool("pool.reward.notify"),
                     c.integer("pool.teleport.countdown-seconds", 0, 60), c.decimal("pool.teleport.max-move", 0.1, 16),
-                    c.integer("pool.auto-send-after-seconds", 0, 86_400) * 1000L);
+                    c.integer("pool.auto-send-after-seconds", 0, 86_400) * 1000L, c.integer("pool.reward.score", 0, 1_000_000));
         }
 
         PoolTracker.Rules rules() {
@@ -411,6 +411,27 @@ public final class AfkPool {
         return rewardsBlocked(p.isDead(), p.isInsideVehicle(), p.hasPermission(USE), p.getGameMode(), frozen);
     }
 
+    /** AFK scores of players seen since the start, so %afk_score% needs no database read each time. */
+    private final Map<UUID, Long> scores = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Set<UUID> scoresLoading = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** A player's AFK score. The first time it is asked for it is read in the background and shows as 0 until then. */
+    public long score(UUID id) {
+        Long known = scores.get(id);
+        if (known != null) {
+            return known;
+        }
+        if (plugin.database().isOpen() && scoresLoading.add(id)) {
+            plugin.database().query(c -> AfkScores.of(c, id)).whenComplete((v, e) -> {
+                if (e == null && v != null) {
+                    scores.putIfAbsent(id, v);
+                }
+                scoresLoading.remove(id);
+            });
+        }
+        return 0;
+    }
+
     private void pay(Player p, PoolTracker t, Settings s) {
         UUID id = p.getUniqueId();
         String name = p.getName();
@@ -425,7 +446,12 @@ public final class AfkPool {
             if (!claimDaily(c, id, today, maxDay)) {
                 return null;
             }
-            return Progression.reward(c, id, s.coins(), s.xp(), "afk-pool", "AFK Pool", ctx);
+            Progression.Paid result = Progression.reward(c, id, s.coins(), s.xp(), "afk-pool", "AFK Pool", ctx);
+            // The AFK score goes up with the reward, in the same transaction: never without it, never twice.
+            if (result != null) {
+                scores.put(id, AfkScores.add(c, id, s.score()));
+            }
+            return result;
         }).whenComplete((paid, e) -> plugin.sync(() -> {
             PoolTracker now = trackers.get(id);
             if (e != null) {

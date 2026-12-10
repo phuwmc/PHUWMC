@@ -85,7 +85,6 @@ public final class PHUWMCCore extends JavaPlugin {
     public com.phuwmc.core.hud.HudModule hud() {
         return hud;
     }
-    private com.phuwmc.core.studio.StudioLinkModule studioLink;
     private Database database;
 
     @Override
@@ -107,6 +106,7 @@ public final class PHUWMCCore extends JavaPlugin {
             new ConfigFile(this, name).saveDefault();
         }
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);
+        com.phuwmc.core.core.ConfigCleanup.run(getDataFolder().toPath(), getLogger());
         loadCoreFiles();
         hookPlaceholderApi();
         hookWorldGuard();
@@ -147,7 +147,6 @@ public final class PHUWMCCore extends JavaPlugin {
         add(new com.phuwmc.core.ambient.AmbientModule(this));
         add(new com.phuwmc.core.locator.LocatorModule(this));
         hud = add(new com.phuwmc.core.hud.HudModule(this));
-        studioLink = add(new com.phuwmc.core.studio.StudioLinkModule(this));
         add(new com.phuwmc.core.sleep.SleepModule(this));
         homes = add(new com.phuwmc.core.homes.HomesModule(this));
         back = add(new com.phuwmc.core.teleport.BackModule(this));
@@ -252,7 +251,6 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.challenges.ChallengesModule.commands(this, challenges));
         commands.addAll(com.phuwmc.core.teams.TeamsModule.commands(this, teams));
         commands.addAll(com.phuwmc.core.hud.HudModule.commands(this, hud));
-        commands.addAll(com.phuwmc.core.studio.StudioLinkModule.commands(this, studioLink));
         commands.addAll(com.phuwmc.core.homes.HomesModule.commands(this, homes));
         commands.addAll(com.phuwmc.core.teleport.BackModule.commands(this, back));
         commands.addAll(com.phuwmc.core.graves.GravesModule.commands(this, graves));

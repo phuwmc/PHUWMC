@@ -291,6 +291,10 @@ public final class GravesModule extends Module implements Listener {
     public void onDeath(PlayerDeathEvent event) {
         Player p = event.getEntity();
         Settings s = settings;
+        // Minigames have no graves: a death there is an elimination, handled by the game.
+        if (plugin.minigames() != null && plugin.minigames().isEnabled() && plugin.minigames().owns(p)) {
+            return;
+        }
         if (event.getKeepInventory() || s.disabledWorlds().stream().anyMatch(w -> w.equalsIgnoreCase(p.getWorld().getName()))) {
             return;
         }

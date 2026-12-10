@@ -20,9 +20,12 @@ public record CoreSettings(
             "voting was removed from PHUWMC in 1.0.1; use a voting plugin such as CustomVoting, with reward commands like"
             + " \"phuwmc reward %PLAYER% 15 50 vote\". This line can be deleted.");
 
+    /** Modules that no longer exist; an old config.yml may still name them, which is fine. */
+    private static final List<String> RETIRED_MODULES = List.of("studiolink", "seasonal");
+
     public static final List<String> MODULE_IDS = List.of("resourcepack", "ranks", "chat", "afk", "tab",
             "nametags", "motd", "holograms", "spawn", "messaging", "commands", "economy", "playtime", "moderation",
-            "levels", "verification", "antispam", "community", "firstjoin", "announcements", "teams", "ambient", "locator", "hud", "studiolink", "sleep", "homes", "back", "graves", "tpa", "portals", "challenges", "deathmessages", "menus", "minigames", "inventories");
+            "levels", "verification", "antispam", "community", "firstjoin", "announcements", "teams", "ambient", "locator", "hud", "sleep", "homes", "back", "graves", "tpa", "portals", "challenges", "deathmessages", "menus", "minigames", "inventories");
 
     /** Text that cycles through frames. Used anywhere as %animation:name%. */
     public record Animation(int intervalTicks, List<String> frames) {
@@ -45,7 +48,7 @@ public record CoreSettings(
             for (String key : section.getKeys(false)) {
                 if (RETIRED.containsKey(key)) {
                     cfg.warn("modules." + key + ": " + RETIRED.get(key));
-                } else if (!MODULE_IDS.contains(key)) {
+                } else if (!MODULE_IDS.contains(key) && !RETIRED_MODULES.contains(key)) {
                     cfg.warn("modules." + key + " is not a module. Valid modules: " + String.join(", ", MODULE_IDS));
                 }
             }

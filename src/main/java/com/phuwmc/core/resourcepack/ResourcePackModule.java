@@ -164,7 +164,7 @@ public final class ResourcePackModule extends Module implements Listener {
                 ui = com.phuwmc.core.core.ui.UiAssets.load(plugin::getResource);
             } catch (IOException | RuntimeException e) {
                 plugin.getLogger().warning("[resource pack] PHUWMC's menu and HUD art could not be read from the jar ("
-                        + e.getMessage() + "); menus use plain items and the hotbar HUD is off.");
+                        + e.getMessage() + "); menus use plain items.");
             }
         }
         // Whole files in PHUWMC's own names (font phuwmc:ui, phuwmc:hud0-3, item models), so the owner's fonts are untouched.
@@ -785,7 +785,7 @@ public final class ResourcePackModule extends Module implements Listener {
             inMain = has != null && java.util.Arrays.equals(has, want);
             if (has != null && !inMain) {
                 plugin.getLogger().warning("[resource pack] The main pack holds PHUWMC's menu and HUD art from another version of"
-                        + " the plugin, so menus use plain items and the hotbar HUD is off. Run /resourcepack combine and upload"
+                        + " the plugin, so menus use plain items. Run /resourcepack combine and upload"
                         + " the new phuwmc-combined.zip (or remove assets/phuwmc/font/ui.json from your pack).");
             }
         }
