@@ -63,18 +63,18 @@ I("vote", "Voting rewards", C.ECO, "Rewards", ["vote", "ballot", "voting", "poll
   ["....pppppp....", "....ppppgp....", "....pgpgpp....", "....ppgppp....", "....pppppp....", ".ccckkkkkkccc.", ".cccccccccccc.", ".bbbbbbbbbbbb.", ".bbbbbbbbbbbb.", ".bbbbbbbbbbbb.", ".bbbbbbbbbbbb.", ".bbbbbbbbbbbb.", ".bbbbbbbbbbbb.", E14]);
 
 /* ================= Progression ================= */
-I("xp", "XP", C.PRO, "Levels", ["xp", "experience", "orb", "exp"], { a: "green", b: "yellow+@a", c: "leaf+@a" },
-  [E14, "....aaaaaa....", "..aaaaaaaaaa..", ".aaabbaaaaaaa.", ".aabbbcaaaaaa.", ".aabbccaaaaaa.", ".aaaccaaaaaaa.", ".aaaaaaaaaaaa.", ".aaaaaaaaaaaa.", ".aaaaaaaaacaa.", ".aaaaaaaaccaa.", "..aaaaaaaaaa..", "....aaaaaa....", E14]);
-I("level", "Level", C.PRO, "Levels", ["level", "rank", "badge", "tier"], { b: "blue", g: "gold@b" },
-  ["......bb......", "....bbbbbb....", "..bbbbbbbbbb..", ".bbbbbbbbbbbb.", ".bbbbbggbbbbb.", ".bbbbggggbbbb.", ".bbbggbbggbbb.", ".bbbbbggbbbbb.", ".bbbbggggbbbb.", ".bbbggbbggbbb.", ".bbbbbbbbbbbb.", "..bbbbbbbbbb..", "....bbbbbb....", "......bb......"]);
+I("xp", "XP", C.PRO, "Levels", ["xp", "experience", "orb", "exp"], { o: "brown", g: "ice", l: "green", y: "yellow+@l" },
+  ["..............", ".....oooo.....", ".....oooo.....", "....gggggg....", ".....gggg.....", ".....gggg.....", "....gggggg....", "...gggggggg...", "..gllllllllg..", "..gllyllllyg..", "..gllllllllg..", "..glllylyllg..", "...gggggggg...", ".............."]);
+I("level", "Level", C.PRO, "Levels", ["level", "rank", "badge", "tier"], { g: "gold" },
+  ["..............", "......gg......", "....gggggg....", "..gggg..gggg..", ".ggg......ggg.", "......gg......", "....gggggg....", "..gggg..gggg..", ".ggg......ggg.", "......gg......", "....gggggg....", "..gggg..gggg..", ".ggg......ggg.", ".............."]);
 I("level_up", "Level up", C.PRO, "Levels", ["level up", "upgrade", "promote", "arrow", "up"], { a: "green" },
   ["......aa......", ".....aaaa.....", "....aaaaaa....", "...aaaaaaaa...", "..aaaaaaaaaa..", ".aaaaaaaaaaaa.", "aaaaaaaaaaaaaa", "....aaaaaa....", "....aaaaaa....", "....aaaaaa....", "....aaaaaa....", "....aaaaaa....", "....aaaaaa....", E14]);
 I("achievement", "Achievement", C.PRO, "Goals", ["achievement", "medal", "award", "badge"], { b: "blue", r: "red", g: "gold", h: "orange" },
   ["..bbb....rrr..", "..bbbb..rrrr..", "...bbbbrrrr...", "....bbbrrr....", "....gggggg....", "...gggggggg...", "..gggggggggg..", "..ggghhhhggg..", "..gghhhhhhgg..", "..gghhhhhhgg..", "..ggghhhhggg..", "...gggggggg...", "....gggggg....", E14]);
 I("trophy", "Trophy", C.PRO, "Goals", ["trophy", "cup", "winner", "first", "champion"], { g: "gold", b: "brown" },
   [E14, "...gggggggg...", ".gggggggggggg.", "g..gggggggg..g", "g..gggggggg..g", ".g.gggggggg.g.", "..gggggggggg..", "....gggggg....", ".....gggg.....", "......gg......", "......gg......", "....gggggg....", "...bbbbbbbb...", "...bbbbbbbb..."]);
-I("challenge", "Challenge", C.PRO, "Goals", ["challenge", "target", "goal", "bullseye", "aim"], { r: "red", e: "bone@r", c: "red@r" },
-  [E14, "....rrrrrr....", "..rrrrrrrrrr..", ".rrreeeeeerrr.", ".rreeeeeeeerr.", ".rreeccccee rr.".replace(" ", ""), ".rreecccceerr.", ".rreecccceerr.", ".rreecccceerr.", ".rreeeeeeeerr.", ".rrreeeeeerrr.", "..rrrrrrrrrr..", "....rrrrrr....", E14]);
+I("challenge", "Challenge", C.PRO, "Goals", ["challenge", "target", "goal", "bullseye", "aim"], { r: "red", e: "bone@r" },
+  ["....rrrrrr....", "..rrrrrrrrrr..", ".rrreeeeeerrr.", ".rreeeeeeeerr.", "rreeerrrreeerr", "rreerrrrrreerr", "rreerreerreerr", "rreerreerreerr", "rreerrrrrreerr", "rreeerrrreeerr", ".rreeeeeeeerr.", ".rrreeeeeerrr.", "..rrrrrrrrrr..", "....rrrrrr...."]);
 I("quest", "Quest", C.PRO, "Goals", ["quest", "scroll", "mission", "task", "letter"], { p: "paper", r: "red" },
   [E14, "..pppppppppp..", ".pppppppppppp.", ".ppxxxxxxxxpp.", ".pppppppppppp.", ".ppxxxxxxpppp.", ".pppppppppppp.", ".ppxxxxxxxxpp.", ".pppppppppppp.", ".ppxxxxprrrpp.", ".pppppprrrrrp.", ".pppppprrrrrp.", "..ppppppprrr..", E14]);
 I("leaderboard", "Leaderboard", C.PRO, "Goals", ["leaderboard", "podium", "top", "ranking", "places"], { t: "yellow", g: "gold", s: "silver", b: "bronze" },
@@ -83,8 +83,8 @@ I("leaderboard", "Leaderboard", C.PRO, "Goals", ["leaderboard", "podium", "top",
 /* ================= Server & Navigation ================= */
 I("home", "Home", C.NAV, "Places", ["home", "house", "base", "sethome"], { r: "red", p: "paper", c: "cyan", d: "brown" },
   ["......rr......", ".....rrrr.....", "....rrrrrr....", "...rrrrrrrr...", "..rrrrrrrrrr..", ".rrrrrrrrrrrr.", "rrrrrrrrrrrrrr", "..pppppppppp..", "..pccpppdddp..", "..pccpppdddp..", "..ppppppdddp..", "..ppppppdddp..", "..ppppppdddp..", E14]);
-I("spawn", "Spawn", C.NAV, "Places", ["spawn", "pin", "marker", "location", "hub"], { r: "brand", e: "bone", s: "stone" },
-  ["....rrrrrr....", "...rrrrrrrr...", "..rrrrrrrrrr..", "..rrreeeerrr..", "..rreeeeeerr..", "..rreeeeeerr..", "..rrreeeerrr..", "...rrrrrrrr...", "....rrrrrr....", ".....rrrr.....", "......rr......", "......rr......", "...ssssssss...", E14]);
+I("spawn", "Spawn", C.NAV, "Places", ["spawn", "pin", "marker", "location", "hub"], { r: "brand" },
+  ["....rrrrrr....", "...rrrrrrrr...", "..rrrrrrrrrr..", "..rrrwwwwrrr..", "..rrwwwwwwrr..", "..rrwwwwwwrr..", "..rrrwwwwrrr..", "..rrrrrrrrrr..", "...rrrrrrrr...", "....rrrrrr....", ".....rrrr.....", ".....rrrr.....", "......rr......", "......rr......"]);
 I("compass", "Compass", C.NAV, "Places", ["compass", "navigate", "direction", "menu"], { g: "gold", e: "bone", r: "red", b: "stone" },
   [E14, "....gggggg....", "..gggggggggg..", ".ggeeeeeerrgg.", ".geeeeeerrreg.", ".geeeeerrreeg.", ".geeeexxeeeeg.", ".geeeexxeeeeg.", ".geebbbeeeeeg.", ".gebbbeeeeeeg.", ".ggbbeeeeeegg.", "..gggggggggg..", "....gggggg....", E14]);
 I("teleport", "Teleport", C.NAV, "Places", ["teleport", "portal", "tp", "tpa", "warp"], { p: "purple-", q: "purple", r: "pink+" },
@@ -100,14 +100,14 @@ I("info", "Information", C.NAV, "Server", ["info", "information", "about", "serv
   DISC([".aaaaawwaaaaa.", ".aaaaawwaaaaa.", ".aaaaaaaaaaaa.", ".aaaawwwaaaaa.", ".aaaaawwaaaaa.", ".aaaaawwaaaaa.", ".aaaaawwaaaaa.", ".aaaawwwwaaaa."]));
 I("help", "Help", C.NAV, "Server", ["help", "question", "commands", "faq", "support"], { a: "orange" },
   DISC([".aaaawwwwaaaa.", ".aaawwaawwaaa.", ".aaaaaaawwaaa.", ".aaaaaawwaaaa.", ".aaaaawwaaaaa.", ".aaaaaaaaaaaa.", ".aaaaawwaaaaa.", ".aaaaaaaaaaaa."]));
-I("rules", "Rules", C.NAV, "Server", ["rules", "book", "law", "guide", "handbook"], { r: "red", q: "red-@r", g: "gold", p: "bone" },
-  [E14, "..rrrrrrrrrr..", ".qrrrrrrrrrrr.", ".qrggggggggrr.", ".qrggggggggrr.", ".qrrrrrrrrrrr.", ".qrrrrrrrrrrr.", ".qrrrrwwrrrrr.", ".qrrrrwwrrrrr.", ".qrrrrrrrrrrr.", ".qrrrrrrrrrrr.", ".pppppppppppp.", ".rrrrrrrrrrrr.", E14]);
+I("rules", "Rules", C.NAV, "Server", ["rules", "book", "law", "guide", "handbook"], { p: "bone", b: "red" },
+  ["..............", ".ppppp..ppppp.", "bpppppbbpppppb", "bpxxxpbbpxxxpb", "bpppppbbpppppb", "bpxxxpbbpxxxpb", "bpppppbbpppppb", "bpxxxpbbpxxxpb", "bpppppbbpppppb", "bpxxxpbbpxxxpb", "bpppppbbpppppb", "bbbbbbbbbbbbbb", ".bbbbbbbbbbbb.", ".............."]);
 
 /* ================= Gameplay ================= */
 I("sword", "Sword", C.GAME, "Combat", ["sword", "pvp", "fight", "weapon", "combat"], { s: "diamond", g: "gold", b: "brown" },
   ["...........sss", "..........ssss", ".........ssss.", "........ssss..", ".......ssss...", "......ssss....", ".g...ssss.....", ".gg.ssss......", "..gggss.......", "...ggg........", "..bbggg.......", ".bbb..gg......", "bbb....g......", "bb............"]);
-I("pickaxe", "Pickaxe", C.GAME, "Resources", ["pickaxe", "mine", "tool", "dig"], { d: "diamond", b: "brown" },
-  [E14, "..ddddddd.....", ".ddddddddddd..", ".d......bbddd.", ".......bbb.ddd", "......bbb..ddd", ".....bbb....dd", "....bbb.....dd", "...bbb......d.", "..bbb.........", ".bbb..........", "bbb...........", "bb............", E14]);
+I("pickaxe", "Pickaxe", C.GAME, "Resources", ["pickaxe", "mine", "tool", "dig"], { d: "diamond", b: "brown", g: "gold" },
+  ["..............", "....dddddd....", "..dddddddddd..", ".dddddddddddd.", "ddd..gbbg..ddd", "dd....bb....dd", "d.....bb.....d", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......"]);
 I("diamond", "Diamond", C.GAME, "Resources", ["diamond", "gem", "rare", "premium"], { e: "diamond+", d: "diamond" },
   [E14, E14, "...eeeeeeee...", "..eeeeeeeeee..", ".eeeeeeeeeeee.", "dddddddddddddd", ".dddddddddddd.", "..dddddddddd..", "...dddddddd...", "....dddddd....", ".....dddd.....", "......dd......", E14, E14]);
 I("emerald", "Emerald", C.GAME, "Resources", ["emerald", "gem", "trade", "villager"], { g: "green", h: "green+" },
@@ -148,8 +148,8 @@ I("clock", "Playtime", C.UI, "Status", ["clock", "time", "playtime", "hours"], {
   [E14, "....bbbbbb....", "..bbbbbbbbbb..", ".bbeeeeeeeebb.", ".beeeeekeeeeb.", ".beeeeekeeeeb.", ".beeeeekeeeeb.", ".beeeeekkkeeb.", ".beeeeeeeeeeb.", ".beeeeeeeeeeb.", ".bbeeeeeeeebb.", "..bbbbbbbbbb..", "....bbbbbb....", E14]);
 I("afk", "AFK", C.UI, "Status", ["afk", "away", "sleep", "idle", "moon"], { y: "yellow" },
   ["..........www.", "...yyyy.....w.", "..yyyy.....w..", ".yyyy.....www.", ".yyy..........", "yyyy...www....", "yyyy.....w....", "yyyy....w.....", "yyyyy..www....", ".yyyyy........", ".yyyyyyy..yyy.", "..yyyyyyyyyy..", "...yyyyyyyy...", ".....yyyy....."]);
-I("pool", "AFK Pool", C.UI, "Status", ["pool", "water", "drop", "afk pool"], { c: "cyan" },
-  ["......cc......", "......cc......", ".....cccc.....", ".....cccc.....", "....cccccc....", "...cccccccc...", "..cccccccccc..", "..cccccccccc..", ".ccwccccccccc.", ".ccwccccccccc.", ".cccwcccccccc.", "..cccccccccc..", "...cccccccc...", ".....cccc....."]);
+I("pool", "AFK Pool", C.UI, "Status", ["pool", "water", "drop", "afk pool"], { c: "cyan", l: "ice@c" },
+  ["..............", "..............", "..cc....cc....", ".cccc..cccc..c", "cccccccccccccc", "cccccccccccccc", "ccllccccllcccc", "cccccccccccccc", "cccccllccccllc", "cccccccccccccc", "ccllccccllcccc", "cccccccccccccc", ".cccccccccccc.", ".............."]);
 const ARROW = [E14, E14, "......ss......", ".....sss......", "....ssss......", "...sssssssssss", "..ssssssssssss", "..ssssssssssss", "...sssssssssss", "....ssss......", ".....sss......", "......ss......", E14, E14];
 I("arrow_left", "Back", C.UI, "Controls", ["back", "previous", "arrow", "left", "return"], { s: "silver" }, ARROW);
 I("arrow_right", "Next", C.UI, "Controls", ["next", "forward", "arrow", "right", "page"], { s: "silver" }, flip(ARROW));
@@ -162,7 +162,7 @@ I("rank", "Rank", C.UI, "Status", ["rank", "crown", "ranks", "vip", "king"], { g
 I("patron", "Patron", C.UI, "Status", ["patron", "supporter", "donor", "star", "premium"], { p: "purple", y: "gold" },
   [E14, "....pppppp....", "..pppppppppp..", ".pppppyyppppp.", ".pppppyyppppp.", ".pyyyyyyyyyyp.", ".ppyyyyyyyypp.", ".pppyyyyyyppp.", ".pppyyyyyyppp.", ".ppyyyppyyypp.", ".ppyyppppyypp.", "..pppppppppp..", "....pppppp....", E14]);
 I("staff", "Staff", C.UI, "Status", ["staff", "hammer", "mod", "moderation", "admin", "ban"], { s: "stone", g: "gold", b: "brown" },
-  [E14, "..gssssssssg..", "..gssssssssg..", "..gssssssssg..", "..gssssssssg..", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......", E14]);
+  ["..............", ".gssssssssssg.", ".gssssssssssg.", ".gssssssssssg.", ".gssssssssssg.", ".gssssssssssg.", ".....bbbb.....", ".....bbbb.....", ".....bbbb.....", ".....bbbb.....", ".....bbbb.....", ".....bbbb.....", ".....bbbb.....", ".............."]);
 I("vanish", "Vanish", C.UI, "Status", ["vanish", "eye", "view", "visible", "watch"], { e: "bone", b: "blue" },
   [E14, E14, E14, "....eeeeee....", "..eeebbbbeee..", ".eeebbkkbbeee.", "eeeebbkkbbeeee", ".eeebbkkbbeee.", "..eeebbbbeee..", "....eeeeee....", E14, E14, E14, E14]);
 I("bell", "Notifications", C.UI, "Status", ["bell", "notification", "alert", "announcement"], { g: "gold", h: "orange" },
