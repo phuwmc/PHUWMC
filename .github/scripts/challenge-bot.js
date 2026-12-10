@@ -112,15 +112,17 @@ bot.once("spawn", async () => {
     result.wrongIgnored = count("answered first") === 0;
     // A spectator can't win.
     await rcon("gamemode spectator Jumper"); await sleep(600);
-    bot.chat("blue whale"); await sleep(2600);
+    bot.chat("whale"); await sleep(2600);
     result.spectatorIgnored = count("answered first") === 0;
     await rcon("gamemode survival Jumper"); await sleep(1500);
     // Capitals, doubled spaces and a full stop don't matter.
     bot.chat("BLUE   Whale.");
     result.wonIt = await waitFor("answered first", 1, 8000);
     await sleep(1200);
-    // Answering again after it is won pays nothing more.
-    bot.chat("blue whale"); await sleep(1500);
+    // Answering again after it is won pays nothing more. (Different words each time: the spam filter stops repeats.)
+    await sleep(1500);
+    bot.chat("a blue whale"); await sleep(1500);
+    bot.chat("Whale!"); await sleep(1500);
     result.winsAfterRepeat = count("answered first");
     result.coinsAfter = await rcon("coins Jumper");
     result.level = await rcon("level Jumper");
