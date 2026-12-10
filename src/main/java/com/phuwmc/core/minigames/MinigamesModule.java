@@ -54,20 +54,33 @@ public final class MinigamesModule extends Module implements Listener {
     /**
      * Moves a player for a game. Anything riding the player (their name tag) is let go first,
      * because a player who is being ridden can't be sent to another world.
+     *
+     * The destination's chunk is loaded first and the player is then moved in one step. Letting
+     * go and moving must happen in the same tick: the name tag is put back on the player a tick
+     * later, so a teleport that waits for a chunk in between finds them ridden again and is
+     * refused (players stayed in the waiting lobby while their match started without them).
      */
     public java.util.concurrent.CompletableFuture<Boolean> move(Player p, Location to) {
         if (to == null || to.getWorld() == null) {
             plugin.getLogger().warning("[Minigames] " + p.getName() + " could not be moved: the destination's world is not loaded.");
             return java.util.concurrent.CompletableFuture.completedFuture(false);
         }
-        p.leaveVehicle();
-        p.eject();
-        return p.teleportAsync(to, PlayerTeleportEvent.TeleportCause.PLUGIN).thenApply(ok -> {
+        return to.getWorld().getChunkAtAsync(to).thenApply(chunk -> {
+            if (!p.isOnline()) {
+                return false;
+            }
+            p.leaveVehicle();
+            p.eject();
+            boolean ok = p.teleport(to, PlayerTeleportEvent.TeleportCause.PLUGIN);
             if (!ok) {
                 plugin.getLogger().warning("[Minigames] " + p.getName() + " could not be moved to " + to.getWorld().getName()
                         + " " + to.getBlockX() + " " + to.getBlockY() + " " + to.getBlockZ() + ": the teleport was refused.");
             }
             return ok;
+        }).exceptionally(e -> {
+            plugin.getLogger().warning("[Minigames] " + p.getName() + " could not be moved to " + to.getWorld().getName()
+                    + ": " + e);
+            return false;
         });
     }
 

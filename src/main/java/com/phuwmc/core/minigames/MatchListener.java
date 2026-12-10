@@ -134,6 +134,9 @@ final class MatchListener implements Listener {
             return;
         }
         Arena a = match.arena();
+        if (to.getWorld() == null || !to.getWorld().getName().equals(a.world())) {
+            return; // not in the arena's world (still on the way there): its box means nothing here
+        }
         boolean below = to.getY() < a.minY();
         boolean outside = to.getX() < a.minX() || to.getX() >= a.maxX() + 1 || to.getZ() < a.minZ() || to.getZ() >= a.maxZ() + 1;
         if (!below && !outside) {
