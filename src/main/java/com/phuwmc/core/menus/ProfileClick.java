@@ -15,12 +15,12 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Left-clicking another player opens their profile.
+ * Clicking another player opens their profile: a right click by default.
  * <p>
- * A left click on a player is also how you hit them, so by default the profile only opens when
- * the click did no damage (PvP is off there, or something protects them): the click is noted,
- * and if no hit from it has landed by the next tick, the menu opens. Where players can fight,
- * a left click stays a hit. Right clicks are never touched.
+ * It can be set to the left click instead. A left click on a player is also how you hit them, so
+ * then the profile only opens when the click did no damage (PvP is off there, or something
+ * protects them): the click is noted, and if no hit from it has landed by the next tick, the
+ * menu opens. Where players can fight, a left click stays a hit.
  */
 final class ProfileClick implements Listener {
 
@@ -34,7 +34,8 @@ final class ProfileClick implements Listener {
         ALWAYS
     }
 
-    record Settings(boolean enabled, When when, String menu) {
+    /** @param right true = the right click opens it (the default), false = the left click */
+    record Settings(boolean enabled, boolean right, When when, String menu) {
     }
 
     private static final long COOLDOWN_MS = 600;
@@ -59,26 +60,46 @@ final class ProfileClick implements Listener {
         return s.when() != When.SNEAKING || sneaking;
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onClick(PrePlayerAttackEntityEvent event) {
-        if (!(event.getAttacked() instanceof Player target)) {
-            return;
-        }
-        Player viewer = event.getPlayer();
-        Settings s = menus.settings().playerClick();
+    private boolean may(Settings s, Player viewer, Player target) {
         var games = plugin.minigames();
         boolean gamesOn = games != null && games.isEnabled();
         // Other plugins' NPCs that are real player entities carry this mark.
         if (!allowed(s, target.hasMetadata("NPC"), viewer.canSee(target) && plugin.canFind(viewer, target),
                 gamesOn && games.owns(viewer), gamesOn && games.owns(target),
                 viewer.getGameMode() == GameMode.SPECTATOR, viewer.isSneaking())) {
+            return false;
+        }
+        Long before = last.get(viewer.getUniqueId());
+        return before == null || System.currentTimeMillis() - before >= COOLDOWN_MS;
+    }
+
+    /** The right click (the default). The event comes once per hand: only the main hand counts. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onRightClick(org.bukkit.event.player.PlayerInteractEntityEvent event) {
+        Settings s = menus.settings().playerClick();
+        if (!s.right() || event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND
+                || !(event.getRightClicked() instanceof Player target)) {
+            return;
+        }
+        Player viewer = event.getPlayer();
+        if (!may(s, viewer, target)) {
+            return;
+        }
+        last.put(viewer.getUniqueId(), System.currentTimeMillis());
+        menus.open(viewer, s.menu(), target);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onClick(PrePlayerAttackEntityEvent event) {
+        Settings s = menus.settings().playerClick();
+        if (s.right() || !(event.getAttacked() instanceof Player target)) {
+            return;
+        }
+        Player viewer = event.getPlayer();
+        if (!may(s, viewer, target)) {
             return;
         }
         long now = System.currentTimeMillis();
-        Long before = last.get(viewer.getUniqueId());
-        if (before != null && now - before < COOLDOWN_MS) {
-            return;
-        }
         if (s.when() == When.ALWAYS) {
             event.setCancelled(true);
             last.put(viewer.getUniqueId(), now);

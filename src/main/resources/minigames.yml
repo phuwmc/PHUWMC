@@ -68,8 +68,11 @@ end-seconds: 8
 #   /minigames delresults <game>          remove it again
 results:
   enabled: true
+  # After this many seconds the players who were brought here are sent on to the hub (spawn).
+  # Only those still near the results area and not in another game. 0 = they stay until they leave.
+  return-seconds: 30
   # How long the figures stay, in seconds. 0 = until the next match of that game ends.
-  stay-seconds: 60
+  stay-seconds: 30
   # The name above each figure, for first, second and third. <player> is the player.
   names:
     - "<gold><bold>1st</bold></gold> <white><player>"

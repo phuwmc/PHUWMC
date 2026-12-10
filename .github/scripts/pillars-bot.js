@@ -256,6 +256,11 @@ async function where(name) {
     s.stoppedWatching = await waitChat("Dee", /You stopped watching/, 5000);
     await sleep(1200);
     s.deeAfter = { mode: dee.game.gameMode, where: await where("Dee") };
+    // A Mod can't switch to creative in the lobby (or in a minigame): that is for Admins.
+    dee.chat("/gmc");
+    s.modNoCreative = await waitChat("Dee", /can't use creative mode in the lobby/, 4000);
+    await sleep(600);
+    s.deeModeAfterGmc = dee.game.gameMode;
     // Something to restore: blocks added and removed while the match runs.
     await rcon(W + "setblock 0 75 0 minecraft:gold_block");
     await rcon(W + "setblock 8 69 0 minecraft:air");
@@ -274,6 +279,7 @@ async function where(name) {
     s.rewardLine = result.chat.Ace.find((m) => /Match rewards/.test(m)) || null;
     s.loserReward = result.chat.Bea.find((m) => /Match rewards/.test(m)) || null;
     await sleep(11000); // the end screen, then home, then the arena is restored
+    const resultsAt = Date.now() - 3000;
     s.ownAfter = [items(ace), items(bea), items(cy)];
     s.modesAfter = [ace.game.gameMode, bea.game.gameMode, cy.game.gameMode];
     s.homeAgain = await where("Ace");
@@ -309,6 +315,11 @@ async function where(name) {
     await sleep(12000);
     s.afterStop = [items(ace), items(bea)];
     s.homeAfterStop = await where("Ace");
+    // Cy stayed at the results area: 30 seconds after arriving there they are sent on to the hub.
+    while (Date.now() - resultsAt < 36000) await sleep(500);
+    s.cyAfterResults = await where("Cy");
+    s.cyToldBack = result.chat.Cy.some((m) => /Back to the lobby/.test(m));
+    s.aceToldBack = result.chat.Ace.some((m) => /Back to the lobby/.test(m));
     s.figuresAfterStop = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium]");
     s.arenasEnd = await rcon("minigames arenas");
   } catch (e) {
@@ -316,4 +327,4 @@ async function where(name) {
   }
   finish(bots);
 })();
-setTimeout(() => { result.errors.push("timed out"); finish([]); }, 170000);
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 215000);

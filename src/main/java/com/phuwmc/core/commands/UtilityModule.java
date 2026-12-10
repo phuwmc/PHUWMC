@@ -495,6 +495,26 @@ public final class UtilityModule extends Module implements Listener {
         return cmd != null && cmd.getPlugin() == p ? cmd : null;
     }
 
+    /** Admins: /gmc everywhere. Without it /gmc is refused in the lobby world and in minigames. */
+    public static final String CREATIVE_ANYWHERE = "phuwmc.gamemode.anywhere";
+
+    /** True in the lobby (the world of the minigames hub, or of the server's spawn) and anywhere a minigame owns the player. */
+    static boolean creativeOffLimits(PHUWMCCore plugin, Player player) {
+        var games = plugin.minigames();
+        org.bukkit.World lobby = null;
+        if (games != null && games.isEnabled()) {
+            if (games.owns(player)) {
+                return true;
+            }
+            org.bukkit.Location hub = games.hubFor(player);
+            lobby = hub == null ? null : hub.getWorld();
+        } else if (plugin.spawn() != null && plugin.isModuleEnabled("spawn")) {
+            org.bukkit.Location spawn = plugin.spawn().spawnFor(player);
+            lobby = spawn == null ? null : spawn.getWorld();
+        }
+        return lobby != null && lobby.equals(player.getWorld());
+    }
+
     static final class GamemodeCommand extends CoreCommand {
         private final UtilityModule module;
         private final GameMode mode;
@@ -517,6 +537,11 @@ public final class UtilityModule extends Module implements Listener {
             if (args.length == 0) {
                 Player player = requirePlayer(sender);
                 if (player == null) {
+                    return;
+                }
+                // Creative in the lobby or in a minigame is for Admins: Mods are players there, with a few extra commands.
+                if (mode == GameMode.CREATIVE && !player.hasPermission(CREATIVE_ANYWHERE) && creativeOffLimits(plugin, player)) {
+                    messages().send(player, "commands.gamemode.not-here");
                     return;
                 }
                 player.setGameMode(mode);

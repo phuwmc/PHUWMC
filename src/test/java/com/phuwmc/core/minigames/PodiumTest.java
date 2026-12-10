@@ -31,6 +31,14 @@ class PodiumTest {
     }
 
     @Test
+    void onlyPlayersStillAtTheResultsAreaAreSentOn() {
+        assertEquals(true, Podium.shouldReturn(true, 3));
+        assertEquals(true, Podium.shouldReturn(true, 64));
+        assertEquals(false, Podium.shouldReturn(true, 65), "someone who walked off is left alone");
+        assertEquals(false, Podium.shouldReturn(false, 1), "someone in another world is left alone");
+    }
+
+    @Test
     void pedestalsAreKeptByGameAndPlace() {
         assertEquals("pillars.2", Podium.key("Pillars", 2));
         assertEquals("first", Podium.placeName(1));

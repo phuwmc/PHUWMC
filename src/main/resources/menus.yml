@@ -82,14 +82,16 @@ theme:
       name: "<highlight>Next page"
       lore: ["<gray>Page <page> of <pages>"]
 
-# Left-clicking another player opens a menu about them (their profile).
+# Right-clicking another player opens a menu about them (their profile).
 player-click:
   enabled: true
-  # A left click is also how you hit someone, so:
-  #   no-damage   the menu opens only when the click did no damage (PvP is off there, or they
-  #               are protected). Where players can fight, a left click stays a hit. (default)
+  # Which click: right (the default) or left.
+  click: right
+  # When it opens:
+  #   no-damage   right click: always. Left click: only when the click did no damage (PvP is off
+  #               there, or they are protected), because a left click is also how you hit someone.
   #   sneaking    as above, and only while you are sneaking
-  #   always      the menu always opens and the hit never lands (for a server with no PvP at all)
+  #   always      left click only: the menu always opens and the hit never lands
   when: no-damage
   # The menu that opens, about the clicked player.
   menu: profile

@@ -116,7 +116,8 @@ public final class MinigamesModule extends Module implements Listener {
                     c.bool("chat.separate"), c.string("chat.spectator-prefix"),
                     List.of(c.string("lobby.scoreboard.title")), List.copyOf(c.lines("lobby.scoreboard.lines")),
                     new Podium.Settings(c.bool("results.enabled"), c.integer("results.stay-seconds", 0, 86_400),
-                            List.copyOf(c.lines("results.names")), List.copyOf(c.lines("results.descriptions"))));
+                            List.copyOf(c.lines("results.names")), List.copyOf(c.lines("results.descriptions")),
+                            c.integer("results.return-seconds", 0, 3600)));
         }
 
         private static long amount(ConfigurationSection s, String path) {
@@ -147,6 +148,11 @@ public final class MinigamesModule extends Module implements Listener {
 
     Podium podium() {
         return podium;
+    }
+
+    /** In a waiting lobby or a match right now. */
+    boolean inAnyGame(java.util.UUID id) {
+        return runtime.lobbyOf(id) != null || runtime.matchOf(id) != null;
     }
 
     public Pos resultsPlace(String game) {

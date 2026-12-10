@@ -331,6 +331,9 @@ permissions:
   phuwmc.inventories.admin:
     description: /inventories - see the world groups, reload
     default: op
+  phuwmc.gamemode.anywhere:
+    description: Admins - /gmc also in the lobby and in minigames (without it /gmc is refused there)
+    default: op
   phuwmc.inventories.bypass:
     description: Admins - keep one inventory in every world group. Never applies inside a minigame.
     default: false

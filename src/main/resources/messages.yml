@@ -409,6 +409,9 @@ commands:
     self: "<gray>Game mode set to <highlight><mode></highlight>."
     other: "<gray>Set <white><player></white>'s game mode to <highlight><mode></highlight>."
     by: "<gray>Your game mode was set to <highlight><mode></highlight> by <white><player></white>."
+    not-here:
+      style: error
+      text: "You can't use creative mode in the lobby or in a minigame."
   fly:
     # (Not "on"/"off": YAML reads those words as true/false, so the messages were never found.)
     enabled: "<gray>Flight <green>enabled</green>. Double-tap jump to fly."
@@ -838,6 +841,7 @@ minigames:
   watching:
     style: staff
     text: "You are watching <white><arena></white> unseen: vanished, and not part of the game. <white>/leave</white> stops."
+  results-over: "<gray>Back to the lobby. Thanks for playing!"
   spectate-none: "<gray>No games are being played right now."
   spectate-gone:
     style: error

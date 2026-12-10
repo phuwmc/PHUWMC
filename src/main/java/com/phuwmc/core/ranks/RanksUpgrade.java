@@ -51,6 +51,8 @@ final class RanksUpgrade {
         UPGRADES.put("7.0-minigames-inventories", Map.of(
                 "mod", List.of("phuwmc.minigames.mod"),
                 "admin", List.of("phuwmc.minigames.admin", "phuwmc.inventories.admin", "phuwmc.inventories.bypass")));
+        // /gmc is refused in the lobby and in minigames without this: Admins have it, Mods don't.
+        UPGRADES.put("8.0-creative-anywhere", Map.of("admin", List.of("phuwmc.gamemode.anywhere")));
     }
 
     private RanksUpgrade() {

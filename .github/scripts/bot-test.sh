@@ -196,7 +196,7 @@ cat death-bot.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::Pillars of Fortune: a whole match (pillars-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 200 node "$ROOT/.github/scripts/pillars-bot.js" "$SERVER/pillars-bot.json" "$SERVER" || echo "pillars bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node "$ROOT/.github/scripts/pillars-bot.js" "$SERVER/pillars-bot.json" "$SERVER" || echo "pillars bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -555,8 +555,8 @@ check("Statistics" in (MP.get("stats") or {}).get("title", "") and has(MP.get("s
 check(len(items(MP.get("rules"))) >= 3 and has(MP.get("rules"), "Read and accept"), "the rules menu lists the rules from rules.yml")
 cp_ = MP.get("clickProfile") or {}
 check("Artist" in cp_.get("title", "") and has(cp_, "Minigames") and has(cp_, "AFK score") and has(cp_, "Games played") and has(cp_, "Create a team first"),
-      "left-clicking a player (when the click does no damage) opens their profile, with their statistics: " + str(cp_.get("title") or cp_)[:120])
-check((MP.get("clickHit") or {}).get("closed") is True, "a left click that is a real hit opens nothing: " + str(MP.get("clickHit"))[:120])
+      "right-clicking a player opens their profile, with their statistics: " + str(cp_.get("title") or cp_)[:120])
+check((MP.get("clickHit") or {}).get("closed") is True, "a left click (a hit) opens nothing: " + str(MP.get("clickHit"))[:120])
 check(has(MP.get("inviteCan"), "Invite to your team") and has(MP.get("inviteSent"), "Invite sent") and not has(MP.get("inviteSent"), "Invite to your team")
       and any("Invited Artist" in m for m in MP.get("inviteChat") or []),
       "a team leader gets an Invite button on another player's profile; clicking it sends the invite")
@@ -657,6 +657,10 @@ check("2nd" in (ps.get("secondName") or "") and "Bea" in (ps.get("secondName") o
       "second (the last one out) is on the left pedestal and third on the right: " + str(ps.get("secondName"))[:120] + " / " + str(ps.get("thirdName"))[:120])
 check("Ace" in (ps.get("firstProfile") or ""), "a figure wears its player's skin (profile): " + str(ps.get("firstProfile"))[:160])
 check("3" in (ps.get("figuresAfterHit") or ""), "the figures can't be destroyed: " + str(ps.get("figureHit"))[:80])
+check(ps.get("modNoCreative") is True and ps.get("deeModeAfterGmc") == "survival", "a Mod is refused /gmc in the lobby (Admins only there and in minigames)")
+cr = ps.get("cyAfterResults") or {"x": 99, "y": 0, "z": 99}
+check(abs(cr["x"]) < 3 and abs(cr["z"]) < 3 and ps.get("cyToldBack") is True, "30 seconds after arriving at the results area a player still there is sent on to the hub: " + str(cr))
+check(ps.get("aceToldBack") is False, "a player who joined another game in the meantime is not pulled out of it")
 hs = ps.get("homeAfterStop") or {"x": 99, "y": 0, "z": 99}
 check(abs(hs["x"]) < 3 and abs(hs["z"]) < 3 and hs["y"] < -50, "a match with no winner (stopped) sends players to the hub, not the results area: " + str(hs))
 check(passed(ps.get("goldGone")) and passed(ps.get("pillarBack")) and passed(ps.get("itemsGone")), "arena reset: placed blocks are gone, broken blocks are back, dropped items are removed")

@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ProfileClickTest {
 
     private static ProfileClick.Settings settings(boolean enabled, ProfileClick.When when) {
-        return new ProfileClick.Settings(enabled, when, "profile");
+        return new ProfileClick.Settings(enabled, true, when, "profile");
     }
 
     // allowed(settings, targetIsNpc, canSeeTarget, viewerInGame, targetInGame, spectator, sneaking)

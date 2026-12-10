@@ -60,6 +60,8 @@ ranks:
       - phuwmc.minigames.admin
       - phuwmc.inventories.admin
       - phuwmc.inventories.bypass
+      # /gmc in the lobby and in minigames too (Mods can't use it there).
+      - phuwmc.gamemode.anywhere
       # Vanilla commands are NOT granted automatically. Add the ones you want, for example:
       # - minecraft.command.gamemode
       # - minecraft.command.give
@@ -170,3 +172,4 @@ applied-upgrades:
   - 5.0-staff-teleport
   - 6.0-hideplayers-patron
   - 7.0-minigames-inventories
+  - 8.0-creative-anywhere

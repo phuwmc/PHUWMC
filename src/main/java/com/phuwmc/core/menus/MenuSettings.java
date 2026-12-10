@@ -143,13 +143,18 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick
                 yield ProfileClick.When.NO_DAMAGE;
             }
         };
+        String button = c.string("player-click.click").trim().toLowerCase(Locale.ROOT);
+        if (!button.equals("right") && !button.equals("left")) {
+            c.warn("player-click.click should be right or left. Using right.");
+        }
+        boolean right = !button.equals("left");
         String target = c.string("player-click.menu").trim().toLowerCase(Locale.ROOT);
         if (!menus.containsKey(target)) {
             c.warn("player-click.menu \"" + target + "\" is not a menu. Using profile.");
             target = "profile";
         }
         return new MenuSettings(theme, java.util.Collections.unmodifiableMap(menus),
-                new ProfileClick.Settings(c.bool("player-click.enabled"), mode, target));
+                new ProfileClick.Settings(c.bool("player-click.enabled"), right, mode, target));
     }
 
     private static ItemDef button(Cfg c, String name) {

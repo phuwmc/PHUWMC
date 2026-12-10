@@ -43,8 +43,40 @@ final class Podium implements Listener {
      * @param staySeconds how long the figures stay (0 = until the next match of that game ends)
      * @param names       the name above each figure: first, second, third. {@code <player>} is the player
      * @param descriptions the small line under each name
+     * @param returnSeconds after this long the players who were brought here go on to the hub (0 = they stay)
      */
-    record Settings(boolean enabled, int staySeconds, List<String> names, List<String> descriptions) {
+    record Settings(boolean enabled, int staySeconds, List<String> names, List<String> descriptions, int returnSeconds) {
+    }
+
+    /** How near the results area someone must still be to be taken on to the hub. */
+    private static final double NEAR = 64;
+
+    /**
+     * The players brought to a results area go on to the hub after the configured time: those
+     * who are still around it and haven't joined another game. Someone who has already walked
+     * off is left where they are.
+     */
+    void returnLater(List<UUID> players, Location results) {
+        int seconds = m.settings().results().returnSeconds();
+        if (seconds <= 0 || players.isEmpty() || results == null || results.getWorld() == null) {
+            return;
+        }
+        List<UUID> ids = List.copyOf(players);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            for (UUID id : ids) {
+                org.bukkit.entity.Player p = plugin.getServer().getPlayer(id);
+                if (p == null || m.inAnyGame(id) || !shouldReturn(p.getWorld().equals(results.getWorld()),
+                        p.getWorld().equals(results.getWorld()) ? p.getLocation().distance(results) : Double.MAX_VALUE)) {
+                    continue;
+                }
+                m.move(p, m.hubFor(p));
+                plugin.messages().send(p, "minigames.results-over");
+            }
+        }, seconds * 20L);
+    }
+
+    static boolean shouldReturn(boolean sameWorld, double distance) {
+        return sameWorld && distance <= NEAR;
     }
 
     private final PHUWMCCore plugin;
