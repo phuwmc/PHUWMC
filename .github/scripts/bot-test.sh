@@ -631,7 +631,7 @@ check("+5 coins, +20 XP" in (ps.get("loserReward") or ""), "rewards: a player wh
 check(ps.get("ownAfter") == ["stickx3", "paperx2", ""] and ps.get("modesAfter") == ["survival", "survival", "survival"] and ps.get("sessions") == 0,
       "after the match everyone is back with exactly what they had before (no game items), in Survival")
 hb, ha = ps.get("hub"), ps.get("homeAgain")
-check(hb is not None and ha is not None and abs(hb["x"] - ha["x"]) < 8 and abs(hb["z"] - ha["z"]) < 8 and ha["y"] < -50, "after the match players are back at the hub: " + str(ha))
+check(hb is not None and ha is not None and abs(ha["x"]) < 3 and abs(ha["z"]) < 3 and ha["y"] < -50, "after the match players are back at the hub (the world spawn here, as no hub is set): " + str(ha))
 check(passed(ps.get("goldGone")) and passed(ps.get("pillarBack")) and passed(ps.get("itemsGone")), "arena reset: placed blocks are gone, broken blocks are back, dropped items are removed")
 sa = re.sub("§.", "", ps.get("statsAce") or ""); sb = re.sub("§.", "", ps.get("statsBea") or "")
 check("Games 1  Wins 1  Losses 0  Win rate 100%" in sa and "Kills 1" in sa and "Games 1  Wins 0  Losses 1" in sb, "statistics: games, wins, losses, kills and win rate are saved")
