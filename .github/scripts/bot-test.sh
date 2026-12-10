@@ -636,7 +636,10 @@ check(ch.get("beaHeardAce") is True and ch.get("deeHeardAce") is False and ch.ge
 ww = ps.get("watchWhere") or {}
 check(ps.get("watching") is True and ps.get("watchMode") == "spectator" and abs(ww.get("x", 99)) < 21 and abs(ww.get("z", 99)) < 21 and ww.get("y", 0) > 39
       and "2 alive of 3" not in "" and "3 alive of 3" in re.sub("§.", "", ps.get("watchStatus") or "") and ps.get("aceSeesDee") is False,
-      "staff: /minigames watch puts a Mod in the arena as an unseen spectator who isn't counted as a player")
+      "staff: /spectate <arena> puts a Mod in the arena as an unseen spectator who isn't counted as a player")
+sm_ = ps.get("spectateMenu") or {}
+check("Live games" in sm_.get("title", "") and "Trio" in sm_.get("items", ""), "/spectate opens the menu of games being played: " + str(sm_.get("title"))[:120])
+check(not any("watching" in m for m in ps.get("oldWatch") or []) and any("Usage" in m for m in ps.get("oldWatch") or []), "/minigames watch is gone: " + str(ps.get("oldWatch"))[:160])
 da = ps.get("deeAfter") or {}
 check(ps.get("modCannotStop") is True and ps.get("stoppedWatching") is True and da.get("mode") == "survival",
       "staff: a Mod can't stop a match (Admins only); /leave ends watching and gives their state back")

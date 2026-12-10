@@ -230,7 +230,20 @@ async function where(name) {
     // Staff watch unseen: Dee (a Mod here) is vanished and flying, and is not a player of the match.
     await rcon("rank set Dee mod");
     await sleep(500);
+    // /spectate is the list of live games as a menu; its entry (or /spectate <arena>) starts watching.
+    let spectateWindow = null;
+    dee.once("windowOpen", (w) => { spectateWindow = w; });
+    dee.chat("/spectate");
+    await sleep(2000);
+    s.spectateMenu = spectateWindow ? { title: JSON.stringify(spectateWindow.title).slice(0, 200),
+      items: spectateWindow.slots.filter((x) => x).map((x) => JSON.stringify(x)).join(" ").replace(/\u00a7./g, "").slice(0, 6000) } : null;
+    if (dee.currentWindow) dee.closeWindow(dee.currentWindow);
+    await sleep(400);
+    const oldBefore = result.chat.Dee.length;
     dee.chat("/minigames watch Trio");
+    await sleep(900);
+    s.oldWatch = result.chat.Dee.slice(oldBefore);
+    dee.chat("/spectate Trio");
     s.watching = await waitChat("Dee", /You are watching Trio unseen/, 5000);
     await sleep(1500);
     s.watchMode = dee.game.gameMode;

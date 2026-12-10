@@ -351,7 +351,8 @@ menus:
         material: BARRIER
         name: "<gray>Nobody yet"
 
-  # Staff: matches being played. Clicking one watches it unseen (vanished, flying); /leave stops.
+  # Staff: /spectate opens this list of the matches being played (it is also in /mod). Clicking
+  # one watches it unseen (vanished, flying); /leave stops.
   # Tags: <arena> <game> <state> <alive> <players> <time> <names>.
   live-games:
     title: "Live games"
@@ -373,7 +374,7 @@ menus:
           - ""
           - "<highlight>» Click to watch, unseen"
           - "<muted>Right-click (Admins): stop the match"
-        click: ["command minigames watch <arena>"]
+        click: ["command spectate <arena>"]
         right-click: ["command minigames stop <arena>"]
       empty:
         icon: icon_event

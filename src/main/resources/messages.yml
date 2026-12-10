@@ -838,6 +838,10 @@ minigames:
   watching:
     style: staff
     text: "You are watching <white><arena></white> unseen: vanished, and not part of the game. <white>/leave</white> stops."
+  spectate-none: "<gray>No games are being played right now."
+  spectate-gone:
+    style: error
+    text: "That match is over. <white>/spectate</white> lists the games being played."
   stopped-watching:
     style: staff
     text: "You stopped watching. Everything you had is back."

@@ -639,7 +639,7 @@ public final class MinigamesModule extends Module implements Listener {
     // ---- /minigames -----------------------------------------------------------------------------
 
     public static List<CoreCommand> commands(PHUWMCCore plugin, MinigamesModule module) {
-        return List.of(new Command(plugin, module), new LeaveCommand(plugin, module));
+        return List.of(new Command(plugin, module), new LeaveCommand(plugin, module), new SpectateCommand(plugin, module));
     }
 
     /** /leave: out of the waiting lobby or the match, back to the hub with what you had before. */
@@ -657,6 +657,61 @@ public final class MinigamesModule extends Module implements Listener {
             if (p != null && !m.runtime.leave(p, true)) {
                 messages().send(p, "minigames.not-in");
             }
+        }
+    }
+
+    /**
+     * /spectate: staff pick a match from a menu of the games being played and watch it unseen
+     * (vanished, flying, not part of the game). /leave stops. The menu's entries run
+     * /spectate <arena>.
+     */
+    static final class SpectateCommand extends CoreCommand {
+        private final MinigamesModule m;
+
+        SpectateCommand(PHUWMCCore plugin, MinigamesModule m) {
+            super(plugin, "spectate", "Watch a minigame match unseen (staff)", List.of(), "minigames", MOD);
+            this.m = m;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            Player p = requirePlayer(sender);
+            if (p == null) {
+                return;
+            }
+            if (args.length == 0) {
+                var menus = plugin.menus();
+                if (menus == null || !menus.isEnabled() || !menus.open(p, "live-games")) {
+                    // No menus on this server: the same list as text.
+                    List<String[]> live = m.liveMatches();
+                    if (live.isEmpty()) {
+                        messages().send(p, "minigames.spectate-none");
+                    }
+                    for (String[] row : live) {
+                        messages().sendText(p, "info", "<white>" + com.phuwmc.core.core.Text.escape(row[0]) + "</white> <gray>" + com.phuwmc.core.core.Text.escape(row[1])
+                                + " <dark_gray>·</dark_gray> <click:run_command:'/spectate " + row[0] + "'><highlight>[Watch]</highlight></click>");
+                    }
+                }
+                return;
+            }
+            Arena a = m.arenas.get(args[0]);
+            com.phuwmc.core.minigames.framework.Match match = a == null ? null : m.runtime.matchIn(a);
+            if (match == null || match.state() == com.phuwmc.core.minigames.framework.MatchState.RESETTING) {
+                messages().send(p, "minigames.spectate-gone");
+                return;
+            }
+            m.runtime.watch(p, match);
+        }
+
+        @Override
+        protected List<String> complete(CommandSender sender, String[] args) {
+            List<String> out = new ArrayList<>();
+            if (args.length == 1) {
+                for (String[] row : m.liveMatches()) {
+                    out.add(row[0]);
+                }
+            }
+            return out;
         }
     }
 
@@ -703,20 +758,6 @@ public final class MinigamesModule extends Module implements Listener {
             String sub = args.length == 0 ? "list" : args[0].toLowerCase(Locale.ROOT);
             switch (sub) {
                 case "list", "games" -> list(sender);
-                case "watch" -> {
-                    // Mods and Admins: watch a match unseen (vanished spectator). /leave stops watching.
-                    Player p = require(sender, MOD) ? requirePlayer(sender) : null;
-                    if (p == null) {
-                        return;
-                    }
-                    Arena a = args.length < 2 ? null : m.arenas.get(args[1]);
-                    com.phuwmc.core.minigames.framework.Match match = a == null ? null : m.runtime.matchIn(a);
-                    if (match == null || match.state() == com.phuwmc.core.minigames.framework.MatchState.RESETTING) {
-                        say(sender, "error", "There is no match in that arena. See <white>/minigames status</white>.");
-                        return;
-                    }
-                    m.runtime.watch(p, match);
-                }
                 case "arenas" -> {
                     if (require(sender, MOD)) {
                         arenas(sender);
@@ -1356,7 +1397,6 @@ public final class MinigamesModule extends Module implements Listener {
                 if (sender.hasPermission(MOD)) {
                     out.add("arenas");
                     out.add("status");
-                    out.add("watch");
                 }
                 if (admin) {
                     out.addAll(List.of("sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpillar", "setcage",

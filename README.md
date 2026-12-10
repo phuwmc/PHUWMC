@@ -2025,7 +2025,7 @@ exactly what they had before.
 | Command | Who | What it does |
 |---|---|---|
 | `/minigames arenas` | Mod | Every arena and what it's doing |
-| `/minigames watch <arena>` | Mod | Watch a match unseen (vanished spectator); `/leave` to stop |
+| `/spectate` | Mod | A menu of the games being played; pick one to watch it unseen (vanished spectator); `/leave` to stop |
 | `/mod` → Live Games | Mod | The same, as a menu |
 | `/minigames stop <arena>` | Admin | End a match now, with no winner and no rewards |
 | `/minigames forcestart <game>` | Admin | Start a lobby without waiting |
