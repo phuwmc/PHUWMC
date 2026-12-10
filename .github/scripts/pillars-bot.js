@@ -236,7 +236,7 @@ async function where(name) {
     dee.chat("/spectate");
     await sleep(2000);
     s.spectateMenu = spectateWindow ? { title: JSON.stringify(spectateWindow.title).slice(0, 200),
-      items: spectateWindow.slots.filter((x) => x).map((x) => JSON.stringify(x)).join(" ").replace(/\u00a7./g, "").slice(0, 6000) } : null;
+      listsTrio: spectateWindow.slots.filter((x) => x).some((x) => JSON.stringify(x).includes("Trio")) } : null;
     if (dee.currentWindow) dee.closeWindow(dee.currentWindow);
     await sleep(400);
     const oldBefore = result.chat.Dee.length;
