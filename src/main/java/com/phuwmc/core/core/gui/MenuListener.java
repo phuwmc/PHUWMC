@@ -101,9 +101,7 @@ public final class MenuListener implements Listener {
 
     /** Next tick (after the server has sent what it was going to send): the player's own slots shown empty. */
     private void hideSoon(Player player) {
-        if (!hiding(player)) {
-            return;
-        }
+        // No check here: while a menu is being opened it is not the player's open inventory yet.
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (player.isOnline() && hiding(player)) {
                 HiddenItems.hide(plugin, player);
