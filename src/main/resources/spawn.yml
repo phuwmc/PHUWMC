@@ -120,10 +120,6 @@ protection:
   # whole radius as well. Without WorldGuard this does nothing.
   worldguard-regions-decide: true
 
-# /hideplayers lets players hide everyone else (resets when they leave the server, and on joining).
-player-visibility:
-  enabled: true
-
 # /rules and accepting the rules are in rules.yml and verification.yml.
 
 # Server information lines (the /serverinfo command was removed; kept for menus and placeholders).

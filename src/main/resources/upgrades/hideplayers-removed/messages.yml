@@ -1,0 +1,882 @@
+# ==============================================================
+#  PHUWMC Core - messages
+# ==============================================================
+# Every command message, in MiniMessage format. Apply changes with /phuwmc reload.
+# Words in <angle brackets> such as <player> are filled in by the plugin.
+# Set a message to "" to stop it being sent.
+# Missing messages fall back to the built-in text, so this file stays valid after updates.
+#
+# HOW MESSAGES ARE FORMATTED
+# A message can be one line, as below. It is then shown in the "default" style
+# (the prefix, then the text). For full control, write it as a section instead:
+#
+#   no-permission:
+#     style: error            # one of the styles below
+#     text: "You can't do that."   # one line, or a list of lines
+#     channel: chat           # chat or actionbar
+#     sound:                  # optional, played to that player only
+#       - sound: minecraft:block.note_block.bass
+#         pitch: 0.8
+#
+# Everything uses MiniMessage: HEX (<#ED1C43>), gradients, <bold> <italic> <underlined>
+# <strikethrough>, branding tags (<primary>, <success>...), glyphs (:check:), Unicode,
+# <newline>, and <click:...>/<hover:...> for clickable and hoverable text.
+
+# The main prefix, used as <prefix> in any message or style.
+prefix: "<dark_gray>[<brand>PHUWMC</brand>]</dark_gray> "
+
+# More prefixes, used as <prefix:name>.
+prefixes:
+  staff: "<dark_gray>[<primary>Staff</primary>]</dark_gray> "
+  announcement: "<dark_gray>[<brand>PHUWMC</brand>]</dark_gray> "
+  notify: "<dark_gray>[<accent>!</accent>]</dark_gray> "
+
+# Reusable formats. <message> is where the text goes; colours set here are the
+# text's colour unless the text sets its own. Announcements and any message written
+# as a section (see above) can use these by name.
+styles:
+  default: "<prefix><message>"
+  info: "<prefix><gray><message>"
+  success: "<prefix><success><message>"
+  error: "<prefix><error><message>"
+  denied: "<prefix><error><message>"
+  notify: "<prefix:notify><white><message>"
+  staff: "<prefix:staff><gray><message>"
+  announcement: "<message>"
+  plain: "<message>"
+
+no-permission: "<red>You don't have permission to do that."
+player-only: "<red>Only players can use this command."
+module-disabled: "<red>The <white><module></white> feature is turned off on this server."
+feature-disabled: "<red>That feature is turned off on this server."
+command-error: "<red>Something went wrong running that command. Staff can check the console."
+usage: "<gray>Usage: <white><usage>"
+player-not-found: "<red>Unknown player <white><input></white>. They need to have joined this server before."
+player-not-online: "<red><white><input></white> is not online."
+reload-success: "<green>Reloaded <white><what></white>."
+reload-warnings: "<yellow>Reloaded <white><what></white> with warnings. Check the console for details."
+reload-failed: "<red>Could not reload <white><what></white>, so the previous settings are still active. Check the console."
+
+phuwmc:
+  help:
+    - "<brand><bold>PHUWMC Core</bold></brand>"
+    - "<highlight>/phuwmc info</highlight> <dark_gray>-</dark_gray> <gray>version and module status"
+    - "<highlight>/phuwmc reload [module]</highlight> <dark_gray>-</dark_gray> <gray>reload everything, or one module"
+    - "<highlight>/phuwmc reward \\<player> \\<coins> \\<xp> [reason]</highlight> <dark_gray>-</dark_gray> <gray>pay coins and XP (for CustomVoting's reward commands)"
+    - "<highlight>/phuwmc level</highlight>, <highlight>/phuwmc challenge</highlight>, <highlight>/phuwmc hud title</highlight> <dark_gray>-</dark_gray> <gray>staff tools"
+    - "<highlight>/phuwmc integrations</highlight> <dark_gray>-</dark_gray> <gray>WorldGuard, nightcore, PlaceholderAPI and other plugins PHUWMC works with"
+    - "<highlight>/rank</highlight> <dark_gray>-</dark_gray> <gray>ranks"
+    - "<highlight>/hologram</highlight> <dark_gray>-</dark_gray> <gray>holograms"
+    - "<highlight>/tab</highlight>, <highlight>/motd</highlight> <dark_gray>-</dark_gray> <gray>tab list and server list"
+    - "<highlight>/spawn</highlight>, <highlight>/setspawn</highlight>, <highlight>/rules</highlight>, <highlight>/hideplayers</highlight>"
+  info:
+    - "<brand><bold>PHUWMC Core</bold></brand> <gray>v<version>"
+    - "<gray>Modules: <modules>"
+    - "<dark_gray><server>"
+  unknown-module: "<red>Unknown module <white><input></white>. Modules: <gray><modules>"
+  reload-header: "<gray>Reloaded in <white><ms>ms</white>:"
+  reload-line: "<dark_gray> • </dark_gray><white><module></white><gray>: <result>"
+
+rank:
+  help:
+    - "<brand><bold>Ranks</bold></brand>"
+    - "<highlight>/rank list</highlight> <dark_gray>-</dark_gray> <gray>list ranks"
+    - "<highlight>/rank view <player></highlight> <dark_gray>-</dark_gray> <gray>see someone's rank"
+    - "<highlight>/rank set <player> <rank></highlight> <dark_gray>-</dark_gray> <gray>give someone a rank"
+    - "<highlight>/rank remove <player></highlight> <dark_gray>-</dark_gray> <gray>reset someone to the default rank"
+    - "<highlight>/rank tag add|remove <player> <tag></highlight> <dark_gray>-</dark_gray> <gray>extra tags like Build Team"
+    - "<highlight>/rank tag list [player]</highlight> <dark_gray>-</dark_gray> <gray>the tags, or someone's"
+    - "<highlight>/rank reload</highlight> <dark_gray>-</dark_gray> <gray>reload ranks.yml"
+  list: "<gray>Ranks: <ranks>"
+  default-marker: "<dark_gray> (default)"
+  view: "<white><player></white><gray>'s rank is <rank><gray>."
+  view-default: "<white><player></white><gray> has no assigned rank, so they are <rank><gray> (the default)."
+  view-missing: "<white><player></white><gray> is assigned <white><stored></white>, which is not in ranks.yml, so they are <rank><gray> for now."
+  unknown-rank: "<red>Unknown rank <white><input></white>. Available: <gray><ranks>"
+  cannot-manage: "<red>Your rank isn't allowed to change <white><player></white>'s rank to or from that rank."
+  set: "<gray>Set <white><player></white>'s rank to <rank><gray>."
+  removed: "<gray>Removed <white><player></white>'s assigned rank. They are now <rank><gray>."
+  not-assigned: "<gray><player> has no assigned rank."
+  changed-notify: "<gray>Your rank is now <rank><gray>."
+  tags-list: "<gray>Tags: <tags>"
+  tags-player: "<white><player></white><gray>'s tags: <tags> <dark_gray>(<ids>)"
+  tags-none: "<white><player></white><gray> has no tags."
+  unknown-tag: "<red>Unknown tag <white><input></white>. Tags: <gray><tags>"
+  tag-added: "<gray>Gave <white><player></white> the <display> <white><tag></white> tag."
+  tag-removed: "<gray>Took the <display> <white><tag></white> tag from <white><player></white>."
+  tag-already: "<gray><player> already has the <tag> tag."
+  tag-not-held: "<gray><player> doesn't have the <tag> tag."
+  tag-added-notify: "<gray>You're now part of <display> <white><tag></white>!"
+  tag-removed-notify: "<gray>You're no longer part of <white><tag></white>."
+
+chat:
+  no-permission: "<red>You don't have permission to chat."
+
+tab:
+  help:
+    - "<brand><bold>Tab list</bold></brand>"
+    - "<highlight>/tab reload</highlight> <dark_gray>-</dark_gray> <gray>reload tab.yml"
+    - "<highlight>/tab refresh</highlight> <dark_gray>-</dark_gray> <gray>redraw everyone's tab list"
+  refreshed: "<gray>Tab list refreshed for everyone."
+
+motd:
+  help:
+    - "<brand><bold>MOTD</bold></brand>"
+    - "<highlight>/motd reload</highlight> <dark_gray>-</dark_gray> <gray>reload motd.yml"
+    - "<highlight>/motd preview</highlight> <dark_gray>-</dark_gray> <gray>show the current MOTD in chat"
+  preview: "<gray>The server list currently shows:"
+
+hologram:
+  help:
+    - "<brand><bold>Holograms</bold></brand>"
+    - "<highlight>/hologram create <name> [text]</highlight> <dark_gray>-</dark_gray> <gray>create one where you stand"
+    - "<highlight>/hologram edit <name></highlight> <dark_gray>-</dark_gray> <gray>clickable editor"
+    - "<highlight>/hologram list</highlight> <dark_gray>-</dark_gray> <gray>all holograms"
+    - "<highlight>/hologram addline <name> <text></highlight>"
+    - "<highlight>/hologram setline <name> <line> <text></highlight>"
+    - "<highlight>/hologram insertline <name> <line> <text></highlight>"
+    - "<highlight>/hologram removeline <name> <line></highlight>"
+    - "<highlight>/hologram movehere <name></highlight>, <highlight>/hologram teleport <name></highlight>"
+    - "<highlight>/hologram spacing <name> <blocks></highlight>, <highlight>/hologram delete <name></highlight>"
+    - "<highlight>/hologram face <name> <player|north|south|east|west|degrees> [tilt]</highlight> <dark_gray>-</dark_gray> <gray>face players, or stay fixed like a sign"
+    - "<highlight>/hologram faceme <name></highlight> <dark_gray>-</dark_gray> <gray>fixed, readable from where you stand"
+    - "<highlight>/hologram rotate <name> <degrees></highlight> <dark_gray>-</dark_gray> <gray>turn a fixed hologram"
+    - "<highlight>/hologram nudge <name> <up|down|north|south|east|west> [blocks]</highlight> <dark_gray>-</dark_gray> <gray>move it a little"
+    - "<primary>Animated holograms</primary> <dark_gray>-</dark_gray> <gray>made in the Creator Studio's Hologram Animator"
+    - "<highlight>/hologram files</highlight> <dark_gray>-</dark_gray> <gray>the files in plugins/PHUWMC/holograms/"
+    - "<highlight>/hologram load <file> [here]</highlight> <dark_gray>-</dark_gray> <gray>show or re-read one (here = place it where you stand)"
+    - "<highlight>/hologram unload <file></highlight> <dark_gray>-</dark_gray> <gray>hide it, keeping the file"
+    - "<highlight>/hologram export <name></highlight> <dark_gray>-</dark_gray> <gray>save a hologram for editing in the Animator"
+    - "<highlight>/hologram reload</highlight> <dark_gray>-</dark_gray> <gray>reload holograms.yml and every file"
+  created: "<gray>Created hologram <white><name></white>. Use <highlight>/hologram edit <name></highlight> to change it."
+  deleted: "<gray>Deleted hologram <white><name></white>."
+  exists: "<red>A hologram called <white><name></white> already exists."
+  not-found: "<red>There is no hologram called <white><name></white>. See <highlight>/hologram list</highlight>."
+  invalid-name: "<red>Hologram names can use letters, numbers, - and _ (up to 32 characters)."
+  invalid-line: "<red>Line number must be from 1 to <max>."
+  invalid-spacing: "<red>Spacing must be a number from 0.05 to 5."
+  line-added: "<gray>Added line <white><line></white> to <white><name></white>."
+  line-set: "<gray>Changed line <white><line></white> of <white><name></white>."
+  line-removed: "<gray>Removed line <white><line></white> from <white><name></white>."
+  last-line: "<red>A hologram needs at least one line. Delete it with <highlight>/hologram delete <name></highlight> instead."
+  moved: "<gray>Moved <white><name></white> to your position."
+  spacing-set: "<gray>Line spacing of <white><name></white> is now <white><value></white>."
+  world-not-loaded: "<red>The world of <white><name></white> is not loaded."
+  none: "<gray>There are no holograms yet. Create one with <highlight>/hologram create <name></highlight>."
+  list-header: "<gray>Holograms (<white><count></white>), click one to edit:"
+  edit-header: "<gray>Editing <white><name></white>. Click a button:"
+  facing-player: "<gray><primary><name></primary> now turns to face whoever looks at it."
+  facing-fixed: "<gray><primary><name></primary> is now fixed, facing <white><direction></white>, tilt <white><pitch>°</white>. It stays this way wherever players stand."
+  nudged: "<gray>Moved <primary><name></primary> <white><blocks></white> blocks <white><direction></white>."
+  no-files: "<gray>No animated holograms yet. Export one from the Hologram Animator into <white>plugins/PHUWMC/holograms/</white>, then <highlight>/hologram load <file></highlight>."
+  files-header: "<gray>Animated hologram files (<white><count></white>):"
+  files-hint: "<gray>Plus <white><count></white> animated holograms, see <highlight>/hologram files</highlight>."
+  loaded: "<gray>Loaded <primary><name></primary> (<white><count></white> elements)."
+  placed: "<gray>Placed <primary><name></primary> where you stand and saved its location."
+  unloaded: "<gray>Unloaded <primary><name></primary>. The file is kept; <highlight>/hologram load <name></highlight> shows it again."
+  load-failed: "<red>Could not load <white><name></white>: <gray><error>"
+  needs-location: "<red><white><name></white> has no location yet. Run <highlight>/hologram load <name> here</highlight> in game."
+  exported: "<gray>Exported <white><name></white> to <white><file></white>. Open it in the Hologram Animator."
+  export-failed: "<red>Could not export <white><name></white>: <gray><error>"
+
+spawn:
+  teleported: "<gray>Teleported to spawn."
+  teleported-other: "<gray>Sent <white><player></white> to spawn."
+  not-set: "<red>No spawn has been set yet. Staff can set one with <highlight>/setspawn</highlight>."
+  not-found: "<red>There is no spawn called <white><name></white>."
+  world-not-loaded: "<red>The world for spawn <white><name></white> is not loaded."
+  invalid-name: "<red>Spawn names can use letters, numbers, - and _ (and cannot be 'reload')."
+  set-main: "<gray>Main spawn set to your position."
+  set-named: "<gray>Spawn <white><name></white> set to your position."
+  deleted: "<gray>Deleted spawn <white><name></white>."
+  protected: "<red>You can't do that at spawn."
+  players-hidden: "<gray>Other players are now <white>hidden</white>. Run <highlight>/hideplayers</highlight> again to show them."
+  players-shown: "<gray>Other players are now <white>visible</white>."
+
+afk:
+  now-afk: "<gray>You are now AFK."
+  no-longer-afk: "<gray>Welcome back! You are no longer AFK."
+  now-afk-broadcast: "<gray>* <white><player></white> is now AFK."
+  no-longer-afk-broadcast: "<gray>* <white><player></white> is no longer AFK."
+
+# ---- AFK Pool (afk.yml pool:) ----
+# <afk_after> <interval> idle time and reward interval, <coins> <coins_amount> <xp> the reward,
+# <count>/<max> rewards this visit, <seconds>, <world> <x> <y> <z>
+afk-pool:
+  auto-sent: "<gray>You were idle for <white><seconds>s</white>, so you were moved to the <highlight>AFK Pool</highlight>. Stay still to earn rewards; <white>/back</white> returns you."
+  entered: "<success>You're in the AFK Pool.</success> <gray>Stay still: after <white><afk_after></white> idle you earn <coins_amount> and <white><xp> XP</white> every <white><interval></white>."
+  left: "<gray>You left the AFK Pool. Pool rewards stopped."
+  cooldown: "<red>You left the AFK Pool too recently. <gray>Pool rewards can start again in <white><seconds>s</white>."
+  idle:
+    text: "<gray>AFK Pool: you're idle, rewards every <white><interval></white>."
+    channel: actionbar
+  paused:
+    text: "<gray>AFK Pool paused: you moved. Stay idle to start again."
+    channel: actionbar
+  vehicle: "<red>AFK Pool rewards don't count while riding something."
+  reward: "<success>AFK Pool:</success> <gray>+<coins_amount> and <white>+<xp> XP</white> <dark_gray>(<count>/<max> this visit)"
+  session-cap: "<gray>You've had the most AFK Pool rewards for this visit (<white><max></white>). <dark_gray>Come back next time you join."
+  day-cap: "<gray>You've had today's AFK Pool rewards (<white><max></white>). <dark_gray>More tomorrow."
+  disabled: "<red>The AFK Pool is turned off."
+  not-set: "<red>The AFK Pool hasn't been set up yet."
+  world-missing: "<red>The AFK Pool is in the world <white><world></white>, which isn't loaded right now."
+  frozen: "<red>You can't teleport while frozen."
+  teleport-started: "<gray>Going to the AFK Pool in <white><seconds></white> seconds. Don't move!"
+  teleport-countdown:
+    text: "<gray>AFK Pool in <accent><seconds></accent>..."
+    channel: actionbar
+  teleport-moved: "<red>Teleport cancelled: you moved."
+  teleported: "<success>Welcome to the AFK Pool.</success>"
+  teleport-blocked: "<red>Couldn't take you to the AFK Pool: something blocked the teleport (for example a WorldGuard entry rule)."
+  set-point: "<success>AFK Pool point set</success> <gray>at <white><world> <x>, <y>, <z></white>. /afkpool comes here."
+  set-corner: "<success>AFK Pool <corner> set</success> <gray>at <white><world> <x>, <y>, <z></white>."
+  box-cleared: "<gray>AFK Pool corners removed: the pool is now <white><radius></white> blocks around the point (or the region in afk.yml)."
+  point-outside: "<yellow>Note: the /afkpool point is outside the pool area, so players won't be in the pool when they arrive."
+  info:
+    - "<brand><bold>AFK Pool</bold></brand> <dark_gray>(<state>, reward mode <mode>)"
+    - "<gray>Point: <white><point></white>"
+    - "<gray>Area: <white><area></white>"
+    - "<gray>Reward: <coins_amount> and <white><xp> XP</white> every <white><interval></white> after <white><afk_after></white> idle"
+    - "<gray>In the pool: <white><players></white>"
+
+resourcepack:
+  help:
+    - "<brand><bold>Resource pack</bold></brand>"
+    - "<highlight>/resourcepack</highlight> <dark_gray>-</dark_gray> <gray>download the server resource pack again"
+    - "<highlight>/resourcepack info</highlight> <dark_gray>-</dark_gray> <gray>file, checksum, hosting and download address"
+    - "<highlight>/resourcepack check [player]</highlight> <dark_gray>-</dark_gray> <gray>check the pack, and download the link players get to test it"
+    - "<highlight>/resourcepack combine</highlight> <dark_gray>-</dark_gray> <gray>one pack (your host's pack + locator faces) to upload to your host"
+    - "<highlight>/resourcepack glyphs</highlight> <dark_gray>-</dark_gray> <gray>list every texture (click one to use it)"
+    - "<highlight>/resourcepack send <player|all></highlight> <dark_gray>-</dark_gray> <gray>send the pack again"
+    - "<highlight>/resourcepack reload</highlight> <dark_gray>-</dark_gray> <gray>reload resourcepack.yml and the pack file"
+  sent: "<gray>Sending the resource pack. Click <green>Yes</green> on the download screen."
+  sent-other: "<gray>Sent the resource pack to <white><player></white>."
+  sent-all: "<gray>Sent the resource pack to everyone online."
+  none: "<red>There is no resource pack set up yet (resourcepack/phuwmcpack.zip)."
+  no-glyphs: "<gray>The resource pack has no named textures. Make one with Rank Studio in the Creator Studio."
+  glyphs-header: "<gray>Textures (<white><count></white>). Use them as <white>\\<glyph:name></white> or <white>:name:</white>. Click to copy:"
+  info:
+    - "<brand><bold>Resource pack</bold></brand>"
+    - "<gray>File: <white><file></white> <dark_gray>(<status>)"
+    - "<gray>Size: <white><size></white>  Glyphs: <white><glyphs></white>  Required: <white><required></white>"
+    - "<gray>SHA-1: <white><sha1></white>"
+    - "<gray>Hosting: <white><hosting></white>"
+    - "<gray>Download address: <white><url></white>"
+
+# ---- /glyphs ----
+glyphs:
+  none: "<red>The resource pack has no glyphs loaded. <gray>Check <white>/resourcepack check</white>."
+  no-match: "<red>No glyph names contain <white><filter></white>."
+  header: "<brand><bold>Glyphs</bold></brand> <gray>(<count>) from the resource pack. Hover for details, <white>click one to copy</white> its :name: to your clipboard."
+  footer: "<dark_gray>Paste with Ctrl+V. Use :name: (or \\<glyph:name>) in chat, ranks.yml, holograms, the tab list... <gray>/glyphs \\<part of a name></gray> narrows the list."
+
+# ---- Multiplayer sleep (sleep.yml) ----
+# <player> who went to bed, <sleeping>, <needed>, <more> (still needed), <percentage>
+sleep:
+  progress:
+    text: "<white><player></white> <gray>is sleeping <dark_gray>(</dark_gray><highlight><sleeping>/<needed></highlight><dark_gray>)</dark_gray> <gray>- <white><more></white> more needed to skip the night"
+    channel: actionbar
+  enough:
+    text: "<white><player></white> <gray>is sleeping <dark_gray>(</dark_gray><success><sleeping>/<needed></success><dark_gray>)</dark_gray> <gray>- sleeping through the night..."
+    channel: actionbar
+  skipped: "<primary>Good morning!</primary> <gray>Enough players slept, so the night was skipped."
+  skipped-weather: "<primary>Good morning!</primary> <gray>Enough players slept, so the night and the rain were skipped."
+
+# ---- Homes (homes.yml) ----
+# <name> the home, <count> homes you have, <limit> how many you may have, <rank>
+homes:
+  help:
+    - "<brand><bold>Homes</bold></brand> <dark_gray>(<count>/<limit>)"
+    - "<highlight>/home set <name></highlight> <dark_gray>-</dark_gray> <gray>save where you stand"
+    - "<highlight>/home <name></highlight> <dark_gray>-</dark_gray> <gray>go there"
+    - "<highlight>/home list</highlight> <dark_gray>-</dark_gray> <gray>your homes"
+    - "<highlight>/home delete <name></highlight> <dark_gray>-</dark_gray> <gray>remove one"
+  set: "<success>Home <white><name></white> set. <gray>(<count>/<limit>) Go there with <white>/home <name></white>."
+  moved: "<success>Home <white><name></white> moved to where you stand."
+  limit: "<red>You already have <white><count>/<limit></white> homes (<rank>). <gray>Delete one with <white>/home delete <name></white>, or move one by setting it again."
+  bad-name: "<red>Home names are 1 to 16 letters, numbers, - or _."
+  reserved: "<red><white><name></white> is a command word, so it can't be a home name."
+  not-found: "<red>You have no home called <white><name></white>. <gray>See <white>/home list</white>."
+  none: "<gray>You have no homes yet. Set one with <white>/home set <name></white> <dark_gray>(you may have <limit>)."
+  list-header: "<gray>Your homes <dark_gray>(<count>/<limit>)</dark_gray>, click one to go:"
+  list-entry: "<dark_gray>• <click:run_command:'/home <name>'><hover:show_text:'<gray>Click to go to <white><name>'><white><name></white></hover></click> <dark_gray>(<world> <x>, <y>, <z>)"
+  deleted: "<gray>Home <white><name></white> deleted. <dark_gray>(<count>/<limit>)"
+  world-missing: "<red>Home <white><name></white> is in the world <white><world></white>, which isn't loaded right now."
+  frozen: "<red>You can't teleport while frozen."
+  countdown-started: "<gray>Going home to <white><name></white> in <white><seconds></white> seconds. Don't move!"
+  countdown:
+    text: "<gray>Going home in <accent><seconds></accent>..."
+    channel: actionbar
+  cancelled-moved: "<red>Teleport cancelled: you moved."
+  teleported: "<success>Welcome home <dark_gray>(<white><name></white>)</dark_gray>."
+  failed: "<red>Couldn't teleport you home (something blocked it)."
+
+# ---- /back (back.yml) ----
+# <cost> with the coin symbol, <balance>, <seconds>, <world> <x> <y> <z> the place you go back to
+back:
+  none: "<red>There's nowhere to go back to yet. <gray>/back takes you to where you last teleported from."
+  world-missing: "<red>The place you'd go back to is in <white><world></white>, which isn't loaded right now."
+  no-coins: "<red>/back costs <cost>, and you have <balance>."
+  confirm: "<gray>Go back to <white><world> <x>, <y>, <z></white> for <cost>? <click:run_command:'/back confirm'><hover:show_text:'<gray>Click to confirm'><success>[Confirm]</success></hover></click> <dark_gray>or type</dark_gray> <white>/back confirm</white> <dark_gray>(within <confirm_seconds>s). You'll need to stand still for <seconds> seconds; you only pay if it works."
+  # /back is free while the player is in the AFK Pool (coming back from being AFK).
+  confirm-pool: "<gray>Go back to <white><world> <x>, <y>, <z></white>? It's <success>free</success> from the AFK Pool. <click:run_command:'/back confirm'><hover:show_text:'<gray>Click to confirm'><success>[Confirm]</success></hover></click> <dark_gray>or type</dark_gray> <white>/back confirm</white> <dark_gray>(within <confirm_seconds>s, then stand still for <seconds> seconds)."
+  confirm-free: "<gray>Go back to <white><world> <x>, <y>, <z></white>? <click:run_command:'/back confirm'><hover:show_text:'<gray>Click to confirm'><success>[Confirm]</success></hover></click> <dark_gray>or type</dark_gray> <white>/back confirm</white>."
+  no-pending: "<red>Type <white>/back</white> first to see where it goes and what it costs."
+  changed: "<red>You've teleported since then. <gray>Type <white>/back</white> again to see the new place."
+  already: "<red>You're already teleporting. Stand still!"
+  frozen: "<red>You can't teleport while frozen."
+  started: "<gray>Going back in <white><seconds></white> seconds. Don't move!"
+  countdown:
+    text: "<gray>Going back in <accent><seconds></accent>..."
+    channel: actionbar
+  cancelled-moved: "<red>Teleport cancelled: you moved. <gray>No coins were taken."
+  cancelled-destination: "<red>Teleport cancelled: that place isn't available any more. <gray>No coins were taken."
+  done-paid: "<success>Back where you were. <gray>(-<cost>, balance <balance>)"
+  done: "<success>Back where you were."
+  failed: "<red>Couldn't teleport you back (something blocked it). <gray>Your coins were given back."
+
+# ---- Graves (graves.yml) ----
+# <player> owner, <id>, <world> <x> <y> <z>, <items>, <xp>, <time> left, <expire_action>
+graves:
+  help:
+    - "<brand><bold>Graves</bold></brand>"
+    - "<highlight>/graves</highlight> <dark_gray>-</dark_gray> <gray>your graves and where they are"
+    - "<highlight>/graves claim <id></highlight> <dark_gray>-</dark_gray> <gray>collect a grave that has no block"
+  help-admin:
+    - "<brand><bold>Graves</bold></brand>"
+    - "<highlight>/graves</highlight> <dark_gray>-</dark_gray> <gray>your graves"
+    - "<highlight>/graves list [player]</highlight> <dark_gray>-</dark_gray> <gray>every grave, or one player's"
+    - "<highlight>/graves inspect <id></highlight> <dark_gray>-</dark_gray> <gray>look at the items"
+    - "<highlight>/graves recover <id> [player]</highlight> <dark_gray>-</dark_gray> <gray>give the items to you or a player"
+    - "<highlight>/graves tp <id></highlight> <dark_gray>-</dark_gray> <gray>go to a grave"
+  created: "<gray>Your items are safe in a grave at <white><world> <x>, <y>, <z></white>. <gray>Right-click it to get them back (<time> before it <expire_action>s)."
+  created-no-block: "<gray>Your items are safe, but there was no room for a grave. <gray>Get them back with <white>/graves claim <id></white>."
+  saving: "<gray>This grave is still being saved. Try again in a moment."
+  not-yours: "<red>This is <white><player></white>'s grave. Only they can open it."
+  how: "<gray>This is <white><player></white>'s grave. <gray>Right-click it to collect the items."
+  already: "<red>This grave was already collected."
+  collected: "<success>You got your items back from your grave. <gray>(<items> items<dark_gray>,</dark_gray> <xp> XP)"
+  collected-full: "<success>You got your items back. <gray><dropped> didn't fit in your inventory and are on the ground at your feet."
+  recovered: "<success>Gave grave #<id> (<player>) to <white><to></white>."
+  none: "<gray>No graves for <white><player></white>."
+  list-header: "<gray>Graves for <white><player></white> (<count>):"
+  list-entry: "<dark_gray>• <white>#<id></white> <gray><player> <dark_gray>-</dark_gray> <white><world> <x>, <y>, <z></white> <dark_gray>(<items> items, <time>)"
+  list-entry-no-block: "<dark_gray>• <white>#<id></white> <gray><player> <dark_gray>-</dark_gray> no block: <white>/graves claim <id></white> <dark_gray>(<items> items, <time>)"
+  not-found: "<red>There is no open grave #<id>."
+  go-there: "<gray>That grave is at <white><world> <x>, <y>, <z></white>: right-click it to collect it."
+  inspecting: "<gray>Grave #<id> of <white><player></white> (look only)."
+  owner-offline: "<red><player> isn't online. Use /graves recover <id> <player> when they are."
+  world-missing: "<red>That grave's world (<world>) isn't loaded."
+
+# ---- Teleport requests (tpa.yml) ----
+# <player> the other player, <seconds> countdown, <expire> seconds a request lasts, <cost>, <balance>
+tpa:
+  self: "<red>You can't send a request to yourself."
+  blocked: "<red><white><player></white> isn't taking teleport requests right now."
+  frozen: "<red>Frozen players can't teleport."
+  cooldown: "<red>Wait <white><left></white>s before sending another request."
+  sent: "<gray>Asked <white><player></white> if you can teleport to them. <dark_gray>(expires in <expire>s, /tpacancel to take it back)"
+  sent-here: "<gray>Asked <white><player></white> to teleport to you. <dark_gray>(expires in <expire>s, /tpacancel to take it back)"
+  received: "<white><player></white> <gray>wants to teleport to you. <click:run_command:'/tpaccept <player>'><hover:show_text:'<gray>Let them come'><success>[Accept]</success></hover></click> <click:run_command:'/tpdeny <player>'><hover:show_text:'<gray>Say no'><red>[Deny]</red></hover></click> <dark_gray>(<expire>s)"
+  received-here: "<white><player></white> <gray>wants you to teleport to them. <click:run_command:'/tpaccept <player>'><hover:show_text:'<gray>Go to them'><success>[Accept]</success></hover></click> <click:run_command:'/tpdeny <player>'><hover:show_text:'<gray>Say no'><red>[Deny]</red></hover></click> <dark_gray>(<expire>s)"
+  nothing: "<red>You have no teleport requests to answer."
+  nothing-sent: "<gray>You have no requests waiting."
+  cancelled: "<gray>Your teleport requests were taken back."
+  left: "<red>That player isn't online any more."
+  busy: "<red><white><player></white> is already teleporting."
+  accepted: "<success>Accepted <white><player></white>'s request."
+  accepted-sender: "<success><white><player></white> accepted your request."
+  denied: "<gray>Denied <white><player></white>'s request."
+  denied-sender: "<red><white><player></white> denied your request."
+  expired-sender: "<gray>Your request to <white><player></white> expired."
+  started: "<gray>Teleporting to <white><player></white> in <white><seconds></white> seconds. Don't move!"
+  countdown:
+    text: "<gray>Teleporting to <white><player></white> in <accent><seconds></accent>..."
+    channel: actionbar
+  cancelled-moved: "<red>Teleport cancelled: you moved."
+  cancelled-moved-other: "<red><white><player></white> moved, so the teleport was cancelled."
+  cancelled-left: "<red>Teleport cancelled: <white><player></white> left."
+  no-coins: "<red>You need <cost> to teleport."
+  done: "<success>Teleported to <white><player></white>. <gray>(/back takes you back)"
+  done-paid: "<success>Teleported to <white><player></white>. <gray>(-<cost>, balance <balance>)"
+  failed: "<red>Couldn't teleport you (something blocked it)."
+  toggled-off: "<gray>Teleport requests to you are now <red>off</red>. <dark_gray>(/tptoggle to turn them back on)"
+  toggled-on: "<gray>Teleport requests to you are now <success>on</success>."
+
+# ---- General commands (commands.yml) ----
+commands:
+  disabled: "<red>That command is turned off on this server."
+  gamemode:
+    self: "<gray>Game mode set to <highlight><mode></highlight>."
+    other: "<gray>Set <white><player></white>'s game mode to <highlight><mode></highlight>."
+    by: "<gray>Your game mode was set to <highlight><mode></highlight> by <white><player></white>."
+    not-here:
+      style: error
+      text: "You can't use creative mode in the lobby or in a minigame."
+  private-messages-off: "<gray>Private messages are switched off on this server."
+  reload-off: "<gray>/reload is switched off here: it breaks plugins. Use <highlight>/phuwmc reload</highlight>."
+  fly:
+    # (Not "on"/"off": YAML reads those words as true/false, so the messages were never found.)
+    enabled: "<gray>Flight <green>enabled</green>. Double-tap jump to fly."
+    disabled: "<gray>Flight <red>disabled</red>."
+    on-other: "<gray>Flight <green>enabled</green> for <white><player></white>."
+    off-other: "<gray>Flight <red>disabled</red> for <white><player></white>."
+    not-needed: "<gray>Players in <white><mode></white> mode can always fly."
+    world-disabled: "<red>Flight isn't allowed in <white><world></white>."
+    lost-permission: "<gray>Flight <red>disabled</red>: you no longer have permission to fly."
+  # /flyspeed: <speed> is 1-20, <multiplier> is how many times the normal speed.
+  flyspeed:
+    set: "<gray>Flight speed set to <white><speed></white>/20 <dark_gray>(<multiplier>x normal)</dark_gray>."
+    reset: "<gray>Flight speed back to normal <dark_gray>(1/20)</dark_gray>."
+    invalid: "<red>Flight speed must be a whole number from 1 to 20 (or reset). <gray>1 is normal, 20 is the fastest."
+    overridden: "<yellow>Something changed your flight speed straight back, probably a WorldGuard region's fly-speed flag. It applies again once you leave that region."
+
+# ---- Private messages ----
+messaging:
+  offline: "<red><white><input></white> is not online."
+  self: "<red>You can't message yourself."
+  empty: "<red>Type a message to send."
+  no-reply-target: "<red>Nobody has messaged you yet. Use <white>/msg \\<player> \\<message></white>."
+  reply-offline: "<red>The player you were talking to is no longer online."
+
+storage-error: "<red>Couldn't reach the PHUWMC database just now. Try again, or ask staff to check the console."
+
+# ---- HUD (hud.yml) ----
+hud:
+  help:
+    - "<brand><bold>HUD</bold></brand>"
+    - "<highlight>/options</highlight> <dark_gray>-</dark_gray> <gray>show or hide parts of your screen"
+    - "<highlight>/phuwmc hud title <player|all> <title> [| subtitle]</highlight> <dark_gray>-</dark_gray> <gray>admins"
+  hidden: "<gray>Your <white><part></white> is now hidden. <dark_gray>Switch it back on in /options"
+  shown: "<gray>Your <white><part></white> is showing again."
+  title-sent: "<gray>Title shown to <white><count></white> player(s)."
+
+# ---- Menus (settings in menus.yml) ----
+# ---- /report ----
+reports:
+  disabled: "<red>Reports are switched off on this server."
+  yourself: "<red>You can't report yourself."
+  too-short: "<red>Say a little more about what happened, then send it again."
+  cooldown: "<red>You reported someone a moment ago. Try again in <white><seconds>s</white>."
+  sent: "<success>You reported <white><player></white>. <gray>The staff have been told. Thank you."
+  staff: "<red><bold>REPORT</bold></red> <dark_gray>#<id></dark_gray> <white><reporter></white> <gray>reported <white><player></white><gray>: <white><reason> <dark_gray>(/mod)"
+  form-title: "<red><bold>Report <player>"
+  form-body: "<gray>Tell the staff what <white><player></white> did. Be specific: what, where and when."
+  form-label: "What happened?"
+  form-send: "<success>Send report"
+  form-cancel: "<gray>Cancel"
+
+menus:
+  unknown:
+    style: error
+    text: "There is no menu called <white><menu></white>."
+  suggest: "<gray>Click here to type <highlight><command></highlight>"
+  # The pop-ups of menu buttons that need something typed (ask) or a yes (confirm).
+  ask-label: "Type here"
+  ask-confirm: "<success>Done"
+  confirm-yes: "<success>Yes"
+  cancel: "<gray>Cancel"
+
+
+# ---- Teams (settings in teams.yml) ----
+teams:
+  help:
+    - "<brand><bold>Teams</bold></brand>"
+    - "<highlight>/team create <name></highlight> <dark_gray>-</dark_gray> <gray>start a team"
+    - "<highlight>/team invite <player></highlight>, <highlight>/team accept</highlight>, <highlight>/team deny</highlight>"
+    - "<highlight>/team info [team]</highlight>, <highlight>/team list</highlight>, <highlight>/topteams</highlight>"
+    - "<highlight>/team tp <player></highlight> <dark_gray>-</dark_gray> <gray>teleport to a teammate"
+    - "<highlight>/team leave</highlight>, <highlight>/team kick</highlight>, <highlight>/team transfer</highlight>, <highlight>/team disband</highlight>"
+  not-in-team: "<red>You're not in a team. Start one with <white>/team create <name></white>."
+  already-in-team: "<red>You're already in a team. Leave it first."
+  leader-only: "<red>Only the team leader can do that."
+  bad-name: "<red>Team names are <white><min></white> to <white><max></white> letters, numbers, - or _."
+  name-taken: "<red>There's already a team called <white><team></white>."
+  created: "<success>Team <white><team></white> created! Invite friends with <white>/team invite <player></white>."
+  target-in-team: "<red><white><player></white> is already in a team."
+  full: "<red>Your team is full (<white><max></white> players)."
+  invite-sent: "<gray>Invited <white><player></white>. The invite lasts a few minutes."
+  already-invited: "<gray><white><player></white> already has an invite to your team."
+  invited:
+    text:
+      - "<gray><white><player></white> invited you to the team <primary><team></primary>. It expires in <white><time></white>."
+      - "<click:run_command:'/team accept'><hover:show_text:'<gray>Join the team'><success><bold>[Accept]</bold></success></hover></click> <click:run_command:'/team deny'><hover:show_text:'<gray>Say no'><error><bold>[Deny]</bold></error></hover></click>"
+    sound:
+      - sound: minecraft:block.note_block.pling
+        volume: 0.6
+        pitch: 1.4
+  no-invite: "<red>You don't have a team invite (or it expired)."
+  joined: "<success><white><player></white> joined the team <white><team></white>!"
+  denied: "<gray>You turned down the invite to <white><team></white>."
+  invite-denied: "<gray><white><player></white> turned down your team invite."
+  left: "<gray><white><player></white> left the team <white><team></white>."
+  leader-cant-leave: "<red>You lead this team. Make someone else leader with <white>/team transfer <player></white>, or <white>/team disband</white>."
+  leader-alone: "<red>You're the only member. Use <white>/team disband</white> to close the team."
+  not-a-member: "<red><white><player></white> isn't in your team."
+  kicked: "<gray><white><player></white> was removed from the team <white><team></white>."
+  you-were-kicked: "<red>You were removed from the team <white><team></white>."
+  disband-confirm: "<red>This deletes the team <white><team></white> for everyone. Type <white>/team disband confirm</white> within 30 seconds."
+  disbanded: "<red>The team <white><team></white> was disbanded."
+  new-leader: "<gray><white><player></white> is now the leader of <white><team></white>."
+  unknown-team: "<red>There's no team or player called <white><team></white>."
+  none: "<gray>There are no teams yet. Start one with <white>/team create <name></white>."
+  list-header: "<brand><bold>Teams</bold></brand> <dark_gray>(<count>)"
+  list-line: "<dark_gray>-</dark_gray> <white><team></white> <dark_gray>(<count>/<max>)</dark_gray> <gray>led by <white><leader>"
+  info:
+    - "<brand><bold><team></bold></brand> <dark_gray>(<count>/<max>)"
+    - "<gray>Leader: <white><leader>"
+    - "<gray>Members: <list>"
+    - "<gray>Total levels: <white><level></white> <dark_gray>|</dark_gray> <gray>Total coins: <coins>"
+    - "<gray>Score: <white><score></white> <dark_gray>|</dark_gray> <gray>Place: <white><place>"
+  top-empty: "<gray>No teams on the leaderboard yet."
+  top-header: "<brand><bold>Top teams</bold></brand> <dark_gray>(page <page>/<pages>)"
+  top-line: "<accent>#<place></accent> <white><team></white> <dark_gray>-</dark_gray> <gray>score <white><score></white> <dark_gray>(<members> players, <level> levels, <coins>)"
+  top-yours: "<gray>Your team <white><team></white> is <accent>#<place></accent>."
+  tp-started: "<gray>Teleporting to <white><player></white> in <white><seconds></white> seconds for <cost>. Don't move!"
+  tp-countdown:
+    text: "<gray>Teleporting to <white><player></white> in <accent><seconds></accent>..."
+    channel: actionbar
+  tp-cancelled-moved: "<red>Teleport cancelled: you moved."
+  tp-cancelled-target: "<red>Teleport cancelled: your teammate left or isn't in your team any more."
+  tp-no-coins: "<red>You need <cost> to teleport to a teammate."
+  tp-not-teammate: "<red><white><player></white> isn't an online teammate."
+  tp-frozen: "<red>You can't teleport while frozen."
+  tp-failed: "<red>The teleport was blocked, so you weren't charged."
+  tp-done: "<success>Teleported to <white><player></white>."
+  tp-done-paid: "<success>Teleported to <white><player></white> <gray>(-<cost>, balance <balance>)."
+
+# ---- Rewards (/phuwmc reward, e.g. from CustomVoting's reward commands) ----
+# Placeholders: <player> <coins> <coins_amount> (with the coin symbol) <xp> <reason>
+# A reason can have its own message: for-<reason> (the first word), e.g. for-vote.
+rewards:
+  received: "<gray>You received <accent><coins_amount></accent> and <highlight><xp> XP</highlight>."
+  for-vote: "<gold><bold>Thanks for voting!</bold></gold> <gray>+<accent><coins_amount></accent> and +<highlight><xp> XP</highlight>."
+  given: "<gray>Paid <white><player></white> <accent><coins_amount></accent> and <highlight><xp> XP</highlight> <dark_gray>(<reason>)"
+  given-offline: "<gray>Paid <white><player></white> <accent><coins_amount></accent> and <highlight><xp> XP</highlight> <dark_gray>(<reason>; offline, it's in their balance)"
+  unknown-player: "<red><white><input></white> has never joined this server, so there's no account to pay."
+  bad-amount: "<red>Use whole numbers of 0 or more for coins and XP (not both 0): /phuwmc reward \\<player> \\<coins> \\<xp> [reason]"
+
+# ---- Coins ----
+economy:
+  balance: "<gray>Your balance: <accent><balance></accent>"
+  balance-other: "<gray><white><player></white>'s balance: <accent><balance></accent>"
+  paid: "<gray>You paid <white><player></white> <accent><amount></accent>. Your balance: <accent><balance></accent>"
+  received: "<white><player></white> <gray>paid you <accent><amount></accent>. Your balance: <accent><balance></accent>"
+  given: "<gray>Gave <white><player></white> <accent><amount></accent>. Their balance: <accent><balance></accent>"
+  given-to-you: "<gray>You received <accent><amount></accent> from <white><player></white>. Your balance: <accent><balance></accent>"
+  not-enough: "<red>You don't have enough. You tried to pay <accent><amount></accent> but have <accent><balance></accent>."
+  receiver-full: "<red><white><player></white> can't hold any more coins."
+  pay-self: "<red>You can't pay yourself."
+  invalid-amount: "<red><white><input></white> isn't a valid amount. Use a whole number above 0."
+  too-much: "<red>You can pay at most <accent><amount></accent> at once."
+
+# ---- Playtime ----
+playtime:
+  self: "<gray>Your playtime: <highlight><time></highlight> <dark_gray>(#<position> on /topplaytime)"
+  other: "<gray><white><player></white>'s playtime: <highlight><time></highlight> <dark_gray>(AFK <afk>, #<position>)"
+  next-reward: "<gray>Next reward of <accent><amount></accent> in <highlight><next></highlight> of playtime."
+  reward: "<gray>+<accent><amount></accent> for an hour of playtime! Balance: <accent><balance></accent>"
+  reward-afk: "<gray>+<accent><amount></accent> for an hour of playtime (you were mostly AFK). Balance: <accent><balance></accent>"
+  top-header: "<brand><bold>Top playtime</bold></brand> <dark_gray>(page <page>/<pages>)"
+  top-line: "<dark_gray><position>.</dark_gray> <white><player></white> <dark_gray>-</dark_gray> <highlight><time>"
+  top-line-you: "<dark_gray><position>.</dark_gray> <yellow><player> (you)</yellow> <dark_gray>-</dark_gray> <highlight><time>"
+  top-you: "<gray>You are <yellow>#<position></yellow>."
+  top-empty: "<gray>Nobody has any playtime yet."
+  top-more: "<gray>Next page: <highlight>/topplaytime <next>"
+
+# ---- Moderation ----
+# Placeholders: <player> <reason> <actor> <id> <duration> <remaining> <expires> <date>
+moderation:
+  tp-offline: "<red><white><player></white> isn't online any more, so you can't teleport to them."
+  tp-failed: "<red>Couldn't teleport you to <white><player></white>."
+  not-yourself: "<red>You can't punish yourself."
+  outranked: "<red>You can't punish <white><player></white>: their rank is the same as or higher than yours."
+  over-limit: "<red>Your rank can give a <type> of at most <white><limit></white>. Ask an Admin for longer or permanent ones."
+  cant-override: "<red><white><player></white> already has a <type> from <white><actor></white> (#<id>). Only an Admin can change it."
+  did-ban: "<gray>Banned <white><player></white> for <white><duration></white>: <reason> <dark_gray>#<id>"
+  did-ban-permanent: "<gray>Banned <white><player></white> <red>permanently</red>: <reason> <dark_gray>#<id>"
+  did-mute: "<gray>Muted <white><player></white> for <white><duration></white>: <reason> <dark_gray>#<id>"
+  did-mute-permanent: "<gray>Muted <white><player></white> <red>permanently</red>: <reason> <dark_gray>#<id>"
+  did-freeze: "<gray>Froze <white><player></white> for <white><duration></white>: <reason> <dark_gray>#<id>"
+  did-freeze-permanent: "<gray>Froze <white><player></white> until unfrozen: <reason> <dark_gray>#<id>"
+  did-warn: "<gray>Warned <white><player></white>: <reason> <dark_gray>#<id>"
+  did-kick: "<gray>Kicked <white><player></white>: <reason> <dark_gray>#<id>"
+  did-banish: "<gray>Banished <white><player></white>: inventory cleared, rank set to <white><rank></white>, kicked. <dark_gray>#<id>"
+  did-banish-offline: "<gray>Banished <white><player></white>: rank set to <white><rank></white>; their inventory is cleared when they next join. <dark_gray>#<id>"
+  staff-ban: "<white><actor></white> <gray>banned <white><player></white> for <duration>: <reason> <dark_gray>#<id>"
+  staff-ban-permanent: "<white><actor></white> <gray>permanently banned <white><player></white>: <reason> <dark_gray>#<id>"
+  staff-mute: "<white><actor></white> <gray>muted <white><player></white> for <duration>: <reason> <dark_gray>#<id>"
+  staff-mute-permanent: "<white><actor></white> <gray>permanently muted <white><player></white>: <reason> <dark_gray>#<id>"
+  staff-freeze: "<white><actor></white> <gray>froze <white><player></white> for <duration>: <reason> <dark_gray>#<id>"
+  staff-freeze-permanent: "<white><actor></white> <gray>froze <white><player></white>: <reason> <dark_gray>#<id>"
+  staff-warn: "<white><actor></white> <gray>warned <white><player></white>: <reason> <dark_gray>#<id>"
+  staff-kick: "<white><actor></white> <gray>kicked <white><player></white>: <reason> <dark_gray>#<id>"
+  staff-banish: "<white><actor></white> <dark_red>banished</dark_red> <white><player></white>: <reason> <dark_gray>#<id>"
+  staff-lifted-ban: "<white><actor></white> <gray>unbanned <white><player></white> <dark_gray>(#<id>, <reason>)"
+  staff-lifted-mute: "<white><actor></white> <gray>unmuted <white><player></white> <dark_gray>(#<id>, <reason>)"
+  staff-lifted-freeze: "<white><actor></white> <gray>unfroze <white><player></white> <dark_gray>(#<id>, <reason>)"
+  announce-ban: "<white><player></white> <gray>was banned: <reason>"
+  announce-kick: "<white><player></white> <gray>was kicked: <reason>"
+  lifted-ban: "<gray>Unbanned <white><player></white>."
+  lifted-mute: "<gray>Unmuted <white><player></white>."
+  lifted-freeze: "<gray>Unfroze <white><player></white>."
+  not-ban: "<red><white><player></white> isn't banned."
+  not-mute: "<red><white><player></white> isn't muted."
+  not-freeze: "<red><white><player></white> isn't frozen."
+  muted: "<red>You have been muted for <white><duration></white>: <white><reason></white>. You can still read messages."
+  muted-permanent: "<red>You have been muted: <white><reason></white>. You can still read messages."
+  you-are-muted: "<red>You are muted for another <white><remaining></white> (<reason>)."
+  you-are-muted-permanent: "<red>You are muted (<reason>)."
+  unmuted-you: "<green>You are no longer muted."
+  warned: "<red><bold>Warning</bold></red> <gray>from <white><actor></white>: <white><reason>"
+  warned-while-away: "<red><bold>Warning</bold></red> <gray>from <white><actor></white> while you were away: <white><reason>"
+  frozen: "<highlight>You have been frozen</highlight> <gray>for <white><duration></white> by <white><actor></white>: <white><reason></white>. You can't move or use commands."
+  frozen-permanent: "<highlight>You have been frozen</highlight> <gray>by <white><actor></white>: <white><reason></white>. You can't move or use commands."
+  frozen-no-commands: "<red>You can't use commands while frozen."
+  unfrozen-you: "<green>You are no longer frozen."
+  banish-confirm: "<red>This will clear <white><player></white>'s inventory, set their rank to <white><rank></white> and kick them. Type <white><click:run_command:'/banish confirm'>/banish confirm</click></white> within <seconds> seconds, or <white>/banish cancel</white>."
+  banish-cancelled: "<gray>Banish cancelled."
+  banish-nothing: "<red>There is no banish waiting to be confirmed (it may have timed out)."
+  banished-while-away: "<red>You were banished by <white><actor></white> while you were away. Your items and rank were removed."
+  history-header: "<brand><bold>History of <player></bold></brand> <dark_gray>(<total> entries, page <page>/<pages>)</dark_gray>\n<gray>Bans <white><bans></white>  Mutes <white><mutes></white>  Warnings <white><warns></white>  Kicks <white><kicks></white>  Freezes <white><freezes></white>  Banishes <white><banishes>"
+  history-line: "<dark_gray>#<id></dark_gray> <white><type_upper></white> <status><gray><date> by <white><actor></white> <dark_gray>[<length>]</dark_gray> <gray>- <white><reason>"
+  history-more: "<gray>More: <highlight>/history <player> <next>"
+  history-empty: "<gray>No punishments on record. A clean slate!"
+  status-active: "<red>active (<remaining>)</red> "
+  status-expired: "<dark_gray>expired</dark_gray> "
+  status-replaced: "<dark_gray>replaced</dark_gray> "
+  status-lifted: "<green>lifted by <by></green> "
+  vanished: "<gray>You are now <highlight>vanished</highlight>. Players can't see you, and you don't appear in the tab list or player count."
+  unvanished: "<gray>You are <white>visible</white> again."
+  still-vanished: "<gray>You are still <highlight>vanished</highlight>. Type /vanish to appear."
+  staff-vanished: "<white><player></white> <gray>vanished."
+  staff-unvanished: "<white><player></white> <gray>is visible again."
+
+# /rules accept and /verify
+verify:
+  already: "<white>:check:</white> <gray>You have already accepted the rules."
+  read-first: "<gray>Please read the rules first: <click:run_command:'/rules'><hover:show_text:'<gray>Click to read the rules'><highlight>/rules</highlight></hover></click>"
+  status-yes: "<white>:check:</white> <white><player></white> <gray>accepted the rules on <white><date></white>."
+  status-no: "<white><player></white> <gray>has <red>not</red> accepted the rules yet."
+  not-verified: "<white><player></white> <gray>isn't verified, so there was nothing to reset."
+  reset: "<gray>Reset <white><player></white>'s verification. They need to accept the rules again (without a second reward)."
+  reset-notify: "<gray>Staff asked you to read the rules again. Type <highlight>/rules</highlight> and accept them."
+
+# /phuwmc level
+levels:
+  help:
+    - "<brand><bold>Levels</bold></brand>"
+    - "<highlight>/phuwmc level</highlight> <dark_gray>-</dark_gray> <gray>your level, XP and progress"
+    - "<highlight>/phuwmc level <player></highlight> <dark_gray>-</dark_gray> <gray>someone else's (staff)"
+    - "<highlight>/phuwmc level curve</highlight> <dark_gray>-</dark_gray> <gray>XP and play time for every level"
+    - "<highlight>/phuwmc level givexp <player> <amount></highlight>, <highlight>/phuwmc level setxp <player> <amount></highlight> <dark_gray>-</dark_gray> <gray>admins"
+  self:
+    - "<brand><bold>Your level</bold></brand> <tag>"
+    - "<gray>XP: <accent><xp></accent> <dark_gray>(<into>/<needed> into level <level>, <percent>%)</dark_gray>"
+    - "<bar> <gray><remaining> XP to level <white><next></white>, about <white><hours></white> of play"
+  self-max:
+    - "<brand><bold>Your level</bold></brand> <tag> <prestige>MAX</prestige>"
+    - "<gray>XP: <accent><xp></accent>. <gray>You've reached the highest level!"
+  other:
+    - "<brand><bold><player>'s level</bold></brand> <tag>"
+    - "<gray>XP: <accent><xp></accent> <dark_gray>(<into>/<needed> into level <level>, <percent>%)</dark_gray>"
+    - "<bar> <gray><remaining> XP to level <white><next></white>"
+  other-max:
+    - "<brand><bold><player>'s level</bold></brand> <tag> <prestige>MAX</prestige>"
+    - "<gray>XP: <accent><xp></accent>"
+  curve-header: "<gray>Levels 2 to <white><max></white> at <white><per_hour></white> XP per active hour <dark_gray>(XP for that level, total, play time):"
+  curve-line: "<tag> <gray><cost></gray> <dark_gray><total> · <hours></dark_gray>"
+  bad-amount: "<red><white><input></white> isn't a valid amount of XP."
+  given: "<gray>Gave <white><player></white> <accent><amount> XP</accent>. They now have <white><xp></white> XP (level <white><level></white>)."
+  set: "<gray>Set <white><player></white>'s XP to <accent><amount></accent> (level <white><level></white>)."
+  top-header: "<brand><bold>Top levels</bold></brand> <dark_gray>(page <page>/<pages>)"
+  top-line: "<dark_gray>#<position></dark_gray> <tag> <white><player></white> <dark_gray><xp> XP"
+  top-line-you: "<dark_gray>#<position></dark_gray> <tag> <highlight><player></highlight> <dark_gray><xp> XP (you)"
+  top-empty: "<gray>Nobody has any XP yet."
+  top-more: "<gray>Next page: <highlight>/menu</highlight>"
+
+# /announcements. These use the section format (style + text), as examples of it.
+announcements:
+  help:
+    - "<brand><bold>Announcements</bold></brand>"
+    - "<highlight>/announcements list</highlight> <dark_gray>-</dark_gray> <gray>every announcement and when it's next"
+    - "<highlight>/announcements toggle <id></highlight> <dark_gray>-</dark_gray> <gray>switch one on or off"
+    - "<highlight>/announcements broadcast <id> [n]</highlight> <dark_gray>-</dark_gray> <gray>send one now"
+    - "<highlight>/announcements preview <id> [n]</highlight> <dark_gray>-</dark_gray> <gray>see it yourself first"
+    - "<highlight>/announcements next [send]</highlight> <dark_gray>-</dark_gray> <gray>what's next (or send it now)"
+    - "<highlight>/announcements reload</highlight> <dark_gray>-</dark_gray> <gray>reload announcements.yml"
+  reloaded:
+    style: success
+    text: "Reloaded <white><count></white> announcements<warnings>."
+  reload-failed:
+    style: error
+    text: "announcements.yml has an error, so the old announcements are still running. See the console."
+  toggled-on:
+    style: success
+    text: "Announcement <white><id></white> is now <bold>on</bold>."
+  toggled-off:
+    style: info
+    text: "Announcement <white><id></white> is now <bold>off</bold>."
+  sent:
+    style: success
+    text: "Sent <white><id></white> to <white><players></white> player(s)."
+  next:
+    style: info
+    text: "Next: <white><id></white> (message <message>) in <white><in></white>."
+  none-on:
+    style: info
+    text: "No announcements are on."
+  unknown:
+    style: error
+    text: "There's no announcement called <white><id></white>. Announcements: <white><ids></white>"
+  bad-number:
+    style: error
+    text: "<white><input></white> isn't a message number. This one has <white><count></white>."
+  list-header:
+    style: default
+    text: "<white><count></white> <gray>announcements:"
+  list-empty:
+    style: info
+    text: "None yet. Add some under announcements: in announcements.yml."
+  list-line-on: " <success>●</success> <white><id></white> <dark_gray>every <interval>, <mode>, <messages> message(s)</dark_gray> <gray>next in <white><next>"
+  list-line-off: " <dark_gray>○ <gray><id></gray> every <interval>, <mode>, <messages> message(s) (off)"
+
+# /phuwmc challenge. The lines players see in chat (started, winner, nobody, stopped) are sent
+# through the announcements style. <objective> and the other words are filled in by the plugin.
+challenges:
+  help:
+    - "<brand><bold>Chat challenges</bold></brand>"
+    - "<highlight>/phuwmc challenge</highlight> <dark_gray>-</dark_gray> <gray>the question that is open, if any"
+    - "<highlight>/phuwmc challenge start [name|math]</highlight> <dark_gray>-</dark_gray> <gray>ask one now (staff)"
+    - "<highlight>/phuwmc challenge stop</highlight> <dark_gray>-</dark_gray> <gray>end it with no winner (staff)"
+    - "<highlight>/phuwmc challenge reload</highlight> <dark_gray>-</dark_gray> <gray>reload challenges.yml (staff)"
+  status-idle: "<gray>No challenge right now. Next one in <white><time></white>."
+  status-waiting: "<gray>No challenge right now. Waiting for <white><players></white> player(s) to be online."
+  status-off: "<gray>Chat challenges are turned off in challenges.yml. <highlight>/phuwmc challenge start</highlight> still asks one."
+  status-question: "<white><objective></white> <dark_gray>—</dark_gray> <gray>type the answer in chat, <white><time></white> left."
+  # <objective> is the question. These go out through the announcements, in chat only.
+  question: "<highlight>Chat challenge:</highlight> <white><objective></white> <gray>Type the answer in chat. First correct answer wins (<time>)."
+  correct: "<highlight><player></highlight> <gray>answered first and got <white><reward></white>."
+  timeout: "<gray>Nobody answered in time. The answer was <white><answer></white>."
+  question-stopped: "<gray>The challenge was stopped. Nobody wins."
+  question-open: "<gray>Chat challenge still open: <white><objective></white> <dark_gray>(<time> left)."
+  # A made-up sum: %a% and %b% are the numbers, %op% is +, - or x.
+  math-question: "What is %a% %op% %b%?"
+  pay-failed: "<gray>The challenge ended, but <white><player></white>'s reward could not be saved."
+  admin-started: "<gray>Asked <white><id></white>: <white><objective></white>."
+  admin-stopped: "<gray>Stopped <white><id></white>."
+  already: "<gray>A challenge is already open (<white><id></white>)."
+  not-active: "<gray>No challenge is open."
+  none-enabled: "<gray>No questions are enabled in challenges.yml."
+  unknown: "<red>There's no question called <white><id></white>. Questions: <white><ids></white>"
+  need-announcements: "<red>Chat challenges use the announcements timer. Turn the announcements module on."
+  reloaded:
+    style: success
+    text: "Reloaded <white><count></white> challenge question(s)<warnings>."
+  reload-failed:
+    style: error
+    text: "challenges.yml has an error, so the old settings are still active. See the console."
+  # %coins% is the coin amount the way /coins shows it (the coin glyph, then the number and name).
+  # :name: glyphs in these lines, and in a question, are drawn the same way as in announcements.
+  reward-both: "%xp% XP and %coins%"
+  reward-xp: "%xp% XP"
+  reward-xp-bonus: "%xp% XP, including %bonus% bonus XP"
+  reward-coins: "%coins%"
+  reward-command: "%xp% XP and a bonus reward"
+  reward-command-only: "a bonus reward"
+  reward-none: "nothing"
+
+# /deathmessages (death-messages.yml)
+death-messages:
+  reloaded:
+    style: success
+    text: "Reloaded death-messages.yml: <white><count></white> categories."
+  reload-failed:
+    style: error
+    text: "death-messages.yml has an error, so the old messages are still used. See the console."
+  list-header: "<brand><bold>Death messages</bold></brand> <gray>(/deathmessages test <category>)"
+  list-line: "<highlight><category></highlight> <dark_gray>-</dark_gray> <gray><name>, <white><count></white> message(s) <dark_gray>[<types>]"
+  list-mobs: "<gray>Mobs with their own lines: <white><mobs>"
+  unknown-category:
+    style: error
+    text: "There is no category called <white><category></white>. Categories: <categories>"
+  test-line: "<dark_gray>[test: <category>]"
+  test-empty: "<gray>Category <white><category></white> has no messages (Minecraft's message is used)."
+
+
+# Minigames (minigames.yml)
+minigames:
+  restored:
+    style: info
+    text: "Your last game ended while you were away. Everything you had before it has been given back."
+  unknown-game:
+    style: error
+    text: "There is no game called <white><game></white>. See <white>/minigames</white>."
+  coming-soon:
+    style: info
+    text: "<game><reset><gray> is coming soon."
+  disabled:
+    style: error
+    text: "<game><reset><red> is closed at the moment."
+  no-arena:
+    style: error
+    text: "<game><reset><red> has no arena ready right now. Try again soon."
+  full:
+    style: error
+    text: "The lobby for <game><reset><red> is full. Try again in a moment."
+  already-in:
+    style: error
+    text: "You are already in a game. Use <white>/leave</white> first."
+  not-in:
+    style: error
+    text: "You are not in a game."
+  save-failed:
+    style: error
+    text: "Your inventory could not be saved, so you were not moved. Please tell a staff member."
+  joined: "<gray>[<green>+</green>] <white><player></white> joined <game><reset> <dark_gray>(<white><count></white>/<max>, <min> needed)"
+  left: "<gray>[<red>-</red>] <white><player></white> left <dark_gray>(<white><count></white> waiting)"
+  you-left:
+    style: info
+    text: "You left the game. Everything you had before it is back."
+  countdown-started:
+    style: info
+    text: "Enough players! The game starts in <white><seconds></white> seconds."
+  countdown-full:
+    style: info
+    text: "The lobby is full: starting in <white><seconds></white> seconds."
+  countdown: "<gray>Starting in <white><seconds></white>..."
+  countdown-cancelled:
+    style: info
+    text: "Not enough players any more: the countdown stopped. <white><min></white> are needed."
+  waiting-for-arena:
+    style: info
+    text: "Every arena is in use. Your game starts as soon as one is free."
+  command-blocked:
+    style: error
+    text: "<white><command></white> doesn't work while you are in a game. <white>/leave</white> takes you out."
+  watching:
+    style: staff
+    text: "You are watching <white><arena></white> unseen: vanished, and not part of the game. <white>/leave</white> stops."
+  results-over: "<gray>Back to the lobby. Thanks for playing!"
+  spectate-none: "<gray>No games are being played right now."
+  spectate-gone:
+    style: error
+    text: "That match is over. <white>/spectate</white> lists the games being played."
+  stopped-watching:
+    style: staff
+    text: "You stopped watching. Everything you had is back."
+  reward:
+    style: success
+    text: "Match rewards: <white>+<coins></white> coins, <white>+<xp></white> XP."
+  pillars:
+    starting: "<gray>Arena <white><arena></white>, <white><players></white> players. The cages open in <white><seconds></white> seconds."
+    started: "<green><bold>GO!</bold></green> <gray>Everyone gets a random item every <white><seconds></white> seconds. Last one standing wins."
+    inventory-full: "<yellow>Your inventory is full: the item is at your feet."
+    out-killed: "<gray>☠ <white><player></white> was eliminated by <red><killer></red>. <dark_gray>(<white><left></white> left)"
+    out-void: "<gray>☠ <white><player></white> fell. <dark_gray>(<white><left></white> left)"
+    out-left: "<gray>☠ <white><player></white> left the game. <dark_gray>(<white><left></white> left)"
+    out: "<gray>☠ <white><player></white> is out. <dark_gray>(<white><left></white> left)"
+    you-are-out: "<gray>You're out. You can fly around and watch, or use <white>/leave</white> to go back."
+    winner: "<gold><bold>★ <player> wins Pillars of Fortune!</bold></gold> <gray>(<white><kills></white> kills, arena <arena>)"
+    draw: "<gray>The game is over. Nobody won this time."
+    time-up: "<gray>Time is up!"

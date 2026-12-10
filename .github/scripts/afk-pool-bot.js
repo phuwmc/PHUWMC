@@ -1,4 +1,4 @@
-// The AFK Pool, /flyspeed and /hideplayers, played by bots on the CI bot server.
+// The AFK Pool and /flyspeed, played by bots on the CI bot server.
 //   node afk-pool-bot.js <out.json> <console.log>
 // Test settings (bot-test.sh): idle after 5 s, a reward every 10 s, re-entry cooldown 8 s,
 // 2 rewards per visit, 3 per day, checks every 5 ticks, a 1 s teleport countdown.
@@ -212,44 +212,14 @@ async function rejoin(old, name) {
     result.fly.afterReset = lastSpeed("Boss");
     result.flySpeeds = result.players.Boss.flySpeeds.slice();
 
-    // /hideplayers must actually remove the other player, not only print the message.
+    // /hideplayers was removed: typing it does nothing, and the other player stays in view.
     const saw = await untilSeen(boss, "Pat", true, 8000);
     await say(boss, "/hideplayers");
-    const hidden = await untilSeen(boss, "Pat", false, 5000);
-    const patSees = await untilSeen(pat, "Boss", true, 3000);
-    await say(boss, "/hideplayers");
-    const shown = await untilSeen(boss, "Pat", true, 5000);
-    result.hide = {
-      saw: saw.ok, sawNames: saw.names, hidden: hidden.ok, hiddenNames: hidden.names,
-      otherStillSees: patSees.ok, otherNames: patSees.names, shown: shown.ok, shownNames: shown.names
-    };
-    await say(pat, "/hideplayers");
-    await say(pat, "/hideplayers");
+    const still = await untilSeen(boss, "Pat", true, 3000);
+    result.hide = { saw: saw.ok, stillSeen: still.ok };
     await say(pat, "/flyspeed 5");
     await say(pat, "/setafkpool");
-    await say(staff, "/hideplayers");
     await say(staff, "/flyspeed 5");
-
-    // /hideplayers is remembered: hide, relog, and the other player is still hidden.
-    await say(boss, "/hideplayers");
-    const hiddenAgain = await untilSeen(boss, "Pat", false, 5000);
-    boss = await rejoin(boss, "Boss");
-    await sleep(2000);
-    const backAfterRelog = await untilSeen(boss, "Pat", false, 8000);
-    const patSeesAfterRelog = await untilSeen(pat, "Boss", true, 3000);
-    // And the next /hideplayers shows them again, the one after hides, and it ends on shown.
-    await say(boss, "/hideplayers");
-    const shownAfterRelog = await untilSeen(boss, "Pat", true, 5000);
-    await say(boss, "/hideplayers");
-    const hidesAfterRelog = await untilSeen(boss, "Pat", false, 5000);
-    await say(boss, "/hideplayers");
-    await untilSeen(boss, "Pat", true, 5000);
-    result.hide.hiddenBeforeRelog = hiddenAgain.ok;
-    result.hide.backAfterRelog = backAfterRelog.ok;
-    result.hide.backAfterRelogNames = backAfterRelog.names;
-    result.hide.otherSeesAfterRelog = patSeesAfterRelog.ok;
-    result.hide.hidesAgainAfterRelog = hidesAfterRelog.ok;
-    result.hide.shownAgainAfterRelog = shownAfterRelog.ok;
     staff.quit();
     pat.quit();
 

@@ -57,7 +57,9 @@ public final class DefaultsUpgrade {
             // Private messages are off: clicking a name in chat offers their profile, not /msg.
             new Upgrade("chat-profile-click", List.of("chat.yml")),
             // /level, /leveltop, /playtimetop, /hud, /challenge and /serverinfo are gone: the texts that named them.
-            new Upgrade("commands-cleanup", List.of("messages.yml", "announcements.yml", "levels.yml")));
+            new Upgrade("commands-cleanup", List.of("messages.yml", "announcements.yml", "levels.yml")),
+            // /hideplayers is gone: the help line that named it.
+            new Upgrade("hideplayers-removed", List.of("messages.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

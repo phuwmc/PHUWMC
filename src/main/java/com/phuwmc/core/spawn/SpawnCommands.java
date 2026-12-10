@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** /spawn, /setspawn, /delspawn, /serverinfo and /hideplayers. (/rules is in the verification module.) */
+/** /spawn, /setspawn, /delspawn, and /serverinfo (retired). (/rules is in the verification module.) */
 public final class SpawnCommands {
 
     public static final String SPAWN = "phuwmc.spawn";
@@ -20,7 +20,6 @@ public final class SpawnCommands {
     public static final String SET = "phuwmc.spawn.set";
     public static final String RELOAD = "phuwmc.spawn.reload";
     public static final String INFO = "phuwmc.serverinfo";
-    public static final String HIDE = "phuwmc.hideplayers";
 
     private static final Pattern NAME = Pattern.compile("[a-z0-9_-]{1,32}");
 
@@ -29,7 +28,7 @@ public final class SpawnCommands {
 
     public static List<CoreCommand> all(PHUWMCCore plugin, SpawnModule spawn) {
         return List.of(new Spawn(plugin, spawn), new SetSpawn(plugin, spawn), new DelSpawn(plugin, spawn),
-                new ServerInfo(plugin, spawn), new HidePlayers(plugin, spawn));
+                new ServerInfo(plugin, spawn));
     }
 
     /** /spawn [name] [player], /spawn reload */
@@ -204,29 +203,6 @@ public final class SpawnCommands {
                 return;
             }
             spawn.sendLines(sender, spawn.settings().info());
-        }
-    }
-
-    /** /hideplayers */
-    static final class HidePlayers extends CoreCommand {
-        private final SpawnModule spawn;
-
-        HidePlayers(PHUWMCCore plugin, SpawnModule spawn) {
-            super(plugin, "hideplayers", "Hide or show other players", List.of("togglevisibility"), "spawn", HIDE);
-            this.spawn = spawn;
-        }
-
-        @Override
-        protected void run(CommandSender sender, String[] args) {
-            Player player = requirePlayer(sender);
-            if (player == null) {
-                return;
-            }
-            if (!spawn.settings().visibilityEnabled()) {
-                messages().send(sender, "feature-disabled");
-                return;
-            }
-            messages().send(player, spawn.toggleVisibility(player) ? "spawn.players-hidden" : "spawn.players-shown");
         }
     }
 }

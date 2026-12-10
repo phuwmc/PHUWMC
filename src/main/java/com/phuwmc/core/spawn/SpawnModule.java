@@ -49,7 +49,6 @@ import java.util.logging.Level;
 public final class SpawnModule extends Module implements Listener {
 
     public static final String BYPASS = "phuwmc.spawn.bypass";
-    public static final String VISIBILITY_EXEMPT = "phuwmc.hideplayers.exempt";
 
     public record Settings(
             boolean teleportOnFirstJoin, boolean teleportOnEveryJoin, int joinDelayTicks,
@@ -60,7 +59,6 @@ public final class SpawnModule extends Module implements Listener {
             boolean protection, int radius, boolean preventBreak, boolean preventPlace, boolean preventInteract,
             boolean preventPvp, boolean preventFall, boolean preventAllDamage, boolean preventHunger,
             boolean preventExplosions, boolean voidTeleport, boolean worldGuardDecides,
-            boolean visibilityEnabled,
             boolean infoEnabled, List<String> info,
             boolean joinSoundsEnabled, List<Sounds.Entry> joinSounds, List<Sounds.Entry> firstJoinSounds,
             List<Sounds.Entry> othersHear, Map<String, List<Sounds.Entry>> rankSounds
@@ -85,7 +83,6 @@ public final class SpawnModule extends Module implements Listener {
                     c.bool("protection.prevent-fall-damage"), c.bool("protection.prevent-all-damage"),
                     c.bool("protection.prevent-hunger"), c.bool("protection.prevent-explosions"),
                     c.bool("protection.void-teleport"), c.bool("protection.worldguard-regions-decide"),
-                    c.bool("player-visibility.enabled"),
                     c.bool("server-info.enabled"), c.lines("server-info.lines"),
                     c.bool("join-sounds.enabled"), Sounds.parse(c, "join-sounds.joining-player"),
                     Sounds.parse(c, "join-sounds.first-join"), Sounds.parse(c, "join-sounds.everyone-else"),
@@ -108,8 +105,6 @@ public final class SpawnModule extends Module implements Listener {
     private final ConfigFile file;
     private Settings settings;
     private SpawnStore store;
-    /** Players who have hidden everyone else with /hideplayers. Reset when they leave or join. */
-    private final HidePlayersState hidingOthers = new HidePlayersState();
 
     public SpawnModule(PHUWMCCore plugin) {
         super(plugin, "spawn");
@@ -132,11 +127,6 @@ public final class SpawnModule extends Module implements Listener {
             plugin.getLogger().info("No spawn set yet. Stand where you want it and run /setspawn.");
         }
         listen(this);
-        plugin.toggles().register("hideplayers", this::hidingOthers, (p, on) -> {
-            if (hidingOthers(p) != on) {
-                toggleVisibility(p);
-            }
-        });
         return loaded.result();
     }
 
@@ -147,16 +137,11 @@ public final class SpawnModule extends Module implements Listener {
             return ReloadResult.FAILED;
         }
         settings = loaded.value();
-        if (!settings.visibilityEnabled()) {
-            showEveryoneAgain();
-        }
         return loaded.result();
     }
 
     @Override
     protected void onDisable() {
-        plugin.toggles().unregister("hideplayers");
-        showEveryoneAgain();
     }
 
     public Settings settings() {
@@ -238,15 +223,8 @@ public final class SpawnModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.NORMAL)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        hidingOthers.joined(player.getUniqueId());
-        // The choice is remembered: someone who hid the others (and may still do so) hides them again.
-        if (player.getPersistentDataContainer().has(hideKey(), org.bukkit.persistence.PersistentDataType.BYTE)) {
-            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                if (player.isOnline() && player.hasPermission(SpawnCommands.HIDE) && !hidingOthers.isHiding(player.getUniqueId())) {
-                    toggleVisibility(player);
-                }
-            }, 10L);
-        }
+        // /hideplayers was removed: forget the choice it used to remember (nobody is hidden any more).
+        player.getPersistentDataContainer().remove(new org.bukkit.NamespacedKey(plugin, "hide_players"));
         boolean firstJoin = !player.hasPlayedBefore();
         Settings s = settings;
 
@@ -290,14 +268,6 @@ public final class SpawnModule extends Module implements Listener {
             }, Math.max(1, s.welcomeDelayTicks()));
         }
 
-        if (s.visibilityEnabled() && !player.hasPermission(VISIBILITY_EXEMPT)) {
-            for (UUID viewerId : hidingOthers.viewers()) {
-                Player viewer = plugin.getServer().getPlayer(viewerId);
-                if (viewer != null) {
-                    viewer.hidePlayer(plugin, player);
-                }
-            }
-        }
     }
 
     /**
@@ -361,13 +331,6 @@ public final class SpawnModule extends Module implements Listener {
             default -> {
             }
         }
-        hidingOthers.left(player.getUniqueId());
-    }
-
-    /** A kick ends the visit too (Paper fires the quit event as well; this makes it explicit). */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onKick(org.bukkit.event.player.PlayerKickEvent event) {
-        hidingOthers.left(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -505,47 +468,6 @@ public final class SpawnModule extends Module implements Listener {
         if (settings.preventExplosions()) {
             event.blockList().removeIf(block -> guarded(block.getLocation()));
         }
-    }
-
-    // ---- Player visibility ------------------------------------------------------------
-
-    private org.bukkit.NamespacedKey hideKey() {
-        return new org.bukkit.NamespacedKey(plugin, "hide_players");
-    }
-
-    public boolean hidingOthers(Player viewer) {
-        return hidingOthers.isHiding(viewer.getUniqueId());
-    }
-
-    /** @return true if the player now hides others */
-    public boolean toggleVisibility(Player viewer) {
-        boolean hide = hidingOthers.toggle(viewer.getUniqueId());
-        if (hide) {
-            viewer.getPersistentDataContainer().set(hideKey(), org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
-        } else {
-            viewer.getPersistentDataContainer().remove(hideKey());
-        }
-        for (Player other : plugin.getServer().getOnlinePlayers()) {
-            if (other.equals(viewer)) {
-                continue;
-            }
-            if (hide && !other.hasPermission(VISIBILITY_EXEMPT)) {
-                viewer.hidePlayer(plugin, other);
-            } else {
-                viewer.showPlayer(plugin, other);
-            }
-        }
-        return hide;
-    }
-
-    private void showEveryoneAgain() {
-        for (UUID id : hidingOthers.viewers()) {
-            Player viewer = plugin.getServer().getPlayer(id);
-            if (viewer != null) {
-                plugin.getServer().getOnlinePlayers().forEach(other -> viewer.showPlayer(plugin, other));
-            }
-        }
-        hidingOthers.clear();
     }
 
     /** Sends configured lines (server info) with placeholders. */

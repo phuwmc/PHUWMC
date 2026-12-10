@@ -761,16 +761,12 @@ check(kept(fly.get("onRelog"), fly.get("relogNbt")), "flight speed survives a re
 check("Flight speed back to normal" in boss and any(abs(s - 0.05) < 0.002 for s in speeds[1:]), "/flyspeed reset goes back to the normal speed")
 h = r.get("hide") or {}
 print("hide:", h)
-check(h.get("saw") and h.get("hidden") and h.get("otherStillSees") and h.get("shown"), "hiding players removes the other bot from view, and showing them brings it back")
-check(h.get("hiddenBeforeRelog") and h.get("backAfterRelog") and h.get("otherSeesAfterRelog"), "/hideplayers is remembered: after a relog the hidden player is still hidden, and the other player still sees them (seen: %s)" % h.get("backAfterRelogNames"))
-check(h.get("hidesAgainAfterRelog") and h.get("shownAgainAfterRelog"), "/hideplayers after a relog shows the players again, then hides them again")
-check("players are now hidden" in boss and "players are now visible" in boss, "an Admin can use /hideplayers")
-check("players are now hidden" in pat and "players are now visible" in pat, "a Patron can use /hideplayers")
-check("hideplayers" in P("Pat").get("commands", []) and "flyspeed" not in P("Pat").get("commands", []) and "setafkpool" not in P("Pat").get("commands", []), "a Patron sees /hideplayers but not /flyspeed or /setafkpool")
+check(h.get("saw") and h.get("stillSeen") and "players are now hidden" not in boss and not any("hideplayers" in P(n).get("commands", []) for n in ("Boss", "Pat", "Staffer", "Idler")),
+      "/hideplayers is gone: nobody has the command, and typing it hides nobody")
+check("flyspeed" not in P("Pat").get("commands", []) and "setafkpool" not in P("Pat").get("commands", []), "a Patron sees neither /flyspeed nor /setafkpool")
 check("Flight speed" not in pat, "a non-admin (Patron) is denied /flyspeed")
-check("players are now hidden" not in staff and "hideplayers" not in P("Staffer").get("commands", []), "a Mod can't use /hideplayers (Patron and Admin only)")
 check("Flight speed" not in staff and "flyspeed" not in P("Staffer").get("commands", []), "a Mod can't use /flyspeed")
-check("afkpool" in P("Idler").get("commands", []) and "hideplayers" not in P("Idler").get("commands", []) and "setafkpool" not in P("Idler").get("commands", []), "a guest sees /afkpool, but not /hideplayers or /setafkpool")
+check("afkpool" in P("Idler").get("commands", []) and "setafkpool" not in P("Idler").get("commands", []), "a guest sees /afkpool, but not /setafkpool")
 check("AFK Pool point set" in boss and "AFK Pool" in boss and "Point:" in boss, "an Admin sets the pool with /setafkpool and reads /setafkpool info")
 ip = r.get("idlerPos") or {}
 print("Idler after /afkpool:", ip, "rcon:", r.get("rcon", {}).get("boat"), r.get("coins"))

@@ -1077,7 +1077,7 @@ menus:
   # Each setting is a picture with its switch under it. The switch is two buttons in one slot:
   # the green one shows while the setting is on, the grey one while it is off. "toggle <setting>"
   # flips it without a chat message, and it is remembered when the player comes back.
-  # Settings: sidebar, bossbar, actionbar (the always-on line of hud.yml), hideplayers, tpa. %setting_<name>% is on or off,
+  # Settings: sidebar, bossbar, actionbar (the always-on line of hud.yml), tpa. %setting_<name>% is on or off,
   # %setting_<name>_state% a coloured ON or OFF.
   settings:
     title: "Settings"
@@ -1136,35 +1136,6 @@ menus:
         name: "<error><bold>OFF"
         lore: ["<gray>Boss bars", "", "<highlight>» Click to switch on"]
         click: ["toggle bossbar"]
-      hideplayers:
-        slot: 14
-        icon: icon_vanish
-        material: ENDER_EYE
-        module: spawn
-        permission: phuwmc.hideplayers
-        name: "<primary><bold>Hide other players"
-        lore: ["<gray>Hide everyone else from your view.", "<gray>Others still see you.", "", "<gray>Now %setting_hideplayers_state%", "", "<highlight>» Click to switch"]
-        click: ["toggle hideplayers"]
-      hideplayers-on:
-        slot: 23
-        icon: icon_confirm
-        material: LIME_DYE
-        module: spawn
-        permission: phuwmc.hideplayers
-        show-if: "%setting_hideplayers%"
-        name: "<success><bold>ON"
-        lore: ["<gray>Hide other players", "", "<highlight>» Click to switch off"]
-        click: ["toggle hideplayers"]
-      hideplayers-off:
-        slot: 23
-        icon: icon_close
-        material: GRAY_DYE
-        module: spawn
-        permission: phuwmc.hideplayers
-        hide-if: "%setting_hideplayers%"
-        name: "<error><bold>OFF"
-        lore: ["<gray>Hide other players", "", "<highlight>» Click to switch on"]
-        click: ["toggle hideplayers"]
       tpa:
         slot: 15
         icon: icon_teleport
@@ -1316,7 +1287,7 @@ menus:
         icon: icon_settings
         material: COMPARATOR
         name: "<primary><bold>Your screen"
-        lore: ["<white>/options", "<white>/hideplayers", "", "<highlight>» Click to open Settings"]
+        lore: ["<white>/options", "", "<highlight>» Click to open Settings"]
         click: ["menu settings"]
       afk:
         slot: 15

@@ -68,7 +68,7 @@ phuwmc:
     - "<highlight>/rank</highlight> <dark_gray>-</dark_gray> <gray>ranks"
     - "<highlight>/hologram</highlight> <dark_gray>-</dark_gray> <gray>holograms"
     - "<highlight>/tab</highlight>, <highlight>/motd</highlight> <dark_gray>-</dark_gray> <gray>tab list and server list"
-    - "<highlight>/spawn</highlight>, <highlight>/setspawn</highlight>, <highlight>/rules</highlight>, <highlight>/hideplayers</highlight>"
+    - "<highlight>/spawn</highlight>, <highlight>/setspawn</highlight>, <highlight>/rules</highlight>"
   info:
     - "<brand><bold>PHUWMC Core</bold></brand> <gray>v<version>"
     - "<gray>Modules: <modules>"
@@ -190,8 +190,6 @@ spawn:
   set-named: "<gray>Spawn <white><name></white> set to your position."
   deleted: "<gray>Deleted spawn <white><name></white>."
   protected: "<red>You can't do that at spawn."
-  players-hidden: "<gray>Other players are now <white>hidden</white>. Run <highlight>/hideplayers</highlight> again to show them."
-  players-shown: "<gray>Other players are now <white>visible</white>."
 
 afk:
   now-afk: "<gray>You are now AFK."
