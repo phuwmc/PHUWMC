@@ -454,7 +454,7 @@ hud:
 # ---- Menus (settings in menus.yml) ----
 # ---- /report ----
 reports:
-  off: "<red>Reports are switched off on this server."
+  disabled: "<red>Reports are switched off on this server."
   yourself: "<red>You can't report yourself."
   too-short: "<red>Say a little more about what happened, then send it again."
   cooldown: "<red>You reported someone a moment ago. Try again in <white><seconds>s</white>."

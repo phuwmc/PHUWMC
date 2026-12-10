@@ -191,7 +191,7 @@ public final class Reports {
                 return;
             }
             if (!reports.settings().enabled()) {
-                messages().send(sender, "reports.off");
+                messages().send(sender, "reports.disabled");
                 return;
             }
             if (args.length == 0) {
