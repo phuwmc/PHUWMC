@@ -17,7 +17,7 @@ import java.util.Set;
 public record MenuSettings(Theme theme, Map<String, MenuDef> menus) {
 
     /** Every kind of list a menu can fill slots with. */
-    public static final Set<String> CONTENT = Set.of("top-coins", "top-levels", "top-playtime", "top-afk", "top-teams", "homes", "ranks",
+    public static final Set<String> CONTENT = Set.of("top-coins", "top-levels", "top-playtime", "top-afk", "top-teams", "team-members", "homes", "ranks",
             "rules", "players", "minigames", "matches");
 
     /**
@@ -108,7 +108,8 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus) {
             ConfigurationSection cs = s.getConfigurationSection("content");
             if (cs != null) {
                 String type = cs.getString("type", "").toLowerCase(Locale.ROOT);
-                if (!CONTENT.contains(type)) {
+                // minigame-top-wins-<game> and minigame-top-kills-<game>: one list per game.
+                if (!CONTENT.contains(type) && !type.matches("minigame-top-(wins|kills)-[a-z0-9_]+")) {
                     c.warn(where + ".content.type \"" + type + "\" is not one of " + String.join(", ", new java.util.TreeSet<>(CONTENT)) + ". The list is left out.");
                 } else {
                     List<Integer> slots = slots(c, where + ".content", cs, rows * 9);

@@ -552,6 +552,12 @@ check("Artist" in (MP.get("profileOther") or {}).get("title", "") and has(MP.get
 check(has(MP.get("profileSelf"), "Statistics") and not has(MP.get("profileSelf"), "Message"), "your own profile has your buttons, not Message or Pay")
 check("Statistics" in (MP.get("stats") or {}).get("title", "") and has(MP.get("stats"), "Deaths"), "the statistics menu opens from the profile")
 check(len(items(MP.get("rules"))) >= 3 and has(MP.get("rules"), "Read and accept"), "the rules menu lists the rules from rules.yml")
+tn_, tm_, tg_ = MP.get("teamNone") or {}, MP.get("teamMine") or {}, MP.get("teamGone") or {}
+check("Teams" in tn_.get("title", "") and has(tn_, "No team yet") and has(tn_, "Create a team") and not has(tn_, "Disband"),
+      "/teams opens the teams menu: without a team it offers to create one")
+check("Teams" in tm_.get("title", "") and has(tm_, "Menuers") and has(tm_, "Leader") and has(tm_, "Invite a player") and has(tm_, "Disband the team") and not has(tm_, "Create a team"),
+      "/team as a leader shows the team, its members with their role, and the leader's buttons")
+check(has(tg_, "No team yet") and not has(tg_, "Menuers"), "after disbanding, the teams menu is back to having no team")
 check("Rules" in (MP.get("rulesCommand") or {}).get("title", "") and has(MP.get("rulesStillOpen"), "Read and accept"),
       "/rules opens the rules menu, and opening it does not accept the rules")
 check(has(MP.get("rulesAfter"), "Rules accepted") and not has(MP.get("rulesAfter"), "Read and accept") and any("Verified!" in m for m in MP.get("acceptChat") or []),

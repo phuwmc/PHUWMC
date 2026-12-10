@@ -13,12 +13,13 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The bundled menus.yml: every button points somewhere real. No dead buttons ship. */
 class MenusYamlTest {
 
-    private static final Set<String> VERBS = Set.of("menu", "back", "close", "refresh", "command", "run", "toggle", "console", "message", "suggest");
+    private static final Set<String> VERBS = Set.of("menu", "back", "close", "refresh", "command", "run", "toggle", "ask", "confirm", "console", "message", "suggest");
 
     @Test
     void everyBundledButtonIsWiredUp() throws Exception {
@@ -67,7 +68,8 @@ class MenusYamlTest {
             }
             ConfigurationSection content = m.getConfigurationSection("content");
             if (content != null) {
-                if (!MenuSettings.CONTENT.contains(content.getString("type", ""))) {
+                if (!MenuSettings.CONTENT.contains(content.getString("type", ""))
+                        && !content.getString("type", "").matches("minigame-top-(wins|kills)-[a-z0-9_]+")) {
                     problems.add(id + ": unknown list type " + content.getString("type"));
                 }
                 if (content.getConfigurationSection("item") == null) {
@@ -118,7 +120,9 @@ class MenusYamlTest {
                 buttons.add(m.getConfigurationSection("content.item"));
             }
             for (ConfigurationSection b : buttons) {
-                for (String action : b.getStringList("click")) {
+                List<String> actions = new ArrayList<>(b.getStringList("click"));
+                actions.addAll(b.getStringList("right-click"));
+                for (String action : actions) {
                     if (action.startsWith("menu ")) {
                         todo.add(action.substring(5).trim());
                     }
@@ -129,6 +133,9 @@ class MenusYamlTest {
                 }
             }
         }
+        // The staff's live-games list is opened from /mod, never from the players' menu.
+        assertFalse(seen.contains("live-games"), "/menu has no way into the staff menus");
+        seen.add("live-games");
         assertEquals(menus.getKeys(false), seen, "a menu nobody can open from /menu");
     }
 }

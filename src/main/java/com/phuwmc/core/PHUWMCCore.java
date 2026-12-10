@@ -107,6 +107,7 @@ public final class PHUWMCCore extends JavaPlugin {
             new ConfigFile(this, name).saveDefault();
         }
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);
+        com.phuwmc.core.menus.MenusUpgrade.apply(this);
         com.phuwmc.core.core.ConfigCleanup.run(getDataFolder().toPath(), getLogger());
         loadCoreFiles();
         hookPlaceholderApi();

@@ -451,6 +451,11 @@ menus:
     style: error
     text: "There is no menu called <white><menu></white>."
   suggest: "<gray>Click here to type <highlight><command></highlight>"
+  # The pop-ups of menu buttons that need something typed (ask) or a yes (confirm).
+  ask-label: "Type here"
+  ask-confirm: "<success>Done"
+  confirm-yes: "<success>Yes"
+  cancel: "<gray>Cancel"
 
 
 # ---- Teams (settings in teams.yml) ----

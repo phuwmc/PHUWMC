@@ -138,6 +138,12 @@ public final class MinigamesModule extends Module implements Listener {
     private final Map<String, Pos> results = new LinkedHashMap<>();
     private final Map<String, Pos> pedestals = new LinkedHashMap<>();
     private Podium podium;
+    private final StatBoard board = new StatBoard(plugin, this);
+
+    /** A game's top ten by "wins" or "kills", for menus: name and value. */
+    public List<com.phuwmc.core.minigames.framework.Results.Top> top(String game, String by) {
+        return board.top(game.toLowerCase(Locale.ROOT), by);
+    }
 
     Podium podium() {
         return podium;
@@ -224,6 +230,9 @@ public final class MinigamesModule extends Module implements Listener {
                                     + " (no statistics or rewards for it): " + (error.getCause() != null ? error.getCause() : error));
                             return;
                         }
+                        // The menus show the new numbers straight away.
+                        players.forEach(pr -> board.refresh(pr.id()));
+                        board.refreshTops();
                         for (var p : paid) {
                             if (plugin.economy() != null && p.balance() >= 0) {
                                 plugin.economy().cached(p.id(), p.balance());
@@ -255,6 +264,7 @@ public final class MinigamesModule extends Module implements Listener {
         podium = new Podium(plugin, this);
         listen(podium);
         repeat(runtime::tick, 20, 20);
+        repeat(board::refreshTops, 60, 1200);
         registerPlaceholders();
         runtime.restoreInterrupted();
         loaded = new ConfigFile.Loaded<>(loaded.value(), loaded.result().and(games));
@@ -312,6 +322,20 @@ public final class MinigamesModule extends Module implements Listener {
             plugin.placeholders().register("minigame_" + id + "_min", p -> String.valueOf(info.minPlayers()));
             plugin.placeholders().register("minigame_" + id + "_name", p -> info.name());
             plugin.placeholders().register("minigame_" + id + "_status", p -> status(info));
+            // The player's own numbers in this game, for the game's page in /menu.
+            plugin.placeholders().register("minigame_" + id + "_played", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), id).played()));
+            plugin.placeholders().register("minigame_" + id + "_wins", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), id).wins()));
+            plugin.placeholders().register("minigame_" + id + "_losses", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), id).losses()));
+            plugin.placeholders().register("minigame_" + id + "_kills", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), id).kills()));
+            plugin.placeholders().register("minigame_" + id + "_winrate", p -> p == null ? "" : board.of(p.getUniqueId(), id).winPercent() + "%");
+            plugin.placeholders().register("minigame_" + id + "_best_streak", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), id).bestStreak()));
+            plugin.placeholders().register("minigame_" + id + "_time", p -> p == null ? "" : com.phuwmc.core.core.Durations.format(board.of(p.getUniqueId(), id).playMs()));
+            for (String by : StatBoard.BOARDS) {
+                plugin.placeholders().register("minigame_" + id + "_top_" + by, p -> {
+                    var top = board.top(id, by);
+                    return top.isEmpty() ? "-" : com.phuwmc.core.core.Text.escape(top.get(0).name());
+                });
+            }
         }
     }
 

@@ -1,0 +1,1001 @@
+# ==============================================================
+#  PHUWMC Core - menus (/menu)
+# ==============================================================
+# Apply changes with /phuwmc reload menus
+#
+# /menu opens the main menu; /menu <name> opens any menu below; /profile [player] and
+# /settings open those two directly. Every value in a menu is the player's real one:
+# names and lore take PHUWMC placeholders (%coins%, %level%, %playtime%, %team%...),
+# PlaceholderAPI's when it is installed, MiniMessage, the branding tags and :glyph: names.
+#
+# A button:
+#   slot: 13                  or  slots: [10, 11, "19-25"]   (0 = top left, 9 per row)
+#   icon: icon_home           a PHUWMC Icon, shown as the item for players who have PHUWMC's
+#                             interface art (it comes with the resource pack, see README)
+#   material: RED_BED         the Minecraft item everyone else sees. HEAD = the player's head
+#   name / lore               a lore line whose placeholders are all empty is left out
+#   click: [...]              what a click does, in order (right-click: [...] for right clicks)
+#   permission: node          hidden without it         module: teams   hidden when that module is off
+#   show-if / hide-if: text   shown / hidden while the text (placeholders filled in) is not empty
+#   who: self | other         only on your own profile / only on someone else's
+#   glow: true                enchantment shine
+#
+# A click can:
+#   menu <name>       open another menu (Back returns here)      back / close / refresh
+#   command <cmd>     close the menu and run the command as the player
+#   run <cmd>         run the command and keep the menu open (toggles)
+#   suggest <cmd>     close and put a clickable command in chat, for commands that need more typing
+#   message <text>    send the player a line of text             console <cmd>   run as the console
+# <player> is the player the menu is about, <viewer> the one looking at it.
+#
+# A list (content:) fills slots from live data. type is one of:
+#   top-coins, top-levels, top-playtime, top-teams, homes, ranks, rules, players
+# Its item is the template for each entry; the tags it can use are listed at each list below.
+#
+# The built-in menus below are kept up to date by the plugin: a menu you don't have here
+# uses the built-in one, and one you do have here replaces it. enabled: false removes a menu.
+
+theme:
+  # PHUWMC's own window, drawn for players who have the interface art. Everyone else gets
+  # the normal chest window with the glass frame below.
+  background: true
+  # The frame for players without the interface art. AIR = none.
+  filler: BLACK_STAINED_GLASS_PANE
+  # Menu titles. <icon> = the menu's glyph, <title> = its title.
+  title: "<icon> <title>"
+  # How often an open menu redraws its values (seconds). 0 = only when it opens.
+  refresh-seconds: 2
+  click-sound:
+    - sound: minecraft:ui.button.click
+      volume: 0.4
+      pitch: 1.2
+  open-sound: []
+  # The buttons every menu gets on its bottom row: Back (left), Close (right), pages (middle).
+  buttons:
+    back:
+      icon: icon_arrow_left
+      material: ARROW
+      name: "<highlight>Back"
+      lore: ["<gray>Return to the last menu"]
+    close:
+      icon: icon_close
+      material: BARRIER
+      name: "<error>Close"
+      lore: []
+    previous:
+      icon: icon_arrow_left
+      material: SPECTRAL_ARROW
+      name: "<highlight>Previous page"
+      lore: ["<gray>Page <page> of <pages>"]
+    next:
+      icon: icon_arrow_right
+      material: SPECTRAL_ARROW
+      name: "<highlight>Next page"
+      lore: ["<gray>Page <page> of <pages>"]
+
+menus:
+
+  # ---- The main menu ----------------------------------------------------------------------
+  main:
+    title: "<bold>PHUWMC</bold> Menu"
+    glyph: icon_compass
+    rows: 6
+    items:
+      profile:
+        slot: 4
+        material: HEAD
+        name: "%rank_prefix%%player_name_colored%"
+        lore:
+          - "<gray>Level <white>%level%</white> <dark_gray>·</dark_gray> %level_bar%"
+          - "<gray>Coins <accent>%coins%</accent>"
+          - "<gray>Playtime <white>%playtime%</white>"
+          - "<gray>Team <white>%team%</white>"
+          - ""
+          - "<highlight>» Click for your profile"
+        click: ["menu profile"]
+      travel:
+        slot: 19
+        icon: icon_teleport
+        material: ENDER_PEARL
+        name: "<primary><bold>Travel"
+        lore: ["<gray>Spawn, your homes, /back and", "<gray>teleport requests.", "", "<highlight>» Click to open"]
+        click: ["menu travel"]
+      homes:
+        slot: 20
+        icon: icon_home
+        material: RED_BED
+        module: homes
+        permission: phuwmc.homes
+        name: "<primary><bold>Homes"
+        lore: ["<gray>You have <white>%homes%</white> of <white>%homes_limit%</white> homes.", "", "<highlight>» Click to see them"]
+        click: ["menu homes"]
+      teams:
+        slot: 21
+        icon: icon_team
+        material: WHITE_BANNER
+        module: teams
+        name: "<primary><bold>Teams"
+        lore: ["<gray>Your team <white>%team%</white>", "<gray>Play together and climb /topteams.", "", "<highlight>» Click to open"]
+        click: ["menu teams"]
+      ranks:
+        slot: 22
+        icon: icon_rank
+        material: GOLDEN_HELMET
+        name: "<primary><bold>Ranks"
+        lore: ["<gray>Your rank %rank%", "<gray>See every rank on the server.", "", "<highlight>» Click to open"]
+        click: ["menu ranks"]
+      leaderboards:
+        slot: 23
+        icon: icon_leaderboard
+        material: GOLD_BLOCK
+        name: "<primary><bold>Leaderboards"
+        lore: ["<gray>The richest, the highest levels,", "<gray>the longest played and the top teams.", "", "<highlight>» Click to open"]
+        click: ["menu leaderboards"]
+      challenges:
+        slot: 24
+        icon: icon_challenge
+        material: TARGET
+        module: challenges
+        name: "<primary><bold>Challenges"
+        lore: ["<gray>Now <white>%challenge%</white> <dark_gray>(%challenge_time% left)", "<gray>Random events: first to finish wins.", "", "<highlight>» Click to open"]
+        click: ["menu challenges"]
+      rewards:
+        slot: 25
+        icon: icon_gift
+        material: CHEST
+        name: "<primary><bold>Rewards"
+        lore: ["<gray>Everything that pays coins and XP:", "<gray>playing, levels, chatting, voting.", "", "<highlight>» Click to open"]
+        click: ["menu rewards"]
+      coins:
+        slot: 28
+        icon: icon_coin_gold
+        material: GOLD_NUGGET
+        module: economy
+        name: "<primary><bold>Coins"
+        lore: ["<gray>Balance <accent>%coins%</accent> %coins_name%", "", "<highlight>» Click to open"]
+        click: ["menu coins"]
+      stats:
+        slot: 29
+        icon: icon_stats
+        material: BOOK
+        name: "<primary><bold>Statistics"
+        lore: ["<gray>Your playtime, level, kills,", "<gray>deaths and distance travelled.", "", "<highlight>» Click to open"]
+        click: ["menu stats"]
+      afk:
+        slot: 30
+        icon: icon_pool
+        material: WATER_BUCKET
+        module: afk
+        permission: phuwmc.afkpool
+        name: "<primary><bold>AFK Pool"
+        lore: ["<gray>Going away? Idle in the AFK Pool.", "", "<highlight>» Click to open"]
+        click: ["menu afk"]
+      rules:
+        slot: 31
+        icon: icon_rules
+        material: WRITABLE_BOOK
+        module: verification
+        name: "<primary><bold>Rules"
+        lore: ["<gray>Read the server rules.", "", "<highlight>» Click to open"]
+        click: ["menu rules"]
+      help:
+        slot: 32
+        icon: icon_help
+        material: KNOWLEDGE_BOOK
+        name: "<primary><bold>Help"
+        lore: ["<gray>The commands you can use,", "<gray>grouped by what they do.", "", "<highlight>» Click to open"]
+        click: ["menu help"]
+      info:
+        slot: 33
+        icon: icon_info
+        material: BEACON
+        name: "<primary><bold>Server"
+        lore: ["<gray>Online <white>%online_players%</white> <dark_gray>/</dark_gray> <white>%max_players%</white>", "<gray>Minecraft <white>%mc_version%</white>", "", "<highlight>» Click to open"]
+        click: ["menu server"]
+      settings:
+        slot: 34
+        icon: icon_settings
+        material: COMPARATOR
+        name: "<primary><bold>Settings"
+        lore: ["<gray>Your HUD, who you see and", "<gray>teleport requests.", "", "<highlight>» Click to open"]
+        click: ["menu settings"]
+      staff:
+        slot: 49
+        icon: icon_staff
+        material: IRON_AXE
+        module: moderation
+        permission: phuwmc.moderation.gui
+        name: "<error><bold>Staff"
+        lore: ["<gray>The moderation menus.", "", "<highlight>» Click to open"]
+        click: ["command mod"]
+
+  # ---- Profile (yours, or /profile <player>) ----------------------------------------------
+  profile:
+    title: "<player>"
+    glyph: icon_profile
+    rows: 5
+    items:
+      head:
+        slot: 4
+        material: HEAD
+        name: "%rank_prefix%%player_name_colored%"
+        lore:
+          - "<gray>Rank %rank%"
+          - "<gray>First joined <white>%first_join%</white>"
+          - "<gray>Team <white>%team%</white>"
+          - "<gray>Status %afk%"
+      level:
+        slot: 20
+        icon: icon_level
+        material: EXPERIENCE_BOTTLE
+        module: levels
+        name: "<primary><bold>Level %level%"
+        lore: ["%level_bar%", "<gray>XP <white>%xp%</white>", "<gray>To the next level <white>%xp_next%</white> XP"]
+      coins:
+        slot: 21
+        icon: icon_coin_gold
+        material: GOLD_NUGGET
+        module: economy
+        name: "<primary><bold>Coins"
+        lore: ["<accent>%coins%</accent> <gray>%coins_name%"]
+      playtime:
+        slot: 22
+        icon: icon_clock
+        material: CLOCK
+        module: playtime
+        name: "<primary><bold>Playtime"
+        lore: ["<white>%playtime%"]
+      team:
+        slot: 23
+        icon: icon_team
+        material: WHITE_BANNER
+        module: teams
+        show-if: "%team%"
+        name: "<primary><bold>Team %team%"
+        lore: ["<gray>Leader <white>%team_leader%</white>", "<gray>Members <white>%team_members%</white>", "<gray>Rank <white>#%team_rank%</white>"]
+      rules:
+        slot: 24
+        icon: icon_rules
+        material: WRITABLE_BOOK
+        module: verification
+        name: "<primary><bold>Rules"
+        lore: ["<gray>Accepted the rules: <white>%verified_status%"]
+      stats:
+        slot: 31
+        icon: icon_stats
+        material: BOOK
+        who: self
+        name: "<primary><bold>Statistics"
+        lore: ["<highlight>» Click to open"]
+        click: ["menu stats"]
+      message:
+        slot: 30
+        icon: icon_mail
+        material: PAPER
+        who: other
+        module: messaging
+        name: "<primary><bold>Message"
+        lore: ["<gray>Send <player> a private message.", "", "<highlight>» Click to type it"]
+        click: ["suggest msg <player>"]
+      teleport:
+        slot: 31
+        icon: icon_teleport
+        material: ENDER_PEARL
+        who: other
+        module: tpa
+        name: "<primary><bold>Teleport request"
+        lore: ["<gray>Ask to teleport to <player>.", "", "<highlight>» Click to ask"]
+        click: ["command tpa <player>"]
+      pay:
+        slot: 32
+        icon: icon_coin_gold
+        material: GOLD_NUGGET
+        who: other
+        module: economy
+        name: "<primary><bold>Pay"
+        lore: ["<gray>Give <player> some of your coins.", "", "<highlight>» Click to type the amount"]
+        click: ["suggest pay <player>"]
+
+  # ---- Statistics --------------------------------------------------------------------------
+  stats:
+    title: "Statistics"
+    glyph: icon_stats
+    rows: 4
+    items:
+      playtime:
+        slot: 10
+        icon: icon_clock
+        material: CLOCK
+        module: playtime
+        name: "<primary><bold>Playtime"
+        lore: ["<white>%playtime%", "<gray>First joined <white>%first_join%"]
+      level:
+        slot: 11
+        icon: icon_xp
+        material: EXPERIENCE_BOTTLE
+        module: levels
+        name: "<primary><bold>Level %level%"
+        lore: ["%level_bar%", "<gray>XP <white>%xp%</white>"]
+      coins:
+        slot: 12
+        icon: icon_coin_gold
+        material: GOLD_NUGGET
+        module: economy
+        name: "<primary><bold>Coins"
+        lore: ["<accent>%coins%</accent> <gray>%coins_name%"]
+      kills:
+        slot: 13
+        icon: icon_sword
+        material: IRON_SWORD
+        name: "<primary><bold>Combat"
+        lore: ["<gray>Players defeated <white>%stat_player_kills%", "<gray>Mobs defeated <white>%stat_mob_kills%"]
+      deaths:
+        slot: 14
+        icon: icon_grave
+        material: SKELETON_SKULL
+        name: "<primary><bold>Deaths"
+        lore: ["<white>%stat_deaths%"]
+      distance:
+        slot: 15
+        icon: icon_world
+        material: LEATHER_BOOTS
+        name: "<primary><bold>Travelled"
+        lore: ["<white>%stat_distance%", "<gray>Jumps <white>%stat_jumps%"]
+      fishing:
+        slot: 16
+        icon: icon_fishing
+        material: FISHING_ROD
+        name: "<primary><bold>Fish caught"
+        lore: ["<white>%stat_fish%"]
+
+  # ---- Ranks -------------------------------------------------------------------------------
+  # List tags: <rank> its name in its colours, <prefix> its tag, <id>, <weight>, <yours> (not empty for your own rank).
+  ranks:
+    title: "Ranks"
+    glyph: icon_rank
+    rows: 4
+    content:
+      type: ranks
+      slots: ["10-16"]
+      item:
+        material: NAME_TAG
+        name: "<prefix> <rank>"
+        lore: ["<gray>Your rank is %rank%."]
+    items:
+      about:
+        slot: 4
+        icon: icon_rank
+        material: GOLDEN_HELMET
+        name: "<primary><bold>Your rank"
+        lore: ["%rank_prefix%%player_name_colored%", "", "<gray>The enchanted book below is your rank."]
+
+  # ---- Coins -------------------------------------------------------------------------------
+  coins:
+    title: "Coins"
+    glyph: icon_coin_gold
+    rows: 4
+    module: economy
+    items:
+      balance:
+        slot: 13
+        icon: icon_coin_gold
+        material: GOLD_BLOCK
+        name: "<accent><bold>%coins%</bold></accent> <gray>%coins_name%"
+        lore: ["<gray>Your balance."]
+      pay:
+        slot: 11
+        icon: icon_currency
+        material: PAPER
+        permission: phuwmc.pay
+        name: "<primary><bold>Pay a player"
+        lore: ["<gray>/pay <player> <amount>", "", "<highlight>» Click to type it"]
+        click: ["suggest pay"]
+      top:
+        slot: 15
+        icon: icon_leaderboard
+        material: GOLD_INGOT
+        name: "<primary><bold>Richest players"
+        lore: ["<highlight>» Click to open"]
+        click: ["menu top-coins"]
+      earn:
+        slot: 22
+        icon: icon_gift
+        material: CHEST
+        name: "<primary><bold>How to earn coins"
+        lore: ["<highlight>» Click to open"]
+        click: ["menu rewards"]
+
+  # ---- Rewards -----------------------------------------------------------------------------
+  rewards:
+    title: "Rewards"
+    glyph: icon_gift
+    rows: 4
+    items:
+      playtime:
+        slot: 10
+        icon: icon_clock
+        material: CLOCK
+        module: playtime
+        name: "<primary><bold>Playing"
+        lore: ["<gray>Coins for every hour you play", "<gray>(fewer while AFK).", "", "<gray>Played <white>%playtime%"]
+      levels:
+        slot: 11
+        icon: icon_level_up
+        material: EXPERIENCE_BOTTLE
+        module: levels
+        name: "<primary><bold>Levelling up"
+        lore: ["<gray>Milestone levels pay coins and XP.", "", "<gray>Level <white>%level%</white> %level_bar%", "", "<highlight>» Click for /level"]
+        click: ["command level"]
+      community:
+        slot: 12
+        icon: icon_chat
+        material: WRITABLE_BOOK
+        module: community
+        name: "<primary><bold>Chatting"
+        lore: ["<gray>A reward for every <white>%community_goal%</white> messages.", "", "<gray>Progress <white>%community_progress%</white> / <white>%community_goal%"]
+      rules:
+        slot: 13
+        icon: icon_rules
+        material: BOOK
+        module: verification
+        name: "<primary><bold>Accepting the rules"
+        lore: ["<gray>A one-time reward.", "", "<gray>Accepted <white>%verified_status%", "", "<highlight>» Click to read them"]
+        click: ["menu rules"]
+      challenges:
+        slot: 14
+        icon: icon_challenge
+        material: TARGET
+        module: challenges
+        name: "<primary><bold>Challenges"
+        lore: ["<gray>Win a random event challenge.", "<gray>Now <white>%challenge%", "", "<highlight>» Click to open"]
+        click: ["menu challenges"]
+      vote:
+        slot: 15
+        icon: icon_vote
+        material: PAPER
+        name: "<primary><bold>Voting"
+        lore: ["<gray>Vote for the server for coins and XP.", "", "<highlight>» Click for /vote"]
+        click: ["command vote"]
+      discord:
+        slot: 16
+        icon: icon_bell
+        material: BELL
+        module: commands
+        name: "<primary><bold>Discord"
+        lore: ["<gray>News, events and giveaways.", "", "<highlight>» Click for the invite"]
+        click: ["command discord"]
+
+  # ---- Teams -------------------------------------------------------------------------------
+  teams:
+    title: "Teams"
+    glyph: icon_team
+    rows: 4
+    module: teams
+    items:
+      mine:
+        slot: 4
+        icon: icon_team
+        material: WHITE_BANNER
+        show-if: "%team%"
+        name: "<primary><bold>%team%"
+        lore: ["<gray>Leader <white>%team_leader%</white>", "<gray>Members <white>%team_members%</white>", "<gray>Rank <white>#%team_rank%</white>", "", "<highlight>» Click for /team info"]
+        click: ["command team info"]
+      none:
+        slot: 4
+        icon: icon_team
+        material: GRAY_BANNER
+        hide-if: "%team%"
+        name: "<primary><bold>No team yet"
+        lore: ["<gray>Create one, or accept an invite."]
+      create:
+        slot: 11
+        icon: icon_confirm
+        material: LIME_DYE
+        hide-if: "%team%"
+        name: "<success><bold>Create a team"
+        lore: ["<gray>/team create <name>", "", "<highlight>» Click to type the name"]
+        click: ["suggest team create"]
+      accept:
+        slot: 12
+        icon: icon_mail
+        material: PAPER
+        hide-if: "%team%"
+        name: "<primary><bold>Accept an invite"
+        lore: ["<highlight>» Click to accept"]
+        click: ["command team accept"]
+      invite:
+        slot: 11
+        icon: icon_friends
+        material: PLAYER_HEAD
+        show-if: "%team%"
+        name: "<primary><bold>Invite a player"
+        lore: ["<gray>/team invite <player>", "", "<highlight>» Click to type the name"]
+        click: ["suggest team invite"]
+      teleport:
+        slot: 12
+        icon: icon_teleport
+        material: ENDER_PEARL
+        show-if: "%team%"
+        permission: phuwmc.team.tp
+        name: "<primary><bold>Teleport to a teammate"
+        lore: ["<gray>/team tp <player>", "", "<highlight>» Click to type the name"]
+        click: ["suggest team tp"]
+      list:
+        slot: 14
+        icon: icon_online
+        material: BOOK
+        name: "<primary><bold>All teams"
+        lore: ["<highlight>» Click for /team list"]
+        click: ["command team list"]
+      top:
+        slot: 15
+        icon: icon_trophy
+        material: GOLD_INGOT
+        name: "<primary><bold>Top teams"
+        lore: ["<highlight>» Click to open"]
+        click: ["menu top-teams"]
+      leave:
+        slot: 22
+        icon: icon_close
+        material: RED_DYE
+        show-if: "%team%"
+        name: "<error><bold>Leave your team"
+        lore: ["<highlight>» Click to leave"]
+        click: ["command team leave"]
+
+  # ---- Leaderboards ------------------------------------------------------------------------
+  leaderboards:
+    title: "Leaderboards"
+    glyph: icon_leaderboard
+    rows: 3
+    items:
+      coins:
+        slot: 10
+        icon: icon_coin_gold
+        material: GOLD_NUGGET
+        module: economy
+        name: "<primary><bold>Richest"
+        lore: ["<gray>1st <white>%top_coins_1_name%</white>", "", "<highlight>» Click to open"]
+        click: ["menu top-coins"]
+      levels:
+        slot: 12
+        icon: icon_level
+        material: EXPERIENCE_BOTTLE
+        module: levels
+        name: "<primary><bold>Highest level"
+        lore: ["<gray>1st <white>%top_level_1_name%</white>", "", "<highlight>» Click to open"]
+        click: ["menu top-levels"]
+      playtime:
+        slot: 14
+        icon: icon_clock
+        material: CLOCK
+        module: playtime
+        name: "<primary><bold>Longest played"
+        lore: ["<gray>1st <white>%top_playtime_1_name%</white>", "", "<highlight>» Click to open"]
+        click: ["menu top-playtime"]
+      teams:
+        slot: 16
+        icon: icon_team
+        material: WHITE_BANNER
+        module: teams
+        name: "<primary><bold>Top teams"
+        lore: ["<highlight>» Click to open"]
+        click: ["menu top-teams"]
+
+  # List tags: <place>, <name>, <value>. The entry is the player's head.
+  top-coins:
+    title: "Richest players"
+    glyph: icon_coin_gold
+    rows: 4
+    module: economy
+    content:
+      type: top-coins
+      slots: ["11-15", "20-24"]
+      item:
+        name: "<accent>#<place></accent> <white><name>"
+        lore: ["<value>"]
+      empty:
+        material: BARRIER
+        name: "<gray>Nobody yet"
+  top-levels:
+    title: "Highest levels"
+    glyph: icon_level
+    rows: 4
+    module: levels
+    content:
+      type: top-levels
+      slots: ["11-15", "20-24"]
+      item:
+        name: "<accent>#<place></accent> <white><name>"
+        lore: ["<gray>Level <white><value>"]
+      empty:
+        material: BARRIER
+        name: "<gray>Nobody yet"
+  top-playtime:
+    title: "Longest played"
+    glyph: icon_clock
+    rows: 4
+    module: playtime
+    content:
+      type: top-playtime
+      slots: ["11-15", "20-24"]
+      item:
+        name: "<accent>#<place></accent> <white><name>"
+        lore: ["<gray>Played <white><value>"]
+      empty:
+        material: BARRIER
+        name: "<gray>Nobody yet"
+  # List tags: <place>, <name> (the team), <value> (its score), <members>, <leader>. The entry is the leader's head.
+  top-teams:
+    title: "Top teams"
+    glyph: icon_team
+    rows: 4
+    module: teams
+    content:
+      type: top-teams
+      slots: ["11-15", "20-24"]
+      item:
+        name: "<accent>#<place></accent> <white><name>"
+        lore: ["<gray>Score <white><value>", "<gray>Members <white><members>", "<gray>Leader <white><leader>"]
+      empty:
+        material: BARRIER
+        name: "<gray>No teams yet"
+
+  # ---- Travel ------------------------------------------------------------------------------
+  travel:
+    title: "Travel"
+    glyph: icon_teleport
+    rows: 4
+    items:
+      spawn:
+        slot: 10
+        icon: icon_spawn
+        material: COMPASS
+        module: spawn
+        permission: phuwmc.spawn
+        name: "<primary><bold>Spawn"
+        lore: ["<highlight>» Click to go to spawn"]
+        click: ["command spawn"]
+      homes:
+        slot: 11
+        icon: icon_home
+        material: RED_BED
+        module: homes
+        permission: phuwmc.homes
+        name: "<primary><bold>Homes"
+        lore: ["<gray><white>%homes%</white> of <white>%homes_limit%</white> set.", "", "<highlight>» Click to see them"]
+        click: ["menu homes"]
+      back:
+        slot: 12
+        icon: icon_arrow_left
+        material: RECOVERY_COMPASS
+        module: back
+        permission: phuwmc.back
+        name: "<primary><bold>Back"
+        lore: ["<gray>Return to where you last", "<gray>teleported from.", "", "<highlight>» Click for /back"]
+        click: ["command back"]
+      players:
+        slot: 13
+        icon: icon_friends
+        material: PLAYER_HEAD
+        module: tpa
+        name: "<primary><bold>Teleport to a player"
+        lore: ["<gray>Pick someone online and", "<gray>send them a request.", "", "<highlight>» Click to choose"]
+        click: ["menu players"]
+      team:
+        slot: 14
+        icon: icon_team
+        material: WHITE_BANNER
+        module: teams
+        show-if: "%team%"
+        permission: phuwmc.team.tp
+        name: "<primary><bold>Teleport to a teammate"
+        lore: ["<highlight>» Click to type the name"]
+        click: ["suggest team tp"]
+      afk:
+        slot: 15
+        icon: icon_pool
+        material: WATER_BUCKET
+        module: afk
+        permission: phuwmc.afkpool
+        name: "<primary><bold>AFK Pool"
+        lore: ["<highlight>» Click to go there"]
+        click: ["command afkpool"]
+      graves:
+        slot: 16
+        icon: icon_grave
+        material: SKELETON_SKULL
+        module: graves
+        permission: phuwmc.graves
+        name: "<primary><bold>Your graves"
+        lore: ["<highlight>» Click for /graves"]
+        click: ["command graves"]
+
+  # List tags: <name>, <world>, <x>, <y>, <z>.
+  homes:
+    title: "Homes"
+    glyph: icon_home
+    rows: 4
+    module: homes
+    permission: phuwmc.homes
+    content:
+      type: homes
+      slots: ["10-16", "19-25"]
+      item:
+        icon: icon_home
+        material: RED_BED
+        name: "<primary><bold><name>"
+        lore: ["<gray><world> <dark_gray>·</dark_gray> <white><x>, <y>, <z>", "", "<highlight>» Click to go there", "<muted>Right-click to delete"]
+        click: ["command home <name>"]
+        right-click: ["suggest home delete <name>"]
+      empty:
+        icon: icon_home
+        material: WHITE_BED
+        name: "<gray>No homes yet"
+        lore: ["<gray>Stand where you want one and", "<gray>use the button above."]
+    items:
+      set:
+        slot: 4
+        icon: icon_confirm
+        material: LIME_DYE
+        name: "<success><bold>Set a home here"
+        lore: ["<gray><white>%homes%</white> of <white>%homes_limit%</white> used.", "", "<highlight>» Click to type its name"]
+        click: ["suggest home set"]
+
+  # List tags: <name> in the rank's colours, <rank>, <level>. The entry is the player's head.
+  players:
+    title: "Players online"
+    glyph: icon_online
+    rows: 6
+    content:
+      type: players
+      slots: ["9-44"]
+      item:
+        name: "<name>"
+        lore: ["<gray>Rank <rank>", "<gray>Level <white><level>", "", "<highlight>» Click for their profile"]
+        click: ["menu profile"]
+
+  # ---- Settings ----------------------------------------------------------------------------
+  settings:
+    title: "Settings"
+    glyph: icon_settings
+    rows: 4
+    items:
+      hotbar:
+        slot: 10
+        icon: icon_stats
+        material: ITEM_FRAME
+        module: hud
+        name: "<primary><bold>Hotbar HUD"
+        lore: ["<gray>Coins, level and more beside", "<gray>your hotbar.", "", "<gray>Now <white>%hud_hotbar%</white> <dark_gray>·</dark_gray> layout <white>%hud_layout%", "", "<highlight>» Click to switch on or off"]
+        click: ["run hud hotbar"]
+      sidebar:
+        slot: 11
+        icon: icon_quest
+        material: PAINTING
+        module: hud
+        name: "<primary><bold>Sidebar"
+        lore: ["<gray>The panel on the right of your screen.", "", "<gray>Now <white>%hud_sidebar%", "", "<highlight>» Click to switch on or off"]
+        click: ["run hud sidebar"]
+      bossbar:
+        slot: 12
+        icon: icon_bell
+        material: DRAGON_HEAD
+        module: hud
+        name: "<primary><bold>Boss bars"
+        lore: ["<gray>The bars at the top of your screen.", "", "<gray>Now <white>%hud_bossbar%", "", "<highlight>» Click to switch on or off"]
+        click: ["run hud bossbar"]
+      hideplayers:
+        slot: 14
+        icon: icon_vanish
+        material: ENDER_EYE
+        module: spawn
+        permission: phuwmc.hideplayers
+        name: "<primary><bold>Hide other players"
+        lore: ["<gray>Hide or show everyone else.", "", "<highlight>» Click to switch"]
+        click: ["run hideplayers"]
+      tptoggle:
+        slot: 15
+        icon: icon_teleport
+        material: ENDER_PEARL
+        module: tpa
+        name: "<primary><bold>Teleport requests"
+        lore: ["<gray>Allow or refuse /tpa requests.", "", "<highlight>» Click to switch"]
+        click: ["run tptoggle"]
+      afk:
+        slot: 16
+        icon: icon_afk
+        material: CLOCK
+        module: afk
+        permission: phuwmc.afk
+        name: "<primary><bold>AFK"
+        lore: ["<gray>Mark yourself as away.", "", "<highlight>» Click for /afk"]
+        click: ["command afk"]
+      pack:
+        slot: 22
+        icon: icon_cosmetics
+        material: PAINTING
+        module: resourcepack
+        name: "<primary><bold>Resource pack"
+        lore: ["<gray>Download the server pack again", "<gray>(icons, rank tags, this window).", "", "<highlight>» Click for /resourcepack"]
+        click: ["command resourcepack"]
+
+  # ---- Server ------------------------------------------------------------------------------
+  server:
+    title: "%server_name%"
+    glyph: icon_info
+    rows: 4
+    items:
+      online:
+        slot: 11
+        icon: icon_online
+        material: PLAYER_HEAD
+        name: "<primary><bold>Players online"
+        lore: ["<white>%online_players%</white> <gray>of</gray> <white>%max_players%", "", "<highlight>» Click to see them"]
+        click: ["menu players"]
+      info:
+        slot: 13
+        icon: icon_info
+        material: BEACON
+        module: spawn
+        name: "<primary><bold>%server_name%"
+        lore: ["<gray>Minecraft <white>%mc_version%", "<gray>TPS <white>%tps%", "", "<highlight>» Click for /serverinfo"]
+        click: ["command serverinfo"]
+      discord:
+        slot: 15
+        icon: icon_chat
+        material: BELL
+        module: commands
+        name: "<primary><bold>Discord"
+        lore: ["<highlight>» Click for the invite"]
+        click: ["command discord"]
+      rules:
+        slot: 21
+        icon: icon_rules
+        material: WRITABLE_BOOK
+        module: verification
+        name: "<primary><bold>Rules"
+        lore: ["<highlight>» Click to read them"]
+        click: ["menu rules"]
+      help:
+        slot: 23
+        icon: icon_help
+        material: KNOWLEDGE_BOOK
+        name: "<primary><bold>Help"
+        lore: ["<highlight>» Click to open"]
+        click: ["menu help"]
+
+  # ---- Rules -------------------------------------------------------------------------------
+  # List tags: <rule> (the line from rules.yml), <number>.
+  rules:
+    title: "Rules"
+    glyph: icon_rules
+    rows: 5
+    module: verification
+    content:
+      type: rules
+      slots: ["10-16", "19-25"]
+      item:
+        icon: icon_rules
+        material: PAPER
+        name: "<rule>"
+        lore: []
+    items:
+      accept:
+        slot: 40
+        icon: icon_confirm
+        material: LIME_DYE
+        name: "<success><bold>Read and accept"
+        lore: ["<gray>Accepted <white>%verified_status%", "", "<highlight>» Click for /rules"]
+        click: ["command rules"]
+
+  # ---- Help --------------------------------------------------------------------------------
+  help:
+    title: "Help"
+    glyph: icon_help
+    rows: 4
+    items:
+      travel:
+        slot: 10
+        icon: icon_teleport
+        material: ENDER_PEARL
+        name: "<primary><bold>Getting around"
+        lore: ["<white>/spawn", "<white>/home <dark_gray>·</dark_gray> /home set <name>", "<white>/back", "<white>/tpa <player> <dark_gray>·</dark_gray> /tpaccept", "", "<highlight>» Click to open Travel"]
+        click: ["menu travel"]
+      social:
+        slot: 11
+        icon: icon_chat
+        material: PAPER
+        name: "<primary><bold>Talking"
+        lore: ["<white>/msg <player> <message>", "<white>/r <message>", "<white>/discord"]
+      teams:
+        slot: 12
+        icon: icon_team
+        material: WHITE_BANNER
+        module: teams
+        name: "<primary><bold>Teams"
+        lore: ["<white>/team create <name>", "<white>/team invite <player>", "<white>/team tp <player>", "<white>/topteams", "", "<highlight>» Click to open Teams"]
+        click: ["menu teams"]
+      progress:
+        slot: 13
+        icon: icon_level
+        material: EXPERIENCE_BOTTLE
+        name: "<primary><bold>Progress"
+        lore: ["<white>/level <dark_gray>·</dark_gray> /leveltop", "<white>/playtime <dark_gray>·</dark_gray> /playtimetop", "<white>/coins <dark_gray>·</dark_gray> /pay <player> <amount>", "<white>/challenge"]
+      screen:
+        slot: 14
+        icon: icon_settings
+        material: COMPARATOR
+        name: "<primary><bold>Your screen"
+        lore: ["<white>/hud hotbar <dark_gray>·</dark_gray> /hud sidebar", "<white>/hud layout <name>", "<white>/hideplayers", "", "<highlight>» Click to open Settings"]
+        click: ["menu settings"]
+      afk:
+        slot: 15
+        icon: icon_afk
+        material: CLOCK
+        module: afk
+        name: "<primary><bold>Away"
+        lore: ["<white>/afk", "<white>/afkpool"]
+      rules:
+        slot: 16
+        icon: icon_rules
+        material: WRITABLE_BOOK
+        module: verification
+        name: "<primary><bold>Rules"
+        lore: ["<white>/rules", "", "<highlight>» Click to read them"]
+        click: ["menu rules"]
+
+  # ---- AFK Pool ----------------------------------------------------------------------------
+  afk:
+    title: "AFK Pool"
+    glyph: icon_pool
+    rows: 3
+    module: afk
+    items:
+      go:
+        slot: 11
+        icon: icon_pool
+        material: WATER_BUCKET
+        permission: phuwmc.afkpool
+        name: "<primary><bold>Go to the AFK Pool"
+        lore: ["<gray>The place to stand while you're away.", "", "<highlight>» Click to teleport"]
+        click: ["command afkpool"]
+      status:
+        slot: 13
+        icon: icon_afk
+        material: CLOCK
+        name: "<primary><bold>Your status"
+        lore: ["<gray>AFK tag %afk%", "<gray>Playtime <white>%playtime%"]
+      toggle:
+        slot: 15
+        icon: icon_clock
+        material: RED_BED
+        permission: phuwmc.afk
+        name: "<primary><bold>Mark yourself AFK"
+        lore: ["<highlight>» Click for /afk"]
+        click: ["command afk"]
+
+  # ---- Challenges --------------------------------------------------------------------------
+  challenges:
+    title: "Challenges"
+    glyph: icon_challenge
+    rows: 3
+    module: challenges
+    items:
+      now:
+        slot: 13
+        icon: icon_challenge
+        material: TARGET
+        show-if: "%challenge%"
+        glow: true
+        name: "<primary><bold>%challenge%"
+        lore: ["<gray>Time left <white>%challenge_time%", "<gray>First to finish wins.", "", "<highlight>» Click for the details"]
+        click: ["command challenge"]
+      none:
+        slot: 13
+        icon: icon_clock
+        material: CLOCK
+        hide-if: "%challenge%"
+        name: "<primary><bold>No challenge right now"
+        lore: ["<gray>They start at random.", "<gray>Watch the chat.", "", "<highlight>» Click for /challenge"]
+        click: ["command challenge"]

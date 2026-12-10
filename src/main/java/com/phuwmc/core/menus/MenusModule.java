@@ -536,6 +536,43 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                     }
                     render(viewer, o);
                 }
+                case "ask", "confirm" -> {
+                    // A pop-up: "ask" has a box to type in (a name, an amount), "confirm" only Yes and Cancel.
+                    // Then the command runs as the player, and the menu they came from opens again.
+                    String[] halves = arg.split("\\|", 2);
+                    if (halves.length < 2 || halves[1].isBlank()) {
+                        plugin.getLogger().warning("[menus] " + o.def.id() + ": \"" + raw + "\" should be \"" + verb
+                                + " <question> | <command>\"" + (verb.equals("ask") ? " ({input} is what was typed)." : "."));
+                        return;
+                    }
+                    String question = halves[0].trim(), command = halves[1].trim();
+                    boolean typed = verb.equals("ask");
+                    String menu = o.def.id();
+                    UUID about = o.subject;
+                    viewer.closeInventory();
+                    com.phuwmc.core.core.gui.Forms.show(plugin, viewer, Text.parse(plugin.placeholders().apply(question, viewer), plugin.packLoaded(viewer)), List.of(),
+                            typed ? List.of(com.phuwmc.core.core.gui.Forms.text("value", plugin.messages().get("menus.ask-label"), "", 64)) : List.of(),
+                            plugin.messages().get(typed ? "menus.ask-confirm" : "menus.confirm-yes"), plugin.messages().get("menus.cancel"),
+                            (p, view) -> {
+                                String value = "";
+                                if (typed) {
+                                    String got = view.getText("value");
+                                    value = got == null ? "" : got.replaceAll("[\\r\\n]+", " ").trim();
+                                    if (value.isEmpty()) {
+                                        open(p, menu);
+                                        return;
+                                    }
+                                }
+                                dispatch(p, command.replace("{input}", value));
+                                plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                                    if (p.isOnline() && !open.containsKey(p.getUniqueId())) {
+                                        Player subjectNow = plugin.getServer().getPlayer(about);
+                                        open(p, menu, subjectNow == null ? p : subjectNow);
+                                    }
+                                }, 5L);
+                            }, () -> open(viewer, menu));
+                    return;
+                }
                 case "console" -> plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), stripSlash(arg));
                 case "message" -> viewer.sendMessage(Text.parse(plugin.placeholders().apply(arg, subject), plugin.packLoaded(viewer)));
                 case "suggest" -> {
@@ -545,7 +582,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                             .clickEvent(ClickEvent.suggestCommand(command.endsWith(" ") ? command : command + " ")));
                 }
                 default -> plugin.getLogger().warning("[menus] " + o.def.id() + ": \"" + raw + "\" is not something a click can do"
-                        + " (menu, back, close, refresh, command, run, toggle, console, message, suggest).");
+                        + " (menu, back, close, refresh, command, run, toggle, ask, confirm, console, message, suggest).");
             }
         }
     }
@@ -574,6 +611,22 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
     private List<Row> rows(String type, Player viewer, Player subject) {
         List<Row> out = new ArrayList<>();
         var ph = plugin.placeholders();
+        if (type.startsWith("minigame-top-")) {
+            // minigame-top-wins-pillars: that game's ten best by wins (or kills).
+            String[] parts = type.substring("minigame-top-".length()).split("-", 2);
+            var mg = plugin.minigames();
+            if (mg != null && mg.isEnabled() && parts.length == 2) {
+                int place = 0;
+                for (var top : mg.top(parts[1], parts[0])) {
+                    place++;
+                    var known = plugin.resolveKnown(top.name());
+                    out.add(new Row(known == null ? null : known.uuid(), top.name(), null, null,
+                            vars("place", String.valueOf(place), "name", Text.escape(top.name()), "value", number(top.value())),
+                            Map.of("name", top.name(), "place", String.valueOf(place)), null));
+                }
+            }
+            return out;
+        }
         switch (type) {
             case "top-coins", "top-levels", "top-playtime", "top-afk" -> {
                 String board = type.equals("top-coins") ? "coins" : type.equals("top-levels") ? "level" : type.equals("top-afk") ? "afk" : "playtime";
@@ -675,6 +728,23 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                                 "alive", match[3], "players", match[4], "time", String.format("%d:%02d", secs / 60, secs % 60),
                                 "names", Text.escape(match[6]));
                         out.add(new Row(null, null, null, null, vars, Map.of("arena", match[0]), null));
+                    }
+                }
+            }
+            case "team-members" -> {
+                var teams = plugin.teams();
+                if (teams != null) {
+                    boolean leading = teams.isLeader(viewer.getUniqueId());
+                    for (var member : teams.membersOf(viewer.getUniqueId())) {
+                        boolean self = member.uuid().equals(viewer.getUniqueId());
+                        // What a click on this member does depends on who is looking.
+                        String hint = self ? "<dark_gray>This is you"
+                                : leading ? "<highlight>» Right-click to remove from the team"
+                                : "";
+                        Map<String, String> vars = vars("name", Text.escape(member.name()),
+                                "role", member.leader() ? "<accent>Leader" : "<gray>Member",
+                                "status", member.online() ? "<success>Online" : "<dark_gray>Offline", "hint", hint);
+                        out.add(new Row(member.uuid(), member.name(), null, null, vars, Map.of("name", member.name()), null));
                     }
                 }
             }

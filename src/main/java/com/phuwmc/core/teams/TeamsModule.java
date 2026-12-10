@@ -190,6 +190,42 @@ public final class TeamsModule extends Module implements Listener {
         return null;
     }
 
+    /** The team a player has an open invite to, or null. */
+    private Team invitedTo(UUID player) {
+        Invite inv = invites.get(player);
+        if (inv == null || inv.expires() < System.currentTimeMillis()) {
+            return null;
+        }
+        return teams.get(inv.teamId());
+    }
+
+    /** One member of a team, for the teams menu. */
+    public record Member(UUID uuid, String name, boolean leader, boolean online) {
+    }
+
+    /** The members of this player's team, the leader first, then by name. Empty without a team. */
+    public List<Member> membersOf(UUID player) {
+        Team t = teamOf(player);
+        if (t == null) {
+            return List.of();
+        }
+        List<Member> out = new ArrayList<>();
+        Player viewer = plugin.getServer().getPlayer(player);
+        for (UUID id : t.members) {
+            Player online = plugin.getServer().getPlayer(id);
+            // A vanished staff member shows as offline to those who can't see them.
+            out.add(new Member(id, plugin.resolveName(id), id.equals(t.leader),
+                    online != null && (viewer == null || plugin.canFind(viewer, online))));
+        }
+        out.sort(java.util.Comparator.comparing((Member x) -> !x.leader()).thenComparing(x -> x.name().toLowerCase(Locale.ROOT)));
+        return out;
+    }
+
+    public boolean isLeader(UUID player) {
+        Team t = teamOf(player);
+        return t != null && t.leader.equals(player);
+    }
+
     /** The team name of a player, or "" (for placeholders and other modules). */
     public String teamName(UUID player) {
         Team t = teamOf(player);
@@ -211,7 +247,8 @@ public final class TeamsModule extends Module implements Listener {
     private static final int TOP_PLACEHOLDERS = 10;
 
     private List<String> placeholderKeys() {
-        List<String> keys = new ArrayList<>(List.of("team", "team_members", "team_leader", "team_rank"));
+        List<String> keys = new ArrayList<>(List.of("team", "team_members", "team_leader", "team_rank", "team_is_leader",
+                "team_invite", "team_invite_from", "team_max"));
         for (int i = 1; i <= TOP_PLACEHOLDERS; i++) {
             for (String part : List.of("name", "score", "members", "level")) {
                 keys.add("topteam_" + i + "_" + part);
@@ -231,6 +268,20 @@ public final class TeamsModule extends Module implements Listener {
             Team t = p == null ? null : teamOf(p.getUniqueId());
             return t == null ? "" : plugin.resolveName(t.leader);
         });
+        // For the teams menu: "yes" for the leader of a team, and the team that has invited this player.
+        ph.register("team_is_leader", p -> {
+            Team t = p == null ? null : teamOf(p.getUniqueId());
+            return t != null && t.leader.equals(p.getUniqueId()) ? "yes" : "";
+        });
+        ph.register("team_invite", p -> {
+            Team t = p == null ? null : invitedTo(p.getUniqueId());
+            return t == null ? "" : Text.escape(t.name);
+        });
+        ph.register("team_invite_from", p -> {
+            Invite inv = p == null ? null : invites.get(p.getUniqueId());
+            return inv == null || invitedTo(p.getUniqueId()) == null ? "" : plugin.resolveName(inv.from());
+        });
+        ph.register("team_max", p -> String.valueOf(settings.maxMembers()));
         ph.register("team_rank", p -> {
             Team t = p == null ? null : teamOf(p.getUniqueId());
             if (t == null) {
@@ -439,6 +490,11 @@ public final class TeamsModule extends Module implements Listener {
 
         @Override
         protected void run(CommandSender sender, String[] args) {
+            // /team and /teams open the teams menu; the commands below still work for those who type them.
+            if (args.length == 0 && sender instanceof Player viewer && plugin.menus() != null && plugin.menus().isEnabled()
+                    && plugin.menus().open(viewer, "teams")) {
+                return;
+            }
             String sub = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
             if (sub.equals("list")) {
                 list(sender);
@@ -678,8 +734,9 @@ public final class TeamsModule extends Module implements Listener {
                 return;
             }
             Long asked = disbandConfirm.get(p.getUniqueId());
-            boolean confirmed = args.length >= 2 && args[1].equalsIgnoreCase("confirm")
-                    && asked != null && System.currentTimeMillis() - asked < 30_000;
+            // "now" is the teams menu's own Yes button: the pop-up was the question.
+            boolean confirmed = args.length >= 2 && (args[1].equalsIgnoreCase("now") || args[1].equalsIgnoreCase("confirm")
+                    && asked != null && System.currentTimeMillis() - asked < 30_000);
             if (!confirmed) {
                 disbandConfirm.put(p.getUniqueId(), System.currentTimeMillis());
                 messages().send(p, "teams.disband-confirm", m.teamTag(t));

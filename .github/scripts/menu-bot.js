@@ -165,6 +165,15 @@ function finish(bots) {
     P.rulesAfter = plain.currentWindow ? snapshot(plain.currentWindow) : { closed: true };
     P.acceptChat = result.players.Plain.messages.slice(beforeAccept);
     close(plain); await sleep(500);
+    // /team and /teams are the teams menu: before a team, as its leader, and after disbanding.
+    P.teamNone = await openWith(plain, "/teams");
+    close(plain); await sleep(500);
+    plain.chat("/team create Menuers"); await sleep(1500);
+    P.teamMine = await openWith(plain, "/team");
+    close(plain); await sleep(500);
+    plain.chat("/team disband now"); await sleep(1500);
+    P.teamGone = await openWith(plain, "/teams");
+    close(plain); await sleep(500);
     P.ranks = await openWith(plain, "/menu ranks");
     close(plain); await sleep(500);
     P.players = await openWith(plain, "/menu players");
