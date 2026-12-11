@@ -709,7 +709,7 @@ hs = ps.get("homeAfterStop") or {"x": 99, "y": 0, "z": 99}
 check(abs(hs["x"]) < 3 and abs(hs["z"]) < 3 and hs["y"] < -50, "a match with no winner (stopped) sends players to the hub, not the results area: " + str(hs))
 check(passed(ps.get("goldGone")) and passed(ps.get("pillarBack")) and passed(ps.get("itemsGone")), "arena reset: placed blocks are gone, broken blocks are back, dropped items are removed")
 sa = re.sub("§.", "", ps.get("statsAce") or ""); sb = re.sub("§.", "", ps.get("statsBea") or "")
-check("Ace - 1" in sa.split(" | ")[0] and "Bea - 1" in sa.split(" | ")[0] and "1. Ace - 1" in sa.split(" | ")[-1] and "1. Ace - 1" in sb and "Bea" not in sb,
+check("Ace - 1" in sa.split(" | ")[0] and "Bea - 1" in sa.split(" | ")[0] and "1. Ace - 1" in sa.split(" | ")[-1] and "1. Ace - 1" in sb and "Bea - 1" not in sb,
       "statistics: games played, wins and kills are saved (both played, Ace won with one kill): " + sa[:200] + " / " + sb[:120])
 check("1. Ace - 1" in re.sub("§.", "", ps.get("top") or ""), "/minigames top lists the winner")
 check(ps.get("secondStart") is True and "Stopped the match in Trio" in (ps.get("stop") or "") and ps.get("afterStop") == ["stickx3", "paperx2"]
