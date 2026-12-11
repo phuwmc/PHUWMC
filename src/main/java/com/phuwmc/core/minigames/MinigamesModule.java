@@ -951,7 +951,7 @@ public final class MinigamesModule extends Module implements Listener {
                         admin(sender, sub, args);
                     }
                 }
-                default -> say(sender, "info", "Usage: <white>/minigames [join <game> [arena] | quickjoin <game> | leave | stats [player] | top [wins|kills|played|winrate]]</white>"
+                default -> say(sender, "info", "Usage: <white>/minigames [quickjoin <game> | queue <game> <arena> | top [wins|kills|played|winrate] [game]]</white>. To join a game: <white>/join <game></white>"
                         + (sender.hasPermission(MOD) ? " <white>| status</white>" : "")
                         + (sender.hasPermission(ADMIN) ? " <white>| arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting <game> | setresults <game> | setpodium <game> <1|2|3> | delresults <game> | createarena <game> <name> | deletearena <arena>"
                         + " | setarena <arena> <1|2> | setpillar <arena> <n> | setcage <arena> <n> | setpoint <arena> <group> <n>"
