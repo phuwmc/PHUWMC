@@ -212,7 +212,7 @@ final class BuildBattleMatch extends Match {
                 p.getInventory().setItem(i, Items.item(Material.PAPER, "<highlight><bold>" + Text.escape(options.get(i)),
                         List.of("<gray>Right-click to vote for this theme"), TagResolver.empty()));
                 p.sendMessage(Text.parse("<dark_gray> » <highlight>[" + (i + 1) + "] <white>" + Text.escape(options.get(i)))
-                        .clickEvent(ClickEvent.runCommand("/minigames vote " + (i + 1)))
+                        .clickEvent(ClickEvent.runCommand("/minigames pick " + (i + 1)))
                         .hoverEvent(HoverEvent.showText(Component.text("Click to vote for this theme"))));
             }
             title(p, "<highlight><bold>Vote for a theme", "<gray>Click one in chat, or use the papers in your hotbar", 60);
@@ -363,7 +363,7 @@ final class BuildBattleMatch extends Match {
             List<BuildBattleGame.Rating> r = settings.ratings();
             for (int i = 0; i < r.size(); i++) {
                 line = line.append(Text.parse(" <highlight>[" + Text.escape(r.get(i).name()) + "]")
-                        .clickEvent(ClickEvent.runCommand("/minigames vote " + i))
+                        .clickEvent(ClickEvent.runCommand("/minigames pick " + i))
                         .hoverEvent(HoverEvent.showText(Component.text(i + " of 5"))));
             }
             p.sendMessage(line);

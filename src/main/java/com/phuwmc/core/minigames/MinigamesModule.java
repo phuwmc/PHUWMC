@@ -849,7 +849,7 @@ public final class MinigamesModule extends Module implements Listener {
                     }
                     m.runtime.join(target, args[1], arenaName, sub.equals("quickjoin"), sub.equals("queue"));
                 }
-                case "vote" -> {
+                case "pick" -> {
                     // What a game's vote buttons and chat lines run: a theme, a rating...
                     Player p = requirePlayer(sender);
                     if (p == null) {

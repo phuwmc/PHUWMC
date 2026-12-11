@@ -414,7 +414,7 @@ public abstract class Match {
         return false;
     }
 
-    /** /minigames vote <n> from someone in this match. False = this game has nothing to vote on right now. */
+    /** /minigames pick <n> from someone in this match. False = this game has nothing to vote on right now. */
     public boolean vote(Player p, int n) {
         return false;
     }

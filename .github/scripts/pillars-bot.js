@@ -435,7 +435,7 @@ async function where(name) {
     s.bbStarting = await waitChat("Bea", /The theme vote starts in/, 25000);
     s.bbThemeVote = await waitChat("Bea", /Vote for a theme!/, 10000);
     await sleep(500);
-    ace.chat("/minigames vote 1");
+    ace.chat("/minigames pick 1");
     s.bbThemeVoted = await waitChat("Ace", /You voted for /, 4000);
     s.bbBuild = await waitChat("Ace", /The theme is /, 12000);
     await sleep(1200);
@@ -447,18 +447,18 @@ async function where(name) {
     await sleep(2500);
     s.bbWhere2 = await where("Ace");
     // Only your own plot can be changed; water does not leave a plot. (Placed by the server here: what is checked is the game's own rule.)
-    ace.chat("/minigames vote 0");
+    ace.chat("/minigames pick 0");
     s.bbNoVote = await waitChat("Ace", /nothing to vote on/, 3000);
     s.bbTimeUp = await waitChat("Bea", /Now everyone rates each build/, 20000);
     await sleep(800);
     s.bbModeTour = await rcon("data get entity Ace playerGameType");
-    ace.chat("/minigames vote 5");
+    ace.chat("/minigames pick 5");
     s.bbOwn = await waitChat("Ace", /can't rate your own build/, 3000);
-    bea.chat("/minigames vote 5");
+    bea.chat("/minigames pick 5");
     s.bbRated = await waitChat("Bea", /You rated this build Legendary/, 3000);
     s.bbWasBy = await waitChat("Bea", /That build was by Ace/, 9000);
     await sleep(800);
-    ace.chat("/minigames vote 1");
+    ace.chat("/minigames pick 1");
     s.bbRated2 = await waitChat("Ace", /You rated this build Poop/, 3000);
     s.bbPlace = await waitChat("Bea", /#1 Ace · 5\.0\/5/, 9000);
     s.bbWin = await waitChat("Bea", /Ace wins Build Battle/, 5000);
