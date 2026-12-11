@@ -2085,3 +2085,33 @@ nothing to set up per pad: place the plate and it works.
   `worlds`, `permission`, `cooldown-ticks`, `skip-in-minigames` (on: plates in arenas stay plates).
 - The landing takes no fall damage (`no-fall-damage`).
 - Module switch: `modules.launchpads` in config.yml. Apply changes with `/phuwmc reload launchpads`.
+
+## 54. Floating logos (`logos.yml`, `/logo`)
+
+Big pixel-art pictures floating in the world, like game logos over the hub NPCs. Each logo is
+one display entity showing a picture from the server's resource pack: no blocks, nothing saved
+in the world.
+
+1. Put PNG pictures in `plugins/PHUWMC/logos/` (file names: a-z, 0-9, `-` and `_`; up to
+   512 x 512 pixels; a transparent background works best). PHUWMC starts the folder with
+   `pillars.png`, `sumo.png` and `buildbattle.png`.
+2. Run `/logo reload`. New pictures are added to the resource pack and players get the new pack.
+3. Stand where the logo should go, look the way it should face, and run
+   `/logo place <picture> [blocks wide] [name]`. It appears three blocks above your feet.
+
+| Command | What it does |
+| --- | --- |
+| `/logo list` | The pictures in the folder and the logos placed |
+| `/logo place <picture> [blocks wide] [name]` | Places one above where you stand |
+| `/logo move <name>` | Brings it to where you stand |
+| `/logo nudge <name> <up\|down\|north\|south\|east\|west> [blocks]` | Moves it a little (0.5 blocks unless you say) |
+| `/logo size <name> <blocks wide>` | 0.5 to 64 blocks |
+| `/logo rotate <name> <north\|south\|east\|west\|degrees>` | Turns it |
+| `/logo teleport <name>`, `/logo remove <name>` | |
+| `/logo reload` | Reads `logos.yml` and the folder again |
+
+- A logo reads the right way round from both sides.
+- `logos.yml`: `default-size`, `thickness` (in picture pixels), `full-bright` (on: bright at night),
+  `view-range`, and the placed logos themselves.
+- Players who refused the resource pack don't see logos. Permission: `phuwmc.logo.admin` (admins).
+- Module switch: `modules.logos` in config.yml.

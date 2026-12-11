@@ -37,6 +37,7 @@ permissions:
       phuwmc.tab.admin: true
       phuwmc.motd.admin: true
       phuwmc.hologram.admin: true
+      phuwmc.logo.admin: true
       phuwmc.spawn.others: true
       phuwmc.spawn.set: true
       phuwmc.spawn.reload: true
@@ -123,6 +124,9 @@ permissions:
     default: op
   phuwmc.hologram.admin:
     description: Every /hologram command
+    default: op
+  phuwmc.logo.admin:
+    description: Every /logo command
     default: op
 
   phuwmc.spawn:

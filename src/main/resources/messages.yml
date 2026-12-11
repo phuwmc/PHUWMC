@@ -126,6 +126,36 @@ motd:
     - "<highlight>/motd preview</highlight> <dark_gray>-</dark_gray> <gray>show the current MOTD in chat"
   preview: "<gray>The server list currently shows:"
 
+logo:
+  help:
+    - "<brand><bold>Logos</bold></brand> <gray>(pictures from plugins/PHUWMC/logos/)"
+    - "<highlight>/logo list</highlight> <dark_gray>-</dark_gray> <gray>the pictures and the logos placed"
+    - "<highlight>/logo place <picture> [blocks wide] [name]</highlight> <dark_gray>-</dark_gray> <gray>above where you stand, facing the way you look"
+    - "<highlight>/logo move <name></highlight> <dark_gray>-</dark_gray> <gray>bring it to where you stand"
+    - "<highlight>/logo nudge <name> <up|down|north|south|east|west> [blocks]</highlight> <dark_gray>-</dark_gray> <gray>move it a little"
+    - "<highlight>/logo size <name> <blocks wide></highlight>, <highlight>/logo rotate <name> <north|south|east|west|degrees></highlight>"
+    - "<highlight>/logo teleport <name></highlight>, <highlight>/logo remove <name></highlight>"
+    - "<highlight>/logo reload</highlight> <dark_gray>-</dark_gray> <gray>read new pictures and send players the new pack"
+  images: "<gray>Pictures (<white><count></white>): <white><images></white>"
+  no-images: "<gray>There are no pictures yet. Put PNG files in <white>plugins/PHUWMC/logos/</white>, then <highlight>/logo reload</highlight>."
+  none: "<gray>No logos are placed yet. Place one with <highlight>/logo place <picture></highlight>."
+  list-header: "<gray>Placed logos (<white><count></white>):"
+  list-entry: "<dark_gray>-</dark_gray> <primary><name></primary> <gray>(picture <white><image></white>, <white><size></white> blocks wide) in <white><world></white> at <white><x> <y> <z></white>"
+  no-image: "<red>There is no picture called <white><image></white> in plugins/PHUWMC/logos/. See <highlight>/logo list</highlight>."
+  invalid-size: "<red>The width must be a number from 0.5 to 64 blocks."
+  invalid-name: "<red>Logo names can use letters, numbers, - and _ (up to 32 characters)."
+  invalid-direction: "<red>Use north, south, east, west or a number of degrees."
+  exists: "<red>A logo called <white><name></white> already exists."
+  not-found: "<red>There is no logo called <white><name></white>. See <highlight>/logo list</highlight>."
+  placed: "<gray>Placed <primary><name></primary>, <white><size></white> blocks wide. Adjust it with <highlight>/logo nudge</highlight>, <highlight>size</highlight> and <highlight>rotate</highlight>."
+  not-in-pack: "<yellow>The picture <white><image></white> is not in the resource pack players have yet, so the logo is invisible for now. Run <highlight>/logo reload</highlight> (and check <highlight>/resourcepack check</highlight>)."
+  moved: "<gray>Moved <primary><name></primary> to your position."
+  nudged: "<gray>Moved <primary><name></primary> <white><blocks></white> blocks <white><direction></white>."
+  size-set: "<gray><primary><name></primary> is now <white><size></white> blocks wide."
+  rotated: "<gray><primary><name></primary> now faces <white><direction></white>."
+  removed: "<gray>Removed the logo <white><name></white>."
+  world-not-loaded: "<red>The world of <white><name></white> is not loaded."
+
 hologram:
   help:
     - "<brand><bold>Holograms</bold></brand>"

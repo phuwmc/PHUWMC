@@ -1,0 +1,32 @@
+# ==============================================================
+#  PHUWMC Core - floating logos
+# ==============================================================
+# Big pictures floating in the world, like the game logos over the hub NPCs.
+#
+# 1. Put PNG pictures in plugins/PHUWMC/logos/ (file names: a-z, 0-9, - and _).
+#    Pixel art with a transparent background works best. Up to 512 x 512 pixels.
+#    PHUWMC starts you off with pillars.png, sumo.png and buildbattle.png.
+# 2. Run /logo reload. The pictures are added to the server's resource pack and
+#    players get the new pack.
+# 3. Stand where a logo should go, look the way it should face, and run
+#    /logo place <picture> [blocks wide]
+#
+# Then: /logo move, nudge, size, rotate, remove, list. A logo reads the right way
+# round from both sides. Players who refused the resource pack don't see logos.
+
+# How wide a logo is when /logo place is not given a size, in blocks.
+default-size: 6.0
+
+# How thick logos are, in picture pixels (1 = paper thin, up to 16).
+# Run /logo reload after changing it.
+thickness: 3
+
+# true = always fully lit, so logos are bright at night. false = lit like the world around them.
+full-bright: true
+
+# How far away logos can be seen (1.0 = normal entity range).
+view-range: 4.0
+
+# Logos placed with /logo are saved here. Each has a picture, a place (the middle of its
+# bottom edge), the way it faces (yaw: 0 south, 90 west, 180 north, -90 east) and a width in blocks.
+placed: {}

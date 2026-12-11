@@ -250,6 +250,19 @@ rcon "phuwmc reload" "sleep:1" "$COUNT"
 # Unloading the chunk removes them; loading it again brings them back (via the chunk load event).
 rcon "forceload remove 0 0" "sleep:10" "$COUNT" "forceload add 0 0" "sleep:5" "$COUNT"
 
+# Floating logos: a logo written into logos.yml shows as one item display, can be resized, turned and moved, and is gone when removed.
+OUTL="$PWD/rcon-logos.txt"; : > "$OUTL"
+rconl() { python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" >> "$OUTL" 2>&1; }
+LOGOS="execute if entity @e[type=minecraft:item_display]"
+rconl "logo list" "$LOGOS"
+sed -i 's/^placed: {}/placed:\n  sumo:\n    image: sumo\n    world: world\n    x: 0.5\n    y: 110\n    z: 0.5\n    yaw: 0\n    size: 6\n  ghost:\n    image: nothere\n    world: world\n    x: 0.5\n    y: 120\n    z: 0.5\n    yaw: 0\n    size: 6/' plugins/PHUWMC/logos.yml
+rconl "logo reload" "sleep:1" "$LOGOS" "logo list" "logo size sumo 8" "logo rotate sumo north" "logo nudge sumo up 1" "sleep:1" "$LOGOS" \
+      "data get entity @e[type=minecraft:item_display,limit=1] transformation.scale" "data get entity @e[type=minecraft:item_display,limit=1] Pos" \
+      "data get entity @e[type=minecraft:item_display,limit=1] Rotation" "data get entity @e[type=minecraft:item_display,limit=1] item.components" \
+      "logo size sumo 900" "logo place sumo" "logo remove nothere" "logo remove sumo" "logo remove ghost" "sleep:1" "$LOGOS" "logo list"
+echo "::group::Logo replies"; cat "$OUTL"; echo "::endgroup::"
+cp plugins/PHUWMC/logos.yml logos-after.yml
+
 # A broken YAML file must be reported and the old settings kept.
 cp plugins/PHUWMC/tab.yml tab.yml.bak
 printf 'header:\n  enabled: true\n lines: [broken\n' > plugins/PHUWMC/tab.yml
@@ -559,6 +572,18 @@ check "grep -q 'Only players can use this command' '$OUT'" "/setspawn refuses th
 check "grep -q 'Respect Everyone' '$OUT'" "/rules works"
 check "grep -q '\[Launch pads\] light_weighted_pressure_plate launches players (forward 2.0, up 1.0, trail cloud)' '$LOG'" "launch pads: the module is on and launchpads.yml loads with no warnings"
 check "! grep -q 'launchpads.yml.*\(not a\|needs extra\)' '$LOG'" "launch pads: no warnings from launchpads.yml"
+check "grep -q '\[Logos\] 3 pictures in logos/, 0 placed' '$LOG' && [ -f plugins/PHUWMC/logos/sumo.png ] && [ -f plugins/PHUWMC/logos/pillars.png ] && [ -f plugins/PHUWMC/logos/buildbattle.png ]" "logos: the three starter pictures are copied into logos/ and read"
+check "unzip -l served.zip | grep -q 'assets/phuwmc/textures/item/logo/sumo.png' && unzip -p served.zip assets/phuwmc/items/logo/sumo.json | grep -q 'phuwmc:item/logo/sumo' && unzip -p served.zip assets/phuwmc/models/item/logo/pillars.json | grep -q '\"elements\"' && unzip -l served.zip | grep -q 'assets/phuwmc/items/logo/buildbattle.json'" "logos: the served pack holds each picture's texture, model and item"
+check "grep -q 'buildbattle, pillars, sumo' '$OUTL' && grep -q 'No logos are placed yet' '$OUTL'" "/logo list shows the pictures, and that nothing is placed yet"
+LCOUNTS=$(grep -oE 'Test (passed. Count: [0-9]+|failed)' "$OUTL" | tr '\n' ',')
+echo "logo item_display counts: $LCOUNTS"
+check "[ \"\$LCOUNTS\" = 'Test failed,Test passed. Count: 1,Test passed. Count: 1,Test failed,' ]" "logos: a placed logo is one item display (the one with a missing picture shows nothing), still one after edits, none after /logo remove"
+check "grep -q 'nothere.png is not there' '$LOG'" "logos: a placed logo whose picture is missing is reported"
+check "grep -q 'now .*8.* blocks wide' '$OUTL' && grep -q 'now faces .*north' '$OUTL' && grep -q 'blocks .*up' '$OUTL'" "/logo size, rotate and nudge answer"
+check "grep -q 'phuwmc:logo/sumo' '$OUTL'" "logos: the display shows the item model phuwmc:logo/sumo"
+check "grep -qE '\[8\.0f, 8\.0f, 8\.0f\]' '$OUTL'" "logos: 8 blocks wide is display scale 8 for a picture wider than it is tall"
+check "grep -q 'must be a number from 0.5 to 64' '$OUTL' && grep -q 'Only players can use this command' '$OUTL' && grep -q 'no logo called' '$OUTL'" "/logo refuses a silly size, placing from the console and an unknown name"
+check "grep -q '^placed: {}' logos-after.yml || ! grep -q 'sumo:' logos-after.yml" "logos: removed logos are gone from logos.yml"
 check "grep -qE 'Modules: ' '$OUT'" "/phuwmc info works"
 check "grep -qE 'holograms.*: (ok|started|stopped|disabled)' '$OUT'" "/phuwmc reload reports every module"
 check "grep -q 'Legacy' '$OUT'" "/motd preview works"

@@ -86,6 +86,8 @@ modules:
   inventories: true
   # Gold pressure plates throw players into the air, with a sound and a trail (launchpads.yml)
   launchpads: true
+  # Big floating pictures, such as game logos over the hub NPCs (/logo, logos.yml)
+  logos: true
   # Nether portals of any closed shape, crying obsidian optional (portals.yml)
   portals: true
   # Random event challenges: one at a time, first to finish wins (challenges.yml)

@@ -15,7 +15,7 @@ public final class BundledConfigs {
             "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml",
             "moderation-gui.yml", "announcements.yml", "challenges.yml", "teams.yml", "ambient-sounds.yml", "locator.yml",
             "hud.yml",
-            "back.yml", "graves.yml", "homes.yml", "portals.yml", "rules.yml", "sleep.yml", "launchpads.yml", "tpa.yml", "death-messages.yml",
+            "back.yml", "graves.yml", "homes.yml", "portals.yml", "rules.yml", "sleep.yml", "launchpads.yml", "logos.yml", "tpa.yml", "death-messages.yml",
             "verification.yml", "menus.yml", "minigames.yml", "inventories.yml", "pillars.yml", "sumo.yml", "buildbattle.yml");
 
     private BundledConfigs() {

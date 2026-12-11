@@ -62,6 +62,7 @@ public final class PHUWMCCore extends JavaPlugin {
      */
     private final Map<String, Module> modules = new LinkedHashMap<>();
     private ResourcePackModule resourcePack;
+    private com.phuwmc.core.logos.LogosModule logos;
     private RankModule ranks;
     private AfkModule afk;
     private NametagModule nametags;
@@ -161,6 +162,7 @@ public final class PHUWMCCore extends JavaPlugin {
         inventories = add(new com.phuwmc.core.inventories.InventoriesModule(this));
         menus = add(new com.phuwmc.core.menus.MenusModule(this));
         add(new com.phuwmc.core.launchpads.LaunchPadsModule(this));
+        logos = add(new com.phuwmc.core.logos.LogosModule(this));
 
         registerCommands();
 
@@ -239,6 +241,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new TabCommand(this, tab));
         commands.add(new MotdCommand(this, motd));
         commands.add(new HologramCommand(this, holograms));
+        commands.add(new com.phuwmc.core.logos.LogoCommand(this, logos));
         commands.addAll(SpawnCommands.all(this, spawn));
         commands.addAll(AfkModule.commands(this, afk));
         commands.add(new ResourcePackCommand(this, resourcePack));
