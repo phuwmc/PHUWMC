@@ -380,9 +380,38 @@ async function where(name) {
     s.selStop = await rcon("minigames stop Duo");
     await sleep(12000);
     s.selArenasEnd = plain(await rcon("minigames arenas"));
+
+    // ---- Sumo: one platform, punches push but never hurt, falling out of the box is out ----
+    await rcon(W + "forceload add 184 -16 215 15");
+    await sleep(1500);
+    await rcon(W + "fill 195 64 -5 205 64 5 minecraft:stone");
+    let ring = "game: sumo\nenabled: false\ncorner1:\n" + P(190.0, 60.0, -10.0).replace(/    /g, "  ") + "corner2:\n" + P(210.0, 80.0, 10.0).replace(/    /g, "  ") + "points:\n  spawn:\n";
+    [[198, 0], [202, 0]].forEach(([x, z], i) => { ring += `    '${i + 1}':\n` + P(x + 0.5, 65.0, z + 0.5).replace(/    /g, "      "); });
+    fs.writeFileSync(SERVER + "/plugins/PHUWMC/minigames/arenas/Ring.yml", ring);
+    await rcon("minigames reload");
+    s.sumoEnable = await rcon("minigames enable Ring");
+    s.sumoList = plain(await rcon("minigames"));
+    ace.chat("/minigames join sumo");
+    await sleep(600);
+    bea.chat("/minigames join sumo");
+    s.sumoStarting = await waitChat("Bea", /The fight starts in/, 20000);
+    s.sumoFight = await waitChat("Bea", /Bare hands only/, 12000);
+    await sleep(800);
+    s.sumoStatus = plain(await rcon("minigames status"));
+    s.sumoWhere = await where("Bea");
+    await rcon("damage Bea 5 minecraft:generic");
+    await rcon("damage Bea 4 minecraft:player_attack by Ace");
+    await sleep(600);
+    s.sumoHealth = await rcon("data get entity Bea Health");
+    s.sumoFall = await rcon("damage Bea 1000 minecraft:out_of_world");
+    s.sumoOut = await waitChat("Ace", /Bea was knocked off by Ace/, 5000);
+    s.sumoWin = await waitChat("Ace", /Ace wins Sumo/, 5000);
+    await sleep(12000);
+    s.sumoStats = plain(await rcon("minigames stats Ace"));
+    s.sumoArenasEnd = plain(await rcon("minigames arenas"));
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
   finish(bots);
 })();
-setTimeout(() => { result.errors.push("timed out"); finish([]); }, 265000);
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 312000);

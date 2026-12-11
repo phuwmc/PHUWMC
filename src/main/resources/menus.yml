@@ -404,6 +404,141 @@ menus:
         material: BARRIER
         name: "<gray>Nobody yet"
 
+  # Sumo: the same pages as Pillars of Fortune.
+  game-sumo:
+    title: "Sumo"
+    glyph: icon_trophy
+    rows: 4
+    module: minigames
+    permission: phuwmc.minigames
+    items:
+      about:
+        slot: 4
+        icon: icon_info
+        material: SLIME_BALL
+        name: "%minigame_sumo_name%"
+        lore:
+          - "<gray>Everyone on one platform."
+          - "<gray>Bare hands only: punches push"
+          - "<gray>but never hurt."
+          - "<gray>Last one standing wins."
+      solo:
+        slot: 13
+        icon: icon_sword
+        material: IRON_SWORD
+        name: "<primary><bold>Free for all <dark_gray>·</dark_gray> <white>10 players"
+        lore:
+          - "<gray>In the lobby <white>%minigame_sumo_waiting%</white><dark_gray>/</dark_gray>%minigame_sumo_max%"
+          - "<gray>Playing now <white>%minigame_sumo_playing%"
+          - "<gray>Starts with <white>%minigame_sumo_min%</white> players"
+          - "<gray>Status <white>%minigame_sumo_status%"
+          - ""
+          - "<highlight>» Click to join"
+        click: ["command minigames join sumo"]
+      arenas:
+        slot: 15
+        icon: icon_world
+        material: FILLED_MAP
+        name: "<primary><bold>Choose an arena"
+        lore: ["<gray>Pick the arena you play in,", "<gray>or watch a game in progress.", "", "<highlight>» Click to see the arenas"]
+        click: ["menu arenas-sumo"]
+      top:
+        slot: 21
+        icon: icon_leaderboard
+        material: GOLD_INGOT
+        name: "<primary><bold>Leaderboards"
+        lore: ["<gray>Most wins <white>%minigame_sumo_top_wins%", "<gray>Most knock-outs <white>%minigame_sumo_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most knock-outs"]
+        click: ["menu sumo-top-wins"]
+        right-click: ["menu sumo-top-kills"]
+      stats:
+        slot: 23
+        icon: icon_stats
+        material: BOOK
+        name: "<primary><bold>Your statistics"
+        lore:
+          - "<gray>Games <white>%minigame_sumo_played%"
+          - "<gray>Wins <white>%minigame_sumo_wins%</white> <dark_gray>·</dark_gray> <gray>Losses <white>%minigame_sumo_losses%"
+          - "<gray>Win rate <white>%minigame_sumo_winrate%"
+          - "<gray>Knock-outs <white>%minigame_sumo_kills%"
+          - "<gray>Best win streak <white>%minigame_sumo_best_streak%"
+          - "<gray>Time played <white>%minigame_sumo_time%"
+
+  # A game's arenas: what a player gets from the game's NPC (/minigames join <game>) when the
+  # game has more than one arena. With one arena they go straight in and never see this.
+  # type: minigame-arenas-<game>. The block's colour is the arena's state (green waiting,
+  # yellow starting, red in game, grey being reset) and its number is the players in it.
+  # Tags: <arena> <details> (state, players, what is needed) <action> (what a click does)
+  # <status> <players> <max> <state>.
+  arenas-sumo:
+    title: "Sumo: choose an arena"
+    glyph: icon_trophy
+    rows: 5
+    module: minigames
+    permission: phuwmc.minigames
+    content:
+      type: minigame-arenas-sumo
+      slots: ["10-16", "19-25"]
+      item:
+        material: LIME_CONCRETE
+        name: "<white><bold><arena>"
+        lore:
+          - "<details>"
+          - ""
+          - "<action>"
+        click: ["command minigames join sumo <arena>"]
+        right-click: ["command minigames queue sumo <arena>"]
+      empty:
+        material: BARRIER
+        name: "<gray>No arena is ready"
+        lore: ["<gray>Check back soon."]
+    items:
+      quick:
+        slot: 40
+        icon: icon_teleport
+        material: ENDER_PEARL
+        glow: true
+        name: "<accent><bold>Quick join"
+        lore: ["<gray>Puts you in the fullest arena", "<gray>that is still waiting.", "", "<highlight>» Click to join"]
+        click: ["command minigames quickjoin sumo"]
+      games:
+        slot: 36
+        icon: icon_arrow_left
+        material: ARROW
+        name: "<white>Back to Sumo"
+        click: ["menu game-sumo"]
+
+  # A game's leaderboards. type: minigame-top-wins-<game> or minigame-top-kills-<game>.
+  # List tags: <place>, <name>, <value>. The entry is the player's head.
+  sumo-top-wins:
+    title: "Sumo: most wins"
+    glyph: icon_leaderboard
+    rows: 4
+    module: minigames
+    content:
+      type: minigame-top-wins-sumo
+      slots: ["11-15", "20-24"]
+      item:
+        name: "<accent>#<place></accent> <white><name>"
+        lore: ["<gray>Wins <white><value>"]
+      empty:
+        material: BARRIER
+        name: "<gray>Nobody yet"
+        lore: ["<gray>Win a match to be first."]
+  sumo-top-kills:
+    title: "Sumo: most knock-outs"
+    glyph: icon_leaderboard
+    rows: 4
+    module: minigames
+    content:
+      type: minigame-top-kills-sumo
+      slots: ["11-15", "20-24"]
+      item:
+        name: "<accent>#<place></accent> <white><name>"
+        lore: ["<gray>Knock-outs <white><value>"]
+      empty:
+        material: BARRIER
+        name: "<gray>Nobody yet"
+
   # Staff: /spectate opens this list of the matches being played (it is also in /mod). Clicking
   # one watches it unseen (vanished, flying); /leave stops.
   # Tags: <arena> <game> <state> <alive> <players> <time> <names>.

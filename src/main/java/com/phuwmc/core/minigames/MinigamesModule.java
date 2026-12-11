@@ -95,8 +95,18 @@ public final class MinigamesModule extends Module implements Listener {
             ConfigurationSection section = user != null ? user : bundled;
             if (section != null) {
                 int next = 0;
-                for (String id : section.getKeys(false)) {
-                    ConfigurationSection g = section.getConfigurationSection(id);
+                // A game added by a newer version isn't in an older minigames.yml yet: it is shown
+                // with its built-in settings until the owner adds their own section for it.
+                List<String> ids = new ArrayList<>(section.getKeys(false));
+                if (bundled != null && section != bundled) {
+                    for (String id : bundled.getKeys(false)) {
+                        if (!section.contains(id)) {
+                            ids.add(id);
+                        }
+                    }
+                }
+                for (String id : ids) {
+                    ConfigurationSection g = section.contains(id) ? section.getConfigurationSection(id) : bundled.getConfigurationSection(id);
                     if (g == null) {
                         c.warn("games." + id + " should be a section with name, icon and description.");
                         continue;
@@ -185,6 +195,7 @@ public final class MinigamesModule extends Module implements Listener {
         this.arenas = new ArenaStore(new File(folder, "arenas"));
         this.sessions = new Sessions(new File(plugin.getDataFolder(), "data/minigames/sessions"), plugin.getLogger());
         registry.register(new PillarsGame());
+        registry.register(new com.phuwmc.core.minigames.sumo.SumoGame());
         this.runtime = new Runtime(this, plugin);
     }
 

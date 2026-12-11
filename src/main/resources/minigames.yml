@@ -7,7 +7,11 @@
 # Players join with /minigames join <game> (an NPC can run that command), wait in the lobby,
 # play in a free arena and come back to the hub. What a player had before a game is saved to
 # disk and always given back (also after a crash); nothing from a game leaves it.
-# Each game's own rules are in its own file (pillars.yml).
+# Each game's own rules are in its own file (pillars.yml, sumo.yml).
+# A game with several arenas shows the player an arena menu when they join (each arena has
+# its own lobby); with one arena they go straight in. /minigames join <game> <arena> joins a
+# chosen arena, or watches it when a game is being played there; /minigames quickjoin <game>
+# picks the fullest lobby.
 #
 # Set by commands, not in this file:
 #   /minigames sethub                 where players return after a game (default: the server spawn)
@@ -122,3 +126,20 @@ games:
       win: {coins: 25, xp: 100}
       min-seconds: 30
       max-kills-paid: 7
+  # Sumo (sumo.yml): bare hands on one platform. "kill" is a knock-out.
+  sumo:
+    name: "<#ED1C43><bold>Sumo</bold>"
+    icon: icon_challenge
+    material: SLIME_BALL
+    description:
+      - "Everyone on one platform, bare hands only."
+      - "Punches push but never hurt."
+      - "Knock the others off. Last one standing wins."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 3, xp: 10}
+      win: {coins: 25, xp: 100}
+      min-seconds: 10
+      max-kills-paid: 9

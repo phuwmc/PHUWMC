@@ -81,10 +81,23 @@ final class MatchListener implements Listener {
             event.setCancelled(true);
             if (event.getCause() == EntityDamageEvent.DamageCause.VOID && match.state() == MatchState.STARTING) {
                 // Fell out before the start (a broken cage): back to their place.
-                var pillar = match.arena().points("pillar").get(match.places().get(p.getUniqueId()));
-                if (pillar != null && pillar.location() != null) {
-                    m.move(p, pillar.location());
+                Location place = match.startPlace(p.getUniqueId());
+                if (place != null) {
+                    m.move(p, place);
                 }
+            }
+            return;
+        }
+        if (match.harmless() && event.getCause() != EntityDamageEvent.DamageCause.VOID) {
+            // Only a punch from another living player of this match counts, and it takes no health.
+            if (event instanceof EntityDamageByEntityEvent by && by.getDamager() instanceof Player puncher && puncher != p
+                    && rt.matchOf(puncher.getUniqueId()) == match && match.isAlive(puncher.getUniqueId())
+                    && puncher.getInventory().getItemInMainHand().getType().isAir()) {
+                event.setDamage(0.0);
+                rt.hit(p, puncher);
+                match.hit(p, puncher);
+            } else {
+                event.setCancelled(true);
             }
             return;
         }
@@ -106,6 +119,7 @@ final class MatchListener implements Listener {
                 }
                 if (attacker != p) {
                     rt.hit(p, attacker);
+                    match.hit(p, attacker);
                 }
             }
         }
@@ -145,9 +159,9 @@ final class MatchListener implements Listener {
         if (match.state() == MatchState.RUNNING) {
             match.eliminate(p, rt.lastAttacker(p), "void");
         } else if (match.state() == MatchState.STARTING) {
-            var pillar = a.points("pillar").get(match.places().get(p.getUniqueId()));
-            if (pillar != null && pillar.location() != null) {
-                m.move(p, pillar.location());
+            Location place = match.startPlace(p.getUniqueId());
+            if (place != null) {
+                m.move(p, place);
             }
         }
     }
@@ -230,7 +244,7 @@ final class MatchListener implements Listener {
     public void onFood(FoodLevelChangeEvent event) {
         if (event.getEntity() instanceof Player p) {
             Match match = rt.matchOf(p.getUniqueId());
-            if (rt.lobbyOf(p.getUniqueId()) != null || match != null && match.state() != MatchState.RUNNING) {
+            if (rt.lobbyOf(p.getUniqueId()) != null || match != null && (match.state() != MatchState.RUNNING || match.harmless())) {
                 event.setCancelled(true);
             }
         }

@@ -64,6 +64,13 @@ public final class PillarsMatch extends Match {
     }
 
     @Override
+    public Location startPlace(UUID id) {
+        Integer place = places().get(id);
+        Pos pillar = place == null ? null : arena.points("pillar").get(place);
+        return pillar == null ? null : pillar.location();
+    }
+
+    @Override
     protected void prepare(Player p, int place) {
         Pos pillar = arena.points("pillar").get(place);
         Pos cage = arena.points("cage").getOrDefault(place, pillar);

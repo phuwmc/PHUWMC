@@ -875,6 +875,18 @@ minigames:
   reward:
     style: success
     text: "Match rewards: <white>+<coins></white> coins, <white>+<xp></white> XP."
+  sumo:
+    starting: "<gray>Arena <white><arena></white>, <white><players></white> players. The fight starts in <white><seconds></white> seconds."
+    started: "<green><bold>FIGHT!</bold></green> <gray>Bare hands only. Push everyone else off the platform."
+    sudden-death: "<red><bold>Sudden death!</bold></red> <gray>Every punch now pushes harder."
+    out-knocked: "<gray>☠ <white><player></white> was knocked off by <red><killer></red>. <dark_gray>(<white><left></white> left)"
+    out-fell: "<gray>☠ <white><player></white> fell off. <dark_gray>(<white><left></white> left)"
+    out-left: "<gray>☠ <white><player></white> left the game. <dark_gray>(<white><left></white> left)"
+    out-time: "<gray>☠ <white><player></white> was too far from the middle. <dark_gray>(<white><left></white> left)"
+    you-are-out: "<gray>You're out. You can fly around and watch, or use <white>/leave</white> to go back."
+    winner: "<gold><bold>★ <player> wins Sumo!</bold></gold> <gray>(<white><kills></white> knock-outs, arena <arena>)"
+    draw: "<gray>The game is over. Nobody won this time."
+    time-up: "<gray>Time is up! Closest to the middle wins."
   pillars:
     starting: "<gray>Arena <white><arena></white>, <white><players></white> players. The cages open in <white><seconds></white> seconds."
     started: "<green><bold>GO!</bold></green> <gray>Everyone gets a random item every <white><seconds></white> seconds. Last one standing wins."

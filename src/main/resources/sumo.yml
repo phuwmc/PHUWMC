@@ -1,0 +1,58 @@
+# ==============================================================
+#  PHUWMC Core - Sumo
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Sumo: 2 to 10 players on one platform, bare hands only. A punch pushes but never hurts.
+# Whoever falls below the arena's box (or leaves it sideways) is out; the last one standing
+# wins. One round, and it is quick.
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena sumo <name>
+#   /minigames setarena <name> 1 and 2     two opposite corners of a box around the platform.
+#                                           The BOTTOM of the box is the "out" height: put it
+#                                           a few blocks under the platform.
+#   /minigames setpoint <name> spawn <n>   where player n starts (2 to 10 of them, in a ring
+#                                           facing the middle; the arena holds as many players
+#                                           as it has spawns)
+#   /minigames validate <name>, /minigames enable <name>
+# Who is on the podium afterwards, the rewards, the minimum players and the menu entry are in
+# minigames.yml (games: sumo, and results:), the same as for every game.
+
+# Seconds everyone is held in place on the platform before the fight starts.
+start-countdown-seconds: 3
+
+# The longest a round lasts. When time is up, the player standing closest to the middle of
+# the platform wins.
+max-seconds: 180
+
+# How far a punch pushes: 1.0 is Minecraft's own knockback, 1.5 is half as far again.
+knockback:
+  horizontal: 1.0
+  vertical: 1.0
+
+# So a round never drags on: after this many seconds of fighting every punch pushes harder,
+# a step more every few seconds, up to max times the normal push. after-seconds: 0 = never.
+sudden-death:
+  after-seconds: 90
+  every-seconds: 15
+  step: 0.25
+  max: 3.0
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_arena% %mg_alive% %mg_players% %mg_out% %mg_kills% (your knock-outs) %mg_time%
+# %mg_time_left% %mg_knockback% %mg_state%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#ED1C43><bold>Sumo"
+    - "<gray>Arena <white>%mg_arena%"
+    - ""
+    - "<gray>Standing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
+    - "<gray>Your knock-outs <white>%mg_kills%"
+    - ""
+    - "<gray>Time left <white>%mg_time_left%"
+    - "<gray>Knockback <white>%mg_knockback%"
+    - ""
+    - "<muted>%mg_state%"

@@ -203,7 +203,7 @@ cat death-bot.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::Pillars of Fortune: a whole match (pillars-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 290 node "$ROOT/.github/scripts/pillars-bot.js" "$SERVER/pillars-bot.json" "$SERVER" || echo "pillars bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 340 node "$ROOT/.github/scripts/pillars-bot.js" "$SERVER/pillars-bot.json" "$SERVER" || echo "pillars bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -719,6 +719,17 @@ check(ps.get("selSpectating") is True and ps.get("selCyMode") == "spectator" and
       + str(ps.get("selCyItems")) + " " + str(ps.get("selCyModeAfter")))
 check(ps.get("selUnknown") is True and "Stopped the match in Duo" in (ps.get("selStop") or "") and "Duo (pillars, pofarena) ready" in (ps.get("selArenasEnd") or ""),
       "arena select: an arena that isn't the game's is refused; the chosen arena is restored after its match")
+print("sumo:", {k: v for k, v in ps.items() if k.startswith("sumo")})
+sw = ps.get("sumoWhere") or {"x": 0, "y": 0, "z": 0}
+check("Ring is now open for matches" in (ps.get("sumoEnable") or "") and "Sumo (sumo) 1 arena(s) ready" in (ps.get("sumoList") or ""),
+      "sumo: the game is listed and an arena with a platform and two spawns opens")
+check(ps.get("sumoStarting") is True and ps.get("sumoFight") is True and "Ring (sumo) " in (ps.get("sumoStatus") or "") and "2 alive of 2" in (ps.get("sumoStatus") or "")
+      and 190 <= sw["x"] <= 211 and 64 <= sw["y"] <= 67,
+      "sumo: two players are put on the platform, held for the countdown, then the fight starts: " + str(sw))
+check("20.0f" in (ps.get("sumoHealth") or ""), "sumo: nothing takes health away (other damage ignored, a punch does none): " + str(ps.get("sumoHealth")))
+check(ps.get("sumoOut") is True and ps.get("sumoWin") is True, "sumo: falling out of the arena's box is out, the last puncher gets the knock-out, the last one standing wins")
+check("Ring (sumo, pofarena) ready" in (ps.get("sumoArenasEnd") or "") and "Sumo" in (ps.get("sumoStats") or ""),
+      "sumo: the arena is free again afterwards and the game has its own statistics: " + (ps.get("sumoStats") or "")[:200])
 iv = dm.get("inventories") or {}
 print("inventories:", iv)
 check(iv.get("home1") == "stickx5|4" and iv.get("arena1") == "|0", "inventories: going to a world in another group leaves items and XP behind (empty start there)")

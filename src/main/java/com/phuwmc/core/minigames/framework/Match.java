@@ -354,4 +354,22 @@ public abstract class Match {
     public boolean canBeHurt() {
         return state == MatchState.RUNNING;
     }
+
+    /**
+     * A game where nothing takes health away (Sumo): a bare-handed punch from another living
+     * player still pushes, every other kind of damage is ignored, and nobody gets hungry.
+     * Falling out of the arena's box is still how a player goes out.
+     */
+    public boolean harmless() {
+        return false;
+    }
+
+    /** Where a player is put back if they leave the arena before the start; null = left where they are. */
+    public Location startPlace(UUID id) {
+        return null;
+    }
+
+    /** One living player hit another (the hit counts). For a game that changes what a hit does. */
+    public void hit(Player victim, Player attacker) {
+    }
 }
