@@ -753,7 +753,7 @@ check(ps.get("bbTimeUp") is True and "2" in (ps.get("bbModeTour") or "").split("
 check(ps.get("bbOwn") is True and ps.get("bbRated") is True and ps.get("bbWasBy") is True and ps.get("bbRated2") is True,
       "build battle: you can't rate your own build, a rating is confirmed, and the builder is named when the plot's time is up")
 check(ps.get("bbPlace") is True and ps.get("bbWin") is True, "build battle: the best average rating wins (5.0 against 1.0)")
-check("diamond" in (ps.get("bbItemsAfter") or "") and "terracotta" not in (ps.get("bbItemsAfter") or "") and "0" in (ps.get("bbModeAfter") or "").split("data:")[-1],
+check("Found 3 matching" in (ps.get("bbItemsAfter") or "").split(" / ")[0] and "Found" not in (ps.get("bbItemsAfter") or "").split(" / ")[-1] and "0" in (ps.get("bbModeAfter") or "").split("data:")[-1],
       "build battle: afterwards the player has what they had before and nothing from the game: " + str(ps.get("bbItemsAfter"))[:160])
 check("Plots (buildbattle, pofarena) ready" in (ps.get("bbArenasEnd") or "") and "Build Battle" in (ps.get("bbStats") or ""),
       "build battle: the arena is free again afterwards and the game has its own statistics: " + (ps.get("bbStats") or "")[:200])

@@ -464,7 +464,7 @@ async function where(name) {
     s.bbWin = await waitChat("Bea", /Ace wins Build Battle/, 5000);
     await sleep(14000);
     s.bbModeAfter = await rcon("data get entity Ace playerGameType");
-    s.bbItemsAfter = await rcon("data get entity Ace Inventory");
+    s.bbItemsAfter = (await rcon("clear Ace minecraft:diamond 0")) + " / " + (await rcon("clear Ace #minecraft:terracotta 0"));
     s.bbStats = plain(await rcon("minigames stats Ace"));
     s.bbArenasEnd = plain(await rcon("minigames arenas"));
   } catch (e) {
