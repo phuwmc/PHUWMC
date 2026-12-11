@@ -132,11 +132,6 @@ public final class LogosModule extends Module implements Listener {
         active = false;
     }
 
-    /** Reads logos.yml and the pictures again. Used by /logo reload too. */
-    public ReloadResult reload() {
-        return isEnabled() ? load(true) : ReloadResult.FAILED;
-    }
-
     private ReloadResult load(boolean resend) {
         YamlConfiguration user;
         try {
