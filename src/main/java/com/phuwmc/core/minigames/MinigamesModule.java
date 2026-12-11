@@ -340,7 +340,9 @@ public final class MinigamesModule extends Module implements Listener {
     private void registerPlaceholders() {
         // For the player's own lobby or match: scoreboards and messages.
         for (String key : List.of("game", "arena", "state", "alive", "players", "out", "kills", "time", "waiting", "max", "min",
-                "needed", "countdown", "next_item", "round", "event", "spectators")) {
+                "needed", "countdown", "next_item", "round", "event", "spectators",
+                // Sumo's own: the time left in the round and how hard punches push now.
+                "time_left", "knockback")) {
             plugin.placeholders().register("mg_" + key, p -> p == null ? "" : runtime.value(p, key));
         }
         // A player's numbers across every game, for their profile.

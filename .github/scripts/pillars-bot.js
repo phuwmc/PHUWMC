@@ -392,6 +392,7 @@ async function where(name) {
     await rcon("minigames reload");
     s.sumoEnable = await rcon("minigames enable Ring");
     s.sumoList = plain(await rcon("minigames"));
+    board(bea);
     ace.chat("/minigames join sumo");
     await sleep(600);
     bea.chat("/minigames join sumo");
@@ -400,6 +401,7 @@ async function where(name) {
     await sleep(800);
     s.sumoStatus = plain(await rcon("minigames status"));
     s.sumoWhere = await where("Bea");
+    s.sumoBoardText = board(bea);
     await rcon("damage Bea 5 minecraft:generic");
     await rcon("damage Bea 4 minecraft:player_attack by Ace");
     await sleep(600);
