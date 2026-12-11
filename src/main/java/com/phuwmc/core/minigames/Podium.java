@@ -94,6 +94,8 @@ final class Podium implements Listener {
     /** game -> the figures standing now */
     private final Map<String, List<UUID>> standing = new HashMap<>();
     private final Map<String, BukkitTask> removals = new HashMap<>();
+    /** game -> the chunks its figures stand in, held loaded while they stand. */
+    private final Map<String, List<org.bukkit.Chunk>> held = new HashMap<>();
 
     Podium(PHUWMCCore plugin, MinigamesModule m) {
         this.plugin = plugin;
@@ -143,6 +145,12 @@ final class Podium implements Listener {
             PlayerProfile profile = match.profile(id);
             int index = place - 1;
             try {
+                // The figures are placed while the players are still in the arena, so nothing keeps
+                // the pedestals' chunks loaded. A figure isn't saved with its chunk: one whose chunk
+                // unloads is gone for good (a pedestal across a chunk border from the arrival spot).
+                org.bukkit.Chunk chunk = at.getChunk();
+                chunk.addPluginChunkTicket(plugin);
+                held.computeIfAbsent(game, k -> new ArrayList<>()).add(chunk);
                 removeLeftovers(at);
                 Mannequin figure = at.getWorld().spawn(at, Mannequin.class, e -> {
                     e.addScoreboardTag(TAG);
@@ -167,6 +175,7 @@ final class Podium implements Listener {
             }
         }
         if (spawned.isEmpty()) {
+            release(game);
             return;
         }
         standing.put(game, spawned);
@@ -190,12 +199,31 @@ final class Podium implements Listener {
         }
         List<UUID> ids = standing.remove(game);
         if (ids == null) {
+            release(game);
             return;
         }
         for (UUID id : ids) {
             Entity e = plugin.getServer().getEntity(id);
             if (e != null) {
                 e.remove();
+            }
+        }
+        release(game);
+    }
+
+    /** Lets the pedestals' chunks unload again. */
+    private void release(String game) {
+        List<org.bukkit.Chunk> chunks = held.remove(game);
+        if (chunks == null) {
+            return;
+        }
+        for (org.bukkit.Chunk c : chunks) {
+            boolean other = false;
+            for (List<org.bukkit.Chunk> list : held.values()) {
+                other |= list.contains(c);
+            }
+            if (!other) {
+                c.removePluginChunkTicket(plugin);
             }
         }
     }
