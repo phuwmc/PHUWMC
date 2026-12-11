@@ -825,6 +825,15 @@ minigames:
   already-in:
     style: error
     text: "You are already in a game. Use <white>/leave</white> first."
+  arena-unavailable:
+    style: error
+    text: "The arena <white><arena></white> can't be played in right now. Choose another one."
+  arena-resetting:
+    style: info
+    text: "<white><arena></white> is being put back after its last game. Try again in a few seconds."
+  spectating:
+    style: info
+    text: "You are watching the game in <white><arena></white>. <white>/leave</white> takes you back."
   not-in:
     style: error
     text: "You are not in a game."

@@ -501,6 +501,14 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         } else {
             String material = row != null && row.material() != null ? row.material() : item.material();
             stack = Items.item(Items.material(material, Material.PAPER), name, lore, g, tags);
+            // A list may show a number on the item (an arena's players).
+            if (row != null && row.vars().containsKey("amount")) {
+                try {
+                    stack.setAmount(Math.max(1, Math.min(64, Integer.parseInt(row.vars().get("amount")))));
+                } catch (NumberFormatException ignored) {
+                    // one item
+                }
+            }
         }
         String icon = row != null && row.icon() != null ? row.icon() : item.icon();
         var pack = plugin.resourcePack();
@@ -736,6 +744,52 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                     out.add(new Row(known == null ? null : known.uuid(), top.name(), null, null,
                             vars("place", String.valueOf(place), "name", Text.escape(top.name()), "value", number(top.value())),
                             Map.of("name", top.name(), "place", String.valueOf(place)), null));
+                }
+            }
+            return out;
+        }
+        if (type.startsWith("minigame-arenas-")) {
+            // minigame-arenas-pillars: that game's arenas, each showing what a click does right now.
+            String game = type.substring("minigame-arenas-".length());
+            var mg = plugin.minigames();
+            if (mg != null && mg.isEnabled()) {
+                for (String[] a : mg.arenaStates(game)) {
+                    String state = a[1];
+                    int players = Integer.parseInt(a[2]);
+                    long secs = Long.parseLong(a[4]);
+                    String clock = String.format("%d:%02d", Math.max(0, secs) / 60, Math.max(0, secs) % 60);
+                    String status = switch (state) {
+                        case "waiting" -> "<success>Waiting for players";
+                        case "starting" -> "<accent>Starting in " + clock;
+                        case "full" -> "<accent>Full" + (secs >= 0 ? ", starting in " + clock : "");
+                        case "playing" -> "<error>In game, " + clock + " played";
+                        default -> "<muted>Resetting the arena";
+                    };
+                    String count = state.equals("playing") ? "<gray>Alive <white>" + players + "</white><dark_gray>/</dark_gray>" + a[3]
+                            : state.equals("resetting") ? "" : "<gray>Players <white>" + players + "</white><dark_gray>/</dark_gray>" + a[3];
+                    String note = switch (state) {
+                        case "waiting" -> a[5].equals("0") ? "" : "<gray>" + a[5] + " more needed to start";
+                        case "playing" -> a[5].equals("0") ? "" : "<gray>" + a[5] + " waiting for the next game";
+                        case "resetting" -> "<gray>Ready in a few seconds";
+                        default -> "";
+                    };
+                    String action = switch (state) {
+                        case "waiting", "starting" -> "<highlight>» Click to join";
+                        case "full" -> "<muted>This arena is full";
+                        case "playing" -> "<highlight>» Click to spectate\n<muted>Right-click: wait for the next game";
+                        default -> "<muted>Not joinable yet";
+                    };
+                    String material = switch (state) {
+                        case "waiting" -> "LIME_CONCRETE";
+                        case "starting", "full" -> "YELLOW_CONCRETE";
+                        case "playing" -> "RED_CONCRETE";
+                        default -> "GRAY_CONCRETE";
+                    };
+                    out.add(new Row(null, null, material, null,
+                            vars("arena", Text.escape(a[0]), "status", status, "action", action,
+                                    "details", status + (count.isEmpty() ? "" : "\n" + count) + (note.isEmpty() ? "" : "\n" + note),
+                                    "state", state, "players", a[2], "max", a[3], "amount", String.valueOf(players)),
+                            Map.of("arena", a[0], "game", game), null));
                 }
             }
             return out;

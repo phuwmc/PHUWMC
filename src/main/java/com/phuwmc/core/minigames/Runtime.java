@@ -38,22 +38,26 @@ import java.util.UUID;
  */
 final class Runtime {
 
-    /** A game's waiting lobby: who is waiting, and the countdown once there are enough. */
+    /** An arena's waiting lobby: who is waiting for a match in it, and the countdown once there are enough. */
     static final class Lobby {
         final String game;
+        /** The arena this lobby's match will be played in. */
+        final String arena;
         final Set<UUID> players = new LinkedHashSet<>();
         /** Seconds left, or -1 while there aren't enough players. */
         int countdown = -1;
         /** True while the only thing missing is a free arena. */
         boolean waitingForArena;
 
-        Lobby(String game) {
+        Lobby(String game, String arena) {
             this.game = game;
+            this.arena = arena;
         }
     }
 
     private final MinigamesModule m;
     private final PHUWMCCore plugin;
+    /** arena name (lower case) -> the lobby of players waiting to play in it. */
     private final Map<String, Lobby> lobbies = new LinkedHashMap<>();
     /** arena name (lower case) -> its match, from the start until the arena is restored. */
     private final Map<String, Match> matches = new LinkedHashMap<>();
@@ -81,8 +85,30 @@ final class Runtime {
         return inMatch.get(id);
     }
 
+    /** The fullest waiting lobby of a game (each arena has its own), or null when nobody waits. */
     Lobby lobby(String game) {
-        return lobbies.get(game.toLowerCase(Locale.ROOT));
+        Lobby best = null;
+        for (Lobby l : lobbies.values()) {
+            if (l.game.equalsIgnoreCase(game) && !l.players.isEmpty() && (best == null || l.players.size() > best.players.size())) {
+                best = l;
+            }
+        }
+        return best;
+    }
+
+    Lobby lobbyIn(Arena a) {
+        return lobbies.get(a.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** Every lobby with someone in it. */
+    List<Lobby> lobbies() {
+        List<Lobby> out = new ArrayList<>();
+        for (Lobby l : lobbies.values()) {
+            if (!l.players.isEmpty()) {
+                out.add(l);
+            }
+        }
+        return out;
     }
 
     Match matchIn(Arena a) {
@@ -98,8 +124,79 @@ final class Runtime {
     }
 
     int waiting(String game) {
-        Lobby l = lobby(game);
-        return l == null ? 0 : l.players.size();
+        int n = 0;
+        for (Lobby l : lobbies.values()) {
+            if (l.game.equalsIgnoreCase(game)) {
+                n += l.players.size();
+            }
+        }
+        return n;
+    }
+
+    /** How many players a match in this arena holds. */
+    private int capacity(Arena a, GameType type) {
+        return a.capacity(type.requirements(), type.maxPlayers());
+    }
+
+    private List<Arena> readyArenas(String game) {
+        List<Arena> out = new ArrayList<>();
+        for (Arena a : m.arenas().of(game)) {
+            if (ready(a)) {
+                out.add(a);
+            }
+        }
+        return out;
+    }
+
+    /** Quick join: the fullest lobby with a free place whose arena is free; else one whose arena is still in use. */
+    private Arena pick(GameType type) {
+        Arena best = null;
+        int bestScore = -1;
+        for (Arena a : readyArenas(type.id())) {
+            Lobby l = lobbyIn(a);
+            int n = l == null ? 0 : l.players.size();
+            if (n >= capacity(a, type)) {
+                continue;
+            }
+            int score = (busy(a) ? 0 : 1000) + n;
+            if (score > bestScore) {
+                best = a;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * For the arena menu: every arena of a game that can be played in, as name, state
+     * (waiting, starting, full, playing, resetting), players, most players, seconds (the
+     * countdown, or the time played) and how many more players are needed.
+     */
+    List<String[]> arenaStates(String game) {
+        List<String[]> out = new ArrayList<>();
+        GameType type = m.registry().get(game);
+        GameInfo info = m.settings().games().get(game.toLowerCase(Locale.ROOT));
+        if (type == null) {
+            return out;
+        }
+        int min = info == null ? type.defaultMinPlayers() : info.minPlayers();
+        for (Arena a : readyArenas(type.id())) {
+            int cap = capacity(a, type);
+            Match match = matchIn(a);
+            Lobby l = lobbyIn(a);
+            int queued = l == null ? 0 : l.players.size();
+            if (match != null && (match.state() == MatchState.STARTING || match.state() == MatchState.RUNNING)) {
+                out.add(new String[]{a.name(), "playing", String.valueOf(match.alive().size()), String.valueOf(match.names().size()),
+                        String.valueOf(match.playedMs() / 1000), String.valueOf(queued)});
+            } else if (busy(a)) {
+                out.add(new String[]{a.name(), "resetting", "0", String.valueOf(cap), "0", String.valueOf(queued)});
+            } else {
+                String state = queued >= cap ? "full" : l != null && l.countdown >= 0 ? "starting" : "waiting";
+                out.add(new String[]{a.name(), state, String.valueOf(queued), String.valueOf(cap),
+                        String.valueOf(l == null ? -1 : l.countdown), String.valueOf(Math.max(0, min - queued))});
+            }
+        }
+        return out;
     }
 
     /** Everyone in this game right now: waiting in its lobby, playing, or out but still watching their match. null = every game. */
@@ -144,7 +241,11 @@ final class Runtime {
                 case "game" -> info == null ? lobby.game : info.name();
                 case "state" -> lobby.waitingForArena ? "Waiting for an arena" : lobby.countdown >= 0 ? "Starting" : "Waiting for players";
                 case "waiting", "players" -> String.valueOf(lobby.players.size());
-                case "max" -> String.valueOf(type.maxPlayers());
+                case "arena" -> lobby.arena;
+                case "max" -> {
+                    Arena a = m.arenas().get(lobby.arena);
+                    yield String.valueOf(a == null ? type.maxPlayers() : capacity(a, type));
+                }
                 case "min" -> String.valueOf(min);
                 case "needed" -> String.valueOf(Math.max(0, min - lobby.players.size()));
                 case "countdown" -> lobby.countdown >= 0 ? lobby.countdown + "s" : "-";
@@ -276,27 +377,6 @@ final class Runtime {
         return a.enabled() && m.problemsOf(a).isEmpty() && snapshotFile(a).isFile();
     }
 
-    private Arena freeArena(String game, int players) {
-        Arena best = null;
-        GameType type = m.registry().get(game);
-        for (Arena a : m.arenas().of(game)) {
-            if (!ready(a) || busy(a)) {
-                continue;
-            }
-            int cap = a.capacity(type.requirements(), type.maxPlayers());
-            // The smallest arena that still fits everyone; else the biggest there is.
-            if (best == null) {
-                best = a;
-                continue;
-            }
-            int bestCap = best.capacity(type.requirements(), type.maxPlayers());
-            if (cap >= players && (bestCap < players || cap < bestCap) || bestCap < players && cap > bestCap) {
-                best = a;
-            }
-        }
-        return best;
-    }
-
     boolean anyReady(String game) {
         for (Arena a : m.arenas().of(game)) {
             if (ready(a)) {
@@ -340,8 +420,21 @@ final class Runtime {
 
     // ---- Joining and leaving --------------------------------------------------------------------
 
-    /** Puts a player in a game's waiting lobby. Returns false (and tells them why) when they can't join. */
+    /** Joins a game the way an NPC or the games menu does: see {@link #join(Player, String, String, boolean, boolean)}. */
     boolean join(Player p, String gameId) {
+        return join(p, gameId, null, false, false);
+    }
+
+    /**
+     * Puts a player in the waiting lobby of one of a game's arenas. Returns false (and tells
+     * them why) when they can't join.
+     *
+     * @param arenaName the arena they chose, or null: with one arena they go straight in, with
+     *                  several they get the arena menu (or, with {@code quick}, the best one)
+     * @param quick     no menu: the fullest lobby that still has a place
+     * @param queue     for a chosen arena with a game in progress: wait for its next game rather than watch this one
+     */
+    boolean join(Player p, String gameId, String arenaName, boolean quick, boolean queue) {
         GameInfo info = m.settings().games().get(gameId.toLowerCase(Locale.ROOT));
         GameType type = m.registry().get(gameId);
         if (info == null && type == null) {
@@ -360,12 +453,42 @@ final class Runtime {
             plugin.messages().send(p, "minigames.already-in");
             return false;
         }
-        if (!anyReady(type.id())) {
+        List<Arena> ready = readyArenas(type.id());
+        if (ready.isEmpty()) {
             plugin.messages().send(p, "minigames.no-arena", Placeholder.parsed("game", info.name()));
             return false;
         }
-        Lobby lobby = lobbies.computeIfAbsent(type.id(), Lobby::new);
-        if (lobby.players.size() >= type.maxPlayers()) {
+        Arena arena;
+        if (arenaName == null) {
+            // Several arenas: the player chooses. One arena (or no menus on this server): straight in.
+            if (!quick && ready.size() > 1 && plugin.menus() != null && plugin.menus().isEnabled()
+                    && plugin.menus().open(p, "arenas-" + type.id())) {
+                return true;
+            }
+            arena = pick(type);
+            if (arena == null) {
+                plugin.messages().send(p, "minigames.full", Placeholder.parsed("game", info.name()));
+                return false;
+            }
+        } else {
+            arena = m.arenas().get(arenaName);
+            if (arena == null || !type.id().equalsIgnoreCase(arena.game()) || !ready(arena)) {
+                plugin.messages().send(p, "minigames.arena-unavailable", Placeholder.unparsed("arena", arenaName),
+                        Placeholder.parsed("game", info.name()));
+                return false;
+            }
+            Match running = matchIn(arena);
+            if (!queue && running != null && (running.state() == MatchState.STARTING || running.state() == MatchState.RUNNING)) {
+                return spectate(p, running);
+            }
+            if (!queue && busy(arena)) {
+                plugin.messages().send(p, "minigames.arena-resetting", Placeholder.unparsed("arena", arena.name()));
+                return false;
+            }
+        }
+        int capacity = capacity(arena, type);
+        Lobby lobby = lobbies.computeIfAbsent(arena.name().toLowerCase(Locale.ROOT), k -> new Lobby(type.id(), arena.name()));
+        if (lobby.players.size() >= capacity) {
             plugin.messages().send(p, "minigames.full", Placeholder.parsed("game", info.name()));
             return false;
         }
@@ -400,10 +523,37 @@ final class Runtime {
             if (other != null) {
                 plugin.messages().send(other, "minigames.joined", Placeholder.unparsed("player", p.getName()),
                         Placeholder.parsed("game", info.name()), Placeholder.unparsed("count", String.valueOf(lobby.players.size())),
-                        Placeholder.unparsed("max", String.valueOf(type.maxPlayers())),
+                        Placeholder.unparsed("max", String.valueOf(capacity)),
+                        Placeholder.unparsed("arena", arena.name()),
                         Placeholder.unparsed("min", String.valueOf(info.minPlayers())));
             }
         }
+        return true;
+    }
+
+    /**
+     * A player watches a match they are not part of (from the arena menu): a spectator like
+     * the players who are out, seen by other spectators, unseen by the living, with no
+     * statistics or rewards. /leave gives back what they had and takes them to the hub.
+     */
+    boolean spectate(Player p, Match match) {
+        if (inLobby.containsKey(p.getUniqueId()) || inMatch.containsKey(p.getUniqueId()) || watching.containsKey(p.getUniqueId())) {
+            plugin.messages().send(p, "minigames.already-in");
+            return false;
+        }
+        if (match.state() != MatchState.STARTING && match.state() != MatchState.RUNNING) {
+            plugin.messages().send(p, "minigames.arena-resetting", Placeholder.unparsed("arena", match.arena().name()));
+            return false;
+        }
+        if (!m.sessions().begin(p)) {
+            plugin.messages().send(p, "minigames.save-failed");
+            return false;
+        }
+        inMatch.put(p.getUniqueId(), match);
+        m.podium().forget(p.getUniqueId());
+        match.spectate(p);
+        board(p);
+        plugin.messages().send(p, "minigames.spectating", Placeholder.unparsed("arena", match.arena().name()));
         return true;
     }
 
@@ -500,6 +650,28 @@ final class Runtime {
         GameType type = m.registry().get(lobby.game);
         GameInfo info = m.settings().games().get(lobby.game);
         lobby.players.removeIf(id -> Bukkit.getPlayer(id) == null);
+        if (lobby.players.isEmpty()) {
+            lobby.countdown = -1;
+            lobby.waitingForArena = false;
+            return;
+        }
+        Arena arena = m.arenas().get(lobby.arena);
+        if (type == null || arena == null || !ready(arena)) {
+            // The arena was switched off or deleted while they waited: everyone goes back with what they had.
+            for (UUID id : new ArrayList<>(lobby.players)) {
+                Player p = Bukkit.getPlayer(id);
+                lobby.players.remove(id);
+                inLobby.remove(id);
+                if (p != null) {
+                    sendHome(p);
+                    plugin.messages().send(p, "minigames.arena-unavailable", Placeholder.unparsed("arena", lobby.arena),
+                            Placeholder.parsed("game", info == null ? lobby.game : info.name()));
+                }
+            }
+            lobby.countdown = -1;
+            return;
+        }
+        int capacity = capacity(arena, type);
         int n = lobby.players.size();
         int min = info == null ? type.defaultMinPlayers() : info.minPlayers();
         if (n < min) {
@@ -514,7 +686,7 @@ final class Runtime {
             lobby.countdown = m.settings().lobbyCountdown();
             tell(lobby, "minigames.countdown-started", Placeholder.unparsed("seconds", String.valueOf(lobby.countdown)));
         }
-        if (n >= type.maxPlayers() && lobby.countdown > m.settings().fullCountdown()) {
+        if (n >= capacity && lobby.countdown > m.settings().fullCountdown()) {
             lobby.countdown = m.settings().fullCountdown();
             tell(lobby, "minigames.countdown-full", Placeholder.unparsed("seconds", String.valueOf(lobby.countdown)));
         }
@@ -541,8 +713,11 @@ final class Runtime {
     /** The countdown is over: take a free arena and move the lobby's players into a match. */
     void start(Lobby lobby) {
         GameType type = m.registry().get(lobby.game);
-        Arena arena = freeArena(lobby.game, lobby.players.size());
-        if (arena == null) {
+        Arena arena = m.arenas().get(lobby.arena);
+        if (type == null || arena == null || !ready(arena)) {
+            return; // the lobby's own tick sends its players home
+        }
+        if (busy(arena)) {
             if (!lobby.waitingForArena) {
                 lobby.waitingForArena = true;
                 tell(lobby, "minigames.waiting-for-arena");

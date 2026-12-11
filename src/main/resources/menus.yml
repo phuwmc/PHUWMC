@@ -38,7 +38,8 @@
 # A list (content:) fills slots from live data. type is one of:
 #   top-coins, top-levels, top-playtime, top-afk, top-teams, homes, ranks, rules, players, other-players (everyone but you), modules,
 #   team-members (the viewer's team), minigame-top-wins-<game>, minigame-top-kills-<game>,
-#   minigames (every game in minigames.yml), matches (minigame matches being played)
+#   minigames (every game in minigames.yml), matches (minigame matches being played),
+#   minigame-arenas-<game> (a game's arenas, to choose one)
 # Its item is the template for each entry; the tags it can use are listed at each list below.
 #
 # The built-in menus below are kept up to date by the plugin: a menu you don't have here
@@ -299,6 +300,13 @@ menus:
           - ""
           - "<highlight>» Click to join"
         click: ["command minigames join pillars"]
+      arenas:
+        slot: 15
+        icon: icon_world
+        material: FILLED_MAP
+        name: "<primary><bold>Choose an arena"
+        lore: ["<gray>Pick the arena you play in,", "<gray>or watch a game in progress.", "", "<highlight>» Click to see the arenas"]
+        click: ["menu arenas-pillars"]
       top:
         slot: 21
         icon: icon_leaderboard
@@ -319,6 +327,50 @@ menus:
           - "<gray>Kills <white>%minigame_pillars_kills%"
           - "<gray>Best win streak <white>%minigame_pillars_best_streak%"
           - "<gray>Time played <white>%minigame_pillars_time%"
+
+  # A game's arenas: what a player gets from the game's NPC (/minigames join <game>) when the
+  # game has more than one arena. With one arena they go straight in and never see this.
+  # type: minigame-arenas-<game>. The block's colour is the arena's state (green waiting,
+  # yellow starting, red in game, grey being reset) and its number is the players in it.
+  # Tags: <arena> <details> (state, players, what is needed) <action> (what a click does)
+  # <status> <players> <max> <state>.
+  arenas-pillars:
+    title: "Pillars: choose an arena"
+    glyph: icon_trophy
+    rows: 5
+    module: minigames
+    permission: phuwmc.minigames
+    content:
+      type: minigame-arenas-pillars
+      slots: ["10-16", "19-25"]
+      item:
+        material: LIME_CONCRETE
+        name: "<white><bold><arena>"
+        lore:
+          - "<details>"
+          - ""
+          - "<action>"
+        click: ["command minigames join pillars <arena>"]
+        right-click: ["command minigames queue pillars <arena>"]
+      empty:
+        material: BARRIER
+        name: "<gray>No arena is ready"
+        lore: ["<gray>Check back soon."]
+    items:
+      quick:
+        slot: 40
+        icon: icon_teleport
+        material: ENDER_PEARL
+        glow: true
+        name: "<accent><bold>Quick join"
+        lore: ["<gray>Puts you in the fullest arena", "<gray>that is still waiting.", "", "<highlight>» Click to join"]
+        click: ["command minigames quickjoin pillars"]
+      games:
+        slot: 36
+        icon: icon_arrow_left
+        material: ARROW
+        name: "<white>Back to Pillars of Fortune"
+        click: ["menu game-pillars"]
 
   # A game's leaderboards. type: minigame-top-wins-<game> or minigame-top-kills-<game>.
   # List tags: <place>, <name>, <value>. The entry is the player's head.

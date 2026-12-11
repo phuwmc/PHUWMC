@@ -23,10 +23,11 @@ import java.util.TreeMap;
  */
 public final class MenusUpgrade {
 
-    public static final String ID = "menus-6";
+    public static final String ID = "menus-7";
     /** The menus.yml of earlier versions, inside the jar. */
     private static final List<String> OLD = List.of("upgrades/menus-3/menus-1.yml", "upgrades/menus-3/menus-2.yml",
-            "upgrades/menus-3/menus-3.yml", "upgrades/menus-3/menus-4.yml", "upgrades/menus-3/menus-5.yml", "upgrades/menus-3/menus-6.yml");
+            "upgrades/menus-3/menus-3.yml", "upgrades/menus-3/menus-4.yml", "upgrades/menus-3/menus-5.yml", "upgrades/menus-3/menus-6.yml",
+            "upgrades/menus-3/menus-7.yml");
 
     private MenusUpgrade() {
     }

@@ -180,7 +180,7 @@ async function where(name) {
     // ---- Join alone, then leave: nothing starts, and the stick is back ----
     ace.chat("/minigames join pillars");
     ace.boardSeen = [];
-    s.joinedAlone = await waitChat("Ace", /Ace joined .*1\/8/, 5000);
+    s.joinedAlone = await waitChat("Ace", /Ace joined .*1\/3/, 5000);
     await sleep(2500);
     s.itemsInLobby = items(ace);
     s.lobbyBoard = board(ace);
@@ -322,9 +322,67 @@ async function where(name) {
     s.aceToldBack = result.chat.Ace.some((m) => /Back to the lobby/.test(m));
     s.figuresAfterStop = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium]");
     s.arenasEnd = await rcon("minigames arenas");
+
+    // ---- A second arena: the NPC command now opens the arena menu; choose, quick join, spectate ----
+    await rcon(W + "forceload add 80 -32 127 31");
+    await sleep(1500);
+    for (const [x, z] of [[108, 0], [92, 0]]) await rcon(W + `fill ${x} 60 ${z} ${x} 69 ${z} minecraft:stone`);
+    let duo = "game: pillars\nenabled: false\ncorner1:\n" + P(80.0, 40.0, -20.0).replace(/    /g, "  ") + "corner2:\n" + P(120.0, 100.0, 20.0).replace(/    /g, "  ") + "points:\n  pillar:\n";
+    [[108, 0], [92, 0]].forEach(([x, z], i) => { duo += `    '${i + 1}':\n` + P(x + 0.5, 70.0, z + 0.5).replace(/    /g, "      "); });
+    fs.writeFileSync(SERVER + "/plugins/PHUWMC/minigames/arenas/Duo.yml", duo);
+    await rcon("minigames reload");
+    s.enableDuo = await rcon("minigames enable Duo");
+    for (const b of [ace, bea, cy]) { b.chat("/leave"); }
+    await sleep(1500);
+    const plain = (t) => (t || "").replace(/§./g, "");
+    // With two arenas /minigames join pillars doesn't put the player in a lobby: it opens the menu.
+    let arenaMenu = null;
+    ace.once("windowOpen", (w) => { arenaMenu = w; });
+    ace.chat("/minigames join pillars");
+    await sleep(2500);
+    s.selMenuSlots = arenaMenu ? arenaMenu.slots.slice(0, 45).filter((i) => i && /concrete/.test(i.name)).map((i) => i.name).sort() : null;
+    s.selStatusMenu = plain(await rcon("minigames status"));
+    if (ace.currentWindow) ace.closeWindow(ace.currentWindow);
+    await sleep(500);
+    // Each chooses an arena: two lobbies, one per arena.
+    ace.chat("/minigames join pillars Duo");
+    s.selAceJoined = await waitChat("Ace", /Ace joined .*1\/2/, 5000);
+    bea.chat("/minigames join pillars Trio");
+    await sleep(1500);
+    s.selStatusTwo = plain(await rcon("minigames status"));
+    // Quick join goes to the fullest lobby with a free place (Duo), and its countdown starts the match there.
+    bea.chat("/leave");
+    await sleep(1500);
+    bea.chat("/minigames quickjoin pillars");
+    s.selQuick = await waitChat("Bea", /Bea joined .*2\/2/, 5000);
+    const before = result.chat.Bea.filter((m) => /The cages open/.test(m)).length;
+    s.selStarted = false;
+    for (let i = 0; i < 80 && !s.selStarted; i++) {
+      s.selStarted = result.chat.Bea.filter((m) => /The cages open/.test(m)).length > before;
+      if (!s.selStarted) await sleep(250);
+    }
+    s.selStatusMatch = plain(await rcon("minigames status"));
+    // Choosing an arena with a game in progress watches it; /leave gives everything back.
+    await rcon("give Cy minecraft:emerald 1");
+    await sleep(800);
+    cy.chat("/minigames join pillars Duo");
+    s.selSpectating = await waitChat("Cy", /You are watching the game in Duo/, 5000);
+    await sleep(1500);
+    s.selCyMode = cy.game && cy.game.gameMode;
+    s.selStatusWatched = plain(await rcon("minigames status"));
+    cy.chat("/leave");
+    await sleep(1500);
+    s.selCyItems = items(cy);
+    s.selCyModeAfter = cy.game && cy.game.gameMode;
+    // An arena that isn't one of the game's is refused.
+    cy.chat("/minigames join pillars Nowhere");
+    s.selUnknown = await waitChat("Cy", /no arena called Nowhere/, 4000);
+    s.selStop = await rcon("minigames stop Duo");
+    await sleep(12000);
+    s.selArenasEnd = plain(await rcon("minigames arenas"));
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
   finish(bots);
 })();
-setTimeout(() => { result.errors.push("timed out"); finish([]); }, 215000);
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 265000);

@@ -203,7 +203,7 @@ cat death-bot.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::Pillars of Fortune: a whole match (pillars-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node "$ROOT/.github/scripts/pillars-bot.js" "$SERVER/pillars-bot.json" "$SERVER" || echo "pillars bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 290 node "$ROOT/.github/scripts/pillars-bot.js" "$SERVER/pillars-bot.json" "$SERVER" || echo "pillars bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -653,7 +653,7 @@ print("pillars bot errors:", pf.get("errors"))
 passed = lambda v: isinstance(v, str) and "Test passed" in v
 near = lambda p, x, y, z: p is not None and abs(p["x"] - x) < 1.2 and abs(p["y"] - y) < 1.6 and abs(p["z"] - z) < 1.2
 check("Trio is now open for matches" in (ps.get("enable") or "") and "1 arena(s) ready" in re.sub("§.", "", ps.get("list") or ""), "pillars: an arena built in an empty world is saved and opened with /minigames enable")
-check(ps.get("joinedAlone") is True and ps.get("itemsInLobby") == "" and ps.get("doubleJoin") is True, "lobby: joining saves and clears the inventory, shows 1/8, and a second join is refused")
+check(ps.get("joinedAlone") is True and ps.get("itemsInLobby") == "" and ps.get("doubleJoin") is True, "lobby: joining saves and clears the inventory, shows 1/3 (the arena holds three), and a second join is refused")
 check(ps.get("commandBlocked") is True, "lobby: other commands (/spawn) are blocked while in a game")
 check(ps.get("leftLobby") is True and ps.get("itemsAfterLeave") == "stickx3" and ps.get("leaveNothing") is True, "lobby: /leave gives everything back; /leave again says you're not in a game")
 check(ps.get("countdown") is True and ps.get("cagesMessage") is True, "lobby: the countdown starts at 2 players and moves everyone into the arena")
@@ -705,6 +705,20 @@ check("1. Ace - 1" in re.sub("§.", "", ps.get("top") or ""), "/minigames top li
 check(ps.get("secondStart") is True and "Stopped the match in Trio" in (ps.get("stop") or "") and ps.get("afterStop") == ["stickx3", "paperx2"]
       and "Trio (pillars, pofarena) ready" in re.sub("§.", "", ps.get("arenasEnd") or ""),
       "a second match starts in the restored arena; an admin stop sends everyone home with their things and frees the arena")
+print("arena select:", {k: v for k, v in ps.items() if k.startswith("sel")})
+check("Duo is now open for matches" in (ps.get("enableDuo") or "") and ps.get("selMenuSlots") == ["lime_concrete", "lime_concrete"] and "lobby:" not in (ps.get("selStatusMenu") or ""),
+      "arena select: with two arenas /minigames join <game> opens the arena menu (two green arenas) and puts nobody in a lobby yet")
+st = ps.get("selStatusTwo") or ""
+check(ps.get("selAceJoined") is True and "1 waiting (Duo)" in st and "1 waiting (Trio)" in st,
+      "arena select: /minigames join <game> <arena> joins that arena's own lobby (1/2 in Duo, another lobby in Trio): " + st[:200])
+check(ps.get("selQuick") is True and ps.get("selStarted") is True and "Duo (pillars) " in (ps.get("selStatusMatch") or ""),
+      "arena select: quick join picks the fullest lobby and the match starts in the chosen arena")
+check(ps.get("selSpectating") is True and ps.get("selCyMode") == "spectator" and "2 alive of 2" in (ps.get("selStatusWatched") or "")
+      and ps.get("selCyItems") == "emeraldx1" and ps.get("selCyModeAfter") != "spectator",
+      "arena select: choosing an arena with a game in progress spectates it (not a player of it); /leave gives everything back: "
+      + str(ps.get("selCyItems")) + " " + str(ps.get("selCyModeAfter")))
+check(ps.get("selUnknown") is True and "Stopped the match in Duo" in (ps.get("selStop") or "") and "Duo (pillars, pofarena) ready" in (ps.get("selArenasEnd") or ""),
+      "arena select: an arena that isn't the game's is refused; the chosen arena is restored after its match")
 iv = dm.get("inventories") or {}
 print("inventories:", iv)
 check(iv.get("home1") == "stickx5|4" and iv.get("arena1") == "|0", "inventories: going to a world in another group leaves items and XP behind (empty start there)")

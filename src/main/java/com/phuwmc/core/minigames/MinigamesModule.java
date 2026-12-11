@@ -422,6 +422,16 @@ public final class MinigamesModule extends Module implements Listener {
         return runtime.waiting(game);
     }
 
+    /**
+     * For the arena menu: each arena of a game that can be played in, as name, state (waiting,
+     * starting, full, playing, resetting), players, most players, seconds (countdown or time
+     * played; -1 = no countdown) and, while waiting, how many more players are needed (while
+     * playing: how many are queued for the next game).
+     */
+    public List<String[]> arenaStates(String game) {
+        return runtime.arenaStates(game);
+    }
+
     public int playing(String game) {
         return runtime.playing(game);
     }
@@ -792,19 +802,36 @@ public final class MinigamesModule extends Module implements Listener {
                         p.teleportAsync(m.hubFor(p), PlayerTeleportEvent.TeleportCause.COMMAND);
                     }
                 }
-                case "join" -> {
-                    // /minigames join <game> [player]: the second form is for NPCs and the console.
+                case "join", "quickjoin", "queue" -> {
+                    // /minigames join <game> [arena] [player]: the player is for NPCs and the console.
+                    // With one arena the player goes straight in; with several they get the arena menu.
+                    // quickjoin skips the menu; queue waits for an arena's next game rather than watching this one.
                     if (args.length < 2) {
-                        say(sender, "error", "Usage: <white>/minigames join <game></white>");
+                        say(sender, "error", "Usage: <white>/minigames join <game> [arena]</white>");
                         return;
                     }
-                    Player target = args.length > 2 && (sender.hasPermission(ADMIN) || !(sender instanceof Player))
-                            ? Bukkit.getPlayerExact(args[2]) : sender instanceof Player p ? p : null;
-                    if (target == null) {
-                        say(sender, "error", "Usage: <white>/minigames join <game> <player></white> (the player must be online)");
+                    String arenaName = null;
+                    int next = 2;
+                    if (args.length > 2) {
+                        Arena chosen = m.arenas.get(args[2]);
+                        if (chosen != null && chosen.game().equalsIgnoreCase(args[1])) {
+                            arenaName = chosen.name();
+                            next = 3;
+                        }
+                    }
+                    Player target = args.length > next && (sender.hasPermission(ADMIN) || !(sender instanceof Player))
+                            ? Bukkit.getPlayerExact(args[next]) : sender instanceof Player p ? p : null;
+                    if (target == null || args.length > next && !target.getName().equalsIgnoreCase(args[next])) {
+                        say(sender, "error", args.length > next && sender instanceof Player && !sender.hasPermission(ADMIN)
+                                ? "There is no arena called <white>" + esc(args[next]) + "</white> for that game."
+                                : "Usage: <white>/minigames join <game> [arena] <player></white> (the player must be online)");
                         return;
                     }
-                    m.runtime.join(target, args[1]);
+                    if (sub.equals("queue") && arenaName == null) {
+                        say(sender, "error", "Usage: <white>/minigames queue <game> <arena></white>");
+                        return;
+                    }
+                    m.runtime.join(target, args[1], arenaName, sub.equals("quickjoin"), sub.equals("queue"));
                 }
                 case "leave" -> {
                     Player p = requirePlayer(sender);
@@ -840,7 +867,7 @@ public final class MinigamesModule extends Module implements Listener {
                         admin(sender, sub, args);
                     }
                 }
-                default -> say(sender, "info", "Usage: <white>/minigames [join <game> | leave | stats [player] | top [wins|kills|played|winrate]]</white>"
+                default -> say(sender, "info", "Usage: <white>/minigames [join <game> [arena] | quickjoin <game> | leave | stats [player] | top [wins|kills|played|winrate]]</white>"
                         + (sender.hasPermission(MOD) ? " <white>| status</white>" : "")
                         + (sender.hasPermission(ADMIN) ? " <white>| arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting <game> | setresults <game> | setpodium <game> <1|2|3> | delresults <game> | createarena <game> <name> | deletearena <arena>"
                         + " | setarena <arena> <1|2> | setpillar <arena> <n> | setcage <arena> <n> | setpoint <arena> <group> <n>"
@@ -870,11 +897,14 @@ public final class MinigamesModule extends Module implements Listener {
             say(sender, "plain", "<brand><bold>Minigames now</bold></brand>");
             boolean any = false;
             for (GameInfo g : m.settings.games().values()) {
-                Runtime.Lobby lobby = m.runtime.lobby(g.id());
-                if (lobby != null && !lobby.players.isEmpty()) {
+                for (Runtime.Lobby lobby : m.runtime.lobbies()) {
+                    if (!lobby.game.equals(g.id())) {
+                        continue;
+                    }
                     any = true;
                     say(sender, "plain", "<gray> • <white>" + g.name() + "<reset><gray> lobby: <white>" + lobby.players.size() + "</white> waiting"
-                            + (lobby.countdown >= 0 ? ", starts in <white>" + lobby.countdown + "s" : ""));
+                            + (lobby.countdown >= 0 ? ", starts in <white>" + lobby.countdown + "s" : "")
+                            + " <dark_gray>(" + esc(lobby.arena) + ")");
                 }
             }
             for (com.phuwmc.core.minigames.framework.Match match : m.runtime.matches()) {
@@ -1196,7 +1226,7 @@ public final class MinigamesModule extends Module implements Listener {
                         say(sender, "error", "Usage: <white>/minigames forcestart <game></white> (someone must be waiting in its lobby)");
                     } else {
                         m.runtime.start(lobby);
-                        say(sender, "success", "Started " + lobby.game + (lobby.waitingForArena ? " as soon as an arena is free." : "."));
+                        say(sender, "success", "Started " + lobby.game + " in " + esc(lobby.arena) + (lobby.waitingForArena ? " as soon as an arena is free." : "."));
                     }
                 }
                 default -> { }

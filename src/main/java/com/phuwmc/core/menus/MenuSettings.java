@@ -119,7 +119,7 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick
             if (cs != null) {
                 String type = cs.getString("type", "").toLowerCase(Locale.ROOT);
                 // minigame-top-wins-<game> and minigame-top-kills-<game>: one list per game.
-                if (!CONTENT.contains(type) && !type.matches("minigame-top-(wins|kills)-[a-z0-9_]+")) {
+                if (!CONTENT.contains(type) && !type.matches("minigame-(top-(wins|kills)|arenas)-[a-z0-9_]+")) {
                     c.warn(where + ".content.type \"" + type + "\" is not one of " + String.join(", ", new java.util.TreeSet<>(CONTENT)) + ". The list is left out.");
                 } else {
                     List<Integer> slots = slots(c, where + ".content", cs, rows * 9);

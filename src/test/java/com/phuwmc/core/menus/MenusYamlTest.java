@@ -69,7 +69,7 @@ class MenusYamlTest {
             ConfigurationSection content = m.getConfigurationSection("content");
             if (content != null) {
                 if (!MenuSettings.CONTENT.contains(content.getString("type", ""))
-                        && !content.getString("type", "").matches("minigame-top-(wins|kills)-[a-z0-9_]+")) {
+                        && !content.getString("type", "").matches("minigame-(top-(wins|kills)|arenas)-[a-z0-9_]+")) {
                     problems.add(id + ": unknown list type " + content.getString("type"));
                 }
                 if (content.getConfigurationSection("item") == null) {
