@@ -89,7 +89,8 @@ class MenusYamlTest {
                         if (!VERBS.contains(parts[0])) {
                             problems.add(id + "." + b.getName() + ": \"" + action + "\" is not something a click can do");
                         }
-                        if (parts[0].equals("menu") && (parts.length < 2 || !menus.contains(parts[1]))) {
+                        // menu minigame-stats-<id>: one page per game, checked below for every game in minigames.yml.
+                        if (parts[0].equals("menu") && (parts.length < 2 || !menus.contains(parts[1]) && !parts[1].equals("minigame-stats-<id>"))) {
                             problems.add(id + "." + b.getName() + ": opens a menu that doesn't exist: " + action);
                         }
                     }
@@ -97,6 +98,17 @@ class MenusYamlTest {
             }
         }
         assertEquals(List.of(), problems);
+    }
+
+    @Test
+    void everyGameHasItsOwnStatsPage() throws Exception {
+        YamlConfiguration menus = new YamlConfiguration();
+        menus.load(new File("src/main/resources/menus.yml"));
+        YamlConfiguration games = new YamlConfiguration();
+        games.load(new File("src/main/resources/minigames.yml"));
+        for (String id : games.getConfigurationSection("games").getKeys(false)) {
+            assertTrue(menus.contains("menus.minigame-stats-" + id), "menus.yml has minigame-stats-" + id);
+        }
     }
 
     @Test
