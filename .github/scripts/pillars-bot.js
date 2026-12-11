@@ -297,8 +297,8 @@ async function where(name) {
     s.goldGone = await rcon(IF + "0 75 0 minecraft:air");
     s.pillarBack = await rcon(IF + "8 69 0 minecraft:stone");
     s.itemsGone = await rcon(W + "execute unless entity @e[type=minecraft:item,x=0,y=70,z=0,distance=..40]");
-    s.statsAce = plain(await rcon("minigames top played pillars")) + " | " + plain(await rcon("minigames top kills pillars"));
-    s.statsBea = plain(await rcon("minigames top wins pillars"));
+    s.statsAce = (await rcon("minigames top played pillars")) + " | " + (await rcon("minigames top kills pillars"));
+    s.statsBea = await rcon("minigames top wins pillars");
     s.top = await rcon("minigames top wins");
     s.arenas = await rcon("minigames arenas");
     s.sessions = fs.readdirSync(SERVER + "/plugins/PHUWMC/data/minigames/sessions").filter((f) => f.endsWith(".yml")).length;
