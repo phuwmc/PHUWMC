@@ -147,7 +147,8 @@ async function where(name) {
     // A results area in the main world: players arrive at 30.5 -60 30.5, with three pedestals beside it.
     const R = (x, z) => `      world: ${MAIN}\n      x: ${x}\n      y: -60.0\n      z: ${z}\n      yaw: 180.0\n      pitch: 0.0\n`;
     fs.writeFileSync(SERVER + "/plugins/PHUWMC/minigames/locations.yml",
-      "results:\n  pillars:\n    arrive:\n" + R(30.5, 30.5) + "    first:\n" + R(30.5, 34.5) + "    second:\n" + R(28.5, 34.5) + "    third:\n" + R(32.5, 34.5));
+      "results:\n  pillars:\n    arrive:\n" + R(30.5, 30.5) + "    first:\n" + R(30.5, 34.5) + "    second:\n" + R(28.5, 34.5) + "    third:\n" + R(32.5, 34.5)
+      + "  sumo:\n    arrive:\n" + R(2001.5, 30.5) + "    first:\n" + R(2001.5, 34.5) + "    second:\n" + R(1998.5, 34.5) + "    third:\n" + R(2004.5, 34.5));
     edit("minigames.yml", [["countdown-seconds: 30", "countdown-seconds: 6"], ["min-seconds: 30", "min-seconds: 3"]]);
     edit("pillars.yml", [["start-countdown-seconds: 10", "start-countdown-seconds: 5"], ["interval-seconds: 5", "interval-seconds: 2"]]);
     s.reload = await rcon("minigames reload");
@@ -407,6 +408,9 @@ async function where(name) {
     s.sumoOut = await waitChat("Ace", /Bea was knocked off by Ace/, 5000);
     s.sumoWin = await waitChat("Ace", /Ace wins Sumo/, 5000);
     await sleep(12000);
+    // The podium is far from spawn, and the second pedestal is across a chunk border from where players arrive.
+    s.sumoFigures = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium,x=2000,y=-60,z=34,distance=..10]");
+    s.sumoSecond = await rcon("data get entity @e[type=minecraft:mannequin,tag=phuwmc_podium,x=1998.5,y=-60,z=34.5,distance=..1,limit=1] CustomName");
     s.sumoStats = plain(await rcon("minigames stats Ace"));
     s.sumoArenasEnd = plain(await rcon("minigames arenas"));
   } catch (e) {

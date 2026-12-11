@@ -728,6 +728,9 @@ check(ps.get("sumoStarting") is True and ps.get("sumoFight") is True and "Ring (
       "sumo: two players are put on the platform, held for the countdown, then the fight starts: " + str(sw))
 check("20.0f" in (ps.get("sumoHealth") or ""), "sumo: nothing takes health away (other damage ignored, a punch does none): " + str(ps.get("sumoHealth")))
 check(ps.get("sumoOut") is True and ps.get("sumoWin") is True, "sumo: falling out of the arena's box is out, the last puncher gets the knock-out, the last one standing wins")
+check("Count: 2" in (ps.get("sumoFigures") or "") and "Bea" in (ps.get("sumoSecond") or ""),
+      "results podium: with two players both figures stand, also when a pedestal is in a chunk nobody is in when they are placed: "
+      + str(ps.get("sumoFigures")) + " / " + str(ps.get("sumoSecond"))[:160])
 check("Ring (sumo, pofarena) ready" in (ps.get("sumoArenasEnd") or "") and "Sumo" in (ps.get("sumoStats") or ""),
       "sumo: the arena is free again afterwards and the game has its own statistics: " + (ps.get("sumoStats") or "")[:200])
 iv = dm.get("inventories") or {}
