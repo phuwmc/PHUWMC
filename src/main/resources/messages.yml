@@ -809,7 +809,13 @@ minigames:
     text: "Your last game ended while you were away. Everything you had before it has been given back."
   unknown-game:
     style: error
-    text: "There is no game called <white><game></white>. See <white>/minigames</white>."
+    text: "There is no game or arena called <white><game></white>. See <white>/minigames</white>."
+  unknown-arena:
+    style: error
+    text: "There is no arena called <white><input></white> for that game."
+  join-usage:
+    style: error
+    text: "Usage: <white>/join <game></white> or <white>/join <arena></white>"
   coming-soon:
     style: info
     text: "<game><reset><gray> is coming soon."

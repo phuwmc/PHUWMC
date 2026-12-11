@@ -179,13 +179,13 @@ async function where(name) {
     await sleep(500);
 
     // ---- Join alone, then leave: nothing starts, and the stick is back ----
-    ace.chat("/minigames join pillars");
+    ace.chat("/join pillars");
     ace.boardSeen = [];
     s.joinedAlone = await waitChat("Ace", /Ace joined .*1\/3/, 5000);
     await sleep(2500);
     s.itemsInLobby = items(ace);
     s.lobbyBoard = board(ace);
-    ace.chat("/minigames join pillars");
+    ace.chat("/join pillars");
     s.doubleJoin = await waitChat("Ace", /already in a game/, 4000);
     ace.chat("/spawn");
     s.commandBlocked = await waitChat("Ace", /doesn't work while you are in a game/, 4000);
@@ -197,12 +197,12 @@ async function where(name) {
     s.leaveNothing = await waitChat("Ace", /You are not in a game/, 4000);
 
     // ---- Three join: countdown, then the match ----
-    ace.chat("/minigames join pillars");
+    ace.chat("/join pillars");
     await sleep(600);
-    bea.chat("/minigames join pillars");
+    bea.chat("/join pillars");
     s.countdown = await waitChat("Bea", /starts in 6 seconds/, 6000);
     await sleep(600);
-    cy.chat("/minigames join pillars");
+    cy.chat("/join pillars");
     s.status = await rcon("minigames status");
     s.cagesMessage = await waitChat("Cy", /The cages open in 5 seconds/, 12000);
     await sleep(1200);
@@ -297,15 +297,15 @@ async function where(name) {
     s.goldGone = await rcon(IF + "0 75 0 minecraft:air");
     s.pillarBack = await rcon(IF + "8 69 0 minecraft:stone");
     s.itemsGone = await rcon(W + "execute unless entity @e[type=minecraft:item,x=0,y=70,z=0,distance=..40]");
-    s.statsAce = await rcon("minigames stats Ace");
-    s.statsBea = await rcon("minigames stats Bea");
+    s.statsAce = plain(await rcon("minigames top played pillars")) + " | " + plain(await rcon("minigames top kills pillars"));
+    s.statsBea = plain(await rcon("minigames top wins pillars"));
     s.top = await rcon("minigames top wins");
     s.arenas = await rcon("minigames arenas");
     s.sessions = fs.readdirSync(SERVER + "/plugins/PHUWMC/data/minigames/sessions").filter((f) => f.endsWith(".yml")).length;
     // A second match straight away in the same (restored) arena, stopped by an admin.
-    ace.chat("/minigames join pillars");
+    ace.chat("/join pillars");
     await sleep(500);
-    bea.chat("/minigames join pillars");
+    bea.chat("/join pillars");
     s.secondStart = false;
     for (let i = 0; i < 80 && !s.secondStart; i++) {
       s.secondStart = result.chat.Bea.filter((m) => /The cages open/.test(m)).length >= 2;
@@ -336,19 +336,19 @@ async function where(name) {
     for (const b of [ace, bea, cy]) { b.chat("/leave"); }
     await sleep(1500);
     const plain = (t) => (t || "").replace(/§./g, "");
-    // With two arenas /minigames join pillars doesn't put the player in a lobby: it opens the menu.
+    // With two arenas /join pillars doesn't put the player in a lobby: it opens the menu.
     let arenaMenu = null;
     ace.once("windowOpen", (w) => { arenaMenu = w; });
-    ace.chat("/minigames join pillars");
+    ace.chat("/join pillars");
     await sleep(2500);
     s.selMenuSlots = arenaMenu ? arenaMenu.slots.slice(0, 45).filter((i) => i && /concrete/.test(i.name)).map((i) => i.name).sort() : null;
     s.selStatusMenu = plain(await rcon("minigames status"));
     if (ace.currentWindow) ace.closeWindow(ace.currentWindow);
     await sleep(500);
     // Each chooses an arena: two lobbies, one per arena.
-    ace.chat("/minigames join pillars Duo");
+    ace.chat("/join pillars Duo");
     s.selAceJoined = await waitChat("Ace", /Ace joined .*1\/2/, 5000);
-    bea.chat("/minigames join pillars Trio");
+    bea.chat("/join pillars Trio");
     await sleep(1500);
     s.selStatusTwo = plain(await rcon("minigames status"));
     // Quick join goes to the fullest lobby with a free place (Duo), and its countdown starts the match there.
@@ -366,7 +366,7 @@ async function where(name) {
     // Choosing an arena with a game in progress watches it; /leave gives everything back.
     await rcon("give Cy minecraft:emerald 1");
     await sleep(800);
-    cy.chat("/minigames join pillars Duo");
+    cy.chat("/join pillars Duo");
     s.selSpectating = await waitChat("Cy", /You are watching the game in Duo/, 5000);
     await sleep(1500);
     s.selCyMode = cy.game && cy.game.gameMode;
@@ -376,7 +376,7 @@ async function where(name) {
     s.selCyItems = items(cy);
     s.selCyModeAfter = cy.game && cy.game.gameMode;
     // An arena that isn't one of the game's is refused.
-    cy.chat("/minigames join pillars Nowhere");
+    cy.chat("/join pillars Nowhere");
     s.selUnknown = await waitChat("Cy", /no arena called Nowhere/, 4000);
     s.selStop = await rcon("minigames stop Duo");
     await sleep(12000);
@@ -393,9 +393,9 @@ async function where(name) {
     s.sumoEnable = await rcon("minigames enable Ring");
     s.sumoList = plain(await rcon("minigames"));
     board(bea);
-    ace.chat("/minigames join sumo");
+    ace.chat("/join sumo");
     await sleep(600);
-    bea.chat("/minigames join sumo");
+    bea.chat("/join sumo");
     s.sumoStarting = await waitChat("Bea", /The fight starts in/, 20000);
     s.sumoFight = await waitChat("Bea", /Bare hands only/, 12000);
     await sleep(800);
@@ -413,7 +413,7 @@ async function where(name) {
     // The podium is far from spawn, and the second pedestal is across a chunk border from where players arrive.
     s.sumoFigures = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium,x=2000,y=-60,z=34,distance=..10]");
     s.sumoSecond = await rcon("data get entity @e[type=minecraft:mannequin,tag=phuwmc_podium,x=1998.5,y=-60,z=34.5,distance=..1,limit=1] CustomName");
-    s.sumoStats = plain(await rcon("minigames stats Ace"));
+    s.sumoStats = plain(await rcon("minigames top wins sumo"));
     s.sumoArenasEnd = plain(await rcon("minigames arenas"));
 
     // ---- Build Battle: theme vote, build in Creative on your own plot, rate each build, best score wins ----
@@ -429,9 +429,9 @@ async function where(name) {
     s.bbEnable = await rcon("minigames enable Plots");
     s.bbList = plain(await rcon("minigames"));
     await rcon("give Ace minecraft:diamond 3");
-    ace.chat("/minigames join buildbattle");
+    ace.chat("/join buildbattle");
     await sleep(600);
-    bea.chat("/minigames join buildbattle");
+    bea.chat("/join buildbattle");
     s.bbStarting = await waitChat("Bea", /The theme vote starts in/, 25000);
     s.bbThemeVote = await waitChat("Bea", /Vote for a theme!/, 10000);
     await sleep(500);
@@ -465,7 +465,7 @@ async function where(name) {
     await sleep(14000);
     s.bbModeAfter = await rcon("data get entity Ace playerGameType");
     s.bbItemsAfter = (await rcon("clear Ace minecraft:diamond 0")) + " / " + (await rcon("clear Ace #minecraft:terracotta 0"));
-    s.bbStats = plain(await rcon("minigames stats Ace"));
+    s.bbStats = plain(await rcon("minigames top wins buildbattle"));
     s.bbArenasEnd = plain(await rcon("minigames arenas"));
   } catch (e) {
     result.errors.push(String(e && e.stack || e));

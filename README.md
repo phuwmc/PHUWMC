@@ -2008,16 +2008,17 @@ exactly what they had before.
 7. `/minigames enable <name>` saves the copy the arena is restored from. After changing the
    build later, run `/minigames save <name>`.
 8. In your lobby: `/minigames sethub`, and `/minigames setwaiting pillars` where players wait.
-9. For an NPC, give it the command `minigames join pillars`.
+9. For an NPC, give it the command `join pillars`.
 
 **Players**
 
 | Command | What it does |
 |---|---|
 | `/minigames` | The games menu |
-| `/minigames join <game>` | Join that game's waiting lobby |
-| `/leave` or `/minigames leave` | Leave the lobby or the match |
-| `/minigames stats [player]` | Games, wins, kills |
+| `/join <game>` | Join that game (with several arenas, the arena menu opens) |
+| `/join <arena>` | Join that arena |
+| `/leave` | Leave the lobby or the match |
+| `/stats [player]` | Minigame statistics, per game |
 | `/minigames top <game>` | Most wins |
 
 **Staff**

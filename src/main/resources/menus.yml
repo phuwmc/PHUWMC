@@ -299,7 +299,7 @@ menus:
           - "<gray>Status <white>%minigame_pillars_status%"
           - ""
           - "<highlight>» Click to join"
-        click: ["command minigames join pillars"]
+        click: ["command join pillars"]
       arenas:
         slot: 15
         icon: icon_world
@@ -328,7 +328,7 @@ menus:
           - "<gray>Best win streak <white>%minigame_pillars_best_streak%"
           - "<gray>Time played <white>%minigame_pillars_time%"
 
-  # A game's arenas: what a player gets from the game's NPC (/minigames join <game>) when the
+  # A game's arenas: what a player gets from the game's NPC (/join <game>) when the
   # game has more than one arena. With one arena they go straight in and never see this.
   # type: minigame-arenas-<game>. The block's colour is the arena's state (green waiting,
   # yellow starting, red in game, grey being reset) and its number is the players in it.
@@ -350,7 +350,7 @@ menus:
           - "<details>"
           - ""
           - "<action>"
-        click: ["command minigames join pillars <arena>"]
+        click: ["command join pillars <arena>"]
         right-click: ["command minigames queue pillars <arena>"]
       empty:
         material: BARRIER
@@ -434,7 +434,7 @@ menus:
           - "<gray>Status <white>%minigame_sumo_status%"
           - ""
           - "<highlight>» Click to join"
-        click: ["command minigames join sumo"]
+        click: ["command join sumo"]
       arenas:
         slot: 15
         icon: icon_world
@@ -493,7 +493,7 @@ menus:
           - "<gray>Status <white>%minigame_buildbattle_status%"
           - ""
           - "<highlight>» Click to join"
-        click: ["command minigames join buildbattle"]
+        click: ["command join buildbattle"]
       arenas:
         slot: 15
         icon: icon_world
@@ -521,7 +521,7 @@ menus:
           - "<gray>Time played <white>%minigame_buildbattle_time%"
 
 
-  # A game's arenas: what a player gets from the game's NPC (/minigames join <game>) when the
+  # A game's arenas: what a player gets from the game's NPC (/join <game>) when the
   # game has more than one arena. With one arena they go straight in and never see this.
   # type: minigame-arenas-<game>. The block's colour is the arena's state (green waiting,
   # yellow starting, red in game, grey being reset) and its number is the players in it.
@@ -543,7 +543,7 @@ menus:
           - "<details>"
           - ""
           - "<action>"
-        click: ["command minigames join sumo <arena>"]
+        click: ["command join sumo <arena>"]
         right-click: ["command minigames queue sumo <arena>"]
       empty:
         material: BARRIER
@@ -583,7 +583,7 @@ menus:
           - "<details>"
           - ""
           - "<action>"
-        click: ["command minigames join buildbattle <arena>"]
+        click: ["command join buildbattle <arena>"]
         right-click: ["command minigames queue buildbattle <arena>"]
       empty:
         material: BARRIER

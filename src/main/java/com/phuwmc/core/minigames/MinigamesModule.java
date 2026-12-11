@@ -686,10 +686,96 @@ public final class MinigamesModule extends Module implements Listener {
     // ---- /minigames -----------------------------------------------------------------------------
 
     public static List<CoreCommand> commands(PHUWMCCore plugin, MinigamesModule module) {
-        return List.of(new Command(plugin, module), new LeaveCommand(plugin, module), new SpectateCommand(plugin, module));
+        return List.of(new Command(plugin, module), new JoinCommand(plugin, module), new LeaveCommand(plugin, module), new SpectateCommand(plugin, module));
     }
 
     /** /leave: out of the waiting lobby or the match, back to the hub with what you had before. */
+    /**
+     * /join &lt;game|arena&gt; [arena] [player]: what NPCs and menus run. A game's name joins it (with
+     * several arenas the arena menu opens), an arena's name joins that arena. The player at the end
+     * is for NPCs, the console and admins.
+     */
+    static void join(MinigamesModule m, CommandSender sender, String[] args, boolean quick, boolean queue) {
+        var messages = m.plugin().messages();
+        if (args.length == 0) {
+            messages.send(sender, "minigames.join-usage");
+            return;
+        }
+        String game = args[0];
+        String arenaName = null;
+        int next = 1;
+        if (m.registry.get(game.toLowerCase(Locale.ROOT)) == null) {
+            // Not a game: an arena's own name.
+            Arena a = m.arenas.get(game);
+            if (a == null) {
+                messages.send(sender, "minigames.unknown-game", net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("game", game));
+                return;
+            }
+            game = a.game();
+            arenaName = a.name();
+        } else if (args.length > 1) {
+            Arena chosen = m.arenas.get(args[1]);
+            if (chosen != null && chosen.game().equalsIgnoreCase(game)) {
+                arenaName = chosen.name();
+                next = 2;
+            }
+        }
+        boolean forOther = args.length > next && (sender.hasPermission(ADMIN) || !(sender instanceof Player));
+        Player target = forOther ? Bukkit.getPlayerExact(args[next]) : sender instanceof Player p ? p : null;
+        if (target == null || args.length > next && !forOther) {
+            if (args.length > next && !forOther) {
+                messages.send(sender, "minigames.unknown-arena", net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("input", args[next]));
+            } else {
+                messages.send(sender, "minigames.join-usage");
+            }
+            return;
+        }
+        if (queue && arenaName == null) {
+            messages.send(sender, "minigames.join-usage");
+            return;
+        }
+        m.runtime.join(target, game.toLowerCase(Locale.ROOT), arenaName, quick, queue);
+    }
+
+    /** /join &lt;game|arena&gt; [arena] */
+    static final class JoinCommand extends CoreCommand {
+        private final MinigamesModule m;
+
+        JoinCommand(PHUWMCCore plugin, MinigamesModule m) {
+            super(plugin, "join", "Join a minigame, or one of its arenas", List.of(), "minigames", USE);
+            this.m = m;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            join(m, sender, args, false, false);
+        }
+
+        @Override
+        protected List<String> complete(CommandSender sender, String[] args) {
+            List<String> out = new ArrayList<>();
+            if (args.length == 1) {
+                for (GameInfo g : m.settings.games().values()) {
+                    if (m.registry.joinable(g)) {
+                        out.add(g.id());
+                    }
+                }
+                for (Arena a : m.arenas.all()) {
+                    if (a.enabled()) {
+                        out.add(a.name());
+                    }
+                }
+            } else if (args.length == 2) {
+                for (Arena a : m.arenas.all()) {
+                    if (a.enabled() && a.game().equalsIgnoreCase(args[0])) {
+                        out.add(a.name());
+                    }
+                }
+            }
+            return out;
+        }
+    }
+
     static final class LeaveCommand extends CoreCommand {
         private final MinigamesModule m;
 
@@ -802,52 +888,24 @@ public final class MinigamesModule extends Module implements Listener {
                     && plugin.menus().open(p, "minigames")) {
                 return;
             }
-            String sub = args.length == 0 ? "list" : args[0].toLowerCase(Locale.ROOT);
+            if (args.length == 0) {
+                list(sender); // the console (and a player without menus): the games and their arenas
+                return;
+            }
+            String sub = args[0].toLowerCase(Locale.ROOT);
             switch (sub) {
-                case "list", "games" -> list(sender);
                 case "arenas" -> {
                     if (require(sender, MOD)) {
                         arenas(sender);
                     }
                 }
-                case "hub" -> {
-                    Player p = requirePlayer(sender);
-                    if (p != null && !m.runtime.leave(p, true)) {
-                        p.eject();
-                        p.eject();
-                        p.teleportAsync(m.hubFor(p), PlayerTeleportEvent.TeleportCause.COMMAND);
-                    }
-                }
-                case "join", "quickjoin", "queue" -> {
-                    // /minigames join <game> [arena] [player]: the player is for NPCs and the console.
-                    // With one arena the player goes straight in; with several they get the arena menu.
-                    // quickjoin skips the menu; queue waits for an arena's next game rather than watching this one.
-                    if (args.length < 2) {
-                        say(sender, "error", "Usage: <white>/minigames join <game> [arena]</white>");
+                case "quickjoin", "queue" -> {
+                    // quickjoin skips the arena menu; queue waits for an arena's next game rather than watching this one.
+                    if (args.length < 2 || sub.equals("queue") && args.length < 3) {
+                        say(sender, "error", "Usage: <white>/minigames " + sub + " <game>" + (sub.equals("queue") ? " <arena>" : "") + "</white>");
                         return;
                     }
-                    String arenaName = null;
-                    int next = 2;
-                    if (args.length > 2) {
-                        Arena chosen = m.arenas.get(args[2]);
-                        if (chosen != null && chosen.game().equalsIgnoreCase(args[1])) {
-                            arenaName = chosen.name();
-                            next = 3;
-                        }
-                    }
-                    Player target = args.length > next && (sender.hasPermission(ADMIN) || !(sender instanceof Player))
-                            ? Bukkit.getPlayerExact(args[next]) : sender instanceof Player p ? p : null;
-                    if (target == null || args.length > next && !target.getName().equalsIgnoreCase(args[next])) {
-                        say(sender, "error", args.length > next && sender instanceof Player && !sender.hasPermission(ADMIN)
-                                ? "There is no arena called <white>" + esc(args[next]) + "</white> for that game."
-                                : "Usage: <white>/minigames join <game> [arena] <player></white> (the player must be online)");
-                        return;
-                    }
-                    if (sub.equals("queue") && arenaName == null) {
-                        say(sender, "error", "Usage: <white>/minigames queue <game> <arena></white>");
-                        return;
-                    }
-                    m.runtime.join(target, args[1], arenaName, sub.equals("quickjoin"), sub.equals("queue"));
+                    join(m, sender, java.util.Arrays.copyOfRange(args, 1, args.length), sub.equals("quickjoin"), sub.equals("queue"));
                 }
                 case "pick" -> {
                     // What a game's vote buttons and chat lines run: a theme, a rating...
@@ -864,12 +922,6 @@ public final class MinigamesModule extends Module implements Listener {
                     }
                     if (match == null || !match.isAlive(p.getUniqueId()) || n == Integer.MIN_VALUE || !match.vote(p, n)) {
                         messages().send(p, "minigames.no-vote");
-                    }
-                }
-                case "leave" -> {
-                    Player p = requirePlayer(sender);
-                    if (p != null && !m.runtime.leave(p, true)) {
-                        messages().send(p, "minigames.not-in");
                     }
                 }
                 case "open" -> {
@@ -891,7 +943,6 @@ public final class MinigamesModule extends Module implements Listener {
                         status(sender);
                     }
                 }
-                case "stats" -> stats(sender, args);
                 case "top" -> top(sender, args);
                 case "sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpoint", "setpillar", "setcage",
                      "delpoint", "validate", "enable", "disable", "info", "world", "reload", "session", "save", "reset", "stop",
@@ -948,32 +999,6 @@ public final class MinigamesModule extends Module implements Listener {
             }
             if (!any) {
                 say(sender, "plain", "<gray>Nobody is waiting or playing.");
-            }
-        }
-
-        private void stats(CommandSender sender, String[] args) {
-            String name = args.length > 1 ? args[1] : sender.getName();
-            org.bukkit.OfflinePlayer target = args.length > 1 ? Bukkit.getOfflinePlayerIfCached(args[1]) : sender instanceof Player p ? p : null;
-            if (target == null) {
-                say(sender, "error", "Usage: <white>/minigames stats [player]</white> (a player who has joined before)");
-                return;
-            }
-            java.util.UUID id = target.getUniqueId();
-            for (GameType g : m.registry.all()) {
-                GameInfo info = m.settings.games().get(g.id());
-                String title = info == null ? g.id() : info.name();
-                plugin.settle(sender, plugin.database().query(c -> com.phuwmc.core.minigames.framework.Results.stats(c, id, g.id())))
-                        .whenComplete((st, error) -> plugin.sync(() -> {
-                            if (error != null || st == null) {
-                                say(sender, "error", "Could not read the statistics. See the console.");
-                                return;
-                            }
-                            say(sender, "plain", "<brand><bold>" + esc(name) + "</bold></brand> <gray>in <white>" + title + "<reset>");
-                            say(sender, "plain", "<gray>Games <white>" + st.played() + "</white>  Wins <white>" + st.wins() + "</white>  Losses <white>"
-                                    + st.losses() + "</white>  Win rate <white>" + st.winPercent() + "%</white>");
-                            say(sender, "plain", "<gray>Kills <white>" + st.kills() + "</white>  Best win streak <white>" + st.bestStreak()
-                                    + "</white>  Time played <white>" + st.playMs() / 60000 + " min</white>");
-                        }));
             }
         }
 
@@ -1477,7 +1502,7 @@ public final class MinigamesModule extends Module implements Listener {
         protected List<String> complete(CommandSender sender, String[] args) {
             boolean admin = sender.hasPermission(ADMIN);
             if (args.length == 1) {
-                List<String> out = new ArrayList<>(List.of("list", "join", "leave", "stats", "top", "hub"));
+                List<String> out = new ArrayList<>(List.of("top", "quickjoin", "queue"));
                 if (sender.hasPermission(MOD)) {
                     out.add("arenas");
                     out.add("status");
@@ -1489,7 +1514,7 @@ public final class MinigamesModule extends Module implements Listener {
                 }
                 return out;
             }
-            if (args.length == 2 && args[0].equalsIgnoreCase("join")) {
+            if (args.length == 2 && (args[0].equalsIgnoreCase("quickjoin") || args[0].equalsIgnoreCase("queue"))) {
                 List<String> ids = new ArrayList<>();
                 for (GameInfo g : m.settings.games().values()) {
                     if (m.registry.joinable(g)) {

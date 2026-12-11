@@ -381,7 +381,7 @@ final class MatchListener implements Listener {
         if (label.contains(":")) {
             label = label.substring(label.indexOf(':') + 1);
         }
-        if (label.equals("leave") || label.equals("minigames") || label.equals("mg") || label.equals("games")
+        if (label.equals("leave") || label.equals("join") || label.equals("minigames") || label.equals("mg") || label.equals("games")
                 || m.settings().allowedCommands().contains(label)) {
             return;
         }

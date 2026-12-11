@@ -589,6 +589,7 @@ check(MP.get("rulesClosed") is True, "accepting the rules closes the rules menu"
 check(has(MP.get("rulesAfter"), "Rules accepted") and not has(MP.get("rulesAfter"), "Read and accept") and any("Verified!" in m for m in MP.get("acceptChat") or []),
       "the Read and accept button verifies the player and the menu then shows the rules as accepted: " + str(MP.get("acceptChat"))[:160])
 check(not has(main, "Ranks"), "the main menu has no Ranks button")
+check("join" in cmds and not any(c in cmds for c in ("minigames hub",)), "/join is a command")
 _sl = MP.get("statsList") or {}
 check("Minigame stats" in _sl.get("title", "") and has(_sl, "Pillars of Fortune") and has(_sl, "Sumo") and has(_sl, "Build Battle"),
       "/stats lists every minigame: " + str(_sl.get("title")))
@@ -708,17 +709,18 @@ hs = ps.get("homeAfterStop") or {"x": 99, "y": 0, "z": 99}
 check(abs(hs["x"]) < 3 and abs(hs["z"]) < 3 and hs["y"] < -50, "a match with no winner (stopped) sends players to the hub, not the results area: " + str(hs))
 check(passed(ps.get("goldGone")) and passed(ps.get("pillarBack")) and passed(ps.get("itemsGone")), "arena reset: placed blocks are gone, broken blocks are back, dropped items are removed")
 sa = re.sub("§.", "", ps.get("statsAce") or ""); sb = re.sub("§.", "", ps.get("statsBea") or "")
-check("Games 1  Wins 1  Losses 0  Win rate 100%" in sa and "Kills 1" in sa and "Games 1  Wins 0  Losses 1" in sb, "statistics: games, wins, losses, kills and win rate are saved")
+check("Ace - 1" in sa.split(" | ")[0] and "Bea - 1" in sa.split(" | ")[0] and "1. Ace - 1" in sa.split(" | ")[-1] and "1. Ace - 1" in sb and "Bea" not in sb,
+      "statistics: games played, wins and kills are saved (both played, Ace won with one kill): " + sa[:200] + " / " + sb[:120])
 check("1. Ace - 1" in re.sub("§.", "", ps.get("top") or ""), "/minigames top lists the winner")
 check(ps.get("secondStart") is True and "Stopped the match in Trio" in (ps.get("stop") or "") and ps.get("afterStop") == ["stickx3", "paperx2"]
       and "Trio (pillars, pofarena) ready" in re.sub("§.", "", ps.get("arenasEnd") or ""),
       "a second match starts in the restored arena; an admin stop sends everyone home with their things and frees the arena")
 print("arena select:", {k: v for k, v in ps.items() if k.startswith("sel")})
 check("Duo is now open for matches" in (ps.get("enableDuo") or "") and ps.get("selMenuSlots") == ["lime_concrete", "lime_concrete"] and "lobby:" not in (ps.get("selStatusMenu") or ""),
-      "arena select: with two arenas /minigames join <game> opens the arena menu (two green arenas) and puts nobody in a lobby yet")
+      "arena select: with two arenas /join <game> opens the arena menu (two green arenas) and puts nobody in a lobby yet")
 st = ps.get("selStatusTwo") or ""
 check(ps.get("selAceJoined") is True and "1 waiting (Duo)" in st and "1 waiting (Trio)" in st,
-      "arena select: /minigames join <game> <arena> joins that arena's own lobby (1/2 in Duo, another lobby in Trio): " + st[:200])
+      "arena select: /join <game> <arena> joins that arena's own lobby (1/2 in Duo, another lobby in Trio): " + st[:200])
 check(ps.get("selQuick") is True and ps.get("selStarted") is True and "Duo (pillars) " in (ps.get("selStatusMatch") or ""),
       "arena select: quick join picks the fullest lobby and the match starts in the chosen arena")
 check(ps.get("selSpectating") is True and ps.get("selCyMode") == "spectator" and "2 alive of 2" in (ps.get("selStatusWatched") or "")
@@ -742,7 +744,7 @@ check("%mg_" not in sbt and "Time left" in sbt and ("3:00" in sbt or "2:5" in sb
 check("Count: 2" in (ps.get("sumoFigures") or "") and "Bea" in (ps.get("sumoSecond") or ""),
       "results podium: with two players both figures stand, also when a pedestal is in a chunk nobody is in when they are placed: "
       + str(ps.get("sumoFigures")) + " / " + str(ps.get("sumoSecond"))[:160])
-check("Ring (sumo, pofarena) ready" in (ps.get("sumoArenasEnd") or "") and "Sumo" in (ps.get("sumoStats") or ""),
+check("Ring (sumo, pofarena) ready" in (ps.get("sumoArenasEnd") or "") and "1. Ace - 1" in (ps.get("sumoStats") or ""),
       "sumo: the arena is free again afterwards and the game has its own statistics: " + (ps.get("sumoStats") or "")[:200])
 print("buildbattle:", {k: v for k, v in ps.items() if k.startswith("bb")})
 b1, b2 = ps.get("bbWhere1") or {"x": 0, "z": 0}, ps.get("bbWhere2") or {"x": 0, "z": 0}
@@ -763,7 +765,7 @@ check(ps.get("bbOwn") is True and ps.get("bbRated") is True and ps.get("bbWasBy"
 check(ps.get("bbPlace") is True and ps.get("bbWin") is True, "build battle: the best average rating wins (5.0 against 1.0)")
 check("Found 3 matching" in (ps.get("bbItemsAfter") or "").split(" / ")[0] and "Found" not in (ps.get("bbItemsAfter") or "").split(" / ")[-1] and "0" in (ps.get("bbModeAfter") or "").split("data:")[-1],
       "build battle: afterwards the player has what they had before and nothing from the game: " + str(ps.get("bbItemsAfter"))[:160])
-check("Plots (buildbattle, pofarena) ready" in (ps.get("bbArenasEnd") or "") and "Build Battle" in (ps.get("bbStats") or ""),
+check("Plots (buildbattle, pofarena) ready" in (ps.get("bbArenasEnd") or "") and "1. Ace - 1" in (ps.get("bbStats") or ""),
       "build battle: the arena is free again afterwards and the game has its own statistics: " + (ps.get("bbStats") or "")[:200])
 iv = dm.get("inventories") or {}
 print("inventories:", iv)
