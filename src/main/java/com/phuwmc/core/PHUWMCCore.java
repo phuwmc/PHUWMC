@@ -160,6 +160,7 @@ public final class PHUWMCCore extends JavaPlugin {
         minigames = add(new com.phuwmc.core.minigames.MinigamesModule(this));
         inventories = add(new com.phuwmc.core.inventories.InventoriesModule(this));
         menus = add(new com.phuwmc.core.menus.MenusModule(this));
+        add(new com.phuwmc.core.launchpads.LaunchPadsModule(this));
 
         registerCommands();
 

@@ -1,0 +1,55 @@
+# ==============================================================
+#  PHUWMC Core - launch pads
+# ==============================================================
+# Apply changes with /phuwmc reload launchpads. No restart needed.
+#
+# Step on a gold pressure plate and you're thrown forward (the way you're looking) and up.
+# A sound plays where you took off, and a small trail of particles follows you until you land.
+# The landing never hurts. Just place a plate: there's nothing to set up per pad.
+
+# The plate that launches. LIGHT_WEIGHTED_PRESSURE_PLATE is the gold one.
+plate: LIGHT_WEIGHTED_PRESSURE_PLATE
+
+# Only plates sitting on this block launch, e.g. REDSTONE_BLOCK, so an ordinary gold plate
+# somewhere else stays a plate. "" = every gold plate launches.
+block-below: ""
+
+# Worlds where pads work. [] = every world.
+worlds: []
+
+# How hard you're thrown. forward: speed along the way you look (0 = straight up).
+# up: upward speed. About 1.0 up and 2.0 forward clears a small building.
+power:
+  forward: 2.0
+  up: 1.0
+
+# Ticks (20 = one second) before the same player can be launched again.
+cooldown-ticks: 10
+
+# The landing after a launch takes no fall damage.
+no-fall-damage: true
+
+# Players in a minigame lobby, match or arena world aren't launched.
+skip-in-minigames: true
+
+# Only players with this permission are launched. "" = everyone.
+permission: ""
+
+# The sound at take-off, heard by players nearby. Any Minecraft sound, or one from your
+# resource pack ("namespace:name"). "" = no sound. Pitch 0.5 to 2.0.
+sound:
+  sound: minecraft:entity.firework_rocket.launch
+  volume: 1.0
+  pitch: 1.2
+
+# The trail behind the player in the air.
+# particle: any Minecraft particle without extra data, e.g. cloud, firework, end_rod,
+# happy_villager, flame, soul_fire_flame, note. dust and entity_effect use color.
+trail:
+  enabled: true
+  particle: cloud
+  color: "#ED1C43"
+  count: 2
+  spread: 0.05
+  every-ticks: 1
+  max-seconds: 4

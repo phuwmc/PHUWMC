@@ -2070,3 +2070,18 @@ The names are placeholders: put your real world names in. `*` matches the rest o
 - `phuwmc.inventories.bypass` (Admins only by default) keeps one inventory across groups. It
   never applies inside a game.
 - `/inventories status` shows the groups and which one you are in; `/inventories reload` re-reads the file.
+
+## 53. Launch pads (`launchpads.yml`)
+
+Step on a gold pressure plate and you're thrown forward (the way you look) and up. There's
+nothing to set up per pad: place the plate and it works.
+
+- **Power:** `power.forward` (speed along the way you look; 0 = straight up) and `power.up`.
+- **Sound:** `sound.sound`, `volume`, `pitch`. Any Minecraft or resource-pack sound, heard by players
+  nearby. `""` = none.
+- **Trail:** `trail.particle` (cloud, firework, end_rod, flame...; `dust` uses `trail.color`), `count`,
+  `spread`, `every-ticks`, `max-seconds`. Follows the player until they land.
+- **Limits:** `plate` (another plate type), `block-below` (only plates on that block launch),
+  `worlds`, `permission`, `cooldown-ticks`, `skip-in-minigames` (on: plates in arenas stay plates).
+- The landing takes no fall damage (`no-fall-damage`).
+- Module switch: `modules.launchpads` in config.yml. Apply changes with `/phuwmc reload launchpads`.

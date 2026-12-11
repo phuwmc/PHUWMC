@@ -557,6 +557,8 @@ check "grep -q 'Admin' '$OUT' && grep -q 'Guest' '$OUT'" "/rank list works from 
 check "grep -q 'Unknown player' '$OUT'" "/rank view gives a clear error for an unknown player"
 check "grep -q 'Only players can use this command' '$OUT'" "/setspawn refuses the console politely"
 check "grep -q 'Respect Everyone' '$OUT'" "/rules works"
+check "grep -q '\[Launch pads\] light_weighted_pressure_plate launches players (forward 2.0, up 1.0, trail cloud)' '$LOG'" "launch pads: the module is on and launchpads.yml loads with no warnings"
+check "! grep -q 'launchpads.yml.*\(not a\|needs extra\)' '$LOG'" "launch pads: no warnings from launchpads.yml"
 check "grep -qE 'Modules: ' '$OUT'" "/phuwmc info works"
 check "grep -qE 'holograms.*: (ok|started|stopped|disabled)' '$OUT'" "/phuwmc reload reports every module"
 check "grep -q 'Legacy' '$OUT'" "/motd preview works"

@@ -84,6 +84,8 @@ modules:
   minigames: true
   # Separate inventories per group of worlds, like Multiverse-Inventories (inventories.yml)
   inventories: true
+  # Gold pressure plates throw players into the air, with a sound and a trail (launchpads.yml)
+  launchpads: true
   # Nether portals of any closed shape, crying obsidian optional (portals.yml)
   portals: true
   # Random event challenges: one at a time, first to finish wins (challenges.yml)
