@@ -565,7 +565,7 @@ check(has(MP.get("profileSelf"), "Statistics") and not has(MP.get("profileSelf")
 check("Statistics" in (MP.get("stats") or {}).get("title", "") and has(MP.get("stats"), "Deaths"), "the statistics menu opens from the profile")
 check(len(items(MP.get("rules"))) >= 3 and has(MP.get("rules"), "Read and accept"), "the rules menu lists the rules from rules.yml")
 cp_ = MP.get("clickProfile") or {}
-check("Artist" in cp_.get("title", "") and has(cp_, "Minigames") and has(cp_, "AFK score") and has(cp_, "Games played") and has(cp_, "Create a team first"),
+check("Artist" in cp_.get("title", "") and has(cp_, "Minigame stats") and has(cp_, "AFK score") and has(cp_, "Games played") and has(cp_, "Create a team first"),
       "right-clicking a player opens their profile, with their statistics: " + str(cp_.get("title") or cp_)[:120])
 check((MP.get("clickHit") or {}).get("closed") is True, "a left click (a hit) opens nothing: " + str(MP.get("clickHit"))[:120])
 check(has(MP.get("inviteCan"), "Invite to your team") and has(MP.get("inviteSent"), "Invite sent") and not has(MP.get("inviteSent"), "Invite to your team")
