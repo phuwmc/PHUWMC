@@ -56,6 +56,18 @@ public final class TabModule extends Module implements Listener {
             if (frames.isEmpty()) {
                 frames.add(cfg.lines(path + ".lines"));
             }
+            // extra-lines: added under every frame, so a header someone has made their own still gets them.
+            boolean hasExtra = cfg.user().contains(path + ".extra-lines") || cfg.bundled() != null && cfg.bundled().contains(path + ".extra-lines");
+            List<String> extra = hasExtra ? cfg.lines(path + ".extra-lines") : List.of();
+            if (!extra.isEmpty()) {
+                List<List<String>> withExtra = new ArrayList<>();
+                for (List<String> f : frames) {
+                    List<String> all = new ArrayList<>(f);
+                    all.addAll(extra);
+                    withExtra.add(all);
+                }
+                frames = withExtra;
+            }
             return new Section(cfg.bool(path + ".enabled"), List.copyOf(frames),
                     cfg.integer(path + ".frame-interval-ticks", 1, 72000));
         }

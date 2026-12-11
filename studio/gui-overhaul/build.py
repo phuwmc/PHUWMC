@@ -238,6 +238,24 @@ def main():
                     px[x, y] = OUT + (255,)
         put(rel, im, copy_meta(rel))
 
+    # Ping bars (the tab list): five slate steps, green as many as the connection is good.
+    for n in range(1, 6):
+        im = canvas(10, 8)
+        for i in range(5):
+            h = 2 + i * 1 + (1 if i >= 3 else 0)
+            x = i * 2
+            lit = i < n
+            colour = (GREEN if n >= 4 else (0xff, 0xd3, 0x5c) if n >= 2 else (0xff, 0x7a, 0x7a)) if lit else SH
+            rect(im, x, 8 - h, 2, h, OUT)
+            rect(im, x, 8 - h, 1, h - 1, colour)
+        put("sprites/icon/ping_%d.png" % n, im)
+    unknown = canvas(10, 8)
+    for i in range(5):
+        h = 2 + i + (1 if i >= 3 else 0)
+        rect(unknown, i * 2, 8 - h, 2, h, OUT)
+        rect(unknown, i * 2, 8 - h, 1, h - 1, SH)
+    put("sprites/icon/ping_unknown.png", unknown)
+
     # ---- Write ------------------------------------------------------------------------------
     for dirpath, _, names in os.walk(root):
         for n in names:

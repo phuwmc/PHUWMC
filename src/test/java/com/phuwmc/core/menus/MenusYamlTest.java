@@ -123,7 +123,10 @@ class MenusYamlTest {
                 List<String> actions = new ArrayList<>(b.getStringList("click"));
                 actions.addAll(b.getStringList("right-click"));
                 for (String action : actions) {
-                    if (action.startsWith("menu ")) {
+                    if (action.equals("menu minigame-stats-<id>")) {
+                        // The stats list opens each game's own stats page.
+                        menus.getKeys(false).stream().filter(k -> k.startsWith("minigame-stats-")).forEach(todo::add);
+                    } else if (action.startsWith("menu ")) {
                         todo.add(action.substring(5).trim());
                     }
                     // The games list opens each game's own page (game-<id>) through /minigames open <id>.

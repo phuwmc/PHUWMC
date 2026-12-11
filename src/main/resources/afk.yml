@@ -5,7 +5,7 @@
 #
 # Players type /afk to show they are away. They come back automatically when
 # they look around, move, chat or use a command.
-# AFK players appear grey with [AFK] in the tab list (and on their nametag via %afk%).
+# AFK players appear greyed out with a small AFK in the tab list (and on their nametag via %afk%).
 
 # Mark players AFK automatically after this many minutes without activity. 0 = off.
 # Players with phuwmc.afk.exempt are never marked automatically.
@@ -15,7 +15,7 @@ auto-afk-minutes: 5
 broadcast: true
 
 # Tab list name while AFK. Placeholders work (%player_name%, %rank_prefix%...).
-tab-format: "<gray>%player_name% [AFK]"
+tab-format: "%level_tag% %rank_prefix%<gray>%player_name%</gray> <dark_gray>AFK"
 
 # What %afk% shows while a player is AFK (used on the nametag). Empty when not AFK.
 tag: " <gray>[AFK]"

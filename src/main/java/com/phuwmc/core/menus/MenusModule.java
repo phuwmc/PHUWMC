@@ -886,6 +886,20 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                     }
                 }
             }
+            case "minigame-stats" -> {
+                // Every game, with the subject's own numbers in it: the /stats list. A click opens minigame-stats-<id>.
+                var mg = plugin.minigames();
+                if (mg != null && mg.isEnabled()) {
+                    for (var g : mg.settings().games().values()) {
+                        String id = g.id();
+                        java.util.function.Function<String, String> n = key -> ph.apply("%minigame_" + id + "_" + key + "%", subject);
+                        Map<String, String> vars = vars("name", g.name() + "<reset>", "id", id, "played", n.apply("played"),
+                                "wins", n.apply("wins"), "losses", n.apply("losses"), "winrate", n.apply("winrate"),
+                                "kills", n.apply("kills"), "best_streak", n.apply("best_streak"), "time", n.apply("time"));
+                        out.add(new Row(null, null, g.material(), g.icon().isBlank() ? null : g.icon(), vars, Map.of("id", id), null));
+                    }
+                }
+            }
             case "matches" -> {
                 var mg = plugin.minigames();
                 if (mg != null && mg.isEnabled()) {
@@ -970,7 +984,8 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
 
     public static List<CoreCommand> commands(PHUWMCCore plugin, MenusModule module) {
         return List.of(new MenuCommand(plugin, module), new Shortcut(plugin, module, "profile", "See your profile, or another player's", true),
-                new Shortcut(plugin, module, "settings", "Your personal settings", false));
+                new Shortcut(plugin, module, "settings", "Your personal settings", false),
+                new Shortcut(plugin, module, "stats", "minigame-stats", "Your minigame statistics, or another player's", true));
     }
 
     /** /menu [name] */
@@ -1011,11 +1026,19 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         private final MenusModule m;
         private final boolean others;
 
+        private final String menu;
+
         Shortcut(PHUWMCCore plugin, MenusModule module, String menu, String description, boolean others) {
+            this(plugin, module, menu, menu, description, others);
+        }
+
+        /** /command opens a menu of another name (/stats = minigame-stats). */
+        Shortcut(PHUWMCCore plugin, MenusModule module, String command, String menu, String description, boolean others) {
             // /options is the same as /settings, for hosts that take /settings for themselves (Minehut does).
-            super(plugin, menu, description, menu.equals("settings") ? List.of("options") : List.of(), "menus", USE);
+            super(plugin, command, description, command.equals("settings") ? List.of("options") : List.of(), "menus", USE);
             this.m = module;
             this.others = others;
+            this.menu = menu;
         }
 
         @Override
@@ -1025,7 +1048,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                 return;
             }
             if (!others || args.length == 0) {
-                m.open(p, name());
+                m.open(p, menu);
                 return;
             }
             Player target = plugin.findVisiblePlayer(sender, args[0]);
@@ -1033,7 +1056,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                 messages().send(sender, "player-not-online", Placeholder.unparsed("input", args[0]));
                 return;
             }
-            m.open(p, name(), target);
+            m.open(p, menu, target);
         }
 
         @Override

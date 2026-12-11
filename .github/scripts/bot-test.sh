@@ -589,6 +589,14 @@ check(MP.get("rulesClosed") is True, "accepting the rules closes the rules menu"
 check(has(MP.get("rulesAfter"), "Rules accepted") and not has(MP.get("rulesAfter"), "Read and accept") and any("Verified!" in m for m in MP.get("acceptChat") or []),
       "the Read and accept button verifies the player and the menu then shows the rules as accepted: " + str(MP.get("acceptChat"))[:160])
 check(not has(main, "Ranks"), "the main menu has no Ranks button")
+_sl = MP.get("statsList") or {}
+check("Minigame stats" in _sl.get("title", "") and has(_sl, "Pillars of Fortune") and has(_sl, "Sumo") and has(_sl, "Build Battle"),
+      "/stats lists every minigame: " + str(_sl.get("title")))
+check("Pillars stats" in (MP.get("statsPillars") or {}).get("title", "") and has(MP.get("statsPillars"), "Win rate") and has(MP.get("statsPillars"), "Kills"),
+      "clicking a game shows its own stats page: " + str((MP.get("statsPillars") or {}).get("title")))
+check("Minigame stats" in (MP.get("statsBack") or {}).get("title", "") and "Sumo stats" in (MP.get("statsSumo") or {}).get("title", "") and has(MP.get("statsSumo"), "Knock-outs"),
+      "Back returns to the list, and Sumo's page calls kills knock-outs")
+check("Minigame stats" in (MP.get("profileStats") or {}).get("title", ""), "Minigame stats on the profile opens the same list")
 _rc, _rs = " | ".join(MP.get("reportChat") or []), " | ".join(MP.get("reportStaff") or [])
 check(has(MP.get("reportList"), "Artist") and not has(MP.get("reportList"), "Plain") and "Report a player" in (MP.get("reportList") or {}).get("title", ""), "/report opens the list of the other players online")
 check("You reported Artist" in _rc and "Try again in" in _rc and "can't report yourself" in _rc, "a report is confirmed to the reporter; a second one straight away and reporting yourself are refused: " + _rc[:200])

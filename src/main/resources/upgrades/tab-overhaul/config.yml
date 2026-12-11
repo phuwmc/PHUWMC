@@ -1,0 +1,115 @@
+# ==============================================================
+#  PHUWMC Core - main settings
+# ==============================================================
+# Apply changes with /phuwmc reload (no restart needed).
+#
+# Every feature has its own file in this folder:
+#   ranks.yml      ranks, prefixes, colours and permissions
+#   chat.yml       chat format
+#   tab.yml        tab list header, footer and names
+#   motd.yml       server list message and icon
+#   holograms.yml  holograms (also editable in game with /hologram)
+#   spawn.yml      spawn, join messages, protection
+#   rules.yml      the rules (/rules)
+#   verification.yml  accepting the rules: the check mark, reward and reminders
+#   levels.yml     levels, XP and level colours; level-rewards.yml for milestones
+#   branding.yml   the PHUWMC colour palette used everywhere
+#   antispam.yml   chat spam protection
+#   community-rewards.yml  rewards for taking part in chat
+#   first-join.yml a new player's first visit
+#   announcements.yml  timed broadcasts
+#   nametags.yml   rank lines above player names
+#   afk.yml        /afk and auto-AFK
+#   resourcepack.yml  the resource pack with your rank textures
+#   messages.yml   every command message
+#   data/          player ranks and spawn points (managed by commands)
+#   resourcepack/  put the pack ZIP from the generator here
+
+# Turn whole features on or off. A module switched off here stops
+# completely on the next /phuwmc reload; its commands then reply
+# "this feature is turned off" until the next restart.
+modules:
+  ranks: true
+  chat: true
+  tab: true
+  motd: true
+  holograms: true
+  spawn: true
+  nametags: true
+  afk: true
+  resourcepack: true
+  # /discord, /gms /gmc /gmsp and /fly (settings in commands.yml)
+  commands: true
+  # Coins: /coins, /pay, /givecoins (economy.yml)
+  economy: true
+  # Playtime, /topplaytime and hourly coin rewards (playtime.yml)
+  playtime: true
+  # Bans, mutes, warnings, kicks, freeze, banish, history and /vanish (moderation.yml)
+  moderation: true
+  # Levels 1-50 from active playtime, level colours, milestone rewards (levels.yml, level-rewards.yml)
+  levels: true
+  # /rules, accepting them, the green check and its reward (rules.yml, verification.yml)
+  verification: true
+  # Cooldowns, duplicate, flood, caps and repeated-character checks for public chat (antispam.yml)
+  antispam: true
+  # Coins and XP for every 50 public chat messages (community-rewards.yml)
+  community: true
+  # A player's very first join: broadcast, welcome and a coin gift (first-join.yml)
+  firstjoin: true
+  # Timed broadcasts (announcements.yml)
+  announcements: true
+  # /team, /team tp, /topteams and %team% (teams.yml)
+  teams: true
+  # Sounds near spots or across a world (ambient-sounds.yml)
+  ambient: true
+  # Players' faces on the locator bar (locator.yml; needs the resource pack)
+  locator: true
+  # Sidebar, boss bars and action bar for each player (hud.yml)
+  hud: true
+  # Multiplayer sleep: 25% of Overworld players skip the night and the rain (sleep.yml)
+  sleep: true
+  # /home set|list|delete, /home <name>; how many homes comes from the rank (homes.yml)
+  homes: true
+  # /back to where you last teleported from, for coins, with /back confirm (back.yml)
+  back: true
+  # Graves: a player's items wait where they died, only they can open it (graves.yml)
+  graves: true
+  # /tpa, /tpahere, /tpaccept, /tpdeny, /tpacancel, /tptoggle (tpa.yml)
+  tpa: true
+  # Custom death messages with glyphs, HEX and random variations (death-messages.yml)
+  deathmessages: true
+  # /menu: the server menus, and the shared look of every PHUWMC menu (menus.yml)
+  menus: true
+  # Minigames framework: games, arenas, arena worlds, saved inventories (minigames.yml)
+  minigames: true
+  # Separate inventories per group of worlds, like Multiverse-Inventories (inventories.yml)
+  inventories: true
+  # Nether portals of any closed shape, crying obsidian optional (portals.yml)
+  portals: true
+  # Random event challenges: one at a time, first to finish wins (challenges.yml)
+  challenges: true
+
+# Used by the %server_name% placeholder.
+server-name: "PHUWMC"
+
+# Animations can be used in the tab list, MOTD, holograms and messages
+# by writing %animation:<name>%. Each frame is shown for interval-ticks
+# (20 ticks = 1 second), then the next one, in a loop.
+animations:
+  title:
+    interval-ticks: 4
+    frames:
+      - "<bold><brand:-1.0>PHUWMC</brand></bold>"
+      - "<bold><brand:-0.75>PHUWMC</brand></bold>"
+      - "<bold><brand:-0.5>PHUWMC</brand></bold>"
+      - "<bold><brand:-0.25>PHUWMC</brand></bold>"
+      - "<bold><brand:0>PHUWMC</brand></bold>"
+      - "<bold><brand:0.25>PHUWMC</brand></bold>"
+      - "<bold><brand:0.5>PHUWMC</brand></bold>"
+      - "<bold><brand:0.75>PHUWMC</brand></bold>"
+  tips:
+    interval-ticks: 100
+    frames:
+      - "<gray>Type <highlight>/rules</highlight> to read the server rules"
+      - "<gray>Type <highlight>/spawn</highlight> to return to spawn"
+      - "<gray>Enjoy your stay!"

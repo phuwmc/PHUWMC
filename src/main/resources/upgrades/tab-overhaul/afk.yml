@@ -1,0 +1,131 @@
+# ==============================================================
+#  PHUWMC Core - AFK
+# ==============================================================
+# Apply changes with /phuwmc reload afk
+#
+# Players type /afk to show they are away. They come back automatically when
+# they look around, move, chat or use a command.
+# AFK players appear grey with [AFK] in the tab list (and on their nametag via %afk%).
+
+# Mark players AFK automatically after this many minutes without activity. 0 = off.
+# Players with phuwmc.afk.exempt are never marked automatically.
+auto-afk-minutes: 5
+
+# true = tell everyone "Name is now AFK" / "no longer AFK"; false = only tell the player.
+broadcast: true
+
+# Tab list name while AFK. Placeholders work (%player_name%, %rank_prefix%...).
+tab-format: "<gray>%player_name% [AFK]"
+
+# What %afk% shows while a player is AFK (used on the nametag). Empty when not AFK.
+tag: " <gray>[AFK]"
+
+# AFK players don't count towards the "players sleeping" needed to skip the night.
+skip-sleep-vote: true
+
+# true = walking to another block ends AFK. Looking around, chatting, commands, clicks and
+# pressing movement, jump, sneak or sprint keys always do. Holding one of those keys counts
+# even when you stay on the same block, including holding forward against a wall: the key
+# itself is the input. Being carried into another block by water, a bubble column or a
+# vehicle, with no movement key held, does not.
+return-on-move: true
+
+# ---- AFK Pool -------------------------------------------------------------------------
+# A place where players can go AFK and earn coins and XP: /afkpool takes them there.
+# Admins set it up with /setafkpool (stand where players should arrive), then any of
+#   /setafkpool pos1 + /setafkpool pos2   two corners of the pool area, or
+#   region below                          a WorldGuard region (e.g. one you call afkpool), or
+#   a WorldGuard flag                     /rg flag <region> phuwmc-afk-pool allow on any region, or
+#   nothing                               a box of "radius" blocks around the /setafkpool point.
+# pool.source below picks which of these count.
+# /setafkpool info shows the set-up and who is in the pool. The location is saved in
+# data/afk-pool.yml. Apply changes here with /phuwmc reload afk.
+#
+# Anti-exploit: rewards need BOTH being inside the pool AND being genuinely idle, for a whole
+# interval at a time. Real input pauses rewards and the interval starts again from zero:
+# movement, jump, sneak or sprint keys (holding one against a wall counts, even though you
+# don't move), turning your view by look-threshold-degrees or more, clicking (even with an
+# autoclicker), inventory, dropping items, chat and commands. Swimming holds a movement key,
+# so it earns nothing. Water currents and bubble columns with no key held do not count, so an
+# idle player drifting in water still earns. Riding anything, creative or spectator mode,
+# being frozen or dead pauses rewards too. Leaving or logging out stops them at once; nothing
+# is paid on entry or for part of an interval.
+#
+# Permissions: phuwmc.afkpool        /afkpool and earning pool rewards (everyone)
+#              phuwmc.afkpool.admin  /setafkpool (Admin, part of phuwmc.admin)
+#
+# WorldGuard: don't put these on the pool region (see the README):
+#   teleport-on-entry/exit, command-on-entry/exit, console-command-on-entry/exit,
+#   console-command-repeat, console-command-timer (Extra Flags Plus): can move players out or
+#   pay a second, unchecked reward
+#   fly, fly-speed, walk-speed (Extra Flags Plus): override /fly and /flyspeed
+#   hide-players (Extra Flags Plus): clashes with /hideplayers
+#   entry deny, entry-permission, entry-min-level, player-count-limit: block /afkpool
+pool:
+  enabled: true
+  # Which areas count as the pool (a player in any of them is in the pool):
+  #   auto    the WorldGuard region named in "region" below if it is set and WorldGuard is running,
+  #           otherwise the /setafkpool box (pos1/pos2) or the radius around the /setafkpool point;
+  #           PLUS any WorldGuard region with the flag phuwmc-afk-pool set to allow (default)
+  #   box     only the /setafkpool box or radius
+  #   region  only the WorldGuard region named in "region" below
+  #   flag    only WorldGuard regions with the flag phuwmc-afk-pool set to allow
+  # The flag is PHUWMC's own WorldGuard flag (WorldGuard Extra Flags Plus has no AFK flag). PHUWMC
+  # registers it when the server starts, if WorldGuard is installed, and never sets it on a region.
+  # To use it, stand in the region and run:   /rg flag <region> phuwmc-afk-pool allow
+  # Without WorldGuard the flag does nothing and auto/box use the /setafkpool area.
+  # /afkpool still teleports to the /setafkpool point, whichever areas count.
+  source: auto
+  # A WorldGuard region id to use as the pool area (only when WorldGuard is installed).
+  # Used by source auto and region. Empty = no named region.
+  region: ""
+  # Without corners or a region: the pool is this many blocks around the /setafkpool point.
+  radius: 5
+  # Seconds without any real input, inside the pool, before rewards start counting.
+  afk-after-seconds: 45
+  # How far (degrees) a player must turn their view for it to count as input. Smaller twitches
+  # are ignored. 10 is a deliberate look around.
+  look-threshold-degrees: 10
+  # After leaving the pool (or logging out in it), seconds before entering again counts.
+  reentry-cooldown-seconds: 45
+  # How often (ticks, 20 = 1 second) the pool checks who is inside.
+  check-interval-ticks: 20
+  # Also show idle pool players as AFK (grey [AFK] in the tab list), quietly (no broadcast).
+  mark-afk: true
+  # Tell players when they enter the pool (and leave it).
+  enter-message: true
+  # The AFK score is the time a player has spent in the pool. It is kept for good and ranked in
+  # /menu > Leaderboards > Top AFK score (%afk_score%, %top_afk_1_name%, %top_afk_1_value%).
+  # Time counts while the player is in the pool and could earn there (not in creative or
+  # spectator, not riding, not frozen).
+  reward:
+    # One reward per this many seconds of being idle in the pool without a break.
+    interval-seconds: 600
+    # Paid every interval (coins need the economy module, XP the levels module). 0 = none.
+    coins: 1
+    xp: 5
+    # Most rewards per visit (since joining the server). 0 = no limit.
+    max-per-session: 12
+    # Most rewards per player per day (the server's date; also across relogs and restarts). 0 = no limit.
+    max-per-day: 24
+    # Tell the player each time they get a pool reward.
+    notify: true
+  # How the pool works with the hourly playtime rewards (playtime.yml rewards.afk-amount) and
+  # AFK XP (levels.yml xp-per-afk-hour):
+  #   stack    AFK time in the pool still counts towards those, as anywhere else
+  #   replace  AFK time while a player is in the pool still counts as playtime, but not towards the
+  #            hourly AFK reward or AFK XP, so the pool replaces them while players are in it (default).
+  #            This lasts while they are in the pool, also during the idle wait, the re-entry
+  #            cooldown and after a cap, and the hourly AFK reward counts again once they leave.
+  #            Time in the pool when not AFK counts as active playtime, as anywhere else.
+  reward-mode: replace
+  # Players who are idle (no movement, looking around, chat or commands) for this many seconds
+  # are moved to the AFK Pool by themselves, straight away. 0 = off. Not players with
+  # phuwmc.afk.exempt, in creative/spectator, in a vehicle, or already in the pool.
+  # /back takes them back to where they were.
+  auto-send-after-seconds: 15
+  teleport:
+    # Seconds to stand still before /afkpool teleports (0 = straight away).
+    countdown-seconds: 3
+    # Moving more than this many blocks during the countdown cancels it.
+    max-move: 0.5

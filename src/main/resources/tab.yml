@@ -43,13 +43,18 @@ header:
   #  - ["<aqua>PHUWMC", "<gray>Welcome back, %player_name%"]
   #  - ["<light_purple>PHUWMC", "<gray>Have fun!"]
   frame-interval-ticks: 100
+  # Lines added under the header above (and under every frame): how many players are in each
+  # minigame right now. They stay even if you write your own header. [] = none.
+  extra-lines:
+    - "<dark_gray>[</dark_gray> <gray>Pillars <yellow>%minigame_pillars_players%</yellow> <dark_gray>·</dark_gray> <gray>Sumo <yellow>%minigame_sumo_players%</yellow> <dark_gray>·</dark_gray> <gray>Build Battle <yellow>%minigame_buildbattle_players%</yellow> <dark_gray>]"
+    - ""
 
 footer:
   enabled: true
   lines:
     - ""
     - "%animation:tips%"
-    - "<dark_gray>Ping: <gray>%player_ping%ms"
+    - "<dark_gray>Ping <gray>%player_ping%ms</gray> · <#8C9EFF>/discord"
     - ""
   frames: []
   frame-interval-ticks: 100

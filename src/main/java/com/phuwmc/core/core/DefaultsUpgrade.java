@@ -59,7 +59,9 @@ public final class DefaultsUpgrade {
             // /level, /leveltop, /playtimetop, /hud, /challenge and /serverinfo are gone: the texts that named them.
             new Upgrade("commands-cleanup", List.of("messages.yml", "announcements.yml", "levels.yml")),
             // /hideplayers is gone: the help line that named it.
-            new Upgrade("hideplayers-removed", List.of("messages.yml")));
+            new Upgrade("hideplayers-removed", List.of("messages.yml")),
+            // The tab list overhaul: footer with /discord, AFK as a small mark, more tips.
+            new Upgrade("tab-overhaul", List.of("tab.yml", "afk.yml", "config.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

@@ -36,7 +36,7 @@
 # them to the viewer's team.
 #
 # A list (content:) fills slots from live data. type is one of:
-#   top-coins, top-levels, top-playtime, top-afk, top-teams, homes, ranks, rules, players, other-players (everyone but you), modules,
+#   top-coins, top-levels, top-playtime, top-afk, top-teams, homes, ranks, rules, players, other-players (everyone but you), modules, minigame-stats,
 #   team-members (the viewer's team), minigame-top-wins-<game>, minigame-top-kills-<game>,
 #   minigames (every game in minigames.yml), matches (minigame matches being played),
 #   minigame-arenas-<game> (a game's arenas, to choose one)
@@ -683,6 +683,266 @@ menus:
         name: "<gray>No games are being played"
         lore: ["<gray>Matches show up here while they run."]
 
+  # ---- Minigame stats (/stats [player], and Minigame stats on a profile) ---------------------
+  # type: minigame-stats lists every game with the player's own numbers in it. Tags: <name> <id>
+  # <played> <wins> <losses> <winrate> <kills> <best_streak> <time>. A click opens the game's own
+  # page, minigame-stats-<id> (a new game needs its own page here to be clicked into).
+  minigame-stats:
+    title: "Minigame stats"
+    glyph: icon_stats
+    rows: 4
+    module: minigames
+    content:
+      type: minigame-stats
+      slots: ["11", "13", "15", "19-25"]
+      item:
+        name: "<name>"
+        lore:
+          - "<gray>Games <white><played></white> <dark_gray>·</dark_gray> <gray>Wins <white><wins>"
+          - "<gray>Win rate <white><winrate>"
+          - ""
+          - "<highlight>» Click to see the stats"
+        click: ["menu minigame-stats-<id>"]
+      empty:
+        material: BARRIER
+        name: "<gray>No minigames yet"
+    items:
+      head:
+        slot: 4
+        material: HEAD
+        name: "%rank_prefix%%player_name_colored%"
+        lore: ["<gray>Minigame statistics"]
+      back:
+        slot: 27
+        icon: icon_arrow_left
+        material: ARROW
+        name: "<white>Back"
+        click: ["back"]
+      close:
+        slot: 35
+        icon: icon_close
+        material: BARRIER
+        name: "<red>Close"
+        click: ["close"]
+
+  minigame-stats-pillars:
+    title: "Pillars stats"
+    glyph: icon_stats
+    rows: 4
+    module: minigames
+    items:
+      game:
+        slot: 4
+        icon: icon_challenge
+        material: GOLDEN_SWORD
+        name: "%minigame_pillars_name%"
+        lore: ["<gray><player>'s numbers in this game."]
+      played:
+        slot: 10
+        icon: icon_friends
+        material: PAPER
+        name: "<primary><bold>Games played"
+        lore: ["<white>%minigame_pillars_played%"]
+      wins:
+        slot: 11
+        icon: icon_trophy
+        material: GOLD_INGOT
+        name: "<primary><bold>Wins"
+        lore: ["<white>%minigame_pillars_wins%"]
+      losses:
+        slot: 12
+        icon: icon_close
+        material: REDSTONE
+        name: "<primary><bold>Losses"
+        lore: ["<white>%minigame_pillars_losses%"]
+      winrate:
+        slot: 13
+        icon: icon_stats
+        material: COMPARATOR
+        name: "<primary><bold>Win rate"
+        lore: ["<white>%minigame_pillars_winrate%"]
+      kills:
+        slot: 14
+        icon: icon_sword
+        material: IRON_SWORD
+        name: "<primary><bold>Kills"
+        lore: ["<white>%minigame_pillars_kills%"]
+      streak:
+        slot: 15
+        icon: icon_challenge
+        material: BLAZE_POWDER
+        name: "<primary><bold>Best win streak"
+        lore: ["<white>%minigame_pillars_best_streak%"]
+      time:
+        slot: 16
+        icon: icon_clock
+        material: CLOCK
+        name: "<primary><bold>Time played"
+        lore: ["<white>%minigame_pillars_time%"]
+      top:
+        slot: 22
+        icon: icon_leaderboard
+        material: GOLD_BLOCK
+        name: "<primary><bold>Leaderboards"
+        lore: ["<gray>Most wins <white>%minigame_pillars_top_wins%", "<gray>Most kills <white>%minigame_pillars_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most kills"]
+        click: ["menu pillars-top-wins"]
+        right-click: ["menu pillars-top-kills"]
+      back:
+        slot: 27
+        icon: icon_arrow_left
+        material: ARROW
+        name: "<white>Back"
+        click: ["back"]
+      close:
+        slot: 35
+        icon: icon_close
+        material: BARRIER
+        name: "<red>Close"
+        click: ["close"]
+
+  minigame-stats-sumo:
+    title: "Sumo stats"
+    glyph: icon_stats
+    rows: 4
+    module: minigames
+    items:
+      game:
+        slot: 4
+        icon: icon_challenge
+        material: SLIME_BALL
+        name: "%minigame_sumo_name%"
+        lore: ["<gray><player>'s numbers in this game."]
+      played:
+        slot: 10
+        icon: icon_friends
+        material: PAPER
+        name: "<primary><bold>Games played"
+        lore: ["<white>%minigame_sumo_played%"]
+      wins:
+        slot: 11
+        icon: icon_trophy
+        material: GOLD_INGOT
+        name: "<primary><bold>Wins"
+        lore: ["<white>%minigame_sumo_wins%"]
+      losses:
+        slot: 12
+        icon: icon_close
+        material: REDSTONE
+        name: "<primary><bold>Losses"
+        lore: ["<white>%minigame_sumo_losses%"]
+      winrate:
+        slot: 13
+        icon: icon_stats
+        material: COMPARATOR
+        name: "<primary><bold>Win rate"
+        lore: ["<white>%minigame_sumo_winrate%"]
+      kills:
+        slot: 14
+        icon: icon_sword
+        material: IRON_SWORD
+        name: "<primary><bold>Knock-outs"
+        lore: ["<white>%minigame_sumo_kills%"]
+      streak:
+        slot: 15
+        icon: icon_challenge
+        material: BLAZE_POWDER
+        name: "<primary><bold>Best win streak"
+        lore: ["<white>%minigame_sumo_best_streak%"]
+      time:
+        slot: 16
+        icon: icon_clock
+        material: CLOCK
+        name: "<primary><bold>Time played"
+        lore: ["<white>%minigame_sumo_time%"]
+      top:
+        slot: 22
+        icon: icon_leaderboard
+        material: GOLD_BLOCK
+        name: "<primary><bold>Leaderboards"
+        lore: ["<gray>Most wins <white>%minigame_sumo_top_wins%", "<gray>Most knock-outs <white>%minigame_sumo_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most knock-outs"]
+        click: ["menu sumo-top-wins"]
+        right-click: ["menu sumo-top-kills"]
+      back:
+        slot: 27
+        icon: icon_arrow_left
+        material: ARROW
+        name: "<white>Back"
+        click: ["back"]
+      close:
+        slot: 35
+        icon: icon_close
+        material: BARRIER
+        name: "<red>Close"
+        click: ["close"]
+
+  minigame-stats-buildbattle:
+    title: "Build Battle stats"
+    glyph: icon_stats
+    rows: 4
+    module: minigames
+    items:
+      game:
+        slot: 4
+        icon: icon_pickaxe
+        material: BRICKS
+        name: "%minigame_buildbattle_name%"
+        lore: ["<gray><player>'s numbers in this game."]
+      played:
+        slot: 10
+        icon: icon_friends
+        material: PAPER
+        name: "<primary><bold>Games played"
+        lore: ["<white>%minigame_buildbattle_played%"]
+      wins:
+        slot: 11
+        icon: icon_trophy
+        material: GOLD_INGOT
+        name: "<primary><bold>Wins"
+        lore: ["<white>%minigame_buildbattle_wins%"]
+      losses:
+        slot: 12
+        icon: icon_close
+        material: REDSTONE
+        name: "<primary><bold>Losses"
+        lore: ["<white>%minigame_buildbattle_losses%"]
+      winrate:
+        slot: 13
+        icon: icon_stats
+        material: COMPARATOR
+        name: "<primary><bold>Win rate"
+        lore: ["<white>%minigame_buildbattle_winrate%"]
+      streak:
+        slot: 15
+        icon: icon_challenge
+        material: BLAZE_POWDER
+        name: "<primary><bold>Best win streak"
+        lore: ["<white>%minigame_buildbattle_best_streak%"]
+      time:
+        slot: 16
+        icon: icon_clock
+        material: CLOCK
+        name: "<primary><bold>Time played"
+        lore: ["<white>%minigame_buildbattle_time%"]
+      top:
+        slot: 22
+        icon: icon_leaderboard
+        material: GOLD_BLOCK
+        name: "<primary><bold>Leaderboards"
+        lore: ["<gray>Most wins <white>%minigame_buildbattle_top_wins%", "", "<highlight>» Left-click: most wins"]
+        click: ["menu buildbattle-top-wins"]
+      back:
+        slot: 27
+        icon: icon_arrow_left
+        material: ARROW
+        name: "<white>Back"
+        click: ["back"]
+      close:
+        slot: 35
+        icon: icon_close
+        material: BARRIER
+        name: "<red>Close"
+        click: ["close"]
+
   # ---- Profile (yours, or /profile <player>) ----------------------------------------------
   profile:
     title: "<player>"
@@ -731,12 +991,14 @@ menus:
         icon: icon_trophy
         material: IRON_SWORD
         module: minigames
-        name: "<primary><bold>Minigames"
+        name: "<primary><bold>Minigame stats"
         lore:
           - "<gray>Games played <white>%minigames_played%"
           - "<gray>Wins <white>%minigames_wins%</white> <dark_gray>·</dark_gray> <gray>Losses <white>%minigames_losses%"
           - "<gray>Win rate <white>%minigames_winrate%"
-          - "<gray>Kills <white>%minigames_kills%"
+          - ""
+          - "<highlight>» Click to see each game"
+        click: ["menu minigame-stats"]
       combat:
         slot: 24
         icon: icon_sword

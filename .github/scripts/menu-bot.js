@@ -178,6 +178,15 @@ function finish(bots) {
     P.acceptChat = result.players.Plain.messages.slice(beforeAccept);
     close(plain); await sleep(500);
     // The leaderboard commands open their menus.
+    // /stats: every minigame, then one game's page, back to the list; the same from the profile.
+    P.statsList = await openWith(plain, "/stats");
+    P.statsPillars = await click(plain, "Pillars of Fortune");
+    P.statsBack = await click(plain, "Back");
+    P.statsSumo = await click(plain, "Sumo");
+    close(plain); await sleep(500);
+    P.profileForStats = await openWith(plain, "/profile");
+    P.profileStats = await click(plain, "Minigame stats");
+    close(plain); await sleep(500);
     P.cmdTopTime = await openWith(plain, "/topplaytime");
     close(plain); await sleep(500);
     P.cmdTopTeams = await openWith(plain, "/topteams");
