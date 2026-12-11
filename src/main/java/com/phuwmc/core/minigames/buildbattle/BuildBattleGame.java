@@ -1,0 +1,151 @@
+package com.phuwmc.core.minigames.buildbattle;
+
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.Cfg;
+import com.phuwmc.core.core.ConfigFile;
+import com.phuwmc.core.core.ReloadResult;
+import com.phuwmc.core.minigames.MinigamesModule;
+import com.phuwmc.core.minigames.framework.Arena;
+import com.phuwmc.core.minigames.framework.ArenaRequirements;
+import com.phuwmc.core.minigames.framework.GameType;
+import com.phuwmc.core.minigames.framework.Match;
+import org.bukkit.Material;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+/**
+ * Build Battle: 2 to 18 players, each on their own plot. Everyone votes for a theme, builds it
+ * in Creative mode, then visits every plot and rates it; the best score wins. Settings are in
+ * buildbattle.yml.
+ */
+public final class BuildBattleGame implements GameType {
+
+    public static final String ID = "buildbattle";
+
+    /** One of the six ratings a build can be given, worst first. */
+    public record Rating(String name, Material item) {
+    }
+
+    /**
+     * @param plotSize   a plot's width and length in blocks (odd, so it has a middle block)
+     * @param plotHeight how high a player can build above the plot's floor
+     */
+    public record Settings(int startCountdown, int themeVoteSeconds, int themeChoices, int buildSeconds, int voteSeconds,
+                           int plotSize, int plotHeight, List<String> themes, List<Rating> ratings, List<Pattern> banned,
+                           List<String> boardTitle, List<String> boardLines) {
+
+        static Settings from(Cfg c) {
+            String mode = "modes.classic.";
+            List<String> themes = new ArrayList<>();
+            for (String t : c.lines("themes")) {
+                if (!t.isBlank() && !themes.contains(t.trim())) {
+                    themes.add(t.trim());
+                }
+            }
+            if (themes.isEmpty()) {
+                c.warn("themes: the list is empty. Using \"Anything\".");
+                themes.add("Anything");
+            }
+            List<Rating> ratings = new ArrayList<>();
+            for (String line : c.lines("ratings")) {
+                // "Name | MATERIAL"
+                String[] parts = line.split("\\|", 2);
+                Material m = parts.length < 2 ? null : Material.matchMaterial(parts[1].trim());
+                if (m == null || !m.isItem() || parts[0].isBlank()) {
+                    c.warn("ratings: \"" + line + "\" is not \"Name | ITEM\". Left out.");
+                    continue;
+                }
+                ratings.add(new Rating(parts[0].trim(), m));
+            }
+            if (ratings.size() != 6) {
+                c.warn("ratings: there must be six, worst first (found " + ratings.size() + "). Using the built-in ones.");
+                ratings = List.of(new Rating("Super Poop", Material.BROWN_TERRACOTTA), new Rating("Poop", Material.RED_TERRACOTTA),
+                        new Rating("OK", Material.ORANGE_TERRACOTTA), new Rating("Good", Material.YELLOW_TERRACOTTA),
+                        new Rating("Epic", Material.LIME_TERRACOTTA), new Rating("Legendary", Material.LIGHT_BLUE_TERRACOTTA));
+            }
+            List<Pattern> banned = new ArrayList<>();
+            for (String b : c.lines("banned")) {
+                if (!b.isBlank()) {
+                    banned.add(Pattern.compile(Pattern.quote(b.trim().toUpperCase(Locale.ROOT)).replace("*", "\\E.*\\Q")));
+                }
+            }
+            int size = c.integer("plot.size", 5, 65);
+            return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer(mode + "theme-vote-seconds", 3, 120),
+                    c.integer(mode + "theme-choices", 2, 5), c.integer(mode + "build-seconds", 10, 3600),
+                    c.integer(mode + "vote-seconds-per-plot", 3, 120), size % 2 == 0 ? size + 1 : size,
+                    c.integer("plot.height", 4, 250), List.copyOf(themes), List.copyOf(ratings), List.copyOf(banned),
+                    List.of(c.string("scoreboard.title")), List.copyOf(c.lines("scoreboard.lines")));
+        }
+
+        /** True for a block or item nobody may place or use in a build. */
+        public boolean banned(Material m) {
+            String name = m.name();
+            for (Pattern p : banned) {
+                if (p.matcher(name).matches()) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    private ConfigFile file;
+    private volatile Settings settings;
+
+    @Override
+    public String id() {
+        return ID;
+    }
+
+    @Override
+    public int defaultMinPlayers() {
+        return 2;
+    }
+
+    @Override
+    public int maxPlayers() {
+        return 18;
+    }
+
+    @Override
+    public ArenaRequirements requirements() {
+        // One plot per player: the point is the middle of the plot's floor, where its builder stands.
+        return new ArenaRequirements(List.of(new ArenaRequirements.Group("plot", 2, true, false)), true);
+    }
+
+    @Override
+    public ReloadResult reload(PHUWMCCore plugin) {
+        if (file == null) {
+            file = new ConfigFile(plugin, "buildbattle.yml");
+        }
+        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        if (loaded.value() != null) {
+            settings = loaded.value();
+        } else if (settings == null) {
+            settings = file.loadBundled(Settings::from);
+        }
+        return loaded.result();
+    }
+
+    public Settings settings() {
+        return settings;
+    }
+
+    @Override
+    public List<String> scoreboardTitle() {
+        return settings == null ? List.of() : settings.boardTitle();
+    }
+
+    @Override
+    public List<String> scoreboardLines() {
+        return settings == null ? List.of() : settings.boardLines();
+    }
+
+    @Override
+    public Match createMatch(MinigamesModule minigames, Arena arena) {
+        return new BuildBattleMatch(minigames, this, arena);
+    }
+}

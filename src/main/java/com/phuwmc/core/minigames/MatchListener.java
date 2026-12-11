@@ -156,7 +156,9 @@ final class MatchListener implements Listener {
         if (!below && !outside) {
             return;
         }
-        if (match.state() == MatchState.RUNNING) {
+        if (match.state() == MatchState.RUNNING && !match.eliminatesOutside()) {
+            match.strayed(p);
+        } else if (match.state() == MatchState.RUNNING) {
             match.eliminate(p, rt.lastAttacker(p), "void");
         } else if (match.state() == MatchState.STARTING) {
             Location place = match.startPlace(p.getUniqueId());
@@ -176,7 +178,125 @@ final class MatchListener implements Listener {
             return matchAt(b.getLocation()) == null;
         }
         return match.isAlive(p.getUniqueId()) && match.canBuild()
-                && match.arena().contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
+                && match.arena().contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()) && match.mayBuild(p, b);
+    }
+
+    /** Armour stands, boats, minecarts, end crystals: placed like blocks. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onEntityPlace(org.bukkit.event.entity.EntityPlaceEvent event) {
+        if (event.getPlayer() != null && !mayBuild(event.getPlayer(), event.getBlock())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Paintings and item frames. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHang(org.bukkit.event.hanging.HangingPlaceEvent event) {
+        if (event.getPlayer() != null && !mayBuild(event.getPlayer(), event.getEntity().getLocation().getBlock())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Vote items and other things a game puts in the hotbar; items a game doesn't allow. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onInteract(org.bukkit.event.player.PlayerInteractEvent event) {
+        if (event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND && event.getHand() != org.bukkit.inventory.EquipmentSlot.OFF_HAND) {
+            return;
+        }
+        Player p = event.getPlayer();
+        Match match = rt.matchOf(p.getUniqueId());
+        if (match == null || !match.isAlive(p.getUniqueId())) {
+            return;
+        }
+        boolean right = event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_AIR
+                || event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK;
+        if (right && event.getHand() == org.bukkit.inventory.EquipmentSlot.HAND && match.use(p, p.getInventory().getHeldItemSlot())) {
+            event.setCancelled(true);
+            return;
+        }
+        if (event.getItem() != null && !match.mayUse(p, event.getItem().getType())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Chests, ender chests and the like stay shut in a game that keeps its items in. PHUWMC's own menus still open. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onOpen(org.bukkit.event.inventory.InventoryOpenEvent event) {
+        Match match = rt.matchOf(event.getPlayer().getUniqueId());
+        if (match == null || match.allowsItemsOut() || event.getInventory().getHolder(false) instanceof com.phuwmc.core.core.gui.Menu) {
+            return;
+        }
+        switch (event.getInventory().getType()) {
+            case PLAYER, CREATIVE, CRAFTING -> { }
+            default -> event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onSpawn(org.bukkit.event.entity.CreatureSpawnEvent event) {
+        if (event.getEntity() instanceof org.bukkit.entity.ArmorStand) {
+            return;
+        }
+        Match match = matchAt(event.getLocation());
+        if (match != null && !match.wild()) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onSpread(org.bukkit.event.block.BlockSpreadEvent event) {
+        Match match = matchAt(event.getBlock().getLocation());
+        if (match != null && (!match.wild() && event.getSource().getType() == org.bukkit.Material.FIRE
+                || !match.mayFlow(event.getSource(), event.getBlock()))) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBurn(org.bukkit.event.block.BlockBurnEvent event) {
+        Match match = matchAt(event.getBlock().getLocation());
+        if (match != null && !match.wild()) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onIgnite(org.bukkit.event.block.BlockIgniteEvent event) {
+        Match match = matchAt(event.getBlock().getLocation());
+        if (match != null && !match.wild()) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** A piston moves blocks only where water could flow: not across a plot's edge, not out of the arena. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPistonOut(org.bukkit.event.block.BlockPistonExtendEvent event) {
+        piston(event, event.getBlocks(), event.getDirection());
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPistonIn(org.bukkit.event.block.BlockPistonRetractEvent event) {
+        piston(event, event.getBlocks(), event.getDirection());
+    }
+
+    private void piston(org.bukkit.event.block.BlockPistonEvent event, java.util.List<Block> moved, org.bukkit.block.BlockFace way) {
+        Match match = matchAt(event.getBlock().getLocation());
+        if (match == null) {
+            return;
+        }
+        Arena a = match.arena();
+        Block head = event.getBlock().getRelative(event.getDirection());
+        java.util.List<Block> ends = new java.util.ArrayList<>(java.util.List.of(head));
+        for (Block b : moved) {
+            ends.add(b);
+            ends.add(b.getRelative(way));
+        }
+        for (Block b : ends) {
+            if (!a.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()) || !match.mayFlow(event.getBlock(), b)) {
+                event.setCancelled(true);
+                return;
+            }
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -206,7 +326,7 @@ final class MatchListener implements Listener {
         Match match = matchAt(event.getBlock().getLocation());
         if (match != null) {
             Block to = event.getToBlock();
-            if (!match.arena().contains(to.getWorld().getName(), to.getX(), to.getY(), to.getZ())) {
+            if (!match.arena().contains(to.getWorld().getName(), to.getX(), to.getY(), to.getZ()) || !match.mayFlow(event.getBlock(), to)) {
                 event.setCancelled(true);
             }
         }
@@ -218,7 +338,7 @@ final class MatchListener implements Listener {
         Match match = matchAt(event.getLocation());
         if (match != null) {
             Arena a = match.arena();
-            event.blockList().removeIf(b -> !a.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()));
+            event.blockList().removeIf(b -> !match.wild() || !a.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()));
         }
     }
 
@@ -227,7 +347,7 @@ final class MatchListener implements Listener {
         Match match = matchAt(event.getBlock().getLocation());
         if (match != null) {
             Arena a = match.arena();
-            event.blockList().removeIf(b -> !a.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()));
+            event.blockList().removeIf(b -> !match.wild() || !a.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()));
         }
     }
 
@@ -235,7 +355,7 @@ final class MatchListener implements Listener {
     public void onDrop(PlayerDropItemEvent event) {
         Player p = event.getPlayer();
         Match match = rt.matchOf(p.getUniqueId());
-        if (rt.lobbyOf(p.getUniqueId()) != null || match != null && match.state() != MatchState.RUNNING) {
+        if (rt.lobbyOf(p.getUniqueId()) != null || match != null && (match.state() != MatchState.RUNNING || !match.allowsItemsOut())) {
             event.setCancelled(true);
         }
     }

@@ -7,7 +7,7 @@
 # Players join with /minigames join <game> (an NPC can run that command), wait in the lobby,
 # play in a free arena and come back to the hub. What a player had before a game is saved to
 # disk and always given back (also after a crash); nothing from a game leaves it.
-# Each game's own rules are in its own file (pillars.yml, sumo.yml).
+# Each game's own rules are in its own file (pillars.yml, sumo.yml, buildbattle.yml).
 # A game with several arenas shows the player an arena menu when they join (each arena has
 # its own lobby); with one arena they go straight in. /minigames join <game> <arena> joins a
 # chosen arena, or watches it when a game is being played there; /minigames quickjoin <game>
@@ -143,3 +143,21 @@ games:
       win: {coins: 25, xp: 100}
       min-seconds: 10
       max-kills-paid: 9
+  # Build Battle (buildbattle.yml): everyone builds a theme, then rates each build. No kills.
+  buildbattle:
+    name: "<#ED1C43><bold>Build Battle</bold>"
+    icon: icon_pickaxe
+    material: BRICKS
+    description:
+      - "Vote for a theme, then build it"
+      - "on your own plot in 5 minutes."
+      - "Everyone rates every build."
+      - "The best score wins."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 25, xp: 100}
+      min-seconds: 60
+      max-kills-paid: 0

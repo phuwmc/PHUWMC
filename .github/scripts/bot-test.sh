@@ -203,7 +203,7 @@ cat death-bot.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::Pillars of Fortune: a whole match (pillars-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 340 node "$ROOT/.github/scripts/pillars-bot.js" "$SERVER/pillars-bot.json" "$SERVER" || echo "pillars bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 440 node "$ROOT/.github/scripts/pillars-bot.js" "$SERVER/pillars-bot.json" "$SERVER" || echo "pillars bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -736,6 +736,27 @@ check("Count: 2" in (ps.get("sumoFigures") or "") and "Bea" in (ps.get("sumoSeco
       + str(ps.get("sumoFigures")) + " / " + str(ps.get("sumoSecond"))[:160])
 check("Ring (sumo, pofarena) ready" in (ps.get("sumoArenasEnd") or "") and "Sumo" in (ps.get("sumoStats") or ""),
       "sumo: the arena is free again afterwards and the game has its own statistics: " + (ps.get("sumoStats") or "")[:200])
+print("buildbattle:", {k: v for k, v in ps.items() if k.startswith("bb")})
+b1, b2 = ps.get("bbWhere1") or {"x": 0, "z": 0}, ps.get("bbWhere2") or {"x": 0, "z": 0}
+check("Plots is now open for matches" in (ps.get("bbEnable") or "") and "Build Battle (buildbattle) 1 arena(s) ready" in (ps.get("bbList") or ""),
+      "build battle: the game is listed and an arena with two plots opens: " + str(ps.get("bbEnable"))[:120])
+check(ps.get("bbStarting") is True and ps.get("bbThemeVote") is True and ps.get("bbThemeVoted") is True and ps.get("bbBuild") is True,
+      "build battle: players go to their plots, vote for a theme, and the build starts")
+check("1" in (ps.get("bbMode") or "").split("data:")[-1] and abs(b1.get("x", 0) - 310.5) < 3,
+      "build battle: builders are in Creative mode on their own plot: " + str(ps.get("bbMode"))[-40:] + " " + str(b1))
+check(abs(b2.get("x", 0) - 310.5) < 6, "build battle: a builder who ends up in someone else's plot is put back on their own: " + str(b2))
+bbt = ps.get("bbBoardText") or ""
+check("Build!" in bbt and "%mg_" not in bbt and "Theme" in bbt, "build battle: the sidebar shows the theme, the part of the game and the time (no %mg_...% left over): " + bbt[-300:])
+check(ps.get("bbNoVote") is True, "build battle: there is nothing to vote on while building")
+check(ps.get("bbTimeUp") is True and "2" in (ps.get("bbModeTour") or "").split("data:")[-1],
+      "build battle: when the time is up the Creative inventory goes and everyone tours the plots in Adventure mode: " + str(ps.get("bbModeTour"))[-40:])
+check(ps.get("bbOwn") is True and ps.get("bbRated") is True and ps.get("bbWasBy") is True and ps.get("bbRated2") is True,
+      "build battle: you can't rate your own build, a rating is confirmed, and the builder is named when the plot's time is up")
+check(ps.get("bbPlace") is True and ps.get("bbWin") is True, "build battle: the best average rating wins (5.0 against 1.0)")
+check("diamond" in (ps.get("bbItemsAfter") or "") and "terracotta" not in (ps.get("bbItemsAfter") or "") and "0" in (ps.get("bbModeAfter") or "").split("data:")[-1],
+      "build battle: afterwards the player has what they had before and nothing from the game: " + str(ps.get("bbItemsAfter"))[:160])
+check("Plots (buildbattle, pofarena) ready" in (ps.get("bbArenasEnd") or "") and "Build Battle" in (ps.get("bbStats") or ""),
+      "build battle: the arena is free again afterwards and the game has its own statistics: " + (ps.get("bbStats") or "")[:200])
 iv = dm.get("inventories") or {}
 print("inventories:", iv)
 check(iv.get("home1") == "stickx5|4" and iv.get("arena1") == "|0", "inventories: going to a world in another group leaves items and XP behind (empty start there)")

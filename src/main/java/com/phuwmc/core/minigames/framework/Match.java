@@ -372,4 +372,50 @@ public abstract class Match {
     /** One living player hit another (the hit counts). For a game that changes what a hit does. */
     public void hit(Player victim, Player attacker) {
     }
+
+    // ---- For games that are not about knocking each other out (Build Battle) ---------------------
+
+    /** False for a game where leaving the arena's box doesn't put you out: {@link #strayed} is called for it. */
+    public boolean eliminatesOutside() {
+        return true;
+    }
+
+    /** A living player left the arena's box in a game where that doesn't put them out. */
+    public void strayed(Player p) {
+    }
+
+    /** Beyond {@link #canBuild()} and the arena's box: may this player change this block (their own plot, no banned blocks)? */
+    public boolean mayBuild(Player p, org.bukkit.block.Block block) {
+        return true;
+    }
+
+    /** May this player use (right-click with) this kind of item right now? */
+    public boolean mayUse(Player p, org.bukkit.Material item) {
+        return true;
+    }
+
+    /** May water, lava or a piston carry something from one block to the other (both inside the arena)? */
+    public boolean mayFlow(org.bukkit.block.Block from, org.bukkit.block.Block to) {
+        return true;
+    }
+
+    /** False = players of this match can't drop items, open chests or other containers. */
+    public boolean allowsItemsOut() {
+        return true;
+    }
+
+    /** False = no fire spread, no burning, no explosions breaking blocks and no mobs appearing in the arena during the match. */
+    public boolean wild() {
+        return true;
+    }
+
+    /** A living player right-clicked holding this hotbar slot (0-8). True = the game used it. */
+    public boolean use(Player p, int slot) {
+        return false;
+    }
+
+    /** /minigames vote <n> from someone in this match. False = this game has nothing to vote on right now. */
+    public boolean vote(Player p, int n) {
+        return false;
+    }
 }

@@ -834,6 +834,7 @@ minigames:
   spectating:
     style: info
     text: "You are watching the game in <white><arena></white>. <white>/leave</white> takes you back."
+  no-vote: "<gray>There is nothing to vote on right now."
   not-in:
     style: error
     text: "You are not in a game."
@@ -875,6 +876,24 @@ minigames:
   reward:
     style: success
     text: "Match rewards: <white>+<coins></white> coins, <white>+<xp></white> XP."
+  buildbattle:
+    starting: "<gray>Arena <white><arena></white>, <white><players></white> builders. The theme vote starts in <white><seconds></white> seconds."
+    theme-vote: "<highlight><bold>Vote for a theme!</bold></highlight> <gray>Click one below or use the papers in your hotbar. <dark_gray>(<white><seconds></white>s)"
+    theme-voted: "<gray>You voted for <white><theme></white>."
+    build: "<green><bold>BUILD!</bold></green> <gray>The theme is <white><bold><theme></bold></white><gray>. You have <white><time></white>, on your own plot."
+    time-left: "<gray>Build time left: <white><seconds></white> seconds."
+    time-up: "<highlight><bold>Time is up!</bold></highlight> <gray>Now everyone rates each build."
+    rate: "<gray>Plot <white><plot></white> of <white><plots></white>. Theme: <white><theme></white>. <gray>Rate it: click below or use your hotbar."
+    your-plot: "<gray>This is your build. The others are rating it now."
+    own-plot: "<red>You can't rate your own build."
+    rated: "<gray>You rated this build <white><rating></white>. <dark_gray>You can change it until the time is up."
+    was-by: "<gray>That build was by <white><player></white>."
+    banned: "<red>That can't be used in Build Battle."
+    results: "<highlight><bold>The results</bold></highlight> <gray>for the theme <white><theme></white>:"
+    place: "<gray> #<place> <white><player></white> <dark_gray>·</dark_gray> <white><score></white><gray>/5"
+    out-left: "<gray><white><player></white> left the game. <dark_gray>(<white><left></white> builders left)"
+    winner: "<gold><bold>★ <player> wins Build Battle!</bold></gold> <gray>(theme <white><theme></white>, <white><score></white>/5, arena <arena>)"
+    draw: "<gray>The game is over. Nobody won this time."
   sumo:
     starting: "<gray>Arena <white><arena></white>, <white><players></white> players. The fight starts in <white><seconds></white> seconds."
     started: "<green><bold>FIGHT!</bold></green> <gray>Bare hands only. Push everyone else off the platform."

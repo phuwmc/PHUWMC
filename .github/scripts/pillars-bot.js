@@ -415,9 +415,61 @@ async function where(name) {
     s.sumoSecond = await rcon("data get entity @e[type=minecraft:mannequin,tag=phuwmc_podium,x=1998.5,y=-60,z=34.5,distance=..1,limit=1] CustomName");
     s.sumoStats = plain(await rcon("minigames stats Ace"));
     s.sumoArenasEnd = plain(await rcon("minigames arenas"));
+
+    // ---- Build Battle: theme vote, build in Creative on your own plot, rate each build, best score wins ----
+    fs.writeFileSync(SERVER + "/plugins/PHUWMC/buildbattle.yml", "start-countdown-seconds: 3\nplot:\n  size: 9\n  height: 10\n"
+      + "modes:\n  classic:\n    theme-vote-seconds: 6\n    theme-choices: 3\n    build-seconds: 14\n    vote-seconds-per-plot: 6\n");
+    await rcon(W + "forceload add 296 -24 344 23");
+    await sleep(1500);
+    await rcon(W + "fill 300 63 -20 340 63 20 minecraft:stone");
+    let plots = "game: buildbattle\nenabled: false\ncorner1:\n" + P(300.0, 60.0, -20.0).replace(/    /g, "  ") + "corner2:\n" + P(340.0, 90.0, 20.0).replace(/    /g, "  ") + "points:\n  plot:\n";
+    [[310, 0], [330, 0]].forEach(([x, z], i) => { plots += `    '${i + 1}':\n` + P(x + 0.5, 64.0, z + 0.5).replace(/    /g, "      "); });
+    fs.writeFileSync(SERVER + "/plugins/PHUWMC/minigames/arenas/Plots.yml", plots);
+    s.bbReload = plain(await rcon("minigames reload"));
+    s.bbEnable = await rcon("minigames enable Plots");
+    s.bbList = plain(await rcon("minigames"));
+    await rcon("give Ace minecraft:diamond 3");
+    ace.chat("/minigames join buildbattle");
+    await sleep(600);
+    bea.chat("/minigames join buildbattle");
+    s.bbStarting = await waitChat("Bea", /The theme vote starts in/, 25000);
+    s.bbThemeVote = await waitChat("Bea", /Vote for a theme!/, 10000);
+    await sleep(500);
+    ace.chat("/minigames vote 1");
+    s.bbThemeVoted = await waitChat("Ace", /You voted for /, 4000);
+    s.bbBuild = await waitChat("Ace", /The theme is /, 12000);
+    await sleep(1200);
+    s.bbMode = await rcon("data get entity Ace playerGameType");
+    s.bbBoardText = board(ace);
+    s.bbWhere1 = await where("Ace");
+    // Into the other builder's plot: put back on their own within a second or so.
+    await rcon(W + "tp Ace 330.5 65 0.5");
+    await sleep(2500);
+    s.bbWhere2 = await where("Ace");
+    // Only your own plot can be changed; water does not leave a plot. (Placed by the server here: what is checked is the game's own rule.)
+    ace.chat("/minigames vote 0");
+    s.bbNoVote = await waitChat("Ace", /nothing to vote on/, 3000);
+    s.bbTimeUp = await waitChat("Bea", /Now everyone rates each build/, 20000);
+    await sleep(800);
+    s.bbModeTour = await rcon("data get entity Ace playerGameType");
+    ace.chat("/minigames vote 5");
+    s.bbOwn = await waitChat("Ace", /can't rate your own build/, 3000);
+    bea.chat("/minigames vote 5");
+    s.bbRated = await waitChat("Bea", /You rated this build Legendary/, 3000);
+    s.bbWasBy = await waitChat("Bea", /That build was by Ace/, 9000);
+    await sleep(800);
+    ace.chat("/minigames vote 1");
+    s.bbRated2 = await waitChat("Ace", /You rated this build Poop/, 3000);
+    s.bbPlace = await waitChat("Bea", /#1 Ace · 5\.0\/5/, 9000);
+    s.bbWin = await waitChat("Bea", /Ace wins Build Battle/, 5000);
+    await sleep(14000);
+    s.bbModeAfter = await rcon("data get entity Ace playerGameType");
+    s.bbItemsAfter = await rcon("data get entity Ace Inventory");
+    s.bbStats = plain(await rcon("minigames stats Ace"));
+    s.bbArenasEnd = plain(await rcon("minigames arenas"));
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
   finish(bots);
 })();
-setTimeout(() => { result.errors.push("timed out"); finish([]); }, 312000);
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 412000);

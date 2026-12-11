@@ -1,0 +1,188 @@
+# ==============================================================
+#  PHUWMC Core - Build Battle
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Build Battle: 2 to 18 players, each on their own plot. Everyone votes for a theme, builds it
+# in Creative mode, then visits every plot in turn and rates it. The best average rating wins.
+# Nothing made or taken in Creative leaves the game: what a player had before is given back,
+# and during a game nobody can drop items or open chests.
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena buildbattle <name>
+#   /minigames setarena <name> 1 and 2     two opposite corners of a box around ALL the plots,
+#                                           with room above them for the builds
+#   /minigames setpoint <name> plot <n>    stand in the MIDDLE of plot n, on its floor (2 to 18
+#                                           of them; the arena holds as many players as it has
+#                                           plots). Players build from the height you stand at
+#                                           upwards; the floor under your feet can't be broken.
+#   /minigames validate <name>, /minigames enable <name>
+# Keep the plots apart: at least plot.size + 2 blocks from one middle to the next.
+# The podium afterwards, the rewards, the minimum players and the menu entry are in
+# minigames.yml (games: buildbattle, and results:), the same as for every game.
+
+# Seconds on the plots before the theme vote starts.
+start-countdown-seconds: 5
+
+# A plot: its width and length in blocks around the point you set (an odd number, so it has a
+# middle), and how high a player can build above the floor.
+plot:
+  size: 25
+  height: 30
+
+# The ways to play. One for now ("classic"); more can be added here later.
+modes:
+  classic:
+    # How long everyone has to pick a theme, and how many themes they choose from (2 to 5).
+    theme-vote-seconds: 15
+    theme-choices: 5
+    # How long the build lasts (300 = 5 minutes).
+    build-seconds: 300
+    # How long everyone looks at each plot while rating it.
+    vote-seconds-per-plot: 15
+
+# The six ratings, worst first, as "Name | ITEM". They are worth 0 to 5. A player who doesn't
+# rate a build counts as the middle (2.5), so not voting can't pull a rival down.
+ratings:
+  - "Super Poop | BROWN_TERRACOTTA"
+  - "Poop | RED_TERRACOTTA"
+  - "OK | ORANGE_TERRACOTTA"
+  - "Good | YELLOW_TERRACOTTA"
+  - "Epic | LIME_TERRACOTTA"
+  - "Legendary | LIGHT_BLUE_TERRACOTTA"
+
+# Blocks nobody may place and items nobody may use while building. Minecraft's own names;
+# * stands for anything (so "*_SPAWN_EGG" is every spawn egg).
+banned:
+  - TNT
+  - "*COMMAND_BLOCK*"
+  - BARRIER
+  - LIGHT
+  - STRUCTURE_BLOCK
+  - STRUCTURE_VOID
+  - JIGSAW
+  - BEDROCK
+  - END_PORTAL_FRAME
+  - SPAWNER
+  - TRIAL_SPAWNER
+  - VAULT
+  - DRAGON_EGG
+  - RESPAWN_ANCHOR
+  - ENDER_CHEST
+  - DISPENSER
+  - DROPPER
+  - SCULK_SHRIEKER
+  - SCULK_CATALYST
+  - END_CRYSTAL
+  - "*_SPAWN_EGG"
+  - "*_BOAT"
+  - "*_RAFT"
+  - "*MINECART*"
+  - FLINT_AND_STEEL
+  - FIRE_CHARGE
+  - ENDER_PEARL
+  - ENDER_EYE
+  - CHORUS_FRUIT
+  - FIREWORK_ROCKET
+  - TRIDENT
+  - WIND_CHARGE
+  - "*POTION*"
+  - EXPERIENCE_BOTTLE
+  - DEBUG_STICK
+  - EGG
+  - SNOWBALL
+  - BOW
+  - CROSSBOW
+  - FISHING_ROD
+
+# The themes. Up to five are drawn for each vote.
+themes:
+  - "House"
+  - "Castle"
+  - "Tree"
+  - "Robot"
+  - "Pirate ship"
+  - "Dragon"
+  - "Spaceship"
+  - "Lighthouse"
+  - "Volcano"
+  - "Treehouse"
+  - "Windmill"
+  - "Train"
+  - "Car"
+  - "Rocket"
+  - "Bridge"
+  - "Farm"
+  - "Campfire"
+  - "Snowman"
+  - "Pizza"
+  - "Burger"
+  - "Cake"
+  - "Ice cream"
+  - "Fruit bowl"
+  - "Fish tank"
+  - "Shark"
+  - "Whale"
+  - "Octopus"
+  - "Butterfly"
+  - "Bee"
+  - "Cat"
+  - "Dog"
+  - "Dinosaur"
+  - "Penguin"
+  - "Owl"
+  - "Mushroom"
+  - "Cactus"
+  - "Flower garden"
+  - "Waterfall"
+  - "Island"
+  - "Igloo"
+  - "Tent"
+  - "Throne"
+  - "Treasure chest"
+  - "Sword"
+  - "Crown"
+  - "Wizard tower"
+  - "Haunted house"
+  - "Ghost"
+  - "Pumpkin"
+  - "Christmas tree"
+  - "Present"
+  - "Fireworks"
+  - "Playground"
+  - "Roller coaster"
+  - "Ferris wheel"
+  - "Fountain"
+  - "Statue"
+  - "Clock tower"
+  - "Piano"
+  - "Guitar"
+  - "Television"
+  - "Game controller"
+  - "Hot air balloon"
+  - "Submarine"
+  - "Sailing boat"
+  - "Airplane"
+  - "Helicopter"
+  - "Tractor"
+  - "Bus"
+  - "Skyscraper"
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_arena% %mg_players% %mg_alive% %mg_theme% %mg_phase% (Theme vote, Build!, Rating, Results)
+# %mg_time_left% %mg_plot% (which plot is being rated, e.g. 2/5) %mg_state%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#ED1C43><bold>Build Battle"
+    - "<gray>Arena <white>%mg_arena%"
+    - ""
+    - "<gray>Theme <white>%mg_theme%"
+    - "<gray>Builders <white>%mg_alive%"
+    - ""
+    - "<gray>Now <white>%mg_phase%"
+    - "<gray>Time left <white>%mg_time_left%"
+    - "<gray>Plot <white>%mg_plot%"
+    - ""
+    - "<muted>%mg_state%"

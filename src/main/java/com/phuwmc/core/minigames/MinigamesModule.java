@@ -196,6 +196,7 @@ public final class MinigamesModule extends Module implements Listener {
         this.sessions = new Sessions(new File(plugin.getDataFolder(), "data/minigames/sessions"), plugin.getLogger());
         registry.register(new PillarsGame());
         registry.register(new com.phuwmc.core.minigames.sumo.SumoGame());
+        registry.register(new com.phuwmc.core.minigames.buildbattle.BuildBattleGame());
         this.runtime = new Runtime(this, plugin);
     }
 
@@ -342,7 +343,9 @@ public final class MinigamesModule extends Module implements Listener {
         for (String key : List.of("game", "arena", "state", "alive", "players", "out", "kills", "time", "waiting", "max", "min",
                 "needed", "countdown", "next_item", "round", "event", "spectators",
                 // Sumo's own: the time left in the round and how hard punches push now.
-                "time_left", "knockback")) {
+                "time_left", "knockback",
+                // Build Battle's own: what is being built, which part of the game it is, whose plot is being rated.
+                "theme", "phase", "plot")) {
             plugin.placeholders().register("mg_" + key, p -> p == null ? "" : runtime.value(p, key));
         }
         // A player's numbers across every game, for their profile.
@@ -845,6 +848,23 @@ public final class MinigamesModule extends Module implements Listener {
                         return;
                     }
                     m.runtime.join(target, args[1], arenaName, sub.equals("quickjoin"), sub.equals("queue"));
+                }
+                case "vote" -> {
+                    // What a game's vote buttons and chat lines run: a theme, a rating...
+                    Player p = requirePlayer(sender);
+                    if (p == null) {
+                        return;
+                    }
+                    com.phuwmc.core.minigames.framework.Match match = m.runtime.matchOf(p.getUniqueId());
+                    int n;
+                    try {
+                        n = Integer.parseInt(args.length > 1 ? args[1] : "");
+                    } catch (NumberFormatException e) {
+                        n = Integer.MIN_VALUE;
+                    }
+                    if (match == null || !match.isAlive(p.getUniqueId()) || n == Integer.MIN_VALUE || !match.vote(p, n)) {
+                        messages().send(p, "minigames.no-vote");
+                    }
                 }
                 case "leave" -> {
                     Player p = requirePlayer(sender);
