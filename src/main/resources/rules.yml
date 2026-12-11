@@ -14,11 +14,11 @@ header:
   - "<dark_gray>Please read these carefully.</dark_gray>"
 
 rules:
-  - "<gray>1. <white>Be respectful to everyone."
-  - "<gray>2. <white>No griefing or stealing."
-  - "<gray>3. <white>No cheating, hacked clients or exploits."
-  - "<gray>4. <white>No spamming or advertising."
-  - "<gray>5. <white>Listen to staff."
+  - "<gray>1. <white>Respect Everyone"
+  - "<gray>2. <white>Keep It Appropriate"
+  - "<gray>3. <white>No Spam or Advertising"
+  - "<gray>4. <white>Report Bad Behaviour"
+  - "<gray>5. <white>Have Fun!"
 
 # Shown to players who haven't accepted the rules yet.
 accept-footer:

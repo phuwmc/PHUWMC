@@ -61,7 +61,9 @@ public final class DefaultsUpgrade {
             // /hideplayers is gone: the help line that named it.
             new Upgrade("hideplayers-removed", List.of("messages.yml")),
             // The tab list overhaul: footer with /discord, AFK as a small mark, more tips.
-            new Upgrade("tab-overhaul", List.of("tab.yml", "afk.yml", "config.yml")));
+            new Upgrade("tab-overhaul", List.of("tab.yml", "afk.yml", "config.yml")),
+            // The owner's new rules (11 Dec 2026); a rules list someone has edited is kept.
+            new Upgrade("rules-2", List.of("rules.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

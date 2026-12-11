@@ -1,0 +1,33 @@
+# ==============================================================
+#  PHUWMC Core - server rules (/rules)
+# ==============================================================
+# Apply changes with /phuwmc reload verification
+#
+# /rules shows the header, the rules, then a footer. Players who haven't accepted yet
+# get the accept button at the end; clicking it runs /rules accept, which verifies them
+# (a green check before their name in chat) and pays the reward in verification.yml.
+# They have to open /rules before /rules accept works, so nobody accepts without seeing them.
+
+header:
+  - ""
+  - "<brand><bold>PHUWMC Rules</bold></brand>"
+  - "<dark_gray>Please read these carefully.</dark_gray>"
+
+rules:
+  - "<gray>1. <white>Be respectful to everyone."
+  - "<gray>2. <white>No griefing or stealing."
+  - "<gray>3. <white>No cheating, hacked clients or exploits."
+  - "<gray>4. <white>No spamming or advertising."
+  - "<gray>5. <white>Listen to staff."
+
+# Shown to players who haven't accepted the rules yet.
+accept-footer:
+  - ""
+  - "<gray>By clicking below, you agree to follow these rules."
+  - "<click:run_command:'/rules accept'><hover:show_text:'<success>Click to accept the PHUWMC rules'><success><bold>[ </bold></success><white>:check:</white> <success><bold>I ACCEPT THE RULES ]</bold></success></hover></click>"
+  - ""
+
+# Shown to players who already accepted. <date> is when they did.
+verified-footer:
+  - ""
+  - "<white>:check:</white> <dark_gray>You accepted these rules on <date>.</dark_gray>"
