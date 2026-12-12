@@ -605,7 +605,7 @@ check "grep -q 'tab.yml has a YAML error' '$LOG' && grep -q 'Could not reload' '
 check "grep -q 'Reloaded' '$OUT'" "reload commands report success"
 
 check "grep -q 'Resource pack phuwmcpack.zip loaded: 8 glyphs (from phuwmc-glyphs.json), format 97' '$LOG'" "the pack is read (6 glyphs, plus PHUWMC's logo in two sizes) and checked"
-check "grep -q 'Resource pack phuwmcpack.zip loaded: 36 glyphs (from phuwmc-glyphs.json), format 97 (server 9[0-9.]*), [0-9]* KB, SHA-1 [0-9a-f]*, sent by self-host, with PHUWMC.s additions: logo, locator faces if any. Check: no problems.' '$LOG'" "the owner's real phuwmcpack.zip loads with all 34 glyphs (+ logo) and no problems"
+check "grep -qE 'Resource pack phuwmcpack.zip loaded: 36 glyphs \(from phuwmc-glyphs.json\), format 97 \(server 9[0-9.]*\), [0-9]* KB, SHA-1 [0-9a-f]*, sent by self-host, with PHUWMC.s additions: logo, locator faces if any(, BetterModel.s models if installed)?\. Check: no problems\.' '$LOG'" "the owner's real phuwmcpack.zip loads with all 34 glyphs (+ logo) and no problems"
 check "grep -q 'Glyphs: 36' '$OUT5' && grep -q 'Pack check: no problems' '$OUT5' && grep -q 'phuwmcpack.zip' '$OUT5'" "/resourcepack check reports the pack, its glyphs and the link players get"
 check "grep -q 'The pack web server on this machine: downloaded [0-9]* KB, SHA-1 matches' '$LOG' && grep -q 'The link players get: downloaded [0-9]* KB, SHA-1 matches' '$LOG'" "/resourcepack check really downloads the link players get, and its SHA-1 matches"
 check "[ \"\$(cat pack-links.txt)\" = '200 200' ] && [ '$OLD_SHA' != '$NEW_SHA' ]" "after the pack changes, the old link still downloads for a while (no failed downloads mid-update)"
