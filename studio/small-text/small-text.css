@@ -1,0 +1,24 @@
+/* Small Text tool: one centred column, input and output side by side, like mcutils.com. */
+.tool { max-width: 1040px; margin: 0 auto; padding: clamp(24px, 5vw, 48px) clamp(16px, 4vw, 40px) 56px; display: grid; gap: 22px; }
+.tool-head { text-align: center; display: grid; gap: 8px; justify-items: center; }
+.tool-head h1 { font-size: clamp(26px, 3.4vw, 34px); letter-spacing: -0.02em; }
+.tool-head p { color: var(--ink-2); max-width: 64ch; }
+.tool-head code { color: var(--primary-light); }
+.sc { font-family: "DejaVu Sans", "Segoe UI Symbol", sans-serif; }
+.opts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 20px; }
+.io { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+.io-col { display: grid; gap: 10px; align-content: start; }
+.io-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
+.io-head h2 { font-size: 18px; font-weight: 600; }
+.io textarea { min-height: 300px; resize: vertical; padding: 12px 14px; font: 16px/1.55 "DejaVu Sans", "Segoe UI Symbol", var(--font); background: var(--panel); border-color: var(--line); border-radius: 12px; color: var(--ink); }
+.io textarea[readonly] { color: var(--ink-2); }
+.out-wrap { position: relative; display: grid; }
+.copy { position: absolute; right: 14px; bottom: 14px; }
+.preview .chat { padding: 16px; min-height: 76px; display: grid; place-items: center; border-radius: 0 0 var(--radius) var(--radius); }
+.preview canvas { image-rendering: pixelated; }
+.panel-head .hint { text-align: right; }
+.letters .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; padding: 14px; }
+.letter { display: grid; justify-items: center; gap: 2px; padding: 8px 0 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg-2); color: var(--ink); cursor: pointer; font: inherit; }
+.letter b { font-weight: 400; font: 19px/1.1 "DejaVu Sans", "Segoe UI Symbol", sans-serif; }
+.letter span { font-size: 11px; color: var(--muted); }
+.letter:hover { border-color: var(--primary); }

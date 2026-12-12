@@ -3,13 +3,14 @@
    Every tool uses these tokens and components so the Studio feels like one product. */
 :root {
   color-scheme: dark;
-  --bg: #15171d;
-  --bg-2: #191b22;
-  --panel: #1e2129;
-  --panel-2: #22252e;
-  --panel-3: #252934;
-  --line: #30343f;
-  --line-2: #3c414d;
+  /* Near-black like mcutils.com, with slightly lifted panels. */
+  --bg: #0b0b0c;
+  --bg-2: #101113;
+  --panel: #141517;
+  --panel-2: #1a1b1f;
+  --panel-3: #212227;
+  --line: #24262b;
+  --line-2: #33363d;
   --ink: #e9ebf0;
   --ink-2: #c3c8d2;
   --muted: #8e96a4;
@@ -28,7 +29,7 @@
   --bad: #ff6b6b;
   --radius: 10px;
   --radius-sm: 7px;
-  --side: 236px;
+  --side: 288px;
   --font: Inter, "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
@@ -43,30 +44,63 @@ code, kbd, .mono { font-family: var(--mono); font-size: 12.5px; }
 
 /* ---------- App frame: sidebar + main ---------- */
 .app { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); height: 100%; }
-#studio-nav { background: var(--bg-2); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px 12px; gap: 6px; overflow-y: auto; }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 4px 8px 16px; }
+#studio-nav { background: var(--bg); border-right: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
+.side-top { display: flex; align-items: center; justify-content: center; padding: 22px 20px 14px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
 .brand img { image-rendering: pixelated; border-radius: 8px; }
-.brand b { display: block; font-size: 15px; letter-spacing: 0.04em; }
+.brand b { display: block; font-size: 16px; letter-spacing: 0.04em; }
 .brand small { display: block; color: var(--muted); font-size: 12px; margin-top: -2px; }
-.nav-label { color: var(--muted); font-size: 12px; font-weight: 600; padding: 14px 10px 4px; }
-.nav-link { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--radius-sm); text-decoration: none; color: var(--ink-2); font-weight: 500; transition: background .15s, color .15s; }
-.nav-link:hover { background: var(--panel-2); color: var(--ink); }
-.nav-link.active { background: var(--panel-3); color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
-.nav-link.soon { opacity: .45; cursor: default; }
-.nav-link.soon:hover { background: none; color: var(--ink-2); }
-.nav-foot { margin-top: auto; padding: 12px 8px 0; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
+.nav-toggle { display: none; margin-left: auto; width: 40px; height: 40px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink); cursor: pointer; place-items: center; }
+.nav-toggle:hover { background: var(--panel-2); }
+.side-menu { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.nav-search { position: relative; display: flex; align-items: center; margin: 4px 20px 18px; color: var(--muted); }
+.nav-search svg { position: absolute; left: 12px; pointer-events: none; }
+.nav-search input { min-height: 42px; padding: 8px 36px 8px 40px; background: var(--panel); border-color: var(--line-2); border-radius: 10px; font-size: 14px; }
+.nav-search input::-webkit-search-cancel-button { display: none; }
+.nav-search kbd { position: absolute; right: 10px; font-size: 11px; color: var(--muted); border: 1px solid var(--line-2); border-radius: 5px; padding: 0 6px; line-height: 18px; }
+.nav-search:focus-within kbd { display: none; }
+#studio-nav nav { flex: 1; overflow-y: auto; padding: 0 12px 16px 20px; display: flex; flex-direction: column; gap: 6px; }
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+.nav-group + .nav-group, .tool-row.home + .nav-group { margin-top: 10px; }
+.nav-list { display: flex; flex-direction: column; gap: 2px; }
+.nav-label { color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 4px 0 6px; }
+#studio-nav.searching .nav-label { display: none; }
+#studio-nav.searching .nav-group { margin-top: 0; }
+.tool-row { display: flex; align-items: center; gap: 4px; }
+.tool-row[hidden], .nav-group[hidden] { display: none; }
+.nav-link { flex: 1; display: flex; align-items: center; gap: 14px; padding: 7px 8px; border-radius: 10px; text-decoration: none; color: var(--ink); font-weight: 600; font-size: 15px; opacity: .78; transition: opacity .15s, background .15s; }
+.nav-link:hover { opacity: 1; background: var(--panel); }
+.nav-link.active { opacity: 1; background: var(--panel-2); }
+.nav-ico { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: var(--primary-light); background: color-mix(in srgb, var(--primary) 13%, var(--panel)); border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--line)); }
+.nav-link.active .nav-ico { color: #fff; background: var(--primary); border-color: var(--primary); }
+.nav-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool-row.soon .nav-link { opacity: .38; cursor: default; }
+.tool-row.soon .nav-link:hover { background: none; }
+.fav { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--muted); opacity: 0; transition: opacity .15s, transform .15s, color .15s; }
+.fav svg { fill: none; stroke: currentColor; stroke-width: 2; }
+.tool-row:hover .fav, .fav:focus-visible { opacity: 1; }
+.fav:hover { color: var(--primary-light); transform: scale(1.12); }
+.fav.on { opacity: 1; color: var(--primary); }
+.fav.on svg { fill: currentColor; }
+.nav-empty { color: var(--muted); font-size: 13px; padding: 6px 0; }
+.nav-foot { padding: 12px 20px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 #studio-save[data-state=saving] { color: var(--warn); }
 #studio-save[data-state=memory] { color: var(--bad); }
 main.page { overflow-y: auto; }
 .workspace { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+@media (hover: none) { .fav { opacity: 1; } }
 
+/* Phones and small windows: a top bar with the menu button; the tool list opens over the page. */
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-  #studio-nav { flex-direction: row; align-items: center; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
-  #studio-nav nav { display: flex; gap: 4px; }
-  .brand { padding: 0 8px 0 0; }
-  .brand span, .nav-label, .nav-foot, .nav-link span { display: none; }
-  .nav-link.soon { display: none; }
+  #studio-nav { border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; position: relative; z-index: 60; }
+  .side-top { justify-content: flex-start; padding: 10px 12px 10px 16px; }
+  .nav-toggle { display: grid; }
+  .side-menu { display: none; position: fixed; inset: 61px 0 0 0; background: var(--bg); border-top: 1px solid var(--line); padding-top: 16px; }
+  #studio-nav.open .side-menu { display: flex; }
+  .nav-search { margin: 0 16px 16px; }
+  #studio-nav nav { padding: 0 12px 16px 16px; }
+  .nav-foot { padding: 12px 16px 16px; }
 }
 
 /* ---------- Components ---------- */

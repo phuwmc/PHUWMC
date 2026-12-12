@@ -119,29 +119,118 @@
       megaphone: '<path d="M4 10v4a1 1 0 0 0 1 1h3l7 4V5L8 9H5a1 1 0 0 0-1 1z"/><path d="M8 15l1.5 4.5"/><path d="M18.5 9.5a3.5 3.5 0 0 1 0 5"/>',
       npc: '<circle cx="12" cy="6.5" r="3"/><path d="M7 21v-6.5A2.5 2.5 0 0 1 9.5 12h5a2.5 2.5 0 0 1 2.5 2.5V21"/><path d="M10 21v-4h4v4"/>',
       hud: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><rect x="6" y="14" width="12" height="3" rx="1"/>',
+      text: '<path d="M4 7V5h11v2M9.5 5v14M7.5 19h4"/><path d="M14 12v-1.5h7V12M17.5 10.5V19M16 19h3"/>',
+      window: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8.5h18"/><rect x="6" y="11" width="4" height="4"/><rect x="12" y="11" width="4" height="4"/>',
       spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
     }[name] || '<circle cx="12" cy="12" r="8"/>';
     return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>";
   };
 
+  /* Favourite tools, pinned to the top of the sidebar. Per browser; the Studio works without it. */
+  const FAV_KEY = "phuwmc-studio-favourites";
+  S.favourites = {
+    list() { try { const v = JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } },
+    has(id) { return S.favourites.list().includes(id); },
+    toggle(id) {
+      const l = S.favourites.list(), i = l.indexOf(id);
+      if (i >= 0) l.splice(i, 1); else l.push(id);
+      try { localStorage.setItem(FAV_KEY, JSON.stringify(l)); } catch (e) { /* not kept */ }
+      return i < 0;
+    },
+  };
+
+  const HEART = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.8 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.3 4.4 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg>';
+  const SEARCH = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+  const MENU = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  const CLOSE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  /* One sidebar for every page, in the style of mcutils.com: the logo, a search box, then every
+     tool in one list with an icon. Hearted tools are pinned to the top. On phones it is a menu
+     behind the button in the top bar. */
   S.shell = function (opts) {
     const tools = window.PHUWMC_TOOLS || [];
     const cats = window.PHUWMC_CATEGORIES || [];
     const nav = document.getElementById("studio-nav");
     if (!nav) return;
-    const link = (href, icon, label, active, extra) =>
-      `<a class="nav-link${active ? " active" : ""}" href="${S.root + href}"${active ? ' aria-current="page"' : ""}>${S.icon(icon)}<span>${S.esc(label)}</span>${extra || ""}</a>`;
-    // Ready tools under their category's name (tools without a known category go last, under "Tools").
-    const ready = tools.filter((t) => t.status === "ready");
-    const groups = cats.map((c) => ({ name: c.name, tools: ready.filter((t) => t.category === c.id) }));
-    groups.push({ name: groups.some((g) => g.tools.length) ? "More tools" : "Tools", tools: ready.filter((t) => !cats.some((c) => c.id === t.category)) });
+    const catName = (t) => (cats.find((c) => c.id === t.category) || {}).name || "";
+    const order = (t) => { const i = cats.findIndex((c) => c.id === t.category); return (i < 0 ? 99 : i) * 1000 + (parseInt(t.num, 10) || 0); };
+    const ready = tools.filter((t) => t.status === "ready").sort((a, b) => order(a) - order(b));
+    const soon = tools.filter((t) => t.status !== "ready");
+    const row = (t) => {
+      const active = opts.tool === t.id, fav = S.favourites.has(t.id);
+      const words = [t.name, catName(t), t.summary || "", (t.tags || []).join(" ")].join(" ").toLowerCase();
+      return `<div class="tool-row" data-id="${S.esc(t.id)}" data-words="${S.esc(words)}">` +
+        `<a class="nav-link${active ? " active" : ""}" href="${S.root + t.href}"${active ? ' aria-current="page"' : ""} title="${S.esc(t.summary || t.name)}">` +
+        `<span class="nav-ico">${S.icon(t.icon)}</span><span class="nav-name">${S.esc(t.name)}</span></a>` +
+        `<button type="button" class="fav${fav ? " on" : ""}" aria-pressed="${fav}" aria-label="${fav ? "Remove" : "Add"} ${S.esc(t.name)} ${fav ? "from" : "to"} favourites" title="${fav ? "Unpin" : "Pin to the top"}">${HEART}</button></div>`;
+    };
     nav.innerHTML =
-      `<a class="brand" href="${S.root}index.html"><img src="${S.root}assets/logo.png" alt="" width="34" height="34"><span><b>PHUWMC</b><small>Creator Studio</small></span></a>` +
-      `<nav aria-label="Studio">` +
-      link("index.html", "home", "Home", opts.tool === "home") +
-      groups.filter((g) => g.tools.length).map((g) => `<div class="nav-label">${S.esc(g.name)}</div>` + g.tools.map((t) => link(t.href, t.icon, t.name, opts.tool === t.id)).join("")).join("") +
-      (tools.some((t) => t.status !== "ready") ? `<div class="nav-label">Coming soon</div>` + tools.filter((t) => t.status !== "ready").map((t) => `<span class="nav-link soon">${S.icon(t.icon)}<span>${S.esc(t.name)}</span></span>`).join("") : "") +
-      `</nav><div class="nav-foot"><span id="studio-save" data-state="saved"></span></div>`;
+      `<div class="side-top">` +
+        `<a class="brand" href="${S.root}index.html"><img src="${S.root}assets/logo.png" alt="" width="34" height="34"><span><b>PHUWMC</b><small>Creator Studio</small></span></a>` +
+        `<button type="button" class="nav-toggle" aria-expanded="false" aria-controls="studio-menu" aria-label="Open the tool list">${MENU}</button>` +
+      `</div>` +
+      `<div class="side-menu" id="studio-menu">` +
+        `<label class="nav-search">${SEARCH}<input type="search" id="studio-search" placeholder="Search for a tool" autocomplete="off" aria-label="Search for a tool"><kbd aria-hidden="true">/</kbd></label>` +
+        `<nav aria-label="Studio tools">` +
+          `<div class="tool-row home"><a class="nav-link${opts.tool === "home" ? " active" : ""}" href="${S.root}index.html"${opts.tool === "home" ? ' aria-current="page"' : ""}><span class="nav-ico">${S.icon("home")}</span><span class="nav-name">All tools</span></a></div>` +
+          `<div class="nav-group" id="nav-favs"><div class="nav-label">Favourites</div><div class="nav-list"></div></div>` +
+          `<div class="nav-group" id="nav-all"><div class="nav-label">Tools</div><div class="nav-list">${ready.map(row).join("")}</div></div>` +
+          (soon.length ? `<div class="nav-group" id="nav-soon"><div class="nav-label">Coming soon</div><div class="nav-list">` +
+            soon.map((t) => `<div class="tool-row soon" data-words="${S.esc((t.name + " " + catName(t)).toLowerCase())}"><span class="nav-link"><span class="nav-ico">${S.icon(t.icon)}</span><span class="nav-name">${S.esc(t.name)}</span></span></div>`).join("") + `</div></div>` : "") +
+          `<p class="nav-empty" hidden>No tools match. Try another word.</p>` +
+        `</nav>` +
+        `<div class="nav-foot"><span id="studio-save" data-state="saved"></span></div>` +
+      `</div>`;
+
+    const favBox = nav.querySelector("#nav-favs .nav-list"), allBox = nav.querySelector("#nav-all .nav-list");
+    const search = nav.querySelector("#studio-search"), empty = nav.querySelector(".nav-empty");
+    // Hearted tools move into Favourites, in the order they were hearted.
+    const place = () => {
+      const favs = S.favourites.list();
+      ready.forEach((t) => { const r = nav.querySelector(`.tool-row[data-id="${t.id}"]`); if (r && !favs.includes(t.id)) allBox.appendChild(r); });
+      favs.forEach((id) => { const r = nav.querySelector(`.tool-row[data-id="${id}"]`); if (r) favBox.appendChild(r); });
+      filter();
+    };
+    const filter = () => {
+      const q = search.value.trim().toLowerCase();
+      let shown = 0;
+      nav.querySelectorAll(".tool-row:not(.home)").forEach((r) => { const ok = !q || q.split(/\s+/).every((w) => r.dataset.words.includes(w)); r.hidden = !ok; if (ok) shown++; });
+      nav.querySelectorAll(".nav-group").forEach((g) => { g.hidden = ![...g.querySelectorAll(".tool-row")].some((r) => !r.hidden); });
+      // While searching, one plain list: the group names only matter when browsing.
+      nav.classList.toggle("searching", !!q);
+      empty.hidden = shown > 0;
+    };
+    nav.addEventListener("click", (e) => {
+      const b = e.target.closest(".fav");
+      if (!b) return;
+      const r = b.closest(".tool-row"), t = tools.find((x) => x.id === r.dataset.id), on = S.favourites.toggle(r.dataset.id);
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+      b.setAttribute("aria-label", `${on ? "Remove" : "Add"} ${t.name} ${on ? "from" : "to"} favourites`); b.title = on ? "Unpin" : "Pin to the top";
+      place(); b.focus();
+    });
+    search.addEventListener("input", filter);
+    search.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { const first = nav.querySelector(".tool-row:not([hidden]):not(.soon):not(.home) a"); if (first) first.click(); }
+      if (e.key === "Escape") { search.value = ""; filter(); search.blur(); }
+    });
+    // "/" jumps to the search box, unless you are typing somewhere.
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const a = document.activeElement;
+      if (a && (a.isContentEditable || /^(input|textarea|select)$/i.test(a.tagName))) return;
+      e.preventDefault(); setOpen(true); search.focus();
+    });
+    // Phones: the list opens over the page and closes after a pick.
+    const toggle = nav.querySelector(".nav-toggle");
+    const setOpen = (open) => {
+      nav.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", open);
+      toggle.setAttribute("aria-label", open ? "Close the tool list" : "Open the tool list");
+      toggle.innerHTML = open ? CLOSE : MENU;
+    };
+    toggle.addEventListener("click", () => setOpen(!nav.classList.contains("open")));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && nav.classList.contains("open")) setOpen(false); });
+    place();
     if (opts.tool !== "home") S.setSaveState("saved"); else document.getElementById("studio-save").textContent = "Work in every tool is autosaved in this browser.";
   };
 })();
