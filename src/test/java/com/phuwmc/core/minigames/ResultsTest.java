@@ -114,12 +114,13 @@ class ResultsTest {
         assertEquals(4.5, s1.bestScore(), 1e-9);
         assertEquals(1, db.query(c -> Results.stats(c, third, "buildbattle")).get().top3());
         assertEquals(0, db.query(c -> Results.stats(c, fourth, "buildbattle")).get().top3());
-        // A worse score later doesn't lower the best one; another top-three finish adds up.
+        // A worse score later doesn't lower the best one; a two-player match is no top-three finish and pays no second place.
         db.transaction(c -> Results.save(c, new Results.MatchResult("buildbattle", "Plots", 200_000, 320_000, 120_000, second, List.of(
                 new Results.PlayerResult(second, "Second", true, 0, false, 120_000, 1, 4.0),
                 new Results.PlayerResult(first, "First", false, 0, false, 120_000, 2, 2.0))), rewards, CTX)).get();
         Results.Stats again = db.query(c -> Results.stats(c, first, "buildbattle")).get();
-        assertEquals(2, again.top3());
+        assertEquals(1, again.top3());
+        assertEquals(5 + 25 + 5, db.query(c -> CoinLedger.balance(c, first)).get(), "only the play reward for coming second of two");
         assertEquals(4.5, again.bestScore(), 1e-9);
         db.close();
     }

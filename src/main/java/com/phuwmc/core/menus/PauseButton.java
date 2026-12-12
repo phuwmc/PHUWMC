@@ -151,8 +151,11 @@ final class PauseButton {
         return pv.has("data") ? pv.get("data").getAsInt() : -1;
     }
 
-    /** The main world's datapacks folder. */
+    /**
+     * The main world's datapacks folder: &lt;world container&gt;/&lt;level name&gt;/datapacks. (Not the
+     * world's own folder, which on newer versions can be a dimension folder inside it.)
+     */
     static Path datapacks(World main) {
-        return main.getWorldFolder().toPath().resolve("datapacks");
+        return org.bukkit.Bukkit.getWorldContainer().toPath().resolve(main.getName()).resolve("datapacks");
     }
 }

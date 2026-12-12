@@ -126,7 +126,7 @@ games:
       play: {coins: 5, xp: 20}
       kill: {coins: 3, xp: 10}
       win: {coins: 25, xp: 100}
-      # Second and third place (the last two out, or Build Battle's next best scores).
+      # Second and third place (the last two out, or Build Battle's next best scores). Second place needs at least 3 players, third at least 4.
       second: {coins: 15, xp: 60}
       third: {coins: 10, xp: 40}
       min-seconds: 30

@@ -191,6 +191,8 @@ sleep 3
 # The pause screen button: its data pack was written on the first start and is loaded now.
 RCON_PORT=25576 python3 "$ROOT/.github/scripts/rcon.py" bottest "datapack list enabled" "dialog show @a phuwmc:pause" > pause-button.txt 2>&1 || true
 cat pause-button.txt
+RCON_PORT=25576 python3 "$ROOT/.github/scripts/rcon.py" bottest "datapack list" || true
+find . -maxdepth 4 -type d -name datapacks | head; ls -R world/datapacks 2>/dev/null | head -20; grep -iE "data ?pack|phuwmc:pause|pause button" "$LOG2" | head -20
 echo "::group::Gameplay, phase B (after a restart: homes and the grave; custom portals)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/gameplay-bot.js" B "$SERVER/gameplay-b.json" "$LOG2" "$SERVER/gameplay-a.json" || echo "gameplay bot B exited with $?"
 cat gameplay-b.json 2>/dev/null

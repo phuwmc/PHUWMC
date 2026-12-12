@@ -94,7 +94,8 @@ public final class Results {
                 ps.setInt(7, p.won() ? 1 : 0);
                 ps.setInt(8, p.won() ? 1 : 0);
                 ps.setLong(9, Math.max(0, p.playedMs()));
-                ps.setInt(10, p.place() >= 1 && p.place() <= 3 ? 1 : 0);
+                // A top-three finish only means something with more than three players.
+                ps.setInt(10, p.place() >= 1 && p.place() <= 3 && r.players().size() > 3 ? 1 : 0);
                 ps.setDouble(11, Double.isNaN(p.score()) ? 0 : Math.max(0, p.score()));
                 ps.executeUpdate();
             }
@@ -108,8 +109,9 @@ public final class Results {
                     p.kills() > 0 ? new long[]{rewards.killCoins() * Math.min(p.kills(), rewards.maxKillsPaid()),
                             rewards.killXp() * Math.min(p.kills(), rewards.maxKillsPaid())} : null,
                     p.won() ? new long[]{rewards.winCoins(), rewards.winXp()} : null,
-                    !p.won() && !p.left() && p.place() == 2 ? new long[]{rewards.secondCoins(), rewards.secondXp()} : null,
-                    !p.won() && !p.left() && p.place() == 3 ? new long[]{rewards.thirdCoins(), rewards.thirdXp()} : null};
+                    // Second place needs at least 3 players and third at least 4: in a 1v1 the loser isn't "second".
+                    !p.won() && !p.left() && p.place() == 2 && r.players().size() >= 3 ? new long[]{rewards.secondCoins(), rewards.secondXp()} : null,
+                    !p.won() && !p.left() && p.place() == 3 && r.players().size() >= 4 ? new long[]{rewards.thirdCoins(), rewards.thirdXp()} : null};
             String[] kinds = {"play", "kills", "win", "second", "third"};
             for (int i = 0; i < parts.length; i++) {
                 if (parts[i] == null || parts[i][0] <= 0 && parts[i][1] <= 0) {
