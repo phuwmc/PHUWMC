@@ -170,3 +170,8 @@ symbols:
   icon_lock: "▪"
   icon_grave: "✝"
   icon_cosmetics: "✎"
+  # The minigames' own icons.
+  icon_pillars: "▥"
+  icon_sumo: "◯"
+  icon_turfwars: "◧"
+  icon_buildbattle: "⌂"

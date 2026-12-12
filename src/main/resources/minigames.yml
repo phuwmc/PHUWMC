@@ -99,7 +99,9 @@ allowed-commands: [msg, tell, w, m, r, reply, rules, discord, vote]
 
 # The games shown in the minigames menu, in this order.
 #   name         shown to players (MiniMessage, HEX and glyphs allowed)
-#   icon         a PHUWMC icon or glyph name for the menu button (see /glyphs)
+#   icon         a PHUWMC icon or glyph name (see /glyphs): shown on the game's button in the
+#                minigames menu and in /stats. Each game has its own: icon_pillars, icon_sumo,
+#                icon_turfwars, icon_buildbattle
 #   material     the Minecraft item shown to players without the resource pack
 #   description  a few short lines
 #   enabled      false = shown as unavailable; nobody can join
@@ -109,7 +111,7 @@ allowed-commands: [msg, tell, w, m, r, reply, rules, discord, vote]
 games:
   pillars:
     name: "<#ED1C43><bold>Pillars of Fortune</bold>"
-    icon: icon_trophy
+    icon: icon_pillars
     material: QUARTZ_PILLAR
     description:
       - "Everyone starts on their own pillar."
@@ -132,7 +134,7 @@ games:
   # Sumo (sumo.yml): bare hands on one platform. "kill" is a knock-out.
   sumo:
     name: "<#ED1C43><bold>Sumo</bold>"
-    icon: icon_challenge
+    icon: icon_sumo
     material: SLIME_BALL
     description:
       - "Everyone on one platform, bare hands only."
@@ -152,7 +154,7 @@ games:
   # Everyone on the winning team gets "win". Kits are bought with coins (turfwars.yml).
   turfwars:
     name: "<#ED1C43><bold>Turf Wars</bold>"
-    icon: icon_sword
+    icon: icon_turfwars
     material: RED_WOOL
     description:
       - "Red against Blue on a split floor."
@@ -170,7 +172,7 @@ games:
   # Build Battle (buildbattle.yml): everyone builds a theme, then rates each build. No kills.
   buildbattle:
     name: "<#ED1C43><bold>Build Battle</bold>"
-    icon: icon_pickaxe
+    icon: icon_buildbattle
     material: BRICKS
     description:
       - "Vote for a theme, then build it"

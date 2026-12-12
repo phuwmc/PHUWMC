@@ -93,6 +93,27 @@ function shade(icon) {
   return out;
 }
 
+/** Finished 14x14 pixel art (P in icons.src.js): the colours as drawn, plus a one-colour outline -> 16x16. */
+function plain(icon) {
+  const N = 14, art = icon.rows;
+  if (art.length !== N) throw new Error(`${icon.id}: ${art.length} rows, expected ${N}`);
+  art.forEach((r, i) => { if (r.length !== N) throw new Error(`${icon.id}: row ${i} is ${r.length} wide, expected ${N}`); });
+  const out = [];
+  for (let y = 0; y < 16; y++) { out.push([]); for (let x = 0; x < 16; x++) out[y].push(null); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const ch = art[y][x];
+    if (ch === ".") continue;
+    if (!/^#[0-9a-f]{6}$/.test(icon.palette[ch] || "")) throw new Error(`${icon.id}: letter "${ch}" at ${x},${y} has no colour`);
+    out[y + 1][x + 1] = rgb(icon.palette[ch]);
+  }
+  const filled = out.map((r) => r.map((p) => !!p)), line = rgb(icon.outline);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    if (filled[y][x]) continue;
+    if ([[0, -1], [-1, 0], [1, 0], [0, 1]].some(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < 16 && y + dy < 16 && filled[y + dy][x + dx])) out[y][x] = line;
+  }
+  return out;
+}
+
 /** Image -> library preset rows + palette (one letter per colour). */
 const LETTERS = "0123456789abcdefghijlmnopqrstuvyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 function toPreset(icon, img) {
@@ -132,7 +153,7 @@ for (const icon of SRC.icons) {
   if (ids.has(icon.id)) throw new Error("duplicate glyph id " + icon.id);
   ids.add(icon.id);
   if (!SRC.categories.some((c) => c.id === icon.category && c.subs.includes(icon.sub))) throw new Error(`${icon.id}: unknown category ${icon.category} / ${icon.sub}`);
-  const img = shade(icon);
+  const img = icon.pixels ? plain(icon) : shade(icon);
   images.push(img);
   presets.push(toPreset(icon, img));
 }

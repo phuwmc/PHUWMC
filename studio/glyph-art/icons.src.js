@@ -8,7 +8,11 @@
        colours  {letter: "ramp"}   ramps are the Glyph Library's (gold, red, blue, ...),
                 "ramp-" darker, "ramp+" lighter, "ramp@b" = flat detail inside region b
        fixed    w white, k ink, x dark grey: small details drawn on top, never shaded
-       CAPITAL  a region letter in capitals forces the highlight tone on that pixel */
+       CAPITAL  a region letter in capitals forces the highlight tone on that pixel
+
+     P(id, name, category, sub, tags, palette, rows)   finished pixel art (the minigame icons)
+       palette  {letter: "#rrggbb"}   every pixel is used exactly as drawn: no shading is added,
+                and the outline is one colour (P_OUTLINE), not a shade of the shape */
 "use strict";
 const C = { SOC: "Player & Social", ECO: "Economy & Rewards", PRO: "Progression", NAV: "Server & Navigation", GAME: "Gameplay", SEAS: "Seasonal & Special", UI: "Interface" };
 const categories = [
@@ -16,12 +20,15 @@ const categories = [
   { id: C.ECO, subs: ["Coins", "Rewards", "Shop"] },
   { id: C.PRO, subs: ["Levels", "Goals"] },
   { id: C.NAV, subs: ["Places", "Server"] },
-  { id: C.GAME, subs: ["Combat", "Resources", "Activities"] },
+  { id: C.GAME, subs: ["Combat", "Resources", "Activities", "Minigames"] },
   { id: C.SEAS, subs: ["Holidays", "Events"] },
   { id: C.UI, subs: ["Controls", "Status"] },
 ];
 const icons = [];
 function I(id, name, category, sub, tags, colors, rows) { icons.push({ id: "icon_" + id, name, category, sub, tags, colors, rows }); }
+/** The outline of finished pixel art: the yellow line around the minigame icons. */
+const P_OUTLINE = "#ffe25a";
+function P(id, name, category, sub, tags, palette, rows) { icons.push({ id: "icon_" + id, name, category, sub, tags, pixels: true, palette, outline: P_OUTLINE, rows }); }
 const flip = (rows) => rows.map((r) => r.split("").reverse().join(""));
 const E14 = "..............";
 
@@ -191,5 +198,73 @@ I("report", "Report", C.UI, "Status", ["report", "flag", "complaint", "alert", "
   ["..............", ".rrrrrrrrrrrr.", "rrrrrrrrrrrrrr", "rrrrrrwwrrrrrr", "rrrrrrwwrrrrrr", "rrrrrrwwrrrrrr", "rrrrrrwwrrrrrr", "rrrrrrrrrrrrrr", "rrrrrrwwrrrrrr", "rrrrrrrrrrrrrr", ".rrrrrrrrrrrr.", "...rrr........", "..rrr.........", "..r..........."]);
 I("refresh", "Refresh", C.UI, "Controls", ["refresh", "reload", "again", "update", "cycle"], { g: "green" },
   ["....ggggg.....", "..ggggggggg.g.", ".ggg.....ggggg", ".gg.......gggg", "gg.......ggggg", "gg............", "gg............", "............gg", "............gg", "ggggg.......gg", "gggg.......gg.", "ggggg.....ggg.", ".g.ggggggggg..", ".....ggggg...."]);
+
+/* ================= Minigames =================
+   One icon per game (minigames.yml "icon"): the menus, /stats and each game's own pages show it.
+   Finished pixel art with a yellow outline, so they are told apart from the menu's other icons. */
+// Five stone pillars of different heights.
+P("pillars", "Pillars of Fortune", C.GAME, "Minigames", ["pillars", "pillars of fortune", "minigame", "game"], { c: "#969aaa", l: "#e2e4ec", k: "#b0b4c4", L: "#c4c7d4", K: "#8c90a2", n: "#343644" },
+  ["......cc......",
+   "......lk......",
+   "...ccnlk......",
+   "...lknlkncc...",
+   "...lknLKnlk...",
+   "ccnlknlknlk...",
+   "lknLKnlknlkncc",
+   "lknlknlknLKnlk",
+   "lknlknLKnlknlk",
+   "LKnlknlknlknlk",
+   "lknLKnlknlknLK",
+   "lknlknlknLKnlk",
+   "lknlknLKnlk...",
+   "...lknlknlk..."]);
+// The round platform.
+P("sumo", "Sumo", C.GAME, "Minigames", ["sumo", "platform", "minigame", "game"], { w: "#f4f2ec", W: "#bec0cc", t: "#d6ac68", s: "#8c90a0", S: "#606474" },
+  ["..............",
+   "..............",
+   "...wwwwwwww...",
+   ".wwwttttttwww.",
+   "wwttttttttttww",
+   "wwttttttttttww",
+   "wwttttttttttww",
+   "WwwwttttttwwwW",
+   "sWWwwwwwwwwWWs",
+   "SsssWWWWWWsssS",
+   ".SSssssssssSS.",
+   "...SSSSSSSS...",
+   "..............",
+   ".............."]);
+// A floating island, half blue and half red, with a flag on each side.
+P("turfwars", "Turf Wars", C.GAME, "Minigames", ["turf wars", "turf", "red", "blue", "minigame", "game"], { b: "#346ee6", B: "#2148a0", r: "#e2303e", R: "#961c2c", w: "#f0f0f6", W: "#b0b4c4", d: "#865834", D: "#603e26", s: "#70727c", S: "#4e505c", p: "#4a3222", f: "#82cdff", g: "#ffa0a0" },
+  ["..pff....pgg..",
+   "..pff....pgg..",
+   "..p.bbwwrp....",
+   "..pbbbwwrprr..",
+   ".bpbbbwwrprrr.",
+   "bbbbbbwwrrrrrr",
+   "bbbbbbwwrrrrrr",
+   "BbbbbbwwrrrrrR",
+   "dBBbbbwwrrrRRd",
+   "DddBBBWWRRRddD",
+   ".DddddddddddD.",
+   "..SDDddddDDS..",
+   "...SSssssSS...",
+   ".....SssS....."]);
+// A floating island with a plot and a small house on it.
+P("buildbattle", "Build Battle", C.GAME, "Minigames", ["build battle", "build", "plot", "house", "minigame", "game"], { g: "#6ab23a", G: "#488228", q: "#eeece2", t: "#dec484", h: "#cea262", H: "#a07846", m: "#c4483a", M: "#8c2e26", c: "#96d6fa", k: "#462c1c", d: "#865834", D: "#603e26", s: "#70727c", S: "#4e505c" },
+  ["......mm......",
+   ".....mmmm.....",
+   "....mmmmmm....",
+   "..gMMMMMMMMg..",
+   ".ggqhhhhhhqgg.",
+   "ggqthchhkhtqgg",
+   "ggqthhhhkhtqgg",
+   "GgqttttttttqgG",
+   "dGGqqqqqqqqGGd",
+   "DddGGGGGGGGddD",
+   ".DddddddddddD.",
+   "..SDDddddDDS..",
+   "...SSssssSS...",
+   ".....SssS....."]);
 
 module.exports = { categories, icons };

@@ -47,6 +47,19 @@ light comes from the top left, every region gets a one-pixel bevel, and the shap
 one-pixel outline in a dark shade of the colour it surrounds. The outline is why 14×14
 art becomes a 16×16 texture.
 
+## Finished pixel art (the minigame icons)
+
+```js
+P("sumo", "Sumo", C.GAME, "Minigames", ["sumo"], { w: "#f4f2ec", t: "#d6ac68" },
+  ["..............", "...wwwwwwww...", ...14 rows of 14 characters...]);
+```
+
+`P` is for art that is already finished: each letter is one exact colour (`#rrggbb`),
+nothing is shaded, and `build.js` only adds the outline, in one colour (`P_OUTLINE`,
+yellow) instead of a shade of the shape. The four minigame icons (`icon_pillars`,
+`icon_sumo`, `icon_turfwars`, `icon_buildbattle`) are drawn this way so they stand out
+from the menu's other icons. A game's icon is set in `minigames.yml` (`games.<id>.icon`).
+
 ## Size in game
 
 The textures are 16×16 but are shown **8 pixels tall** (font height 8, ascent 7), the

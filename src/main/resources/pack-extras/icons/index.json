@@ -78,6 +78,10 @@
   "icon_freeze",
   "icon_kick",
   "icon_report",
-  "icon_refresh"
+  "icon_refresh",
+  "icon_pillars",
+  "icon_sumo",
+  "icon_turfwars",
+  "icon_buildbattle"
  ]
 }

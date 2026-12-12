@@ -63,7 +63,9 @@ public final class DefaultsUpgrade {
             // The tab list overhaul: footer with /discord, AFK as a small mark, more tips.
             new Upgrade("tab-overhaul", List.of("tab.yml", "afk.yml", "config.yml")),
             // The owner's new rules (11 Dec 2026); a rules list someone has edited is kept.
-            new Upgrade("rules-2", List.of("rules.yml")));
+            new Upgrade("rules-2", List.of("rules.yml")),
+            // Each minigame has its own icon (icon_pillars, icon_sumo, icon_turfwars, icon_buildbattle).
+            new Upgrade("minigame-icons", List.of("minigames.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

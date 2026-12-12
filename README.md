@@ -1307,7 +1307,7 @@ The exported pack is `phuwmcpack.zip`: put it in `plugins/PHUWMC/resourcepack/` 
 
 ### Glyph Library
 
-- **The PHUWMC Icons** come first: 68 detailed 16×16 icons in seven categories (Player & Social, Economy & Rewards, Progression, Server & Navigation, Gameplay, Seasonal & Special, Interface). They are the icons the plugin's menus and hotbar HUD use. See [PHUWMC Icons and the interface art](#50-phuwmc-icons-and-the-interface-art).
+- **The PHUWMC Icons** come first: 80 detailed 16×16 icons in seven categories (Player & Social, Economy & Rewards, Progression, Server & Navigation, Gameplay, Seasonal & Special, Interface). They are the icons the plugin's menus and hotbar HUD use. See [PHUWMC Icons and the interface art](#50-phuwmc-icons-and-the-interface-art).
 - **Preview where it will be seen:** the detail panel shows the selected glyph on a chat, menu, tooltip or light background, and at its real size next to text for GUI scale 1 to 4.
 - **Your pack in one place:** **Open my pack ZIP** (Pack & conflicts) loads the `phuwmcpack.zip` your server uses now, with every glyph keeping its name and character. **Select shown** picks everything in view that isn't in the pack yet, and **Generate phuwmcpack.zip** builds the pack: font definitions, textures and `phuwmc-glyphs.json`, with no JSON to edit.
 - **Two more kinds of symbol**, both searchable and in five more categories (Ranks & Status, Fantasy & RPG, Decorative, Currency & Economy, Miscellaneous), each with sub-categories such as crowns, staff, swords, runes, potions, borders, arrows, coins, shopping, hearts, warnings and social icons:
@@ -1964,7 +1964,7 @@ Small panels beside and above the hotbar: coins on the left, level and XP bar on
 
 ## 50. PHUWMC Icons and the interface art
 
-**The PHUWMC Icons** are 68 original icons, 16×16, in seven categories:
+**The PHUWMC Icons** are 80 original icons, 16×16, in seven categories:
 
 | Category | Icons |
 |---|---|
@@ -1976,6 +1976,7 @@ Small panels beside and above the hotbar: coins on the left, level and XP bar on
 | Seasonal & Special | Christmas, Halloween, Easter, Valentine's Day, Pride, birthday, sale, special event |
 | Interface | playtime, AFK, AFK Pool, back, next, close, confirm, rank, patron, staff, vanish, notifications, locked, grave, cosmetics |
 
+- **Each minigame has its own icon** (Gameplay, Minigames): `icon_pillars` (five pillars), `icon_sumo` (the platform), `icon_turfwars` (an island half blue, half red) and `icon_buildbattle` (an island with a plot and a house), each with a yellow outline. It is the game's `icon:` in `minigames.yml`, so it shows on the game's button in `/minigames`, in `/stats`, in the title of the game's own menu and arena list, and at the top of its stats page. A server that still had the old icons (trophy, target, sword, pickaxe) is moved to the new ones once; an icon you chose yourself is kept.
 - **One name everywhere.** An icon's id (`icon_home`) is its texture's file name, its name in text (`:icon_home:`, `<glyph:icon_home>`), its name in the Studio, and the `icon:` of a menu button or HUD panel.
 - **Where they are kept.** `studio/glyph-art/icons.src.js` is the original artwork (flat colours on a 14×14 grid). `node studio/glyph-art/build.js` shades and outlines every icon the same way and writes the Minecraft-ready PNGs (`studio/assets/glyphs/icons/`), the Glyph Library's data, `studio/spec/glyph-registry.json` (every glyph in the Library) and the copies inside the plugin. `studio/glyph-art/README.md` explains how to draw one. CI fails if the generated files don't match the art.
 - **They show 8 pixels tall**, like the 8×8 glyphs, so they sit on a line of text with twice the detail.

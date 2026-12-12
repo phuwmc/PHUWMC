@@ -289,14 +289,14 @@ menus:
   # Pillars of Fortune: one mode for now. A new mode is another button here.
   game-pillars:
     title: "Pillars of Fortune"
-    glyph: icon_trophy
+    glyph: icon_pillars
     rows: 4
     module: minigames
     permission: phuwmc.minigames
     items:
       about:
         slot: 4
-        icon: icon_info
+        icon: icon_pillars
         material: QUARTZ_PILLAR
         name: "%minigame_pillars_name%"
         lore:
@@ -353,7 +353,7 @@ menus:
   # <status> <players> <max> <state>.
   arenas-pillars:
     title: "Pillars: choose an arena"
-    glyph: icon_trophy
+    glyph: icon_pillars
     rows: 5
     module: minigames
     permission: phuwmc.minigames
@@ -424,14 +424,14 @@ menus:
   # Sumo (and Turf Wars after each Sumo page): the same pages as Pillars of Fortune.
   game-sumo:
     title: "Sumo"
-    glyph: icon_trophy
+    glyph: icon_sumo
     rows: 4
     module: minigames
     permission: phuwmc.minigames
     items:
       about:
         slot: 4
-        icon: icon_info
+        icon: icon_sumo
         material: SLIME_BALL
         name: "%minigame_sumo_name%"
         lore:
@@ -482,14 +482,14 @@ menus:
 
   game-turfwars:
     title: "Turf Wars"
-    glyph: icon_trophy
+    glyph: icon_turfwars
     rows: 4
     module: minigames
     permission: phuwmc.minigames
     items:
       about:
         slot: 4
-        icon: icon_info
+        icon: icon_turfwars
         material: RED_WOOL
         name: "%minigame_turfwars_name%"
         lore:
@@ -541,14 +541,14 @@ menus:
   # Build Battle: the same pages again.
   game-buildbattle:
     title: "Build Battle"
-    glyph: icon_trophy
+    glyph: icon_buildbattle
     rows: 4
     module: minigames
     permission: phuwmc.minigames
     items:
       about:
         slot: 4
-        icon: icon_info
+        icon: icon_buildbattle
         material: BRICKS
         name: "%minigame_buildbattle_name%"
         lore:
@@ -606,7 +606,7 @@ menus:
   # <status> <players> <max> <state>.
   arenas-sumo:
     title: "Sumo: choose an arena"
-    glyph: icon_trophy
+    glyph: icon_sumo
     rows: 5
     module: minigames
     permission: phuwmc.minigames
@@ -644,7 +644,7 @@ menus:
 
   arenas-turfwars:
     title: "Turf Wars: choose an arena"
-    glyph: icon_trophy
+    glyph: icon_turfwars
     rows: 5
     module: minigames
     permission: phuwmc.minigames
@@ -684,7 +684,7 @@ menus:
   # List tags: <place>, <name>, <value>. The entry is the player's head.
   arenas-buildbattle:
     title: "Build Battle: choose an arena"
-    glyph: icon_trophy
+    glyph: icon_buildbattle
     rows: 5
     module: minigames
     permission: phuwmc.minigames
@@ -879,7 +879,7 @@ menus:
     items:
       game:
         slot: 4
-        icon: icon_challenge
+        icon: icon_pillars
         material: GOLDEN_SWORD
         name: "%minigame_pillars_name%"
         lore: ["<gray><player>'s numbers in this game."]
@@ -960,7 +960,7 @@ menus:
     items:
       game:
         slot: 4
-        icon: icon_challenge
+        icon: icon_sumo
         material: SLIME_BALL
         name: "%minigame_sumo_name%"
         lore: ["<gray><player>'s numbers in this game."]
@@ -1041,7 +1041,7 @@ menus:
     items:
       game:
         slot: 4
-        icon: icon_challenge
+        icon: icon_turfwars
         material: SLIME_BALL
         name: "%minigame_turfwars_name%"
         lore: ["<gray><player>'s numbers in this game."]
@@ -1116,7 +1116,7 @@ menus:
     items:
       game:
         slot: 4
-        icon: icon_pickaxe
+        icon: icon_buildbattle
         material: BRICKS
         name: "%minigame_buildbattle_name%"
         lore: ["<gray><player>'s numbers in this game."]

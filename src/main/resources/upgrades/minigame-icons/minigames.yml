@@ -1,0 +1,11 @@
+# The icons the games had before each got its own (icon_pillars, icon_sumo, icon_turfwars,
+# icon_buildbattle). A game still on its old icon is moved to the new one; a changed icon is kept.
+games:
+  pillars:
+    icon: icon_trophy
+  sumo:
+    icon: icon_challenge
+  turfwars:
+    icon: icon_sword
+  buildbattle:
+    icon: icon_pickaxe
