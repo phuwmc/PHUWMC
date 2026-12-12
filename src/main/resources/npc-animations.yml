@@ -1,0 +1,79 @@
+# Animated lobby NPCs (needs FancyNpcs and BetterModel).
+#
+# Each NPC listed under "npcs" (or any NPC that has a phuwmc_animation action) is shown as a
+# player model that bends at the waist, elbows and knees, wearing the NPC's own skin. It plays an idle
+# loop that everyone sees, and a greeting when a player looks at it from close by. Only the player who
+# looked sees the greeting (and its particles), so two players never interrupt each other.
+#
+# The FancyNpcs NPC stays where it is (invisible), so clicking it and its actions work as before.
+# Name tags of animated NPCs are hidden with it: use a hologram or a logo above them instead.
+#
+# PHUWMC puts the model in plugins/BetterModel/players/phuwmc_npc.bbmodel when the server starts.
+# After an update it may ask BetterModel to reload once, so the new model is used.
+#
+# Using FancyNpcs actions instead (or as well):
+#   /npc action <npc> custom add phuwmc_animation <animation> [speed]
+# runs when a player looks at the NPC (the "custom" trigger). It works on clicks too, for example
+#   /npc action <npc> right_click add phuwmc_animation celebrate
+#
+# Idle loops:  guard (relaxed guard stance), think (hand on chin)
+# Greetings:   scout, slash, salute, aha, explode, rebuild, levitate, leaves, wave, nod, point,
+#              celebrate, jump, flip
+# Try any of them with /npcanim play <animation> while standing near an animated NPC.
+
+enabled: true
+
+# How close (blocks) the player has to be, and how long (seconds) their crosshair has to stay on the NPC.
+reach: 3.0
+look-time: 0.25
+
+# Seconds before the same player can be greeted again.
+cooldown: 10
+# npc: each NPC keeps its own cooldown for each player. player: one cooldown across all NPCs.
+cooldown-per: npc
+# true: the player has to look away before the same NPC greets them again (no repeats while they stare).
+look-away: true
+
+# How fast every animation plays (1.0 = as in the mockup). A speed set for one animation below, for
+# one NPC, or in a phuwmc_animation action wins over this (the action first, then the NPC, then the animation).
+speed: 1.0
+
+# How far away (blocks) players see the models.
+view-range: 48
+
+# Seconds a greeting takes to blend in from the idle pose and back out again.
+blend: 0.3
+
+# Particles (only the player who looked sees them).
+effects:
+  # Chips in the colours of the block underneath, where feet or a hand hit the ground.
+  ground-chips: true
+  # The sword swoosh in "slash".
+  slash: true
+  # Sparkles while it floats in "levitate".
+  levitation: true
+  # Leaves whirling round it in "leaves".
+  leaves: true
+  # The puff and pops in "rebuild".
+  rebuild: true
+
+# A speed for one animation (optional), e.g.
+# animations:
+#   guard:
+#     speed: 0.8
+animations: {}
+
+# The NPCs to animate, by their FancyNpcs name (/npc list).
+#   idle:     guard, think or none (none stands still)
+#   greeting: one greeting, a list to pick from at random, random (any greeting), or none
+#   speed:    how fast this NPC's animations play (optional)
+# Example:
+# npcs:
+#   pillars:
+#     idle: guard
+#     greeting: slash
+#   sumo:
+#     idle: guard
+#     greeting: [wave, nod, celebrate]
+#     speed: 1.1
+npcs: {}

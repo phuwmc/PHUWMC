@@ -375,7 +375,7 @@ rc4 "sleep:65" "phuwmc parse %top_coins_1_head%%top_coins_1_name% has %top_coins
     "papi parse --null papi-top:%phuwmc_top_coins_1_name%" "papi parse --null papi-online:%phuwmc_online_players%" "papi parse --null papi-discord:%phuwmc_discord_link%" \
     "papi parse --null papi-glyph:%phuwmc_glyph_logo%" "papi parse --null papi-glyphchar:%phuwmc_glyphchar_logo%" \
     "papi parse --null papi-sym:%phuwmc_glyph_swords%" "papi parse --null papi-noglyph:%phuwmc_glyph_nosuchglyph%" \
-    "fancynpcs version" "npc list"
+    "fancynpcs version" "npc list" "npcanim list" "npcanim play wave"
 rc4 "rank tag remove Tester bt" "rank tag list Tester" \
     "minecraft:waypoint modify @a[limit=1] style set phuwmc:face_11111111111141118111111111111111" "minecraft:waypoint modify @a[limit=1] color white"
 
@@ -926,6 +926,12 @@ if [ -f plugins/bettermodel.jar ]; then
   python3 -I "$ROOT/.github/scripts/validate-pack.py" bm-served.zip "$SERVER_FORMAT" > bm-validate.txt 2>&1; echo "exit $?" >> bm-validate.txt
   cat bm-validate.txt | tail -5
   check "grep -q 'exit 0' bm-validate.txt" "the merged pack passes the pack validator"
+  # Animated NPCs: PHUWMC puts its player model in BetterModel's players folder, and BetterModel loads it.
+  grep -i "NPC animations" "$LOG" | head -10
+  check "[ -f plugins/BetterModel/players/phuwmc_npc.bbmodel ] && cmp -s plugins/BetterModel/players/phuwmc_npc.bbmodel '$ROOT/src/main/resources/npcanimations/phuwmc_npc.bbmodel'" "NPC animations: the model is put in plugins/BetterModel/players/"
+  check "grep -q 'NPC animations: on, model in BetterModel: loaded' '$OUT4'" "NPC animations: the module is on and BetterModel has loaded the NPC model (/npcanim list)"
+  check "grep -q 'Idle loops: guard, think' '$OUT4' && grep -q 'Greetings: scout, slash, salute' '$OUT4'" "/npcanim list names the idle loops and greetings"
+  check "! grep -i 'phuwmc_npc\|NPC animations' '$LOG' | grep -qiE 'exception|error|could not|failed'" "NPC animations: no errors, and BetterModel reads the model without complaints"
 else
   echo "::warning::BetterModel could not be downloaded; its merge was not tested"
 fi

@@ -88,6 +88,8 @@ modules:
   launchpads: true
   # Big floating pictures, such as game logos over the hub NPCs (/logo, logos.yml)
   logos: true
+  # FancyNpcs NPCs shown as bendy animated models with greetings (needs BetterModel; /npcanim, npc-animations.yml)
+  npcanimations: true
   # Nether portals of any closed shape, crying obsidian optional (portals.yml)
   portals: true
   # Random event challenges: one at a time, first to finish wins (challenges.yml)

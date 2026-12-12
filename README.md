@@ -2170,3 +2170,33 @@ two spawns. Statistics, leaderboards and `/stats` work as for every game.
   default). PHUWMC writes a tiny data pack for it into the main world's `datapacks` folder, so a
   change shows after the next restart. `enabled: false` removes it (after a restart).
 - `/hideplayers` is fully gone: its permission is taken off the ranks in `ranks.yml` once.
+
+## 57. Animated lobby NPCs (`npc-animations.yml`, `/npcanim`)
+
+Needs **FancyNpcs** and **BetterModel**. Each NPC listed under `npcs:` (or with a
+`phuwmc_animation` action) is shown as a player model that bends at the waist, elbows and knees,
+wearing the NPC's own skin. It loops an idle animation for everyone, and plays a greeting for a
+player whose crosshair rests on it from close by. Only that player sees the greeting and its
+particles. The FancyNpcs NPC stays in place, invisible, so clicks and actions work as before.
+
+- **Animations** (from the approved mockup): idle loops `guard` and `think`; greetings `scout`,
+  `slash`, `salute`, `aha`, `explode`, `rebuild`, `levitate`, `leaves`, `wave`, `nod`, `point`,
+  `celebrate`, `jump` and `flip`. Preview any of them with `/npcanim play <animation>` next to an
+  animated NPC; `/npcanim list` shows what is animated.
+- **Per NPC:** `idle` (or none), `greeting` (one, a list picked at random, `random` or none) and `speed`.
+- **When it plays:** `reach` (3 blocks), `look-time` (0.25 s), `cooldown` (10 s), `cooldown-per`
+  (`npc` or `player`) and `look-away` (look away before the same NPC greets again).
+- **Speeds:** a `phuwmc_animation` action's speed wins, then the NPC's, then the animation's
+  (`animations.<name>.speed`), then `speed`.
+- **FancyNpcs actions:** `/npc action <npc> custom add phuwmc_animation <animation> [speed]` runs when a
+  player looks at the NPC; the same action works on clicks.
+- **Particles** (each can be turned off under `effects`): chips in the colours of the block
+  underneath where feet or a hand land, the sword swoosh, levitation sparkles, whirling leaves, and
+  the rebuild puff.
+- The model is `plugins/BetterModel/players/phuwmc_npc.bbmodel`, written by PHUWMC when the server
+  starts. If BetterModel hasn't loaded it yet, PHUWMC asks it to reload once.
+- Not in game: animated NPCs' name tags are hidden with the NPC (use a hologram or logo above them),
+  an NPC set to mirror the viewer's skin shows its stored skin, and the NPC's FancyNpcs scale is not
+  applied to the model.
+- The model and its keyframes are made by `tools/npc-animations/make-model.js` from the mockup's
+  poses (`animations.js`) and BetterModel's player rig (`steve.bbmodel`, MIT).
