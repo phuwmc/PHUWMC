@@ -986,7 +986,7 @@ check "grep -q '5 -61 5 to 15 -55 15' '$OUTP' && grep -q 'reward mode replace' '
 check "grep -q 'WorldGuard flag phuwmc-afk-pool registered' '$LOG'" "PHUWMC registers its phuwmc-afk-pool WorldGuard flag while WorldGuard starts"
 check "grep -q 'regions with the WorldGuard flag phuwmc-afk-pool: allow' '$OUTP'" "pool.source: flag makes flagged regions the pool (/setafkpool info)"
 check "[ \$(grep -cE 'afk.*: ok' '$OUTP') -ge 2 ] && grep -qE 'playtime.*: ok' '$OUTP'" "the afk and playtime modules reload cleanly with the pool settings"
-check "grep -q '9.0-hideplayers-removed' plugins/PHUWMC/ranks.yml && ! grep -q 'phuwmc.hideplayers' plugins/PHUWMC/ranks.yml && grep -q \"took phuwmc.hideplayers off rank\" '$LOG'" "an old ranks.yml loses the leftover /hideplayers permission (and its deny) once"
+check "grep -q '9.0-hideplayers-removed' plugins/PHUWMC/ranks.yml && ! grep -v '^ *#' plugins/PHUWMC/ranks.yml | grep -q 'phuwmc.hideplayers' && grep -q \"took phuwmc.hideplayers off rank\" '$LOG'" "an old ranks.yml loses the leftover /hideplayers permission (and its deny) once"
 check "[ ! -f plugins/worldguard-extraflags-plus.jar ] || grep -qiE 'Enabling WorldGuardExtraFlags' '$LOG'" "WorldGuard Extra Flags Plus starts next to PHUWMC"
 
 # Moderation menus (the clicking itself is in the bot test).
