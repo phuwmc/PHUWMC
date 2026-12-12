@@ -82,6 +82,8 @@ modules:
   menus: true
   # Minigames framework: games, arenas, arena worlds, saved inventories (minigames.yml)
   minigames: true
+  # Win effects and Pillars cages, bought with coins (/cosmetics, cosmetics.yml)
+  cosmetics: true
   # Separate inventories per group of worlds, like Multiverse-Inventories (inventories.yml)
   inventories: true
   # Gold pressure plates throw players into the air, with a sound and a trail (launchpads.yml)

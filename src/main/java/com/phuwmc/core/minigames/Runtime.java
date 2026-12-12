@@ -766,6 +766,15 @@ final class Runtime {
                 + (match.winner() == null ? "no winner" : match.names().get(match.winner()) + " won") + " after "
                 + match.playedMs() / 1000 + "s.");
         m.results().record(match);
+        // The winners' win effects (cosmetics), where they stand, before the podium.
+        var cosmetics = plugin.cosmetics();
+        if (cosmetics != null && cosmetics.isEnabled()) {
+            for (Player p : match.online()) {
+                if (match.won(p.getUniqueId())) {
+                    cosmetics.celebrate(p);
+                }
+            }
+        }
     }
 
     /** The end screen is over: players go home and the arena is put back. */

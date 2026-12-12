@@ -156,6 +156,13 @@ logo:
   removed: "<gray>Removed the logo <white><name></white>."
   world-not-loaded: "<red>The world of <white><name></white> is not loaded."
 
+cosmetics:
+  picked: "<gray>You picked <primary><name></primary>."
+  bought: "<gray>Bought <primary><name></primary>! It's yours for good, and now in use."
+  not-enough: "<red>You need <gold><price></gold> for <white><name></white>."
+  no-coins: "<red>Cosmetics can't be bought right now (coins are off)."
+  failed: "<red>Something went wrong buying that. Your coins were not taken."
+
 npcanim:
   help:
     - "<brand><bold>NPC animations</bold></brand> <gray>(npc-animations.yml, needs FancyNpcs and BetterModel)"

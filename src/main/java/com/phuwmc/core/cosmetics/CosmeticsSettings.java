@@ -1,0 +1,121 @@
+package com.phuwmc.core.cosmetics;
+
+import com.phuwmc.core.core.Cfg;
+import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/** cosmetics.yml: the win effects and cages, their names, icons and prices. */
+public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffects, Map<String, Cosmetic> cages) {
+
+    /** The kinds of cosmetic. The id is used in the saved flags ("cosmetic:win:lightning"). */
+    public enum Kind {
+        WIN("win", "win-effects"), CAGE("cage", "cages");
+
+        public final String id;
+        public final String section;
+
+        Kind(String id, String section) {
+            this.id = id;
+            this.section = section;
+        }
+    }
+
+    /** One cosmetic. For cages {@code block} is what the cage is made of; for win effects it is null. */
+    public record Cosmetic(Kind kind, String key, String name, Material icon, Material block, long price, List<String> description) {
+    }
+
+    /** The win effects PHUWMC knows how to play. */
+    public static final Set<String> EFFECTS = Set.of("fireworks", "lightning", "firework-show", "totem", "helix", "dragon");
+
+    public Map<String, Cosmetic> of(Kind kind) {
+        return kind == Kind.WIN ? winEffects : cages;
+    }
+
+    /** What a player has before picking anything: the first of the list. */
+    public Cosmetic first(Kind kind) {
+        Map<String, Cosmetic> all = of(kind);
+        return all.isEmpty() ? null : all.values().iterator().next();
+    }
+
+    public static CosmeticsSettings from(Cfg c) {
+        return from(c, m -> m.isBlock() && !m.isAir(), Material::isItem);
+    }
+
+    /** With the block and item checks given (tests have no server to ask). */
+    static CosmeticsSettings from(Cfg c, java.util.function.Predicate<Material> isBlock, java.util.function.Predicate<Material> isItem) {
+        return new CosmeticsSettings(c.string("menu-title"), read(c, Kind.WIN, isBlock, isItem), read(c, Kind.CAGE, isBlock, isItem));
+    }
+
+    private static Map<String, Cosmetic> read(Cfg c, Kind kind, java.util.function.Predicate<Material> isBlock, java.util.function.Predicate<Material> isItem) {
+        ConfigurationSection section = c.section(kind.section);
+        if (section == null) {
+            section = c.bundled().getConfigurationSection(kind.section);
+        }
+        Map<String, Cosmetic> out = new LinkedHashMap<>();
+        if (section == null) {
+            return out;
+        }
+        for (String key : section.getKeys(false)) {
+            String id = key.toLowerCase(Locale.ROOT);
+            ConfigurationSection s = section.getConfigurationSection(key);
+            String where = kind.section + "." + key;
+            if (s == null) {
+                c.warn(where + " should be a section with a name and a price. Skipped.");
+                continue;
+            }
+            if (kind == Kind.WIN && !EFFECTS.contains(id)) {
+                c.warn(where + " is not a win effect PHUWMC has (" + String.join(", ", sorted(EFFECTS)) + "). Skipped.");
+                continue;
+            }
+            Material block = null;
+            if (kind == Kind.CAGE) {
+                block = Material.matchMaterial(s.getString("block", ""));
+                if (block == null || !isBlock.test(block)) {
+                    c.warn(where + ".block: \"" + s.getString("block", "") + "\" is not a block. Skipped.");
+                    continue;
+                }
+            }
+            Material icon = block;
+            if (s.isSet("icon") || icon == null) {
+                Material m = Material.matchMaterial(s.getString("icon", ""));
+                if (m != null && isItem.test(m)) {
+                    icon = m;
+                } else if (icon == null) {
+                    c.warn(where + ".icon: \"" + s.getString("icon", "") + "\" is not an item. Using PAPER.");
+                    icon = Material.PAPER;
+                }
+            }
+            long price = s.getLong("price", 0);
+            if (price < 0) {
+                c.warn(where + ".price can't be below 0. Using 0.");
+                price = 0;
+            }
+            out.put(id, new Cosmetic(kind, id, s.getString("name", key), icon, block, price, List.copyOf(Cfg.linesFrom(s, "description") == null
+                    ? List.of() : Cfg.linesFrom(s, "description"))));
+        }
+        if (out.isEmpty()) {
+            c.warn(kind.section + " has nothing in it, so that page is empty.");
+        }
+        return Collections.unmodifiableMap(out);
+    }
+
+    private static List<String> sorted(Set<String> set) {
+        List<String> list = new ArrayList<>(set);
+        Collections.sort(list);
+        return list;
+    }
+
+    /** For tests: the settings from a file's text. */
+    static CosmeticsSettings parse(YamlConfiguration user, YamlConfiguration bundled, List<String> warnings) {
+        return from(new Cfg("cosmetics.yml", user, bundled, warnings::add), m -> m != Material.AIR, m -> m != Material.AIR);
+    }
+}

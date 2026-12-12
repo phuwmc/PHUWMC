@@ -1,0 +1,80 @@
+# Cosmetics (/cosmetics, also from your profile and each game's page).
+#
+# Win effects play where you stand when you win a game. Cages are what you start in, in Pillars of
+# Fortune. Each one is bought once with coins and kept for good; what a player picked is saved.
+# price: 0 is free for everyone. The first entry of each list is what players have until they pick.
+# Taking an entry out removes it from the menu; players who bought it keep it if it comes back.
+#
+# Win effects are built in, so their keys can't change (fireworks, lightning, firework-show, totem,
+# helix, dragon); their names, icons, prices and descriptions can. Cages can be any block.
+
+menu-title: "Cosmetics"
+
+win-effects:
+  fireworks:
+    name: "Fireworks"
+    icon: FIREWORK_ROCKET
+    price: 0
+    description: ["A few fireworks go up around you."]
+  lightning:
+    name: "Lightning"
+    icon: LIGHTNING_ROD
+    price: 500
+    description: ["Three bolts of lightning strike", "around you (harmless)."]
+  firework-show:
+    name: "Firework show"
+    icon: FIREWORK_STAR
+    price: 800
+    description: ["A ring of fireworks goes up,", "one after another."]
+  totem:
+    name: "Totem burst"
+    icon: TOTEM_OF_UNDYING
+    price: 1000
+    description: ["A burst of totem sparkles", "and the totem sound."]
+  helix:
+    name: "Rainbow helix"
+    icon: AMETHYST_SHARD
+    price: 1500
+    description: ["Two rainbow spirals rise around you,", "then burst into stars."]
+  dragon:
+    name: "Dragon roar"
+    icon: DRAGON_HEAD
+    price: 2500
+    description: ["The Ender Dragon roars and its", "breath swirls around you."]
+
+cages:
+  glass:
+    name: "Glass"
+    block: GLASS
+    price: 0
+    description: ["The classic glass cage."]
+  tinted:
+    name: "Tinted"
+    block: TINTED_GLASS
+    price: 250
+    description: ["Dark tinted glass."]
+  ice:
+    name: "Ice"
+    block: PACKED_ICE
+    price: 400
+    description: ["Made of packed ice."]
+  honey:
+    name: "Honey"
+    block: HONEY_BLOCK
+    price: 600
+    description: ["Sticky honey blocks."]
+  slime:
+    name: "Slime"
+    block: SLIME_BLOCK
+    price: 600
+    description: ["Bouncy slime blocks."]
+  amethyst:
+    name: "Amethyst"
+    block: AMETHYST_BLOCK
+    price: 900
+    description: ["Shining amethyst."]
+  gold:
+    name: "Gold"
+    block: GOLD_BLOCK
+    price: 1500
+    description: ["Solid gold. Show it off."]

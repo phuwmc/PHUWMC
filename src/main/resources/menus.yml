@@ -337,6 +337,14 @@ menus:
         lore: ["<gray>Most wins <white>%minigame_pillars_top_wins%", "<gray>Most kills <white>%minigame_pillars_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most kills"]
         click: ["menu pillars-top-wins"]
         right-click: ["menu pillars-top-kills"]
+      cosmetics:
+        slot: 22
+        icon: icon_cosmetics
+        material: FIREWORK_ROCKET
+        module: cosmetics
+        name: "<primary><bold>Cosmetics"
+        lore: ["<gray>Your win effect and Pillars cage." , "", "<highlight>» Click to choose"]
+        click: ["command cosmetics"]
       stats:
         slot: 23
         icon: icon_stats
@@ -472,6 +480,14 @@ menus:
         lore: ["<gray>Most wins <white>%minigame_sumo_top_wins%", "<gray>Most knock-outs <white>%minigame_sumo_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most knock-outs"]
         click: ["menu sumo-top-wins"]
         right-click: ["menu sumo-top-kills"]
+      cosmetics:
+        slot: 22
+        icon: icon_cosmetics
+        material: FIREWORK_ROCKET
+        module: cosmetics
+        name: "<primary><bold>Cosmetics"
+        lore: ["<gray>Your win effect." , "", "<highlight>» Click to choose"]
+        click: ["command cosmetics win-effects"]
       stats:
         slot: 23
         icon: icon_stats
@@ -530,6 +546,14 @@ menus:
         lore: ["<gray>Most wins <white>%minigame_turfwars_top_wins%", "<gray>Most kills <white>%minigame_turfwars_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most kills"]
         click: ["menu turfwars-top-wins"]
         right-click: ["menu turfwars-top-kills"]
+      cosmetics:
+        slot: 22
+        icon: icon_cosmetics
+        material: FIREWORK_ROCKET
+        module: cosmetics
+        name: "<primary><bold>Cosmetics"
+        lore: ["<gray>Your win effect." , "", "<highlight>» Click to choose"]
+        click: ["command cosmetics win-effects"]
       stats:
         slot: 23
         icon: icon_stats
@@ -588,6 +612,14 @@ menus:
         name: "<primary><bold>Leaderboards"
         lore: ["<gray>Most wins <white>%minigame_buildbattle_top_wins%", "", "<highlight>» Click to see the list"]
         click: ["menu buildbattle-top-wins"]
+      cosmetics:
+        slot: 22
+        icon: icon_cosmetics
+        material: FIREWORK_ROCKET
+        module: cosmetics
+        name: "<primary><bold>Cosmetics"
+        lore: ["<gray>Your win effect." , "", "<highlight>» Click to choose"]
+        click: ["command cosmetics win-effects"]
       stats:
         slot: 23
         icon: icon_stats
@@ -1279,6 +1311,15 @@ menus:
         name: "<primary><bold>Statistics"
         lore: ["<highlight>» Click to open"]
         click: ["menu stats"]
+      cosmetics:
+        slot: 41
+        icon: icon_cosmetics
+        material: FIREWORK_ROCKET
+        who: self
+        module: cosmetics
+        name: "<primary><bold>Cosmetics"
+        lore: ["<gray>Win effects and Pillars cages.", "", "<highlight>» Click to open"]
+        click: ["command cosmetics"]
       teleport:
         slot: 37
         icon: icon_teleport

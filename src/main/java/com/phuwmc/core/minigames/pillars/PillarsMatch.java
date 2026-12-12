@@ -28,7 +28,8 @@ public final class PillarsMatch extends Match {
 
     private final PillarsGame pillars;
     private final PillarsGame.Settings settings;
-    private final List<Block> cageBlocks = new ArrayList<>();
+    /** Each cage block placed, and what it was made of (players' cages can differ: cosmetics). */
+    private final java.util.Map<Block, Material> cageBlocks = new java.util.LinkedHashMap<>();
     private int countdown;
     private int nextLoot;
     private int rounds;
@@ -75,12 +76,13 @@ public final class PillarsMatch extends Match {
         Pos pillar = arena.points("pillar").get(place);
         Pos cage = arena.points("cage").getOrDefault(place, pillar);
         Location at = cage.location();
-        buildCage(at);
+        var cosmetics = minigames.plugin().cosmetics();
+        buildCage(at, cosmetics == null ? settings.cage() : cosmetics.cage(p.getUniqueId(), settings.cage()));
         minigames.move(p, at);
     }
 
     /** A hollow box around the standing spot, only where there is air, so the map itself is never replaced. */
-    private void buildCage(Location feet) {
+    private void buildCage(Location feet, Material material) {
         World w = feet.getWorld();
         int x = feet.getBlockX(), y = feet.getBlockY(), z = feet.getBlockZ();
         for (int dx = -1; dx <= 1; dx++) {
@@ -92,8 +94,8 @@ public final class PillarsMatch extends Match {
                     }
                     Block b = w.getBlockAt(x + dx, y + dy, z + dz);
                     if (b.getType().isAir() && arena.contains(w.getName(), b.getX(), b.getY(), b.getZ())) {
-                        b.setType(settings.cage(), false);
-                        cageBlocks.add(b);
+                        b.setType(material, false);
+                        cageBlocks.put(b, material);
                     }
                 }
             }
@@ -101,9 +103,9 @@ public final class PillarsMatch extends Match {
     }
 
     private void openCages() {
-        for (Block b : cageBlocks) {
-            if (b.getType() == settings.cage()) {
-                b.setType(Material.AIR, false);
+        for (var e : cageBlocks.entrySet()) {
+            if (e.getKey().getType() == e.getValue()) {
+                e.getKey().setType(Material.AIR, false);
             }
         }
         cageBlocks.clear();

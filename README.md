@@ -2200,3 +2200,17 @@ particles. The FancyNpcs NPC stays in place, invisible, so clicks and actions wo
   applied to the model.
 - The model and its keyframes are made by `tools/npc-animations/make-model.js` from the mockup's
   poses (`animations.js`) and BetterModel's player rig (`steve.bbmodel`, MIT).
+
+## 58. Cosmetics (`cosmetics.yml`, `/cosmetics`)
+
+Win effects and Pillars of Fortune cages, as in the approved mockup. Open with `/cosmetics`, the
+Cosmetics button on your own profile, or on each game's page. Each one is bought once with coins and
+kept for good (a `reward_flags` row, like Turf Wars kits); the one a player picks is saved.
+
+- **Win effects** play where the winner stands when a game ends, before the podium (in team games,
+  for every winner): Fireworks (free), Lightning 500, Firework show 800, Totem burst 1000, Rainbow
+  helix 1500, Dragon roar 2500. Their fireworks hurt nobody and the lightning is only for show.
+- **Cages** for Pillars of Fortune: Glass (free), Tinted 250, Ice 400, Honey 600, Slime 600,
+  Amethyst 900, Gold 1500. Any block can be added. Without the module, `pillars.yml`'s cage is used.
+- Names, icons, prices and descriptions are in `cosmetics.yml`; the first entry of each list is
+  what players have until they pick something.
