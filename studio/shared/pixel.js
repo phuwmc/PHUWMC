@@ -100,6 +100,17 @@ a:"00000e010f110f",b:"10101619111 11e",c:"00000e1010110e",d:"01010d1311110f",e:"
     0:[7,5,5,5,7],1:[2,6,2,2,7],2:[6,1,2,4,7],3:[6,1,2,1,6],4:[5,5,7,1,1],5:[7,4,6,1,6],6:[3,4,7,5,7],7:[7,1,1,2,2],8:[7,5,7,5,7],9:[7,5,7,1,6],
     "!":[2,2,2,0,2],"?":[6,1,2,0,2],".":[0,0,0,0,2],",":[0,0,0,2,4],":":[0,2,0,2,0],"-":[0,0,7,0,0],"+":[0,2,7,2,0],"_":[0,0,0,0,7],"[":[6,4,4,4,6],"]":[3,1,1,1,3],"(":[1,2,2,2,1],")":[4,2,2,2,4],"/":[1,1,2,4,4],"'":[2,2,0,0,0],"&":[2,5,2,5,3],"#":[5,7,5,7,5],"*":[5,2,5,0,0],"=":[0,7,0,7,0],"<":[1,2,4,2,1],">":[4,2,1,2,4],"|":[2,2,2,2,2]};
 
+  // Small capitals and superscript digits (shared/mc-extra-glyphs.js, loaded before this file when a page uses them).
+  if (window.MC_EXTRA_GLYPHS) {
+    for (const ch in window.MC_EXTRA_GLYPHS) {
+      const g = window.MC_EXTRA_GLYPHS[ch], rows = [0, 0, 0, 0, 0, 0, 0];
+      const bottom = 6 - Math.max(0, g.y); // the 7-row font has no room below the baseline: a tail moves up
+      const lines = g.y < 0 ? g.rows.slice(0, g.rows.length + g.y) : g.rows;
+      lines.forEach((r, i) => { const at = bottom - (lines.length - 1 - i); if (at >= 0) rows[at] = [...r].reduce((v, c, j) => v | (c === "#" ? 1 << (4 - j) : 0), 0); });
+      STANDARD[ch] = rows.map((v) => v.toString(16).padStart(2, "0")).join("");
+    }
+  }
+
   function buildFont(table, rows, cols, parse) {
     const glyphs = {};
     for (const k in table) {

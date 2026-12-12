@@ -1214,7 +1214,9 @@ Errors don't stop the pack being sent unless it can't be used at all (not a ZIP,
 
 `studio/` is a set of browser tools for PHUWMC. Open `studio/index.html` by double-clicking it. It needs no install, no server and no internet, and work in every tool is autosaved in the browser.
 
-The homepage groups the tools into categories:
+Every page has the same sidebar: the logo, a search box (press `/` to jump to it, Enter opens the first match), and every tool in one list. Click the heart next to a tool to pin it to the top under **Favourites** (kept in that browser). On a phone the list opens from the menu button in the top bar. The interface uses a recreation of Minecraft's font ([Minecraft Font](https://github.com/IdreesInc/Minecraft-Font) by Idrees Hassan, SIL Open Font License, in `studio/assets/fonts/`), plus PHUWMC's own pixel small capitals and superscript digits for the characters it lacks (`studio/shared/mc-extra-glyphs.js`; rebuild the font with `python3 fonts/build-extras.py` from `studio/`).
+
+The tools:
 
 | Category | Tool | What it does |
 |---|---|---|
@@ -1223,6 +1225,7 @@ The homepage groups the tools into categories:
 | Hologram | **03 Hologram Animator** (`studio/hologram-animator/`) | 3D hologram editor with an animation timeline; exports the files the plugin loads with `/hologram load` |
 | HUD | **04 HUD Studio** (`studio/hud-studio/`) | Edits `hud.yml` (sidebar presets, boss bars, action bar) on a live player-screen preview, with the plugin's own checks; imports and exports the file |
 | Server | **05 Announcement Editor** (`studio/announcement-editor/`) | Edits `announcements.yml` with a live chat preview and the plugin's own checks; imports and exports the file |
+| Text & chat | **07 Small Text** (`studio/small-text/`) | Converts text to ꜱᴍᴀʟʟ ᴄᴀᴘꜱ as you type and back again. MiniMessage tags, `%placeholders%`, `{variables}`, `:glyphs:` and colour codes are left alone; options for small numbers (¹²³) and keeping capital letters; copy button, in-game chat preview and a letter grid |
 | Future | | Room for the tools that come next |
 | | Classic pack generator (`tools/resource-pack-generator.html`) | The original single-page generator, kept as-is. Its packs open in Rank Studio. |
 

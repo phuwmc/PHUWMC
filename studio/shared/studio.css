@@ -174,3 +174,26 @@ input[type=checkbox] { width: 16px; height: 16px; min-height: 0; accent-color: v
 /* ---------- Scrollbars ---------- */
 * { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Minecraft's look for the interface: a recreation of the game font (Idrees Hassan, SIL Open Font
+   License, assets/fonts/OFL-Minecraft-Font.txt) plus PHUWMC's own small capitals and superscripts
+   for the characters it lacks. It is a pixel font: sizes are multiples of 9px so every pixel lands
+   on a screen pixel. Long text and inputs stay in --font, which reads better. */
+@font-face { font-family: "Minecraft"; src: url("../assets/fonts/Minecraft.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Minecraft"; src: url("../assets/fonts/Minecraft-Bold.otf") format("opentype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "PHUWMC Minecraft Extras"; src: url("../assets/fonts/PHUWMC-Minecraft-Extras.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "PHUWMC Minecraft Extras"; src: url("../assets/fonts/PHUWMC-Minecraft-Extras-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+:root { --side: 352px; --mc: "Minecraft", "PHUWMC Minecraft Extras", var(--font); }
+.mc, h1, h2, h3, .brand b, .nav-name, .nav-label, .btn, .seg button, .chip, .toast, [role=tab] {
+  font-family: var(--mc) !important; font-weight: 400 !important; letter-spacing: 0; -webkit-font-smoothing: none; font-smooth: never;
+}
+h1 { font-size: 18px !important; line-height: 1.1; }
+.home-head h1, .tool-head h1 { font-size: 36px !important; line-height: 1.15; }
+h2, h3, .brand b, .nav-name, .btn, .seg button, [role=tab], .toast { font-size: 18px !important; line-height: 1.1; }
+.nav-label, .chip { font-size: 9px !important; line-height: 1.4; text-transform: none !important; letter-spacing: 0 !important; }
+.btn.sm, .seg button { font-size: 9px !important; }
+
+/* Long tool names wrap instead of being cut off. */
+.nav-name { white-space: normal; overflow: visible; line-height: 1.15; }
+/* Tabs inside a narrow panel use the 1x size so all of them fit. */
+.tabs [role=tab] { font-size: 9px !important; }
