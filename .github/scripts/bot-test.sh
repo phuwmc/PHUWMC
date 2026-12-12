@@ -808,8 +808,8 @@ check(ts.get("build") is True and "Found 64" in (ts.get("wool") or "") and "Foun
 check("bow" in (ts.get("items") or "") and "nether_star" in (ts.get("items") or ""), "turf wars: the kit's bow and the kit picker are in the hotbar: " + str(ts.get("items")))
 check(ts.get("menuTitle") is not None and "Infiltrator" in (ts.get("menuItems") or "") and "Shredder" in (ts.get("menuItems") or ""),
       "turf wars: the nether star opens the kit menu with Marksman, Infiltrator and Shredder: " + str(ts.get("menuItems"))[:300])
-check(ts.get("bought") is True and ts.get("kitNow") is True and "Found 1" in (ts.get("sword") or "") and "250" in (ts.get("coinsAfter") or ""),
-      "turf wars: buying the Infiltrator takes 750 coins and, in build time, gives its sword at once: " + str(ts.get("sword")) + " / " + str(ts.get("coinsAfter")))
+check(ts.get("bought") is True and ts.get("kitNow") is True and "Found 1" in (ts.get("sword") or "") and "260" in (ts.get("coinsAfter") or ""),
+      "turf wars: buying the Infiltrator takes 750 coins (1,010 with the welcome gift, 260 left) and, in build time, gives its sword at once: " + str(ts.get("sword")) + " / " + str(ts.get("coinsAfter")))
 tb = ts.get("afterBorder") or {"x": 0}
 check(abs(tb.get("x", 0) - 397.5) < 1.5, "turf wars: a player deep in the other team's turf (in build time, even an Infiltrator) is sent back to their spawn: " + str(tb))
 check(ts.get("combat") is True and "Found 2" in (ts.get("arrows") or ""), "turf wars: combat follows, and a Marksman has 2 arrows: " + str(ts.get("arrows")))
