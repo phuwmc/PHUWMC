@@ -822,6 +822,14 @@ check(ts.get("win") is True and tp(ts.get("lastLine")), "turf wars: taking every
 check(all(tp(v) for v in (ts.get("floorBack") or [None])) and "Turf (turfwars, pofarena) ready" in (ts.get("arenasEnd") or "")
       and "1. Tia - 1" in (ts.get("stats") or "") and "Tia - 4" in (ts.get("kills") or ""),
       "turf wars: the floor is stone again afterwards, the arena is free, and wins and kills are counted: " + (ts.get("stats") or "")[:160] + " / " + (ts.get("kills") or "")[:160])
+try:
+    import sqlite3
+    tdb = sqlite3.connect("plugins/PHUWMC/data/phuwmc.db")
+    tflags = sorted(r[0] for r in tdb.execute("SELECT f.reward FROM reward_flags f JOIN players p ON p.uuid = f.uuid WHERE p.name = 'Tia' AND f.reward LIKE 'turfwars-%'"))
+except Exception as e:
+    tflags = ["error: " + str(e)]
+check(tflags == ["turfwars-chosen:infiltrator", "turfwars-kit:infiltrator"],
+      "turf wars: the bought kit is owned for good and the kit picked is saved for the next match (database): " + str(tflags))
 print("named checks:", named)
 sys.exit(1 if fail else 0)
 PY

@@ -178,9 +178,26 @@ public final class TurfWarsGame implements GameType {
         return chosen.getOrDefault(id, KitId.MARKSMAN);
     }
 
+    /** Remembers a player's kit, in the database too, so it is still theirs after a restart. */
     void choose(UUID id, KitId kit) {
-        chosen.put(id, kit);
+        if (chosen.put(id, kit) == kit || plugin == null || plugin.database() == null) {
+            return;
+        }
+        plugin.database().transaction(c -> {
+            try (java.sql.PreparedStatement s = c.prepareStatement("DELETE FROM reward_flags WHERE uuid = ? AND reward LIKE ?")) {
+                s.setString(1, id.toString());
+                s.setString(2, CHOSEN + "%");
+                s.executeUpdate();
+            }
+            return RewardFlags.claim(c, id, CHOSEN + kit.key());
+        }).exceptionally(e -> {
+            plugin.getLogger().warning("[Turf Wars] Could not save the kit " + id + " picked: " + e);
+            return false;
+        });
     }
+
+    /** reward_flags row holding the kit a player picked last ("turfwars-chosen:infiltrator"). */
+    static final String CHOSEN = ID + "-chosen:";
 
     static String flag(KitId kit) {
         return ID + "-kit:" + kit.key();
@@ -192,9 +209,13 @@ public final class TurfWarsGame implements GameType {
         return k.price() <= 0 || owned.getOrDefault(id, Set.of()).contains(kit);
     }
 
-    /** Reads which paid kits a player owns (once per player until a restart). */
-    void loadOwned(UUID id) {
+    /**
+     * Reads which paid kits a player owns and the kit they picked last (once per player until a
+     * restart), then runs {@code loaded} on the server thread. Already known: runs it at once.
+     */
+    void loadOwned(UUID id, Runnable loaded) {
         if (owned.containsKey(id) || plugin == null || plugin.database() == null) {
+            loaded.run();
             return;
         }
         plugin.database().query(c -> {
@@ -204,8 +225,27 @@ public final class TurfWarsGame implements GameType {
                     have.add(k);
                 }
             }
-            return have;
-        }).thenAccept(have -> owned.put(id, java.util.Collections.synchronizedSet(have)));
+            KitId last = null;
+            try (java.sql.PreparedStatement s = c.prepareStatement("SELECT reward FROM reward_flags WHERE uuid = ? AND reward LIKE ? LIMIT 1")) {
+                s.setString(1, id.toString());
+                s.setString(2, CHOSEN + "%");
+                try (java.sql.ResultSet rs = s.executeQuery()) {
+                    if (rs.next()) {
+                        last = KitId.of(rs.getString(1).substring(CHOSEN.length()));
+                    }
+                }
+            }
+            return new Object[]{have, last};
+        }).whenComplete((r, error) -> plugin.sync(() -> {
+            if (r != null) {
+                @SuppressWarnings("unchecked") Set<KitId> have = (Set<KitId>) r[0];
+                owned.put(id, java.util.Collections.synchronizedSet(have));
+                if (r[1] instanceof KitId last) {
+                    chosen.putIfAbsent(id, last);
+                }
+            }
+            loaded.run();
+        }));
     }
 
     /** What happened when someone tried to buy a kit. */

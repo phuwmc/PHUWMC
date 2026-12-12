@@ -134,12 +134,22 @@ public final class TurfMatch extends Match {
 
     @Override
     protected void prepare(Player p, int place) {
-        teams.put(p.getUniqueId(), place % 2 == 1 ? Team.RED : Team.BLUE);
-        type.loadOwned(p.getUniqueId());
-        KitId k = type.chosen(p.getUniqueId());
-        kits.put(p.getUniqueId(), type.owns(p.getUniqueId(), k) ? k : KitId.MARKSMAN);
-        minigames.move(p, spawn(p.getUniqueId()));
+        UUID id = p.getUniqueId();
+        teams.put(id, place % 2 == 1 ? Team.RED : Team.BLUE);
+        kits.put(id, KitId.MARKSMAN);
+        minigames.move(p, spawn(id));
         equip(p, 0);
+        // The kit they picked last time (saved), once the database has answered.
+        type.loadOwned(id, () -> {
+            KitId k = type.chosen(id);
+            if (k != KitId.MARKSMAN && type.owns(id, k) && isAlive(id) && kits.get(id) == KitId.MARKSMAN
+                    && (state() == MatchState.STARTING || phase == Phase.BUILD)) {
+                kits.put(id, k);
+                if (p.isOnline()) {
+                    equip(p, count(p, wool(team(id))));
+                }
+            }
+        });
     }
 
     @Override
@@ -501,7 +511,6 @@ public final class TurfMatch extends Match {
             p.removePotionEffect(e.getType());
         }
         onEnemyTurf.remove(p.getUniqueId());
-        type.choose(p.getUniqueId(), kits.getOrDefault(p.getUniqueId(), KitId.MARKSMAN));
         equip(p, settings.woolRespawn());
         minigames.move(p, spawn(p.getUniqueId()));
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 1f);

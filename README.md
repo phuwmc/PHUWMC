@@ -2144,7 +2144,7 @@ Mineplex's Turf Wars: Red against Blue (1 v 1 up to 8 v 8) on a floor split into
 
 Kits (the nether star in slot 9): Marksman (free), Infiltrator (750 coins: iron sword, crosses the
 border) and Shredder (1,500 coins: a full draw fires a spray of arrows). Bought once with coins and
-kept for good; the last kit picked is used next time. Prices and every number above are in
+kept for good; the kit a player picked last is saved and used again next match. Prices and every number above are in
 `turfwars.yml`.
 
 Arena: `/minigames createarena turfwars <name>`, `setarena <name> 1|2` (a box round the map; its

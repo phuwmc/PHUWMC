@@ -75,7 +75,8 @@ enemy-spawn:
   every-seconds: 2
 
 # The kits. Picked with the nether star (slot 9), during build time straight away, otherwise
-# from the next respawn. price: coins, paid once; 0 = free. The last kit you picked is kept.
+# from the next respawn. price: coins, paid once and kept for good; 0 = free. The kit a player
+# picked last is saved and used again next match (after restarts too).
 # arrow-damage: 0 = one hit kills; any other number is the damage (20 = a full health bar).
 kits:
   marksman:
