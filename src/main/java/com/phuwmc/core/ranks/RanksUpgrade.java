@@ -53,6 +53,11 @@ final class RanksUpgrade {
                 "admin", List.of("phuwmc.minigames.admin", "phuwmc.inventories.admin", "phuwmc.inventories.bypass")));
         // /gmc is refused in the lobby and in minigames without this: Admins have it, Mods don't.
         UPGRADES.put("8.0-creative-anywhere", Map.of("admin", List.of("phuwmc.gamemode.anywhere")));
+        // /hideplayers is gone: its node (and its denial) is taken off the ranks. A "~node" entry removes it.
+        UPGRADES.put("9.0-hideplayers-removed", Map.of(
+                "patron", List.of("~phuwmc.hideplayers"),
+                "mod", List.of("~phuwmc.hideplayers"),
+                "admin", List.of("~phuwmc.hideplayers")));
     }
 
     private RanksUpgrade() {
@@ -81,12 +86,25 @@ final class RanksUpgrade {
                 }
                 List<String> perms = new ArrayList<>(rank.getStringList("permissions"));
                 List<String> added = new ArrayList<>();
+                List<String> removed = new ArrayList<>();
                 for (String node : e.getValue()) {
+                    if (node.startsWith("~")) {
+                        String gone = node.substring(1);
+                        if (perms.remove(gone) | perms.remove("-" + gone)) {
+                            removed.add(gone);
+                        }
+                        continue;
+                    }
                     String bare = node.startsWith("-") ? node.substring(1) : node;
                     if (!perms.contains(bare) && !perms.contains("-" + bare)) {
                         perms.add(node);
                         added.add(node);
                     }
+                }
+                if (!removed.isEmpty()) {
+                    rank.set("permissions", perms);
+                    logger.info("ranks.yml: took " + String.join(", ", removed) + " off rank '" + e.getKey()
+                            + "' (the feature it was for no longer exists).");
                 }
                 if (!added.isEmpty()) {
                     rank.set("permissions", perms);

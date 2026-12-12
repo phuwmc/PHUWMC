@@ -29,6 +29,9 @@ start-countdown-seconds: 5
 plot:
   size: 25
   height: 30
+  # The most armour stands, item frames, paintings, boats and minecarts on one plot (so a build
+  # can't lag the server). Mobs can't be spawned in Build Battle at all.
+  max-entities: 20
 
 # The ways to play. One for now ("classic"); more can be added here later.
 modes:

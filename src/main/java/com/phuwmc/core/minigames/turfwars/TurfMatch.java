@@ -694,6 +694,12 @@ public final class TurfMatch extends Match {
         finish(order.isEmpty() ? null : order.get(0));
     }
 
+    /** A team game: no second or third place (the whole winning team wins). */
+    @Override
+    public int place(UUID id) {
+        return won(id) ? 1 : 0;
+    }
+
     @Override
     public boolean won(UUID id) {
         return winningTeam != null && winningTeam == team(id);

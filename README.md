@@ -2153,3 +2153,19 @@ spread a team out), then stand on the floor at two opposite corners for `setpoin
 and `floor 2`. The blocks under those corners' area are the turf: PHUWMC colours them red and blue
 (air is left alone) and puts them back after the match. Lines run across the line between the
 two spawns. Statistics, leaderboards and `/stats` work as for every game.
+
+## 56. Smaller additions (12 Dec)
+
+- **Second and third place pay:** `minigames.yml` → `games.<game>.rewards.second` and `third`
+  (coins and XP). Second and third are the last two out, or Build Battle's next best scores.
+  Turf Wars has none (the whole winning team wins). A `minigames.yml` without them uses the
+  built-in amounts (15 coins/60 XP and 10 coins/40 XP).
+- **New statistics:** top-three finishes for every game (`%minigame_<game>_top3%`) and Build
+  Battle's best score (`%minigame_buildbattle_best_score%`), on the stats pages in `/stats`.
+- **Build Battle entity cap:** `buildbattle.yml` → `plot.max-entities` (default 20) armour stands,
+  item frames, paintings, boats and minecarts per plot.
+- **Pause screen button:** `menus.yml` → `pause-button`. A PHUWMC button on the Esc screen opens a
+  small window of buttons that run commands (Menu, Profile, Minigames, Stats, Rules, Discord by
+  default). PHUWMC writes a tiny data pack for it into the main world's `datapacks` folder, so a
+  change shows after the next restart. `enabled: false` removes it (after a restart).
+- `/hideplayers` is fully gone: its permission is taken off the ranks in `ranks.yml` once.

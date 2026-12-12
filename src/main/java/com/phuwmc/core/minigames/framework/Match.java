@@ -389,6 +389,11 @@ public abstract class Match {
         return true;
     }
 
+    /** Beyond {@link #mayBuild}: may this player put an entity here (armour stand, item frame, painting, boat, minecart)? */
+    public boolean mayPlaceEntity(Player p, org.bukkit.block.Block at) {
+        return true;
+    }
+
     /** May this player use (right-click with) this kind of item right now? */
     public boolean mayUse(Player p, org.bukkit.Material item) {
         return true;
@@ -439,6 +444,37 @@ public abstract class Match {
     /** Whether this player won: the winner, or in a team game everyone on the winning team. */
     public boolean won(UUID id) {
         return id.equals(winner);
+    }
+
+    /**
+     * A player's place in the match (1 = the winner, 2, 3...), for second and third place rewards
+     * and the top-three statistic; 0 = no place (left, or a team game). By default: the winner,
+     * then whoever went out last (in Build Battle that is the ranking by score).
+     */
+    public int place(UUID id) {
+        if (leavers.contains(id)) {
+            return 0;
+        }
+        List<UUID> order = podiumOrder();
+        if (order == null) {
+            order = new ArrayList<>();
+            if (winner != null) {
+                order.add(winner);
+            }
+            List<UUID> out = eliminatedInOrder();
+            for (int i = out.size() - 1; i >= 0; i--) {
+                if (!order.contains(out.get(i)) && !leavers.contains(out.get(i))) {
+                    order.add(out.get(i));
+                }
+            }
+        }
+        int i = order.indexOf(id);
+        return i < 0 ? 0 : i + 1;
+    }
+
+    /** A game's score for a player in this match (Build Battle: the rating), NaN when the game has none. */
+    public double score(UUID id) {
+        return Double.NaN;
     }
 
     /** Who stands on the podium, first place first; null = the winner, then whoever lasted longest. */

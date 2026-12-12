@@ -35,7 +35,7 @@ public final class BuildBattleGame implements GameType {
      */
     public record Settings(int startCountdown, int themeVoteSeconds, int themeChoices, int buildSeconds, int voteSeconds,
                            int plotSize, int plotHeight, List<String> themes, List<Rating> ratings, List<Pattern> banned,
-                           List<String> boardTitle, List<String> boardLines) {
+                           List<String> boardTitle, List<String> boardLines, int maxEntities) {
 
         static Settings from(Cfg c) {
             String mode = "modes.classic.";
@@ -77,7 +77,7 @@ public final class BuildBattleGame implements GameType {
                     c.integer(mode + "theme-choices", 2, 5), c.integer(mode + "build-seconds", 10, 3600),
                     c.integer(mode + "vote-seconds-per-plot", 3, 120), size % 2 == 0 ? size + 1 : size,
                     c.integer("plot.height", 4, 250), List.copyOf(themes), List.copyOf(ratings), List.copyOf(banned),
-                    List.of(c.string("scoreboard.title")), List.copyOf(c.lines("scoreboard.lines")));
+                    List.of(c.string("scoreboard.title")), List.copyOf(c.lines("scoreboard.lines")), c.integer("plot.max-entities", 0, 1000));
         }
 
         /** True for a block or item nobody may place or use in a build. */

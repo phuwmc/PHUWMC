@@ -140,6 +140,11 @@ public final class Database {
                             + " target TEXT NOT NULL, target_name TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL,"
                             + " handled_by TEXT, handled_at INTEGER)",
                     "CREATE INDEX reports_open ON reports(handled_at, created DESC)"
+            },
+            // 12: minigame statistics: finishes in the top three, and a game's best score (Build Battle's rating).
+            new String[]{
+                    "ALTER TABLE minigame_stats ADD COLUMN top3 INTEGER NOT NULL DEFAULT 0",
+                    "ALTER TABLE minigame_stats ADD COLUMN best_score REAL NOT NULL DEFAULT 0"
             }
     );
 

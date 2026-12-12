@@ -107,7 +107,30 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         listen(new ProfileClick(plugin, this));
         repeat(this::refreshOpen, 20, 10);
         registerPlaceholders();
+        pauseButton();
         return loaded.result();
+    }
+
+    /** Writes the pause screen button's data pack (it shows after the next restart when it changed). */
+    private void pauseButton() {
+        var worlds = plugin.getServer().getWorlds();
+        if (worlds.isEmpty()) {
+            return;
+        }
+        int format = PauseButton.dataFormat();
+        if (format <= 0) {
+            plugin.getLogger().warning("[Menus] Pause button: this server's data pack format is unknown (no version.json), so it was not set up.");
+            return;
+        }
+        try {
+            if (PauseButton.write(PauseButton.datapacks(worlds.get(0)), settings.pause(), format, plugin.getLogger())) {
+                plugin.getLogger().info("[Menus] Pause button: " + (settings.pause().enabled() ? "wrote" : "removed")
+                        + " the data pack in " + worlds.get(0).getName() + "/datapacks/" + PauseButton.PACK + ". Restart the server to "
+                        + (settings.pause().enabled() ? "show" : "hide") + " the button on the pause screen.");
+            }
+        } catch (java.io.IOException e) {
+            plugin.getLogger().warning("[Menus] Pause button: could not write the data pack: " + e.getMessage());
+        }
     }
 
     @Override
@@ -118,6 +141,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         }
         settings = loaded.value();
         closeAll();
+        pauseButton();
         return loaded.result();
     }
 

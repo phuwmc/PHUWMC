@@ -20,7 +20,12 @@ public final class Results {
 
     /** What a game pays (from its settings). */
     public record Rewards(long playCoins, long playXp, long killCoins, long killXp, long winCoins, long winXp,
-                          int minSeconds, int maxKillsPaid) {
+                          int minSeconds, int maxKillsPaid, long secondCoins, long secondXp, long thirdCoins, long thirdXp) {
+
+        /** The older shape, with nothing for second and third place. */
+        public Rewards(long playCoins, long playXp, long killCoins, long killXp, long winCoins, long winXp, int minSeconds, int maxKillsPaid) {
+            this(playCoins, playXp, killCoins, killXp, winCoins, winXp, minSeconds, maxKillsPaid, 0, 0, 0, 0);
+        }
     }
 
     /**
@@ -29,7 +34,12 @@ public final class Results {
      * @param left     true when they walked out or disconnected while still alive (no participation pay)
      * @param playedMs how long they were alive in the running game
      */
-    public record PlayerResult(UUID id, String name, boolean won, int kills, boolean left, long playedMs) {
+    public record PlayerResult(UUID id, String name, boolean won, int kills, boolean left, long playedMs, int place, double score) {
+
+        /** Without a place (0) or a score (NaN). */
+        public PlayerResult(UUID id, String name, boolean won, int kills, boolean left, long playedMs) {
+            this(id, name, won, kills, left, playedMs, 0, Double.NaN);
+        }
     }
 
     public record MatchResult(String game, String arena, long started, long ended, long playedMs, UUID winner,
@@ -67,13 +77,14 @@ public final class Results {
         List<Paid> out = new ArrayList<>();
         for (PlayerResult p : r.players()) {
             try (PreparedStatement ps = c.prepareStatement(
-                    "INSERT INTO minigame_stats (uuid, game, played, wins, losses, kills, deaths, streak, best_streak, play_ms)"
-                            + " VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?)"
+                    "INSERT INTO minigame_stats (uuid, game, played, wins, losses, kills, deaths, streak, best_streak, play_ms, top3, best_score)"
+                            + " VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                             + " ON CONFLICT(uuid, game) DO UPDATE SET played = played + 1, wins = wins + excluded.wins,"
                             + " losses = losses + excluded.losses, kills = kills + excluded.kills, deaths = deaths + excluded.deaths,"
                             + " streak = CASE WHEN excluded.wins = 1 THEN streak + 1 ELSE 0 END,"
                             + " best_streak = MAX(best_streak, CASE WHEN excluded.wins = 1 THEN streak + 1 ELSE 0 END),"
-                            + " play_ms = play_ms + excluded.play_ms")) {
+                            + " play_ms = play_ms + excluded.play_ms, top3 = top3 + excluded.top3,"
+                            + " best_score = MAX(best_score, excluded.best_score)")) {
                 ps.setString(1, p.id().toString());
                 ps.setString(2, r.game());
                 ps.setInt(3, p.won() ? 1 : 0);
@@ -83,6 +94,8 @@ public final class Results {
                 ps.setInt(7, p.won() ? 1 : 0);
                 ps.setInt(8, p.won() ? 1 : 0);
                 ps.setLong(9, Math.max(0, p.playedMs()));
+                ps.setInt(10, p.place() >= 1 && p.place() <= 3 ? 1 : 0);
+                ps.setDouble(11, Double.isNaN(p.score()) ? 0 : Math.max(0, p.score()));
                 ps.executeUpdate();
             }
             if (!counts) {
@@ -94,8 +107,10 @@ public final class Results {
                     p.left() ? null : new long[]{rewards.playCoins(), rewards.playXp()},
                     p.kills() > 0 ? new long[]{rewards.killCoins() * Math.min(p.kills(), rewards.maxKillsPaid()),
                             rewards.killXp() * Math.min(p.kills(), rewards.maxKillsPaid())} : null,
-                    p.won() ? new long[]{rewards.winCoins(), rewards.winXp()} : null};
-            String[] kinds = {"play", "kills", "win"};
+                    p.won() ? new long[]{rewards.winCoins(), rewards.winXp()} : null,
+                    !p.won() && !p.left() && p.place() == 2 ? new long[]{rewards.secondCoins(), rewards.secondXp()} : null,
+                    !p.won() && !p.left() && p.place() == 3 ? new long[]{rewards.thirdCoins(), rewards.thirdXp()} : null};
+            String[] kinds = {"play", "kills", "win", "second", "third"};
             for (int i = 0; i < parts.length; i++) {
                 if (parts[i] == null || parts[i][0] <= 0 && parts[i][1] <= 0) {
                     continue;
@@ -129,7 +144,13 @@ public final class Results {
     }
 
     /** One player's statistics in one game. */
-    public record Stats(int played, int wins, int losses, int kills, int deaths, int streak, int bestStreak, long playMs) {
+    public record Stats(int played, int wins, int losses, int kills, int deaths, int streak, int bestStreak, long playMs, int top3,
+                        double bestScore) {
+
+        public Stats(int played, int wins, int losses, int kills, int deaths, int streak, int bestStreak, long playMs) {
+            this(played, wins, losses, kills, deaths, streak, bestStreak, playMs, 0, 0);
+        }
+
         public int winPercent() {
             return played == 0 ? 0 : (int) Math.round(wins * 100.0 / played);
         }
@@ -137,12 +158,12 @@ public final class Results {
 
     public static Stats stats(Connection c, UUID id, String game) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(
-                "SELECT played, wins, losses, kills, deaths, streak, best_streak, play_ms FROM minigame_stats WHERE uuid = ? AND game = ?")) {
+                "SELECT played, wins, losses, kills, deaths, streak, best_streak, play_ms, top3, best_score FROM minigame_stats WHERE uuid = ? AND game = ?")) {
             ps.setString(1, id.toString());
             ps.setString(2, game);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? new Stats(rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getInt(4), rs.getInt(5), rs.getInt(6),
-                        rs.getInt(7), rs.getLong(8)) : new Stats(0, 0, 0, 0, 0, 0, 0, 0);
+                        rs.getInt(7), rs.getLong(8), rs.getInt(9), rs.getDouble(10)) : new Stats(0, 0, 0, 0, 0, 0, 0, 0);
             }
         }
     }

@@ -221,15 +221,21 @@ final class MatchListener implements Listener {
     /** Armour stands, boats, minecarts, end crystals: placed like blocks. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEntityPlace(org.bukkit.event.entity.EntityPlaceEvent event) {
-        if (event.getPlayer() != null && !mayBuild(event.getPlayer(), event.getBlock())) {
+        if (event.getPlayer() != null && (!mayBuild(event.getPlayer(), event.getBlock()) || !mayPlaceEntity(event.getPlayer(), event.getBlock()))) {
             event.setCancelled(true);
         }
+    }
+
+    private boolean mayPlaceEntity(Player p, Block at) {
+        Match match = rt.matchOf(p.getUniqueId());
+        return match == null || match.mayPlaceEntity(p, at);
     }
 
     /** Paintings and item frames. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHang(org.bukkit.event.hanging.HangingPlaceEvent event) {
-        if (event.getPlayer() != null && !mayBuild(event.getPlayer(), event.getEntity().getLocation().getBlock())) {
+        Block at = event.getEntity().getLocation().getBlock();
+        if (event.getPlayer() != null && (!mayBuild(event.getPlayer(), at) || !mayPlaceEntity(event.getPlayer(), at))) {
             event.setCancelled(true);
         }
     }

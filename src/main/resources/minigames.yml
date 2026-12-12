@@ -124,6 +124,9 @@ games:
       play: {coins: 5, xp: 20}
       kill: {coins: 3, xp: 10}
       win: {coins: 25, xp: 100}
+      # Second and third place (the last two out, or Build Battle's next best scores).
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
       min-seconds: 30
       max-kills-paid: 7
   # Sumo (sumo.yml): bare hands on one platform. "kill" is a knock-out.
@@ -141,6 +144,8 @@ games:
       play: {coins: 5, xp: 20}
       kill: {coins: 3, xp: 10}
       win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
       min-seconds: 10
       max-kills-paid: 9
   # Turf Wars (turfwars.yml): Red against Blue, shoot the other team to take their turf.
@@ -178,5 +183,7 @@ games:
       play: {coins: 5, xp: 20}
       kill: {coins: 0, xp: 0}
       win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
       min-seconds: 60
       max-kills-paid: 0

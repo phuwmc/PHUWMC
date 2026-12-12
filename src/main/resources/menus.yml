@@ -45,6 +45,23 @@
 # The built-in menus below are kept up to date by the plugin: a menu you don't have here
 # uses the built-in one, and one you do have here replaces it. enabled: false removes a menu.
 
+# A PHUWMC button on the pause screen (Esc), under the game's own buttons. It opens a small
+# window with these buttons, each running a command as the player ("Label | command").
+# PHUWMC writes a tiny data pack for it into your main world's datapacks folder; Minecraft reads
+# data packs when the server starts, so a change shows after the next restart.
+pause-button:
+  enabled: true
+  label: "<#ED1C43>PHUWMC"
+  title: "<#ED1C43><bold>PHUWMC"
+  columns: 2
+  buttons:
+    - "Menu | menu"
+    - "Profile | profile"
+    - "Minigames | minigames"
+    - "Stats | stats"
+    - "Rules | rules"
+    - "Discord | discord"
+
 theme:
   # PHUWMC's own window, drawn for players who have the interface art. Everyone else gets
   # the normal chest window with the glass frame below.
@@ -576,6 +593,8 @@ menus:
           - "<gray>Wins <white>%minigame_buildbattle_wins%</white> <dark_gray>·</dark_gray> <gray>Losses <white>%minigame_buildbattle_losses%"
           - "<gray>Win rate <white>%minigame_buildbattle_winrate%"
           - "<gray>Best win streak <white>%minigame_buildbattle_best_streak%"
+          - "<gray>Top 3 finishes <white>%minigame_buildbattle_top3%"
+          - "<gray>Best score <white>%minigame_buildbattle_best_score%</white><gray>/5"
           - "<gray>Time played <white>%minigame_buildbattle_time%"
 
 
@@ -906,6 +925,12 @@ menus:
         material: CLOCK
         name: "<primary><bold>Time played"
         lore: ["<white>%minigame_pillars_time%"]
+      top3:
+        slot: 21
+        icon: icon_achievement
+        material: EMERALD
+        name: "<primary><bold>Top 3 finishes"
+        lore: ["<white>%minigame_pillars_top3%"]
       top:
         slot: 22
         icon: icon_leaderboard
@@ -981,6 +1006,12 @@ menus:
         material: CLOCK
         name: "<primary><bold>Time played"
         lore: ["<white>%minigame_sumo_time%"]
+      top3:
+        slot: 21
+        icon: icon_achievement
+        material: EMERALD
+        name: "<primary><bold>Top 3 finishes"
+        lore: ["<white>%minigame_sumo_top3%"]
       top:
         slot: 22
         icon: icon_leaderboard
@@ -1125,6 +1156,18 @@ menus:
         material: CLOCK
         name: "<primary><bold>Time played"
         lore: ["<white>%minigame_buildbattle_time%"]
+      top3:
+        slot: 14
+        icon: icon_achievement
+        material: EMERALD
+        name: "<primary><bold>Top 3 finishes"
+        lore: ["<white>%minigame_buildbattle_top3%"]
+      best:
+        slot: 21
+        icon: icon_rank
+        material: NETHER_STAR
+        name: "<primary><bold>Best score"
+        lore: ["<white>%minigame_buildbattle_best_score%</white><gray>/5"]
       top:
         slot: 22
         icon: icon_leaderboard

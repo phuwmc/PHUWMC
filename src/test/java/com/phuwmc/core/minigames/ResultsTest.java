@@ -92,4 +92,35 @@ class ResultsTest {
         assertEquals(5 + 7 * 3, db.query(c -> CoinLedger.balance(c, k)).get());
         db.close();
     }
+
+    @Test
+    void secondAndThirdPlacePayAndTheTopThreeAndBestScoreAreKept() throws Exception {
+        Database db = open("c.db");
+        Results.Rewards rewards = new Results.Rewards(5, 20, 0, 0, 25, 100, 30, 0, 15, 60, 10, 40);
+        UUID first = UUID.randomUUID(), second = UUID.randomUUID(), third = UUID.randomUUID(), fourth = UUID.randomUUID(), gone = UUID.randomUUID();
+        db.transaction(c -> Results.save(c, new Results.MatchResult("buildbattle", "Plots", 1000, 121_000, 120_000, first, List.of(
+                new Results.PlayerResult(first, "First", true, 0, false, 120_000, 1, 4.5),
+                new Results.PlayerResult(second, "Second", false, 0, false, 120_000, 2, 3.0),
+                new Results.PlayerResult(third, "Third", false, 0, false, 120_000, 3, 2.5),
+                new Results.PlayerResult(fourth, "Fourth", false, 0, false, 120_000, 4, 1.0),
+                new Results.PlayerResult(gone, "Gone", false, 0, true, 60_000, 0, Double.NaN))), rewards, CTX)).get();
+        assertEquals(5 + 25, db.query(c -> CoinLedger.balance(c, first)).get(), "play + win, no second-place pay on top");
+        assertEquals(5 + 15, db.query(c -> CoinLedger.balance(c, second)).get(), "play + second");
+        assertEquals(5 + 10, db.query(c -> CoinLedger.balance(c, third)).get(), "play + third");
+        assertEquals(5, db.query(c -> CoinLedger.balance(c, fourth)).get());
+        assertEquals(0, db.query(c -> CoinLedger.balance(c, gone)).get());
+        Results.Stats s1 = db.query(c -> Results.stats(c, first, "buildbattle")).get();
+        assertEquals(1, s1.top3());
+        assertEquals(4.5, s1.bestScore(), 1e-9);
+        assertEquals(1, db.query(c -> Results.stats(c, third, "buildbattle")).get().top3());
+        assertEquals(0, db.query(c -> Results.stats(c, fourth, "buildbattle")).get().top3());
+        // A worse score later doesn't lower the best one; another top-three finish adds up.
+        db.transaction(c -> Results.save(c, new Results.MatchResult("buildbattle", "Plots", 200_000, 320_000, 120_000, second, List.of(
+                new Results.PlayerResult(second, "Second", true, 0, false, 120_000, 1, 4.0),
+                new Results.PlayerResult(first, "First", false, 0, false, 120_000, 2, 2.0))), rewards, CTX)).get();
+        Results.Stats again = db.query(c -> Results.stats(c, first, "buildbattle")).get();
+        assertEquals(2, again.top3());
+        assertEquals(4.5, again.bestScore(), 1e-9);
+        db.close();
+    }
 }

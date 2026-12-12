@@ -188,6 +188,9 @@ for i in $(seq 1 180); do
   sleep 1
 done
 sleep 3
+# The pause screen button: its data pack was written on the first start and is loaded now.
+RCON_PORT=25576 python3 "$ROOT/.github/scripts/rcon.py" bottest "datapack list enabled" "dialog show @a phuwmc:pause" > pause-button.txt 2>&1 || true
+cat pause-button.txt
 echo "::group::Gameplay, phase B (after a restart: homes and the grave; custom portals)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/gameplay-bot.js" B "$SERVER/gameplay-b.json" "$LOG2" "$SERVER/gameplay-a.json" || echo "gameplay bot B exited with $?"
 cat gameplay-b.json 2>/dev/null
@@ -830,6 +833,17 @@ except Exception as e:
     tflags = ["error: " + str(e)]
 check(tflags == ["turfwars-chosen:infiltrator", "turfwars-kit:infiltrator"],
       "turf wars: the bought kit is owned for good and the kit picked is saved for the next match (database): " + str(tflags))
+try:
+    pb = open("pause-button.txt").read()
+except Exception as e:
+    pb = "missing: " + str(e)
+check("phuwmc" in pb.split("> dialog")[0] and "No player was found" in pb and "Unknown" not in pb and "nknown" not in pb.split("> dialog")[-1],
+      "pause button: PHUWMC's data pack is loaded after a restart and its dialog phuwmc:pause exists: " + pb.replace(chr(10), " ")[:400])
+try:
+    c1 = open("console.log").read()
+except Exception:
+    c1 = ""
+check("Pause button: wrote the data pack" in c1, "pause button: the first start writes the data pack and says a restart shows it")
 print("named checks:", named)
 sys.exit(1 if fail else 0)
 PY

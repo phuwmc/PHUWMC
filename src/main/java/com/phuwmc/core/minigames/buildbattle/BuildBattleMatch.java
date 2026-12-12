@@ -89,6 +89,31 @@ final class BuildBattleMatch extends Match {
         return false;
     }
 
+    /** Up to plot.max-entities armour stands, frames, paintings, boats and minecarts per plot. */
+    @Override
+    public boolean mayPlaceEntity(Player p, Block at) {
+        Pos plot = plot(p.getUniqueId());
+        if (plot == null) {
+            return false;
+        }
+        int half = settings.plotSize() / 2;
+        org.bukkit.util.BoundingBox box = new org.bukkit.util.BoundingBox(plot.blockX() - half, plot.blockY(), plot.blockZ() - half,
+                plot.blockX() + half + 1, plot.blockY() + settings.plotHeight(), plot.blockZ() + half + 1);
+        long there = at.getWorld().getNearbyEntities(box, e -> !(e instanceof Player)).size();
+        if (there >= settings.maxEntities()) {
+            minigames.plugin().messages().send(p, "minigames.buildbattle.too-many-entities",
+                    net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("max", String.valueOf(settings.maxEntities())));
+            return false;
+        }
+        return true;
+    }
+
+    @Override
+    public double score(UUID id) {
+        Double s = scores.get(id);
+        return s == null ? Double.NaN : s;
+    }
+
     @Override
     public Location startPlace(UUID id) {
         Pos plot = plot(id);

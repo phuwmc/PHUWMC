@@ -88,6 +88,15 @@ public final class MinigamesModule extends Module implements Listener {
                            int resetBlocksPerTick, java.util.Set<String> allowedCommands, boolean separateChat,
                            String chatFormat, List<String> lobbyBoardTitle, List<String> lobbyBoardLines,
                            Podium.Settings results) {
+        /** Second and third place pay came later: a minigames.yml without them uses the built-in amounts. */
+        private static long placeAmount(ConfigurationSection rewards, ConfigurationSection bundledGames, String game, String path) {
+            if (rewards != null && rewards.contains(path)) {
+                return amount(rewards, path);
+            }
+            ConfigurationSection built = bundledGames == null ? null : bundledGames.getConfigurationSection(game + ".rewards");
+            return amount(built, path);
+        }
+
         static Settings from(Cfg c) {
             Map<String, GameInfo> games = new LinkedHashMap<>();
             ConfigurationSection user = c.user().getConfigurationSection("games");
@@ -122,7 +131,9 @@ public final class MinigamesModule extends Module implements Listener {
                     com.phuwmc.core.minigames.framework.Results.Rewards rewards = new com.phuwmc.core.minigames.framework.Results.Rewards(
                             amount(r, "play.coins"), amount(r, "play.xp"), amount(r, "kill.coins"), amount(r, "kill.xp"),
                             amount(r, "win.coins"), amount(r, "win.xp"),
-                            r == null ? 30 : Math.max(0, r.getInt("min-seconds", 30)), r == null ? 7 : Math.max(0, r.getInt("max-kills-paid", 7)));
+                            r == null ? 30 : Math.max(0, r.getInt("min-seconds", 30)), r == null ? 7 : Math.max(0, r.getInt("max-kills-paid", 7)),
+                            placeAmount(r, bundled, id, "second.coins"), placeAmount(r, bundled, id, "second.xp"),
+                            placeAmount(r, bundled, id, "third.coins"), placeAmount(r, bundled, id, "third.xp"));
                     games.put(key, new GameInfo(key, g.getString("name", id), g.getString("icon", ""), material,
                             description == null ? List.of() : List.copyOf(description), g.getBoolean("enabled", false),
                             g.getInt("slot", next), Math.max(1, g.getInt("min-players", 2)), rewards));
@@ -249,7 +260,7 @@ public final class MinigamesModule extends Module implements Listener {
             for (Map.Entry<java.util.UUID, String> e : match.names().entrySet()) {
                 java.util.UUID id = e.getKey();
                 players.add(new com.phuwmc.core.minigames.framework.Results.PlayerResult(id, e.getValue(), match.won(id),
-                        match.kills(id), match.left(id), match.lastedMs(id)));
+                        match.kills(id), match.left(id), match.lastedMs(id), match.place(id), match.score(id)));
             }
             long now = System.currentTimeMillis();
             var result = new com.phuwmc.core.minigames.framework.Results.MatchResult(match.game().id(), match.arena().name(),
@@ -382,6 +393,9 @@ public final class MinigamesModule extends Module implements Listener {
             plugin.placeholders().register("minigame_" + id + "_winrate", p -> p == null ? "" : board.of(p.getUniqueId(), id).winPercent() + "%");
             plugin.placeholders().register("minigame_" + id + "_best_streak", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), id).bestStreak()));
             plugin.placeholders().register("minigame_" + id + "_time", p -> p == null ? "" : com.phuwmc.core.core.Durations.format(board.of(p.getUniqueId(), id).playMs()));
+            plugin.placeholders().register("minigame_" + id + "_top3", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), id).top3()));
+            plugin.placeholders().register("minigame_" + id + "_best_score", p -> p == null ? ""
+                    : String.format(Locale.ROOT, "%.1f", board.of(p.getUniqueId(), id).bestScore()));
             for (String by : StatBoard.BOARDS) {
                 plugin.placeholders().register("minigame_" + id + "_top_" + by, p -> {
                     var top = board.top(id, by);

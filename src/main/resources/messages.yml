@@ -925,6 +925,7 @@ minigames:
     rated: "<gray>You rated this build <white><rating></white>. <dark_gray>You can change it until the time is up."
     was-by: "<gray>That build was by <white><player></white>."
     banned: "<red>That can't be used in Build Battle."
+    too-many-entities: "<red>Your plot already has <white><max></white> armour stands, frames, paintings, boats and minecarts. Remove one first."
     results: "<highlight><bold>The results</bold></highlight> <gray>for the theme <white><theme></white>:"
     place: "<gray> #<place> <white><player></white> <dark_gray>·</dark_gray> <white><score></white><gray>/5"
     out-left: "<gray><white><player></white> left the game. <dark_gray>(<white><left></white> builders left)"

@@ -59,7 +59,7 @@ return-on-move: true
 #   console-command-repeat, console-command-timer (Extra Flags Plus): can move players out or
 #   pay a second, unchecked reward
 #   fly, fly-speed, walk-speed (Extra Flags Plus): override /fly and /flyspeed
-#   hide-players (Extra Flags Plus): clashes with /hideplayers
+#   hide-players (Extra Flags Plus): hides other players, which a pool full of AFK players doesn't need
 #   entry deny, entry-permission, entry-min-level, player-count-limit: block /afkpool
 pool:
   enabled: true

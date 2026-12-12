@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** menus.yml, checked. Plain data. */
-public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick.Settings playerClick) {
+public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick.Settings playerClick, PauseButton.Settings pause) {
 
     /** Every kind of list a menu can fill slots with. */
     public static final Set<String> CONTENT = Set.of("top-coins", "top-levels", "top-playtime", "top-afk", "top-teams", "team-members", "modules", "other-players", "minigame-stats", "homes", "ranks",
@@ -164,7 +164,7 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick
             target = "profile";
         }
         return new MenuSettings(theme, java.util.Collections.unmodifiableMap(menus),
-                new ProfileClick.Settings(c.bool("player-click.enabled"), right, mode, target));
+                new ProfileClick.Settings(c.bool("player-click.enabled"), right, mode, target), PauseButton.Settings.from(c));
     }
 
     private static ItemDef button(Cfg c, String name) {
