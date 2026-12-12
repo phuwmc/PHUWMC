@@ -601,23 +601,12 @@
     afterRender(el);
   }
 
-  const MM_COLORS = ["#ffffff", "#aaaaaa", "#555555", "#ff5555", "#ffaa00", "#ffff55", "#55ff55", "#55ffff", "#5555ff", "#ff55ff", "#ff5a75", "#ed1c43"];
+  const HOLO_PH = ["player_name", "player_name_colored", "rank", "rank_prefix", "online_players", "max_players", "server_name", "tps", "player_ping", "player_world", "afk"];
   function elementTab(el) {
     let h = `<div class="block">${field("Name", inp("el", "name", el.name, "str", 'maxlength="40"'))}</div>`;
     if (el.type === "text") {
       h += `<div class="block"><div class="block-head"><h3>Text</h3><span class="hint">MiniMessage, &amp; codes, glyphs</span></div>
-        <div class="mm-tools" id="mmTools">
-          ${MM_COLORS.map((c) => `<button class="btn sw" data-mm-color="${c}" title="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join("")}
-          <button class="btn" data-mm="<bold>|</bold>" title="Bold"><b>B</b></button>
-          <button class="btn" data-mm="<italic>|</italic>" title="Italic"><i>I</i></button>
-          <button class="btn" data-mm="<underlined>|</underlined>" title="Underline"><u>U</u></button>
-          <button class="btn" data-mm="<gradient:#ED1C43:#FF6F8A>|</gradient>" title="Gradient">Gradient</button>
-          <button class="btn" data-mm="<rainbow>|</rainbow>" title="Rainbow">Rainbow</button>
-          <button class="btn" data-mm="\n|" title="New line">New line</button>
-          <button class="btn" id="phBtn" title="Insert a placeholder">%…%</button>
-          <button class="btn" id="glyphBtn" title="Insert a pixel glyph or symbol from the Glyph Library">Glyph</button>
-          <button class="btn" id="symBtn" title="Insert a Unicode symbol (works without the resource pack)">Symbols</button>
-        </div>
+        <div id="mmTools">${S.Format.html({ label: "Format the text", newline: true, glyph: true, symbols: true, placeholders: HOLO_PH })}</div>
         <textarea class="mm" id="mmText" data-s="el" data-p="text.text" data-t="str" spellcheck="false" aria-label="Text">${esc(el.text.text)}</textarea>
         <div class="mm-preview checker" id="mmPreview"></div>
         ${chk("el", "text.perPlayer", el.text.perPlayer, "Each player sees their own copy")}
@@ -823,11 +812,11 @@
     if (ui.tab === "element" && el.type === "text") drawMMPreview(el);
     if (ui.tab === "anim") drawEase();
     // button handlers
-    p.querySelectorAll("[data-mm-color]").forEach((b) => b.addEventListener("click", () => wrapMM(`<color:${b.dataset.mmColor}>`, "</color>")));
-    p.querySelectorAll("[data-mm]").forEach((b) => b.addEventListener("click", () => { const [a, z] = b.dataset.mm.split("|"); wrapMM(a.replace("\\n", "\n"), z); }));
-    const ph = $("phBtn"); if (ph) ph.addEventListener("click", () => pickList("Placeholder", ["%player_name%", "%player_name_colored%", "%rank%", "%rank_prefix%", "%online_players%", "%max_players%", "%server_name%", "%tps%", "%player_ping%", "%player_world%", "%afk%"], (v) => wrapMM(v, "")));
-    const gb = $("glyphBtn"); if (gb) gb.addEventListener("click", () => openGlyphs());
-    const sb = $("symBtn"); if (sb) sb.addEventListener("click", () => openGlyphs({ kind: "unicode", title: "Insert a symbol" }));
+    const bar = p.querySelector("#mmTools .fmt-bar");
+    if (bar) S.Format.bind(bar, () => $("mmText"), {
+      onGlyph: () => openGlyphs(),
+      onSymbols: () => openGlyphs({ kind: "unicode", title: "Insert a symbol" }),
+    });
     const bc = $("bgColor"), ba = $("bgAlpha");
     if (bc) { const upd = () => edit("bg", () => { el.text.background = "#" + (+ba.value).toString(16).padStart(2, "0") + bc.value.slice(1); }); bc.addEventListener("input", upd); ba.addEventListener("input", upd); }
     const rt = $("resetTf"); if (rt) rt.addEventListener("click", () => edit(null, () => { el.rotation = [0, 0, 0]; el.scale = [1, 1, 1]; }, true));

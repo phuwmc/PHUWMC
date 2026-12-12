@@ -168,30 +168,14 @@
   const extraNote = (x) => (Object.keys(x.extra || {}).length ? `<p class="hint extra-note">Kept as they are: ${Object.keys(x.extra).map((k) => `<code>${esc(k)}</code>`).join(", ")}</p>` : "");
 
   /** Insert buttons for MiniMessage text; they insert into the last text box focused in the main pane. */
-  const COLORS = ["primary", "primary-light", "highlight", "accent", "success", "info", "error", "white", "gray", "dark_gray", "gold", "yellow", "green", "aqua", "red", "light_purple"];
   const PLACEHOLDERS = ["player_name", "rank", "level", "level_tag", "coins", "playtime", "online_players", "max_players", "team", "xp_progress", "xp_next", "level_bar", "server_name", "player_world"];
-  const TOOLS = [["Bold", "<bold>", "</bold>"], ["Brand", "<brand>", "</brand>"], ["Gradient", "<gradient:#ED1C43:#FF5A75>", "</gradient>"]];
-  const toolbar = (label) => `<div class="toolbar" role="toolbar" aria-label="${esc(label)}">
-      ${TOOLS.map((t, x) => `<button type="button" class="btn sm" data-tool="${x}">${t[0]}</button>`).join("")}
-      <select data-insert="color" aria-label="Insert a colour"><option value="">Colour…</option>${COLORS.map((c) => `<option value="${c}">${c}</option>`).join("")}</select>
-      <select data-insert="ph" aria-label="Insert a placeholder"><option value="">Placeholder…</option>${PLACEHOLDERS.map((p) => `<option value="${p}">%${p}%</option>`).join("")}</select>
-    </div>`;
+  const toolbar = (label) => S.Format.html({ label, placeholders: PLACEHOLDERS });
   let lastText = null;
   $("main").addEventListener("focusin", (e) => { if (e.target.matches("input[data-mm]")) lastText = e.target; });
   function bindToolbars(root) {
-    root.querySelectorAll(".toolbar").forEach((bar) => {
+    root.querySelectorAll(".fmt-bar").forEach((bar) => {
       const scopeBox = bar.closest("[data-mm-scope]") || root;
-      const target = () => (lastText && scopeBox.contains(lastText) ? lastText : scopeBox.querySelector("input[data-mm]"));
-      const insert = (open, close) => {
-        const ta = target(); if (!ta) return;
-        const s = ta.selectionStart == null ? ta.value.length : ta.selectionStart, e = ta.selectionEnd == null ? s : ta.selectionEnd, v = ta.value;
-        ta.value = v.slice(0, s) + open + v.slice(s, e) + (close || "") + v.slice(e);
-        ta.focus(); ta.setSelectionRange(s + open.length, e + open.length);
-        ta.dispatchEvent(new Event("input", { bubbles: true }));
-      };
-      bar.querySelectorAll("[data-tool]").forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => { const t = TOOLS[Number(b.dataset.tool)]; insert(t[1], t[2]); }; });
-      bar.querySelector('[data-insert="color"]').onchange = (e) => { if (e.target.value) insert(`<${e.target.value}>`, ""); e.target.value = ""; };
-      bar.querySelector('[data-insert="ph"]').onchange = (e) => { if (e.target.value) insert(`%${e.target.value}%`, ""); e.target.value = ""; };
+      S.Format.bind(bar, () => (lastText && scopeBox.contains(lastText) ? lastText : scopeBox.querySelector("input[data-mm]")));
     });
   }
 

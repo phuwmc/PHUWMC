@@ -189,14 +189,12 @@
   }
 
   /* ---------- Messages ---------- */
-  const TOOLS = [
-    ["Bold", "<bold>", "</bold>"], ["Italic", "<italic>", "</italic>"], ["Underline", "<underlined>", "</underlined>"],
-    ["Brand", "<brand>", "</brand>"], ["Gradient", "<gradient:#ED1C43:#FF5A75>", "</gradient>"],
+  // Click and hover actions only make sense in chat, so they are this tool's extras on the shared bar.
+  const EXTRAS = [
     ["Link", "<click:open_url:'%discord_link%'><hover:show_text:'<gray>Opens %discord_link%'>", "</hover></click>"],
     ["Command", "<click:run_command:'/help'><hover:show_text:'<gray>Runs /help'>", "</hover></click>"],
     ["Hover", "<hover:show_text:'<gray>More info'>", "</hover>"],
-  ];
-  const COLORS = ["primary", "primary-light", "highlight", "accent", "success", "info", "error", "white", "gray", "dark_gray", "gold", "yellow", "green", "aqua", "red", "light_purple"];
+  ].map((x) => x.concat([x[0] === "Link" ? "Opens a website when clicked" : x[0] === "Command" ? "Runs a command when clicked" : "Shows text when hovered"]));
   const PLACEHOLDERS = ["player_name", "online_players", "max_players", "discord_link", "level", "coins", "server_name", "player_world", "rank_name"];
   function renderMessages(a, i) {
     const list = $("msgList"), n = a.messages.length;
@@ -214,11 +212,7 @@
         </div>
         <div class="msg-grid">
           <div class="msg-edit">
-            <div class="toolbar" role="toolbar" aria-label="Insert into message ${k + 1}">
-              ${TOOLS.map((t, x) => `<button type="button" class="btn sm" data-tool="${x}">${t[0]}</button>`).join("")}
-              <select data-insert="color" aria-label="Colour"><option value="">Colour…</option>${COLORS.map((c) => `<option value="${c}">${c}</option>`).join("")}</select>
-              <select data-insert="ph" aria-label="Placeholder"><option value="">Placeholder…</option>${PLACEHOLDERS.map((p) => `<option value="${p}">%${p}%</option>`).join("")}</select>
-            </div>
+            ${S.Format.html({ label: `Format message ${k + 1}`, placeholders: PLACEHOLDERS, extras: EXTRAS, newline: true })}
             <textarea id="msg-${k}" rows="${Math.min(12, Math.max(3, m.split("\n").length + 1))}" spellcheck="false" aria-label="Message ${k + 1} (MiniMessage)">${esc(m)}</textarea>
             <span class="field-error" id="msg-${k}-err" data-err="message:${k}" data-scope="${i}" data-for="msg-${k}" hidden></span>
           </div>
@@ -248,15 +242,7 @@
     }
     list.querySelectorAll(".msg").forEach((box) => {
       const k = Number(box.dataset.k), ta = box.querySelector("textarea");
-      const insert = (open, close) => {
-        const s = ta.selectionStart, e = ta.selectionEnd, v = ta.value;
-        ta.value = v.slice(0, s) + open + v.slice(s, e) + (close || "") + v.slice(e);
-        ta.focus(); ta.setSelectionRange(s + open.length, e + open.length);
-        ta.dispatchEvent(new Event("input"));
-      };
-      box.querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => { const t = TOOLS[Number(b.dataset.tool)]; insert(t[1], t[2]); }));
-      box.querySelector('[data-insert="color"]').onchange = (e) => { if (e.target.value) insert(`<${e.target.value}>`, `</${e.target.value}>`); e.target.value = ""; };
-      box.querySelector('[data-insert="ph"]').onchange = (e) => { if (e.target.value) insert(`%${e.target.value}%`, ""); e.target.value = ""; };
+      S.Format.bind(box.querySelector(".fmt-bar"), () => ta, { extras: EXTRAS });
       box.querySelector(".msg-head").addEventListener("click", (e) => {
         const b = e.target.closest("[data-act]"); if (!b) return;
         remember();

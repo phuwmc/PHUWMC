@@ -7,6 +7,9 @@
   const input = $("input"), output = $("output");
   const state = { text: "", dir: "to", keep: true, caps: false, nums: false };
 
+  // Colours and styles go on the normal text; the tags are kept when it is converted.
+  $("fmtHost").innerHTML = S.Format.html({ label: "Format the input", placeholders: ["player_name", "rank", "level", "coins", "online_players"], newline: true });
+  S.Format.bind($("fmtHost").firstElementChild, () => input);
   const save = S.autosaver("small-text:state", () => state);
   const convert = (text) => (state.dir === "to" ? T.toSmall(text, state) : T.toNormal(text));
 
