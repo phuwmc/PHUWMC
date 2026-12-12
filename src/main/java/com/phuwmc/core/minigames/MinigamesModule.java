@@ -197,6 +197,7 @@ public final class MinigamesModule extends Module implements Listener {
         registry.register(new PillarsGame());
         registry.register(new com.phuwmc.core.minigames.sumo.SumoGame());
         registry.register(new com.phuwmc.core.minigames.buildbattle.BuildBattleGame());
+        registry.register(new com.phuwmc.core.minigames.turfwars.TurfWarsGame());
         this.runtime = new Runtime(this, plugin);
     }
 
@@ -247,7 +248,7 @@ public final class MinigamesModule extends Module implements Listener {
             List<com.phuwmc.core.minigames.framework.Results.PlayerResult> players = new ArrayList<>();
             for (Map.Entry<java.util.UUID, String> e : match.names().entrySet()) {
                 java.util.UUID id = e.getKey();
-                players.add(new com.phuwmc.core.minigames.framework.Results.PlayerResult(id, e.getValue(), id.equals(match.winner()),
+                players.add(new com.phuwmc.core.minigames.framework.Results.PlayerResult(id, e.getValue(), match.won(id),
                         match.kills(id), match.left(id), match.lastedMs(id)));
             }
             long now = System.currentTimeMillis();
@@ -345,7 +346,9 @@ public final class MinigamesModule extends Module implements Listener {
                 // Sumo's own: the time left in the round and how hard punches push now.
                 "time_left", "knockback",
                 // Build Battle's own: what is being built, which part of the game it is, whose plot is being rated.
-                "theme", "phase", "plot")) {
+                "theme", "phase", "plot",
+                // Turf Wars' own: your team and kit, each team's lines, how many lines a kill takes now.
+                "team", "kit", "red", "blue", "red_bar", "blue_bar", "lines_per_kill", "phase_time")) {
             plugin.placeholders().register("mg_" + key, p -> p == null ? "" : runtime.value(p, key));
         }
         // A player's numbers across every game, for their profile.

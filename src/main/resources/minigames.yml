@@ -143,6 +143,25 @@ games:
       win: {coins: 25, xp: 100}
       min-seconds: 10
       max-kills-paid: 9
+  # Turf Wars (turfwars.yml): Red against Blue, shoot the other team to take their turf.
+  # Everyone on the winning team gets "win". Kits are bought with coins (turfwars.yml).
+  turfwars:
+    name: "<#ED1C43><bold>Turf Wars</bold>"
+    icon: icon_sword
+    material: RED_WOOL
+    description:
+      - "Red against Blue on a split floor."
+      - "Build wool forts, then shoot it out:"
+      - "every kill takes the other team's turf."
+      - "Take it all to win."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 10, xp: 30}
+      kill: {coins: 2, xp: 8}
+      win: {coins: 25, xp: 100}
+      min-seconds: 60
+      max-kills-paid: 25
   # Build Battle (buildbattle.yml): everyone builds a theme, then rates each build. No kills.
   buildbattle:
     name: "<#ED1C43><bold>Build Battle</bold>"

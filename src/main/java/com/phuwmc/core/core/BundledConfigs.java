@@ -16,7 +16,7 @@ public final class BundledConfigs {
             "moderation-gui.yml", "announcements.yml", "challenges.yml", "teams.yml", "ambient-sounds.yml", "locator.yml",
             "hud.yml",
             "back.yml", "graves.yml", "homes.yml", "portals.yml", "rules.yml", "sleep.yml", "launchpads.yml", "logos.yml", "tpa.yml", "death-messages.yml",
-            "verification.yml", "menus.yml", "minigames.yml", "inventories.yml", "pillars.yml", "sumo.yml", "buildbattle.yml");
+            "verification.yml", "menus.yml", "minigames.yml", "inventories.yml", "pillars.yml", "sumo.yml", "buildbattle.yml", "turfwars.yml");
 
     private BundledConfigs() {
     }

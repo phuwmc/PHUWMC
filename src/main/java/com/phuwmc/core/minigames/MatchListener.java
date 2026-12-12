@@ -117,11 +117,19 @@ final class MatchListener implements Listener {
                     event.setCancelled(true); // spectators and outsiders can't hurt players
                     return;
                 }
+                if (attacker != p && !match.mayHurt(p, attacker)) {
+                    event.setCancelled(true); // team mates
+                    return;
+                }
                 if (attacker != p) {
                     rt.hit(p, attacker);
                     match.hit(p, attacker);
                 }
             }
+        }
+        match.damaged(p, attacker, event);
+        if (event.isCancelled()) {
+            return;
         }
         boolean fatal = event.getCause() == EntityDamageEvent.DamageCause.VOID
                 || event.getFinalDamage() >= p.getHealth() + p.getAbsorptionAmount()
@@ -130,7 +138,10 @@ final class MatchListener implements Listener {
         if (fatal) {
             event.setCancelled(true);
             Player killer = attacker != null && attacker != p ? attacker : rt.lastAttacker(p);
-            match.eliminate(p, killer, event.getCause() == EntityDamageEvent.DamageCause.VOID ? "void" : "killed");
+            String reason = event.getCause() == EntityDamageEvent.DamageCause.VOID ? "void" : "killed";
+            if (!match.died(p, killer, reason)) {
+                match.eliminate(p, killer, reason);
+            }
         }
     }
 
@@ -154,12 +165,18 @@ final class MatchListener implements Listener {
         boolean below = to.getY() < a.minY();
         boolean outside = to.getX() < a.minX() || to.getX() >= a.maxX() + 1 || to.getZ() < a.minZ() || to.getZ() >= a.maxZ() + 1;
         if (!below && !outside) {
+            if (match.state() == MatchState.RUNNING) {
+                match.moved(p, to);
+            }
             return;
         }
         if (match.state() == MatchState.RUNNING && !match.eliminatesOutside()) {
             match.strayed(p);
         } else if (match.state() == MatchState.RUNNING) {
-            match.eliminate(p, rt.lastAttacker(p), "void");
+            Player killer = rt.lastAttacker(p);
+            if (!match.died(p, killer, "void")) {
+                match.eliminate(p, killer, "void");
+            }
         } else if (match.state() == MatchState.STARTING) {
             Location place = match.startPlace(p.getUniqueId());
             if (place != null) {
@@ -179,6 +196,26 @@ final class MatchListener implements Listener {
         }
         return match.isAlive(p.getUniqueId()) && match.canBuild()
                 && match.arena().contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()) && match.mayBuild(p, b);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onShoot(org.bukkit.event.entity.EntityShootBowEvent event) {
+        if (event.getEntity() instanceof Player p) {
+            Match match = rt.matchOf(p.getUniqueId());
+            if (match != null && match.isAlive(p.getUniqueId()) && match.state() == MatchState.RUNNING) {
+                match.shot(p, event);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onProjectileHit(org.bukkit.event.entity.ProjectileHitEvent event) {
+        if (event.getEntity().getShooter() instanceof Player p) {
+            Match match = rt.matchOf(p.getUniqueId());
+            if (match != null && match.isAlive(p.getUniqueId()) && match.state() == MatchState.RUNNING) {
+                match.projectileHit(p, event);
+            }
+        }
     }
 
     /** Armour stands, boats, minecarts, end crystals: placed like blocks. */

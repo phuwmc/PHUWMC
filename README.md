@@ -2127,3 +2127,29 @@ in the world.
   `view-range`, and the placed logos themselves.
 - Players who refused the resource pack don't see logos. Permission: `phuwmc.logo.admin` (admins).
 - Module switch: `modules.logos` in config.yml.
+
+## 55. Turf Wars (`turfwars.yml`)
+
+Mineplex's Turf Wars: Red against Blue (1 v 1 up to 8 v 8) on a floor split into lines.
+
+- **Build time** (40 s, then 20 s each round): no fighting. Build with wool, only above your own turf
+  (64 wool in round 1, 32 after; running low gives 1 back every 5 s up to 4).
+- **Combat time** (90 s): bows. An arrow hit kills (Shredder arrows do 9 damage); arrows break
+  wool. Each kill takes lines from the other team: 1 in round 1, 2 in round 2, and so on. The
+  dead player is back at their spawn at once with 6 wool.
+- **The border:** you can't step onto the other team's turf, you're thrown back. Infiltrators can
+  during combat, getting slower the longer they stay. Standing by the enemy spawn hurts.
+- **Winning:** take every line, or have more lines after 15 minutes (equal = draw). Everyone on the
+  winning team gets the win reward.
+
+Kits (the nether star in slot 9): Marksman (free), Infiltrator (750 coins: iron sword, crosses the
+border) and Shredder (1,500 coins: a full draw fires a spray of arrows). Bought once with coins and
+kept for good; the last kit picked is used next time. Prices and every number above are in
+`turfwars.yml`.
+
+Arena: `/minigames createarena turfwars <name>`, `setarena <name> 1|2` (a box round the map; its
+bottom is the "fell out" height), `setpoint <name> red 1` and `blue 1` (spawns; add more numbers to
+spread a team out), then stand on the floor at two opposite corners for `setpoint <name> floor 1`
+and `floor 2`. The blocks under those corners' area are the turf: PHUWMC colours them red and blue
+(air is left alone) and puts them back after the match. Lines run across the line between the
+two spawns. Statistics, leaderboards and `/stats` work as for every game.

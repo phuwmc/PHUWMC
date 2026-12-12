@@ -1,0 +1,763 @@
+package com.phuwmc.core.minigames.turfwars;
+
+import com.phuwmc.core.core.Text;
+import com.phuwmc.core.core.gui.Items;
+import com.phuwmc.core.core.gui.Menu;
+import com.phuwmc.core.minigames.MinigamesModule;
+import com.phuwmc.core.minigames.framework.Arena;
+import com.phuwmc.core.minigames.framework.Match;
+import com.phuwmc.core.minigames.framework.MatchState;
+import com.phuwmc.core.minigames.framework.Pos;
+import com.phuwmc.core.minigames.turfwars.Turf.Team;
+import com.phuwmc.core.minigames.turfwars.TurfWarsGame.Kit;
+import com.phuwmc.core.minigames.turfwars.TurfWarsGame.KitId;
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Color;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.Tag;
+import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Block;
+import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.Arrow;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Vector;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** One match of Turf Wars. */
+public final class TurfMatch extends Match {
+
+    enum Phase { BUILD, COMBAT }
+
+    /** Hotbar places. */
+    static final int BOW = 0, WOOL = 1, SWORD = 2, ARROWS = 7, KITS = 8;
+
+    private final TurfWarsGame type;
+    private final TurfWarsGame.Settings settings;
+    private final Turf turf;
+    private final int floorY, otherMin, otherMax;
+    private final NamespacedKey arrowKit;
+    private final Map<UUID, Team> teams = new HashMap<>();
+    private final Map<UUID, KitId> kits = new HashMap<>();
+    private final Map<UUID, Integer> arrowClock = new HashMap<>(), woolClock = new HashMap<>(), onEnemyTurf = new HashMap<>();
+    private final Set<UUID> barShown = new HashSet<>();
+    private final BossBar bar = BossBar.bossBar(net.kyori.adventure.text.Component.empty(), 1f, BossBar.Color.GREEN, BossBar.Overlay.PROGRESS);
+    private Phase phase = Phase.BUILD;
+    private int round = 0, phaseLeft, phaseLength, countdown;
+    private Team winningTeam;
+
+    TurfMatch(MinigamesModule minigames, TurfWarsGame game, Arena arena) {
+        super(minigames, game, arena);
+        this.type = game;
+        this.settings = game.settings();
+        this.arrowKit = new NamespacedKey(minigames.plugin(), "turfwars_kit");
+        Pos f1 = arena.points("floor").values().stream().findFirst().orElseThrow();
+        Pos f2 = arena.points("floor").values().stream().skip(1).findFirst().orElseThrow();
+        Pos red = first("red"), blue = first("blue");
+        this.turf = Turf.of(f1.blockX(), f1.blockZ(), f2.blockX(), f2.blockZ(), red.x(), red.z(), blue.x(), blue.z());
+        // The points are where someone stands on the floor: the floor is the block under their feet.
+        this.floorY = Math.min(f1.blockY(), f2.blockY()) - 1;
+        boolean x = turf.axis() == Turf.Axis.X;
+        this.otherMin = Math.min(x ? f1.blockZ() : f1.blockX(), x ? f2.blockZ() : f2.blockX());
+        this.otherMax = Math.max(x ? f1.blockZ() : f1.blockX(), x ? f2.blockZ() : f2.blockX());
+    }
+
+    private Pos first(String group) {
+        return arena.points(group).values().stream().findFirst().orElseThrow();
+    }
+
+    // ---- Teams, kits ------------------------------------------------------------------------
+
+    Team team(UUID id) {
+        return teams.get(id);
+    }
+
+    private Kit kit(UUID id) {
+        return settings.kits().get(kits.getOrDefault(id, KitId.MARKSMAN));
+    }
+
+    private Location spawn(UUID id) {
+        Team t = team(id);
+        List<Pos> points = new ArrayList<>(arena.points(t == Team.RED ? "red" : "blue").values());
+        Integer place = places().get(id);
+        return points.get(((place == null ? 1 : place) - 1) / 2 % points.size()).location();
+    }
+
+    private static String colour(Team t) {
+        return t == Team.RED ? "<#FF5555>" : "<#5599FF>";
+    }
+
+    private static String name(Team t) {
+        return t == Team.RED ? "Red" : "Blue";
+    }
+
+    private Material wool(Team t) {
+        return t == Team.RED ? Material.RED_WOOL : Material.BLUE_WOOL;
+    }
+
+    private int axisCoord(double x, double z) {
+        return (int) Math.floor(turf.axis() == Turf.Axis.X ? x : z);
+    }
+
+    private int lineAt(Location l) {
+        return turf.line(axisCoord(l.getX(), l.getZ()));
+    }
+
+    // ---- Start ------------------------------------------------------------------------------
+
+    @Override
+    protected void prepare(Player p, int place) {
+        teams.put(p.getUniqueId(), place % 2 == 1 ? Team.RED : Team.BLUE);
+        type.loadOwned(p.getUniqueId());
+        KitId k = type.chosen(p.getUniqueId());
+        kits.put(p.getUniqueId(), type.owns(p.getUniqueId(), k) ? k : KitId.MARKSMAN);
+        minigames.move(p, spawn(p.getUniqueId()));
+        equip(p, 0);
+    }
+
+    @Override
+    protected void prepared() {
+        paint(0, turf.count() - 1);
+        countdown = settings.startCountdown();
+        for (Player p : alivePlayers()) {
+            Team t = team(p.getUniqueId());
+            minigames.plugin().messages().send(p, "minigames.turfwars.your-team", Placeholder.parsed("team", colour(t) + name(t)));
+        }
+        tell("minigames.turfwars.starting", Placeholder.unparsed("seconds", String.valueOf(countdown)),
+                Placeholder.unparsed("arena", arena.name()), Placeholder.unparsed("players", String.valueOf(alive().size())));
+    }
+
+    @Override
+    protected void started() {
+        for (Player p : alivePlayers()) {
+            p.setGameMode(GameMode.SURVIVAL);
+            equip(p, 0);
+        }
+        nextRound();
+    }
+
+    @Override
+    public Location startPlace(UUID id) {
+        return teams.containsKey(id) ? spawn(id) : null;
+    }
+
+    // ---- The floor --------------------------------------------------------------------------
+
+    /** Colours lines first..last (inclusive) for whoever owns them now. Only real floor blocks change. */
+    private void paint(int first, int last) {
+        World w = world();
+        if (w == null) {
+            return;
+        }
+        for (int line = Math.max(0, first); line <= Math.min(turf.count() - 1, last); line++) {
+            Team owner = turf.owner(line);
+            Material m = owner == null ? settings.neutral() : owner == Team.RED ? settings.red() : settings.blue();
+            int a = turf.coordinate(line);
+            for (int o = otherMin; o <= otherMax; o++) {
+                Block b = turf.axis() == Turf.Axis.X ? w.getBlockAt(a, floorY, o) : w.getBlockAt(o, floorY, a);
+                if (!b.getType().isAir() && b.getType() != m) {
+                    b.setType(m, false);
+                }
+            }
+        }
+    }
+
+    // ---- Rounds -----------------------------------------------------------------------------
+
+    private void nextRound() {
+        round++;
+        phase = Phase.BUILD;
+        phaseLength = phaseLeft = round == 1 ? settings.firstBuild() : settings.laterBuild();
+        int wool = round == 1 ? settings.woolFirst() : settings.woolLater();
+        for (Player p : alivePlayers()) {
+            give(p, wool(team(p.getUniqueId())), wool, WOOL);
+            title(p, "<#7CC46A><bold>BUILD TIME", "<gray>Build your defences: <white>" + phaseLeft + "s", 40);
+            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1.2f);
+        }
+        tell("minigames.turfwars.build", Placeholder.unparsed("round", String.valueOf(round)),
+                Placeholder.unparsed("seconds", String.valueOf(phaseLeft)), Placeholder.unparsed("wool", String.valueOf(wool)));
+    }
+
+    private void combat() {
+        phase = Phase.COMBAT;
+        phaseLength = phaseLeft = settings.combat();
+        int lines = settings.linesPerKill(round);
+        for (Player p : alivePlayers()) {
+            Kit k = kit(p.getUniqueId());
+            setCount(p, Material.ARROW, k.maxArrows(), ARROWS);
+            arrowClock.put(p.getUniqueId(), 0);
+            title(p, "<#E85A50><bold>COMBAT", "<gray>A kill takes <white>" + lines + "</white> line" + (lines == 1 ? "" : "s"), 40);
+            p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.4f, 1.6f);
+        }
+        tell("minigames.turfwars.combat", Placeholder.unparsed("seconds", String.valueOf(phaseLeft)),
+                Placeholder.unparsed("lines", String.valueOf(lines)));
+    }
+
+    @Override
+    public boolean canBeHurt() {
+        return state() == MatchState.RUNNING && phase == Phase.COMBAT;
+    }
+
+    @Override
+    protected void second() {
+        if (state() == MatchState.STARTING) {
+            countdown--;
+            if (countdown <= 0) {
+                run();
+                return;
+            }
+            for (Player p : online()) {
+                title(p, "<yellow>" + countdown, "<gray>Turf Wars", 22);
+                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1f);
+            }
+            return;
+        }
+        if (playedMs() / 1000 >= settings.maxSeconds()) {
+            timeUp();
+            return;
+        }
+        if (--phaseLeft <= 0) {
+            if (phase == Phase.BUILD) {
+                combat();
+            } else {
+                nextRound();
+            }
+        }
+        int tick = (int) (playedMs() / 1000);
+        for (Player p : alivePlayers()) {
+            UUID id = p.getUniqueId();
+            Kit k = kit(id);
+            // Arrows come back over time, per kit.
+            if (phase == Phase.COMBAT && count(p, Material.ARROW) < k.maxArrows()) {
+                int clock = arrowClock.merge(id, 1, Integer::sum);
+                if (clock >= k.arrowEvery()) {
+                    give(p, Material.ARROW, 1, ARROWS);
+                    arrowClock.put(id, 0);
+                } else {
+                    p.sendActionBar(Text.parse("<#FFAA00>Next arrow in " + (k.arrowEvery() - clock) + "s"));
+                }
+            } else {
+                arrowClock.put(id, 0);
+            }
+            // Out of wool: a little comes back.
+            Material wool = wool(team(id));
+            if (count(p, wool) < settings.woolRegenUpTo()) {
+                if (woolClock.merge(id, 1, Integer::sum) >= settings.woolRegenEvery()) {
+                    give(p, wool, 1, WOOL);
+                    woolClock.put(id, 0);
+                }
+            } else {
+                woolClock.put(id, 0);
+            }
+            Location at = p.getLocation();
+            Team owner = turf.owner(lineAt(at));
+            boolean onEnemy = owner != null && owner != team(id);
+            if (onEnemy && k.entersEnemyTurf() && phase == Phase.COMBAT) {
+                // Infiltrators may cross, but get slower the longer they stay.
+                int secs = onEnemyTurf.merge(id, 1, Integer::sum);
+                int level = Math.min(4, (secs - 1) / settings.slowEvery());
+                p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, level, true, false, true));
+            } else {
+                if (onEnemyTurf.remove(id) != null) {
+                    p.removePotionEffect(PotionEffectType.SLOWNESS);
+                }
+                if (onEnemy) {
+                    pushHome(p, at);
+                }
+            }
+            // Hanging around the other team's spawn hurts.
+            if (phase == Phase.COMBAT && settings.spawnRadius() > 0 && settings.spawnDamage() > 0 && tick % settings.spawnDamageEvery() == 0) {
+                for (Pos s : arena.points(team(id) == Team.RED ? "blue" : "red").values()) {
+                    if (s.world().equals(at.getWorld().getName()) && s.location().distanceSquared(at) <= settings.spawnRadius() * settings.spawnRadius()) {
+                        p.damage(settings.spawnDamage());
+                        break;
+                    }
+                }
+            }
+        }
+        bar();
+    }
+
+    private void bar() {
+        int lines = settings.linesPerKill(round);
+        bar.name(Text.parse(phase == Phase.BUILD
+                ? "<#7CC46A><bold>BUILD</bold> <white>" + clock(phaseLeft) + "</white> <gray>· round " + round + " · no fighting"
+                : "<#E85A50><bold>COMBAT</bold> <white>" + clock(phaseLeft) + "</white> <gray>· a kill takes <white>" + lines + "</white> line" + (lines == 1 ? "" : "s")));
+        bar.color(phase == Phase.BUILD ? BossBar.Color.GREEN : BossBar.Color.RED);
+        bar.progress(Math.max(0f, Math.min(1f, phaseLeft / (float) Math.max(1, phaseLength))));
+        Set<UUID> now = new HashSet<>();
+        for (Player p : online()) {
+            now.add(p.getUniqueId());
+            if (barShown.add(p.getUniqueId())) {
+                p.showBossBar(bar);
+            }
+        }
+        for (UUID id : new ArrayList<>(barShown)) {
+            if (!now.contains(id)) {
+                barShown.remove(id);
+                Player p = org.bukkit.Bukkit.getPlayer(id);
+                if (p != null) {
+                    p.hideBossBar(bar);
+                }
+            }
+        }
+    }
+
+    private void hideBar() {
+        for (UUID id : barShown) {
+            Player p = org.bukkit.Bukkit.getPlayer(id);
+            if (p != null) {
+                p.hideBossBar(bar);
+            }
+        }
+        barShown.clear();
+    }
+
+    private static String clock(int secs) {
+        secs = Math.max(0, secs);
+        return String.format("%d:%02d", secs / 60, secs % 60);
+    }
+
+    // ---- The border -------------------------------------------------------------------------
+
+    @Override
+    public void moved(Player p, Location to) {
+        UUID id = p.getUniqueId();
+        Team owner = turf.owner(lineAt(to));
+        if (owner == null || owner == team(id) || kit(id).entersEnemyTurf() && phase == Phase.COMBAT) {
+            return;
+        }
+        pushHome(p, to);
+    }
+
+    /** Thrown back towards their own side; someone deep in enemy turf (the line moved under them) goes to their spawn. */
+    private void pushHome(Player p, Location at) {
+        Team t = team(p.getUniqueId());
+        int line = lineAt(at);
+        int depth = t == Team.RED ? line - (turf.count() - turf.blue()) + 1 : turf.red() - line;
+        if (depth > 3) {
+            minigames.move(p, spawn(p.getUniqueId()));
+            return;
+        }
+        double home = turf.homeward(t) * settings.push();
+        p.setVelocity(turf.axis() == Turf.Axis.X ? new Vector(home, 0.45, 0) : new Vector(0, 0.45, home));
+        p.sendActionBar(Text.parse("<red>That's " + name(t.other()) + "'s turf!"));
+    }
+
+    // ---- Building ---------------------------------------------------------------------------
+
+    /** Only wool, only above your own turf, never the floor itself. */
+    @Override
+    public boolean mayBuild(Player p, Block block) {
+        if (!Tag.WOOL.isTagged(block.getType()) || block.getY() <= floorY) {
+            return false;
+        }
+        return turf.owner(turf.line(axisCoord(block.getX(), block.getZ()))) == team(p.getUniqueId());
+    }
+
+    @Override
+    public boolean allowsItemsOut() {
+        return false;
+    }
+
+    @Override
+    public boolean wild() {
+        return false;
+    }
+
+    // ---- Fighting ---------------------------------------------------------------------------
+
+    @Override
+    public boolean mayHurt(Player victim, Player attacker) {
+        return team(victim.getUniqueId()) != team(attacker.getUniqueId());
+    }
+
+    @Override
+    public void shot(Player p, EntityShootBowEvent event) {
+        if (phase != Phase.COMBAT) {
+            event.setCancelled(true);
+            return;
+        }
+        Kit k = kit(p.getUniqueId());
+        tag(event.getProjectile(), k.id());
+        if (k.barrage() > 0 && event.getForce() >= 0.95f && event.getProjectile() instanceof AbstractArrow main) {
+            double speed = main.getVelocity().length();
+            for (int i = 0; i < k.barrage(); i++) {
+                Arrow extra = p.getWorld().spawnArrow(p.getEyeLocation(), p.getEyeLocation().getDirection(), (float) speed, 12f);
+                extra.setShooter(p);
+                tag(extra, k.id());
+            }
+            p.playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_BLAST, 0.8f, 1.3f);
+        }
+    }
+
+    private void tag(Entity projectile, KitId kit) {
+        projectile.getPersistentDataContainer().set(arrowKit, PersistentDataType.STRING, kit.key());
+        if (projectile instanceof AbstractArrow a) {
+            a.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+        }
+    }
+
+    /** Arrows tear through wool; every arrow is gone once it lands. */
+    @Override
+    public void projectileHit(Player shooter, ProjectileHitEvent event) {
+        Block b = event.getHitBlock();
+        if (b != null && phase == Phase.COMBAT && Tag.WOOL.isTagged(b.getType()) && b.getY() > floorY
+                && arena.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())) {
+            b.getWorld().spawnParticle(Particle.BLOCK, b.getLocation().add(0.5, 0.5, 0.5), 16, 0.3, 0.3, 0.3, b.getBlockData());
+            b.getWorld().playSound(b.getLocation(), Sound.BLOCK_WOOL_BREAK, 1f, 1f);
+            b.setType(Material.AIR);
+        }
+        if (event.getHitBlock() != null && event.getEntity() instanceof AbstractArrow) {
+            event.getEntity().remove();
+        }
+    }
+
+    @Override
+    public void damaged(Player victim, Player attacker, EntityDamageEvent event) {
+        if (attacker == null || attacker == victim || !(event instanceof EntityDamageByEntityEvent by)) {
+            return;
+        }
+        if (by.getDamager() instanceof AbstractArrow arrow) {
+            KitId k = KitId.of(arrow.getPersistentDataContainer().getOrDefault(arrowKit, PersistentDataType.STRING, ""));
+            Kit kit = settings.kits().get(k == null ? kits.getOrDefault(attacker.getUniqueId(), KitId.MARKSMAN) : k);
+            event.setDamage(kit.arrowDamage() <= 0 ? 1000.0 : kit.arrowDamage());
+            arrow.remove();
+        } else if (by.getDamager() == attacker && attacker.getInventory().getItemInMainHand().getType() == Material.IRON_SWORD) {
+            Kit kit = kit(attacker.getUniqueId());
+            if (kit.swordDamage() > 0) {
+                event.setDamage(kit.swordDamage());
+            }
+        }
+    }
+
+    /** Nobody is ever out: a kill moves the front line, and the dead player is back at their spawn at once. */
+    @Override
+    public boolean died(Player p, Player killer, String reason) {
+        if (state() != MatchState.RUNNING) {
+            return false;
+        }
+        UUID id = p.getUniqueId();
+        Team t = team(id);
+        if (killer != null && team(killer.getUniqueId()) == t.other() && phase == Phase.COMBAT) {
+            addKill(killer.getUniqueId());
+            int lines = settings.linesPerKill(round);
+            int[] changed = turf.take(t.other(), lines);
+            if (changed != null) {
+                paint(changed[0], changed[1]);
+            }
+            tell("minigames.turfwars.kill", Placeholder.parsed("killer", colour(t.other()) + Text.escape(killer.getName())),
+                    Placeholder.parsed("player", colour(t) + Text.escape(p.getName())),
+                    Placeholder.parsed("team", colour(t.other()) + name(t.other())), Placeholder.unparsed("lines", String.valueOf(lines)),
+                    Placeholder.unparsed("red", String.valueOf(turf.red())), Placeholder.unparsed("blue", String.valueOf(turf.blue())));
+            killer.playSound(killer.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
+            if (turf.wiped(t)) {
+                respawn(p);
+                win(t.other());
+                return true;
+            }
+        } else {
+            tell("minigames.turfwars.died", Placeholder.parsed("player", colour(t) + Text.escape(p.getName())));
+        }
+        respawn(p);
+        return true;
+    }
+
+    private void respawn(Player p) {
+        p.setFireTicks(0);
+        p.setFallDistance(0f);
+        p.setArrowsInBody(0);
+        var max = p.getAttribute(Attribute.MAX_HEALTH);
+        p.setHealth(max == null ? 20.0 : max.getValue());
+        p.setFoodLevel(20);
+        for (PotionEffect e : new ArrayList<>(p.getActivePotionEffects())) {
+            p.removePotionEffect(e.getType());
+        }
+        onEnemyTurf.remove(p.getUniqueId());
+        type.choose(p.getUniqueId(), kits.getOrDefault(p.getUniqueId(), KitId.MARKSMAN));
+        equip(p, settings.woolRespawn());
+        minigames.move(p, spawn(p.getUniqueId()));
+        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 1f);
+    }
+
+    // ---- Items ------------------------------------------------------------------------------
+
+    /** The kit's items, team-coloured leather, the kit picker; wool set to this much. */
+    private void equip(Player p, int wool) {
+        UUID id = p.getUniqueId();
+        Kit k = kit(id);
+        Team t = team(id);
+        PlayerInventory inv = p.getInventory();
+        inv.clear();
+        Color c = t == Team.RED ? Color.fromRGB(0xC8463F) : Color.fromRGB(0x3D74C9);
+        inv.setHelmet(leather(Material.LEATHER_HELMET, c));
+        inv.setChestplate(leather(Material.LEATHER_CHESTPLATE, c));
+        inv.setLeggings(leather(Material.LEATHER_LEGGINGS, c));
+        inv.setBoots(leather(Material.LEATHER_BOOTS, c));
+        inv.setItem(BOW, tool(Material.BOW, "<white>" + k.name() + "'s bow"));
+        if (k.swordDamage() > 0) {
+            inv.setItem(SWORD, tool(Material.IRON_SWORD, "<white>Infiltrator's sword"));
+        }
+        if (wool > 0) {
+            inv.setItem(WOOL, new ItemStack(wool(t), Math.min(64, wool)));
+            if (wool > 64) {
+                inv.addItem(new ItemStack(wool(t), wool - 64));
+            }
+        }
+        if (phase == Phase.COMBAT && k.maxArrows() > 0) {
+            inv.setItem(ARROWS, new ItemStack(Material.ARROW, k.maxArrows()));
+        }
+        inv.setItem(KITS, Items.item(Material.NETHER_STAR, "<highlight><bold>Kits</bold> <gray>(right-click)",
+                List.of("<gray>Pick your kit: Marksman, Infiltrator", "<gray>or Shredder."), TagResolver.empty()));
+    }
+
+    private static ItemStack leather(Material m, Color c) {
+        ItemStack item = new ItemStack(m);
+        if (item.getItemMeta() instanceof LeatherArmorMeta meta) {
+            meta.setColor(c);
+            meta.setUnbreakable(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    private static ItemStack tool(Material m, String name) {
+        ItemStack item = Items.item(m, name, List.of(), TagResolver.empty());
+        ItemMeta meta = item.getItemMeta();
+        meta.setUnbreakable(true);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private static int count(Player p, Material m) {
+        int n = 0;
+        for (ItemStack i : p.getInventory().getContents()) {
+            if (i != null && i.getType() == m) {
+                n += i.getAmount();
+            }
+        }
+        return n;
+    }
+
+    /** Adds items, in their usual hotbar place when it is free. */
+    private static void give(Player p, Material m, int amount, int slot) {
+        if (amount <= 0) {
+            return;
+        }
+        PlayerInventory inv = p.getInventory();
+        ItemStack there = inv.getItem(slot);
+        if (there == null || there.getType().isAir()) {
+            inv.setItem(slot, new ItemStack(m, Math.min(64, amount)));
+            amount -= Math.min(64, amount);
+        } else if (there.getType() == m && there.getAmount() < 64) {
+            int add = Math.min(64 - there.getAmount(), amount);
+            there.setAmount(there.getAmount() + add);
+            amount -= add;
+        }
+        if (amount > 0) {
+            inv.addItem(new ItemStack(m, amount));
+        }
+    }
+
+    private static void setCount(Player p, Material m, int amount, int slot) {
+        p.getInventory().remove(m);
+        give(p, m, amount, slot);
+    }
+
+    // ---- The kit menu -----------------------------------------------------------------------
+
+    @Override
+    public boolean use(Player p, int slot) {
+        if (slot != KITS) {
+            return false;
+        }
+        openKits(p);
+        return true;
+    }
+
+    void openKits(Player p) {
+        UUID id = p.getUniqueId();
+        Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle()));
+        int slot = 11;
+        var economy = minigames.plugin().economy();
+        for (Kit k : type.kits()) {
+            boolean owns = type.owns(id, k.id());
+            boolean current = kits.getOrDefault(id, KitId.MARKSMAN) == k.id();
+            List<String> lore = new ArrayList<>(k.lore());
+            lore.add("");
+            if (current) {
+                lore.add("<green>✔ Your kit");
+            } else if (owns) {
+                lore.add("<highlight>» Click to use it");
+            } else {
+                String price = economy != null ? economy.amount(k.price()) : k.price() + " coins";
+                lore.add("<gray>Costs <gold>" + price);
+                lore.add("<highlight>» Click to buy it");
+            }
+            ItemStack icon = Items.item(k.icon(), (current ? "<green>" : owns ? "<white>" : "<gray>") + "<bold>" + k.name(), lore, TagResolver.empty());
+            menu.set(slot, icon, (who, click) -> pick(who, k));
+            slot += 2;
+        }
+        menu.open(p);
+    }
+
+    private void pick(Player p, Kit k) {
+        UUID id = p.getUniqueId();
+        if (!has(id) || !isAlive(id)) {
+            p.closeInventory();
+            return;
+        }
+        if (type.owns(id, k.id())) {
+            apply(p, k);
+            return;
+        }
+        p.closeInventory();
+        type.buy(id, k.id()).thenAccept(result -> minigames.plugin().sync(() -> {
+            switch (result) {
+                case BOUGHT, ALREADY -> {
+                    minigames.plugin().messages().send(p, "minigames.turfwars.kit-bought", Placeholder.unparsed("kit", k.name()));
+                    if (isAlive(id)) {
+                        apply(p, k);
+                    }
+                }
+                case NOT_ENOUGH -> minigames.plugin().messages().send(p, "minigames.turfwars.kit-not-enough",
+                        Placeholder.unparsed("kit", k.name()), Placeholder.unparsed("price", String.valueOf(k.price())));
+                case NO_COINS -> minigames.plugin().messages().send(p, "minigames.turfwars.kit-no-coins");
+                default -> minigames.plugin().messages().send(p, "minigames.turfwars.kit-failed");
+            }
+        }));
+    }
+
+    private void apply(Player p, Kit k) {
+        UUID id = p.getUniqueId();
+        p.closeInventory();
+        kits.put(id, k.id());
+        type.choose(id, k.id());
+        if (state() == MatchState.RUNNING && phase == Phase.BUILD) {
+            equip(p, count(p, wool(team(id))));
+            minigames.plugin().messages().send(p, "minigames.turfwars.kit-now", Placeholder.unparsed("kit", k.name()));
+        } else {
+            minigames.plugin().messages().send(p, "minigames.turfwars.kit-next", Placeholder.unparsed("kit", k.name()));
+        }
+    }
+
+    // ---- The end ----------------------------------------------------------------------------
+
+    private void timeUp() {
+        tell("minigames.turfwars.time-up");
+        if (turf.red() == turf.blue()) {
+            finish(null);
+        } else {
+            win(turf.red() > turf.blue() ? Team.RED : Team.BLUE);
+        }
+    }
+
+    private void win(Team t) {
+        winningTeam = t;
+        List<UUID> order = podiumOrder();
+        finish(order.isEmpty() ? null : order.get(0));
+    }
+
+    @Override
+    public boolean won(UUID id) {
+        return winningTeam != null && winningTeam == team(id);
+    }
+
+    /** The winning team, best killers first, then the others. */
+    @Override
+    public List<UUID> podiumOrder() {
+        if (winningTeam == null) {
+            return null;
+        }
+        List<UUID> order = new ArrayList<>(names().keySet());
+        order.removeIf(id -> left(id));
+        order.sort(Comparator.comparing((UUID id) -> team(id) != winningTeam).thenComparing(id -> -kills(id)));
+        return order;
+    }
+
+    @Override
+    protected void out(Player p, Player killer, String reason) {
+        hideFrom(p);
+        Team t = team(p.getUniqueId());
+        if (t != null) {
+            tell("minigames.turfwars.left", Placeholder.parsed("player", colour(t) + Text.escape(p.getName())));
+            boolean anyLeft = alive().stream().anyMatch(id -> team(id) == t);
+            if (!anyLeft && state() == MatchState.RUNNING) {
+                win(t.other());
+            }
+        }
+    }
+
+    private void hideFrom(Player p) {
+        if (barShown.remove(p.getUniqueId())) {
+            p.hideBossBar(bar);
+        }
+    }
+
+    @Override
+    protected void ended() {
+        hideBar();
+        if (winningTeam == null) {
+            tell("minigames.turfwars.draw", Placeholder.unparsed("red", String.valueOf(turf.red())),
+                    Placeholder.unparsed("blue", String.valueOf(turf.blue())));
+            return;
+        }
+        Team t = winningTeam;
+        tell("minigames.turfwars.winner", Placeholder.parsed("team", colour(t) + name(t)),
+                Placeholder.unparsed("lines", String.valueOf(turf.lines(t))), Placeholder.unparsed("other", String.valueOf(turf.lines(t.other()))),
+                Placeholder.unparsed("arena", arena.name()));
+        for (Player p : online()) {
+            boolean mine = team(p.getUniqueId()) == t;
+            title(p, mine ? "<gold><bold>VICTORY" : "<red><bold>DEFEAT", colour(t) + name(t) + "<gray> team wins", 60);
+        }
+    }
+
+    // ---- The scoreboard ---------------------------------------------------------------------
+
+    @Override
+    public String value(String key, Player viewer) {
+        Team t = viewer == null ? null : team(viewer.getUniqueId());
+        return switch (key) {
+            case "team" -> t == null ? "" : name(t);
+            case "kit" -> viewer == null ? "" : kit(viewer.getUniqueId()).name();
+            case "red" -> String.valueOf(turf.red());
+            case "blue" -> String.valueOf(turf.blue());
+            case "red_bar" -> "▮".repeat(Math.round(12f * turf.red() / turf.count()));
+            case "blue_bar" -> "▮".repeat(Math.round(12f * turf.blue() / turf.count()));
+            case "round" -> String.valueOf(Math.max(1, round));
+            case "phase" -> state() == MatchState.STARTING ? "Starting" : phase == Phase.BUILD ? "Build" : "Combat";
+            case "phase_time" -> state() == MatchState.STARTING ? countdown + "s" : clock(phaseLeft);
+            case "time_left" -> clock(settings.maxSeconds() - (int) (playedMs() / 1000));
+            case "lines_per_kill" -> String.valueOf(settings.linesPerKill(Math.max(1, round)));
+            case "countdown" -> state() == MatchState.STARTING ? String.valueOf(Math.max(0, countdown)) : "";
+            default -> null;
+        };
+    }
+}

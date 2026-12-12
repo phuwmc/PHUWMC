@@ -1,0 +1,140 @@
+# ==============================================================
+#  PHUWMC Core - Turf Wars
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Turf Wars, as Mineplex ran it: Red against Blue on a floor split into lines (one-block
+# rows across the arena). Build time and combat time take turns:
+#   Build time   no fighting; build walls and forts with wool, above your own turf only.
+#   Combat time  bows. An arrow hit kills (Marksman, Infiltrator). Arrows break wool.
+#                Every kill takes lines from the other team, and a kill is worth one more
+#                line each round. You respawn at once at your spawn.
+# You can't step onto the other team's turf: you're thrown back (Infiltrators can, getting
+# slower the longer they stay). A team with no lines left loses; when time is up the team
+# with more lines wins (a draw if equal). 1 v 1 up to 8 v 8.
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena turfwars <name>
+#   /minigames setarena <name> 1 and 2    two opposite corners of a box around the whole map.
+#                                          The BOTTOM of the box is the "fell out" height.
+#   /minigames setpoint <name> red 1      where Red appears (add red 2, 3... to spread them out)
+#   /minigames setpoint <name> blue 1     where Blue appears
+#   /minigames setpoint <name> floor 1    stand ON the floor at one corner of the playing floor,
+#   /minigames setpoint <name> floor 2    then on the opposite corner. The blocks under your feet
+#                                          between them are the turf: PHUWMC colours them red and
+#                                          blue and moves the line. Air is left alone. The lines run
+#                                          across the line between the two spawns.
+#   /minigames validate <name>, /minigames enable <name>
+# Rewards, minimum players, the menu entry and the podium are in minigames.yml (games: turfwars).
+
+# Seconds at the spawns before the first build time.
+start-countdown-seconds: 5
+
+# The longest a match lasts (Mineplex: 15 minutes). Then the team with more lines wins.
+max-seconds: 900
+
+build:
+  first-seconds: 40
+  later-seconds: 20
+combat-seconds: 90
+
+# Lines a kill takes in round 1, and how many more each round after (1, 2, 3...).
+lines-per-kill:
+  first-round: 1
+  more-each-round: 1
+
+wool:
+  # Given at the start of each build time.
+  first-round: 64
+  later-rounds: 32
+  # What you have after dying.
+  after-respawn: 6
+  # Running low: 1 wool every few seconds until you have this many.
+  regen:
+    every-seconds: 5
+    up-to: 4
+
+# The colours of the turf.
+floor:
+  red: RED_TERRACOTTA
+  blue: BLUE_TERRACOTTA
+  neutral: WHITE_TERRACOTTA
+
+# How hard you're thrown back from the other team's turf.
+border:
+  push: 1.2
+
+# Infiltrators on enemy turf get one level slower every this many seconds (up to Slowness 5).
+infiltrator:
+  slower-every-seconds: 4
+
+# Standing this close to the other team's spawn in combat hurts (2 = one heart).
+enemy-spawn:
+  radius: 5
+  damage: 2
+  every-seconds: 2
+
+# The kits. Picked with the nether star (slot 9), during build time straight away, otherwise
+# from the next respawn. price: coins, paid once; 0 = free. The last kit you picked is kept.
+# arrow-damage: 0 = one hit kills; any other number is the damage (20 = a full health bar).
+kits:
+  marksman:
+    name: "Marksman"
+    icon: BOW
+    price: 0
+    arrow-every-seconds: 2
+    max-arrows: 2
+    arrow-damage: 0
+    description:
+      - "<gray>A bow and up to 2 arrows."
+      - "<gray>A new arrow every 2 seconds."
+      - "<gray>Any arrow hit kills."
+  infiltrator:
+    name: "Infiltrator"
+    icon: IRON_SWORD
+    price: 750
+    arrow-every-seconds: 8
+    max-arrows: 1
+    arrow-damage: 0
+    sword-damage: 12
+    description:
+      - "<gray>Iron sword (two hits kill), bow, 1 arrow."
+      - "<gray>A new arrow every 8 seconds."
+      - "<gray>Can walk onto enemy turf in combat,"
+      - "<gray>getting slower the longer it stays."
+  shredder:
+    name: "Shredder"
+    icon: CROSSBOW
+    price: 1500
+    arrow-every-seconds: 4
+    max-arrows: 2
+    arrow-damage: 9
+    barrage-arrows: 5
+    description:
+      - "<gray>A fully drawn bow fires a spray of"
+      - "<gray>arrows: great for tearing down forts."
+      - "<gray>Weaker arrows (9 damage each)."
+      - "<gray>A new arrow every 4 seconds, up to 2."
+
+kit-menu-title: "<dark_gray>Turf Wars kits"
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_team% %mg_kit% %mg_red% %mg_blue% (lines each team has) %mg_red_bar% %mg_blue_bar%
+# %mg_round% %mg_phase% (Build/Combat) %mg_phase_time% %mg_lines_per_kill% %mg_time_left%
+# %mg_kills% %mg_arena% %mg_state%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#ED1C43><bold>Turf Wars"
+    - "<gray>Round <white>%mg_round%</white> <dark_gray>·</dark_gray> <white>%mg_phase%"
+    - "<gray>Time <white>%mg_phase_time%"
+    - ""
+    - "<#FF5555>Red <white>%mg_red%</white> <#FF5555>%mg_red_bar%"
+    - "<#5599FF>Blue <white>%mg_blue%</white> <#5599FF>%mg_blue_bar%"
+    - ""
+    - "<gray>Team <white>%mg_team%"
+    - "<gray>Kit <white>%mg_kit%"
+    - "<gray>Kills <white>%mg_kills%"
+    - ""
+    - "<muted>/leave to quit"

@@ -132,7 +132,7 @@ final class Podium implements Listener {
             return;
         }
         clear(game);
-        List<UUID> top = topThree(match.winner(), match.eliminatedInOrder());
+        List<UUID> top = match.podiumOrder() != null ? match.podiumOrder() : topThree(match.winner(), match.eliminatedInOrder());
         List<UUID> spawned = new ArrayList<>();
         for (int place = 1; place <= 3 && place <= top.size(); place++) {
             Pos pedestal = m.podiumPlace(game, place);

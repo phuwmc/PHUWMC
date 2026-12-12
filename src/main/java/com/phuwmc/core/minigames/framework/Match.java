@@ -418,4 +418,52 @@ public abstract class Match {
     public boolean vote(Player p, int n) {
         return false;
     }
+
+    // ---- For team games with respawning (Turf Wars) ------------------------------------------
+
+    /**
+     * A living player took a fatal hit or fell out of the arena. True = the game dealt with it
+     * (they respawn) and they stay in; false = they are out, as in every last-one-standing game.
+     */
+    public boolean died(Player p, Player killer, String reason) {
+        return false;
+    }
+
+    /** Gives a player a kill (for games where a kill doesn't put anyone out). */
+    protected final void addKill(UUID killer) {
+        if (alive.contains(killer)) {
+            kills.merge(killer, 1, Integer::sum);
+        }
+    }
+
+    /** Whether this player won: the winner, or in a team game everyone on the winning team. */
+    public boolean won(UUID id) {
+        return id.equals(winner);
+    }
+
+    /** Who stands on the podium, first place first; null = the winner, then whoever lasted longest. */
+    public List<UUID> podiumOrder() {
+        return null;
+    }
+
+    /** False = this player can't hurt that one (team mates). */
+    public boolean mayHurt(Player victim, Player attacker) {
+        return true;
+    }
+
+    /** A living player is about to take this damage (attacker may be null): a game can change it. */
+    public void damaged(Player victim, Player attacker, org.bukkit.event.entity.EntityDamageEvent event) {
+    }
+
+    /** A living player moved to another block inside the arena while the match is running. */
+    public void moved(Player p, Location to) {
+    }
+
+    /** A living player shot a bow. */
+    public void shot(Player p, org.bukkit.event.entity.EntityShootBowEvent event) {
+    }
+
+    /** Something a living player shot hit a block or an entity. */
+    public void projectileHit(Player shooter, org.bukkit.event.entity.ProjectileHitEvent event) {
+    }
 }

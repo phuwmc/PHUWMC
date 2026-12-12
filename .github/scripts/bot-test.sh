@@ -217,6 +217,20 @@ except Exception as e:
 PY
 echo "::endgroup::"
 
+echo "::group::Turf Wars: a whole match (turf-bot.js)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 170 node "$ROOT/.github/scripts/turf-bot.js" "$SERVER/turf-bot.json" "$SERVER" || echo "turf bot exited with $?"
+python3 - <<'PY' || true
+import json
+try:
+    d = json.load(open("turf-bot.json"))
+    print(json.dumps({"errors": d.get("errors"), "steps": d.get("steps")}, indent=1, ensure_ascii=False)[:20000])
+    for n, c in d.get("chat", {}).items():
+        print(n, "heard:", " / ".join(x.strip() for x in c if x.strip())[:3000])
+except Exception as e:
+    print("no turf-bot.json to show:", type(e).__name__)
+PY
+echo "::endgroup::"
+
 echo "::group::Chat challenge (a player answers a question in chat)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" "$SERVER" || echo "challenge bot exited with $?"
 cat challenge-bot.json 2>/dev/null
@@ -776,6 +790,38 @@ print("respawns:", rs)
 on_pad = [r for r in rs if abs(r["x"] - 500.5) <= 1.01 and abs(r["z"] - 500.5) <= 1.01 and abs(r["y"] + 60) <= 1.01]
 check(len(rs) >= 5 and len(on_pad) == len(rs), "every respawn lands on the 3x3 spawn pad (spawn.yml teleport.spread-radius: 1)")
 check(len({(round(r["x"]), round(r["z"])) for r in on_pad}) >= 2, "respawns are spread over different blocks of the pad, not one spot")
+try:
+    tf = json.load(open("turf-bot.json"))
+except Exception as e:
+    tf = {"errors": [str(e)], "steps": {}}
+ts = tf.get("steps", {})
+print("turf wars:", ts, tf.get("errors"))
+tp = lambda v: isinstance(v, str) and "Test passed" in v
+check(not tf.get("errors"), "turf wars: the bots played a whole match without errors " + str(tf.get("errors"))[:300])
+check("Turf is now open for matches" in (ts.get("enable") or "") and "Turf Wars (turfwars) 1 arena(s) ready" in (ts.get("list") or ""),
+      "turf wars: the game is listed and an arena with two spawns and a floor opens: " + str(ts.get("enable"))[:160])
+check(ts.get("team") is True and ts.get("teamTom") is True, "turf wars: the first to join is Red, the second Blue")
+check(all(tp(v) for v in (ts.get("floor") or [None])) and len(ts.get("floor") or []) == 6,
+      "turf wars: the floor between the two floor points is coloured, half red and half blue, and nothing outside it: " + str(ts.get("floor")))
+check(ts.get("build") is True and "Found 64" in (ts.get("wool") or "") and "Found 64" in (ts.get("woolTom") or ""),
+      "turf wars: build time comes first and each player gets 64 wool of their team's colour: " + str(ts.get("wool")) + " / " + str(ts.get("woolTom")))
+check("bow" in (ts.get("items") or "") and "nether_star" in (ts.get("items") or ""), "turf wars: the kit's bow and the kit picker are in the hotbar: " + str(ts.get("items")))
+check(ts.get("menuTitle") is not None and "Infiltrator" in (ts.get("menuItems") or "") and "Shredder" in (ts.get("menuItems") or ""),
+      "turf wars: the nether star opens the kit menu with Marksman, Infiltrator and Shredder: " + str(ts.get("menuItems"))[:300])
+check(ts.get("bought") is True and ts.get("kitNow") is True and "Found 1" in (ts.get("sword") or "") and "250" in (ts.get("coinsAfter") or ""),
+      "turf wars: buying the Infiltrator takes 750 coins and, in build time, gives its sword at once: " + str(ts.get("sword")) + " / " + str(ts.get("coinsAfter")))
+tb = ts.get("afterBorder") or {"x": 0}
+check(abs(tb.get("x", 0) - 397.5) < 1.5, "turf wars: a player deep in the other team's turf (in build time, even an Infiltrator) is sent back to their spawn: " + str(tb))
+check(ts.get("combat") is True and "Found 2" in (ts.get("arrows") or ""), "turf wars: combat follows, and a Marksman has 2 arrows: " + str(ts.get("arrows")))
+tr = ts.get("respawned") or {"x": 0}
+check(ts.get("kill") is True and all(tp(v) for v in (ts.get("line") or [None])) and abs(tr.get("x", 0) - 410.5) < 1.5 and "20.0f" in (ts.get("health") or "")
+      and "Found 6" in (ts.get("woolRespawn") or ""),
+      "turf wars: a kill takes a line (the floor turns red), and the dead player is back at their spawn at full health with 6 wool: "
+      + str(ts.get("line")) + " " + str(tr) + " " + str(ts.get("health")) + " " + str(ts.get("woolRespawn")))
+check(ts.get("win") is True and tp(ts.get("lastLine")), "turf wars: taking every line wins for the team")
+check(all(tp(v) for v in (ts.get("floorBack") or [None])) and "Turf (turfwars, pofarena) ready" in (ts.get("arenasEnd") or "")
+      and "1. Tia - 1" in (ts.get("stats") or "") and "Tia - 4" in (ts.get("kills") or ""),
+      "turf wars: the floor is stone again afterwards, the arena is free, and wins and kills are counted: " + (ts.get("stats") or "")[:160] + " / " + (ts.get("kills") or "")[:160])
 print("named checks:", named)
 sys.exit(1 if fail else 0)
 PY

@@ -1,0 +1,222 @@
+// A Turf Wars match, played by two bots on the CI server (after pillars-bot.js made the pofarena world).
+//   node turf-bot.js <out.json> <server dir>
+// Builds a small arena with a stone floor, then: teams and the coloured floor, build time with
+// wool, buying a kit with coins from the kit menu, the border back to your own side, combat,
+// kills moving the line, respawning, the winning team, statistics and the arena put back.
+const mineflayer = require("mineflayer");
+const fs = require("fs");
+const net = require("net");
+
+const OUT = process.argv[2];
+const SERVER = process.argv[3];
+const result = { errors: [], chat: {}, steps: {} };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function rcon(command) {
+  return new Promise((resolve) => {
+    const sock = net.connect(25576, "127.0.0.1");
+    const packet = (id, type, body) => {
+      const b = Buffer.from(body, "utf8");
+      const buf = Buffer.alloc(14 + b.length);
+      buf.writeInt32LE(10 + b.length, 0);
+      buf.writeInt32LE(id, 4);
+      buf.writeInt32LE(type, 8);
+      b.copy(buf, 12);
+      return buf;
+    };
+    let got = Buffer.alloc(0), authed = false;
+    const done = (v) => {
+      try { sock.destroy(); } catch (e) { /* already closed */ }
+      resolve(v == null ? "" : String(v).replace(/§./g, ""));
+    };
+    setTimeout(() => done(""), 8000);
+    sock.on("connect", () => sock.write(packet(1, 3, "bottest")));
+    sock.on("data", (d) => {
+      got = Buffer.concat([got, d]);
+      while (got.length >= 4 && got.length >= got.readInt32LE(0) + 4) {
+        const len = got.readInt32LE(0), id = got.readInt32LE(4);
+        const body = got.slice(12, 4 + len - 2).toString("utf8");
+        got = got.slice(4 + len);
+        if (!authed) {
+          if (id === -1) return done("");
+          authed = true;
+          sock.write(packet(2, 2, command));
+        } else return done(body);
+      }
+    });
+    sock.on("error", (e) => { result.errors.push("rcon: " + e.message); done(""); });
+  });
+}
+
+function count(part) {
+  return result.messages.filter((m) => m.includes(part)).length;
+}
+
+async function waitFor(part, extra, ms) {
+  const before = count(part);
+  const deadline = Date.now() + ms;
+  while (Date.now() < deadline && count(part) < before + extra) await sleep(200);
+  return count(part) >= before + extra;
+}
+
+
+
+function finish(bots) {
+  try { fs.writeFileSync(OUT, JSON.stringify(result, null, 2)); } catch (e) { /* the shell reports a missing file */ }
+  for (const b of bots) { try { b.quit(); } catch (e) { /* already gone */ } }
+  setTimeout(() => process.exit(0), 300);
+}
+
+function join(name) {
+  result.chat[name] = [];
+  return new Promise((resolve) => {
+    const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline",
+      version: process.env.BOT_VERSION || "1.21.4", hideErrors: false });
+    bot.on("messagestr", (m) => result.chat[name].push(m));
+    bot.on("error", (e) => result.errors.push(name + ": " + e.message));
+    bot.on("kicked", (r) => result.errors.push(name + " kicked " + (typeof r === "string" ? r : JSON.stringify(r))));
+    bot.once("login", () => { bot.physicsEnabled = false; });
+    // A real client tells the server when a world has finished loading; until then the player
+    // can't be hurt. The bot says so after every world change.
+    const loaded = () => setTimeout(() => { try { bot._client.write("player_loaded", {}); } catch (e) { result.loadedErrors = (result.loadedErrors || 0) + 1; } }, 400);
+    bot.on("respawn", loaded);
+    bot.on("spawn", loaded);
+    // The bot never walks, so its own movement packets are dropped, except the one a client
+    // must send right after the server places it (that is what completes a teleport).
+    let placedAt = 0;
+    bot._client.on("position", () => { placedAt = Date.now(); });
+    const write = bot._client.write.bind(bot._client);
+    bot._client.write = (n, data) => {
+      if (n === "position" || n === "look" || n === "flying") return;
+      if (n === "position_look" && Date.now() - placedAt > 250) return;
+      write(n, data);
+    };
+    // The sidebar as sent: objective titles, scores and the teams that carry the lines.
+    bot.boardSeen = [];
+    bot._client.on("packet", (data, meta) => {
+      if (meta.name.startsWith("scoreboard") || meta.name === "teams") {
+        try { bot.boardSeen.push(JSON.stringify(data).slice(0, 600)); } catch (e) { /* not text */ }
+      }
+    });
+    bot.once("spawn", () => resolve(bot));
+    setTimeout(() => resolve(bot), 20000);
+  });
+}
+
+const items = (b) => b.inventory.items().map((i) => i.name + "x" + i.count).sort().join(",");
+const pos = (b) => (b.entity ? { x: +b.entity.position.x.toFixed(1), y: +b.entity.position.y.toFixed(1), z: +b.entity.position.z.toFixed(1) } : null);
+async function waitChat(name, re, ms) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    if (result.chat[name].some((m) => re.test(m))) return true;
+    await sleep(200);
+  }
+  return false;
+}
+const MAIN = "world";
+const W = "execute in minecraft:pofarena run ";
+const IF = "execute in minecraft:pofarena if block ";
+// Where the server has a player (a bot with physics off doesn't track its own position across worlds).
+async function where(name) {
+  const r = await rcon("data get entity " + name + " Pos");
+  const m = /\[(-?[\d.]+)d?, (-?[\d.]+)d?, (-?[\d.]+)d?\]/.exec(r);
+  return m ? { x: +(+m[1]).toFixed(1), y: +(+m[2]).toFixed(1), z: +(+m[3]).toFixed(1) } : null;
+}
+
+const plain = (t) => (t || "").replace(/§./g, "");
+function nextWindow(bot, ms = 5000) {
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(null), ms);
+    bot.once("windowOpen", (w) => { clearTimeout(t); setTimeout(() => resolve(w), 700); });
+  });
+}
+const itemText = (it) => { try { return JSON.stringify(it.components || it.nbt || "") + " " + it.name; } catch (e) { return it.name; } };
+
+(async () => {
+  const bots = [];
+  try {
+    const s = result.steps;
+    // ---- The arena: an 8-line stone floor along X (x 400-407), Red spawns west, Blue east ----
+    await rcon(W + "forceload add 384 -16 431 15");
+    await sleep(1500);
+    await rcon(W + "fill 396 64 -4 411 64 4 minecraft:stone");
+    const P = (x, y, z) => `    world: pofarena\n    x: ${x}\n    y: ${y}\n    z: ${z}\n    yaw: 0.0\n    pitch: 0.0\n`;
+    const pt = (n, x, y, z) => `    '${n}':\n` + P(x, y, z).replace(/    /g, "      ");
+    const yml = "game: turfwars\nenabled: false\ncorner1:\n" + P(390.0, 60.0, -10.0).replace(/    /g, "  ") + "corner2:\n" + P(418.0, 80.0, 10.0).replace(/    /g, "  ")
+      + "points:\n  red:\n" + pt(1, 397.5, 65.0, 0.5) + "  blue:\n" + pt(1, 410.5, 65.0, 0.5) + "  floor:\n" + pt(1, 400.5, 65.0, -3.5) + pt(2, 407.5, 65.0, 3.5);
+    fs.writeFileSync(SERVER + "/plugins/PHUWMC/minigames/arenas/Turf.yml", yml);
+    fs.writeFileSync(SERVER + "/plugins/PHUWMC/turfwars.yml", "start-countdown-seconds: 2\nbuild:\n  first-seconds: 16\n  later-seconds: 5\ncombat-seconds: 30\n");
+    s.reload = plain(await rcon("minigames reload"));
+    s.enable = plain(await rcon("minigames enable Turf"));
+    s.list = plain(await rcon("minigames"));
+
+    for (const n of ["Tia", "Tom"]) bots.push(await join(n));
+    const [tia, tom] = bots;
+    await sleep(2500);
+    s.coins = plain(await rcon("givecoins Tia 1000"));
+    tia.chat("/join turfwars");
+    await sleep(700);
+    tom.chat("/join turfwars");
+    s.team = await waitChat("Tia", /You're on the Red team/, 20000);
+    s.teamTom = await waitChat("Tom", /You're on the Blue team/, 3000);
+    // The floor is coloured: lines 400-403 red, 404-407 blue; the stone outside the floor is left alone.
+    s.floor = [await rcon(IF + "400 64 0 minecraft:red_terracotta"), await rcon(IF + "403 64 3 minecraft:red_terracotta"),
+      await rcon(IF + "404 64 -3 minecraft:blue_terracotta"), await rcon(IF + "407 64 0 minecraft:blue_terracotta"),
+      await rcon(IF + "399 64 0 minecraft:stone"), await rcon(IF + "408 64 0 minecraft:stone")];
+    s.build = await waitChat("Tia", /Build time!/, 15000);
+    await sleep(800);
+    s.wool = await rcon("clear Tia minecraft:red_wool 0");
+    s.woolTom = await rcon("clear Tom minecraft:blue_wool 0");
+    s.items = items(tia);
+    s.board = (() => { const t = tom.boardSeen.join(" ").replace(/§./g, ""); return (t.match(/"(?:text|value)":"[^"]{2,}"/g) || []).join(" ").slice(-1500); })();
+    // The kit menu (nether star, slot 9): buying the Infiltrator with coins, in build time, makes you one at once.
+    tia.setQuickBarSlot(8);
+    await sleep(400);
+    const w = nextWindow(tia);
+    tia.activateItem();
+    const win = await w;
+    s.menuTitle = win ? JSON.stringify(win.title).slice(0, 200) : null;
+    s.menuItems = win ? win.slots.slice(0, win.inventoryStart).filter(Boolean).map(itemText).join(" | ").slice(0, 1500) : null;
+    if (win) {
+      try { await tia.clickWindow(13, 0, 0); } catch (e) { s.clickError = e.message; }
+    }
+    s.bought = await waitChat("Tia", /You bought the Infiltrator kit/, 6000);
+    s.kitNow = await waitChat("Tia", /You're now a Infiltrator/, 3000);
+    await sleep(600);
+    s.sword = await rcon("clear Tia minecraft:iron_sword 0");
+    s.coinsAfter = plain(await rcon("coins Tia"));
+    // The border: put deep into Blue's turf, Red is sent back to its spawn.
+    await rcon("tp Tia 407.5 65 0.5");
+    await sleep(2500);
+    s.afterBorder = await where("Tia");
+    s.combat = await waitChat("Tia", /Combat!/, 20000);
+    await sleep(800);
+    s.arrows = await rcon("clear Tom minecraft:arrow 0");
+    // A kill takes a line: Red now has 5, Blue 3, and the line at x 404 turns red. Blue is back at its spawn, healthy.
+    await rcon("tp Tom 405.5 65 0.5");
+    await rcon("damage Tom 1000 minecraft:player_attack by Tia");
+    s.kill = await waitChat("Tom", /Tia shot Tom/, 4000);
+    await sleep(600);
+    s.line = [await rcon(IF + "404 64 0 minecraft:red_terracotta"), await rcon(IF + "405 64 0 minecraft:blue_terracotta")];
+    s.respawned = await where("Tom");
+    s.health = await rcon("data get entity Tom Health");
+    s.woolRespawn = await rcon("clear Tom minecraft:blue_wool 0");
+    // Team mates can't hurt each other... there is one per team here; three more kills take every line.
+    for (let i = 0; i < 3; i++) {
+      await rcon("damage Tom 1000 minecraft:player_attack by Tia");
+      await sleep(500);
+    }
+    s.win = await waitChat("Tom", /Red wins Turf Wars/, 5000);
+    s.lastLine = await rcon(IF + "407 64 0 minecraft:red_terracotta");
+    s.status = plain(await rcon("minigames status"));
+    await sleep(12000);
+    s.floorBack = [await rcon(IF + "400 64 0 minecraft:stone"), await rcon(IF + "407 64 0 minecraft:stone")];
+    s.stats = plain(await rcon("minigames top wins turfwars"));
+    s.kills = plain(await rcon("minigames top kills turfwars"));
+    s.arenasEnd = plain(await rcon("minigames arenas"));
+  } catch (e) {
+    result.errors.push(String(e && e.stack || e));
+  }
+  finish(bots);
+})();
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 150000);
