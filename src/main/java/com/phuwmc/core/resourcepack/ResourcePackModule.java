@@ -60,7 +60,8 @@ public final class ResourcePackModule extends Module implements Listener {
                            boolean kickOnDecline, String declineMessage, String failedMessage, boolean resendOnChange,
                            String mode, String bindAddress, int port, String publicAddress, String url,
                            boolean additions, boolean logo, int logoHeight, int logoAscent, int logoSpace,
-                           int hudLogoHeight, int hudLogoAscent, String logoImage, boolean extraPack, String oldFile) {
+                           int hudLogoHeight, int hudLogoAscent, String logoImage, boolean extraPack, String oldFile,
+                           boolean betterModel, int betterModelCheckSeconds) {
         /**
          * hosting.public-address. Minehut's panel shows a "TCP" badge right before the address
          * (TCP ext1.minehut.me:10763); copied together that becomes "TCPext1.minehut.me", which
@@ -92,7 +93,8 @@ public final class ResourcePackModule extends Module implements Listener {
                     c.integer("logo.hud.height", 4, 256), c.integer("logo.hud.ascent", -256, 256),
                     c.string("logo.image").trim(),
                     c.bool("hosting.extra-pack"),
-                    c.user().getString("file", "").trim());
+                    c.user().getString("file", "").trim(),
+                    c.bool("bettermodel.merge"), c.integer("bettermodel.check-seconds", 1, 300));
         }
     }
 
@@ -104,6 +106,9 @@ public final class ResourcePackModule extends Module implements Listener {
     private Settings settings;
     private volatile PackFile pack;
     private volatile Status status = new Status("not loaded", null, null, null, List.of());
+    /** BetterModel's generated pack (animated models), merged into the served pack. */
+    private BetterModelPack betterModel;
+    private org.bukkit.scheduler.BukkitTask betterModelTask;
     private PackServer server;
     private PackCheck.Format serverFormat;
     private final Set<UUID> loaded = new HashSet<>();
@@ -181,6 +186,9 @@ public final class ResourcePackModule extends Module implements Listener {
         }
         // Minecraft's own windows, buttons, tooltips and hotbar in PHUWMC's style. These replace Minecraft's files.
         registerFiles("gui-overhaul", () -> gui != null && guiEnabled ? gui : Map.of());
+        betterModel = new BetterModelPack(plugin.getDataFolder().getParentFile().toPath());
+        refreshBetterModel(true);
+        scheduleBetterModel();
         serverFormat = ServerPackFormat.detect();
         plugin.getLogger().info("This server's Minecraft uses resource pack format "
                 + (serverFormat == null ? "(unknown: version.json not found)" : serverFormat) + ".");
@@ -267,6 +275,8 @@ public final class ResourcePackModule extends Module implements Listener {
             result = result.and(startHosting());
         }
         migrate();
+        refreshBetterModel(true);
+        scheduleBetterModel();
         return result.and(loadPack(true));
     }
 
@@ -370,6 +380,7 @@ public final class ResourcePackModule extends Module implements Listener {
                 plugin.getLogger().warning("[resource pack] Could not add generated files: " + e);
             }
         }
+        addBetterModel(original, files);
         if (extras.isEmpty() && files.isEmpty()) {
             return original.bytes();
         }
@@ -523,12 +534,98 @@ public final class ResourcePackModule extends Module implements Listener {
                 : problems.isEmpty() ? ReloadResult.SUCCESS : ReloadResult.WARNINGS;
     }
 
+    // ---- BetterModel ---------------------------------------------------------------------
+    // BetterModel (free, MIT) animates 3D models and writes its own resource pack, but never sends
+    // it. PHUWMC adds that pack's files to the pack it serves, so players get one pack. Files the
+    // owner's pack or PHUWMC already have are kept (and listed in /resourcepack check).
+
+    private boolean betterModelInstalled() {
+        return plugin.getServer().getPluginManager().getPlugin("BetterModel") != null;
+    }
+
+    /** Reads BetterModel's pack again if it changed. @return true when the merged files changed */
+    private boolean refreshBetterModel(boolean now) {
+        if (betterModel == null) {
+            return false;
+        }
+        boolean on = settings != null && settings.betterModel();
+        BetterModelPack.State before = betterModel.state();
+        boolean changed = betterModel.refresh(on && betterModelInstalled(), now);
+        BetterModelPack.State after = betterModel.state();
+        if (on && betterModelInstalled() && (changed || !after.summary().equals(before.summary()))) {
+            if (after.ok()) {
+                plugin.getLogger().info("[resource pack] BetterModel's pack: " + after.summary() + ", added to " + PackFile.NAME + ".");
+            } else {
+                plugin.getLogger().warning("[resource pack] BetterModel: " + after.summary() + ".");
+            }
+        }
+        return changed;
+    }
+
+    /** Checks for a new BetterModel pack every few seconds; when it changes, rebuilds and resends. */
+    private void scheduleBetterModel() {
+        cancelTask(betterModelTask);
+        betterModelTask = null;
+        Settings s = settings;
+        if (s == null || !s.betterModel() || !betterModelInstalled()) {
+            return;
+        }
+        long every = s.betterModelCheckSeconds() * 20L;
+        betterModelTask = repeat(() -> {
+            if (refreshBetterModel(false)) {
+                plugin.getLogger().info("[resource pack] BetterModel's pack changed: building " + PackFile.NAME + " again.");
+                rebuild(true);
+            }
+        }, every, every);
+    }
+
+    private void addBetterModel(PackFile original, Map<String, byte[]> files) throws IOException {
+        if (betterModel == null || settings == null || !settings.betterModel() || betterModel.files().isEmpty()) {
+            return;
+        }
+        Set<String> owners = names(original.bytes());
+        List<String> kept = new java.util.ArrayList<>();
+        for (var f : betterModel.files().entrySet()) {
+            if (owners.contains(f.getKey()) || files.containsKey(f.getKey())) {
+                kept.add(f.getKey());
+            } else {
+                files.put(f.getKey(), f.getValue());
+            }
+        }
+        if (!kept.equals(betterModel.skipped()) && !kept.isEmpty()) {
+            plugin.getLogger().warning("[resource pack] BetterModel's pack has " + kept.size() + " file(s) your pack or PHUWMC already has;"
+                    + " those are kept as they are, e.g. " + String.join(", ", kept.subList(0, Math.min(3, kept.size())))
+                    + ". If a model looks wrong, that file is why.");
+        }
+        betterModel.skipped(kept);
+    }
+
+    /** For /resourcepack check: one line about BetterModel, or null when it isn't installed. */
+    public String betterModelLine() {
+        if (betterModel == null || !betterModelInstalled()) {
+            return null;
+        }
+        if (!settings.betterModel()) {
+            return "BetterModel: installed, but bettermodel.merge is false in resourcepack.yml, so its models aren't in the pack";
+        }
+        BetterModelPack.State st = betterModel.state();
+        String line = "BetterModel: " + st.summary();
+        if (st.ok() && !betterModel.skipped().isEmpty()) {
+            line += "; " + betterModel.skipped().size() + " file(s) kept from your pack or PHUWMC instead";
+        }
+        if (st.ok() && mode().equals("external")) {
+            line += "; your host sends the pack, so upload resourcepack/" + UPLOAD + " there to get the models";
+        }
+        return line;
+    }
+
     private static String additionsText(PackFile served, PackFile local) {
         List<String> parts = new java.util.ArrayList<>();
         if (served.glyphs().containsKey("logo") && !local.glyphs().containsKey("logo")) {
             parts.add("logo");
         }
         parts.add("locator faces if any");
+        parts.add("BetterModel's models if installed");
         return String.join(", ", parts);
     }
 

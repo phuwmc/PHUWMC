@@ -54,6 +54,16 @@ phuwmc-interface: true
 # false = Minecraft's own look.
 gui-overhaul: true
 
+# BetterModel (free plugin for animated 3D models: https://modrinth.com/plugin/bettermodel).
+# It builds its own resource pack but never sends it. With merge on, PHUWMC adds that pack's
+# models to the pack it serves, so players get one pack. Files your pack or PHUWMC already have
+# are kept as they are. Nothing happens if BetterModel isn't installed.
+bettermodel:
+  merge: true
+  # How often to look for a new BetterModel pack (it makes one on start and on /bettermodel
+  # reload). When it changes, phuwmcpack.zip is built again and sent to players.
+  check-seconds: 5
+
 # The server logo (one of PHUWMC's additions), added to the pack players get, so it can show
 # in text: %logo% at the top of the tab list, %logo_hud% (or %logo%) as the sidebar title,
 # or <glyph:logo> anywhere. /resourcepack check says whether players have it, and why not.

@@ -164,6 +164,10 @@ public final class ResourcePackCommand extends CoreCommand {
                             + (packs.facesCoverage()[1] > 0 ? " <yellow>" + packs.facesCoverage()[1] + " newer face(s) show after another /resourcepack combine and upload</yellow>" : "")
                     : "<gray>Faces pack (locator heads):</gray> sent as well, SHA-1 " + faces.sha1() + " <dark_gray>" + esc(String.valueOf(packs.extrasUrl(who))));
         }
+        String bm = packs.betterModelLine();
+        if (bm != null) {
+            out.add((bm.contains(" file(s) from ") ? "<gray>" : "<yellow>") + esc(bm) + (bm.contains(" file(s) from ") ? "</gray>" : "</yellow>"));
+        }
         String vanilla = packs.vanillaPackUrl();
         boolean external = packs.mode().equals("external");
         if (external) {

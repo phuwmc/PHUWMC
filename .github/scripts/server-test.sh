@@ -14,7 +14,7 @@ cp build/libs/phuwmc-core-*.jar "$SERVER/plugins/"
 # PHUWMC must work next to FancyNpcs (the server's NPCs) and PlaceholderAPI.
 echo "::group::Download FancyNpcs, PlaceholderAPI, WorldEdit, WorldGuard and nightcore"
 # From Hangar, or from Modrinth when Hangar is down (both publish the same releases).
-for entry in Oliver/FancyNpcs:fancynpcs HelpChat/PlaceholderAPI:placeholderapi; do
+for entry in Oliver/FancyNpcs:fancynpcs HelpChat/PlaceholderAPI:placeholderapi Oliver/FancyNpcsModel:fancynpcsmodel; do
   proj=${entry%%:*}; mr=${entry#*:}
   V=$(curl -fsSL "https://hangar.papermc.io/api/v1/projects/$proj/latestrelease" || true)
   echo "$proj $V"
@@ -26,7 +26,8 @@ for entry in Oliver/FancyNpcs:fancynpcs HelpChat/PlaceholderAPI:placeholderapi; 
   fi
 done
 # The owner also runs WorldGuard (with WorldEdit), WorldGuard Extra Flags Plus and nightcore, from Modrinth.
-for slug in worldedit worldguard worldguard-extraflags-plus nightcore; do
+# BetterModel (free, animated 3D models): PHUWMC merges its generated pack into phuwmcpack.zip.
+for slug in worldedit worldguard worldguard-extraflags-plus nightcore bettermodel; do
   API="https://api.modrinth.com/v2/project/$slug/version"
   Q='loaders=%5B%22paper%22%5D&game_versions=%5B%2226.3%22%5D'
   J=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "$API?$Q" || true)
@@ -537,6 +538,13 @@ rcp "rg flag -w world inner phuwmc-afk-pool" "phuwmc reload afk"
 sed -i 's/§.//g' "$OUTP"
 echo "::group::AFK Pool console replies"; cat "$OUTP"; echo "::endgroup::"
 
+# BetterModel writes its pack after it starts; PHUWMC adds it to the served pack (checked below).
+if [ -f plugins/bettermodel.jar ]; then
+  for i in $(seq 1 60); do grep -q "BetterModel's pack: [0-9]* file(s)" "$LOG" && break; sleep 1; done
+  sleep 2
+  curl -s -o bm-served.zip "http://127.0.0.1:8163/phuwmcpack.zip"
+  unzip -l bm-served.zip > bm-served.txt 2>&1 || true
+fi
 rcon "stop"
 for i in $(seq 1 60); do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
 kill "$SERVER_PID" 2>/dev/null || true
@@ -907,6 +915,25 @@ check "grep -q 'mini True' papi-glyph.txt && grep -q 'char True' papi-glyph.txt"
 check "grep -q 'sym True' papi-glyph.txt && grep -q 'unknown True' papi-glyph.txt" "%phuwmc_glyph_<name>% also gives glyphs.yml symbols (swords -> ⚔), and an unknown name is left as typed"
 check "! grep -A2 '> npc list' '$OUT4' | grep -q 'NPCs (\\|No NPCs yet'" "/npc is FancyNpcs' command (PHUWMC no longer has one)"
 check "! grep -i 'fancynpcs' '$LOG' | grep -qi 'exception'" "no errors from FancyNpcs next to PHUWMC"
+
+# BetterModel and the FancyNpcsModel addon on 26.3, and BetterModel's pack inside the served phuwmcpack.zip.
+if [ -f plugins/bettermodel.jar ]; then
+  grep -i "bettermodel" "$LOG" | head -20
+  check "grep -q 'Enabling BetterModel' '$LOG' && ! grep -qi 'Error occurred while enabling BetterModel' '$LOG'" "BetterModel starts on Paper 26.3 next to PHUWMC"
+  check "grep -q \"BetterModel's pack: [0-9]* file(s) from plugins/BetterModel/build.zip\" '$LOG'" "PHUWMC finds BetterModel's generated pack (plugins/BetterModel/build.zip)"
+  check "grep -q 'assets/bettermodel/' bm-served.txt && grep -q 'assets/phuwmc/' bm-served.txt" "the pack players get has BetterModel's models and PHUWMC's own files (one pack)"
+  check "[ \$(grep -c 'pack.mcmeta' bm-served.txt) -eq 1 ]" "only one pack.mcmeta in the merged pack (the owner's)"
+  python3 -I "$ROOT/.github/scripts/validate-pack.py" bm-served.zip "$SERVER_FORMAT" > bm-validate.txt 2>&1; echo "exit $?" >> bm-validate.txt
+  cat bm-validate.txt | tail -5
+  check "grep -q 'exit 0' bm-validate.txt" "the merged pack passes the pack validator"
+else
+  echo "::warning::BetterModel could not be downloaded; its merge was not tested"
+fi
+if [ -f plugins/FancyNpcsModel.jar ]; then
+  check "grep -q 'Enabling FancyNpcsModel' '$LOG' && ! grep -qi 'Error occurred while enabling FancyNpcsModel' '$LOG'" "the FancyNpcsModel addon starts next to FancyNpcs and BetterModel"
+else
+  echo "::warning::FancyNpcsModel could not be downloaded; not tested"
+fi
 # Next to WorldGuard (with WorldEdit) and nightcore.
 check "grep -q 'Enabling WorldEdit' '$LOG' && grep -q 'Enabling WorldGuard' '$LOG' && grep -q 'Enabling nightcore' '$LOG'" "WorldEdit, WorldGuard and nightcore start on the same server as PHUWMC"
 check "! grep -iE 'worldguard|worldedit|nightcore|sk89q|nightexpress' '$LOG' | grep -qiE 'exception|error occurred|could not'" "no errors from WorldEdit, WorldGuard or nightcore next to PHUWMC"

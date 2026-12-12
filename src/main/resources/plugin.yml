@@ -14,7 +14,7 @@ authors: [Phuw]
 # Not listed, because PHUWMC never looks them up: CustomVoting and NuVotifier (they run
 # "phuwmc reward ..."), Extra Flags Plus (its flags belong to WorldGuard) and WorldEdit
 # (WorldGuard loads it). The Excellent* plugins below are loadbefore, not softdepend.
-softdepend: [PlaceholderAPI, WorldGuard, nightcore, FancyNpcs, DiscordSRV]
+softdepend: [PlaceholderAPI, WorldGuard, nightcore, FancyNpcs, DiscordSRV, BetterModel]
 # Start before NightExpress's shop/crate plugins, so the PHUWMC coins currency is there when they load.
 loadbefore: [ExcellentShop, ExcellentCrates, ExcellentJobs, ExcellentQuests, ExcellentClaims, SunLight]
 # SQLite for data/phuwmc.db. Paper downloads it once (from Maven Central) and caches it in libraries/.
