@@ -162,17 +162,25 @@ public final class SumoMatch extends Match {
     public void hit(Player victim, Player attacker) {
         double h = settings.horizontal() * boost, v = settings.vertical();
         if (Math.abs(h - 1.0) < 0.01 && Math.abs(v - 1.0) < 0.01) {
-            return;
+            return; // Minecraft's own knockback, untouched
         }
-        // The game applies its own knockback after the hit; ours goes on top one tick later.
+        // Worked out now, from the puncher's facing and sprint, the way Minecraft does it. (Reading the
+        // victim's velocity afterwards doesn't work: the server barely knows a player's speed, so the
+        // old way replaced the real push with a smaller one.) Sent one tick later, over the game's own.
+        Vector push = push(attacker.getLocation().getYaw(), attacker.isSprinting(), victim.isOnGround(), h, v);
         minigames.plugin().getServer().getScheduler().runTask(minigames.plugin(), () -> {
-            if (!victim.isOnline() || !isAlive(victim.getUniqueId()) || state() != MatchState.RUNNING) {
-                return;
+            if (victim.isOnline() && isAlive(victim.getUniqueId()) && state() == MatchState.RUNNING) {
+                victim.setVelocity(push);
             }
-            Vector now = victim.getVelocity();
-            double y = now.getY() > 0 ? now.getY() * v : now.getY();
-            victim.setVelocity(new Vector(clamp(now.getX() * h), clamp(y), clamp(now.getZ() * h)));
         });
+    }
+
+    /** Minecraft's punch: 0.4 sideways (0.9 when sprinting) in the puncher's facing, 0.4 up off the ground; then scaled. */
+    static Vector push(float yaw, boolean sprinting, boolean onGround, double horizontal, double vertical) {
+        double rad = Math.toRadians(yaw);
+        double strength = (sprinting ? 0.9 : 0.4) * horizontal;
+        double up = (onGround ? 0.4 : 0.25) * vertical;
+        return new Vector(clamp(-Math.sin(rad) * strength), clamp(up), clamp(Math.cos(rad) * strength));
     }
 
     private static double clamp(double v) {
