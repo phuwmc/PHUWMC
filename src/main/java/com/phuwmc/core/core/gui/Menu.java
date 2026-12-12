@@ -179,6 +179,63 @@ public final class Menu implements InventoryHolder {
         }
     }
 
+    /**
+     * Centres the items of each row from {@code fromRow} to {@code toRow}: a row's buttons keep
+     * their order and the gaps between them, and the group is moved so it sits in the middle.
+     * Call it after the items are set and before the glass frame ({@link #fill}).
+     *
+     * @param keepEdgeRows true = leave alone a row that has something in its first or last
+     *                     column (a Back or Close button placed on purpose)
+     */
+    public Menu centerRows(int fromRow, int toRow, boolean keepEdgeRows) {
+        int rows = inventory.getSize() / 9;
+        for (int row = Math.max(0, fromRow); row <= Math.min(rows - 1, toRow); row++) {
+            int min = 9, max = -1;
+            for (int col = 0; col < 9; col++) {
+                ItemStack it = inventory.getItem(row * 9 + col);
+                if (it != null && !it.getType().isAir()) {
+                    min = Math.min(min, col);
+                    max = Math.max(max, col);
+                }
+            }
+            if (max < 0) {
+                continue;
+            }
+            int shift = Layout.shift(min, max);
+            if (shift == 0 || keepEdgeRows && (min == 0 || max == 8)) {
+                continue;
+            }
+            ItemStack[] items = new ItemStack[9];
+            Action[] acts = new Action[9];
+            for (int col = min; col <= max; col++) {
+                int slot = row * 9 + col;
+                items[col] = inventory.getItem(slot);
+                acts[col] = actions.remove(slot);
+                inventory.setItem(slot, null);
+            }
+            for (int col = min; col <= max; col++) {
+                int slot = row * 9 + col + shift;
+                inventory.setItem(slot, items[col]);
+                if (acts[col] != null) {
+                    actions.put(slot, acts[col]);
+                }
+            }
+        }
+        return this;
+    }
+
+    /** Where a row's group of buttons goes to sit in the middle of 9 columns. */
+    public static final class Layout {
+        private Layout() {
+        }
+
+        /** How far to move a group spanning columns min..max so it is centred (0 when it already is). */
+        public static int shift(int min, int max) {
+            int width = max - min + 1;
+            return (9 - width) / 2 - min;
+        }
+    }
+
     public void open(Player player) {
         if (player.getUniqueId().equals(viewer)) {
             player.openInventory(inventory);

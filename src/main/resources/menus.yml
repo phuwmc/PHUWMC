@@ -76,6 +76,11 @@ theme:
   # Menu titles. <icon> = the menu's glyph, <title> = its title. On PHUWMC's own window the title
   # is written in capitals on the tab above it (letters, digits and punctuation only).
   title: "<icon> <title>"
+  # true = each row's buttons are centred: a row with fewer buttons (a hidden one, a short
+  # list) sits in the middle, keeping the gaps between them. Rows with a button in their first
+  # or last column, and the bottom row of Back/Close/pages, stay as set. A menu can opt out
+  # with "center: false".
+  center-icons: true
   # How often an open menu redraws its values (seconds). 0 = only when it opens.
   refresh-seconds: 2
   click-sound:

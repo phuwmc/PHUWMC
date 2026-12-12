@@ -38,7 +38,7 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick
     }
 
     public record Theme(boolean background, String hideInventory, Material filler, String title, int refreshTicks, List<Sounds.Entry> click,
-                        List<Sounds.Entry> open, ItemDef back, ItemDef close, ItemDef previous, ItemDef next) {
+                        List<Sounds.Entry> open, ItemDef back, ItemDef close, ItemDef previous, ItemDef next, boolean center) {
     }
 
     /**
@@ -58,7 +58,7 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick
     }
 
     public record MenuDef(String id, String title, String glyph, int rows, String permission, String module, boolean nav,
-                          List<ItemDef> items, ContentDef content) {
+                          List<ItemDef> items, ContentDef content, boolean center) {
     }
 
     static MenuSettings from(Cfg c) {
@@ -70,7 +70,7 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick
         Theme theme = new Theme(c.bool("theme.background"), hideMode(c), filler, c.string("theme.title"),
                 (int) Math.round(c.decimal("theme.refresh-seconds", 0, 60) * 20),
                 Sounds.parse(c, "theme.click-sound"), Sounds.parse(c, "theme.open-sound"),
-                button(c, "back"), button(c, "close"), button(c, "previous"), button(c, "next"));
+                button(c, "back"), button(c, "close"), button(c, "previous"), button(c, "next"), c.bool("theme.center-icons"));
 
         // Every built-in menu, replaced by the server's version of it where menus.yml has one,
         // plus the server's own extra menus. So a newer plugin's new menus appear by themselves.
@@ -130,7 +130,7 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick
                 }
             }
             menus.put(id, new MenuDef(id, s.getString("title", id), s.getString("glyph", ""), rows, s.getString("permission", ""),
-                    s.getString("module", ""), s.getBoolean("nav", true), List.copyOf(items), content));
+                    s.getString("module", ""), s.getBoolean("nav", true), List.copyOf(items), content, s.getBoolean("center", true)));
         }
         // A button that opens a menu which doesn't exist would do nothing: say so once, at load.
         for (MenuDef m : menus.values()) {

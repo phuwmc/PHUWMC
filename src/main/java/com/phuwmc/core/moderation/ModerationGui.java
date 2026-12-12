@@ -398,6 +398,7 @@ public final class ModerationGui {
         if (list.isEmpty()) {
             menu.set(22, Items.item(Material.GRAY_DYE, "<gray>Nobody here", List.of(), TagResolver.empty()), null);
         }
+        menu.centerRows(0, 4, false); // a part-full last row sits in the middle
         pager(menu, page, total, p -> openPlayers(p, kind, search, page - 1), p -> openPlayers(p, kind, search, page + 1),
                 p -> openPlayers(p, kind, search, page));
         menu.set(45, nav("back"), (p, c) -> openMain(p));
@@ -502,6 +503,7 @@ public final class ModerationGui {
             if (all.isEmpty()) {
                 menu.set(22, Items.item(Material.GRAY_DYE, "<gray>No open reports", List.of(), TagResolver.empty()), null);
             }
+            menu.centerRows(0, 4, false); // a part-full last row sits in the middle
             pager(menu, page, all.size(), p -> openReports(p, page - 1), p -> openReports(p, page + 1), p -> openReports(p, page));
             menu.set(45, nav("back"), (p, c) -> openMain(p));
             frame(menu);
@@ -568,6 +570,7 @@ public final class ModerationGui {
         if (all.isEmpty()) {
             menu.set(22, Items.item(Material.GRAY_DYE, "<gray>Nobody", List.of(), TagResolver.empty()), null);
         }
+        menu.centerRows(0, 4, false); // a part-full last row sits in the middle
         pager(menu, page, all.size(), p -> openActive(p, type, page - 1), p -> openActive(p, type, page + 1),
                 p -> openActive(p, type, page));
         menu.set(45, nav("back"), (p, c) -> openMain(p));
@@ -675,6 +678,7 @@ public final class ModerationGui {
         if (list.isEmpty()) {
             menu.set(22, Items.item(Material.GRAY_DYE, "<gray>Nothing yet", List.of(), TagResolver.empty()), null);
         }
+        menu.centerRows(0, 4, false); // a part-full last row sits in the middle
         pager(menu, page, total, prev, next, refresh);
         menu.set(45, nav("back"), (p, c) -> back.accept(p));
         frame(menu);

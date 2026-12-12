@@ -383,6 +383,10 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                         action(content.item(), row));
             }
         }
+        if (s.theme().center() && def.center()) {
+            // Each row's buttons sit in the middle; the navigation row and rows with a button in a corner stay as set.
+            menu.centerRows(0, def.rows() - (def.nav() ? 2 : 1), true);
+        }
         if (def.nav()) {
             int last = size - 9;
             if (!o.history.isEmpty()) {
