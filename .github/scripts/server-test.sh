@@ -580,6 +580,7 @@ check "grep -q 'Only players can use this command' '$OUT'" "/setspawn refuses th
 check "grep -q 'Respect Everyone' '$OUT'" "/rules works"
 check "grep -q '\[Launch pads\] light_weighted_pressure_plate launches players (forward 2.0, up 1.0, trail cloud)' '$LOG'" "launch pads: the module is on and launchpads.yml loads with no warnings"
 check "! grep -q 'launchpads.yml.*\(not a\|needs extra\)' '$LOG'" "launch pads: no warnings from launchpads.yml"
+check "grep -q '\[Cosmetics\] 6 win effects, 7 cages.' '$LOG' && ! grep -q 'cosmetics.yml:' '$LOG'" "cosmetics: the module is on and cosmetics.yml loads with no warnings"
 check "grep -q '\[Logos\] 3 pictures in logos/, 0 placed' '$LOG' && [ -f plugins/PHUWMC/logos/sumo.png ] && [ -f plugins/PHUWMC/logos/pillars.png ] && [ -f plugins/PHUWMC/logos/buildbattle.png ]" "logos: the three starter pictures are copied into logos/ and read"
 check "unzip -l served.zip | grep -q 'assets/phuwmc/textures/item/logo/sumo.png' && unzip -p served.zip assets/phuwmc/items/logo/sumo.json | grep -q 'phuwmc:item/logo/sumo' && unzip -p served.zip assets/phuwmc/models/item/logo/pillars.json | grep -q '\"elements\"' && unzip -l served.zip | grep -q 'assets/phuwmc/items/logo/buildbattle.json'" "logos: the served pack holds each picture's texture, model and item"
 check "grep -q 'buildbattle, pillars, sumo' '$OUTL' && grep -q 'No logos are placed yet' '$OUTL'" "/logo list shows the pictures, and that nothing is placed yet"
