@@ -486,7 +486,7 @@ public final class TurfMatch extends Match {
             tell("minigames.turfwars.kill", Placeholder.parsed("killer", colour(t.other()) + Text.escape(killer.getName())),
                     Placeholder.parsed("player", colour(t) + Text.escape(p.getName())),
                     Placeholder.parsed("team", colour(t.other()) + name(t.other())), Placeholder.unparsed("lines", String.valueOf(lines)),
-                    Placeholder.unparsed("red", String.valueOf(turf.red())), Placeholder.unparsed("blue", String.valueOf(turf.blue())));
+                    Placeholder.unparsed("red_lines", String.valueOf(turf.red())), Placeholder.unparsed("blue_lines", String.valueOf(turf.blue())));
             killer.playSound(killer.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
             if (turf.wiped(t)) {
                 respawn(p);
@@ -734,8 +734,8 @@ public final class TurfMatch extends Match {
     protected void ended() {
         hideBar();
         if (winningTeam == null) {
-            tell("minigames.turfwars.draw", Placeholder.unparsed("red", String.valueOf(turf.red())),
-                    Placeholder.unparsed("blue", String.valueOf(turf.blue())));
+            tell("minigames.turfwars.draw", Placeholder.unparsed("red_lines", String.valueOf(turf.red())),
+                    Placeholder.unparsed("blue_lines", String.valueOf(turf.blue())));
             return;
         }
         Team t = winningTeam;

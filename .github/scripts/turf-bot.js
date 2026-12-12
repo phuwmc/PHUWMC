@@ -130,7 +130,7 @@ function nextWindow(bot, ms = 5000) {
     bot.once("windowOpen", (w) => { clearTimeout(t); setTimeout(() => resolve(w), 700); });
   });
 }
-const itemText = (it) => { try { return JSON.stringify(it.components || it.nbt || "") + " " + it.name; } catch (e) { return it.name; } };
+const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nbt || ""); const m = /custom_name.*?"text":\{"type":"string","value":"([^"]*)"/.exec(j); return (m ? m[1] : "?") + " (" + it.name + ")"; } catch (e) { return it.name; } };
 
 (async () => {
   const bots = [];
