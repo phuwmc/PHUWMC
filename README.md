@@ -1216,6 +1216,8 @@ Errors don't stop the pack being sent unless it can't be used at all (not a ZIP,
 
 Every page has the same sidebar: the logo, a search box (press `/` to jump to it, Enter opens the first match), and every tool in one list. Click the heart next to a tool to pin it to the top under **Favourites** (kept in that browser). On a phone the list opens from the menu button in the top bar. The interface uses a recreation of Minecraft's font ([Minecraft Font](https://github.com/IdreesInc/Minecraft-Font) by Idrees Hassan, SIL Open Font License, in `studio/assets/fonts/`), plus PHUWMC's own pixel small capitals and superscript digits for the characters it lacks (`studio/shared/mc-extra-glyphs.js`; rebuild the font with `python3 fonts/build-extras.py` from `studio/`).
 
+Text boxes for MiniMessage (Announcement Editor, HUD Studio, Hologram Animator, Small Text) share one formatting bar: bold, italic, underline, strikethrough, obfuscated, a **colour wheel**, gradient (two colours or a preset), rainbow, brand, small caps, reset, new line and placeholders, plus each tool's own buttons (Link, Command and Hover in announcements; Glyph and Symbols in holograms). Every colour box in the Studio opens the same colour wheel, with Minecraft's 16 colours, PHUWMC's colours and recent picks.
+
 The tools:
 
 | Category | Tool | What it does |
@@ -1242,6 +1244,13 @@ The tools:
   - **Pixels:** free drawing.
   - **Effects:** text, icon and pixel layers can each have an outline (with or without corners), a drop shadow and a top highlight.
 - **Auto size:** a texture can resize to fit its text and icons, with padding and gap settings. Change the text and the background follows.
+- **Colours:**
+  - **Colours in this texture:** every colour the texture uses, as swatches. Click one to change it everywhere in that texture, using the colour wheel.
+  - **Recolour:** turn the hue, saturation and brightness of one texture or all of them, with a before/after preview.
+  - **Variant:** a copy with new text and shifted colours, for ranks that come in steps (VIP, VIP+, MVP).
+  - Icons that use their built-in colours keep them; give the icon a colour (or rasterize it) to recolour it too.
+- **Rank set from ranks.yml:** **Load from ranks.yml** fills the list with every rank that shows a prefix, highest weight first, with its `prefix-color` and its key as the texture name. Lines can also be typed as `VIP #55FF55`.
+- **PNG:** download one texture or all of them (as a .zip) at 1×, 2×, 4×, 8× or 16×, with sharp pixels. Useful for Discord role icons and the website.
 - **Pixel tools:**
   - pencil (B) and eraser (E); right-click erases
   - fill bucket (G) and colour picker (I)
@@ -1252,7 +1261,7 @@ The tools:
   - colour with opacity, and recent colours
   - undo and redo (Ctrl+Z, Ctrl+Shift+Z; 100 steps)
   - zoom (+, −, 0 to fit, Ctrl+scroll) and pixel grid (#)
-- **Preview:** a tab list, a nametag above a player and chat lines drawn with your textures, plus a gallery of every texture. The rank line takes combinations like `:star::helper:`.
+- **Preview:** a tab list, a nametag above a player and chat lines drawn with your textures, plus a gallery of every texture. The background can be day, sunset, night, the Nether, the End, dark or light, to check contrast. The rank line takes combinations like `:star::helper:`.
 - **Files:**
   - **Save project** downloads a `.phuwmcpack` file.
   - **Open** reads `.phuwmcpack` files and any PHUWMC pack ZIP. Badges from the classic generator become editable layers.

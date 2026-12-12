@@ -132,6 +132,152 @@
   };
 
   /* ================= Texture settings ================= */
+  /* ================= Colours: swap, recolour, variants ================= */
+  const HEXRE = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i;
+  const toHex = (r, g, b) => "#" + [r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+  function rgbToHsv(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; }
+  function hsvToRgb(h, s, v) { const f = (n) => { const k = (n + h / 60) % 6; return (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255; }; return [f(5), f(3), f(1)]; }
+  /** Calls fn(hex) for every colour in a texture's layers (fills, borders, effects, icon colours) and replaces it with the result. */
+  function mapColorStrings(obj, fn) {
+    for (const k in obj) {
+      if (k === "buf" || k === "id") continue;
+      const v = obj[k];
+      if (typeof v === "string" && HEXRE.test(v)) { const a = v.length === 9 ? v.slice(7) : ""; obj[k] = fn(v.slice(0, 7).toLowerCase()) + a; }
+      else if (v && typeof v === "object" && !(v instanceof PX.Buffer)) mapColorStrings(v, fn);
+    }
+  }
+  /** Calls fn(r, g, b) for every visible pixel of the texture's pixel layers. */
+  function mapPixels(t, fn) {
+    t.layers.forEach((l) => {
+      if (!l.buf) return;
+      const d = l.buf.data;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const c = fn(d[i], d[i + 1], d[i + 2]); d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; }
+    });
+  }
+  function usedColors(t) {
+    const seen = new Map();
+    const add = (h) => seen.set(h, (seen.get(h) || 0) + 1);
+    const probe = cloneTex(t);
+    mapColorStrings(probe.layers, (h) => { add(h); return h; });
+    mapPixels(t, (r, g, b) => { if (seen.size < 48) add(toHex(r, g, b)); return [r, g, b]; });
+    return [...seen.keys()].slice(0, 32);
+  }
+  function swapColor(t, from, to) {
+    mapColorStrings(t.layers, (h) => (h === from ? to : h));
+    const f = PX.rgba(from), c = PX.rgba(to);
+    mapPixels(t, (r, g, b) => (r === f[0] && g === f[1] && b === f[2] ? c.slice(0, 3) : [r, g, b]));
+  }
+  /** Hue turn (degrees), saturation and brightness change (-100..100) on every colour of a texture. */
+  function adjustTexture(t, hue, sat, bri) {
+    const adj = (r, g, b) => {
+      let [h, s, v] = rgbToHsv(r, g, b);
+      h = (h + hue + 360) % 360;
+      s = Math.max(0, Math.min(1, sat >= 0 ? s + (1 - s) * sat / 100 : s * (1 + sat / 100)));
+      v = Math.max(0, Math.min(1, bri >= 0 ? v + (1 - v) * bri / 100 : v * (1 + bri / 100)));
+      return hsvToRgb(h, s, v).map(Math.round);
+    };
+    mapColorStrings(t.layers, (h) => { const c = PX.rgba(h); return toHex(...adj(c[0], c[1], c[2])); });
+    mapPixels(t, adj);
+  }
+  function previewInto(canvas, t, scale) {
+    const r = E.render(t), sc = scale || 4;
+    canvas.width = r.w * sc; canvas.height = r.h * sc;
+    const x = canvas.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(r.buf.toCanvas(), 0, 0, canvas.width, canvas.height);
+  }
+  const ICON_NOTE = `<p class="hint">Icons that use their built-in colours keep them: give the icon a colour (or rasterize it) to recolour it too.</p>`;
+
+  function recolourModal() {
+    const t = tex(); if (!t || t.kind !== "art") return;
+    const arts = project.textures.filter((x) => x.kind === "art");
+    modal("Recolour", `<div class="rc-grid">
+        <div class="rc-previews"><figure><canvas class="pixel" id="rcBefore"></canvas><figcaption>Before</figcaption></figure><figure><canvas class="pixel" id="rcAfter"></canvas><figcaption>After</figcaption></figure></div>
+        <div class="props-grid">
+          <label class="field full">Hue <span class="hint" id="rcHv">0°</span><input type="range" id="rcHue" min="-180" max="180" value="0" class="rc-hue"></label>
+          <label class="field full">Saturation <span class="hint" id="rcSv">0</span><input type="range" id="rcSat" min="-100" max="100" value="0"></label>
+          <label class="field full">Brightness <span class="hint" id="rcBv">0</span><input type="range" id="rcBri" min="-100" max="100" value="0"></label>
+          <div class="field full">Apply to<div class="seg" id="rcScope"><button type="button" class="on" data-s="one">“${esc(t.name)}”</button><button type="button" data-s="all">All ${arts.length} textures</button></div></div>
+        </div></div>${ICON_NOTE}`,
+      `<button class="btn" data-close>Cancel</button><button class="btn primary" id="rcGo">Apply</button>`, (m, close) => {
+        let scope = "one";
+        const val = () => [+m.querySelector("#rcHue").value, +m.querySelector("#rcSat").value, +m.querySelector("#rcBri").value];
+        const draw = () => {
+          const [h, sa, b] = val();
+          m.querySelector("#rcHv").textContent = h + "°"; m.querySelector("#rcSv").textContent = sa; m.querySelector("#rcBv").textContent = b;
+          const c = cloneTex(t); adjustTexture(c, h, sa, b); previewInto(m.querySelector("#rcAfter"), c);
+        };
+        previewInto(m.querySelector("#rcBefore"), t);
+        m.querySelectorAll("input[type=range]").forEach((r) => r.addEventListener("input", draw));
+        m.querySelector("#rcScope").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; scope = b.dataset.s; m.querySelectorAll("#rcScope button").forEach((x) => x.classList.toggle("on", x === b)); });
+        m.querySelector("#rcGo").onclick = () => {
+          const [h, sa, b] = val(); if (!h && !sa && !b) return close();
+          pushHistory();
+          (scope === "all" ? arts : [t]).forEach((x) => adjustTexture(x, h, sa, b));
+          close(); rebuild(); changed(); S.toast(scope === "all" ? `Recoloured ${arts.length} textures. Undo with Ctrl+Z.` : `Recoloured ${t.name}.`);
+        };
+        draw();
+      });
+  }
+
+  function variantModal() {
+    const t = tex(); if (!t || t.kind !== "art") return;
+    const text = (t.layers.find((l) => l.type === "text") || {}).text || t.name.toUpperCase();
+    modal("Make a variant", `<p class="hint" style="margin-bottom:12px">A copy with new text and colours, for ranks that come in steps (VIP → VIP+ → MVP).</p>
+      <div class="rc-grid">
+        <div class="rc-previews"><figure><canvas class="pixel" id="vaBefore"></canvas><figcaption>${esc(t.name)}</figcaption></figure><figure><canvas class="pixel" id="vaAfter"></canvas><figcaption id="vaCap"></figcaption></figure></div>
+        <div class="props-grid">
+          <label class="field">Text<input id="vaText" value="${esc(text)}+" maxlength="40"></label>
+          <label class="field">Name<input id="vaName" value="${esc(freeName(t.name + "_plus"))}" maxlength="32"></label>
+          <label class="field full">Hue <span class="hint" id="vaHv">40°</span><input type="range" id="vaHue" min="-180" max="180" value="40" class="rc-hue"></label>
+          <label class="field full">Brightness <span class="hint" id="vaBv">0</span><input type="range" id="vaBri" min="-100" max="100" value="0"></label>
+        </div></div>${ICON_NOTE}`,
+      `<button class="btn" data-close>Cancel</button><button class="btn primary" id="vaGo">Create variant</button>`, (m, close) => {
+        const make = () => {
+          const c = cloneTex(t); c.id = E.uid(); c.char = 0; c.layers.forEach((l) => (l.id = E.uid()));
+          const tl = c.layers.find((l) => l.type === "text"); if (tl) tl.text = m.querySelector("#vaText").value;
+          adjustTexture(c, +m.querySelector("#vaHue").value, 0, +m.querySelector("#vaBri").value);
+          c.name = freeName(m.querySelector("#vaName").value || t.name + "_plus");
+          return c;
+        };
+        const draw = () => { m.querySelector("#vaHv").textContent = m.querySelector("#vaHue").value + "°"; m.querySelector("#vaBv").textContent = m.querySelector("#vaBri").value; m.querySelector("#vaCap").textContent = m.querySelector("#vaName").value; previewInto(m.querySelector("#vaAfter"), make()); };
+        previewInto(m.querySelector("#vaBefore"), t);
+        m.querySelectorAll("input").forEach((i) => i.addEventListener("input", draw));
+        m.querySelector("#vaGo").onclick = () => { const c = make(); close(); addTexture(c); S.toast(`Created ${c.name}.`); };
+        draw();
+      });
+  }
+
+  /** PNG downloads at a bigger size, for Discord role icons, the website or a forum. */
+  function pngModal() {
+    const t = tex(), arts = project.textures.filter((x) => x.kind === "art");
+    modal("Download PNG", `<div class="props-grid">
+        <div class="field full">Size<div class="seg" id="pnScale">${[1, 2, 4, 8, 16].map((n) => `<button type="button" data-n="${n}" class="${n === 4 ? "on" : ""}">${n}×</button>`).join("")}</div>
+        <span class="hint">1× is the real pixel size used in the pack. Bigger sizes keep the pixels sharp (no blur).</span></div>
+        <figure class="full rc-one"><canvas class="pixel" id="pnPrev"></canvas><figcaption id="pnCap"></figcaption></figure></div>`,
+      `<button class="btn" id="pnAll">All ${arts.length} textures (.zip)</button>${t && t.kind === "art" ? `<button class="btn primary" id="pnOne">Download ${esc(t.name)}.png</button>` : ""}`, (m, close) => {
+        let n = 4;
+        const big = (x) => { const r = E.render(x), c = document.createElement("canvas"); c.width = r.w * n; c.height = r.h * n; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(r.buf.toCanvas(), 0, 0, c.width, c.height); return c; };
+        const blob = (c) => new Promise((res) => c.toBlob(res, "image/png"));
+        const show = () => { if (!t || t.kind !== "art") return; const c = big(t), p = m.querySelector("#pnPrev"); p.width = c.width; p.height = c.height; p.getContext("2d").drawImage(c, 0, 0); m.querySelector("#pnCap").textContent = `${c.width} × ${c.height} px`; };
+        m.querySelector("#pnScale").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; n = +b.dataset.n; m.querySelectorAll("#pnScale button").forEach((x) => x.classList.toggle("on", x === b)); show(); });
+        const one = m.querySelector("#pnOne");
+        if (one) one.onclick = async () => { await S.download(`${t.name}${n > 1 ? "@" + n + "x" : ""}.png`, await blob(big(t))); close(); };
+        m.querySelector("#pnAll").onclick = async () => {
+          const files = [];
+          for (const x of arts) files.push({ name: `${x.name}${n > 1 ? "@" + n + "x" : ""}.png`, data: new Uint8Array(await (await blob(big(x))).arrayBuffer()) });
+          await S.download(`${(project.name || "ranks").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-png-${n}x.zip`, window.ZIP.zip(files));
+          close(); S.toast(`Downloaded ${files.length} PNGs.`);
+        };
+        show();
+      });
+  }
+
+  /** Swatches of every colour in the texture; click one to swap it everywhere in the texture. */
+  function colorsRow(t) {
+    const list = usedColors(t);
+    if (!list.length) return "";
+    return `<div class="field full">Colours in this texture <span class="hint">click one to change it everywhere</span><div class="tex-colors" id="texColors">${list.map((h) => `<button type="button" class="tex-color" data-hex="${h}" style="background:${h}" title="${h}" aria-label="Change ${h}"></button>`).join("")}</div></div>`;
+  }
+
   function renderTexSettings() {
     const t = tex(), box = $("texSettings");
     if (!t) { box.innerHTML = ""; return; }
@@ -142,7 +288,7 @@
         <p class="hint">Use it between textures, e.g. <code>:admin::${esc(t.name)}::heart:</code>.</p>`;
     } else {
       const r = E.render(t), d = E.displayOf(t, r.h);
-      box.innerHTML = `<div class="block-head"><h3>Texture</h3><div class="layer-add"><button class="btn sm" id="texTpl">Template</button><button class="btn sm" id="texPng" title="Download this texture as PNG">PNG</button><button class="btn sm" id="texDup">Duplicate</button><button class="btn sm danger" id="texDel">Delete</button></div></div>
+      box.innerHTML = `<div class="block-head"><h3>Texture</h3><div class="layer-add"><button class="btn sm" id="texTpl">Template</button><button class="btn sm" id="texRecolour" title="Hue, saturation and brightness for this texture or all of them">Recolour</button><button class="btn sm" id="texVariant" title="A copy with new text and colours, e.g. VIP+ from VIP">Variant</button><button class="btn sm" id="texPng" title="Download PNGs at any size">PNG</button><button class="btn sm" id="texDup">Duplicate</button><button class="btn sm danger" id="texDel">Delete</button></div></div>
         <div class="props-grid">
           <label class="field">Name<input data-t="name" value="${esc(t.name)}" maxlength="32"></label>
           <label class="field">Character<input data-t="char" value="${E.hex4(t.char)}" maxlength="4"></label>
@@ -154,9 +300,19 @@
           <label class="check full"><input type="checkbox" data-t="display.auto" ${t.display.auto !== false ? "checked" : ""}> In-game size: 1:1 pixels, centred on the text line</label>
           ${t.display.auto !== false ? `<p class="hint full">Shows ${d.height}px tall, ascent ${d.ascent}. A text line is about 9px.</p>`
           : `<label class="field">Height in game<input type="number" data-t="display.height" min="1" max="256" value="${d.height}"></label><label class="field">Ascent<input type="number" data-t="display.ascent" min="-64" max="256" value="${d.ascent}"></label>`}
+          ${colorsRow(t)}
         </div>${r.h > 12 ? `<p class="hint" style="color:var(--warn)">Textures over 12px tall push chat and tab lines apart.</p>` : ""}`;
       $("texTpl").onclick = () => templatesModal(true);
-      $("texPng").onclick = () => E.render(t).buf.toCanvas().toBlob((b) => S.download(t.name + ".png", b));
+      $("texPng").onclick = pngModal;
+      $("texRecolour").onclick = recolourModal;
+      $("texVariant").onclick = variantModal;
+      const tc = $("texColors");
+      if (tc) tc.addEventListener("click", (e) => {
+        const b = e.target.closest(".tex-color"); if (!b) return;
+        const from = b.dataset.hex;
+        S.ColorWheel.open({ anchor: b, value: from, title: "Replace " + from, button: "Replace",
+          onPick(to) { if (to === from) return; pushHistory(); swapColor(t, from, to); renderTexSettings(); renderProps(); changed(); S.toast(`Changed ${from} to ${to}.`); } });
+      });
       $("texDup").onclick = () => { const c = cloneTex(t); c.id = E.uid(); c.name = freeName(t.name); c.char = 0; c.layers.forEach((l) => (l.id = E.uid())); addTexture(c); };
     }
     $("texDel").onclick = () => { pushHistory(); const i = project.textures.indexOf(t); project.textures.splice(i, 1); const n = project.textures[Math.min(i, project.textures.length - 1)]; project.selected = n ? n.id : null; selectTexture(project.selected); S.toast(`Deleted ${t.name}. Undo with Ctrl+Z.`); };
@@ -536,17 +692,34 @@
 
   function rankSetModal() {
     modal("Rank set", `<p class="hint" style="margin-bottom:12px">Make a matching texture for each rank in one go. One rank per line.</p>
-      <div class="props-grid"><label class="field">Ranks<textarea id="rsNames" rows="6">ADMIN\nMOD\nPATRON\nHELPER</textarea></label>
+      <div class="props-grid"><label class="field">Ranks<textarea id="rsNames" rows="6" spellcheck="false">ADMIN\nMOD\nPATRON\nHELPER</textarea><span class="hint">Add a colour after a rank to use it, e.g. <code>VIP #55FF55</code>.</span><button type="button" class="btn sm" id="rsYml" style="justify-self:start">Load from ranks.yml</button></label>
       <div class="field">Template<select id="rsTpl">${E.TEMPLATES.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select>
       <label class="check" style="margin-top:8px"><input type="checkbox" id="rsTint" checked> Give each rank its own colour (where the template allows)</label></div></div>`,
       `<button class="btn" data-close>Cancel</button><button class="btn primary" id="rsGo">Create textures</button>`, (m, close) => {
+        m.querySelector("#rsYml").onclick = async () => {
+          const [f] = await S.pickFiles(".yml,.yaml"); if (!f) return;
+          try {
+            const doc = window.jsyaml.load(await f.text()) || {}, ranks = doc.ranks || {};
+            const rows = Object.entries(ranks).filter(([, r]) => r && r["show-prefix"] !== false && r.prefix)
+              .sort((a, b) => (b[1].weight || 0) - (a[1].weight || 0))
+              .map(([k, r]) => `${String(r.prefix).replace(/<[^>]*>|&[0-9a-fk-or]/gi, "").trim()}${/^#[0-9a-f]{6}$/i.test(r["prefix-color"] || "") ? " " + r["prefix-color"].toUpperCase() : ""} ${k}`);
+            if (!rows.length) return S.toast("No ranks with a prefix in that file.", "bad");
+            m.querySelector("#rsNames").value = rows.join("\n");
+            S.toast(`Loaded ${rows.length} ranks from ${f.name}.`);
+          } catch (e) { S.toast("Couldn't read that file: " + e.message, "bad"); }
+        };
         m.querySelector("#rsGo").onclick = () => {
-          const names = m.querySelector("#rsNames").value.split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 30);
+          // "TEXT", "TEXT #RRGGBB" or "TEXT #RRGGBB name" (ranks.yml lines keep the rank's own key as the name).
+          const lines = m.querySelector("#rsNames").value.split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 30).map((l) => {
+            const mm = l.match(/^(.*?)\s+(#[0-9a-f]{6})(?:\s+([a-z0-9_-]+))?$/i);
+            return mm ? { text: mm[1], color: mm[2], key: mm[3] } : { text: l };
+          });
+          const names = lines.map((x) => x.text);
           const tpl = m.querySelector("#rsTpl").value, tint = m.querySelector("#rsTint").checked;
           const hues = ["#e5483a", "#18b5d6", "#f39c12", "#3d7be0", "#8e4bff", "#2dd4a3", "#ff5fb7", "#7f8c8d"];
           pushHistory();
           let last = null;
-          names.forEach((n, i) => { last = E.fromTemplate(tpl, freeName(n), n, tint ? hues[i % hues.length] : undefined); project.textures.push(last); });
+          lines.forEach((x, i) => { last = E.fromTemplate(tpl, freeName(x.key || x.text), x.text, x.color || (tint ? hues[i % hues.length] : undefined)); project.textures.push(last); });
           E.assignChars(project); close(); if (last) selectTexture(last.id); S.toast(`Created ${names.length} textures.`);
         };
       });
@@ -729,7 +902,8 @@
     const box = scene.parentElement; if (!box.clientWidth) return;
     const s = box.clientWidth >= 700 && box.clientHeight >= 300 ? 3 : 2, w = Math.ceil(box.clientWidth / s), h = Math.ceil(box.clientHeight / s);
     scene.width = w; scene.height = h; const x = scene.getContext("2d"); x.imageSmoothingEnabled = false;
-    const sky = x.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, "#7f9cff"); sky.addColorStop(1, "#cbdcff"); x.fillStyle = sky; x.fillRect(0, 0, w, h);
+    const BG = { day: ["#7f9cff", "#cbdcff"], sunset: ["#3b2a6b", "#ff9a5a"], night: ["#05060f", "#1b2350"], nether: ["#2a0505", "#6b1a10"], end: ["#120d1c", "#2d2340"], dark: ["#15171d", "#15171d"], light: ["#e9ebf0", "#ffffff"] }[$("pvBg").value] || ["#7f9cff", "#cbdcff"];
+    const sky = x.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, BG[0]); sky.addColorStop(1, BG[1]); x.fillStyle = sky; x.fillRect(0, 0, w, h);
     const gy = h - 12; x.fillStyle = "#3a3c42"; x.fillRect(0, gy, w, 12); x.fillStyle = "#5b5e66"; x.fillRect(0, gy, w, 1);
     const G = glyphs(), name = $("pvName").value || "Player", col = $("pvColor").value, tag = tokens($("pvTag").value, G);
     const arts = project.textures.filter((t) => t.kind === "art").slice(0, h > 120 ? 5 : 4), names = ["Phuw", "Player2", "Player3", "Steve_01", "Alex"];
@@ -760,7 +934,7 @@
       const cx = c.getContext("2d"); cx.imageSmoothingEnabled = false; cx.drawImage(g.buf.toCanvas(), 0, 0, c.width, c.height);
     });
   }
-  ["pvTag", "pvName", "pvColor", "pvMsg"].forEach((id) => $(id).addEventListener("input", refresh));
+  ["pvTag", "pvName", "pvColor", "pvMsg", "pvBg"].forEach((id) => $(id).addEventListener("input", refresh));
   $("pvToggle").onclick = () => { const b = $("pvBody"), hide = !b.hidden; b.hidden = hide; $("pvToggle").textContent = hide ? "Show" : "Hide"; $("pvToggle").setAttribute("aria-expanded", !hide); refresh(); };
   new ResizeObserver(refresh).observe(scene.parentElement);
 
