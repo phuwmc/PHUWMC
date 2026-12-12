@@ -279,6 +279,7 @@ async function where(name) {
     s.reward = await waitChat("Ace", /Match rewards: \+\d+ coins, \+\d+ XP/, 6000);
     s.rewardLine = result.chat.Ace.find((m) => /Match rewards/.test(m)) || null;
     s.loserReward = result.chat.Bea.find((m) => /Match rewards/.test(m)) || null;
+    s.thirdReward = (result.chat.Cy || []).find((m) => /Match rewards/.test(m)) || null;
     await sleep(11000); // the end screen, then home, then the arena is restored
     const resultsAt = Date.now() - 3000;
     s.ownAfter = [items(ace), items(bea), items(cy)];

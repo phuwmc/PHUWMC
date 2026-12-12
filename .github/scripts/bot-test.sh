@@ -709,7 +709,8 @@ check(ps.get("modCannotStop") is True and ps.get("stoppedWatching") is True and 
 check(ps.get("cyOut") is True and ps.get("cySpectator") == "spectator" and ps.get("cyItems") == "", "pillars: a fatal hit eliminates the player (credited to the attacker) and makes them an empty-handed spectator")
 check(ps.get("beaOut") is True and ps.get("winner") is True, "pillars: falling into the void eliminates, and the last player alive is announced as the winner")
 check(ps.get("reward") is True and "+33 coins, +130 XP" in (ps.get("rewardLine") or ""), "rewards: the winner gets play + kill + win (5+3+25 coins, 20+10+100 XP): " + str(ps.get("rewardLine")))
-check("+5 coins, +20 XP" in (ps.get("loserReward") or ""), "rewards: a player who played to the end gets the play reward: " + str(ps.get("loserReward")))
+check("+20 coins, +80 XP" in (ps.get("loserReward") or ""), "rewards: second of three gets the play and second-place rewards (5+15 coins, 20+60 XP): " + str(ps.get("loserReward")))
+check("+5 coins, +20 XP" in (ps.get("thirdReward") or ""), "rewards: third of three gets only the play reward (third place pays from 4 players): " + str(ps.get("thirdReward")))
 check(ps.get("ownAfter") == ["stickx3", "paperx2", ""] and ps.get("modesAfter") == ["survival", "survival", "survival"] and ps.get("sessions") == 0,
       "after the match everyone is back with exactly what they had before (no game items), in Survival")
 hb, ha = ps.get("hub"), ps.get("homeAgain")
