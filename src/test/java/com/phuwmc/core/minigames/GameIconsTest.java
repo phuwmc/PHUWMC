@@ -27,7 +27,10 @@ class GameIconsTest {
             String icon = "icon_" + id;
             assertEquals(icon, games.getString("games." + id + ".icon"));
             assertTrue(index.contains("\"" + icon + "\""), icon + " is in the pack's icon list");
-            assertTrue(Files.exists(Path.of("src/main/resources/pack-extras/icons/" + icon + ".png")));
+            // Square, so it works as an item texture too; 32x32 holds the three-dimensional art.
+            java.awt.image.BufferedImage art = javax.imageio.ImageIO.read(new File("src/main/resources/pack-extras/icons/" + icon + ".png"));
+            assertEquals(32, art.getWidth(), icon);
+            assertEquals(32, art.getHeight(), icon);
             assertTrue(plain.getKeys(true).stream().anyMatch(k -> k.endsWith("." + icon) || k.equals(icon)), icon + " has a plain symbol in glyphs.yml");
         }
     }

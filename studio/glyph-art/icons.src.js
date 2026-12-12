@@ -11,8 +11,9 @@
        CAPITAL  a region letter in capitals forces the highlight tone on that pixel
 
      P(id, name, category, sub, tags, palette, rows)   finished pixel art (the minigame icons)
-       palette  {letter: "#rrggbb"}   every pixel is used exactly as drawn: no shading is added,
-                and the outline is one colour (P_OUTLINE), not a shade of the shape */
+       rows     the whole texture, 32 rows of 32 characters ("." = empty), outline included
+       palette  {letter: "#rrggbb"}   every pixel is used exactly as drawn: nothing is shaded or
+                outlined by build.js. Twice the detail of the other icons, shown at the same size. */
 "use strict";
 const C = { SOC: "Player & Social", ECO: "Economy & Rewards", PRO: "Progression", NAV: "Server & Navigation", GAME: "Gameplay", SEAS: "Seasonal & Special", UI: "Interface" };
 const categories = [
@@ -26,9 +27,7 @@ const categories = [
 ];
 const icons = [];
 function I(id, name, category, sub, tags, colors, rows) { icons.push({ id: "icon_" + id, name, category, sub, tags, colors, rows }); }
-/** The outline of finished pixel art: the yellow line around the minigame icons. */
-const P_OUTLINE = "#ffe25a";
-function P(id, name, category, sub, tags, palette, rows) { icons.push({ id: "icon_" + id, name, category, sub, tags, pixels: true, palette, outline: P_OUTLINE, rows }); }
+function P(id, name, category, sub, tags, palette, rows) { icons.push({ id: "icon_" + id, name, category, sub, tags, pixels: true, palette, rows }); }
 const flip = (rows) => rows.map((r) => r.split("").reverse().join(""));
 const E14 = "..............";
 
@@ -201,70 +200,151 @@ I("refresh", "Refresh", C.UI, "Controls", ["refresh", "reload", "again", "update
 
 /* ================= Minigames =================
    One icon per game (minigames.yml "icon"): the menus, /stats and each game's own pages show it.
-   Finished pixel art with a yellow outline, so they are told apart from the menu's other icons. */
-// Five stone pillars of different heights.
-P("pillars", "Pillars of Fortune", C.GAME, "Minigames", ["pillars", "pillars of fortune", "minigame", "game"], { c: "#969aaa", l: "#e2e4ec", k: "#b0b4c4", L: "#c4c7d4", K: "#8c90a2", n: "#343644" },
-  ["......cc......",
-   "......lk......",
-   "...ccnlk......",
-   "...lknlkncc...",
-   "...lknLKnlk...",
-   "ccnlknlknlk...",
-   "lknLKnlknlkncc",
-   "lknlknlknLKnlk",
-   "lknlknLKnlknlk",
-   "LKnlknlknlknlk",
-   "lknLKnlknlknLK",
-   "lknlknlknLKnlk",
-   "lknlknLKnlk...",
-   "...lknlknlk..."]);
-// The round platform.
-P("sumo", "Sumo", C.GAME, "Minigames", ["sumo", "platform", "minigame", "game"], { w: "#f4f2ec", W: "#bec0cc", t: "#d6ac68", s: "#8c90a0", S: "#606474" },
-  ["..............",
-   "..............",
-   "...wwwwwwww...",
-   ".wwwttttttwww.",
-   "wwttttttttttww",
-   "wwttttttttttww",
-   "wwttttttttttww",
-   "WwwwttttttwwwW",
-   "sWWwwwwwwwwWWs",
-   "SsssWWWWWWsssS",
-   ".SSssssssssSS.",
-   "...SSSSSSSS...",
-   "..............",
-   ".............."]);
+   Three-dimensional pixel art, 32x32, with a dark and a yellow outline. The art is rendered from small
+   block scenes; the rows below are the finished pixels. */
+
+// Five stone pillars of different heights, no island.
+P("pillars", "Pillars of Fortune", C.GAME, "Minigames", ["pillars", "pillars of fortune", "minigame", "game"],
+  { "0": "#28140e", "1": "#43454e", "2": "#484a54", "3": "#54565f", "4": "#5a5c66", "5": "#5a5d69", "6": "#606370", "7": "#63656e", "8": "#696c75", "9": "#70737f", "a": "#787b88", "b": "#7f8085", "c": "#848793", "d": "#87888d", "e": "#8c909c", "f": "#8d909f", "g": "#969aaa", "h": "#a9abb1", "i": "#b4b6bc", "j": "#ffe25a" },
+  ["................................",
+   "...............jj...............",
+   ".............jj00jj......jj.....",
+   "............j00gg00j...jj00jj...",
+   ".....jj....j0gggggg0j.j00ff00j..",
+   "...jj00jj.j0aggffgg40j0ffffgg0j.",
+   "..j00gg00jj0aa9ff344009ffffgg40j",
+   ".j0ffgggg0j0ea99334800999ff3440j",
+   "j09ffffgg400eec9378800h999334d0j",
+   "j0999ff34400iecc778d00hhh93bdd0j",
+   "j0h999334d00iihc7bdd00hhhhbbdb0j",
+   "j0hhh93bdd00iihhbbdd00hhhhbbbb0j",
+   "j0chhhbbd800iihhbbdd00chhhbbb70j",
+   "j0ccchb78800eihhbbd800ccchb7770j",
+   "j0hccc778d00eechb78800hccc777d0j",
+   "j0hhhc7bdd00iecc778d00hhhc7bdd0j",
+   "j0hhhhbbdd00iihc7bdd00hhhhbbdd0j",
+   "j0hhhhbbdd00iihhbbdd00hgghbbdd0j",
+   "j05hhhbbd200iihhbbdd0ggggggbd20j",
+   "j0555hbff2006ihhbbd2aggffgg4220j",
+   ".j055ggffgg0665hb122aa9ff34420j.",
+   "..j0aggffgg406551120ia99334d0j..",
+   "..j0aa9ff34400051000iih93bdd0j..",
+   "..j0ia99334d0jj00jj0iihhbbdd0j..",
+   "..j0iih93bdd0j.jj.j0iihhbbdd0j..",
+   "..j06ihhbbd20j....j06ihhbbd20j..",
+   "..j0665hb1220j....j0666hb2220j..",
+   "...j06551120j......j06662220j...",
+   "....j005100j........j006200j....",
+   ".....jj00jj..........jj00jj.....",
+   ".......jj..............jj.......",
+   "................................"]);
+
+// The round platform, nothing under it.
+P("sumo", "Sumo", C.GAME, "Minigames", ["sumo", "platform", "minigame", "game"],
+  { "0": "#28140e", "1": "#484a54", "2": "#606370", "3": "#63656e", "4": "#696c75", "5": "#848793", "6": "#898885", "7": "#8c909c", "8": "#92918d", "9": "#b7b5b1", "a": "#c3c1bc", "b": "#c9a161", "c": "#d6ac68", "d": "#e5e3dd", "e": "#f4f2ec", "f": "#ffe25a" },
+  ["................................",
+   "................................",
+   "................................",
+   "................................",
+   "...........ff..ff..ff...........",
+   ".........ff00ff00ff00ff.........",
+   ".......ff00dd00dd00ee00ff.......",
+   ".....ff00ddddeeddddeedd00ff.....",
+   "...ff00eeddcceebbddccdddd00ff...",
+   "..f00ddeeccccccbbccccccdddd00f..",
+   ".f0ddddccccccccbbccbbccccddee0f.",
+   "f09ddeeccbbccbbbbccbbbbcceeee80f",
+   "f09eeeebbbbbbbbccccccbbbbeedd80f",
+   "f0aeeddbbccbbccccbbccbbbbdddd60f",
+   "f0aeeddbbccccccbbbbbbbbbbddee60f",
+   "f0aeeeebbccccccbbbbbbccbbeeee80f",
+   "f0aaaeeddccbbccccbbccccddee8880f",
+   "f07aaa9ddddbbeecceecceedd688840f",
+   "f0777a999ddeeeeddeeddee86684440f",
+   ".f07775999aee89dd69dd688634440f.",
+   "..f0075559aa88996699668433400f..",
+   "...ff005557a845963596344300ff...",
+   ".....ff005774455335533400ff.....",
+   ".......ff00742153215300ff.......",
+   ".........ff0021002100ff.........",
+   "...........ff00ff00ff...........",
+   ".............ff..ff.............",
+   "................................",
+   "................................",
+   "................................",
+   "................................",
+   "................................"]);
+
 // A floating island, half blue and half red, with a flag on each side.
-P("turfwars", "Turf Wars", C.GAME, "Minigames", ["turf wars", "turf", "red", "blue", "minigame", "game"], { b: "#346ee6", B: "#2148a0", r: "#e2303e", R: "#961c2c", w: "#f0f0f6", W: "#b0b4c4", d: "#865834", D: "#603e26", s: "#70727c", S: "#4e505c", p: "#4a3222", f: "#82cdff", g: "#ffa0a0" },
-  ["..pff....pgg..",
-   "..pff....pgg..",
-   "..p.bbwwrp....",
-   "..pbbbwwrprr..",
-   ".bpbbbwwrprrr.",
-   "bbbbbbwwrrrrrr",
-   "bbbbbbwwrrrrrr",
-   "BbbbbbwwrrrrrR",
-   "dBBbbbwwrrrRRd",
-   "DddBBBWWRRRddD",
-   ".DddddddddddD.",
-   "..SDDddddDDS..",
-   "...SSssssSS...",
-   ".....SssS....."]);
+P("turfwars", "Turf Wars", C.GAME, "Minigames", ["turf wars", "turf", "red", "blue", "minigame", "game"],
+  { "0": "#1f428a", "1": "#2752ac", "2": "#28140e", "3": "#2958b8", "4": "#303138", "5": "#3067d8", "6": "#327c8f", "7": "#332216", "8": "#33343c", "9": "#346ee6", "a": "#368499", "b": "#372518", "c": "#3f4045", "d": "#40424b", "e": "#43444a", "f": "#43a5bf", "g": "#444650", "h": "#452e1e", "i": "#48b0cc", "j": "#493120", "l": "#4b311d", "m": "#50341f", "n": "#54555d", "o": "#595b63", "p": "#5adcff", "q": "#644227", "r": "#6b4629", "s": "#7f1b22", "t": "#871c25", "u": "#8f4343", "v": "#909093", "y": "#a9242e", "z": "#bf5a5a", "A": "#c0c0c4", "B": "#d42d3a", "C": "#e1e1e7", "D": "#e2303e", "E": "#ef7070", "F": "#f0f0f6", "G": "#ffe25a" },
+  ["................................",
+   "................................",
+   ".......GG..GG..GG..GG..GG.......",
+   "......G22GG22GG22GG22GG22G......",
+   ".....G2pp229922CC22BB22EE2G.....",
+   "....G2ippa59955CCDDBBBzEEu2G....",
+   "...GG2iiaa55555CCDDBBBzzuu2GG...",
+   "..G225fia695599CCDDBBDzzuuB22G..",
+   ".G2995ff6699999CCDDBBDzzuuBDD2G.",
+   "G23995jf6b59955CCBBBBDhzu7DDDt2G",
+   "G23995jjbb59955CCBBDDDhh77DBBt2G",
+   "G239955jb999999CCBBDDBBh7BBBBs2G",
+   "G23995555999999CCBBBBBBBBBBDDs2G",
+   "G23999955999999CCDDBBBBBBDDDDt2G",
+   "G23339955995599FFDDDDBBBBDDttt2G",
+   "G2r333155555555FFDDDDDDBBstttl2G",
+   "G2rrr3111559955FFDDBBDDtsstmll2G",
+   ".G2rrrq1113990AFFvyBBsttslmml2G.",
+   "..G2rrqqq13300AAvvyysstmllmm2G..",
+   "..G2rrqqqqr30mrAvmqyslmmllmm2G..",
+   "...G2rqqqqrrmmrrmmqqllmmllm2G...",
+   "....G22qqqlrmqqrmlmqlrmml22G....",
+   ".....GG2oqlnnqqqllmeerme2GG.....",
+   "......G2ooennncqloeeeoee2G......",
+   ".......G2oeoencoeoencoe2G.......",
+   "........G22oeg8oed4nc22G........",
+   ".........GG22g822d422GG.........",
+   "...........GG22GG22GG...........",
+   ".............GG..GG.............",
+   "................................",
+   "................................",
+   "................................"]);
+
 // A floating island with a plot and a small house on it.
-P("buildbattle", "Build Battle", C.GAME, "Minigames", ["build battle", "build", "plot", "house", "minigame", "game"], { g: "#6ab23a", G: "#488228", q: "#eeece2", t: "#dec484", h: "#cea262", H: "#a07846", m: "#c4483a", M: "#8c2e26", c: "#96d6fa", k: "#462c1c", d: "#865834", D: "#603e26", s: "#70727c", S: "#4e505c" },
-  ["......mm......",
-   ".....mmmm.....",
-   "....mmmmmm....",
-   "..gMMMMMMMMg..",
-   ".ggqhhhhhhqgg.",
-   "ggqthchhkhtqgg",
-   "ggqthhhhkhtqgg",
-   "GgqttttttttqgG",
-   "dGGqqqqqqqqGGd",
-   "DddGGGGGGGGddD",
-   ".DddddddddddD.",
-   "..SDDddddDDS..",
-   "...SSssssSS...",
-   ".....SssS....."]);
+P("buildbattle", "Build Battle", C.GAME, "Minigames", ["build battle", "build", "plot", "house", "minigame", "game"],
+  { "0": "#27180f", "1": "#28140e", "2": "#303138", "3": "#33343c", "4": "#3b6420", "5": "#3f2e1c", "6": "#3f4045", "7": "#3f6a22", "8": "#40424b", "9": "#43444a", "a": "#444650", "b": "#4b311d", "c": "#4f852b", "d": "#50341f", "e": "#543d25", "f": "#54555d", "g": "#548e2e", "h": "#594128", "i": "#595b63", "j": "#5a221c", "l": "#63a736", "m": "#644227", "n": "#672a21", "o": "#6ab23a", "p": "#6b4629", "q": "#70a0bc", "r": "#782e25", "s": "#86857f", "t": "#8a392d", "u": "#8e8d87", "v": "#933c30", "y": "#963a2f", "z": "#9a7949", "A": "#ac4738", "B": "#b84c3c", "C": "#bebcb4", "D": "#d0b87c", "E": "#dec484", "F": "#dfddd4", "G": "#eeece2", "H": "#ffe25a" },
+  [".............HH.................",
+   "............H11HH...............",
+   "...........H1BB11HH.............",
+   "..........H1vBBAA11HH...........",
+   "..........H1vvtAABB11HH.........",
+   ".........H1yyvttvBBAA11H........",
+   "........H1ryyyytvvtAAny1H.......",
+   ".......HH1rrryyyyvttnnyj1H......",
+   ".....HH11lerrrryyyytnjjj1HH.....",
+   "...HH11ooleeqrrrryyjjjj5l11HH...",
+   "..H11llooGheqqzrrrjjj055lll11H..",
+   ".H1oollGGGhhzqzzerj50055Glloo1H.",
+   "H1gooFFGGDDhzzzzee550055GGGoo71H",
+   "H1gGGFFDDDDEEzzzee55005EEGGFF71H",
+   "H1CGGFFDDEEEEEEzee550DDEEFFFFs1H",
+   "H1CooFFFFEEEEEEDDe5DDDDFFFFoos1H",
+   "H1gooooFFGGEEEEDDEEDDFFFFoooo71H",
+   "H1gggoollGGFFEEEEEEGGFFlloo7771H",
+   "H1pgggcllllFFFFEEGGGGooll4777b1H",
+   "H1pppgcccllooFFGGGGlloo7447dbb1H",
+   ".H1pppmcccgoo7CGGucll4774bddb1H.",
+   "..H1ppmmmcgg77CCuucc447dbbdd1H..",
+   "..H1ppmmmmpg7dpCudmc4bddbbdd1H..",
+   "...H1pmmmmppddppddmmbbddbbd1H...",
+   "....H11mmmbpdmmpdbdmbpddb11H....",
+   ".....HH1imbffmmmbbd99pd91HH.....",
+   "......H1ii9fff6mbi999i991H......",
+   ".......H1i9i9f6i9i9f6i91H.......",
+   "........H11i9a3i982f611H........",
+   ".........HH11a3118211HH.........",
+   "...........HH11HH11HH...........",
+   ".............HH..HH............."]);
 
 module.exports = { categories, icons };

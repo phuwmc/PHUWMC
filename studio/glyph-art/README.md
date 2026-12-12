@@ -50,15 +50,23 @@ art becomes a 16×16 texture.
 ## Finished pixel art (the minigame icons)
 
 ```js
-P("sumo", "Sumo", C.GAME, "Minigames", ["sumo"], { w: "#f4f2ec", t: "#d6ac68" },
-  ["..............", "...wwwwwwww...", ...14 rows of 14 characters...]);
+P("sumo", "Sumo", C.GAME, "Minigames", ["sumo"], { "0": "#281410", "1": "#ffe25a", ... },
+  ["................................", ...32 rows of 32 characters...]);
 ```
 
-`P` is for art that is already finished: each letter is one exact colour (`#rrggbb`),
-nothing is shaded, and `build.js` only adds the outline, in one colour (`P_OUTLINE`,
-yellow) instead of a shade of the shape. The four minigame icons (`icon_pillars`,
-`icon_sumo`, `icon_turfwars`, `icon_buildbattle`) are drawn this way so they stand out
-from the menu's other icons. A game's icon is set in `minigames.yml` (`games.<id>.icon`).
+`P` is for art that is already finished: the rows are the whole **32x32** texture, each
+letter is one exact colour (`#rrggbb`), and `build.js` adds nothing (no shading, no
+outline). The four minigame icons (`icon_pillars`, `icon_sumo`, `icon_turfwars`,
+`icon_buildbattle`) are made this way: three-dimensional block scenes with a dark and a
+yellow outline, which need more pixels than 16x16 gives. A game's icon is set in
+`minigames.yml` (`games.<id>.icon`).
+
+- They are shown at the same size as every other icon (8 pixels tall in text, one slot in
+  a menu), with twice the detail.
+- In a menu slot they are pixel-exact at GUI scale 2 and 4. In a line of text they are
+  exact at GUI scale 4 only; at smaller scales Minecraft skips pixels, so the fine
+  outline looks rougher there.
+- At most 58 colours per icon (one letter each).
 
 ## Size in game
 

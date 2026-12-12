@@ -5057,8 +5057,8 @@
    "category": "Gameplay",
    "sub": "Minigames",
    "set": "icons",
-   "w": 16,
-   "h": 16,
+   "w": 32,
+   "h": 32,
    "height": 8,
    "ascent": 7
   },
@@ -5068,8 +5068,8 @@
    "category": "Gameplay",
    "sub": "Minigames",
    "set": "icons",
-   "w": 16,
-   "h": 16,
+   "w": 32,
+   "h": 32,
    "height": 8,
    "ascent": 7
   },
@@ -5079,8 +5079,8 @@
    "category": "Gameplay",
    "sub": "Minigames",
    "set": "icons",
-   "w": 16,
-   "h": 16,
+   "w": 32,
+   "h": 32,
    "height": 8,
    "ascent": 7
   },
@@ -5090,8 +5090,8 @@
    "category": "Gameplay",
    "sub": "Minigames",
    "set": "icons",
-   "w": 16,
-   "h": 16,
+   "w": 32,
+   "h": 32,
    "height": 8,
    "ascent": 7
   }
