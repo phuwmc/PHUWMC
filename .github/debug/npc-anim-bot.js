@@ -31,7 +31,7 @@ function rcon(command) {
 
 function join(name) {
   const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline", version: process.env.BOT_VERSION || "1.21.4", hideErrors: false });
-  const rec = { name, tracked: new Map(), types: {}, counts: {}, meta: [], particles: 0, messages: [] };
+  const rec = { name, tracked: new Map(), types: {}, counts: {}, meta: [], particles: 0, messages: [], scales: {} };
   bot.once("login", () => { bot.physicsEnabled = false; });
   bot.on("error", (e) => result.errors.push(name + ": " + e.message));
   bot.on("kicked", (r) => result.errors.push(name + " kicked: " + JSON.stringify(r).slice(0, 300)));
@@ -59,6 +59,7 @@ function join(name) {
         const r = (x) => (typeof x === "number" ? Math.round(x * 1000) / 1000 : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, r(y)])) : x);
         rec.detail.push([Date.now() - rec.detailStart, id, r(v)]);
       }
+      for (const m of data.metadata || []) if (m.key === 12 && m.value && typeof m.value === "object") rec.scales[[m.value.x, m.value.y, m.value.z].map((v) => Math.round(v * 100) / 100).join(",")] = 1;
       rec.meta.push({ keys, hash: crypto.createHash("md5").update(JSON.stringify(data.metadata, (k, v) => (typeof v === "bigint" ? String(v) : v))).digest("hex").slice(0, 8), type: rec.tracked.get(id) });
     }
   });
@@ -144,7 +145,8 @@ function snapshot(label, players) {
     snapshot("levitate then wave 1.5 s later (7.5 s)", players);
     await sleep(4000);
     snapshot("after the overlap (4 s)", players);
-    result.lookerMessages = looker.rec.messages.slice(-12);
+    result.scalesSeen = { Looker: Object.keys(looker.rec.scales), Watcher: Object.keys(watcher.rec.scales) };
+    result.lookerMessages = looker.rec.messages.slice(-6);
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
