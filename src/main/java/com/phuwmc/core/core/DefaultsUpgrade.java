@@ -65,7 +65,9 @@ public final class DefaultsUpgrade {
             // The owner's new rules (11 Dec 2026); a rules list someone has edited is kept.
             new Upgrade("rules-2", List.of("rules.yml")),
             // Each minigame has its own icon (icon_pillars, icon_sumo, icon_turfwars, icon_buildbattle).
-            new Upgrade("minigame-icons", List.of("minigames.yml")));
+            new Upgrade("minigame-icons", List.of("minigames.yml")),
+            // The Sumo logo's letters are green (#44f23a), not red; a sumo.png the owner replaced is kept.
+            new Upgrade("sumo-logo-green", List.of()));
 
     private record Upgrade(String id, List<String> files) {
     }
@@ -95,6 +97,7 @@ public final class DefaultsUpgrade {
             }
             upgradeBinary(plugin, "icons/server-icon.png", "icons/server-icon.png", "upgrades/" + upgrade.id() + "/server-icon.png");
             upgradeBinary(plugin, "resourcepack/logo.png", "pack-extras/logo.png", "upgrades/" + upgrade.id() + "/logo.png");
+            upgradeBinary(plugin, "logos/sumo.png", "logos/sumo.png", "upgrades/" + upgrade.id() + "/sumo.png");
             done.add(upgrade.id());
             changed = true;
         }
