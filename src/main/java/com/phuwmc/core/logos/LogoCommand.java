@@ -19,7 +19,7 @@ public final class LogoCommand extends CoreCommand {
 
     public static final String ADMIN = "phuwmc.logo.admin";
 
-    private static final List<String> SUBCOMMANDS = List.of("list", "place", "move", "nudge", "size", "rotate", "remove", "teleport", "reload", "help");
+    private static final List<String> SUBCOMMANDS = List.of("list", "place", "move", "nudge", "size", "rotate", "flip", "remove", "teleport", "reload", "help");
     private static final List<String> DIRECTIONS = List.of("up", "down", "north", "south", "east", "west");
 
     private final LogosModule logos;
@@ -65,6 +65,12 @@ public final class LogoCommand extends CoreCommand {
                 p.yaw = yaw;
                 logos.changed(p);
                 messages().send(sender, "logo.rotated", name(p), Placeholder.unparsed("direction", HologramModule.describeYaw(yaw)));
+            });
+            case "flip", "turn" -> with(sender, args, 2, "/logo flip <name>", p -> {
+                // Turns it round, so the side players see becomes the front (a 3D logo reads backwards from behind).
+                p.yaw = HologramModule.normalizeYaw(p.yaw + 180f);
+                logos.changed(p);
+                messages().send(sender, "logo.rotated", name(p), Placeholder.unparsed("direction", HologramModule.describeYaw(p.yaw)));
             });
             case "remove", "delete" -> with(sender, args, 2, "/logo remove <name>", p -> {
                 logos.remove(p);

@@ -134,6 +134,7 @@ logo:
     - "<highlight>/logo move <name></highlight> <dark_gray>-</dark_gray> <gray>bring it to where you stand"
     - "<highlight>/logo nudge <name> <up|down|north|south|east|west> [blocks]</highlight> <dark_gray>-</dark_gray> <gray>move it a little"
     - "<highlight>/logo size <name> <blocks wide></highlight>, <highlight>/logo rotate <name> <north|south|east|west|degrees></highlight>"
+    - "<highlight>/logo flip <name></highlight> <dark_gray>-</dark_gray> <gray>turn it round (logos read backwards from behind)"
     - "<highlight>/logo teleport <name></highlight>, <highlight>/logo remove <name></highlight>"
     - "<highlight>/logo reload</highlight> <dark_gray>-</dark_gray> <gray>read new pictures and send players the new pack"
   images: "<gray>Pictures (<white><count></white>): <white><images></white>"
