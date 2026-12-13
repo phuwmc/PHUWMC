@@ -44,8 +44,36 @@ final class Podium implements Listener {
      * @param names       the name above each figure: first, second, third. {@code <player>} is the player
      * @param descriptions the small line under each name
      * @param returnSeconds after this long the players who were brought here go on to the hub (0 = they stay)
+     * @param winEffects  the winners' win effects (cosmetics) play again once they stand in the results area
      */
-    record Settings(boolean enabled, int staySeconds, List<String> names, List<String> descriptions, int returnSeconds) {
+    record Settings(boolean enabled, int staySeconds, List<String> names, List<String> descriptions, int returnSeconds,
+                    boolean winEffects) {
+    }
+
+    /** How long after the players arrive the winners' effects play, in ticks: time for the place to load on their screen. */
+    private static final long CELEBRATE_AFTER = 30;
+
+    /**
+     * The winners' win effects play again in the results area, where they now stand: for each winner
+     * who was brought here, is still around it and hasn't joined another game.
+     */
+    void celebrateLater(List<UUID> winners, Location results) {
+        var cosmetics = plugin.cosmetics();
+        if (!m.settings().results().winEffects() || winners.isEmpty() || results == null || results.getWorld() == null
+                || cosmetics == null || !cosmetics.isEnabled()) {
+            return;
+        }
+        List<UUID> ids = List.copyOf(winners);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            for (UUID id : ids) {
+                org.bukkit.entity.Player p = plugin.getServer().getPlayer(id);
+                if (p == null || m.inAnyGame(id) || !shouldReturn(p.getWorld().equals(results.getWorld()),
+                        p.getWorld().equals(results.getWorld()) ? p.getLocation().distance(results) : Double.MAX_VALUE)) {
+                    continue;
+                }
+                cosmetics.celebrate(p);
+            }
+        }, CELEBRATE_AFTER);
     }
 
     /** How near the results area someone must still be to be taken on to the hub. */

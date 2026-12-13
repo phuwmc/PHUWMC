@@ -78,6 +78,9 @@ results:
   return-seconds: 30
   # How long the figures stay, in seconds. 0 = until the next match of that game ends.
   stay-seconds: 30
+  # true: the winners' win effects (cosmetics.yml) play again here, a moment after everyone
+  # arrives. They also play in the arena the moment the match is won.
+  win-effects: true
   # The name above each figure, for first, second and third. <player> is the player.
   names:
     - "<gold><bold>1st</bold></gold> <white><player>"

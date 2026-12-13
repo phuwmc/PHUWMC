@@ -784,14 +784,19 @@ final class Runtime {
         if (results != null) {
             m.podium().show(match);
         }
-        List<UUID> brought = new ArrayList<>();
+        List<UUID> brought = new ArrayList<>(), winners = new ArrayList<>();
         for (Player p : match.online()) {
             inMatch.remove(p.getUniqueId());
             sendHome(p, results);
             brought.add(p.getUniqueId());
+            if (match.won(p.getUniqueId())) {
+                winners.add(p.getUniqueId());
+            }
         }
         if (results != null) {
             m.podium().returnLater(brought, results);
+            // The winners' win effects play again here, where everyone now is.
+            m.podium().celebrateLater(winners, results);
         }
         inMatch.values().removeIf(x -> x == match);
         for (UUID id : new ArrayList<>(watching.keySet())) {

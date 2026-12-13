@@ -2240,6 +2240,8 @@ kept for good (a `reward_flags` row, like Turf Wars kits); the one a player pick
 - **Win effects** play where the winner stands when a game ends, before the podium (in team games,
   for every winner): Fireworks (free), Lightning 500, Firework show 800, Totem burst 1000, Rainbow
   helix 1500, Dragon roar 2500. Their fireworks hurt nobody and the lightning is only for show.
+  They play again a moment after the players arrive in the game's results area, where the winners
+  now stand (`minigames.yml` → `results.win-effects`, on by default).
 - **Cages** for Pillars of Fortune: Glass (free), Tinted 250, Ice 400, Honey 600, Slime 600,
   Amethyst 900, Gold 1500. Any block can be added. Without the module, `pillars.yml`'s cage is used.
 - Names, icons, prices and descriptions are in `cosmetics.yml`; the first entry of each list is
