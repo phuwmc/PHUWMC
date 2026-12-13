@@ -17,7 +17,8 @@
 # How wide a logo is when /logo place is not given a size, in blocks.
 default-size: 6.0
 
-# How thick logos are, in picture pixels (1 = paper thin, up to 16).
+# How deep logos are pushed out, in picture pixels (1 to 16). Solid pixels become blocks with sides
+# in their own colours (shaded darker by the game); see-through pixels stay holes.
 # Run /logo reload after changing it.
 thickness: 3
 

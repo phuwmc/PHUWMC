@@ -2124,7 +2124,9 @@ in the world.
 | `/logo reload` | Reads `logos.yml` and the folder again |
 
 - A logo reads the right way round from both sides.
-- `logos.yml`: `default-size`, `thickness` (in picture pixels), `full-bright` (on: bright at night),
+- Logos are 3D: the picture is pushed out `thickness` picture pixels deep, with sides in each
+  pixel's own colour (shaded darker by the game) and holes where the picture is see-through.
+- `logos.yml`: `default-size`, `thickness` (in picture pixels, 1 to 16), `full-bright` (on: bright at night),
   `view-range`, and the placed logos themselves.
 - Players who refused the resource pack don't see logos. Permission: `phuwmc.logo.admin` (admins).
 - Module switch: `modules.logos` in config.yml.

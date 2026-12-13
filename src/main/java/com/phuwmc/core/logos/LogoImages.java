@@ -16,9 +16,8 @@ import java.util.regex.Pattern;
  * Turns a logo picture (a PNG from plugins/PHUWMC/logos/) into resource pack files: a texture,
  * a model and an item definition, so an item display can show it in the world.
  *
- * The model is a stack of flat sheets, one image pixel apart, each drawn on both sides. From the
- * front and the back the picture reads the right way round; from the side the sheets look like
- * one solid slab as thick as the "thickness" setting.
+ * The model is the picture pushed out into 3D ("thickness" pixels deep): solid pixels become a
+ * block with sides in their own colours, see-through pixels stay holes.
  */
 public final class LogoImages {
 
@@ -94,27 +93,106 @@ public final class LogoImages {
         return files;
     }
 
+    /** Alpha above which a pixel counts as solid (Minecraft drops pixels below about 10%). */
+    static final int SOLID_ALPHA = 26;
+
+    /**
+     * The model: the picture on a front and a back face, with sides built round every solid pixel
+     * that borders a see-through one (or the edge of the picture), so the logo is a real block of
+     * letters "thickness" pixels deep. Each side face takes its colour from the pixel it belongs to,
+     * and neighbouring edges are merged into one long face, so even big logos stay a few thousand faces.
+     * The sides are shaded by Minecraft (darker underneath and on the sides), the picture is not.
+     */
     static String model(Image image, int thickness) {
-        int sheets = Math.max(1, Math.min(MAX_THICKNESS, thickness));
-        double longest = Math.max(image.width(), image.height());
+        int depth = Math.max(1, Math.min(MAX_THICKNESS, thickness));
+        int w = image.width(), h = image.height();
+        boolean[][] solid = solid(image);
+        double longest = Math.max(w, h);
+        double step = 16.0 / longest; // one image pixel, in model units
         // The longest side fills the model's 16 units; the picture sits in the middle.
-        double mw = 16.0 * image.width() / longest, mh = 16.0 * image.height() / longest;
-        double x0 = 8 - mw / 2, x1 = 8 + mw / 2, y0 = 8 - mh / 2, y1 = 8 + mh / 2;
-        double u1 = 16.0 * image.width() / image.side(), v1 = 16.0 * image.height() / image.side();
-        double step = 16.0 / longest; // one image pixel
-        String uv = "\"uv\":[0,0," + num(u1) + "," + num(v1) + "],\"texture\":\"#0\"";
+        double x0 = 8 - w * step / 2, yTop = 8 + h * step / 2;
+        // Models must stay within -16..32: a tiny picture can't be pushed out further than that.
+        double half = Math.min(24, depth * step / 2);
+        double z0 = 8 - half, z1 = 8 + half;
+        double t = 16.0 / image.side(); // one image pixel, in texture units
+        String tex = ",\"texture\":\"#0\"}";
         StringBuilder sb = new StringBuilder("{\"textures\":{\"0\":\"phuwmc:item/logo/").append(image.name())
                 .append("\",\"particle\":\"phuwmc:item/logo/").append(image.name()).append("\"},\"elements\":[");
-        for (int i = 0; i < sheets; i++) {
-            double z = 8 + (i - (sheets - 1) / 2.0) * step;
-            if (i > 0) {
-                sb.append(',');
+        // Front and back: the whole picture; see-through pixels show nothing.
+        String uv = "{\"uv\":[0,0," + num(w * t) + "," + num(h * t) + "]" + tex;
+        element(sb, x0, yTop - h * step, z0, x0 + w * step, yTop, z1, false, "\"north\":" + uv + ",\"south\":" + uv);
+        // Tops and bottoms of solid runs along each row.
+        for (int y = 0; y < h; y++) {
+            for (int dir = -1; dir <= 1; dir += 2) {
+                int x = 0;
+                while (x < w) {
+                    if (!edge(solid, x, y, 0, dir)) {
+                        x++;
+                        continue;
+                    }
+                    int start = x;
+                    while (x < w && edge(solid, x, y, 0, dir)) {
+                        x++;
+                    }
+                    double fy = dir < 0 ? yTop - y * step : yTop - (y + 1) * step;
+                    String face = "{\"uv\":[" + num(start * t) + "," + num((y + 0.25) * t) + "," + num(x * t) + "," + num((y + 0.75) * t) + "]" + tex;
+                    element(sb, x0 + start * step, fy, z0, x0 + x * step, fy, z1, true, (dir < 0 ? "\"up\":" : "\"down\":") + face);
+                }
             }
-            sb.append("{\"from\":[").append(num(x0)).append(',').append(num(y0)).append(',').append(num(z))
-                    .append("],\"to\":[").append(num(x1)).append(',').append(num(y1)).append(',').append(num(z))
-                    .append("],\"shade\":false,\"faces\":{\"north\":{").append(uv).append("},\"south\":{").append(uv).append("}}}");
+        }
+        // Left and right sides of solid runs down each column.
+        for (int x = 0; x < w; x++) {
+            for (int dir = -1; dir <= 1; dir += 2) {
+                int y = 0;
+                while (y < h) {
+                    if (!edge(solid, x, y, dir, 0)) {
+                        y++;
+                        continue;
+                    }
+                    int start = y;
+                    while (y < h && edge(solid, x, y, dir, 0)) {
+                        y++;
+                    }
+                    double fx = dir < 0 ? x0 + x * step : x0 + (x + 1) * step;
+                    String face = "{\"uv\":[" + num((x + 0.25) * t) + "," + num(start * t) + "," + num((x + 0.75) * t) + "," + num(y * t) + "]" + tex;
+                    element(sb, fx, yTop - y * step, z0, fx, yTop - start * step, z1, true, (dir < 0 ? "\"west\":" : "\"east\":") + face);
+                }
+            }
         }
         return sb.append("]}").toString();
+    }
+
+    /** Whether the solid pixel (x, y) has a see-through neighbour (or the picture's edge) at (x + dx, y + dy). */
+    private static boolean edge(boolean[][] solid, int x, int y, int dx, int dy) {
+        if (!solid[y][x]) {
+            return false;
+        }
+        int nx = x + dx, ny = y + dy;
+        return ny < 0 || ny >= solid.length || nx < 0 || nx >= solid[0].length || !solid[ny][nx];
+    }
+
+    private static boolean[][] solid(Image image) {
+        boolean[][] solid = new boolean[image.height()][image.width()];
+        try {
+            BufferedImage texture = ImageIO.read(new ByteArrayInputStream(image.texture()));
+            for (int y = 0; y < image.height(); y++) {
+                for (int x = 0; x < image.width(); x++) {
+                    solid[y][x] = (texture.getRGB(x, y) >>> 24) >= SOLID_ALPHA;
+                }
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("the logo texture could not be read back", e);
+        }
+        return solid;
+    }
+
+    private static void element(StringBuilder sb, double fx, double fy, double fz, double tx, double ty, double tz, boolean shade, String faces) {
+        if (sb.charAt(sb.length() - 1) != '[') {
+            sb.append(',');
+        }
+        sb.append("{\"from\":[").append(num(fx)).append(',').append(num(fy)).append(',').append(num(fz))
+                .append("],\"to\":[").append(num(tx)).append(',').append(num(ty)).append(',').append(num(tz))
+                .append("],\"shade\":").append(shade).append(",\"faces\":{").append(faces).append("}}");
     }
 
     private static String num(double v) {

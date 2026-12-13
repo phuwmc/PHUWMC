@@ -70,8 +70,18 @@ class LogoImagesTest {
         assertTrue(assertThrows(IOException.class, () -> LogoImages.read("text", "hello".getBytes(StandardCharsets.UTF_8))).getMessage().contains("PNG"));
     }
 
+    private static JsonObject modelOf(LogoImages.Image image, int thickness) {
+        return JsonParser.parseString(LogoImages.model(image, thickness)).getAsJsonObject();
+    }
+
+    private static double[] box(JsonObject element) {
+        JsonArray f = element.getAsJsonArray("from"), t = element.getAsJsonArray("to");
+        return new double[]{f.get(0).getAsDouble(), f.get(1).getAsDouble(), f.get(2).getAsDouble(),
+                t.get(0).getAsDouble(), t.get(1).getAsDouble(), t.get(2).getAsDouble()};
+    }
+
     @Test
-    void theModelIsOneSheetPerPixelOfThicknessDrawnOnBothSides() throws IOException {
+    void theFilesAreATextureAModelAndAnItem() throws IOException {
         LogoImages.Image image = LogoImages.read("wide", png(128, 64));
         Map<String, byte[]> files = LogoImages.files(image, 3);
         assertEquals(3, files.size());
@@ -80,24 +90,53 @@ class LogoImagesTest {
         assertEquals("phuwmc:item/logo/wide", item.getAsJsonObject("model").get("model").getAsString());
         JsonObject model = JsonParser.parseString(new String(files.get("assets/phuwmc/models/item/logo/wide.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         assertEquals("phuwmc:item/logo/wide", model.getAsJsonObject("textures").get("0").getAsString());
-        JsonArray elements = model.getAsJsonArray("elements");
-        assertEquals(3, elements.size());
-        JsonObject middle = elements.get(1).getAsJsonObject();
-        JsonArray from = middle.getAsJsonArray("from"), to = middle.getAsJsonArray("to");
-        assertEquals(0.0, from.get(0).getAsDouble(), 1e-6);
-        assertEquals(16.0, to.get(0).getAsDouble(), 1e-6);
-        assertEquals(4.0, from.get(1).getAsDouble(), 1e-6, "half as tall as wide, in the middle");
-        assertEquals(12.0, to.get(1).getAsDouble(), 1e-6);
-        assertEquals(8.0, from.get(2).getAsDouble(), 1e-6);
-        assertEquals(8.0, to.get(2).getAsDouble(), 1e-6);
-        assertEquals(0.125, elements.get(2).getAsJsonObject().getAsJsonArray("from").get(2).getAsDouble() - 8.0, 1e-6, "sheets are one picture pixel apart");
-        for (String face : new String[]{"north", "south"}) {
-            JsonArray uv = middle.getAsJsonObject("faces").getAsJsonObject(face).getAsJsonArray("uv");
-            assertEquals(16.0, uv.get(2).getAsDouble(), 1e-6, "128 of 128 texture pixels across");
-            assertEquals(8.0, uv.get(3).getAsDouble(), 1e-6, "64 of 128 down");
-        }
-        assertEquals(LogoImages.MAX_THICKNESS, JsonParser.parseString(LogoImages.model(image, 99)).getAsJsonObject().getAsJsonArray("elements").size());
-        assertEquals(1, JsonParser.parseString(LogoImages.model(image, 0)).getAsJsonObject().getAsJsonArray("elements").size());
+    }
+
+    @Test
+    void solidPixelsArePushedOutWithSidesInTheirOwnColours() throws IOException {
+        // 4 x 2 pixels, see-through except a 2-pixel bar at the top middle.
+        BufferedImage picture = new BufferedImage(4, 2, BufferedImage.TYPE_INT_ARGB);
+        picture.setRGB(1, 0, 0xFFFF0000);
+        picture.setRGB(2, 0, 0xFF00FF00);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(picture, "png", out);
+        LogoImages.Image image = LogoImages.read("bar", out.toByteArray());
+        JsonArray elements = modelOf(image, 2).getAsJsonArray("elements");
+        // Front/back, the bar's top, its bottom, its left end and its right end.
+        assertEquals(5, elements.size(), elements.toString());
+        // One picture pixel is 4 model units (4 pixels fill 16); 2 deep is 8 units, in the middle.
+        double[] front = box(elements.get(0).getAsJsonObject());
+        assertEquals(0, front[0], 1e-6);
+        assertEquals(16, front[3], 1e-6);
+        assertEquals(4, front[1], 1e-6, "half as tall as wide, in the middle");
+        assertEquals(12, front[4], 1e-6);
+        assertEquals(4, front[2], 1e-6);
+        assertEquals(12, front[5], 1e-6);
+        JsonObject faces = elements.get(0).getAsJsonObject().getAsJsonObject("faces");
+        assertTrue(faces.has("north") && faces.has("south") && faces.size() == 2);
+        assertEquals(false, elements.get(0).getAsJsonObject().get("shade").getAsBoolean(), "the picture keeps its colours");
+        JsonObject top = elements.get(1).getAsJsonObject();
+        double[] tb = box(top);
+        assertEquals(4, tb[0], 1e-6);
+        assertEquals(12, tb[3], 1e-6, "the two pixels share one top face");
+        assertEquals(12, tb[1], 1e-6);
+        assertEquals(12, tb[4], 1e-6);
+        JsonArray uv = top.getAsJsonObject("faces").getAsJsonObject("up").getAsJsonArray("uv");
+        assertEquals(1, uv.get(0).getAsDouble(), 1e-6, "its colours come from pixels 1 and 2 (texture is 16 wide)");
+        assertEquals(3, uv.get(2).getAsDouble(), 1e-6);
+        assertTrue(uv.get(1).getAsDouble() > 0 && uv.get(3).getAsDouble() < 1, "inside row 0");
+        assertTrue(top.get("shade").getAsBoolean(), "the sides are shaded darker by the game");
+        assertTrue(elements.get(2).getAsJsonObject().getAsJsonObject("faces").has("down"));
+        assertTrue(elements.get(3).getAsJsonObject().getAsJsonObject("faces").has("west"));
+        assertEquals(4, box(elements.get(3).getAsJsonObject())[0], 1e-6);
+        assertTrue(elements.get(4).getAsJsonObject().getAsJsonObject("faces").has("east"));
+        assertEquals(12, box(elements.get(4).getAsJsonObject())[0], 1e-6);
+        // Thickness is clamped to 1..16 pixels.
+        assertEquals(24, 8 - box(modelOf(image, 99).getAsJsonArray("elements").get(0).getAsJsonObject())[2], 1e-6,
+                "16 pixels of 4 units would be 32 each way; models stop at -16..32");
+        LogoImages.Image wide = LogoImages.read("wide", png(128, 64));
+        assertEquals(LogoImages.MAX_THICKNESS * 0.125 / 2, 8 - box(modelOf(wide, 99).getAsJsonArray("elements").get(0).getAsJsonObject())[2], 1e-6);
+        assertEquals(2, 8 - box(modelOf(image, 0).getAsJsonArray("elements").get(0).getAsJsonObject())[2], 1e-6);
     }
 
     @Test
