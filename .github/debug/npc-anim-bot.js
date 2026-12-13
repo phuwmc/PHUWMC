@@ -116,35 +116,42 @@ function snapshot(label, players) {
     snapshot("2 Looker looks: greeting (first 4 s; wave is 2.1 s)", players);
     await sleep(6000);
     snapshot("3 still looking, after the greeting (6 s)", players);
-    // Every greeting in turn, through /npcanim play (Looker keeps looking at the NPC), then 4 quiet seconds.
-    const LEN = { scout: 5.6, slash: 2.2, salute: 2.3, aha: 1.7, explode: 2.6, rebuild: 3.9, levitate: 4.4, leaves: 4.6, wave: 2.1, nod: 1.7, point: 2.3, celebrate: 3.1, jump: 1.5, flip: 1.9 };
-    for (const [name, len] of Object.entries(LEN)) {
-      looker.bot.chat("/npcanim play " + name);
-      await sleep(len * 1000 + 600);
-      snapshot("play " + name + " (" + len + " s)", players);
-      await sleep(4000);
-      snapshot("after " + name + " (4 s)", players);
-    }
-    // Exact values for one greeting: every display packet both players get, from 1 s before to 2 s after.
-    for (const p of players) { p.rec.detail = []; p.rec.detailStart = Date.now(); }
-    await sleep(1000);
-    looker.bot.chat("/npcanim play wave");
-    await sleep(4200);
-    for (const p of players) {
-      const d = p.rec.detail; p.rec.detail = null;
-      const byId = {}; for (const x of d) (byId[x[1]] = byId[x[1]] || []).push(x);
-      const ids = Object.keys(byId).sort((a, b) => byId[b].length - byId[a].length);
-      const k8 = {}, k9 = {}; let bad = 0;
-      for (const x of d) { if (8 in x[2]) k8[x[2][8]] = (k8[x[2][8]] || 0) + 1; if (9 in x[2]) k9[x[2][9]] = (k9[x[2][9]] || 0) + 1; if (/NaN|Infinity|null/.test(JSON.stringify(x[2]))) bad++; }
-      result.detail = result.detail || {};
-      result.detail[p.rec.name] = { packets: d.length, entities: ids.length, perEntity: ids.map((i) => i + ":" + byId[i].length).join(" "), interpolationDelay: k8, interpolationDuration: k9, badValues: bad,
-        busiest: (byId[ids[0]] || []).slice(0, 400).map((x) => x[0] + " " + JSON.stringify(x[2])) };
-    }
-    // The same greeting twice in a row, the second while the first is still playing.
-    looker.bot.chat("/npcanim play levitate"); await sleep(1500); looker.bot.chat("/npcanim play wave"); await sleep(6000);
-    snapshot("levitate then wave 1.5 s later (7.5 s)", players);
-    await sleep(4000);
-    snapshot("after the overlap (4 s)", players);
+    // How smooth is it? For each display entity: the time until its next update, against the movement
+    // duration it was given. Holding still between updates (gap longer than the duration) is the stutter.
+    const measure = async (label, anim, ms, debug) => {
+      await rcon("npcanim debug " + (debug || "off"));
+      await sleep(3000);
+      for (const p of players) { p.rec.detail = []; p.rec.detailStart = Date.now(); }
+      if (anim) looker.bot.chat("/npcanim play " + anim);
+      await sleep(ms);
+      const out = { label };
+      for (const p of players) {
+        const d = p.rec.detail; p.rec.detail = null;
+        const byId = {}; for (const x of d) (byId[x[1]] = byId[x[1]] || []).push(x);
+        let hold = 0, moving = 0, gaps = {}, durs = {}, first = 1e9, last = 0;
+        for (const list of Object.values(byId)) {
+          for (let i = 0; i + 1 < list.length; i++) {
+            const gap = Math.round((list[i + 1][0] - list[i][0]) / 50), dur = list[i][2][9] === undefined ? 1 : list[i][2][9];
+            gaps[gap] = (gaps[gap] || 0) + 1; durs[dur] = (durs[dur] || 0) + 1;
+            if (gap <= 12) { hold += Math.max(0, gap - dur); moving += Math.min(gap, dur); }
+          }
+          if (list.length) { first = Math.min(first, list[0][0]); last = Math.max(last, list[list.length - 1][0]); }
+        }
+        out[p.rec.name] = { packets: d.length, holdTicks: hold, movingTicks: moving, holdShare: Math.round(100 * hold / Math.max(1, hold + moving)) + "%", gapTicks: gaps, durations: durs };
+      }
+      result.smooth.push(out);
+      fs.writeFileSync(OUT, JSON.stringify(result, null, 1));
+    };
+    result.smooth = [];
+    await measure("idle only", null, 5000, "off");
+    await measure("wave, for Looker only (as shipped)", "wave", 4500, "off");
+    await measure("wave, for everyone", "wave", 4500, "global");
+    await measure("wave, for Looker only, no blend", "wave", 4500, "noblend");
+    await measure("celebrate, for Looker only (as shipped)", "celebrate", 5500, "off");
+    await measure("celebrate, for everyone", "celebrate", 5500, "global");
+    await measure("levitate, for Looker only (as shipped)", "levitate", 6500, "off");
+    await measure("levitate, for everyone", "levitate", 6500, "global");
+    await rcon("npcanim debug off");
     result.scalesSeen = { Looker: Object.keys(looker.rec.scales), Watcher: Object.keys(watcher.rec.scales) };
     result.lookerMessages = looker.rec.messages.slice(-6);
   } catch (e) {

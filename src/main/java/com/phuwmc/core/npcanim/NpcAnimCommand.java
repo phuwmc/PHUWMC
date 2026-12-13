@@ -38,6 +38,11 @@ public final class NpcAnimCommand extends CoreCommand {
                             Placeholder.unparsed("greetings", String.join(", ", module.info().names(false))));
                 }
             }
+            case "debug" -> {
+                NpcAnimator.DEBUG_GLOBAL = args.length > 1 && args[1].contains("global");
+                NpcAnimator.DEBUG_NO_BLEND = args.length > 1 && args[1].contains("noblend");
+                sender.sendMessage("npcanim debug: global=" + NpcAnimator.DEBUG_GLOBAL + " noblend=" + NpcAnimator.DEBUG_NO_BLEND);
+            }
             case "play" -> {
                 Player player = requirePlayer(sender);
                 if (player == null) {

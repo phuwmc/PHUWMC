@@ -604,6 +604,8 @@ final class NpcAnimator implements Listener {
         return out;
     }
 
+    static volatile boolean DEBUG_GLOBAL, DEBUG_NO_BLEND;
+
     private boolean play(Player p, Animated a, String name, Double speed, boolean force) {
         NpcAnimInfo.Anim anim = info.get(name);
         if (a == null || a.tracker == null || a.tracker.isClosed() || anim == null) {
@@ -622,8 +624,12 @@ final class NpcAnimator implements Listener {
             return false;
         }
         double s = settings.speedFor(anim.name(), a.conf, speed);
-        boolean ok = a.tracker.animate(anim.name(), AnimationModifier.builder().player(pp).type(AnimationIterator.Type.PLAY_ONCE)
-                .speed((float) s).start(blendTicks()).end(blendTicks()).build());
+        AnimationModifier.Builder b = AnimationModifier.builder().type(AnimationIterator.Type.PLAY_ONCE)
+                .speed((float) s).start(DEBUG_NO_BLEND ? 0 : blendTicks()).end(DEBUG_NO_BLEND ? 0 : blendTicks());
+        if (!DEBUG_GLOBAL) {
+            b = b.player(pp);
+        }
+        boolean ok = a.tracker.animate(anim.name(), b.build());
         if (ok) {
             playing.removeIf(x -> x.player().equals(id) && x.npc() == a);
             playing.add(new Playing(id, a, anim, s, tick, new double[]{-1}));
