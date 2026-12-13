@@ -93,6 +93,10 @@ function snapshot(label, players) {
     await sleep(1500);
     looker.bot.chat("/npc create greeter");
     await sleep(2500);
+    if (process.env.LIVE_LIKE) {
+      for (const c of ["/npc scale greeter 1.5", "/npc turn_to_player greeter true", "/npc show_in_tab greeter false", "/npc collidable greeter false"]) { looker.bot.chat(c); await sleep(700); }
+      result.setupMessages = looker.rec.messages.slice(-8);
+    }
     result.rcon.npcList = await rcon("npc list");
     // Away from the NPC (5.5 blocks: outside the 3-block reach), looking away from it.
     await rcon(`tp Looker ${NPC.x} ${NPC.y} 6.0 0 0`);

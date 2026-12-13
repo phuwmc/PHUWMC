@@ -9,7 +9,7 @@ cp build/libs/phuwmc-core-*.jar "$SERVER/plugins/"
 cd "$SERVER"
 URL=$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/latest | jq -r '.downloads."server:default".url')
 echo "Paper build: $URL"; curl -fsSL -o paper.jar "$URL"
-for entry in Oliver/FancyNpcs:fancynpcs ViaVersion/ViaVersion:viaversion ViaVersion/ViaBackwards:viabackwards; do
+for entry in Oliver/FancyNpcs:fancynpcs ${EXTRA_PLUGINS:-} ViaVersion/ViaVersion:viaversion ViaVersion/ViaBackwards:viabackwards; do
   proj=${entry%%:*}; mr=${entry#*:}
   V=$(curl -fsSL "https://hangar.papermc.io/api/v1/projects/$proj/latestrelease" || true)
   echo "$proj $V"

@@ -29,4 +29,6 @@ jobs:
       - name: Animated NPC seen by bots
         env:
           BM_VERSION: ${{ matrix.bm }}
+          LIVE_LIKE: '1'
+          EXTRA_PLUGINS: 'Oliver/FancyNpcsModel:fancynpcsmodel'
         run: bash .github/debug/npc-anim-test.sh
