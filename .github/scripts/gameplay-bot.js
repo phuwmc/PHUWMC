@@ -165,6 +165,9 @@ async function phaseA() {
   // ---- Multiplayer sleep: 1 of 3 players (25% rounds up to 1) skips the night and the rain ----
   await rc("sleep", "setblock 0 -60 0 minecraft:red_bed[facing=south,part=foot]");
   await rc("sleep", "setblock 0 -60 1 minecraft:red_bed[facing=south,part=head]");
+  // PHUWMC keeps the weather and time as an admin set them: give Minecraft its own back for this test.
+  await rc("weathertime", "setweather cycle");
+  await rc("weathertime", "settime cycle");
   await rc("sleep", "weather rain");
   await rc("sleep", "time set 13000");
   await sleep(1500);
