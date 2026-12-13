@@ -196,14 +196,12 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
     s.arrows = await rcon("clear Tom minecraft:arrow 0");
     // A kill takes a line: Red now has 5, Blue 3, and the line at x 404 turns red. Blue is back at its spawn, healthy.
     await rcon("tp Tom 405.5 65 0.5");
-    // The first kill is a real arrow: Tia (at her spawn, 8 blocks west of Tom) faces east and shoots a full draw.
-    await rcon("tp Tia 397.5 65 0.5 -90 0");
-    await sleep(600);
-    tia.setQuickBarSlot(0);
-    await sleep(300);
-    tia.activateItem();
-    await sleep(1400);
-    tia.deactivateItem();
+    // The first kill is a real arrow of Tia's (her offline-mode UUID as the arrow's owner), flying east from
+    // her spawn at Tom, 8 blocks away. The server fires it, so the test doesn't depend on a bot's aim.
+    const h = require("crypto").createHash("md5").update("OfflinePlayer:Tia").digest();
+    h[6] = (h[6] & 0x0f) | 0x30; h[8] = (h[8] & 0x3f) | 0x80;
+    const owner = [0, 4, 8, 12].map((i) => h.readInt32BE(i)).join(",");
+    s.arrow = plain(await rcon(W + `summon minecraft:arrow 398.4 66.3 0.5 {Owner:[I;${owner}],Motion:[3.0d,0.0d,0.0d],pickup:0b}`));
     s.bowKill = await waitChat("Tom", /Tia shot Tom from \d+ blocks/, 4000);
     s.bowLine = (result.chat.Tom.find((m) => /Tia shot Tom from \d+ blocks/.test(m)) || "").slice(0, 120);
     s.longShot = await waitChat("Tom", /Long shot! Tia's arrow flew \d+ blocks/, 1500);
