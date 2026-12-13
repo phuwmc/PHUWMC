@@ -3,7 +3,7 @@
 # ==============================================================
 # Apply changes with /minigames reload. No restart needed.
 #
-# Build Battle: 2 to 18 players, each on their own plot. Everyone votes for a theme, builds it
+# Build Battle: 2 to 16 players, each on their own plot. Everyone votes for a theme, builds it
 # in Creative mode, then visits every plot in turn and rates it. The best average rating wins.
 # Nothing made or taken in Creative leaves the game: what a player had before is given back,
 # and during a game nobody can drop items or open chests.
@@ -12,7 +12,7 @@
 #   /minigames createarena buildbattle <name>
 #   /minigames setarena <name> 1 and 2     two opposite corners of a box around ALL the plots,
 #                                           with room above them for the builds
-#   /minigames setpoint <name> plot <n>    stand in the MIDDLE of plot n, on its floor (2 to 18
+#   /minigames setpoint <name> plot <n>    stand in the MIDDLE of plot n, on its floor (2 to 16
 #                                           of them; the arena holds as many players as it has
 #                                           plots). Players build from the height you stand at
 #                                           upwards; the floor under your feet can't be broken.

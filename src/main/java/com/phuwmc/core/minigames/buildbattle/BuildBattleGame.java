@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Build Battle: 2 to 18 players, each on their own plot. Everyone votes for a theme, builds it
+ * Build Battle: 2 to 16 players, each on their own plot. Everyone votes for a theme, builds it
  * in Creative mode, then visits every plot and rates it; the best score wins. Settings are in
  * buildbattle.yml.
  */
@@ -107,7 +107,7 @@ public final class BuildBattleGame implements GameType {
 
     @Override
     public int maxPlayers() {
-        return 18;
+        return 16;
     }
 
     @Override
