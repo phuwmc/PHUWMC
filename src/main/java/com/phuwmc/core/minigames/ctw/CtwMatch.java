@@ -509,7 +509,25 @@ public final class CtwMatch extends Match {
         return true;
     }
 
-    /** Breaking a wool at its base is how the other team takes it; monument slots can't be broken at all. */
+    /** A punch or a right-click on the other team's wool at its base takes it at once: there is no need to break it. */
+    @Override
+    public boolean clicked(Player p, Block block, boolean left) {
+        Team home = homeOf(block);
+        if (home == null || block.getType() != woolOf(home)) {
+            return false;
+        }
+        if (team(p.getUniqueId()) == home) {
+            if (!left) {
+                return false; // defenders can still build against their own wool
+            }
+            p.sendActionBar(Text.parse("<red>That's your own wool. Defend it!"));
+        } else if (rules.wool(home).state() == State.BASE) {
+            take(p, home);
+        }
+        return true;
+    }
+
+    /** Breaking a wool at its base also takes it (if a click didn't already); monument slots can't be broken at all. */
     @Override
     public boolean breaking(Player p, Block block) {
         Team home = homeOf(block);

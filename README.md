@@ -2208,7 +2208,7 @@ Lives, faster capture, back to your turf, teams (14 Dec):
 ## 55a. Capture the Wool (`ctw.yml`)
 
 Red against Blue, 2 to 20 players, on floating islands (`/join ctw`). Each team's wool sits at its
-base. A player breaks the **other** team's wool to take it, carries it home and places it in a free
+base. A player punches (or right-clicks) the **other** team's wool to take it, carries it home and places it in a free
 slot of their own team's monument: a capture. The wool is then back at the other base and can be
 taken again. The first team with 3 captures wins (`captures-to-win`); after `max-seconds` (20
 minutes) the team with more captures wins, equal is a draw.

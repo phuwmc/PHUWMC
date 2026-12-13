@@ -237,7 +237,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::Capture the Wool: a whole match (ctw-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 250 node "$ROOT/.github/scripts/ctw-bot.js" "$SERVER/ctw-bot.json" "$SERVER" || echo "ctw bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/ctw-bot.js" "$SERVER/ctw-bot.json" "$SERVER" || echo "ctw bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -894,7 +894,7 @@ check(ck.count("Found 1 ") >= 3 and "Found 64" in ck and "Found 32" in ck,
       "ctw: the kit is an iron sword, a bow, 64 arrows, 32 steak and leather armour: " + ck[:300])
 check(tp(cs.get("ownWool")) and cs.get("ownTaken") is False, "ctw: a player can't take their own team's wool")
 check(cs.get("taken") is True and tp(cs.get("baseEmpty")) and "Found 1 " in (cs.get("carrying") or ""),
-      "ctw: breaking the other team's wool takes it: it leaves the base and is in the player's hotbar: " + str(cs.get("carrying"))[:80])
+      "ctw: punching the other team's wool takes it: it leaves the base and is in the player's hotbar: " + str(cs.get("carrying"))[:80])
 ca = cs.get("afterDeath") or {"x": 0}
 check(cs.get("dropped") is True and cs.get("killed") is True and abs(ca.get("x", 0) - 598.5) < 1.5 and "Found 1 " in (cs.get("swordAfterDeath") or "")
       and "Found" not in (cs.get("woolAfterDeath") or "Found") and "passed" in (cs.get("lying") or ""),

@@ -396,6 +396,15 @@ public abstract class Match {
     }
 
     /**
+     * A living player clicked a block in the running match (left = a punch, the start of digging;
+     * otherwise a right-click). True = the game dealt with it, and nothing else happens (no digging,
+     * no placing against it).
+     */
+    public boolean clicked(Player p, org.bukkit.block.Block block, boolean left) {
+        return false;
+    }
+
+    /**
      * A living player is about to break this block, and {@link #mayBuild} allows it. False = the block
      * stays (the game may have done something else with it, like handing over a flag).
      */

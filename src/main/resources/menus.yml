@@ -502,7 +502,7 @@ menus:
         name: "%minigame_ctw_name%"
         lore:
           - "<gray>Red against Blue on floating islands."
-          - "<gray>Break the other team's wool, carry it"
+          - "<gray>Punch the other team's wool, carry it"
           - "<gray>home and place it in your monument."
           - "<gray>Three captures win."
       solo:

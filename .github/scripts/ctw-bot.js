@@ -137,11 +137,20 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
 // Breaking and placing as a real client does it: the bot's own world model isn't used (it never walks),
 // so the packets are written directly. The server checks reach and timing itself.
 let seq = 100;
+// Digs until the block breaks. The bot never sends movement, so the server has it "in the air", where
+// digging is five times slower: dirt takes about 4 seconds, so wait 7.
 async function dig(bot, x, y, z) {
   bot._client.write("block_dig", { status: 0, location: { x, y, z }, face: 1, sequence: ++seq });
-  await sleep(2000);
+  await sleep(7000);
   bot._client.write("block_dig", { status: 2, location: { x, y, z }, face: 1, sequence: ++seq });
   await sleep(700);
+}
+// One punch: the start of digging, called off at once.
+async function punch(bot, x, y, z) {
+  bot._client.write("block_dig", { status: 0, location: { x, y, z }, face: 1, sequence: ++seq });
+  await sleep(400);
+  bot._client.write("block_dig", { status: 1, location: { x, y, z }, face: 1, sequence: ++seq });
+  await sleep(300);
 }
 // Right-click the top of the block at x y z with what is in the hand: places a block above it.
 async function placeOn(bot, x, y, z) {
@@ -198,7 +207,7 @@ async function placeOn(bot, x, y, z) {
     // A team can't take its own wool: Kai (Red) tries to break Red's.
     await rcon("tp Kai 603.5 65 0.5");
     await sleep(700);
-    await dig(kai, 602, 65, 0);
+    await punch(kai, 602, 65, 0);
     s.ownWool = await rcon(IF + "602 65 0 minecraft:red_wool");
     s.ownTaken = result.chat.Kai.some((m) => /has taken the Red wool/.test(m));
 
@@ -207,7 +216,7 @@ async function placeOn(bot, x, y, z) {
       const before = result.chat.Kai.filter((m) => /Kai has taken the Blue wool/.test(m)).length;
       await rcon("tp Kai 617.5 65 0.5");
       await sleep(700);
-      await dig(kai, 618, 65, 0);
+      await punch(kai, 618, 65, 0);
       const until = Date.now() + 4000;
       while (Date.now() < until && result.chat.Kai.filter((m) => /Kai has taken the Blue wool/.test(m)).length <= before) await sleep(200);
       return result.chat.Kai.filter((m) => /Kai has taken the Blue wool/.test(m)).length > before;
@@ -298,4 +307,4 @@ async function placeOn(bot, x, y, z) {
   }
   finish(bots);
 })();
-setTimeout(() => { result.errors.push("timed out"); finish([]); }, 230000);
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 280000);

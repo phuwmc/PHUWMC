@@ -1007,7 +1007,7 @@ minigames:
   # Capture the Wool (ctw.yml). <team> and <other> are team names in their colours.
   ctw:
     starting: "<gray>Arena <white><arena></white>, <white><players></white> players. The match starts in <white><seconds></white> seconds."
-    your-team: "<gray>You're on the <team> <gray>team. Break the <other> <gray>wool, carry it home and place it in your monument. <white><target></white> captures win."
+    your-team: "<gray>You're on the <team> <gray>team. Punch the <other> <gray>wool to take it, carry it home and place it in your monument. <white><target></white> captures win."
     started: "<green><bold>GO!</bold></green> <gray>First to <white><target></white> captures wins. You can build and dig anywhere in the arena."
     # <player> took <team>'s wool (from its base or from where it lay).
     taken: "<gold>⚑</gold> <player> <gray>has taken the <team> <gray>wool!"
