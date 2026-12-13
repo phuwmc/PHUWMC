@@ -157,6 +157,11 @@ class MenusYamlTest {
         // The report list is /report.
         assertFalse(seen.contains("report"), "/menu has no way into the report list");
         seen.add("report");
+        // A game's arena list is only for admins: /join <game> opens it when they may pick the arena.
+        menus.getKeys(false).stream().filter(k -> k.startsWith("arenas-")).forEach(k -> {
+            assertFalse(seen.contains(k), "/menu has no way into the arena lists (players don't pick maps)");
+            seen.add(k);
+        });
         assertEquals(menus.getKeys(false), seen, "a menu nobody can open from /menu");
     }
 }
