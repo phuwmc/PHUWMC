@@ -580,6 +580,7 @@ check "grep -q 'Only players can use this command' '$OUT'" "/setspawn refuses th
 check "grep -q 'Respect Everyone' '$OUT'" "/rules works"
 check "grep -q '\[Launch pads\] light_weighted_pressure_plate launches players (forward 2.0, up 1.0, trail cloud)' '$LOG'" "launch pads: the module is on and launchpads.yml loads with no warnings"
 check "! grep -q 'launchpads.yml.*\(not a\|needs extra\)' '$LOG'" "launch pads: no warnings from launchpads.yml"
+check "grep -q '\[Arrows\] Arrows fly 1.40x as fast (Power V 2.50x), thrown things 1.30x, in minigames.' '$LOG'" "arrows: bow shots and thrown things in minigames fly faster (arrows.yml)"
 check "grep -q '\[Weather and time\] Weather: clear, time: 6000.' '$LOG'" "weather and time: kept clear at noon by default (weather-time.yml)"
 check "grep -q '\[Cosmetics\] 6 win effects, 9 kill effects, 7 cages.' '$LOG' && ! grep -q 'cosmetics.yml:' '$LOG'" "cosmetics: the module is on and cosmetics.yml loads with no warnings"
 check "grep -q '\[Logos\] 3 pictures in logos/, 0 placed' '$LOG' && [ -f plugins/PHUWMC/logos/sumo.png ] && [ -f plugins/PHUWMC/logos/pillars.png ] && [ -f plugins/PHUWMC/logos/buildbattle.png ]" "logos: the three starter pictures are copied into logos/ and read"

@@ -221,6 +221,15 @@ public final class MinigamesModule extends Module implements Listener {
         return folder;
     }
 
+    /** The game a player is playing right now (in a match, still in it), or null. For other modules. */
+    public String gameOf(java.util.UUID player) {
+        if (!isEnabled() || runtime == null) {
+            return null;
+        }
+        com.phuwmc.core.minigames.framework.Match match = runtime.matchOf(player);
+        return match == null || !match.alive().contains(player) ? null : match.game().id();
+    }
+
     Runtime runtime() {
         return runtime;
     }

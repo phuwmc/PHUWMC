@@ -171,6 +171,7 @@ public final class PHUWMCCore extends JavaPlugin {
         npcAnimations = add(new com.phuwmc.core.npcanim.NpcAnimationsModule(this));
         cosmetics = add(new com.phuwmc.core.cosmetics.CosmeticsModule(this));
         weatherTime = add(new com.phuwmc.core.weather.WeatherTimeModule(this));
+        add(new com.phuwmc.core.arrows.ArrowsModule(this));
 
         registerCommands();
 

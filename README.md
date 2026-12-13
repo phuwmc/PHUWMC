@@ -2263,3 +2263,14 @@ Also: **kill effects** (cosmetics: none, blood, hearts, flames, souls, confetti,
 ender) play where the player you knocked out was, in every minigame; the equipped cosmetic shines
 in the menu. **`/join` joins a game, not a map**: players are put in the best arena (admins and the
 console can still name one), and the game pages no longer have "Choose an arena".
+
+## 60. Faster projectiles (`arrows.yml`)
+
+Like the ASAP plugin: in minigames, every bow shot flies 1.4 times as fast, and each Power level
+adds 0.2 more (Power I 1.68x, Power III 2.24x, Power V up to the 2.5x cap), so arrows reach further,
+drop less and are easier to aim. Snowballs, eggs, thrown tridents and wind charges fly 1.3 times as
+fast. `keep-damage: true` keeps the damage what it would be at normal speed (Minecraft would
+otherwise make faster arrows hit harder); `damage-per-power-level` adds extra damage on purpose.
+`where: everywhere` uses it on the whole server; `skip-games` leaves chosen games alone;
+`ender-pearls` and `crossbows` are off by default. Extra arrows a game adds to a shot (Turf Wars'
+Shredder) are sped up the same way. Module switch: `modules.arrows`.

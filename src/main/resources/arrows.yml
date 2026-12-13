@@ -1,0 +1,41 @@
+# Faster projectiles (like the ASAP plugin): arrows fly faster than normal, more so with each
+# level of Power on the bow, so they go further, drop less and are easier to hit with at range.
+# Thrown things (snowballs, eggs, tridents, wind charges) can be faster too.
+# Apply changes with /phuwmc reload arrows.
+
+enabled: true
+
+# Where it works:
+#   minigames   only for players in a minigame match (every game, unless listed under skip-games)
+#   everywhere  every player's bow shots, on the whole server
+where: minigames
+
+# Games it leaves alone (when where: minigames), e.g. [turfwars]
+skip-games: []
+
+# How much faster each Power level makes arrows: 0.2 = Power I 1.2x, Power III 1.6x, Power V 2x.
+speed-per-power-level: 0.2
+
+# Every bow shot is this much faster, before Power (1.0 = normal speed). 1.4 with 0.2 a level:
+# no Power 1.4x, Power I 1.68x, Power III 2.24x, Power V capped at max-speed.
+base-speed: 1.4
+
+# The fastest an arrow may go, as a multiple of a normal arrow. Very fast arrows can pass
+# through targets between two ticks, so keep this at 3 or below.
+max-speed: 2.5
+
+# Minecraft makes faster arrows hit harder. true = arrows still do the damage they would at
+# normal speed (Power's own damage bonus included); false = the extra speed adds damage too.
+keep-damage: true
+
+# Extra damage per Power level on top of that, as a fraction: 0.1 = Power V does 50% more.
+# 0 = only Power's own (vanilla) damage bonus.
+damage-per-power-level: 0.0
+
+# Snowballs, eggs, thrown tridents and wind charges: how much faster they fly (1.0 = normal).
+thrown-speed: 1.3
+# Ender pearls too (they'd go further, which changes how far players can travel).
+ender-pearls: false
+
+# Crossbows too (they can't have Power, so only base-speed applies to them).
+crossbows: false
