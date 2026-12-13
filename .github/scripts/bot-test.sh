@@ -832,6 +832,15 @@ check(ts.get("win") is True and tp(ts.get("lastLine")), "turf wars: taking every
 check(all(tp(v) for v in (ts.get("floorBack") or [None])) and "Turf (turfwars, pofarena) ready" in (ts.get("arenasEnd") or "")
       and "1. Tia - 1" in (ts.get("stats") or "") and "Tia - 4" in (ts.get("kills") or ""),
       "turf wars: the floor is stone again afterwards, the arena is free, and wins and kills are counted: " + (ts.get("stats") or "")[:160] + " / " + (ts.get("kills") or "")[:160])
+check(ts.get("killCoins") is True, "turf wars: the killer is told what the kill is worth")
+check(ts.get("streak") is True and ts.get("streakCount") == 1 and "Tia - 4" in (ts.get("topStreak") or ""),
+      "turf wars: three kills in a row (the streak set for this test) are announced once with the XP bonus, and the best killstreak is kept: "
+      + str(ts.get("streak")) + " " + str(ts.get("streakCount")) + " / " + (ts.get("topStreak") or "")[:160])
+import re as _re
+_hit = _re.search(r"Tia - (\d+)", ts.get("topHit") or "")
+check(ts.get("bowKill") is True and ts.get("longShot") is True and _hit is not None and 6 <= int(_hit.group(1)) <= 10,
+      "turf wars: an arrow kill says how far it flew (8 blocks here), a long one is called out, and the longest bow hit is kept: "
+      + str(ts.get("bowLine")) + " / long shot " + str(ts.get("longShot")) + " / " + (ts.get("topHit") or "")[:160])
 try:
     import sqlite3
     tdb = sqlite3.connect("plugins/PHUWMC/data/phuwmc.db")

@@ -807,6 +807,36 @@ menus:
         material: BARRIER
         name: "<gray>Nobody yet"
 
+  turfwars-top-hit:
+    title: "Turf Wars: longest bow hit"
+    glyph: icon_leaderboard
+    rows: 4
+    module: minigames
+    content:
+      type: minigame-top-longest-hit-turfwars
+      slots: ["11-15", "20-24"]
+      item:
+        name: "<accent>#<place></accent> <white><name>"
+        lore: ["<gray>Longest bow hit <white><value></white> blocks"]
+      empty:
+        material: BARRIER
+        name: "<gray>Nobody yet"
+
+  turfwars-top-streak:
+    title: "Turf Wars: best killstreak"
+    glyph: icon_leaderboard
+    rows: 4
+    module: minigames
+    content:
+      type: minigame-top-killstreak-turfwars
+      slots: ["11-15", "20-24"]
+      item:
+        name: "<accent>#<place></accent> <white><name>"
+        lore: ["<gray>Best killstreak <white><value></white> kills in a row"]
+      empty:
+        material: BARRIER
+        name: "<gray>Nobody yet"
+
   # Staff: /spectate opens this list of the matches being played (it is also in /mod). Clicking
   # one watches it unseen (vanished, flying); /leave stops.
   # Tags: <arena> <game> <state> <alive> <players> <time> <names>.
@@ -1096,6 +1126,38 @@ menus:
         material: CLOCK
         name: "<primary><bold>Time played"
         lore: ["<white>%minigame_turfwars_time%"]
+      killstreak:
+        slot: 19
+        icon: icon_challenge
+        material: BLAZE_ROD
+        name: "<primary><bold>Best killstreak"
+        lore: ["<white>%minigame_turfwars_best_killstreak%<gray> kills in a row, in one match"]
+      longhit:
+        slot: 20
+        icon: icon_sword
+        material: BOW
+        name: "<primary><bold>Longest bow hit"
+        lore: ["<white>%minigame_turfwars_longest_hit%<gray> blocks"]
+      killcoins:
+        slot: 21
+        icon: icon_coin_gold
+        material: GOLD_NUGGET
+        name: "<primary><bold>Coins from kills"
+        lore: ["<white>%minigame_turfwars_kill_coins%"]
+      tophit:
+        slot: 23
+        icon: icon_leaderboard
+        material: SPECTRAL_ARROW
+        name: "<primary><bold>Longest bow hits"
+        lore: ["<gray>Record <white>%minigame_turfwars_top_longest-hit%", "", "<highlight>» Click: the leaderboard"]
+        click: ["menu turfwars-top-hit"]
+      topstreak:
+        slot: 24
+        icon: icon_leaderboard
+        material: BLAZE_POWDER
+        name: "<primary><bold>Best killstreaks"
+        lore: ["<gray>Record <white>%minigame_turfwars_top_killstreak%", "", "<highlight>» Click: the leaderboard"]
+        click: ["menu turfwars-top-streak"]
       top:
         slot: 22
         icon: icon_leaderboard

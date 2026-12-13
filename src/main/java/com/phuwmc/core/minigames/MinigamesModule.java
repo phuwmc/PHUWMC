@@ -261,7 +261,8 @@ public final class MinigamesModule extends Module implements Listener {
             for (Map.Entry<java.util.UUID, String> e : match.names().entrySet()) {
                 java.util.UUID id = e.getKey();
                 players.add(new com.phuwmc.core.minigames.framework.Results.PlayerResult(id, e.getValue(), match.won(id),
-                        match.kills(id), match.left(id), match.lastedMs(id), match.place(id), match.score(id)));
+                        match.kills(id), match.left(id), match.lastedMs(id), match.place(id), match.score(id),
+                        match.bestKillstreak(id), match.longestHit(id), match.xpBonus(id)));
             }
             long now = System.currentTimeMillis();
             var result = new com.phuwmc.core.minigames.framework.Results.MatchResult(match.game().id(), match.arena().name(),
@@ -360,7 +361,7 @@ public final class MinigamesModule extends Module implements Listener {
                 // Build Battle's own: what is being built, which part of the game it is, whose plot is being rated.
                 "theme", "phase", "plot",
                 // Turf Wars' own: your team and kit, each team's lines, how many lines a kill takes now.
-                "team", "kit", "red", "blue", "red_bar", "blue_bar", "lines_per_kill", "phase_time")) {
+                "team", "kit", "red", "blue", "red_bar", "blue_bar", "lines_per_kill", "phase_time", "streak")) {
             plugin.placeholders().register("mg_" + key, p -> p == null ? "" : runtime.value(p, key));
         }
         // A player's numbers across every game, for their profile.
@@ -397,6 +398,12 @@ public final class MinigamesModule extends Module implements Listener {
             plugin.placeholders().register("minigame_" + id + "_top3", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), id).top3()));
             plugin.placeholders().register("minigame_" + id + "_best_score", p -> p == null ? ""
                     : String.format(Locale.ROOT, "%.1f", board.of(p.getUniqueId(), id).bestScore()));
+            // Turf Wars' own: the best killstreak in one match, the longest bow hit, the coins kills have paid.
+            plugin.placeholders().register("minigame_" + id + "_best_killstreak", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), id).bestKillstreak()));
+            plugin.placeholders().register("minigame_" + id + "_longest_hit", p -> p == null ? ""
+                    : String.valueOf(Math.round(board.of(p.getUniqueId(), id).longestHit())));
+            plugin.placeholders().register("minigame_" + id + "_kill_coins", p -> p == null ? ""
+                    : com.phuwmc.core.core.Currency.number(board.of(p.getUniqueId(), id).killCoins()));
             for (String by : StatBoard.BOARDS) {
                 plugin.placeholders().register("minigame_" + id + "_top_" + by, p -> {
                     var top = board.top(id, by);
@@ -1034,8 +1041,8 @@ public final class MinigamesModule extends Module implements Listener {
 
         private void top(CommandSender sender, String[] args) {
             String by = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "wins";
-            if (!List.of("wins", "kills", "played", "winrate").contains(by)) {
-                say(sender, "error", "Usage: <white>/minigames top [wins|kills|played|winrate] [game]</white>");
+            if (!com.phuwmc.core.minigames.framework.Results.BOARDS.contains(by)) {
+                say(sender, "error", "Usage: <white>/minigames top [wins|kills|played|winrate|longest-hit|killstreak] [game]</white>");
                 return;
             }
             String game = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : PillarsGame.ID;
@@ -1554,7 +1561,7 @@ public final class MinigamesModule extends Module implements Listener {
                 return ids;
             }
             if (args.length == 2 && args[0].equalsIgnoreCase("top")) {
-                return List.of("wins", "kills", "played", "winrate");
+                return com.phuwmc.core.minigames.framework.Results.BOARDS;
             }
             if (!admin) {
                 return List.of();

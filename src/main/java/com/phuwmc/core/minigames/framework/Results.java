@@ -33,8 +33,17 @@ public final class Results {
      *
      * @param left     true when they walked out or disconnected while still alive (no participation pay)
      * @param playedMs how long they were alive in the running game
+     * @param bestKillstreak the most kills in a row without dying, in this match (0 when the game has none)
+     * @param longestHit     their longest bow hit in this match, in blocks (0 = none)
+     * @param xpBonus        extra match XP as a share of what the match pays them (0.25 = a quarter more), 0 = none
      */
-    public record PlayerResult(UUID id, String name, boolean won, int kills, boolean left, long playedMs, int place, double score) {
+    public record PlayerResult(UUID id, String name, boolean won, int kills, boolean left, long playedMs, int place, double score,
+                               int bestKillstreak, double longestHit, double xpBonus) {
+
+        /** Without a killstreak, a bow hit or an XP bonus. */
+        public PlayerResult(UUID id, String name, boolean won, int kills, boolean left, long playedMs, int place, double score) {
+            this(id, name, won, kills, left, playedMs, place, score, 0, 0, 0);
+        }
 
         /** Without a place (0) or a score (NaN). */
         public PlayerResult(UUID id, String name, boolean won, int kills, boolean left, long playedMs) {
@@ -77,14 +86,17 @@ public final class Results {
         List<Paid> out = new ArrayList<>();
         for (PlayerResult p : r.players()) {
             try (PreparedStatement ps = c.prepareStatement(
-                    "INSERT INTO minigame_stats (uuid, game, played, wins, losses, kills, deaths, streak, best_streak, play_ms, top3, best_score)"
-                            + " VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                    "INSERT INTO minigame_stats (uuid, game, played, wins, losses, kills, deaths, streak, best_streak, play_ms, top3, best_score,"
+                            + " best_killstreak, longest_hit)"
+                            + " VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                             + " ON CONFLICT(uuid, game) DO UPDATE SET played = played + 1, wins = wins + excluded.wins,"
                             + " losses = losses + excluded.losses, kills = kills + excluded.kills, deaths = deaths + excluded.deaths,"
                             + " streak = CASE WHEN excluded.wins = 1 THEN streak + 1 ELSE 0 END,"
                             + " best_streak = MAX(best_streak, CASE WHEN excluded.wins = 1 THEN streak + 1 ELSE 0 END),"
                             + " play_ms = play_ms + excluded.play_ms, top3 = top3 + excluded.top3,"
-                            + " best_score = MAX(best_score, excluded.best_score)")) {
+                            + " best_score = MAX(best_score, excluded.best_score),"
+                            + " best_killstreak = MAX(best_killstreak, excluded.best_killstreak),"
+                            + " longest_hit = MAX(longest_hit, excluded.longest_hit)")) {
                 ps.setString(1, p.id().toString());
                 ps.setString(2, r.game());
                 ps.setInt(3, p.won() ? 1 : 0);
@@ -97,12 +109,14 @@ public final class Results {
                 // A top-three finish only means something with more than three players.
                 ps.setInt(10, p.place() >= 1 && p.place() <= 3 && r.players().size() > 3 ? 1 : 0);
                 ps.setDouble(11, Double.isNaN(p.score()) ? 0 : Math.max(0, p.score()));
+                ps.setInt(12, Math.max(0, p.bestKillstreak()));
+                ps.setDouble(13, Double.isNaN(p.longestHit()) ? 0 : Math.max(0, p.longestHit()));
                 ps.executeUpdate();
             }
             if (!counts) {
                 continue;
             }
-            long coins = 0, xp = 0, balance = -1;
+            long coins = 0, xp = 0, balance = -1, killCoins = 0, baseXp = 0;
             List<Progression.Outcome> levels = new ArrayList<>();
             long[][] parts = {
                     p.left() ? null : new long[]{rewards.playCoins(), rewards.playXp()},
@@ -133,10 +147,41 @@ public final class Results {
                         r.game() + " " + kinds[i] + " (match " + matchId + ")", ctx);
                 coins += paid.coins();
                 xp += paid.xp();
+                baseXp += parts[i][1];
+                if (kinds[i].equals("kills")) {
+                    killCoins += paid.coins();
+                }
                 if (paid.balance() >= 0) {
                     balance = paid.balance();
                 }
                 levels.add(paid.levels());
+            }
+            // A killstreak's bonus: a share of the XP this match paid them, as its own reward (once per match).
+            long bonusXp = p.xpBonus() > 0 ? Math.round(baseXp * p.xpBonus()) : 0;
+            if (bonusXp > 0) {
+                boolean fresh;
+                try (PreparedStatement ps = c.prepareStatement(
+                        "INSERT OR IGNORE INTO minigame_rewards (match_id, uuid, kind, coins, xp, time) VALUES (?, ?, 'killstreak', 0, ?, ?)")) {
+                    ps.setLong(1, matchId);
+                    ps.setString(2, p.id().toString());
+                    ps.setLong(3, bonusXp);
+                    ps.setLong(4, r.ended());
+                    fresh = ps.executeUpdate() > 0;
+                }
+                if (fresh) {
+                    Progression.Paid paid = Progression.reward(c, p.id(), 0, bonusXp, "minigame",
+                            r.game() + " killstreak (match " + matchId + ")", ctx);
+                    xp += paid.xp();
+                    levels.add(paid.levels());
+                }
+            }
+            if (killCoins > 0) {
+                try (PreparedStatement ps = c.prepareStatement("UPDATE minigame_stats SET kill_coins = kill_coins + ? WHERE uuid = ? AND game = ?")) {
+                    ps.setLong(1, killCoins);
+                    ps.setString(2, p.id().toString());
+                    ps.setString(3, r.game());
+                    ps.executeUpdate();
+                }
             }
             if (coins > 0 || xp > 0) {
                 out.add(new Paid(p.id(), coins, xp, balance, levels));
@@ -147,10 +192,15 @@ public final class Results {
 
     /** One player's statistics in one game. */
     public record Stats(int played, int wins, int losses, int kills, int deaths, int streak, int bestStreak, long playMs, int top3,
-                        double bestScore) {
+                        double bestScore, int bestKillstreak, double longestHit, long killCoins) {
 
         public Stats(int played, int wins, int losses, int kills, int deaths, int streak, int bestStreak, long playMs) {
             this(played, wins, losses, kills, deaths, streak, bestStreak, playMs, 0, 0);
+        }
+
+        public Stats(int played, int wins, int losses, int kills, int deaths, int streak, int bestStreak, long playMs, int top3,
+                     double bestScore) {
+            this(played, wins, losses, kills, deaths, streak, bestStreak, playMs, top3, bestScore, 0, 0, 0);
         }
 
         public int winPercent() {
@@ -160,12 +210,14 @@ public final class Results {
 
     public static Stats stats(Connection c, UUID id, String game) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(
-                "SELECT played, wins, losses, kills, deaths, streak, best_streak, play_ms, top3, best_score FROM minigame_stats WHERE uuid = ? AND game = ?")) {
+                "SELECT played, wins, losses, kills, deaths, streak, best_streak, play_ms, top3, best_score, best_killstreak, longest_hit, kill_coins"
+                        + " FROM minigame_stats WHERE uuid = ? AND game = ?")) {
             ps.setString(1, id.toString());
             ps.setString(2, game);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? new Stats(rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getInt(4), rs.getInt(5), rs.getInt(6),
-                        rs.getInt(7), rs.getLong(8), rs.getInt(9), rs.getDouble(10)) : new Stats(0, 0, 0, 0, 0, 0, 0, 0);
+                        rs.getInt(7), rs.getLong(8), rs.getInt(9), rs.getDouble(10), rs.getInt(11), rs.getDouble(12), rs.getLong(13))
+                        : new Stats(0, 0, 0, 0, 0, 0, 0, 0);
             }
         }
     }
@@ -173,15 +225,28 @@ public final class Results {
     public record Top(String name, long value) {
     }
 
-    /** A leaderboard: wins, kills, played, or winrate (players with at least 5 games). */
+    /** The leaderboards there are. */
+    public static final List<String> BOARDS = List.of("wins", "kills", "played", "winrate", "longest-hit", "killstreak");
+
+    /**
+     * A leaderboard: wins, kills, played, winrate (players with at least 5 games), longest-hit (the longest
+     * bow hit, in whole blocks) or killstreak (the best in one match). The last two list only players who have one.
+     */
     public static List<Top> top(Connection c, String game, String by, int limit) throws SQLException {
         String order = switch (by) {
             case "kills" -> "s.kills";
             case "played" -> "s.played";
             case "winrate" -> "(s.wins * 100 / s.played)";
+            case "longest-hit" -> "CAST(ROUND(s.longest_hit) AS INTEGER)";
+            case "killstreak" -> "s.best_killstreak";
             default -> "s.wins";
         };
-        String where = by.equals("winrate") ? " AND s.played >= 5" : "";
+        String where = switch (by) {
+            case "winrate" -> " AND s.played >= 5";
+            case "longest-hit" -> " AND s.longest_hit >= 0.5";
+            case "killstreak" -> " AND s.best_killstreak > 0";
+            default -> "";
+        };
         List<Top> out = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement("SELECT COALESCE(p.name, s.uuid), " + order
                 + " FROM minigame_stats s LEFT JOIN players p ON p.uuid = s.uuid WHERE s.game = ? AND s.played > 0" + where

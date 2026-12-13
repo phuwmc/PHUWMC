@@ -67,7 +67,9 @@ public final class DefaultsUpgrade {
             // Each minigame has its own icon (icon_pillars, icon_sumo, icon_turfwars, icon_buildbattle).
             new Upgrade("minigame-icons", List.of("minigames.yml")),
             // The Sumo logo's letters are green (#44f23a), not red; a sumo.png the owner replaced is kept.
-            new Upgrade("sumo-logo-green", List.of()));
+            new Upgrade("sumo-logo-green", List.of()),
+            // A Turf Wars kill pays 5 more coins (2 -> 7).
+            new Upgrade("turf-kill-coins", List.of("minigames.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }
