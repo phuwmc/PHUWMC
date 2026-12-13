@@ -87,7 +87,7 @@ public final class MinigamesModule extends Module implements Listener {
     public record Settings(Map<String, GameInfo> games, int lobbyCountdown, int fullCountdown, int endSeconds,
                            int resetBlocksPerTick, java.util.Set<String> allowedCommands, boolean separateChat,
                            String chatFormat, List<String> lobbyBoardTitle, List<String> lobbyBoardLines,
-                           Podium.Settings results) {
+                           Podium.Settings results, long maxArenaBlocks) {
         /** Second and third place pay came later: a minigames.yml without them uses the built-in amounts. */
         private static long placeAmount(ConfigurationSection rewards, ConfigurationSection bundledGames, String game, String path) {
             if (rewards != null && rewards.contains(path)) {
@@ -151,7 +151,8 @@ public final class MinigamesModule extends Module implements Listener {
                     List.of(c.string("lobby.scoreboard.title")), List.copyOf(c.lines("lobby.scoreboard.lines")),
                     new Podium.Settings(c.bool("results.enabled"), c.integer("results.stay-seconds", 0, 86_400),
                             List.copyOf(c.lines("results.names")), List.copyOf(c.lines("results.descriptions")),
-                            c.integer("results.return-seconds", 0, 3600)));
+                            c.integer("results.return-seconds", 0, 3600)),
+                    c.integer("max-arena-blocks", 100_000, 20_000_000));
         }
 
         private static long amount(ConfigurationSection s, String path) {
@@ -668,8 +669,10 @@ public final class MinigamesModule extends Module implements Listener {
         if (world != null && Bukkit.getWorld(world) == null) {
             out.add("Its world '" + world + "' isn't loaded. Arena worlds made with /minigames world create load by themselves.");
         }
-        if (a.hasBounds() && a.volume() > 4_000_000L) {
-            out.add("Its box holds " + a.volume() + " blocks; keep it under 4,000,000 so it can be reset quickly.");
+        long max = settings == null ? 4_000_000L : settings.maxArenaBlocks();
+        if (a.hasBounds() && a.volume() > max) {
+            out.add("Its box holds " + a.volume() + " blocks; the most is " + String.format(Locale.ROOT, "%,d", max)
+                    + " (max-arena-blocks in minigames.yml). Make the box smaller, or raise that.");
         }
         return out;
     }

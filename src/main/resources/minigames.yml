@@ -93,6 +93,11 @@ results:
 # faster; lower is lighter on the server. 40000 restores a typical arena in under a second.
 reset-blocks-per-tick: 40000
 
+# The biggest an arena's box may be, in blocks. Every block in the box is saved and checked after
+# each match, so a bigger box takes more memory (about 4 MB per million blocks) and longer to reset
+# (blocks / reset-blocks-per-tick ticks: 8,000,000 at 40000 is about 10 seconds). Up to 20,000,000.
+max-arena-blocks: 4000000
+
 # Commands that still work in a waiting lobby and during a match (without the /). /leave
 # and /minigames always work; everything else is blocked so nobody teleports out with items.
 allowed-commands: [msg, tell, w, m, r, reply, rules, discord, vote]
