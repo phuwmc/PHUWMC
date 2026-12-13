@@ -12,7 +12,7 @@ import java.util.Map;
 /** npc-animations.yml. */
 public record NpcAnimSettings(boolean enabled, double reach, double lookTime, double cooldown, boolean cooldownPerNpc,
                               boolean lookAway, double speed, double viewRange, double blend, String greetingsFor,
-                              boolean chips, boolean slash, boolean levitation, boolean leaves, boolean rebuild,
+                              boolean chips, boolean levitation, boolean leaves, boolean rebuild,
                               Map<String, Double> animSpeeds, Map<String, NpcConf> npcs) {
 
     /** One NPC: its idle loop (null: stands still), greetings to pick from (empty: none), speed (NaN: not set). */
@@ -88,7 +88,7 @@ public record NpcAnimSettings(boolean enabled, double reach, double lookTime, do
                 c.decimal("cooldown", 0, 3600), c.choice("cooldown-per", "npc", "player").equals("npc"), c.bool("look-away"),
                 c.decimal("speed", 0.1, 5), c.decimal("view-range", 8, 256), c.decimal("blend", 0, 2),
                 c.choice("greetings-for", "auto", "looker", "everyone"),
-                c.bool("effects.ground-chips"), c.bool("effects.slash"), c.bool("effects.levitation"), c.bool("effects.leaves"),
+                c.bool("effects.ground-chips"), c.bool("effects.levitation"), c.bool("effects.leaves"),
                 c.bool("effects.rebuild"), Map.copyOf(animSpeeds), java.util.Collections.unmodifiableMap(npcs));
     }
 

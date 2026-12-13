@@ -933,7 +933,7 @@ if [ -f plugins/bettermodel.jar ]; then
   grep -i "NPC animations" "$LOG" | head -10
   check "[ -f plugins/BetterModel/players/phuwmc_npc.bbmodel ] && cmp -s plugins/BetterModel/players/phuwmc_npc.bbmodel '$ROOT/src/main/resources/npcanimations/phuwmc_npc.bbmodel'" "NPC animations: the model is put in plugins/BetterModel/players/"
   check "grep -q 'NPC animations: on, model in BetterModel: loaded' '$OUT4'" "NPC animations: the module is on and BetterModel has loaded the NPC model (/npcanim list)"
-  check "grep -q 'Idle loops: guard, think' '$OUT4' && grep -q 'Greetings: scout, slash, salute' '$OUT4'" "/npcanim list names the idle loops and greetings"
+  check "grep -q 'Idle loops: guard, think' '$OUT4' && grep -q 'Greetings: scout, salute, aha' '$OUT4'" "/npcanim list names the idle loops and greetings"
   check "! grep -i 'phuwmc_npc\|NPC animations' '$LOG' | grep -qiE 'exception|error|could not|failed'" "NPC animations: no errors, and BetterModel reads the model without complaints"
 else
   echo "::warning::BetterModel could not be downloaded; its merge was not tested"

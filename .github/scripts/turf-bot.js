@@ -147,7 +147,9 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
     fs.writeFileSync(SERVER + "/plugins/PHUWMC/minigames/arenas/Turf.yml", yml);
     fs.writeFileSync(SERVER + "/plugins/PHUWMC/turfwars.yml", "start-countdown-seconds: 2\nbuild:\n  first-seconds: 16\n  later-seconds: 5\ncombat-seconds: 30\n"
       // A killstreak at 3 kills (the match here is over after 4), and a "long shot" from 5 blocks.
-      + "killstreak:\n  kills: 3\n  xp-bonus: 0.25\nlong-shot-blocks: 5\n");
+      + "killstreak:\n  kills: 3\n  xp-bonus: 0.25\nlong-shot-blocks: 5\n"
+      // This first match is about the turf: one line a kill (4 kills take Blue's 4 lines) and lives to spare.
+      + "lines-per-kill:\n  first-round: 1\n  more-each-round: 1\nlives: 5\n");
     s.reload = plain(await rcon("minigames reload"));
     s.enable = plain(await rcon("minigames enable Turf"));
     s.list = plain(await rcon("minigames"));
@@ -208,6 +210,9 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
     if (!s.bowKill) await rcon("damage Tom 1000 minecraft:player_attack by Tia");
     s.kill = await waitChat("Tom", /Tia shot Tom/, 4000);
     s.killCoins = await waitChat("Tia", /for the kill/, 3000);
+    // The kill cost Tom one of his 5 lives, and his spawn is off the turf, so the clock to get back starts.
+    s.lifeLost = await waitChat("Tom", /You lost a life\. Lives left: 4/, 3000);
+    s.returnMsg = await waitChat("Tom", /Get back onto your turf within 30 seconds/, 3000);
     await sleep(600);
     s.line = [await rcon(IF + "404 64 0 minecraft:red_terracotta"), await rcon(IF + "405 64 0 minecraft:blue_terracotta")];
     s.respawned = await where("Tom");
@@ -230,9 +235,52 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
     s.topStreak = plain(await rcon("minigames top killstreak turfwars"));
     s.topHit = plain(await rcon("minigames top longest-hit turfwars"));
     s.arenasEnd = plain(await rcon("minigames arenas"));
+
+    // ---- A second match, with the settings as shipped except for shorter times: a kill takes 3 lines,
+    // ---- 2 lives, and 4 seconds to get back onto your turf after a respawn. Tom is killed once, stays
+    // ---- at his spawn (off the turf), runs out of time, loses his last life, and Red wins because
+    // ---- nobody is left on Blue. A third player joins the server meanwhile and watches with /spectate.
+    const t = (s.second = {});
+    fs.writeFileSync(SERVER + "/plugins/PHUWMC/turfwars.yml", "start-countdown-seconds: 2\nbuild:\n  first-seconds: 8\n  later-seconds: 5\ncombat-seconds: 60\n"
+      + "lives: 2\nreturn-to-turf:\n  seconds: 4\n  warn-at-seconds: 2\n");
+    t.reload = plain(await rcon("minigames reload"));
+    const from = { Tia: result.chat.Tia.length, Tom: result.chat.Tom.length };
+    const waitNew = async (name, re, ms) => {
+      const until = Date.now() + ms;
+      while (Date.now() < until) {
+        if (result.chat[name].slice(from[name]).some((m) => re.test(m))) return true;
+        await sleep(200);
+      }
+      return false;
+    };
+    tia.chat("/join turfwars");
+    await sleep(700);
+    tom.chat("/join turfwars");
+    t.team = await waitNew("Tom", /You're on the Blue team/, 30000);
+    const tess = await join("Tess");
+    bots.push(tess);
+    t.notice = await waitChat("Tess", /Hey Tess! There's a game of Turf Wars happening right now! Check it out by typing \/spectate!/, 12000);
+    t.noticeCount = result.chat.Tess.filter((m) => /happening right now/.test(m)).length;
+    tess.chat("/spectate");
+    t.watching = await waitChat("Tess", /You are watching the game in Turf/, 5000);
+    t.tessMode = await rcon("data get entity Tess playerGameType");
+    t.board = (() => { const b = tom.boardSeen.join(" ").replace(/§./g, ""); return (b.match(/"(?:text|value)":"[^"]{2,}"/g) || []).join(" ").slice(-1800); })();
+    t.combat = await waitNew("Tia", /Combat!/, 25000);
+    await sleep(600);
+    await rcon("damage Tom 1000 minecraft:player_attack by Tia");
+    t.lifeLost = await waitNew("Tom", /You lost a life\. Lives left: 1/, 3000);
+    t.returnMsg = await waitNew("Tom", /Get back onto your turf within 4 seconds/, 3000);
+    // The kill took 3 of Blue's 4 lines (x 404, 405, 406); only x 407 is still blue.
+    t.line = [await rcon(IF + "406 64 0 minecraft:red_terracotta"), await rcon(IF + "407 64 0 minecraft:blue_terracotta")];
+    t.away = await waitNew("Tia", /Tom didn't get back to their turf in time/, 9000);
+    t.out = await waitNew("Tia", /Tom is out of lives/, 3000);
+    t.win = await waitNew("Tia", /Red wins Turf Wars! \(nobody is left on Blue/, 3000);
+    t.tomMode = await rcon("data get entity Tom playerGameType");
+    t.tessSaw = await waitChat("Tess", /Red wins Turf Wars/, 3000);
+    t.lines = result.chat.Tom.slice(from.Tom).filter((m) => /life|turf|lives|wins/i.test(m)).slice(-8);
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
   finish(bots);
 })();
-setTimeout(() => { result.errors.push("timed out"); finish([]); }, 150000);
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 250000);

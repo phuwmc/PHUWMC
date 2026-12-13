@@ -35,7 +35,7 @@ public final class BuildBattleGame implements GameType {
      */
     public record Settings(int startCountdown, int themeVoteSeconds, int themeChoices, int buildSeconds, int voteSeconds,
                            int plotSize, int plotHeight, List<String> themes, List<Rating> ratings, List<Pattern> banned,
-                           List<String> boardTitle, List<String> boardLines, int maxEntities) {
+                           List<String> boardTitle, List<String> boardLines, int maxEntities, WinnerEffect.Settings winnerEffect) {
 
         static Settings from(Cfg c) {
             String mode = "modes.classic.";
@@ -77,7 +77,30 @@ public final class BuildBattleGame implements GameType {
                     c.integer(mode + "theme-choices", 2, 5), c.integer(mode + "build-seconds", 10, 3600),
                     c.integer(mode + "vote-seconds-per-plot", 3, 120), size % 2 == 0 ? size + 1 : size,
                     c.integer("plot.height", 4, 250), List.copyOf(themes), List.copyOf(ratings), List.copyOf(banned),
-                    List.of(c.string("scoreboard.title")), List.copyOf(c.lines("scoreboard.lines")), c.integer("plot.max-entities", 0, 1000));
+                    List.of(c.string("scoreboard.title")), List.copyOf(c.lines("scoreboard.lines")), c.integer("plot.max-entities", 0, 1000),
+                    winnerEffect(c));
+        }
+
+        private static WinnerEffect.Settings winnerEffect(Cfg c) {
+            WinnerEffect.Style style = WinnerEffect.Style.of(c.string("winner-effect.style"));
+            if (style == null) {
+                c.warn("winner-effect.style: \"" + c.string("winner-effect.style") + "\" should be spiral, fireworks or both. Using both.");
+                style = WinnerEffect.Style.BOTH;
+            }
+            return new WinnerEffect.Settings(c.bool("winner-effect.enabled"), style,
+                    particle(c, "winner-effect.particle", org.bukkit.Particle.HAPPY_VILLAGER),
+                    particle(c, "winner-effect.burst-particle", org.bukkit.Particle.FIREWORK),
+                    c.integer("winner-effect.seconds", 0, 60), c.integer("winner-effect.amount", 1, 40));
+        }
+
+        private static org.bukkit.Particle particle(Cfg c, String path, org.bukkit.Particle fallback) {
+            org.bukkit.Particle p = WinnerEffect.particle(c.string(path));
+            if (p == null) {
+                c.warn(path + ": \"" + c.string(path) + "\" is not a particle that can be used here (it must be one of Minecraft's"
+                        + " particles that needs no colour, block or item, like FIREWORK or HAPPY_VILLAGER). Using " + fallback.name() + ".");
+                return fallback;
+            }
+            return p;
         }
 
         /** True for a block or item nobody may place or use in a build. */

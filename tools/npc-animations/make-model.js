@@ -49,7 +49,7 @@ const BURST = {
 };
 // From the mockup: when each animation hits the ground [time, "feet" | "hand", strength].
 const HITS = {
-  jump: [[0.98, 'feet', 1.2]], flip: [[1.4, 'feet', 1.2]], slash: [[0.94, 'feet', 1.3]], celebrate: [[0.72, 'feet', 1], [1.15, 'feet', 0.7]],
+  jump: [[0.98, 'feet', 1.2]], flip: [[1.4, 'feet', 1.2]], celebrate: [[0.72, 'feet', 1], [1.15, 'feet', 0.7]],
   explode: [[1.98, 'feet', 1.3]], levitate: [[3.66, 'feet', 0.6]], leaves: [[3.82, 'feet', 0.6]], aha: [[0.48, 'feet', 0.5]],
   scout: [[3.05, 'hand', 1], [4.93, 'feet', 1.2]],
 };
@@ -260,7 +260,6 @@ function meta(k) {
       return { time: t, power, points };
     });
   }
-  if (a.fx) m.slash = a.fx[0];
   if (a.aura) m.aura = a.aura;
   if (a.leaves) m.leaves = a.leaves;
   if (a.frags) m.rebuild = { gone: REBUILD.gone, back: REBUILD.parts.map((p) => p[1]) };

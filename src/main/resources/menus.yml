@@ -868,6 +868,34 @@ menus:
         name: "<gray>No games are being played"
         lore: ["<gray>Matches show up here while they run."]
 
+  # Everyone: /spectate opens this when more than one game is being played (with one, it goes
+  # straight there). Clicking a game watches it as a spectator; /leave stops.
+  # Tags: <arena> <game> <state> <alive> <players> <time> <names>.
+  spectate:
+    title: "Watch a game"
+    glyph: icon_event
+    rows: 4
+    module: minigames
+    content:
+      type: matches
+      slots: ["10-16", "19-25"]
+      item:
+        icon: icon_event
+        material: SPYGLASS
+        name: "<game> <dark_gray>·</dark_gray> <primary><arena>"
+        lore:
+          - "<gray>Players <white><alive></white><dark_gray>/</dark_gray><players>"
+          - "<gray>Time <white><time>"
+          - "<gray><names>"
+          - ""
+          - "<highlight>» Click to watch"
+        click: ["command spectate <arena>"]
+      empty:
+        icon: icon_event
+        material: GRAY_DYE
+        name: "<gray>No games are being played"
+        lore: ["<gray>Games show up here while they run."]
+
   # ---- Minigame stats (/stats [player], and Minigame stats on a profile) ---------------------
   # type: minigame-stats lists every game with the player's own numbers in it. Tags: <name> <id>
   # <played> <wins> <losses> <winrate> <kills> <best_streak> <time>. A click opens the game's own

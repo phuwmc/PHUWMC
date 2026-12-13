@@ -69,7 +69,11 @@ public final class DefaultsUpgrade {
             // The Sumo logo's letters are green (#44f23a), not red; a sumo.png the owner replaced is kept.
             new Upgrade("sumo-logo-green", List.of()),
             // A Turf Wars kill pays 5 more coins (2 -> 7).
-            new Upgrade("turf-kill-coins", List.of("minigames.yml")));
+            new Upgrade("turf-kill-coins", List.of("minigames.yml")),
+            // Turf Wars: a kill takes 3 lines (was 1), and the sidebar shows lives, shares and players left.
+            // Two ids because a turfwars.yml can be from before or after the killstreak line was added.
+            new Upgrade("turf-lives-0", List.of("turfwars.yml")),
+            new Upgrade("turf-lives", List.of("turfwars.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

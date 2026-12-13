@@ -374,7 +374,7 @@ final class Runtime {
     }
 
     boolean ready(Arena a) {
-        return a.enabled() && m.problemsOf(a).isEmpty() && snapshotFile(a).isFile();
+        return a.enabled() && m.problemsOf(a).isEmpty() && snapshotFits(a);
     }
 
     boolean anyReady(String game) {
@@ -386,16 +386,37 @@ final class Runtime {
         return false;
     }
 
-    /** True when the arena has a saved copy that can be read and is for the box it has now. */
+    /** arena name -> the saved copy and box last looked at, and whether they fitted (so it isn't read from disk each time). */
+    private final Map<String, Object[]> fitChecked = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * True when the arena has a saved copy that is for the box it has now. An arena whose copy doesn't
+     * fit (a corner was moved after saving) could be played in but not put back afterwards, so it
+     * doesn't count as ready until it is saved again.
+     */
     boolean snapshotFits(Arena a) {
         File f = snapshotFile(a);
-        if (!f.isFile()) {
+        if (!f.isFile() || !a.hasBounds()) {
             return false;
         }
-        try {
-            return ArenaSnapshot.read(f).matches(a);
-        } catch (IOException | RuntimeException e) {
-            return false;
+        String stamp = f.lastModified() + ":" + f.length() + ":" + a.world() + ":" + a.minX() + "," + a.minY() + "," + a.minZ() + ","
+                + a.maxX() + "," + a.maxY() + "," + a.maxZ();
+        String key = a.name().toLowerCase(Locale.ROOT);
+        Object[] known = fitChecked.get(key);
+        if (known != null && known[0].equals(stamp)) {
+            return (boolean) known[1];
+        }
+        boolean fits = ArenaSnapshot.fits(f, a);
+        fitChecked.put(key, new Object[]{stamp, fits});
+        return fits;
+    }
+
+    /** Admins who are online are told in chat as well as the console: a problem with an arena needs one of them. */
+    private void tellAdmins(String text) {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (p.hasPermission(MinigamesModule.ADMIN)) {
+                plugin.messages().sendText(p, "error", com.phuwmc.core.core.Text.escape(text) + " <dark_gray>(only admins see this)");
+            }
         }
     }
 
@@ -847,8 +868,10 @@ final class Runtime {
         try {
             snapshot = ArenaSnapshot.read(snapshotFile(arena));
         } catch (IOException e) {
-            plugin.getLogger().warning("[Minigames] " + arena.name() + " could not be restored (" + e.getMessage()
-                    + "). It is switched off until an admin checks it and runs /minigames save " + arena.name() + ".");
+            String why = arena.name() + " could not be restored (" + e.getMessage()
+                    + "). It is switched off until an admin checks it and runs /minigames save " + arena.name() + ".";
+            plugin.getLogger().warning("[Minigames] " + why);
+            tellAdmins(why);
             arena.enabled(false);
             try {
                 m.arenas().save(arena);
@@ -859,8 +882,10 @@ final class Runtime {
             return;
         }
         if (w == null || !snapshot.matches(arena)) {
-            plugin.getLogger().warning("[Minigames] " + arena.name() + "'s saved blocks don't fit its box any more; run /minigames save "
-                    + arena.name() + ". It is switched off until then.");
+            String why = arena.name() + "'s saved blocks don't fit its box any more; run /minigames save "
+                    + arena.name() + ". It is switched off until then.";
+            plugin.getLogger().warning("[Minigames] " + why);
+            tellAdmins(why);
             arena.enabled(false);
             matches.remove(key);
             return;

@@ -77,6 +77,16 @@ public final class TurfMatch extends Match {
     private record BowHit(UUID shooter, double distance, int tick) {
     }
 
+    /** Lives each player has left (only counted when the lives setting is above 0). */
+    private final Map<UUID, Integer> lives = new HashMap<>();
+    /** Seconds a respawned player still has to get back onto their own turf. */
+    private final Map<UUID, Integer> returnLeft = new HashMap<>();
+    /** The server tick of each player's last death, so one death is never counted twice. */
+    private final Map<UUID, Integer> lastDeath = new HashMap<>();
+    /** Which of their team's spawn points a player uses. */
+    private final Map<UUID, Integer> spawnSlot = new HashMap<>();
+    private boolean wonByElimination;
+
     private final BossBar bar = BossBar.bossBar(net.kyori.adventure.text.Component.empty(), 1f, BossBar.Color.GREEN, BossBar.Overlay.PROGRESS);
     private Phase phase = Phase.BUILD;
     private int round = 0, phaseLeft, phaseLength, countdown;
@@ -117,7 +127,8 @@ public final class TurfMatch extends Match {
         Team t = team(id);
         List<Pos> points = new ArrayList<>(arena.points(t == Team.RED ? "red" : "blue").values());
         Integer place = places().get(id);
-        return points.get(((place == null ? 1 : place) - 1) / 2 % points.size()).location();
+        int slot = spawnSlot.getOrDefault(id, ((place == null ? 1 : place) - 1) / 2);
+        return points.get(slot % points.size()).location();
     }
 
     private static String colour(Team t) {
@@ -142,10 +153,32 @@ public final class TurfMatch extends Match {
 
     // ---- Start ------------------------------------------------------------------------------
 
+    /**
+     * The teams: players who came as a party (the same PHUWMC team) are kept on one side when the
+     * sides can still be even, and split evenly when they can't (minigames.yml, team-balance).
+     */
+    @Override
+    protected void arrange(List<Player> players) {
+        List<UUID> ids = new ArrayList<>();
+        for (Player p : players) {
+            ids.add(p.getUniqueId());
+        }
+        var s = minigames.settings();
+        Map<UUID, Integer> sides = com.phuwmc.core.minigames.framework.TeamBalancer.assign(ids, minigames::partyOf, 2,
+                s.keepParties(), s.maxTeamDifference());
+        int[] next = new int[2];
+        for (UUID id : ids) {
+            int side = sides.get(id);
+            teams.put(id, side == 0 ? Team.RED : Team.BLUE);
+            spawnSlot.put(id, next[side]++);
+        }
+    }
+
     @Override
     protected void prepare(Player p, int place) {
         UUID id = p.getUniqueId();
-        teams.put(id, place % 2 == 1 ? Team.RED : Team.BLUE);
+        teams.putIfAbsent(id, place % 2 == 1 ? Team.RED : Team.BLUE);
+        lives.put(id, settings.lives());
         kits.put(id, KitId.MARKSMAN);
         minigames.move(p, spawn(id));
         equip(p, 0);
@@ -321,6 +354,10 @@ public final class TurfMatch extends Match {
                     }
                 }
             }
+            returning(p);
+            if (state() != MatchState.RUNNING) {
+                return; // that was the last life of the last player on a team
+            }
         }
         bar();
     }
@@ -365,11 +402,74 @@ public final class TurfMatch extends Match {
         return String.format("%d:%02d", secs / 60, secs % 60);
     }
 
+    // ---- Back to your turf -------------------------------------------------------------------
+
+    /** Standing on (or above) a line of the floor that belongs to this player's team. */
+    private boolean onOwnTurf(UUID id, Location at) {
+        if (at.getWorld() == null || !at.getWorld().getName().equals(arena.world()) || at.getY() < floorY) {
+            return false;
+        }
+        int other = (int) Math.floor(turf.axis() == Turf.Axis.X ? at.getZ() : at.getX());
+        int line = lineAt(at);
+        return other >= otherMin && other <= otherMax && line >= 0 && line < turf.count() && turf.owner(line) == team(id);
+    }
+
+    /** After a respawn away from the turf: the clock for getting back onto it starts. */
+    private void startReturn(Player p) {
+        UUID id = p.getUniqueId();
+        returnLeft.remove(id);
+        if (settings.returnSeconds() <= 0 || onOwnTurf(id, spawn(id))) {
+            return;
+        }
+        returnLeft.put(id, settings.returnSeconds());
+        minigames.plugin().messages().send(p, "minigames.turfwars.return", Placeholder.unparsed("seconds", String.valueOf(settings.returnSeconds())));
+    }
+
+    private void returned(Player p) {
+        if (returnLeft.remove(p.getUniqueId()) != null) {
+            p.sendActionBar(Text.parse("<green>Back on your turf"));
+        }
+    }
+
+    /** Once a second for a player who still has to get back: counts down, warns, and takes a life at zero. */
+    private void returning(Player p) {
+        UUID id = p.getUniqueId();
+        Integer left = returnLeft.get(id);
+        if (left == null || !isAlive(id)) {
+            return;
+        }
+        if (onOwnTurf(id, p.getLocation())) {
+            returned(p);
+            return;
+        }
+        left--;
+        if (left <= 0) {
+            returnLeft.remove(id);
+            Team t = team(id);
+            tell("minigames.turfwars.away", Placeholder.parsed("player", colour(t) + Text.escape(p.getName())));
+            streaks.death(id);
+            loseLife(p);
+            return;
+        }
+        returnLeft.put(id, left);
+        boolean low = left <= settings.returnWarn();
+        p.sendActionBar(Text.parse((low ? "<red><bold>" : "<yellow>") + "Get back to your turf: " + left + "s"));
+        if (low) {
+            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, left <= 3 ? 1.6f : 1f);
+            if (left == settings.returnWarn() || left <= 3) {
+                title(p, "<red><bold>" + left, "<gray>Get back to your turf or lose a life", 22);
+            }
+        }
+    }
+
     // ---- The border -------------------------------------------------------------------------
 
     @Override
     public void moved(Player p, Location to) {
         UUID id = p.getUniqueId();
+        if (returnLeft.containsKey(id) && onOwnTurf(id, to)) {
+            returned(p);
+        }
         Team owner = turf.owner(lineAt(to));
         if (owner == null || owner == team(id) || kit(id).entersEnemyTurf() && phase == Phase.COMBAT) {
             return;
@@ -517,13 +617,23 @@ public final class TurfMatch extends Match {
         return streaks.bonus(id) ? settings.streakXpBonus() : 0;
     }
 
-    /** Nobody is ever out: a kill moves the front line, and the dead player is back at their spawn at once. */
+    /**
+     * A kill moves the front line. The dead player loses a life and is back at their spawn at once;
+     * with no lives left they are out and watch the rest (lives: 0 in turfwars.yml = nobody is ever out).
+     */
     @Override
     public boolean died(Player p, Player killer, String reason) {
         if (state() != MatchState.RUNNING) {
             return false;
         }
         UUID id = p.getUniqueId();
+        // One death is one death: a second fatal hit in the same moment (two arrows of one spray, a
+        // repeated event) takes no second life, gives no second kill and moves the line only once.
+        int now = org.bukkit.Bukkit.getCurrentTick();
+        Integer last = lastDeath.put(id, now);
+        if (last != null && now - last >= 0 && now - last < 3) {
+            return true;
+        }
         Team t = team(id);
         // Dying ends a killstreak, whatever the cause. (The XP bonus a streak unlocked is kept.)
         streaks.death(id);
@@ -569,8 +679,37 @@ public final class TurfMatch extends Match {
         } else {
             tell("minigames.turfwars.died", Placeholder.parsed("player", colour(t) + Text.escape(p.getName())));
         }
-        respawn(p);
+        loseLife(p);
         return true;
+    }
+
+    /** Lives a player has left; -1 when lives aren't counted. */
+    int livesLeft(UUID id) {
+        return settings.lives() <= 0 ? -1 : isAlive(id) ? Math.max(0, lives.getOrDefault(id, settings.lives())) : 0;
+    }
+
+    /**
+     * Takes one life. With lives left the player respawns (and has to get back to their turf); on the
+     * last one they are out for the rest of the match and become a spectator. A whole team out ends the
+     * match at once (see {@link #out}).
+     */
+    private void loseLife(Player p) {
+        UUID id = p.getUniqueId();
+        returnLeft.remove(id);
+        if (settings.lives() > 0) {
+            int left = lives.merge(id, -1, Integer::sum);
+            if (left <= 0) {
+                lives.put(id, 0);
+                onEnemyTurf.remove(id);
+                eliminate(p, null, "lives");
+                return;
+            }
+            minigames.plugin().messages().send(p, "minigames.turfwars.life-lost", Placeholder.unparsed("lives", String.valueOf(left)));
+            title(p, "<red>" + "❤".repeat(left) + "<dark_gray>" + "❤".repeat(Math.max(0, settings.lives() - left)),
+                    "<gray>" + left + " " + (left == 1 ? "life" : "lives") + " left", 30);
+        }
+        respawn(p);
+        startReturn(p);
     }
 
     /**
@@ -807,12 +946,24 @@ public final class TurfMatch extends Match {
 
     @Override
     protected void out(Player p, Player killer, String reason) {
-        hideFrom(p);
+        boolean lastLife = reason.equals("lives");
+        returnLeft.remove(p.getUniqueId());
+        if (!lastLife) {
+            hideFrom(p); // they left; a player who is out of lives stays and watches, with the bar
+        }
         Team t = team(p.getUniqueId());
         if (t != null) {
-            tell("minigames.turfwars.left", Placeholder.parsed("player", colour(t) + Text.escape(p.getName())));
-            boolean anyLeft = alive().stream().anyMatch(id -> team(id) == t);
-            if (!anyLeft && state() == MatchState.RUNNING) {
+            long teamLeft = alive().stream().filter(id -> team(id) == t).count();
+            if (lastLife) {
+                tell("minigames.turfwars.eliminated", Placeholder.parsed("player", colour(t) + Text.escape(p.getName())),
+                        Placeholder.parsed("team", colour(t) + name(t)), Placeholder.unparsed("left", String.valueOf(teamLeft)));
+                minigames.plugin().messages().send(p, "minigames.turfwars.you-are-out");
+            } else {
+                tell("minigames.turfwars.left", Placeholder.parsed("player", colour(t) + Text.escape(p.getName())));
+            }
+            // The second way to win: nobody is left on the other team.
+            if (teamLeft == 0 && state() == MatchState.RUNNING) {
+                wonByElimination = true;
                 win(t.other());
             }
         }
@@ -833,12 +984,15 @@ public final class TurfMatch extends Match {
             return;
         }
         Team t = winningTeam;
-        tell("minigames.turfwars.winner", Placeholder.parsed("team", colour(t) + name(t)),
+        tell(wonByElimination ? "minigames.turfwars.winner-eliminated" : "minigames.turfwars.winner", Placeholder.parsed("team", colour(t) + name(t)),
+                Placeholder.parsed("other_team", colour(t.other()) + name(t.other())),
                 Placeholder.unparsed("lines", String.valueOf(turf.lines(t))), Placeholder.unparsed("other", String.valueOf(turf.lines(t.other()))),
                 Placeholder.unparsed("arena", arena.name()));
         for (Player p : online()) {
-            boolean mine = team(p.getUniqueId()) == t;
-            title(p, mine ? "<gold><bold>VICTORY" : "<red><bold>DEFEAT", colour(t) + name(t) + "<gray> team wins", 60);
+            Team theirs = team(p.getUniqueId());
+            // Someone only watching (/spectate) is on neither team.
+            title(p, theirs == null ? "<gold><bold>GAME OVER" : theirs == t ? "<gold><bold>VICTORY" : "<red><bold>DEFEAT",
+                    colour(t) + name(t) + "<gray> team wins", 60);
         }
     }
 
@@ -860,6 +1014,22 @@ public final class TurfMatch extends Match {
             case "time_left" -> clock(settings.maxSeconds() - (int) (playedMs() / 1000));
             case "lines_per_kill" -> String.valueOf(settings.linesPerKill(Math.max(1, round)));
             case "streak" -> viewer == null ? "" : String.valueOf(streaks.current(viewer.getUniqueId()));
+            case "red_percent" -> String.valueOf(turf.percent(Team.RED));
+            case "blue_percent" -> String.valueOf(turf.percent(Team.BLUE));
+            case "red_alive" -> String.valueOf(alive().stream().filter(id -> team(id) == Team.RED).count());
+            case "blue_alive" -> String.valueOf(alive().stream().filter(id -> team(id) == Team.BLUE).count());
+            case "lives" -> {
+                int left = viewer == null ? -1 : livesLeft(viewer.getUniqueId());
+                yield left < 0 ? "∞" : t == null ? "-" : String.valueOf(left);
+            }
+            case "lives_bar" -> {
+                int left = viewer == null ? -1 : livesLeft(viewer.getUniqueId());
+                yield left < 0 ? "∞" : t == null ? "-" : left == 0 ? "out" : "❤".repeat(Math.min(10, left));
+            }
+            case "return" -> {
+                Integer back = viewer == null ? null : returnLeft.get(viewer.getUniqueId());
+                yield back == null ? "" : back + "s";
+            }
             case "countdown" -> state() == MatchState.STARTING ? String.valueOf(Math.max(0, countdown)) : "";
             default -> null;
         };

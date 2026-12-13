@@ -49,35 +49,6 @@
         }
       ]
     },
-    "slash": {
-      "label": "Jump slash",
-      "kind": "greeting",
-      "length": 2.2,
-      "loop": false,
-      "hits": [
-        {
-          "time": 0.94,
-          "power": 1.3,
-          "points": [
-            [
-              0.1855,
-              0.1141,
-              -0.4233
-            ],
-            [
-              -0.1955,
-              0.0428,
-              0.1306
-            ]
-          ]
-        }
-      ],
-      "slash": [
-        0.64,
-        0.9
-      ],
-      "prop": "sword"
-    },
     "salute": {
       "label": "Sword salute",
       "kind": "greeting",

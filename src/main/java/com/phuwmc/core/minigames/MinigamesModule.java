@@ -24,6 +24,7 @@ import org.bukkit.WorldCreator;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -87,7 +88,8 @@ public final class MinigamesModule extends Module implements Listener {
     public record Settings(Map<String, GameInfo> games, int lobbyCountdown, int fullCountdown, int endSeconds,
                            int resetBlocksPerTick, java.util.Set<String> allowedCommands, boolean separateChat,
                            String chatFormat, List<String> lobbyBoardTitle, List<String> lobbyBoardLines,
-                           Podium.Settings results, long maxArenaBlocks) {
+                           Podium.Settings results, long maxArenaBlocks, boolean keepParties, int maxTeamDifference,
+                           boolean joinNotice, int joinNoticeDelay, int joinNoticeCooldown) {
         /** Second and third place pay came later: a minigames.yml without them uses the built-in amounts. */
         private static long placeAmount(ConfigurationSection rewards, ConfigurationSection bundledGames, String game, String path) {
             if (rewards != null && rewards.contains(path)) {
@@ -152,7 +154,10 @@ public final class MinigamesModule extends Module implements Listener {
                     new Podium.Settings(c.bool("results.enabled"), c.integer("results.stay-seconds", 0, 86_400),
                             List.copyOf(c.lines("results.names")), List.copyOf(c.lines("results.descriptions")),
                             c.integer("results.return-seconds", 0, 3600), c.bool("results.win-effects")),
-                    c.integer("max-arena-blocks", 100_000, com.phuwmc.core.minigames.framework.ArenaSnapshot.MAX_BLOCKS));
+                    c.integer("max-arena-blocks", 100_000, com.phuwmc.core.minigames.framework.ArenaSnapshot.MAX_BLOCKS),
+                    c.bool("team-balance.keep-parties-together"), c.integer("team-balance.max-size-difference", 0, 16),
+                    c.bool("join-notice.enabled"), c.integer("join-notice.delay-seconds", 0, 120),
+                    c.integer("join-notice.cooldown-seconds", 0, 86_400));
         }
 
         private static long amount(ConfigurationSection s, String path) {
@@ -232,6 +237,16 @@ public final class MinigamesModule extends Module implements Listener {
 
     Runtime runtime() {
         return runtime;
+    }
+
+    /** The party a player came with (their PHUWMC team's name), or null: team games keep a party on one side. */
+    public String partyOf(java.util.UUID player) {
+        var teams = plugin.teams();
+        if (teams == null || !teams.isEnabled()) {
+            return null;
+        }
+        String name = teams.teamName(player);
+        return name == null || name.isBlank() ? null : name.toLowerCase(Locale.ROOT);
     }
 
     public int endSeconds() {
@@ -370,7 +385,9 @@ public final class MinigamesModule extends Module implements Listener {
                 // Build Battle's own: what is being built, which part of the game it is, whose plot is being rated.
                 "theme", "phase", "plot",
                 // Turf Wars' own: your team and kit, each team's lines, how many lines a kill takes now.
-                "team", "kit", "red", "blue", "red_bar", "blue_bar", "lines_per_kill", "phase_time", "streak")) {
+                "team", "kit", "red", "blue", "red_bar", "blue_bar", "lines_per_kill", "phase_time", "streak",
+                // ...your lives, each team's share of the floor and players still in, the seconds left to get back to your turf.
+                "lives", "lives_bar", "red_percent", "blue_percent", "red_alive", "blue_alive", "return")) {
             plugin.placeholders().register("mg_" + key, p -> p == null ? "" : runtime.value(p, key));
         }
         // A player's numbers across every game, for their profile.
@@ -719,6 +736,70 @@ public final class MinigamesModule extends Module implements Listener {
         recover(event.getPlayer());
     }
 
+    /** When each player was last told about the games being played, so reconnecting doesn't repeat it. */
+    private final Map<java.util.UUID, Long> joinNoticed = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A player who joins while a game is being played is told about it, with how to watch. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoinNotice(PlayerJoinEvent event) {
+        Settings s = settings;
+        if (s == null || !s.joinNotice()) {
+            return;
+        }
+        Player p = event.getPlayer();
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> joinNotice(p), Math.max(1L, s.joinNoticeDelay() * 20L));
+    }
+
+    /** The matches a player can watch right now: starting or being played. Rows as in {@link #liveMatches()}. */
+    public List<String[]> watchableMatches() {
+        List<String[]> out = new ArrayList<>();
+        for (String[] row : liveMatches()) {
+            if (row[2].equals("starting") || row[2].equals("running")) {
+                out.add(row);
+            }
+        }
+        return out;
+    }
+
+    /** @return true when the player was told */
+    boolean joinNotice(Player p) {
+        Settings s = settings;
+        if (s == null || !s.joinNotice() || !isEnabled() || !p.isOnline() || runtime.matchOf(p.getUniqueId()) != null
+                || runtime.lobbyOf(p.getUniqueId()) != null) {
+            return false;
+        }
+        List<String[]> live = watchableMatches();
+        if (live.isEmpty()) {
+            return false;
+        }
+        long now = System.currentTimeMillis();
+        if (!joinNoticeDue(joinNoticed.get(p.getUniqueId()), now, s.joinNoticeCooldown())) {
+            return false;
+        }
+        if (joinNoticed.size() > 5000) {
+            joinNoticed.clear();
+        }
+        joinNoticed.put(p.getUniqueId(), now);
+        // Each game once, however many arenas of it are busy.
+        java.util.LinkedHashSet<String> games = new java.util.LinkedHashSet<>();
+        for (String[] row : live) {
+            games.add(row[1]);
+        }
+        if (games.size() == 1) {
+            plugin.messages().send(p, "minigames.join-live-one", Placeholder.unparsed("player", p.getName()),
+                    Placeholder.parsed("game", live.get(0)[1]), Placeholder.unparsed("arena", live.get(0)[0]));
+        } else {
+            plugin.messages().send(p, "minigames.join-live-many", Placeholder.unparsed("player", p.getName()),
+                    Placeholder.parsed("games", String.join("<reset><gray>, ", games)), Placeholder.unparsed("count", String.valueOf(live.size())));
+        }
+        return true;
+    }
+
+    /** Whether a player may be told again: never told, or the cooldown (seconds) has passed. */
+    static boolean joinNoticeDue(Long lastToldMs, long nowMs, int cooldownSeconds) {
+        return lastToldMs == null || nowMs - lastToldMs >= cooldownSeconds * 1000L;
+    }
+
     // ---- /minigames -----------------------------------------------------------------------------
 
     public static List<CoreCommand> commands(PHUWMCCore plugin, MinigamesModule module) {
@@ -840,15 +921,17 @@ public final class MinigamesModule extends Module implements Listener {
     }
 
     /**
-     * /spectate: staff pick a match from a menu of the games being played and watch it unseen
-     * (vanished, flying, not part of the game). /leave stops. The menu's entries run
-     * /spectate <arena>.
+     * /spectate, for everyone: watch a game that is being played, as a spectator (flying, unseen by
+     * the players, unable to touch anything, no statistics). With one game on, it goes straight
+     * there; with several, a menu (or a list in chat) lets the player pick; /leave stops.
+     * Staff get their own list (with the matches that are ending too) and watch unseen, vanished.
+     * The menus' entries run /spectate <arena>.
      */
     static final class SpectateCommand extends CoreCommand {
         private final MinigamesModule m;
 
         SpectateCommand(PHUWMCCore plugin, MinigamesModule m) {
-            super(plugin, "spectate", "Watch a minigame match unseen (staff)", List.of(), "minigames", MOD);
+            super(plugin, "spectate", "Watch a minigame that is being played", List.of(), "minigames", USE);
             this.m = m;
         }
 
@@ -858,11 +941,21 @@ public final class MinigamesModule extends Module implements Listener {
             if (p == null) {
                 return;
             }
+            boolean staff = p.hasPermission(MOD);
             if (args.length == 0) {
+                List<String[]> live = staff ? m.liveMatches() : m.watchableMatches();
+                if (!staff && live.isEmpty()) {
+                    messages().send(p, "minigames.spectate-none");
+                    return;
+                }
+                if (!staff && live.size() == 1) {
+                    // One game on: straight in.
+                    watch(p, m.arenas.get(live.get(0)[0]), false);
+                    return;
+                }
                 var menus = plugin.menus();
-                if (menus == null || !menus.isEnabled() || !menus.open(p, "live-games")) {
+                if (menus == null || !menus.isEnabled() || !menus.open(p, staff ? "live-games" : "spectate")) {
                     // No menus on this server: the same list as text.
-                    List<String[]> live = m.liveMatches();
                     if (live.isEmpty()) {
                         messages().send(p, "minigames.spectate-none");
                     }
@@ -873,20 +966,31 @@ public final class MinigamesModule extends Module implements Listener {
                 }
                 return;
             }
-            Arena a = m.arenas.get(args[0]);
+            watch(p, m.arenas.get(args[0]), staff);
+        }
+
+        /** Staff watch unseen (vanished, not part of the match); everyone else is an ordinary spectator of it. */
+        private void watch(Player p, Arena a, boolean staff) {
             com.phuwmc.core.minigames.framework.Match match = a == null ? null : m.runtime.matchIn(a);
-            if (match == null || match.state() == com.phuwmc.core.minigames.framework.MatchState.RESETTING) {
+            var state = match == null ? null : match.state();
+            if (match == null || state == com.phuwmc.core.minigames.framework.MatchState.RESETTING
+                    || !staff && state != com.phuwmc.core.minigames.framework.MatchState.STARTING
+                    && state != com.phuwmc.core.minigames.framework.MatchState.RUNNING) {
                 messages().send(p, "minigames.spectate-gone");
                 return;
             }
-            m.runtime.watch(p, match);
+            if (staff) {
+                m.runtime.watch(p, match);
+            } else {
+                m.runtime.spectate(p, match);
+            }
         }
 
         @Override
         protected List<String> complete(CommandSender sender, String[] args) {
             List<String> out = new ArrayList<>();
             if (args.length == 1) {
-                for (String[] row : m.liveMatches()) {
+                for (String[] row : sender.hasPermission(MOD) ? m.liveMatches() : m.watchableMatches()) {
                     out.add(row[0]);
                 }
             }
@@ -1441,10 +1545,15 @@ public final class MinigamesModule extends Module implements Listener {
                 say(sender, "plain", "<gray>Holds <white>" + a.capacity(game.requirements(), game.maxPlayers()) + "</white> player(s) of "
                         + game.maxPlayers() + ".");
             }
-            say(sender, "plain", "<gray>Saved blocks: " + (m.runtime.snapshotFile(a).isFile() ? "<white>yes</white> <dark_gray>(/minigames save " + a.name() + " after changing the build)"
+            boolean saved = m.runtime.snapshotFile(a).isFile(), fits = saved && m.runtime.snapshotFits(a);
+            say(sender, "plain", "<gray>Saved blocks: " + (fits ? "<white>yes</white> <dark_gray>(/minigames save " + a.name() + " after changing the build)"
+                    : saved ? "<red>for a different box</red> <dark_gray>(a corner was moved since: /minigames save " + a.name()
+                    + " once the arena looks the way it should start)"
                     : "<yellow>not yet</yellow> <dark_gray>(saved when you enable it)"));
             List<String> problems = m.problemsOf(a);
-            if (problems.isEmpty()) {
+            if (problems.isEmpty() && saved && !fits) {
+                say(sender, "plain", "<red>✘ It can't be played in until its blocks are saved again: it couldn't be put back after a match.");
+            } else if (problems.isEmpty()) {
                 say(sender, "plain", a.enabled() ? "<green>✔ Ready, and open for matches." : "<green>✔ Complete.</green> <yellow>Switched off: /minigames enable " + a.name());
             } else {
                 for (String p : problems) {

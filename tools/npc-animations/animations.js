@@ -77,26 +77,6 @@ const A = {
     // shrug lifts the right shoulder a little so the straight arm reaches past the head.
     shrug: [[0, [0, 0, 0]], [2.85, [0, 0, 0]], [3.1, [2.5, 0, 0]], [4.35, [2.5, 0, 0]], [4.6, [0, 0, 0]], [5.6, [0, 0, 0]]],
     hand: [[0, [0, 0, 0]], [2.72, [0, 0, 0]], [3.05, [1, 0, 0]], [3.15, [1, 0, 0]], [4.3, [1, 720, 0]], [4.62, [0, 720, 0]], [5.6, [0, 720, 0]]] },
-  slash: { name: "Jump slash", kind: "look", len: 2.2, prop: "sword", desc: "Two-handed wind-up over the shoulder in a lunge, leaps, and strikes down across the body.",
-    poses: [at(0, IDLE0),
-      // Wind-up: both hands on the grip, blade up over the right shoulder, front leg bent, back leg long.
-      at(0.34, { torso: [6, -25, 0], head: [0, 22, 0], rArm: [-2, 28, -18], rFore: [-73, 0, 0], lArm: [-29, 15, 60], lFore: [-7, 0, 0], sword: [54, 0, 0],
-        rLeg: [22, 0, 8], rShin: [34, 0, 0], lLeg: [-34, 0, -8], lShin: [44, 0, 0] }),
-      at(0.44, { torso: [10, -27, 0], rLeg: [26, 0, 8], rShin: [40, 0, 0], lLeg: [-40, 0, -8], lShin: [56, 0, 0] }),
-      // In the air: blade drawn back behind the head.
-      at(0.6, { torso: [-8, -30, 0], head: [-6, 26, 0], rArm: [4, 1, -68], rFore: [-98, 0, 0], lArm: [-128, -24, -85], lFore: [-14, 0, 0], sword: [56, 0, -42],
-        rLeg: [-30, 0, 6], rShin: [60, 0, 0], lLeg: [-50, 0, -6], lShin: [80, 0, 0] }),
-      // Strike: down and across to the left.
-      at(0.76, { torso: [24, 25, 0], head: [-10, -18, 0], rArm: [-40, 16, -18], rFore: [-3, 0, 0], lArm: [-36, -38, 21], lFore: [-3, 0, 0], sword: [144, 0, -20],
-        rLeg: [10, 0, 8], rShin: [30, 0, 0], lLeg: [-40, 0, -8], lShin: [50, 0, 0] }),
-      at(0.96, { rLeg: [18, 0, 8], rShin: [46, 0, 0], lLeg: [-48, 0, -8], lShin: [70, 0, 0], torso: [28, 25, 0] }),
-      at(1.35, { torso: [16, 18, 0], head: [-6, -12, 0], rLeg: [12, 0, 8], rShin: [30, 0, 0], lLeg: [-34, 0, -8], lShin: [44, 0, 0] }),
-      // Lets go with the left hand and twirls the sword once.
-      at(1.6, { torso: [6, 4, 0], head: [-4, 0, 0], rArm: [-50, 0, 24], rFore: [-30, 0, 0], sword: [90, 0, 0], lArm: [-6, 0, -14], lFore: [-28, 0, 0] }),
-      at(1.85, { rArm: [-52, 0, 24], rFore: [-32, 0, 0], sword: [450, 0, 0] }),
-      at(2.2, Object.assign({}, IDLE0, { sword: [450, 0, 0] }))],
-    pos: [[0, [0, 0, 0]], [0.44, [0, 0, 0]], [0.62, [0, 13, 0]], [0.78, [0, 7, 0]], [0.94, [0, 0, 0]], [2.2, [0, 0, 0]]],
-    fx: [[0.64, 0.9]] },
   salute: { name: "Sword salute", kind: "look", len: 2.3, prop: "sword", desc: "Raises the blade in front of its face, a short bow, then sweeps it down.",
     poses: [at(0, IDLE0),
       at(0.4, { torso: [0, 0, 0], head: [-2, 0, 0], rArm: [-62, 0, -22], rFore: [-82, 0, 0], sword: [142, 0, 0], rLeg: [-2, 0, 5], rShin: [2, 0, 0], lLeg: [-2, 0, -5], lShin: [2, 0, 0] }),

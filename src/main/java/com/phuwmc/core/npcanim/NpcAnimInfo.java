@@ -27,7 +27,7 @@ public final class NpcAnimInfo {
     }
 
     public record Anim(String name, String label, boolean idle, double length, boolean loop, List<Hit> hits,
-                       double[] slash, double[] aura, double[] leaves, double rebuildGone, double[] rebuildBack, boolean sword) {
+                       double[] aura, double[] leaves, double rebuildGone, double[] rebuildBack, boolean sword) {
     }
 
     public static final String RESOURCE = "npcanimations/phuwmc_npc.json";
@@ -93,7 +93,6 @@ public final class NpcAnimInfo {
                 }
                 anims.put(e.getKey(), new Anim(e.getKey(), o.get("label").getAsString(), "idle".equals(o.get("kind").getAsString()),
                         o.get("length").getAsDouble(), o.has("loop") && o.get("loop").getAsBoolean(), List.copyOf(hits),
-                        o.has("slash") ? numbers(o.getAsJsonArray("slash")) : null,
                         o.has("aura") ? numbers(o.getAsJsonArray("aura")) : null,
                         o.has("leaves") ? numbers(o.getAsJsonArray("leaves")) : null,
                         gone, back, o.has("prop") && "sword".equals(o.get("prop").getAsString())));

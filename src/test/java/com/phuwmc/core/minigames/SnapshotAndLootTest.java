@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -34,6 +35,28 @@ class SnapshotAndLootTest {
         assertEquals(397 * 151 * 395, back.volume());
         assertEquals("minecraft:stone", back.at(396, 150, 394));
         assertEquals("minecraft:air", back.at(5, 5, 5));
+    }
+
+    /** A copy saved before a corner was moved can't put the arena back, so it has to be told apart cheaply. */
+    @Test
+    void aSavedCopyFitsOnlyTheBoxItWasSavedFor(@TempDir Path dir) throws Exception {
+        ArenaSnapshot.Builder b = new ArenaSnapshot.Builder("arenas", -3, 60, 5, 7, 20, 9);
+        b.set(-3, 60, 5, "minecraft:stone");
+        java.io.File f = dir.resolve("arenas/Fit.blocks").toFile();
+        b.build().write(f);
+        com.phuwmc.core.minigames.framework.Arena a = new com.phuwmc.core.minigames.framework.Arena("Fit", "buildbattle");
+        a.corner1(new com.phuwmc.core.minigames.framework.Pos("arenas", -3, 60, 5, 0f, 0f));
+        a.corner2(new com.phuwmc.core.minigames.framework.Pos("arenas", 3, 79, 13, 0f, 0f));
+        assertTrue(ArenaSnapshot.fits(f, a));
+        assertTrue(ArenaSnapshot.read(f).matches(a));
+        // A corner is moved one block: the copy is for the old box.
+        a.corner2(new com.phuwmc.core.minigames.framework.Pos("arenas", 3, 79, 14, 0f, 0f));
+        assertFalse(ArenaSnapshot.fits(f, a));
+        // No file, and a file that isn't a copy at all.
+        assertFalse(ArenaSnapshot.fits(dir.resolve("arenas/None.blocks").toFile(), a));
+        java.io.File junk = dir.resolve("arenas/Junk.blocks").toFile();
+        java.nio.file.Files.writeString(junk.toPath(), "not a snapshot");
+        assertFalse(ArenaSnapshot.fits(junk, a));
     }
 
     @Test

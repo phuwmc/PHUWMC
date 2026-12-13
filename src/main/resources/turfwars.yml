@@ -8,10 +8,12 @@
 #   Build time   no fighting; build walls and forts with wool, above your own turf only.
 #   Combat time  bows. An arrow hit kills (Marksman, Infiltrator). Arrows break wool.
 #                Every kill takes lines from the other team, and a kill is worth one more
-#                line each round. You respawn at once at your spawn.
+#                line each round. You respawn at once at your spawn, with one life fewer.
 # You can't step onto the other team's turf: you're thrown back (Infiltrators can, getting
-# slower the longer they stay). A team with no lines left loses; when time is up the team
-# with more lines wins (a draw if equal). 1 v 1 up to 8 v 8.
+# slower the longer they stay).
+# Two ways to win: take all of the other team's turf, or knock every one of its players out
+# (each player has 3 lives). When time is up the team with more lines wins (a draw if equal).
+# 1 v 1 up to 8 v 8. Who is on which team: minigames.yml, team-balance.
 #
 # An arena (see minigames.yml for the commands):
 #   /minigames createarena turfwars <name>
@@ -38,10 +40,30 @@ build:
   later-seconds: 20
 combat-seconds: 90
 
-# Lines a kill takes in round 1, and how many more each round after (1, 2, 3...).
+# How much turf a kill takes: lines in round 1, and how many more each round after (3, 4, 5...).
+# A line is one row of blocks across the floor, and each team starts with half of them, so on a
+# floor 50 blocks long a team has 25 lines: at 3, 4, 5... that is about 6 kills more than the
+# other team to take it all. Bigger numbers = shorter matches. (It was 1, 2, 3... before.)
 lines-per-kill:
-  first-round: 1
+  first-round: 3
   more-each-round: 1
+
+# Lives. Every player starts with this many; the one they start on counts, so with 3 a player can
+# die twice and come back twice, and is out on the third death. A player who is out watches the
+# rest as a spectator. Leaving the game (or the server) is leaving for good, so lives can't be
+# got back by reconnecting. A team with nobody left loses at once. 0 = no lives: nobody is ever
+# out and only the turf decides (how it was before).
+lives: 3
+
+# Back to your turf. For maps where players don't respawn on their own turf: after a respawn a
+# player has this many seconds to stand on their own team's turf again. The time left is shown
+# above the hotbar, and from warn-at-seconds it turns red and beeps. Getting back in time stops
+# the clock; running out costs a life (and the next respawn starts a new clock, or the player is
+# out if that was their last life). Only a respawn starts it, never the start of the match, and a
+# respawn that already lands on their own turf doesn't. seconds: 0 = off.
+return-to-turf:
+  seconds: 30
+  warn-at-seconds: 10
 
 wool:
   # Given at the start of each build time.
@@ -137,6 +159,9 @@ kit-menu-title: "<dark_gray>Turf Wars kits"
 # %mg_team% %mg_kit% %mg_red% %mg_blue% (lines each team has) %mg_red_bar% %mg_blue_bar%
 # %mg_round% %mg_phase% (Build/Combat) %mg_phase_time% %mg_lines_per_kill% %mg_time_left%
 # %mg_kills% %mg_streak% (kills in a row) %mg_arena% %mg_state%
+# %mg_lives% (your lives left) %mg_lives_bar% (as hearts) %mg_red_alive% %mg_blue_alive% (players
+# still in) %mg_red_percent% %mg_blue_percent% (share of the floor, 0-100) %mg_return% (seconds
+# left to get back to your turf, empty when there is no clock)
 scoreboard:
   title: "%logo_hud%"
   lines:
@@ -145,10 +170,12 @@ scoreboard:
     - "<gray>Round <white>%mg_round%</white> <dark_gray>·</dark_gray> <white>%mg_phase%"
     - "<gray>Time <white>%mg_phase_time%"
     - ""
-    - "<#FF5555>Red <white>%mg_red%</white> <#FF5555>%mg_red_bar%"
-    - "<#5599FF>Blue <white>%mg_blue%</white> <#5599FF>%mg_blue_bar%"
+    - "<#FF5555>Red <white>%mg_red_percent%%</white> <#FF5555>%mg_red_bar%"
+    - "<#5599FF>Blue <white>%mg_blue_percent%%</white> <#5599FF>%mg_blue_bar%"
+    - "<gray>Players <#FF5555>%mg_red_alive%</#FF5555> <dark_gray>v</dark_gray> <#5599FF>%mg_blue_alive%"
     - ""
     - "<gray>Team <white>%mg_team%"
+    - "<gray>Lives <red>%mg_lives_bar%"
     - "<gray>Kit <white>%mg_kit%"
     - "<gray>Kills <white>%mg_kills%"
     - "<gray>Streak <white>%mg_streak%"

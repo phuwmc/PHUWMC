@@ -151,6 +151,9 @@ class MenusYamlTest {
         // The staff's live-games list is opened from /mod, never from the players' menu.
         assertFalse(seen.contains("live-games"), "/menu has no way into the staff menus");
         seen.add("live-games");
+        // The list of games to watch is /spectate.
+        assertFalse(seen.contains("spectate"), "/menu has no way into the spectate list");
+        seen.add("spectate");
         // The admin menu is /phuwmc, for those who run the plugin.
         assertFalse(seen.contains("admin"), "/menu has no way into the admin menu");
         seen.add("admin");

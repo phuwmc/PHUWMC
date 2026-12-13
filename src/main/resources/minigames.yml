@@ -61,6 +61,28 @@ chat:
 # Seconds the result stays on screen before everyone goes back to the hub.
 end-seconds: 8
 
+# Teams, for every team game (Turf Wars now, others later). Players who are in the same PHUWMC
+# team (/team) when the match starts count as a party and are put on the same side, as long as
+# the sides stay even. A party too big for that is split as evenly as it can be (4 friends in a
+# game of 6 go 2 and 2), so one party never fills a whole side.
+#   keep-parties-together  false = parties are ignored; players just take turns, red, blue, red...
+#   max-size-difference    how many more players one side may have than the other to keep a party
+#                          whole. 1 = sides as even as the player count allows (the default);
+#                          2 would let 4 friends play 4 v 2.
+team-balance:
+  keep-parties-together: true
+  max-size-difference: 1
+
+# A player who joins the server while a game is being played is told about it in chat, with how
+# to watch (/spectate). The text is in messages.yml: minigames.join-live-one (one game; <player>
+# <game> <arena>) and minigames.join-live-many (several; <player> <games> <count>).
+#   delay-seconds     how long after joining, so it isn't lost among the join messages
+#   cooldown-seconds  a player isn't told again within this long (so reconnecting doesn't spam)
+join-notice:
+  enabled: true
+  delay-seconds: 3
+  cooldown-seconds: 600
+
 # The results area. When a game has one, the players still in a match when it ends are taken
 # there (not to the hub), and the first three are stood on its pedestals as figures wearing
 # their skins: the winner, then whoever lasted longest. A match with no winner (stopped, or

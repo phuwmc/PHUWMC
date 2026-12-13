@@ -2039,7 +2039,7 @@ exactly what they had before.
 | Command | Who | What it does |
 |---|---|---|
 | `/minigames arenas` | Mod | Every arena and what it's doing |
-| `/spectate` | Mod | A menu of the games being played; pick one to watch it unseen (vanished spectator); `/leave` to stop |
+| `/spectate` | Everyone | Watch a game that is being played, as a spectator: with one game on it goes straight there, with several a menu lets you pick; `/leave` to stop. Mods and Admins get the staff list and watch unseen (vanished) |
 | `/mod` → Live Games | Mod | The same, as a menu |
 | `/minigames stop <arena>` | Admin | End a match now, with no winner and no rewards |
 | `/minigames forcestart <game>` | Admin | Start a lobby without waiting |
@@ -2139,12 +2139,12 @@ Mineplex's Turf Wars: Red against Blue (1 v 1 up to 8 v 8) on a floor split into
 - **Build time** (40 s, then 20 s each round): no fighting. Build with wool, only above your own turf
   (64 wool in round 1, 32 after; running low gives 1 back every 5 s up to 4).
 - **Combat time** (90 s): bows. An arrow hit kills (Shredder arrows do 9 damage); arrows break
-  wool. Each kill takes lines from the other team: 1 in round 1, 2 in round 2, and so on. The
-  dead player is back at their spawn at once with 6 wool.
+  wool. Each kill takes lines from the other team: 3 in round 1, 4 in round 2, and so on. The
+  dead player is back at their spawn at once with 6 wool, with one life fewer.
 - **The border:** you can't step onto the other team's turf, you're thrown back. Infiltrators can
   during combat, getting slower the longer they stay. Standing by the enemy spawn hurts.
-- **Winning:** take every line, or have more lines after 15 minutes (equal = draw). Everyone on the
-  winning team gets the win reward.
+- **Winning:** take every line, or knock every player of the other team out (3 lives each), or
+  have more lines after 15 minutes (equal = draw). Everyone on the winning team gets the win reward.
 
 Kits (the nether star in slot 9): Marksman (free), Infiltrator (750 coins: iron sword, crosses the
 border) and Shredder (1,500 coins: a full draw fires a spray of arrows). Bought once with coins and
@@ -2179,6 +2179,54 @@ Kills, bow shots and killstreaks (13 Dec):
   `/minigames top longest-hit turfwars` and `/minigames top killstreak turfwars` (also from the
   stats page).
 
+Lives, faster capture, back to your turf, teams (14 Dec):
+
+- **Lives:** `lives` (3). The life a player starts on counts: they can die twice and come back
+  twice, and are out on the third death. A player who is out is a spectator of the match (the
+  same as in every other game) and still wins if their team does. Lives are kept per player for the
+  match; leaving the game or the server is leaving for good, so reconnecting can't reset them.
+  `lives: 0` = nobody is ever out. The sidebar shows your lives (`%mg_lives%`, `%mg_lives_bar%`)
+  and how many players each team still has (`%mg_red_alive%`, `%mg_blue_alive%`).
+- **Two ways to win:** all of the other team's turf, or nobody left on the other team. Either ends
+  the match at once: after that no kill, respawn or line counts.
+- **Turf per kill:** `lines-per-kill.first-round` is now 3 (it was 1), plus `more-each-round` (1)
+  each round after. Each team starts with half the floor's lines, so on a 50-block floor that is
+  about 6 kills more than the other team instead of about 13. An untouched `turfwars.yml` is moved
+  to 3 once; a number you set is kept. One death moves the line once, whatever happens in the same
+  moment. Each team's share is shown as a whole percentage that always adds up to 100
+  (`%mg_red_percent%`, `%mg_blue_percent%`).
+- **Back to your turf:** `return-to-turf.seconds` (30). After a respawn that isn't on their own
+  team's turf, a player has that long to stand on it again. The time left is above the hotbar
+  (`%mg_return%` for the sidebar), red with a beep from `warn-at-seconds` (10). Getting back stops
+  the clock; running out costs a life and the next respawn starts a new clock (or the player is
+  out). Only a respawn starts it. `seconds: 0` = off.
+- **Teams and parties** (`minigames.yml` → `team-balance`, for every team game): players in the same
+  PHUWMC team (`/team`) when the match starts are put on the same side while the sides stay even
+  (`max-size-difference: 1`); a party too big for that is split as evenly as possible (4 friends in
+  a game of 6 go 2 and 2). `keep-parties-together: false` = players just take turns.
+
+## 55b. Watching games (`/spectate`, and the notice when you join)
+
+- **`/spectate` is for everyone** (it needs only `phuwmc.minigames`, which every rank has). With
+  one game being played it goes straight there; with several it opens the `spectate` menu
+  (`menus.yml`: game, arena, players, time) or lists them in chat; with none it says so. A player
+  who watches is a spectator of that match: flying, unseen by the players, unable to touch, hurt or
+  build, with no statistics; `/leave` goes back with everything they had. Mods and Admins get their
+  own list (`live-games`) and watch unseen, vanished, as before.
+- **Told when you join:** a player who joins the server while a game is starting or being played
+  is told in chat a few seconds later, with the game's name and `/spectate` (click to run).
+  `minigames.yml` → `join-notice` (`enabled`, `delay-seconds: 3`, `cooldown-seconds: 600` so
+  reconnecting doesn't repeat it); the text is `minigames.join-live-one` and `join-live-many` in
+  `messages.yml` (several games are listed by name, each once).
+
+## 55c. Build Battle: the winner's celebration (`buildbattle.yml` → `winner-effect`)
+
+When the winner is announced, particles play around the winning plot (the plot, not where the
+winner stands) for everyone looking at the result: two streams spiralling up around it and bursts
+like fireworks above it. `style` (`spiral`, `fireworks`, `both`), `particle`, `burst-particle`
+(Minecraft's particle names that need no colour or block), `seconds` (8) and `amount` (6, at most
+40). It is particles and sounds only, a fixed number each step, and stops with the result screen.
+
 ## 56. Smaller additions (12 Dec)
 
 - **Second and third place pay:** `minigames.yml` → `games.<game>.rewards.second` and `third`
@@ -2191,7 +2239,9 @@ Kills, bow shots and killstreaks (13 Dec):
   of any size up to that can be saved and put back (before, a box over 16,000,000 saved but could
   not be read back, so the arena switched itself off after its first match). After moving a corner
   the saved copy is for the old box: `/minigames setarena` says so, `/minigames enable` saves a
-  new copy by itself, and `/minigames save` refuses a box over the limit.
+  new copy by itself, and `/minigames save` refuses a box over the limit. An arena whose saved copy
+  is for a different box doesn't count as ready (it could be played in but not put back afterwards):
+  `/minigames validate` says so, and an Admin who is online is told in chat when a restore fails.
 - **Build Battle entity cap:** `buildbattle.yml` → `plot.max-entities` (default 20) armour stands,
   item frames, paintings, boats and minecarts per plot.
 - **Pause screen button:** `menus.yml` → `pause-button`. A PHUWMC button on the Esc screen opens a
@@ -2215,7 +2265,7 @@ and actions work as before.
   stand still 20 to 40% of the time between updates), and shown to everyone it is smooth.
 
 - **Animations** (from the approved mockup): idle loops `guard` and `think`; greetings `scout`,
-  `slash`, `salute`, `aha`, `explode`, `rebuild`, `levitate`, `leaves`, `wave`, `nod`, `point`,
+  `salute`, `aha`, `explode`, `rebuild`, `levitate`, `leaves`, `wave`, `nod`, `point`,
   `celebrate`, `jump` and `flip`. Preview any of them with `/npcanim play <animation>` next to an
   animated NPC; `/npcanim list` shows what is animated.
 - **Per NPC:** `idle` (or none), `greeting` (one, a list picked at random, `random` or none) and `speed`.

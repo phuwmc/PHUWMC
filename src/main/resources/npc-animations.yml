@@ -17,7 +17,7 @@
 #   /npc action <npc> right_click add phuwmc_animation celebrate
 #
 # Idle loops:  guard (relaxed guard stance), think (hand on chin)
-# Greetings:   scout, slash, salute, aha, explode, rebuild, levitate, leaves, wave, nod, point,
+# Greetings:   scout, salute, aha, explode, rebuild, levitate, leaves, wave, nod, point,
 #              celebrate, jump, flip
 # Try any of them with /npcanim play <animation> while standing near an animated NPC.
 
@@ -55,8 +55,6 @@ blend: 0.3
 effects:
   # Chips in the colours of the block underneath, where feet or a hand hit the ground.
   ground-chips: true
-  # The sword swoosh in "slash".
-  slash: true
   # Sparkles while it floats in "levitate".
   levitation: true
   # Leaves whirling round it in "leaves".
@@ -78,7 +76,7 @@ animations: {}
 # npcs:
 #   pillars:
 #     idle: guard
-#     greeting: slash
+#     greeting: salute
 #   sumo:
 #     idle: guard
 #     greeting: [wave, nod, celebrate]

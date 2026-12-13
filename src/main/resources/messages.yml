@@ -936,6 +936,10 @@ minigames:
     text: "You are watching <white><arena></white> unseen: vanished, and not part of the game. <white>/leave</white> stops."
   results-over: "<gray>Back to the lobby. Thanks for playing!"
   spectate-none: "<gray>No games are being played right now."
+  # To a player who joins the server while a game is being played (minigames.yml, join-notice).
+  # One game: <game> <arena>. Several: <games> (their names) and <count>.
+  join-live-one: "<gray>Hey <white><player></white>! There's a game of <game><reset><gray> happening right now! Check it out by typing <click:run_command:'/spectate'><highlight>/spectate</highlight></click><gray>!"
+  join-live-many: "<gray>Hey <white><player></white>! There are <white><count></white> games happening right now: <games><reset><gray>. Pick one to watch with <click:run_command:'/spectate'><highlight>/spectate</highlight></click><gray>!"
   spectate-gone:
     style: error
     text: "That match is over. <white>/spectate</white> lists the games being played."
@@ -980,9 +984,19 @@ minigames:
     # <kills> kills in a row; <bonus> is the extra share of match XP (0.25).
     killstreak: "<gold><bold>⚡</bold></gold> <player> <gold>is on a <white><kills>x</white> killstreak! <white>+<bonus>x</white> Match XP unlocked!"
     died: "<gray>☠ <player> <gray>died."
+    # To the player who died: <lives> = lives they have left.
+    life-lost: "<gray>You lost a life. Lives left: <red><lives>"
+    # A player lost their last life. <left> = players their team still has in the game.
+    eliminated: "<red>✖</red> <player> <gray>is out of lives. <dark_gray>(<team><dark_gray> has <white><left></white> left)"
+    you-are-out: "<gray>You're out of lives. You can fly around and watch, or use <white>/leave</white> to go back."
+    # After a respawn away from the turf (turfwars.yml, return-to-turf).
+    return: "<yellow>Get back onto your turf within <white><seconds></white> seconds, or lose a life."
+    away: "<gray>☠ <player> <gray>didn't get back to their turf in time."
     left: "<gray><player> <gray>left the game."
     time-up: "<gray>Time is up! The team with more turf wins."
     winner: "<gold><bold>★</bold></gold> <team> <gold><bold>wins Turf Wars!</bold></gold> <gray>(<white><lines></white> lines to <white><other></white>, arena <arena>)"
+    # The other way to win: every player of <other_team> is out of lives (or left).
+    winner-eliminated: "<gold><bold>★</bold></gold> <team> <gold><bold>wins Turf Wars!</bold></gold> <gray>(nobody is left on <other_team><gray>, arena <arena>)"
     draw: "<gray>Time is up with the turf level (<white><red_lines></white> - <white><blue_lines></white>). It's a draw."
     kit-now: "<gray>You're now a <white><kit></white>."
     kit-next: "<gray>You'll be a <white><kit></white> from your next respawn."

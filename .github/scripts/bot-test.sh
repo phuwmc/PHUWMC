@@ -223,7 +223,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::Turf Wars: a whole match (turf-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 170 node "$ROOT/.github/scripts/turf-bot.js" "$SERVER/turf-bot.json" "$SERVER" || echo "turf bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 270 node "$ROOT/.github/scripts/turf-bot.js" "$SERVER/turf-bot.json" "$SERVER" || echo "turf bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -836,6 +836,23 @@ check(all(tp(v) for v in (ts.get("floorBack") or [None])) and "Turf (turfwars, p
       and "1. Tia - 1" in (ts.get("stats") or "") and "Tia - 4" in (ts.get("kills") or ""),
       "turf wars: the floor is stone again afterwards, the arena is free, and wins and kills are counted: " + (ts.get("stats") or "")[:160] + " / " + (ts.get("kills") or "")[:160])
 check(ts.get("killCoins") is True, "turf wars: the killer is told what the kill is worth")
+check(ts.get("lifeLost") is True and ts.get("returnMsg") is True,
+      "turf wars: a death costs a life (5 here, 4 left) and, respawning off the turf, starts the clock to get back onto it")
+t2 = ts.get("second") or {}
+print("turf wars, second match:", t2)
+check(t2.get("team") is True and t2.get("combat") is True, "turf wars: a second match starts in the same arena after the first was put back")
+check(t2.get("notice") is True and t2.get("noticeCount") == 1,
+      "minigames: a player who joins the server while a game is on is told once, with the game's name and /spectate: " + str(t2.get("noticeCount")))
+check(t2.get("watching") is True and "3" in (t2.get("tessMode") or "") and t2.get("tessSaw") is True,
+      "minigames: /spectate works for a player with no rank (straight into the only game, as a spectator who sees how it ends): "
+      + str(t2.get("tessMode")))
+check(t2.get("lifeLost") is True and all(tp(v) for v in (t2.get("line") or [None])) and len(t2.get("line") or []) == 2,
+      "turf wars: with the settings as shipped a kill takes 3 lines, and the player killed has 1 of 2 lives left: " + str(t2.get("line")))
+check(t2.get("returnMsg") is True and t2.get("away") is True and t2.get("out") is True,
+      "turf wars: not getting back onto your turf in time (4 seconds here) costs a life, and the last life puts the player out: " + str(t2.get("lines")))
+check(t2.get("win") is True and "3" in (t2.get("tomMode") or ""),
+      "turf wars: a team with nobody left loses at once (the second way to win), and the player who is out is a spectator: " + str(t2.get("tomMode")))
+check("Lives" in (t2.get("board") or ""), "turf wars: the sidebar shows your lives: " + (t2.get("board") or "")[-300:])
 check(ts.get("streak") is True and ts.get("streakCount") == 1 and "Tia - 4" in (ts.get("topStreak") or ""),
       "turf wars: three kills in a row (the streak set for this test) are announced once with the XP bonus, and the best killstreak is kept: "
       + str(ts.get("streak")) + " " + str(ts.get("streakCount")) + " / " + (ts.get("topStreak") or "")[:160])

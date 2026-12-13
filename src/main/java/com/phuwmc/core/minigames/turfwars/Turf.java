@@ -112,6 +112,18 @@ public final class Turf {
         return new int[]{count - blue, before - 1};
     }
 
+    /**
+     * A team's share of the floor as a whole percentage. While no line is neutral the two shares
+     * always add up to exactly 100.
+     */
+    public int percent(Team team) {
+        int redShare = Math.round(100f * red / count);
+        if (team == Team.RED) {
+            return redShare;
+        }
+        return red + blue == count ? 100 - redShare : Math.round(100f * blue / count);
+    }
+
     /** Whether a team has lost all its turf. */
     public boolean wiped(Team team) {
         return lines(team) == 0;

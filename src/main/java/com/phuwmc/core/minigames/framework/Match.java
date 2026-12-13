@@ -178,6 +178,7 @@ public abstract class Match {
 
     /** Puts the players in: each gets a place number and is handed to the game to position. */
     public final void begin(List<Player> players) {
+        arrange(players);
         int place = 1;
         for (Player p : players) {
             places.put(p.getUniqueId(), place);
@@ -322,6 +323,10 @@ public abstract class Match {
     }
 
     // ---- What a game defines ----------------------------------------------------------------
+
+    /** Everyone who is about to play, before anyone is placed: a team game decides its teams here. */
+    protected void arrange(List<Player> players) {
+    }
 
     /** Put one player in their starting place (the match is STARTING). */
     protected abstract void prepare(Player p, int place);

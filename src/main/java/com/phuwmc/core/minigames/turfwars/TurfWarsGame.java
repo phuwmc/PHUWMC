@@ -68,7 +68,8 @@ public final class TurfWarsGame implements GameType {
                            int linesGrowth, int woolFirst, int woolLater, int woolRespawn, int woolRegenEvery, int woolRegenUpTo,
                            Material red, Material blue, Material neutral, double push, int slowEvery, int spawnRadius,
                            double spawnDamage, int spawnDamageEvery, Map<KitId, Kit> kits, String menuTitle,
-                           List<String> boardTitle, List<String> boardLines, int longShot, int streakKills, double streakXpBonus) {
+                           List<String> boardTitle, List<String> boardLines, int longShot, int streakKills, double streakXpBonus,
+                           int lives, int returnSeconds, int returnWarn) {
 
         static Settings from(Cfg c) {
             Map<KitId, Kit> kits = new java.util.EnumMap<>(KitId.class);
@@ -91,7 +92,8 @@ public final class TurfWarsGame implements GameType {
                     c.integer("infiltrator.slower-every-seconds", 1, 60), c.integer("enemy-spawn.radius", 0, 32),
                     c.decimal("enemy-spawn.damage", 0.0, 40.0), c.integer("enemy-spawn.every-seconds", 1, 60),
                     kits, c.string("kit-menu-title"), List.of(c.string("scoreboard.title")), List.copyOf(c.lines("scoreboard.lines")),
-                    c.integer("long-shot-blocks", 0, 500), c.integer("killstreak.kills", 0, 1000), c.decimal("killstreak.xp-bonus", 0.0, 10.0));
+                    c.integer("long-shot-blocks", 0, 500), c.integer("killstreak.kills", 0, 1000), c.decimal("killstreak.xp-bonus", 0.0, 10.0),
+                    c.integer("lives", 0, 99), c.integer("return-to-turf.seconds", 0, 600), c.integer("return-to-turf.warn-at-seconds", 0, 600));
         }
 
         private static Material material(Cfg c, String path, Material fallback) {

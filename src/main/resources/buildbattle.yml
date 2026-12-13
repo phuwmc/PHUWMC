@@ -33,6 +33,25 @@ plot:
   # can't lag the server). Mobs can't be spawned in Build Battle at all.
   max-entities: 20
 
+# The celebration when the winner is announced: particles around the WINNING PLOT (wherever the
+# winner is standing), seen by everyone looking at the result. It lasts until the result screen is
+# over (minigames.yml, end-seconds) or for "seconds", whichever is shorter.
+#   style            spiral (two streams circling up around the plot), fireworks (bursts above
+#                    it, with firework sounds), or both
+#   particle         the spiral's particle; burst-particle: the bursts'. Minecraft's own names,
+#                    for example FIREWORK, HAPPY_VILLAGER, END_ROD, TOTEM_OF_UNDYING, FLAME, CLOUD,
+#                    NOTE, HEART, SOUL_FIRE_FLAME, ELECTRIC_SPARK, CHERRY_LEAVES. (Particles that
+#                    need a colour, block or item, like DUST or BLOCK, can't be used here.)
+#   amount           1 to 40: particles in each puff of the spiral; a burst is 8 times this.
+#                    More looks fuller and costs players more frames. 6 is light.
+winner-effect:
+  enabled: true
+  style: both
+  particle: HAPPY_VILLAGER
+  burst-particle: FIREWORK
+  seconds: 8
+  amount: 6
+
 # The ways to play. One for now ("classic"); more can be added here later.
 modes:
   classic:

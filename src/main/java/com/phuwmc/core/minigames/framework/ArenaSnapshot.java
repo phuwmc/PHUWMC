@@ -146,6 +146,29 @@ public final class ArenaSnapshot {
         Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
+    /**
+     * Whether a saved copy is for this arena's box as it is now, reading only the start of the file
+     * (cheap, so it can be asked often). False for a file that can't be read or is too big to load.
+     */
+    public static boolean fits(File file, Arena a) {
+        if (!a.hasBounds() || !file.isFile()) {
+            return false;
+        }
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(Files.newInputStream(file.toPath()))))) {
+            if (in.readInt() != MAGIC) {
+                return false;
+            }
+            String world = in.readUTF();
+            int minX = in.readInt(), minY = in.readInt(), minZ = in.readInt();
+            int sizeX = in.readInt(), sizeY = in.readInt(), sizeZ = in.readInt();
+            return sizeX > 0 && sizeY > 0 && sizeZ > 0 && (long) sizeX * sizeY * sizeZ <= MAX_BLOCKS
+                    && world.equals(a.world()) && minX == a.minX() && minY == a.minY() && minZ == a.minZ()
+                    && sizeX == a.maxX() - a.minX() + 1 && sizeY == a.maxY() - a.minY() + 1 && sizeZ == a.maxZ() - a.minZ() + 1;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
     public static ArenaSnapshot read(File file) throws IOException {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(Files.newInputStream(file.toPath()))))) {
             if (in.readInt() != MAGIC) {

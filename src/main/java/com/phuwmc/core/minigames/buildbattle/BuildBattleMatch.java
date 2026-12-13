@@ -518,8 +518,13 @@ final class BuildBattleMatch extends Match {
                 Placeholder.unparsed("theme", theme.isEmpty() ? "?" : theme),
                 Placeholder.unparsed("score", score == null ? "-" : String.format(java.util.Locale.ROOT, "%.1f", score)),
                 Placeholder.unparsed("arena", arena.name()));
-        // Everyone ends on the winning build.
+        // Everyone ends on the winning build, with a celebration around that plot (not around the player).
         Location at = w == null || plot(w) == null ? null : view(w);
+        if (at != null) {
+            Pos plot = plot(w);
+            WinnerEffect.play(minigames.plugin(), this, new Location(world(), plot.blockX() + 0.5, plot.blockY(), plot.blockZ() + 0.5),
+                    settings.plotSize(), settings.plotHeight(), settings.winnerEffect());
+        }
         for (Player p : online()) {
             boolean won = p.getUniqueId().equals(w);
             if (at != null) {

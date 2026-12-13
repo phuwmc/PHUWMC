@@ -39,12 +39,14 @@ class NpcAnimationsTest {
         NpcAnimInfo info = info();
         assertEquals("phuwmc_npc", info.model());
         assertEquals(List.of("guard", "think"), info.names(true));
-        assertEquals(List.of("scout", "slash", "salute", "aha", "explode", "rebuild", "levitate", "leaves", "wave", "nod", "point",
+        assertEquals(List.of("scout", "salute", "aha", "explode", "rebuild", "levitate", "leaves", "wave", "nod", "point",
                 "celebrate", "jump", "flip"), info.names(false));
         assertEquals(10.0, info.get("guard").length());
         assertTrue(info.get("guard").loop());
-        assertEquals(2.2, info.get("slash").length());
-        assertTrue(info.get("slash").sword() && info.get("salute").sword() && !info.get("wave").sword());
+        // The sword slash was removed (13 Dec): it is in neither the list nor the model.
+        assertNull(info.get("slash"));
+        assertEquals(2.3, info.get("salute").length());
+        assertTrue(info.get("salute").sword() && !info.get("wave").sword());
         // Particles: the hand spin plants a hand in the middle, the jump lands on both feet.
         NpcAnimInfo.Hit hand = info.get("scout").hits().get(0);
         assertEquals(1, hand.points().size());
@@ -178,7 +180,7 @@ class NpcAnimationsTest {
                 npcs:
                   Pillars:
                     idle: think
-                    greeting: slash
+                    greeting: salute
                     speed: 2
                   sumo:
                     greeting: [wave, nod, bogus]
@@ -193,17 +195,17 @@ class NpcAnimationsTest {
         assertEquals(3, warnings.size(), warnings.toString());
         NpcAnimSettings.NpcConf pillars = s.npcs().get("pillars");
         assertEquals("think", pillars.idle());
-        assertEquals(List.of("slash"), pillars.greetings());
+        assertEquals(List.of("salute"), pillars.greetings());
         NpcAnimSettings.NpcConf sumo = s.npcs().get("sumo");
         assertEquals("guard", sumo.idle());
         assertEquals(List.of("wave", "nod"), sumo.greetings());
         assertNull(s.npcs().get("still").idle());
         assertTrue(s.npcs().get("still").greetings().isEmpty());
         assertEquals("guard", s.npcs().get("everything").idle());
-        assertEquals(14, s.npcs().get("everything").greetings().size());
+        assertEquals(13, s.npcs().get("everything").greetings().size());
         // The action's speed, then the NPC's, then the animation's, then the global one.
-        assertEquals(3.0, s.speedFor("slash", pillars, 3.0));
-        assertEquals(2.0, s.speedFor("slash", pillars, null));
+        assertEquals(3.0, s.speedFor("salute", pillars, 3.0));
+        assertEquals(2.0, s.speedFor("salute", pillars, null));
         assertEquals(0.5, s.speedFor("wave", sumo, null));
         assertEquals(1.2, s.speedFor("nod", sumo, null));
         assertEquals(1.2, s.speedFor("nod", null, 99.0), "an action speed out of range is ignored");

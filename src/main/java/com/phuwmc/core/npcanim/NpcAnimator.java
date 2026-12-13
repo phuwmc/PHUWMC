@@ -698,10 +698,6 @@ final class NpcAnimator implements Listener {
                 }
             }
         }
-        if (settings.slash() && anim.slash() != null && crossed((anim.slash()[0] + anim.slash()[1]) / 2, prev, now)) {
-            p.spawnParticle(Particle.SWEEP_ATTACK, at(base, 0.05, 0.8, 0.6), 1, 0, 0, 0, 0);
-            p.spawnParticle(Particle.CRIT, at(base, 0.05, 0.8, 0.6), 8, 0.3, 0.3, 0.3, 0.2);
-        }
         if (settings.levitation() && within(anim.aura(), now) && (tick & 1) == 0) {
             for (int i = 0; i < 2; i++) {
                 particle(p, "ENTITY_EFFECT", at(base, r.nextDouble(-0.35, 0.35), r.nextDouble(0.3, 2.4), r.nextDouble(-0.3, 0.3)), Color.fromRGB(0xCE, 0xFF, 0xFF));
