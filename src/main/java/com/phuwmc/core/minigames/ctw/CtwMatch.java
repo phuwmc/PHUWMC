@@ -11,6 +11,7 @@ import com.phuwmc.core.minigames.framework.Match;
 import com.phuwmc.core.minigames.framework.MatchState;
 import com.phuwmc.core.minigames.framework.Pos;
 import com.phuwmc.core.minigames.framework.TeamBalancer;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
@@ -73,6 +74,8 @@ public final class CtwMatch extends Match {
     /** The last arrow from a bow that hit each player: who shot it, and when. */
     private final Map<UUID, Object[]> lastArrow = new HashMap<>();
     private final Map<UUID, Integer> lastDeath = new HashMap<>();
+    /** Players glowing because they carry a wool, and the team colour they glow in. */
+    private final Map<UUID, Team> glowing = new HashMap<>();
     private int countdown;
     private Team winningTeam;
 
@@ -322,6 +325,81 @@ public final class CtwMatch extends Match {
         }
     }
 
+    // ---- The carrier's glow -----------------------------------------------------------------------
+
+    static final String GLOW_TEAM = "phuwmc_ctw_";
+
+    /**
+     * The carrier glows in their own team's colour. Minecraft draws an entity's glow in the colour of
+     * the scoreboard team it is in, as seen on the viewer's scoreboard, so the carrier is put in a
+     * coloured team on every scoreboard players are looking at (each player's sidebar has its own).
+     * Names stay hidden the way the nametag module hides them.
+     */
+    private void glow(Player p, Team t) {
+        glowing.put(p.getUniqueId(), t);
+        p.removePotionEffect(PotionEffectType.GLOWING);
+        p.setGlowing(true);
+        for (org.bukkit.scoreboard.Scoreboard board : boards()) {
+            org.bukkit.scoreboard.Team team = board.getTeam(GLOW_TEAM + key(t));
+            if (team == null) {
+                team = board.registerNewTeam(GLOW_TEAM + key(t));
+                team.color(t == Team.RED ? NamedTextColor.RED : NamedTextColor.BLUE);
+                team.setAllowFriendlyFire(true);
+                team.setCanSeeFriendlyInvisibles(false);
+            }
+            org.bukkit.scoreboard.Team names = board.getTeam(com.phuwmc.core.nametags.NametagModule.TEAM);
+            team.setOption(org.bukkit.scoreboard.Team.Option.NAME_TAG_VISIBILITY, names == null
+                    ? org.bukkit.scoreboard.Team.OptionStatus.ALWAYS : names.getOption(org.bukkit.scoreboard.Team.Option.NAME_TAG_VISIBILITY));
+            if (!team.hasEntry(p.getName())) {
+                team.addEntry(p.getName());
+            }
+        }
+    }
+
+    /** The glow stops at once: they dropped, captured, died, left, or the wool went home. */
+    private void unglow(UUID id) {
+        if (glowing.remove(id) == null) {
+            return;
+        }
+        Player p = Bukkit.getPlayer(id);
+        if (p == null) {
+            return;
+        }
+        p.setGlowing(false);
+        p.removePotionEffect(PotionEffectType.GLOWING);
+        for (org.bukkit.scoreboard.Scoreboard board : boards()) {
+            for (Team t : Team.values()) {
+                org.bukkit.scoreboard.Team team = board.getTeam(GLOW_TEAM + t.name().toLowerCase(java.util.Locale.ROOT));
+                if (team != null && team.hasEntry(p.getName())) {
+                    team.removeEntry(p.getName());
+                    // Straight back into the team that hides Minecraft's own name, if the board has it.
+                    org.bukkit.scoreboard.Team names = board.getTeam(com.phuwmc.core.nametags.NametagModule.TEAM);
+                    if (names != null && board.getEntryTeam(p.getName()) == null) {
+                        names.addEntry(p.getName());
+                    }
+                }
+            }
+        }
+    }
+
+    /** Anyone glowing who no longer carries a wool stops glowing. */
+    private void syncGlow() {
+        for (UUID id : new ArrayList<>(glowing.keySet())) {
+            if (rules.carriedBy(id) == null) {
+                unglow(id);
+            }
+        }
+    }
+
+    private static Set<org.bukkit.scoreboard.Scoreboard> boards() {
+        Set<org.bukkit.scoreboard.Scoreboard> boards = new HashSet<>();
+        boards.add(Bukkit.getScoreboardManager().getMainScoreboard());
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            boards.add(p.getScoreboard());
+        }
+        return boards;
+    }
+
     /** A player of the other team takes the wool, from its base or from where it lies. */
     private boolean take(Player p, Team owner) {
         UUID id = p.getUniqueId();
@@ -340,6 +418,7 @@ public final class CtwMatch extends Match {
             }
         }
         inv.setHeldItemSlot(WOOL_SLOT);
+        glow(p, team(id));
         tell("minigames.ctw.taken", Placeholder.parsed("player", coloured(p)), Placeholder.parsed("team", colour(owner) + name(owner)));
         for (Player other : online()) {
             boolean theirs = team(other.getUniqueId()) == owner;
@@ -363,6 +442,7 @@ public final class CtwMatch extends Match {
                 strip(p);
             }
         }
+        syncGlow();
         home(owner).setType(woolOf(owner), false);
         if (message != null) {
             tell(message, Placeholder.parsed("team", colour(owner) + name(owner)));
@@ -380,6 +460,7 @@ public final class CtwMatch extends Match {
         }
         Team owner = w.owner();
         strip(carrier);
+        unglow(carrier.getUniqueId());
         Location at = carrier.getLocation();
         boolean safe = settings.dropOnDeath() && !fell && at.getWorld() != null
                 && arena.contains(at.getWorld().getName(), at.getX(), at.getY(), at.getZ()) && at.getY() > arena.minY() + 1;
@@ -437,6 +518,7 @@ public final class CtwMatch extends Match {
             return;
         }
         filled.add(at(slot));
+        unglow(id);
         home(owner).setType(woolOf(owner), false);
         // The item in their hand becomes the block; anything left over (it never should be) is taken away next tick.
         minigames.plugin().getServer().getScheduler().runTask(minigames.plugin(), () -> {
@@ -711,7 +793,8 @@ public final class CtwMatch extends Match {
                         // The item is gone from their inventory: the wool is never lost, it goes back.
                         sendHome(owner, "minigames.ctw.returned-lost");
                     } else {
-                        carrier.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 40, 0, true, false, false));
+                        // Again every second: a player's sidebar board can be new since they took it.
+                        glow(carrier, team(w.carrier()));
                         carrier.sendActionBar(Text.parse("<gold>You have the " + colour(owner) + name(owner) + " <gold>wool: place it in your monument"));
                         carrier.getWorld().spawnParticle(Particle.DUST, carrier.getLocation().add(0, 2.3, 0), 6, 0.15, 0.1, 0.15, 0,
                                 new Particle.DustOptions(owner == Team.RED ? Color.fromRGB(0xFF5555) : Color.fromRGB(0x5599FF), 1.3f));
@@ -737,6 +820,7 @@ public final class CtwMatch extends Match {
                 default -> { }
             }
         }
+        syncGlow();
         for (Player p : alivePlayers()) {
             touch(p, p.getLocation());
             // The next free slot of your monument sparkles, so you can find it.
@@ -836,6 +920,9 @@ public final class CtwMatch extends Match {
     protected void ended() {
         for (Team t : Team.values()) {
             removeDropped(t);
+        }
+        for (UUID id : new ArrayList<>(glowing.keySet())) {
+            unglow(id);
         }
         for (Player p : online()) {
             p.removePotionEffect(PotionEffectType.GLOWING);

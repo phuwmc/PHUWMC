@@ -167,7 +167,7 @@ public final class NametagModule extends Module implements Listener {
                 org.bukkit.scoreboard.Team current = board.getEntryTeam(name);
                 if (current == null) {
                     team.addEntry(name);
-                } else if (!current.equals(team) && warnedTeam.add(name + "@" + current.getName())) {
+                } else if (!current.equals(team) && !current.getName().startsWith("phuwmc_") && warnedTeam.add(name + "@" + current.getName())) {
                     plugin.getLogger().info("[Nametags] " + name + " is in the scoreboard team '" + current.getName()
                             + "' (another plugin's), so their vanilla name isn't hidden; they may show two names.");
                 }

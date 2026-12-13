@@ -226,6 +226,11 @@ async function placeOn(bot, x, y, z) {
     s.taken = await takeBlue();
     s.baseEmpty = await rcon(IF + "618 65 0 minecraft:air");
     s.carrying = plain(await rcon("clear Kai minecraft:blue_wool 0"));
+    // The carrier glows in his own team's colour (red): the glowing flag, and a red team on the boards.
+    s.glowTaken = plain(await rcon("data get entity Kai Glowing"));
+    s.glowTeam = plain(await rcon("team list phuwmc_ctw_red"));
+    s.glowTeamColour = plain(await rcon("execute if entity @a[name=Kai,team=phuwmc_ctw_red]"));
+    s.glowLuxBoard = lux.boardSeen.some((t) => t.includes("phuwmc_ctw_red") && t.includes("Kai"));
 
     // He dies with it: the wool lies where he died, he is back at his spawn with a fresh kit and no wool.
     await rcon("damage Kai 1000 minecraft:player_attack by Lux");
@@ -233,6 +238,9 @@ async function placeOn(bot, x, y, z) {
     s.killed = await waitChat("Kai", /Lux killed Kai/, 2000);
     await sleep(500);
     s.afterDeath = await where("Kai");
+    // Died with it: the glow is gone at once.
+    s.glowAfterDeath = plain(await rcon("data get entity Kai Glowing"));
+    s.teamAfterDeath = plain(await rcon("execute if entity @a[name=Kai,team=phuwmc_ctw_red]"));
     s.woolAfterDeath = plain(await rcon("clear Kai minecraft:blue_wool 0"));
     s.swordAfterDeath = plain(await rcon("clear Kai minecraft:iron_sword 0"));
     s.lying = plain(await rcon(W + "execute if entity @e[type=minecraft:item,x=616,y=64,z=-1,dx=3,dy=3,dz=3]"));
@@ -277,6 +285,9 @@ async function placeOn(bot, x, y, z) {
       s.captures.push([ok, await rcon(IF + `597 65 ${z} minecraft:blue_wool`), await rcon(IF + "618 65 0 minecraft:blue_wool"),
         plain(await rcon("clear Kai minecraft:blue_wool 0"))]);
       if (i === 0) {
+        // Captured: the glow is gone at once (the match is still on).
+        s.glowAfterCapture = plain(await rcon("data get entity Kai Glowing"));
+        s.teamAfterCapture = plain(await rcon("execute if entity @a[name=Kai,team=phuwmc_ctw_red]"));
         // A monument can't be broken, by either team.
         await rcon(W + "tp Lux 598.5 65 -1.5");
         await sleep(700);

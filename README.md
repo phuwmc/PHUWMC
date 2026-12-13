@@ -2214,7 +2214,9 @@ taken again. The first team with 3 captures wins (`captures-to-win`); after `max
 minutes) the team with more captures wins, equal is a draw.
 
 - **The wool** is always in exactly one place: at its base (a block), carried by one player (a
-  marked item in hotbar slot 9, with a glow and a line above the hotbar), or dropped. Only the
+  marked item in hotbar slot 9, with a line above the hotbar), or dropped. The carrier glows in
+  their own team's colour so everyone can find them; the glow stops the moment they capture, die,
+  leave, or the wool goes home. Only the
   marked item scores: wool mined from the map can't be put in a monument. It can't be dropped,
   put in a chest, placed anywhere else, or scored for its own team. If the item ever goes missing
   the wool is put back at its base.

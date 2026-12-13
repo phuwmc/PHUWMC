@@ -902,6 +902,13 @@ check(cs.get("dropped") is True and cs.get("killed") is True and abs(ca.get("x",
       + str(ca) + " " + str(cs.get("woolAfterDeath"))[:60] + " / " + str(cs.get("lying"))[:60])
 check(cs.get("returned") is True and tp(cs.get("baseAgain")) and "passed" not in (cs.get("goneFromGround") or "passed"),
       "ctw: a dropped wool nobody touches goes back to its base (after 4 seconds here) and is gone from the ground: " + str(cs.get("goneFromGround"))[:60])
+check("1b" in (cs.get("glowTaken") or "") and "Kai" in (cs.get("glowTeam") or "") and "passed" in (cs.get("glowTeamColour") or "") and cs.get("glowLuxBoard") is True,
+      "ctw: the carrier glows, in his own team's colour (a red team on the server's board and on the other player's): "
+      + str(cs.get("glowTaken"))[:80] + " / " + str(cs.get("glowTeam"))[:80] + " / " + str(cs.get("glowLuxBoard")))
+check("1b" not in (cs.get("glowAfterDeath") or "1b") and "passed" not in (cs.get("teamAfterDeath") or "passed"),
+      "ctw: dying with the wool stops the glow at once: " + str(cs.get("glowAfterDeath"))[:80] + " / " + str(cs.get("teamAfterDeath"))[:60])
+check("1b" not in (cs.get("glowAfterCapture") or "1b") and "passed" not in (cs.get("teamAfterCapture") or "passed"),
+      "ctw: capturing stops the glow at once: " + str(cs.get("glowAfterCapture"))[:80] + " / " + str(cs.get("teamAfterCapture"))[:60])
 check(cs.get("taken2") is True and cs.get("recovered") is True and tp(cs.get("baseAfterRecover")), "ctw: a player who walks onto their own team's dropped wool sends it home")
 check(cs.get("taken3") is True and tp(cs.get("strayPlace")) and tp(cs.get("wrongMonument")),
       "ctw: the wool can't be placed just anywhere, nor in the other team's monument: " + str(cs.get("strayPlace")) + " " + str(cs.get("wrongMonument")))
