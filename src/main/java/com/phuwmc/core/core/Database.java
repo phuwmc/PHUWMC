@@ -145,6 +145,13 @@ public final class Database {
             new String[]{
                     "ALTER TABLE minigame_stats ADD COLUMN top3 INTEGER NOT NULL DEFAULT 0",
                     "ALTER TABLE minigame_stats ADD COLUMN best_score REAL NOT NULL DEFAULT 0"
+            },
+            // 13: minigame statistics: the best killstreak in one match, the longest bow hit (blocks),
+            // and the coins paid for kills (Turf Wars).
+            new String[]{
+                    "ALTER TABLE minigame_stats ADD COLUMN best_killstreak INTEGER NOT NULL DEFAULT 0",
+                    "ALTER TABLE minigame_stats ADD COLUMN longest_hit REAL NOT NULL DEFAULT 0",
+                    "ALTER TABLE minigame_stats ADD COLUMN kill_coins INTEGER NOT NULL DEFAULT 0"
             }
     );
 

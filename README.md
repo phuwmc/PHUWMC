@@ -2158,6 +2158,27 @@ and `floor 2`. The blocks under those corners' area are the turf: PHUWMC colours
 (air is left alone) and puts them back after the match. Lines run across the line between the
 two spawns. Statistics, leaderboards and `/stats` work as for every game.
 
+Kills, bow shots and killstreaks (13 Dec):
+
+- **Bow distance:** when an arrow from a player's bow hits someone on the other team in combat,
+  PHUWMC measures how far apart the two were at that moment. A bow kill says it
+  (`Tia shot Tom from 42 blocks`), and a hit or kill from `long-shot-blocks` (30) or further gets its
+  own line. Misses, arrows in blocks and other damage are never measured. Each player's longest hit
+  is kept as a record.
+- **Coins per kill:** a kill pays 7 coins and 8 XP (`minigames.yml` → `games.turfwars.rewards.kill`;
+  it was 2 coins). The killer is told at once; the coins arrive with the match's other rewards when
+  it ends, once per match, up to `max-kills-paid` kills, and only in a match that counts (two or
+  more players, at least `min-seconds` long). Your own death or a team mate never counts as a kill.
+- **Killstreak:** `killstreak.kills` (5) kills in a row without dying are announced to the match and
+  give the player `killstreak.xp-bonus` (0.25 = a quarter more) of the XP the match pays them. It is
+  unlocked once per player per match and kept when the streak ends; it is paid as its own reward
+  when the match ends, so it can't be paid twice or stacked.
+- **Statistics:** best killstreak, longest bow hit and coins from kills are on the Turf Wars page in
+  `/stats` (`%minigame_turfwars_best_killstreak%`, `_longest_hit%`, `_kill_coins%`), the current
+  streak is on the match sidebar (`%mg_streak%`), and there are two more leaderboards:
+  `/minigames top longest-hit turfwars` and `/minigames top killstreak turfwars` (also from the
+  stats page).
+
 ## 56. Smaller additions (12 Dec)
 
 - **Second and third place pay:** `minigames.yml` → `games.<game>.rewards.second` and `third`

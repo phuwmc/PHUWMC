@@ -68,6 +68,15 @@ public final class TurfMatch extends Match {
     private final Map<UUID, KitId> kits = new HashMap<>();
     private final Map<UUID, Integer> arrowClock = new HashMap<>(), woolClock = new HashMap<>(), onEnemyTurf = new HashMap<>();
     private final Set<UUID> barShown = new HashSet<>();
+    private final Killstreaks streaks;
+    /** Each player's longest bow hit in this match, in blocks. */
+    private final Map<UUID, Double> longestHit = new HashMap<>();
+    /** The bow hit a player has just taken: who shot it and from how far, for the kill line if it killed them. */
+    private final Map<UUID, BowHit> lastHit = new HashMap<>();
+
+    private record BowHit(UUID shooter, double distance, int tick) {
+    }
+
     private final BossBar bar = BossBar.bossBar(net.kyori.adventure.text.Component.empty(), 1f, BossBar.Color.GREEN, BossBar.Overlay.PROGRESS);
     private Phase phase = Phase.BUILD;
     private int round = 0, phaseLeft, phaseLength, countdown;
@@ -77,6 +86,7 @@ public final class TurfMatch extends Match {
         super(minigames, game, arena);
         this.type = game;
         this.settings = game.settings();
+        this.streaks = new Killstreaks(settings.streakKills());
         this.arrowKit = new NamespacedKey(minigames.plugin(), "turfwars_kit");
         Pos f1 = arena.points("floor").values().stream().findFirst().orElseThrow();
         Pos f2 = arena.points("floor").values().stream().skip(1).findFirst().orElseThrow();
@@ -460,12 +470,51 @@ public final class TurfMatch extends Match {
             Kit kit = settings.kits().get(k == null ? kits.getOrDefault(attacker.getUniqueId(), KitId.MARKSMAN) : k);
             event.setDamage(kit.arrowDamage() <= 0 ? 1000.0 : kit.arrowDamage());
             arrow.remove();
+            bowHit(victim, attacker, arrow, event);
         } else if (by.getDamager() == attacker && attacker.getInventory().getItemInMainHand().getType() == Material.IRON_SWORD) {
             Kit kit = kit(attacker.getUniqueId());
             if (kit.swordDamage() > 0) {
                 event.setDamage(kit.swordDamage());
             }
         }
+    }
+
+    /**
+     * An arrow a player shot has hit another player: how far apart they were at that moment. Only real
+     * hits get here (an arrow from a player's bow, on the other team, in combat), so misses, arrows in
+     * blocks and other damage never count. A hit that doesn't kill is announced when it was a long one.
+     */
+    private void bowHit(Player victim, Player shooter, AbstractArrow arrow, EntityDamageEvent event) {
+        if (state() != MatchState.RUNNING || phase != Phase.COMBAT || event.isCancelled()
+                || !(arrow.getShooter() instanceof Player owner) || !owner.getUniqueId().equals(shooter.getUniqueId())
+                || team(victim.getUniqueId()) == null || team(victim.getUniqueId()) == team(shooter.getUniqueId())
+                || !victim.getWorld().equals(shooter.getWorld())) {
+            return;
+        }
+        double distance = shooter.getLocation().distance(victim.getLocation());
+        longestHit.merge(shooter.getUniqueId(), distance, Math::max);
+        lastHit.put(victim.getUniqueId(), new BowHit(shooter.getUniqueId(), distance, org.bukkit.Bukkit.getCurrentTick()));
+        boolean kills = event.getFinalDamage() >= victim.getHealth();
+        if (!kills && settings.longShot() > 0 && distance >= settings.longShot()) {
+            tell("minigames.turfwars.long-hit", Placeholder.parsed("killer", colour(team(shooter.getUniqueId())) + Text.escape(shooter.getName())),
+                    Placeholder.parsed("player", colour(team(victim.getUniqueId())) + Text.escape(victim.getName())),
+                    Placeholder.unparsed("distance", String.valueOf(Killstreaks.blocks(distance))));
+        }
+    }
+
+    @Override
+    public int bestKillstreak(UUID id) {
+        return streaks.best(id);
+    }
+
+    @Override
+    public double longestHit(UUID id) {
+        return longestHit.getOrDefault(id, 0.0);
+    }
+
+    @Override
+    public double xpBonus(UUID id) {
+        return streaks.bonus(id) ? settings.streakXpBonus() : 0;
     }
 
     /** Nobody is ever out: a kill moves the front line, and the dead player is back at their spawn at once. */
@@ -476,18 +525,42 @@ public final class TurfMatch extends Match {
         }
         UUID id = p.getUniqueId();
         Team t = team(id);
+        // Dying ends a killstreak, whatever the cause. (The XP bonus a streak unlocked is kept.)
+        streaks.death(id);
+        BowHit hit = lastHit.remove(id);
         if (killer != null && team(killer.getUniqueId()) == t.other() && phase == Phase.COMBAT) {
+            int before = kills(killer.getUniqueId());
             addKill(killer, p);
+            boolean counted = kills(killer.getUniqueId()) > before;
             int lines = settings.linesPerKill(round);
             int[] changed = turf.take(t.other(), lines);
             if (changed != null) {
                 paint(changed[0], changed[1]);
             }
-            tell("minigames.turfwars.kill", Placeholder.parsed("killer", colour(t.other()) + Text.escape(killer.getName())),
+            // The arrow that killed them: the hit they took this very moment, from this killer.
+            boolean byBow = hit != null && hit.shooter().equals(killer.getUniqueId()) && org.bukkit.Bukkit.getCurrentTick() - hit.tick() <= 1;
+            tell(byBow ? "minigames.turfwars.kill-bow" : "minigames.turfwars.kill",
+                    Placeholder.parsed("killer", colour(t.other()) + Text.escape(killer.getName())),
                     Placeholder.parsed("player", colour(t) + Text.escape(p.getName())),
                     Placeholder.parsed("team", colour(t.other()) + name(t.other())), Placeholder.unparsed("lines", String.valueOf(lines)),
+                    Placeholder.unparsed("distance", byBow ? String.valueOf(Killstreaks.blocks(hit.distance())) : ""),
                     Placeholder.unparsed("red_lines", String.valueOf(turf.red())), Placeholder.unparsed("blue_lines", String.valueOf(turf.blue())));
+            if (byBow && settings.longShot() > 0 && hit.distance() >= settings.longShot()) {
+                tell("minigames.turfwars.long-shot", Placeholder.parsed("killer", colour(t.other()) + Text.escape(killer.getName())),
+                        Placeholder.unparsed("distance", String.valueOf(Killstreaks.blocks(hit.distance()))));
+            }
             killer.playSound(killer.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
+            if (counted) {
+                killReward(killer);
+                if (streaks.kill(killer.getUniqueId())) {
+                    tell("minigames.turfwars.killstreak", Placeholder.parsed("player", colour(t.other()) + Text.escape(killer.getName())),
+                            Placeholder.unparsed("kills", String.valueOf(settings.streakKills())),
+                            Placeholder.unparsed("bonus", Killstreaks.bonusText(settings.streakXpBonus())));
+                    for (Player online : online()) {
+                        online.playSound(online.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f);
+                    }
+                }
+            }
             if (turf.wiped(t)) {
                 respawn(p);
                 win(t.other());
@@ -498,6 +571,21 @@ public final class TurfMatch extends Match {
         }
         respawn(p);
         return true;
+    }
+
+    /**
+     * Tells the killer what this kill is worth. The coins are paid with the match's other rewards when
+     * it ends (once per match, in one transaction), so a kill can't be paid twice and a match that
+     * doesn't count pays nothing; kills past the game's paid limit are not announced as paid.
+     */
+    private void killReward(Player killer) {
+        var info = minigames.settings().games().get(TurfWarsGame.ID);
+        if (info == null || info.rewards().killCoins() <= 0 || kills(killer.getUniqueId()) > info.rewards().maxKillsPaid()) {
+            return;
+        }
+        minigames.plugin().messages().send(killer, "minigames.turfwars.kill-coins",
+                com.phuwmc.core.economy.EconomyModule.amountTag("coins_amount", info.rewards().killCoins(), minigames.plugin().packLoaded(killer)),
+                Placeholder.unparsed("coins", String.valueOf(info.rewards().killCoins())));
     }
 
     private void respawn(Player p) {
@@ -771,6 +859,7 @@ public final class TurfMatch extends Match {
             case "phase_time" -> state() == MatchState.STARTING ? countdown + "s" : clock(phaseLeft);
             case "time_left" -> clock(settings.maxSeconds() - (int) (playedMs() / 1000));
             case "lines_per_kill" -> String.valueOf(settings.linesPerKill(Math.max(1, round)));
+            case "streak" -> viewer == null ? "" : String.valueOf(streaks.current(viewer.getUniqueId()));
             case "countdown" -> state() == MatchState.STARTING ? String.valueOf(Math.max(0, countdown)) : "";
             default -> null;
         };

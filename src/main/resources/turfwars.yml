@@ -74,6 +74,20 @@ enemy-spawn:
   damage: 2
   every-seconds: 2
 
+# Bow hits are measured: how far the shooter was from the player they hit, in blocks. Every bow
+# kill says the distance, and each player's longest hit is kept as their record (/stats, and the
+# "longest bow hit" leaderboard). A hit or kill from this far or further gets its own line in chat.
+# 0 = never.
+long-shot-blocks: 30
+
+# Kills in a row without dying. At this many, the match is told and the player gets extra XP for
+# this match: xp-bonus is a share of the XP the match pays them (0.25 = a quarter more). The bonus
+# is unlocked once per match and is kept when the streak ends. kills: 0 = no killstreak bonus.
+# (Coins for a kill are in minigames.yml: games.turfwars.rewards.kill.)
+killstreak:
+  kills: 5
+  xp-bonus: 0.25
+
 # The kits. Picked with the nether star (slot 9), during build time straight away, otherwise
 # from the next respawn. price: coins, paid once and kept for good; 0 = free. The kit a player
 # picked last is saved and used again next match (after restarts too).
@@ -122,7 +136,7 @@ kit-menu-title: "<dark_gray>Turf Wars kits"
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_team% %mg_kit% %mg_red% %mg_blue% (lines each team has) %mg_red_bar% %mg_blue_bar%
 # %mg_round% %mg_phase% (Build/Combat) %mg_phase_time% %mg_lines_per_kill% %mg_time_left%
-# %mg_kills% %mg_arena% %mg_state%
+# %mg_kills% %mg_streak% (kills in a row) %mg_arena% %mg_state%
 scoreboard:
   title: "%logo_hud%"
   lines:
@@ -137,5 +151,6 @@ scoreboard:
     - "<gray>Team <white>%mg_team%"
     - "<gray>Kit <white>%mg_kit%"
     - "<gray>Kills <white>%mg_kills%"
+    - "<gray>Streak <white>%mg_streak%"
     - ""
     - "<muted>/leave to quit"

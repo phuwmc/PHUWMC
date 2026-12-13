@@ -498,6 +498,21 @@ public abstract class Match {
         return Double.NaN;
     }
 
+    /** The most kills in a row a player got without dying, in this match (0 when the game doesn't count them). */
+    public int bestKillstreak(UUID id) {
+        return 0;
+    }
+
+    /** A player's longest bow hit in this match, in blocks (0 = none, or the game doesn't measure it). */
+    public double longestHit(UUID id) {
+        return 0;
+    }
+
+    /** Extra match XP a player earned, as a share of what the match pays them (0.25 = a quarter more). */
+    public double xpBonus(UUID id) {
+        return 0;
+    }
+
     /** Who stands on the podium, first place first; null = the winner, then whoever lasted longest. */
     public List<UUID> podiumOrder() {
         return null;

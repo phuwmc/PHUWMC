@@ -18,7 +18,7 @@ final class StatBoard {
 
     private static final long FRESH_MS = 15_000;
     static final int TOP = 10;
-    static final List<String> BOARDS = List.of("wins", "kills");
+    static final List<String> BOARDS = List.of("wins", "kills", "longest-hit", "killstreak");
 
     private record Own(long at, Map<String, Results.Stats> byGame) {
     }

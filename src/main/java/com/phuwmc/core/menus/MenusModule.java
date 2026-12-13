@@ -761,8 +761,11 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         List<Row> out = new ArrayList<>();
         var ph = plugin.placeholders();
         if (type.startsWith("minigame-top-")) {
-            // minigame-top-wins-pillars: that game's ten best by wins (or kills).
-            String[] parts = type.substring("minigame-top-".length()).split("-", 2);
+            // minigame-top-wins-pillars: that game's ten best by wins (or kills, longest-hit, killstreak).
+            // The game is the last word (game ids have no "-" in them); what comes before is the list.
+            String rest = type.substring("minigame-top-".length());
+            int cut = rest.lastIndexOf('-');
+            String[] parts = cut <= 0 ? new String[]{rest} : new String[]{rest.substring(0, cut), rest.substring(cut + 1)};
             var mg = plugin.minigames();
             if (mg != null && mg.isEnabled() && parts.length == 2) {
                 int place = 0;

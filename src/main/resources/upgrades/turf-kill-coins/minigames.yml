@@ -1,0 +1,7 @@
+# What a Turf Wars kill paid before it went up by 5 coins (2 -> 7). A server still on 2 moves to 7;
+# an amount the owner changed is kept.
+games:
+  turfwars:
+    rewards:
+      kill:
+        coins: 2

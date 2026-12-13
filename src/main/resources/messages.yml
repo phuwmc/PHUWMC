@@ -970,6 +970,15 @@ minigames:
     build: "<#7CC46A><bold>Build time!</bold></#7CC46A> <gray>Round <white><round></white>: <white><seconds></white>s to build with wool (<white>+<wool></white>). No fighting. <dark_gray>(nether star: kits)"
     combat: "<#E85A50><bold>Combat!</bold></#E85A50> <gray><white><seconds></white>s. Every kill takes <white><lines></white> line(s) of the other team's turf."
     kill: "<gray>☠ <killer> <gray>shot <player><gray>: <team> <gray>+<white><lines></white> <dark_gray>(<#FF5555><red_lines></#FF5555> - <#5599FF><blue_lines></#5599FF>)"
+    # A kill with an arrow: <distance> is how far the shooter was from the player they hit, in blocks.
+    kill-bow: "<gray>☠ <killer> <gray>shot <player> <gray>from <white><distance></white> blocks: <team> <gray>+<white><lines></white> <dark_gray>(<#FF5555><red_lines></#FF5555> - <#5599FF><blue_lines></#5599FF>)"
+    # A kill, or a hit that didn't kill, from long-shot-blocks or further (turfwars.yml).
+    long-shot: "<gold>➹ <bold>Long shot!</bold></gold> <killer><gray>'s arrow flew <white><distance></white> blocks."
+    long-hit: "<gold>➹</gold> <killer> <gray>hit <player> <gray>from <white><distance></white> blocks away!"
+    # To the killer: what the kill is worth (paid with the match's rewards when it ends). <coins_amount> has the coin symbol.
+    kill-coins: "<gray>+<accent><coins_amount></accent> <gray>for the kill."
+    # <kills> kills in a row; <bonus> is the extra share of match XP (0.25).
+    killstreak: "<gold><bold>⚡</bold></gold> <player> <gold>is on a <white><kills>x</white> killstreak! <white>+<bonus>x</white> Match XP unlocked!"
     died: "<gray>☠ <player> <gray>died."
     left: "<gray><player> <gray>left the game."
     time-up: "<gray>Time is up! The team with more turf wins."

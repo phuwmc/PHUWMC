@@ -145,7 +145,9 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
     const yml = "game: turfwars\nenabled: false\ncorner1:\n" + P(390.0, 60.0, -10.0).replace(/    /g, "  ") + "corner2:\n" + P(418.0, 80.0, 10.0).replace(/    /g, "  ")
       + "points:\n  red:\n" + pt(1, 397.5, 65.0, 0.5) + "  blue:\n" + pt(1, 410.5, 65.0, 0.5) + "  floor:\n" + pt(1, 400.5, 65.0, -3.5) + pt(2, 407.5, 65.0, 3.5);
     fs.writeFileSync(SERVER + "/plugins/PHUWMC/minigames/arenas/Turf.yml", yml);
-    fs.writeFileSync(SERVER + "/plugins/PHUWMC/turfwars.yml", "start-countdown-seconds: 2\nbuild:\n  first-seconds: 16\n  later-seconds: 5\ncombat-seconds: 30\n");
+    fs.writeFileSync(SERVER + "/plugins/PHUWMC/turfwars.yml", "start-countdown-seconds: 2\nbuild:\n  first-seconds: 16\n  later-seconds: 5\ncombat-seconds: 30\n"
+      // A killstreak at 3 kills (the match here is over after 4), and a "long shot" from 5 blocks.
+      + "killstreak:\n  kills: 3\n  xp-bonus: 0.25\nlong-shot-blocks: 5\n");
     s.reload = plain(await rcon("minigames reload"));
     s.enable = plain(await rcon("minigames enable Turf"));
     s.list = plain(await rcon("minigames"));
@@ -194,8 +196,18 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
     s.arrows = await rcon("clear Tom minecraft:arrow 0");
     // A kill takes a line: Red now has 5, Blue 3, and the line at x 404 turns red. Blue is back at its spawn, healthy.
     await rcon("tp Tom 405.5 65 0.5");
-    await rcon("damage Tom 1000 minecraft:player_attack by Tia");
+    // The first kill is a real arrow of Tia's (her offline-mode UUID as the arrow's owner), flying east from
+    // her spawn at Tom, 8 blocks away. The server fires it, so the test doesn't depend on a bot's aim.
+    const h = require("crypto").createHash("md5").update("OfflinePlayer:Tia").digest();
+    h[6] = (h[6] & 0x0f) | 0x30; h[8] = (h[8] & 0x3f) | 0x80;
+    const owner = [0, 4, 8, 12].map((i) => h.readInt32BE(i)).join(",");
+    s.arrow = plain(await rcon(W + `summon minecraft:arrow 398.4 66.3 0.5 {Owner:[I;${owner}],Motion:[3.0d,0.0d,0.0d],pickup:0b}`));
+    s.bowKill = await waitChat("Tom", /Tia shot Tom from \d+ blocks/, 4000);
+    s.bowLine = (result.chat.Tom.find((m) => /Tia shot Tom from \d+ blocks/.test(m)) || "").slice(0, 120);
+    s.longShot = await waitChat("Tom", /Long shot! Tia's arrow flew \d+ blocks/, 1500);
+    if (!s.bowKill) await rcon("damage Tom 1000 minecraft:player_attack by Tia");
     s.kill = await waitChat("Tom", /Tia shot Tom/, 4000);
+    s.killCoins = await waitChat("Tia", /for the kill/, 3000);
     await sleep(600);
     s.line = [await rcon(IF + "404 64 0 minecraft:red_terracotta"), await rcon(IF + "405 64 0 minecraft:blue_terracotta")];
     s.respawned = await where("Tom");
@@ -206,6 +218,8 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
       await rcon("damage Tom 1000 minecraft:player_attack by Tia");
       await sleep(500);
     }
+    s.streak = await waitChat("Tom", /Tia is on a 3x killstreak! \+0\.25x Match XP unlocked!/, 3000);
+    s.streakCount = result.chat.Tom.filter((m) => /killstreak!/.test(m)).length;
     s.win = await waitChat("Tom", /Red wins Turf Wars/, 5000);
     s.lastLine = await rcon(IF + "407 64 0 minecraft:red_terracotta");
     s.status = plain(await rcon("minigames status"));
@@ -213,6 +227,8 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
     s.floorBack = [await rcon(IF + "400 64 0 minecraft:stone"), await rcon(IF + "407 64 0 minecraft:stone")];
     s.stats = plain(await rcon("minigames top wins turfwars"));
     s.kills = plain(await rcon("minigames top kills turfwars"));
+    s.topStreak = plain(await rcon("minigames top killstreak turfwars"));
+    s.topHit = plain(await rcon("minigames top longest-hit turfwars"));
     s.arenasEnd = plain(await rcon("minigames arenas"));
   } catch (e) {
     result.errors.push(String(e && e.stack || e));

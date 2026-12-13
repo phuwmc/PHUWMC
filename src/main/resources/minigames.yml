@@ -170,7 +170,7 @@ games:
     min-players: 2
     rewards:
       play: {coins: 10, xp: 30}
-      kill: {coins: 2, xp: 8}
+      kill: {coins: 7, xp: 8}
       win: {coins: 25, xp: 100}
       min-seconds: 60
       max-kills-paid: 25

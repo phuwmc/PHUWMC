@@ -52,7 +52,7 @@ class ResultsTest {
         assertEquals(20 + 20 + 100, db.query(c -> XpLedger.get(c, win).xp()).get());
         assertEquals(3, paid.size());
         Results.Stats w = db.query(c -> Results.stats(c, win, "pillars")).get();
-        assertEquals(new Results.Stats(1, 1, 0, 2, 0, 1, 1, 120_000), w);
+        assertEquals(new Results.Stats(1, 1, 0, 2, 0, 1, 1, 120_000, 0, 0, 0, 0, 2 * 3), w, "the last number: coins paid for kills");
         Results.Stats l = db.query(c -> Results.stats(c, lose, "pillars")).get();
         assertEquals(new Results.Stats(1, 0, 1, 0, 1, 0, 0, 80_000), l);
         // A second match: the winner loses this one, so the streak resets but the best streak stays.
@@ -61,13 +61,67 @@ class ResultsTest {
                 new Results.PlayerResult(lose, "Lose", true, 1, false, 60_000));
         db.transaction(c -> Results.save(c, second, REWARDS, CTX)).get();
         Results.Stats w2 = db.query(c -> Results.stats(c, win, "pillars")).get();
-        assertEquals(new Results.Stats(2, 1, 1, 2, 1, 0, 1, 150_000), w2);
+        assertEquals(new Results.Stats(2, 1, 1, 2, 1, 0, 1, 150_000, 0, 0, 0, 0, 2 * 3), w2);
         assertEquals(50, w2.winPercent());
         List<Results.Top> top = db.query(c -> Results.top(c, "pillars", "kills", 10)).get();
         assertEquals(3, top.size());
         assertEquals(2, top.get(0).value());
         assertEquals(0, db.query(c -> Results.top(c, "pillars", "winrate", 10)).get().size(), "win rate needs 5 games");
         assertEquals(new Results.Stats(0, 0, 0, 0, 0, 0, 0, 0), db.query(c -> Results.stats(c, UUID.randomUUID(), "pillars")).get());
+        db.close();
+    }
+
+    @Test
+    void aKillstreakPaysAShareOfTheMatchXpOnceAndTheBowAndStreakRecordsAreKept() throws Exception {
+        Database db = open("streak.db");
+        UUID ace = UUID.randomUUID(), other = UUID.randomUUID();
+        // Ace: 5 kills in a row (the bonus, a quarter more XP), a 42.3-block hit. Other: 2 kills, no bonus.
+        db.transaction(c -> Results.save(c, new Results.MatchResult("turfwars", "Turf", 1000, 121_000, 120_000, ace, List.of(
+                new Results.PlayerResult(ace, "Ace", true, 5, false, 120_000, 1, Double.NaN, 5, 42.3, 0.25),
+                new Results.PlayerResult(other, "Other", false, 2, false, 120_000, 2, Double.NaN, 2, 0, 0))), REWARDS, CTX)).get();
+        long base = 20 + 5 * 10 + 100;
+        assertEquals(base + Math.round(base * 0.25), db.query(c -> XpLedger.get(c, ace).xp()).get(), "play + 5 kills + win, and a quarter more");
+        assertEquals(5 + 5 * 3 + 25, db.query(c -> CoinLedger.balance(c, ace)).get(), "the bonus is XP only");
+        assertEquals(20 + 2 * 10, db.query(c -> XpLedger.get(c, other).xp()).get(), "no streak, no bonus");
+        Results.Stats a = db.query(c -> Results.stats(c, ace, "turfwars")).get();
+        assertEquals(5, a.bestKillstreak());
+        assertEquals(42.3, a.longestHit(), 0.001);
+        assertEquals(5 * 3, a.killCoins());
+        // A second match with a shorter hit and streak: the records stay, the kill coins add up.
+        db.transaction(c -> Results.save(c, new Results.MatchResult("turfwars", "Turf", 200_000, 321_000, 120_000, other, List.of(
+                new Results.PlayerResult(ace, "Ace", false, 1, false, 120_000, 2, Double.NaN, 1, 10.0, 0),
+                new Results.PlayerResult(other, "Other", true, 3, false, 120_000, 1, Double.NaN, 3, 55.6, 0))), REWARDS, CTX)).get();
+        Results.Stats a2 = db.query(c -> Results.stats(c, ace, "turfwars")).get();
+        assertEquals(5, a2.bestKillstreak());
+        assertEquals(42.3, a2.longestHit(), 0.001);
+        assertEquals(6 * 3, a2.killCoins());
+        List<Results.Top> hits = db.query(c -> Results.top(c, "turfwars", "longest-hit", 10)).get();
+        assertEquals(List.of(new Results.Top("" + other, 56), new Results.Top("" + ace, 42)), hits, "whole blocks, longest first");
+        List<Results.Top> streaks = db.query(c -> Results.top(c, "turfwars", "killstreak", 10)).get();
+        assertEquals(5, streaks.get(0).value());
+        assertEquals(3, streaks.get(1).value());
+        // Someone who never hit anyone with a bow isn't on that list.
+        UUID melee = UUID.randomUUID();
+        db.transaction(c -> Results.save(c, new Results.MatchResult("turfwars", "Turf", 400_000, 521_000, 120_000, melee, List.of(
+                new Results.PlayerResult(melee, "Melee", true, 0, false, 120_000),
+                new Results.PlayerResult(other, "Other", false, 0, false, 120_000))), REWARDS, CTX)).get();
+        assertEquals(2, db.query(c -> Results.top(c, "turfwars", "longest-hit", 10)).get().size());
+        assertEquals(2, db.query(c -> Results.top(c, "turfwars", "killstreak", 10)).get().size());
+        db.close();
+    }
+
+    @Test
+    void aMatchThatDoesNotCountPaysNoKillstreakBonus() throws Exception {
+        Database db = open("streak-short.db");
+        UUID ace = UUID.randomUUID(), other = UUID.randomUUID();
+        // Too short to count: nothing is paid, so there is nothing to take a share of.
+        db.transaction(c -> Results.save(c, new Results.MatchResult("turfwars", "Turf", 1000, 6_000, 5_000, ace, List.of(
+                new Results.PlayerResult(ace, "Ace", true, 5, false, 5_000, 1, Double.NaN, 5, 30, 0.25),
+                new Results.PlayerResult(other, "Other", false, 0, false, 5_000))), REWARDS, CTX)).get();
+        assertEquals(0, db.query(c -> XpLedger.get(c, ace).xp()).get());
+        assertEquals(0, db.query(c -> CoinLedger.balance(c, ace)).get());
+        // The records are still kept (as the games played are).
+        assertEquals(5, db.query(c -> Results.stats(c, ace, "turfwars")).get().bestKillstreak());
         db.close();
     }
 
