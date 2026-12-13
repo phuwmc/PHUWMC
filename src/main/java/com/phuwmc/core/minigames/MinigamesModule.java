@@ -152,7 +152,7 @@ public final class MinigamesModule extends Module implements Listener {
                     new Podium.Settings(c.bool("results.enabled"), c.integer("results.stay-seconds", 0, 86_400),
                             List.copyOf(c.lines("results.names")), List.copyOf(c.lines("results.descriptions")),
                             c.integer("results.return-seconds", 0, 3600), c.bool("results.win-effects")),
-                    c.integer("max-arena-blocks", 100_000, 20_000_000));
+                    c.integer("max-arena-blocks", 100_000, 40_000_000));
         }
 
         private static long amount(ConfigurationSection s, String path) {
