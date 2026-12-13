@@ -386,6 +386,19 @@ final class Runtime {
         return false;
     }
 
+    /** True when the arena has a saved copy that can be read and is for the box it has now. */
+    boolean snapshotFits(Arena a) {
+        File f = snapshotFile(a);
+        if (!f.isFile()) {
+            return false;
+        }
+        try {
+            return ArenaSnapshot.read(f).matches(a);
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
     /** Saves the arena's blocks as they are now: what it is restored to after every match. */
     ArenaSnapshot capture(Arena a) throws IOException {
         World w = Bukkit.getWorld(a.world());

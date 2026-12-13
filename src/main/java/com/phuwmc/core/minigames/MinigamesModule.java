@@ -152,7 +152,7 @@ public final class MinigamesModule extends Module implements Listener {
                     new Podium.Settings(c.bool("results.enabled"), c.integer("results.stay-seconds", 0, 86_400),
                             List.copyOf(c.lines("results.names")), List.copyOf(c.lines("results.descriptions")),
                             c.integer("results.return-seconds", 0, 3600), c.bool("results.win-effects")),
-                    c.integer("max-arena-blocks", 100_000, 40_000_000));
+                    c.integer("max-arena-blocks", 100_000, com.phuwmc.core.minigames.framework.ArenaSnapshot.MAX_BLOCKS));
         }
 
         private static long amount(ConfigurationSection s, String path) {
@@ -1245,6 +1245,10 @@ public final class MinigamesModule extends Module implements Listener {
                         say(sender, "success", "Corner " + args[2] + " of <white>" + a.name() + "</white> is " + esc(here.describe()) + "."
                                 + (a.hasBounds() ? " The box is " + (a.maxX() - a.minX() + 1) + " x " + (a.maxY() - a.minY() + 1) + " x "
                                 + (a.maxZ() - a.minZ() + 1) + " blocks." : ""));
+                        if (a.hasBounds() && m.runtime.snapshotFile(a).isFile() && !m.runtime.snapshotFits(a)) {
+                            say(sender, "info", "<yellow>The saved blocks of <white>" + a.name() + "</white> are for the old box. Run <white>/minigames save "
+                                    + a.name() + "</white> when both corners are set, or it can't be put back after a match.");
+                        }
                     }
                 }
                 case "setpillar", "setcage", "setpoint", "delpoint" -> point(sender, sub, args);
@@ -1271,7 +1275,9 @@ public final class MinigamesModule extends Module implements Listener {
                             say(sender, "error", "<white>" + a.name() + "</white> has a match or is being restored. Try again in a moment (or /minigames stop " + a.name() + ").");
                             return;
                         }
-                        if (sub.equals("enable") && !m.runtime.snapshotFile(a).isFile() && !capture(sender, a)) {
+                        // No saved copy, or one that is for a different box (a corner was moved) or can't be read:
+                        // save the blocks now, so the arena can be put back after its first match.
+                        if (sub.equals("enable") && !m.runtime.snapshotFits(a) && !capture(sender, a)) {
                             return;
                         }
                         a.enabled(sub.equals("enable"));
@@ -1332,6 +1338,13 @@ public final class MinigamesModule extends Module implements Listener {
             List<String> problems = m.problemsOf(a);
             if (!a.hasBounds() || a.world() == null || Bukkit.getWorld(a.world()) == null) {
                 say(sender, "error", "<white>" + a.name() + "</white> needs its box set in a loaded world first (/minigames validate " + a.name() + ").");
+                return false;
+            }
+            long most = m.settings == null ? 4_000_000L : m.settings.maxArenaBlocks();
+            if (a.volume() > most) {
+                say(sender, "error", "<white>" + a.name() + "</white>'s box holds " + String.format(Locale.ROOT, "%,d", a.volume())
+                        + " blocks; the most is " + String.format(Locale.ROOT, "%,d", most)
+                        + " (max-arena-blocks in minigames.yml). Make the box smaller, or raise that. Nothing was saved.");
                 return false;
             }
             try {

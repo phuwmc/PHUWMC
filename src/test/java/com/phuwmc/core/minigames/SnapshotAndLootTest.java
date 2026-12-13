@@ -22,6 +22,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SnapshotAndLootTest {
 
+    /** A box past the old 16,000,000 limit used to save and then fail to load, which switched the arena off. */
+    @Test
+    void aBoxAsBigAsTheOwnersComesBackFromDisk(@TempDir Path dir) throws Exception {
+        ArenaSnapshot.Builder b = new ArenaSnapshot.Builder("arenas", 0, 0, 0, 397, 151, 395);
+        b.set(0, 0, 0, "minecraft:air");
+        b.set(396, 150, 394, "minecraft:stone");
+        java.io.File f = dir.resolve("arenas/Big.blocks").toFile();
+        b.build().write(f);
+        ArenaSnapshot back = ArenaSnapshot.read(f);
+        assertEquals(397 * 151 * 395, back.volume());
+        assertEquals("minecraft:stone", back.at(396, 150, 394));
+        assertEquals("minecraft:air", back.at(5, 5, 5));
+    }
+
+    @Test
+    void aBoxTooBigToReadBackCantBeSavedEither() {
+        assertThrows(IllegalArgumentException.class, () -> new ArenaSnapshot.Builder("arenas", 0, 0, 0, 400, 320, 400));
+    }
+
     @Test
     void aSnapshotComesBackExactlyFromDisk(@TempDir Path dir) throws Exception {
         ArenaSnapshot.Builder b = new ArenaSnapshot.Builder("arenas", -3, 60, 5, 7, 20, 9);

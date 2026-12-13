@@ -2187,6 +2187,11 @@ Kills, bow shots and killstreaks (13 Dec):
   built-in amounts (15 coins/60 XP and 10 coins/40 XP).
 - **New statistics:** top-three finishes for every game (`%minigame_<game>_top3%`) and Build
   Battle's best score (`%minigame_buildbattle_best_score%`), on the stats pages in `/stats`.
+- **Big arenas:** `minigames.yml` → `max-arena-blocks` (default 4,000,000, up to 40,000,000). A box
+  of any size up to that can be saved and put back (before, a box over 16,000,000 saved but could
+  not be read back, so the arena switched itself off after its first match). After moving a corner
+  the saved copy is for the old box: `/minigames setarena` says so, `/minigames enable` saves a
+  new copy by itself, and `/minigames save` refuses a box over the limit.
 - **Build Battle entity cap:** `buildbattle.yml` → `plot.max-entities` (default 20) armour stands,
   item frames, paintings, boats and minecarts per plot.
 - **Pause screen button:** `menus.yml` → `pause-button`. A PHUWMC button on the Esc screen opens a

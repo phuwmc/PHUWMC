@@ -27,6 +27,12 @@ public final class ArenaSnapshot {
 
     private static final int MAGIC = 0x50484131; // "PHA1"
 
+    /**
+     * The most blocks a snapshot can hold. It is also the highest max-arena-blocks (minigames.yml)
+     * can be set to, so a box an admin is allowed to save can always be read back.
+     */
+    public static final int MAX_BLOCKS = 40_000_000;
+
     public final String world;
     public final int minX, minY, minZ, sizeX, sizeY, sizeZ;
     private final List<String> palette;
@@ -61,6 +67,10 @@ public final class ArenaSnapshot {
             this.sizeX = sizeX;
             this.sizeY = sizeY;
             this.sizeZ = sizeZ;
+            if (sizeX <= 0 || sizeY <= 0 || sizeZ <= 0 || (long) sizeX * sizeY * sizeZ > MAX_BLOCKS) {
+                throw new IllegalArgumentException("a box of " + sizeX + "x" + sizeY + "x" + sizeZ + " blocks is too big to save (the most is "
+                        + String.format(java.util.Locale.ROOT, "%,d", MAX_BLOCKS) + ")");
+            }
             this.blocks = new int[Math.multiplyExact(Math.multiplyExact(sizeX, sizeY), sizeZ)];
         }
 
@@ -145,7 +155,7 @@ public final class ArenaSnapshot {
             int minX = in.readInt(), minY = in.readInt(), minZ = in.readInt();
             int sizeX = in.readInt(), sizeY = in.readInt(), sizeZ = in.readInt();
             long volume = (long) sizeX * sizeY * sizeZ;
-            if (sizeX <= 0 || sizeY <= 0 || sizeZ <= 0 || volume > 16_000_000L) {
+            if (sizeX <= 0 || sizeY <= 0 || sizeZ <= 0 || volume > MAX_BLOCKS) {
                 throw new IOException("bad size " + sizeX + "x" + sizeY + "x" + sizeZ);
             }
             int n = in.readInt();
