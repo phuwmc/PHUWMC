@@ -215,6 +215,7 @@ public final class MinigamesModule extends Module implements Listener {
         registry.register(new com.phuwmc.core.minigames.sumo.SumoGame());
         registry.register(new com.phuwmc.core.minigames.buildbattle.BuildBattleGame());
         registry.register(new com.phuwmc.core.minigames.turfwars.TurfWarsGame());
+        registry.register(new com.phuwmc.core.minigames.ctw.CtwGame());
         this.runtime = new Runtime(this, plugin);
     }
 
@@ -286,7 +287,7 @@ public final class MinigamesModule extends Module implements Listener {
                 java.util.UUID id = e.getKey();
                 players.add(new com.phuwmc.core.minigames.framework.Results.PlayerResult(id, e.getValue(), match.won(id),
                         match.kills(id), match.left(id), match.lastedMs(id), match.place(id), match.score(id),
-                        match.bestKillstreak(id), match.longestHit(id), match.xpBonus(id)));
+                        match.bestKillstreak(id), match.longestHit(id), match.xpBonus(id), match.coinBonus(id), match.bonusCoins(id)));
             }
             long now = System.currentTimeMillis();
             var result = new com.phuwmc.core.minigames.framework.Results.MatchResult(match.game().id(), match.arena().name(),
@@ -387,7 +388,10 @@ public final class MinigamesModule extends Module implements Listener {
                 // Turf Wars' own: your team and kit, each team's lines, how many lines a kill takes now.
                 "team", "kit", "red", "blue", "red_bar", "blue_bar", "lines_per_kill", "phase_time", "streak",
                 // ...your lives, each team's share of the floor and players still in, the seconds left to get back to your turf.
-                "lives", "lives_bar", "red_percent", "blue_percent", "red_alive", "blue_alive", "return")) {
+                "lives", "lives_bar", "red_percent", "blue_percent", "red_alive", "blue_alive", "return",
+                // Capture the Wool's own (it also uses team, red, blue and time_left): where each team's wool is,
+                // what you are carrying, and how many captures win.
+                "red_wool", "blue_wool", "carrying", "target")) {
             plugin.placeholders().register("mg_" + key, p -> p == null ? "" : runtime.value(p, key));
         }
         // A player's numbers across every game, for their profile.

@@ -36,9 +36,17 @@ public final class Results {
      * @param bestKillstreak the most kills in a row without dying, in this match (0 when the game has none)
      * @param longestHit     their longest bow hit in this match, in blocks (0 = none)
      * @param xpBonus        extra match XP as a share of what the match pays them (0.25 = a quarter more), 0 = none
+     * @param coinBonus      extra match coins as a share of what the match pays them (1.0 = as much again), 0 = none
+     * @param bonusCoins     coins on top for something they did in the match (a flat amount), 0 = none
      */
     public record PlayerResult(UUID id, String name, boolean won, int kills, boolean left, long playedMs, int place, double score,
-                               int bestKillstreak, double longestHit, double xpBonus) {
+                               int bestKillstreak, double longestHit, double xpBonus, double coinBonus, long bonusCoins) {
+
+        /** Without bonus coins. */
+        public PlayerResult(UUID id, String name, boolean won, int kills, boolean left, long playedMs, int place, double score,
+                            int bestKillstreak, double longestHit, double xpBonus) {
+            this(id, name, won, kills, left, playedMs, place, score, bestKillstreak, longestHit, xpBonus, 0, 0);
+        }
 
         /** Without a killstreak, a bow hit or an XP bonus. */
         public PlayerResult(UUID id, String name, boolean won, int kills, boolean left, long playedMs, int place, double score) {
@@ -116,7 +124,7 @@ public final class Results {
             if (!counts) {
                 continue;
             }
-            long coins = 0, xp = 0, balance = -1, killCoins = 0, baseXp = 0;
+            long coins = 0, xp = 0, balance = -1, killCoins = 0, baseXp = 0, baseCoins = 0;
             List<Progression.Outcome> levels = new ArrayList<>();
             long[][] parts = {
                     p.left() ? null : new long[]{rewards.playCoins(), rewards.playXp()},
@@ -148,6 +156,7 @@ public final class Results {
                 coins += paid.coins();
                 xp += paid.xp();
                 baseXp += parts[i][1];
+                baseCoins += parts[i][0];
                 if (kinds[i].equals("kills")) {
                     killCoins += paid.coins();
                 }
@@ -172,6 +181,29 @@ public final class Results {
                     Progression.Paid paid = Progression.reward(c, p.id(), 0, bonusXp, "minigame",
                             r.game() + " killstreak (match " + matchId + ")", ctx);
                     xp += paid.xp();
+                    levels.add(paid.levels());
+                }
+            }
+            // Bonus coins: a share of the coins this match paid them (Capture the Wool: per wool they captured)
+            // and flat amounts for something they did, as one reward of its own (once per match).
+            long bonusCoins = (p.coinBonus() > 0 ? Math.round(baseCoins * p.coinBonus()) : 0) + Math.max(0, p.bonusCoins());
+            if (bonusCoins > 0) {
+                boolean fresh;
+                try (PreparedStatement ps = c.prepareStatement(
+                        "INSERT OR IGNORE INTO minigame_rewards (match_id, uuid, kind, coins, xp, time) VALUES (?, ?, 'bonus', ?, 0, ?)")) {
+                    ps.setLong(1, matchId);
+                    ps.setString(2, p.id().toString());
+                    ps.setLong(3, bonusCoins);
+                    ps.setLong(4, r.ended());
+                    fresh = ps.executeUpdate() > 0;
+                }
+                if (fresh) {
+                    Progression.Paid paid = Progression.reward(c, p.id(), bonusCoins, 0, "minigame",
+                            r.game() + " bonus (match " + matchId + ")", ctx);
+                    coins += paid.coins();
+                    if (paid.balance() >= 0) {
+                        balance = paid.balance();
+                    }
                     levels.add(paid.levels());
                 }
             }

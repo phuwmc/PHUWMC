@@ -131,7 +131,7 @@ allowed-commands: [msg, tell, w, m, r, reply, rules, discord, vote]
 #   name         shown to players (MiniMessage, HEX and glyphs allowed)
 #   icon         a PHUWMC icon or glyph name (see /glyphs): shown on the game's button in the
 #                minigames menu and in /stats. Each game has its own: icon_pillars, icon_sumo,
-#                icon_turfwars, icon_buildbattle
+#                icon_turfwars, icon_buildbattle, icon_ctw
 #   material     the Minecraft item shown to players without the resource pack
 #   description  a few short lines
 #   enabled      false = shown as unavailable; nobody can join
@@ -219,3 +219,23 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 60
       max-kills-paid: 0
+  # Capture the Wool (ctw.yml): Red against Blue on floating islands. Take the other team's wool
+  # and place it in your own monument; three captures win. Everyone on the winning team gets
+  # "win". The bonuses for captures, a perfect run and the first bow kill are in ctw.yml.
+  ctw:
+    name: "<#ED1C43><bold>Capture the Wool</bold>"
+    icon: icon_ctw
+    material: WHITE_WOOL
+    description:
+      - "Red against Blue on floating islands."
+      - "Take the other team's wool and place"
+      - "it in your own monument."
+      - "Three captures win."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 10, xp: 30}
+      kill: {coins: 3, xp: 8}
+      win: {coins: 25, xp: 100}
+      min-seconds: 60
+      max-kills-paid: 25

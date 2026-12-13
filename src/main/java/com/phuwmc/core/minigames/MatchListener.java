@@ -346,12 +346,22 @@ final class MatchListener implements Listener {
     public void onPlace(BlockPlaceEvent event) {
         if (!mayBuild(event.getPlayer(), event.getBlock())) {
             event.setCancelled(true);
+            return;
+        }
+        Match match = rt.matchOf(event.getPlayer().getUniqueId());
+        if (match != null && !match.placing(event.getPlayer(), event.getBlock(), event.getItemInHand())) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         if (!mayBuild(event.getPlayer(), event.getBlock())) {
+            event.setCancelled(true);
+            return;
+        }
+        Match match = rt.matchOf(event.getPlayer().getUniqueId());
+        if (match != null && !match.breaking(event.getPlayer(), event.getBlock())) {
             event.setCancelled(true);
         }
     }

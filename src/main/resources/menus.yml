@@ -487,6 +487,66 @@ menus:
           - "<gray>Best win streak <white>%minigame_sumo_best_streak%"
           - "<gray>Time played <white>%minigame_sumo_time%"
 
+  # Capture the Wool: the same pages as the other games.
+  game-ctw:
+    title: "Capture the Wool"
+    glyph: icon_ctw
+    rows: 4
+    module: minigames
+    permission: phuwmc.minigames
+    items:
+      about:
+        slot: 4
+        icon: icon_ctw
+        material: WHITE_WOOL
+        name: "%minigame_ctw_name%"
+        lore:
+          - "<gray>Red against Blue on floating islands."
+          - "<gray>Break the other team's wool, carry it"
+          - "<gray>home and place it in your monument."
+          - "<gray>Three captures win."
+      solo:
+        slot: 13
+        icon: icon_sword
+        material: IRON_SWORD
+        name: "<primary><bold>Red v Blue <dark_gray>·</dark_gray> <white>20 players"
+        lore:
+          - "<gray>In the lobby <white>%minigame_ctw_waiting%</white><dark_gray>/</dark_gray>%minigame_ctw_max%"
+          - "<gray>Playing now <white>%minigame_ctw_playing%"
+          - "<gray>Starts with <white>%minigame_ctw_min%</white> players"
+          - "<gray>Status <white>%minigame_ctw_status%"
+          - ""
+          - "<highlight>» Click to join"
+        click: ["command join ctw"]
+      top:
+        slot: 21
+        icon: icon_leaderboard
+        material: GOLD_INGOT
+        name: "<primary><bold>Leaderboards"
+        lore: ["<gray>Most wins <white>%minigame_ctw_top_wins%", "<gray>Most kills <white>%minigame_ctw_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most kills"]
+        click: ["menu ctw-top-wins"]
+        right-click: ["menu ctw-top-kills"]
+      cosmetics:
+        slot: 22
+        icon: icon_cosmetics
+        material: FIREWORK_ROCKET
+        module: cosmetics
+        name: "<primary><bold>Cosmetics"
+        lore: ["<gray>Your win effect." , "", "<highlight>» Click to choose"]
+        click: ["command cosmetics win-effects"]
+      stats:
+        slot: 23
+        icon: icon_stats
+        material: BOOK
+        name: "<primary><bold>Your statistics"
+        lore:
+          - "<gray>Games <white>%minigame_ctw_played%"
+          - "<gray>Wins <white>%minigame_ctw_wins%</white> <dark_gray>·</dark_gray> <gray>Losses <white>%minigame_ctw_losses%"
+          - "<gray>Win rate <white>%minigame_ctw_winrate%"
+          - "<gray>Kills <white>%minigame_ctw_kills%"
+          - "<gray>Best win streak <white>%minigame_ctw_best_streak%"
+          - "<gray>Time played <white>%minigame_ctw_time%"
+
   game-turfwars:
     title: "Turf Wars"
     glyph: icon_turfwars
@@ -651,6 +711,44 @@ menus:
         name: "<white>Back to Sumo"
         click: ["menu game-sumo"]
 
+  arenas-ctw:
+    title: "Capture the Wool: choose an arena"
+    glyph: icon_ctw
+    rows: 5
+    module: minigames
+    permission: phuwmc.minigames
+    content:
+      type: minigame-arenas-ctw
+      slots: ["10-16", "19-25"]
+      item:
+        material: LIME_CONCRETE
+        name: "<white><bold><arena>"
+        lore:
+          - "<details>"
+          - ""
+          - "<action>"
+        click: ["command join ctw <arena>"]
+        right-click: ["command minigames queue ctw <arena>"]
+      empty:
+        material: BARRIER
+        name: "<gray>No arena is ready"
+        lore: ["<gray>Check back soon."]
+    items:
+      quick:
+        slot: 40
+        icon: icon_teleport
+        material: ENDER_PEARL
+        glow: true
+        name: "<accent><bold>Quick join"
+        lore: ["<gray>Puts you in the fullest arena", "<gray>that is still waiting.", "", "<highlight>» Click to join"]
+        click: ["command minigames quickjoin ctw"]
+      games:
+        slot: 36
+        icon: icon_arrow_left
+        material: ARROW
+        name: "<white>Back to Capture the Wool"
+        click: ["menu game-ctw"]
+
   arenas-turfwars:
     title: "Turf Wars: choose an arena"
     glyph: icon_turfwars
@@ -747,6 +845,22 @@ menus:
         name: "<gray>Nobody yet"
         lore: ["<gray>Win a match to be first."]
 
+  ctw-top-wins:
+    title: "Capture the Wool: most wins"
+    glyph: icon_leaderboard
+    rows: 4
+    module: minigames
+    content:
+      type: minigame-top-wins-ctw
+      slots: ["11-15", "20-24"]
+      item:
+        name: "<accent>#<place></accent> <white><name>"
+        lore: ["<gray>Wins <white><value>"]
+      empty:
+        material: BARRIER
+        name: "<gray>Nobody yet"
+        lore: ["<gray>Win a match to be first."]
+
   turfwars-top-wins:
     title: "Turf Wars: most wins"
     glyph: icon_leaderboard
@@ -788,6 +902,21 @@ menus:
       item:
         name: "<accent>#<place></accent> <white><name>"
         lore: ["<gray>Knock-outs <white><value>"]
+      empty:
+        material: BARRIER
+        name: "<gray>Nobody yet"
+
+  ctw-top-kills:
+    title: "Capture the Wool: most kills"
+    glyph: icon_leaderboard
+    rows: 4
+    module: minigames
+    content:
+      type: minigame-top-kills-ctw
+      slots: ["11-15", "20-24"]
+      item:
+        name: "<accent>#<place></accent> <white><name>"
+        lore: ["<gray>Kills <white><value>"]
       empty:
         material: BARRIER
         name: "<gray>Nobody yet"
@@ -1087,6 +1216,87 @@ menus:
         lore: ["<gray>Most wins <white>%minigame_sumo_top_wins%", "<gray>Most knock-outs <white>%minigame_sumo_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most knock-outs"]
         click: ["menu sumo-top-wins"]
         right-click: ["menu sumo-top-kills"]
+      back:
+        slot: 27
+        icon: icon_arrow_left
+        material: ARROW
+        name: "<white>Back"
+        click: ["back"]
+      close:
+        slot: 35
+        icon: icon_close
+        material: BARRIER
+        name: "<red>Close"
+        click: ["close"]
+
+  minigame-stats-ctw:
+    title: "Capture the Wool stats"
+    glyph: icon_stats
+    rows: 4
+    module: minigames
+    items:
+      game:
+        slot: 4
+        icon: icon_ctw
+        material: WHITE_WOOL
+        name: "%minigame_ctw_name%"
+        lore: ["<gray><player>'s numbers in this game."]
+      played:
+        slot: 10
+        icon: icon_friends
+        material: PAPER
+        name: "<primary><bold>Games played"
+        lore: ["<white>%minigame_ctw_played%"]
+      wins:
+        slot: 11
+        icon: icon_trophy
+        material: GOLD_INGOT
+        name: "<primary><bold>Wins"
+        lore: ["<white>%minigame_ctw_wins%"]
+      losses:
+        slot: 12
+        icon: icon_close
+        material: REDSTONE
+        name: "<primary><bold>Losses"
+        lore: ["<white>%minigame_ctw_losses%"]
+      winrate:
+        slot: 13
+        icon: icon_stats
+        material: COMPARATOR
+        name: "<primary><bold>Win rate"
+        lore: ["<white>%minigame_ctw_winrate%"]
+      kills:
+        slot: 14
+        icon: icon_sword
+        material: IRON_SWORD
+        name: "<primary><bold>Kills"
+        lore: ["<white>%minigame_ctw_kills%"]
+      streak:
+        slot: 15
+        icon: icon_challenge
+        material: BLAZE_POWDER
+        name: "<primary><bold>Best win streak"
+        lore: ["<white>%minigame_ctw_best_streak%"]
+      time:
+        slot: 16
+        icon: icon_clock
+        material: CLOCK
+        name: "<primary><bold>Time played"
+        lore: ["<white>%minigame_ctw_time%"]
+      top3:
+        slot: 21
+        icon: icon_achievement
+        material: EMERALD
+        name: "<primary><bold>Top 3 finishes"
+        lore: ["<white>%minigame_ctw_top3%"]
+      top:
+        slot: 22
+        icon: icon_leaderboard
+        material: GOLD_BLOCK
+        name: "<primary><bold>Leaderboards"
+        lore: ["<gray>Most wins <white>%minigame_ctw_top_wins%", "<gray>Most kills <white>%minigame_ctw_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most kills"]
+        click: ["menu ctw-top-wins"]
+        right-click: ["menu ctw-top-kills"]
       back:
         slot: 27
         icon: icon_arrow_left

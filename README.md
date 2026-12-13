@@ -1976,7 +1976,7 @@ Small panels beside and above the hotbar: coins on the left, level and XP bar on
 | Seasonal & Special | Christmas, Halloween, Easter, Valentine's Day, Pride, birthday, sale, special event |
 | Interface | playtime, AFK, AFK Pool, back, next, close, confirm, rank, patron, staff, vanish, notifications, locked, grave, cosmetics |
 
-- **Each minigame has its own icon** (Gameplay, Minigames): `icon_pillars` (five pillars), `icon_sumo` (the platform), `icon_turfwars` (a floating island half blue, half red) and `icon_buildbattle` (a floating island with a plot and a house). They are three-dimensional, drawn 32×32 with a yellow outline, and shown at the same size as the other icons: sharpest in a menu slot at GUI scale 2 and 4, and in text at GUI scale 4. It is the game's `icon:` in `minigames.yml`, so it shows on the game's button in `/minigames`, in `/stats`, in the title of the game's own menu and arena list, and at the top of its stats page. A server that still had the old icons (trophy, target, sword, pickaxe) is moved to the new ones once; an icon you chose yourself is kept.
+- **Each minigame has its own icon** (Gameplay, Minigames): `icon_pillars` (five pillars), `icon_sumo` (the platform), `icon_turfwars` (a floating island half blue, half red) and `icon_buildbattle` (a floating island with a plot and a house); Capture the Wool has `icon_ctw` (an island with red, white and blue wool). They are three-dimensional, drawn 32×32 with a yellow outline, and shown at the same size as the other icons: sharpest in a menu slot at GUI scale 2 and 4, and in text at GUI scale 4. It is the game's `icon:` in `minigames.yml`, so it shows on the game's button in `/minigames`, in `/stats`, in the title of the game's own menu and arena list, and at the top of its stats page. A server that still had the old icons (trophy, target, sword, pickaxe) is moved to the new ones once; an icon you chose yourself is kept.
 - **One name everywhere.** An icon's id (`icon_home`) is its texture's file name, its name in text (`:icon_home:`, `<glyph:icon_home>`), its name in the Studio, and the `icon:` of a menu button or HUD panel.
 - **Where they are kept.** `studio/glyph-art/icons.src.js` is the original artwork (flat colours on a 14×14 grid). `node studio/glyph-art/build.js` shades and outlines every icon the same way and writes the Minecraft-ready PNGs (`studio/assets/glyphs/icons/`), the Glyph Library's data, `studio/spec/glyph-registry.json` (every glyph in the Library) and the copies inside the plugin. `studio/glyph-art/README.md` explains how to draw one. CI fails if the generated files don't match the art.
 - **They show 8 pixels tall**, like the 8×8 glyphs, so they sit on a line of text with twice the detail.
@@ -2204,6 +2204,49 @@ Lives, faster capture, back to your turf, teams (14 Dec):
   PHUWMC team (`/team`) when the match starts are put on the same side while the sides stay even
   (`max-size-difference: 1`); a party too big for that is split as evenly as possible (4 friends in
   a game of 6 go 2 and 2). `keep-parties-together: false` = players just take turns.
+
+## 55a. Capture the Wool (`ctw.yml`)
+
+Red against Blue, 2 to 20 players, on floating islands (`/join ctw`). Each team's wool sits at its
+base. A player breaks the **other** team's wool to take it, carries it home and places it in a free
+slot of their own team's monument: a capture. The wool is then back at the other base and can be
+taken again. The first team with 3 captures wins (`captures-to-win`); after `max-seconds` (20
+minutes) the team with more captures wins, equal is a draw.
+
+- **The wool** is always in exactly one place: at its base (a block), carried by one player (a
+  marked item in hotbar slot 9, with a glow and a line above the hotbar), or dropped. Only the
+  marked item scores: wool mined from the map can't be put in a monument. It can't be dropped,
+  put in a chest, placed anywhere else, or scored for its own team. If the item ever goes missing
+  the wool is put back at its base.
+- **Dying with it** (`wool.drop-on-death: true`): it lies where the carrier died for
+  `wool.return-seconds` (30). The other team picks it up by walking onto it, its own team sends it
+  home by walking onto it, and left alone it goes home by itself. Falling into the void or leaving
+  the game with it sends it straight home. `false` = it always goes straight home.
+- **The monument:** up to three slots per team (points `redmonument 1-3`, `bluemonument 1-3`). A
+  captured wool stays in its slot for the rest of the match and can't be broken; nothing else can
+  be placed there. The next free slot sparkles for the carrier.
+- **Building:** everyone can place and break blocks anywhere inside the arena's box (blocks you dig
+  up can be placed again), except within `spawn-protection-radius` (2) of a spawn point. Leaving
+  the box is a death. The framework's arena copy puts everything back after the match.
+- **Kit** (`kit.items`): iron sword, bow, 64 arrows, 32 steak, and leather armour in the team's
+  colour. Given at the start and again after every death; nothing leaves the game. Add blocks or a
+  pickaxe there if your map needs bridging.
+- **Respawn:** at once, at the team's spawn, safe for `respawn-protection-seconds` (3).
+- **Bonuses** (`rewards`, paid with the match's rewards when it ends): each wool a player captures
+  is worth `capture.xp-multiplier` and `coin-multiplier` (1.0 = as much again) of that player's own
+  match XP and coins; a **perfect run** (one player makes every capture, in a match that started
+  with `perfect-run.min-players`, 5) pays 500 coins; the **first bow kill** of the match pays 100.
+  Each is paid once per match, and only in a match that counts (`minigames.yml` → `games.ctw`).
+- **Teams:** even sides, parties kept together (`minigames.yml` → `team-balance`).
+- **Sidebar:** score of each team out of 3, where each wool is (Safe, Taken by, Dropped), what you
+  carry (`%mg_red%`, `%mg_blue%`, `%mg_target%`, `%mg_red_wool%`, `%mg_blue_wool%`, `%mg_carrying%`).
+
+Arena: `/minigames createarena ctw <name>`, `setarena <name> 1|2` (a box round the whole map),
+`setpoint <name> red 1` and `blue 1` (spawns), `setpoint <name> redwool 1` and `bluewool 1` (stand
+in the spot where each team's wool block sits), `setpoint <name> redmonument 1`, `2`, `3` and the
+same for `bluemonument` (stand in each empty spot where a captured wool goes; it needs a block
+beside or under it to place against), then `validate` and `enable`. Statistics, leaderboards,
+`/stats`, the results area and `/spectate` work as for every game. Icon: `icon_ctw`.
 
 ## 55b. Watching games (`/spectate`, and the notice when you join)
 

@@ -1004,6 +1004,35 @@ minigames:
     kit-not-enough: "<red>The <white><kit></white> kit costs <white><price></white> coins, and you don't have enough."
     kit-no-coins: "<red>Kits can't be bought right now (coins are off on this server)."
     kit-failed: "<red>Something went wrong buying that kit. Nothing was taken; try again."
+  # Capture the Wool (ctw.yml). <team> and <other> are team names in their colours.
+  ctw:
+    starting: "<gray>Arena <white><arena></white>, <white><players></white> players. The match starts in <white><seconds></white> seconds."
+    your-team: "<gray>You're on the <team> <gray>team. Break the <other> <gray>wool, carry it home and place it in your monument. <white><target></white> captures win."
+    started: "<green><bold>GO!</bold></green> <gray>First to <white><target></white> captures wins. You can build and dig anywhere in the arena."
+    # <player> took <team>'s wool (from its base or from where it lay).
+    taken: "<gold>⚑</gold> <player> <gray>has taken the <team> <gray>wool!"
+    # The carrier died: the wool lies there for <seconds> seconds (0 = until someone touches it).
+    dropped: "<gold>⚑</gold> <player> <gray>dropped the <team> <gray>wool! <dark_gray>(it goes back in <seconds>s)"
+    # A player of the wool's own team walked onto it.
+    recovered: "<gold>⚑</gold> <player> <gray>sent the <team> <gray>wool back to its base."
+    returned: "<gold>⚑</gold> <gray>Nobody picked up the <team> <gray>wool: it is back at its base."
+    returned-lost: "<gold>⚑</gold> <gray>The <team> <gray>wool is back at its base."
+    # <player> of <team> placed <other>'s wool in their monument. <score>/<target> for that team; <red_score> and <blue_score> are both scores.
+    captured: "<gold><bold>★</bold></gold> <player> <gray>captured the <other> <gray>wool! <team> <white><score></white><dark_gray>/</dark_gray><white><target></white> <dark_gray>(<#FF5555><red_score></#FF5555> - <#5599FF><blue_score></#5599FF>)"
+    one-more: "<gray>One more capture and <team> <gray>wins!"
+    # To the player who captured: <bonus> is the extra share of their match rewards so far (1 = as much again).
+    capture-bonus: "<gray>Capture bonus: <white>+<bonus>x</white> your match XP and coins."
+    # <coins_amount> has the coin symbol; <coins> is the bare number.
+    perfect-run: "<gold><bold>✦ Perfect Wool Run!</bold></gold> <player> <gray>captured all <white><target></white> wool: <accent>+<coins_amount></accent><gray>."
+    first-bow-kill: "<gold>➹ <bold>First bow kill!</bold></gold> <player> <gray>gets <accent>+<coins_amount></accent><gray>."
+    kill: "<gray>☠ <killer> <gray>killed <player><gray>."
+    kill-bow: "<gray>☠ <killer> <gray>shot <player><gray>."
+    died: "<gray>☠ <player> <gray>died."
+    fell: "<gray>☠ <player> <gray>fell."
+    left: "<gray><player> <gray>left the game."
+    time-up: "<gray>Time is up! The team with more captures wins."
+    winner: "<gold><bold>★</bold></gold> <team> <gold><bold>wins Capture the Wool!</bold></gold> <gray>(<white><score></white> to <white><other></white>, arena <arena>)"
+    draw: "<gray>Time is up with the score level (<white><red_score></white> - <white><blue_score></white>). It's a draw."
   sumo:
     starting: "<gray>Arena <white><arena></white>, <white><players></white> players. The fight starts in <white><seconds></white> seconds."
     started: "<green><bold>FIGHT!</bold></green> <gray>Bare hands only. Push everyone else off the platform."

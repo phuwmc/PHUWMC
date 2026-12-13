@@ -71,6 +71,35 @@ class ResultsTest {
         db.close();
     }
 
+    /**
+     * Capture the Wool: each capture is worth as much again of the capturing player's own match XP and
+     * coins, and a perfect run (500) and the first bow kill (100) are coins on top. Only that player is paid.
+     */
+    @Test
+    void captureBonusesPayTheCapturingPlayerAShareOfTheirRewardsAndFlatCoinsOnce() throws Exception {
+        Database db = open("ctw.db");
+        UUID hero = UUID.randomUUID(), mate = UUID.randomUUID(), foe = UUID.randomUUID();
+        // Hero: won, 2 kills, captured all three (3 x 1.0), a perfect run and the first bow kill. Mate: won, nothing else.
+        db.transaction(c -> Results.save(c, new Results.MatchResult("ctw", "Isles", 1000, 301_000, 300_000, hero, List.of(
+                new Results.PlayerResult(hero, "Hero", true, 2, false, 300_000, 1, Double.NaN, 0, 0, 3.0, 3.0, 500 + 100),
+                new Results.PlayerResult(mate, "Mate", true, 0, false, 300_000, 1, Double.NaN, 0, 0, 0, 0, 0),
+                new Results.PlayerResult(foe, "Foe", false, 1, false, 300_000, 0, Double.NaN, 0, 0, 1.0, 1.0, 0))), REWARDS, CTX)).get();
+        long coins = 5 + 2 * 3 + 25, xp = 20 + 2 * 10 + 100;
+        assertEquals(coins + 3 * coins + 600, db.query(c -> CoinLedger.balance(c, hero)).get(), "match coins, three times that again, 500 and 100");
+        assertEquals(xp + 3 * xp, db.query(c -> XpLedger.get(c, hero).xp()).get(), "match XP and three times that again");
+        assertEquals(5 + 25, db.query(c -> CoinLedger.balance(c, mate)).get(), "a team mate gets no capture bonus");
+        assertEquals(20 + 100, db.query(c -> XpLedger.get(c, mate).xp()).get());
+        // One capture on the losing side: as much again of what that player was paid (play + 1 kill).
+        assertEquals(2 * (5 + 3), db.query(c -> CoinLedger.balance(c, foe)).get());
+        assertEquals(2 * (20 + 10), db.query(c -> XpLedger.get(c, foe).xp()).get());
+        // A match too short to count pays no bonus either.
+        UUID quick = UUID.randomUUID(), q2 = UUID.randomUUID();
+        db.transaction(c -> Results.save(c, new Results.MatchResult("ctw", "Isles", 1000, 6_000, 5_000, quick, List.of(
+                new Results.PlayerResult(quick, "Quick", true, 0, false, 5_000, 1, Double.NaN, 0, 0, 3.0, 3.0, 600),
+                new Results.PlayerResult(q2, "Q2", false, 0, false, 5_000, 0, Double.NaN, 0, 0, 0, 0, 0))), REWARDS, CTX)).get();
+        assertEquals(0, db.query(c -> CoinLedger.balance(c, quick)).get());
+    }
+
     @Test
     void aKillstreakPaysAShareOfTheMatchXpOnceAndTheBowAndStreakRecordsAreKept() throws Exception {
         Database db = open("streak.db");

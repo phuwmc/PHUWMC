@@ -236,6 +236,20 @@ except Exception as e:
 PY
 echo "::endgroup::"
 
+echo "::group::Capture the Wool: a whole match (ctw-bot.js)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 250 node "$ROOT/.github/scripts/ctw-bot.js" "$SERVER/ctw-bot.json" "$SERVER" || echo "ctw bot exited with $?"
+python3 - <<'PY' || true
+import json
+try:
+    d = json.load(open("ctw-bot.json"))
+    print(json.dumps({"errors": d.get("errors"), "steps": d.get("steps")}, indent=1, ensure_ascii=False)[:20000])
+    for n, c in d.get("chat", {}).items():
+        print(n, "heard:", " / ".join(x.strip() for x in c if x.strip())[:3000])
+except Exception as e:
+    print("no ctw-bot.json to show:", type(e).__name__)
+PY
+echo "::endgroup::"
+
 echo "::group::Chat challenge (a player answers a question in chat)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" "$SERVER" || echo "challenge bot exited with $?"
 cat challenge-bot.json 2>/dev/null
@@ -864,6 +878,47 @@ check(ts.get("bowKill") is True and ts.get("longShot") is True and _hit is not N
       and 7 <= int(_said.group(1)) <= 14 and _hit.group(1) == _said.group(1),
       "turf wars: an arrow kill says how far it flew (8 to 13 blocks here), a long one is called out, and that distance is kept as the longest bow hit: "
       + str(ts.get("bowLine")) + " / long shot " + str(ts.get("longShot")) + " / " + (ts.get("topHit") or "")[:160])
+try:
+    cf = json.load(open("ctw-bot.json"))
+except Exception as e:
+    cf = {"errors": [str(e)], "steps": {}}
+cs = cf.get("steps", {})
+print("capture the wool:", cs, cf.get("errors"))
+check(not cf.get("errors"), "ctw: the bots played a whole match without errors " + str(cf.get("errors"))[:300])
+check("Isles is now open for matches" in (cs.get("enable") or "") and "(ctw) 1 arena(s) ready" in (cs.get("list") or ""),
+      "ctw: the game is listed and an arena with spawns, both wool and both monuments opens: " + str(cs.get("enable"))[:160] + " / " + str(cs.get("list"))[-200:])
+check(cs.get("team") is True and cs.get("teamLux") is True and cs.get("go") is True, "ctw: two players are one on each team, and the match starts")
+check(all(tp(v) for v in (cs.get("woolAtBase") or [None])) and len(cs.get("woolAtBase") or []) == 2, "ctw: each team's wool is put at its base: " + str(cs.get("woolAtBase")))
+ck = cs.get("kit") or ""
+check(ck.count("Found 1 ") >= 3 and "Found 64" in ck and "Found 32" in ck,
+      "ctw: the kit is an iron sword, a bow, 64 arrows, 32 steak and leather armour: " + ck[:300])
+check(tp(cs.get("ownWool")) and cs.get("ownTaken") is False, "ctw: a player can't take their own team's wool")
+check(cs.get("taken") is True and tp(cs.get("baseEmpty")) and "Found 1 " in (cs.get("carrying") or ""),
+      "ctw: breaking the other team's wool takes it: it leaves the base and is in the player's hotbar: " + str(cs.get("carrying"))[:80])
+ca = cs.get("afterDeath") or {"x": 0}
+check(cs.get("dropped") is True and cs.get("killed") is True and abs(ca.get("x", 0) - 598.5) < 1.5 and "Found 1 " in (cs.get("swordAfterDeath") or "")
+      and "Found" not in (cs.get("woolAfterDeath") or "Found") and "passed" in (cs.get("lying") or ""),
+      "ctw: dying with the wool drops it there; the player is back at their spawn with a fresh kit and no wool: "
+      + str(ca) + " " + str(cs.get("woolAfterDeath"))[:60] + " / " + str(cs.get("lying"))[:60])
+check(cs.get("returned") is True and tp(cs.get("baseAgain")) and "passed" not in (cs.get("goneFromGround") or "passed"),
+      "ctw: a dropped wool nobody touches goes back to its base (after 4 seconds here) and is gone from the ground: " + str(cs.get("goneFromGround"))[:60])
+check(cs.get("taken2") is True and cs.get("recovered") is True and tp(cs.get("baseAfterRecover")), "ctw: a player who walks onto their own team's dropped wool sends it home")
+check(cs.get("taken3") is True and tp(cs.get("strayPlace")) and tp(cs.get("wrongMonument")),
+      "ctw: the wool can't be placed just anywhere, nor in the other team's monument: " + str(cs.get("strayPlace")) + " " + str(cs.get("wrongMonument")))
+cc = cs.get("captures") or []
+check(len(cc) == 3 and all(c[0] is True and tp(c[1]) and tp(c[2]) and "Found" not in c[3] for c in cc),
+      "ctw: placing the wool in your own monument scores (1/3, 2/3, 3/3): it stays in the slot, the wool is back at the other base, and the item is gone: " + str(cc)[:400])
+check(tp(cs.get("monumentHolds")), "ctw: a captured wool can't be broken out of the monument")
+check(tp(cs.get("dug")), "ctw: players can dig inside the arena")
+check(cs.get("win") is True and cs.get("perfect") is False, "ctw: three captures win, and a perfect run isn't announced in a match of two (it needs more than four players)")
+check(cs.get("bonus") is True and "+140 coins, +520 XP" in (cs.get("rewardKai") or ""),
+      "ctw: the capturing player's bonus is as much again per capture (35 coins and 130 XP, and three times that again): " + str(cs.get("rewardKai")))
+check("+16 coins, +46 XP" in (cs.get("rewardLux") or ""), "ctw: the other player gets play and two kills, no capture bonus: " + str(cs.get("rewardLux")))
+check(all(tp(v) for v in (cs.get("back") or [None])) and "passed" not in (cs.get("itemsLeft") or "passed") and "Isles (ctw, pofarena) ready" in (cs.get("arenasEnd") or "")
+      and "1. Kai - 1" in (cs.get("stats") or ""),
+      "ctw: afterwards the monument is empty, the dug block is back, nothing is left lying around, the arena is free and the win is counted: "
+      + str(cs.get("back")) + " " + str(cs.get("itemsLeft"))[:50] + " / " + (cs.get("stats") or "")[:120])
+check("Found" not in (cs.get("itemsAfter") or "Found"), "ctw: nothing from the kit or the wool comes home with the player: " + str(cs.get("itemsAfter"))[:120])
 try:
     import sqlite3
     tdb = sqlite3.connect("plugins/PHUWMC/data/phuwmc.db")

@@ -15,7 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Each minigame has its own icon: in minigames.yml, in the pack, in its menus, and on a server that had the old ones. */
 class GameIconsTest {
 
-    private static final List<String> GAMES = List.of("pillars", "sumo", "turfwars", "buildbattle");
+    private static final List<String> GAMES = List.of("pillars", "sumo", "turfwars", "buildbattle", "ctw");
+    /** The games there were when the icons were introduced (the old minigames.yml the upgrade test uses). */
+    private static final List<String> FIRST_GAMES = List.of("pillars", "sumo", "turfwars", "buildbattle");
 
     @Test
     void everyGameUsesItsOwnIconAndThePackHasIt() throws Exception {
@@ -54,7 +56,7 @@ class GameIconsTest {
 
         YamlConfiguration user = YamlConfiguration.loadConfiguration(new File("src/main/resources/upgrades/minigame-icons/minigames.yml"));
         assertEquals(4, DefaultsUpgrade.upgrade(user, old, fresh));
-        for (String id : GAMES) {
+        for (String id : FIRST_GAMES) {
             assertEquals("icon_" + id, user.getString("games." + id + ".icon"));
         }
 

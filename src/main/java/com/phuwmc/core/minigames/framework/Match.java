@@ -395,6 +395,22 @@ public abstract class Match {
         return true;
     }
 
+    /**
+     * A living player is about to break this block, and {@link #mayBuild} allows it. False = the block
+     * stays (the game may have done something else with it, like handing over a flag).
+     */
+    public boolean breaking(Player p, org.bukkit.block.Block block) {
+        return true;
+    }
+
+    /**
+     * A living player is about to place this item as this block, and {@link #mayBuild} allows it.
+     * False = nothing is placed.
+     */
+    public boolean placing(Player p, org.bukkit.block.Block block, org.bukkit.inventory.ItemStack item) {
+        return true;
+    }
+
     /** Beyond {@link #mayBuild}: may this player put an entity here (armour stand, item frame, painting, boat, minecart)? */
     public boolean mayPlaceEntity(Player p, org.bukkit.block.Block at) {
         return true;
@@ -515,6 +531,16 @@ public abstract class Match {
 
     /** Extra match XP a player earned, as a share of what the match pays them (0.25 = a quarter more). */
     public double xpBonus(UUID id) {
+        return 0;
+    }
+
+    /** Extra match coins a player earned, as a share of what the match pays them (1.0 = as much again). */
+    public double coinBonus(UUID id) {
+        return 0;
+    }
+
+    /** Coins on top for something a player did in this match (a flat amount, paid with the match's rewards). */
+    public long bonusCoins(UUID id) {
         return 0;
     }
 
