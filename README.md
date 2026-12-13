@@ -2367,3 +2367,9 @@ otherwise make faster arrows hit harder); `damage-per-power-level` adds extra da
 `where: everywhere` uses it on the whole server; `skip-games` leaves chosen games alone;
 `ender-pearls` and `crossbows` are off by default. Extra arrows a game adds to a shot (Turf Wars'
 Shredder) are sped up the same way. Module switch: `modules.arrows`.
+
+**Snowball and egg hits** (`arrows.yml`, `snowball-hits`): on the whole server, a snowball or egg
+that hits a player pushes them back and makes them flinch, as in old Minecraft, also where PvP is
+off (the hub). `knockback` (0.4), `damage` (0 = none; real damage follows the usual PvP rules),
+`in-minigames`. Players in creative or spectator mode aren't pushed.
+

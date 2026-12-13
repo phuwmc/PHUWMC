@@ -32,7 +32,7 @@ public final class ArrowsModule extends Module implements Listener {
     /** The settings, see arrows.yml. */
     public record Settings(boolean enabled, boolean everywhere, Set<String> skipGames, double perLevel, double base,
                            double max, boolean keepDamage, double damagePerLevel, boolean crossbows, double thrown,
-                           boolean pearls) {
+                           boolean pearls, boolean hits, double hitKnockback, double hitDamage, boolean hitsInMinigames) {
 
         /** How much faster an arrow from a bow with this Power level flies (1 = normal). */
         public double speed(int power) {
@@ -76,7 +76,7 @@ public final class ArrowsModule extends Module implements Listener {
         } catch (IOException | InvalidConfigurationException e) {
             plugin.getLogger().severe("arrows.yml could not be read: " + e.getMessage());
             if (settings == null) {
-                settings = new Settings(false, false, Set.of(), 0, 1, 1, true, 0, false, 1, false);
+                settings = new Settings(false, false, Set.of(), 0, 1, 1, true, 0, false, 1, false, false, 0, 0, false);
             }
             return ReloadResult.WARNINGS;
         }
@@ -94,7 +94,9 @@ public final class ArrowsModule extends Module implements Listener {
                 skip.stream().map(s -> s.toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet()),
                 clamp(y.getDouble("speed-per-power-level", 0.2), 0, 2), clamp(y.getDouble("base-speed", 1.0), 0.2, 5), max,
                 y.getBoolean("keep-damage", true), clamp(y.getDouble("damage-per-power-level", 0), 0, 2), y.getBoolean("crossbows", false),
-                clamp(y.getDouble("thrown-speed", 1.3), 0.2, 3), y.getBoolean("ender-pearls", false));
+                clamp(y.getDouble("thrown-speed", 1.3), 0.2, 3), y.getBoolean("ender-pearls", false),
+                y.getBoolean("snowball-hits.enabled", true), clamp(y.getDouble("snowball-hits.knockback", 0.4), 0, 3),
+                clamp(y.getDouble("snowball-hits.damage", 0), 0, 40), y.getBoolean("snowball-hits.in-minigames", true));
     }
 
     private static double clamp(double v, double lo, double hi) {
@@ -140,6 +142,53 @@ public final class ArrowsModule extends Module implements Listener {
         }
         if (Math.abs(damage - 1) > 1.0E-3) {
             arrow.setDamage(arrow.getDamage() * damage);
+        }
+    }
+
+    /** Snowball and egg hits we push ourselves, so Minecraft's own (zero-damage) hit doesn't push twice. */
+    private final java.util.Set<java.util.UUID> pushed = new java.util.HashSet<>();
+
+    /** Snowballs and eggs hit players again: a push and a flinch, wherever they are. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onThrownHit(org.bukkit.event.entity.ProjectileHitEvent event) {
+        Settings s = settings;
+        org.bukkit.entity.Projectile projectile = event.getEntity();
+        if (s == null || !s.hits() || !(projectile instanceof org.bukkit.entity.Snowball || projectile instanceof org.bukkit.entity.Egg)
+                || !(event.getHitEntity() instanceof Player victim) || !(projectile.getShooter() instanceof Player thrower)
+                || victim.equals(thrower) || victim.getGameMode() == org.bukkit.GameMode.SPECTATOR
+                || victim.getGameMode() == org.bukkit.GameMode.CREATIVE) {
+            return;
+        }
+        if (!s.hitsInMinigames()) {
+            var minigames = plugin.minigames();
+            if (minigames != null && (minigames.gameOf(victim.getUniqueId()) != null || minigames.gameOf(thrower.getUniqueId()) != null)) {
+                return;
+            }
+        }
+        org.bukkit.util.Vector dir = projectile.getVelocity().setY(0);
+        if (dir.lengthSquared() < 1.0E-6) {
+            dir = victim.getLocation().toVector().subtract(thrower.getLocation().toVector()).setY(0);
+        }
+        if (dir.lengthSquared() > 1.0E-6 && s.hitKnockback() > 0) {
+            dir.normalize().multiply(s.hitKnockback());
+            victim.setVelocity(victim.getVelocity().multiply(0.5).add(new org.bukkit.util.Vector(dir.getX(), victim.isOnGround() ? Math.min(0.4, 0.25 + s.hitKnockback() * 0.25) : 0.1, dir.getZ())));
+        }
+        float yaw = (float) Math.toDegrees(Math.atan2(-dir.getX(), dir.getZ())) - victim.getLocation().getYaw();
+        victim.playHurtAnimation(yaw);
+        victim.getWorld().playSound(victim.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_HURT, 0.6f, 1.2f);
+        pushed.add(projectile.getUniqueId());
+        plugin.getServer().getScheduler().runTask(plugin, () -> pushed.remove(projectile.getUniqueId()));
+        if (s.hitDamage() > 0) {
+            // Real damage goes through the usual rules (no PvP in the hub, team mates in games...).
+            victim.damage(s.hitDamage(), thrower);
+        }
+    }
+
+    /** Minecraft's own hit from that projectile would push the player a second time: it is dropped. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onThrownDamage(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
+        if (pushed.contains(event.getDamager().getUniqueId())) {
+            event.setCancelled(true);
         }
     }
 

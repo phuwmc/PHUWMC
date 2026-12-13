@@ -39,3 +39,14 @@ ender-pearls: false
 
 # Crossbows too (they can't have Power, so only base-speed applies to them).
 crossbows: false
+
+# Snowballs and eggs hit players again, on the whole server (also where PvP is off, like the hub):
+# the player is knocked back and flinches, as in old Minecraft. Works whatever "where" says above.
+snowball-hits:
+  enabled: true
+  # How hard a hit pushes (0.4 is about a punch).
+  knockback: 0.4
+  # Damage in half-hearts (0 = none; only counted where players can hurt each other).
+  damage: 0.0
+  # Also in minigames (false = minigames keep Minecraft's own snowball behaviour).
+  in-minigames: true

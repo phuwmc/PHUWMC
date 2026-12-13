@@ -25,6 +25,10 @@ class ArrowsTest {
         assertTrue(s.speed(5) > s.speed(4) || s.speed(4) == s.max(), "more Power is never slower");
         assertEquals(1.3, s.thrown(), 1e-9);
         assertFalse(s.pearls());
+        assertTrue(s.hits(), "snowballs and eggs hit players, server wide");
+        assertEquals(0.4, s.hitKnockback(), 1e-9);
+        assertEquals(0.0, s.hitDamage(), 1e-9);
+        assertTrue(s.hitsInMinigames());
     }
 
     @Test
