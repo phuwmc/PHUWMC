@@ -24,6 +24,7 @@ import kr.toxicity.model.api.profile.ModelProfile;
 import kr.toxicity.model.api.profile.ModelProfileInfo;
 import kr.toxicity.model.api.profile.ModelProfileSkin;
 import kr.toxicity.model.api.tracker.DummyTracker;
+import kr.toxicity.model.api.tracker.ModelScaler;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -76,6 +77,8 @@ final class NpcAnimator implements Listener {
         Location loc;
         String idle;
         float scale = 1;
+        /** The scale the model was last given (1 when it is new). */
+        float modelScale = 1;
         boolean hidden;
         final Set<UUID> viewers = new HashSet<>();
 
@@ -289,10 +292,16 @@ final class NpcAnimator implements Listener {
             UUID profileId = UUID.nameUUIDFromBytes(("phuwmc-npc:" + a.id).getBytes(StandardCharsets.UTF_8));
             a.tracker = renderer.create(BukkitAdapter.adapt(loc), ModelProfile.of(new ModelProfileInfo(profileId, "phuwmcnpc"), profileSkin));
             a.idle = null;
+            a.modelScale = 1;
             a.viewers.clear();
         } else if (!sameSpot(a.loc, loc)) {
             a.loc = loc;
             a.tracker.location(BukkitAdapter.adapt(loc));
+        }
+        if (a.modelScale != scale) {
+            // The NPC's own size (/npc scale): the model is drawn as big as the NPC was.
+            a.modelScale = scale;
+            a.tracker.scaler(ModelScaler.value(scale));
         }
         if (!Objects.equals(a.idle, conf.idle())) {
             a.idle = conf.idle();

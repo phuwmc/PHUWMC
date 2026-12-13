@@ -2199,8 +2199,8 @@ particles. The FancyNpcs NPC stays in place, invisible, so clicks and actions wo
 - The model is `plugins/BetterModel/players/phuwmc_npc.bbmodel`, written by PHUWMC when the server
   starts. If BetterModel hasn't loaded it yet, PHUWMC asks it to reload once.
 - Not in game: animated NPCs' name tags are hidden with the NPC (use a hologram or logo above them),
-  an NPC set to mirror the viewer's skin shows its stored skin, and the NPC's FancyNpcs scale is not
-  applied to the model.
+  and an NPC set to mirror the viewer's skin shows its stored skin. The model is as big as the NPC
+  (`/npc scale`).
 - The model and its keyframes are made by `tools/npc-animations/make-model.js` from the mockup's
   poses (`animations.js`) and BetterModel's player rig (`steve.bbmodel`, MIT).
 

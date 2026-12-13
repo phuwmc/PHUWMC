@@ -11,4 +11,5 @@ public abstract class Tracker implements AutoCloseable {
     public boolean remove(PlatformPlayer player) { throw new UnsupportedOperationException(); }
     public boolean isSpawned(PlatformPlayer player) { throw new UnsupportedOperationException(); }
     public boolean animate(String animation, AnimationModifier modifier) { throw new UnsupportedOperationException(); }
+    public void scaler(ModelScaler scaler) { throw new UnsupportedOperationException(); }
 }
