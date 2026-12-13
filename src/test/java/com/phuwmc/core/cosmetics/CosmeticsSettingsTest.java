@@ -24,6 +24,10 @@ class CosmeticsSettingsTest {
         assertTrue(warnings.isEmpty(), warnings.toString());
         assertEquals(List.of("fireworks", "lightning", "firework-show", "totem", "helix", "dragon"), List.copyOf(s.winEffects().keySet()));
         assertEquals(List.of(0L, 500L, 800L, 1000L, 1500L, 2500L), s.winEffects().values().stream().map(CosmeticsSettings.Cosmetic::price).toList());
+        assertEquals(List.of("none", "blood", "hearts", "flames", "souls", "confetti", "lightning", "explosion", "ender"),
+                List.copyOf(s.killEffects().keySet()));
+        assertEquals("none", s.first(Kind.KILL).key());
+        assertTrue(CosmeticsSettings.KILL_EFFECTS.containsAll(s.killEffects().keySet()));
         assertEquals(List.of("glass", "tinted", "ice", "honey", "slime", "amethyst", "gold"), List.copyOf(s.cages().keySet()));
         assertEquals(0, s.cages().get("glass").price());
         assertEquals(400, s.cages().get("ice").price());
@@ -32,7 +36,7 @@ class CosmeticsSettingsTest {
         assertEquals("fireworks", s.first(Kind.WIN).key());
         assertEquals("glass", s.first(Kind.CAGE).key());
         assertTrue(CosmeticsSettings.EFFECTS.containsAll(s.winEffects().keySet()));
-        assertTrue(s.winEffects().size() <= 9 && s.cages().size() <= 9, "each page shows one row");
+        assertTrue(s.winEffects().size() <= 9 && s.killEffects().size() <= 9 && s.cages().size() <= 9, "each page shows one row");
     }
 
     @Test

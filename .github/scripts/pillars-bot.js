@@ -337,19 +337,22 @@ async function where(name) {
     for (const b of [ace, bea, cy]) { b.chat("/leave"); }
     await sleep(1500);
     const plain = (t) => (t || "").replace(/§./g, "");
-    // With two arenas /join pillars doesn't put the player in a lobby: it opens the menu.
+    // Players join a game, not a map: naming an arena is refused.
+    ace.chat("/join pillars Duo");
+    s.selRefused = await waitChat("Ace", /not a map/, 4000);
+    s.selStatusRefused = plain(await rcon("minigames status"));
+    // With two arenas /join pillars puts the player straight into one (no arena menu).
     let arenaMenu = null;
     ace.once("windowOpen", (w) => { arenaMenu = w; });
     ace.chat("/join pillars");
-    await sleep(2500);
-    s.selMenuSlots = arenaMenu ? arenaMenu.slots.slice(0, 45).filter((i) => i && /concrete/.test(i.name)).map((i) => i.name).sort() : null;
-    s.selStatusMenu = plain(await rcon("minigames status"));
-    if (ace.currentWindow) ace.closeWindow(ace.currentWindow);
-    await sleep(500);
-    // Each chooses an arena: two lobbies, one per arena.
-    ace.chat("/join pillars Duo");
+    s.selQuickFirst = await waitChat("Ace", /Ace joined/, 5000);
+    s.selMenuOpened = arenaMenu !== null;
+    ace.chat("/leave");
+    await sleep(1500);
+    // The console (NPCs, admins) can still choose: two lobbies, one per arena.
+    await rcon("join pillars Duo Ace");
     s.selAceJoined = await waitChat("Ace", /Ace joined .*1\/2/, 5000);
-    bea.chat("/join pillars Trio");
+    await rcon("join pillars Trio Bea");
     await sleep(1500);
     s.selStatusTwo = plain(await rcon("minigames status"));
     // Quick join goes to the fullest lobby with a free place (Duo), and its countdown starts the match there.
@@ -367,7 +370,7 @@ async function where(name) {
     // Choosing an arena with a game in progress watches it; /leave gives everything back.
     await rcon("give Cy minecraft:emerald 1");
     await sleep(800);
-    cy.chat("/join pillars Duo");
+    await rcon("join pillars Duo Cy");
     s.selSpectating = await waitChat("Cy", /You are watching the game in Duo/, 5000);
     await sleep(1500);
     s.selCyMode = cy.game && cy.game.gameMode;

@@ -65,6 +65,7 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.logos.LogosModule logos;
     private com.phuwmc.core.npcanim.NpcAnimationsModule npcAnimations;
     private com.phuwmc.core.cosmetics.CosmeticsModule cosmetics;
+    private com.phuwmc.core.weather.WeatherTimeModule weatherTime;
     private RankModule ranks;
     private AfkModule afk;
     private NametagModule nametags;
@@ -169,6 +170,7 @@ public final class PHUWMCCore extends JavaPlugin {
         logos = add(new com.phuwmc.core.logos.LogosModule(this));
         npcAnimations = add(new com.phuwmc.core.npcanim.NpcAnimationsModule(this));
         cosmetics = add(new com.phuwmc.core.cosmetics.CosmeticsModule(this));
+        weatherTime = add(new com.phuwmc.core.weather.WeatherTimeModule(this));
 
         registerCommands();
 
@@ -250,6 +252,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new com.phuwmc.core.logos.LogoCommand(this, logos));
         commands.add(new com.phuwmc.core.npcanim.NpcAnimCommand(this, npcAnimations));
         commands.add(new com.phuwmc.core.cosmetics.CosmeticsCommand(this, cosmetics));
+        commands.addAll(com.phuwmc.core.weather.WeatherTimeCommands.all(this, weatherTime));
         commands.addAll(SpawnCommands.all(this, spawn));
         commands.addAll(AfkModule.commands(this, afk));
         commands.add(new ResourcePackCommand(this, resourcePack));

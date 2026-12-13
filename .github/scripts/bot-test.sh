@@ -736,16 +736,18 @@ check(ps.get("secondStart") is True and "Stopped the match in Trio" in (ps.get("
       and "Trio (pillars, pofarena) ready" in re.sub("§.", "", ps.get("arenasEnd") or ""),
       "a second match starts in the restored arena; an admin stop sends everyone home with their things and frees the arena")
 print("arena select:", {k: v for k, v in ps.items() if k.startswith("sel")})
-check("Duo is now open for matches" in (ps.get("enableDuo") or "") and ps.get("selMenuSlots") == ["lime_concrete", "lime_concrete"] and "lobby:" not in (ps.get("selStatusMenu") or ""),
-      "arena select: with two arenas /join <game> opens the arena menu (two green arenas) and puts nobody in a lobby yet")
+check("Duo is now open for matches" in (ps.get("enableDuo") or "") and ps.get("selRefused") is True and "1 waiting" not in (ps.get("selStatusRefused") or ""),
+      "join: a player naming a map (/join pillars Duo) is told to join the game instead, and goes nowhere")
+check(ps.get("selQuickFirst") is True and ps.get("selMenuOpened") is False,
+      "join: with two arenas /join <game> puts the player in an arena straight away, with no arena menu")
 st = ps.get("selStatusTwo") or ""
 check(ps.get("selAceJoined") is True and "1 waiting (Duo)" in st and "1 waiting (Trio)" in st,
-      "arena select: /join <game> <arena> joins that arena's own lobby (1/2 in Duo, another lobby in Trio): " + st[:200])
+      "arena select: the console can still choose an arena (1/2 in Duo, another lobby in Trio): " + st[:200])
 check(ps.get("selQuick") is True and ps.get("selStarted") is True and "Duo (pillars) " in (ps.get("selStatusMatch") or ""),
       "arena select: quick join picks the fullest lobby and the match starts in the chosen arena")
 check(ps.get("selSpectating") is True and ps.get("selCyMode") == "spectator" and "2 alive of 2" in (ps.get("selStatusWatched") or "")
       and ps.get("selCyItems") == "emeraldx1" and ps.get("selCyModeAfter") != "spectator",
-      "arena select: choosing an arena with a game in progress spectates it (not a player of it); /leave gives everything back: "
+      "arena select: the console choosing an arena with a game in progress makes the player watch it (not a player of it); /leave gives everything back: "
       + str(ps.get("selCyItems")) + " " + str(ps.get("selCyModeAfter")))
 check(ps.get("selUnknown") is True and "Stopped the match in Duo" in (ps.get("selStop") or "") and "Duo (pillars, pofarena) ready" in (ps.get("selArenasEnd") or ""),
       "arena select: an arena that isn't the game's is refused; the chosen arena is restored after its match")

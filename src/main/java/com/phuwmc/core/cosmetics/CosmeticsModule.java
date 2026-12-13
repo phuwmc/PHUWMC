@@ -110,7 +110,8 @@ public final class CosmeticsModule extends Module implements Listener {
             warned[0] = true;
             plugin.getLogger().warning("cosmetics.yml: " + message);
         }));
-        plugin.getLogger().info("[Cosmetics] " + settings.winEffects().size() + " win effects, " + settings.cages().size() + " cages.");
+        plugin.getLogger().info("[Cosmetics] " + settings.winEffects().size() + " win effects, " + settings.killEffects().size() + " kill effects, "
+                + settings.cages().size() + " cages.");
         return warned[0] ? ReloadResult.WARNINGS : ReloadResult.SUCCESS;
     }
 
@@ -152,6 +153,17 @@ public final class CosmeticsModule extends Module implements Listener {
         Cosmetic c = current(p.getUniqueId(), Kind.WIN);
         if (c != null) {
             effects.play(p, c.key());
+        }
+    }
+
+    /** Plays the killer's kill effect where the player they knocked out was. */
+    public void killed(Player killer, org.bukkit.Location where) {
+        if (!isEnabled() || effects == null || killer == null || where == null || where.getWorld() == null) {
+            return;
+        }
+        Cosmetic c = current(killer.getUniqueId(), Kind.KILL);
+        if (c != null) {
+            effects.kill(where, c.key());
         }
     }
 
@@ -268,22 +280,29 @@ public final class CosmeticsModule extends Module implements Listener {
 
     public void openMain(Player p) {
         Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle()));
-        Cosmetic win = current(p.getUniqueId(), Kind.WIN), cage = current(p.getUniqueId(), Kind.CAGE);
-        menu.set(11, Items.item(win == null ? Material.FIREWORK_ROCKET : win.icon(), "<yellow><bold>Win effects",
+        Cosmetic win = current(p.getUniqueId(), Kind.WIN), kill = current(p.getUniqueId(), Kind.KILL), cage = current(p.getUniqueId(), Kind.CAGE);
+        menu.set(10, Items.item(win == null ? Material.FIREWORK_ROCKET : win.icon(), "<yellow><bold>Win effects",
                 List.of("<gray>What happens when you win a game.", "", "<gray>Yours: <white>" + (win == null ? "none" : win.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openPage(who, Kind.WIN));
-        menu.set(13, Items.item(cage == null ? Material.GLASS : cage.icon(), "<aqua><bold>Cages",
+        menu.set(12, Items.item(kill == null ? Material.GRAY_DYE : kill.icon(), "<red><bold>Kill effects",
+                List.of("<gray>What happens where a player you", "<gray>knock out was, in every game.", "", "<gray>Yours: <white>" + (kill == null ? "none" : kill.name()), "",
+                        "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openPage(who, Kind.KILL));
+        menu.set(14, Items.item(cage == null ? Material.GLASS : cage.icon(), "<aqua><bold>Cages",
                 List.of("<gray>Your cage in Pillars of Fortune.", "", "<gray>Yours: <white>" + (cage == null ? "none" : cage.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openPage(who, Kind.CAGE));
-        menu.item(15, Items.item(Material.GRAY_DYE, "<light_purple><bold>Coming later",
-                List.of("<gray>Kill effects, trails...", "<gray>New kinds will show up here."), TagResolver.empty()));
+        menu.item(16, Items.item(Material.GRAY_DYE, "<light_purple><bold>Coming later",
+                List.of("<gray>Trails and more...", "<gray>New kinds will show up here."), TagResolver.empty()));
         menu.centerRows(0, 2, false);
         menu.open(p);
     }
 
     void openPage(Player p, Kind kind) {
         UUID id = p.getUniqueId();
-        Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> " + (kind == Kind.WIN ? "Win effects" : "Cages")));
+        Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> " + (switch (kind) {
+            case WIN -> "Win effects";
+            case KILL -> "Kill effects";
+            case CAGE -> "Cages";
+        })));
         Cosmetic mine = current(id, kind);
         int slot = 9;
         var economy = plugin.economy();
@@ -304,6 +323,8 @@ public final class CosmeticsModule extends Module implements Listener {
                 lore.add("<highlight>» Click to buy it");
             }
             ItemStack icon = Items.item(c.icon(), (current ? "<green>" : has ? "<white>" : "<gray>") + "<bold>" + c.name(), lore, TagResolver.empty());
+            // What's equipped shines, like an enchanted item.
+            icon.setData(io.papermc.paper.datacomponent.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, current);
             menu.set(slot++, icon, (who, click) -> pick(who, c));
         }
         menu.set(22, Items.item(Material.ARROW, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> openMain(who));

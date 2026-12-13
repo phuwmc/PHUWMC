@@ -322,13 +322,6 @@ menus:
           - ""
           - "<highlight>» Click to join"
         click: ["command join pillars"]
-      arenas:
-        slot: 15
-        icon: icon_world
-        material: FILLED_MAP
-        name: "<primary><bold>Choose an arena"
-        lore: ["<gray>Pick the arena you play in,", "<gray>or watch a game in progress.", "", "<highlight>» Click to see the arenas"]
-        click: ["menu arenas-pillars"]
       top:
         slot: 21
         icon: icon_leaderboard
@@ -358,8 +351,8 @@ menus:
           - "<gray>Best win streak <white>%minigame_pillars_best_streak%"
           - "<gray>Time played <white>%minigame_pillars_time%"
 
-  # A game's arenas: what a player gets from the game's NPC (/join <game>) when the
-  # game has more than one arena. With one arena they go straight in and never see this.
+  # A game's arenas. Players don't choose maps (/join <game> puts them in the best arena),
+  # so only admins see this: /join <game> with several arenas, as an admin.
   # type: minigame-arenas-<game>. The block's colour is the arena's state (green waiting,
   # yellow starting, red in game, grey being reset) and its number is the players in it.
   # Tags: <arena> <details> (state, players, what is needed) <action> (what a click does)
@@ -465,13 +458,6 @@ menus:
           - ""
           - "<highlight>» Click to join"
         click: ["command join sumo"]
-      arenas:
-        slot: 15
-        icon: icon_world
-        material: FILLED_MAP
-        name: "<primary><bold>Choose an arena"
-        lore: ["<gray>Pick the arena you play in,", "<gray>or watch a game in progress.", "", "<highlight>» Click to see the arenas"]
-        click: ["menu arenas-sumo"]
       top:
         slot: 21
         icon: icon_leaderboard
@@ -531,13 +517,6 @@ menus:
           - ""
           - "<highlight>» Click to join"
         click: ["command join turfwars"]
-      arenas:
-        slot: 15
-        icon: icon_world
-        material: FILLED_MAP
-        name: "<primary><bold>Choose an arena"
-        lore: ["<gray>Pick the arena you play in,", "<gray>or watch a game in progress.", "", "<highlight>» Click to see the arenas"]
-        click: ["menu arenas-turfwars"]
       top:
         slot: 21
         icon: icon_leaderboard
@@ -598,13 +577,6 @@ menus:
           - ""
           - "<highlight>» Click to join"
         click: ["command join buildbattle"]
-      arenas:
-        slot: 15
-        icon: icon_world
-        material: FILLED_MAP
-        name: "<primary><bold>Choose an arena"
-        lore: ["<gray>Pick the arena you play in,", "<gray>or watch a game in progress.", "", "<highlight>» Click to see the arenas"]
-        click: ["menu arenas-buildbattle"]
       top:
         slot: 21
         icon: icon_leaderboard
@@ -635,8 +607,8 @@ menus:
           - "<gray>Time played <white>%minigame_buildbattle_time%"
 
 
-  # A game's arenas: what a player gets from the game's NPC (/join <game>) when the
-  # game has more than one arena. With one arena they go straight in and never see this.
+  # A game's arenas. Players don't choose maps (/join <game> puts them in the best arena),
+  # so only admins see this: /join <game> with several arenas, as an admin.
   # type: minigame-arenas-<game>. The block's colour is the arena's state (green waiting,
   # yellow starting, red in game, grey being reset) and its number is the players in it.
   # Tags: <arena> <details> (state, players, what is needed) <action> (what a click does)

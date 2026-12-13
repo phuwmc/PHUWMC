@@ -246,6 +246,7 @@ public abstract class Match {
         }
         if (killer != null && !killer.getUniqueId().equals(id) && alive.contains(killer.getUniqueId())) {
             kills.merge(killer.getUniqueId(), 1, Integer::sum);
+            killEffect(killer, p.getLocation());
         } else {
             killer = null;
         }
@@ -438,6 +439,26 @@ public abstract class Match {
     protected final void addKill(UUID killer) {
         if (alive.contains(killer)) {
             kills.merge(killer, 1, Integer::sum);
+        }
+    }
+
+    /** Gives a player a kill and plays their kill effect where the victim was. */
+    protected final void addKill(Player killer, Player victim) {
+        if (alive.contains(killer.getUniqueId())) {
+            kills.merge(killer.getUniqueId(), 1, Integer::sum);
+            killEffect(killer, victim.getLocation());
+        }
+    }
+
+    /** The killer's kill effect (cosmetics), where the player they knocked out was. */
+    private void killEffect(Player killer, org.bukkit.Location where) {
+        try {
+            var cosmetics = minigames.plugin().cosmetics();
+            if (cosmetics != null) {
+                cosmetics.killed(killer, where.clone());
+            }
+        } catch (RuntimeException e) {
+            minigames.plugin().getLogger().warning("[Cosmetics] Kill effect failed: " + e);
         }
     }
 

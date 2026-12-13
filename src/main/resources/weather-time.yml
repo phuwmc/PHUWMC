@@ -1,0 +1,12 @@
+# Weather and time on every world. Change them in game with /setweather and /settime (admins);
+# those commands save here. Apply edits to this file with /phuwmc reload weathertime.
+#
+# Nothing changes by itself: the weather stays as set here, and the time stays put, until an admin
+# changes it. "cycle" gives the normal Minecraft weather or day and night back.
+
+# clear, rain, thunder, or cycle (normal weather)
+weather: clear
+
+# A time of day to stay at, in ticks (0 to 23999): 1000 morning, 6000 noon, 13000 night,
+# 18000 midnight. Or cycle (normal day and night).
+time: 6000

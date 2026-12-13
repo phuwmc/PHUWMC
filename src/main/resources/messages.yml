@@ -157,6 +157,13 @@ logo:
   removed: "<gray>Removed the logo <white><name></white>."
   world-not-loaded: "<red>The world of <white><name></white> is not loaded."
 
+weathertime:
+  weather-usage: "<red>Usage: <white>/setweather <clear|rain|thunder|cycle></white> <gray>(now: <white><current></white>)"
+  time-usage: "<red>Usage: <white>/settime <day|noon|sunset|night|midnight|sunrise|0-23999|cycle></white> <gray>(now: <white><current></white>)"
+  weather-set: "<gray>The weather is now <white><weather></white> on every world, and stays that way until you change it."
+  time-set: "<gray>The time is now <white><time></white> on every world, and stays that way until you change it."
+  save-failed: "<red>Changed, but weather-time.yml could not be saved: <white><error></white>"
+
 cosmetics:
   picked: "<gray>You picked <primary><name></primary>."
   bought: "<gray>Bought <primary><name></primary>! It's yours for good, and now in use."
@@ -868,7 +875,10 @@ minigames:
     text: "There is no arena called <white><input></white> for that game."
   join-usage:
     style: error
-    text: "Usage: <white>/join <game></white> or <white>/join <arena></white>"
+    text: "Usage: <white>/join <game></white>, for example <white>/join pillars</white>"
+  join-game-only:
+    style: error
+    text: "You join a game, not a map: you're put in the best arena. Try <white>/join pillars</white>, <white>sumo</white>, <white>turfwars</white> or <white>buildbattle</white>."
   coming-soon:
     style: info
     text: "<game><reset><gray> is coming soon."

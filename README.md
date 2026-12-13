@@ -2217,3 +2217,15 @@ kept for good (a `reward_flags` row, like Turf Wars kits); the one a player pick
   Amethyst 900, Gold 1500. Any block can be added. Without the module, `pillars.yml`'s cage is used.
 - Names, icons, prices and descriptions are in `cosmetics.yml`; the first entry of each list is
   what players have until they pick something.
+
+## 59. Weather and time (`weather-time.yml`, `/setweather`, `/settime`)
+
+The weather and the time of day only change when an admin changes them. By default every world is
+clear at noon. `/setweather <clear|rain|thunder|cycle>` and `/settime <day|noon|sunset|night|midnight|sunrise|0-23999|cycle>`
+set them on every world and save the choice; `cycle` gives Minecraft's own weather or day and night
+back. Permission: `phuwmc.weathertime.admin` (op). Module switch: `modules.weathertime`.
+
+Also: **kill effects** (cosmetics: none, blood, hearts, flames, souls, confetti, lightning, explosion,
+ender) play where the player you knocked out was, in every minigame; the equipped cosmetic shines
+in the menu. **`/join` joins a game, not a map**: players are put in the best arena (admins and the
+console can still name one), and the game pages no longer have "Choose an arena".

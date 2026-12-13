@@ -1,12 +1,14 @@
 # Cosmetics (/cosmetics, also from your profile and each game's page).
 #
-# Win effects play where you stand when you win a game. Cages are what you start in, in Pillars of
+# Win effects play where you stand when you win a game. Kill effects play where a player you
+# knock out (or kill) was, in every minigame. Cages are what you start in, in Pillars of
 # Fortune. Each one is bought once with coins and kept for good; what a player picked is saved.
 # price: 0 is free for everyone. The first entry of each list is what players have until they pick.
 # Taking an entry out removes it from the menu; players who bought it keep it if it comes back.
 #
-# Win effects are built in, so their keys can't change (fireworks, lightning, firework-show, totem,
-# helix, dragon); their names, icons, prices and descriptions can. Cages can be any block.
+# Win and kill effects are built in, so their keys can't change (win: fireworks, lightning,
+# firework-show, totem, helix, dragon; kill: none, blood, hearts, flames, souls, confetti, lightning,
+# explosion, ender); their names, icons, prices and descriptions can. Cages can be any block.
 
 menu-title: "Cosmetics"
 
@@ -41,6 +43,53 @@ win-effects:
     icon: DRAGON_HEAD
     price: 2500
     description: ["The Ender Dragon roars and its", "breath swirls around you."]
+
+kill-effects:
+  none:
+    name: "None"
+    icon: GRAY_DYE
+    price: 0
+    description: ["No effect."]
+  blood:
+    name: "Blood"
+    icon: REDSTONE
+    price: 300
+    description: ["A splash of red where they fell."]
+  hearts:
+    name: "Hearts"
+    icon: RED_DYE
+    price: 400
+    description: ["A burst of hearts. No hard feelings."]
+  flames:
+    name: "Flames"
+    icon: BLAZE_POWDER
+    price: 500
+    description: ["A puff of flames and a sizzle."]
+  souls:
+    name: "Souls"
+    icon: SOUL_LANTERN
+    price: 800
+    description: ["Blue soul flames drift up."]
+  confetti:
+    name: "Confetti"
+    icon: CAKE
+    price: 1000
+    description: ["Colourful confetti and a little cheer."]
+  lightning:
+    name: "Lightning"
+    icon: LIGHTNING_ROD
+    price: 1200
+    description: ["A bolt of lightning strikes (harmless)."]
+  explosion:
+    name: "Explosion"
+    icon: TNT
+    price: 1500
+    description: ["A big bang that breaks nothing."]
+  ender:
+    name: "Ender"
+    icon: ENDER_PEARL
+    price: 2000
+    description: ["A swirl of ender particles", "and the enderman's teleport sound."]
 
 cages:
   glass:

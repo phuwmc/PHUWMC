@@ -724,6 +724,16 @@ public final class MinigamesModule extends Module implements Listener {
         String game = args[0];
         String arenaName = null;
         int next = 1;
+        // Players join a game and get put in an arena; only admins (and the console) pick the arena.
+        boolean pickArena = !(sender instanceof Player) || sender.hasPermission(ADMIN);
+        if (!pickArena && (m.registry.get(game.toLowerCase(Locale.ROOT)) == null && m.arenas.get(game) != null
+                || args.length > 1 && m.arenas.get(args[1]) != null || queue)) {
+            messages.send(sender, "minigames.join-game-only");
+            return;
+        }
+        if (!pickArena) {
+            quick = true; // with several arenas: the best one, not the arena menu
+        }
         if (m.registry.get(game.toLowerCase(Locale.ROOT)) == null) {
             // Not a game: an arena's own name.
             Arena a = m.arenas.get(game);
@@ -762,7 +772,7 @@ public final class MinigamesModule extends Module implements Listener {
         private final MinigamesModule m;
 
         JoinCommand(PHUWMCCore plugin, MinigamesModule m) {
-            super(plugin, "join", "Join a minigame, or one of its arenas", List.of(), "minigames", USE);
+            super(plugin, "join", "Join a minigame", List.of(), "minigames", USE);
             this.m = m;
         }
 
@@ -781,11 +791,11 @@ public final class MinigamesModule extends Module implements Listener {
                     }
                 }
                 for (Arena a : m.arenas.all()) {
-                    if (a.enabled()) {
+                    if (a.enabled() && sender.hasPermission(ADMIN)) {
                         out.add(a.name());
                     }
                 }
-            } else if (args.length == 2) {
+            } else if (args.length == 2 && sender.hasPermission(ADMIN)) {
                 for (Arena a : m.arenas.all()) {
                     if (a.enabled() && a.game().equalsIgnoreCase(args[0])) {
                         out.add(a.name());

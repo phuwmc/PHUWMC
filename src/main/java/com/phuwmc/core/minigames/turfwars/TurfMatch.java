@@ -477,7 +477,7 @@ public final class TurfMatch extends Match {
         UUID id = p.getUniqueId();
         Team t = team(id);
         if (killer != null && team(killer.getUniqueId()) == t.other() && phase == Phase.COMBAT) {
-            addKill(killer.getUniqueId());
+            addKill(killer, p);
             int lines = settings.linesPerKill(round);
             int[] changed = turf.take(t.other(), lines);
             if (changed != null) {

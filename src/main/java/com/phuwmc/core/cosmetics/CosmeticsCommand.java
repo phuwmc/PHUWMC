@@ -27,6 +27,7 @@ public final class CosmeticsCommand extends CoreCommand {
         String page = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         switch (page) {
             case "win", "wins", "win-effects", "effects" -> module.openPage(p, CosmeticsSettings.Kind.WIN);
+            case "kill", "kills", "kill-effects" -> module.openPage(p, CosmeticsSettings.Kind.KILL);
             case "cage", "cages" -> module.openPage(p, CosmeticsSettings.Kind.CAGE);
             default -> module.openMain(p);
         }
@@ -34,6 +35,6 @@ public final class CosmeticsCommand extends CoreCommand {
 
     @Override
     protected List<String> complete(CommandSender sender, String[] args) {
-        return args.length == 1 ? List.of("win-effects", "cages") : List.of();
+        return args.length == 1 ? List.of("win-effects", "kill-effects", "cages") : List.of();
     }
 }

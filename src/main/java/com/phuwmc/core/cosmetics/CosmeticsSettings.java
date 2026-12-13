@@ -14,11 +14,11 @@ import java.util.Map;
 import java.util.Set;
 
 /** cosmetics.yml: the win effects and cages, their names, icons and prices. */
-public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffects, Map<String, Cosmetic> cages) {
+public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffects, Map<String, Cosmetic> killEffects, Map<String, Cosmetic> cages) {
 
     /** The kinds of cosmetic. The id is used in the saved flags ("cosmetic:win:lightning"). */
     public enum Kind {
-        WIN("win", "win-effects"), CAGE("cage", "cages");
+        WIN("win", "win-effects"), KILL("kill", "kill-effects"), CAGE("cage", "cages");
 
         public final String id;
         public final String section;
@@ -36,8 +36,15 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
     /** The win effects PHUWMC knows how to play. */
     public static final Set<String> EFFECTS = Set.of("fireworks", "lightning", "firework-show", "totem", "helix", "dragon");
 
+    /** The kill effects PHUWMC knows how to play (none: nothing). */
+    public static final Set<String> KILL_EFFECTS = Set.of("none", "blood", "hearts", "flames", "souls", "confetti", "lightning", "explosion", "ender");
+
     public Map<String, Cosmetic> of(Kind kind) {
-        return kind == Kind.WIN ? winEffects : cages;
+        return switch (kind) {
+            case WIN -> winEffects;
+            case KILL -> killEffects;
+            case CAGE -> cages;
+        };
     }
 
     /** What a player has before picking anything: the first of the list. */
@@ -52,7 +59,8 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
 
     /** With the block and item checks given (tests have no server to ask). */
     static CosmeticsSettings from(Cfg c, java.util.function.Predicate<Material> isBlock, java.util.function.Predicate<Material> isItem) {
-        return new CosmeticsSettings(c.string("menu-title"), read(c, Kind.WIN, isBlock, isItem), read(c, Kind.CAGE, isBlock, isItem));
+        return new CosmeticsSettings(c.string("menu-title"), read(c, Kind.WIN, isBlock, isItem), read(c, Kind.KILL, isBlock, isItem),
+                read(c, Kind.CAGE, isBlock, isItem));
     }
 
     private static Map<String, Cosmetic> read(Cfg c, Kind kind, java.util.function.Predicate<Material> isBlock, java.util.function.Predicate<Material> isItem) {
@@ -74,6 +82,10 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
             }
             if (kind == Kind.WIN && !EFFECTS.contains(id)) {
                 c.warn(where + " is not a win effect PHUWMC has (" + String.join(", ", sorted(EFFECTS)) + "). Skipped.");
+                continue;
+            }
+            if (kind == Kind.KILL && !KILL_EFFECTS.contains(id)) {
+                c.warn(where + " is not a kill effect PHUWMC has (" + String.join(", ", sorted(KILL_EFFECTS)) + "). Skipped.");
                 continue;
             }
             Material block = null;

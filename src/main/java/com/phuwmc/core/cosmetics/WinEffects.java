@@ -53,6 +53,52 @@ final class WinEffects {
         }
     }
 
+    /** A kill effect, where the player who was knocked out stood. */
+    void kill(Location where, String effect) {
+        World w = where.getWorld();
+        Location at = where.clone().add(0, 1, 0);
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        switch (effect) {
+            case "blood" -> {
+                w.spawnParticle(Particle.BLOCK, at, 40, 0.3, 0.5, 0.3, 0.1, org.bukkit.Material.REDSTONE_BLOCK.createBlockData());
+                w.playSound(at, Sound.BLOCK_STONE_BREAK, 1f, 0.8f);
+            }
+            case "hearts" -> {
+                w.spawnParticle(Particle.HEART, at, 8, 0.4, 0.4, 0.4, 0);
+                w.playSound(at, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.4f);
+            }
+            case "flames" -> {
+                w.spawnParticle(Particle.FLAME, at, 40, 0.25, 0.5, 0.25, 0.04);
+                w.spawnParticle(Particle.LAVA, at, 6, 0.2, 0.2, 0.2, 0);
+                w.playSound(at, Sound.BLOCK_FIRE_EXTINGUISH, 0.8f, 1f);
+            }
+            case "souls" -> {
+                w.spawnParticle(Particle.SOUL_FIRE_FLAME, at, 30, 0.25, 0.5, 0.25, 0.03);
+                w.spawnParticle(Particle.SOUL, at, 8, 0.3, 0.4, 0.3, 0.02);
+                w.playSound(at, Sound.PARTICLE_SOUL_ESCAPE, 1f, 1f);
+            }
+            case "confetti" -> {
+                for (int i = 0; i < 40; i++) {
+                    w.spawnParticle(Particle.DUST, at.clone().add(r.nextDouble(-0.6, 0.6), r.nextDouble(-0.4, 0.9), r.nextDouble(-0.6, 0.6)), 1, 0, 0, 0, 0,
+                            new Particle.DustOptions(BRIGHT[r.nextInt(BRIGHT.length)], 1.2f));
+                }
+                w.playSound(at, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 0.8f, 1.5f);
+            }
+            case "lightning" -> w.strikeLightningEffect(where);
+            case "explosion" -> {
+                w.spawnParticle(Particle.EXPLOSION_EMITTER, at, 1, 0, 0, 0, 0);
+                w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1f);
+            }
+            case "ender" -> {
+                w.spawnParticle(Particle.PORTAL, at, 80, 0.3, 0.6, 0.3, 0.6);
+                w.playSound(at, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1f);
+            }
+            default -> {
+                // none
+            }
+        }
+    }
+
     /** Runs {@code step} {@code times} times, {@code gap} ticks apart, starting now. */
     private void later(int times, int gap, java.util.function.IntConsumer step) {
         new BukkitRunnable() {
