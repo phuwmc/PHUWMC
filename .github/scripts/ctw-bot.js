@@ -134,6 +134,8 @@ function nextWindow(bot, ms = 5000) {
 const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nbt || ""); const m = /custom_name.*?"text":\{"type":"string","value":"([^"]*)"/.exec(j); return (m ? m[1] : "?") + " (" + it.name + ")"; } catch (e) { return it.name; } };
 
 
+// Teleports are run in the arena's world ("execute in"): from the console a bare /tp goes to the main
+// world, which the match refuses for a player who is in it.
 // Breaking and placing as a real client does it: the bot's own world model isn't used (it never walks),
 // so the packets are written directly. The server checks reach and timing itself.
 let seq = 100;
@@ -205,7 +207,7 @@ async function placeOn(bot, x, y, z) {
     s.board = (() => { const t = lux.boardSeen.join(" ").replace(/§./g, ""); return (t.match(/"(?:text|value)":"[^"]{2,}"/g) || []).join(" ").slice(-1500); })();
 
     // A team can't take its own wool: Kai (Red) tries to break Red's.
-    await rcon("tp Kai 603.5 65 0.5");
+    await rcon(W + "tp Kai 603.5 65 0.5");
     await sleep(700);
     await punch(kai, 602, 65, 0);
     s.ownWool = await rcon(IF + "602 65 0 minecraft:red_wool");
@@ -214,7 +216,7 @@ async function placeOn(bot, x, y, z) {
     // Kai breaks Blue's wool: he is carrying it now, and the block is gone from Blue's base.
     const takeBlue = async () => {
       const before = result.chat.Kai.filter((m) => /Kai has taken the Blue wool/.test(m)).length;
-      await rcon("tp Kai 617.5 65 0.5");
+      await rcon(W + "tp Kai 617.5 65 0.5");
       await sleep(700);
       await punch(kai, 618, 65, 0);
       const until = Date.now() + 4000;
@@ -245,19 +247,19 @@ async function placeOn(bot, x, y, z) {
     await rcon("damage Kai 1000 minecraft:player_attack by Lux");
     await waitChat("Kai", /Lux killed Kai/, 2000);
     await sleep(300);
-    await rcon("tp Lux 617.5 65 0.5");
+    await rcon(W + "tp Lux 617.5 65 0.5");
     s.recovered = await waitChat("Kai", /Lux sent the Blue wool back to its base/, 4000);
     await sleep(300);
     s.baseAfterRecover = await rcon(IF + "618 65 0 minecraft:blue_wool");
-    await rcon("tp Lux 622.5 65 0.5");
+    await rcon(W + "tp Lux 622.5 65 0.5");
 
     // The wool can't be put down just anywhere, nor in the other team's monument.
     s.taken3 = await takeBlue();
-    await rcon("tp Kai 610.5 65 0.5");
+    await rcon(W + "tp Kai 610.5 65 0.5");
     await sleep(700);
     await placeOn(kai, 610, 64, 2);
     s.strayPlace = await rcon(IF + "610 65 2 minecraft:air");
-    await rcon("tp Kai 622.5 65 2.5");
+    await rcon(W + "tp Kai 622.5 65 2.5");
     await sleep(700);
     await placeOn(kai, 623, 64, 2);
     s.wrongMonument = await rcon(IF + "623 65 2 minecraft:air");
@@ -268,7 +270,7 @@ async function placeOn(bot, x, y, z) {
       // A match pays its rewards only after a minute of play: wait for that before the capture that ends it.
       if (i === 2) while (Date.now() - began < 64000) await sleep(500);
       const z = -2 - i;
-      await rcon(`tp Kai 598.5 65 ${z + 0.5}`);
+      await rcon(W + `tp Kai 598.5 65 ${z + 0.5}`);
       await sleep(700);
       await placeOn(kai, 597, 64, z);
       const ok = await waitChat("Kai", new RegExp(`Kai captured the Blue wool! Red ${i + 1}/3`), 4000);
@@ -276,13 +278,13 @@ async function placeOn(bot, x, y, z) {
         plain(await rcon("clear Kai minecraft:blue_wool 0"))]);
       if (i === 0) {
         // A monument can't be broken, by either team.
-        await rcon("tp Lux 598.5 65 -1.5");
+        await rcon(W + "tp Lux 598.5 65 -1.5");
         await sleep(700);
         await dig(lux, 597, 65, -2);
         s.monumentHolds = await rcon(IF + "597 65 -2 minecraft:blue_wool");
-        await rcon("tp Lux 622.5 65 0.5");
+        await rcon(W + "tp Lux 622.5 65 0.5");
         // Digging: Kai digs up the dirt block in the middle of the map (it comes back after the match).
-        await rcon("tp Kai 609.5 65 -2.5");
+        await rcon(W + "tp Kai 609.5 65 -2.5");
         await sleep(700);
         await dig(kai, 610, 65, -3);
         s.dug = await rcon(IF + "610 65 -3 minecraft:air");
