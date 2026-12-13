@@ -1,0 +1,36 @@
+name: NPC animation debug
+
+# A short run for one question: what does a player's client receive from an animated NPC,
+# before, during and after a greeting? Only on debug/ branches.
+on:
+  push:
+    branches: ['debug/**']
+  workflow_dispatch:
+
+jobs:
+  npc-anim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        bm: ['3.8.0', '3.9.0-SNAPSHOT-561']
+        greet: ['auto', 'looker']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the jar (no tests)
+        run: |
+          chmod +x gradlew
+          ./gradlew build -x test --no-daemon
+      - name: Animated NPC seen by bots
+        env:
+          BM_VERSION: ${{ matrix.bm }}
+          GREET: ${{ matrix.greet }}
+          LIVE_LIKE: '1'
+          EXTRA_PLUGINS: 'Oliver/FancyNpcsModel:fancynpcsmodel'
+        run: bash .github/debug/npc-anim-test.sh
