@@ -326,7 +326,7 @@ glyphs:
   none: "<red>The resource pack has no glyphs loaded. <gray>Check <white>/resourcepack check</white>."
   no-match: "<red>No glyph names contain <white><filter></white>."
   header: "<brand><bold>Glyphs</bold></brand> <gray>(<count>) from the resource pack. Hover for details, <white>click one to copy</white> its :name: to your clipboard."
-  footer: "<dark_gray>Paste with Ctrl+V. Use :name: (or \\<glyph:name>) in chat, ranks.yml, holograms, the tab list... <gray>/glyphs \\<part of a name></gray> narrows the list."
+  footer: "<dark_gray>Paste with Ctrl+V. Use :name: (or \\<glyph:name>) in chat, ranks.yml, holograms, the tab list... <gray>/glyphs \\<part of a name></gray> narrows the list, <gray>/glyphs \\<page></gray> jumps to a page."
 
 # ---- Multiplayer sleep (sleep.yml) ----
 # <player> who went to bed, <sleeping>, <needed>, <more> (still needed), <percentage>

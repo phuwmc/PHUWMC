@@ -293,6 +293,9 @@ async function where(name) {
     s.secondName = await figure(28.5, 34.5, "CustomName");
     s.thirdName = await figure(32.5, 34.5, "CustomName");
     s.firstProfile = (await figure(30.5, 34.5, "profile")).slice(0, 300);
+    // The name and description are on a text display above each figure, so both show from afar.
+    s.firstLabel = await rcon("data get entity @e[type=minecraft:text_display,tag=phuwmc_podium,x=30.5,y=-58,z=34.5,distance=..1,limit=1] text");
+    s.labels = await rcon("execute if entity @e[type=minecraft:text_display,tag=phuwmc_podium]");
     s.figureHit = await rcon("damage @e[type=minecraft:mannequin,tag=phuwmc_podium,limit=1] 50 minecraft:generic");
     s.figuresAfterHit = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium]");
     s.goldGone = await rcon(IF + "0 75 0 minecraft:air");
@@ -323,6 +326,7 @@ async function where(name) {
     s.cyToldBack = result.chat.Cy.some((m) => /Back to the lobby/.test(m));
     s.aceToldBack = result.chat.Ace.some((m) => /Back to the lobby/.test(m));
     s.figuresAfterStop = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium]");
+    s.labelsAfterStop = await rcon("execute if entity @e[type=minecraft:text_display,tag=phuwmc_podium]");
     s.arenasEnd = await rcon("minigames arenas");
 
     // ---- A second arena: the NPC command now opens the arena menu; choose, quick join, spectate ----

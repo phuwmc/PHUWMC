@@ -43,32 +43,78 @@ public final class GlyphsCommand extends CoreCommand {
             messages().send(sender, "glyphs.none");
             return;
         }
-        String filter = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "";
+        // /glyphs [page] or /glyphs <part of a name> [page]
+        String filter = "";
+        int page = 1;
+        for (String arg : args) {
+            if (arg.matches("\\d{1,4}")) {
+                page = Integer.parseInt(arg);
+            } else {
+                filter = arg.toLowerCase(Locale.ROOT);
+            }
+        }
         Map<String, List<String>> groups = categories(all.keySet(), filter);
         int shown = groups.values().stream().mapToInt(List::size).sum();
         if (shown == 0) {
             messages().send(sender, "glyphs.no-match", net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("filter", filter));
             return;
         }
-        messages().send(sender, "glyphs.header", net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("count", String.valueOf(shown)));
+        // Every line of the list (a group's title, then its glyphs three to a line), cut into pages.
+        record Row(String group, Component line, boolean title) {
+        }
+        List<Row> rows = new ArrayList<>();
         for (var group : groups.entrySet()) {
             if (group.getValue().isEmpty()) {
                 continue;
             }
-            sender.sendMessage(Component.text(group.getKey() + " (" + group.getValue().size() + ")", NamedTextColor.GOLD));
+            String title = group.getKey() + " (" + group.getValue().size() + ")";
+            rows.add(new Row(title, Component.text(title, NamedTextColor.GOLD), true));
             Component line = Component.empty();
             int n = 0;
             for (String name : group.getValue()) {
                 if (n > 0 && n % PER_LINE == 0) {
-                    sender.sendMessage(line);
+                    rows.add(new Row(title, line, false));
                     line = Component.empty();
                 }
                 line = line.append(n % PER_LINE == 0 ? Component.text("  ") : Component.text("   ")).append(entry(name, all.get(name)));
                 n++;
             }
-            sender.sendMessage(line);
+            rows.add(new Row(title, line, false));
+        }
+        // Players get pages (the console has room for the whole list).
+        int perPage = sender instanceof org.bukkit.entity.Player ? LINES_PER_PAGE : Math.max(1, rows.size());
+        int pages = Math.max(1, (rows.size() + perPage - 1) / perPage);
+        page = Math.max(1, Math.min(pages, page));
+        int from = (page - 1) * perPage, to = Math.min(rows.size(), from + perPage);
+        messages().send(sender, "glyphs.header", net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("count", String.valueOf(shown)));
+        if (!rows.get(from).title()) {
+            // A page that starts part way through a group says which group it is.
+            sender.sendMessage(Component.text(rows.get(from).group() + " (continued)", NamedTextColor.GOLD));
+        }
+        for (int i = from; i < to; i++) {
+            sender.sendMessage(rows.get(i).line());
+        }
+        if (pages > 1) {
+            sender.sendMessage(pager(filter, page, pages));
         }
         messages().send(sender, "glyphs.footer");
+    }
+
+    /** How many lines of glyphs (and group titles) one page shows. */
+    static final int LINES_PER_PAGE = 10;
+
+    /** « Previous   Page 2 of 5   Next », each arrow clickable. */
+    private static Component pager(String filter, int page, int pages) {
+        String base = "/glyphs " + (filter.isEmpty() ? "" : filter + " ");
+        Component prev = page > 1
+                ? Component.text("« Previous", NamedTextColor.YELLOW).clickEvent(ClickEvent.runCommand(base + (page - 1)))
+                        .hoverEvent(HoverEvent.showText(Component.text("Page " + (page - 1), NamedTextColor.GRAY)))
+                : Component.text("« Previous", NamedTextColor.DARK_GRAY);
+        Component next = page < pages
+                ? Component.text("Next »", NamedTextColor.YELLOW).clickEvent(ClickEvent.runCommand(base + (page + 1)))
+                        .hoverEvent(HoverEvent.showText(Component.text("Page " + (page + 1), NamedTextColor.GRAY)))
+                : Component.text("Next »", NamedTextColor.DARK_GRAY);
+        return Component.text().append(prev).append(Component.text("   Page " + page + " of " + pages + "   ", NamedTextColor.GRAY)).append(next).build();
     }
 
     /** One glyph: the picture, then :name:, hover explains, click copies :name:. */

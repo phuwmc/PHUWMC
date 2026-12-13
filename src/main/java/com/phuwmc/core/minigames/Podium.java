@@ -192,11 +192,28 @@ final class Podium implements Listener {
                         e.setProfile(ResolvableProfile.resolvableProfile(profile));
                     }
                     e.customName(Text.parse(line(s.names(), index, "<white><player>"), Placeholder.unparsed("player", name)));
-                    e.setCustomNameVisible(true);
-                    String description = line(s.descriptions(), index, "");
-                    e.setDescription(description.isBlank() ? null : Text.parse(description, Placeholder.unparsed("player", name)));
+                    // The name and description are shown by a text display above the figure instead, so
+                    // the description is seen from as far as the name (a mannequin's own description
+                    // only shows up close).
+                    e.setCustomNameVisible(false);
                 });
                 spawned.add(figure.getUniqueId());
+                net.kyori.adventure.text.Component label = Text.parse(line(s.names(), index, "<white><player>"), Placeholder.unparsed("player", name));
+                String description = line(s.descriptions(), index, "");
+                if (!description.isBlank()) {
+                    label = label.append(net.kyori.adventure.text.Component.newline())
+                            .append(Text.parse(description, Placeholder.unparsed("player", name)));
+                }
+                net.kyori.adventure.text.Component text = label;
+                org.bukkit.entity.TextDisplay tag = at.getWorld().spawn(at.clone().add(0, 2.05, 0), org.bukkit.entity.TextDisplay.class, t -> {
+                    t.addScoreboardTag(TAG);
+                    t.setPersistent(false);
+                    t.text(text);
+                    t.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+                    t.setAlignment(org.bukkit.entity.TextDisplay.TextAlignment.CENTER);
+                    t.setViewRange(1.0f);
+                });
+                spawned.add(tag.getUniqueId());
             } catch (RuntimeException e) {
                 plugin.getLogger().warning("[Minigames] The figure for place " + place + " of " + game + " could not be placed: "
                         + e.getMessage());
