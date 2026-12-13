@@ -54,6 +54,11 @@ function join(name) {
     rec.counts[n] = (rec.counts[n] || 0) + 1;
     if (n === "entity_metadata") {
       const keys = (data.metadata || []).map((m) => m.key).sort((a, b) => a - b).join(",");
+      if (rec.detail) {
+        const v = {}; for (const m of data.metadata || []) v[m.key] = m.value;
+        const r = (x) => (typeof x === "number" ? Math.round(x * 1000) / 1000 : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, r(y)])) : x);
+        rec.detail.push([Date.now() - rec.detailStart, id, r(v)]);
+      }
       rec.meta.push({ keys, hash: crypto.createHash("md5").update(JSON.stringify(data.metadata, (k, v) => (typeof v === "bigint" ? String(v) : v))).digest("hex").slice(0, 8), type: rec.tracked.get(id) });
     }
   });
@@ -114,6 +119,21 @@ function snapshot(label, players) {
       snapshot("play " + name + " (" + len + " s)", players);
       await sleep(4000);
       snapshot("after " + name + " (4 s)", players);
+    }
+    // Exact values for one greeting: every display packet both players get, from 1 s before to 2 s after.
+    for (const p of players) { p.rec.detail = []; p.rec.detailStart = Date.now(); }
+    await sleep(1000);
+    looker.bot.chat("/npcanim play wave");
+    await sleep(4200);
+    for (const p of players) {
+      const d = p.rec.detail; p.rec.detail = null;
+      const byId = {}; for (const x of d) (byId[x[1]] = byId[x[1]] || []).push(x);
+      const ids = Object.keys(byId).sort((a, b) => byId[b].length - byId[a].length);
+      const k8 = {}, k9 = {}; let bad = 0;
+      for (const x of d) { if (8 in x[2]) k8[x[2][8]] = (k8[x[2][8]] || 0) + 1; if (9 in x[2]) k9[x[2][9]] = (k9[x[2][9]] || 0) + 1; if (/NaN|Infinity|null/.test(JSON.stringify(x[2]))) bad++; }
+      result.detail = result.detail || {};
+      result.detail[p.rec.name] = { packets: d.length, entities: ids.length, perEntity: ids.map((i) => i + ":" + byId[i].length).join(" "), interpolationDelay: k8, interpolationDuration: k9, badValues: bad,
+        busiest: (byId[ids[0]] || []).slice(0, 400).map((x) => x[0] + " " + JSON.stringify(x[2])) };
     }
     // The same greeting twice in a row, the second while the first is still playing.
     looker.bot.chat("/npcanim play levitate"); await sleep(1500); looker.bot.chat("/npcanim play wave"); await sleep(6000);
