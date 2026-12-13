@@ -67,7 +67,7 @@ sleep 5
 mkdir -p "$ROOT/.bot" && cd "$ROOT/.bot"
 [ -d node_modules/mineflayer ] || npm install --no-audit --no-fund --silent mineflayer > npm.log 2>&1 || cat npm.log
 cd "$SERVER"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node "$ROOT/.github/debug/npc-anim-bot.js" "$SERVER/npc-anim.json" || echo "bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 420 node "$ROOT/.github/debug/npc-anim-bot.js" "$SERVER/npc-anim.json" || echo "bot exited with $?"
 echo "===== RESULT ====="
 cat npc-anim.json 2>/dev/null
 echo

@@ -6,7 +6,7 @@ const net = require("net");
 const crypto = require("crypto");
 const OUT = process.argv[2];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const result = { errors: [], notes: [], phases: [], rcon: {} };
+const result = { errors: [], notes: [], summary: [], phases: [], rcon: {} };
 const NPC = { x: 0.5, y: -60, z: 0.5 };
 
 function rcon(command) {
@@ -69,6 +69,8 @@ function snapshot(label, players) {
     rec.counts = {}; rec.meta = []; rec.particles = 0;
   }
   result.phases.push(phase);
+  const L = phase.Looker, W = phase.Watcher;
+  result.summary.push(label.padEnd(46) + " Looker " + String(L.metadataPackets).padStart(5) + " (particles " + L.particles + ")  Watcher " + String(W.metadataPackets).padStart(5) + "  Looker keys " + JSON.stringify(L.metadataKeys));
   fs.writeFileSync(OUT, JSON.stringify(result, null, 1));
 }
 
@@ -104,19 +106,25 @@ function snapshot(label, players) {
     snapshot("2 Looker looks: greeting (first 4 s; wave is 2.1 s)", players);
     await sleep(6000);
     snapshot("3 still looking, after the greeting (6 s)", players);
-    await rcon(`tp Looker ${NPC.x} ${NPC.y} 6.0 0 0`);
-    await sleep(6000);
-    snapshot("4 Looker stepped back and looks away (6 s)", players);
-    result.rcon.play = await rcon("npcanim list");
-    await rcon(`tp Looker 80.5 ${NPC.y} 80.5 0 0`);
-    await sleep(3000);
-    await rcon(`tp Looker ${NPC.x} ${NPC.y} 6.0 0 0`);
-    await sleep(6000);
-    snapshot("5 Looker left the view range and came back (6 s)", players);
+    // Every greeting in turn, through /npcanim play (Looker keeps looking at the NPC), then 4 quiet seconds.
+    const LEN = { scout: 5.6, slash: 2.2, salute: 2.3, aha: 1.7, explode: 2.6, rebuild: 3.9, levitate: 4.4, leaves: 4.6, wave: 2.1, nod: 1.7, point: 2.3, celebrate: 3.1, jump: 1.5, flip: 1.9 };
+    for (const [name, len] of Object.entries(LEN)) {
+      looker.bot.chat("/npcanim play " + name);
+      await sleep(len * 1000 + 600);
+      snapshot("play " + name + " (" + len + " s)", players);
+      await sleep(4000);
+      snapshot("after " + name + " (4 s)", players);
+    }
+    // The same greeting twice in a row, the second while the first is still playing.
+    looker.bot.chat("/npcanim play levitate"); await sleep(1500); looker.bot.chat("/npcanim play wave"); await sleep(6000);
+    snapshot("levitate then wave 1.5 s later (7.5 s)", players);
+    await sleep(4000);
+    snapshot("after the overlap (4 s)", players);
     result.lookerMessages = looker.rec.messages.slice(-12);
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
+  result.phases = undefined;
   fs.writeFileSync(OUT, JSON.stringify(result, null, 1));
   process.exit(0);
 })();
