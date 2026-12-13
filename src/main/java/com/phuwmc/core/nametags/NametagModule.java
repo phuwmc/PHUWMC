@@ -89,7 +89,7 @@ public final class NametagModule extends Module implements Listener {
     }
 
     /** The scoreboard team that hides Minecraft's own name above players (PHUWMC's tag shows it instead). */
-    static final String TEAM = "phuwmc_names";
+    public static final String TEAM = "phuwmc_names";
 
     private final ConfigFile file;
     private final NamespacedKey key;
