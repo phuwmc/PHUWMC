@@ -163,7 +163,16 @@ public final class WeatherTimeModule extends Module implements Listener {
         }
     }
 
+    /** The Nether and the End have no clock (and no weather): those just keep their own. */
     private void apply(World w) {
+        try {
+            applyTo(w);
+        } catch (RuntimeException e) {
+            plugin.getLogger().fine("[Weather and time] " + w.getName() + " keeps its own weather and time: " + e.getMessage());
+        }
+    }
+
+    private void applyTo(World w) {
         Settings s = settings;
         GameRule<Boolean> timeRule = timeRule(), weatherRule = weatherRule();
         before.computeIfAbsent(w.getUID(), id -> new Boolean[]{timeRule == null ? null : w.getGameRuleValue(timeRule),
