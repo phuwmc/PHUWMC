@@ -11,7 +11,7 @@ import java.util.Map;
 
 /** npc-animations.yml. */
 public record NpcAnimSettings(boolean enabled, double reach, double lookTime, double cooldown, boolean cooldownPerNpc,
-                              boolean lookAway, double speed, double viewRange, double blend,
+                              boolean lookAway, double speed, double viewRange, double blend, String greetingsFor,
                               boolean chips, boolean slash, boolean levitation, boolean leaves, boolean rebuild,
                               Map<String, Double> animSpeeds, Map<String, NpcConf> npcs) {
 
@@ -87,8 +87,35 @@ public record NpcAnimSettings(boolean enabled, double reach, double lookTime, do
         return new NpcAnimSettings(c.bool("enabled"), c.decimal("reach", 0.5, 16), c.decimal("look-time", 0, 10),
                 c.decimal("cooldown", 0, 3600), c.choice("cooldown-per", "npc", "player").equals("npc"), c.bool("look-away"),
                 c.decimal("speed", 0.1, 5), c.decimal("view-range", 8, 256), c.decimal("blend", 0, 2),
+                c.choice("greetings-for", "auto", "looker", "everyone"),
                 c.bool("effects.ground-chips"), c.bool("effects.slash"), c.bool("effects.levitation"), c.bool("effects.leaves"),
                 c.bool("effects.rebuild"), Map.copyOf(animSpeeds), java.util.Collections.unmodifiableMap(npcs));
+    }
+
+    /**
+     * Whether a greeting is played for everyone near the NPC, not just the player who looked.
+     * "auto" decides by the BetterModel version: before 3.9 a greeting for one player is jerky
+     * (parts stand still between updates), so everyone sees it; from 3.9 only the looker does.
+     */
+    public boolean greetEveryone(String betterModelVersion) {
+        return switch (greetingsFor) {
+            case "everyone" -> true;
+            case "looker" -> false;
+            default -> !smoothForOnePlayer(betterModelVersion);
+        };
+    }
+
+    /** BetterModel 3.9 and later play an animation for one player smoothly. Unknown versions count as older. */
+    static boolean smoothForOnePlayer(String version) {
+        if (version == null) {
+            return false;
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d+)\\.(\\d+)").matcher(version.trim());
+        if (!m.find()) {
+            return false;
+        }
+        int major = Integer.parseInt(m.group(1)), minor = Integer.parseInt(m.group(2));
+        return major > 3 || (major == 3 && minor >= 9);
     }
 
     /** The speed an animation plays at: the action's, else the NPC's, else the animation's, else the global one. */

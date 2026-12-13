@@ -2178,9 +2178,15 @@ two spawns. Statistics, leaderboards and `/stats` work as for every game.
 
 Needs **FancyNpcs** and **BetterModel**. Each NPC listed under `npcs:` (or with a
 `phuwmc_animation` action) is shown as a player model that bends at the waist, elbows and knees,
-wearing the NPC's own skin. It loops an idle animation for everyone, and plays a greeting for a
-player whose crosshair rests on it from close by. Only that player sees the greeting and its
-particles. The FancyNpcs NPC stays in place, invisible, so clicks and actions work as before.
+wearing the NPC's own skin. It loops an idle animation for everyone, and plays a greeting when a
+player's crosshair rests on it from close by. The FancyNpcs NPC stays in place, invisible, so clicks
+and actions work as before.
+
+- **Who sees a greeting** (`greetings-for`): `looker` (only the player who looked, with its
+  particles), `everyone` (all players near the NPC; one greeting finishes before the next starts) or
+  `auto`, the default: `looker` on BetterModel 3.9 or newer and `everyone` on older versions. On
+  BetterModel 3.8 a greeting shown to one player is jerky (measured on a test server: body parts
+  stand still 20 to 40% of the time between updates), and shown to everyone it is smooth.
 
 - **Animations** (from the approved mockup): idle loops `guard` and `think`; greetings `scout`,
   `slash`, `salute`, `aha`, `explode`, `rebuild`, `levitate`, `leaves`, `wave`, `nod`, `point`,

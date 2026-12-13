@@ -87,8 +87,8 @@ final class NpcAnimator implements Listener {
         }
     }
 
-    /** A greeting playing for one player, for its particles. */
-    private record Playing(UUID player, Animated npc, NpcAnimInfo.Anim anim, double speed, long start, double[] last) {
+    /** A greeting that is playing, for its particles: for the one player who looked, or (everyone) for all who see the NPC. */
+    private record Playing(UUID player, Animated npc, NpcAnimInfo.Anim anim, double speed, long start, double[] last, boolean everyone) {
     }
 
     /** Where a player's crosshair has been resting. */
@@ -621,30 +621,58 @@ final class NpcAnimator implements Listener {
         if (!a.tracker.isSpawned(pp)) {
             return false;
         }
+        boolean everyone = settings.greetEveryone(betterModelVersion());
+        if (everyone && !force) {
+            for (Playing x : playing) {
+                if (x.npc() == a) {
+                    return false; // everyone sees this NPC's greeting: it finishes before the next one starts
+                }
+            }
+        }
         double s = settings.speedFor(anim.name(), a.conf, speed);
-        boolean ok = a.tracker.animate(anim.name(), AnimationModifier.builder().player(pp).type(AnimationIterator.Type.PLAY_ONCE)
-                .speed((float) s).start(blendTicks()).end(blendTicks()).build());
+        AnimationModifier.Builder modifier = AnimationModifier.builder().type(AnimationIterator.Type.PLAY_ONCE)
+                .speed((float) s).start(blendTicks()).end(blendTicks());
+        if (!everyone) {
+            modifier = modifier.player(pp);
+        }
+        boolean ok = a.tracker.animate(anim.name(), modifier.build());
         if (ok) {
-            playing.removeIf(x -> x.player().equals(id) && x.npc() == a);
-            playing.add(new Playing(id, a, anim, s, tick, new double[]{-1}));
+            playing.removeIf(x -> x.npc() == a && (everyone || x.everyone() || x.player().equals(id)));
+            playing.add(new Playing(id, a, anim, s, tick, new double[]{-1}, everyone));
         }
         return ok;
     }
 
-    // ---- Particles, for the player who looked ----
+    /** The installed BetterModel's version, e.g. "3.8.0". */
+    private String betterModelVersion() {
+        org.bukkit.plugin.Plugin bm = plugin.getServer().getPluginManager().getPlugin("BetterModel");
+        return bm == null ? null : bm.getPluginMeta().getVersion();
+    }
+
+    // ---- Particles, for whoever sees the greeting ----
 
     private void effects() {
         for (Iterator<Playing> it = playing.iterator(); it.hasNext(); ) {
             Playing x = it.next();
             Player p = plugin.getServer().getPlayer(x.player());
             double t = (tick - x.start()) / 20.0 * x.speed();
-            if (p == null || x.npc().loc == null || p.getWorld() != x.npc().loc.getWorld() || t > x.anim().length() + 0.5) {
+            boolean gone = x.everyone() ? x.npc().loc == null : p == null || x.npc().loc == null || p.getWorld() != x.npc().loc.getWorld();
+            if (gone || t > x.anim().length() + 0.5) {
                 it.remove();
                 continue;
             }
             double prev = x.last()[0];
             x.last()[0] = t;
-            effects(p, x.npc(), x.anim(), prev, t);
+            if (x.everyone()) {
+                for (UUID viewer : x.npc().viewers) {
+                    Player v = plugin.getServer().getPlayer(viewer);
+                    if (v != null && v.getWorld() == x.npc().loc.getWorld()) {
+                        effects(v, x.npc(), x.anim(), prev, t);
+                    }
+                }
+            } else {
+                effects(p, x.npc(), x.anim(), prev, t);
+            }
         }
     }
 

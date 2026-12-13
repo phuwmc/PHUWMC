@@ -2,8 +2,8 @@
 #
 # Each NPC listed under "npcs" (or any NPC that has a phuwmc_animation action) is shown as a
 # player model that bends at the waist, elbows and knees, wearing the NPC's own skin. It plays an idle
-# loop that everyone sees, and a greeting when a player looks at it from close by. Only the player who
-# looked sees the greeting (and its particles), so two players never interrupt each other.
+# loop that everyone sees, and a greeting when a player looks at it from close by. Who sees the
+# greeting (and its particles) is set by greetings-for below.
 #
 # The FancyNpcs NPC stays where it is (invisible), so clicking it and its actions work as before.
 # Name tags of animated NPCs are hidden with it: use a hologram or a logo above them instead.
@@ -37,6 +37,13 @@ look-away: true
 # How fast every animation plays (1.0 = as in the mockup). A speed set for one animation below, for
 # one NPC, or in a phuwmc_animation action wins over this (the action first, then the NPC, then the animation).
 speed: 1.0
+
+# Who sees a greeting.
+#   looker    only the player who looked at the NPC (two players never interrupt each other)
+#   everyone  every player near the NPC; it finishes one greeting before starting the next
+#   auto      looker on BetterModel 3.9 or newer, everyone on older versions. On BetterModel 3.8 a
+#             greeting shown to one player is jerky, and shown to everyone it is smooth.
+greetings-for: auto
 
 # How far away (blocks) players see the models.
 view-range: 48

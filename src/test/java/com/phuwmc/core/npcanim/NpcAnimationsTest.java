@@ -145,6 +145,26 @@ class NpcAnimationsTest {
     }
 
     @Test
+    void whoSeesAGreetingFollowsTheSettingAndBetterModelsVersion() throws Exception {
+        List<String> warnings = new ArrayList<>();
+        NpcAnimSettings auto = settings("{}", warnings);
+        assertEquals("auto", auto.greetingsFor());
+        // Before 3.9 a greeting for one player is jerky, so everyone sees it.
+        assertTrue(auto.greetEveryone("3.8.0"));
+        assertTrue(auto.greetEveryone("3.8.0-SNAPSHOT-550"));
+        assertTrue(auto.greetEveryone(null));
+        assertTrue(auto.greetEveryone("dev"));
+        assertFalse(auto.greetEveryone("3.9.0-SNAPSHOT-561"));
+        assertFalse(auto.greetEveryone("3.10.1"));
+        assertFalse(auto.greetEveryone("4.0.0"));
+        assertFalse(settings("greetings-for: looker", warnings).greetEveryone("3.8.0"));
+        assertTrue(settings("greetings-for: everyone", warnings).greetEveryone("3.9.0"));
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        settings("greetings-for: nobody", warnings);
+        assertEquals(1, warnings.size(), warnings.toString());
+    }
+
+    @Test
     void npcsGreetingsAndSpeeds() throws Exception {
         List<String> warnings = new ArrayList<>();
         NpcAnimSettings s = settings("""
