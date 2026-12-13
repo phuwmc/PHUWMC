@@ -295,6 +295,8 @@ async function where(name) {
     s.firstProfile = (await figure(30.5, 34.5, "profile")).slice(0, 300);
     // The name and description are on a text display above each figure, so both show from afar.
     s.firstLabel = await rcon("data get entity @e[type=minecraft:text_display,tag=phuwmc_podium,x=30.5,y=-58,z=34.5,distance=..1,limit=1] text");
+    // (Minecraft shortens a long text when printing it, so the description, the last part, is read on its own.)
+    s.firstLabelEnd = await rcon("data get entity @e[type=minecraft:text_display,tag=phuwmc_podium,x=30.5,y=-58,z=34.5,distance=..1,limit=1] text.extra[-1]");
     s.labels = await rcon("execute if entity @e[type=minecraft:text_display,tag=phuwmc_podium]");
     s.figureHit = await rcon("damage @e[type=minecraft:mannequin,tag=phuwmc_podium,limit=1] 50 minecraft:generic");
     s.figuresAfterHit = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium]");

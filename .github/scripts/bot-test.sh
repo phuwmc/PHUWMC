@@ -719,8 +719,8 @@ hb, ha = ps.get("hub"), ps.get("homeAgain")
 check(hb is not None and ha is not None and abs(ha["x"] - 30.5) < 1 and abs(ha["z"] - 30.5) < 1 and ha["y"] < -50, "after a match with a winner the players still in it are taken to the game's results area: " + str(ha))
 check("count: 3" in (ps.get("figures") or "") or "Count: 3" in (ps.get("figures") or ""), "the results area gets three figures: " + str(ps.get("figures"))[:80])
 check("1st" in (ps.get("firstName") or "") and "Ace" in (ps.get("firstName") or ""), "the winner stands in the middle (first place), named: " + str(ps.get("firstName"))[:160])
-check("1st" in (ps.get("firstLabel") or "") and "Winner" in (ps.get("firstLabel") or "") and "count: 3" in (ps.get("labels") or "").lower(),
-      "podium: each figure has a label above it with its name and description (seen from afar): " + str(ps.get("firstLabel"))[:200] + " / " + str(ps.get("labels"))[:60])
+check("1st" in (ps.get("firstLabel") or "") and "Winner" in (ps.get("firstLabelEnd") or "") and "count: 3" in (ps.get("labels") or "").lower(),
+      "podium: each figure has a label above it with its name and description (seen from afar): " + str(ps.get("firstLabel"))[:120] + " ... " + str(ps.get("firstLabelEnd"))[:120] + " / " + str(ps.get("labels"))[:60])
 check("Test failed" in (ps.get("labelsAfterStop") or ""), "podium: the labels go with the figures: " + str(ps.get("labelsAfterStop"))[:80])
 check("2nd" in (ps.get("secondName") or "") and "Bea" in (ps.get("secondName") or "") and "3rd" in (ps.get("thirdName") or "") and "Cy" in (ps.get("thirdName") or ""),
       "second (the last one out) is on the left pedestal and third on the right: " + str(ps.get("secondName"))[:120] + " / " + str(ps.get("thirdName"))[:120])
