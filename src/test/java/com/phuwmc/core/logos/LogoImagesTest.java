@@ -114,6 +114,11 @@ class LogoImagesTest {
         assertEquals(12, front[5], 1e-6);
         JsonObject faces = elements.get(0).getAsJsonObject().getAsJsonObject("faces");
         assertTrue(faces.has("north") && faces.has("south") && faces.size() == 2);
+        JsonArray southUv = faces.getAsJsonObject("south").getAsJsonArray("uv"), northUv = faces.getAsJsonObject("north").getAsJsonArray("uv");
+        assertEquals(0, southUv.get(0).getAsDouble(), 1e-6, "the front reads left to right");
+        assertEquals(4, southUv.get(2).getAsDouble(), 1e-6);
+        assertEquals(4, northUv.get(0).getAsDouble(), 1e-6, "the back is the same picture seen from behind, lined up with the sides");
+        assertEquals(0, northUv.get(2).getAsDouble(), 1e-6);
         assertEquals(false, elements.get(0).getAsJsonObject().get("shade").getAsBoolean(), "the picture keeps its colours");
         JsonObject top = elements.get(1).getAsJsonObject();
         double[] tb = box(top);

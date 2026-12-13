@@ -118,9 +118,12 @@ public final class LogoImages {
         String tex = ",\"texture\":\"#0\"}";
         StringBuilder sb = new StringBuilder("{\"textures\":{\"0\":\"phuwmc:item/logo/").append(image.name())
                 .append("\",\"particle\":\"phuwmc:item/logo/").append(image.name()).append("\"},\"elements\":[");
-        // Front and back: the whole picture; see-through pixels show nothing.
-        String uv = "{\"uv\":[0,0," + num(w * t) + "," + num(h * t) + "]" + tex;
-        element(sb, x0, yTop - h * step, z0, x0 + w * step, yTop, z1, false, "\"north\":" + uv + ",\"south\":" + uv);
+        // Front (south) and back (north): the whole picture; see-through pixels show nothing. The back
+        // is the front seen from behind, so it reads mirrored, like any real sign: anything else would
+        // put the picture out of line with its own sides.
+        String front = "{\"uv\":[0,0," + num(w * t) + "," + num(h * t) + "]" + tex;
+        String back = "{\"uv\":[" + num(w * t) + ",0,0," + num(h * t) + "]" + tex;
+        element(sb, x0, yTop - h * step, z0, x0 + w * step, yTop, z1, false, "\"north\":" + back + ",\"south\":" + front);
         // Tops and bottoms of solid runs along each row.
         for (int y = 0; y < h; y++) {
             for (int dir = -1; dir <= 1; dir += 2) {
