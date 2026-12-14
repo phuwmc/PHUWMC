@@ -27,8 +27,8 @@ public final class SpawnCommands {
     }
 
     public static List<CoreCommand> all(PHUWMCCore plugin, SpawnModule spawn) {
-        return List.of(new Spawn(plugin, spawn), new SetSpawn(plugin, spawn), new DelSpawn(plugin, spawn),
-                new ServerInfo(plugin, spawn));
+        return List.of(new Spawn(plugin, spawn), new SetSpawn(plugin, spawn), new SetFirstSpawn(plugin, spawn),
+                new DelSpawn(plugin, spawn), new ServerInfo(plugin, spawn));
     }
 
     /** /spawn [name] [player], /spawn reload */
@@ -119,6 +119,26 @@ public final class SpawnCommands {
                 return visiblePlayers(sender);
             }
             return List.of();
+        }
+    }
+
+    /** /setspawnfirsttime: where brand-new players arrive, once (the intro area). /delspawn firsttime removes it. */
+    static final class SetFirstSpawn extends CoreCommand {
+        private final SpawnModule spawn;
+
+        SetFirstSpawn(PHUWMCCore plugin, SpawnModule spawn) {
+            super(plugin, "setspawnfirsttime", "Set where brand-new players arrive (once)", List.of(), "spawn", SET);
+            this.spawn = spawn;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            Player player = requirePlayer(sender);
+            if (player == null) {
+                return;
+            }
+            spawn.store().set(SpawnStore.FIRST, player.getLocation());
+            messages().send(sender, "spawn.set-first");
         }
     }
 

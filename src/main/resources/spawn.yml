@@ -8,10 +8,13 @@
 # %rank%  %rank_prefix%  %online_players%  %max_players%  %server_name%  %animation:<name>%
 
 teleport:
-  # Send brand-new players to spawn.
+  # Send brand-new players to spawn. When a first-time spawn is set (/setspawnfirsttime, the intro
+  # area), they arrive there instead, once; every join after that uses the main spawn.
   on-first-join: true
-  # Send everyone to spawn every time they join.
-  on-every-join: false
+  # Send everyone to spawn every time they join (after leaving, a disconnect or a crash).
+  # Admins stay where they logged out (permission phuwmc.spawn.keep-place, part of phuwmc.admin),
+  # unless they logged out during a minigame: then they are back at the hub like everyone.
+  on-every-join: true
   # Wait before teleporting on join (20 ticks = 1 second).
   join-delay-ticks: 0
   # Respawn at spawn after death, unless the player has a bed or respawn anchor.

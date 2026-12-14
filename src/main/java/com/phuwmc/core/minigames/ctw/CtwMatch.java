@@ -943,6 +943,11 @@ public final class CtwMatch extends Match {
         }
     }
 
+    @Override
+    public int captures(UUID id) {
+        return rules.captures(id);
+    }
+
     // ---- The scoreboard -------------------------------------------------------------------------
 
     private String woolText(Team owner) {

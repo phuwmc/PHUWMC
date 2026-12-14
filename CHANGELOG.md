@@ -3,6 +3,23 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 1.2.0 (14 Dec 2026)
+
+### Added
+- `/leaderboards` (also `/lb`) opens the leaderboards menu
+- Leaderboards: longest bow shot in any minigame (server wide) and most wool captured in Capture the Wool
+- `/setspawnfirsttime`: where brand-new players arrive on their first join, once (the intro area)
+- `/op <player>` gives the Admin rank, and `/deop` takes it away again (`op-rank` in ranks.yml)
+- Every version now gets its own GitHub release with its patch notes and jar
+
+### Changed
+- Everyone arrives at spawn every time they join (after logging out, a disconnect or a crash). Admins stay where they logged out, unless they were in a minigame (`teleport.on-every-join` in spawn.yml)
+- Shorter game descriptions in the minigames menu (two lines each)
+
+### Fixed
+- Turf Wars: an arrow kills in one hit again, also right after another hit, with the faster arrows kept
+- Menu descriptions with several lines show as separate lines instead of one long line with boxes
+
 ## 1.1.0 (14 Dec 2026)
 
 ### Added

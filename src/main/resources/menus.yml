@@ -174,7 +174,7 @@ menus:
         icon: icon_leaderboard
         material: GOLD_BLOCK
         name: "<primary><bold>Leaderboards"
-        lore: ["<gray>The richest, the highest levels,", "<gray>the longest played and the top teams.", "", "<highlight>» Click to open"]
+        lore: ["<gray>The richest, the highest levels,", "<gray>the longest played, the top teams", "<gray>and the minigame records.", "", "<highlight>» Click to open"]
         click: ["menu leaderboards"]
       challenges:
         slot: 23
@@ -1534,7 +1534,7 @@ menus:
         name: "<primary><bold>Playtime"
         lore: ["<white>%playtime%"]
       afk:
-        slot: 22
+        slot: 20
         icon: icon_afk
         material: LIGHT_BLUE_BED
         module: afk
@@ -1988,13 +1988,61 @@ menus:
         lore: ["<highlight>» Click to open"]
         click: ["menu top-teams"]
       afk:
-        slot: 22
+        slot: 20
         icon: icon_afk
         material: CLOCK
         module: afk
         name: "<primary><bold>Top AFK score"
         lore: ["<gray>Most time in the AFK Pool", "<gray>1st <white>%top_afk_1_name%</white>", "<gray>You <white>%afk_score%", "", "<highlight>» Click to open"]
         click: ["menu top-afk"]
+      bow:
+        slot: 22
+        icon: icon_turfwars
+        material: BOW
+        module: minigames
+        name: "<primary><bold>Longest bow shot"
+        lore: ["<gray>In any minigame", "<gray>1st <white>%minigame_all_top_longest-hit%</white> <dark_gray>(%minigame_all_top_longest-hit_value% blocks)", "<gray>You <white>%minigame_all_longest_hit% blocks", "", "<highlight>» Click to open"]
+        click: ["menu top-bow"]
+      wool:
+        slot: 24
+        icon: icon_ctw
+        material: WHITE_WOOL
+        module: minigames
+        name: "<primary><bold>Most wool captured"
+        lore: ["<gray>Capture the Wool", "<gray>1st <white>%minigame_ctw_top_captures%</white>", "<gray>You <white>%minigame_ctw_captures%", "", "<highlight>» Click to open"]
+        click: ["menu top-wool"]
+
+  # Longest bow hit in any minigame, server wide.
+  top-bow:
+    title: "Longest bow shot"
+    glyph: icon_leaderboard
+    rows: 4
+    module: minigames
+    content:
+      type: minigame-top-longest-hit-all
+      slots: ["11-15", "20-24"]
+      item:
+        name: "<accent>#<place></accent> <white><name>"
+        lore: ["<gray>Longest bow shot <white><value></white> blocks"]
+      empty:
+        material: BARRIER
+        name: "<gray>Nobody yet"
+
+  # Most wool captured in Capture the Wool, all matches added up.
+  top-wool:
+    title: "Most wool captured"
+    glyph: icon_leaderboard
+    rows: 4
+    module: minigames
+    content:
+      type: minigame-top-captures-ctw
+      slots: ["11-15", "20-24"]
+      item:
+        name: "<accent>#<place></accent> <white><name>"
+        lore: ["<gray>Wool captured <white><value>"]
+      empty:
+        material: BARRIER
+        name: "<gray>Nobody yet"
 
   # List tags: <place>, <name>, <value>. The entry is the player's head.
   top-coins:

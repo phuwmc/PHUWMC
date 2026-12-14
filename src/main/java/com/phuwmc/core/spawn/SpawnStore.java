@@ -20,6 +20,8 @@ import java.util.TreeMap;
 public final class SpawnStore {
 
     public static final String MAIN = "main";
+    /** Where brand-new players arrive on their very first join (/setspawnfirsttime). */
+    public static final String FIRST = "firsttime";
 
     /** Stored by world name, so a spawn in an unloaded world is kept rather than lost. */
     public record Point(String world, double x, double y, double z, float yaw, float pitch) {

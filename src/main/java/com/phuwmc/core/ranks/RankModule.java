@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -52,6 +53,7 @@ public final class RankModule extends Module implements Listener {
             return ReloadResult.FAILED;
         }
         registry = loaded.value();
+        loadOpRank();
         ConfigFile.Loaded<Map<String, RankTag>> tagsLoaded = file.load(RankTag::readAll);
         tags = tagsLoaded.value() != null ? tagsLoaded.value() : Map.of();
 
@@ -82,6 +84,7 @@ public final class RankModule extends Module implements Listener {
         Map<UUID, Rank> before = new HashMap<>();
         plugin.getServer().getOnlinePlayers().forEach(p -> before.put(p.getUniqueId(), rankOf(p.getUniqueId())));
         registry = loaded.value();
+        loadOpRank();
         ConfigFile.Loaded<Map<String, RankTag>> tagsLoaded = file.load(RankTag::readAll);
         if (tagsLoaded.value() != null) {
             tags = tagsLoaded.value();
@@ -212,6 +215,98 @@ public final class RankModule extends Module implements Listener {
         return store == null ? null : store.get(uuid).map(PlayerRankStore.Entry::name).filter(n -> !n.isEmpty()).orElse(null);
     }
 
+    // ---- Operators get a rank -----------------------------------------------------------
+
+    /** ranks.yml op-rank: the rank /op gives (empty = off). */
+    private volatile String opRankId = "";
+
+    private void loadOpRank() {
+        ConfigFile.Loaded<String> loaded = file.load(c -> c.string("op-rank").trim().toLowerCase(java.util.Locale.ROOT));
+        String id = loaded.value() == null ? "" : loaded.value();
+        if (!id.isEmpty() && !id.equals("none") && registry.get(id).isEmpty()) {
+            plugin.getLogger().warning("ranks.yml op-rank '" + id + "' is not a rank, so /op gives no rank.");
+            id = "";
+        }
+        opRankId = id.equals("none") ? "" : id;
+    }
+
+    /** The rank operators get, or null when op-rank is off. */
+    public Rank opRank() {
+        String id = opRankId;
+        return id.isEmpty() || registry == null ? null : registry.get(id).orElse(null);
+    }
+
+    /**
+     * Ties the op-rank to being an operator: an operator below it is given it, and a player who is
+     * no longer an operator loses it again (back to the default rank). A rank above it (an Owner)
+     * is never lowered. Returns true when the rank changed.
+     */
+    public boolean syncOp(OfflinePlayer player, boolean deopped) {
+        Rank op = opRank();
+        if (op == null || store == null || player == null || player.getUniqueId() == null) {
+            return false;
+        }
+        String name = player.getName() != null ? player.getName() : storedName(player.getUniqueId());
+        Target target = new Target(player.getUniqueId(), name == null ? player.getUniqueId().toString() : name);
+        if (player.isOp()) {
+            Rank now = rankOf(player.getUniqueId());
+            if (now.weight() < op.weight()) {
+                setRank(target, op);
+                plugin.getLogger().info("[Ranks] " + target.name() + " is an operator: rank set to " + op.id() + " (op-rank in ranks.yml).");
+                return true;
+            }
+        } else if (deopped && assignedRankId(player.getUniqueId()).filter(op.id()::equals).isPresent()) {
+            removeRank(target);
+            plugin.getLogger().info("[Ranks] " + target.name() + " is no longer an operator: rank " + op.id() + " taken away (op-rank in ranks.yml).");
+            return true;
+        }
+        return false;
+    }
+
+    /** /op and /deop (from a player or the console): the rank follows once the command has run. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlayerCommand(org.bukkit.event.player.PlayerCommandPreprocessEvent event) {
+        opCommand(event.getMessage(), event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onServerCommand(org.bukkit.event.server.ServerCommandEvent event) {
+        opCommand(event.getCommand(), event.getSender());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onRconCommand(org.bukkit.event.server.RemoteServerCommandEvent event) {
+        opCommand(event.getCommand(), event.getSender());
+    }
+
+    void opCommand(String line, org.bukkit.command.CommandSender sender) {
+        String[] words = OpCommands.parse(line);
+        if (words == null || opRank() == null) {
+            return;
+        }
+        boolean deop = words[0].equals("deop");
+        String who = words[1];
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            List<OfflinePlayer> targets = new java.util.ArrayList<>();
+            if (who.startsWith("@")) {
+                targets.addAll(plugin.getServer().getOnlinePlayers());
+            } else {
+                Player online = plugin.getServer().getPlayerExact(who);
+                OfflinePlayer p = online != null ? online : plugin.getServer().getOfflinePlayerIfCached(who);
+                if (p != null) {
+                    targets.add(p);
+                }
+            }
+            for (OfflinePlayer p : targets) {
+                if (syncOp(p, deop) && sender != null) {
+                    plugin.messages().send(sender, deop ? "rank.op-rank-taken" : "rank.op-rank-given",
+                            net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("player", p.getName() == null ? who : p.getName()),
+                            net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("rank", opRank() == null ? "" : opRank().displayName()));
+                }
+            }
+        });
+    }
+
     // ---- Permissions ------------------------------------------------------------------
 
     /** Early priority, so other plugins' join handlers already see the permissions. */
@@ -219,7 +314,10 @@ public final class RankModule extends Module implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         store.updateName(player.getUniqueId(), player.getName());
-        applyPermissions(player);
+        // An operator (made one while offline, or in ops.json) gets the op-rank too.
+        if (!syncOp(player, false)) {
+            applyPermissions(player);
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

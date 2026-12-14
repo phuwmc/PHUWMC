@@ -218,8 +218,40 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
     s.respawned = await where("Tom");
     s.health = await rcon("data get entity Tom Health");
     s.woolRespawn = await rcon("clear Tom minecraft:blue_wool 0");
-    // Team mates can't hurt each other... there is one per team here; three more kills take every line.
-    for (let i = 0; i < 3; i++) {
+    const shots = () => result.chat.Tom.filter((m) => /Tia shot Tom/.test(m)).length;
+    const killedBy = async (before, ms) => { const until = Date.now() + ms; while (Date.now() < until && shots() <= before) await sleep(150); return shots() > before; };
+    // An arrow still kills in the half second after another hit (Minecraft's hurt cooldown would ignore a
+    // weaker hit then): Tom takes 8 damage, and at once a normal-speed arrow of Tia's hits him.
+    await rcon(W + "tp Tom 405.5 65 0.5");
+    await sleep(400);
+    let before = shots();
+    await rcon("damage Tom 8 minecraft:player_attack by Tia");
+    await rcon(W + `summon minecraft:arrow 403.4 66.3 0.5 {Owner:[I;${owner}],Motion:[3.0d,0.0d,0.0d],pickup:0b}`);
+    s.cooldownKill = await killedBy(before, 3000);
+    if (!s.cooldownKill) await rcon("damage Tom 1000 minecraft:player_attack by Tia");
+    await sleep(600);
+    // A real bow shot: the bot draws Tia's bow (the faster arrows of arrows.yml apply), the server aims it at Tom.
+    await rcon(W + "tp Tom 405.5 65 0.5");
+    await rcon(W + "tp Tia 399.5 65 0.5 facing entity Tom eyes");
+    await sleep(700);
+    await rcon("give Tia minecraft:arrow 1");
+    const bow = tia.inventory.items().find((i) => i.name === "bow");
+    s.hasBow = !!bow;
+    before = shots();
+    if (bow) {
+      try { await tia.equip(bow, "hand"); } catch (e) { s.equipError = e.message; }
+      await rcon(W + "tp Tia 399.5 65 0.5 facing entity Tom eyes");
+      await sleep(400);
+      tia.activateItem();
+      await sleep(1300);
+      tia.deactivateItem();
+    }
+    s.realBowKill = await killedBy(before, 3000);
+    s.realBowLine = (result.chat.Tom.filter((m) => /Tia shot Tom/.test(m)).pop() || "").slice(0, 120);
+    if (!s.realBowKill) await rcon("damage Tom 1000 minecraft:player_attack by Tia");
+    await sleep(500);
+    // One more kill takes the last line.
+    for (let i = 0; i < 1; i++) {
       await rcon("damage Tom 1000 minecraft:player_attack by Tia");
       await sleep(500);
     }

@@ -18,7 +18,9 @@ final class StatBoard {
 
     private static final long FRESH_MS = 15_000;
     static final int TOP = 10;
-    static final List<String> BOARDS = List.of("wins", "kills", "longest-hit", "killstreak");
+    static final List<String> BOARDS = List.of("wins", "kills", "longest-hit", "killstreak", "captures");
+    /** The lists that cover every game together (Results.ALL). */
+    static final List<String> ALL_BOARDS = List.of("longest-hit");
 
     private record Own(long at, Map<String, Results.Stats> byGame) {
     }
@@ -91,6 +93,9 @@ final class StatBoard {
                 for (String by : BOARDS) {
                     all.put(game + ":" + by, List.copyOf(Results.top(c, game, by, TOP)));
                 }
+            }
+            for (String by : ALL_BOARDS) {
+                all.put(Results.ALL + ":" + by, List.copyOf(Results.top(c, Results.ALL, by, TOP)));
             }
             return all;
         }).whenComplete((all, e) -> {

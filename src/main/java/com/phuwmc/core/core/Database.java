@@ -152,6 +152,10 @@ public final class Database {
                     "ALTER TABLE minigame_stats ADD COLUMN best_killstreak INTEGER NOT NULL DEFAULT 0",
                     "ALTER TABLE minigame_stats ADD COLUMN longest_hit REAL NOT NULL DEFAULT 0",
                     "ALTER TABLE minigame_stats ADD COLUMN kill_coins INTEGER NOT NULL DEFAULT 0"
+            },
+            // 14: minigame statistics: wool captured (Capture the Wool).
+            new String[]{
+                    "ALTER TABLE minigame_stats ADD COLUMN captures INTEGER NOT NULL DEFAULT 0"
             }
     );
 

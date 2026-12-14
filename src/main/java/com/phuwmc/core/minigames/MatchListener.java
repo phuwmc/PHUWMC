@@ -131,6 +131,11 @@ final class MatchListener implements Listener {
         if (event.isCancelled()) {
             return;
         }
+        // Every game's longest bow hit (the server-wide leaderboard): how far apart they were.
+        if (attacker != null && attacker != p && event instanceof EntityDamageByEntityEvent by
+                && by.getDamager() instanceof org.bukkit.entity.AbstractArrow && attacker.getWorld().equals(p.getWorld())) {
+            match.bowHit(attacker.getUniqueId(), attacker.getLocation().distance(p.getLocation()));
+        }
         boolean fatal = event.getCause() == EntityDamageEvent.DamageCause.VOID
                 || event.getFinalDamage() >= p.getHealth() + p.getAbsorptionAmount()
                 && p.getInventory().getItemInMainHand().getType() != org.bukkit.Material.TOTEM_OF_UNDYING

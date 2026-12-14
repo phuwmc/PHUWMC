@@ -287,7 +287,8 @@ public final class MinigamesModule extends Module implements Listener {
                 java.util.UUID id = e.getKey();
                 players.add(new com.phuwmc.core.minigames.framework.Results.PlayerResult(id, e.getValue(), match.won(id),
                         match.kills(id), match.left(id), match.lastedMs(id), match.place(id), match.score(id),
-                        match.bestKillstreak(id), match.longestHit(id), match.xpBonus(id), match.coinBonus(id), match.bonusCoins(id)));
+                        match.bestKillstreak(id), match.longestHit(id), match.xpBonus(id), match.coinBonus(id), match.bonusCoins(id),
+                        match.captures(id)));
             }
             long now = System.currentTimeMillis();
             var result = new com.phuwmc.core.minigames.framework.Results.MatchResult(match.game().id(), match.arena().name(),
@@ -432,6 +433,7 @@ public final class MinigamesModule extends Module implements Listener {
             plugin.placeholders().register("minigame_" + id + "_best_killstreak", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), id).bestKillstreak()));
             plugin.placeholders().register("minigame_" + id + "_longest_hit", p -> p == null ? ""
                     : String.valueOf(Math.round(board.of(p.getUniqueId(), id).longestHit())));
+            plugin.placeholders().register("minigame_" + id + "_captures", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), id).captures()));
             plugin.placeholders().register("minigame_" + id + "_kill_coins", p -> p == null ? ""
                     : com.phuwmc.core.core.Currency.number(board.of(p.getUniqueId(), id).killCoins()));
             for (String by : StatBoard.BOARDS) {
@@ -441,6 +443,29 @@ public final class MinigamesModule extends Module implements Listener {
                 });
             }
         }
+        // Every game together: the longest bow hit anyone has made (%minigame_all_top_longest-hit% is who,
+        // %minigame_all_top_longest-hit_value% how far) and a player's own longest in any game.
+        String all = com.phuwmc.core.minigames.framework.Results.ALL;
+        for (String by : StatBoard.ALL_BOARDS) {
+            plugin.placeholders().register("minigame_" + all + "_top_" + by, p -> {
+                var top = board.top(all, by);
+                return top.isEmpty() ? "-" : com.phuwmc.core.core.Text.escape(top.get(0).name());
+            });
+            plugin.placeholders().register("minigame_" + all + "_top_" + by + "_value", p -> {
+                var top = board.top(all, by);
+                return top.isEmpty() ? "0" : String.valueOf(top.get(0).value());
+            });
+        }
+        plugin.placeholders().register("minigame_" + all + "_longest_hit", p -> {
+            if (p == null) {
+                return "";
+            }
+            double best = 0;
+            for (String game : settings.games().keySet()) {
+                best = Math.max(best, board.of(p.getUniqueId(), game).longestHit());
+            }
+            return String.valueOf(Math.round(best));
+        });
     }
 
     /** Games played (0), wins (1), losses (2) or kills (3) of a player, added up over every game. */

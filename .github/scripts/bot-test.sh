@@ -677,6 +677,8 @@ check(one("lava", r"Diver (went for a dip in the lava|became one with the lava)"
 check(one("kill", r"Diver was removed from existence"), "/kill shows the kill category's message")
 check(one("zombie", r"Diver (was hunted down by|was no match for) Gravekeeper"), "a named mob's kill uses the mob category with {killer} = its name")
 check(one("creeper", r"Diver (got too close to a Creeper|heard a hiss)"), "a creeper's explosion uses the creeper's own lines (mobs: creeper)")
+check("Admin" in re.sub(r"§.", "", dm.get("opRank") or ""), "/op gives the op-rank (Admin): " + str(dm.get("opRank"))[:120])
+check("Admin" not in re.sub(r"§.", "", dm.get("deopRank") or "Admin"), "/deop takes the op-rank away again: " + str(dm.get("deopRank"))[:120])
 check(one("player", r"(Diver was taken down by Slayer wielding|Slayer defeated Diver with|Diver lost a duel to Slayer)"), "a player kill uses the PvP category with {killer}")
 check(any("Diamond Sword" in l for l in d.get("player") or []) or one("player", r"lost a duel"), "{weapon} is the killer's held item (Diamond Sword)")
 check(one("edited", r"\u2694 Diver was erased by the kill command") or one("edited", r"[\ue000-\uf8ff] Diver was erased by the kill command"), "an edited death-messages.yml applies after /deathmessages reload: a :glyph:, HEX and {death_cause}")
@@ -874,6 +876,9 @@ import re as _re
 _hit = _re.search(r"Tia - (\d+)", ts.get("topHit") or "")
 _said = _re.search(r"from (\d+) blocks", ts.get("bowLine") or "")
 # Tia is at her spawn (x 397.5); Tom is between the line he was put on (405.5) and his spawn (410.5).
+check(ts.get("cooldownKill") is True, "turf: an arrow kills even in the half second after another hit (Minecraft's hurt cooldown)")
+check(ts.get("realBowKill") is True, "turf: a real bow shot (with arrows.yml's faster arrows) kills in one hit: "
+      + str(ts.get("hasBow")) + " " + str(ts.get("equipError")) + " / " + str(ts.get("realBowLine")))
 check(ts.get("bowKill") is True and ts.get("longShot") is True and _hit is not None and _said is not None
       and 7 <= int(_said.group(1)) <= 14 and _hit.group(1) == _said.group(1),
       "turf wars: an arrow kill says how far it flew (8 to 13 blocks here), a long one is called out, and that distance is kept as the longest bow hit: "

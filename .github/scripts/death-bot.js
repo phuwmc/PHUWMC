@@ -113,11 +113,16 @@ async function die(key, commands, wait = 3000) {
     // A spawn at 500.5 -60 500.5 (on the flat world's grass), set by Slayer as an operator.
     await rcon("forceload add 500 500");
     await rcon("op Slayer");
+    await sleep(300);
+    // ranks.yml op-rank: /op gives the Admin rank, /deop takes it away again.
+    result.opRank = await rcon("rank view Slayer");
     await rcon("tp Slayer 500.5 -60 500.5");
     await sleep(1000);
     slayer.chat("/setspawn");
     await sleep(1500);
     await rcon("deop Slayer");
+    await sleep(300);
+    result.deopRank = await rcon("rank view Slayer");
     await rcon("forceload add 300 300");
     await rcon("gamerule show_death_messages true");
     await rcon("gamerule showDeathMessages true");

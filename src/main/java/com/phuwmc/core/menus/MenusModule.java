@@ -502,12 +502,42 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         return !v.isEmpty() && !v.equals("false") && !v.equals("no") && !v.equals("off") && !v.equals("0");
     }
 
+    /**
+     * A lore line that shows a list value with several lines in it (a game's description) becomes one
+     * line each: Minecraft can't break a line inside an item's tooltip, it would show a box instead.
+     */
+    static List<String> expand(List<String> lore, Row row) {
+        if (row == null || row.vars() == null) {
+            return lore;
+        }
+        List<String> out = new ArrayList<>();
+        for (String line : lore) {
+            String done = null;
+            for (Map.Entry<String, String> v : row.vars().entrySet()) {
+                String tag = "<" + v.getKey() + ">";
+                if (v.getValue() != null && v.getValue().contains("\n") && line.contains(tag)) {
+                    List<String> parts = new ArrayList<>();
+                    for (String part : v.getValue().split("\n", -1)) {
+                        parts.add(line.replace(tag, part));
+                    }
+                    out.addAll(expand(parts, row));
+                    done = line;
+                    break;
+                }
+            }
+            if (done == null) {
+                out.add(line);
+            }
+        }
+        return out;
+    }
+
     private ItemStack build(ItemDef item, Player viewer, Player subject, TagResolver tags, Row row) {
         boolean g = glyphs(viewer);
         var ph = plugin.placeholders();
         String name = ph.apply(between(item.name(), viewer, subject), subject);
         List<String> lore = new ArrayList<>();
-        for (String rawLine : item.lore()) {
+        for (String rawLine : expand(item.lore(), row)) {
             String line = between(rawLine, viewer, subject);
             // A line that is only there for its placeholders is dropped when they are all empty ("Team: " with no team).
             Matcher m = TOKEN.matcher(line);
@@ -1016,7 +1046,8 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
     public static List<CoreCommand> commands(PHUWMCCore plugin, MenusModule module) {
         return List.of(new MenuCommand(plugin, module), new Shortcut(plugin, module, "profile", "See your profile, or another player's", true),
                 new Shortcut(plugin, module, "settings", "Your personal settings", false),
-                new Shortcut(plugin, module, "stats", "minigame-stats", "Your minigame statistics, or another player's", true));
+                new Shortcut(plugin, module, "stats", "minigame-stats", "Your minigame statistics, or another player's", true),
+                new Shortcut(plugin, module, "leaderboards", "Leaderboards: the richest, the highest levels, minigame records", false));
     }
 
     /** /menu [name] */
@@ -1066,7 +1097,8 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         /** /command opens a menu of another name (/stats = minigame-stats). */
         Shortcut(PHUWMCCore plugin, MenusModule module, String command, String menu, String description, boolean others) {
             // /options is the same as /settings, for hosts that take /settings for themselves (Minehut does).
-            super(plugin, command, description, command.equals("settings") ? List.of("options") : List.of(), "menus", USE);
+            super(plugin, command, description, command.equals("settings") ? List.of("options")
+                    : command.equals("leaderboards") ? List.of("leaderboard", "lb") : List.of(), "menus", USE);
             this.m = module;
             this.others = others;
             this.menu = menu;

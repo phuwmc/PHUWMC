@@ -49,6 +49,8 @@ import java.util.logging.Level;
 public final class SpawnModule extends Module implements Listener {
 
     public static final String BYPASS = "phuwmc.spawn.bypass";
+    /** Players with this stay where they logged out instead of arriving at spawn (Admins; operators by default). */
+    public static final String KEEP_PLACE = "phuwmc.spawn.keep-place";
 
     public record Settings(
             boolean teleportOnFirstJoin, boolean teleportOnEveryJoin, int joinDelayTicks,
@@ -245,9 +247,13 @@ public final class SpawnModule extends Module implements Listener {
             }
         }
 
-        if ((firstJoin && s.teleportOnFirstJoin()) || s.teleportOnEveryJoin()) {
+        // The first-time spawn (/setspawnfirsttime) is where a brand-new player arrives, once.
+        SpawnStore.Point intro = firstJoin ? store.get(SpawnStore.FIRST) : null;
+        boolean keepPlace = !firstJoin && player.hasPermission(KEEP_PLACE);
+        if ((firstJoin && s.teleportOnFirstJoin()) || (s.teleportOnEveryJoin() && !keepPlace)) {
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                Location spawn = arrivalFor(player);
+                Location introAt = intro == null ? null : intro.toLocation();
+                Location spawn = introAt != null ? spread(introAt, settings.spread()) : arrivalFor(player);
                 if (player.isOnline() && spawn != null) {
                     plugin.teleports().notForBack(player);
                     player.teleportAsync(spawn);

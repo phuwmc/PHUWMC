@@ -79,6 +79,19 @@ jobs:
           if [ -s release-notes.md ]; then
             gh release edit dev-build --title "PHUWMC Core $(basename "$JAR" .jar | sed 's/^phuwmc-core-//') (dev build)" --notes-file release-notes.md || true
           fi
+          # Each version also gets its own release (v1.2.0, ...) with its patch notes and jar. More pushes
+          # for the same version update that release: the tag moves to the newest commit, the jar is replaced.
+          VERSION=$(basename "$JAR" .jar | sed 's/^phuwmc-core-//')
+          TAG="v$VERSION"
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$TAG"
+          [ -s release-notes.md ] || echo "PHUWMC Core $VERSION" > release-notes.md
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$JAR" --clobber
+            gh release edit "$TAG" --notes-file release-notes.md || true
+          else
+            gh release create "$TAG" "$JAR" --verify-tag --latest --title "PHUWMC Core $VERSION" --notes-file release-notes.md
+          fi
           # Only the newest jar stays on the release (older names are removed).
           for old in $(gh release view dev-build --json assets -q '.assets[].name' 2>/dev/null || gh api "repos/$GITHUB_REPOSITORY/releases/tags/dev-build" --jq '.assets[].name'); do
             [ "$old" = "$(basename "$JAR")" ] || gh release delete-asset dev-build "$old" -y || true

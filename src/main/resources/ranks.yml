@@ -35,6 +35,11 @@
 # It cannot be a rank that grants phuwmc.admin or phuwmc.rank.set.
 default-rank: guest
 
+# The rank /op gives. Being an operator and this rank go together: /op <player> gives it (also
+# to an operator who joins without it), /deop <player> takes it away again (back to default-rank).
+# A player with a higher rank keeps theirs. Empty or none = /op leaves ranks alone.
+op-rank: admin
+
 ranks:
   admin:
     display-name: "Admin"

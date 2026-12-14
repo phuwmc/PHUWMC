@@ -1,0 +1,241 @@
+# ==============================================================
+#  PHUWMC Core - minigames
+# ==============================================================
+# Apply changes with /minigames reload (or /phuwmc reload minigames). No restart needed.
+#
+# The minigames framework: the games players can join, arenas, queues, statistics and rewards.
+# Players join with /join <game> (an NPC can run that command), wait in the lobby,
+# play in a free arena and come back to the hub. What a player had before a game is saved to
+# disk and always given back (also after a crash); nothing from a game leaves it.
+# Each game's own rules are in its own file (pillars.yml, sumo.yml, buildbattle.yml).
+# A game with several arenas shows the player an arena menu when they join (each arena has
+# its own lobby); with one arena they go straight in. /join <arena> (or /join <game> <arena>) joins a
+# chosen arena, or watches it when a game is being played there; /minigames quickjoin <game>
+# picks the fullest lobby.
+#
+# Set by commands, not in this file:
+#   /minigames sethub                 where players return after a game (default: the server spawn)
+#   /minigames setwaiting <game>      a game's waiting lobby
+#   /minigames world create <name>    an empty void world for arenas, loaded at every start
+#   /minigames createarena <game> <name>, setarena <arena> <1|2> (two opposite corners),
+#   /minigames setpillar <arena> <n>, setcage <arena> <n>, validate <arena>, enable <arena>
+#   /minigames save <arena>           save the arena's blocks again after changing the build
+#   /minigames reset <arena>, stop <arena>, forcestart <game>, status, arenas
+# Staff (phuwmc.minigames.mod): /minigames status, and /minigames watch <arena> to watch a match
+# unseen (vanished, flying, not part of the game; /leave stops). Also "Live games" in /mod and /menu.
+# NPCs: make a FancyNpcs NPC run the command "join pillars" as the player, or
+# "minigames" to open the games menu. Live numbers for holograms: %phuwmc_minigame_pillars_players%
+# (everyone in that game now: in its lobby or in a match), %phuwmc_minigame_pillars_waiting%,
+# %phuwmc_minigame_pillars_playing%, %phuwmc_minigames_players% (every game together), %phuwmc_minigame_pillars_max%, %phuwmc_minigame_pillars_status%.
+# They are saved in plugins/PHUWMC/minigames/ (locations.yml, worlds.yml, arenas/<name>.yml).
+#
+# Permissions: phuwmc.minigames (everyone), phuwmc.minigames.mod, phuwmc.minigames.admin.
+
+# The waiting lobby. A game's countdown starts when it has its min-players (below); when the
+# lobby is full it drops to full-countdown-seconds. It stops if players leave and too few remain.
+lobby:
+  countdown-seconds: 30
+  full-countdown-seconds: 10
+  # The sidebar shown in a waiting lobby (in place of the normal one). lines: [] = no change.
+  # %mg_game% %mg_waiting% %mg_max% %mg_min% %mg_needed% %mg_countdown% %mg_state%
+  scoreboard:
+    title: "%logo_hud%"
+    lines:
+      - ""
+      - "%mg_game%"
+      - ""
+      - "<gray>Players <white>%mg_waiting%</white><dark_gray>/</dark_gray><white>%mg_max%"
+      - "<gray>Needed <white>%mg_needed% more"
+      - "<gray>Starts in <white>%mg_countdown%"
+      - ""
+      - "<gray>%mg_state%"
+      - ""
+      - "<muted>/leave to go back"
+
+# Chat in a waiting lobby or a match only reaches the people in it (and staff watching), and
+# the rest of the server's chat doesn't reach players in a match. false = one chat for all.
+chat:
+  separate: true
+  spectator-prefix: "<dark_gray>[Spectator] "
+
+# Seconds the result stays on screen before everyone goes back to the hub.
+end-seconds: 8
+
+# Teams, for every team game (Turf Wars now, others later). Players who are in the same PHUWMC
+# team (/team) when the match starts count as a party and are put on the same side, as long as
+# the sides stay even. A party too big for that is split as evenly as it can be (4 friends in a
+# game of 6 go 2 and 2), so one party never fills a whole side.
+#   keep-parties-together  false = parties are ignored; players just take turns, red, blue, red...
+#   max-size-difference    how many more players one side may have than the other to keep a party
+#                          whole. 1 = sides as even as the player count allows (the default);
+#                          2 would let 4 friends play 4 v 2.
+team-balance:
+  keep-parties-together: true
+  max-size-difference: 1
+
+# A player who joins the server while a game is being played is told about it in chat, with how
+# to watch (/spectate). The text is in messages.yml: minigames.join-live-one (one game; <player>
+# <game> <arena>) and minigames.join-live-many (several; <player> <games> <count>).
+#   delay-seconds     how long after joining, so it isn't lost among the join messages
+#   cooldown-seconds  a player isn't told again within this long (so reconnecting doesn't spam)
+join-notice:
+  enabled: true
+  delay-seconds: 3
+  cooldown-seconds: 600
+
+# The results area. When a game has one, the players still in a match when it ends are taken
+# there (not to the hub), and the first three are stood on its pedestals as figures wearing
+# their skins: the winner, then whoever lasted longest. A match with no winner (stopped, or
+# everyone left) has no podium and players go to the hub as usual.
+# Set it up in game, per game:
+#   /minigames setresults <game>          where the players arrive
+#   /minigames setpodium <game> 1         stand on the pedestal, facing the way the figure
+#   /minigames setpodium <game> 2         should face: 1 = first (the middle), 2 = second
+#   /minigames setpodium <game> 3         (the left), 3 = third (the right)
+#   /minigames delresults <game>          remove it again
+results:
+  enabled: true
+  # After this many seconds the players who were brought here are sent on to the hub (spawn).
+  # Only those still near the results area and not in another game. 0 = they stay until they leave.
+  return-seconds: 30
+  # How long the figures stay, in seconds. 0 = until the next match of that game ends.
+  stay-seconds: 30
+  # true: the winners' win effects (cosmetics.yml) play again here, a moment after everyone
+  # arrives. They also play in the arena the moment the match is won.
+  win-effects: true
+  # The name above each figure, for first, second and third. <player> is the player.
+  names:
+    - "<gold><bold>1st</bold></gold> <white><player>"
+    - "<gray><bold>2nd</bold></gray> <white><player>"
+    - "<#CD7F32><bold>3rd</bold></#CD7F32> <white><player>"
+  # The small line under each name. "" = none.
+  descriptions:
+    - "<gold>Winner"
+    - ""
+    - ""
+
+# How many blocks are checked per tick when an arena is put back after a match. Higher is
+# faster; lower is lighter on the server. 40000 restores a typical arena in under a second.
+reset-blocks-per-tick: 40000
+
+# The biggest an arena's box may be, in blocks. Every block in the box is saved and checked after
+# each match, so a bigger box takes more memory (about 4 MB per million blocks) and longer to reset
+# (blocks / reset-blocks-per-tick ticks: 8,000,000 at 40000 is about 10 seconds). Up to 40,000,000.
+max-arena-blocks: 4000000
+
+# Commands that still work in a waiting lobby and during a match (without the /). /leave
+# and /minigames always work; everything else is blocked so nobody teleports out with items.
+allowed-commands: [msg, tell, w, m, r, reply, rules, discord, vote]
+
+# The games shown in the minigames menu, in this order.
+#   name         shown to players (MiniMessage, HEX and glyphs allowed)
+#   icon         a PHUWMC icon or glyph name (see /glyphs): shown on the game's button in the
+#                minigames menu and in /stats. Each game has its own: icon_pillars, icon_sumo,
+#                icon_turfwars, icon_buildbattle, icon_ctw
+#   material     the Minecraft item shown to players without the resource pack
+#   description  a few short lines
+#   enabled      false = shown as unavailable; nobody can join
+#   min-players  how many players a match needs to start
+# A game listed here that this version of PHUWMC can't run yet is shown as "coming soon"
+# and can't be joined, whatever "enabled" says.
+games:
+  pillars:
+    name: "<#ED1C43><bold>Pillars of Fortune</bold>"
+    icon: icon_pillars
+    material: QUARTZ_PILLAR
+    description:
+      - "Everyone starts on their own pillar."
+      - "Random items arrive every few seconds."
+      - "Build, fight, survive. Last one standing wins."
+    enabled: true
+    min-players: 2
+    # Coins and XP (PHUWMC's own, the same as everywhere else). Paid once per match.
+    # A match pays nothing if it had fewer than 2 players or the game lasted under
+    # min-seconds, and someone who leaves while still alive gets no "play" reward.
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 3, xp: 10}
+      win: {coins: 25, xp: 100}
+      # Second and third place (the last two out, or Build Battle's next best scores). Second place needs at least 3 players, third at least 4.
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 30
+      max-kills-paid: 7
+  # Sumo (sumo.yml): bare hands on one platform. "kill" is a knock-out.
+  sumo:
+    name: "<#ED1C43><bold>Sumo</bold>"
+    icon: icon_sumo
+    material: SLIME_BALL
+    description:
+      - "Everyone on one platform, bare hands only."
+      - "Punches push but never hurt."
+      - "Knock the others off. Last one standing wins."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 3, xp: 10}
+      win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 9
+  # Turf Wars (turfwars.yml): Red against Blue, shoot the other team to take their turf.
+  # Everyone on the winning team gets "win". Kits are bought with coins (turfwars.yml).
+  turfwars:
+    name: "<#ED1C43><bold>Turf Wars</bold>"
+    icon: icon_turfwars
+    material: RED_WOOL
+    description:
+      - "Red against Blue on a split floor."
+      - "Build wool forts, then shoot it out:"
+      - "every kill takes the other team's turf."
+      - "Take it all to win."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 10, xp: 30}
+      kill: {coins: 7, xp: 8}
+      win: {coins: 25, xp: 100}
+      min-seconds: 60
+      max-kills-paid: 25
+  # Build Battle (buildbattle.yml): everyone builds a theme, then rates each build. No kills.
+  buildbattle:
+    name: "<#ED1C43><bold>Build Battle</bold>"
+    icon: icon_buildbattle
+    material: BRICKS
+    description:
+      - "Vote for a theme, then build it"
+      - "on your own plot in 5 minutes."
+      - "Everyone rates every build."
+      - "The best score wins."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 60
+      max-kills-paid: 0
+  # Capture the Wool (ctw.yml): Red against Blue on floating islands. Take the other team's wool
+  # and place it in your own monument; three captures win. Everyone on the winning team gets
+  # "win". The bonuses for captures, a perfect run and the first bow kill are in ctw.yml.
+  ctw:
+    name: "<#ED1C43><bold>Capture the Wool</bold>"
+    icon: icon_ctw
+    material: WHITE_WOOL
+    description:
+      - "Red against Blue on floating islands."
+      - "Take the other team's wool and place"
+      - "it in your own monument."
+      - "Three captures win."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 10, xp: 30}
+      kill: {coins: 3, xp: 8}
+      win: {coins: 25, xp: 100}
+      min-seconds: 60
+      max-kills-paid: 25

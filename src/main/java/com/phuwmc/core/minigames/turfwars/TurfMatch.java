@@ -545,9 +545,12 @@ public final class TurfMatch extends Match {
         }
     }
 
-    /** Arrows tear through wool; every arrow is gone once it lands. */
+    /** Arrows tear through wool; every arrow is gone once it lands. A one-hit-kill arrow kills here. */
     @Override
     public void projectileHit(Player shooter, ProjectileHitEvent event) {
+        if (oneShot(shooter, event)) {
+            return;
+        }
         Block b = event.getHitBlock();
         if (b != null && phase == Phase.COMBAT && Tag.WOOL.isTagged(b.getType()) && b.getY() > floorY
                 && arena.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())) {
@@ -558,6 +561,39 @@ public final class TurfMatch extends Match {
         if (event.getHitBlock() != null && event.getEntity() instanceof AbstractArrow) {
             event.getEntity().remove();
         }
+    }
+
+    /**
+     * An arrow of a one-hit-kill kit (arrow-damage: 0) that hits a player of the other team kills them
+     * right here, when it hits, instead of through Minecraft's damage. That damage can come out lower:
+     * the hurt cooldown after an earlier hit (half a second in which a second hit only counts for the
+     * difference), armour and the faster arrows of arrows.yml all change it, and another plugin can
+     * change or cancel it. Arrows that do set damage (the Shredder) still go through Minecraft.
+     */
+    private boolean oneShot(Player shooter, ProjectileHitEvent event) {
+        if (!(event.getEntity() instanceof AbstractArrow arrow) || !(event.getHitEntity() instanceof Player victim)
+                || victim.equals(shooter) || state() != MatchState.RUNNING || phase != Phase.COMBAT
+                || !isAlive(victim.getUniqueId()) || !isAlive(shooter.getUniqueId())
+                || team(victim.getUniqueId()) == null || team(victim.getUniqueId()) == team(shooter.getUniqueId())) {
+            return false;
+        }
+        KitId k = KitId.of(arrow.getPersistentDataContainer().getOrDefault(arrowKit, PersistentDataType.STRING, ""));
+        Kit kit = settings.kits().get(k == null ? kits.getOrDefault(shooter.getUniqueId(), KitId.MARKSMAN) : k);
+        if (kit == null || kit.arrowDamage() > 0) {
+            return false;
+        }
+        event.setCancelled(true);
+        arrow.remove();
+        if (victim.getWorld().equals(shooter.getWorld())) {
+            double distance = shooter.getLocation().distance(victim.getLocation());
+            longestHit.merge(shooter.getUniqueId(), distance, Math::max);
+            lastHit.put(victim.getUniqueId(), new BowHit(shooter.getUniqueId(), distance, org.bukkit.Bukkit.getCurrentTick()));
+        }
+        hit(victim, shooter);
+        if (!died(victim, shooter, "killed")) {
+            eliminate(victim, shooter, "killed");
+        }
+        return true;
     }
 
     @Override

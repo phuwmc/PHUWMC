@@ -533,8 +533,23 @@ public abstract class Match {
         return 0;
     }
 
-    /** A player's longest bow hit in this match, in blocks (0 = none, or the game doesn't measure it). */
+    /** Longest bow hits measured for every game (see {@link #bowHit}); a game may keep its own instead. */
+    private final java.util.Map<UUID, Double> bowHits = new java.util.HashMap<>();
+
+    /** A player's arrow hit another player of this match from this far away (blocks). */
+    public final void bowHit(UUID shooter, double distance) {
+        if (distance > 0 && !Double.isNaN(distance)) {
+            bowHits.merge(shooter, distance, Math::max);
+        }
+    }
+
+    /** A player's longest bow hit in this match, in blocks (0 = none). */
     public double longestHit(UUID id) {
+        return bowHits.getOrDefault(id, 0.0);
+    }
+
+    /** Wool a player captured in this match (Capture the Wool; 0 in other games). */
+    public int captures(UUID id) {
         return 0;
     }
 

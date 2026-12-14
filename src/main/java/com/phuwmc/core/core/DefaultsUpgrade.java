@@ -73,7 +73,11 @@ public final class DefaultsUpgrade {
             // Turf Wars: a kill takes 3 lines (was 1), and the sidebar shows lives, shares and players left.
             // Two ids because a turfwars.yml can be from before or after the killstreak line was added.
             new Upgrade("turf-lives-0", List.of("turfwars.yml")),
-            new Upgrade("turf-lives", List.of("turfwars.yml")));
+            new Upgrade("turf-lives", List.of("turfwars.yml")),
+            // Shorter game descriptions in the minigames menu (two lines each).
+            new Upgrade("short-descriptions", List.of("minigames.yml")),
+            // Everyone arrives at spawn every time they join (admins keep their place).
+            new Upgrade("always-spawn", List.of("spawn.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

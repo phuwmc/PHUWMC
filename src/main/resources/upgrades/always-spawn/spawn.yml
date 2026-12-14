@@ -1,0 +1,132 @@
+# ==============================================================
+#  PHUWMC Core - spawn, join messages and protection
+# ==============================================================
+# Apply changes with /spawn reload
+# Set the spawn in game: stand where you want it and run /setspawn
+#
+# Text uses MiniMessage. Placeholders: %player_name%  %player_name_colored%
+# %rank%  %rank_prefix%  %online_players%  %max_players%  %server_name%  %animation:<name>%
+
+teleport:
+  # Send brand-new players to spawn.
+  on-first-join: true
+  # Send everyone to spawn every time they join.
+  on-every-join: false
+  # Wait before teleporting on join (20 ticks = 1 second).
+  join-delay-ticks: 0
+  # Respawn at spawn after death, unless the player has a bed or respawn anchor.
+  on-respawn: true
+  # If true, /spawn uses a spawn named after the player's current world when one exists
+  # (create one with /setspawn <worldname>), and the main spawn otherwise.
+  per-world-spawns: false
+  # Players arriving at spawn (joining, respawning, /spawn) land on a random block around it,
+  # so they don't all stand inside each other. 1 = the 3x3 pad around the spawn (9 blocks),
+  # 2 = 5x5, 0 = always the exact spot. Only safe blocks are used (solid floor, room to stand,
+  # no lava, fire or cactus); if none is, the exact spawn is used. Facing stays the same.
+  spread-radius: 1
+
+join-messages:
+  # custom = the messages below; vanilla = Minecraft's own; none = no message.
+  mode: custom
+  join: "<dark_gray>[<green>+</green>]</dark_gray> %rank_prefix%%player_name_colored%"
+  # Shown instead of 'join' the first time someone joins, only while the firstjoin module
+  # is off (otherwise first-join.yml adds its own line after 'join'). Empty = use 'join'.
+  first-join: "<primary>✦</primary> <gray>Welcome <white>%player_name%</white> to <brand>PHUWMC</brand> for the first time!"
+
+quit-messages:
+  mode: custom
+  quit: "<dark_gray>[<red>-</red>]</dark_gray> %rank_prefix%%player_name_colored%"
+
+# Sounds when someone joins. Every sound plays only for one player ("client-side"):
+# nobody standing nearby hears it, and it doesn't come from a place in the world.
+# Each sound: sound (any Minecraft sound name, or a custom one from a resource pack),
+# volume (0-10), pitch (0.5-2) and delay-ticks (20 ticks = 1 second).
+# Sound names: https://minecraft.wiki/w/Sounds.json (e.g. minecraft:entity.player.levelup)
+# Vanished staff don't trigger any of these.
+join-sounds:
+  enabled: true
+  # What the joining player hears.
+  joining-player:
+    - sound: minecraft:block.note_block.chime
+      volume: 0.7
+      pitch: 1.2
+    - sound: minecraft:block.note_block.chime
+      volume: 0.7
+      pitch: 1.6
+      delay-ticks: 3
+  # What a brand-new player hears on their first join, instead of the above. Empty = the above.
+  first-join:
+    - sound: minecraft:ui.toast.challenge_complete
+      volume: 0.6
+  # What everyone else hears when someone joins. [] = nothing.
+  everyone-else:
+    - sound: minecraft:block.note_block.pling
+      volume: 0.4
+      pitch: 1.5
+  # Instead of everyone-else, a sound for when a player of a certain rank joins.
+  by-rank:
+    admin:
+      - sound: minecraft:entity.player.levelup
+        volume: 0.5
+        pitch: 1.4
+
+# Private message sent to the player when they join.
+welcome:
+  enabled: true
+  delay-ticks: 10
+  lines:
+    - ""
+    - "  <gray>Welcome back, %player_name_colored%<gray>!"
+    - "  <gray>There are <highlight>%online_players%</highlight> players online."
+    - ""
+  # Sent instead of 'lines' on a player's first join, only while the firstjoin module is off
+  # (otherwise first-join.yml's welcome is sent). Empty = use 'lines'.
+  first-join-lines:
+    - ""
+    - "  <brand><bold>Welcome to PHUWMC!</bold></brand>"
+    - "  <gray>Please read the rules with <highlight>/rules</highlight> and have fun."
+    - ""
+  title:
+    enabled: false
+    title: "<brand><bold>PHUWMC</bold></brand>"
+    subtitle: "<gray>Welcome, %player_name%"
+    fade-in-ticks: 10
+    stay-ticks: 60
+    fade-out-ticks: 20
+
+# Protects a circle around the main spawn (/setspawn without a name).
+# Players with phuwmc.spawn.bypass (operators by default) are not affected
+# by the build and interaction rules.
+protection:
+  enabled: true
+  # Radius in blocks around the main spawn.
+  radius: 48
+  prevent-block-break: true
+  prevent-block-place: true
+  # Stops opening chests, doors, buttons and trampling farmland.
+  prevent-interaction: false
+  prevent-pvp: true
+  prevent-fall-damage: true
+  # Stops ALL damage at spawn (mobs, fire, drowning...).
+  prevent-all-damage: false
+  prevent-hunger: true
+  # Stops creepers and TNT from destroying spawn.
+  prevent-explosions: true
+  # Players who fall into the void in the spawn's world are sent back to spawn.
+  void-teleport: true
+  # With WorldGuard installed: inside a WorldGuard region, WorldGuard's flags decide building,
+  # interacting, PvP and explosions (so a region you made at spawn works the way you set it).
+  # PHUWMC still stops hunger, fall damage and the void there. false = PHUWMC protects the
+  # whole radius as well. Without WorldGuard this does nothing.
+  worldguard-regions-decide: true
+
+# /rules and accepting the rules are in rules.yml and verification.yml.
+
+# Server information lines (the /serverinfo command was removed; kept for menus and placeholders).
+server-info:
+  enabled: true
+  lines:
+    - "<brand><bold>PHUWMC</bold></brand>"
+    - "<gray>Players online: <highlight>%online_players%</highlight>/<highlight>%max_players%</highlight>"
+    - "<gray>Server TPS: <highlight>%tps%</highlight>"
+    - "<gray>Type <highlight>/rules</highlight> for the rules and <highlight>/spawn</highlight> to get back to spawn."

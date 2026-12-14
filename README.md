@@ -230,6 +230,8 @@ ranks:
 
 **Default rank.** `default-rank: guest` is what players get when they have no assigned rank. It can't be a rank that grants `phuwmc.admin` or `phuwmc.rank.set`, because that would hand rank management to every new player.
 
+**Operators.** `op-rank: admin` ties the Admin rank to being an operator: `/op <player>` gives it (and an operator who joins without it gets it), `/deop <player>` takes it away again, back to the default rank. A player whose rank is above it (an Owner) keeps theirs. `op-rank: none` turns this off.
+
 **How ranks are stored:**
 - Assigned ranks are kept by UUID in `data/players.yml`, so they survive name changes and restarts.
 - Offline players can be managed if they've joined before. The plugin never contacts Mojang to look up a name.
@@ -422,6 +424,8 @@ The file format is documented in `studio/spec/hologram-format.md`.
 - **Spawn points:**
   - `/setspawn` sets the main spawn.
   - `/setspawn <name>` sets extra named spawns, and players use `/spawn <name>`.
+  - `/setspawnfirsttime` sets the first-time spawn (the intro area): a brand-new player arrives there on their very first join, once, and at the main spawn every time after that. `/delspawn firsttime` removes it.
+  - Everyone arrives at spawn every time they join (`teleport.on-every-join: true`), whatever happened when they left: logging out, a disconnect, a crash, or leaving during a minigame. Admins (`phuwmc.spawn.keep-place`, part of `phuwmc.admin`) stay where they logged out, except when they logged out during a minigame.
   - With `per-world-spawns: true`, `/setspawn world_nether` makes `/spawn` take players in the Nether to that point.
 - **Teleports:** on first join (default on), on every join (default off), with an optional delay, and after death when the player has no bed or respawn anchor.
 - **Spawn pad:** `teleport.spread-radius: 1` (default) puts each arriving player (join, respawn, `/spawn`, void rescue, freeze) on a random safe block of the 3x3 pad around the spawn, so players don't stand inside each other. `2` = 5x5, `0` = the exact spot. A block is used only if it has a solid floor and room to stand, with no lava, fire, cactus or the like; if none is safe the exact spawn is used. Facing is kept. Named spawns (`/spawn <name>`) are exact.
@@ -1422,6 +1426,7 @@ animations:
 | `/spawn <name> <player>` | Send another player to spawn | `phuwmc.spawn.others` |
 | `/spawn reload` | Reload spawn.yml | `phuwmc.spawn.reload` |
 | `/setspawn [name]` | Set the main or a named spawn | `phuwmc.spawn.set` |
+| `/setspawnfirsttime` | Set where brand-new players arrive, once | `phuwmc.spawn.set` |
 | `/delspawn <name>` | Delete a spawn | `phuwmc.spawn.set` |
 | `/announcements` (list, toggle, broadcast, preview, next, reload) | Timed announcements | `phuwmc.announcements` |
 | `/rules` | Show the rules (with the accept button) | `phuwmc.rules` |
@@ -2032,6 +2037,7 @@ exactly what they had before.
 | `/join <arena>` | Join that arena |
 | `/leave` | Leave the lobby or the match |
 | `/stats [player]` | Minigame statistics, per game |
+| `/leaderboards` (`/lb`) | The leaderboards menu: richest, levels, playtime, teams, AFK, longest bow shot in any minigame, most wool captured |
 | `/minigames top <game>` | Most wins |
 
 **Staff**
