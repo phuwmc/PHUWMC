@@ -8,6 +8,8 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ### Added
 - Capture the Wool: furnaces, chests, crafting tables and every other block with an inventory can be used in a match (`containers` in ctw.yml), and items can be dropped (`drop-items`); the carried wool can't be stored or dropped
 - Capture the Wool: containers that are part of the map are emptied when a match starts and ends
+- Capture the Wool: TNT and other explosions break blocks (`explosions` in ctw.yml), but never the spawns, the wool and its pad, or the monuments
+- Capture the Wool: players also start with 64 oak planks to build with (`kit.items` in ctw.yml)
 
 ## 1.6.0 (14 Dec 2026)
 

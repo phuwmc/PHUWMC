@@ -100,6 +100,13 @@ kit:
     - "WOODEN_AXE"
     - "FLINT_AND_STEEL"
     - "COOKED_BEEF 64"
+    - "OAK_PLANKS 64"
+
+# Explosions: TNT (lit with the flint and steel) and anything else that explodes breaks blocks
+# and hurts players in the blast. The spawns, the wool pads, the wool and the monuments are
+# never broken by it. The arena is put back after the match. false = explosions still hurt
+# players but break nothing.
+explosions: true
 
 # Fire: players can light fires (the kit's flint and steel), and fire spreads and burns what it
 # reaches: wooden bridges, logs, planks. The spawns, the wool pads, the wool and the monuments

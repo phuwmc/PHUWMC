@@ -700,6 +700,17 @@ public final class CtwMatch extends Match {
         return true;
     }
 
+    /** TNT breaks blocks (ctw.yml explosions), but never the spawns, the wool and its pad, or the monuments. */
+    @Override
+    public boolean explosions() {
+        return settings.explosions();
+    }
+
+    @Override
+    public boolean mayExplode(Block block) {
+        return mayBurn(block);
+    }
+
     /** Crafting tables can be used (ctw.yml crafting-tables), so wood from the map becomes tools. */
     @Override
     public boolean allowsCrafting() {

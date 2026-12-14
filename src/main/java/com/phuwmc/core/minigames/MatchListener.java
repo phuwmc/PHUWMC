@@ -470,7 +470,8 @@ final class MatchListener implements Listener {
         Match match = matchAt(event.getLocation());
         if (match != null) {
             Arena a = match.arena();
-            event.blockList().removeIf(b -> !match.wild() || !a.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()));
+            event.blockList().removeIf(b -> !match.explosions() || !a.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())
+                    || !match.mayExplode(b));
         }
     }
 
@@ -479,7 +480,8 @@ final class MatchListener implements Listener {
         Match match = matchAt(event.getBlock().getLocation());
         if (match != null) {
             Arena a = match.arena();
-            event.blockList().removeIf(b -> !match.wild() || !a.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ()));
+            event.blockList().removeIf(b -> !match.explosions() || !a.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())
+                    || !match.mayExplode(b));
         }
     }
 
