@@ -469,7 +469,7 @@ async function hunters(s, bots) {
     punchAt(rb, placed[0][0], 65, placed[0][2]);
   }
   s.found = await waitNew(r, /found a gold block! \(1\/2\)/, 4000);
-  s.goneBlock = placed[0] ? await rcon(IF + `${placed[0][0]} 65 ${placed[0][2]} minecraft:air`) : "";
+  s.goneBlock = placed[0] ? await rcon(IF + `${placed[0][0]} 65 ${placed[0][2]} minecraft:stone`) : "";
   // The Runners glow every so often.
   s.glow = await waitNew(r, /The Runners are glowing/, 9000);
   await sleep(300);

@@ -243,7 +243,8 @@ public final class HuntersMatch extends SimpleMatch {
         if (hunter(p.getUniqueId()) || !isAlive(p.getUniqueId()) || state() != MatchState.RUNNING || !gold.remove(b)) {
             return;
         }
-        b.setType(Material.AIR, false);
+        // A found gold block turns into the cover block (stone), like the places that never had gold.
+        b.setType(settings.cover(), false);
         collected++;
         found.merge(p.getUniqueId(), 1, Integer::sum);
         tell("minigames.hunters.found", Placeholder.unparsed("player", p.getName()), Placeholder.unparsed("found", String.valueOf(collected)),

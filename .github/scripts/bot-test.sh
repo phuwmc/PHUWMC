@@ -1115,7 +1115,7 @@ check((hv.get("held") or "").count("entity data") == 2 and (hv.get("kit") or "")
 check(len(hv.get("placed") or []) == 2 and len(hv.get("covered") or []) == 2,
       "hunters: of the four yellow concrete blocks, two get gold on top and two get stone: " + str(hv.get("placed")) + " / " + str(hv.get("covered")))
 check("20.0f" in (hv.get("runnerHit") or ""), "hunters: a Runner can't hurt the Hunter: " + str(hv.get("runnerHit")))
-check(hv.get("found") is True and "passed" in (hv.get("goneBlock") or ""), "hunters: a Runner finds a gold block, and it is taken away")
+check(hv.get("found") is True and "passed" in (hv.get("goneBlock") or ""), "hunters: a Runner finds a gold block, and it turns to stone")
 check(hv.get("glow") is True and "glowing" in (hv.get("glowEffect") or ""), "hunters: every so often the Runners glow: " + str(hv.get("glowEffect"))[-200:])
 check(hv.get("caught") is True and _ready(hv, "Maze", "hunters") and "passed" in (hv.get("goldBack") or ""),
       "hunters: catching the last Runner wins for the Hunter; afterwards the arena is back as it was saved (no gold left) and free: " + str(hv.get("goldBack")))

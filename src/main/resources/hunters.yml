@@ -9,7 +9,7 @@
 # 3 gold blocks hidden in the maze. Where gold can be is marked by yellow concrete in the
 # maze: each match puts a gold block on top of 3 of them, picked at random, and stone on top
 # of all the others, so the yellow concrete doesn't give anything away. Walk up to a gold
-# block (or click it) to find it. Every 30 seconds the Runners glow for a moment so
+# block (or click it) to find it: it turns to stone. Every 30 seconds the Runners glow for a moment so
 # the Hunter can see where they are. Name tags are hidden. The Runners win when all the gold
 # is found; the Hunter wins by catching every Runner, or when the time runs out.
 #
@@ -41,7 +41,8 @@ gold-blocks: 3
 gold-places:
   # The block that marks a place gold can be: gold goes on top of it.
   marker: YELLOW_CONCRETE
-  # What goes on top of the marker blocks that get no gold this match.
+  # What goes on top of the marker blocks that get no gold this match, and what a gold block
+  # turns into once it is found.
   others-get: STONE
 
 # The Runners glow every so many seconds, for so many seconds.
