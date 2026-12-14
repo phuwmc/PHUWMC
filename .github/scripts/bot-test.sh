@@ -981,7 +981,9 @@ check(pg.get("betByMenu") is True, "party: clicking a head and then All in place
 check(pg.get("betSelf") is True and pg.get("betByCommand") is True and pg.get("betPax") is True, "party: nobody bets on themselves; /party bet <player> <coins> works too")
 check(pg.get("game1") is True and pg.get("fight") is True and _in(pg.get("where1"), 190, 210), "party: game 1/5 (Sumo) starts in its arena: " + str(pg.get("where1")))
 b1 = pg.get("board1") or ""
-check("Party Games" in b1 and "Coins" in b1 and "Sumo" in b1 and "%mg_" not in b1, "party: the sidebar shows the session (game n/5, stars, coins, position) above the game's own lines: " + b1[-400:])
+# (The bot keeps the first 600 characters of each sidebar line as sent, so a long line's last words can be cut off here.)
+check("Party Games" in b1 and "★ 0" in b1 and "Sumo" in b1 and b1.index("Party Games") < b1.index("Sumo") and "%mg_" not in b1,
+      "party: the sidebar shows the session (game n/5, stars, coins, position) above the game's own lines: " + b1[-600:])
 check(pg.get("betsClosed") is True, "party: bets are closed while a game is played")
 check(pg.get("points1") is True and pg.get("points1Pax") is True, "party: first place pays 10 coins and second 7")
 check(pg.get("betWon") is True and pg.get("betLost") is True, "party: a bet on the winner comes back doubled (10 -> 20), a bet on the loser is lost")

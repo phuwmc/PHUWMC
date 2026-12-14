@@ -123,7 +123,7 @@ final class PartyCommand extends CoreCommand {
             case "skip" -> {
                 String game = party.skip();
                 say(sender, game == null ? "error" : "success", game == null ? "There is no session being played."
-                        : game.isEmpty() ? "There is no game left to skip." : "Skipped <white>" + game + "</white>: no points for it.");
+                        : game.isEmpty() ? "There is no game left to skip." : "Skipped <white>" + game + "</white>: nobody gets coins for it, and bets on it are given back.");
             }
             case "reset" -> {
                 int sent = party.reset();
