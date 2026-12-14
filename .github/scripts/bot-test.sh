@@ -1114,8 +1114,8 @@ check(len(hv.get("placed") or []) == 2, "hunters: two of the four gold places ge
 check("20.0f" in (hv.get("runnerHit") or ""), "hunters: a Runner can't hurt the Hunter: " + str(hv.get("runnerHit")))
 check(hv.get("found") is True and "passed" in (hv.get("goneBlock") or ""), "hunters: a Runner finds a gold block, and it is taken away")
 check(hv.get("glow") is True and "glowing" in (hv.get("glowEffect") or ""), "hunters: every so often the Runners glow: " + str(hv.get("glowEffect"))[-200:])
-check(hv.get("caught") is True and _ready(hv, "Maze", "hunters") and "passed" not in (hv.get("goldBack") or "passed"),
-      "hunters: catching the last Runner wins for the Hunter; afterwards the gold block is back and the arena is free: " + str(hv.get("goldBack")))
+check(hv.get("caught") is True and _ready(hv, "Maze", "hunters") and "passed" in (hv.get("goldBack") or ""),
+      "hunters: catching the last Runner wins for the Hunter; afterwards the arena is back as it was saved (no gold left) and free: " + str(hv.get("goldBack")))
 hs = gs.get("hide", {})
 print("hide and seek:", hs)
 check("Village is now open" in (hs.get("enable") or "") and hs.get("go") is True and (hs.get("roles") or {}).get("seeker"), "hide: one Seeker and one Hider: " + str(hs.get("roles")))
