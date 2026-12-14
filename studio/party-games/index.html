@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party Games · PHUWMC Creator Studio</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../shared/studio.css">
+<style>
+  .topbar { display: flex; align-items: center; gap: 10px 16px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-2); flex-wrap: wrap; }
+  .title h1 { font-size: 17px; white-space: nowrap; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .workspace { overflow: auto; }
+  .pg-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; padding: 14px; align-items: start; }
+  @media (max-width: 980px) { .pg-body { grid-template-columns: 1fr; } }
+  .pg-col { display: grid; gap: 14px; min-width: 0; }
+  .pg-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .pg-games li { display: flex; align-items: center; gap: 8px; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--radius-sm); padding: 6px 8px; }
+  .pg-games li.off { opacity: .55; }
+  .pg-games .n { width: 22px; text-align: center; color: var(--muted); font-weight: 700; font-size: 12px; }
+  .pg-games .name { flex: 1; font-weight: 600; color: var(--ink); }
+  .pg-games .id { color: var(--muted); font-size: 12px; }
+  .pg-points { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; }
+  .pg-points label { width: 62px; }
+  .pg-out { margin: 0; padding: 12px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink-2); white-space: pre; overflow: auto; max-height: 520px; }
+  .pg-steps { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; color: var(--ink-2); font-size: 13px; }
+  .pg-steps b { color: var(--ink); }
+  .pg-warn { color: #f0b35a; font-size: 12px; }
+  .pg-grid { display: grid; gap: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="studio-nav"></aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="title"><h1>Party Games</h1></div>
+      <div class="top-actions">
+        <button type="button" class="btn" id="reset" title="Start again from the plugin's default party.yml">New</button>
+        <button type="button" class="btn" id="importFile" title="Open your party.yml (you can also drop it on the page)">Import file</button>
+        <button type="button" class="btn" id="pasteYaml">Paste YAML</button>
+        <button type="button" class="btn" id="copyYaml">Copy YAML</button>
+        <button type="button" class="btn primary" id="download">Download party.yml</button>
+        <input type="file" id="file" accept=".yml,.yaml,text/yaml" hidden>
+      </div>
+    </header>
+
+    <div class="pg-body">
+      <div class="pg-col">
+        <section class="panel">
+          <div class="panel-head"><h3>The games of a session</h3><span class="hint">Played top to bottom</span></div>
+          <div class="panel-body pg-grid">
+            <ul class="pg-games" id="games"></ul>
+            <label class="check"><input type="checkbox" data-k="randomise"> Shuffle the order every session</label>
+            <label class="check"><input type="checkbox" data-k="enabled"> Party Games can be joined</label>
+            <label class="check"><input type="checkbox" data-k="single"> Players may also join one game on its own (/join &lt;game&gt;)</label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h3>Players and timing</h3></div>
+          <div class="panel-body pg-grid">
+            <div class="field-row">
+              <label class="field">Players to start<input type="number" min="1" max="100" data-k="min"></label>
+              <label class="field">Most players<input type="number" min="1" max="100" data-k="max"></label>
+              <label class="field">Lobby countdown (s)<input type="number" min="3" max="600" data-k="countdown"></label>
+              <label class="field">When full (s)<input type="number" min="1" max="600" data-k="fullCountdown"></label>
+            </div>
+            <div class="field-row">
+              <label class="field">Pause between games (s)<input type="number" min="2" max="60" data-k="between"></label>
+              <label class="field">Wait for a busy arena (s)<input type="number" min="0" max="600" data-k="arenaWait"></label>
+              <label class="field">Carry on with at least<input type="number" min="1" max="100" data-k="keepGoing"></label>
+              <label class="field">Wait for players to return (s)<input type="number" min="0" max="600" data-k="rejoinWait"></label>
+            </div>
+            <label class="check"><input type="checkbox" data-k="autoRejoin"> A player who reconnects is put back in the session</label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h3>Coins for each place</h3><span class="hint">In every game</span></div>
+          <div class="panel-body pg-grid">
+            <div class="pg-points" id="points"></div>
+            <div class="field-row">
+              <label class="field">Every place after<input type="number" min="0" max="1000" data-k="other"></label>
+              <label class="field">Starting coins<input type="number" min="0" max="100000" data-k="startCoins"></label>
+              <label class="field">Team games<select data-k="teamGames"><option value="team">Winning team shares 1st</option><option value="individual">Ranked one by one</option></select></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h3>Betting and stars</h3></div>
+          <div class="panel-body pg-grid">
+            <label class="check"><input type="checkbox" data-k="betting"> Players bet coins on who wins the next game</label>
+            <label class="check"><input type="checkbox" data-k="openMenu"> The BET menu opens by itself</label>
+            <label class="check"><input type="checkbox" data-k="betSelf"> Players may bet on themselves</label>
+            <div class="field-row">
+              <label class="field">Bets before game 1 (s)<input type="number" min="0" max="120" data-k="betFirst"></label>
+              <label class="field">Payout (x stake)<input type="number" min="1" max="20" step="0.1" data-k="payout"></label>
+              <label class="field">Team game payout<input type="number" min="1" max="20" step="0.1" data-k="teamPayout"></label>
+            </div>
+            <div class="divider"></div>
+            <label class="check"><input type="checkbox" data-k="stars"> Coins buy stars, and the most stars win</label>
+            <div class="field-row">
+              <label class="field">First star costs<input type="number" min="1" max="100000" data-k="starCost"></label>
+              <label class="field">Each one costs more by<input type="number" min="0" max="100000" data-k="starStep"></label>
+            </div>
+            <div class="field-row">
+              <label class="field">Bonus: most games won<input type="number" min="0" max="100" data-k="bonusWins"></label>
+              <label class="field">Bonus: most bets won<input type="number" min="0" max="100" data-k="bonusBets"></label>
+              <label class="field">Bonus: one lucky player<input type="number" min="0" max="100" data-k="bonusLucky"></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h3>Rewards at the end</h3><span class="hint">On top of the session's coins</span></div>
+          <div class="panel-body pg-grid" id="rewards"></div>
+        </section>
+      </div>
+
+      <div class="pg-col">
+        <section class="panel">
+          <div class="panel-head"><h3>How a session goes</h3></div>
+          <div class="panel-body"><ol class="pg-steps" id="steps"></ol><p class="pg-warn" id="warn"></p></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h3>party.yml</h3><span class="hint">Put it in plugins/PHUWMC, then /minigames reload</span></div>
+          <pre class="pg-out" id="out" tabindex="0"></pre>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../tools.js"></script>
+<script src="../shared/studio.js"></script>
+<script src="../vendor/js-yaml-4.2.0/js-yaml.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

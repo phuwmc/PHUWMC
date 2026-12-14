@@ -19,6 +19,7 @@ Party Games: the five minigames are now played as one session, back to back, ins
 - Admin commands: `/party start`, `stop`, `skip`, `restart`, `status`, `enable <game>`, `disable <game>`, `test <game>` (one game on its own) and `reset`. `/party scores` is for everyone
 - The order of the games, a shuffled order each session, the players needed, every amount and every timing are in `party.yml`
 - A "Play Party Games" button at the top of the games menu, and `%phuwmc_minigame_party_players%`, `_waiting` and `_status` for NPC holograms
+- Creator Studio: a Party Games page that edits `party.yml` (game order, players, coins, betting, stars, rewards) and exports it
 - Party Games has its own statistics (sessions played and won, most stars): `/minigames top wins party`
 
 ### Changed

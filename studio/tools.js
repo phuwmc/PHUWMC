@@ -103,6 +103,19 @@ window.PHUWMC_TOOLS = [
     description: "See every interface texture PHUWMC adds to the pack: its own menu window, and Minecraft's windows, buttons, tooltips and hotbar in the same slate style. Search them and view them at any size.",
     tags: ["Menu window", "Containers", "Buttons", "HUD"],
   },
+  {
+    id: "party-games",
+    category: "server",
+    num: "08",
+    name: "Party Games",
+    icon: "spark",
+    href: "party-games/index.html",
+    status: "ready",
+    summary: "The minigame session (party.yml)",
+    start: "Edit Party Games",
+    description: "Choose which games a Party Games session plays and in what order, how many players it takes, the coins each place pays, betting, stars and the rewards at the end, then export a party.yml ready to reload.",
+    tags: ["Game order", "Coins and bets", "Stars", "YAML import/export"],
+  },
 ];
 
 /* Links that are not tools but belong in the Studio. */
