@@ -12,7 +12,7 @@
 # You can't step onto the other team's turf: you're thrown back (Infiltrators can, getting
 # slower the longer they stay).
 # Two ways to win: take all of the other team's turf, or knock every one of its players out
-# (each player has 3 lives). When time is up the team with more lines wins (a draw if equal).
+# (each player has 5 lives). When time is up the team with more lines wins (a draw if equal).
 # 1 v 1 up to 8 v 8. Who is on which team: minigames.yml, team-balance.
 #
 # An arena (see minigames.yml for the commands):
@@ -48,12 +48,12 @@ lines-per-kill:
   first-round: 3
   more-each-round: 1
 
-# Lives. Every player starts with this many; the one they start on counts, so with 3 a player can
-# die twice and come back twice, and is out on the third death. A player who is out watches the
+# Lives. Every player starts with this many; the one they start on counts, so with 5 a player can
+# die four times and come back four times, and is out on the fifth death. A player who is out watches the
 # rest as a spectator. Leaving the game (or the server) is leaving for good, so lives can't be
 # got back by reconnecting. A team with nobody left loses at once. 0 = no lives: nobody is ever
 # out and only the turf decides (how it was before).
-lives: 3
+lives: 5
 
 # Back to your turf. For maps where players don't respawn on their own turf: after a respawn a
 # player has this many seconds to stand on their own team's turf again. The time left is shown

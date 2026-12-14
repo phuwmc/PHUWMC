@@ -87,7 +87,9 @@ public final class DefaultsUpgrade {
             // ...and 64 planks to build with.
             new Upgrade("ctw-blocks", List.of("ctw.yml")),
             // Party Games: every place after the sixth pays 1 (was 0).
-            new Upgrade("party-other-places", List.of("party.yml")));
+            new Upgrade("party-other-places", List.of("party.yml")),
+            // Turf Wars: 5 lives (was 3).
+            new Upgrade("turf-lives-5", List.of("turfwars.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

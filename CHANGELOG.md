@@ -12,6 +12,7 @@ Seven new games for Party Games, all for 2 to 16 players. Each needs an arena be
 - Stars: winning a game outright gives 1 star (team games and games that end level give none). Stars are kept for good, shown on the results, and break a tie on coins (`%phuwmc_minigame_party_stars%`). Buying stars, star costs and the bonus stars are gone
 - Betting is off by default (`betting.enabled` in party.yml switches it back on); sessions start with 0 coins (`coins.starting`), and the pause between games is 8 seconds again
 - Every game, old and new, can be tried on its own by an admin with `/game test <game>`
+- Turf Wars: players have 5 lives (was 3) (`lives` in turfwars.yml); a turfwars.yml still on 3 is moved to 5 once
 
 ### Added
 - Murder Mystery (`murder.yml`): one secret Murderer with a sword that kills in one hit, one Detective whose arrow kills the Murderer in one hit, everyone else Innocent. Gold appears around the map; 10 gold buys a wooden sword that knocks hard. If the Detective dies their bow drops for an Innocent to pick up. Roles and name tags are hidden. Arena: `spawn` points and `gold` points
