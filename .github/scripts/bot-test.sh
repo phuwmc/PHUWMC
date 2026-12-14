@@ -1051,7 +1051,7 @@ print("tag:", tg)
 check("Chase is now open" in (tg.get("enable") or "") and tg.get("starting") is True and tg.get("go") is True and tg.get("itLine") is True,
       "tag: an arena with spawns opens, three players start, and one of them is IT: " + str(tg.get("first")) + " " + str(tg.get("enable"))[:120])
 check("1b" in (tg.get("glow") or "") and "1b" not in (tg.get("glowOther") or "1b"), "tag: the player who is IT glows, the others don't: " + str(tg.get("glow"))[-30:] + " / " + str(tg.get("glowOther"))[-30:])
-check((tg.get("speedIt") or "").rstrip().endswith(": 1b") and (tg.get("speedOther") or "").rstrip().endswith(": 0b"),
+check((tg.get("speedIt") or "").rstrip().endswith(": 1b") and (tg.get("speedOther") or "").count("passed") == 2,
       "tag: everyone has Speed I and the player who is IT Speed II: " + str(tg.get("speedIt"))[-60:] + " / " + str(tg.get("speedOther"))[-60:])
 check("Found 1" in (tg.get("bow") or ""), "tag: everyone has a bow: " + str(tg.get("bow")))
 check(tg.get("stillIt") is True and "20.0f" in (tg.get("health") or ""), "tag: a hit from someone who isn't IT changes nothing and takes no health: " + str(tg.get("health")))
@@ -1128,7 +1128,7 @@ check(hs.get("picked") is True, "hide: the Hider picks their block from the hotb
 check(hs.get("seekerSees") == "crafting_table" and "passed" in (hs.get("realBlock") or ""),
       "hide: standing still, the Hider is a solid crafting table on the Seeker's screen, and the world itself is unchanged: " + str(hs.get("seekerSees")))
 check(hs.get("seek") is True and hs.get("found") is True and "1b" in (hs.get("glowing") or ""), "hide: the Seeker swinging at that block gives the Hider away (they glow)")
-check(hs.get("caught") is True and hs.get("win") is True and _ready(hs, "Village", "hide"), "hide: a caught Hider joins the Seekers; with none left the Seekers win")
+check(hs.get("caught") is True and hs.get("win") is True and _ready(hs, "Village", "hide"), "hide: a caught Hider joins the Seekers; with none left the Seekers win: " + str(hs.get("hits")))
 check("entity data" not in (hs.get("after") or "") and "passed" not in (hs.get("after") or ""), "hide: afterwards nobody is invisible and no block rides on anyone: " + str(hs.get("after"))[-160:])
 if cs.get("mvPresent"):
     check("Admin" in (cs.get("mvRank") or "") and "passed" in (cs.get("mvThere") or ""),

@@ -181,7 +181,9 @@ async function tag(s, bots) {
   s.glow = await rcon("data get entity " + first + " Glowing");
   s.glowOther = await rcon("data get entity " + other + " Glowing");
   s.speedIt = plain(await rcon("data get entity " + first + ' active_effects[{id:"minecraft:speed"}].amplifier'));
-  s.speedOther = plain(await rcon("data get entity " + other + ' active_effects[{id:"minecraft:speed"}].amplifier'));
+  // Speed I is amplifier 0, which the saved data leaves out: ask whether the effect is there, and not at level II.
+  s.speedOther = (await rcon("execute if data entity " + other + ' active_effects[{id:"minecraft:speed"}]')) + " / "
+    + (await rcon("execute unless data entity " + other + ' active_effects[{id:"minecraft:speed",amplifier:1b}]'));
   s.bow = await rcon("clear " + other + " minecraft:bow 0");
   s.board = board(bots[0]).slice(-700);
   // Someone who isn't IT hits: nothing happens. The player who is IT hits: the other one is IT, with a fresh 6 seconds.
@@ -530,10 +532,14 @@ async function hide(s, bots) {
   s.found = await waitNew(seeker, new RegExp(hider + " has been found!"), 4000);
   s.glowing = await rcon("data get entity " + hider + " Glowing");
   // Two more hits (10 each) catch them: they join the Seekers, and with no Hiders left the Seekers win.
-  await sleep(300);
-  await rcon("damage " + hider + " 1 minecraft:player_attack by " + seeker);
-  await sleep(600);
-  await rcon("damage " + hider + " 1 minecraft:player_attack by " + seeker);
+  // A second apart, past the hurt cooldown a hit leaves even when the game cancels its damage.
+  s.hits = [];
+  for (let n = 0; n < 3 && !heard(seeker, new RegExp(hider + " was caught by")).length; n++) {
+    await sleep(1100);
+    await rcon("damage " + hider + " 1 minecraft:player_attack by " + seeker);
+    await sleep(200);
+    s.hits.push(plain(await rcon("data get entity " + hider + " Health")));
+  }
   s.caught = await waitNew(seeker, new RegExp(hider + " was caught by " + seeker), 4000);
   s.win = await waitNew(seeker, /★ The Seekers win!/, 4000);
   await sleep(12000);
