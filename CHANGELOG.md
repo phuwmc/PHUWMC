@@ -24,6 +24,11 @@ Seven new games for Party Games, all for 2 to 16 players. Each needs an arena be
 - Block Party (`blockparty.yml`): a floor of coloured blocks. Each round one block is put in the middle of everyone's hotbar; stand on it before the rest of the floor disappears. Rounds get faster and players can push each other. Arena: `/minigames createarena blockparty <name>`, its two corners, and `floor` 1 and 2 at opposite corners of the floor (the game paints the floor itself)
 - Tag (`tag.yml`): one player is IT, glows and runs faster. They have 30 seconds to tag someone with a punch or an arrow, or they are out and someone else is IT. Last player left wins. Arena: `/minigames createarena tag <name>`, its two corners, one or more `spawn` points
 
+### Fixed
+- Hunters vs Runners: with two or more Hunters (big games), catching the last Runner now ends the game at once instead of waiting for the time to run out
+- Hunters vs Runners: the Hunter can't catch a Runner during the head start (they start side by side in the middle)
+- Hide and Seek: Hiders hold an empty hand, so the block they hold no longer floats in the air next to their invisible body or sticks out of their solid block
+
 ## 2.1.0 (15 Dec 2026)
 
 ### Added

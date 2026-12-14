@@ -149,6 +149,21 @@ public final class HideMatch extends SimpleMatch {
             p.getInventory().setItem(i, new ItemStack(blocks.get(i)));
         }
         disguise(p, blocks.get(random.nextInt(blocks.size())));
+        emptyHand(p);
+    }
+
+    /**
+     * An invisible player still shows what they hold, which would float in the air (and stick out of
+     * their solid block): Hiders hold the empty last slot of the hotbar unless they are picking a block.
+     */
+    private void emptyHand(Player p) {
+        int free = 8;
+        while (free > 0 && p.getInventory().getItem(free) != null) {
+            free--;
+        }
+        if (p.getInventory().getItem(free) == null) {
+            p.getInventory().setHeldItemSlot(free);
+        }
     }
 
     private void seekerKit(Player p) {
@@ -189,6 +204,11 @@ public final class HideMatch extends SimpleMatch {
         }
         unsolid(p.getUniqueId());
         disguise(p, item.getType());
+        Bukkit.getScheduler().runTask(minigames.plugin(), () -> {
+            if (p.isOnline() && !seeker(p.getUniqueId())) {
+                emptyHand(p);
+            }
+        });
         minigames.plugin().messages().send(p, "minigames.hide.picked", Placeholder.unparsed("block",
                 com.phuwmc.core.minigames.blockparty.BlockPartyMatch.nameOf(item.getType())));
         return true;

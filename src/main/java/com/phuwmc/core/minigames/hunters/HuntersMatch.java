@@ -269,7 +269,9 @@ public final class HuntersMatch extends SimpleMatch {
         if (event.getCause() == EntityDamageEvent.DamageCause.VOID) {
             return;
         }
-        if (attacker != null && hunter(attacker.getUniqueId()) && event instanceof EntityDamageByEntityEvent by && by.getDamager() == attacker) {
+        // The Hunter can't catch anyone during the Runners' head start (they may start side by side).
+        if (attacker != null && hunter(attacker.getUniqueId()) && event instanceof EntityDamageByEntityEvent by && by.getDamager() == attacker
+                && played() >= settings.headStart()) {
             event.setDamage(settings.damage());
             return;
         }
@@ -287,6 +289,9 @@ public final class HuntersMatch extends SimpleMatch {
             runnersWon = true;
             UUID any = alive().isEmpty() ? null : alive().iterator().next();
             finish(any);
+        } else if (alive().stream().allMatch(this::hunter) && alive().size() > 1) {
+            // Every Runner caught with two or more Hunters still in (one left is ended by the framework).
+            finish(alive().iterator().next());
         }
     }
 
