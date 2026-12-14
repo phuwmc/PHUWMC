@@ -116,5 +116,35 @@ check "grep -q 'oldarena' s3-worlds.txt && grep -q 'mvarena' s3-worlds.txt" "PHU
 check "! grep -q 'had been loaded without PHUWMC' $L3" "Multiverse did not load an arena world before PHUWMC (auto-load is off for them)"
 check "! grep -q 'Exception' $L3" "no errors in the log with Multiverse (start 3)"
 
+echo "::group::Start 4: with the vote plugins (azuvotifier, the maintained NuVotifier, and CustomVoting)"
+# Whether they load on Paper 26.3 next to PHUWMC. Votifier listens on 8192 (the port Minehut forwards).
+VJ=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "https://api.modrinth.com/v2/project/YbRigZrU/version" || true)
+VURL=$(echo "$VJ" | jq -r '[.[] | select(.loaders | index("paper") or index("bukkit") or index("spigot"))][0].files | (map(select(.primary)) + .)[0].url' 2>/dev/null || true)
+echo "Votifier: $(echo "$VJ" | jq -r '[.[] | select(.loaders | index("paper") or index("bukkit") or index("spigot"))][0] | .version_number + " " + (.game_versions | last)' 2>/dev/null) $VURL"
+HAVE_VOTIFIER=0; [ -n "$VURL" ] && [ "$VURL" != "null" ] && curl -fsSL -o plugins/votifier.jar "$VURL" && HAVE_VOTIFIER=1 || echo "could not download a Votifier"
+HAVE_CV=0; curl -fsSL -A "phuwmc/PHUWMC-ci" -o plugins/CustomVoting.jar "https://api.spiget.org/v2/resources/28103/download" && unzip -tq plugins/CustomVoting.jar > /dev/null 2>&1 && HAVE_CV=1 || { rm -f plugins/CustomVoting.jar; echo "could not download CustomVoting (Spigot)"; }
+ls -la plugins/*.jar
+start 4
+grep -n -i "votifier\|customvoting" "$LOG" | cut -c1-260 | head -40
+rcon "plugins" | tee s4-plugins.txt
+(ss -ltn 2>/dev/null || netstat -ltn 2>/dev/null) | grep ':8192' | tee s4-port.txt
+rcon "vote" | tee s4-vote.txt
+grep -n "ERROR\|Exception" "$LOG" | cut -c1-260 | head -30
+stop
+echo "::endgroup::"
+L4="$SERVER/console-4.log"
+if [ "$HAVE_VOTIFIER" = 1 ]; then
+  check "grep -qi 'Enabling .*Votifier' $L4 && grep -qi 'votifier' s4-plugins.txt" "a Votifier (azuvotifier) loads on Paper 26.3 next to PHUWMC"
+  check "[ -s s4-port.txt ]" "Votifier listens on port 8192"
+else
+  echo "::warning::Votifier could not be downloaded: not checked"
+fi
+if [ "$HAVE_CV" = 1 ]; then
+  check "grep -qi 'Enabling CustomVoting' $L4 && grep -qi 'customvoting' s4-plugins.txt" "CustomVoting loads on Paper 26.3 next to PHUWMC"
+else
+  echo "::warning::CustomVoting could not be downloaded from Spigot: not checked"
+fi
+check "! grep -q 'Exception' $L4" "no errors in the log with the vote plugins (start 4)"
+
 echo "PASS $PASSES FAIL $FAILS"
 [ "$FAILS" -eq 0 ]
