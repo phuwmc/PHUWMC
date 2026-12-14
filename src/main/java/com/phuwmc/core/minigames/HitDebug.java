@@ -80,7 +80,7 @@ final class HitDebug implements Listener {
         }
         say(when + " ProjectileHit " + pr.getType().name().toLowerCase(Locale.ROOT) + " by " + who(shooter) + " hit entity " + who(event.getHitEntity())
                 + (event.getHitBlock() == null ? "" : " block " + event.getHitBlock().getType().name().toLowerCase(Locale.ROOT))
-                + " speed " + Math.round(pr.getVelocity().length() * 100) / 100.0 + " cancelled=" + event.isCancelled());
+                + " speed " + Math.round(pr.getVelocity().length() * 100) / 100.0 + " cancelled=" + event.isCancelled() + game(shooter));
     }
 
     private void damage(String when, EntityDamageEvent event) {
@@ -92,7 +92,17 @@ final class HitDebug implements Listener {
         say(when + " Damage " + event.getCause().name().toLowerCase(Locale.ROOT) + " to " + who(event.getEntity())
                 + (damager == null ? "" : " by " + damager.getType().name().toLowerCase(Locale.ROOT) + (source != damager ? " of " + who(source) : source instanceof Player ? " " + who(source) : ""))
                 + " damage " + Math.round(event.getDamage() * 10) / 10.0 + " final " + Math.round(event.getFinalDamage() * 10) / 10.0
-                + " cancelled=" + event.isCancelled());
+                + " cancelled=" + event.isCancelled() + game(source));
+    }
+
+    /** What the shooter's game says about them (Turf Wars: their kit and its arrow damage). */
+    private String game(Entity shooter) {
+        if (!(shooter instanceof Player p)) {
+            return "";
+        }
+        Match match = rt.matchOf(p.getUniqueId());
+        String more = match == null ? "" : match.debugOf(p);
+        return more.isEmpty() ? "" : " [" + more + "]";
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

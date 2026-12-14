@@ -556,6 +556,11 @@ public abstract class Match {
         return bowHits.getOrDefault(id, 0.0);
     }
 
+    /** For /minigames debug: what the game knows about this player's hits (their kit and its damage, say). Empty = nothing to add. */
+    public String debugOf(Player p) {
+        return "";
+    }
+
     /** Wool a player captured in this match (Capture the Wool; 0 in other games). */
     public int captures(UUID id) {
         return 0;

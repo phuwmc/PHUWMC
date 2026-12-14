@@ -570,6 +570,13 @@ public final class TurfMatch extends Match {
      * difference), armour and the faster arrows of arrows.yml all change it, and another plugin can
      * change or cancel it. Arrows that do set damage (the Shredder) still go through Minecraft.
      */
+    @Override
+    public String debugOf(Player p) {
+        Kit kit = kit(p.getUniqueId());
+        return "kit " + (kit == null ? "none" : kit.id().key() + " arrow-damage " + kit.arrowDamage() + (kit.arrowDamage() <= 0 ? " (one hit kills)" : ""))
+                + ", team " + team(p.getUniqueId()) + ", phase " + phase;
+    }
+
     private boolean oneShot(Player shooter, ProjectileHitEvent event) {
         if (!(event.getEntity() instanceof AbstractArrow arrow) || !(event.getHitEntity() instanceof Player victim)
                 || victim.equals(shooter) || state() != MatchState.RUNNING || phase != Phase.COMBAT
