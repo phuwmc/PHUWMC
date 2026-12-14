@@ -582,6 +582,12 @@ public final class TurfMatch extends Match {
         if (kit == null || kit.arrowDamage() > 0) {
             return false;
         }
+        if (event.isCancelled()) {
+            // Another plugin has already called this hit off: said in the console, so it can be found.
+            minigames.plugin().getLogger().warning("[Turf Wars] " + shooter.getName() + "'s arrow hit " + victim.getName()
+                    + " but another plugin cancelled the hit, so it didn't kill.");
+            return false;
+        }
         event.setCancelled(true);
         arrow.remove();
         if (victim.getWorld().equals(shooter.getWorld())) {

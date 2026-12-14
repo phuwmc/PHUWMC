@@ -127,6 +127,7 @@ final class MatchListener implements Listener {
                 }
             }
         }
+        seen = event;
         match.damaged(p, attacker, event);
         if (event.isCancelled()) {
             return;
@@ -150,7 +151,38 @@ final class MatchListener implements Listener {
         }
     }
 
-    /** Leaving the arena's box (sideways or below) while alive is a fall into the void. */
+    /** The damage event the game itself has looked at (so a cancelled one it never saw is another plugin's doing). */
+    private Object seen;
+    private long warnedCancel;
+
+    /**
+     * Another plugin stopped one player of a match hurting another before the game saw it (a WorldGuard
+     * region with pvp deny, a protection plugin): said in the console, at most once every 10 seconds.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDamageCancelledElsewhere(EntityDamageByEntityEvent event) {
+        if (!event.isCancelled() || seen == event || !(event.getEntity() instanceof Player victim)) {
+            seen = null;
+            return;
+        }
+        Entity d = event.getDamager();
+        Player attacker = d instanceof Player dp ? dp : d instanceof Projectile proj && proj.getShooter() instanceof Player sp ? sp : null;
+        Match match = rt.matchOf(victim.getUniqueId());
+        if (attacker == null || attacker == victim || match == null || rt.matchOf(attacker.getUniqueId()) != match
+                || !match.isAlive(victim.getUniqueId()) || !match.isAlive(attacker.getUniqueId()) || !match.canBeHurt()
+                || match.harmless() || !match.mayHurt(victim, attacker)) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - warnedCancel > 10_000) {
+            warnedCancel = now;
+            m.plugin().getLogger().warning("[Minigames] " + attacker.getName() + " hit " + victim.getName() + " in " + match.arena().name()
+                    + " but another plugin cancelled the damage before PHUWMC saw it (a WorldGuard region with pvp deny?)."
+                    + " Players can't hurt each other there until that is changed.");
+        }
+    }
+
+    /** Leaving the arena's box (sideways or below) while alive is a fall into the void.
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
         Location to = event.getTo();

@@ -197,6 +197,14 @@ public abstract class Match {
         if (state == MatchState.STARTING) {
             state = MatchState.RUNNING;
             startedRunning = System.currentTimeMillis();
+            // A world with PvP switched off (Multiverse's "pvp", a server setting): arrows fly straight
+            // through players and punches do nothing. Games decide themselves who can hurt whom.
+            org.bukkit.World world = org.bukkit.Bukkit.getWorld(arena.world());
+            if (world != null && !world.getPVP()) {
+                world.setPVP(true);
+                org.bukkit.Bukkit.getLogger().warning("[PHUWMC] [Minigames] PvP was off in the world '" + world.getName() + "' (arena "
+                        + arena.name() + "): switched on, or players couldn't hit each other. With Multiverse: /mv modify " + world.getName() + " set pvp true");
+            }
             started();
         }
     }

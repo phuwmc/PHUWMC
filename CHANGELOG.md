@@ -17,6 +17,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ### Fixed
 - `/mv tp` (and other plugins' teleports to another world) no longer fail for players with a rank tag above their head: the tag lets go for a moment when a command is run or a menu is clicked
 
+- Minigames switch PvP on in an arena's world when a match starts, if it was off (with PvP off, arrows fly through players)
+- The console says when another plugin cancels a hit between two players of a match (for example a WorldGuard region with pvp deny)
+
 ### Changed
 - With Multiverse installed, players keep the game mode a minigame gives them in arena worlds (Multiverse would reset it)
 
