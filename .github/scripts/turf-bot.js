@@ -230,9 +230,10 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
     s.cooldownKill = await killedBy(before, 3000);
     if (!s.cooldownKill) await rcon("damage Tom 1000 minecraft:player_attack by Tia");
     await sleep(600);
-    // A real bow shot: the bot draws Tia's bow (the faster arrows of arrows.yml apply), the server aims it at Tom.
+    // A real bow shot: the bot draws Tia's bow (the faster arrows of arrows.yml apply), the server aims it at Tom
+    // (feet to feet, so the shot from her eyes is level and hits him at head height).
     await rcon(W + "tp Tom 405.5 65 0.5");
-    await rcon(W + "tp Tia 399.5 65 0.5 facing entity Tom eyes");
+    await rcon(W + "tp Tia 399.5 65 0.5 facing entity Tom feet");
     await sleep(700);
     await rcon("give Tia minecraft:arrow 1");
     const bow = tia.inventory.items().find((i) => i.name === "bow");
@@ -240,12 +241,16 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
     before = shots();
     if (bow) {
       try { await tia.equip(bow, "hand"); } catch (e) { s.equipError = e.message; }
-      await rcon(W + "tp Tia 399.5 65 0.5 facing entity Tom eyes");
+      await rcon(W + "tp Tia 399.5 65 0.5 facing entity Tom feet");
       await sleep(400);
       tia.activateItem();
       await sleep(1300);
       tia.deactivateItem();
     }
+    await sleep(150);
+    // What the server saw of the shot, for when it fails: her arrows left, where she faced, an arrow in flight.
+    s.realBowSeen = [plain(await rcon("clear Tia minecraft:arrow 0")), plain(await rcon("data get entity Tia Rotation")),
+      plain(await rcon(W + "execute if entity @e[type=minecraft:arrow]"))].join(" | ").slice(0, 300);
     s.realBowKill = await killedBy(before, 3000);
     s.realBowLine = (result.chat.Tom.filter((m) => /Tia shot Tom/.test(m)).pop() || "").slice(0, 120);
     if (!s.realBowKill) await rcon("damage Tom 1000 minecraft:player_attack by Tia");

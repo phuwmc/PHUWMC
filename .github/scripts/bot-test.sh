@@ -878,7 +878,7 @@ _said = _re.search(r"from (\d+) blocks", ts.get("bowLine") or "")
 # Tia is at her spawn (x 397.5); Tom is between the line he was put on (405.5) and his spawn (410.5).
 check(ts.get("cooldownKill") is True, "turf: an arrow kills even in the half second after another hit (Minecraft's hurt cooldown)")
 check(ts.get("realBowKill") is True, "turf: a real bow shot (with arrows.yml's faster arrows) kills in one hit: "
-      + str(ts.get("hasBow")) + " " + str(ts.get("equipError")) + " / " + str(ts.get("realBowLine")))
+      + str(ts.get("hasBow")) + " " + str(ts.get("equipError")) + " / " + str(ts.get("realBowSeen")) + " / " + str(ts.get("realBowLine")))
 check(ts.get("bowKill") is True and ts.get("longShot") is True and _hit is not None and _said is not None
       and 7 <= int(_said.group(1)) <= 14 and _hit.group(1) == _said.group(1),
       "turf wars: an arrow kill says how far it flew (8 to 13 blocks here), a long one is called out, and that distance is kept as the longest bow hit: "
