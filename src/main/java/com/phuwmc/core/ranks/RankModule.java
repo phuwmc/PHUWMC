@@ -54,6 +54,7 @@ public final class RankModule extends Module implements Listener {
         }
         registry = loaded.value();
         loadOpRank();
+        loadRestricted();
         ConfigFile.Loaded<Map<String, RankTag>> tagsLoaded = file.load(RankTag::readAll);
         tags = tagsLoaded.value() != null ? tagsLoaded.value() : Map.of();
 
@@ -85,6 +86,7 @@ public final class RankModule extends Module implements Listener {
         plugin.getServer().getOnlinePlayers().forEach(p -> before.put(p.getUniqueId(), rankOf(p.getUniqueId())));
         registry = loaded.value();
         loadOpRank();
+        loadRestricted();
         ConfigFile.Loaded<Map<String, RankTag>> tagsLoaded = file.load(RankTag::readAll);
         if (tagsLoaded.value() != null) {
             tags = tagsLoaded.value();
@@ -307,6 +309,91 @@ public final class RankModule extends Module implements Listener {
         });
     }
 
+    // ---- Other plugins' permissions kept for some ranks ------------------------------------
+
+    /** ranks.yml restricted-permissions: for this rank and every rank above it, these permission prefixes. */
+    record Restricted(String rank, int weight, List<String> prefixes, List<String> except) {
+
+        boolean covers(String node) {
+            String n = node.toLowerCase(java.util.Locale.ROOT);
+            return prefixes.stream().anyMatch(n::startsWith) && except.stream().noneMatch(n::startsWith);
+        }
+    }
+
+    private volatile List<Restricted> restricted = List.of();
+
+    private void loadRestricted() {
+        ConfigFile.Loaded<List<Restricted>> loaded = file.load(c -> {
+            List<Restricted> out = new java.util.ArrayList<>();
+            // The server's own list when ranks.yml has the key (even an empty one); the built-in list when it is from before this.
+            org.bukkit.configuration.ConfigurationSection sec = c.user().isSet("restricted-permissions")
+                    ? c.section("restricted-permissions") : c.bundled().getConfigurationSection("restricted-permissions");
+            if (sec == null) {
+                return out;
+            }
+            for (String id : sec.getKeys(false)) {
+                Rank rank = registry.get(id.toLowerCase(java.util.Locale.ROOT)).orElse(null);
+                if (rank == null) {
+                    c.warn("restricted-permissions: '" + id + "' is not a rank. Skipped.");
+                    continue;
+                }
+                List<String> prefixes = new java.util.ArrayList<>(), except = new java.util.ArrayList<>();
+                for (String line : sec.getStringList(id)) {
+                    String l = line.trim().toLowerCase(java.util.Locale.ROOT);
+                    if (l.endsWith("*")) {
+                        l = l.substring(0, l.length() - 1);
+                    }
+                    if (l.startsWith("-")) {
+                        except.add(l.substring(1));
+                    } else if (!l.isEmpty()) {
+                        prefixes.add(l);
+                    }
+                }
+                out.add(new Restricted(rank.id(), rank.weight(), List.copyOf(prefixes), List.copyOf(except)));
+            }
+            return out;
+        });
+        restricted = loaded.value() == null ? List.of() : List.copyOf(loaded.value());
+    }
+
+    /**
+     * What a restricted permission is for a rank: TRUE for the rank it is kept for and the ranks above
+     * it, FALSE for everyone else, null when no restriction covers it.
+     */
+    static Boolean restrictedValue(List<Restricted> restricted, String node, int rankWeight) {
+        Boolean value = null;
+        for (Restricted r : restricted) {
+            if (r.covers(node)) {
+                // Covered twice: allowed when any of them allows this rank.
+                value = Boolean.TRUE.equals(value) || rankWeight >= r.weight();
+            }
+        }
+        return value;
+    }
+
+    /** Sets every restricted permission a plugin has registered, plus each prefix's own "*" node, unless the rank lists it itself. */
+    private void applyRestricted(PermissionAttachment attachment, Rank rank) {
+        List<Restricted> rules = restricted;
+        if (rules.isEmpty()) {
+            return;
+        }
+        java.util.Set<String> nodes = new java.util.TreeSet<>();
+        for (org.bukkit.permissions.Permission p : plugin.getServer().getPluginManager().getPermissions()) {
+            nodes.add(p.getName());
+        }
+        for (Restricted r : rules) {
+            for (String prefix : r.prefixes()) {
+                nodes.add(prefix + "*");
+            }
+        }
+        for (String node : nodes) {
+            Boolean value = restrictedValue(rules, node, rank.weight());
+            if (value != null && !rank.permissions().containsKey(node) && !rank.permissions().containsKey(node.toLowerCase(java.util.Locale.ROOT))) {
+                attachment.setPermission(node, value);
+            }
+        }
+    }
+
     // ---- Permissions ------------------------------------------------------------------
 
     /** Early priority, so other plugins' join handlers already see the permissions. */
@@ -331,6 +418,7 @@ public final class RankModule extends Module implements Listener {
         PermissionAttachment attachment = player.addAttachment(plugin);
         attachment.setPermission(rank.groupPermission(), true);
         rank.permissions().forEach(attachment::setPermission);
+        applyRestricted(attachment, rank);
         for (String id : tagsOf(player.getUniqueId())) {
             RankTag t = tags.get(id);
             attachment.setPermission(t.permission(), true);

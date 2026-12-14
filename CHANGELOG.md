@@ -11,6 +11,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - The "a game is live" message on joining has a clickable **[Join Here]**
 - Multiverse-Core support: `/minigames world create` also registers the world with Multiverse (so `/mv tp` and `/mv list` know it), arena worlds from before Multiverse are registered at the next start, and PHUWMC starts after Multiverse so its worlds are loaded first
 - `PHUWMC:void` can be used as a world generator name (Multiverse `-g PHUWMC:void`, bukkit.yml)
+- Multiverse and PlotSquared permissions are Admin only: every `multiverse.` and `plots.` permission is given to Admins and denied to everyone below (`restricted-permissions` in ranks.yml)
 
 ### Changed
 - With Multiverse installed, players keep the game mode a minigame gives them in arena worlds (Multiverse would reset it)

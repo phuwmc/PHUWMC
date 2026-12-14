@@ -40,6 +40,22 @@ default-rank: guest
 # A player with a higher rank keeps theirs. Empty or none = /op leaves ranks alone.
 op-rank: admin
 
+# Other plugins' permissions that only some ranks may have. Under a rank's name, the beginnings of
+# permission names: every permission starting with one of them is given to that rank and the ranks
+# above it, and DENIED to everyone below, whatever the plugin itself would give by default.
+# A line starting with - is left alone (not given, not denied). A rank's own "permissions" list
+# wins, so a single node can still be handed to a lower rank there.
+#   multiverse.          Multiverse-Core, -Portals, -Inventories... (/mv ...)
+#   -multiverse.access.  left alone: which worlds players may enter (Multiverse's enforce-access)
+#   plots.               PlotSquared (/plot ...)
+# Remove a line to give that plugin's permissions back to the plugin's own defaults
+# (restricted-permissions: {} for none at all).
+restricted-permissions:
+  admin:
+    - "multiverse."
+    - "-multiverse.access."
+    - "plots."
+
 ranks:
   admin:
     display-name: "Admin"
