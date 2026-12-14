@@ -3,6 +3,17 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.4.0 (15 Dec 2026)
+
+### Added
+- Posed podium figures: with BetterModel installed, the 1st, 2nd and 3rd place figures wear the players' skins and hold a pose: standing, arms crossed, hands on hips, waving, thinking, pointing, salute, sword salute, sword on shoulder, cheering, dab, flexing or bowing. Without BetterModel they stay plain figures
+- Each place picks at random from its own list (`results.poses` in `minigames.yml`; `none` = a plain figure), and no two figures on a podium ever hold the same pose
+- `/minigames previewpodium <game>` (admins): three figures in your skin stand on that game's pedestals, as after a match, to try the poses
+
+### Changed
+- The animated lobby NPCs are removed: no idle animations, no greetings, no `/npcanim` and no `npc-animations.yml` (that file can be deleted). FancyNpcs NPCs show as FancyNpcs draws them. A `phuwmc_animation` action left on an NPC does nothing and can be removed with `/npc action`
+- PHUWMC's model in `plugins/BetterModel/players/` is now `phuwmc_podium.bbmodel`; the old `phuwmc_npc.bbmodel` is deleted by itself
+
 ## 2.3.0 (15 Dec 2026)
 
 ### Added

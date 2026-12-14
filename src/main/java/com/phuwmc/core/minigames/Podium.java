@@ -29,9 +29,11 @@ import java.util.UUID;
  * The results area of a game: after a match, the players still in it are taken there and the
  * first three are stood on its pedestals as figures wearing their skins (1st, 2nd, 3rd).
  * <p>
- * The figures are Minecraft's own mannequins, so nothing else needs installing. They can't be
- * hurt, moved or used, are never saved with the world, and are taken away after the configured
- * time or when the next match of that game shows its own.
+ * With BetterModel installed, each figure is a player model wearing the player's skin and holding a
+ * pose (results.poses in minigames.yml; no two figures share one). Without it, or for a place set to
+ * "none", the figures are Minecraft's own mannequins. They can't be hurt, moved or used, are never
+ * saved with the world, and are taken away after the configured time or when the next match of that
+ * game shows its own.
  */
 final class Podium implements Listener {
 
@@ -45,9 +47,50 @@ final class Podium implements Listener {
      * @param descriptions the small line under each name
      * @param returnSeconds after this long the players who were brought here go on to the hub (0 = they stay)
      * @param winEffects  the winners' win effects (cosmetics) play again once they stand in the results area
+     * @param poses       the poses each place may take (first, second, third), one picked at random; "none" = a plain figure
      */
     record Settings(boolean enabled, int staySeconds, List<String> names, List<String> descriptions, int returnSeconds,
-                    boolean winEffects) {
+                    boolean winEffects, List<List<String>> poses) {
+    }
+
+    /** What "none" means in results.poses: a plain mannequin, no pose. */
+    static final String NO_POSE = "none";
+
+    /**
+     * The pose for each of the first {@code count} places: one of that place's poses at random, never one
+     * an earlier place already has. When all of a place's poses are taken (or it lists none it knows), any
+     * pose nobody has yet is used. null = a plain figure ("none", or every pose is taken).
+     */
+    static List<String> choosePoses(List<List<String>> wanted, List<String> known, int count, java.util.Random random) {
+        List<String> out = new ArrayList<>();
+        java.util.Set<String> used = new java.util.HashSet<>();
+        for (int i = 0; i < count; i++) {
+            List<String> mine = i < wanted.size() ? wanted.get(i) : List.of();
+            if (!mine.isEmpty() && mine.stream().allMatch(NO_POSE::equalsIgnoreCase)) {
+                out.add(null);
+                continue;
+            }
+            List<String> options = new ArrayList<>();
+            for (String pose : mine) {
+                String p = pose.toLowerCase(Locale.ROOT);
+                if (known.contains(p) && !used.contains(p) && !options.contains(p)) {
+                    options.add(p);
+                }
+            }
+            if (options.isEmpty()) {
+                for (String p : known) {
+                    if (!used.contains(p)) {
+                        options.add(p);
+                    }
+                }
+            }
+            String pick = options.isEmpty() ? null : options.get(random.nextInt(options.size()));
+            if (pick != null) {
+                used.add(pick);
+            }
+            out.add(pick);
+        }
+        return out;
     }
 
     /** How long after the players arrive the winners' effects play, in ticks: time for the place to load on their screen. */
@@ -124,10 +167,46 @@ final class Podium implements Listener {
     private final Map<String, BukkitTask> removals = new HashMap<>();
     /** game -> the chunks its figures stand in, held loaded while they stand. */
     private final Map<String, List<org.bukkit.Chunk>> held = new HashMap<>();
+    /** game -> its posed figures (BetterModel), by handle. */
+    private final Map<String, List<UUID>> posed = new HashMap<>();
+    /** Posed figures, or null without BetterModel. */
+    private PodiumModels models;
+    /** The poses the model has (empty without BetterModel). */
+    private List<String> poses = List.of();
+    private BukkitTask viewerTask;
+    private final java.util.Random random = new java.util.Random();
 
     Podium(PHUWMCCore plugin, MinigamesModule m) {
         this.plugin = plugin;
         this.m = m;
+        if (!plugin.getServer().getPluginManager().isPluginEnabled("BetterModel")) {
+            return;
+        }
+        try {
+            poses = List.copyOf(PodiumModelFile.poses(plugin.getResource(PodiumModelFile.INFO_RESOURCE)));
+            PodiumModelFile.install(plugin);
+            models = new PodiumModels(plugin);
+            // BetterModel loads its models a moment after the server starts.
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                try {
+                    if (models != null) {
+                        models.checkLoaded();
+                    }
+                } catch (RuntimeException | LinkageError e) {
+                    plugin.getLogger().warning("[Podium] Could not use BetterModel (" + e + "); the podium shows plain figures.");
+                    models = null;
+                }
+            }, 100);
+        } catch (java.io.IOException | RuntimeException | LinkageError e) {
+            plugin.getLogger().warning("[Podium] Posed figures are off (" + e.getMessage() + "); the podium shows plain figures.");
+            models = null;
+            poses = List.of();
+        }
+    }
+
+    /** The poses podium figures can take (empty without BetterModel), for checking minigames.yml. */
+    List<String> poses() {
+        return poses;
     }
 
     /** The first three of a finished match: the winner, then whoever lasted longest. */
@@ -170,6 +249,9 @@ final class Podium implements Listener {
         }
         clear(game);
         List<UUID> spawned = new ArrayList<>();
+        List<UUID> models = new ArrayList<>();
+        List<String> chosen = this.models == null ? List.of() : choosePoses(s.poses(), poses, Math.min(3, top.size()), random);
+        lastShown = new ArrayList<>();
         for (int place = 1; place <= 3 && place <= top.size(); place++) {
             Pos pedestal = m.podiumPlace(game, place);
             Location at = pedestal == null ? null : pedestal.location();
@@ -189,6 +271,11 @@ final class Podium implements Listener {
                 chunk.addPluginChunkTicket(plugin);
                 held.computeIfAbsent(game, k -> new ArrayList<>()).add(chunk);
                 removeLeftovers(at);
+                UUID model = posed(at, profile, index < chosen.size() ? chosen.get(index) : null);
+                lastShown.add(model != null ? chosen.get(index) : NO_POSE);
+                if (model != null) {
+                    models.add(model);
+                } else {
                 Mannequin figure = at.getWorld().spawn(at, Mannequin.class, e -> {
                     e.addScoreboardTag(TAG);
                     e.setPersistent(false);
@@ -207,6 +294,7 @@ final class Podium implements Listener {
                     e.setCustomNameVisible(false);
                 });
                 spawned.add(figure.getUniqueId());
+                }
                 net.kyori.adventure.text.Component label = Text.parse(line(s.names(), index, "<white><player>"), Placeholder.unparsed("player", name));
                 String description = line(s.descriptions(), index, "");
                 if (!description.isBlank()) {
@@ -228,7 +316,10 @@ final class Podium implements Listener {
                         + e.getMessage());
             }
         }
-        if (spawned.isEmpty()) {
+        if (!models.isEmpty()) {
+            posed.put(game, models);
+        }
+        if (spawned.isEmpty() && models.isEmpty()) {
             release(game);
             return;
         }
@@ -241,6 +332,63 @@ final class Podium implements Listener {
         }
     }
 
+    /** The poses of the last figures stood up ("none" = a plain figure), for /minigames previewpodium. */
+    private List<String> lastShown = List.of();
+
+    /**
+     * /minigames previewpodium: stands three figures wearing this skin on a game's pedestals, as after a
+     * match. The poses they took ("none" = a plain figure), or null when the game has no results area.
+     */
+    List<String> preview(String game, PlayerProfile profile) {
+        if (!m.settings().results().enabled() || m.resultsPlace(game) == null) {
+            return null;
+        }
+        List<UUID> top = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        lastShown = List.of();
+        show(game, top, id -> "Preview " + (top.indexOf(id) + 1), id -> profile);
+        return List.copyOf(lastShown);
+    }
+
+    /** A posed figure (BetterModel) on this spot; its handle, or null for a plain one. */
+    private UUID posed(Location at, PlayerProfile profile, String pose) {
+        if (models == null || pose == null) {
+            return null;
+        }
+        try {
+            if (!models.ready()) {
+                return null;
+            }
+            UUID id = models.show(at, profile, pose);
+            if (id != null && viewerTask == null) {
+                viewerTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::viewers, 10, 10);
+            }
+            return id;
+        } catch (RuntimeException | LinkageError e) {
+            plugin.getLogger().warning("[Podium] A posed figure could not be shown (" + e + "); a plain one stands instead.");
+            return null;
+        }
+    }
+
+    private void viewers() {
+        try {
+            if (models != null) {
+                models.viewers();
+            }
+        } catch (RuntimeException | LinkageError e) {
+            plugin.getLogger().warning("[Podium] Could not show the posed figures: " + e);
+        }
+        if (models == null || !models.any()) {
+            stopViewers();
+        }
+    }
+
+    private void stopViewers() {
+        if (viewerTask != null) {
+            viewerTask.cancel();
+            viewerTask = null;
+        }
+    }
+
     private static String line(List<String> lines, int index, String fallback) {
         return index < lines.size() ? lines.get(index) : fallback;
     }
@@ -250,6 +398,16 @@ final class Podium implements Listener {
         BukkitTask task = removals.remove(game);
         if (task != null) {
             task.cancel();
+        }
+        List<UUID> figures = posed.remove(game);
+        if (figures != null && models != null) {
+            for (UUID id : figures) {
+                try {
+                    models.close(id);
+                } catch (RuntimeException | LinkageError ignored) {
+                    // BetterModel is stopping
+                }
+            }
         }
         List<UUID> ids = standing.remove(game);
         if (ids == null) {
@@ -283,9 +441,12 @@ final class Podium implements Listener {
     }
 
     void clearAll() {
-        for (String game : new ArrayList<>(standing.keySet())) {
+        java.util.Set<String> games = new java.util.HashSet<>(standing.keySet());
+        games.addAll(posed.keySet());
+        for (String game : games) {
             clear(game);
         }
+        stopViewers();
     }
 
     /** A figure still standing on this pedestal from before (a crash, a changed setup) goes first. */

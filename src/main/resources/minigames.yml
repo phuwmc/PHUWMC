@@ -129,6 +129,16 @@ results:
     - "<gold>Winner"
     - ""
     - ""
+  # The pose each figure holds, for first, second and third (needs BetterModel; without it the figures
+  # are plain mannequins). One of a place's poses is picked at random each time, and no two figures
+  # ever hold the same pose: if a place's poses are all taken, it gets any pose nobody has.
+  # "none" = a plain mannequin for that place.
+  # Poses: standing, arms-crossed, hands-on-hips, waving, thinking, pointing, salute, sword-salute,
+  #        sword-shoulder, cheering, dab, flex, bowing
+  poses:
+    first: [cheering, dab, flex, sword-salute]
+    second: [hands-on-hips, waving, thinking, sword-shoulder]
+    third: [arms-crossed, salute, pointing, bowing]
 
 # How many blocks are checked per tick when an arena is put back after a match. Higher is
 # faster; lower is lighter on the server. 40000 restores a typical arena in under a second.

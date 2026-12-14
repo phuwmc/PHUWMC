@@ -174,21 +174,6 @@ cosmetics:
   no-coins: "<red>Cosmetics can't be bought right now (coins are off)."
   failed: "<red>Something went wrong buying that. Your coins were not taken."
 
-npcanim:
-  help:
-    - "<brand><bold>NPC animations</bold></brand> <gray>(npc-animations.yml, needs FancyNpcs and BetterModel)"
-    - "<highlight>/npcanim list</highlight> <dark_gray>-</dark_gray> <gray>the animated NPCs and every animation"
-    - "<highlight>/npcanim play <animation> [speed]</highlight> <dark_gray>-</dark_gray> <gray>the nearest animated NPC plays it for you"
-    - "<gray>Change which NPCs are animated in <white>npc-animations.yml</white>, then <highlight>/phuwmc reload npcanimations</highlight>."
-  status: "<gray>NPC animations: <white><status></white><gray>, model in BetterModel: <white><model></white>"
-  npcs: "<gray>Animated NPCs (<white><count></white>): <white><npcs></white>"
-  no-npcs: "<gray>No NPCs are animated yet. List them under <white>npcs:</white> in npc-animations.yml."
-  animations: "<gray>Idle loops: <white><idles></white><newline><gray>Greetings: <white><greetings></white>"
-  unknown: "<red>There is no animation called <white><animation></white>. See <highlight>/npcanim list</highlight>."
-  none-near: "<red>No animated NPC is within 16 blocks of you. <gray>(NPC animations: <white><status></white>)"
-  not-played: "<red>The NPC couldn't play it yet: its model may still be loading. Try again in a few seconds."
-  played: "<gray><primary><npc></primary> is playing <white><animation></white> for you."
-
 hologram:
   help:
     - "<brand><bold>Holograms</bold></brand>"

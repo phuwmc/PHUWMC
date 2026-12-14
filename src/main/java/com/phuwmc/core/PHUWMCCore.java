@@ -63,7 +63,6 @@ public final class PHUWMCCore extends JavaPlugin {
     private final Map<String, Module> modules = new LinkedHashMap<>();
     private ResourcePackModule resourcePack;
     private com.phuwmc.core.logos.LogosModule logos;
-    private com.phuwmc.core.npcanim.NpcAnimationsModule npcAnimations;
     private com.phuwmc.core.cosmetics.CosmeticsModule cosmetics;
     private com.phuwmc.core.weather.WeatherTimeModule weatherTime;
     private com.phuwmc.core.transitions.TransitionsModule transitions;
@@ -110,8 +109,8 @@ public final class PHUWMCCore extends JavaPlugin {
     public void onLoad() {
         // WorldGuard only accepts new flags before it enables, so the AFK Pool flag is registered here.
         com.phuwmc.core.integrations.WorldGuardBridge.registerPoolFlag(this);
-        // BetterModel loads its models when it starts, so the NPC model has to be in its folder before that.
-        com.phuwmc.core.npcanim.NpcAnimationsModule.installModel(this);
+        // BetterModel loads its models when it starts, so the posed podium figure has to be in its folder before that.
+        com.phuwmc.core.minigames.PodiumModelFile.install(this);
     }
 
     /** Other PHUWMC jars found in plugins/ next to the one that is running (file names); empty when there is only one. */
@@ -226,7 +225,6 @@ public final class PHUWMCCore extends JavaPlugin {
         menus = add(new com.phuwmc.core.menus.MenusModule(this));
         add(new com.phuwmc.core.launchpads.LaunchPadsModule(this));
         logos = add(new com.phuwmc.core.logos.LogosModule(this));
-        npcAnimations = add(new com.phuwmc.core.npcanim.NpcAnimationsModule(this));
         cosmetics = add(new com.phuwmc.core.cosmetics.CosmeticsModule(this));
         weatherTime = add(new com.phuwmc.core.weather.WeatherTimeModule(this));
         add(new com.phuwmc.core.arrows.ArrowsModule(this));
@@ -313,7 +311,6 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new MotdCommand(this, motd));
         commands.add(new HologramCommand(this, holograms));
         commands.add(new com.phuwmc.core.logos.LogoCommand(this, logos));
-        commands.add(new com.phuwmc.core.npcanim.NpcAnimCommand(this, npcAnimations));
         commands.add(new com.phuwmc.core.cosmetics.CosmeticsCommand(this, cosmetics));
         commands.addAll(com.phuwmc.core.weather.WeatherTimeCommands.all(this, weatherTime));
         commands.addAll(SpawnCommands.all(this, spawn));

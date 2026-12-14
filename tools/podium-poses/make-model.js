@@ -1,37 +1,31 @@
-// Builds the lobby NPC model for BetterModel from the approved mockup's animations.
+// Builds the podium figure model for BetterModel from the approved pose mockup.
 //
-//   node tools/npc-animations/make-model.js
+//   node tools/podium-poses/make-model.js
 //
-// Reads animations.js (the mockup's keyframes), steve.bbmodel (BetterModel's own player rig, MIT,
+// Reads poses.js (the mockup's poses), steve.bbmodel (BetterModel's own player rig, MIT,
 // see steve.bbmodel.LICENSE.md) and sword.png, and writes:
-//   src/main/resources/npcanimations/phuwmc_npc.bbmodel  - the player model with every animation
-//   src/main/resources/npcanimations/phuwmc_npc.json     - names, lengths and when the particles go off
+//   src/main/resources/podium/phuwmc_podium.bbmodel  - the player model with every pose (each a one-pose loop)
+//   src/main/resources/podium/phuwmc_podium.json     - the poses' names
 //
 // How the mockup maps onto the model:
 // - The mockup's figure faces +Z; BetterModel's (Blockbench 5) faces -Z. Turning a figure half way
 //   round Y turns a rotation (x, y, z) into (-x, y, -z) and a position (x, y, z) into (-x, y, -z).
 //   Both use three.js' "ZYX" Euler order, and Blockbench 5 keyframes are plain three.js angles.
 // - The mockup mirrors z on arms and legs (SIDE_Z), so that is applied first, as it does.
-// - Everything the mockup computes at play time (feet kept on the ground, the body spinning round its
-//   middle, the hand spin, parts flying apart) is worked out here at 20 frames a second and stored as
-//   plain keyframes, using the steve rig's own sizes (15/16 of the mockup's).
-// - "Spin, burst and rebuild" can't break the skin into 30 little blocks in game, so the body vanishes in
-//   a puff of block chips and comes back part by part from the feet up, at the mockup's times.
+// - Feet are kept on the ground (bent knees lower the body), using the steve rig's own sizes (15/16 of the mockup's).
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { A, BONES } = require('./animations.js');
+const { A, BONES } = require('./poses.js');
 
 const HERE = __dirname;
-const OUT = path.join(HERE, '..', '..', 'src', 'main', 'resources', 'npcanimations');
+const OUT = path.join(HERE, '..', '..', 'src', 'main', 'resources', 'podium');
 const D = Math.PI / 180;
 const S = 0.9375; // steve.bbmodel is 15/16 of the mockup's size
 const FPS = 20;
 
-// The mockup's names for the animations, as the model calls them (idle is "guard" in game).
-const NAME = { idle: 'guard' };
-const modelName = (k) => NAME[k] || k;
+const modelName = (k) => k;
 
 const MAP = {
   torso: 'phip_hip', head: 'h_ph_head', rArm: 'pra_right_arm', rFore: 'prfa_right_forearm', lArm: 'pla_left_arm',
@@ -47,12 +41,7 @@ const BURST = {
   rLeg: { d: [-6, -6, 3], r: [0, 0, -90] }, lLeg: { d: [6, -6, -3], r: [0, 0, 100] },
   rShin: { d: [-3, -7, -4], r: [-120, 0, 0] }, lShin: { d: [3, -7, 5], r: [130, 0, 0] },
 };
-// From the mockup: when each animation hits the ground [time, "feet" | "hand", strength].
-const HITS = {
-  jump: [[0.98, 'feet', 1.2]], flip: [[1.4, 'feet', 1.2]], celebrate: [[0.72, 'feet', 1], [1.15, 'feet', 0.7]],
-  explode: [[1.98, 'feet', 1.3]], levitate: [[3.66, 'feet', 0.6]], leaves: [[3.82, 'feet', 0.6]], aha: [[0.48, 'feet', 0.5]],
-  scout: [[3.05, 'hand', 1], [4.93, 'feet', 1.2]],
-};
+const HITS = {};
 // Rebuild: vanishes at 0.72 s, then each part pops back from the feet up (mockup: 1.45 s to 2.95 s).
 const REBUILD = { gone: 0.72, parts: [[['prl_right_leg', 'pll_left_leg'], 1.45], [['phip_hip'], 1.95], [['pra_right_arm', 'pla_left_arm'], 2.3], [['h_ph_head'], 2.65]] };
 
@@ -243,14 +232,14 @@ function build(k, groupUuid) {
     if (keyframes.length) animators[groupUuid[bone]] = { name: bone, type: 'bone', rotation_global: false, quaternion_interpolation: false, keyframes };
   }
   return {
-    uuid: uuid('anim/' + name), name, loop: a.loop ? 'loop' : 'once', override: false, length: len, snapping: FPS,
+    uuid: uuid('pose/' + name), name, loop: a.loop ? 'loop' : 'once', override: false, length: len, snapping: FPS,
     selected: false, saved: true, path: '', anim_time_update: '', blend_weight: '', start_delay: '', loop_delay: '', animators,
   };
 }
 
 /** What the plugin needs to know about an animation: its length, and the particles it plays (only for the looker). */
 function meta(k) {
-  const a = A[k], m = { label: a.name, kind: a.kind === 'idle' ? 'idle' : 'greeting', length: a.len, loop: !!a.loop };
+  const a = A[k], m = { label: a.name, kind: a.kind, length: a.len, loop: !!a.loop };
   const b = (p) => [r4(p[0] / 16), r4(p[1] / 16), r4(-p[2] / 16)]; // model pixels -> blocks: right, up, forward
   if (HITS[k]) {
     m.hits = HITS[k].map(([t, where, power]) => {
@@ -274,9 +263,9 @@ function main() {
 // ---- The model file ----
 const steve = JSON.parse(fs.readFileSync(path.join(HERE, 'steve.bbmodel'), 'utf8'));
 const model = JSON.parse(JSON.stringify(steve));
-model.name = 'phuwmc_npc';
+model.name = 'phuwmc_podium';
 model.model_identifier = '';
-// No name tag bone: the FancyNpcs NPC already shows its name.
+// No name tag bone: the podium shows the name in a text display above the figure.
 const tagGroup = model.groups.find((g) => g.name === 'tag_name');
 const dropEls = new Set();
 const stripTag = (list) => list.filter((c) => {
@@ -323,13 +312,13 @@ const groupUuid = {};
 for (const g of model.groups) groupUuid[g.name] = g.uuid;
 model.animations = Object.keys(A).map((k) => build(k, groupUuid));
 
-const info = { model: 'phuwmc_npc', fps: FPS, animations: {} };
-for (const k of Object.keys(A)) info.animations[modelName(k)] = meta(k);
+const info = { model: 'phuwmc_podium', fps: FPS, poses: {} };
+for (const k of Object.keys(A)) info.poses[modelName(k)] = meta(k);
 
 fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(path.join(OUT, 'phuwmc_npc.bbmodel'), JSON.stringify(model));
-fs.writeFileSync(path.join(OUT, 'phuwmc_npc.json'), JSON.stringify(info, null, 2) + '\n');
-const size = fs.statSync(path.join(OUT, 'phuwmc_npc.bbmodel')).size;
-console.log(`phuwmc_npc.bbmodel: ${model.animations.length} animations, ${(size / 1024).toFixed(0)} KB`);
-for (const [n, m] of Object.entries(info.animations)) console.log(`  ${n.padEnd(10)} ${m.kind.padEnd(8)} ${m.length}s${m.hits ? '  hits ' + m.hits.length : ''}`);
+fs.writeFileSync(path.join(OUT, 'phuwmc_podium.bbmodel'), JSON.stringify(model));
+fs.writeFileSync(path.join(OUT, 'phuwmc_podium.json'), JSON.stringify(info, null, 2) + '\n');
+const size = fs.statSync(path.join(OUT, 'phuwmc_podium.bbmodel')).size;
+console.log(`phuwmc_podium.bbmodel: ${model.animations.length} poses, ${(size / 1024).toFixed(0)} KB`);
+for (const [n, m] of Object.entries(info.poses)) console.log(`  ${n.padEnd(16)} ${m.label}`);
 }

@@ -1,0 +1,86 @@
+{
+  "model": "phuwmc_podium",
+  "fps": 20,
+  "poses": {
+    "standing": {
+      "label": "Standing",
+      "kind": "pose",
+      "length": 1,
+      "loop": true
+    },
+    "arms-crossed": {
+      "label": "Arms crossed",
+      "kind": "pose",
+      "length": 1,
+      "loop": true
+    },
+    "hands-on-hips": {
+      "label": "Hands on hips",
+      "kind": "pose",
+      "length": 1,
+      "loop": true
+    },
+    "waving": {
+      "label": "Waving",
+      "kind": "pose",
+      "length": 1,
+      "loop": true
+    },
+    "thinking": {
+      "label": "Thinking",
+      "kind": "pose",
+      "length": 1,
+      "loop": true
+    },
+    "pointing": {
+      "label": "Pointing",
+      "kind": "pose",
+      "length": 1,
+      "loop": true
+    },
+    "salute": {
+      "label": "Salute",
+      "kind": "pose",
+      "length": 1,
+      "loop": true
+    },
+    "sword-salute": {
+      "label": "Sword salute",
+      "kind": "pose",
+      "length": 1,
+      "loop": true,
+      "prop": "sword"
+    },
+    "sword-shoulder": {
+      "label": "Sword on shoulder",
+      "kind": "pose",
+      "length": 1,
+      "loop": true,
+      "prop": "sword"
+    },
+    "cheering": {
+      "label": "Cheering",
+      "kind": "pose",
+      "length": 1,
+      "loop": true
+    },
+    "dab": {
+      "label": "Dab",
+      "kind": "pose",
+      "length": 1,
+      "loop": true
+    },
+    "flex": {
+      "label": "Flexing",
+      "kind": "pose",
+      "length": 1,
+      "loop": true
+    },
+    "bowing": {
+      "label": "Bowing",
+      "kind": "pose",
+      "length": 1,
+      "loop": true
+    }
+  }
+}

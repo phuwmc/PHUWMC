@@ -38,7 +38,6 @@ permissions:
       phuwmc.motd.admin: true
       phuwmc.hologram.admin: true
       phuwmc.logo.admin: true
-      phuwmc.npcanim.admin: true
       phuwmc.weathertime.admin: true
       phuwmc.spawn.others: true
       phuwmc.spawn.set: true
@@ -133,9 +132,6 @@ permissions:
     default: op
   phuwmc.weathertime.admin:
     description: /setweather and /settime
-    default: op
-  phuwmc.npcanim.admin:
-    description: /npcanim (list the animated NPCs, preview animations)
     default: op
 
   phuwmc.spawn:

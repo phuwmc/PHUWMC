@@ -2301,41 +2301,26 @@ like fireworks above it. `style` (`spiral`, `fireworks`, `both`), `particle`, `b
   change shows after the next restart. `enabled: false` removes it (after a restart).
 - `/hideplayers` is fully gone: its permission is taken off the ranks in `ranks.yml` once.
 
-## 57. Animated lobby NPCs (`npc-animations.yml`, `/npcanim`)
+## 57. Posed podium figures (`minigames.yml` → `results.poses`)
 
-Needs **FancyNpcs** and **BetterModel**. Each NPC listed under `npcs:` (or with a
-`phuwmc_animation` action) is shown as a player model that bends at the waist, elbows and knees,
-wearing the NPC's own skin. It loops an idle animation for everyone, and plays a greeting when a
-player's crosshair rests on it from close by. The FancyNpcs NPC stays in place, invisible, so clicks
-and actions work as before.
+With **BetterModel** installed, the three figures on a results podium are player models wearing the
+players' skins, each holding a still pose from the approved mockup. Without BetterModel they are plain
+mannequins, as before. (The animated lobby NPCs of 1.x-2.3 are gone: FancyNpcs NPCs look as
+FancyNpcs shows them.)
 
-- **Who sees a greeting** (`greetings-for`): `looker` (only the player who looked, with its
-  particles), `everyone` (all players near the NPC; one greeting finishes before the next starts) or
-  `auto`, the default: `looker` on BetterModel 3.9 or newer and `everyone` on older versions. On
-  BetterModel 3.8 a greeting shown to one player is jerky (measured on a test server: body parts
-  stand still 20 to 40% of the time between updates), and shown to everyone it is smooth.
-
-- **Animations** (from the approved mockup): idle loops `guard` and `think`; greetings `scout`,
-  `salute`, `aha`, `explode`, `rebuild`, `levitate`, `leaves`, `wave`, `nod`, `point`,
-  `celebrate`, `jump` and `flip`. Preview any of them with `/npcanim play <animation>` next to an
-  animated NPC; `/npcanim list` shows what is animated.
-- **Per NPC:** `idle` (or none), `greeting` (one, a list picked at random, `random` or none) and `speed`.
-- **When it plays:** `reach` (3 blocks), `look-time` (0.25 s), `cooldown` (10 s), `cooldown-per`
-  (`npc` or `player`) and `look-away` (look away before the same NPC greets again).
-- **Speeds:** a `phuwmc_animation` action's speed wins, then the NPC's, then the animation's
-  (`animations.<name>.speed`), then `speed`.
-- **FancyNpcs actions:** `/npc action <npc> custom add phuwmc_animation <animation> [speed]` runs when a
-  player looks at the NPC; the same action works on clicks.
-- **Particles** (each can be turned off under `effects`): chips in the colours of the block
-  underneath where feet or a hand land, the sword swoosh, levitation sparkles, whirling leaves, and
-  the rebuild puff.
-- The model is `plugins/BetterModel/players/phuwmc_npc.bbmodel`, written by PHUWMC when the server
-  starts. If BetterModel hasn't loaded it yet, PHUWMC asks it to reload once.
-- Not in game: animated NPCs' name tags are hidden with the NPC (use a hologram or logo above them),
-  and an NPC set to mirror the viewer's skin shows its stored skin. The model is as big as the NPC
-  (`/npc scale`).
-- The model and its keyframes are made by `tools/npc-animations/make-model.js` from the mockup's
-  poses (`animations.js`) and BetterModel's player rig (`steve.bbmodel`, MIT).
+- **Poses:** `standing`, `arms-crossed`, `hands-on-hips`, `waving`, `thinking`, `pointing`, `salute`,
+  `sword-salute`, `sword-shoulder`, `cheering`, `dab`, `flex`, `bowing`.
+- **Per place** (`results.poses.first`, `second`, `third`): a list; one is picked at random each time.
+  `none` = a plain mannequin for that place.
+- **Never the same pose twice:** no two figures on a podium hold the same pose. If all of a place's
+  poses are taken, it gets any pose nobody has.
+- **Try it:** `/minigames previewpodium <game>` (admins) stands three figures in your skin on that
+  game's pedestals (`party` = Party Games), and says which poses they took.
+- The model is `plugins/BetterModel/players/phuwmc_podium.bbmodel`, written by PHUWMC when the server
+  starts (the old `phuwmc_npc.bbmodel` is removed). If BetterModel hasn't loaded it yet, PHUWMC asks it
+  to reload once. BetterModel needs `module.player-animation: true` (its default).
+- The model is made by `tools/podium-poses/make-model.js` from the mockup's poses (`poses.js`) and
+  BetterModel's player rig (`steve.bbmodel`, MIT).
 
 ## 58. Cosmetics (`cosmetics.yml`, `/cosmetics`)
 

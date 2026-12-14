@@ -153,7 +153,9 @@ public final class MinigamesModule extends Module implements Listener {
                     List.of(c.string("lobby.scoreboard.title")), List.copyOf(c.lines("lobby.scoreboard.lines")),
                     new Podium.Settings(c.bool("results.enabled"), c.integer("results.stay-seconds", 0, 86_400),
                             List.copyOf(c.lines("results.names")), List.copyOf(c.lines("results.descriptions")),
-                            c.integer("results.return-seconds", 0, 3600), c.bool("results.win-effects")),
+                            c.integer("results.return-seconds", 0, 3600), c.bool("results.win-effects"),
+                            List.of(List.copyOf(c.lines("results.poses.first")), List.copyOf(c.lines("results.poses.second")),
+                                    List.copyOf(c.lines("results.poses.third")))),
                     c.integer("max-arena-blocks", 100_000, com.phuwmc.core.minigames.framework.ArenaSnapshot.MAX_BLOCKS),
                     c.bool("team-balance.keep-parties-together"), c.integer("team-balance.max-size-difference", 0, 16),
                     c.bool("join-notice.enabled"), c.integer("join-notice.delay-seconds", 0, 120),
@@ -1320,14 +1322,14 @@ public final class MinigamesModule extends Module implements Listener {
                 case "top" -> top(sender, args);
                 case "sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpoint", "setpillar", "setcage",
                      "delpoint", "validate", "enable", "disable", "info", "world", "reload", "session", "save", "reset", "stop",
-                     "forcestart", "debug" -> {
+                     "forcestart", "debug", "previewpodium" -> {
                     if (require(sender, ADMIN)) {
                         admin(sender, sub, args);
                     }
                 }
                 default -> say(sender, "info", "Usage: <white>/minigames [quickjoin <game> | queue <game> <arena> | top [wins|kills|played|winrate] [game]]</white>. To join a game: <white>/join <game></white>"
                         + (sender.hasPermission(MOD) ? " <white>| status</white>" : "")
-                        + (sender.hasPermission(ADMIN) ? " <white>| arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting <game> | setresults <game> | setpodium <game> <1|2|3> | delresults <game> | createarena <game> <name> | deletearena <arena>"
+                        + (sender.hasPermission(ADMIN) ? " <white>| arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting <game> | setresults <game> | setpodium <game> <1|2|3> | previewpodium <game> | delresults <game> | createarena <game> <name> | deletearena <arena>"
                         + " | setarena <arena> <1|2> | setpillar <arena> <n> | setcage <arena> <n> | setpoint <arena> <group> <n>"
                         + " | delpoint <arena> <group> <n> | validate <arena> | info <arena> | enable <arena> | disable <arena>"
                         + " | world <create|remove|tp|list> [name] | reload</white>" : ""));
@@ -1471,6 +1473,25 @@ public final class MinigamesModule extends Module implements Listener {
                         say(sender, "success", "After a match of <white>" + game + "</white>, the players still in it arrive here. Now stand on each"
                                 + " pedestal, facing the way the figure should face, and run <white>/minigames setpodium " + game
                                 + " 1</white> (first, the middle), <white>2</white> (second, the left) and <white>3</white> (third, the right).");
+                    }
+                }
+                case "previewpodium" -> {
+                    if (args.length < 2) {
+                        say(sender, "error", "Usage: <white>/minigames previewpodium <game></white>: three figures in your skin stand on the game's"
+                                + " pedestals, posed as after a match (party = Party Games).");
+                        return;
+                    }
+                    String game = args[1].toLowerCase(Locale.ROOT);
+                    List<String> took = m.podium.preview(game, sender instanceof Player pl ? pl.getPlayerProfile() : null);
+                    if (took == null) {
+                        say(sender, "error", "<white>" + game + "</white> has no results area. Set it with <white>/minigames setresults " + game
+                                + "</white> and its pedestals with <white>/minigames setpodium " + game + " <1|2|3></white>.");
+                    } else if (took.isEmpty()) {
+                        say(sender, "error", "No figure could stand: set the pedestals with <white>/minigames setpodium " + game + " <1|2|3></white>.");
+                    } else {
+                        say(sender, "success", "Podium preview of <white>" + game + "</white>: " + String.join(", ", took)
+                                + (m.podium.poses().isEmpty() ? " <gray>(plain figures: posed ones need BetterModel)" : "")
+                                + ". They go after " + m.settings().results().staySeconds() + " seconds or at the next match.");
                     }
                 }
                 case "setpodium" -> {
@@ -1906,7 +1927,7 @@ public final class MinigamesModule extends Module implements Listener {
                     out.add("status");
                 }
                 if (admin) {
-                    out.addAll(List.of("sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpillar", "setcage",
+                    out.addAll(List.of("sethub", "setwaiting", "setresults", "setpodium", "previewpodium", "delresults", "createarena", "deletearena", "setarena", "setpillar", "setcage",
                             "setpoint", "delpoint", "validate", "info", "enable", "disable", "world", "reload", "save", "reset",
                             "stop", "forcestart", "debug"));
                 }
@@ -1930,7 +1951,7 @@ public final class MinigamesModule extends Module implements Listener {
             String sub = args[0].toLowerCase(Locale.ROOT);
             if (args.length == 2) {
                 switch (sub) {
-                    case "setwaiting", "setresults", "setpodium", "delresults", "createarena", "forcestart" -> {
+                    case "setwaiting", "setresults", "setpodium", "previewpodium", "delresults", "createarena", "forcestart" -> {
                         List<String> ids = new ArrayList<>();
                         for (GameType g : m.registry.all()) {
                             ids.add(g.id());
