@@ -3,6 +3,16 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.3.0 (15 Dec 2026)
+
+### Added
+- `/phuwmc resetdata`: wipes what players have earned, for every player, for a fresh start. `all` = coins (balances back to 0), levels and XP (back to level 1, level rewards can be earned again), cosmetics bought, Turf Wars kits bought, and minigame/Party Games statistics (wins, kills, stars, leaderboards). `playtime` and `afk` (AFK Pool scores) can be named too. Ranks, punishments, homes, teams, votes and verification are never touched
+- How it works: `/phuwmc resetdata all` shows what would go and how many players have some; the same command with `confirm` within a minute sets it up. It is done at the next server start (before anything loads the data), after a copy of the database is saved to `data/backups/`. `/phuwmc resetdata cancel` calls it off until then
+- Only ops have it (`phuwmc.resetdata`; not part of `phuwmc.admin`)
+
+### Fixed
+- The seven new games: players can no longer drop items or open chests during a match (the Detective could throw the bow away for good, Block Party's block and the Hiders' blocks could be dropped)
+
 ## 2.2.0 (15 Dec 2026)
 
 Seven new games for Party Games, all for 2 to 16 players. Each needs an arena before a session plays it: its file says how to make one, and `/game status` shows which games are ready.

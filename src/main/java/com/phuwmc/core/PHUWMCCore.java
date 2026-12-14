@@ -178,6 +178,8 @@ public final class PHUWMCCore extends JavaPlugin {
         if (database.open()) {
             getLogger().info("Storage: data/phuwmc.db ready (SQLite, schema " + database.schemaVersion() + ").");
         }
+        // A reset of player data set up with /phuwmc resetdata: done now, before any module reads the data.
+        com.phuwmc.core.core.DataReset.applyPending(getLogger(), database, getDataFolder().toPath().resolve("data"));
         // Keeps every inventory menu (/moderation, editors) safe from item taking.
         getServer().getPluginManager().registerEvents(new com.phuwmc.core.core.gui.MenuListener(this), this);
         PlayerDirectory directory = new PlayerDirectory(this);

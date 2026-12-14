@@ -382,6 +382,9 @@ permissions:
   phuwmc.reward:
     description: /phuwmc reward - pay coins and XP (for other plugins' reward commands, e.g. CustomVoting)
     default: op
+  phuwmc.resetdata:
+    description: /phuwmc resetdata - wipe coins, levels, cosmetics, kits and stats for every player (at the next start). Not part of phuwmc.admin
+    default: op
   phuwmc.challenge:
     description: /phuwmc challenge - see the open question
     default: true

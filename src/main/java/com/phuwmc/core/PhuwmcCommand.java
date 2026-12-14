@@ -19,6 +19,14 @@ final class PhuwmcCommand extends CoreCommand {
     static final String INFO = "phuwmc.info";
     /** /phuwmc reward: pays coins and XP, for other plugins' reward commands (e.g. CustomVoting). */
     static final String REWARD = "phuwmc.reward";
+    /** /phuwmc resetdata: wipes coins, levels, cosmetics... for every player at the next start. */
+    static final String RESET = "phuwmc.resetdata";
+
+    /** A reset that was shown and waits for "confirm": who asked (their name), what, and until when. */
+    private record Asked(String parts, long until) {
+    }
+
+    private final Map<String, Asked> asked = new java.util.concurrent.ConcurrentHashMap<>();
 
     PhuwmcCommand(PHUWMCCore plugin) {
         super(plugin, "phuwmc", "PHUWMC Core: the admin menu, reload and staff tools", List.of(), null, null);
@@ -44,6 +52,7 @@ final class PhuwmcCommand extends CoreCommand {
             case "parse" -> parse(sender, args);
             case "integrations" -> integrations(sender, args);
             case "reward" -> reward(sender, args);
+            case "resetdata" -> resetData(sender, args);
             default -> messages().sendList(sender, "phuwmc.help");
         }
     }
@@ -113,6 +122,90 @@ final class PhuwmcCommand extends CoreCommand {
                     if (receiver != sender) {
                         messages().send(sender, receiver != null ? "rewards.given" : "rewards.given-offline", tags);
                     }
+                }));
+    }
+
+    /**
+     * /phuwmc resetdata [all | part...] [confirm] | cancel: wipes what every player has earned, at the
+     * next server start (see {@link com.phuwmc.core.core.DataReset}). Naming the parts shows what would
+     * go; the same command with "confirm" within a minute sets it up.
+     */
+    private void resetData(CommandSender sender, String[] args) {
+        if (!require(sender, RESET)) {
+            return;
+        }
+        java.nio.file.Path dataDir = plugin.getDataFolder().toPath().resolve("data");
+        List<String> words = new ArrayList<>(java.util.Arrays.asList(args).subList(1, args.length));
+        if (words.size() == 1 && words.get(0).equalsIgnoreCase("cancel")) {
+            asked.remove(sender.getName());
+            try {
+                boolean was = com.phuwmc.core.core.DataReset.cancel(dataDir);
+                sender.sendMessage(Text.parse(was ? "<green>The waiting reset is called off: nothing will be wiped."
+                        : "<gray>No reset was waiting."));
+            } catch (java.io.IOException e) {
+                sender.sendMessage(Text.parse("<red>Could not delete data/reset-pending.txt: " + Text.escape(e.getMessage())
+                        + ". Delete it by hand before the next start."));
+            }
+            return;
+        }
+        boolean confirm = !words.isEmpty() && words.get(words.size() - 1).equalsIgnoreCase("confirm");
+        if (confirm) {
+            words.remove(words.size() - 1);
+        }
+        if (words.isEmpty()) {
+            List<String> pending = com.phuwmc.core.core.DataReset.pending(dataDir);
+            sender.sendMessage(Text.parse("<gold>Reset player data</gold> <gray>(every player, at the next server start; a copy of the database is saved first)"));
+            for (var part : com.phuwmc.core.core.DataReset.PARTS) {
+                boolean inAll = com.phuwmc.core.core.DataReset.ALL.contains(part.id());
+                sender.sendMessage(Text.parse("<white>" + part.id() + "</white><gray>: " + Text.escape(part.description())
+                        + (inAll ? "" : " <dark_gray>(not in all)")));
+            }
+            sender.sendMessage(Text.parse("<gray>Use <white>/phuwmc resetdata all</white> or name the parts, e.g. "
+                    + "<white>/phuwmc resetdata coins levels</white>. Not touched: ranks, punishments, homes, teams, votes, verification."));
+            sender.sendMessage(Text.parse(pending.isEmpty() ? "<gray>No reset is waiting."
+                    : "<yellow>Waiting for the next start: <white>" + String.join(", ", pending)
+                    + "</white>. <white>/phuwmc resetdata cancel</white> calls it off."));
+            return;
+        }
+        List<String> parts = com.phuwmc.core.core.DataReset.parse(words);
+        if (parts == null || parts.isEmpty()) {
+            sender.sendMessage(Text.parse("<red>Unknown part. Use all, or: " + String.join(", ", com.phuwmc.core.core.DataReset.ids()) + "."));
+            return;
+        }
+        String key = String.join(",", parts);
+        String what = String.join(" ", parts);
+        if (confirm) {
+            Asked a = asked.remove(sender.getName());
+            if (a == null || !a.parts().equals(key) || a.until() < System.currentTimeMillis()) {
+                sender.sendMessage(Text.parse("<red>Run <white>/phuwmc resetdata " + what + "</white> first to see what goes, then confirm within a minute."));
+                return;
+            }
+            try {
+                com.phuwmc.core.core.DataReset.schedule(dataDir, parts, sender.getName());
+            } catch (java.io.IOException e) {
+                sender.sendMessage(Text.parse("<red>Could not save the reset: " + Text.escape(e.getMessage())));
+                return;
+            }
+            plugin.getLogger().warning("[Reset] " + sender.getName() + " set up a reset of " + String.join(", ", parts)
+                    + " for every player, at the next server start.");
+            sender.sendMessage(Text.parse("<green>Done. <white>" + String.join(", ", parts) + "</white> will be wiped for every player "
+                    + "when the server next starts</green><gray> (restart it when you're ready). A copy of the database is saved to "
+                    + "data/backups/ first. <white>/phuwmc resetdata cancel</white> calls it off until then."));
+            return;
+        }
+        plugin.settle(sender, plugin.database().query(c -> com.phuwmc.core.core.DataReset.counts(c, parts)))
+                .whenComplete((counts, e) -> plugin.sync(() -> {
+                    if (e != null) {
+                        plugin.getLogger().warning("[Reset] Could not read the database: " + e);
+                        messages().send(sender, "storage-error");
+                        return;
+                    }
+                    sender.sendMessage(Text.parse("<red><bold>This wipes, for every player:</bold>"));
+                    counts.forEach((id, n) -> sender.sendMessage(Text.parse("<white>" + id + "</white><gray>: "
+                            + Text.escape(com.phuwmc.core.core.DataReset.part(id).description()) + " <dark_gray>(" + n + " player(s) have some)")));
+                    sender.sendMessage(Text.parse("<gray>It happens at the next server start, after a copy of the database is saved. "
+                            + "To go ahead, within a minute: <white>/phuwmc resetdata " + what + " confirm"));
+                    asked.put(sender.getName(), new Asked(key, System.currentTimeMillis() + 60_000));
                 }));
     }
 
@@ -264,6 +357,9 @@ final class PhuwmcCommand extends CoreCommand {
             if (sender.hasPermission(REWARD)) {
                 options.add("reward");
             }
+            if (sender.hasPermission(RESET)) {
+                options.add("resetdata");
+            }
             plugin.tools().forEach((name, tool) -> {
                 if (tool.permission() == null || sender.hasPermission(tool.permission())) {
                     options.add(name);
@@ -276,6 +372,14 @@ final class PhuwmcCommand extends CoreCommand {
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("reward") && sender.hasPermission(REWARD)) {
             return plugin.knownNames(sender, true);
+        }
+        if (args.length >= 2 && args[0].equalsIgnoreCase("resetdata") && sender.hasPermission(RESET)) {
+            List<String> out = new ArrayList<>(List.of("all", "confirm"));
+            if (args.length == 2) {
+                out.add("cancel");
+            }
+            out.addAll(com.phuwmc.core.core.DataReset.ids());
+            return out;
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("reload") && sender.hasPermission(RELOAD)) {
             return CoreSettings.MODULE_IDS;

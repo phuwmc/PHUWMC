@@ -63,6 +63,7 @@ phuwmc:
     - "<highlight>/phuwmc info</highlight> <dark_gray>-</dark_gray> <gray>version and module status"
     - "<highlight>/phuwmc reload [module]</highlight> <dark_gray>-</dark_gray> <gray>reload everything, or one module"
     - "<highlight>/phuwmc reward \\<player> \\<coins> \\<xp> [reason]</highlight> <dark_gray>-</dark_gray> <gray>pay coins and XP (for CustomVoting's reward commands)"
+    - "<highlight>/phuwmc resetdata</highlight> <dark_gray>-</dark_gray> <gray>wipe coins, levels, cosmetics, kits and stats for every player (owner only)"
     - "<highlight>/phuwmc level</highlight>, <highlight>/phuwmc challenge</highlight>, <highlight>/phuwmc hud title</highlight> <dark_gray>-</dark_gray> <gray>staff tools"
     - "<highlight>/phuwmc integrations</highlight> <dark_gray>-</dark_gray> <gray>WorldGuard, nightcore, PlaceholderAPI and other plugins PHUWMC works with"
     - "<highlight>/rank</highlight> <dark_gray>-</dark_gray> <gray>ranks"

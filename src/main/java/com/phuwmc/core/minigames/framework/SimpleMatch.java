@@ -76,6 +76,15 @@ public abstract class SimpleMatch extends Match {
         return false;
     }
 
+    /**
+     * Nothing is dropped and no chest is opened: a game's items (the Detective's bow, the round's
+     * block, a Hider's blocks) would otherwise be thrown away or lost.
+     */
+    @Override
+    public boolean allowsItemsOut() {
+        return false;
+    }
+
     @Override
     public String value(String key, Player viewer) {
         return switch (key) {
