@@ -63,6 +63,14 @@ update-interval-ticks: 20
 #          players carrying a passenger.
 mode: ride
 
+# Ride mode only: how long (ticks, 20 = one second) the tag stops riding the player after they
+# run a command, are named in one, or click in a menu. Minecraft refuses a teleport to another
+# world while something rides the player, so without this other plugins' teleports (/mv tp, a plot
+# plugin's /plot home) fail. While let go, the tag follows the player like "follow" mode and can
+# trail slightly. Lower = it snaps back sooner, but a slow teleport (one that loads chunks first)
+# may fail; 20 is about the least that works. 0 = never let go.
+let-go-ticks: 60
+
 # Movement smoothing in ticks (follow mode only). 3 matches how other players' movement is smoothed,
 # so the tag keeps up with the player. 0 = no smoothing (jumpy).
 smoothing-ticks: 3

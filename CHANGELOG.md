@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 1.3.1 (14 Dec 2026)
+
+### Changed
+- How long a rank tag stops riding its player after a command or menu click is now a setting: `let-go-ticks` in nametags.yml (60 = 3 seconds, 0 = never)
+
 ## 1.3.0 (14 Dec 2026)
 
 ### Added

@@ -110,6 +110,7 @@ public final class NametagModule extends Module implements Listener {
     protected ReloadResult onEnable() {
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
+        loadLetGo();
         listen(this);
         repeat(this::tick, 1, 1);
         return loaded.result();
@@ -122,6 +123,7 @@ public final class NametagModule extends Module implements Listener {
             return ReloadResult.FAILED;
         }
         settings = loaded.value();
+        loadLetGo();
         removeAll();
         return loaded.result();
     }
@@ -468,7 +470,14 @@ public final class NametagModule extends Module implements Listener {
 
     /** Players whose tag isn't riding them for a moment, and until which tick. */
     private final Map<UUID, Long> released = new HashMap<>();
-    private static final int RELEASE_TICKS = 60;
+    private void loadLetGo() {
+        ConfigFile.Loaded<Integer> ticksLoaded = file.load(c -> c.integer("let-go-ticks", 0, 600));
+        releaseTicks = ticksLoaded.value() == null ? 60 : ticksLoaded.value();
+        released.clear();
+    }
+
+    /** nametags.yml let-go-ticks: how long the tag stops riding after a command or a menu click (0 = it never lets go). */
+    private volatile int releaseTicks = 60;
 
     private boolean released(Player player) {
         Long until = released.get(player.getUniqueId());
@@ -489,10 +498,10 @@ public final class NametagModule extends Module implements Listener {
      * player runs a command or clicks in a menu, following them like mode: follow, and rides again after.
      */
     public void release(Player player) {
-        if (!settings.ride()) {
+        if (!settings.ride() || releaseTicks <= 0) {
             return;
         }
-        released.put(player.getUniqueId(), ticks + RELEASE_TICKS);
+        released.put(player.getUniqueId(), ticks + releaseTicks);
         Tag tag = tags.get(player.getUniqueId());
         if (tag != null && tag.display != null && tag.display.isValid() && tag.display.getVehicle() == player) {
             player.removePassenger(tag.display);
