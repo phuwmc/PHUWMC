@@ -317,7 +317,10 @@ public final class MurderMatch extends SimpleMatch {
         event.setCancelled(true);
     }
 
-    /** The bow's arrow kills the Murderer in one hit and does nothing to anyone else. */
+    /**
+     * The bow's arrow kills the Murderer in one hit. An arrow that hits an Innocent does nothing to
+     * them; with murder.yml's detective.shooting-an-innocent-kills-you, whoever shot it dies instead.
+     */
     @Override
     public void projectileHit(Player shooter, ProjectileHitEvent event) {
         if (!(event.getEntity() instanceof AbstractArrow arrow)) {
@@ -330,7 +333,16 @@ public final class MurderMatch extends SimpleMatch {
         }
         event.setCancelled(true);
         arrow.remove();
+        if (settings.misfireKills() && event.getHitEntity() instanceof Player victim && victim != shooter
+                && isAlive(victim.getUniqueId()) && isAlive(shooter.getUniqueId()) && state() == MatchState.RUNNING
+                && !shooter.getUniqueId().equals(murderer)) {
+            misfired = shooter.getUniqueId();
+            eliminate(shooter, null, "misfire");
+        }
     }
+
+    /** Whoever just shot an Innocent (and died for it). */
+    private UUID misfired;
 
     @Override
     public void shot(Player p, org.bukkit.event.entity.EntityShootBowEvent event) {
@@ -350,6 +362,9 @@ public final class MurderMatch extends SimpleMatch {
             }
             tell(reason.equals("left") ? "minigames.murder.murderer-left" : "minigames.murder.murderer-killed",
                     Placeholder.unparsed("player", p.getName()), Placeholder.unparsed("killer", killer == null ? "someone" : killer.getName()));
+        } else if (reason.equals("misfire") && id.equals(misfired)) {
+            tell("minigames.murder.misfire", Placeholder.unparsed("player", p.getName()),
+                    Placeholder.unparsed("left", String.valueOf(alive().size())));
         } else {
             tell(reason.equals("left") ? "minigames.round.out-left" : "minigames.murder.killed", Placeholder.unparsed("player", p.getName()),
                     Placeholder.unparsed("left", String.valueOf(alive().size())));

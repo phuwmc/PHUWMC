@@ -365,13 +365,14 @@ async function sniper(s, bots) {
   s.arena = plain(await rcon("minigames arenas"));
 }
 
-// ---- Murder Mystery: three players; the Murderer kills the Detective, an Innocent takes the bow and shoots the Murderer ----
+// ---- Murder Mystery: four players. The Detective shoots an Innocent and dies for it; the other Innocent takes the
+// ---- bow; the Murderer kills the first Innocent; the bow's arrow kills the Murderer ----
 async function murder(s, bots) {
-  const names = ["Mia", "Moe", "Max"];
+  const names = ["Mia", "Moe", "Max", "Mel"];
   await rcon(W + "forceload add 1024 -16 1071 15");
   await sleep(1500);
   await rcon(W + "fill 1030 64 -8 1060 64 8 minecraft:stone");
-  const spawns = [[1035.5, 65.0, 0.5], [1045.5, 65.0, 0.5], [1055.5, 65.0, 0.5]];
+  const spawns = [[1033.5, 65.0, 0.5], [1041.5, 65.0, 0.5], [1049.5, 65.0, 0.5], [1057.5, 65.0, 0.5]];
   arenaFile("Manor", "murder", [1026.0, 58.0, -12.0], [1064.0, 80.0, 12.0], { spawn: spawns, gold: spawns });
   fs.writeFileSync(dir + "murder.yml", "start-countdown-seconds: 3\nmurderer:\n  sword-after-seconds: 2\ndetective:\n  reload-ticks: 0\n"
     + "gold:\n  every-seconds: 1\n  for-a-sword: 2\n");
@@ -380,40 +381,47 @@ async function murder(s, bots) {
   for (const n of names) { mark(n); }
   for (const bot of bots) { bot.chat("/join murder"); await sleep(500); }
   s.go = await waitNew("Mia", /GO! One of you is the Murderer/, 30000);
-  const m = roleOf(names, /You are the Murderer/), d = roleOf(names, /You are the Detective/), i = names.find((n) => n !== m && n !== d);
-  s.roles = { m, d, i, innocentTold: heard(i || "Mia", /You are Innocent/).length };
+  const m = roleOf(names, /You are the Murderer/), d = roleOf(names, /You are the Detective/);
+  const innocents = names.filter((n) => n !== m && n !== d);
+  const [i, j] = innocents;
+  s.roles = { m, d, i, j };
   s.onlyOwn = names.every((n) => heard(n, /You are (the Murderer|the Detective|Innocent)/).length === 1);
-  s.nameHidden = (await rcon("execute as " + (i || "Mia") + " on passengers if entity @s[type=minecraft:text_display]"));
+  s.nameHidden = (await rcon("execute as " + i + " on passengers if entity @s[type=minecraft:text_display]"));
   await sleep(2500);
   s.sword = await rcon("clear " + m + " minecraft:diamond_sword 0");
   s.dbow = await rcon("clear " + d + " minecraft:bow 0");
-  // Gold appears at the spawns; the Innocent standing on one picks it up, and 2 buy the Knockback Sword.
+  // Gold appears at the spawns; an Innocent standing on one picks it up, and 2 buy the Knockback Sword.
   s.knock = await waitNew(i, /You traded 2 gold for a Knockback Sword/, 15000);
   s.murdererGold = await rcon("clear " + m + " minecraft:gold_ingot 0");
-  // Nothing but the Murderer's sword hurts: the Innocent punches the Detective.
-  await rcon("damage " + d + " 6 minecraft:player_attack by " + i);
+  // Nothing but the Murderer's sword hurts: an Innocent punches the Detective.
+  await rcon("damage " + d + " 6 minecraft:player_attack by " + j);
   await sleep(300);
   s.punch = await rcon("data get entity " + d + " Health");
-  // The Murderer holds the sword and kills the Detective: the bow drops.
+  // The Detective shoots an Innocent: the Innocent is unhurt and the Detective dies; the bow drops.
+  await rcon(W + `tp ${d} 1036.5 65 4.5`);
+  await rcon(W + `tp ${j} 1040.5 65 4.5`);
+  await sleep(500);
+  await shoot(d, 1037.5, 66.3, 4.5, 3.0);
+  s.misfire = await waitNew(i, new RegExp(d + " shot an Innocent and died for it"), 5000);
+  s.jHealth = await rcon("data get entity " + j + " Health");
+  s.dropped = await waitNew(i, /The Detective's bow has been dropped/, 3000);
+  // An Innocent walks onto the bow and picks it up.
+  await sleep(1500);
+  await rcon(W + `tp ${i} 1045.5 65 -4.5`);
+  await rcon(W + `tp @e[type=minecraft:item,nbt={Item:{id:"minecraft:bow"}},limit=1] 1045.5 65.2 -4.5`);
+  s.taken = await waitNew(i, /Someone picked up the Detective's bow/, 6000);
+  s.ibow = await rcon("clear " + i + " minecraft:bow 0");
+  // The Murderer holds the sword and kills the other Innocent in one hit; the message doesn't say who did it.
   const mb = bots[names.indexOf(m)];
   mb.setQuickBarSlot(1);
   await sleep(500);
-  await rcon("damage " + d + " 5 minecraft:player_attack by " + m);
-  s.killed = await waitNew(i, new RegExp(d + " was killed\\. \\(2 left\\)"), 4000);
+  await rcon("damage " + j + " 5 minecraft:player_attack by " + m);
+  s.killed = await waitNew(i, new RegExp(j + " was killed\\. \\(2 left\\)"), 4000);
   s.secret = heard(i, new RegExp(m)).filter((x) => /killed/.test(x)).length;
-  s.dropped = await waitNew(i, /The Detective's bow has been dropped/, 3000);
-  // The Innocent walks onto the bow and picks it up.
-  await sleep(1500);
-  const where0 = await where(d);
-  await rcon(W + `tp ${i} 1045.5 65 0.5`);
-  await rcon(W + `tp @e[type=minecraft:item,nbt={Item:{id:"minecraft:bow"}},limit=1] 1045.5 65.2 0.5`);
-  s.taken = await waitNew(i, /Someone picked up the Detective's bow/, 6000);
-  s.ibow = await rcon("clear " + i + " minecraft:bow 0");
-  s.dWhere = where0;
-  // The Innocent's arrow kills the Murderer.
-  await rcon(W + `tp ${m} 1050.5 65 0.5`);
+  // The bow's arrow kills the Murderer.
+  await rcon(W + `tp ${m} 1050.5 65 -4.5`);
   await sleep(400);
-  await shoot(i, 1047.5, 66.3, 0.5, 3.0);
+  await shoot(i, 1047.5, 66.3, -4.5, 3.0);
   s.murdererDown = await waitNew(i, new RegExp(i + " killed the Murderer, " + m + "!"), 5000);
   s.win = await waitNew(i, /★ The Innocents win! The Murderer was/, 4000);
   await sleep(12000);
@@ -552,7 +560,7 @@ async function hide(s, bots) {
     await run("blockparty", ["Bly", "Bex"], blockparty);
     await run("ladder", ["Lea", "Lou", "Lin"], ladder);
     await run("sniper", ["Sid", "Sam"], sniper);
-    await run("murder", ["Mia", "Moe", "Max"], murder);
+    await run("murder", ["Mia", "Moe", "Max", "Mel"], murder);
     await run("hunters", ["Hal", "Ray"], hunters);
     await run("hide", ["Hyd", "Sek"], hide);
   } catch (e) {

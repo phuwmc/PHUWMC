@@ -27,15 +27,17 @@ public final class MurderGame extends SimpleGame<MurderGame.Settings> {
      * @param goldNeeded    gold that buys the wooden sword
      * @param knockback     the wooden sword's Knockback level
      * @param murdererBonus coins for whoever kills the Murderer
+     * @param misfireKills  whoever has the bow and shoots an Innocent dies instead
      */
     public record Settings(int startCountdown, int maxSeconds, int swordDelay, int reloadTicks, int goldEvery, int goldMax,
-                           int goldNeeded, int knockback, long murdererBonus) {
+                           int goldNeeded, int knockback, long murdererBonus, boolean misfireKills) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 60, 3600),
                     c.integer("murderer.sword-after-seconds", 0, 120), c.integer("detective.reload-ticks", 0, 400),
                     c.integer("gold.every-seconds", 1, 120), c.integer("gold.most-at-once", 0, 200), c.integer("gold.for-a-sword", 1, 64),
-                    c.integer("gold.sword-knockback", 0, 10), c.integer("bonus-coins.kill-the-murderer", 0, 10_000));
+                    c.integer("gold.sword-knockback", 0, 10), c.integer("bonus-coins.kill-the-murderer", 0, 10_000),
+                    c.bool("detective.shooting-an-innocent-kills-you"));
         }
     }
 

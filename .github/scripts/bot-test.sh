@@ -1097,14 +1097,15 @@ check(sn.get("won2") is True and sn.get("matchWon") is True and sn.get("round3")
 mm = gs.get("murder", {})
 print("murder:", mm)
 r = mm.get("roles") or {}
-check(mm.get("go") is True and r.get("m") and r.get("d") and r.get("i") and mm.get("onlyOwn") is True,
-      "murder: one Murderer, one Detective and an Innocent, each told only their own role: " + str(r))
+check(mm.get("go") is True and r.get("m") and r.get("d") and r.get("i") and r.get("j") and mm.get("onlyOwn") is True,
+      "murder: one Murderer, one Detective and two Innocents, each told only their own role: " + str(r))
 check("passed" not in (mm.get("nameHidden") or ""), "murder: no rank tag above anyone's head: " + str(mm.get("nameHidden")))
 check("Found 1" in (mm.get("sword") or "") and "Found 1" in (mm.get("dbow") or ""), "murder: the Murderer gets the sword after a moment and the Detective has the bow")
 check(mm.get("knock") is True and "Found" not in (mm.get("murdererGold") or "Found"), "murder: Innocents pick up gold and 2 of it (test setting) buys the Knockback Sword; the Murderer can't take gold: " + str(mm.get("murdererGold")))
 check("20.0f" in (mm.get("punch") or ""), "murder: only the Murderer's sword hurts: " + str(mm.get("punch")))
-check(mm.get("killed") is True and mm.get("secret") == 0, "murder: the Murderer's sword kills in one hit, and the message doesn't say who did it")
+check(mm.get("misfire") is True and "20.0f" in (mm.get("jHealth") or ""), "murder: the Detective who shoots an Innocent dies, and the Innocent is unhurt: " + str(mm.get("jHealth")))
 check(mm.get("dropped") is True and mm.get("taken") is True and "Found 1" in (mm.get("ibow") or ""), "murder: the dead Detective's bow drops and an Innocent picks it up")
+check(mm.get("killed") is True and mm.get("secret") == 0, "murder: the Murderer's sword kills in one hit, and the message doesn't say who did it")
 check(mm.get("murdererDown") is True and mm.get("win") is True and _ready(mm, "Manor", "murder"), "murder: the bow's arrow kills the Murderer and the Innocents win; the arena is free afterwards")
 hv = gs.get("hunters", {})
 print("hunters:", hv)

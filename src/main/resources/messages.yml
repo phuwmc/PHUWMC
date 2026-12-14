@@ -988,6 +988,7 @@ minigames:
     sword: "<red>Your sword is ready.</red> <gray>One hit kills."
     knock-sword: "<yellow>You traded <white><gold></white> gold for a Knockback Sword.</yellow> <gray>It pushes hard, but never kills."
     killed: "<gray>☠ <white><player></white> was killed. <dark_gray>(<white><left></white> left)"
+    misfire: "<red>☠ <white><player></white> shot an Innocent and died for it.</red> <dark_gray>(<white><left></white> left)"
     murderer-killed: "<green><bold><killer> killed the Murderer, <player>!</bold></green>"
     murderer-left: "<gray>The Murderer, <white><player></white>, left the game."
     bow-dropped: "<aqua>The Detective's bow has been dropped!</aqua> <gray>Any Innocent can pick it up."

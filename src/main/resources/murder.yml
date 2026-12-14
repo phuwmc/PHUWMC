@@ -6,7 +6,7 @@
 # Murder Mystery: 2 to 16 players (best with 4 or more). One is secretly the Murderer, with a sword that kills in
 # one hit. One is the Detective, with a bow whose arrow kills the Murderer in one hit (and
 # does nothing to anyone else). Everyone else is Innocent. Each player is only told their own
-# role, and name tags are hidden. Gold ingots appear around the map: 10 of them buy a wooden
+# role, and name tags are hidden. Shooting an Innocent costs the shooter their own life. Gold ingots appear around the map: 10 of them buy a wooden
 # sword that knocks hard but never kills. If the Detective dies, their bow drops (glowing) and
 # any Innocent can pick it up. The Murderer wins by killing everyone or lasting until the time
 # is up; everyone else wins by killing the Murderer.
@@ -35,6 +35,10 @@ murderer:
 detective:
   # Ticks (20 = a second) between two shots of the bow, so a missed arrow costs time.
   reload-ticks: 60
+  # true: whoever has the bow (the Detective, or an Innocent who picked it up) and shoots an
+  # Innocent dies instead; the Innocent is unhurt, and the bow drops for someone else.
+  # false: an arrow that hits an Innocent does nothing.
+  shooting-an-innocent-kills-you: true
 
 gold:
   # A new gold ingot appears every so many seconds, at a gold point with none.
