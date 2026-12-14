@@ -14,6 +14,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - `PHUWMC:void` can be used as a world generator name (Multiverse `-g PHUWMC:void`, bukkit.yml)
 - Multiverse and PlotSquared permissions are Admin only: every `multiverse.` and `plots.` permission is given to Admins and denied to everyone below (`restricted-permissions` in ranks.yml)
 
+### Fixed
+- `/mv tp` (and other plugins' teleports to another world) no longer fail for players with a rank tag above their head: the tag lets go for a moment when a command is run or a menu is clicked
+
 ### Changed
 - With Multiverse installed, players keep the game mode a minigame gives them in arena worlds (Multiverse would reset it)
 

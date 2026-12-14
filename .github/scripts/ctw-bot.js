@@ -342,6 +342,25 @@ async function placeOn(bot, x, y, z) {
     await rcon("phuwmc reload hubitems");
     await sleep(2500);
     s.hubGone = hubSlots();
+
+    // Multiverse (when the test server has it): /mv tp to another world works for a player with a rank tag.
+    // The tag rides the player, and Minecraft refuses a teleport to another world while something does.
+    s.mvPresent = /Multiverse-Core/.test(plain(await rcon("plugins")));
+    if (s.mvPresent) {
+      const inWorld = async (w) => plain(await rcon(`execute in minecraft:${w} if entity @a[name=Kai,distance=0..]`));
+      await rcon("op Kai");            // an operator gets the Admin rank, and with it a tag above their head
+      await sleep(2500);
+      s.mvRank = plain(await rcon("rank view Kai"));
+      s.mvList = plain(await rcon("mv list")).slice(0, 300);
+      await rcon("mv tp Kai pofarena");   // from the console, naming the player
+      await sleep(3000);
+      s.mvThere = await inWorld("pofarena");
+      kai.chat("/mv tp " + MAIN);         // by the player
+      await sleep(3000);
+      s.mvBack = await inWorld(MAIN);
+      await rcon("deop Kai");
+      await sleep(500);
+    }
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }

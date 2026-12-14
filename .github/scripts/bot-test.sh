@@ -26,6 +26,11 @@ for p in ViaVersion ViaBackwards; do
     curl -fsSL -o "plugins/$p.jar" "$URL"
   fi
 done
+# The owner runs Multiverse-Core: the bots play with it installed too.
+MVJ=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "https://api.modrinth.com/v2/project/multiverse-core/version?loaders=%5B%22paper%22%5D&game_versions=%5B%2226.3%22%5D" || true)
+MVURL=$(echo "$MVJ" | jq -r '([.[] | select(.version_type=="release")] + .)[0].files | (map(select(.primary)) + .)[0].url' 2>/dev/null || true)
+echo "Multiverse-Core: $MVURL"
+[ -n "$MVURL" ] && [ "$MVURL" != "null" ] && curl -fsSL -o plugins/multiverse-core.jar "$MVURL" || echo "could not download Multiverse-Core"
 echo "::endgroup::"
 
 # "Staffer" is a Mod (offline-mode UUID, as the server computes it).
@@ -936,6 +941,12 @@ check(cs.get("hubItems") == ["diamond", "compass", "slime_ball"], "hub items: in
 check(cs.get("hubMenu") is not None and (cs.get("hubMenuItems") or 0) >= 4, "hub items: using Join a game opens the minigames menu: " + str(cs.get("hubMenu"))[:120] + " " + str(cs.get("hubMenuItems")))
 check(cs.get("hubAfterDrop") == ["diamond", "compass", "slime_ball"] and "passed" not in (cs.get("hubDropped") or "passed"), "hub items: they can't be dropped: " + str(cs.get("hubAfterDrop")) + " " + str(cs.get("hubDropped"))[:60])
 check(cs.get("hubGone") == [None, None, None], "hub items: switched off, they are taken away: " + str(cs.get("hubGone")))
+if cs.get("mvPresent"):
+    check("Admin" in (cs.get("mvRank") or "") and "passed" in (cs.get("mvThere") or ""),
+          "multiverse: /mv tp <player> <world> from the console moves a player who has a rank tag to another world: " + str(cs.get("mvThere"))[:80] + " / " + str(cs.get("mvList"))[:160])
+    check("passed" in (cs.get("mvBack") or ""), "multiverse: the player's own /mv tp <world> works too: " + str(cs.get("mvBack"))[:80])
+else:
+    print("Multiverse-Core is not on the bot server: its checks were skipped")
 check("Found" not in (cs.get("itemsAfter") or "Found"), "ctw: nothing from the kit or the wool comes home with the player: " + str(cs.get("itemsAfter"))[:120])
 try:
     import sqlite3

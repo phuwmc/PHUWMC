@@ -220,7 +220,7 @@ public final class NametagModule extends Module implements Listener {
             Location target = targetFor(player);
             if (tag.display == null || !tag.display.isValid() || tag.display.getWorld() != target.getWorld()) {
                 spawn(player, tag, target);
-            } else if (settings.ride()) {
+            } else if (settings.ride() && !released(player)) {
                 // A teleport drops passengers: put the tag back on (or recreate it if it was left far away).
                 if (tag.display.getVehicle() != player) {
                     if (tag.display.getLocation().distanceSquared(player.getLocation()) > 256) {
@@ -231,6 +231,12 @@ public final class NametagModule extends Module implements Listener {
                     }
                 }
             } else {
+                if (settings.ride()) {
+                    // Let go for a moment (see release): the tag follows from where riding would hold it.
+                    target = player.getLocation().add(0, player.getHeight(), 0);
+                    target.setYaw(0);
+                    target.setPitch(0);
+                }
                 Location current = tag.display.getLocation();
                 double distance = current.distanceSquared(target);
                 if (distance > 256) {
@@ -348,7 +354,7 @@ public final class NametagModule extends Module implements Listener {
                         new Vector3f(scale, scale, scale), new AxisAngle4f()));
             }
         });
-        if (s.ride()) {
+        if (s.ride() && !released(owner)) {
             owner.addPassenger(tag.display);
         }
         tag.hiddenFrom.clear();
@@ -455,6 +461,80 @@ public final class NametagModule extends Module implements Listener {
         Tag tag = tags.get(event.getPlayer().getUniqueId());
         if (tag != null) {
             removeDisplay(tag);
+        }
+    }
+
+    // ---- Letting go for other plugins' teleports ---------------------------------------------
+
+    /** Players whose tag isn't riding them for a moment, and until which tick. */
+    private final Map<UUID, Long> released = new HashMap<>();
+    private static final int RELEASE_TICKS = 60;
+
+    private boolean released(Player player) {
+        Long until = released.get(player.getUniqueId());
+        if (until == null) {
+            return false;
+        }
+        if (ticks >= until) {
+            released.remove(player.getUniqueId());
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Minecraft refuses to teleport a player to another world while something rides them, and the tag
+     * does (mode: ride). PHUWMC's own teleports take it off first; another plugin's (/mv tp, a plot
+     * plugin's /plot home, a menu button) would just fail. So the tag lets go for three seconds when a
+     * player runs a command or clicks in a menu, following them like mode: follow, and rides again after.
+     */
+    public void release(Player player) {
+        if (!settings.ride()) {
+            return;
+        }
+        released.put(player.getUniqueId(), ticks + RELEASE_TICKS);
+        Tag tag = tags.get(player.getUniqueId());
+        if (tag != null && tag.display != null && tag.display.isValid() && tag.display.getVehicle() == player) {
+            player.removePassenger(tag.display);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onCommand(org.bukkit.event.player.PlayerCommandPreprocessEvent event) {
+        release(event.getPlayer());
+        releaseNamed(event.getMessage());
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onConsoleCommand(org.bukkit.event.server.ServerCommandEvent event) {
+        releaseNamed(event.getCommand());
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onRconCommand(org.bukkit.event.server.RemoteServerCommandEvent event) {
+        releaseNamed(event.getCommand());
+    }
+
+    /** Players a command names (/mv tp Steve world, from anyone) are let go of too. */
+    private void releaseNamed(String command) {
+        if (!settings.ride() || command == null) {
+            return;
+        }
+        String[] words = command.trim().split("\\s+");
+        for (int i = 1; i < words.length && i < 8; i++) {
+            Player named = plugin.getServer().getPlayerExact(words[i]);
+            if (named != null) {
+                release(named);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onMenuClick(org.bukkit.event.inventory.InventoryClickEvent event) {
+        // A click in a menu (not the player's own inventory) may be a button that teleports.
+        if (event.getWhoClicked() instanceof Player player
+                && event.getView().getTopInventory().getType() != org.bukkit.event.inventory.InventoryType.CRAFTING) {
+            release(player);
         }
     }
 
