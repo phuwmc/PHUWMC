@@ -46,6 +46,8 @@ sed -e 's/^  afk-after-seconds: .*/  afk-after-seconds: 5/' -e 's/^  reentry-coo
     "$ROOT/src/main/resources/afk.yml" > plugins/PHUWMC/afk.yml
 
 # A fast announcement for the test: first after 5 s, then every 20 s, rotating.
+# The hub hotbar items are off for the bots (they compare inventories); ctw-bot.js switches them on for its own check.
+sed 's/^enabled: true/enabled: false/' "$ROOT/src/main/resources/hub-items.yml" > plugins/PHUWMC/hub-items.yml
 cat > plugins/PHUWMC/announcements.yml <<'AEOF'
 first-delay: 5s
 min-gap: 5s
@@ -930,6 +932,10 @@ check(all(tp(v) for v in (cs.get("back") or [None])) and "passed" not in (cs.get
       and "1. Kai - 1" in (cs.get("stats") or ""),
       "ctw: afterwards the monument is empty, the dug block is back, nothing is left lying around, the arena is free and the win is counted: "
       + str(cs.get("back")) + " " + str(cs.get("itemsLeft"))[:50] + " / " + (cs.get("stats") or "")[:120])
+check(cs.get("hubItems") == ["diamond", "compass", "slime_ball"], "hub items: in the hub a player has Vote, Join a game and Cosmetics in slots 3, 5 and 7: " + str(cs.get("hubItems")) + " " + str(cs.get("hubReload"))[:80])
+check(cs.get("hubMenu") is not None and (cs.get("hubMenuItems") or 0) >= 4, "hub items: using Join a game opens the minigames menu: " + str(cs.get("hubMenu"))[:120] + " " + str(cs.get("hubMenuItems")))
+check(cs.get("hubAfterDrop") == ["diamond", "compass", "slime_ball"] and "passed" not in (cs.get("hubDropped") or "passed"), "hub items: they can't be dropped: " + str(cs.get("hubAfterDrop")) + " " + str(cs.get("hubDropped"))[:60])
+check(cs.get("hubGone") == [None, None, None], "hub items: switched off, they are taken away: " + str(cs.get("hubGone")))
 check("Found" not in (cs.get("itemsAfter") or "Found"), "ctw: nothing from the kit or the wool comes home with the player: " + str(cs.get("itemsAfter"))[:120])
 try:
     import sqlite3

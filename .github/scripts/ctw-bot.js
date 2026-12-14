@@ -315,6 +315,33 @@ async function placeOn(bot, x, y, z) {
     s.stats = plain(await rcon("minigames top wins ctw"));
     s.arenasEnd = plain(await rcon("minigames arenas"));
     s.itemsAfter = [plain(await rcon("clear Kai minecraft:iron_sword 0")), plain(await rcon("clear Kai minecraft:blue_wool 0"))].join(" | ");
+
+    // Hub hotbar items (hub-items.yml, off for the other tests): back in the hub, Kai gets Vote, Join a game
+    // and Cosmetics in slots 3, 5 and 7; using the middle one opens the minigames menu; they can't be dropped;
+    // switched off again, they are taken away.
+    const hubFile = SERVER + "/plugins/PHUWMC/hub-items.yml";
+    const hubSlots = () => [2, 4, 6].map((i) => { const it = kai.inventory.slots[36 + i]; return it ? it.name : null; });
+    fs.writeFileSync(hubFile, fs.readFileSync(hubFile, "utf8").replace(/^enabled: false/m, "enabled: true"));
+    s.hubReload = plain(await rcon("phuwmc reload hubitems"));
+    await sleep(2500);
+    s.hubItems = hubSlots();
+    kai.setQuickBarSlot(4);
+    await sleep(400);
+    const hw = nextWindow(kai);
+    kai.activateItem();
+    const hwin = await hw;
+    s.hubMenu = hwin ? JSON.stringify(hwin.title).slice(0, 300) : null;
+    s.hubMenuItems = hwin ? hwin.slots.slice(0, hwin.inventoryStart).filter(Boolean).length : 0;
+    if (hwin) { try { kai.closeWindow(hwin); } catch (e) { /* closed */ } }
+    await sleep(400);
+    kai._client.write("block_dig", { status: 4, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: ++seq });
+    await sleep(800);
+    s.hubAfterDrop = hubSlots();
+    s.hubDropped = plain(await rcon("execute if entity @e[type=minecraft:item,nbt={Item:{id:\"minecraft:compass\"}}]"));
+    fs.writeFileSync(hubFile, fs.readFileSync(hubFile, "utf8").replace(/^enabled: true/m, "enabled: false"));
+    await rcon("phuwmc reload hubitems");
+    await sleep(2500);
+    s.hubGone = hubSlots();
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
