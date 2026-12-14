@@ -229,8 +229,21 @@ public final class CtwMatch extends Match {
 
     // ---- The kit --------------------------------------------------------------------------------
 
+    /** The speed boost of ctw.yml (speed-boost), for as long as the match lasts. Given again whenever it is missing. */
+    private void boost(Player p) {
+        int level = settings.speed();
+        if (level <= 0) {
+            return;
+        }
+        PotionEffect now = p.getPotionEffect(PotionEffectType.SPEED);
+        if (now == null || now.getAmplifier() < level - 1 || !now.isInfinite()) {
+            p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, PotionEffect.INFINITE_DURATION, level - 1, true, false, false));
+        }
+    }
+
     /** Team-coloured leather armour and the items of ctw.yml. Everything a player had is replaced. */
     private void kit(Player p) {
+        boost(p);
         Team t = team(p.getUniqueId());
         PlayerInventory inv = p.getInventory();
         inv.clear();
@@ -950,6 +963,7 @@ public final class CtwMatch extends Match {
         }
         syncGlow();
         for (Player p : alivePlayers()) {
+            boost(p);
             touch(p, p.getLocation());
             // The next free slot of your monument sparkles, so you can find it.
             if (rules.carriedBy(p.getUniqueId()) != null) {

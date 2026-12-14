@@ -82,7 +82,7 @@ public final class CtwGame implements GameType {
                            double captureCoins, long perfectCoins, int perfectMinPlayers, long firstBowCoins,
                            List<String> boardTitle, List<String> boardLines, int woolPadRadius, int monumentRadius,
                            boolean crafting, boolean fire, boolean containers, boolean drops,
-                           boolean explosions) {
+                           boolean explosions, int speed) {
 
         static Settings from(Cfg c) {
             List<KitItem> kit = new ArrayList<>();
@@ -104,7 +104,7 @@ public final class CtwGame implements GameType {
                     List.of(c.string("scoreboard.title")), List.copyOf(c.lines("scoreboard.lines")),
                     c.integer("wool.pad-protection-radius", 0, 16), c.integer("monument-protection-radius", 0, 16),
                     c.bool("crafting-tables"), c.bool("fire"), c.bool("containers"), c.bool("drop-items"),
-                    c.bool("explosions"));
+                    c.bool("explosions"), c.integer("speed-boost", 0, 10));
         }
     }
 

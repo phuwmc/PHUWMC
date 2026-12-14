@@ -10,6 +10,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Capture the Wool: containers that are part of the map are emptied when a match starts and ends
 - Capture the Wool: TNT and other explosions break blocks (`explosions` in ctw.yml), but never the spawns, the wool and its pad, or the monuments
 - Capture the Wool: players also start with 64 oak planks to build with (`kit.items` in ctw.yml)
+- Capture the Wool: every player has a speed boost for the whole match (`speed-boost` in ctw.yml, Speed I by default)
 
 ## 1.6.0 (14 Dec 2026)
 

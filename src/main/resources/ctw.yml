@@ -102,6 +102,10 @@ kit:
     - "COOKED_BEEF 64"
     - "OAK_PLANKS 64"
 
+# A speed boost every player has for the whole match (the Speed effect, never running out).
+# 1 = Speed I (20% faster), 2 = Speed II (40% faster), and so on. 0 = no boost.
+speed-boost: 1
+
 # Explosions: TNT (lit with the flint and steel) and anything else that explodes breaks blocks
 # and hurts players in the blast. The spawns, the wool pads, the wool and the monuments are
 # never broken by it. The arena is put back after the match. false = explosions still hurt
