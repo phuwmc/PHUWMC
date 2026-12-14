@@ -5,6 +5,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ## 1.3.1 (14 Dec 2026)
 
+### Fixed
+- A launchpads.yml from before 1.3.0 now gets the `slime:` settings added at the end, so they are there to edit
+
 ### Changed
 - How long a rank tag stops riding its player after a command or menu click is now a setting: `let-go-ticks` in nametags.yml (60 = 3 seconds, 0 = never)
 

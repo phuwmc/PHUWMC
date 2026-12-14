@@ -165,6 +165,7 @@ public final class LaunchPadsModule extends Module implements Listener {
 
     @Override
     protected ReloadResult onEnable() {
+        SlimeSectionUpgrade.addSlimeSection(plugin, file);
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
         ConfigFile.Loaded<Slime> slimeLoaded = file.load(Slime::from);
