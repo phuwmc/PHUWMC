@@ -3,6 +3,18 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 1.3.0 (14 Dec 2026)
+
+### Added
+- Teleport fade: the screen goes black and fades back in when a player is teleported; `/spawn` fades to black first (`teleport-fade.yml`, needs the resource pack)
+- Hub hotbar items: Vote (slot 3), Join a game (slot 5) and Cosmetics (slot 7), with PHUWMC icons; click with one in hand to use it (`hub-items.yml`)
+- The "a game is live" message on joining has a clickable **[Join Here]**
+- Multiverse-Core support: `/minigames world create` also registers the world with Multiverse (so `/mv tp` and `/mv list` know it), arena worlds from before Multiverse are registered at the next start, and PHUWMC starts after Multiverse so its worlds are loaded first
+- `PHUWMC:void` can be used as a world generator name (Multiverse `-g PHUWMC:void`, bukkit.yml)
+
+### Changed
+- With Multiverse installed, players keep the game mode a minigame gives them in arena worlds (Multiverse would reset it)
+
 ## 1.2.0 (14 Dec 2026)
 
 ### Added

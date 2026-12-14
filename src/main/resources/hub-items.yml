@@ -1,0 +1,45 @@
+# ==============================================================
+#  PHUWMC Core - hub hotbar items
+# ==============================================================
+# Items that sit in fixed hotbar slots while a player is in the hub. Clicking with one in hand
+# (left or right click) runs its command as the player. They can't be moved, dropped or placed.
+# Players lose them in other worlds, in minigames (waiting, playing, watching) and in Creative,
+# and get them back when they return. Apply changes with /phuwmc reload hubitems.
+
+enabled: true
+
+# The worlds players have the items in. Empty = the world of the main spawn (/setspawn).
+worlds: []
+
+# Also in Creative mode (false = builders keep a clean hotbar).
+in-creative: false
+
+# Each item:
+#   slot      the hotbar slot, 1 (left) to 9 (right)
+#   icon      a PHUWMC icon (see /glyphs): shown to players with the resource pack
+#   material  the Minecraft item shown to players without the pack
+#   name      MiniMessage; placeholders work
+#   lore      lines under the name
+#   command   run as the player, without the slash
+items:
+  vote:
+    slot: 3
+    icon: icon_vote
+    material: DIAMOND
+    name: "<primary><bold>Vote"
+    lore: ["<gray>Vote for the server", "<gray>and earn rewards.", "", "<highlight>» Click to vote"]
+    command: "vote"
+  games:
+    slot: 5
+    icon: icon_compass
+    material: COMPASS
+    name: "<primary><bold>Join a game"
+    lore: ["<gray>Pick a minigame to play.", "", "<highlight>» Click to open"]
+    command: "menu minigames"
+  cosmetics:
+    slot: 7
+    icon: icon_cosmetics
+    material: SLIME_BALL
+    name: "<primary><bold>Cosmetics"
+    lore: ["<gray>Kill effects, win effects", "<gray>and cages.", "", "<highlight>» Click to open"]
+    command: "cosmetics"

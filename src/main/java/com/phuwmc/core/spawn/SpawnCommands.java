@@ -96,11 +96,17 @@ public final class SpawnCommands {
                 messages().send(sender, "spawn.world-not-loaded", Placeholder.unparsed("name", name));
                 return;
             }
-            target.teleportAsync(location).thenAccept(success -> {
+            Runnable go = () -> target.teleportAsync(location).thenAccept(success -> {
                 if (success) {
                     messages().send(target, "spawn.teleported");
                 }
             });
+            // The screen goes dark first, then the teleport (teleport-fade.yml); at once without the fade.
+            if (plugin.transitions() != null && plugin.transitions().isEnabled()) {
+                plugin.transitions().fadeThen(target, go);
+            } else {
+                go.run();
+            }
             if (!target.equals(sender)) {
                 messages().send(sender, "spawn.teleported-other", Placeholder.unparsed("player", target.getName()));
             }

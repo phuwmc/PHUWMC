@@ -88,6 +88,10 @@ modules:
   weathertime: true
   # Arrows from bows with Power fly faster (arrows.yml)
   arrows: true
+  # The screen fades through black when a player is teleported (teleport-fade.yml)
+  transitions: true
+  # Vote, Join a game and Cosmetics in the hotbar while in the hub (hub-items.yml)
+  hubitems: true
   # Separate inventories per group of worlds, like Multiverse-Inventories (inventories.yml)
   inventories: true
   # Gold pressure plates throw players into the air, with a sound and a trail (launchpads.yml)

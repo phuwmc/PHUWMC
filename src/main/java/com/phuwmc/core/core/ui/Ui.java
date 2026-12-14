@@ -35,6 +35,14 @@ public final class Ui {
     static final int MENU_BG = 0xE700;
     static final int BG_LEFT = 0xE800, BG_RIGHT = 0xE801, BG_MID = 0xE810, BAR_FRAME = 0xE820, BAR_FILL = 0xE830;
     static final int SPACE_PLUS = 0xF000, SPACE_MINUS = 0xF010;
+    /** One black character far bigger than the screen when shown as a title (the teleport fade). */
+    static final int FADE = 0xE900;
+    static final int FADE_HEIGHT = 1024, FADE_ASCENT = 512;
+
+    /** The fade's character, for text in {@link #FONT}. */
+    public static String fade() {
+        return Character.toString(FADE);
+    }
     static final int[] BG_WIDTHS = {1, 2, 4, 8, 16, 32, 64};
     static final int[] BAR_WIDTHS = {1, 2, 4, 8, 16, 32};
     /** The progress bar's inside, in pixels. */

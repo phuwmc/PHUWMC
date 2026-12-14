@@ -941,8 +941,9 @@ minigames:
   spectate-none: "<gray>No games are being played right now."
   # To a player who joins the server while a game is being played (minigames.yml, join-notice).
   # One game: <game> <arena>. Several: <games> (their names) and <count>.
-  join-live-one: "<gray>Hey <white><player></white>! There's a game of <game><reset><gray> happening right now! Check it out by typing <click:run_command:'/spectate'><highlight>/spectate</highlight></click><gray>!"
-  join-live-many: "<gray>Hey <white><player></white>! There are <white><count></white> games happening right now: <games><reset><gray>. Pick one to watch with <click:run_command:'/spectate'><highlight>/spectate</highlight></click><gray>!"
+  # <join>...</join> is a button: it joins that game (one game) or opens the minigames menu (several).
+  join-live-one: "<gray>Hey <white><player></white>! There's a game of <game><reset><gray> happening right now! <join><success><bold>[Join Here]</bold></success></join> <gray>or watch it with <click:run_command:'/spectate'><highlight>/spectate</highlight></click><gray>!"
+  join-live-many: "<gray>Hey <white><player></white>! There are <white><count></white> games happening right now: <games><reset><gray>. <join><success><bold>[Join Here]</bold></success></join> <gray>or pick one to watch with <click:run_command:'/spectate'><highlight>/spectate</highlight></click><gray>!"
   spectate-gone:
     style: error
     text: "That match is over. <white>/spectate</white> lists the games being played."

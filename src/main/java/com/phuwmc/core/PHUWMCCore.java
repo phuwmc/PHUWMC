@@ -66,6 +66,12 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.npcanim.NpcAnimationsModule npcAnimations;
     private com.phuwmc.core.cosmetics.CosmeticsModule cosmetics;
     private com.phuwmc.core.weather.WeatherTimeModule weatherTime;
+    private com.phuwmc.core.transitions.TransitionsModule transitions;
+
+    /** The teleport fade (teleport-fade.yml). Never null after enable; it does nothing while its module is off. */
+    public com.phuwmc.core.transitions.TransitionsModule transitions() {
+        return transitions;
+    }
     private RankModule ranks;
     private AfkModule afk;
     private NametagModule nametags;
@@ -90,6 +96,15 @@ public final class PHUWMCCore extends JavaPlugin {
         return hud;
     }
     private Database database;
+
+    /**
+     * PHUWMC's empty arena world, for anything that asks for a world generator by name: Multiverse
+     * ("-g PHUWMC:void") and bukkit.yml ("generator: PHUWMC:void").
+     */
+    @Override
+    public org.bukkit.generator.ChunkGenerator getDefaultWorldGenerator(String worldName, String id) {
+        return id == null || id.isBlank() || id.equalsIgnoreCase("void") ? new com.phuwmc.core.minigames.framework.VoidGenerator() : null;
+    }
 
     @Override
     public void onLoad() {
@@ -172,6 +187,8 @@ public final class PHUWMCCore extends JavaPlugin {
         cosmetics = add(new com.phuwmc.core.cosmetics.CosmeticsModule(this));
         weatherTime = add(new com.phuwmc.core.weather.WeatherTimeModule(this));
         add(new com.phuwmc.core.arrows.ArrowsModule(this));
+        transitions = add(new com.phuwmc.core.transitions.TransitionsModule(this));
+        add(new com.phuwmc.core.hubitems.HubItemsModule(this));
 
         registerCommands();
 

@@ -79,6 +79,9 @@ public final class UiAssets {
             // its baseline); the title tab is the part of the picture above that.
             ui.add(bitmap("phuwmc:font/ui/menu_" + rows + ".png", h, 13 + Ui.MENU_TAB, Ui.MENU_BG + rows));
         }
+        // The teleport fade: a black picture stretched far past the edges of the screen (a title is drawn 4x).
+        files.put("assets/phuwmc/textures/font/ui/fade.png", read(resource, "pack-extras/ui/fade.png"));
+        ui.add(bitmap("phuwmc:font/ui/fade.png", Ui.FADE_HEIGHT, Ui.FADE_ASCENT, Ui.FADE));
         files.put(Ui.FONT_FILE, font(ui));
 
         List<String> pieces = new ArrayList<>(List.of("hud_font", "title_font", "hud_bg_l", "hud_bg_r", "hud_bar_frame"));

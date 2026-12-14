@@ -243,6 +243,8 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
       try { await tia.equip(bow, "hand"); } catch (e) { s.equipError = e.message; }
       await rcon(W + "tp Tia 399.5 65 0.5 facing entity Tom feet");
       await sleep(400);
+      // Using an item tells the server where the client is looking, so the bot must look east (at Tom), level.
+      try { await tia.look(-Math.PI / 2, 0, true); } catch (e) { s.lookError = e.message; }
       tia.activateItem();
       await sleep(1300);
       tia.deactivateItem();
@@ -296,7 +298,7 @@ const itemText = (it) => { try { const j = JSON.stringify(it.components || it.nb
     t.team = await waitNew("Tom", /You're on the Blue team/, 30000);
     const tess = await join("Tess");
     bots.push(tess);
-    t.notice = await waitChat("Tess", /Hey Tess! There's a game of Turf Wars happening right now! Check it out by typing \/spectate!/, 12000);
+    t.notice = await waitChat("Tess", /Hey Tess! There's a game of Turf Wars happening right now! \[Join Here\] or watch it with \/spectate!/, 12000);
     t.noticeCount = result.chat.Tess.filter((m) => /happening right now/.test(m)).length;
     tess.chat("/spectate");
     t.watching = await waitChat("Tess", /You are watching the game in Turf/, 5000);

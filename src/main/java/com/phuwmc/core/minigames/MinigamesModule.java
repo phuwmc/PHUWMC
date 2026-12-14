@@ -228,6 +228,12 @@ public final class MinigamesModule extends Module implements Listener {
     }
 
     /** The game a player is playing right now (in a match, still in it), or null. For other modules. */
+    /** Waiting for, playing or watching a game: what the player had before is saved until they are back. */
+    public boolean inSession(java.util.UUID player) {
+        return isEnabled() && runtime != null && (sessions != null && sessions.has(player) || runtime.lobbyOf(player) != null
+                || runtime.matchOf(player) != null || runtime.watched(player) != null);
+    }
+
     public String gameOf(java.util.UUID player) {
         if (!isEnabled() || runtime == null) {
             return null;
@@ -498,7 +504,7 @@ public final class MinigamesModule extends Module implements Listener {
         return lobby != null && lobby.countdown >= 0 ? "Starting" : "Open";
     }
 
-    /** For menus: every match being played, as arena name, game, state, alive, players, seconds. */
+    /** For menus: every match being played, as arena name, game, state, alive, players, seconds, names, game id. */
     public List<String[]> liveMatches() {
         List<String[]> out = new ArrayList<>();
         for (com.phuwmc.core.minigames.framework.Match match : runtime.matches()) {
@@ -509,7 +515,7 @@ public final class MinigamesModule extends Module implements Listener {
             out.add(new String[]{match.arena().name(), info == null ? match.game().id() : info.name(),
                     match.state().name().toLowerCase(Locale.ROOT), String.valueOf(match.alive().size()),
                     String.valueOf(match.names().size()), String.valueOf(match.playedMs() / 1000),
-                    String.join(", ", match.names().values())});
+                    String.join(", ", match.names().values()), match.game().id()});
         }
         return out;
     }
@@ -607,8 +613,26 @@ public final class MinigamesModule extends Module implements Listener {
     /** Creates or loads an empty world for arenas: no terrain, no mobs, always day, no weather. */
     private World world(String name) {
         try {
+            World there = Bukkit.getWorld(name);
+            if (there != null && !(there.getGenerator() instanceof VoidGenerator)) {
+                // Something else (Multiverse, bukkit.yml) loaded it first, without PHUWMC's empty generator:
+                // new chunks would get Minecraft's normal terrain. Loaded again as an empty world, if nobody is in it.
+                if (there.getPlayers().isEmpty() && Bukkit.unloadWorld(there, true)) {
+                    plugin.getLogger().warning("[Minigames] The world '" + name + "' had been loaded without PHUWMC's empty generator"
+                            + " (by another plugin?). It has been loaded again as an empty world.");
+                } else {
+                    plugin.getLogger().severe("[Minigames] The world '" + name + "' was loaded by something else without PHUWMC's empty"
+                            + " generator and could not be loaded again: new chunks in it get normal terrain. With Multiverse, run"
+                            + " /mv modify " + name + " set auto-load false and restart.");
+                }
+            }
             World w = new WorldCreator(name).generator(new VoidGenerator()).generateStructures(false).createWorld();
             if (w != null) {
+                // With Multiverse installed, it is told about the world so /mv tp and /mv list know it.
+                String mv = com.phuwmc.core.integrations.MultiverseBridge.adopt(plugin, name);
+                if (!mv.isEmpty()) {
+                    plugin.getLogger().info("[Minigames] Multiverse: the world '" + name + "' was " + mv + ".");
+                }
                 w.setSpawnFlags(false, false);
                 w.setSpawnLocation(0, 65, 0);
                 w.setTime(6000);
@@ -762,7 +786,34 @@ public final class MinigamesModule extends Module implements Listener {
     // LOWEST: before spawn teleports, HUD and the rest look at the player.
     @EventHandler(priority = EventPriority.LOWEST)
     public void onJoin(PlayerJoinEvent event) {
+        multiverseBypass(event.getPlayer());
         recover(event.getPlayer());
+    }
+
+    /**
+     * With Multiverse installed: it sets a player's game mode to the world's own whenever they enter a
+     * world, which would undo what a game has just set (spectators, Build Battle's Creative). Players
+     * get Multiverse's permission to keep their game mode in the worlds PHUWMC plays in.
+     */
+    private void multiverseBypass(Player p) {
+        if (!com.phuwmc.core.integrations.MultiverseBridge.present()) {
+            return;
+        }
+        java.util.Set<String> names = new java.util.TreeSet<>();
+        synchronized (worlds) {
+            names.addAll(worlds);
+        }
+        for (Arena a : arenas.all()) {
+            if (a.world() != null) {
+                names.add(a.world());
+            }
+        }
+        for (String world : names) {
+            String node = "mv.bypass.gamemode." + world;
+            if (!p.hasPermission(node)) {
+                p.addAttachment(plugin, node, true);
+            }
+        }
     }
 
     /** When each player was last told about the games being played, so reconnecting doesn't repeat it. */
@@ -815,13 +866,24 @@ public final class MinigamesModule extends Module implements Listener {
             games.add(row[1]);
         }
         if (games.size() == 1) {
+            // <join>...</join> makes its text a button that runs /join <that game>.
             plugin.messages().send(p, "minigames.join-live-one", Placeholder.unparsed("player", p.getName()),
-                    Placeholder.parsed("game", live.get(0)[1]), Placeholder.unparsed("arena", live.get(0)[0]));
+                    Placeholder.parsed("game", live.get(0)[1]), Placeholder.unparsed("arena", live.get(0)[0]),
+                    joinButton("/join " + live.get(0)[7]));
         } else {
+            // Several games: the button opens the minigames menu to pick one.
             plugin.messages().send(p, "minigames.join-live-many", Placeholder.unparsed("player", p.getName()),
-                    Placeholder.parsed("games", String.join("<reset><gray>, ", games)), Placeholder.unparsed("count", String.valueOf(live.size())));
+                    Placeholder.parsed("games", String.join("<reset><gray>, ", games)), Placeholder.unparsed("count", String.valueOf(live.size())),
+                    joinButton("/menu minigames"));
         }
         return true;
+    }
+
+    /** The <join> tag of the join notice: what is inside it runs the command when clicked. */
+    private static net.kyori.adventure.text.minimessage.tag.resolver.TagResolver joinButton(String command) {
+        return net.kyori.adventure.text.minimessage.tag.resolver.TagResolver.resolver("join", net.kyori.adventure.text.minimessage.tag.Tag.styling(
+                net.kyori.adventure.text.event.ClickEvent.runCommand(command),
+                net.kyori.adventure.text.event.HoverEvent.showText(net.kyori.adventure.text.Component.text("Click to run " + command))));
     }
 
     /** Whether a player may be told again: never told, or the cooldown (seconds) has passed. */

@@ -1,0 +1,40 @@
+name: Multiverse
+
+# PHUWMC next to Multiverse-Core on a real server: arena worlds, restarts (multiverse-test.sh).
+on:
+  push:
+    branches: [phuwmc-core, 'debug/**']
+  workflow_dispatch:
+
+jobs:
+  multiverse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the jar (the Build workflow runs the tests)
+        run: |
+          chmod +x gradlew
+          ./gradlew assemble --no-daemon
+
+      - name: PHUWMC with Multiverse-Core on a real Paper 26.3 server
+        run: bash .github/scripts/multiverse-test.sh
+
+      - name: Upload the server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: multiverse-logs
+          path: |
+            mv-server/console-*.log
+            mv-server/plugins/Multiverse-Core/*.yml
+            mv-server/*.txt

@@ -77,7 +77,9 @@ public final class DefaultsUpgrade {
             // Shorter game descriptions in the minigames menu (two lines each).
             new Upgrade("short-descriptions", List.of("minigames.yml")),
             // Everyone arrives at spawn every time they join (admins keep their place).
-            new Upgrade("always-spawn", List.of("spawn.yml")));
+            new Upgrade("always-spawn", List.of("spawn.yml")),
+            // The join notice has a clickable [Join Here].
+            new Upgrade("join-here", List.of("messages.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }
