@@ -275,7 +275,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::The games added with Party Games, each on its own (games-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 960 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 1200 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -1075,6 +1075,58 @@ bb = bp.get("board") or ""
 check("Block Party" in bb and "Round" in bb and "%mg_" not in bb, "block party: the sidebar shows the round, the block and the time: " + bb[-300:])
 check("Disco (blockparty, pofarena) ready" in (bp.get("arena") or "") and (bp.get("floorBack") or "").count("passed") == 2,
       "block party: afterwards the floor is put back as it was and the arena is free: " + str(bp.get("floorBack")))
+def _ready(st, arena, game):
+    return (arena + " (" + game + ", pofarena) ready") in (st.get("arena") or "")
+ld = gs.get("ladder", {})
+print("ladder:", ld)
+check("Climb is now open" in (ld.get("enable") or "") and ld.get("go") is True and "Found 3" in (ld.get("snowballs") or ""),
+      "ladder: three players start at the bottom with 3 snowballs each: " + str(ld.get("snowballs")))
+check(ld.get("farRing") == 0, "ladder: the bell can't be rung from the bottom")
+check("20.0f" in (ld.get("healthSnow") or "") and ld.get("fell") is True, "ladder: a snowball never hurts, and a deadly fall is out: " + str(ld.get("healthSnow")))
+check(ld.get("rang") is True and ld.get("winner") is True and _ready(ld, "Climb", "ladder"), "ladder: ringing the bell at the top wins, and the arena is free afterwards")
+sn = gs.get("sniper", {})
+print("sniper:", sn)
+check("Range is now open" in (sn.get("enable") or "") and sn.get("team") is True and sn.get("round1") is True and "Found 1" in (sn.get("bow") or ""),
+      "sniper: two players are one on each team, with a bow, and round 1 starts")
+check("20.0f" in (sn.get("punch") or ""), "sniper: a punch does nothing: " + str(sn.get("punch")))
+check(sn.get("won1") is True and "3" in (sn.get("downMode") or "").split(":")[-1], "sniper: one arrow takes a player down for the round, and their team loses it: " + str(sn.get("arrow1"))[:120] + " " + str(sn.get("downMode")))
+check(sn.get("round2") is True and "2" in (sn.get("backMode") or "").split(":")[-1], "sniper: everyone is back for round 2: " + str(sn.get("backMode")))
+check(sn.get("won2") is True and sn.get("matchWon") is True and sn.get("round3") == 0 and _ready(sn, "Range", "sniper"),
+      "sniper: two rounds won is the match, with no third round; the arena is free afterwards")
+mm = gs.get("murder", {})
+print("murder:", mm)
+r = mm.get("roles") or {}
+check(mm.get("go") is True and r.get("m") and r.get("d") and r.get("i") and mm.get("onlyOwn") is True,
+      "murder: one Murderer, one Detective and an Innocent, each told only their own role: " + str(r))
+check("passed" not in (mm.get("nameHidden") or ""), "murder: no rank tag above anyone's head: " + str(mm.get("nameHidden")))
+check("Found 1" in (mm.get("sword") or "") and "Found 1" in (mm.get("dbow") or ""), "murder: the Murderer gets the sword after a moment and the Detective has the bow")
+check(mm.get("knock") is True and "Found" not in (mm.get("murdererGold") or "Found"), "murder: Innocents pick up gold and 2 of it (test setting) buys the Knockback Sword; the Murderer can't take gold: " + str(mm.get("murdererGold")))
+check("20.0f" in (mm.get("punch") or ""), "murder: only the Murderer's sword hurts: " + str(mm.get("punch")))
+check(mm.get("killed") is True and mm.get("secret") == 0, "murder: the Murderer's sword kills in one hit, and the message doesn't say who did it")
+check(mm.get("dropped") is True and mm.get("taken") is True and "Found 1" in (mm.get("ibow") or ""), "murder: the dead Detective's bow drops and an Innocent picks it up")
+check(mm.get("murdererDown") is True and mm.get("win") is True and _ready(mm, "Manor", "murder"), "murder: the bow's arrow kills the Murderer and the Innocents win; the arena is free afterwards")
+hv = gs.get("hunters", {})
+print("hunters:", hv)
+check("Maze is now open" in (hv.get("enable") or "") and hv.get("go") is True and (hv.get("roles") or {}).get("h"), "hunters: one Hunter and one Runner: " + str(hv.get("roles")))
+check("slowness" in (hv.get("held") or "") and "blindness" in (hv.get("held") or "") and (hv.get("kit") or "").count("Found 1") == 2,
+      "hunters: the Hunter has a sword and iron armour and is held, unable to see, for the head start")
+check(len(hv.get("placed") or []) == 2, "hunters: two of the four gold places get a gold block: " + str(hv.get("placed")))
+check("20.0f" in (hv.get("runnerHit") or ""), "hunters: a Runner can't hurt the Hunter: " + str(hv.get("runnerHit")))
+check(hv.get("found") is True and "passed" in (hv.get("goneBlock") or ""), "hunters: a Runner finds a gold block, and it is taken away")
+check(hv.get("glow") is True and "glowing" in (hv.get("glowEffect") or ""), "hunters: every so often the Runners glow: " + str(hv.get("glowEffect"))[-200:])
+check(hv.get("caught") is True and _ready(hv, "Maze", "hunters") and "passed" not in (hv.get("goldBack") or "passed"),
+      "hunters: catching the last Runner wins for the Hunter; afterwards the gold block is back and the arena is free: " + str(hv.get("goldBack")))
+hs = gs.get("hide", {})
+print("hide and seek:", hs)
+check("Village is now open" in (hs.get("enable") or "") and hs.get("go") is True and (hs.get("roles") or {}).get("seeker"), "hide: one Seeker and one Hider: " + str(hs.get("roles")))
+check("invisibility" in (hs.get("invisible") or "") and "passed" in (hs.get("riding") or ""), "hide: the Hider is invisible with a block riding on them: " + str(hs.get("riding")))
+check("blindness" in (hs.get("seekerHeld") or ""), "hide: the Seeker is held and can't see while the Hiders hide")
+check(hs.get("picked") is True, "hide: the Hider picks their block from the hotbar")
+check(hs.get("seekerSees") == "crafting_table" and "passed" in (hs.get("realBlock") or ""),
+      "hide: standing still, the Hider is a solid crafting table on the Seeker's screen, and the world itself is unchanged: " + str(hs.get("seekerSees")))
+check(hs.get("seek") is True and hs.get("found") is True and "1b" in (hs.get("glowing") or ""), "hide: the Seeker swinging at that block gives the Hider away (they glow)")
+check(hs.get("caught") is True and hs.get("win") is True and _ready(hs, "Village", "hide"), "hide: a caught Hider joins the Seekers; with none left the Seekers win")
+check("invisibility" not in (hs.get("after") or "") and "passed" not in (hs.get("after") or ""), "hide: afterwards nobody is invisible and no block rides on anyone: " + str(hs.get("after"))[-160:])
 if cs.get("mvPresent"):
     check("Admin" in (cs.get("mvRank") or "") and "passed" in (cs.get("mvThere") or ""),
           "multiverse: /mv tp <player> <world> from the console moves a player who has a rank tag to another world: " + str(cs.get("mvThere"))[:80]

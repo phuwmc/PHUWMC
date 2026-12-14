@@ -81,7 +81,7 @@ public final class BlockPartyMatch extends SimpleMatch {
         return new Location(w, Math.min(maxX + 0.5, x), floorY + 1, Math.min(maxZ + 0.5, z));
     }
 
-    static String nameOf(Material m) {
+    public static String nameOf(Material m) {
         StringBuilder out = new StringBuilder();
         for (String word : m.name().toLowerCase(Locale.ROOT).split("_")) {
             out.append(out.length() == 0 ? "" : " ").append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));

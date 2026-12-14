@@ -261,6 +261,270 @@ async function blockparty(s, bots) {
   s.floorBack = (await rcon(IF + "800 64 -6 minecraft:stone")) + " / " + (await rcon(IF + "811 64 5 minecraft:stone"));
 }
 
+// An arrow from this player, fired by the server (so the test doesn't depend on a bot's aim): a real arrow
+// with the player as its owner, flying along x (dx > 0 east) from x y z.
+function offlineIds(name) {
+  const h = require("crypto").createHash("md5").update("OfflinePlayer:" + name).digest();
+  h[6] = (h[6] & 0x0f) | 0x30; h[8] = (h[8] & 0x3f) | 0x80;
+  return [0, 4, 8, 12].map((i) => h.readInt32BE(i)).join(",");
+}
+const shoot = (owner, x, y, z, dx) => rcon(W + `summon minecraft:arrow ${x} ${y} ${z} {Owner:[I;${offlineIds(owner)}],Motion:[${dx}d,0.0d,0.0d],pickup:0b}`);
+// Who was told which role, from each player's own chat.
+function roleOf(names, re) {
+  return names.find((n) => heard(n, re).length > 0) || null;
+}
+// Right-click a block as a real client does.
+function useOn(bot, x, y, z) {
+  bot._client.write("block_place", { hand: 0, location: { x, y, z }, direction: 2, cursorX: 0.5, cursorY: 0.5, cursorZ: 0.0,
+    insideBlock: false, worldBorderHit: false, sequence: Math.floor(Math.random() * 1000) + 500 });
+}
+function punchAt(bot, x, y, z) {
+  bot._client.write("block_dig", { status: 0, location: { x, y, z }, face: 1, sequence: Math.floor(Math.random() * 1000) + 500 });
+  setTimeout(() => { try { bot._client.write("block_dig", { status: 1, location: { x, y, z }, face: 1, sequence: Math.floor(Math.random() * 1000) + 500 }); } catch (e) { /* gone */ } }, 300);
+}
+
+// ---- King of the Ladder: a pad, a pillar with the bell on top, three players ----
+async function ladder(s, bots) {
+  const names = ["Lea", "Lou", "Lin"];
+  await rcon(W + "forceload add 864 -16 911 15");
+  await sleep(1500);
+  await rcon(W + "fill 880 64 -3 890 64 3 minecraft:stone");
+  await rcon(W + "fill 885 65 0 885 74 0 minecraft:stone");
+  await rcon(W + "fill 884 65 1 884 74 1 minecraft:ladder[facing=south]");
+  await rcon(W + "setblock 885 75 0 minecraft:bell[attachment=floor,facing=south]");
+  arenaFile("Climb", "ladder", [876.0, 58.0, -8.0], [894.0, 90.0, 8.0], { spawn: [[882.5, 65.0, 2.5], [886.5, 65.0, 2.5], [888.5, 65.0, 2.5]], bell: [[885.5, 75.0, 1.5]] });
+  fs.writeFileSync(dir + "ladder.yml", "start-countdown-seconds: 3\n");
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Climb"));
+  for (const n of names) { mark(n); }
+  for (const bot of bots) { bot.chat("/join ladder"); await sleep(500); }
+  s.go = await waitNew("Lea", /GO! Climb the ladder and ring the bell/, 30000);
+  await sleep(800);
+  s.snowballs = await rcon("clear Lea minecraft:snowball 0");
+  s.board = board(bots[0]).slice(-600);
+  // From the bottom the bell can't be rung.
+  useOn(bots[0], 885, 75, 0);
+  await sleep(1200);
+  s.farRing = heard("Lea", /rang the bell/).length;
+  // A snowball pushes and never hurts; a deadly fall is out.
+  await rcon("damage Lou 4 minecraft:thrown by Lin");
+  await sleep(400);
+  s.healthSnow = await rcon("data get entity Lou Health");
+  await rcon("damage Lin 1000 minecraft:fall");
+  s.fell = await waitNew("Lea", /Lin is out|Lin fell/, 4000);
+  // Up at the bell: ringing it wins.
+  await rcon(W + "tp Lea 885.5 75 1.5 facing 885.5 75.5 0.5");
+  await sleep(1200);
+  useOn(bots[0], 885, 75, 0);
+  s.rang = await waitNew("Lea", /Lea rang the bell!/, 4000);
+  s.winner = await waitNew("Lea", /★ Lea wins King of the Ladder!/, 4000);
+  s.second = heard("Lou", /King of the Ladder/).slice(-3);
+  await sleep(12000);
+  s.arena = plain(await rcon("minigames arenas"));
+}
+
+// ---- Sniper Rifles: Red against Blue, one arrow kills, best of three ----
+async function sniper(s, bots) {
+  const names = ["Sid", "Sam"];
+  await rcon(W + "forceload add 944 -16 991 15");
+  await sleep(1500);
+  await rcon(W + "fill 950 64 -4 980 64 4 minecraft:stone");
+  arenaFile("Range", "sniper", [946.0, 58.0, -8.0], [984.0, 80.0, 8.0], { red: [[952.5, 65.0, 0.5]], blue: [[978.5, 65.0, 0.5]] });
+  fs.writeFileSync(dir + "sniper.yml", "start-countdown-seconds: 3\nseconds-between-rounds: 2\nshot-cooldown-ticks: 0\n");
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Range"));
+  for (const n of names) { mark(n); }
+  for (const bot of bots) { bot.chat("/join sniper"); await sleep(500); }
+  s.team = await waitNew("Sid", /You're on the (Red|Blue) team/, 30000);
+  const red = names.find((n) => heard(n, /You're on the Red team/).length > 0) || "Sid";
+  const blue = names.find((n) => n !== red);
+  s.red = red;
+  s.round1 = await waitNew("Sid", /Round 1!/, 15000);
+  await sleep(700);
+  s.bow = await rcon("clear " + red + " minecraft:bow 0");
+  // A punch does nothing; an arrow from the other team kills.
+  await rcon("damage " + blue + " 6 minecraft:player_attack by " + red);
+  await sleep(400);
+  s.punch = await rcon("data get entity " + blue + " Health");
+  await rcon(W + "tp " + blue + " 960.5 65 0.5");
+  await sleep(400);
+  s.arrow1 = plain(await shoot(red, 956.5, 66.3, 0.5, 3.0));
+  s.won1 = await waitNew("Sid", /Red win round 1!/, 5000);
+  s.downMode = await rcon("data get entity " + blue + " playerGameType");
+  s.round2 = await waitNew("Sid", /Round 2!/, 8000);
+  await sleep(1200);
+  s.backMode = await rcon("data get entity " + blue + " playerGameType");
+  await rcon(W + "tp " + blue + " 960.5 65 0.5");
+  await sleep(400);
+  await shoot(red, 956.5, 66.3, 0.5, 3.0);
+  s.won2 = await waitNew("Sid", /Red win round 2!/, 5000);
+  s.matchWon = await waitNew("Sid", /★ Red win Sniper Rifles!/, 5000);
+  s.round3 = heard("Sid", /Round 3/).length;
+  s.board = board(bots[0]).slice(-600);
+  await sleep(12000);
+  s.arena = plain(await rcon("minigames arenas"));
+}
+
+// ---- Murder Mystery: three players; the Murderer kills the Detective, an Innocent takes the bow and shoots the Murderer ----
+async function murder(s, bots) {
+  const names = ["Mia", "Moe", "Max"];
+  await rcon(W + "forceload add 1024 -16 1071 15");
+  await sleep(1500);
+  await rcon(W + "fill 1030 64 -8 1060 64 8 minecraft:stone");
+  const spawns = [[1035.5, 65.0, 0.5], [1045.5, 65.0, 0.5], [1055.5, 65.0, 0.5]];
+  arenaFile("Manor", "murder", [1026.0, 58.0, -12.0], [1064.0, 80.0, 12.0], { spawn: spawns, gold: spawns });
+  fs.writeFileSync(dir + "murder.yml", "start-countdown-seconds: 3\nmurderer:\n  sword-after-seconds: 2\ndetective:\n  reload-ticks: 0\n"
+    + "gold:\n  every-seconds: 1\n  for-a-sword: 2\n");
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Manor"));
+  for (const n of names) { mark(n); }
+  for (const bot of bots) { bot.chat("/join murder"); await sleep(500); }
+  s.go = await waitNew("Mia", /GO! One of you is the Murderer/, 30000);
+  const m = roleOf(names, /You are the Murderer/), d = roleOf(names, /You are the Detective/), i = names.find((n) => n !== m && n !== d);
+  s.roles = { m, d, i, innocentTold: heard(i || "Mia", /You are Innocent/).length };
+  s.onlyOwn = names.every((n) => heard(n, /You are (the Murderer|the Detective|Innocent)/).length === 1);
+  s.nameHidden = (await rcon("execute as " + (i || "Mia") + " on passengers if entity @s[type=minecraft:text_display]"));
+  await sleep(2500);
+  s.sword = await rcon("clear " + m + " minecraft:diamond_sword 0");
+  s.dbow = await rcon("clear " + d + " minecraft:bow 0");
+  // Gold appears at the spawns; the Innocent standing on one picks it up, and 2 buy the Knockback Sword.
+  s.knock = await waitNew(i, /You traded 2 gold for a Knockback Sword/, 15000);
+  s.murdererGold = await rcon("clear " + m + " minecraft:gold_ingot 0");
+  // Nothing but the Murderer's sword hurts: the Innocent punches the Detective.
+  await rcon("damage " + d + " 6 minecraft:player_attack by " + i);
+  await sleep(300);
+  s.punch = await rcon("data get entity " + d + " Health");
+  // The Murderer holds the sword and kills the Detective: the bow drops.
+  const mb = bots[names.indexOf(m)];
+  mb.setQuickBarSlot(1);
+  await sleep(500);
+  await rcon("damage " + d + " 5 minecraft:player_attack by " + m);
+  s.killed = await waitNew(i, new RegExp(d + " was killed\\. \\(2 left\\)"), 4000);
+  s.secret = heard(i, new RegExp(m)).filter((x) => /killed/.test(x)).length;
+  s.dropped = await waitNew(i, /The Detective's bow has been dropped/, 3000);
+  // The Innocent walks onto the bow and picks it up.
+  await sleep(1500);
+  const where0 = await where(d);
+  await rcon(W + `tp ${i} 1045.5 65 0.5`);
+  await rcon(W + `tp @e[type=minecraft:item,nbt={Item:{id:"minecraft:bow"}},limit=1] 1045.5 65.2 0.5`);
+  s.taken = await waitNew(i, /Someone picked up the Detective's bow/, 6000);
+  s.ibow = await rcon("clear " + i + " minecraft:bow 0");
+  s.dWhere = where0;
+  // The Innocent's arrow kills the Murderer.
+  await rcon(W + `tp ${m} 1050.5 65 0.5`);
+  await sleep(400);
+  await shoot(i, 1047.5, 66.3, 0.5, 3.0);
+  s.murdererDown = await waitNew(i, new RegExp(i + " killed the Murderer, " + m + "!"), 5000);
+  s.win = await waitNew(i, /★ The Innocents win! The Murderer was/, 4000);
+  await sleep(12000);
+  s.arena = plain(await rcon("minigames arenas"));
+}
+
+// ---- Hunters vs Runners: one Hunter, one Runner, four possible gold places of which two are used ----
+async function hunters(s, bots) {
+  const names = ["Hal", "Ray"];
+  await rcon(W + "forceload add 1104 -16 1151 15");
+  await sleep(1500);
+  await rcon(W + "fill 1110 64 -8 1140 64 8 minecraft:stone");
+  const golds = [[1112.5, 65.0, -6.5], [1138.5, 65.0, -6.5], [1112.5, 65.0, 6.5], [1138.5, 65.0, 6.5]];
+  arenaFile("Maze", "hunters", [1106.0, 58.0, -12.0], [1144.0, 80.0, 12.0], { spawn: [[1125.5, 65.0, 0.5]], gold: golds });
+  fs.writeFileSync(dir + "hunters.yml", "start-countdown-seconds: 3\nhead-start-seconds: 3\ngold-blocks: 2\nreveal:\n  every-seconds: 5\n  seconds: 3\n");
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Maze"));
+  for (const n of names) { mark(n); }
+  for (const bot of bots) { bot.chat("/join hunters"); await sleep(500); }
+  s.go = await waitNew("Hal", /GO! Runners: find the gold blocks/, 30000);
+  const h = roleOf(names, /You are the Hunter/), r = names.find((n) => n !== h);
+  s.roles = { h, r };
+  await sleep(600);
+  s.held = await effects(h);
+  s.kit = (await rcon("clear " + h + " minecraft:diamond_sword 0")) + " / " + (await rcon("clear " + h + " minecraft:iron_chestplate 0"));
+  const placed = [];
+  for (const [x, y, z] of golds) {
+    if ((await rcon(IF + `${Math.floor(x)} ${y} ${Math.floor(z)} minecraft:gold_block`)).includes("passed")) placed.push([Math.floor(x), y, Math.floor(z)]);
+  }
+  s.placed = placed;
+  // The Runner can't hurt the Hunter.
+  await rcon("damage " + h + " 6 minecraft:player_attack by " + r);
+  await sleep(300);
+  s.runnerHit = await rcon("data get entity " + h + " Health");
+  // The Runner finds one gold block (walks up and clicks it).
+  const rb = bots[names.indexOf(r)];
+  if (placed[0]) {
+    await rcon(W + `tp ${r} ${placed[0][0] + 0.5} 65 ${placed[0][2] + 1.5}`);
+    await sleep(800);
+    punchAt(rb, placed[0][0], 65, placed[0][2]);
+  }
+  s.found = await waitNew(r, /found a gold block! \(1\/2\)/, 4000);
+  s.goneBlock = placed[0] ? await rcon(IF + `${placed[0][0]} 65 ${placed[0][2]} minecraft:air`) : "";
+  // The Runners glow every so often.
+  s.glow = await waitNew(r, /The Runners are glowing/, 9000);
+  await sleep(300);
+  s.glowEffect = await effects(r);
+  // The Hunter catches the last Runner: the Hunter wins.
+  await rcon("damage " + r + " 2 minecraft:player_attack by " + h);
+  s.caught = await waitNew(h, /★ The Hunter wins!/, 5000);
+  await sleep(12000);
+  s.arena = plain(await rcon("minigames arenas"));
+  s.goldBack = placed[0] ? await rcon(IF + `${placed[0][0]} 65 ${placed[0][2]} minecraft:air`) : "";
+}
+
+// ---- Hide and Seek: one Seeker, one Hider who becomes a crafting table, stands still, and is found ----
+async function hide(s, bots) {
+  const names = ["Hyd", "Sek"];
+  await rcon(W + "forceload add 1184 -16 1231 15");
+  await sleep(1500);
+  await rcon(W + "fill 1190 64 -8 1220 64 8 minecraft:stone");
+  arenaFile("Village", "hide", [1186.0, 58.0, -12.0], [1224.0, 80.0, 12.0], { spawn: [[1200.5, 65.0, 0.5]], seeker: [[1215.5, 65.0, 0.5]] });
+  fs.writeFileSync(dir + "hide.yml", "start-countdown-seconds: 3\nhiding-seconds: 6\ndisguise:\n  solid-after-seconds: 2\n  given-away-seconds: 8\n"
+    + "  blocks: [OAK_LEAVES, HAY_BLOCK, CRAFTING_TABLE]\n");
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Village"));
+  for (const n of names) { mark(n); }
+  for (const bot of bots) { bot.chat("/join hide"); await sleep(500); }
+  s.go = await waitNew("Hyd", /GO! Hiders: you're a block/, 30000);
+  const seeker = roleOf(names, /You are the Seeker/), hider = names.find((n) => n !== seeker);
+  s.roles = { seeker, hider };
+  const hb = bots[names.indexOf(hider)], sb = bots[names.indexOf(seeker)];
+  await sleep(600);
+  s.invisible = await effects(hider);
+  s.riding = await rcon("execute as " + hider + " on passengers if entity @s[type=minecraft:block_display]");
+  s.seekerHeld = await effects(seeker);
+  // The Hider picks the crafting table from their hotbar.
+  hb.setQuickBarSlot(2);
+  await sleep(300);
+  hb.activateItem();
+  s.picked = await waitNew(hider, /You're now Crafting Table/, 3000);
+  // Standing still: a solid crafting table on the Seeker's screen, where the Hider stands.
+  await sleep(3500);
+  const hp = await where(hider);
+  s.hiderAt = hp;
+  let seen = null;
+  try {
+    const Vec3 = require("vec3");
+    const b = sb.blockAt(new Vec3(Math.floor(hp.x), Math.floor(hp.y), Math.floor(hp.z)));
+    seen = b ? b.name : null;
+  } catch (e) { seen = "error " + e.message; }
+  s.seekerSees = seen;
+  s.realBlock = await rcon(IF + `${Math.floor(hp.x)} ${Math.floor(hp.y)} ${Math.floor(hp.z)} minecraft:air`);
+  s.seek = await waitNew(seeker, /Ready or not, here they come/, 8000);
+  // The Seeker swings at the block: the Hider is given away.
+  await rcon(W + `tp ${seeker} ${Math.floor(hp.x) + 2.5} ${hp.y} ${Math.floor(hp.z) + 0.5} facing ${Math.floor(hp.x) + 0.5} ${hp.y + 0.5} ${Math.floor(hp.z) + 0.5}`);
+  await sleep(800);
+  sb.swingArm("right");
+  s.found = await waitNew(seeker, new RegExp(hider + " has been found!"), 4000);
+  s.glowing = await rcon("data get entity " + hider + " Glowing");
+  // Two more hits catch them: they join the Seekers, and with no Hiders left the Seekers win.
+  await rcon("damage " + hider + " 1 minecraft:player_attack by " + seeker);
+  await sleep(300);
+  await rcon("damage " + hider + " 1 minecraft:player_attack by " + seeker);
+  s.caught = await waitNew(seeker, new RegExp(hider + " was caught by " + seeker), 4000);
+  s.win = await waitNew(seeker, /★ The Seekers win!/, 4000);
+  await sleep(12000);
+  s.arena = plain(await rcon("minigames arenas"));
+  s.after = (await effects(hider)) + " / " + (await rcon("execute as " + hider + " on passengers if entity @s[type=minecraft:block_display]"));
+}
+
 (async () => {
   const bots = [];
   try {
@@ -282,9 +546,14 @@ async function blockparty(s, bots) {
     };
     await run("tag", ["Tad", "Tov", "Tip"], tag);
     await run("blockparty", ["Bly", "Bex"], blockparty);
+    await run("ladder", ["Lea", "Lou", "Lin"], ladder);
+    await run("sniper", ["Sid", "Sam"], sniper);
+    await run("murder", ["Mia", "Moe", "Max"], murder);
+    await run("hunters", ["Hal", "Ray"], hunters);
+    await run("hide", ["Hyd", "Sek"], hide);
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
   finish(bots);
 })();
-setTimeout(() => { result.errors.push("timed out"); finish([]); }, 900000);
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 1150000);

@@ -291,7 +291,7 @@ public final class HideMatch extends SimpleMatch {
                     release(p);
                     p.removePotionEffect(PotionEffectType.BLINDNESS);
                 }
-                p.playSound(p.getLocation(), Sound.ENTITY_WOLF_HOWL, 0.8f, 1f);
+                p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.8f, 1f);
             }
             tell("minigames.hide.seek");
         }
@@ -318,7 +318,7 @@ public final class HideMatch extends SimpleMatch {
                 p.addPassenger(d);
             }
             int s = still.merge(id, 1, Integer::sum);
-            if ((s >= settings.solidAfter() || p.isSneaking() && s >= 1) && p.isOnGround()) {
+            if ((s >= settings.solidAfter() || p.isSneaking() && s >= 1) && p.getLocation().getBlock().getRelative(org.bukkit.block.BlockFace.DOWN).isSolid()) {
                 solidify(p);
             }
         }

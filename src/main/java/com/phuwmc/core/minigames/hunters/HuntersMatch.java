@@ -159,7 +159,7 @@ public final class HuntersMatch extends SimpleMatch {
             }
             tell("minigames.hunters.released");
             for (Player p : online()) {
-                p.playSound(p.getLocation(), Sound.ENTITY_WOLF_HOWL, 0.8f, 1f);
+                p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.8f, 1f);
             }
         }
         // Every so often the Runners glow for a moment, so the Hunter knows where they are.
