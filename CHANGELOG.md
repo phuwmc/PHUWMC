@@ -9,6 +9,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Teleport fade: the screen goes black and fades back in when a player is teleported; `/spawn` fades to black first (`teleport-fade.yml`, needs the resource pack)
 - Hub hotbar items: Vote (slot 3), Join a game (slot 5) and Cosmetics (slot 7), with PHUWMC icons; click with one in hand to use it (`hub-items.yml`)
 - The "a game is live" message on joining has a clickable **[Join Here]**
+- Slime blocks launch players straight up (about 12 blocks by default) and show green particles; height, particles and the block are set under `slime` in `launchpads.yml`
 - Multiverse-Core support: `/minigames world create` also registers the world with Multiverse (so `/mv tp` and `/mv list` know it), arena worlds from before Multiverse are registered at the next start, and PHUWMC starts after Multiverse so its worlds are loaded first
 - `PHUWMC:void` can be used as a world generator name (Multiverse `-g PHUWMC:void`, bukkit.yml)
 - Multiverse and PlotSquared permissions are Admin only: every `multiverse.` and `plots.` permission is given to Admins and denied to everyone below (`restricted-permissions` in ranks.yml)

@@ -20,7 +20,10 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
@@ -79,7 +82,7 @@ public final class LaunchPadsModule extends Module implements Listener {
                     c.integer("trail.every-ticks", 1, 20), c.integer("trail.max-seconds", 1, 30) * 20);
         }
 
-        private static Material material(Cfg c, String path, Material fallback) {
+        static Material material(Cfg c, String path, Material fallback) {
             String name = c.string(path).trim().toUpperCase(Locale.ROOT).replace("MINECRAFT:", "");
             Material m = Material.matchMaterial(name);
             if (m == null || !m.isBlock()) {
@@ -89,7 +92,7 @@ public final class LaunchPadsModule extends Module implements Listener {
             return m;
         }
 
-        private static Color parseColor(String hex) {
+        static Color parseColor(String hex) {
             try {
                 String h = hex.trim().replace("#", "");
                 return Color.fromRGB(Integer.parseInt(h, 16));
@@ -99,8 +102,57 @@ public final class LaunchPadsModule extends Module implements Listener {
         }
     }
 
+    /**
+     * Slime blocks that launch straight up (launchpads.yml, slime). up: upward speed; particles rise
+     * from every slime block PHUWMC knows of (placed by a player, or stepped on once).
+     */
+    public record Slime(boolean enabled, Material block, double up, boolean sneakStands, int cooldownTicks,
+                        boolean particles, Particle particle, Object particleData, int count, double spread, int everyTicks, int range) {
+
+        static Slime from(Cfg c) {
+            Material block = Settings.material(c, "slime.block", Material.SLIME_BLOCK);
+            Particle particle = Particle.HAPPY_VILLAGER;
+            Object data = null;
+            String pname = c.string("slime.particles.particle").trim().toLowerCase(Locale.ROOT).replace("minecraft:", "");
+            Particle found = pname.isEmpty() ? null : Registry.PARTICLE_TYPE.get(NamespacedKey.minecraft(pname));
+            Color color = Settings.parseColor(c.string("slime.particles.color"));
+            if (found == null) {
+                c.warn("slime.particles.particle: \"" + pname + "\" is not a particle. Using happy_villager.");
+            } else if (found.getDataType() == Void.class) {
+                particle = found;
+            } else if (found.getDataType() == Particle.DustOptions.class) {
+                particle = found;
+                data = new Particle.DustOptions(color, 1.2f);
+            } else if (found.getDataType() == Color.class) {
+                particle = found;
+                data = color;
+            } else {
+                c.warn("slime.particles.particle: \"" + pname + "\" needs extra data PHUWMC can't give it. Using happy_villager.");
+            }
+            return new Slime(c.bool("slime.enabled"), block, c.decimal("slime.up", 0.1, 10.0), c.bool("slime.sneak-to-stand"),
+                    c.integer("slime.cooldown-ticks", 0, 200), c.bool("slime.particles.enabled"), particle, data,
+                    c.integer("slime.particles.count", 1, 50), c.decimal("slime.particles.spread", 0.0, 2.0),
+                    c.integer("slime.particles.every-ticks", 1, 200), c.integer("slime.particles.range", 4, 128));
+        }
+
+        /** About how many blocks high a launch at this speed goes (Minecraft's gravity and drag). */
+        public static double height(double up) {
+            double y = 0, v = up;
+            while (v > 0) {
+                y += v;
+                v = (v - 0.08) * 0.98;
+            }
+            return y;
+        }
+    }
+
     private final ConfigFile file;
     private volatile Settings settings;
+    private volatile Slime slime;
+    /** Slime blocks that show particles: "world,x,y,z". Kept in data/slime-pads.yml. */
+    private final Set<String> pads = new HashSet<>();
+    private boolean padsDirty;
+    private int padTicks;
     /** Players in the air from a pad: their trail, and whether the landing is forgiven. */
     private final Map<UUID, BukkitTask> flying = new HashMap<>();
     private final Set<UUID> safeLanding = new HashSet<>();
@@ -115,7 +167,11 @@ public final class LaunchPadsModule extends Module implements Listener {
     protected ReloadResult onEnable() {
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
+        ConfigFile.Loaded<Slime> slimeLoaded = file.load(Slime::from);
+        slime = slimeLoaded.value() != null ? slimeLoaded.value() : file.loadBundled(Slime::from);
+        loadPads();
         listen(this);
+        repeat(this::padTick, 20, 1);
         told();
         return loaded.result();
     }
@@ -127,6 +183,10 @@ public final class LaunchPadsModule extends Module implements Listener {
             return ReloadResult.FAILED;
         }
         settings = loaded.value();
+        ConfigFile.Loaded<Slime> slimeLoaded = file.load(Slime::from);
+        if (slimeLoaded.value() != null) {
+            slime = slimeLoaded.value();
+        }
         told();
         return loaded.result();
     }
@@ -135,10 +195,165 @@ public final class LaunchPadsModule extends Module implements Listener {
         Settings s = settings;
         plugin.getLogger().info("[Launch pads] " + s.plate().name().toLowerCase(Locale.ROOT) + (s.below() == null ? "" : " on " + s.below().name().toLowerCase(Locale.ROOT))
                 + " launches players (forward " + s.forward() + ", up " + s.up() + ", trail " + (s.trail() ? s.particle().getKey().getKey() : "off") + ").");
+        Slime sl = slime;
+        if (sl != null && sl.enabled()) {
+            plugin.getLogger().info("[Launch pads] " + sl.block().name().toLowerCase(Locale.ROOT) + " launches players straight up (up " + sl.up()
+                    + ", about " + Math.round(Slime.height(sl.up())) + " blocks), " + pads.size() + " with particles.");
+        }
+    }
+
+    // ---- Slime blocks ---------------------------------------------------------------------------
+
+    private java.io.File padsFile() {
+        return new java.io.File(plugin.getDataFolder(), "data/slime-pads.yml");
+    }
+
+    private void loadPads() {
+        pads.clear();
+        java.io.File f = padsFile();
+        if (f.isFile()) {
+            pads.addAll(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(f).getStringList("pads"));
+        }
+    }
+
+    private void savePads() {
+        padsDirty = false;
+        org.bukkit.configuration.file.YamlConfiguration y = new org.bukkit.configuration.file.YamlConfiguration();
+        y.options().setHeader(List.of("Slime blocks that launch players and show particles (launchpads.yml, slime).",
+                "Kept by PHUWMC: a block is added when it is placed or first stepped on, and removed when it is gone."));
+        y.set("pads", new java.util.ArrayList<>(new java.util.TreeSet<>(pads)));
+        try {
+            padsFile().getParentFile().mkdirs();
+            y.save(padsFile());
+        } catch (java.io.IOException e) {
+            plugin.getLogger().warning("[Launch pads] Could not save data/slime-pads.yml: " + e.getMessage());
+        }
+    }
+
+    private static String padKey(Block b) {
+        return b.getWorld().getName() + "," + b.getX() + "," + b.getY() + "," + b.getZ();
+    }
+
+    private boolean allowed(Player p) {
+        Settings s = settings;
+        if (!s.worlds().isEmpty() && !s.worlds().contains(p.getWorld().getName().toLowerCase(Locale.ROOT))) {
+            return false;
+        }
+        return !(s.skipMinigames() && plugin.minigames() != null && plugin.minigames().isEnabled() && plugin.minigames().owns(p));
+    }
+
+    /** Standing on (or landing on) a slime block launches straight up. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSlime(PlayerMoveEvent event) {
+        Slime sl = slime;
+        if (sl == null || !sl.enabled()) {
+            return;
+        }
+        Location to = event.getTo();
+        Location from = event.getFrom();
+        // Only when something about the place changed, and never on the way up.
+        if (to.getY() > from.getY() + 1.0E-3 || to.getX() == from.getX() && to.getY() == from.getY() && to.getZ() == from.getZ()) {
+            return;
+        }
+        Player p = event.getPlayer();
+        Block below = to.clone().subtract(0, 0.15, 0).getBlock();
+        if (below.getType() != sl.block() || p.getGameMode() == GameMode.SPECTATOR || p.isFlying() || p.isGliding() || p.isInsideVehicle()
+                || sl.sneakStands() && p.isSneaking()) {
+            return;
+        }
+        Settings s = settings;
+        if (!s.permission().isEmpty() && !p.hasPermission(s.permission()) || !allowed(p)) {
+            return;
+        }
+        long now = p.getWorld().getFullTime();
+        Long last = lastLaunch.get(p.getUniqueId());
+        if (last != null && now - last >= 0 && now - last < sl.cooldownTicks()) {
+            return;
+        }
+        lastLaunch.put(p.getUniqueId(), now);
+        // A slime block someone uses shows particles from now on (one built with WorldEdit, say).
+        if (pads.add(padKey(below))) {
+            padsDirty = true;
+        }
+        launch(p, s, 0, sl.up());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSlimePlace(BlockPlaceEvent event) {
+        Slime sl = slime;
+        if (sl != null && sl.enabled() && event.getBlockPlaced().getType() == sl.block() && allowed(event.getPlayer())
+                && pads.add(padKey(event.getBlockPlaced()))) {
+            padsDirty = true;
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSlimeBreak(BlockBreakEvent event) {
+        if (pads.remove(padKey(event.getBlock()))) {
+            padsDirty = true;
+        }
+    }
+
+    /** Every tick: particles over the slime blocks near players (every-ticks), and the list saved when it changed. */
+    private void padTick() {
+        padTicks++;
+        Slime sl = slime;
+        if (padsDirty && padTicks % 100 == 0) {
+            savePads();
+        }
+        if (sl == null || !sl.enabled() || !sl.particles() || pads.isEmpty() || padTicks % sl.everyTicks() != 0) {
+            return;
+        }
+        double range = (double) sl.range() * sl.range();
+        java.util.List<String> gone = null;
+        for (String key : pads) {
+            String[] k = key.split(",");
+            org.bukkit.World w = k.length == 4 ? plugin.getServer().getWorld(k[0]) : null;
+            if (w == null) {
+                continue;
+            }
+            int x, y, z;
+            try {
+                x = Integer.parseInt(k[1]);
+                y = Integer.parseInt(k[2]);
+                z = Integer.parseInt(k[3]);
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            if (!w.isChunkLoaded(x >> 4, z >> 4)) {
+                continue;
+            }
+            Location at = new Location(w, x + 0.5, y + 1.15, z + 0.5);
+            boolean seen = false;
+            for (Player p : w.getPlayers()) {
+                if (p.getLocation().distanceSquared(at) <= range) {
+                    seen = true;
+                    break;
+                }
+            }
+            if (!seen) {
+                continue;
+            }
+            if (w.getBlockAt(x, y, z).getType() != sl.block()) {
+                if (gone == null) {
+                    gone = new java.util.ArrayList<>();
+                }
+                gone.add(key);
+                continue;
+            }
+            w.spawnParticle(sl.particle(), at, sl.count(), Math.max(0.3, sl.spread()), sl.spread(), Math.max(0.3, sl.spread()), 0.0, sl.particleData());
+        }
+        if (gone != null) {
+            pads.removeAll(gone);
+            padsDirty = true;
+        }
     }
 
     @Override
     protected void onDisable() {
+        if (padsDirty) {
+            savePads();
+        }
         flying.values().forEach(BukkitTask::cancel);
         flying.clear();
         safeLanding.clear();
@@ -183,13 +398,18 @@ public final class LaunchPadsModule extends Module implements Listener {
 
     /** Throws the player: forward the way they look (flat), and up. */
     public void launch(Player p, Settings s) {
+        launch(p, s, s.forward(), s.up());
+    }
+
+    /** Throws the player with this much speed forward (0 = straight up) and up; sound, trail and landing as in the settings. */
+    public void launch(Player p, Settings s, double forward, double up) {
         Vector look = p.getLocation().getDirection().setY(0);
-        if (look.lengthSquared() < 1.0E-4) {
+        if (look.lengthSquared() < 1.0E-4 || forward <= 0) {
             look = new Vector(0, 0, 0);
         } else {
-            look.normalize().multiply(s.forward());
+            look.normalize().multiply(forward);
         }
-        p.setVelocity(look.setY(s.up()));
+        p.setVelocity(look.setY(up));
         p.setFallDistance(0f);
         if (!s.sound().isEmpty()) {
             // Heard by everyone nearby, from the pad.

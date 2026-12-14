@@ -53,3 +53,30 @@ trail:
   spread: 0.05
   every-ticks: 1
   max-seconds: 4
+
+# Slime blocks: step or land on one and you're launched straight up. The sound, the trail,
+# no-fall-damage, worlds, permission and skip-in-minigames above apply to them too.
+slime:
+  enabled: true
+  # The block that launches.
+  block: SLIME_BLOCK
+  # Upward speed. About: 1.0 = 6 blocks high, 1.5 = 12, 2.0 = 20, 3.0 = 40.
+  up: 1.5
+  # Sneaking players aren't launched, so you can stand on one (and build next to it).
+  sneak-to-stand: true
+  # Ticks (20 = one second) before the same player is launched again.
+  cooldown-ticks: 10
+  # Particles rising from slime blocks, so players can see they do something. They show on every
+  # slime block a player has placed, and on any other one from the first time someone uses it.
+  particles:
+    enabled: true
+    # Any Minecraft particle without extra data (happy_villager is the green sparkle);
+    # dust and entity_effect use color.
+    particle: happy_villager
+    color: "#55FF55"
+    # How many each time, how far they scatter (blocks), and how often (ticks).
+    count: 3
+    spread: 0.35
+    every-ticks: 5
+    # Only shown while a player is within this many blocks.
+    range: 32
