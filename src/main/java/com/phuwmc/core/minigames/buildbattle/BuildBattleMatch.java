@@ -234,7 +234,7 @@ final class BuildBattleMatch extends Match {
             Sessions.clean(p);
             p.setGameMode(GameMode.ADVENTURE);
             for (int i = 0; i < options.size(); i++) {
-                p.getInventory().setItem(i, Items.item(Material.PAPER, "<highlight><bold>" + Text.escape(options.get(i)),
+                p.getInventory().setItem(first(options.size()) + i, Items.item(Material.PAPER, "<highlight><bold>" + Text.escape(options.get(i)),
                         List.of("<gray>Right-click to vote for this theme"), TagResolver.empty()));
                 p.sendMessage(Text.parse("<dark_gray> » <highlight>[" + (i + 1) + "] <white>" + Text.escape(options.get(i)))
                         .clickEvent(ClickEvent.runCommand("/minigames pick " + (i + 1)))
@@ -250,6 +250,7 @@ final class BuildBattleMatch extends Match {
     protected void second() {
         if (state() == MatchState.STARTING) {
             countdown--;
+            countdownSound(countdown);
             if (countdown <= 0) {
                 run();
                 return;
@@ -349,7 +350,7 @@ final class BuildBattleMatch extends Match {
             p.setAllowFlight(true);
             p.setFlying(true);
             for (int i = 0; i < r.size(); i++) {
-                p.getInventory().setItem(i, Items.item(r.get(i).item(), "<highlight><bold>" + Text.escape(r.get(i).name()),
+                p.getInventory().setItem(first(r.size()) + i, Items.item(r.get(i).item(), "<highlight><bold>" + Text.escape(r.get(i).name()),
                         List.of("<gray>Right-click to give this build", "<gray>" + i + " of 5"), TagResolver.empty()));
             }
         }
@@ -428,13 +429,20 @@ final class BuildBattleMatch extends Match {
         if (state() != MatchState.RUNNING) {
             return false;
         }
-        if (phase == Phase.THEME && slot < options.size()) {
-            return vote(p, slot + 1);
+        if (phase == Phase.THEME) {
+            int i = slot - first(options.size());
+            return i >= 0 && i < options.size() && vote(p, i + 1);
         }
-        if (phase == Phase.TOUR && slot < settings.ratings().size()) {
-            return vote(p, slot);
+        if (phase == Phase.TOUR) {
+            int i = slot - first(settings.ratings().size());
+            return i >= 0 && i < settings.ratings().size() && vote(p, i);
         }
         return false;
+    }
+
+    /** The hotbar slot (0-8) of the first of this many vote items, so the row sits in the middle of the hotbar. */
+    static int first(int count) {
+        return Math.max(0, (9 - Math.min(9, count)) / 2);
     }
 
     @Override

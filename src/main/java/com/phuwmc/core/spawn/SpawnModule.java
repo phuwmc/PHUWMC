@@ -48,6 +48,18 @@ import java.util.logging.Level;
  */
 public final class SpawnModule extends Module implements Listener {
 
+    /** spawn.yml teleport.sound: played to a player /spawn has just taken to spawn. */
+    private volatile java.util.List<com.phuwmc.core.core.Sounds.Entry> teleportSound = java.util.List.of();
+
+    private void loadTeleportSound() {
+        ConfigFile.Loaded<java.util.List<com.phuwmc.core.core.Sounds.Entry>> loaded = file.load(c -> com.phuwmc.core.core.Sounds.parse(c, "teleport.sound"));
+        teleportSound = loaded.value() == null ? java.util.List.of() : loaded.value();
+    }
+
+    public java.util.List<com.phuwmc.core.core.Sounds.Entry> teleportSound() {
+        return teleportSound;
+    }
+
     public static final String BYPASS = "phuwmc.spawn.bypass";
     /** Players with this stay where they logged out instead of arriving at spawn (Admins; operators by default). */
     public static final String KEEP_PLACE = "phuwmc.spawn.keep-place";
@@ -117,6 +129,7 @@ public final class SpawnModule extends Module implements Listener {
     protected ReloadResult onEnable() {
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
+        loadTeleportSound();
         store = new SpawnStore(plugin.getDataFolder().toPath().resolve("data").resolve("spawns.yml"), plugin.writer());
         try {
             store.load();
@@ -135,6 +148,7 @@ public final class SpawnModule extends Module implements Listener {
     @Override
     protected ReloadResult onReload() {
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        loadTeleportSound();
         if (loaded.value() == null) {
             return ReloadResult.FAILED;
         }

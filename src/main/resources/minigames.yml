@@ -52,6 +52,24 @@ lobby:
       - ""
       - "<muted>/leave to go back"
 
+# Sounds, heard only by the players they are for. Each is a list of sounds: sound (any Minecraft
+# sound, or one from your resource pack as "namespace:name"), volume and pitch (0.5 to 2.0).
+# [] = no sound.
+sounds:
+  # The countdown sound plays when a countdown shows one of these seconds: the waiting lobby's
+  # countdown and each game's own short countdown before the match starts.
+  countdown-at: [30, 10, 5, 4, 3, 2, 1]
+  countdown:
+    - sound: minecraft:block.note_block.hat
+      volume: 1.0
+      pitch: 1.0
+  # A whoosh on arriving back in the hub after a game (the match is over, /leave, the results area).
+  # spawn.yml has the same setting for /spawn (teleport.sound).
+  return:
+    - sound: minecraft:item.trident.riptide_1
+      volume: 0.7
+      pitch: 1.2
+
 # Chat in a waiting lobby or a match only reaches the people in it (and staff watching), and
 # the rest of the server's chat doesn't reach players in a match. false = one chat for all.
 chat:

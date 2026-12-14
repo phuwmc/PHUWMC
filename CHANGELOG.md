@@ -3,6 +3,15 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 1.4.0 (14 Dec 2026)
+
+### Added
+- A whoosh sound on arriving back in the hub after a minigame (`sounds.return` in minigames.yml) and when `/spawn` takes you to spawn (`teleport.sound` in spawn.yml)
+- Countdown sounds in every minigame at 30, 10, 5, 4, 3, 2 and 1 seconds: the waiting lobby's countdown and each game's own start countdown (`sounds.countdown` and `sounds.countdown-at` in minigames.yml)
+
+### Changed
+- Build Battle: the theme vote papers and the rating items sit in the middle of the hotbar
+
 ## 1.3.1 (14 Dec 2026)
 
 ### Fixed

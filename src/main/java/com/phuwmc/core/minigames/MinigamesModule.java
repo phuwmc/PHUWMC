@@ -230,6 +230,27 @@ public final class MinigamesModule extends Module implements Listener {
     }
 
     /** The game a player is playing right now (in a match, still in it), or null. For other modules. */
+    /** minigames.yml sounds (countdown ticks, the whoosh back to the hub). */
+    private volatile GameSounds sounds = GameSounds.NONE;
+
+    private void loadSounds() {
+        ConfigFile.Loaded<GameSounds> loaded = file.load(GameSounds::from);
+        sounds = loaded.value() != null ? loaded.value() : GameSounds.NONE;
+    }
+
+    public GameSounds sounds() {
+        return sounds;
+    }
+
+    /** Takes a player back to where they came from (or the hub) after a game, with the return sound on arrival. */
+    public java.util.concurrent.CompletableFuture<Boolean> moveBack(Player p, Location to) {
+        return move(p, to).thenApply(ok -> {
+            // A moment later, so it plays where they arrive (a change of world cuts sounds off).
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> sounds.back(p), 3L);
+            return ok;
+        });
+    }
+
     /** Waiting for, playing or watching a game: what the player had before is saved until they are back. */
     public boolean inSession(java.util.UUID player) {
         return isEnabled() && runtime != null && (sessions != null && sessions.has(player) || runtime.lobbyOf(player) != null
@@ -334,6 +355,7 @@ public final class MinigamesModule extends Module implements Listener {
     protected ReloadResult onEnable() {
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
+        loadSounds();
         loadPlaces();
         boolean ok = loadWorlds();
         ReloadResult games = reloadGames();
@@ -363,6 +385,7 @@ public final class MinigamesModule extends Module implements Listener {
             return ReloadResult.FAILED;
         }
         settings = loaded.value();
+        loadSounds();
         loadPlaces();
         boolean ok = loadWorlds();
         ReloadResult games = reloadGames();
@@ -777,7 +800,7 @@ public final class MinigamesModule extends Module implements Listener {
         }
         if (sessions.end(p) != null) {
             // Then the hub; if that is in another inventory group, the inventories module swaps on arrival.
-            move(p, hubFor(p)).thenRun(() -> {
+            moveBack(p, hubFor(p)).thenRun(() -> {
                 if (p.isOnline() && plugin.inventories() != null && plugin.inventories().isEnabled()) {
                     plugin.inventories().sync(p);
                 }

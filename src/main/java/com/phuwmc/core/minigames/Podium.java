@@ -99,7 +99,7 @@ final class Podium implements Listener {
                         p.getWorld().equals(results.getWorld()) ? p.getLocation().distance(results) : Double.MAX_VALUE)) {
                     continue;
                 }
-                m.move(p, m.hubFor(p));
+                m.moveBack(p, m.hubFor(p));
                 plugin.messages().send(p, "minigames.results-over");
             }
         }, seconds * 20L);

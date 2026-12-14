@@ -19,6 +19,12 @@ teleport:
   join-delay-ticks: 0
   # Respawn at spawn after death, unless the player has a bed or respawn anchor.
   on-respawn: true
+  # A whoosh for the player when /spawn takes them there (the same sound as coming back from a
+  # minigame, minigames.yml sounds.return). A list of sounds: sound, volume, pitch. [] = none.
+  sound:
+    - sound: minecraft:item.trident.riptide_1
+      volume: 0.7
+      pitch: 1.2
   # If true, /spawn uses a spawn named after the player's current world when one exists
   # (create one with /setspawn <worldname>), and the main spawn otherwise.
   per-world-spawns: false

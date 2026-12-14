@@ -764,6 +764,7 @@ public final class CtwMatch extends Match {
     protected void second() {
         if (state() == MatchState.STARTING) {
             countdown--;
+            countdownSound(countdown);
             if (countdown <= 0) {
                 run();
                 return;

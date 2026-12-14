@@ -551,7 +551,7 @@ final class Runtime {
         } else {
             noWaitingWarned.clear();
         }
-        m.move(p, to != null ? to : m.hubFor(p));
+        m.moveBack(p, to != null ? to : m.hubFor(p));
         for (UUID id : lobby.players) {
             Player other = Bukkit.getPlayer(id);
             if (other != null) {
@@ -660,7 +660,7 @@ final class Runtime {
             plugin.hud().override(p.getUniqueId(), null, List.of(), List.of());
         }
         p.setFallDistance(0f);
-        m.move(p, to != null ? to : m.hubFor(p)).thenRun(() -> {
+        m.moveBack(p, to != null ? to : m.hubFor(p)).thenRun(() -> {
             if (p.isOnline() && plugin.inventories() != null && plugin.inventories().isEnabled()) {
                 plugin.inventories().sync(p);
             }
@@ -719,19 +719,33 @@ final class Runtime {
         if (lobby.countdown < 0) {
             lobby.countdown = m.settings().lobbyCountdown();
             tell(lobby, "minigames.countdown-started", Placeholder.unparsed("seconds", String.valueOf(lobby.countdown)));
+            tick(lobby, lobby.countdown);
         }
         if (n >= capacity && lobby.countdown > m.settings().fullCountdown()) {
             lobby.countdown = m.settings().fullCountdown();
             tell(lobby, "minigames.countdown-full", Placeholder.unparsed("seconds", String.valueOf(lobby.countdown)));
+            tick(lobby, lobby.countdown);
         }
         if (lobby.countdown > 0) {
             lobby.countdown--;
+            tick(lobby, lobby.countdown);
             if (lobby.countdown > 0 && (lobby.countdown <= 5 || lobby.countdown % 10 == 0)) {
                 tell(lobby, "minigames.countdown", Placeholder.unparsed("seconds", String.valueOf(lobby.countdown)));
             }
         }
         if (lobby.countdown == 0) {
             start(lobby);
+        }
+    }
+
+    /** The countdown sound for everyone waiting, when this many seconds is one of minigames.yml's sounds.countdown-at. */
+    private void tick(Lobby lobby, int seconds) {
+        GameSounds sounds = m.sounds();
+        if (!sounds.ticksAt(seconds)) {
+            return;
+        }
+        for (UUID id : lobby.players) {
+            sounds.countdown(Bukkit.getPlayer(id), seconds);
         }
     }
 

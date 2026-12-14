@@ -556,6 +556,19 @@ public abstract class Match {
         return bowHits.getOrDefault(id, 0.0);
     }
 
+    /**
+     * A game's own start countdown shows this many seconds: the countdown sound for everyone in the
+     * match, when it is one of minigames.yml's sounds.countdown-at.
+     */
+    protected final void countdownSound(int seconds) {
+        com.phuwmc.core.minigames.GameSounds sounds = minigames.sounds();
+        if (seconds > 0 && sounds.ticksAt(seconds)) {
+            for (Player p : online()) {
+                sounds.countdown(p, seconds);
+            }
+        }
+    }
+
     /** For /minigames debug: what the game knows about this player's hits (their kit and its damage, say). Empty = nothing to add. */
     public String debugOf(Player p) {
         return "";

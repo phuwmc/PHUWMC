@@ -99,6 +99,12 @@ public final class SpawnCommands {
             Runnable go = () -> target.teleportAsync(location).thenAccept(success -> {
                 if (success) {
                     messages().send(target, "spawn.teleported");
+                    // A moment later, so it plays where they arrive (a change of world cuts sounds off).
+                    plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                        if (target.isOnline()) {
+                            com.phuwmc.core.core.Sounds.play(target, spawn.teleportSound());
+                        }
+                    }, 3L);
                 }
             });
             // The screen goes dark first, then the teleport (teleport-fade.yml); at once without the fade.
