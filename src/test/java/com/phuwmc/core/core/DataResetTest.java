@@ -31,7 +31,7 @@ class DataResetTest {
 
     private static long count(Database db, String sql) throws Exception {
         return db.query(c -> {
-            try (var rs = c.createStatement().executeQuery(sql)) {
+            try (var st = c.createStatement(); var rs = st.executeQuery(sql)) {
                 return rs.getLong(1);
             }
         }).get();
@@ -43,7 +43,7 @@ class DataResetTest {
         Database db = new Database(Logger.getAnonymousLogger(), data.resolve("phuwmc.db"));
         assertTrue(db.open());
         db.query(c -> {
-            var s = c.createStatement();
+            try (var s = c.createStatement()) {
             s.executeUpdate("INSERT INTO balances(uuid, coins) VALUES('a', 500), ('b', 20)");
             s.executeUpdate("INSERT INTO coin_log(time, kind, to_uuid, amount, actor) VALUES(1, 'pay', 'a', 500, 'CONSOLE')");
             s.executeUpdate("INSERT INTO levels(uuid, xp, level, carry_ms, backfilled) VALUES('a', 9000, 12, 5000, 0)");
@@ -54,12 +54,13 @@ class DataResetTest {
             s.executeUpdate("INSERT INTO minigame_stats(uuid, game, wins) VALUES('a', 'party', 3)");
             s.executeUpdate("INSERT INTO playtime(uuid, total_ms) VALUES('a', 3600000)");
             s.executeUpdate("INSERT INTO homes(uuid, name, world, x, y, z, yaw, pitch, created) VALUES('a', 'base', 'world', 0, 64, 0, 0, 0, 1)");
+            }
             return null;
         }).get();
 
         DataReset.schedule(data, DataReset.parse(List.of("all")), "Owner");
         assertEquals(DataReset.ALL, DataReset.pending(data));
-        DataReset.applyPending(Logger.getAnonymousLogger(), db, data);
+        assertNull(DataReset.applyPending(Logger.getAnonymousLogger(), db, data));
 
         assertTrue(DataReset.pending(data).isEmpty(), "done once, then the waiting file is gone");
         try (var files = Files.list(data.resolve("backups"))) {

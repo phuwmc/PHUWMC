@@ -185,20 +185,22 @@ public final class DataReset {
     /**
      * At startup, after the database opened and before any module loads: does a waiting reset.
      * A copy of the database goes to data/backups/ first; if the copy fails nothing is wiped.
+     *
+     * @return null when nothing was waiting or it was done, else why it wasn't
      */
-    public static void applyPending(Logger log, Database db, Path dataDir) {
+    public static String applyPending(Logger log, Database db, Path dataDir) {
         Path f = dataDir.resolve(FILE);
         if (!Files.isRegularFile(f)) {
-            return;
+            return null;
         }
         List<String> parts = pending(dataDir);
         if (parts.isEmpty()) {
             log.warning("[Reset] data/" + FILE + " names nothing PHUWMC knows, so nothing was reset. Delete the file.");
-            return;
+            return "nothing known to reset";
         }
         if (!db.isOpen()) {
             log.severe("[Reset] The database is not open, so the waiting reset of " + String.join(", ", parts) + " was not done. It stays waiting.");
-            return;
+            return "database not open";
         }
         try {
             Path backups = dataDir.resolve("backups");
@@ -221,9 +223,11 @@ public final class DataReset {
             counts.forEach((id, n) -> done.add(id + " (" + n + " player(s))"));
             log.warning("[Reset] Wiped for every player: " + String.join(", ", done) + ". The database from before is saved as data/backups/"
                     + copy.getFileName() + ".");
+            return null;
         } catch (Exception e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             log.severe("[Reset] The waiting reset of " + String.join(", ", parts) + " failed, so nothing was wiped (it stays waiting): " + cause);
+            return cause.toString();
         }
     }
 }
