@@ -13,8 +13,8 @@
 #     walking onto it; its own team sends it home by walking onto it; left alone it goes home
 #     by itself. Fall into the void (or leave) with it and it goes straight home.
 #   - Everyone can build and dig anywhere inside the arena's box, except at the spawns, the
-#     floor under each wool and the monuments. Dug blocks drop as usual, and crafting tables
-#     work, so a map with trees lets teams make tools and bridge across. The arena is put back
+#     floor under each wool and the monuments. Dug blocks drop as usual, and crafting tables,
+#     furnaces and chests work, so a map with trees and ore lets teams make tools and bridge across. The arena is put back
 #     after every match, like every other game's.
 #   - You respawn at your team's spawn with a fresh kit; nobody is ever out.
 #
@@ -72,10 +72,19 @@ spawn-protection-radius: 2
 # against. 0 = only the captured wool in the slots is protected.
 monument-protection-radius: 1
 
-# Crafting tables work during a match, so wood dug from the map can be made into planks, sticks
-# and tools (chests, furnaces and other containers stay closed). The carried wool can't be
-# crafted with or moved in the inventory. false = no crafting tables.
+# Players can use every block with an inventory during a match: crafting tables, furnaces,
+# chests, barrels, anvils, brewing stands and the rest. The carried wool can't be put in one
+# (or crafted with, or moved in the inventory). Chests, furnaces and other containers that are
+# part of the map are emptied when a match starts and when it ends, so nothing stored in one
+# is there next time. false = only crafting tables (if crafting-tables below is true).
+containers: true
+
+# Only used when containers is false: crafting tables still work, so wood dug from the map can
+# be made into planks, sticks and tools. false = no crafting tables either.
 crafting-tables: true
+
+# Players can drop items (to hand them to a team mate). The carried wool can never be dropped.
+drop-items: true
 
 # The kit: given when the match starts and again after every death (what you carried is gone).
 # Each line is a Minecraft item and how many. Team-coloured leather armour is always added, so

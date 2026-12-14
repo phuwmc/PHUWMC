@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 1.7.0 (14 Dec 2026)
+
+### Added
+- Capture the Wool: furnaces, chests, crafting tables and every other block with an inventory can be used in a match (`containers` in ctw.yml), and items can be dropped (`drop-items`); the carried wool can't be stored or dropped
+- Capture the Wool: containers that are part of the map are emptied when a match starts and ends
+
 ## 1.6.0 (14 Dec 2026)
 
 ### Added

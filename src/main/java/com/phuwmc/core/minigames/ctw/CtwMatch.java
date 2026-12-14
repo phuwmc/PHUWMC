@@ -194,6 +194,7 @@ public final class CtwMatch extends Match {
 
     @Override
     protected void prepared() {
+        emptyContainers();
         // Both wool at their bases, and every monument slot empty.
         for (Team t : Team.values()) {
             home(t).setType(woolOf(t), false);
@@ -744,9 +745,41 @@ public final class CtwMatch extends Match {
         return true;
     }
 
+    /** Chests, furnaces and every other block with an inventory can be used (ctw.yml containers). */
     @Override
     public boolean allowsItemsOut() {
-        return false;
+        return settings.containers();
+    }
+
+    /** Items can be dropped, to hand them to a team mate (ctw.yml drop-items). The carried wool never can. */
+    @Override
+    public boolean allowsDrops() {
+        return settings.drops();
+    }
+
+    /**
+     * Empties every chest, furnace and other container of the map inside the arena's box, so nothing
+     * a player stored in one is still there in the next match. (Blocks players placed are taken away
+     * when the arena is put back; a container that is part of the map stays, and so would its contents.)
+     */
+    private void emptyContainers() {
+        org.bukkit.World w = Bukkit.getWorld(arena.world());
+        if (w == null || !arena.hasBounds()) {
+            return;
+        }
+        for (int cx = arena.minX() >> 4; cx <= arena.maxX() >> 4; cx++) {
+            for (int cz = arena.minZ() >> 4; cz <= arena.maxZ() >> 4; cz++) {
+                if (!w.isChunkLoaded(cx, cz)) {
+                    continue;
+                }
+                for (org.bukkit.block.BlockState state : w.getChunkAt(cx, cz).getTileEntities()) {
+                    if (state instanceof org.bukkit.block.Container box
+                            && arena.contains(w.getName(), state.getX(), state.getY(), state.getZ())) {
+                        box.getInventory().clear();
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -1005,6 +1038,7 @@ public final class CtwMatch extends Match {
         for (Team t : Team.values()) {
             removeDropped(t);
         }
+        emptyContainers();
         for (UUID id : new ArrayList<>(glowing.keySet())) {
             unglow(id);
         }

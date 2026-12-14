@@ -463,6 +463,11 @@ public abstract class Match {
         return false;
     }
 
+    /** Whether players of this match can drop items. The same as {@link #allowsItemsOut()} unless a game says otherwise. */
+    public boolean allowsDrops() {
+        return allowsItemsOut();
+    }
+
     /** False = players of this match can't drop items, open chests or other containers. */
     public boolean allowsItemsOut() {
         return true;

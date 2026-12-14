@@ -487,7 +487,8 @@ final class MatchListener implements Listener {
     public void onDrop(PlayerDropItemEvent event) {
         Player p = event.getPlayer();
         Match match = rt.matchOf(p.getUniqueId());
-        if (rt.lobbyOf(p.getUniqueId()) != null || match != null && (match.state() != MatchState.RUNNING || !match.allowsItemsOut())) {
+        if (rt.lobbyOf(p.getUniqueId()) != null || match != null && (match.state() != MatchState.RUNNING || !match.allowsDrops()
+                || match.locked(event.getItemDrop().getItemStack()))) {
             event.setCancelled(true);
         }
     }
