@@ -345,7 +345,7 @@ async function where(name) {
     const plain = (t) => (t || "").replace(/§./g, "");
     // Players join a game, not a map: naming an arena is refused.
     ace.chat("/join pillars Duo");
-    s.selRefused = await waitChat("Ace", /not a map/, 4000);
+    s.selRefused = await waitChat("Ace", /You don.t pick a map/, 4000);
     s.selStatusRefused = plain(await rcon("minigames status"));
     // With two arenas /join pillars puts the player straight into one (no arena menu).
     let arenaMenu = null;
