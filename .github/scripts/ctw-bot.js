@@ -228,7 +228,7 @@ async function placeOn(bot, x, y, z) {
     s.carrying = plain(await rcon("clear Kai minecraft:blue_wool 0"));
     // The carrier glows in his own team's colour (red): the glowing flag, and a red team on the boards.
     s.glowTaken = plain(await rcon("data get entity Kai Glowing"));
-    s.glowTeam = plain(await rcon("team list phuwmc_ctw_red"));
+    s.glowTeam = plain(await rcon("minecraft:team list phuwmc_ctw_red"));
     s.glowTeamColour = plain(await rcon("execute if entity @a[name=Kai,team=phuwmc_ctw_red]"));
     s.glowLuxBoard = lux.boardSeen.some((t) => t.includes("phuwmc_ctw_red") && t.includes("Kai"));
 
