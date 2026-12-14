@@ -1,0 +1,16 @@
+# Rules for every change to PHUWMC Core
+
+## Versions and patch notes (owner's rule, 14 Dec 2026)
+Every push that changes the plugin bumps its version and adds patch notes.
+
+1. `git pull --rebase` first: other chats push to this branch too, and the version may have moved.
+2. Bump `version` in `build.gradle.kts`:
+   - fixes only: patch (1.1.0 -> 1.1.1)
+   - anything added or changed for players or admins: minor (1.1.1 -> 1.2.0)
+   - several pushes in a row for one feature may share one version: add to its notes instead of bumping again.
+3. Add the notes at the top of `CHANGELOG.md` under `## <version> (<date>)`, in `### Added`, `### Changed` and `### Fixed`.
+   One line per change, plain words for the owner and players, and the config file or command where it helps.
+4. CI-only or test-only commits need no version bump.
+
+`ChangelogTest` fails the build when the newest heading of `CHANGELOG.md` is not the version in `build.gradle.kts`.
+The jar's name follows the version, so tell the owner to delete the old `phuwmc-core-*.jar` when updating.

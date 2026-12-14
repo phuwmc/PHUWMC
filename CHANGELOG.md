@@ -1,0 +1,48 @@
+# PHUWMC Core patch notes
+
+Newest version first. Each version says what was added, changed and fixed.
+When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
+
+## 1.1.0 (14 Dec 2026)
+
+### Added
+- Capture the Wool minigame (`/join ctw`, settings in `ctw.yml`)
+- Capture the Wool: the player carrying a wool glows in their team's colour, and stops glowing the moment they capture, die or leave
+- Turf Wars: 3 lives per player
+- Turf Wars: killstreak XP bonus, bow hit distance, and leaderboards for best killstreak and longest bow hit
+- Kill effects in `/cosmetics`, working in every minigame
+- Podium for the top 3 players, with name and description labels that can be read from far away
+- Rewards for 2nd and 3rd place, plus top-3 and best-score statistics
+- `/spectate` to watch live games, and a notice when a game is live
+- Build Battle winner plot particles
+- Animated lobby NPCs (FancyNpcs + BetterModel, `npc-animations.yml`)
+- 3D minigame icons, 3D `/logo` logos and `/logo flip`
+- Faster arrows and thrown items in minigames (`arrows.yml`)
+- Snowballs and eggs knock players back again, server wide (`arrows.yml` `snowball-hits`)
+- `/setweather` and `/settime` (admin only): weather and time stay as set
+- `max-arena-blocks` in `minigames.yml`, up to 40,000,000
+- `/glyphs` shows 10 lines a page for players
+
+### Changed
+- Turf Wars: faster captures (3 lines in round 1, one more each round), a 30 second return-to-turf timer, and a team can also win by eliminating the other team
+- Turf Wars: 5 more coins a kill, and the kit a player picks is saved
+- Parties stay together on balanced teams
+- `/join` joins a game, not a specific map (admins and the console can still pick an arena)
+- Build Battle allows up to 16 players
+- The cosmetic a player has equipped glows in the menu
+- Win effects replay in the results area
+- Menu buttons are centred in every row
+- Sumo logo letters are green
+
+### Fixed
+- Animated NPCs now keep the NPC's size (`/npc scale`)
+- NPC greetings are no longer choppy on BetterModel 3.8 (`greetings-for` in `npc-animations.yml`)
+- Podium descriptions no longer disappear from a distance
+- 3D logos: the back now lines up with the sides
+- Weather and time no longer stop working in worlds without a clock (the Nether, the End)
+- An arena of over 16,000,000 blocks is put back properly after a match
+- Removed the sword slash greeting
+
+## 1.0.1
+
+The version before patch notes were kept.

@@ -6,7 +6,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 |---|---|
 | Server | Paper 26.3 |
 | Java | 25 |
-| Jar | `phuwmc-core-1.0.1.jar` (one file) |
+| Jar | `phuwmc-core-<version>.jar` (one file; what changed in each version is in [CHANGELOG.md](CHANGELOG.md)) |
 | Data folder | `plugins/PHUWMC/` |
 
 ---
@@ -71,7 +71,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 ## 1. Installing
 
 1. Stop the server.
-2. Put `phuwmc-core-1.0.1.jar` in `plugins/`.
+2. Put `phuwmc-core-<version>.jar` in `plugins/`. When updating, delete the old `phuwmc-core-*.jar` first: the file name changes with every version, and two copies can't run side by side.
 3. **Remove plugins that do the same job**, because two plugins can't both control chat, the tab list or `/spawn`. That includes SimpleChat (its ranks are imported automatically, see [Moving from SimpleChat](#42-moving-from-simplechat)), and tab, MOTD, hologram or hub plugins such as TAB, FancyHolograms, DecentHolograms and DeluxeHub. PHUWMC also has its own `/msg`, `/ban`, `/mute`, `/kick`, `/vanish`, `/fly` and coins, so remove plugins like EssentialsX, LiteBans, AdvancedBan or SuperVanish rather than run them side by side. (Vanilla `/ban` lists still work alongside PHUWMC's bans.)
 4. Start the server. `plugins/PHUWMC/` is created with every config file.
 
@@ -1567,7 +1567,7 @@ Requires JDK 25.
 ./gradlew build          (Windows: gradlew.bat build)
 ```
 
-The jar is written to `build/libs/phuwmc-core-1.0.1.jar`. The build pins Paper API `26.3.build.273-stable`. To try another build, run `./gradlew build -PpaperApi=26.3.build.<n>-stable`.
+The jar is written to `build/libs/phuwmc-core-<version>.jar` (the version is in `build.gradle.kts`). The build pins Paper API `26.3.build.273-stable`. To try another build, run `./gradlew build -PpaperApi=26.3.build.<n>-stable`.
 
 Every push to GitHub is also built automatically by GitHub Actions (`.github/workflows/build.yml`) with JDK 25 and the real Paper API. The jar can be downloaded from each run's **Artifacts** section.
 

@@ -74,6 +74,11 @@ jobs:
           fi
           JAR=$(ls build/libs/phuwmc-core-*.jar | grep -v -- '-sources\|-javadoc' | head -1)
           gh release upload dev-build "$JAR" --clobber
+          # The release text is the newest version's patch notes from CHANGELOG.md.
+          awk '/^## /{n++} n==1' CHANGELOG.md > release-notes.md
+          if [ -s release-notes.md ]; then
+            gh release edit dev-build --title "PHUWMC Core $(basename "$JAR" .jar | sed 's/^phuwmc-core-//') (dev build)" --notes-file release-notes.md || true
+          fi
           # Only the newest jar stays on the release (older names are removed).
           for old in $(gh release view dev-build --json assets -q '.assets[].name' 2>/dev/null || gh api "repos/$GITHUB_REPOSITORY/releases/tags/dev-build" --jq '.assets[].name'); do
             [ "$old" = "$(basename "$JAR")" ] || gh release delete-asset dev-build "$old" -y || true
