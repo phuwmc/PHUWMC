@@ -332,7 +332,34 @@ public final class HideMatch extends SimpleMatch {
 
     // ---- Seeking --------------------------------------------------------------------------------
 
-    /** A Seeker swings at a solid Hider's block: that counts as hitting them. */
+    /** When each Seeker last hit a solid block, so one click (a swing and a click both arrive) counts once. */
+    private final Map<UUID, Integer> lastStrike = new HashMap<>();
+
+    private boolean fresh(Player p) {
+        int now = Bukkit.getCurrentTick();
+        Integer before = lastStrike.put(p.getUniqueId(), now);
+        return before == null || now - before > 4;
+    }
+
+    /** A Seeker clicks a solid Hider's block (on their screen it is a real block). */
+    @Override
+    public boolean clicked(Player p, Block block, boolean left) {
+        if (!seeker(p.getUniqueId()) || phase != Phase.SEEK) {
+            return false;
+        }
+        for (Map.Entry<UUID, Block> e : new ArrayList<>(solid.entrySet())) {
+            if (e.getValue().equals(block)) {
+                Player hider = Bukkit.getPlayer(e.getKey());
+                if (hider != null && fresh(p)) {
+                    struck(hider, p);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A Seeker swings at a solid Hider's block (the server sees air there, so it is worked out here): that counts as hitting them. */
     @Override
     public void swung(Player p) {
         if (!seeker(p.getUniqueId()) || phase != Phase.SEEK || solid.isEmpty()) {
@@ -347,7 +374,7 @@ public final class HideMatch extends SimpleMatch {
             RayTraceResult hit = BoundingBox.of(b).rayTrace(eye.toVector(), eye.getDirection(), 4.5);
             if (hit != null) {
                 Player hider = Bukkit.getPlayer(e.getKey());
-                if (hider != null) {
+                if (hider != null && fresh(p)) {
                     struck(hider, p);
                 }
                 return;

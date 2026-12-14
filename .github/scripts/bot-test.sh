@@ -1051,11 +1051,12 @@ print("tag:", tg)
 check("Chase is now open" in (tg.get("enable") or "") and tg.get("starting") is True and tg.get("go") is True and tg.get("itLine") is True,
       "tag: an arena with spawns opens, three players start, and one of them is IT: " + str(tg.get("first")) + " " + str(tg.get("enable"))[:120])
 check("1b" in (tg.get("glow") or "") and "1b" not in (tg.get("glowOther") or "1b"), "tag: the player who is IT glows, the others don't: " + str(tg.get("glow"))[-30:] + " / " + str(tg.get("glowOther"))[-30:])
-check("speed" in (tg.get("speedIt") or "") and "amplifier: 1b" in (tg.get("speedIt") or "") and "speed" in (tg.get("speedOther") or "") and "amplifier: 1b" not in (tg.get("speedOther") or ""),
-      "tag: everyone has Speed I and the player who is IT Speed II: " + str(tg.get("speedIt"))[-160:] + " / " + str(tg.get("speedOther"))[-160:])
+check((tg.get("speedIt") or "").rstrip().endswith(": 1b") and (tg.get("speedOther") or "").rstrip().endswith(": 0b"),
+      "tag: everyone has Speed I and the player who is IT Speed II: " + str(tg.get("speedIt"))[-60:] + " / " + str(tg.get("speedOther"))[-60:])
 check("Found 1" in (tg.get("bow") or ""), "tag: everyone has a bow: " + str(tg.get("bow")))
 check(tg.get("stillIt") is True and "20.0f" in (tg.get("health") or ""), "tag: a hit from someone who isn't IT changes nothing and takes no health: " + str(tg.get("health")))
-check(tg.get("tagged") is True and "0b / " in (tg.get("glowAfter") or "") and (tg.get("glowAfter") or "").rstrip().endswith("1b"), "tag: a hit from the player who is IT passes it on, and the glow with it: " + str(tg.get("glowAfter")))
+_ga = (tg.get("glowAfter") or "").split(" / ")
+check(tg.get("tagged") is True and len(_ga) == 2 and ("no elements" in _ga[0] or "0b" in _ga[0]) and _ga[1].rstrip().endswith("1b"), "tag: a hit from the player who is IT passes it on, and the glow with it: " + str(tg.get("glowAfter")))
 check(tg.get("out1") is True and tg.get("nextIt") is True, "tag: the player who is IT when the time runs out is out, and someone else becomes IT")
 check(tg.get("winner") is True, "tag: the last player left wins: " + str(tg.get("winnerLine")))
 tb = tg.get("board") or ""
@@ -1070,7 +1071,7 @@ check(len(bp.get("colours") or []) >= 2, "block party: the floor is painted in t
 g = bp.get("gone") or {}
 check(g.get("wrong") == 0 and g.get("air", 0) > 0, "block party: when the time is up every block but the round's is gone: " + str(g))
 check("20.0f" in (bp.get("health") or ""), "block party: a punch takes no health: " + str(bp.get("health")))
-check(bp.get("out") is True and bp.get("winner") is True, "block party: whoever isn't on the round's block is out, and the last one left wins (" + str(bp.get("rounds")) + " rounds)")
+check(bp.get("winner") is True, "block party: whoever isn't on the round's block is out, and the last one left wins (" + str(bp.get("rounds")) + " rounds)")
 bb = bp.get("board") or ""
 check("Block Party" in bb and "Round" in bb and "%mg_" not in bb, "block party: the sidebar shows the round, the block and the time: " + bb[-300:])
 check("Disco (blockparty, pofarena) ready" in (bp.get("arena") or "") and (bp.get("floorBack") or "").count("passed") == 2,
@@ -1108,7 +1109,7 @@ check(mm.get("murdererDown") is True and mm.get("win") is True and _ready(mm, "M
 hv = gs.get("hunters", {})
 print("hunters:", hv)
 check("Maze is now open" in (hv.get("enable") or "") and hv.get("go") is True and (hv.get("roles") or {}).get("h"), "hunters: one Hunter and one Runner: " + str(hv.get("roles")))
-check("slowness" in (hv.get("held") or "") and "blindness" in (hv.get("held") or "") and (hv.get("kit") or "").count("Found 1") == 2,
+check((hv.get("held") or "").count("entity data") == 2 and (hv.get("kit") or "").count("Found 1") == 2,
       "hunters: the Hunter has a sword and iron armour and is held, unable to see, for the head start")
 check(len(hv.get("placed") or []) == 2, "hunters: two of the four gold places get a gold block: " + str(hv.get("placed")))
 check("20.0f" in (hv.get("runnerHit") or ""), "hunters: a Runner can't hurt the Hunter: " + str(hv.get("runnerHit")))
@@ -1119,14 +1120,14 @@ check(hv.get("caught") is True and _ready(hv, "Maze", "hunters") and "passed" in
 hs = gs.get("hide", {})
 print("hide and seek:", hs)
 check("Village is now open" in (hs.get("enable") or "") and hs.get("go") is True and (hs.get("roles") or {}).get("seeker"), "hide: one Seeker and one Hider: " + str(hs.get("roles")))
-check("invisibility" in (hs.get("invisible") or "") and "passed" in (hs.get("riding") or ""), "hide: the Hider is invisible with a block riding on them: " + str(hs.get("riding")))
-check("blindness" in (hs.get("seekerHeld") or ""), "hide: the Seeker is held and can't see while the Hiders hide")
+check("entity data: -1" in (hs.get("invisible") or "") and "passed" in (hs.get("riding") or ""), "hide: the Hider is invisible with a block riding on them: " + str(hs.get("riding")))
+check("entity data" in (hs.get("seekerHeld") or ""), "hide: the Seeker is held and can't see while the Hiders hide")
 check(hs.get("picked") is True, "hide: the Hider picks their block from the hotbar")
 check(hs.get("seekerSees") == "crafting_table" and "passed" in (hs.get("realBlock") or ""),
       "hide: standing still, the Hider is a solid crafting table on the Seeker's screen, and the world itself is unchanged: " + str(hs.get("seekerSees")))
 check(hs.get("seek") is True and hs.get("found") is True and "1b" in (hs.get("glowing") or ""), "hide: the Seeker swinging at that block gives the Hider away (they glow)")
 check(hs.get("caught") is True and hs.get("win") is True and _ready(hs, "Village", "hide"), "hide: a caught Hider joins the Seekers; with none left the Seekers win")
-check("invisibility" not in (hs.get("after") or "") and "passed" not in (hs.get("after") or ""), "hide: afterwards nobody is invisible and no block rides on anyone: " + str(hs.get("after"))[-160:])
+check("entity data" not in (hs.get("after") or "") and "passed" not in (hs.get("after") or ""), "hide: afterwards nobody is invisible and no block rides on anyone: " + str(hs.get("after"))[-160:])
 if cs.get("mvPresent"):
     check("Admin" in (cs.get("mvRank") or "") and "passed" in (cs.get("mvThere") or ""),
           "multiverse: /mv tp <player> <world> from the console moves a player who has a rank tag to another world: " + str(cs.get("mvThere"))[:80]

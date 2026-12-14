@@ -108,6 +108,11 @@ public final class LadderMatch extends SimpleMatch {
     /** Snowballs and punches push; falls hurt if ladder.yml says so; nothing else does. */
     @Override
     public void damaged(Player victim, Player attacker, EntityDamageEvent event) {
+        if (event.getDamageSource().getDamageType() == org.bukkit.damage.DamageType.THROWN
+                || event instanceof org.bukkit.event.entity.EntityDamageByEntityEvent by && by.getDamager() instanceof org.bukkit.entity.Snowball) {
+            event.setDamage(0.0);
+            return;
+        }
         switch (event.getCause()) {
             case VOID -> { }
             case FALL -> {

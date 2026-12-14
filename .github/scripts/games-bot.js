@@ -180,8 +180,8 @@ async function tag(s, bots) {
   const other = [a, b, c].find((n) => n !== first);
   s.glow = await rcon("data get entity " + first + " Glowing");
   s.glowOther = await rcon("data get entity " + other + " Glowing");
-  s.speedIt = await effects(first);
-  s.speedOther = await effects(other);
+  s.speedIt = plain(await rcon("data get entity " + first + ' active_effects[{id:"minecraft:speed"}].amplifier'));
+  s.speedOther = plain(await rcon("data get entity " + other + ' active_effects[{id:"minecraft:speed"}].amplifier'));
   s.bow = await rcon("clear " + other + " minecraft:bow 0");
   s.board = board(bots[0]).slice(-700);
   // Someone who isn't IT hits: nothing happens. The player who is IT hits: the other one is IT, with a fresh 6 seconds.
@@ -252,7 +252,7 @@ async function blockparty(s, bots) {
   await sleep(400);
   s.health = await rcon("data get entity " + a + " Health");
   // The bots never move: each round whoever isn't on the round's block is out, until one is left.
-  s.out = await waitNew(a, /(Bly|Bex) fell\. \(1 left\)/, 120000);
+  s.out = await waitNew(a, /(Bly|Bex) (fell|is out|was knocked out by \w+)\. \(1 left\)/, 120000);
   s.winner = await waitNew(a, /★ (Bly|Bex) wins Block Party!/, 5000);
   s.rounds = heard(a, /Round \d+: stand on/).length;
   s.faster = heard(a, /Round 3: stand on .*\(2s\)/).length > 0 || s.rounds < 3;
@@ -437,7 +437,8 @@ async function hunters(s, bots) {
   const h = roleOf(names, /You are the Hunter/), r = names.find((n) => n !== h);
   s.roles = { h, r };
   await sleep(600);
-  s.held = await effects(h);
+  s.held = plain(await rcon("data get entity " + h + ' active_effects[{id:"minecraft:slowness"}].duration')) + " / "
+    + plain(await rcon("data get entity " + h + ' active_effects[{id:"minecraft:blindness"}].duration'));
   s.kit = (await rcon("clear " + h + " minecraft:diamond_sword 0")) + " / " + (await rcon("clear " + h + " minecraft:iron_chestplate 0"));
   const placed = [];
   for (const [x, y, z] of golds) {
@@ -487,9 +488,9 @@ async function hide(s, bots) {
   s.roles = { seeker, hider };
   const hb = bots[names.indexOf(hider)], sb = bots[names.indexOf(seeker)];
   await sleep(600);
-  s.invisible = await effects(hider);
+  s.invisible = plain(await rcon("data get entity " + hider + ' active_effects[{id:"minecraft:invisibility"}].duration'));
   s.riding = await rcon("execute as " + hider + " on passengers if entity @s[type=minecraft:block_display]");
-  s.seekerHeld = await effects(seeker);
+  s.seekerHeld = plain(await rcon("data get entity " + seeker + ' active_effects[{id:"minecraft:blindness"}].duration'));
   // The Hider picks the crafting table from their hotbar.
   hb.setQuickBarSlot(2);
   await sleep(300);
@@ -511,18 +512,21 @@ async function hide(s, bots) {
   // The Seeker swings at the block: the Hider is given away.
   await rcon(W + `tp ${seeker} ${Math.floor(hp.x) + 2.5} ${hp.y} ${Math.floor(hp.z) + 0.5} facing ${Math.floor(hp.x) + 0.5} ${hp.y + 0.5} ${Math.floor(hp.z) + 0.5}`);
   await sleep(800);
+  // As a real client does: the swing, and the click on the block it sees.
   sb.swingArm("right");
+  punchAt(sb, Math.floor(hp.x), Math.floor(hp.y), Math.floor(hp.z));
   s.found = await waitNew(seeker, new RegExp(hider + " has been found!"), 4000);
   s.glowing = await rcon("data get entity " + hider + " Glowing");
-  // Two more hits catch them: they join the Seekers, and with no Hiders left the Seekers win.
-  await rcon("damage " + hider + " 1 minecraft:player_attack by " + seeker);
+  // Two more hits (10 each) catch them: they join the Seekers, and with no Hiders left the Seekers win.
   await sleep(300);
+  await rcon("damage " + hider + " 1 minecraft:player_attack by " + seeker);
+  await sleep(600);
   await rcon("damage " + hider + " 1 minecraft:player_attack by " + seeker);
   s.caught = await waitNew(seeker, new RegExp(hider + " was caught by " + seeker), 4000);
   s.win = await waitNew(seeker, /★ The Seekers win!/, 4000);
   await sleep(12000);
   s.arena = plain(await rcon("minigames arenas"));
-  s.after = (await effects(hider)) + " / " + (await rcon("execute as " + hider + " on passengers if entity @s[type=minecraft:block_display]"));
+  s.after = plain(await rcon("data get entity " + hider + ' active_effects[{id:"minecraft:invisibility"}].duration')) + " / " + (await rcon("execute as " + hider + " on passengers if entity @s[type=minecraft:block_display]"));
 }
 
 (async () => {

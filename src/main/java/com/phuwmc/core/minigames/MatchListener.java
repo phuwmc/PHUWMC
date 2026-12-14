@@ -290,6 +290,9 @@ final class MatchListener implements Listener {
         }
         boolean right = event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_AIR
                 || event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK;
+        if (!right && event.getHand() == org.bukkit.inventory.EquipmentSlot.HAND && match.state() == MatchState.RUNNING) {
+            match.swung(p); // a left click is a swing too (in case the swing itself isn't reported)
+        }
         // A click on a block the game cares about (Capture the Wool: the wool at its base).
         if (event.getClickedBlock() != null && event.getHand() == org.bukkit.inventory.EquipmentSlot.HAND
                 && match.state() == MatchState.RUNNING && (event.getAction() == org.bukkit.event.block.Action.LEFT_CLICK_BLOCK
