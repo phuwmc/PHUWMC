@@ -18,6 +18,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - `/mv tp` (and other plugins' teleports to another world) no longer fail for players with a rank tag above their head: the tag lets go for a moment when a command is run or a menu is clicked
 
 - Minigames switch PvP on in an arena's world when a match starts, if it was off (with PvP off, arrows fly through players)
+- A loud warning (console, and to operators on joining) when an old PHUWMC jar is still in `plugins/` next to the new one
 - The console says when another plugin cancels a hit between two players of a match (for example a WorldGuard region with pvp deny)
 
 ### Changed

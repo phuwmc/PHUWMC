@@ -114,8 +114,49 @@ public final class PHUWMCCore extends JavaPlugin {
         com.phuwmc.core.npcanim.NpcAnimationsModule.installModel(this);
     }
 
+    /** Other PHUWMC jars found in plugins/ next to the one that is running (file names); empty when there is only one. */
+    private java.util.List<String> otherJars = java.util.List.of();
+
+    /**
+     * The jar's name carries the version, so an update leaves the old jar behind unless it is deleted,
+     * and the server then starts only one of the two (often the old one). Said loudly in the console,
+     * and to operators when they join.
+     */
+    private void warnAboutOtherJars() {
+        try {
+            java.io.File self = getFile();
+            java.io.File[] found = self.getParentFile().listFiles((dir, name) -> {
+                String n = name.toLowerCase(java.util.Locale.ROOT);
+                return n.startsWith("phuwmc-core") && n.endsWith(".jar") && !name.equals(self.getName());
+            });
+            if (found == null || found.length == 0) {
+                return;
+            }
+            otherJars = java.util.Arrays.stream(found).map(java.io.File::getName).sorted().toList();
+            getLogger().severe("================================================================");
+            getLogger().severe("There is more than one PHUWMC jar in plugins/: " + self.getName() + " (running, version "
+                    + getPluginMeta().getVersion() + ") and " + String.join(", ", otherJars) + ".");
+            getLogger().severe("The server starts only one of them, and it may be the old one. Delete the old jar(s) and restart.");
+            getLogger().severe("================================================================");
+            getServer().getPluginManager().registerEvents(new org.bukkit.event.Listener() {
+                @org.bukkit.event.EventHandler
+                public void onJoin(org.bukkit.event.player.PlayerJoinEvent event) {
+                    org.bukkit.entity.Player p = event.getPlayer();
+                    if (p.isOp()) {
+                        getServer().getScheduler().runTaskLater(PHUWMCCore.this, () -> p.sendRichMessage("<red><bold>PHUWMC:</bold> more than one PHUWMC jar is in plugins/. Running <white>"
+                                + self.getName() + "</white> (version " + getPluginMeta().getVersion() + "); also there: <white>" + String.join(", ", otherJars)
+                                + "</white>. Delete the old one(s) and restart."), 100L);
+                    }
+                }
+            }, this);
+        } catch (RuntimeException e) {
+            getLogger().warning("Could not look for other PHUWMC jars: " + e);
+        }
+    }
+
     @Override
     public void onEnable() {
+        warnAboutOtherJars();
         writer = new AsyncWriter(getLogger());
         com.phuwmc.core.core.Messages.packProbe(this::packLoaded);
         placeholders = new Placeholders(this);

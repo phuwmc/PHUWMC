@@ -182,7 +182,7 @@ final class MatchListener implements Listener {
         }
     }
 
-    /** Leaving the arena's box (sideways or below) while alive is a fall into the void.
+    /** Leaving the arena's box (sideways or below) while alive is a fall into the void. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
         Location to = event.getTo();
