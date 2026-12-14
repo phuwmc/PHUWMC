@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /game: Party Games. For players: join the queue (/game), leave, the scores. For admins:
+ * /game: Party Games. For players: join the queue (/game) and the scores (leaving is /leave). For admins:
  * start, stop, skip, restart, status, enable and disable games, test one game, reset.
  */
 final class PartyCommand extends CoreCommand {
@@ -47,12 +47,6 @@ final class PartyCommand extends CoreCommand {
                 }
                 party.join(target);
             }
-            case "leave" -> {
-                Player p = requirePlayer(sender);
-                if (p != null && !m.runtime().leave(p, true)) {
-                    messages().send(p, "minigames.not-in");
-                }
-            }
             case "bet" -> {
                 Player p = requirePlayer(sender);
                 if (p != null) {
@@ -75,7 +69,7 @@ final class PartyCommand extends CoreCommand {
             }
             default -> {
                 if (!ADMIN_SUBS.contains(sub)) {
-                    say(sender, "info", "Usage: <white>/game</white> to join, <white>/game leave</white>, <white>/game scores</white>, <white>/game bet</white>"
+                    say(sender, "info", "Usage: <white>/game</white> to join, <white>/leave</white> to leave, <white>/game scores</white>, <white>/game bet</white>"
                             + (sender.hasPermission(MinigamesModule.ADMIN) ? ". Admin: <white>/game start | stop | skip | restart | restart-game | status"
                             + " | enable <game> | disable <game> | test <game> | reset</white>" : ""));
                     return;
@@ -179,7 +173,7 @@ final class PartyCommand extends CoreCommand {
     protected List<String> complete(CommandSender sender, String[] args) {
         boolean admin = sender.hasPermission(MinigamesModule.ADMIN);
         if (args.length <= 1) {
-            List<String> out = new ArrayList<>(List.of("join", "leave", "scores", "bet"));
+            List<String> out = new ArrayList<>(List.of("join", "scores", "bet"));
             if (admin) {
                 out.addAll(ADMIN_SUBS);
             }
