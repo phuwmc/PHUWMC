@@ -154,13 +154,21 @@ final class Podium implements Listener {
 
     /** Stands the first three of this match on the game's pedestals. */
     void show(Match match) {
+        List<UUID> top = match.podiumOrder() != null ? match.podiumOrder() : topThree(match.winner(), match.eliminatedInOrder());
+        show(match.game().id(), top, id -> match.names().get(id), match::profile);
+    }
+
+    /**
+     * Stands the first three of this order on the pedestals of a game's results area (Party Games
+     * has its own, "party"): each as a figure with the player's name and, when known, their skin.
+     */
+    void show(String game, List<UUID> top, java.util.function.Function<UUID, String> names,
+              java.util.function.Function<UUID, PlayerProfile> profiles) {
         Settings s = m.settings().results();
-        String game = match.game().id();
         if (!s.enabled() || m.resultsPlace(game) == null) {
             return;
         }
         clear(game);
-        List<UUID> top = match.podiumOrder() != null ? match.podiumOrder() : topThree(match.winner(), match.eliminatedInOrder());
         List<UUID> spawned = new ArrayList<>();
         for (int place = 1; place <= 3 && place <= top.size(); place++) {
             Pos pedestal = m.podiumPlace(game, place);
@@ -169,8 +177,9 @@ final class Podium implements Listener {
                 continue;
             }
             UUID id = top.get(place - 1);
-            String name = match.names().getOrDefault(id, "?");
-            PlayerProfile profile = match.profile(id);
+            String named = names.apply(id);
+            String name = named == null ? "?" : named;
+            PlayerProfile profile = profiles.apply(id);
             int index = place - 1;
             try {
                 // The figures are placed while the players are still in the arena, so nothing keeps

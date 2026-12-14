@@ -282,6 +282,20 @@ menus:
         name: "<gray>No games yet"
         lore: ["<gray>Check back soon."]
     items:
+      # Party Games (party.yml): the one queue. A session plays every game above back to back.
+      party:
+        slot: 4
+        icon: icon_trophy
+        material: NETHER_STAR
+        name: "<#ED1C43><bold>Play Party Games"
+        lore:
+          - "<gray>Every game, back to back."
+          - "<gray>Points for each place, one winner."
+          - ""
+          - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
+          - ""
+          - "<highlight>» Click to join"
+        click: ["command party"]
       leave:
         slot: 31
         icon: icon_close

@@ -953,6 +953,94 @@ minigames:
   reward:
     style: success
     text: "Match rewards: <white>+<coins></white> coins, <white>+<xp></white> XP."
+  # Party Games (party.yml): one session of every game, back to back.
+  party:
+    closed:
+      style: error
+      text: "<party><reset><red> is closed at the moment."
+    no-games:
+      style: error
+      text: "<party><reset><red> has no game ready right now. Try again soon."
+    in-progress:
+      style: info
+      text: "A session is being played (game <white><round></white> of <rounds>). You're in the next one, as soon as it ends."
+    next-session:
+      style: info
+      text: "This session is full. You're first in line for the next one."
+    starting: "<party><reset> <gray>is starting: <white><count></white> games, <white><players></white> players. <dark_gray>(<games><reset><dark_gray>)"
+    game: "<highlight><bold>Game <round>/<rounds>:</bold></highlight> <game>"
+    points: "<gray><game><reset><gray>: <white><place></white>, <green>+<points></green> coins<green><bonus></green><gray>. You have <white><score></white> <dark_gray>(<position> of <players>)"
+    next: "<highlight><bold>Next game:</bold></highlight> <game><reset><gray>! <dark_gray>(<seconds>s)"
+    next-final: "<highlight><bold>That was the last game.</bold></highlight> <gray>Final results in <white><seconds></white> seconds..."
+    skipped:
+      style: info
+      text: "<game><reset><gray> is skipped: <reason>."
+    waiting-for-arena:
+      style: info
+      text: "<game><reset><gray>'s arena isn't free yet. It starts as soon as it is."
+    waiting-for-players:
+      style: info
+      text: "Not enough players are left (<needed> needed). Waiting <white><seconds></white> seconds for someone to come back..."
+    left: "<gray>[<red>-</red>] <white><player></white> left the session <dark_gray>(their score is kept if they come back)"
+    you-left:
+      style: info
+      text: "Your score is kept while this session lasts: <white>/party</white> puts you back in."
+    back:
+      style: success
+      text: "You're back in <party><reset><green>, in position <white><position></white> with what you had. You play again from the next game."
+    cancelled:
+      style: info
+      text: "The <party><reset><gray> session ended before a game was played."
+    stopped:
+      style: info
+      text: "An admin stopped the <party><reset><gray> session. Everything you had is back."
+    restarted:
+      style: info
+      text: "An admin restarted <party><reset><gray>: the scores are wiped and it starts again."
+    results: "<newline><party><reset> <highlight><bold>FINAL RESULTS</bold></highlight>"
+    results-line: "<gray> <position>. <white><player></white> <dark_gray>-</dark_gray> <highlight><score></highlight><dark_gray><gone>"
+    results-you: "<gray>You finished <white><position></white> of <players> with <white><score></white>."
+    bonus-star: "<yellow>★ Bonus star</yellow> <dark_gray>·</dark_gray> <bonus>"
+    # Bets and stars (party.yml: coins, stars, betting).
+    bets-open: "<highlight><bold>Place your bets!</bold></highlight> <gray>Who wins <game><reset><gray>? You have <white><coins></white> coins. <click:run_command:'/party bet'><highlight>[Open the BET menu]</highlight></click>"
+    bet-placed:
+      style: success
+      text: "<white><chips></white> coins on <white><player></white> to win <game><reset><green>. <gray>(<score> coins left; <click:run_command:'/party bet'><highlight>/party bet</highlight></click> changes it)"
+    bet-won:
+      style: success
+      text: "Your bet on <white><player></white> won: <white>+<won></white> coins. You have <white><score></white>."
+    bet-lost: "<gray>Your bet of <white><chips></white> coins on <white><player></white> lost."
+    bet-refunded: "<gray>That game wasn't played: your <white><chips></white> coins are back."
+    bets-closed:
+      style: error
+      text: "Bets are closed. They open again when this game ends."
+    no-bets:
+      style: error
+      text: "There is nothing to bet on right now."
+    bet-who:
+      style: error
+      text: "Bet on a player of this session: <white>/party bet</white> opens the menu."
+    bet-self:
+      style: error
+      text: "You can't bet on yourself."
+    bet-broke:
+      style: error
+      text: "You have no coins to bet."
+    bet-range:
+      style: error
+      text: "Bet between 1 and <white><chips></white> coins (or <white>all</white>)."
+    no-stars:
+      style: error
+      text: "Stars are bought with coins during a Party Games session."
+    star-cost:
+      style: info
+      text: "Your next star costs <white><cost></white> coins; you have <white><chips></white>. <click:run_command:'/party star'><highlight>[Buy a star]</highlight></click> <click:run_command:'/party star max'><highlight>[Buy all I can]</highlight></click>"
+    star-bought:
+      style: success
+      text: "<yellow>★</yellow> <white>+<count></white> for <white><spent></white> coins. You have <yellow>★ <stars></yellow> and <white><chips></white> coins; the next star costs <white><cost></white>."
+    reward:
+      style: success
+      text: "Party Games: <white>+<coins></white> coins paid into your balance, <white>+<xp></white> XP."
   buildbattle:
     starting: "<gray>Arena <white><arena></white>, <white><players></white> builders. The theme vote starts in <white><seconds></white> seconds."
     theme-vote: "<highlight><bold>Vote for a theme!</bold></highlight> <gray>Click one below or use the papers in your hotbar. <dark_gray>(<white><seconds></white>s)"

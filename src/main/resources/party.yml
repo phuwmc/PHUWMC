@@ -1,0 +1,188 @@
+# ==============================================================
+#  PHUWMC Core - Party Games
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Party Games is one queue and one session: everyone who joins waits in one lobby, and a
+# session then plays every game below back to back. After the last game there is one
+# leaderboard, one podium and one payout.
+#
+# A session has its own coins:
+#   - Everyone starts with a few, and each game pays coins for the place you finish in
+#     (plus that game's own bonuses: coins for kills, Capture the Wool's bonuses).
+#   - Before each game the BET menu opens with every player's head: click the one you think
+#     will win and choose how many coins to stake. A bet on the winner comes back doubled;
+#     any other is lost.
+#   - Coins can buy stars (/party star), each star costing more than your last. Whoever has
+#     the most stars wins the session; coins break a tie. Bonus stars are handed out at the end.
+#   - The coins you end the session with are the coins you take home.
+# With stars off, whoever ends with the most coins wins.
+#
+# Players join with /party (an NPC can run "party" as the player). /join <game>, the games
+# menu and the NPCs you already have lead to the same queue. /leave takes a player out; their
+# score is kept and /party puts them back in while the session lasts.
+#
+# Between two games nobody goes back to a lobby: the winner is shown, everyone gets their
+# coins, "Next game: ..." appears and players go straight into the next arena. The arena they
+# left is put back in the background, and a game never starts in an arena that is still being
+# put back or is in use.
+#
+# Set in game, not in this file:
+#   /minigames setwaiting party       the Party Games lobby (default: the hub)
+#   /minigames setresults party       where everyone arrives after the last game
+#   /minigames setpodium party 1|2|3  the three pedestals of the final podium
+# Each game still needs its own arena, made the usual way (see minigames.yml).
+#
+# Admins (phuwmc.minigames.admin):
+#   /party status             what is being played, and why a game can't be
+#   /party start              start now with the players waiting
+#   /party stop               stop the session: everyone to the hub, no results, no rewards
+#   /party skip               end the game being played without coins for it and go to the next
+#   /party restart            wipe the scores and start again with the same players
+#   /party enable <game>      put a game in sessions; /party disable <game> leaves it out
+#   /party test <game>        join one game on its own, to try an arena
+#   /party reset              clear everything if something is stuck
+# Everyone: /party scores shows the scores so far, /party bet opens the BET menu
+# (/party bet <player> <coins|all> bets without it) and /party star [count|max] buys stars.
+#
+# Live numbers for NPC holograms: %phuwmc_minigame_party_players% (waiting and playing),
+# %phuwmc_minigame_party_waiting%, %phuwmc_minigame_party_status%, %phuwmc_minigame_party_games%.
+
+# What it is called in chat and on the sidebar.
+name: "<#ED1C43><bold>Party Games</bold>"
+
+# false: nobody can join Party Games (a session being played finishes).
+enabled: true
+
+# false: Party Games is the only way to play. /join <game>, NPCs and the games menu all put
+# a player in the Party Games queue. Admins can still join one game on its own to test it.
+# true: players can also join a single game, as before Party Games.
+single-games-for-players: false
+
+games:
+  # The games of a session, in the order they are played. Take one out of this list, or name
+  # it in "disabled", to leave it out. A game with no arena ready is left out by itself.
+  order: [turfwars, buildbattle, sumo, ctw, pillars]
+  # Games left out for now. /party disable <game> and /party enable <game> write this line.
+  disabled: []
+  # true: a new order every session.
+  randomise: false
+
+players:
+  # A session's countdown starts when this many are waiting.
+  min: 2
+  # Most players in a session. It is also never more than the smallest game's arena holds;
+  # players beyond that wait for the next session.
+  max: 16
+  countdown-seconds: 30
+  # The countdown drops to this when the lobby is full.
+  full-countdown-seconds: 10
+
+between-games:
+  # Seconds from one game's result to the start of the next: time to read who won, see
+  # what is next and place a bet on it. 2 to 60.
+  seconds: 12
+  # A game whose arena is in use (an admin testing it) is waited for this long, then skipped.
+  arena-wait-seconds: 30
+
+leaving:
+  # true: a player who disconnects and comes back while the session lasts is put back in it,
+  # with their score. They watch the game being played and play again from the next one.
+  auto-rejoin: true
+  # A session carries on while at least this many of its players are here.
+  keep-going-with: 2
+  # With fewer than that, the session waits this many seconds for someone to come back,
+  # then ends with the scores as they are.
+  wait-seconds: 30
+
+scoring:
+  # The coins first place, second place and so on pay in every game.
+  points: [10, 7, 5, 3, 2, 1]
+  # What every place after the list pays.
+  other-places: 0
+  # Players who tie share the place (two winners both get first-place coins; the next
+  # player is third). A player who leaves a game gets nothing for that game.
+  # Turf Wars and Capture the Wool are team games:
+  #   team        the winning team all get first-place coins, the other team second-place
+  #   individual  the winning team first, each player ranked by what they did, then the others
+  team-games: team
+
+# The session's coins. What a player holds when the session ends is paid into their balance
+# (a player who left takes nothing). A session of one player pays nothing.
+coins:
+  # Coins everyone starts a session with: something to bet before the first game.
+  starting: 10
+
+# Stars. Coins buy stars, and whoever has the most stars wins the session; coins spent on
+# stars are not taken home. enabled: false = no stars: the most coins win.
+stars:
+  enabled: true
+  # A player's first star costs this many coins, and each star after costs this much more
+  # than the one before: 10, 15, 20...
+  first-star-costs: 10
+  each-star-costs-more: 5
+  # Bonus stars at the end. 0 = none. Players who are level all get it.
+  bonus:
+    # for winning the most games
+    most-wins: 1
+    # for winning the most bets
+    best-bets: 1
+    # for one player picked at random
+    lucky: 1
+
+# Betting. Bets are placed in the pause between two games, and for the first game in the
+# lobby just after the session starts.
+betting:
+  enabled: true
+  # true: the BET menu opens by itself when bets open. false: players open it with /party bet.
+  open-menu: true
+  # The betting window before the first game, in seconds. 0 = no bets on the first game.
+  seconds-before-first-game: 15
+  # A bet on the winner returns the stake times this (2.0 = doubled). In a team game half
+  # the players win, so it pays less.
+  payout: 2.0
+  team-game-payout: 1.5
+  # true: players may bet on themselves.
+  bet-on-yourself: false
+
+# Paid once, at the end of the session, on top of the session's coins, to the players who are
+# still in it. First place gets "participation" and "first"; second and third likewise. Second place is paid with 3
+# or more players and third with 4 or more. A session of one player pays nothing.
+rewards:
+  participation: {coins: 0, xp: 60}
+  first: {coins: 50, xp: 300}
+  second: {coins: 30, xp: 180}
+  third: {coins: 15, xp: 120}
+  # true: each game also pays its own rewards from minigames.yml as it ends, on top of these.
+  # Either way every game still counts in the players' statistics and leaderboards.
+  per-game: false
+
+scoreboard:
+  # The sidebar in the Party Games lobby. lines: [] = the normal sidebar stays.
+  # %mg_game% %mg_waiting% %mg_max% %mg_min% %mg_needed% %mg_countdown% %mg_state%
+  lobby:
+    title: "%logo_hud%"
+    lines:
+      - ""
+      - "%mg_game%"
+      - "<gray>%mg_party_rounds% games, one winner"
+      - ""
+      - "<gray>Players <white>%mg_waiting%</white><dark_gray>/</dark_gray><white>%mg_max%"
+      - "<gray>Needed <white>%mg_needed% more"
+      - "<gray>Starts in <white>%mg_countdown%"
+      - ""
+      - "<gray>%mg_state%"
+      - ""
+      - "<muted>/leave to go back"
+  # During a session these lines sit above the game's own sidebar. [] = only the game's.
+  # %mg_party_round% (which game: 2) %mg_party_rounds% (of how many: 5) %mg_party_game%
+  # %mg_party_stars% %mg_party_score% (your coins in the session)
+  # %mg_party_position% (1st, 2nd...) %mg_party_star_cost% %mg_party_bet% %mg_party_players%
+  # %mg_party_leader% %mg_party_next%. The game's own lines already show who is still in.
+  # With stars off, take the star out of the last line.
+  game-header:
+    - ""
+    - "<#ED1C43><bold>Party Games</bold> <gray>%mg_party_round%<dark_gray>/</dark_gray>%mg_party_rounds% <dark_gray>·</dark_gray> <white>%mg_party_position%"
+    - "<yellow>★ %mg_party_stars%</yellow> <dark_gray>·</dark_gray> <gray>Coins <white>%mg_party_score%"
+  # false: only the lines above are shown during a game.
+  show-game-lines: true

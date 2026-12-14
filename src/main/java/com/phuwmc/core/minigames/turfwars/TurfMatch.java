@@ -971,6 +971,31 @@ public final class TurfMatch extends Match {
         finish(order.isEmpty() ? null : order.get(0));
     }
 
+    @Override
+    public boolean teamGame() {
+        return true;
+    }
+
+    /** The winning team shares first place and the other team second; a draw is one group. */
+    @Override
+    public List<List<UUID>> standings() {
+        List<UUID> winners = new ArrayList<>(), others = new ArrayList<>();
+        for (UUID id : names().keySet()) {
+            if (left(id) || team(id) == null) {
+                continue;
+            }
+            (winningTeam == null || team(id) == winningTeam ? winners : others).add(id);
+        }
+        List<List<UUID>> out = new ArrayList<>();
+        if (!winners.isEmpty()) {
+            out.add(winners);
+        }
+        if (!others.isEmpty()) {
+            out.add(others);
+        }
+        return out;
+    }
+
     /** A team game: no second or third place (the whole winning team wins). */
     @Override
     public int place(UUID id) {

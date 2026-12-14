@@ -61,7 +61,7 @@ final class StatBoard {
         if (!plugin.database().isOpen() || !loading.add(id)) {
             return;
         }
-        List<String> games = List.copyOf(m.settings().games().keySet());
+        List<String> games = games();
         plugin.database().query(c -> {
             Map<String, Results.Stats> all = new HashMap<>();
             for (String game : games) {
@@ -76,6 +76,13 @@ final class StatBoard {
         });
     }
 
+    /** Every game, and Party Games (whose sessions are saved like a game of their own). */
+    private List<String> games() {
+        List<String> games = new java.util.ArrayList<>(m.settings().games().keySet());
+        games.add(PartyGames.ID);
+        return List.copyOf(games);
+    }
+
     /** A game's top list by "wins" or "kills"; empty until it has been read. */
     List<Results.Top> top(String game, String by) {
         return tops.getOrDefault(game + ":" + by, List.of());
@@ -86,7 +93,7 @@ final class StatBoard {
         if (!plugin.database().isOpen()) {
             return;
         }
-        List<String> games = List.copyOf(m.settings().games().keySet());
+        List<String> games = games();
         plugin.database().query(c -> {
             Map<String, List<Results.Top>> all = new HashMap<>();
             for (String game : games) {

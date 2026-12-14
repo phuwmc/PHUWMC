@@ -1,0 +1,1351 @@
+package com.phuwmc.core.minigames;
+
+import com.destroystokyo.paper.profile.PlayerProfile;
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.ConfigFile;
+import com.phuwmc.core.core.ReloadResult;
+import com.phuwmc.core.core.Text;
+import com.phuwmc.core.minigames.framework.Arena;
+import com.phuwmc.core.minigames.framework.GameInfo;
+import com.phuwmc.core.minigames.framework.GameType;
+import com.phuwmc.core.minigames.framework.Match;
+import com.phuwmc.core.minigames.framework.MatchState;
+import com.phuwmc.core.minigames.framework.Pos;
+import com.phuwmc.core.minigames.framework.Results;
+import com.phuwmc.core.minigames.framework.Sessions;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Party Games (party.yml): one queue and one session that plays every minigame back to back.
+ * <p>
+ * The games themselves are untouched. A session starts each one through the same code a
+ * waiting lobby uses, reads its result when it ends ({@link Match#standings()}), adds the
+ * points to each player's Total Score and moves everyone straight into the next game while
+ * the arena they left is put back. After the last game there is one leaderboard, one podium
+ * and one payout. Everything here runs on the server thread.
+ */
+final class PartyGames {
+
+    /** The id Party Games has where a game's id is used: its waiting lobby, results area and statistics. */
+    static final String ID = "party";
+
+    /** Chips staked on a player winning a game. */
+    record Bet(UUID on, int chips) {
+    }
+
+    /** One session: its games, its players and their scores. */
+    static final class Session {
+        final List<String> order;
+        /** The game being played (or the last one played); -1 before the first. */
+        int index = -1;
+        /** Everyone who started the session, by name. They stay in it when they leave, so they can come back. */
+        final Map<UUID, String> names = new LinkedHashMap<>();
+        final Map<UUID, PlayerProfile> profiles = new HashMap<>();
+        final Map<UUID, Integer> totals = new HashMap<>();
+        /** Each player's place in each game played so far (0 = none). */
+        final Map<UUID, List<Integer>> places = new HashMap<>();
+        /** Players who left or went offline; their score is kept. */
+        final Set<UUID> away = new HashSet<>();
+        /** Stars (when party.yml has them on): all a player has, and how many of them they bought (the next one's cost). */
+        final Map<UUID, Integer> stars = new HashMap<>(), bought = new HashMap<>();
+        /** Games won and bets won, for the bonus stars. */
+        final Map<UUID, Integer> wins = new HashMap<>(), betsWon = new HashMap<>();
+        /** Bets on the next game (still open) and on the game being played (locked). The chips are already taken. */
+        final Map<UUID, Bet> bets = new HashMap<>(), live = new HashMap<>();
+        /** Seconds of betting left before the first game; -1 = none. */
+        int preGame = -1;
+        /** The games whose points have been given: each game counts once. */
+        final Set<Integer> scored = new LinkedHashSet<>();
+        final List<String> skipped = new ArrayList<>();
+        Match match;
+        boolean playing;
+        /** Seconds waited for players to come back, and for the next game's arena. */
+        int waitedPlayers, waitedArena;
+        /** The game being played was skipped by an admin: no points for it. */
+        boolean noPoints;
+        /** An admin stopped the session: no results, no rewards. */
+        boolean cancelled, restart;
+        final long started = System.currentTimeMillis();
+
+        Session(List<String> order) {
+            this.order = List.copyOf(order);
+        }
+    }
+
+    private final MinigamesModule m;
+    private final PHUWMCCore plugin;
+    private final Runtime rt;
+    private ConfigFile file;
+    private volatile PartySettings settings;
+    /** The queue for the next session, and where a session's players are held between two games. */
+    final Runtime.Lobby lobby = new Runtime.Lobby(ID, "");
+    private Session session;
+    private final java.util.Random random = new java.util.Random();
+
+    PartyGames(MinigamesModule m, PHUWMCCore plugin, Runtime rt) {
+        this.m = m;
+        this.plugin = plugin;
+        this.rt = rt;
+    }
+
+    ReloadResult reload() {
+        if (file == null) {
+            file = new ConfigFile(plugin, "party.yml");
+        }
+        ConfigFile.Loaded<PartySettings> loaded = file.load(PartySettings::from);
+        if (loaded.value() != null) {
+            settings = loaded.value();
+        } else if (settings == null) {
+            settings = file.loadBundled(PartySettings::from);
+        }
+        return loaded.result();
+    }
+
+    PartySettings settings() {
+        return settings;
+    }
+
+    Session session() {
+        return session;
+    }
+
+    // ---- What the rest of the module asks -------------------------------------------------------
+
+    /** True when this player's /join, NPC or menu click for one game leads to Party Games instead. */
+    boolean funnels(Player p) {
+        PartySettings s = settings;
+        return s != null && s.enabled() && !s.singleGames() && !p.hasPermission(MinigamesModule.ADMIN);
+    }
+
+    /** True for the match a session is playing right now. */
+    boolean owns(Match match) {
+        Session se = session;
+        return se != null && match != null && se.match == match;
+    }
+
+    /** A session's match that gives no points and is not saved: skipped or stopped by an admin. */
+    boolean discards(Match match) {
+        Session se = session;
+        return se != null && se.match == match && (se.noPoints || se.cancelled);
+    }
+
+    /** In the session being played and still here (not left, not offline). */
+    boolean member(UUID id) {
+        Session se = session;
+        return se != null && se.names.containsKey(id) && !se.away.contains(id);
+    }
+
+    /** How long a session's match shows its result: the pause before the next game. */
+    int transitionSeconds() {
+        return settings.transition();
+    }
+
+    boolean paysPerGame() {
+        return settings.perGameRewards();
+    }
+
+    private String name() {
+        return settings.name();
+    }
+
+    private String gameName(String id) {
+        GameInfo info = m.settings().games().get(id);
+        return info == null ? id : info.name();
+    }
+
+    /** The games a session can play now: on in party.yml and minigames.yml, in this build, with an arena that is ready. */
+    List<String> games() {
+        List<String> out = new ArrayList<>();
+        for (String id : settings.playable()) {
+            if (problem(id) == null) {
+                out.add(id);
+            }
+        }
+        return out;
+    }
+
+    /** Why a game can't be part of a session, or null when it can. */
+    String problem(String id) {
+        GameInfo info = m.settings().games().get(id);
+        if (m.registry().get(id) == null || info == null) {
+            return "there is no such game";
+        }
+        if (settings.disabled().contains(id)) {
+            return "switched off for Party Games (/party enable " + id + ")";
+        }
+        if (!info.enabled()) {
+            return "switched off in minigames.yml";
+        }
+        if (!rt.anyReady(id)) {
+            return "no arena ready (/minigames arenas)";
+        }
+        return null;
+    }
+
+    /** Most players a session of these games holds: every game must have an arena for all of them. */
+    int capacity(List<String> games) {
+        int cap = settings.maxPlayers();
+        for (String id : games) {
+            GameType type = m.registry().get(id);
+            int best = 0;
+            for (Arena a : m.arenas().of(id)) {
+                if (rt.ready(a)) {
+                    best = Math.max(best, a.capacity(type.requirements(), type.maxPlayers()));
+                }
+            }
+            if (best > 0) {
+                cap = Math.min(cap, best);
+            }
+        }
+        return Math.max(1, cap);
+    }
+
+    /** Players waiting for the next session (a running session's own players are held in the same lobby). */
+    List<UUID> queue() {
+        List<UUID> out = new ArrayList<>();
+        Session se = session;
+        for (UUID id : lobby.players) {
+            if (se == null || !se.names.containsKey(id)) {
+                out.add(id);
+            }
+        }
+        return out;
+    }
+
+    /** The session's players who are here now. */
+    private List<Player> present(Session se) {
+        List<Player> out = new ArrayList<>();
+        for (UUID id : se.names.keySet()) {
+            Player p = se.away.contains(id) ? null : Bukkit.getPlayer(id);
+            if (p != null) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    private void tell(Session se, String key, TagResolver... tags) {
+        for (Player p : present(se)) {
+            plugin.messages().send(p, key, tags);
+        }
+    }
+
+    private void tellQueue(String key, TagResolver... tags) {
+        for (UUID id : queue()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                plugin.messages().send(p, key, tags);
+            }
+        }
+    }
+
+    private Location waitingPlace(Player p) {
+        Pos waiting = m.waitingPlace(ID);
+        Location to = waiting == null ? null : waiting.location();
+        return to != null ? to : m.hubFor(p);
+    }
+
+    // ---- Joining, leaving, coming back ----------------------------------------------------------
+
+    /** Puts a player in the Party Games queue (or back in the session they left). */
+    boolean join(Player p) {
+        PartySettings s = settings;
+        UUID id = p.getUniqueId();
+        Session se = session;
+        if (se != null && se.names.containsKey(id) && se.away.contains(id)) {
+            return comeBack(p);
+        }
+        if (s == null || !s.enabled()) {
+            plugin.messages().send(p, "minigames.party.closed", Placeholder.parsed("party", s == null ? "Party Games" : s.name()));
+            return false;
+        }
+        if (rt.lobbyOf(id) != null || rt.matchOf(id) != null || rt.watched(id) != null) {
+            plugin.messages().send(p, "minigames.already-in");
+            return false;
+        }
+        List<String> games = games();
+        if (games.isEmpty()) {
+            plugin.messages().send(p, "minigames.party.no-games", Placeholder.parsed("party", name()));
+            return false;
+        }
+        if (!m.sessions().begin(p)) {
+            plugin.messages().send(p, "minigames.save-failed");
+            return false;
+        }
+        rt.hold(p, lobby);
+        m.podium().forget(id);
+        m.moveBack(p, waitingPlace(p));
+        int waiting = queue().size();
+        for (UUID other : queue()) {
+            Player o = Bukkit.getPlayer(other);
+            if (o != null) {
+                plugin.messages().send(o, "minigames.joined", Placeholder.unparsed("player", p.getName()),
+                        Placeholder.parsed("game", name()), Placeholder.unparsed("count", String.valueOf(waiting)),
+                        Placeholder.unparsed("max", String.valueOf(capacity(games))), Placeholder.unparsed("arena", ""),
+                        Placeholder.unparsed("min", String.valueOf(s.minPlayers())));
+            }
+        }
+        if (se != null) {
+            plugin.messages().send(p, "minigames.party.in-progress", Placeholder.parsed("party", name()),
+                    Placeholder.unparsed("round", String.valueOf(Math.min(se.order.size(), se.index + 1))),
+                    Placeholder.unparsed("rounds", String.valueOf(se.order.size())));
+        }
+        return true;
+    }
+
+    /** A player of the session who left or went offline is back: their score is as they left it. */
+    boolean comeBack(Player p) {
+        Session se = session;
+        UUID id = p.getUniqueId();
+        if (se == null || !se.names.containsKey(id) || !se.away.contains(id)) {
+            return false;
+        }
+        if (rt.lobbyOf(id) != null || rt.matchOf(id) != null || rt.watched(id) != null) {
+            plugin.messages().send(p, "minigames.already-in");
+            return false;
+        }
+        if (!m.sessions().begin(p)) {
+            plugin.messages().send(p, "minigames.save-failed");
+            return false;
+        }
+        se.away.remove(id);
+        se.names.put(id, p.getName());
+        m.podium().forget(id);
+        Match match = se.match;
+        if (match != null && (match.state() == MatchState.STARTING || match.state() == MatchState.RUNNING)) {
+            rt.attach(p, match); // watches this game, plays the next
+        } else {
+            rt.hold(p, lobby);
+            m.move(p, waitingPlace(p));
+        }
+        plugin.messages().send(p, "minigames.party.back", Placeholder.parsed("party", name()),
+                Placeholder.unparsed("score", String.valueOf(se.totals.getOrDefault(id, 0))),
+                Placeholder.unparsed("position", String.valueOf(position(se, id))));
+        return true;
+    }
+
+    /** A player has just joined the server: someone who dropped out of the session is put back in it. */
+    void returning(Player p) {
+        Session se = session;
+        PartySettings s = settings;
+        if (se != null && s != null && s.autoRejoin() && p.isOnline() && se.names.containsKey(p.getUniqueId())
+                && se.away.contains(p.getUniqueId())) {
+            comeBack(p);
+        }
+    }
+
+    /** A player left their lobby or match, or went offline. A session's player keeps their score. */
+    void left(Player p) {
+        Session se = session;
+        UUID id = p.getUniqueId();
+        if (se == null || !se.names.containsKey(id) || !se.away.add(id)) {
+            return;
+        }
+        if (p.isOnline()) {
+            plugin.messages().send(p, "minigames.party.you-left", Placeholder.parsed("party", name()),
+                    Placeholder.unparsed("score", String.valueOf(se.totals.getOrDefault(id, 0))));
+        }
+        tell(se, "minigames.party.left", Placeholder.unparsed("player", se.names.get(id)));
+    }
+
+    // ---- Once a second --------------------------------------------------------------------------
+
+    void tick() {
+        PartySettings s = settings;
+        if (s == null) {
+            return;
+        }
+        Session se = session;
+        if (se != null) {
+            if (!se.playing) {
+                advance();
+            }
+            return;
+        }
+        int n = queue().size();
+        if (n == 0) {
+            lobby.countdown = -1;
+            return;
+        }
+        if (n < s.minPlayers() || !s.enabled()) {
+            if (lobby.countdown >= 0) {
+                lobby.countdown = -1;
+                tellQueue("minigames.countdown-cancelled", Placeholder.unparsed("min", String.valueOf(s.minPlayers())));
+            }
+            return;
+        }
+        if (lobby.countdown < 0) {
+            lobby.countdown = s.countdown();
+            tellQueue("minigames.countdown-started", Placeholder.unparsed("seconds", String.valueOf(lobby.countdown)));
+            sound(lobby.countdown);
+        }
+        if (n >= capacity(games()) && lobby.countdown > s.fullCountdown()) {
+            lobby.countdown = s.fullCountdown();
+            tellQueue("minigames.countdown-full", Placeholder.unparsed("seconds", String.valueOf(lobby.countdown)));
+            sound(lobby.countdown);
+        }
+        if (lobby.countdown > 0) {
+            lobby.countdown--;
+            sound(lobby.countdown);
+            if (lobby.countdown > 0 && (lobby.countdown <= 5 || lobby.countdown % 10 == 0)) {
+                tellQueue("minigames.countdown", Placeholder.unparsed("seconds", String.valueOf(lobby.countdown)));
+            }
+        }
+        if (lobby.countdown == 0) {
+            begin();
+        }
+    }
+
+    private void sound(int seconds) {
+        GameSounds sounds = m.sounds();
+        if (sounds.ticksAt(seconds)) {
+            for (UUID id : queue()) {
+                sounds.countdown(Bukkit.getPlayer(id), seconds);
+            }
+        }
+    }
+
+    // ---- A session ------------------------------------------------------------------------------
+
+    /** Starts a session with the players in the queue. Returns null, or why it couldn't. */
+    String begin() {
+        PartySettings s = settings;
+        if (session != null) {
+            return "A session is already being played.";
+        }
+        List<String> order = games();
+        lobby.countdown = -1;
+        if (order.isEmpty()) {
+            tellQueue("minigames.party.no-games", Placeholder.parsed("party", name()));
+            return "No game can be played: see /party status.";
+        }
+        if (s.randomise()) {
+            Collections.shuffle(order, random);
+        }
+        int cap = capacity(order);
+        Session se = new Session(order);
+        for (UUID id : queue()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) {
+                continue;
+            }
+            if (se.names.size() >= cap) {
+                plugin.messages().send(p, "minigames.party.next-session", Placeholder.parsed("party", name()));
+                continue;
+            }
+            se.names.put(id, p.getName());
+            se.profiles.put(id, p.getPlayerProfile());
+            se.totals.put(id, s.stars().startCoins());
+            se.places.put(id, new ArrayList<>());
+        }
+        if (se.names.isEmpty()) {
+            return "Nobody is waiting in the Party Games lobby.";
+        }
+        session = se;
+        List<String> names = new ArrayList<>();
+        for (String id : order) {
+            names.add(gameName(id));
+        }
+        tell(se, "minigames.party.starting", Placeholder.parsed("party", name()),
+                Placeholder.unparsed("count", String.valueOf(order.size())),
+                Placeholder.parsed("games", String.join("<reset><gray>, ", names)),
+                Placeholder.unparsed("players", String.valueOf(se.names.size())));
+        plugin.getLogger().info("[Minigames] Party Games session started with " + se.names.size() + " player(s): " + String.join(", ", order) + ".");
+        if (s.stars().betting() && s.stars().betSeconds() > 0 && se.names.size() > 1) {
+            // The first game's bets are placed in the lobby; later ones in the pause between two games.
+            se.preGame = s.stars().betSeconds();
+            openBets(se);
+        }
+        advance();
+        return null;
+    }
+
+    /** Between two games: starts the next one as soon as it can, skips one that can't be played, or ends the session. */
+    private void advance() {
+        Session se = session;
+        PartySettings s = settings;
+        if (se == null || se.playing) {
+            return;
+        }
+        if (se.preGame > 0) {
+            se.preGame--;
+            return;
+        }
+        List<Player> here = present(se);
+        if (here.size() < Math.max(1, s.keepGoingWith())) {
+            if (here.isEmpty() || se.waitedPlayers >= s.rejoinWait()) {
+                finale();
+                return;
+            }
+            if (se.waitedPlayers == 0) {
+                hold(here);
+                tell(se, "minigames.party.waiting-for-players", Placeholder.unparsed("seconds", String.valueOf(s.rejoinWait())),
+                        Placeholder.unparsed("needed", String.valueOf(s.keepGoingWith())));
+            }
+            se.waitedPlayers++;
+            return;
+        }
+        while (true) {
+            int next = se.index + 1;
+            if (next >= se.order.size()) {
+                finale();
+                return;
+            }
+            String game = se.order.get(next);
+            GameType type = m.registry().get(game);
+            GameInfo info = m.settings().games().get(game);
+            String why;
+            if (problem(game) != null) {
+                why = "it can't be played right now";
+            } else if (here.size() < info.minPlayers()) {
+                why = "it needs " + info.minPlayers() + " players";
+            } else {
+                Arena arena = freeArena(type, here.size());
+                if (arena != null) {
+                    start(se, type, arena, here);
+                    return;
+                }
+                if (se.waitedArena < s.arenaWait()) {
+                    // Its arena is still in use (a single game an admin is testing) or being put back: never play in it like that.
+                    if (se.waitedArena == 0) {
+                        hold(here);
+                        tell(se, "minigames.party.waiting-for-arena", Placeholder.parsed("game", info.name()));
+                    }
+                    se.waitedArena++;
+                    return;
+                }
+                why = "its arena isn't free";
+            }
+            se.index = next;
+            se.waitedArena = 0;
+            se.skipped.add(game);
+            refund(se, se.bets);
+            tell(se, "minigames.party.skipped", Placeholder.parsed("game", gameName(game)), Placeholder.unparsed("reason", why));
+            plugin.getLogger().info("[Minigames] Party Games skipped " + game + ": " + why + ".");
+        }
+    }
+
+    /** A ready arena of this game that nothing is using: the smallest that holds everyone, else the biggest. */
+    private Arena freeArena(GameType type, int players) {
+        Arena fits = null, biggest = null;
+        int fitsCap = Integer.MAX_VALUE, biggestCap = -1;
+        for (Arena a : m.arenas().of(type.id())) {
+            if (!rt.ready(a) || rt.busy(a)) {
+                continue;
+            }
+            int cap = a.capacity(type.requirements(), type.maxPlayers());
+            if (cap >= players && cap < fitsCap) {
+                fits = a;
+                fitsCap = cap;
+            }
+            if (cap > biggestCap) {
+                biggest = a;
+                biggestCap = cap;
+            }
+        }
+        return fits != null ? fits : biggest;
+    }
+
+    private void start(Session se, GameType type, Arena arena, List<Player> here) {
+        se.index++;
+        se.waitedPlayers = 0;
+        se.waitedArena = 0;
+        se.noPoints = false;
+        se.playing = true;
+        se.preGame = -1;
+        se.live.clear();
+        se.live.putAll(se.bets);
+        se.bets.clear();
+        int capacity = arena.capacity(type.requirements(), type.maxPlayers());
+        List<Player> players = new ArrayList<>(here.subList(0, Math.min(capacity, here.size())));
+        for (Player p : here) {
+            rt.unhold(p.getUniqueId(), lobby);
+        }
+        String game = gameName(type.id());
+        tell(se, "minigames.party.game", Placeholder.parsed("game", game), Placeholder.unparsed("round", String.valueOf(se.index + 1)),
+                Placeholder.unparsed("rounds", String.valueOf(se.order.size())));
+        Match match = rt.startMatch(type, arena, players);
+        se.match = match;
+        // More players than this arena holds (a bigger one was busy): the rest watch this game.
+        for (Player p : here.subList(players.size(), here.size())) {
+            rt.attach(p, match);
+        }
+        for (Player p : here) {
+            rt.refreshBoard(p);
+        }
+    }
+
+    /** Players who can't go straight into a game wait in the Party Games lobby, out of the arena that is being put back. */
+    private void hold(List<Player> players) {
+        for (Player p : players) {
+            if (rt.lobbyOf(p.getUniqueId()) != lobby) {
+                rt.hold(p, lobby);
+            }
+            Sessions.clean(p);
+            m.move(p, waitingPlace(p));
+        }
+    }
+
+    private List<UUID> ranking(Session se) {
+        return PartyScoring.ranking(se.stars, se.totals, se.places, se.names);
+    }
+
+    /** The session's match has a result: the points (or chips), once, the bets on it, and what comes next. */
+    void finished(Match match) {
+        Session se = session;
+        PartySettings s = settings;
+        if (se == null || se.match != match || se.noPoints || se.cancelled || !se.scored.add(se.index)) {
+            return;
+        }
+        boolean shared = match.teamGame() && s.teamShared();
+        List<List<UUID>> groups = match.standings();
+        if (match.teamGame() && !s.teamShared() && match.podiumOrder() != null) {
+            groups = new ArrayList<>();
+            for (UUID id : match.podiumOrder()) {
+                groups.add(List.of(id));
+            }
+        }
+        Map<UUID, Integer> placed = PartyScoring.places(groups, shared);
+        // Only someone who played it has a place in it: not a player who came back half-way and watched.
+        placed.keySet().removeIf(id -> !match.names().containsKey(id));
+        Map<UUID, Integer> earned = new HashMap<>(), bonus = new HashMap<>();
+        for (UUID id : se.names.keySet()) {
+            int place = placed.getOrDefault(id, 0);
+            int points = PartyScoring.points(s.points(), s.otherPoints(), place);
+            se.places.computeIfAbsent(id, k -> new ArrayList<>()).add(place);
+            // What the game itself pays on top (a kill's coins, Capture the Wool's bonuses) joins the session's coins.
+            int extra = 0;
+            if (place > 0 && !s.perGameRewards()) {
+                Results.Rewards pay = m.settings().games().get(match.game().id()).rewards();
+                extra = (int) Math.min(100_000, pay.killCoins() * Math.min(match.kills(id), pay.maxKillsPaid()) + Math.max(0, match.bonusCoins(id)));
+            }
+            se.totals.merge(id, points + extra, Integer::sum);
+            earned.put(id, points);
+            bonus.put(id, extra);
+            if (place == 1) {
+                se.wins.merge(id, 1, Integer::sum);
+            }
+        }
+        // The bets on this game: a bet on a winner comes back multiplied, the others are lost.
+        double payout = match.teamGame() ? s.stars().teamPayout() : s.stars().payout();
+        Map<UUID, Integer> won = new HashMap<>();
+        for (Map.Entry<UUID, Bet> e : se.live.entrySet()) {
+            if (placed.getOrDefault(e.getValue().on(), 0) == 1) {
+                int back = PartyScoring.winnings(e.getValue().chips(), payout);
+                se.totals.merge(e.getKey(), back, Integer::sum);
+                se.betsWon.merge(e.getKey(), 1, Integer::sum);
+                won.put(e.getKey(), back);
+            }
+        }
+        Map<UUID, Bet> settled = new HashMap<>(se.live);
+        se.live.clear();
+        List<UUID> ranking = ranking(se);
+        Map<UUID, Integer> positions = PartyScoring.positions(ranking, se.stars, se.totals, se.places);
+        boolean last = se.index + 1 >= se.order.size();
+        String next = last ? "" : gameName(se.order.get(se.index + 1));
+        for (Player p : present(se)) {
+            UUID id = p.getUniqueId();
+            int place = placed.getOrDefault(id, 0);
+            plugin.messages().send(p, "minigames.party.points", Placeholder.unparsed("points", String.valueOf(earned.getOrDefault(id, 0))),
+                    Placeholder.unparsed("place", place == 0 ? "no place" : PartyScoring.ordinal(place) + " place"),
+                    Placeholder.parsed("game", gameName(match.game().id())),
+                    Placeholder.unparsed("bonus", bonus.getOrDefault(id, 0) > 0 ? " +" + bonus.get(id) + " bonus" : ""),
+                    Placeholder.unparsed("score", String.valueOf(se.totals.getOrDefault(id, 0))),
+                    Placeholder.unparsed("position", PartyScoring.ordinal(positions.getOrDefault(id, ranking.size()))),
+                    Placeholder.unparsed("players", String.valueOf(ranking.size())));
+            Bet bet = settled.get(id);
+            if (bet != null) {
+                plugin.messages().send(p, won.containsKey(id) ? "minigames.party.bet-won" : "minigames.party.bet-lost",
+                        Placeholder.unparsed("player", se.names.getOrDefault(bet.on(), "?")), Placeholder.unparsed("chips", String.valueOf(bet.chips())),
+                        Placeholder.unparsed("won", String.valueOf(won.getOrDefault(id, 0))),
+                        Placeholder.unparsed("score", String.valueOf(se.totals.getOrDefault(id, 0))));
+            }
+            PartySettings.Stars st = s.stars();
+            if (st.enabled() && PartyScoring.affordable(se.totals.getOrDefault(id, 0), st.firstCost(), st.costStep(), se.bought.getOrDefault(id, 0)) > 0) {
+                // Enough coins for a star: the line that offers one.
+                plugin.messages().send(p, "minigames.party.star-cost",
+                        Placeholder.unparsed("cost", String.valueOf(PartyScoring.starCost(st.firstCost(), st.costStep(), se.bought.getOrDefault(id, 0)))),
+                        Placeholder.unparsed("chips", String.valueOf(se.totals.getOrDefault(id, 0))));
+            }
+            plugin.messages().send(p, last ? "minigames.party.next-final" : "minigames.party.next", Placeholder.parsed("game", next),
+                    Placeholder.unparsed("seconds", String.valueOf(s.transition())));
+        }
+        if (!last && s.stars().betting()) {
+            // Someone in spectator mode can't click in a menu: the players who are out fly as themselves for the pause.
+            for (Player p : present(se)) {
+                if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
+                    p.setGameMode(org.bukkit.GameMode.ADVENTURE);
+                    p.setAllowFlight(true);
+                    p.setFlying(true);
+                }
+            }
+            openBets(se);
+        }
+        // The game's own "VICTORY" title first, then what is next.
+        Match shown = match;
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            Session now = session;
+            if (now != se || se.match != shown || shown.state() != MatchState.ENDING) {
+                return;
+            }
+            for (Player p : present(se)) {
+                shown.title(p, last ? "<gold><bold>FINAL RESULTS" : "<gray>Next game", last ? "<gray>The scores are in..." : next, 50);
+                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.4f);
+            }
+        }, Math.max(1L, Math.min(60L, (s.transition() - 3) * 20L)));
+    }
+
+    // ---- Chips, bets and stars ------------------------------------------------------------------
+
+    /** True while bets on the next game can be placed: before the first game, and from a game's result until the next starts. */
+    private boolean betsOpen(Session se) {
+        if (!settings.stars().betting() || se.index + 1 >= se.order.size()) {
+            return false;
+        }
+        return !se.playing || se.match != null && se.match.state() == MatchState.ENDING && se.scored.contains(se.index);
+    }
+
+    /** Tells everyone that bets on the next game are open, and a moment later opens the BET menu for them. */
+    private void openBets(Session se) {
+        PartySettings.Stars st = settings.stars();
+        if (!st.betting() || se.index + 1 >= se.order.size()) {
+            return;
+        }
+        String game = gameName(se.order.get(se.index + 1));
+        List<Player> here = present(se);
+        if (here.size() < 2 && !st.betOnSelf()) {
+            return;
+        }
+        for (Player p : here) {
+            plugin.messages().send(p, "minigames.party.bets-open", Placeholder.parsed("game", game),
+                    Placeholder.unparsed("coins", String.valueOf(se.totals.getOrDefault(p.getUniqueId(), 0))));
+        }
+        if (st.openMenu()) {
+            // After the game's own result has been on screen for a moment (sooner in the lobby, before the first game).
+            int round = se.index;
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (session != se || se.index != round || !betsOpen(se)) {
+                    return;
+                }
+                for (Player p : present(se)) {
+                    if (se.totals.getOrDefault(p.getUniqueId(), 0) > 0 && !se.bets.containsKey(p.getUniqueId())) {
+                        m.betMenu().open(p);
+                    }
+                }
+            }, se.index < 0 ? 20L : 50L);
+        }
+    }
+
+    /** For the BET menu: the next game's name, or null while no bet can be placed. */
+    String betGame() {
+        Session se = session;
+        return se != null && betsOpen(se) ? gameName(se.order.get(se.index + 1)) : null;
+    }
+
+    /** For the BET menu: who this player can bet on (the session's players who are here), by name. */
+    Map<UUID, String> betTargets(Player p) {
+        Map<UUID, String> out = new LinkedHashMap<>();
+        Session se = session;
+        if (se != null && member(p.getUniqueId())) {
+            for (Player other : present(se)) {
+                if (other != p || settings.stars().betOnSelf()) {
+                    out.put(other.getUniqueId(), other.getName());
+                }
+            }
+        }
+        return out;
+    }
+
+    /** A player's coins in the session, counting what they have staked on the next game (a new bet replaces it). */
+    int betBudget(UUID id) {
+        Session se = session;
+        if (se == null) {
+            return 0;
+        }
+        Bet old = se.bets.get(id);
+        return se.totals.getOrDefault(id, 0) + (old == null ? 0 : old.chips());
+    }
+
+    /** A player's bet on the next game as "5 on Ace", or null. */
+    String betOf(UUID id) {
+        Session se = session;
+        Bet bet = se == null ? null : se.bets.get(id);
+        return bet == null ? null : bet.chips() + " on " + se.names.getOrDefault(bet.on(), "?");
+    }
+
+    PlayerProfile profileOf(UUID id) {
+        Session se = session;
+        return se == null ? null : se.profiles.get(id);
+    }
+
+    private void refund(Session se, Map<UUID, Bet> bets) {
+        for (Map.Entry<UUID, Bet> e : bets.entrySet()) {
+            se.totals.merge(e.getKey(), e.getValue().chips(), Integer::sum);
+            Player p = Bukkit.getPlayer(e.getKey());
+            if (p != null) {
+                plugin.messages().send(p, "minigames.party.bet-refunded", Placeholder.unparsed("chips", String.valueOf(e.getValue().chips())));
+            }
+        }
+        bets.clear();
+    }
+
+    /**
+     * /party bet [player] [coins|all]: stakes coins on that player winning the next game. Without a player
+     * the BET menu opens; without an amount, its page of amounts. A new bet replaces the one before (its
+     * coins come back first).
+     */
+    void bet(Player p, String targetName, String amount) {
+        Session se = session;
+        PartySettings.Stars st = settings.stars();
+        UUID id = p.getUniqueId();
+        if (se == null || !member(id) || !st.betting()) {
+            plugin.messages().send(p, "minigames.party.no-bets");
+            return;
+        }
+        if (!betsOpen(se)) {
+            plugin.messages().send(p, "minigames.party.bets-closed");
+            return;
+        }
+        if (targetName == null) {
+            m.betMenu().open(p);
+            return;
+        }
+        Player target = Bukkit.getPlayerExact(targetName);
+        if (target == null || !member(target.getUniqueId()) || target == p && !st.betOnSelf()) {
+            plugin.messages().send(p, target == p ? "minigames.party.bet-self" : "minigames.party.bet-who");
+            return;
+        }
+        int have = betBudget(id);
+        if (have <= 0) {
+            plugin.messages().send(p, "minigames.party.bet-broke");
+            return;
+        }
+        if (amount == null) {
+            m.betMenu().openAmounts(p, target.getUniqueId(), target.getName());
+            return;
+        }
+        int stake;
+        try {
+            stake = amount.equalsIgnoreCase("all") ? have : Integer.parseInt(amount);
+        } catch (NumberFormatException e) {
+            stake = 0;
+        }
+        if (stake < 1 || stake > have) {
+            plugin.messages().send(p, "minigames.party.bet-range", Placeholder.unparsed("chips", String.valueOf(have)));
+            return;
+        }
+        se.totals.put(id, have - stake);
+        se.bets.put(id, new Bet(target.getUniqueId(), stake));
+        plugin.messages().send(p, "minigames.party.bet-placed", Placeholder.unparsed("player", target.getName()),
+                Placeholder.unparsed("chips", String.valueOf(stake)), Placeholder.parsed("game", gameName(se.order.get(se.index + 1))),
+                Placeholder.unparsed("score", String.valueOf(have - stake)));
+        rt.refreshBoard(p);
+    }
+
+    /** /party star [count|max]: chips buy stars, each one costing more than the last. */
+    void buyStars(Player p, String count) {
+        Session se = session;
+        PartySettings.Stars st = settings.stars();
+        UUID id = p.getUniqueId();
+        if (se == null || !member(id) || !st.enabled()) {
+            plugin.messages().send(p, "minigames.party.no-stars");
+            return;
+        }
+        int have = se.totals.getOrDefault(id, 0), owned = se.bought.getOrDefault(id, 0);
+        int most = PartyScoring.affordable(have, st.firstCost(), st.costStep(), owned);
+        int want;
+        try {
+            want = count == null ? 1 : count.equalsIgnoreCase("max") ? most : Integer.parseInt(count);
+        } catch (NumberFormatException e) {
+            want = 0;
+        }
+        if (want < 1 || want > most) {
+            plugin.messages().send(p, "minigames.party.star-cost", Placeholder.unparsed("cost", String.valueOf(PartyScoring.starCost(st.firstCost(), st.costStep(), owned))),
+                    Placeholder.unparsed("chips", String.valueOf(have)));
+            return;
+        }
+        int spent = buy(se, id, want);
+        plugin.messages().send(p, "minigames.party.star-bought", Placeholder.unparsed("count", String.valueOf(want)),
+                Placeholder.unparsed("spent", String.valueOf(spent)), Placeholder.unparsed("stars", String.valueOf(se.stars.getOrDefault(id, 0))),
+                Placeholder.unparsed("chips", String.valueOf(se.totals.getOrDefault(id, 0))),
+                Placeholder.unparsed("cost", String.valueOf(PartyScoring.starCost(st.firstCost(), st.costStep(), se.bought.getOrDefault(id, 0)))));
+        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.3f);
+        rt.refreshBoard(p);
+    }
+
+    /** Buys this many stars for a player (they can afford them). Returns the chips spent. */
+    private int buy(Session se, UUID id, int count) {
+        PartySettings.Stars st = settings.stars();
+        int spent = 0;
+        for (int i = 0; i < count; i++) {
+            spent += PartyScoring.starCost(st.firstCost(), st.costStep(), se.bought.getOrDefault(id, 0));
+            se.bought.merge(id, 1, Integer::sum);
+            se.stars.merge(id, 1, Integer::sum);
+        }
+        se.totals.merge(id, -spent, Integer::sum);
+        return spent;
+    }
+
+    /** The session's match is over and its arena is being put back: on to the next game. */
+    void closed(Match match, List<Player> carried) {
+        Session se = session;
+        if (se == null || se.match != match) {
+            for (Player p : carried) {
+                rt.sendHome(p);
+            }
+            return;
+        }
+        se.match = null;
+        se.playing = false;
+        for (Player p : carried) {
+            rt.hold(p, lobby);
+        }
+        if (se.cancelled) {
+            endCancelled(se);
+            return;
+        }
+        advance();
+    }
+
+    /** After the last game: the leaderboard, the podium and the rewards, once. */
+    private void finale() {
+        Session se = session;
+        PartySettings s = settings;
+        session = null;
+        List<Player> here = present(se);
+        if (se.scored.isEmpty()) {
+            for (Player p : here) {
+                plugin.messages().send(p, "minigames.party.cancelled", Placeholder.parsed("party", name()));
+                rt.unhold(p.getUniqueId(), lobby);
+                rt.sendHome(p);
+            }
+            plugin.getLogger().info("[Minigames] Party Games session ended before a game was played.");
+            return;
+        }
+        PartySettings.Stars st = s.stars();
+        // Bets that were never played come back; then the bonus stars.
+        refund(se, se.bets);
+        refund(se, se.live);
+        if (st.enabled()) {
+            List<String> bonuses = new ArrayList<>();
+            bonus(se, PartyScoring.most(se.wins), st.bonusWins(), "Most games won", bonuses);
+            bonus(se, PartyScoring.most(se.betsWon), st.bonusBets(), "Best bettor", bonuses);
+            if (st.bonusLucky() > 0 && !here.isEmpty()) {
+                bonus(se, List.of(here.get(random.nextInt(here.size())).getUniqueId()), st.bonusLucky(), "Lucky star", bonuses);
+            }
+            for (Player p : here) {
+                for (String line : bonuses) {
+                    plugin.messages().send(p, "minigames.party.bonus-star", Placeholder.parsed("bonus", line));
+                }
+            }
+        }
+        List<UUID> ranking = PartyScoring.ranking(se.stars, se.totals, se.places, se.names);
+        Map<UUID, Integer> positions = PartyScoring.positions(ranking, se.stars, se.totals, se.places);
+        List<UUID> winners = new ArrayList<>();
+        List<String> winnerNames = new ArrayList<>();
+        for (UUID id : ranking) {
+            if (positions.get(id) == 1) {
+                winners.add(id);
+                winnerNames.add(se.names.get(id));
+            }
+        }
+        Location results = m.podium().arrival(ID);
+        if (results != null) {
+            m.podium().show(ID, ranking, se.names::get, se.profiles::get);
+        }
+        List<UUID> brought = new ArrayList<>();
+        for (Player p : here) {
+            UUID id = p.getUniqueId();
+            plugin.messages().send(p, "minigames.party.results", Placeholder.parsed("party", name()));
+            for (int i = 0; i < ranking.size() && i < 10; i++) {
+                UUID each = ranking.get(i);
+                plugin.messages().send(p, "minigames.party.results-line", Placeholder.unparsed("position", String.valueOf(positions.get(each))),
+                        Placeholder.unparsed("player", se.names.get(each)),
+                        Placeholder.unparsed("score", score(se, each)),
+                        Placeholder.unparsed("gone", se.away.contains(each) ? " (left)" : ""));
+            }
+            plugin.messages().send(p, "minigames.party.results-you", Placeholder.unparsed("position", PartyScoring.ordinal(positions.get(id))),
+                    Placeholder.unparsed("score", score(se, id)),
+                    Placeholder.unparsed("players", String.valueOf(ranking.size())));
+            boolean won = positions.get(id) == 1;
+            p.showTitle(net.kyori.adventure.title.Title.title(Text.parse(won ? "<gold><bold>YOU WIN!" : "<gold><bold>" + PartyScoring.ordinal(positions.get(id)) + " PLACE"),
+                    Text.parse("<gray>Winner: <white>" + Text.escape(String.join(", ", winnerNames)) + "</white> <dark_gray>·</dark_gray> <white>"
+                            + score(se, winners.get(0))),
+                    net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(300), java.time.Duration.ofSeconds(5), java.time.Duration.ofMillis(700))));
+            p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1f);
+            rt.unhold(id, lobby);
+            rt.sendHome(p, results);
+            brought.add(id);
+        }
+        List<UUID> celebrating = new ArrayList<>(winners);
+        celebrating.retainAll(brought);
+        if (results != null) {
+            m.podium().returnLater(brought, results);
+            m.podium().celebrateLater(celebrating, results);
+        } else {
+            var cosmetics = plugin.cosmetics();
+            if (cosmetics != null && cosmetics.isEnabled()) {
+                plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                    for (UUID id : celebrating) {
+                        Player p = Bukkit.getPlayer(id);
+                        if (p != null && !m.inAnyGame(id)) {
+                            cosmetics.celebrate(p);
+                        }
+                    }
+                }, 30L);
+            }
+        }
+        // One payout for the whole session, saved like a match of its own so it can never be paid twice.
+        long now = System.currentTimeMillis();
+        List<Results.PlayerResult> players = new ArrayList<>();
+        for (UUID id : ranking) {
+            int position = positions.get(id);
+            // The coins a player ends the session with are what they take home (someone who left takes nothing).
+            // The score in the statistics is what decided the session: stars, or coins without them.
+            int coins = Math.max(0, se.totals.getOrDefault(id, 0));
+            players.add(new Results.PlayerResult(id, se.names.get(id), position == 1, 0, !brought.contains(id), now - se.started,
+                    position, st.enabled() ? se.stars.getOrDefault(id, 0) : coins, 0, 0, 0, 0, brought.contains(id) ? coins : 0));
+        }
+        m.results().recordParty(new Results.MatchResult(ID, "", se.started, now, now - se.started, winners.get(0), players), s.rewards());
+        plugin.getLogger().info("[Minigames] Party Games session ended after " + se.scored.size() + " game(s): "
+                + String.join(", ", winnerNames) + " won with " + score(se, winners.get(0)) + ".");
+    }
+
+    /** Gives these players bonus stars and notes it for the results ("Most games won: Ace +1 star"). */
+    private void bonus(Session se, List<UUID> to, int stars, String what, List<String> lines) {
+        if (stars <= 0 || to.isEmpty()) {
+            return;
+        }
+        List<String> names = new ArrayList<>();
+        for (UUID id : to) {
+            se.stars.merge(id, stars, Integer::sum);
+            names.add(Text.escape(se.names.getOrDefault(id, "?")));
+        }
+        lines.add("<white>" + what + "</white><gray>: " + String.join(", ", names) + " <yellow>+" + stars + "★");
+    }
+
+    private void endCancelled(Session se) {
+        session = null;
+        for (Player p : present(se)) {
+            plugin.messages().send(p, se.restart ? "minigames.party.restarted" : "minigames.party.stopped", Placeholder.parsed("party", name()));
+            if (se.restart) {
+                if (rt.lobbyOf(p.getUniqueId()) != lobby) {
+                    rt.hold(p, lobby);
+                }
+                Sessions.clean(p);
+                m.move(p, waitingPlace(p));
+            } else {
+                rt.unhold(p.getUniqueId(), lobby);
+                rt.sendHome(p);
+            }
+        }
+        plugin.getLogger().info("[Minigames] Party Games session " + (se.restart ? "restarted" : "stopped") + " by an admin.");
+        if (se.restart) {
+            begin();
+        }
+    }
+
+    // ---- Admin ----------------------------------------------------------------------------------
+
+    /** Stops the session now: no results, no rewards. With restart, the same players start a new one. */
+    boolean stop(boolean restart) {
+        Session se = session;
+        if (se == null) {
+            return false;
+        }
+        se.cancelled = true;
+        se.restart = restart;
+        Match match = se.match;
+        if (match != null && se.playing) {
+            if (match.state() == MatchState.STARTING || match.state() == MatchState.RUNNING) {
+                match.finish(null);
+            }
+            if (match.state() == MatchState.ENDING) {
+                rt.close(match);
+            }
+            if (session == se) {
+                endCancelled(se); // the match was already gone
+            }
+        } else {
+            endCancelled(se);
+        }
+        return true;
+    }
+
+    /** Ends the game being played without points and moves on; between games, passes over the next one. */
+    String skip() {
+        Session se = session;
+        if (se == null) {
+            return null;
+        }
+        Match match = se.match;
+        if (match != null && se.playing) {
+            String game = match.game().id();
+            if (match.state() == MatchState.STARTING || match.state() == MatchState.RUNNING) {
+                se.noPoints = true;
+                refund(se, se.live);
+                tell(se, "minigames.party.skipped", Placeholder.parsed("game", gameName(game)), Placeholder.unparsed("reason", "an admin skipped it"));
+                match.finish(null);
+            }
+            if (match.state() == MatchState.ENDING) {
+                rt.close(match);
+            }
+            return game;
+        }
+        if (se.index + 1 < se.order.size()) {
+            se.index++;
+            se.waitedArena = 0;
+            String game = se.order.get(se.index);
+            se.skipped.add(game);
+            refund(se, se.bets);
+            tell(se, "minigames.party.skipped", Placeholder.parsed("game", gameName(game)), Placeholder.unparsed("reason", "an admin skipped it"));
+            return game;
+        }
+        return "";
+    }
+
+    /** Clears everything: the session is stopped and everyone in the Party Games lobby goes home. */
+    int reset() {
+        stop(false);
+        session = null;
+        int n = 0;
+        for (UUID id : new ArrayList<>(lobby.players)) {
+            Player p = Bukkit.getPlayer(id);
+            rt.unhold(id, lobby);
+            if (p != null) {
+                rt.sendHome(p);
+                n++;
+            }
+        }
+        lobby.players.clear();
+        lobby.countdown = -1;
+        return n;
+    }
+
+    /** The server is stopping or the module is switched off: players get their things back in Runtime.shutdown. */
+    void shutdown() {
+        session = null;
+        lobby.players.clear();
+        lobby.countdown = -1;
+    }
+
+    /** Switches a game on or off for sessions: party.yml's games.disabled, kept as the owner wrote the rest. */
+    String setGame(String id, boolean on) throws IOException {
+        Set<String> disabled = new LinkedHashSet<>(settings.disabled());
+        if (on ? !disabled.remove(id) : !disabled.add(id)) {
+            return null; // already so
+        }
+        java.nio.file.Path path = file.file().toPath();
+        String text = Files.isRegularFile(path) ? Files.readString(path, StandardCharsets.UTF_8) : "";
+        String line = "  disabled: [" + String.join(", ", disabled) + "]";
+        String replaced = replaceDisabled(text, line);
+        com.phuwmc.core.core.AsyncWriter.atomicWrite(path, replaced);
+        reload();
+        return line.trim();
+    }
+
+    /** party.yml with its "disabled:" line under "games:" replaced (a list written over several lines too), or added. */
+    static String replaceDisabled(String text, String line) {
+        String[] lines = text.split("\n", -1);
+        StringBuilder out = new StringBuilder();
+        boolean inGames = false, done = false, dropping = false;
+        for (int i = 0; i < lines.length; i++) {
+            String l = lines[i];
+            boolean top = !l.isBlank() && !l.startsWith(" ") && !l.startsWith("#");
+            if (dropping) {
+                // The rest of a multi-line list: "    - sumo"
+                if (l.trim().startsWith("- ")) {
+                    continue;
+                }
+                dropping = false;
+            }
+            if (top) {
+                if (inGames && !done) {
+                    out.append(line).append('\n');
+                    done = true;
+                }
+                inGames = l.startsWith("games:");
+            }
+            if (inGames && !done && l.matches("^\\s+disabled:.*")) {
+                out.append(line);
+                done = true;
+                dropping = l.trim().equals("disabled:");
+            } else {
+                out.append(l);
+            }
+            if (i < lines.length - 1) {
+                out.append('\n');
+            }
+        }
+        if (!done) {
+            if (!inGames) {
+                out.append(out.length() == 0 || out.charAt(out.length() - 1) == '\n' ? "" : "\n").append("games:\n");
+            } else if (out.length() > 0 && out.charAt(out.length() - 1) != '\n') {
+                out.append('\n');
+            }
+            out.append(line).append('\n');
+        }
+        return out.toString();
+    }
+
+    // ---- The sidebar and placeholders -----------------------------------------------------------
+
+    /** A player's score as text: "3 stars, 12 coins" or "24 coins". */
+    private String score(Session se, UUID id) {
+        int total = se.totals.getOrDefault(id, 0);
+        if (!settings.stars().enabled()) {
+            return total + " coins";
+        }
+        int stars = se.stars.getOrDefault(id, 0);
+        return stars + (stars == 1 ? " star, " : " stars, ") + total + " coins";
+    }
+
+    private int position(Session se, UUID id) {
+        List<UUID> ranking = PartyScoring.ranking(se.stars, se.totals, se.places, se.names);
+        return PartyScoring.positions(ranking, se.stars, se.totals, se.places).getOrDefault(id, ranking.size());
+    }
+
+    /** %mg_party_...% for a player, and the lobby's values while they wait in the Party Games lobby. */
+    String value(Player p, String key) {
+        PartySettings s = settings;
+        Session se = session;
+        UUID id = p.getUniqueId();
+        boolean in = se != null && se.names.containsKey(id);
+        Match match = in ? se.match : null;
+        return switch (key) {
+            case "party_name", "game" -> s.name();
+            case "party_game" -> match != null ? gameName(match.game().id()) : in ? "-" : "";
+            case "party_round" -> in ? String.valueOf(Math.max(1, Math.min(se.order.size(), se.index + 1))) : "";
+            case "party_rounds" -> in ? String.valueOf(se.order.size()) : String.valueOf(games().size());
+            case "party_score" -> in ? String.valueOf(se.totals.getOrDefault(id, 0)) : "";
+            case "party_stars" -> in ? String.valueOf(se.stars.getOrDefault(id, 0)) : "";
+            case "party_star_cost" -> in ? String.valueOf(PartyScoring.starCost(s.stars().firstCost(), s.stars().costStep(), se.bought.getOrDefault(id, 0))) : "";
+            case "party_bet" -> {
+                Bet bet = in ? se.live.getOrDefault(id, se.bets.get(id)) : null;
+                yield bet == null ? "-" : bet.chips() + " on " + se.names.getOrDefault(bet.on(), "?");
+            }
+            case "party_position" -> in ? PartyScoring.ordinal(position(se, id)) : "";
+            case "party_players" -> in ? String.valueOf(present(se).size()) : "";
+            case "party_leader" -> {
+                if (!in) {
+                    yield "";
+                }
+                List<UUID> ranking = PartyScoring.ranking(se.stars, se.totals, se.places, se.names);
+                yield ranking.isEmpty() ? "-" : se.names.get(ranking.get(0));
+            }
+            case "party_next" -> in && se.index + 1 < se.order.size() ? gameName(se.order.get(se.index + 1)) : in ? "Final results" : "";
+            case "state" -> in ? "Next game soon" : se != null ? "A session is being played"
+                    : lobby.countdown >= 0 ? "Starting" : "Waiting for players";
+            case "waiting", "players" -> String.valueOf(in ? present(se).size() : queue().size());
+            case "max" -> String.valueOf(capacity(games()));
+            case "min" -> String.valueOf(s.minPlayers());
+            case "needed" -> String.valueOf(Math.max(0, s.minPlayers() - queue().size()));
+            case "countdown" -> lobby.countdown >= 0 ? lobby.countdown + "s" : "-";
+            default -> "";
+        };
+    }
+
+    /** The sidebar of a session's player during a game: the session's lines, then the game's own. */
+    List<String> boardLines(GameType game) {
+        PartySettings s = settings;
+        List<String> out = new ArrayList<>(s.header());
+        if (s.gameLines()) {
+            for (String line : game.scoreboardLines()) {
+                // Which arena it is means nothing to a player who didn't choose one.
+                if (!line.contains("%mg_arena%")) {
+                    out.add(line);
+                }
+            }
+        }
+        return fit(out, 15);
+    }
+
+    /** At most this many lines: blank lines go first (from the bottom up, never the top one), then the end is cut. */
+    static List<String> fit(List<String> lines, int max) {
+        List<String> out = new ArrayList<>(lines);
+        // Two blank lines in a row are one.
+        for (int i = out.size() - 1; i > 0; i--) {
+            if (out.get(i).isBlank() && out.get(i - 1).isBlank()) {
+                out.remove(i);
+            }
+        }
+        for (int i = out.size() - 1; i > 0 && out.size() > max; i--) {
+            if (out.get(i).isBlank()) {
+                out.remove(i);
+            }
+        }
+        return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
+    }
+
+    // ---- /party status and /party scores --------------------------------------------------------
+
+    List<String> statusLines() {
+        PartySettings s = settings;
+        List<String> out = new ArrayList<>();
+        Session se = session;
+        out.add("<brand><bold>Party Games</bold></brand> <gray>" + (!s.enabled() ? "<red>switched off (party.yml)"
+                : se == null ? "no session; <white>" + queue().size() + "</white> waiting (needs " + s.minPlayers() + ")"
+                + (lobby.countdown >= 0 ? ", starts in <white>" + lobby.countdown + "s" : "")
+                : "game <white>" + Math.min(se.order.size(), se.index + 1) + "</white>/" + se.order.size() + ", <white>" + present(se).size()
+                + "</white> of " + se.names.size() + " players here, <white>" + queue().size() + "</white> waiting for the next"));
+        if (se != null) {
+            for (int i = 0; i < se.order.size(); i++) {
+                String id = se.order.get(i);
+                String state = se.skipped.contains(id) ? "<yellow>skipped" : se.scored.contains(i) ? "<green>played"
+                        : i == se.index && se.match != null ? "<aqua>" + se.match.state().name().toLowerCase(Locale.ROOT)
+                        + " <gray>in " + Text.escape(se.match.arena().name()) : i <= se.index ? "<yellow>no points" : "<gray>to come";
+                out.add("<gray> " + (i + 1) + ". <white>" + id + "</white> " + state);
+            }
+        } else {
+            out.add("<gray>Order" + (s.randomise() ? " <dark_gray>(shuffled each session)" : "") + ", most players <white>" + capacity(games()) + "</white>:");
+            int n = 1;
+            for (String id : s.order()) {
+                String why = problem(id);
+                out.add("<gray> " + n++ + ". <white>" + Text.escape(id) + "</white> " + (why == null ? "<green>ready" : "<red>" + Text.escape(why)));
+            }
+        }
+        if (m.waitingPlace(ID) == null) {
+            out.add("<yellow>No Party Games lobby yet: players wait at the hub. Stand where they should wait: <white>/minigames setwaiting party");
+        }
+        if (m.resultsPlace(ID) == null) {
+            out.add("<yellow>No results area yet: no podium at the end. <white>/minigames setresults party</white>, then <white>setpodium party 1|2|3");
+        }
+        return out;
+    }
+
+    /** The scores so far, best first: position, name, points, whether they are away. null = no session. */
+    List<String[]> scores() {
+        Session se = session;
+        if (se == null) {
+            return null;
+        }
+        List<UUID> ranking = PartyScoring.ranking(se.stars, se.totals, se.places, se.names);
+        Map<UUID, Integer> positions = PartyScoring.positions(ranking, se.stars, se.totals, se.places);
+        List<String[]> out = new ArrayList<>();
+        for (UUID id : ranking) {
+            out.add(new String[]{String.valueOf(positions.get(id)), se.names.get(id), score(se, id),
+                    se.away.contains(id) ? "left" : ""});
+        }
+        return out;
+    }
+}

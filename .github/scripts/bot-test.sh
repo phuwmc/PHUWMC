@@ -53,6 +53,8 @@ sed -e 's/^  afk-after-seconds: .*/  afk-after-seconds: 5/' -e 's/^  reentry-coo
 # A fast announcement for the test: first after 5 s, then every 20 s, rotating.
 # The hub hotbar items are off for the bots (they compare inventories); ctw-bot.js switches them on for its own check.
 sed 's/^enabled: true/enabled: false/' "$ROOT/src/main/resources/hub-items.yml" > plugins/PHUWMC/hub-items.yml
+# Party Games is off while the bots try each game on its own; party-bot.js switches it on for its session.
+printf 'enabled: false\n' > plugins/PHUWMC/party.yml
 cat > plugins/PHUWMC/announcements.yml <<'AEOF'
 first-delay: 5s
 min-gap: 5s
@@ -254,6 +256,20 @@ try:
         print(n, "heard:", " / ".join(x.strip() for x in c if x.strip())[:3000])
 except Exception as e:
     print("no ctw-bot.json to show:", type(e).__name__)
+PY
+echo "::endgroup::"
+
+echo "::group::Party Games: a whole session of five games (party-bot.js)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 560 node "$ROOT/.github/scripts/party-bot.js" "$SERVER/party-bot.json" "$SERVER" || echo "party bot exited with $?"
+python3 - <<'PY' || true
+import json
+try:
+    d = json.load(open("party-bot.json"))
+    print(json.dumps({"errors": d.get("errors"), "steps": d.get("steps")}, indent=1, ensure_ascii=False)[:30000])
+    for n, c in d.get("chat", {}).items():
+        print(n, "heard:", " / ".join(x.strip() for x in c if x.strip())[:9000])
+except Exception as e:
+    print("no party-bot.json to show:", type(e).__name__)
 PY
 echo "::endgroup::"
 
@@ -941,6 +957,66 @@ check(cs.get("hubItems") == ["diamond", "compass", "slime_ball"], "hub items: in
 check(cs.get("hubMenu") is not None and (cs.get("hubMenuItems") or 0) >= 4, "hub items: using Join a game opens the minigames menu: " + str(cs.get("hubMenu"))[:120] + " " + str(cs.get("hubMenuItems")))
 check(cs.get("hubAfterDrop") == ["diamond", "compass", "slime_ball"] and "passed" not in (cs.get("hubDropped") or "passed"), "hub items: they can't be dropped: " + str(cs.get("hubAfterDrop")) + " " + str(cs.get("hubDropped"))[:60])
 check(cs.get("hubGone") == [None, None, None], "hub items: switched off, they are taken away: " + str(cs.get("hubGone")))
+try:
+    pf = json.load(open("party-bot.json"))
+except Exception as e:
+    pf = {"errors": [str(e)], "steps": {}}
+pg = pf.get("steps", {})
+print("party games:", {k: v for k, v in pg.items() if not isinstance(v, str) or len(v) < 400}, pf.get("errors"))
+def _in(w, x0, x1):
+    return isinstance(w, dict) and x0 <= w.get("x", -9999) <= x1
+check(not pf.get("errors"), "party: the bots played a whole session without errors " + str(pf.get("errors"))[:300])
+check(all(g + "</white> ready" in (pg.get("status") or "").replace("<white>", "") or (g + " ready") in (pg.get("status") or "") for g in ("sumo", "pillars", "turfwars", "ctw", "buildbattle")),
+      "party: /party status lists the five games, each with an arena ready: " + (pg.get("status") or "")[:400])
+lw = pg.get("lobbyWhere") or {}
+check(pg.get("funnel") is True and abs(lw.get("x", 0) - 80.5) < 2 and abs(lw.get("z", 0) - 80.5) < 2,
+      "party: /join <game> puts a player in the one Party Games queue, in its lobby: " + str(lw))
+check("Party Games" in (pg.get("lobbyBoard") or "") and "%mg_" not in (pg.get("lobbyBoard") or ""), "party: the lobby has its own sidebar: " + (pg.get("lobbyBoard") or "")[-300:])
+check(pg.get("starting") is True and pg.get("betsOpen") is True, "party: with two waiting the session starts and bets on the first game open")
+bw = pg.get("betWindow") or {}
+check("BET" in (bw.get("title") or "") and any("player_head" in x for x in (bw.get("slots") or [])),
+      "party: the BET menu opens by itself with the other player's head: " + str(bw)[:300])
+check(pg.get("betByMenu") is True, "party: clicking a head and then All in places the bet: head slot " + str(pg.get("betHeadSlot")) + ", all-in slot "
+      + str(pg.get("betAllSlot")) + " " + str(pg.get("betAmountWindow"))[:200] + " " + str(pg.get("betMenuError")))
+check(pg.get("betSelf") is True and pg.get("betByCommand") is True and pg.get("betPax") is True, "party: nobody bets on themselves; /party bet <player> <coins> works too")
+check(pg.get("game1") is True and pg.get("fight") is True and _in(pg.get("where1"), 190, 210), "party: game 1/5 (Sumo) starts in its arena: " + str(pg.get("where1")))
+b1 = pg.get("board1") or ""
+check("Party Games" in b1 and "Coins" in b1 and "Sumo" in b1 and "%mg_" not in b1, "party: the sidebar shows the session (game n/5, stars, coins, position) above the game's own lines: " + b1[-400:])
+check(pg.get("betsClosed") is True, "party: bets are closed while a game is played")
+check(pg.get("points1") is True and pg.get("points1Pax") is True, "party: first place pays 10 coins and second 7")
+check(pg.get("betWon") is True and pg.get("betLost") is True, "party: a bet on the winner comes back doubled (10 -> 20), a bet on the loser is lost")
+check(pg.get("next1") is True, "party: 'Next game: Pillars of Fortune!' is announced")
+check(pg.get("starOffer") is True and pg.get("star") is True, "party: coins buy a star (10 coins), and the next one costs more (15)")
+check("Pax" in (pg.get("scores1") or "") and "1 star, 17 coins" in (pg.get("scores1") or ""), "party: /party scores shows stars and coins: " + (pg.get("scores1") or "")[:300])
+check("ount: " not in (pg.get("noPodium1") or ""), "party: no podium between games: " + str(pg.get("noPodium1")))
+w2 = pg.get("where2")
+check(pg.get("game2") is True and (_in(w2, 80, 120) or _in(w2, -20, 20)) and pg.get("neverHome") == 0,
+      "party: players go straight from one arena into the next game's, without the hub: " + str(w2))
+check(pg.get("points2") is True and pg.get("left") is True, "party: a player who disconnects is out of that game; the others are told their score is kept")
+check(pg.get("back") is True and "1 star" in (pg.get("scores2") or ""), "party: coming back puts them in the session again with their stars and coins: " + (pg.get("scores2") or "")[:300])
+check(pg.get("game3") is True and pg.get("game3Pax") is True, "party: the session waited for them and game 3/5 (Turf Wars) has both players")
+check(pg.get("combat") is True and pg.get("points3") is True and pg.get("points3Pax") is True,
+      "party: in a team game the winning team gets first place and the other second: " + str(pg.get("line3")))
+check(pg.get("game4") is True and pg.get("points4") is True and pg.get("points4Pax") is True, "party: game 4/5 (Capture the Wool) ends level, and both share first place")
+check(pg.get("game5") is True and pg.get("points5") is True and pg.get("lastGame") is True, "party: game 5/5 (Build Battle) is played to its end")
+check(pg.get("results") is True and pg.get("resultsYou") is True and pg.get("bonusStar") is True,
+      "party: one final leaderboard, with the bonus stars: " + str(pg.get("resultLines"))[:500])
+check(pg.get("paid") is True and pg.get("paidPax") is True and pg.get("paidCount") == 1 and pg.get("perGameRewards") == 0,
+      "party: the session's coins are paid once, at the end, and no game paid on its own (paid " + str(pg.get("paidCount")) + ", per game " + str(pg.get("perGameRewards")) + ")")
+we = pg.get("whereEnd") or {}
+check("ount: 2" in (pg.get("figures") or "") and abs(we.get("x", 0) - 60.5) < 3 and abs(we.get("z", 0) - 60.5) < 3,
+      "party: everyone arrives at the results area and the first two stand on the podium: " + str(pg.get("figures")) + " " + str(we) + " " + str(pg.get("first"))[:120])
+check("Found 3" in (pg.get("diamonds") or ""), "party: what a player had before the session is back afterwards: " + str(pg.get("diamonds")))
+check("no session" in (pg.get("statusEnd") or "") and "1</white> waiting" in (pg.get("statusEnd") or "").replace("<white>", "") or "1 waiting" in (pg.get("statusEnd") or ""),
+      "party: the session is over and the third player is still queued for the next: " + (pg.get("statusEnd") or "")[:200])
+ae = pg.get("arenasEnd") or ""
+check(pg.get("queued") is True and "resetting" not in ae and "running" not in ae and "ending" not in ae and ae.count("ready") >= 5,
+      "party: afterwards every arena has been put back and is ready: " + ae[:500])
+check(pg.get("session2") is True and pg.get("skipped") is True and pg.get("game2b") is True, "party: the next session starts with the waiting player; /party skip passes over a game: " + str(pg.get("skip")))
+check(pg.get("disabledLine") == "disabled: [ctw]", "party: /party disable <game> writes party.yml: " + str(pg.get("disabledLine")) + " / " + str(pg.get("disable"))[:160])
+check(pg.get("stopped") is True and "no session" in (pg.get("statusStopped") or ""), "party: /party stop ends the session and sends everyone back: " + str(pg.get("whereStopped")) + " " + str(pg.get("stop"))[:120])
+af = pg.get("arenasFinal") or ""
+check("resetting" not in af and "running" not in af and af.count("ready") >= 5, "party: after a stopped session the arenas are ready again: " + af[:400])
 if cs.get("mvPresent"):
     check("Admin" in (cs.get("mvRank") or "") and "passed" in (cs.get("mvThere") or ""),
           "multiverse: /mv tp <player> <world> from the console moves a player who has a rank tag to another world: " + str(cs.get("mvThere"))[:80]

@@ -295,7 +295,7 @@ public abstract class Match {
         winner = winnerId;
         finalMs = playedMs();
         state = MatchState.ENDING;
-        endCountdown = Math.max(1, minigames.endSeconds());
+        endCountdown = Math.max(1, minigames.endSeconds(this));
         ended();
         minigames.finished(this);
     }
@@ -564,6 +564,42 @@ public abstract class Match {
         }
         int i = order.indexOf(id);
         return i < 0 ? 0 : i + 1;
+    }
+
+    /**
+     * How everyone finished, for a Party Games session's score: groups of players, the best group
+     * first; players in one group are tied. Players who walked out or disconnected are in none.
+     * By default: the winner, then everyone still in when it ended (tied), then whoever went out,
+     * the last one out first. Without a winner everyone still in shares first place. Read when
+     * the match has its result (before the arena is put back).
+     */
+    public List<List<UUID>> standings() {
+        List<List<UUID>> out = new ArrayList<>();
+        if (winner != null && !leavers.contains(winner)) {
+            out.add(List.of(winner));
+        }
+        List<UUID> still = new ArrayList<>();
+        for (UUID id : alive) {
+            if (!id.equals(winner) && !leavers.contains(id)) {
+                still.add(id);
+            }
+        }
+        if (!still.isEmpty()) {
+            out.add(still);
+        }
+        List<UUID> gone = eliminatedInOrder();
+        for (int i = gone.size() - 1; i >= 0; i--) {
+            UUID id = gone.get(i);
+            if (!id.equals(winner) && !leavers.contains(id) && !still.contains(id)) {
+                out.add(List.of(id));
+            }
+        }
+        return out;
+    }
+
+    /** True for a game of two sides (its {@link #standings()} are the winning side, then the other). */
+    public boolean teamGame() {
+        return false;
     }
 
     /** A game's score for a player in this match (Build Battle: the rating), NaN when the game has none. */

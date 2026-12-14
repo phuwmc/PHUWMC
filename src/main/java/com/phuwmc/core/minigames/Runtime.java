@@ -124,6 +124,9 @@ final class Runtime {
     }
 
     int waiting(String game) {
+        if (PartyGames.ID.equals(game)) {
+            return m.party().queue().size();
+        }
         int n = 0;
         for (Lobby l : lobbies.values()) {
             if (l.game.equalsIgnoreCase(game)) {
@@ -233,6 +236,9 @@ final class Runtime {
     /** What this player's lobby or match shows for a scoreboard value. */
     String value(Player p, String key) {
         Lobby lobby = inLobby.get(p.getUniqueId());
+        if (key.startsWith("party_") || lobby == m.party().lobby) {
+            return m.party().value(p, key);
+        }
         if (lobby != null) {
             GameType type = m.registry().get(lobby.game);
             GameInfo info = m.settings().games().get(lobby.game);
@@ -285,6 +291,29 @@ final class Runtime {
         };
     }
 
+    void refreshBoard(Player p) {
+        board(p);
+    }
+
+    /** Party Games: a player waits in its lobby (the queue, or between two games of a session). */
+    void hold(Player p, Lobby lobby) {
+        lobby.players.add(p.getUniqueId());
+        inLobby.put(p.getUniqueId(), lobby);
+        board(p);
+    }
+
+    void unhold(UUID id, Lobby lobby) {
+        lobby.players.remove(id);
+        inLobby.remove(id, lobby);
+    }
+
+    /** Party Games: a player of the session who came back watches the game being played until the next one. */
+    void attach(Player p, Match match) {
+        inMatch.put(p.getUniqueId(), match);
+        match.spectate(p);
+        board(p);
+    }
+
     /** Puts the lobby's or the game's scoreboard on a player, or gives them their normal one back. */
     private void board(Player p) {
         var hud = plugin.hud();
@@ -296,7 +325,14 @@ final class Runtime {
         if (match == null && lobby == null) {
             match = watched(p.getUniqueId());
         }
-        if (lobby != null && !m.settings().lobbyBoardLines().isEmpty()) {
+        PartyGames party = m.party();
+        if (lobby != null && lobby == party.lobby && !party.settings().lobbyLines().isEmpty()) {
+            hud.override(p.getUniqueId(), "minigames-party-lobby", party.settings().lobbyTitle(), party.settings().lobbyLines());
+        } else if (match != null && party.owns(match) && party.member(p.getUniqueId()) && !party.settings().header().isEmpty()) {
+            // A session's game: the session's own lines (game 2/5, score, position) above the game's.
+            List<String> title = match.game().scoreboardTitle().isEmpty() ? party.settings().lobbyTitle() : match.game().scoreboardTitle();
+            hud.override(p.getUniqueId(), "minigames-party-" + match.game().id(), title, party.boardLines(match.game()));
+        } else if (lobby != null && !m.settings().lobbyBoardLines().isEmpty()) {
             hud.override(p.getUniqueId(), "minigames-lobby", m.settings().lobbyBoardTitle(), m.settings().lobbyBoardLines());
         } else if (match != null && !match.game().scoreboardLines().isEmpty()) {
             hud.override(p.getUniqueId(), "minigames-" + match.game().id(), match.game().scoreboardTitle(), match.game().scoreboardLines());
@@ -469,6 +505,10 @@ final class Runtime {
      * @param queue     for a chosen arena with a game in progress: wait for its next game rather than watch this one
      */
     boolean join(Player p, String gameId, String arenaName, boolean quick, boolean queue) {
+        // Party Games: every way of joining one game leads to the one queue (admins still join a single game, to test it).
+        if (m.party().funnels(p)) {
+            return m.party().join(p);
+        }
         GameInfo info = m.settings().games().get(gameId.toLowerCase(Locale.ROOT));
         GameType type = m.registry().get(gameId);
         if (info == null && type == null) {
@@ -621,6 +661,7 @@ final class Runtime {
         if (tell) {
             plugin.messages().send(p, "minigames.you-left");
         }
+        m.party().left(p);
         return true;
     }
 
@@ -634,6 +675,7 @@ final class Runtime {
         if (match != null) {
             match.remove(p);
         }
+        m.party().left(p);
         lastHit.remove(p.getUniqueId());
         Object[] w = watching.remove(p.getUniqueId());
         var moderation = plugin.moderation();
@@ -678,6 +720,7 @@ final class Runtime {
                 match.tick();
             }
         }
+        m.party().tick();
     }
 
     private void tick(Lobby lobby) {
@@ -787,6 +830,11 @@ final class Runtime {
         if (players.isEmpty()) {
             return;
         }
+        startMatch(type, arena, players);
+    }
+
+    /** A match of this game in this arena (ready and not in use) with these players, who are in no lobby or match. */
+    Match startMatch(GameType type, Arena arena, List<Player> players) {
         World w = Bukkit.getWorld(arena.world());
         for (int cx = arena.minX() >> 4; cx <= arena.maxX() >> 4; cx++) {
             for (int cz = arena.minZ() >> 4; cz <= arena.maxZ() >> 4; cz++) {
@@ -806,6 +854,7 @@ final class Runtime {
         }
         plugin.getLogger().info("[Minigames] " + type.id() + " match started in " + arena.name() + " with " + players.size() + " player(s).");
         match.begin(players);
+        return match;
     }
 
     /** A match has a result. Statistics and rewards hook in here. */
@@ -813,7 +862,13 @@ final class Runtime {
         plugin.getLogger().info("[Minigames] " + match.game().id() + " match in " + match.arena().name() + " ended: "
                 + (match.winner() == null ? "no winner" : match.names().get(match.winner()) + " won") + " after "
                 + match.playedMs() / 1000 + "s.");
-        m.results().record(match);
+        PartyGames party = m.party();
+        if (party.discards(match)) {
+            return; // an admin skipped or stopped a session's game: it never counted
+        }
+        // A session pays once, at its end; its games still count in everyone's statistics.
+        m.results().record(match, !party.owns(match) || party.paysPerGame());
+        party.finished(match);
         // The winners' win effects (cosmetics), where they stand, before the podium.
         var cosmetics = plugin.cosmetics();
         if (cosmetics != null && cosmetics.isEnabled()) {
@@ -827,6 +882,10 @@ final class Runtime {
 
     /** The end screen is over: players go home and the arena is put back. */
     void close(Match match) {
+        if (m.party().owns(match)) {
+            closeForParty(match);
+            return;
+        }
         // With a results area the players still here go there, and the first three are stood on its pedestals.
         org.bukkit.Location results = match.winner() == null ? null : m.podium().arrival(match.game().id());
         if (results != null) {
@@ -856,6 +915,34 @@ final class Runtime {
         }
         match.resetting();
         reset(match.arena(), null);
+    }
+
+    /**
+     * A Party Games session's match is over: no podium and no trip to the hub. The session's
+     * players stay together and are handed back to it (it moves them into the next game, or to
+     * its lobby); anyone else who was watching goes home. The arena is put back in the background.
+     */
+    private void closeForParty(Match match) {
+        List<Player> carried = new ArrayList<>();
+        for (Player p : match.online()) {
+            inMatch.remove(p.getUniqueId());
+            if (m.party().member(p.getUniqueId())) {
+                carried.add(p);
+            } else {
+                sendHome(p);
+            }
+        }
+        inMatch.values().removeIf(x -> x == match);
+        for (UUID id : new ArrayList<>(watching.keySet())) {
+            Player staff = Bukkit.getPlayer(id);
+            if (watched(id) == match && staff != null) {
+                unwatch(staff);
+                plugin.messages().send(staff, "minigames.stopped-watching");
+            }
+        }
+        match.resetting();
+        reset(match.arena(), null);
+        m.party().closed(match, carried);
     }
 
     /** An admin stops a match: no winner, everyone home. */

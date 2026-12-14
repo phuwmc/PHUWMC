@@ -328,7 +328,7 @@ public final class Results {
         };
         List<Top> out = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement("SELECT COALESCE(MAX(p.name), s.uuid), " + value + " AS v"
-                + " FROM minigame_stats s LEFT JOIN players p ON p.uuid = s.uuid WHERE s.played > 0"
+                + " FROM minigame_stats s LEFT JOIN players p ON p.uuid = s.uuid WHERE s.played > 0 AND s.game <> 'party'"
                 + " GROUP BY s.uuid HAVING v > 0 ORDER BY v DESC, SUM(s.played) ASC LIMIT ?")) {
             ps.setInt(1, limit);
             try (ResultSet rs = ps.executeQuery()) {

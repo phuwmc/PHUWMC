@@ -206,6 +206,7 @@ public final class MinigamesModule extends Module implements Listener {
     }
 
     private final Runtime runtime;
+    private final PartyGames party;
 
     public MinigamesModule(PHUWMCCore plugin) {
         super(plugin, "minigames");
@@ -219,6 +220,24 @@ public final class MinigamesModule extends Module implements Listener {
         registry.register(new com.phuwmc.core.minigames.turfwars.TurfWarsGame());
         registry.register(new com.phuwmc.core.minigames.ctw.CtwGame());
         this.runtime = new Runtime(this, plugin);
+        this.party = new PartyGames(this, plugin, runtime);
+    }
+
+    private BetMenu betMenu;
+
+    /** Party Games' BET menu: the players' heads, then how much to stake. */
+    BetMenu betMenu() {
+        return betMenu;
+    }
+
+    /** Party Games: the one queue and session that plays every game back to back (party.yml). */
+    PartyGames party() {
+        return party;
+    }
+
+    /** True for a game's id and for Party Games' own: both have a waiting lobby and a results area. */
+    private boolean hasPlaces(String id) {
+        return id != null && (registry.get(id.toLowerCase(Locale.ROOT)) != null || PartyGames.ID.equalsIgnoreCase(id));
     }
 
     public PHUWMCCore plugin() {
@@ -279,8 +298,9 @@ public final class MinigamesModule extends Module implements Listener {
         return name == null || name.isBlank() ? null : name.toLowerCase(Locale.ROOT);
     }
 
-    public int endSeconds() {
-        return settings.endSeconds();
+    /** How long a match shows its result before it is closed: in a Party Games session, the pause before the next game. */
+    public int endSeconds(com.phuwmc.core.minigames.framework.Match match) {
+        return party.owns(match) ? party.transitionSeconds() : settings.endSeconds();
     }
 
     /** Who last hit this player (within a few seconds): gets the kill if they then fall. */
@@ -306,7 +326,8 @@ public final class MinigamesModule extends Module implements Listener {
 
     /** Saves a finished match (statistics, rewards) and tells each player what they earned. */
     final class Recorder {
-        void record(com.phuwmc.core.minigames.framework.Match match) {
+        /** @param pay false: statistics only (a game of a Party Games session, which pays once at its end) */
+        void record(com.phuwmc.core.minigames.framework.Match match, boolean pay) {
             GameInfo info = settings.games().get(match.game().id());
             if (info == null || plugin.database() == null) {
                 return;
@@ -316,14 +337,30 @@ public final class MinigamesModule extends Module implements Listener {
                 java.util.UUID id = e.getKey();
                 players.add(new com.phuwmc.core.minigames.framework.Results.PlayerResult(id, e.getValue(), match.won(id),
                         match.kills(id), match.left(id), match.lastedMs(id), match.place(id), match.score(id),
-                        match.bestKillstreak(id), match.longestHit(id), match.xpBonus(id), match.coinBonus(id), match.bonusCoins(id),
-                        match.captures(id)));
+                        match.bestKillstreak(id), match.longestHit(id), pay ? match.xpBonus(id) : 0, pay ? match.coinBonus(id) : 0,
+                        pay ? match.bonusCoins(id) : 0, match.captures(id)));
             }
             long now = System.currentTimeMillis();
             var result = new com.phuwmc.core.minigames.framework.Results.MatchResult(match.game().id(), match.arena().name(),
                     now - match.playedMs(), now, match.playedMs(), match.winner(), players);
+            save(result, pay ? info.rewards() : NOTHING, "minigames.reward");
+        }
+
+        /** A Party Games session's final result: its statistics (game "party") and the one payout. */
+        void recordParty(com.phuwmc.core.minigames.framework.Results.MatchResult result, com.phuwmc.core.minigames.framework.Results.Rewards rewards) {
+            if (plugin.database() != null) {
+                save(result, rewards, "minigames.party.reward");
+            }
+        }
+
+        private static final com.phuwmc.core.minigames.framework.Results.Rewards NOTHING =
+                new com.phuwmc.core.minigames.framework.Results.Rewards(0, 0, 0, 0, 0, 0, 0, 0);
+
+        private void save(com.phuwmc.core.minigames.framework.Results.MatchResult result,
+                          com.phuwmc.core.minigames.framework.Results.Rewards rewards, String message) {
+            List<com.phuwmc.core.minigames.framework.Results.PlayerResult> players = result.players();
             var ctx = plugin.rewardContext();
-            plugin.database().transaction(c -> com.phuwmc.core.minigames.framework.Results.save(c, result, info.rewards(), ctx))
+            plugin.database().transaction(c -> com.phuwmc.core.minigames.framework.Results.save(c, result, rewards, ctx))
                     .whenComplete((paid, error) -> plugin.sync(() -> {
                         if (error != null) {
                             plugin.getLogger().warning("[Minigames] Could not save the " + result.game() + " match in " + result.arena()
@@ -342,7 +379,7 @@ public final class MinigamesModule extends Module implements Listener {
                             }
                             Player online = Bukkit.getPlayer(p.id());
                             if (online != null) {
-                                plugin.messages().send(online, "minigames.reward",
+                                plugin.messages().send(online, message,
                                         net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("coins", String.valueOf(p.coins())),
                                         net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("xp", String.valueOf(p.xp())));
                             }
@@ -358,7 +395,7 @@ public final class MinigamesModule extends Module implements Listener {
         loadSounds();
         loadPlaces();
         boolean ok = loadWorlds();
-        ReloadResult games = reloadGames();
+        ReloadResult games = reloadGames().and(party.reload());
         ok &= loadArenas();
         listen(this);
         listen(new MatchListener(this, runtime));
@@ -366,6 +403,8 @@ public final class MinigamesModule extends Module implements Listener {
         listen(hitDebug);
         podium = new Podium(plugin, this);
         listen(podium);
+        betMenu = new BetMenu(plugin, this);
+        listen(betMenu);
         repeat(runtime::tick, 20, 20);
         repeat(board::refreshTops, 60, 1200);
         registerPlaceholders();
@@ -388,7 +427,7 @@ public final class MinigamesModule extends Module implements Listener {
         loadSounds();
         loadPlaces();
         boolean ok = loadWorlds();
-        ReloadResult games = reloadGames();
+        ReloadResult games = reloadGames().and(party.reload());
         ok &= loadArenas();
         registerPlaceholders();
         return (ok ? loaded.result() : ReloadResult.WARNINGS.and(loaded.result())).and(games);
@@ -400,6 +439,7 @@ public final class MinigamesModule extends Module implements Listener {
             podium.clearAll();
         }
         runtime.shutdown();
+        party.shutdown();
     }
 
     private ReloadResult reloadGames() {
@@ -425,7 +465,12 @@ public final class MinigamesModule extends Module implements Listener {
                 "lives", "lives_bar", "red_percent", "blue_percent", "red_alive", "blue_alive", "return",
                 // Capture the Wool's own (it also uses team, red, blue and time_left): where each team's wool is,
                 // what you are carrying, and how many captures win.
-                "red_wool", "blue_wool", "carrying", "target")) {
+                "red_wool", "blue_wool", "carrying", "target",
+                // Party Games' own: the session's game number and count, your Total Score and position, who leads, what is next.
+                "party_name", "party_game", "party_round", "party_rounds", "party_score", "party_position", "party_players",
+                "party_leader", "party_next",
+                // ...and with stars on: your stars, what your next one costs, and your bet on the next game.
+                "party_stars", "party_star_cost", "party_bet")) {
             plugin.placeholders().register("mg_" + key, p -> p == null ? "" : runtime.value(p, key));
         }
         // A player's numbers across every game, for their profile.
@@ -476,6 +521,24 @@ public final class MinigamesModule extends Module implements Listener {
                 });
             }
         }
+        // Party Games as a whole, for NPC holograms and menus: %phuwmc_minigame_party_players% (waiting and playing),
+        // _waiting, _status, and a player's own sessions played, sessions won and best Total Score.
+        String partyId = PartyGames.ID;
+        plugin.placeholders().register("minigame_" + partyId + "_players", p -> String.valueOf(runtime.inGame(partyId)
+                + (party.session() == null ? 0 : (int) party.session().names.keySet().stream().filter(id -> runtime.matchOf(id) != null).count())));
+        plugin.placeholders().register("minigame_" + partyId + "_waiting", p -> String.valueOf(party.queue().size()));
+        plugin.placeholders().register("minigame_" + partyId + "_name", p -> party.settings().name());
+        plugin.placeholders().register("minigame_" + partyId + "_games", p -> String.valueOf(party.games().size()));
+        plugin.placeholders().register("minigame_" + partyId + "_status", p -> !party.settings().enabled() ? "Closed"
+                : party.games().isEmpty() ? "No arena" : party.session() != null ? "Playing" : party.lobby.countdown >= 0 ? "Starting" : "Open");
+        plugin.placeholders().register("minigame_" + partyId + "_played", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), partyId).played()));
+        plugin.placeholders().register("minigame_" + partyId + "_wins", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), partyId).wins()));
+        plugin.placeholders().register("minigame_" + partyId + "_best_score", p -> p == null ? ""
+                : String.valueOf(Math.round(board.of(p.getUniqueId(), partyId).bestScore())));
+        plugin.placeholders().register("minigame_" + partyId + "_top_wins", p -> {
+            var top = board.top(partyId, "wins");
+            return top.isEmpty() ? "-" : com.phuwmc.core.core.Text.escape(top.get(0).name());
+        });
         // Every game together: the longest bow hit anyone has made (%minigame_all_top_longest-hit% is who,
         // %minigame_all_top_longest-hit_value% how far) and a player's own longest in any game.
         String all = com.phuwmc.core.minigames.framework.Results.ALL;
@@ -815,6 +878,13 @@ public final class MinigamesModule extends Module implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         multiverseBypass(event.getPlayer());
         recover(event.getPlayer());
+        // Someone who dropped out of a Party Games session is put back in it, once they have arrived.
+        Player p = event.getPlayer();
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (isEnabled()) {
+                party.returning(p);
+            }
+        }, 40L);
     }
 
     /**
@@ -921,7 +991,8 @@ public final class MinigamesModule extends Module implements Listener {
     // ---- /minigames -----------------------------------------------------------------------------
 
     public static List<CoreCommand> commands(PHUWMCCore plugin, MinigamesModule module) {
-        return List.of(new Command(plugin, module), new JoinCommand(plugin, module), new LeaveCommand(plugin, module), new SpectateCommand(plugin, module));
+        return List.of(new Command(plugin, module), new JoinCommand(plugin, module), new LeaveCommand(plugin, module),
+                new SpectateCommand(plugin, module), new PartyCommand(plugin, module));
     }
 
     /** /leave: out of the waiting lobby or the match, back to the hub with what you had before. */
@@ -1278,8 +1349,8 @@ public final class MinigamesModule extends Module implements Listener {
             }
             String game = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : PillarsGame.ID;
             GameInfo info = m.settings.games().get(game);
-            if (m.registry.get(game) == null) {
-                say(sender, "error", "<white>" + esc(game) + "</white> isn't a game. Games: " + gameIds());
+            if (!m.hasPlaces(game)) {
+                say(sender, "error", "<white>" + esc(game) + "</white> isn't a game. Games: " + gameIds() + ", party");
                 return;
             }
             plugin.settle(sender, plugin.database().query(c -> com.phuwmc.core.minigames.framework.Results.top(c, game, by, 10)))
@@ -1289,7 +1360,7 @@ public final class MinigamesModule extends Module implements Listener {
                             return;
                         }
                         say(sender, "plain", "<brand><bold>Top " + (by.equals("winrate") ? "win rate" : by) + "</bold></brand> <gray>in <white>"
-                                + (info == null ? game : info.name()) + "<reset>");
+                                + (info != null ? info.name() : PartyGames.ID.equals(game) ? m.party.settings().name() : game) + "<reset>");
                         if (rows.isEmpty()) {
                             say(sender, "plain", "<gray>Nobody yet" + (by.equals("winrate") ? " (it takes 5 games to be listed)." : "."));
                         }
@@ -1341,8 +1412,8 @@ public final class MinigamesModule extends Module implements Listener {
                     if (p == null) {
                         return;
                     }
-                    if (args.length < 2 || m.registry.get(args[1]) == null) {
-                        say(sender, "error", "Usage: <white>/minigames setwaiting <game></white>. Games: " + gameIds());
+                    if (args.length < 2 || !m.hasPlaces(args[1])) {
+                        say(sender, "error", "Usage: <white>/minigames setwaiting <game></white>. Games: " + gameIds() + ", party");
                         return;
                     }
                     m.waiting.put(args[1].toLowerCase(Locale.ROOT), Pos.of(p.getLocation()));
@@ -1355,8 +1426,8 @@ public final class MinigamesModule extends Module implements Listener {
                     if (p == null) {
                         return;
                     }
-                    if (args.length < 2 || m.registry.get(args[1]) == null) {
-                        say(sender, "error", "Usage: <white>/minigames setresults <game></white>. Games: " + gameIds());
+                    if (args.length < 2 || !m.hasPlaces(args[1])) {
+                        say(sender, "error", "Usage: <white>/minigames setresults <game></white>. Games: " + gameIds() + ", party");
                         return;
                     }
                     String game = args[1].toLowerCase(Locale.ROOT);
@@ -1378,7 +1449,7 @@ public final class MinigamesModule extends Module implements Listener {
                         case "3", "third" -> 3;
                         default -> 0;
                     };
-                    if (args.length < 3 || m.registry.get(args[1]) == null || place == 0) {
+                    if (args.length < 3 || !m.hasPlaces(args[1]) || place == 0) {
                         say(sender, "error", "Usage: <white>/minigames setpodium <game> <1|2|3></white>. Stand on the pedestal, facing the way"
                                 + " the figure should face. Games: " + gameIds());
                         return;
@@ -1399,8 +1470,8 @@ public final class MinigamesModule extends Module implements Listener {
                     }
                 }
                 case "delresults" -> {
-                    if (args.length < 2 || m.registry.get(args[1]) == null) {
-                        say(sender, "error", "Usage: <white>/minigames delresults <game></white>. Games: " + gameIds());
+                    if (args.length < 2 || !m.hasPlaces(args[1])) {
+                        say(sender, "error", "Usage: <white>/minigames delresults <game></white>. Games: " + gameIds() + ", party");
                         return;
                     }
                     String game = args[1].toLowerCase(Locale.ROOT);
@@ -1828,6 +1899,9 @@ public final class MinigamesModule extends Module implements Listener {
                         List<String> ids = new ArrayList<>();
                         for (GameType g : m.registry.all()) {
                             ids.add(g.id());
+                        }
+                        if (!sub.equals("createarena") && !sub.equals("forcestart")) {
+                            ids.add(PartyGames.ID);
                         }
                         return ids;
                     }
