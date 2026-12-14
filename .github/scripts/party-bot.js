@@ -263,7 +263,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.bet2 = await waitNew("Pia", /coins on Pax to win Pillars of Fortune/, 3000);
     s.star = await waitNew("Pia", /★ \+1 star for winning Sumo\. You have ★ 1 this session/, 500);
     s.starPax = heard("Pax", /\+1 star/).length;
-    s.scores1 = plain(await rcon("game scores"));
+    s.scores1 = plain(await rcon("scores"));
     // No podium and no trip to the hub between games.
     s.noPodium1 = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium]");
 
@@ -282,7 +282,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     bots[1] = pax;
     mark("Pax");
     s.back = await waitNew("Pax", /You're back in Party Games, in position/, 15000);
-    s.scores2 = plain(await rcon("game scores"));
+    s.scores2 = plain(await rcon("scores"));
 
     // ---- Game 3: Turf Wars (a team game): one kill takes the other team's only life ----
     s.game3 = await waitNew("Pia", /Game 3\/5: Turf Wars/, 60000);

@@ -1008,7 +1008,7 @@ bw2 = pg.get("betWindow2") or {}
 check("BET" in (bw2.get("Pia") or "") and "BET" in (bw2.get("Pax") or "") and pg.get("bet2") is True,
       "party: in the pause between games the BET menu opens again, in the arena, also for the player who was out: " + str(bw2)[:200] + " mode " + str(pg.get("paxMode"))[-12:] + " " + str(pg.get("betMenu2Error")))
 check(pg.get("star") is True and pg.get("starPax") == 0, "party: winning a game outright gives the winner a star, and nobody else")
-check("27 coins, 0 stars" in (pg.get("scores1") or "") and ", 1 star" in (pg.get("scores1") or ""), "party: /game scores shows coins and stars: " + (pg.get("scores1") or "")[:300])
+check("27 coins, 0 stars" in (pg.get("scores1") or "") and ", 1 star" in (pg.get("scores1") or ""), "party: /scores shows coins and stars: " + (pg.get("scores1") or "")[:300])
 check("ount: " not in (pg.get("noPodium1") or ""), "party: no podium between games: " + str(pg.get("noPodium1")))
 w2 = pg.get("where2")
 check(pg.get("game2") is True and (_in(w2, 80, 120) or _in(w2, -20, 20)) and pg.get("neverHome") == 0,

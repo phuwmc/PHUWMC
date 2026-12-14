@@ -43,7 +43,7 @@
 #   /game enable <game>      put a game in sessions; /game disable <game> leaves it out
 #   /game test <game>        try one game's arena on its own after building it
 #   /game reset              clear everything if something is stuck
-# Everyone: /game scores shows the scores so far. With betting on, /game bet opens the BET menu.
+# Everyone: /scores shows the scores so far. With betting on, /game bet opens the BET menu.
 #
 # Live numbers for NPC holograms: %phuwmc_minigame_party_players% (waiting and playing),
 # %phuwmc_minigame_party_waiting%, %phuwmc_minigame_party_status%, %phuwmc_minigame_party_games%.

@@ -1266,7 +1266,7 @@ final class PartyGames {
         return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
     }
 
-    // ---- /game status and /game scores --------------------------------------------------------
+    // ---- /game status and /scores --------------------------------------------------------------
 
     List<String> statusLines() {
         PartySettings s = settings;

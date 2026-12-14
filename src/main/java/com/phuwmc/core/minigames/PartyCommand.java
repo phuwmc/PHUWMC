@@ -53,23 +53,9 @@ final class PartyCommand extends CoreCommand {
                     party.bet(p, args.length > 1 ? args[1] : null, args.length > 2 ? args[2] : null);
                 }
             }
-            case "scores", "score", "top" -> {
-                List<String[]> scores = party.scores();
-                if (scores == null) {
-                    say(sender, "info", "No Party Games session is being played right now.");
-                    return;
-                }
-                var se = party.session();
-                say(sender, "plain", "<brand><bold>Party Games scores</bold></brand> <gray>game " + Math.min(se.order.size(), se.index + 1)
-                        + " of " + se.order.size());
-                for (String[] row : scores) {
-                    say(sender, "plain", "<gray>" + row[0] + ". <white>" + Text.escape(row[1]) + "</white> <dark_gray>-</dark_gray> <highlight>"
-                            + row[2] + "</highlight>" + (row[3].isEmpty() ? "" : " <dark_gray>(" + row[3] + ")"));
-                }
-            }
             default -> {
                 if (!ADMIN_SUBS.contains(sub)) {
-                    say(sender, "info", "Usage: <white>/game</white> to join, <white>/leave</white> to leave, <white>/game scores</white>, <white>/game bet</white>"
+                    say(sender, "info", "Usage: <white>/game</white> to join, <white>/leave</white> to leave, <white>/scores</white>, <white>/game bet</white>"
                             + (sender.hasPermission(MinigamesModule.ADMIN) ? ". Admin: <white>/game start | stop | skip | restart | restart-game | status"
                             + " | enable <game> | disable <game> | test <game> | reset</white>" : ""));
                     return;
@@ -173,7 +159,7 @@ final class PartyCommand extends CoreCommand {
     protected List<String> complete(CommandSender sender, String[] args) {
         boolean admin = sender.hasPermission(MinigamesModule.ADMIN);
         if (args.length <= 1) {
-            List<String> out = new ArrayList<>(List.of("join", "scores", "bet"));
+            List<String> out = new ArrayList<>(List.of("join", "bet"));
             if (admin) {
                 out.addAll(ADMIN_SUBS);
             }
@@ -183,5 +169,37 @@ final class PartyCommand extends CoreCommand {
             return ids();
         }
         return List.of();
+    }
+
+    /** /scores: the scores of the Party Games session being played. Works during a game too. */
+    static final class ScoresCommand extends CoreCommand {
+        private final MinigamesModule m;
+
+        ScoresCommand(PHUWMCCore plugin, MinigamesModule m) {
+            super(plugin, "scores", "The scores of the Party Games session", List.of(), "minigames", MinigamesModule.USE);
+            this.m = m;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            PartyGames party = m.party();
+            List<String[]> scores = party.scores();
+            if (scores == null) {
+                messages().sendText(sender, "info", "No Party Games session is being played right now.");
+                return;
+            }
+            var se = party.session();
+            messages().sendText(sender, "plain", "<brand><bold>Party Games scores</bold></brand> <gray>game " + Math.min(se.order.size(), se.index + 1)
+                    + " of " + se.order.size());
+            for (String[] row : scores) {
+                messages().sendText(sender, "plain", "<gray>" + row[0] + ". <white>" + Text.escape(row[1]) + "</white> <dark_gray>-</dark_gray> <highlight>"
+                        + row[2] + "</highlight>" + (row[3].isEmpty() ? "" : " <dark_gray>(" + row[3] + ")"));
+            }
+        }
+
+        @Override
+        protected List<String> complete(CommandSender sender, String[] args) {
+            return List.of();
+        }
     }
 }
