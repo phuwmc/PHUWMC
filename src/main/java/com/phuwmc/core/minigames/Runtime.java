@@ -505,10 +505,15 @@ final class Runtime {
      * @param queue     for a chosen arena with a game in progress: wait for its next game rather than watch this one
      */
     boolean join(Player p, String gameId, String arenaName, boolean quick, boolean queue) {
-        // Party Games: every way of joining one game leads to the one queue (admins still join a single game, to test it).
+        // Games are only played as part of a Party Games session: every way of joining one leads to its queue.
         if (m.party().funnels(p)) {
             return m.party().join(p);
         }
+        return joinSingle(p, gameId, arenaName, quick, queue);
+    }
+
+    /** One game on its own, in its own lobby: only for an admin trying an arena (/game test), and the automated tests. */
+    boolean joinSingle(Player p, String gameId, String arenaName, boolean quick, boolean queue) {
         GameInfo info = m.settings().games().get(gameId.toLowerCase(Locale.ROOT));
         GameType type = m.registry().get(gameId);
         if (info == null && type == null) {

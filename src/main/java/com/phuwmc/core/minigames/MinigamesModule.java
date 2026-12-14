@@ -1003,6 +1003,11 @@ public final class MinigamesModule extends Module implements Listener {
      */
     static void join(MinigamesModule m, CommandSender sender, String[] args, boolean quick, boolean queue) {
         var messages = m.plugin().messages();
+        // Games are only played in Party Games: /join, with or without a game's name, joins its queue.
+        if (sender instanceof Player self && m.party.funnels(self) && !(args.length > 1 && sender.hasPermission(ADMIN) && Bukkit.getPlayerExact(args[args.length - 1]) != null)) {
+            m.party.join(self);
+            return;
+        }
         if (args.length == 0) {
             messages.send(sender, "minigames.join-usage");
             return;
@@ -1058,7 +1063,7 @@ public final class MinigamesModule extends Module implements Listener {
         private final MinigamesModule m;
 
         JoinCommand(PHUWMCCore plugin, MinigamesModule m) {
-            super(plugin, "join", "Join a minigame", List.of(), "minigames", USE);
+            super(plugin, "join", "Join Party Games", List.of(), "minigames", USE);
             this.m = m;
         }
 

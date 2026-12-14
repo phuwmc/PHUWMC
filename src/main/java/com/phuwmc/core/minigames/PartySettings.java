@@ -15,7 +15,7 @@ import java.util.Set;
  *
  * @param name           what it is called in chat and on the sidebar
  * @param enabled        Party Games can be joined
- * @param singleGames    players may also join one game on its own (false: /join, NPCs and menus all lead to Party Games)
+ * @param singleGames    not in the shipped file: the automated tests set it to play one game at a time. Always false on a server
  * @param order          the games of a session, in the order they are played
  * @param disabled       games left out of sessions
  * @param randomise      a new order every session
@@ -79,7 +79,7 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
             points = List.of(10, 7, 5, 3, 2, 1);
         }
         int min = c.integer("players.min", 1, 100);
-        return new PartySettings(c.string("name"), c.bool("enabled"), c.bool("single-games-for-players"), List.copyOf(order), Set.copyOf(disabled),
+        return new PartySettings(c.string("name"), c.bool("enabled"), c.bool("testing.single-games"), List.copyOf(order), Set.copyOf(disabled),
                 c.bool("games.randomise"), min, Math.max(min, c.integer("players.max", 1, 100)),
                 c.integer("players.countdown-seconds", 3, 600), c.integer("players.full-countdown-seconds", 1, 600),
                 c.integer("between-games.seconds", 2, 60), c.integer("between-games.arena-wait-seconds", 0, 600),

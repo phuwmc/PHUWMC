@@ -18,8 +18,9 @@
 #   - The coins you end the session with are the coins you take home.
 # With stars off, whoever ends with the most coins wins.
 #
-# Players join with /game (an NPC can run "game" as the player). /join <game>, the games
-# menu and the NPCs you already have lead to the same queue. /leave takes a player out; their
+# The games are only played this way: there is no joining one game on its own.
+# Players join with /game (an NPC can run "game" as the player). /join, the games menu and
+# the NPCs you already have all lead to the same queue. /leave takes a player out; their
 # score is kept and /game puts them back in while the session lasts.
 #
 # Between two games nobody goes back to a lobby: the winner is shown, everyone gets their
@@ -40,7 +41,7 @@
 #   /game skip               end the game being played without coins for it and go to the next
 #   /game restart            wipe the scores and start again with the same players
 #   /game enable <game>      put a game in sessions; /game disable <game> leaves it out
-#   /game test <game>        join one game on its own, to try an arena
+#   /game test <game>        try one game's arena on its own after building it
 #   /game reset              clear everything if something is stuck
 # Everyone: /game scores shows the scores so far, /game bet opens the BET menu
 # (/game bet <player> <coins|all> bets without it) and /game star [count|max] buys stars.
@@ -53,11 +54,6 @@ name: "<#ED1C43><bold>Party Games</bold>"
 
 # false: nobody can join Party Games (a session being played finishes).
 enabled: true
-
-# false: Party Games is the only way to play. /join <game>, NPCs and the games menu all put
-# a player in the Party Games queue. Admins can still join one game on its own to test it.
-# true: players can also join a single game, as before Party Games.
-single-games-for-players: false
 
 games:
   # The games of a session, in the order they are played. Take one out of this list, or name

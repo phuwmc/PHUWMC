@@ -3,6 +3,14 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.1.0 (14 Dec 2026)
+
+### Changed
+- The minigames are only played in Party Games now: joining one game on its own is gone for everyone, admins included. `/join` (with or without a game's name), the NPCs and every menu button put the player in the Party Games queue
+- The games menu and each game's page say so: their buttons read "Play in Party Games" and join the queue; a game's page still has its leaderboards and your statistics
+- `single-games-for-players` is gone from `party.yml`; the line in an older file is ignored and can be deleted
+- `/game test <game>` stays, for admins only: it tries one game's arena on its own after building it
+
 ## 2.0.0 (14 Dec 2026)
 
 Party Games: the five minigames are now played as one session, back to back, instead of one game at a time.

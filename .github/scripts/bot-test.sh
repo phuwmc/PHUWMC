@@ -53,8 +53,9 @@ sed -e 's/^  afk-after-seconds: .*/  afk-after-seconds: 5/' -e 's/^  reentry-coo
 # A fast announcement for the test: first after 5 s, then every 20 s, rotating.
 # The hub hotbar items are off for the bots (they compare inventories); ctw-bot.js switches them on for its own check.
 sed 's/^enabled: true/enabled: false/' "$ROOT/src/main/resources/hub-items.yml" > plugins/PHUWMC/hub-items.yml
-# Party Games is off while the bots try each game on its own; party-bot.js switches it on for its session.
-printf 'enabled: false\n' > plugins/PHUWMC/party.yml
+# The bots try each game on its own first (a switch only these tests use: on a server, games are only
+# played in Party Games); party-bot.js then plays a session the way players do.
+printf 'enabled: false\ntesting:\n  single-games: true\n' > plugins/PHUWMC/party.yml
 cat > plugins/PHUWMC/announcements.yml <<'AEOF'
 first-delay: 5s
 min-gap: 5s
@@ -969,6 +970,7 @@ check(not pf.get("errors"), "party: the bots played a whole session without erro
 check(all(g + "</white> ready" in (pg.get("status") or "").replace("<white>", "") or (g + " ready") in (pg.get("status") or "") for g in ("sumo", "pillars", "turfwars", "ctw", "buildbattle")),
       "party: /game status lists the five games, each with an arena ready: " + (pg.get("status") or "")[:400])
 lw = pg.get("lobbyWhere") or {}
+check(pg.get("joinPlain") is True, "party: /join on its own joins the Party Games queue")
 check(pg.get("funnel") is True and abs(lw.get("x", 0) - 80.5) < 2 and abs(lw.get("z", 0) - 80.5) < 2,
       "party: /join <game> puts a player in the one Party Games queue, in its lobby: " + str(lw))
 check("Party Games" in (pg.get("lobbyBoard") or "") and "%mg_" not in (pg.get("lobbyBoard") or ""), "party: the lobby has its own sidebar: " + (pg.get("lobbyBoard") or "")[-300:])

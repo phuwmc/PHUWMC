@@ -150,7 +150,7 @@ final class PartyCommand extends CoreCommand {
                 }
             }
             case "test" -> {
-                // One game on its own, the old way (its own lobby, podium and rewards): for trying an arena.
+                // One game on its own (its own lobby, podium and rewards): only for trying an arena after building it.
                 Player p = requirePlayer(sender);
                 String id = args.length < 2 ? "" : args[1].toLowerCase(Locale.ROOT);
                 if (p == null) {
@@ -160,7 +160,7 @@ final class PartyCommand extends CoreCommand {
                     say(sender, "error", "Usage: <white>/game test <game></white>. Games: " + String.join(", ", ids()));
                     return;
                 }
-                m.runtime().join(p, id, args.length > 2 ? args[2] : null, true, false);
+                m.runtime().joinSingle(p, id, args.length > 2 ? args[2] : null, true, false);
             }
             default -> { }
         }

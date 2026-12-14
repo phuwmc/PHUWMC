@@ -9,7 +9,7 @@
   const GAMES = { turfwars: "Turf Wars", buildbattle: "Build Battle", sumo: "Sumo", ctw: "Capture the Wool", pillars: "Pillars of Fortune" };
   const REWARDS = [["participation", "Taking part"], ["first", "1st place"], ["second", "2nd place"], ["third", "3rd place"]];
   const DEFAULTS = () => ({
-    name: "<#ED1C43><bold>Party Games</bold>", enabled: true, single: false,
+    name: "<#ED1C43><bold>Party Games</bold>", enabled: true,
     order: Object.keys(GAMES), disabled: [], randomise: false,
     min: 2, max: 16, countdown: 30, fullCountdown: 10, between: 12, arenaWait: 30,
     autoRejoin: true, keepGoing: 2, rejoinWait: 30,
@@ -34,7 +34,6 @@
     const list = (v) => (Array.isArray(v) ? v.map((x) => String(x).toLowerCase().trim()).filter(Boolean) : []);
     f.name = String(get("name", f.name));
     f.enabled = get("enabled", f.enabled) === true;
-    f.single = get("single-games-for-players", f.single) === true;
     const order = list(get("games.order", f.order)).filter((g, i, a) => a.indexOf(g) === i);
     f.disabled = list(get("games.disabled", []));
     // Games the file leaves out of its order are shown switched off, so they can be put back.
@@ -86,8 +85,6 @@
       "# Apply with /minigames reload. Every setting is explained in the party.yml the plugin ships.",
       "name: " + q(f.name),
       "enabled: " + f.enabled,
-      "# false: /join <game>, NPCs and the games menu all lead to the Party Games queue.",
-      "single-games-for-players: " + f.single,
       "",
       "games:",
       "  # The games of a session, in the order they are played.",

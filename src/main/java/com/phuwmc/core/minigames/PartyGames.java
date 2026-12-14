@@ -131,10 +131,13 @@ final class PartyGames {
 
     // ---- What the rest of the module asks -------------------------------------------------------
 
-    /** True when this player's /join, NPC or menu click for one game leads to Party Games instead. */
+    /**
+     * True when joining one game leads to Party Games: always, on a server. Games are only played as
+     * part of a session. (The automated tests switch this off to play one game at a time.)
+     */
     boolean funnels(Player p) {
         PartySettings s = settings;
-        return s != null && s.enabled() && !s.singleGames() && !p.hasPermission(MinigamesModule.ADMIN);
+        return s != null && !s.singleGames();
     }
 
     /** True for the match a session is playing right now. */

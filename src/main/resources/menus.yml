@@ -271,10 +271,9 @@ menus:
         lore:
           - "<description>"
           - ""
-          - "<gray>Waiting <white><waiting></white><dark_gray>/</dark_gray><max>  <gray>Playing <white><playing></white>"
-          - "<gray>Status <status>"
+          - "<gray>Part of every Party Games session."
           - ""
-          - "<highlight>» Click to open"
+          - "<highlight>» Click for its leaderboards and your statistics"
         click: ["command minigames open <id>"]
       empty:
         icon: icon_trophy
@@ -327,15 +326,15 @@ menus:
         slot: 13
         icon: icon_sword
         material: IRON_SWORD
-        name: "<primary><bold>Solo <dark_gray>·</dark_gray> <white>8 players"
+        name: "<primary><bold>Play in Party Games"
         lore:
-          - "<gray>In the lobby <white>%minigame_pillars_waiting%</white><dark_gray>/</dark_gray>%minigame_pillars_max%"
-          - "<gray>Playing now <white>%minigame_pillars_playing%"
-          - "<gray>Starts with <white>%minigame_pillars_min%</white> players"
-          - "<gray>Status <white>%minigame_pillars_status%"
+          - "<gray>Pillars of Fortune is one of the games"
+          - "<gray>of a Party Games session."
           - ""
-          - "<highlight>» Click to join"
-        click: ["command join pillars"]
+          - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
+          - ""
+          - "<highlight>» Click to join Party Games"
+        click: ["command game"]
       top:
         slot: 21
         icon: icon_leaderboard
@@ -463,15 +462,15 @@ menus:
         slot: 13
         icon: icon_sword
         material: IRON_SWORD
-        name: "<primary><bold>Free for all <dark_gray>·</dark_gray> <white>10 players"
+        name: "<primary><bold>Play in Party Games"
         lore:
-          - "<gray>In the lobby <white>%minigame_sumo_waiting%</white><dark_gray>/</dark_gray>%minigame_sumo_max%"
-          - "<gray>Playing now <white>%minigame_sumo_playing%"
-          - "<gray>Starts with <white>%minigame_sumo_min%</white> players"
-          - "<gray>Status <white>%minigame_sumo_status%"
+          - "<gray>Sumo is one of the games"
+          - "<gray>of a Party Games session."
           - ""
-          - "<highlight>» Click to join"
-        click: ["command join sumo"]
+          - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
+          - ""
+          - "<highlight>» Click to join Party Games"
+        click: ["command game"]
       top:
         slot: 21
         icon: icon_leaderboard
@@ -523,15 +522,15 @@ menus:
         slot: 13
         icon: icon_sword
         material: IRON_SWORD
-        name: "<primary><bold>Red v Blue <dark_gray>·</dark_gray> <white>20 players"
+        name: "<primary><bold>Play in Party Games"
         lore:
-          - "<gray>In the lobby <white>%minigame_ctw_waiting%</white><dark_gray>/</dark_gray>%minigame_ctw_max%"
-          - "<gray>Playing now <white>%minigame_ctw_playing%"
-          - "<gray>Starts with <white>%minigame_ctw_min%</white> players"
-          - "<gray>Status <white>%minigame_ctw_status%"
+          - "<gray>Capture the Wool is one of the games"
+          - "<gray>of a Party Games session."
           - ""
-          - "<highlight>» Click to join"
-        click: ["command join ctw"]
+          - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
+          - ""
+          - "<highlight>» Click to join Party Games"
+        click: ["command game"]
       top:
         slot: 21
         icon: icon_leaderboard
@@ -582,15 +581,15 @@ menus:
         slot: 13
         icon: icon_sword
         material: IRON_SWORD
-        name: "<primary><bold>Red vs Blue <dark_gray>·</dark_gray> <white>up to 8 v 8"
+        name: "<primary><bold>Play in Party Games"
         lore:
-          - "<gray>In the lobby <white>%minigame_turfwars_waiting%</white><dark_gray>/</dark_gray>%minigame_turfwars_max%"
-          - "<gray>Playing now <white>%minigame_turfwars_playing%"
-          - "<gray>Starts with <white>%minigame_turfwars_min%</white> players"
-          - "<gray>Status <white>%minigame_turfwars_status%"
+          - "<gray>Turf Wars is one of the games"
+          - "<gray>of a Party Games session."
           - ""
-          - "<highlight>» Click to join"
-        click: ["command join turfwars"]
+          - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
+          - ""
+          - "<highlight>» Click to join Party Games"
+        click: ["command game"]
       top:
         slot: 21
         icon: icon_leaderboard
@@ -642,15 +641,15 @@ menus:
         slot: 13
         icon: icon_pickaxe
         material: IRON_PICKAXE
-        name: "<primary><bold>Classic <dark_gray>·</dark_gray> <white>up to 18 builders"
+        name: "<primary><bold>Play in Party Games"
         lore:
-          - "<gray>In the lobby <white>%minigame_buildbattle_waiting%</white><dark_gray>/</dark_gray>%minigame_buildbattle_max%"
-          - "<gray>Playing now <white>%minigame_buildbattle_playing%"
-          - "<gray>Starts with <white>%minigame_buildbattle_min%</white> players"
-          - "<gray>Status <white>%minigame_buildbattle_status%"
+          - "<gray>Build Battle is one of the games"
+          - "<gray>of a Party Games session."
           - ""
-          - "<highlight>» Click to join"
-        click: ["command join buildbattle"]
+          - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
+          - ""
+          - "<highlight>» Click to join Party Games"
+        click: ["command game"]
       top:
         slot: 21
         icon: icon_leaderboard

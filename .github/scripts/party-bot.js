@@ -189,6 +189,10 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     watch(pax, "Pax");
     pia.chat("/game");
     await sleep(700);
+    pol.chat("/join");
+    s.joinPlain = await waitChat("Pol", /Pol joined Party Games \(2\//, 5000);
+    pol.chat("/leave");
+    await sleep(1200);
     pax.chat("/join sumo");
     s.funnel = await waitChat("Pax", /Pax joined Party Games \(2\//, 6000);
     s.lobbyWhere = await where("Pax");
@@ -325,8 +329,8 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.statusStopped = plain(await rcon("game status"));
     await sleep(7000);
     s.arenasFinal = plain(await rcon("minigames arenas"));
-    // Back as it was for the bots that follow: players join single games again.
-    fs.writeFileSync(dir + "party.yml", "enabled: false\n");
+    // Back as it was for the bots that follow (the tests' own switch for playing one game at a time).
+    fs.writeFileSync(dir + "party.yml", "enabled: false\ntesting:\n  single-games: true\n");
     s.off = plain(await rcon("minigames reload"));
   } catch (e) {
     result.errors.push(String(e && e.stack || e));

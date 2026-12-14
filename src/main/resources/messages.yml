@@ -878,10 +878,10 @@ minigames:
     text: "There is no arena called <white><input></white> for that game."
   join-usage:
     style: error
-    text: "Usage: <white>/join <game></white>, for example <white>/join pillars</white>"
+    text: "To play, use <white>/game</white>: it puts you in the Party Games queue."
   join-game-only:
     style: error
-    text: "You join a game, not a map: you're put in the best arena. Try <white>/join pillars</white>, <white>sumo</white>, <white>turfwars</white> or <white>buildbattle</white>."
+    text: "You don't pick a map: use <white>/game</white> to join Party Games."
   coming-soon:
     style: info
     text: "<game><reset><gray> is coming soon."
