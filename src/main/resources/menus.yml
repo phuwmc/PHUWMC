@@ -1534,7 +1534,7 @@ menus:
         name: "<primary><bold>Playtime"
         lore: ["<white>%playtime%"]
       afk:
-        slot: 20
+        slot: 22
         icon: icon_afk
         material: LIGHT_BLUE_BED
         module: afk
