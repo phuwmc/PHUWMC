@@ -266,9 +266,14 @@ public final class LaunchPadsModule extends Module implements Listener {
         if (!s.permission().isEmpty() && !p.hasPermission(s.permission()) || !allowed(p)) {
             return;
         }
+        // A launch plate sitting on the slime block: the plate launches (forward and up), not the slime under it.
+        if (to.getBlock().getType() == s.plate() || below.getRelative(0, 1, 0).getType() == s.plate()) {
+            return;
+        }
         long now = p.getWorld().getFullTime();
         Long last = lastLaunch.get(p.getUniqueId());
-        if (last != null && now - last >= 0 && now - last < sl.cooldownTicks()) {
+        // Never in the same moment as a plate launch either (2 ticks), whatever the cooldown.
+        if (last != null && now - last >= 0 && now - last < Math.max(2, sl.cooldownTicks())) {
             return;
         }
         lastLaunch.put(p.getUniqueId(), now);

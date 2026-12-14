@@ -6,6 +6,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ## 1.3.1 (14 Dec 2026)
 
 ### Fixed
+- A launch plate placed on a slime block launches forward again (the slime block under it launched straight up instead)
 - A launchpads.yml from before 1.3.0 now gets the `slime:` settings added at the end, so they are there to edit
 
 ### Changed
