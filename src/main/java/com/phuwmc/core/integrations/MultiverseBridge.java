@@ -118,6 +118,36 @@ public final class MultiverseBridge {
         return done.toString();
     }
 
+    /**
+     * Multiverse sets every player's game mode and flight to the world's own whenever they join or
+     * change world. On a PHUWMC server that undoes /fly, /gmc and what minigames set (spectators,
+     * Build Battle's Creative), so both are switched off in Multiverse's settings, once: an owner
+     * who switches them back on (/mv config enforce-gamemode true) is left alone after that.
+     */
+    public static void settle(JavaPlugin plugin) {
+        if (!present()) {
+            return;
+        }
+        java.io.File record = new java.io.File(plugin.getDataFolder(), "data/multiverse.yml");
+        org.bukkit.configuration.file.YamlConfiguration y = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(record);
+        if (y.getBoolean("enforcement-switched-off", false)) {
+            return;
+        }
+        run("mv config enforce-gamemode false");
+        run("mv config enforce-flight false");
+        plugin.getLogger().info("Multiverse: its game mode and flight enforcement were switched off (enforce-gamemode, enforce-flight),"
+                + " because PHUWMC's /fly, /gmc and minigames set these themselves. This is done once;"
+                + " /mv config enforce-gamemode true switches it back on.");
+        y.options().setHeader(java.util.List.of("What PHUWMC has set up in Multiverse-Core, so it is only done once."));
+        y.set("enforcement-switched-off", true);
+        try {
+            record.getParentFile().mkdirs();
+            y.save(record);
+        } catch (java.io.IOException e) {
+            plugin.getLogger().warning("Could not save data/multiverse.yml: " + e.getMessage());
+        }
+    }
+
     private static void run(String command) {
         try {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);

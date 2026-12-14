@@ -241,6 +241,8 @@ public final class PHUWMCCore extends JavaPlugin {
                 getLogger().info("Module " + module.id() + ": disabled in config.yml");
             }
         }
+        // Next to Multiverse-Core: its game mode and flight enforcement is switched off, once.
+        com.phuwmc.core.integrations.MultiverseBridge.settle(this);
         // Top-10 placeholders (with player heads) for leaderboard holograms.
         new com.phuwmc.core.core.Leaderboards(this).start();
     }

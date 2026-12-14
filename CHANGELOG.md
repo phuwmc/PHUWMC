@@ -19,6 +19,8 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 - Minigames switch PvP on in an arena's world when a match starts, if it was off (with PvP off, arrows fly through players)
 - A loud warning (console, and to operators on joining) when an old PHUWMC jar is still in `plugins/` next to the new one
+- `/minigames debug` (admins): writes every hit on or by a player in a match to the console and to you, to find out why a hit didn't do what the game says
+- With Multiverse installed, its game mode and flight enforcement is switched off once, so `/fly`, `/gmc` and minigames keep what they set (`/mv config enforce-gamemode true` switches it back on)
 - The console says when another plugin cancels a hit between two players of a match (for example a WorldGuard region with pvp deny)
 
 ### Changed

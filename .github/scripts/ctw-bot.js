@@ -352,12 +352,16 @@ async function placeOn(bot, x, y, z) {
       await sleep(2500);
       s.mvRank = plain(await rcon("rank view Kai"));
       s.mvList = plain(await rcon("mv list")).slice(0, 300);
-      await rcon("mv tp Kai pofarena");   // from the console, naming the player
+      // To an exact place on the arena's stone strip (the world's own spawn is in the air, which Multiverse calls unsafe).
+      s.mvTp = plain(await rcon("mv tp Kai e:pofarena:610.5,66,0.5")).slice(0, 200);   // from the console, naming the player
       await sleep(3000);
       s.mvThere = await inWorld("pofarena");
-      kai.chat("/mv tp " + MAIN);         // by the player
+      kai.chat("/mv tp e:" + MAIN + ":0.5,-60,0.5");         // by the player, back to the main world
       await sleep(3000);
-      s.mvBack = await inWorld(MAIN);
+      s.mvBack = await inWorld("overworld");
+      try { s.mvLog = fs.readFileSync(SERVER + "/console.log", "utf8").split("\n").filter((l) => /Failed to async teleport|Multiverse-Core\] .*(unsafe|teleport)/i.test(l)).slice(-4).join(" | ").slice(0, 500); } catch (e) { s.mvLog = "no log: " + e.message; }
+      // Multiverse must leave game modes and flight alone (PHUWMC switches its enforcement off).
+      s.mvEnforce = plain(await rcon("mv config enforce-flight")).slice(0, 120) + " / " + plain(await rcon("mv config enforce-gamemode")).slice(0, 120);
       await rcon("deop Kai");
       await sleep(500);
     }

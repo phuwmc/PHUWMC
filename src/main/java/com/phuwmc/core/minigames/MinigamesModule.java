@@ -180,6 +180,8 @@ public final class MinigamesModule extends Module implements Listener {
     private final Map<String, Pos> pedestals = new LinkedHashMap<>();
     private Podium podium;
     private final StatBoard board = new StatBoard(plugin, this);
+    /** /minigames debug (see HitDebug). */
+    private HitDebug hitDebug;
 
     /** A game's top ten by "wins" or "kills", for menus: name and value. */
     public List<com.phuwmc.core.minigames.framework.Results.Top> top(String game, String by) {
@@ -338,6 +340,8 @@ public final class MinigamesModule extends Module implements Listener {
         ok &= loadArenas();
         listen(this);
         listen(new MatchListener(this, runtime));
+        hitDebug = new HitDebug(this, runtime);
+        listen(hitDebug);
         podium = new Podium(plugin, this);
         listen(podium);
         repeat(runtime::tick, 20, 20);
@@ -1187,7 +1191,7 @@ public final class MinigamesModule extends Module implements Listener {
                 case "top" -> top(sender, args);
                 case "sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpoint", "setpillar", "setcage",
                      "delpoint", "validate", "enable", "disable", "info", "world", "reload", "session", "save", "reset", "stop",
-                     "forcestart" -> {
+                     "forcestart", "debug" -> {
                     if (require(sender, ADMIN)) {
                         admin(sender, sub, args);
                     }
@@ -1492,6 +1496,12 @@ public final class MinigamesModule extends Module implements Listener {
                     }
                 }
                 case "world" -> world(sender, args);
+                case "debug" -> {
+                    boolean on = m.hitDebug != null && m.hitDebug.toggle(sender instanceof Player dp ? dp.getUniqueId() : null);
+                    say(sender, on ? "success" : "info", on
+                            ? "Hit debug is ON: every hit on or by a player in a match is written to the console (and to you). Run it again to switch it off."
+                            : "Hit debug is off.");
+                }
                 case "session" -> session(sender, args);
                 case "save", "reset", "stop" -> {
                     Arena a = args.length < 2 ? null : arena(sender, args[1]);
@@ -1769,7 +1779,7 @@ public final class MinigamesModule extends Module implements Listener {
                 if (admin) {
                     out.addAll(List.of("sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpillar", "setcage",
                             "setpoint", "delpoint", "validate", "info", "enable", "disable", "world", "reload", "save", "reset",
-                            "stop", "forcestart"));
+                            "stop", "forcestart", "debug"));
                 }
                 return out;
             }

@@ -943,8 +943,11 @@ check(cs.get("hubAfterDrop") == ["diamond", "compass", "slime_ball"] and "passed
 check(cs.get("hubGone") == [None, None, None], "hub items: switched off, they are taken away: " + str(cs.get("hubGone")))
 if cs.get("mvPresent"):
     check("Admin" in (cs.get("mvRank") or "") and "passed" in (cs.get("mvThere") or ""),
-          "multiverse: /mv tp <player> <world> from the console moves a player who has a rank tag to another world: " + str(cs.get("mvThere"))[:80] + " / " + str(cs.get("mvList"))[:160])
-    check("passed" in (cs.get("mvBack") or ""), "multiverse: the player's own /mv tp <world> works too: " + str(cs.get("mvBack"))[:80])
+          "multiverse: /mv tp <player> <world> from the console moves a player who has a rank tag to another world: " + str(cs.get("mvThere"))[:80]
+          + " / " + str(cs.get("mvTp")) + " / " + str(cs.get("mvLog")) + " / " + str(cs.get("mvList"))[:160])
+    check("passed" in (cs.get("mvBack") or ""), "multiverse: the player's own /mv tp <world> works too: " + str(cs.get("mvBack"))[:80] + " / " + str(cs.get("mvLog")))
+    check("false" in (cs.get("mvEnforce") or "").split(" / ")[0].lower() and "false" in (cs.get("mvEnforce") or " / ").split(" / ")[-1].lower(),
+          "multiverse: its game mode and flight enforcement are off, so /fly and game modes are PHUWMC's: " + str(cs.get("mvEnforce")))
 else:
     print("Multiverse-Core is not on the bot server: its checks were skipped")
 check("Found" not in (cs.get("itemsAfter") or "Found"), "ctw: nothing from the kit or the wool comes home with the player: " + str(cs.get("itemsAfter"))[:120])
