@@ -39,7 +39,7 @@ final class BetMenu implements Listener {
     private static final int[] HEAD_SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
 
     /** One open menu: what a click on each slot does ("player name" on the first page, "name amount" on the second). */
-    private static final class Holder implements InventoryHolder {
+    static final class Holder implements InventoryHolder {
         private final Map<Integer, String[]> actions = new HashMap<>();
         private Inventory inventory;
 

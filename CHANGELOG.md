@@ -3,9 +3,17 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
-## 2.1.0 (14 Dec 2026)
+## 2.1.0 (15 Dec 2026)
+
+### Added
+- Party Games: `games.per-session` in party.yml sets how many games a session plays (0 = all of them)
+- `/game restart-game` plays the game being played again from its start (no coins for the first try, bets given back)
+
+### Fixed
+- The BET menu now opens in the pause between two games. In 2.0.0 it only opened before the first game; in an arena the game closed it straight away
 
 ### Changed
+- Party Games: every place after the sixth now pays 1 coin (was 0); a party.yml that still had 0 is moved to 1 once
 - The minigames are only played in Party Games now: joining one game on its own is gone for everyone, admins included. `/join` (with or without a game's name), the NPCs and every menu button put the player in the Party Games queue
 - The games menu and each game's page say so: their buttons read "Play in Party Games" and join the queue; a game's page still has its leaderboards and your statistics
 - `single-games-for-players` is gone from `party.yml`; the line in an older file is ignored and can be deleted

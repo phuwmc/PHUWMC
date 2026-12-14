@@ -156,7 +156,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     fs.writeFileSync(dir + "turfwars.yml", "start-countdown-seconds: 2\nbuild:\n  first-seconds: 5\n  later-seconds: 5\ncombat-seconds: 60\nlives: 1\n");
     fs.writeFileSync(dir + "ctw.yml", "start-countdown-seconds: 2\nmax-seconds: 60\nrespawn-protection-seconds: 0\n");
     fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars, turfwars, ctw, buildbattle]\n  disabled: []\n"
-      + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 8\n"
+      + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 12\n"
       + "leaving:\n  wait-seconds: 40\nbetting:\n  seconds-before-first-game: 16\n");
     // The Party Games lobby and its results area with three pedestals, in the main world.
     const R = (x, z, pad) => `${pad}world: ${MAIN}\n${pad}x: ${x}\n${pad}y: -60.0\n${pad}z: ${z}\n${pad}yaw: 180.0\n${pad}pitch: 0.0\n`;
@@ -244,7 +244,24 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.betWon = await waitNew("Pax", /Your bet on Pia won: \+20 coins\. You have 27/, 3000);
     s.betLost = await waitNew("Pia", /Your bet of 5 coins on Pax lost/, 3000);
     s.next1 = await waitNew("Pia", /Next game: Pillars of Fortune!/, 3000);
-    s.starOffer = await waitNew("Pax", /Your next star costs 10 coins; you have 27/, 3000);
+    // The BET menu opens again in the pause, in the arena, for the next game (Pia was alive, Pax was out and watching).
+    const before = { Pia: windows.Pia.length, Pax: windows.Pax.length };
+    await sleep(4000);
+    s.betWindow2 = { Pia: (windows.Pia.slice(before.Pia).slice(-1)[0] || {}).title || null, Pax: (windows.Pax.slice(before.Pax).slice(-1)[0] || {}).title || null };
+    s.paxMode = await rcon("data get entity Pax playerGameType");
+    try {
+      const w = pia.currentWindow;
+      const headSlot = w ? w.slots.findIndex((it, i) => it && it.name === "player_head" && i < w.inventoryStart) : -1;
+      if (headSlot >= 0) {
+        await pia.clickWindow(headSlot, 0, 0);
+        await sleep(1200);
+        const w2 = pia.currentWindow;
+        const some = w2 ? w2.slots.findIndex((it, i) => it && it.name === "gold_nugget" && i < w2.inventoryStart) : -1;
+        if (some >= 0) await pia.clickWindow(some, 0, 0);
+      }
+    } catch (e) { s.betMenu2Error = String(e && e.message || e); }
+    s.bet2 = await waitNew("Pia", /coins on Pax to win Pillars of Fortune/, 3000);
+    s.starOffer = await waitNew("Pax", /Your next star costs 10 coins; you have 27/, 500);
     pax.chat("/game star");
     s.star = await waitNew("Pax", /\+1 for 10 coins\. You have ★ 1 and 17 coins; the next star costs 15/, 4000);
     s.scores1 = plain(await rcon("game scores"));

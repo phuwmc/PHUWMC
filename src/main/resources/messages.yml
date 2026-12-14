@@ -975,6 +975,9 @@ minigames:
     skipped:
       style: info
       text: "<game><reset><gray> is skipped: <reason>."
+    replay:
+      style: info
+      text: "An admin restarted <game><reset><gray>: it is played again from the start."
     waiting-for-arena:
       style: info
       text: "<game><reset><gray>'s arena isn't free yet. It starts as soon as it is."

@@ -83,6 +83,8 @@ final class PartyGames {
         int waitedPlayers, waitedArena;
         /** The game being played was skipped by an admin: no points for it. */
         boolean noPoints;
+        /** An admin asked for the game being played to be played again. */
+        boolean replay;
         /** An admin stopped the session: no results, no rewards. */
         boolean cancelled, restart;
         final long started = System.currentTimeMillis();
@@ -444,6 +446,10 @@ final class PartyGames {
         }
         if (s.randomise()) {
             Collections.shuffle(order, random);
+        }
+        if (s.perSession() > 0 && order.size() > s.perSession()) {
+            // A shorter session: the first so many of the order (of the shuffled order, a different set each time).
+            order = new ArrayList<>(order.subList(0, s.perSession()));
         }
         int cap = capacity(order);
         Session se = new Session(order);
@@ -927,6 +933,10 @@ final class PartyGames {
             endCancelled(se);
             return;
         }
+        if (se.replay) {
+            se.replay = false;
+            se.index--; // the same game is next again (in another arena of it, or this one once it has been put back)
+        }
         advance();
     }
 
@@ -1125,6 +1135,24 @@ final class PartyGames {
             return game;
         }
         return "";
+    }
+
+    /** Ends the game being played without coins for it and plays the same game again. False when no game is being played. */
+    boolean replay() {
+        Session se = session;
+        Match match = se == null ? null : se.match;
+        if (match == null || !se.playing || match.state() != MatchState.STARTING && match.state() != MatchState.RUNNING) {
+            return false;
+        }
+        se.noPoints = true;
+        se.replay = true;
+        refund(se, se.live);
+        tell(se, "minigames.party.replay", Placeholder.parsed("game", gameName(match.game().id())));
+        match.finish(null);
+        if (match.state() == MatchState.ENDING) {
+            rt.close(match);
+        }
+        return true;
     }
 
     /** Clears everything: the session is stopped and everyone in the Party Games lobby goes home. */

@@ -990,6 +990,9 @@ check(pg.get("betsClosed") is True, "party: bets are closed while a game is play
 check(pg.get("points1") is True and pg.get("points1Pax") is True, "party: first place pays 10 coins and second 7")
 check(pg.get("betWon") is True and pg.get("betLost") is True, "party: a bet on the winner comes back doubled (10 -> 20), a bet on the loser is lost")
 check(pg.get("next1") is True, "party: 'Next game: Pillars of Fortune!' is announced")
+bw2 = pg.get("betWindow2") or {}
+check("BET" in (bw2.get("Pia") or "") and "BET" in (bw2.get("Pax") or "") and pg.get("bet2") is True,
+      "party: in the pause between games the BET menu opens again, in the arena, also for the player who was out: " + str(bw2)[:200] + " mode " + str(pg.get("paxMode"))[-12:] + " " + str(pg.get("betMenu2Error")))
 check(pg.get("starOffer") is True and pg.get("star") is True, "party: coins buy a star (10 coins), and the next one costs more (15)")
 check("Pax" in (pg.get("scores1") or "") and "1 star, 17 coins" in (pg.get("scores1") or ""), "party: /game scores shows stars and coins: " + (pg.get("scores1") or "")[:300])
 check("ount: " not in (pg.get("noPodium1") or ""), "party: no podium between games: " + str(pg.get("noPodium1")))

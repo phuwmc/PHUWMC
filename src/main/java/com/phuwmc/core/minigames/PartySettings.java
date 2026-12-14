@@ -19,6 +19,7 @@ import java.util.Set;
  * @param order          the games of a session, in the order they are played
  * @param disabled       games left out of sessions
  * @param randomise      a new order every session
+ * @param perSession     how many games a session plays (0 = all of them)
  * @param transition     seconds between one game's result and the next game
  * @param arenaWait      how long a session waits for a game's arena to be free before that game is skipped
  * @param keepGoingWith  fewest players a session carries on with
@@ -33,7 +34,7 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                      int minPlayers, int maxPlayers, int countdown, int fullCountdown, int transition, int arenaWait,
                      boolean autoRejoin, int keepGoingWith, int rejoinWait, List<Integer> points, int otherPoints,
                      boolean teamShared, Results.Rewards rewards, boolean perGameRewards, List<String> lobbyTitle,
-                     List<String> lobbyLines, List<String> header, boolean gameLines, Stars stars) {
+                     List<String> lobbyLines, List<String> header, boolean gameLines, Stars stars, int perSession) {
 
     /**
      * The session's coins, bets and stars (party.yml "coins", "stars" and "betting").
@@ -96,7 +97,8 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                         c.integer("stars.each-star-costs-more", 0, 100_000),
                         c.integer("stars.bonus.most-wins", 0, 100), c.integer("stars.bonus.best-bets", 0, 100), c.integer("stars.bonus.lucky", 0, 100),
                         c.bool("betting.enabled"), c.integer("betting.seconds-before-first-game", 0, 120), c.decimal("betting.payout", 1.0, 20.0),
-                        c.decimal("betting.team-game-payout", 1.0, 20.0), c.bool("betting.bet-on-yourself"), c.bool("betting.open-menu")));
+                        c.decimal("betting.team-game-payout", 1.0, 20.0), c.bool("betting.bet-on-yourself"), c.bool("betting.open-menu")),
+                c.integer("games.per-session", 0, 100));
     }
 
     private static long amount(Cfg c, String path) {

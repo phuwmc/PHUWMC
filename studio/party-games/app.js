@@ -13,7 +13,7 @@
     order: Object.keys(GAMES), disabled: [], randomise: false,
     min: 2, max: 16, countdown: 30, fullCountdown: 10, between: 12, arenaWait: 30,
     autoRejoin: true, keepGoing: 2, rejoinWait: 30,
-    points: [10, 7, 5, 3, 2, 1], other: 0, teamGames: "team", startCoins: 10,
+    points: [10, 7, 5, 3, 2, 1], other: 1, perSession: 0, teamGames: "team", startCoins: 10,
     stars: true, starCost: 10, starStep: 5, bonusWins: 1, bonusBets: 1, bonusLucky: 1,
     betting: true, openMenu: true, betFirst: 15, payout: 2, teamPayout: 1.5, betSelf: false,
     rewards: { participation: { coins: 0, xp: 60 }, first: { coins: 50, xp: 300 }, second: { coins: 30, xp: 180 }, third: { coins: 15, xp: 120 } },
@@ -40,6 +40,7 @@
     f.order = order.concat(Object.keys(GAMES).filter((g) => !order.includes(g)));
     f.disabled = f.disabled.concat(Object.keys(GAMES).filter((g) => !order.includes(g) && !f.disabled.includes(g)));
     f.randomise = get("games.randomise", false) === true;
+    f.perSession = int(get("games.per-session", 0), 0, 100, 0);
     f.min = int(get("players.min", f.min), 1, 100, f.min);
     f.max = int(get("players.max", f.max), 1, 100, f.max);
     f.countdown = int(get("players.countdown-seconds", f.countdown), 3, 600, f.countdown);
@@ -91,6 +92,7 @@
       "  order: [" + on.join(", ") + "]",
       "  disabled: []",
       "  randomise: " + f.randomise,
+      "  per-session: " + f.perSession,
       "",
       "players:",
       "  min: " + f.min,

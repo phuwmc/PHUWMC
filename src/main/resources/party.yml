@@ -40,6 +40,7 @@
 #   /game stop               stop the session: everyone to the hub, no results, no rewards
 #   /game skip               end the game being played without coins for it and go to the next
 #   /game restart            wipe the scores and start again with the same players
+#   /game restart-game       play the game being played again from its start
 #   /game enable <game>      put a game in sessions; /game disable <game> leaves it out
 #   /game test <game>        try one game's arena on its own after building it
 #   /game reset              clear everything if something is stuck
@@ -63,6 +64,9 @@ games:
   disabled: []
   # true: a new order every session.
   randomise: false
+  # How many games a session plays: the first so many of the order (with randomise, a
+  # different set each session). 0 = all of them. A game is never played twice in a session.
+  per-session: 0
 
 players:
   # A session's countdown starts when this many are waiting.
@@ -95,7 +99,7 @@ scoring:
   # The coins first place, second place and so on pay in every game.
   points: [10, 7, 5, 3, 2, 1]
   # What every place after the list pays.
-  other-places: 0
+  other-places: 1
   # Players who tie share the place (two winners both get first-place coins; the next
   # player is third). A player who leaves a game gets nothing for that game.
   # Turf Wars and Capture the Wool are team games:

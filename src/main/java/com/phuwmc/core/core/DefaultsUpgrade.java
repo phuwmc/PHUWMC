@@ -85,7 +85,9 @@ public final class DefaultsUpgrade {
             // ...and a flint and steel.
             new Upgrade("ctw-flint", List.of("ctw.yml")),
             // ...and 64 planks to build with.
-            new Upgrade("ctw-blocks", List.of("ctw.yml")));
+            new Upgrade("ctw-blocks", List.of("ctw.yml")),
+            // Party Games: every place after the sixth pays 1 (was 0).
+            new Upgrade("party-other-places", List.of("party.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

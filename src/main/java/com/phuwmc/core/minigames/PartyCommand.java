@@ -19,7 +19,7 @@ import java.util.Locale;
  */
 final class PartyCommand extends CoreCommand {
 
-    private static final List<String> ADMIN_SUBS = List.of("start", "stop", "skip", "restart", "status", "enable", "disable", "test", "reset");
+    private static final List<String> ADMIN_SUBS = List.of("start", "stop", "skip", "restart", "restart-game", "status", "enable", "disable", "test", "reset");
 
     private final MinigamesModule m;
 
@@ -82,7 +82,7 @@ final class PartyCommand extends CoreCommand {
             default -> {
                 if (!ADMIN_SUBS.contains(sub)) {
                     say(sender, "info", "Usage: <white>/game</white> to join, <white>/game leave</white>, <white>/game scores</white>, <white>/game bet <player> <chips></white>, <white>/game star</white>"
-                            + (sender.hasPermission(MinigamesModule.ADMIN) ? ". Admin: <white>/game start | stop | skip | restart | status"
+                            + (sender.hasPermission(MinigamesModule.ADMIN) ? ". Admin: <white>/game start | stop | skip | restart | restart-game | status"
                             + " | enable <game> | disable <game> | test <game> | reset</white>" : ""));
                     return;
                 }
@@ -124,6 +124,11 @@ final class PartyCommand extends CoreCommand {
                 String game = party.skip();
                 say(sender, game == null ? "error" : "success", game == null ? "There is no session being played."
                         : game.isEmpty() ? "There is no game left to skip." : "Skipped <white>" + game + "</white>: nobody gets coins for it, and bets on it are given back.");
+            }
+            case "restart-game" -> {
+                boolean again = party.replay();
+                say(sender, again ? "success" : "error", again ? "The game being played starts again: nobody gets coins for the first try, and bets on it are given back."
+                        : "No game is being played right now (between two games, use <white>/game skip</white> or wait).");
             }
             case "reset" -> {
                 int sent = party.reset();

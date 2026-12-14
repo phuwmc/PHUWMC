@@ -311,7 +311,8 @@ final class MatchListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onOpen(org.bukkit.event.inventory.InventoryOpenEvent event) {
         Match match = rt.matchOf(event.getPlayer().getUniqueId());
-        if (match == null || match.allowsItemsOut() || event.getInventory().getHolder(false) instanceof com.phuwmc.core.core.gui.Menu) {
+        if (match == null || match.allowsItemsOut() || event.getInventory().getHolder(false) instanceof com.phuwmc.core.core.gui.Menu
+                || event.getInventory().getHolder(false) instanceof BetMenu.Holder) {
             return;
         }
         switch (event.getInventory().getType()) {
