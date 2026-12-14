@@ -434,8 +434,10 @@ async function hunters(s, bots) {
   await rcon(W + "forceload add 1104 -16 1151 15");
   await sleep(1500);
   await rcon(W + "fill 1110 64 -8 1140 64 8 minecraft:stone");
+  // Four yellow concrete blocks in the floor mark where gold can be.
   const golds = [[1112.5, 65.0, -6.5], [1138.5, 65.0, -6.5], [1112.5, 65.0, 6.5], [1138.5, 65.0, 6.5]];
-  arenaFile("Maze", "hunters", [1106.0, 58.0, -12.0], [1144.0, 80.0, 12.0], { spawn: [[1125.5, 65.0, 0.5]], gold: golds });
+  for (const [x, , z] of golds) await rcon(W + `setblock ${Math.floor(x)} 64 ${Math.floor(z)} minecraft:yellow_concrete`);
+  arenaFile("Maze", "hunters", [1106.0, 58.0, -12.0], [1144.0, 80.0, 12.0], { spawn: [[1125.5, 65.0, 0.5]] });
   fs.writeFileSync(dir + "hunters.yml", "start-countdown-seconds: 3\nhead-start-seconds: 3\ngold-blocks: 2\nreveal:\n  every-seconds: 5\n  seconds: 3\n");
   s.reload = plain(await rcon("minigames reload"));
   s.enable = plain(await rcon("minigames enable Maze"));
@@ -448,11 +450,13 @@ async function hunters(s, bots) {
   s.held = plain(await rcon("data get entity " + h + ' active_effects[{id:"minecraft:slowness"}].duration')) + " / "
     + plain(await rcon("data get entity " + h + ' active_effects[{id:"minecraft:blindness"}].duration'));
   s.kit = (await rcon("clear " + h + " minecraft:diamond_sword 0")) + " / " + (await rcon("clear " + h + " minecraft:iron_chestplate 0"));
-  const placed = [];
+  const placed = [], covered = [];
   for (const [x, y, z] of golds) {
     if ((await rcon(IF + `${Math.floor(x)} ${y} ${Math.floor(z)} minecraft:gold_block`)).includes("passed")) placed.push([Math.floor(x), y, Math.floor(z)]);
+    if ((await rcon(IF + `${Math.floor(x)} ${y} ${Math.floor(z)} minecraft:stone`)).includes("passed")) covered.push([Math.floor(x), y, Math.floor(z)]);
   }
   s.placed = placed;
+  s.covered = covered;
   // The Runner can't hurt the Hunter.
   await rcon("damage " + h + " 6 minecraft:player_attack by " + r);
   await sleep(300);

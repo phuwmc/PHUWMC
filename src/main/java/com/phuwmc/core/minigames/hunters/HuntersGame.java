@@ -28,15 +28,28 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
      * @param damage      a Hunter's hit (20 = one hit kills)
      * @param playersPerHunter one Hunter per this many players (at least one)
      * @param goldCoins   coins on top for each gold block a Runner finds
+     * @param marker      the block that marks a place gold can be: gold goes on top of it
+     * @param cover       what goes on top of the marker blocks that get no gold this match
      */
     public record Settings(int startCountdown, int maxSeconds, int headStart, int goldNeeded, int revealEvery, int revealFor,
-                           int hunterSpeed, double damage, int playersPerHunter, long goldCoins) {
+                           int hunterSpeed, double damage, int playersPerHunter, long goldCoins,
+                           org.bukkit.Material marker, org.bukkit.Material cover) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 60, 3600),
                     c.integer("head-start-seconds", 0, 120), c.integer("gold-blocks", 1, 20), c.integer("reveal.every-seconds", 5, 600),
                     c.integer("reveal.seconds", 1, 60), c.integer("hunter.speed", 0, 5), c.decimal("hunter.damage", 1.0, 1000.0),
-                    c.integer("hunter.one-per-players", 2, 100), c.integer("bonus-coins.per-gold-block", 0, 10_000));
+                    c.integer("hunter.one-per-players", 2, 100), c.integer("bonus-coins.per-gold-block", 0, 10_000),
+                    block(c, "gold-places.marker", org.bukkit.Material.YELLOW_CONCRETE), block(c, "gold-places.others-get", org.bukkit.Material.STONE));
+        }
+
+        private static org.bukkit.Material block(Cfg c, String path, org.bukkit.Material fallback) {
+            org.bukkit.Material m = org.bukkit.Material.matchMaterial(c.string(path).trim());
+            if (m == null || !m.isBlock()) {
+                c.warn(path + ": \"" + c.string(path) + "\" is not a block. Using " + fallback.name() + ".");
+                return fallback;
+            }
+            return m;
         }
     }
 
@@ -47,7 +60,7 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
     @Override
     public ArenaRequirements requirements() {
         return new ArenaRequirements(List.of(new ArenaRequirements.Group("spawn", 1, false, false),
-                new ArenaRequirements.Group("gold", 1, false, false)), true);
+                new ArenaRequirements.Group("gold", 0, false, true)), true);
     }
 
     @Override

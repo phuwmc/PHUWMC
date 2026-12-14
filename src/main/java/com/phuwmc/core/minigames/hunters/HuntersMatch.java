@@ -78,19 +78,32 @@ public final class HuntersMatch extends SimpleMatch {
         Collections.shuffle(ids, random);
         int count = Math.max(1, Math.min(ids.size() - 1, ids.size() / settings.playersPerHunter()));
         hunters.addAll(ids.subList(0, Math.max(1, count)));
-        // This match's gold: so many of the gold points, picked at random; the others are cleared.
-        List<Pos> points = new ArrayList<>(new TreeMap<>(arena.points("gold")).values());
-        Collections.shuffle(points, random);
-        needed = Math.min(settings.goldNeeded(), points.size());
-        for (int i = 0; i < points.size(); i++) {
-            Location l = points.get(i).location();
-            if (l == null) {
-                continue;
+        // This match's gold: so many of the gold places, picked at random. The places are the blocks
+        // on top of every marker block (yellow concrete) in the arena; the ones that get no gold are
+        // covered (stone). An arena with gold points set uses those instead, and clears the others.
+        List<Block> places = markerPlaces();
+        boolean markers = !places.isEmpty();
+        if (!markers) {
+            for (Pos p : new TreeMap<>(arena.points("gold")).values()) {
+                Location l = p.location();
+                if (l != null) {
+                    places.add(l.getBlock());
+                }
             }
-            Block b = l.getBlock();
+        }
+        Collections.shuffle(places, random);
+        needed = Math.min(settings.goldNeeded(), places.size());
+        if (places.isEmpty()) {
+            minigames.plugin().getLogger().warning("[Hunters vs Runners] " + arena.name() + " has no " + settings.marker().name().toLowerCase(java.util.Locale.ROOT)
+                    + " and no gold points: there is no gold to find. Put the marker blocks where gold can be, then /minigames save " + arena.name() + ".");
+        }
+        for (int i = 0; i < places.size(); i++) {
+            Block b = places.get(i);
             if (i < needed) {
                 b.setType(Material.GOLD_BLOCK, false);
                 gold.add(b);
+            } else if (markers) {
+                b.setType(settings.cover(), false);
             } else if (b.getType() == Material.GOLD_BLOCK) {
                 b.setType(Material.AIR, false);
             }
@@ -101,6 +114,32 @@ public final class HuntersMatch extends SimpleMatch {
                     Placeholder.unparsed("gold", String.valueOf(needed)), Placeholder.unparsed("seconds", String.valueOf(settings.headStart())));
             title(p, h ? "<red><bold>HUNTER" : "<green><bold>RUNNER", h ? "<gray>Catch every Runner" : "<gray>Find " + needed + " gold blocks", 60);
         }
+    }
+
+    /** The block on top of every marker block in the arena's box, read from chunk snapshots (quick even for a big maze). */
+    private List<Block> markerPlaces() {
+        List<Block> out = new ArrayList<>();
+        org.bukkit.World w = world();
+        if (w == null || !arena.hasBounds()) {
+            return out;
+        }
+        Material marker = settings.marker();
+        int minY = Math.max(arena.minY(), w.getMinHeight()), maxY = Math.min(arena.maxY() - 1, w.getMaxHeight() - 2);
+        for (int cx = arena.minX() >> 4; cx <= arena.maxX() >> 4; cx++) {
+            for (int cz = arena.minZ() >> 4; cz <= arena.maxZ() >> 4; cz++) {
+                org.bukkit.ChunkSnapshot chunk = w.getChunkAt(cx, cz).getChunkSnapshot(false, false, false);
+                for (int x = Math.max(arena.minX(), cx << 4); x <= Math.min(arena.maxX(), (cx << 4) + 15); x++) {
+                    for (int z = Math.max(arena.minZ(), cz << 4); z <= Math.min(arena.maxZ(), (cz << 4) + 15); z++) {
+                        for (int y = minY; y <= maxY; y++) {
+                            if (chunk.getBlockType(x & 15, y, z & 15) == marker) {
+                                out.add(w.getBlockAt(x, y + 1, z));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     @Override

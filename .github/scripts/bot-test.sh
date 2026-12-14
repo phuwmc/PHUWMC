@@ -1112,7 +1112,8 @@ print("hunters:", hv)
 check("Maze is now open" in (hv.get("enable") or "") and hv.get("go") is True and (hv.get("roles") or {}).get("h"), "hunters: one Hunter and one Runner: " + str(hv.get("roles")))
 check((hv.get("held") or "").count("entity data") == 2 and (hv.get("kit") or "").count("Found 1") == 2,
       "hunters: the Hunter has a sword and iron armour and is held, unable to see, for the head start")
-check(len(hv.get("placed") or []) == 2, "hunters: two of the four gold places get a gold block: " + str(hv.get("placed")))
+check(len(hv.get("placed") or []) == 2 and len(hv.get("covered") or []) == 2,
+      "hunters: of the four yellow concrete blocks, two get gold on top and two get stone: " + str(hv.get("placed")) + " / " + str(hv.get("covered")))
 check("20.0f" in (hv.get("runnerHit") or ""), "hunters: a Runner can't hurt the Hunter: " + str(hv.get("runnerHit")))
 check(hv.get("found") is True and "passed" in (hv.get("goneBlock") or ""), "hunters: a Runner finds a gold block, and it is taken away")
 check(hv.get("glow") is True and "glowing" in (hv.get("glowEffect") or ""), "hunters: every so often the Runners glow: " + str(hv.get("glowEffect"))[-200:])

@@ -6,8 +6,10 @@
 # Hunters vs Runners: 2 to 16 players start in the middle of a maze. One is the Hunter (one
 # more for every 6 players): fast, in iron armour, with a diamond sword. Everyone else is a
 # Runner. The Runners get a 10-second head start (the Hunter is held and can't see) to find
-# 3 gold blocks hidden in the maze: each match picks 3 of the 9 gold points you set. Walk up
-# to a gold block (or click it) to find it. Every 30 seconds the Runners glow for a moment so
+# 3 gold blocks hidden in the maze. Where gold can be is marked by yellow concrete in the
+# maze: each match puts a gold block on top of 3 of them, picked at random, and stone on top
+# of all the others, so the yellow concrete doesn't give anything away. Walk up to a gold
+# block (or click it) to find it. Every 30 seconds the Runners glow for a moment so
 # the Hunter can see where they are. Name tags are hidden. The Runners win when all the gold
 # is found; the Hunter wins by catching every Runner, or when the time runs out.
 #
@@ -15,10 +17,11 @@
 #   /minigames createarena hunters <name>
 #   /minigames setarena <name> 1 and 2     two opposite corners of a box around the maze
 #   /minigames setpoint <name> spawn <n>   where everyone starts, in the middle (one or more)
-#   /minigames setpoint <name> gold <n>    stand where a gold block could be, 1 to 9: the
-#                                           block at your feet becomes gold when it is picked
-#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
-#   (Save the arena with no gold blocks at the gold points: the game places them.)
+#   Build a yellow concrete block (9 of them, say) where gold could be, with air on top of
+#   each, and save the arena like that: /minigames save <name>.
+#   /minigames validate <name>, /minigames enable <name>
+#   (No yellow concrete in the arena? Then the gold points are used: /minigames setpoint
+#   <name> gold <n>, standing where a gold block could be.)
 
 # Seconds everyone is held in place before the start (each player sees their role then).
 start-countdown-seconds: 5
@@ -32,8 +35,14 @@ max-players: 16
 # Seconds the Hunter is held (and blinded) while the Runners run.
 head-start-seconds: 10
 
-# Gold blocks the Runners must find. Each match picks this many of the arena's gold points.
+# Gold blocks the Runners must find. Each match picks this many of the places.
 gold-blocks: 3
+
+gold-places:
+  # The block that marks a place gold can be: gold goes on top of it.
+  marker: YELLOW_CONCRETE
+  # What goes on top of the marker blocks that get no gold this match.
+  others-get: STONE
 
 # The Runners glow every so many seconds, for so many seconds.
 reveal:
