@@ -78,17 +78,18 @@ monument-protection-radius: 1
 crafting-tables: true
 
 # The kit: given when the match starts and again after every death (what you carried is gone).
-# Each line is a Minecraft item and how many. Team-coloured leather armour is always added.
-# Tools, weapons and armour don't wear out. Blocks you dig up can be placed again; for a map
-# that needs bridging between islands, add blocks and a pickaxe here, for example
+# Each line is a Minecraft item and how many. Team-coloured leather armour is always added, so
+# players can tell the teams apart. The kit's tools, weapons and armour don't wear out (what
+# players craft themselves does). Players start with an axe and food: they cut wood from the
+# map, craft what they need and bridge across. For a ready-to-fight kit instead, for example
+#   - "IRON_SWORD"
+#   - "BOW"
+#   - "ARROW 64"
 #   - "OAK_PLANKS 64"
-#   - "IRON_PICKAXE"
 kit:
   items:
-    - "IRON_SWORD"
-    - "BOW"
-    - "ARROW 64"
-    - "COOKED_BEEF 32"
+    - "WOODEN_AXE"
+    - "COOKED_BEEF 64"
 
 # Bonuses, paid with the match's other rewards when it ends (once per match, and only in a
 # match that counts: see min-seconds in minigames.yml).

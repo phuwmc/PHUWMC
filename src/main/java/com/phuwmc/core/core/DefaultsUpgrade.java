@@ -79,7 +79,9 @@ public final class DefaultsUpgrade {
             // Everyone arrives at spawn every time they join (admins keep their place).
             new Upgrade("always-spawn", List.of("spawn.yml")),
             // The join notice has a clickable [Join Here].
-            new Upgrade("join-here", List.of("messages.yml")));
+            new Upgrade("join-here", List.of("messages.yml")),
+            // Capture the Wool's kit is a wooden axe and 64 steak (players craft the rest from the map).
+            new Upgrade("ctw-axe-kit", List.of("ctw.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

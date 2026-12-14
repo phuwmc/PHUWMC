@@ -186,7 +186,7 @@ async function placeOn(bot, x, y, z) {
     fs.writeFileSync(SERVER + "/plugins/PHUWMC/minigames/arenas/Isles.yml", yml);
     // Shorter times than shipped; no respawn protection, so the test can kill a player who has just respawned.
     fs.writeFileSync(SERVER + "/plugins/PHUWMC/ctw.yml", "start-countdown-seconds: 2\nwool:\n  drop-on-death: true\n  return-seconds: 4\n  pickup-radius: 1.5\n"
-      + "respawn-protection-seconds: 0\n");
+      + "respawn-protection-seconds: 0\nkit:\n  items:\n    - IRON_SWORD\n    - BOW\n    - \"ARROW 64\"\n    - \"COOKED_BEEF 32\"\n");
     s.reload = plain(await rcon("minigames reload"));
     s.enable = plain(await rcon("minigames enable Isles"));
     s.list = plain(await rcon("minigames"));

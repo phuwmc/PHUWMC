@@ -1,0 +1,116 @@
+# ==============================================================
+#  PHUWMC Core - Capture the Wool
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Capture the Wool: Red against Blue, 2 to 20 players, on floating islands. Each team's wool
+# sits at its base. Punch (or right-click) the OTHER team's wool to take it, carry it home,
+# and place it in a free slot of your own team's monument: that is a capture. The wool then goes back to the
+# other team's base and can be taken again. The first team with 3 captures wins.
+#   - You can only score the other team's wool, and only the real one (it is marked): wool
+#     mined from the map or picked up elsewhere can't be placed in a monument.
+#   - Die while carrying it and it drops where you died. The other team picks it up by
+#     walking onto it; its own team sends it home by walking onto it; left alone it goes home
+#     by itself. Fall into the void (or leave) with it and it goes straight home.
+#   - Everyone can build and dig anywhere inside the arena's box. The arena is put back after
+#     every match, like every other game's.
+#   - You respawn at your team's spawn with a fresh kit; nobody is ever out.
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena ctw <name>
+#   /minigames setarena <name> 1 and 2      two opposite corners of a box around the whole map,
+#                                            islands and the gaps between them. Leaving the box
+#                                            (or falling below it) is a death.
+#   /minigames setpoint <name> red 1        where Red appears (add red 2, 3... to spread them out)
+#   /minigames setpoint <name> blue 1       where Blue appears
+#   /minigames setpoint <name> redwool 1    stand IN the spot where Red's wool block should sit
+#   /minigames setpoint <name> bluewool 1   (on Red's island for redwool, Blue's for bluewool)
+#   /minigames setpoint <name> redmonument 1, 2, 3     stand IN each of the three spots where Red
+#   /minigames setpoint <name> bluemonument 1, 2, 3    (then Blue) places captured wool. Each spot
+#                                            must be empty air with a block beside or under it
+#                                            to place against. Build the monument around them.
+#   /minigames validate <name>, /minigames enable <name>
+# PHUWMC puts the two wool blocks in and empties the monument slots when a match starts.
+# Rewards for playing, kills and winning, the minimum players, the menu entry and the podium
+# are in minigames.yml (games: ctw). Who is on which team: minigames.yml, team-balance.
+
+# Seconds at the spawns before the match starts.
+start-countdown-seconds: 5
+
+# The longest a match lasts. Then the team with more captures wins (a draw if equal).
+max-seconds: 1200
+
+# Wool a team must capture to win. A monument needs at least this many slots; with fewer, the
+# number of slots is what wins.
+captures-to-win: 3
+
+wool:
+  # true: a carrier who dies leaves the wool where they died. false: it goes straight back
+  # to its base.
+  drop-on-death: true
+  # A dropped wool that nobody touches goes back to its base after this many seconds.
+  # 0 = it lies there until someone touches it.
+  return-seconds: 30
+  # How close (blocks) a player has to be to a dropped wool to pick it up or send it home.
+  pickup-radius: 1.5
+
+# Seconds after a respawn in which a player can't be hurt. Attacking someone ends it. 0 = none.
+respawn-protection-seconds: 3
+
+# Nobody can build or dig this many blocks around a spawn point, so players can't be walled
+# in where they appear. 0 = no protection. (Monument slots and the wool are never affected.)
+spawn-protection-radius: 2
+
+# The kit: given when the match starts and again after every death (what you carried is gone).
+# Each line is a Minecraft item and how many. Team-coloured leather armour is always added.
+# Tools, weapons and armour don't wear out. Blocks you dig up can be placed again; for a map
+# that needs bridging between islands, add blocks and a pickaxe here, for example
+#   - "OAK_PLANKS 64"
+#   - "IRON_PICKAXE"
+kit:
+  items:
+    - "IRON_SWORD"
+    - "BOW"
+    - "ARROW 64"
+    - "COOKED_BEEF 32"
+
+# Bonuses, paid with the match's other rewards when it ends (once per match, and only in a
+# match that counts: see min-seconds in minigames.yml).
+rewards:
+  # For each wool a player captures themselves: this much more of the XP and coins the match
+  # pays THEM (1.0 = as much again, so two captures = three times their normal rewards).
+  # Only the player who placed the wool gets it, not their team.
+  capture:
+    xp-multiplier: 1.0
+    coin-multiplier: 1.0
+  # One player captures every wool their team needed. Only in a match that started with at
+  # least min-players (5 = "more than 4"). Once per player per match, announced to everyone.
+  perfect-run:
+    coins: 500
+    min-players: 5
+  # The first kill with an arrow from a bow in the match, whichever team. Once per match,
+  # announced to everyone. Sword kills, falls and other deaths never count. 0 = off.
+  first-bow-kill:
+    coins: 100
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_team% %mg_red% %mg_blue% (captures) %mg_target% (captures to win)
+# %mg_red_wool% %mg_blue_wool% (Safe, Taken by <player>, Dropped 23s) %mg_carrying% (what you
+# carry: Nothing, Red wool, Blue wool) %mg_time_left% %mg_kills% %mg_arena% %mg_state%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#ED1C43><bold>Capture the Wool"
+    - "<gray>Time <white>%mg_time_left%"
+    - ""
+    - "<#FF5555>Red <white>%mg_red%</white><dark_gray>/</dark_gray><white>%mg_target%"
+    - "<gray> Wool <white>%mg_red_wool%"
+    - "<#5599FF>Blue <white>%mg_blue%</white><dark_gray>/</dark_gray><white>%mg_target%"
+    - "<gray> Wool <white>%mg_blue_wool%"
+    - ""
+    - "<gray>Team <white>%mg_team%"
+    - "<gray>Carrying <white>%mg_carrying%"
+    - "<gray>Kills <white>%mg_kills%"
+    - ""
+    - "<muted>/leave to quit"

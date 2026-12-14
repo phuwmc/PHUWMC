@@ -9,6 +9,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Capture the Wool: crafting tables work in a match (`crafting-tables` in ctw.yml), so wood dug from the map can be made into tools
 - Capture the Wool: the floor under each wool (`wool.pad-protection-radius`, a 5x5 pad by default) and the blocks of a monument (`monument-protection-radius`) can't be broken
 
+### Changed
+- Capture the Wool: the kit is now a wooden axe and 64 steak, plus the team's leather armour (`kit.items` in ctw.yml); a ctw.yml still on the old kit is moved to it once
+
 ## 1.4.0 (14 Dec 2026)
 
 ### Added
