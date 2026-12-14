@@ -50,6 +50,7 @@ public final class MurderMatch extends SimpleMatch {
     private UUID murdererKiller;
     private boolean innocentsWon;
     private int nextGold;
+    private boolean swordGiven;
 
     MurderMatch(MinigamesModule minigames, MurderGame game, Arena arena) {
         super(minigames, game, arena);
@@ -170,7 +171,9 @@ public final class MurderMatch extends SimpleMatch {
 
     @Override
     protected void running() {
-        if (played() == settings.swordDelay() && settings.swordDelay() > 0) {
+        // ">=" and a flag: a busy server can skip a second, and the sword must still come.
+        if (!swordGiven && played() >= settings.swordDelay() && settings.swordDelay() > 0) {
+            swordGiven = true;
             Player m = murderer == null ? null : Bukkit.getPlayer(murderer);
             if (m != null && isAlive(murderer)) {
                 giveSword(m);

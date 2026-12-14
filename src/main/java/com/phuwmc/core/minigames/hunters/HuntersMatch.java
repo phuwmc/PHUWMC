@@ -42,6 +42,9 @@ public final class HuntersMatch extends SimpleMatch {
     private int collected;
     private int needed;
     private boolean runnersWon;
+    private boolean released;
+    /** How many times the Runners have glowed so far. */
+    private int reveals;
 
     HuntersMatch(MinigamesModule minigames, HuntersGame game, Arena arena) {
         super(minigames, game, arena);
@@ -190,7 +193,9 @@ public final class HuntersMatch extends SimpleMatch {
     @Override
     protected void running() {
         int t = played();
-        if (t == settings.headStart() && settings.headStart() > 0) {
+        // ">=" and a flag: a busy server can skip a second, and the Hunter must still be let go.
+        if (!released && t >= settings.headStart() && settings.headStart() > 0) {
+            released = true;
             for (Player p : alivePlayers()) {
                 if (hunter(p.getUniqueId())) {
                     release(p);
@@ -202,7 +207,9 @@ public final class HuntersMatch extends SimpleMatch {
             }
         }
         // Every so often the Runners glow for a moment, so the Hunter knows where they are.
-        if (t > settings.headStart() && (t - settings.headStart()) % settings.revealEvery() == 0) {
+        int due = t > settings.headStart() ? (t - settings.headStart()) / settings.revealEvery() : 0;
+        if (due > reveals) {
+            reveals = due;
             for (Player p : alivePlayers()) {
                 if (!hunter(p.getUniqueId())) {
                     p.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, settings.revealFor() * 20, 0, true, false, false));

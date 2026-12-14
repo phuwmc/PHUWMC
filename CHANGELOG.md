@@ -11,6 +11,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Only ops have it (`phuwmc.resetdata`; not part of `phuwmc.admin`)
 
 ### Fixed
+- Murder Mystery: on a busy server the Murderer could miss out on the sword (it was given only if the server checked at exactly the right second); Hunters vs Runners had the same problem with letting the Hunter go and with the Runners' glow
 - The seven new games: players can no longer drop items or open chests during a match (the Detective could throw the bow away for good, Block Party's block and the Hiders' blocks could be dropped)
 
 ## 2.2.0 (15 Dec 2026)
