@@ -625,7 +625,66 @@ public final class CtwMatch extends Match {
             p.sendActionBar(Text.parse("<red>A monument can't be broken."));
             return false;
         }
+        if (onWoolPad(block)) {
+            p.sendActionBar(Text.parse("<red>The floor under a wool can't be broken."));
+            return false;
+        }
+        if (byMonument(block)) {
+            p.sendActionBar(Text.parse("<red>A monument can't be broken."));
+            return false;
+        }
         return true;
+    }
+
+    /**
+     * The floor a team's wool stands on: the blocks below the wool's own height, this many blocks
+     * around it (wool.pad-protection-radius), two deep. Building beside and over the wool stays free.
+     */
+    private boolean onWoolPad(Block block) {
+        int r = settings.woolPadRadius();
+        if (r <= 0) {
+            return false;
+        }
+        for (Team t : Team.values()) {
+            Block home = home(t);
+            if (home.getWorld().equals(block.getWorld()) && Math.abs(block.getX() - home.getX()) <= r
+                    && Math.abs(block.getZ() - home.getZ()) <= r && block.getY() < home.getY() && block.getY() >= home.getY() - 2) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A block of the monument itself: within monument-protection-radius of one of its slots. Without
+     * it the other team could dig the monument away, leaving nothing to place a captured wool against.
+     */
+    private boolean byMonument(Block block) {
+        int r = settings.monumentRadius();
+        if (r <= 0) {
+            return false;
+        }
+        for (Team t : Team.values()) {
+            for (Block s : slots(t)) {
+                if (s.getWorld().equals(block.getWorld()) && Math.abs(block.getX() - s.getX()) <= r
+                        && Math.abs(block.getY() - s.getY()) <= r && Math.abs(block.getZ() - s.getZ()) <= r) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Crafting tables can be used (ctw.yml crafting-tables), so wood from the map becomes tools. */
+    @Override
+    public boolean allowsCrafting() {
+        return settings.crafting();
+    }
+
+    /** The carried wool stays where it is in the inventory: it can't be moved into a crafting grid or anywhere else. */
+    @Override
+    public boolean locked(ItemStack item) {
+        return woolIn(item) != null;
     }
 
     /** The wool can only be placed in a free slot of your own monument, and nothing else can go in a slot or on a wool's base. */

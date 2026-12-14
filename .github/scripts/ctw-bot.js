@@ -174,6 +174,8 @@ async function placeOn(bot, x, y, z) {
     await rcon(W + "fill 596 65 -5 624 70 5 minecraft:air");
     // A dirt block in the middle, part of the map: a player digs it up, and it is back after the match.
     await rcon(W + "setblock 610 65 -3 minecraft:dirt");
+    // A dirt block in the floor beside Blue's wool (the wool's pad): it can't be dug.
+    await rcon(W + "setblock 617 64 1 minecraft:dirt");
     const P = (x, y, z) => `    world: pofarena\n    x: ${x}\n    y: ${y}\n    z: ${z}\n    yaw: 0.0\n    pitch: 0.0\n`;
     const pt = (n, x, y, z) => `    '${n}':\n` + P(x, y, z).replace(/    /g, "      ");
     const yml = "game: ctw\nenabled: false\ncorner1:\n" + P(590.0, 60.0, -10.0).replace(/    /g, "  ") + "corner2:\n" + P(630.0, 80.0, 10.0).replace(/    /g, "  ")
@@ -299,6 +301,11 @@ async function placeOn(bot, x, y, z) {
         await sleep(700);
         await dig(kai, 610, 65, -3);
         s.dug = await rcon(IF + "610 65 -3 minecraft:air");
+        // The floor under a wool (5x5 by default) can't be dug: the dirt beside Blue's wool stays.
+        await rcon(W + "tp Kai 616.5 65 1.5");
+        await sleep(700);
+        await dig(kai, 617, 64, 1);
+        s.padHolds = await rcon(IF + "617 64 1 minecraft:dirt");
       }
     }
     s.bonus = await waitChat("Kai", /Capture bonus: \+3x your match XP and coins/, 2000);

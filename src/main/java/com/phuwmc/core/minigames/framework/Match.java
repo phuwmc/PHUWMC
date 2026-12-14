@@ -443,6 +443,16 @@ public abstract class Match {
         return true;
     }
 
+    /** True = a crafting table can be opened even though other containers can't ({@link #allowsItemsOut()} false). */
+    public boolean allowsCrafting() {
+        return false;
+    }
+
+    /** True = this item can't be moved in a player's inventory during the match (a game's own marked item). */
+    public boolean locked(org.bukkit.inventory.ItemStack item) {
+        return false;
+    }
+
     /** False = players of this match can't drop items, open chests or other containers. */
     public boolean allowsItemsOut() {
         return true;

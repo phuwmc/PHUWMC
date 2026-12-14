@@ -12,8 +12,10 @@
 #   - Die while carrying it and it drops where you died. The other team picks it up by
 #     walking onto it; its own team sends it home by walking onto it; left alone it goes home
 #     by itself. Fall into the void (or leave) with it and it goes straight home.
-#   - Everyone can build and dig anywhere inside the arena's box. The arena is put back after
-#     every match, like every other game's.
+#   - Everyone can build and dig anywhere inside the arena's box, except at the spawns, the
+#     floor under each wool and the monuments. Dug blocks drop as usual, and crafting tables
+#     work, so a map with trees lets teams make tools and bridge across. The arena is put back
+#     after every match, like every other game's.
 #   - You respawn at your team's spawn with a fresh kit; nobody is ever out.
 #
 # An arena (see minigames.yml for the commands):
@@ -53,6 +55,10 @@ wool:
   return-seconds: 30
   # How close (blocks) a player has to be to a dropped wool to pick it up or send it home.
   pickup-radius: 1.5
+  # The floor a wool stands on can't be dug: the blocks below the wool, this many blocks around
+  # it (2 = a 5x5 pad), two deep. Building next to and over the wool is still allowed.
+  # 0 = only the wool block itself is protected.
+  pad-protection-radius: 2
 
 # Seconds after a respawn in which a player can't be hurt. Attacking someone ends it. 0 = none.
 respawn-protection-seconds: 3
@@ -60,6 +66,16 @@ respawn-protection-seconds: 3
 # Nobody can build or dig this many blocks around a spawn point, so players can't be walled
 # in where they appear. 0 = no protection. (Monument slots and the wool are never affected.)
 spawn-protection-radius: 2
+
+# The blocks of a monument can't be broken: every block this close to one of its slots. Without
+# this the other team could dig the monument away, leaving nothing to place a captured wool
+# against. 0 = only the captured wool in the slots is protected.
+monument-protection-radius: 1
+
+# Crafting tables work during a match, so wood dug from the map can be made into planks, sticks
+# and tools (chests, furnaces and other containers stay closed). The carried wool can't be
+# crafted with or moved in the inventory. false = no crafting tables.
+crafting-tables: true
 
 # The kit: given when the match starts and again after every death (what you carried is gone).
 # Each line is a Minecraft item and how many. Team-coloured leather armour is always added.

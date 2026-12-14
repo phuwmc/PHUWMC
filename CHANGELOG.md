@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 1.5.0 (14 Dec 2026)
+
+### Added
+- Capture the Wool: crafting tables work in a match (`crafting-tables` in ctw.yml), so wood dug from the map can be made into tools
+- Capture the Wool: the floor under each wool (`wool.pad-protection-radius`, a 5x5 pad by default) and the blocks of a monument (`monument-protection-radius`) can't be broken
+
 ## 1.4.0 (14 Dec 2026)
 
 ### Added

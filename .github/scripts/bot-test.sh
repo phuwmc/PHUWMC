@@ -950,6 +950,7 @@ if cs.get("mvPresent"):
           "multiverse: its game mode and flight enforcement are off, so /fly and game modes are PHUWMC's: " + str(cs.get("mvEnforce")))
 else:
     print("Multiverse-Core is not on the bot server: its checks were skipped")
+check("passed" in (cs.get("padHolds") or ""), "ctw: the floor under a wool can't be dug: " + str(cs.get("padHolds"))[:80])
 check("Found" not in (cs.get("itemsAfter") or "Found"), "ctw: nothing from the kit or the wool comes home with the player: " + str(cs.get("itemsAfter"))[:120])
 try:
     import sqlite3

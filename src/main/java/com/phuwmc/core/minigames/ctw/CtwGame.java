@@ -80,7 +80,8 @@ public final class CtwGame implements GameType {
     public record Settings(int startCountdown, int maxSeconds, int capturesToWin, boolean dropOnDeath, int returnSeconds,
                            double pickupRadius, int spawnProtection, int spawnRadius, List<KitItem> kit, double captureXp,
                            double captureCoins, long perfectCoins, int perfectMinPlayers, long firstBowCoins,
-                           List<String> boardTitle, List<String> boardLines) {
+                           List<String> boardTitle, List<String> boardLines, int woolPadRadius, int monumentRadius,
+                           boolean crafting) {
 
         static Settings from(Cfg c) {
             List<KitItem> kit = new ArrayList<>();
@@ -99,7 +100,9 @@ public final class CtwGame implements GameType {
                     c.decimal("rewards.capture.xp-multiplier", 0.0, 10.0), c.decimal("rewards.capture.coin-multiplier", 0.0, 10.0),
                     c.integer("rewards.perfect-run.coins", 0, 1_000_000), c.integer("rewards.perfect-run.min-players", 2, 20),
                     c.integer("rewards.first-bow-kill.coins", 0, 1_000_000),
-                    List.of(c.string("scoreboard.title")), List.copyOf(c.lines("scoreboard.lines")));
+                    List.of(c.string("scoreboard.title")), List.copyOf(c.lines("scoreboard.lines")),
+                    c.integer("wool.pad-protection-radius", 0, 16), c.integer("monument-protection-radius", 0, 16),
+                    c.bool("crafting-tables"));
         }
     }
 

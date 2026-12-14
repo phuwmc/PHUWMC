@@ -316,7 +316,40 @@ final class MatchListener implements Listener {
         }
         switch (event.getInventory().getType()) {
             case PLAYER, CREATIVE, CRAFTING -> { }
+            case WORKBENCH -> {
+                if (!match.allowsCrafting()) {
+                    event.setCancelled(true);
+                }
+            }
             default -> event.setCancelled(true);
+        }
+    }
+
+    /** A game's own marked item (Capture the Wool's carried wool) stays put: no moving it, no crafting with it. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onLockedClick(org.bukkit.event.inventory.InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player p)) {
+            return;
+        }
+        Match match = rt.matchOf(p.getUniqueId());
+        if (match == null) {
+            return;
+        }
+        boolean locked = match.locked(event.getCurrentItem()) || match.locked(event.getCursor())
+                || event.getHotbarButton() >= 0 && match.locked(p.getInventory().getItem(event.getHotbarButton()))
+                || event.getClick() == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND && match.locked(p.getInventory().getItemInOffHand());
+        if (locked) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onLockedDrag(org.bukkit.event.inventory.InventoryDragEvent event) {
+        if (event.getWhoClicked() instanceof Player p) {
+            Match match = rt.matchOf(p.getUniqueId());
+            if (match != null && match.locked(event.getOldCursor())) {
+                event.setCancelled(true);
+            }
         }
     }
 
