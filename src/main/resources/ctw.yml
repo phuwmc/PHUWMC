@@ -89,7 +89,13 @@ crafting-tables: true
 kit:
   items:
     - "WOODEN_AXE"
+    - "FLINT_AND_STEEL"
     - "COOKED_BEEF 64"
+
+# Fire: players can light fires (the kit's flint and steel), and fire spreads and burns what it
+# reaches: wooden bridges, logs, planks. The spawns, the wool pads, the wool and the monuments
+# never burn. The arena is put back after the match. false = nothing can be lit or burnt.
+fire: true
 
 # Bonuses, paid with the match's other rewards when it ends (once per match, and only in a
 # match that counts: see min-seconds in minigames.yml).

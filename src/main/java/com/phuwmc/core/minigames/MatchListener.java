@@ -367,7 +367,8 @@ final class MatchListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onSpread(org.bukkit.event.block.BlockSpreadEvent event) {
         Match match = matchAt(event.getBlock().getLocation());
-        if (match != null && (!match.wild() && event.getSource().getType() == org.bukkit.Material.FIRE
+        boolean isFire = event.getSource().getType() == org.bukkit.Material.FIRE;
+        if (match != null && (isFire && (!match.fire() || !match.mayBurn(event.getBlock()))
                 || !match.mayFlow(event.getSource(), event.getBlock()))) {
             event.setCancelled(true);
         }
@@ -376,7 +377,7 @@ final class MatchListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBurn(org.bukkit.event.block.BlockBurnEvent event) {
         Match match = matchAt(event.getBlock().getLocation());
-        if (match != null && !match.wild()) {
+        if (match != null && (!match.fire() || !match.mayBurn(event.getBlock()))) {
             event.setCancelled(true);
         }
     }
@@ -384,7 +385,7 @@ final class MatchListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onIgnite(org.bukkit.event.block.BlockIgniteEvent event) {
         Match match = matchAt(event.getBlock().getLocation());
-        if (match != null && !match.wild()) {
+        if (match != null && (!match.fire() || !match.mayBurn(event.getBlock()))) {
             event.setCancelled(true);
         }
     }

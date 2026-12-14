@@ -81,7 +81,9 @@ public final class DefaultsUpgrade {
             // The join notice has a clickable [Join Here].
             new Upgrade("join-here", List.of("messages.yml")),
             // Capture the Wool's kit is a wooden axe and 64 steak (players craft the rest from the map).
-            new Upgrade("ctw-axe-kit", List.of("ctw.yml")));
+            new Upgrade("ctw-axe-kit", List.of("ctw.yml")),
+            // ...and a flint and steel.
+            new Upgrade("ctw-flint", List.of("ctw.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

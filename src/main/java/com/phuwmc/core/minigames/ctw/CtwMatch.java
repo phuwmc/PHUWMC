@@ -675,6 +675,30 @@ public final class CtwMatch extends Match {
         return false;
     }
 
+    @Override
+    public boolean fire() {
+        return settings.fire();
+    }
+
+    /** The spawns, the wool and its pad, and the monuments never burn, and no fire is lit in them. */
+    @Override
+    public boolean mayBurn(Block block) {
+        if (homeOf(block) != null || slotOf(block) != null || onWoolPad(block) || byMonument(block)) {
+            return false;
+        }
+        int r = settings.spawnRadius();
+        for (Team t : Team.values()) {
+            // A block of fire beside a wool or over its pad would burn the players standing there, not the map: allowed.
+            for (Pos s : arena.points(key(t)).values()) {
+                if (r > 0 && Math.abs(block.getX() - s.blockX()) <= r && Math.abs(block.getZ() - s.blockZ()) <= r
+                        && block.getY() >= s.blockY() - 1 && block.getY() <= s.blockY() + 3) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /** Crafting tables can be used (ctw.yml crafting-tables), so wood from the map becomes tools. */
     @Override
     public boolean allowsCrafting() {

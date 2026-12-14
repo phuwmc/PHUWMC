@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 1.6.0 (14 Dec 2026)
+
+### Added
+- Capture the Wool: players also start with a flint and steel (`kit.items` in ctw.yml)
+- Capture the Wool: fire can be lit, spreads and burns wood in a match (`fire` in ctw.yml); the spawns, the wool and its pad, and the monuments never burn
+
 ## 1.5.0 (14 Dec 2026)
 
 ### Added

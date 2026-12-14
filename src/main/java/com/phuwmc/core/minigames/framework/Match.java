@@ -443,6 +443,16 @@ public abstract class Match {
         return true;
     }
 
+    /** Whether fire can be lit, spreads and burns blocks in the arena during the match. A game that isn't {@link #wild()} can still allow it. */
+    public boolean fire() {
+        return wild();
+    }
+
+    /** Whether fire may burn this block away or be lit on/in it (only asked when {@link #fire()} is true). */
+    public boolean mayBurn(org.bukkit.block.Block block) {
+        return true;
+    }
+
     /** True = a crafting table can be opened even though other containers can't ({@link #allowsItemsOut()} false). */
     public boolean allowsCrafting() {
         return false;
