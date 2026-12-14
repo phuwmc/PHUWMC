@@ -602,6 +602,16 @@ public abstract class Match {
         return false;
     }
 
+    /** True for a game where nobody should see who is who: the rank tags above players' heads are hidden. */
+    public boolean hidesNames() {
+        return false;
+    }
+
+    /** A living player is about to pick this item up. False = they can't. */
+    public boolean pickingUp(Player p, org.bukkit.entity.Item item) {
+        return true;
+    }
+
     /** A game's score for a player in this match (Build Battle: the rating), NaN when the game has none. */
     public double score(UUID id) {
         return Double.NaN;

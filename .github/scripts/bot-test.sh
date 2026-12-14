@@ -274,6 +274,20 @@ except Exception as e:
 PY
 echo "::endgroup::"
 
+echo "::group::The games added with Party Games, each on its own (games-bot.js)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 960 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
+python3 - <<'PY' || true
+import json
+try:
+    d = json.load(open("games-bot.json"))
+    print(json.dumps({"errors": d.get("errors"), "steps": d.get("steps")}, indent=1, ensure_ascii=False)[:40000])
+    for n, c in d.get("chat", {}).items():
+        print(n, "heard:", " / ".join(x.strip() for x in c if x.strip())[:4000])
+except Exception as e:
+    print("no games-bot.json to show:", type(e).__name__)
+PY
+echo "::endgroup::"
+
 echo "::group::Chat challenge (a player answers a question in chat)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" "$SERVER" || echo "challenge bot exited with $?"
 cat challenge-bot.json 2>/dev/null
@@ -993,21 +1007,23 @@ check(pg.get("next1") is True, "party: 'Next game: Pillars of Fortune!' is annou
 bw2 = pg.get("betWindow2") or {}
 check("BET" in (bw2.get("Pia") or "") and "BET" in (bw2.get("Pax") or "") and pg.get("bet2") is True,
       "party: in the pause between games the BET menu opens again, in the arena, also for the player who was out: " + str(bw2)[:200] + " mode " + str(pg.get("paxMode"))[-12:] + " " + str(pg.get("betMenu2Error")))
-check(pg.get("starOffer") is True and pg.get("star") is True, "party: coins buy a star (10 coins), and the next one costs more (15)")
-check("Pax" in (pg.get("scores1") or "") and "1 star, 17 coins" in (pg.get("scores1") or ""), "party: /game scores shows stars and coins: " + (pg.get("scores1") or "")[:300])
+check(pg.get("star") is True and pg.get("starPax") == 0, "party: winning a game outright gives the winner a star, and nobody else")
+check("27 coins, 0 stars" in (pg.get("scores1") or "") and ", 1 star" in (pg.get("scores1") or ""), "party: /game scores shows coins and stars: " + (pg.get("scores1") or "")[:300])
 check("ount: " not in (pg.get("noPodium1") or ""), "party: no podium between games: " + str(pg.get("noPodium1")))
 w2 = pg.get("where2")
 check(pg.get("game2") is True and (_in(w2, 80, 120) or _in(w2, -20, 20)) and pg.get("neverHome") == 0,
       "party: players go straight from one arena into the next game's, without the hub: " + str(w2))
 check(pg.get("points2") is True and pg.get("left") is True, "party: a player who disconnects is out of that game; the others are told their score is kept")
-check(pg.get("back") is True and "1 star" in (pg.get("scores2") or ""), "party: coming back puts them in the session again with their stars and coins: " + (pg.get("scores2") or "")[:300])
+check(pg.get("back") is True and "Pax - 27 coins" in (pg.get("scores2") or "") and "(left)" not in (pg.get("scores2") or ""), "party: coming back puts them in the session again with their coins: " + (pg.get("scores2") or "")[:300])
 check(pg.get("game3") is True and pg.get("game3Pax") is True, "party: the session waited for them and game 3/5 (Turf Wars) has both players")
 check(pg.get("combat") is True and pg.get("points3") is True and pg.get("points3Pax") is True,
       "party: in a team game the winning team gets first place and the other second: " + str(pg.get("line3")))
 check(pg.get("game4") is True and pg.get("points4") is True and pg.get("points4Pax") is True, "party: game 4/5 (Capture the Wool) ends level, and both share first place")
 check(pg.get("game5") is True and pg.get("points5") is True and pg.get("lastGame") is True, "party: game 5/5 (Build Battle) is played to its end")
-check(pg.get("results") is True and pg.get("resultsYou") is True and pg.get("bonusStar") is True,
-      "party: one final leaderboard, with the bonus stars: " + str(pg.get("resultLines"))[:500])
+_stars = " ".join(pg.get("stars") or [])
+check(pg.get("results") is True and pg.get("resultsYou") is True, "party: one final leaderboard, by coins: " + str(pg.get("resultLines"))[:500])
+check("Sumo" in _stars and "Pillars of Fortune" in _stars and "Turf Wars" not in _stars and "Capture the Wool" not in _stars,
+      "party: stars for the games won outright, none for the team games or the one that ended level: " + _stars[:400] + " / kept: " + str(pg.get("lifetimeStars"))[:200])
 check(pg.get("paid") is True and pg.get("paidPax") is True and pg.get("paidCount") == 1 and pg.get("perGameRewards") == 0,
       "party: the session's coins are paid once, at the end, and no game paid on its own (paid " + str(pg.get("paidCount")) + ", per game " + str(pg.get("perGameRewards")) + ")")
 we = pg.get("whereEnd") or {}
@@ -1024,6 +1040,41 @@ check(pg.get("disabledLine") == "disabled: [ctw]", "party: /game disable <game> 
 check(pg.get("stopped") is True and "no session" in (pg.get("statusStopped") or ""), "party: /game stop ends the session and sends everyone back: " + str(pg.get("whereStopped")) + " " + str(pg.get("stop"))[:120])
 af = pg.get("arenasFinal") or ""
 check("resetting" not in af and "running" not in af and af.count("ready") >= 5, "party: after a stopped session the arenas are ready again: " + af[:400])
+try:
+    gf = json.load(open("games-bot.json"))
+except Exception as e:
+    gf = {"errors": [str(e)], "steps": {}}
+gs = gf.get("steps", {})
+check(not gf.get("errors"), "new games: the bots played them without errors " + str(gf.get("errors"))[:400])
+tg = gs.get("tag", {})
+print("tag:", tg)
+check("Chase is now open" in (tg.get("enable") or "") and tg.get("starting") is True and tg.get("go") is True and tg.get("itLine") is True,
+      "tag: an arena with spawns opens, three players start, and one of them is IT: " + str(tg.get("first")) + " " + str(tg.get("enable"))[:120])
+check("1b" in (tg.get("glow") or "") and "1b" not in (tg.get("glowOther") or "1b"), "tag: the player who is IT glows, the others don't: " + str(tg.get("glow"))[-30:] + " / " + str(tg.get("glowOther"))[-30:])
+check("speed" in (tg.get("speedIt") or "") and "amplifier: 1b" in (tg.get("speedIt") or "") and "speed" in (tg.get("speedOther") or "") and "amplifier: 1b" not in (tg.get("speedOther") or ""),
+      "tag: everyone has Speed I and the player who is IT Speed II: " + str(tg.get("speedIt"))[-160:] + " / " + str(tg.get("speedOther"))[-160:])
+check("Found 1" in (tg.get("bow") or ""), "tag: everyone has a bow: " + str(tg.get("bow")))
+check(tg.get("stillIt") is True and "20.0f" in (tg.get("health") or ""), "tag: a hit from someone who isn't IT changes nothing and takes no health: " + str(tg.get("health")))
+check(tg.get("tagged") is True and "0b / " in (tg.get("glowAfter") or "") and (tg.get("glowAfter") or "").rstrip().endswith("1b"), "tag: a hit from the player who is IT passes it on, and the glow with it: " + str(tg.get("glowAfter")))
+check(tg.get("out1") is True and tg.get("nextIt") is True, "tag: the player who is IT when the time runs out is out, and someone else becomes IT")
+check(tg.get("winner") is True, "tag: the last player left wins: " + str(tg.get("winnerLine")))
+tb = tg.get("board") or ""
+check("Tag" in tb and "IT " in tb and "%mg_" not in tb, "tag: the sidebar shows who is IT and their time: " + tb[-300:])
+check("Chase (tag, pofarena) ready" in (tg.get("arena") or "") and "1b" not in (tg.get("glowEnd") or ""), "tag: afterwards the arena is free and nobody glows: " + str(tg.get("glowEnd"))[:160])
+bp = gs.get("blockparty", {})
+print("block party:", bp)
+check("Disco is now open" in (bp.get("enable") or "") and bp.get("starting") is True and bp.get("round1") is True,
+      "block party: an arena with a floor opens, two players start, and round 1 names a block: " + str(bp.get("block")) + " " + str(bp.get("enable"))[:120])
+check("Found 1" in (bp.get("hotbar") or "") and "4" in (bp.get("slot") or "").split(":")[-1], "block party: the round's block is in the middle of the hotbar, in the hand: " + str(bp.get("hotbar")) + " / " + str(bp.get("slot")))
+check(len(bp.get("colours") or []) >= 2, "block party: the floor is painted in the palette's colours: " + str(bp.get("colours")))
+g = bp.get("gone") or {}
+check(g.get("wrong") == 0 and g.get("air", 0) > 0, "block party: when the time is up every block but the round's is gone: " + str(g))
+check("20.0f" in (bp.get("health") or ""), "block party: a punch takes no health: " + str(bp.get("health")))
+check(bp.get("out") is True and bp.get("winner") is True, "block party: whoever isn't on the round's block is out, and the last one left wins (" + str(bp.get("rounds")) + " rounds)")
+bb = bp.get("board") or ""
+check("Block Party" in bb and "Round" in bb and "%mg_" not in bb, "block party: the sidebar shows the round, the block and the time: " + bb[-300:])
+check("Disco (blockparty, pofarena) ready" in (bp.get("arena") or "") and (bp.get("floorBack") or "").count("passed") == 2,
+      "block party: afterwards the floor is put back as it was and the arena is free: " + str(bp.get("floorBack")))
 if cs.get("mvPresent"):
     check("Admin" in (cs.get("mvRank") or "") and "passed" in (cs.get("mvThere") or ""),
           "multiverse: /mv tp <player> <world> from the console moves a player who has a rank tag to another world: " + str(cs.get("mvThere"))[:80]

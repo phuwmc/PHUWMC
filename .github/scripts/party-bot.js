@@ -157,7 +157,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     fs.writeFileSync(dir + "ctw.yml", "start-countdown-seconds: 2\nmax-seconds: 60\nrespawn-protection-seconds: 0\n");
     fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars, turfwars, ctw, buildbattle]\n  disabled: []\n"
       + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 12\n"
-      + "leaving:\n  wait-seconds: 40\nbetting:\n  seconds-before-first-game: 16\n");
+      + "leaving:\n  wait-seconds: 40\ncoins:\n  starting: 10\nbetting:\n  enabled: true\n  seconds-before-first-game: 16\n");
     // The Party Games lobby and its results area with three pedestals, in the main world.
     const R = (x, z, pad) => `${pad}world: ${MAIN}\n${pad}x: ${x}\n${pad}y: -60.0\n${pad}z: ${z}\n${pad}yaw: 180.0\n${pad}pitch: 0.0\n`;
     const locFile = dir + "minigames/locations.yml";
@@ -261,9 +261,8 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
       }
     } catch (e) { s.betMenu2Error = String(e && e.message || e); }
     s.bet2 = await waitNew("Pia", /coins on Pax to win Pillars of Fortune/, 3000);
-    s.starOffer = await waitNew("Pax", /Your next star costs 10 coins; you have 27/, 500);
-    pax.chat("/game star");
-    s.star = await waitNew("Pax", /\+1 for 10 coins\. You have ★ 1 and 17 coins; the next star costs 15/, 4000);
+    s.star = await waitNew("Pia", /★ \+1 star for winning Sumo\. You have ★ 1 this session/, 500);
+    s.starPax = heard("Pax", /\+1 star/).length;
     s.scores1 = plain(await rcon("game scores"));
     // No podium and no trip to the hub between games.
     s.noPodium1 = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium]");
@@ -308,11 +307,11 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.points5 = await waitNew("Pia", /Build Battle: \d\w\w place, \+\d+ coins/, 90000);
     s.lastGame = await waitNew("Pia", /That was the last game/, 3000);
     s.results = await waitNew("Pia", /Party Games FINAL RESULTS/, 20000);
-    s.resultsYou = await waitNew("Pia", /You finished \d\w\w of 2 with \d+ stars?, \d+ coins/, 3000);
-    s.bonusStar = await waitNew("Pia", /Bonus star · Most games won: Pia \+1★/, 3000);
+    s.resultsYou = await waitNew("Pia", /You finished \d\w\w of 2 with \d+ coins, \d+ stars?/, 3000);
+    s.stars = heard("Pia", /\+1 star for winning/);
     s.paid = await waitNew("Pia", /Party Games: \+\d+ coins paid into your balance/, 8000);
     s.paidPax = await waitNew("Pax", /Party Games: \+\d+ coins paid into your balance/, 3000);
-    s.resultLines = result.chat.Pia.slice(marks.Pia).filter((m) => /^\s*\d\. |Bonus star|FINAL|You finished|paid into/.test(m)).slice(0, 12);
+    s.resultLines = result.chat.Pia.slice(marks.Pia).filter((m) => /^\s*\d\. |FINAL|You finished|paid into/.test(m)).slice(0, 12);
     await sleep(2500);
     s.whereEnd = await where("Pia");
     s.figures = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium,x=60,y=-60,z=64,distance=..8]");
@@ -326,6 +325,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     await sleep(8000);
     s.arenasEnd = plain(await rcon("minigames arenas"));
     s.topParty = plain(await rcon("minigames top wins party"));
+    s.lifetimeStars = plain(await rcon("minigames top captures party"));
 
     // ---- The next session: Pol has been waiting. An admin skips its first game, then stops it. ----
     mark("Pia"); mark("Pol");

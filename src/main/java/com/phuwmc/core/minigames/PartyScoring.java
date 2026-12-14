@@ -62,13 +62,13 @@ final class PartyScoring {
     }
 
     /**
-     * Better first: more stars (when the session has them), then more chips or points, then more first
-     * places, then more second, then more third. 0 = level.
+     * Better first: more coins, then more stars (games won outright), then more first places, then
+     * more second, then more third. 0 = level.
      */
     static int compare(UUID a, UUID b, Map<UUID, Integer> stars, Map<UUID, Integer> totals, Map<UUID, List<Integer>> places) {
-        int c = Integer.compare(stars.getOrDefault(b, 0), stars.getOrDefault(a, 0));
+        int c = Integer.compare(totals.getOrDefault(b, 0), totals.getOrDefault(a, 0));
         if (c == 0) {
-            c = Integer.compare(totals.getOrDefault(b, 0), totals.getOrDefault(a, 0));
+            c = Integer.compare(stars.getOrDefault(b, 0), stars.getOrDefault(a, 0));
         }
         for (int place = 1; c == 0 && place <= 3; place++) {
             c = Integer.compare(count(places.get(b), place), count(places.get(a), place));
@@ -95,41 +95,9 @@ final class PartyScoring {
         return out;
     }
 
-    /** What a player's next star costs: the first costs {@code first}, each one after costs {@code step} more than the last. */
-    static int starCost(int first, int step, int alreadyBought) {
-        return Math.max(1, first + step * Math.max(0, alreadyBought));
-    }
-
-    /** How many stars these chips buy, one after another at the rising cost. */
-    static int affordable(int chips, int first, int step, int alreadyBought) {
-        int n = 0;
-        while (chips >= starCost(first, step, alreadyBought + n)) {
-            chips -= starCost(first, step, alreadyBought + n);
-            n++;
-        }
-        return n;
-    }
-
     /** What a winning bet returns: the stake times the payout, at least the stake itself. */
     static int winnings(int stake, double payout) {
         return (int) Math.max(stake, Math.round(stake * payout));
-    }
-
-    /** Everyone with the highest count above zero (a bonus star's winners; several when level). */
-    static List<UUID> most(Map<UUID, Integer> counts) {
-        int best = 0;
-        for (int n : counts.values()) {
-            best = Math.max(best, n);
-        }
-        List<UUID> out = new ArrayList<>();
-        if (best > 0) {
-            for (Map.Entry<UUID, Integer> e : counts.entrySet()) {
-                if (e.getValue() == best) {
-                    out.add(e.getKey());
-                }
-            }
-        }
-        return out;
     }
 
     static String ordinal(int n) {

@@ -496,6 +496,17 @@ final class MatchListener implements Listener {
         }
     }
 
+    /** Items on the ground in a match: only its living players pick them up, and only what the game lets them. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPickup(org.bukkit.event.entity.EntityPickupItemEvent event) {
+        if (event.getEntity() instanceof Player p) {
+            Match match = rt.matchOf(p.getUniqueId());
+            if (match != null && (!match.isAlive(p.getUniqueId()) || match.state() != MatchState.RUNNING || !match.pickingUp(p, event.getItem()))) {
+                event.setCancelled(true);
+            }
+        }
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onFood(FoodLevelChangeEvent event) {
         if (event.getEntity() instanceof Player p) {

@@ -1,0 +1,56 @@
+# ==============================================================
+#  PHUWMC Core - Tag
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Tag: 2 to 16 players. One player is IT: they glow, run a little faster and have 30 seconds
+# to tag someone else with a punch or an arrow. Tag someone and they are IT, with a fresh
+# 30 seconds (they can tag you straight back). If the time runs out, the player who is IT is
+# out and someone else becomes IT. The last player left wins. Nothing takes health away.
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena tag <name>
+#   /minigames setarena <name> 1 and 2     two opposite corners of a box around the arena.
+#                                           Falling below the box (or leaving it) is out.
+#   /minigames setpoint <name> spawn <n>   where players start (one or more; players are
+#                                           spread over them)
+#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
+
+# Seconds everyone is held in place before the first player becomes IT.
+start-countdown-seconds: 5
+
+# The longest a match lasts. When time is up everyone still in shares first place.
+max-seconds: 600
+
+# Most players in a match.
+max-players: 16
+
+# How long the player who is IT has to tag someone.
+tag-seconds: 30
+
+# Speed for the whole match: 1 = Speed I, 0 = none. The player who is IT gets it-extra
+# levels on top.
+speed:
+  everyone: 1
+  it-extra: 1
+
+# true: the player who is IT glows, so everyone sees them through walls.
+it-glows: true
+
+# true: everyone has a bow that never runs out. An arrow from the player who is IT tags.
+bow: true
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_it% (who is IT) %mg_tag_time% (how long they have) %mg_alive% %mg_players% %mg_time_left%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#ED1C43><bold>Tag"
+    - ""
+    - "<gray>IT <white>%mg_it%"
+    - "<gray>Time to tag <white>%mg_tag_time%"
+    - ""
+    - "<gray>Players left <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
+    - ""
+    - "<muted>%mg_state%"

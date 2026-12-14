@@ -219,6 +219,8 @@ public final class MinigamesModule extends Module implements Listener {
         registry.register(new com.phuwmc.core.minigames.buildbattle.BuildBattleGame());
         registry.register(new com.phuwmc.core.minigames.turfwars.TurfWarsGame());
         registry.register(new com.phuwmc.core.minigames.ctw.CtwGame());
+        registry.register(new com.phuwmc.core.minigames.tag.TagGame());
+        registry.register(new com.phuwmc.core.minigames.blockparty.BlockPartyGame());
         this.runtime = new Runtime(this, plugin);
         this.party = new PartyGames(this, plugin, runtime);
     }
@@ -274,6 +276,15 @@ public final class MinigamesModule extends Module implements Listener {
     public boolean inSession(java.util.UUID player) {
         return isEnabled() && runtime != null && (sessions != null && sessions.has(player) || runtime.lobbyOf(player) != null
                 || runtime.matchOf(player) != null || runtime.watched(player) != null);
+    }
+
+    /** True while a player is alive in a game that hides who is who (Murder Mystery): no rank tag above their head. */
+    public boolean hidesNames(java.util.UUID player) {
+        if (!isEnabled() || runtime == null) {
+            return false;
+        }
+        com.phuwmc.core.minigames.framework.Match match = runtime.matchOf(player);
+        return match != null && match.hidesNames() && match.isAlive(player);
     }
 
     public String gameOf(java.util.UUID player) {
@@ -466,11 +477,15 @@ public final class MinigamesModule extends Module implements Listener {
                 // Capture the Wool's own (it also uses team, red, blue and time_left): where each team's wool is,
                 // what you are carrying, and how many captures win.
                 "red_wool", "blue_wool", "carrying", "target",
+                // Tag's own: who is IT and how long they have.
+                "it", "tag_time",
+                // Block Party's own: the round's block and how long is left to stand on it.
+                "block", "find_time",
                 // Party Games' own: the session's game number and count, your Total Score and position, who leads, what is next.
                 "party_name", "party_game", "party_round", "party_rounds", "party_score", "party_position", "party_players",
                 "party_leader", "party_next",
-                // ...and with stars on: your stars, what your next one costs, and your bet on the next game.
-                "party_stars", "party_star_cost", "party_bet")) {
+                // ...your stars in this session, and your bet on the next game.
+                "party_stars", "party_bet")) {
             plugin.placeholders().register("mg_" + key, p -> p == null ? "" : runtime.value(p, key));
         }
         // A player's numbers across every game, for their profile.
@@ -535,6 +550,8 @@ public final class MinigamesModule extends Module implements Listener {
         plugin.placeholders().register("minigame_" + partyId + "_wins", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), partyId).wins()));
         plugin.placeholders().register("minigame_" + partyId + "_best_score", p -> p == null ? ""
                 : String.valueOf(Math.round(board.of(p.getUniqueId(), partyId).bestScore())));
+        // Every star a player has won, in every session.
+        plugin.placeholders().register("minigame_" + partyId + "_stars", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), partyId).captures()));
         plugin.placeholders().register("minigame_" + partyId + "_top_wins", p -> {
             var top = board.top(partyId, "wins");
             return top.isEmpty() ? "-" : com.phuwmc.core.core.Text.escape(top.get(0).name());

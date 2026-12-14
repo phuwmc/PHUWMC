@@ -3,6 +3,20 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.2.0 (15 Dec 2026)
+
+New Party Games. Each needs an arena before a session plays it: its file says how to make one, and `/game status` shows which games are ready.
+
+### Changed
+- Party Games scoring: coins are the score. Each game pays coins for the place you finish (10/7/5/3/2/1, then 1), plus its own bonuses; the most coins after the last game wins, and those coins are paid into the player's balance
+- Stars: winning a game outright gives 1 star (team games and games that end level give none). Stars are kept for good, shown on the results, and break a tie on coins (`%phuwmc_minigame_party_stars%`). Buying stars, star costs and the bonus stars are gone
+- Betting is off by default (`betting.enabled` in party.yml switches it back on); sessions start with 0 coins (`coins.starting`), and the pause between games is 8 seconds again
+- Every game, old and new, can be tried on its own by an admin with `/game test <game>`
+
+### Added
+- Block Party (`blockparty.yml`): a floor of coloured blocks. Each round one block is put in the middle of everyone's hotbar; stand on it before the rest of the floor disappears. Rounds get faster and players can push each other. Arena: `/minigames createarena blockparty <name>`, its two corners, and `floor` 1 and 2 at opposite corners of the floor (the game paints the floor itself)
+- Tag (`tag.yml`): one player is IT, glows and runs faster. They have 30 seconds to tag someone with a punch or an arrow, or they are out and someone else is IT. Last player left wins. Arena: `/minigames createarena tag <name>`, its two corners, one or more `spawn` points
+
 ## 2.1.0 (15 Dec 2026)
 
 ### Added

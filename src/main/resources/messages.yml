@@ -953,6 +953,24 @@ minigames:
   reward:
     style: success
     text: "Match rewards: <white>+<coins></white> coins, <white>+<xp></white> XP."
+  # What the shorter games share (Tag, Block Party, King of the Ladder...). <game> is the game's name,
+  # <rule> its one line of how to play.
+  round:
+    starting: "<game><reset><gray>: <white><players></white> players. <rule> <dark_gray>(starts in <white><seconds></white>s)"
+    started: "<green><bold>GO!</bold></green> <gray><rule>"
+    out-killed: "<gray>☠ <white><player></white> was knocked out by <red><killer></red>. <dark_gray>(<white><left></white> left)"
+    out-fell: "<gray>☠ <white><player></white> fell. <dark_gray>(<white><left></white> left)"
+    out-left: "<gray>☠ <white><player></white> left the game. <dark_gray>(<white><left></white> left)"
+    out: "<gray>☠ <white><player></white> is out. <dark_gray>(<white><left></white> left)"
+    time-up: "<gray>Time is up!"
+    winner: "<gold><bold>★ <player> wins <game><reset><gold><bold>!</bold></gold>"
+    team-winner: "<gold><bold>★ <team><reset><gold><bold> win <game><reset><gold><bold>!</bold></gold>"
+    draw: "<gray>The game is over. Nobody won this time."
+  tag:
+    it: "<red><bold>⚑ <player> is IT!</bold></red> <gray>They have <white><seconds></white> seconds to tag someone."
+    tagged: "<red>⚑ <white><tagger></white> tagged <white><player></white>: <bold><player> is IT!</bold>"
+  blockparty:
+    round: "<highlight><bold>Round <round>:</bold></highlight> <gray>stand on <white><bold><block></bold></white><gray>! <dark_gray>(<white><seconds></white>s)"
   # Party Games (party.yml): one session of every game, back to back.
   party:
     closed:
@@ -1003,8 +1021,8 @@ minigames:
     results: "<newline><party><reset> <highlight><bold>FINAL RESULTS</bold></highlight>"
     results-line: "<gray> <position>. <white><player></white> <dark_gray>-</dark_gray> <highlight><score></highlight><dark_gray><gone>"
     results-you: "<gray>You finished <white><position></white> of <players> with <white><score></white>."
-    bonus-star: "<yellow>★ Bonus star</yellow> <dark_gray>·</dark_gray> <bonus>"
-    # Bets and stars (party.yml: coins, stars, betting).
+    star: "<yellow><bold>★ +1 star</bold></yellow> <gray>for winning <game><reset><gray>. You have <yellow>★ <stars></yellow> this session."
+    # Bets (party.yml: betting; off unless the owner switches it on).
     bets-open: "<highlight><bold>Place your bets!</bold></highlight> <gray>Who wins <game><reset><gray>? You have <white><coins></white> coins. <click:run_command:'/game bet'><highlight>[Open the BET menu]</highlight></click>"
     bet-placed:
       style: success
@@ -1032,18 +1050,6 @@ minigames:
     bet-range:
       style: error
       text: "Bet between 1 and <white><chips></white> coins (or <white>all</white>)."
-    no-stars:
-      style: error
-      text: "Stars are bought with coins during a Party Games session."
-    star-cost:
-      style: info
-      text: "Your next star costs <white><cost></white> coins; you have <white><chips></white>. <click:run_command:'/game star'><highlight>[Buy a star]</highlight></click> <click:run_command:'/game star max'><highlight>[Buy all I can]</highlight></click>"
-    star-bought:
-      style: success
-      text: "<yellow>★</yellow> <white>+<count></white> for <white><spent></white> coins. You have <yellow>★ <stars></yellow> and <white><chips></white> coins; the next star costs <white><cost></white>."
-    reward:
-      style: success
-      text: "Party Games: <white>+<coins></white> coins paid into your balance, <white>+<xp></white> XP."
   buildbattle:
     starting: "<gray>Arena <white><arena></white>, <white><players></white> builders. The theme vote starts in <white><seconds></white> seconds."
     theme-vote: "<highlight><bold>Vote for a theme!</bold></highlight> <gray>Click one below or use the papers in your hotbar. <dark_gray>(<white><seconds></white>s)"

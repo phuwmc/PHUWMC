@@ -37,13 +37,10 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                      List<String> lobbyLines, List<String> header, boolean gameLines, Stars stars, int perSession) {
 
     /**
-     * The session's coins, bets and stars (party.yml "coins", "stars" and "betting").
+     * The session's coins, stars and bets (party.yml "coins", "stars" and "betting").
      *
-     * @param enabled     coins buy stars, and the most stars win (false: the most coins win)
+     * @param enabled     winning a game outright gives a star
      * @param startCoins  coins everyone starts a session with
-     * @param firstCost   what a player's first star costs, in coins
-     * @param costStep    how much more each star costs than the one before
-     * @param bonusWins   bonus stars for winning the most games (0 = none); likewise the most bets won, and one lucky player
      * @param betting     players can bet coins on who wins the next game
      * @param betSeconds  the betting window before the first game (later games: the pause between games)
      * @param payout      a winning bet returns the stake times this
@@ -51,8 +48,8 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
      * @param betOnSelf   a player may bet on themselves
      * @param openMenu    the BET menu opens by itself when bets open
      */
-    record Stars(boolean enabled, int startCoins, int firstCost, int costStep, int bonusWins, int bonusBets, int bonusLucky,
-                 boolean betting, int betSeconds, double payout, double teamPayout, boolean betOnSelf, boolean openMenu) {
+    record Stars(boolean enabled, int startCoins, boolean betting, int betSeconds, double payout, double teamPayout, boolean betOnSelf,
+                 boolean openMenu) {
     }
 
     static PartySettings from(Cfg c) {
@@ -93,9 +90,7 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                         amount(c, "rewards.third.coins"), amount(c, "rewards.third.xp")),
                 c.bool("rewards.per-game"), List.of(c.string("scoreboard.lobby.title")), List.copyOf(c.lines("scoreboard.lobby.lines")),
                 List.copyOf(c.lines("scoreboard.game-header")), c.bool("scoreboard.show-game-lines"),
-                new Stars(c.bool("stars.enabled"), c.integer("coins.starting", 0, 100_000), c.integer("stars.first-star-costs", 1, 100_000),
-                        c.integer("stars.each-star-costs-more", 0, 100_000),
-                        c.integer("stars.bonus.most-wins", 0, 100), c.integer("stars.bonus.best-bets", 0, 100), c.integer("stars.bonus.lucky", 0, 100),
+                new Stars(c.bool("stars.enabled"), c.integer("coins.starting", 0, 100_000),
                         c.bool("betting.enabled"), c.integer("betting.seconds-before-first-game", 0, 120), c.decimal("betting.payout", 1.0, 20.0),
                         c.decimal("betting.team-game-payout", 1.0, 20.0), c.bool("betting.bet-on-yourself"), c.bool("betting.open-menu")),
                 c.integer("games.per-session", 0, 100));

@@ -7,16 +7,15 @@
 # session then plays every game below back to back. After the last game there is one
 # leaderboard, one podium and one payout.
 #
-# A session has its own coins:
-#   - Everyone starts with a few, and each game pays coins for the place you finish in
-#     (plus that game's own bonuses: coins for kills, Capture the Wool's bonuses).
-#   - Before each game the BET menu opens with every player's head: click the one you think
-#     will win and choose how many coins to stake. A bet on the winner comes back doubled;
-#     any other is lost.
-#   - Coins can buy stars (/game star), each star costing more than your last. Whoever has
-#     the most stars wins the session; coins break a tie. Bonus stars are handed out at the end.
-#   - The coins you end the session with are the coins you take home.
-# With stars off, whoever ends with the most coins wins.
+# Scoring:
+#   - Coins are the score. Each game pays coins for the place you finish in, plus that
+#     game's own bonuses (coins for kills, Capture the Wool's bonuses). Whoever has the most
+#     coins after the last game wins, and the coins you end with are the coins you take home.
+#   - Stars are for winning. Win a game outright and you get a star; team games give none.
+#     Stars are kept for good (every star a player has ever won:
+#     %phuwmc_minigame_party_stars%) and break a tie on coins.
+#   - Betting is off by default. Switched on (betting, below), a BET menu with every
+#     player's head opens before each game: stake coins on who will win it.
 #
 # The games are only played this way: there is no joining one game on its own.
 # Players join with /game (an NPC can run "game" as the player). /join, the games menu and
@@ -44,8 +43,7 @@
 #   /game enable <game>      put a game in sessions; /game disable <game> leaves it out
 #   /game test <game>        try one game's arena on its own after building it
 #   /game reset              clear everything if something is stuck
-# Everyone: /game scores shows the scores so far, /game bet opens the BET menu
-# (/game bet <player> <coins|all> bets without it) and /game star [count|max] buys stars.
+# Everyone: /game scores shows the scores so far. With betting on, /game bet opens the BET menu.
 #
 # Live numbers for NPC holograms: %phuwmc_minigame_party_players% (waiting and playing),
 # %phuwmc_minigame_party_waiting%, %phuwmc_minigame_party_status%, %phuwmc_minigame_party_games%.
@@ -59,7 +57,7 @@ enabled: true
 games:
   # The games of a session, in the order they are played. Take one out of this list, or name
   # it in "disabled", to leave it out. A game with no arena ready is left out by itself.
-  order: [turfwars, buildbattle, sumo, ctw, pillars]
+  order: [turfwars, buildbattle, sumo, ctw, pillars, tag, blockparty]
   # Games left out for now. /game disable <game> and /game enable <game> write this line.
   disabled: []
   # true: a new order every session.
@@ -79,9 +77,9 @@ players:
   full-countdown-seconds: 10
 
 between-games:
-  # Seconds from one game's result to the start of the next: time to read who won, see
-  # what is next and place a bet on it. 2 to 60.
-  seconds: 12
+  # Seconds from one game's result to the start of the next: time to read who won and see
+  # what is next (with betting on, also to place a bet: give it 12 or more). 2 to 60.
+  seconds: 8
   # A game whose arena is in use (an admin testing it) is waited for this long, then skipped.
   arena-wait-seconds: 30
 
@@ -110,30 +108,19 @@ scoring:
 # The session's coins. What a player holds when the session ends is paid into their balance
 # (a player who left takes nothing). A session of one player pays nothing.
 coins:
-  # Coins everyone starts a session with: something to bet before the first game.
-  starting: 10
+  # Coins everyone starts a session with. With betting on, give them some to bet before the
+  # first game (10, say).
+  starting: 0
 
-# Stars. Coins buy stars, and whoever has the most stars wins the session; coins spent on
-# stars are not taken home. enabled: false = no stars: the most coins win.
+# Stars. true: a player who wins a game outright gets a star (one winner; not a team game,
+# and not a game that ends level). Stars are kept for good and break a tie on coins.
 stars:
   enabled: true
-  # A player's first star costs this many coins, and each star after costs this much more
-  # than the one before: 10, 15, 20...
-  first-star-costs: 10
-  each-star-costs-more: 5
-  # Bonus stars at the end. 0 = none. Players who are level all get it.
-  bonus:
-    # for winning the most games
-    most-wins: 1
-    # for winning the most bets
-    best-bets: 1
-    # for one player picked at random
-    lucky: 1
 
-# Betting. Bets are placed in the pause between two games, and for the first game in the
-# lobby just after the session starts.
+# Betting: off by default. With it on, bets are placed in the pause between two games, and
+# for the first game in the lobby just after the session starts.
 betting:
-  enabled: true
+  enabled: false
   # true: the BET menu opens by itself when bets open. false: players open it with /game bet.
   open-menu: true
   # The betting window before the first game, in seconds. 0 = no bets on the first game.
@@ -177,12 +164,11 @@ scoreboard:
   # During a session these lines sit above the game's own sidebar. [] = only the game's.
   # %mg_party_round% (which game: 2) %mg_party_rounds% (of how many: 5) %mg_party_game%
   # %mg_party_stars% %mg_party_score% (your coins in the session)
-  # %mg_party_position% (1st, 2nd...) %mg_party_star_cost% %mg_party_bet% %mg_party_players%
+  # %mg_party_position% (1st, 2nd...) %mg_party_bet% %mg_party_players%
   # %mg_party_leader% %mg_party_next%. The game's own lines already show who is still in.
-  # With stars off, take the star out of the last line.
   game-header:
     - ""
     - "<#ED1C43><bold>Party Games</bold> <gray>%mg_party_round%<dark_gray>/</dark_gray>%mg_party_rounds% <dark_gray>·</dark_gray> <white>%mg_party_position%"
-    - "<yellow>★ %mg_party_stars%</yellow> <dark_gray>·</dark_gray> <gray>Coins <white>%mg_party_score%"
+    - "<gray>Coins <white>%mg_party_score%</white> <dark_gray>·</dark_gray> <yellow>★ %mg_party_stars%"
   # false: only the lines above are shown during a game.
   show-game-lines: true

@@ -1,0 +1,83 @@
+# ==============================================================
+#  PHUWMC Core - Block Party
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Block Party: 2 to 16 players on a floor of coloured blocks. Each round one block is put
+# in the middle of everyone's hotbar. Stand on a block like it before the time is up: then
+# every other block disappears for a few seconds, and whoever had nothing of the right block
+# under them falls and is out. The floor comes back in new colours and the next round is a
+# little faster. Players can push each other; nothing takes health away. Last one left wins.
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena blockparty <name>
+#   /minigames setarena <name> 1 and 2     two opposite corners of a box around the arena,
+#                                           with its bottom a few blocks under the floor:
+#                                           falling below the box is out. Lava under the
+#                                           floor works too.
+#   /minigames setpoint <name> floor 1     stand ON the floor at one corner of it
+#   /minigames setpoint <name> floor 2     and at the opposite corner. The floor is the flat
+#                                           rectangle between them; the game paints it itself,
+#                                           so it can be any blocks to begin with.
+#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
+
+# Seconds everyone is held in place before the first round.
+start-countdown-seconds: 5
+
+# The longest a match lasts. When time is up everyone still in shares first place.
+max-seconds: 600
+
+# Most players in a match.
+max-players: 16
+
+# The blocks the floor is made of (solid blocks; at least two).
+palette:
+  - WHITE_CONCRETE
+  - ORANGE_CONCRETE
+  - MAGENTA_CONCRETE
+  - LIGHT_BLUE_CONCRETE
+  - YELLOW_CONCRETE
+  - LIME_CONCRETE
+  - PINK_CONCRETE
+  - CYAN_CONCRETE
+  - PURPLE_CONCRETE
+  - BLUE_CONCRETE
+  - RED_CONCRETE
+  - BLACK_CONCRETE
+
+# The floor is painted in squares this many blocks wide. Smaller squares are harder.
+patch-size: 3
+
+# How long players have to find the block: "first" seconds in round 1, then "shorter-by"
+# seconds less every "every-rounds" rounds, down to "least".
+find-seconds:
+  first: 8
+  shorter-by: 1
+  every-rounds: 2
+  least: 3
+
+# How long the rest of the floor is gone.
+gap-seconds: 3
+
+# The match ends after this many rounds, and everyone still in shares first place.
+# 0 = it goes on until one player is left.
+max-rounds: 0
+
+# true: players can punch each other off a block (a punch pushes, it never hurts).
+pvp: true
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_round% %mg_block% (the round's block) %mg_find_time% %mg_alive% %mg_players% %mg_time_left%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#ED1C43><bold>Block Party"
+    - ""
+    - "<gray>Round <white>%mg_round%"
+    - "<gray>Block <white>%mg_block%"
+    - "<gray>Time <white>%mg_find_time%"
+    - ""
+    - "<gray>Players left <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
+    - ""
+    - "<muted>%mg_state%"

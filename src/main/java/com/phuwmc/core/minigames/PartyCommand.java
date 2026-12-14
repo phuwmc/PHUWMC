@@ -59,12 +59,6 @@ final class PartyCommand extends CoreCommand {
                     party.bet(p, args.length > 1 ? args[1] : null, args.length > 2 ? args[2] : null);
                 }
             }
-            case "star", "stars" -> {
-                Player p = requirePlayer(sender);
-                if (p != null) {
-                    party.buyStars(p, args.length > 1 ? args[1] : null);
-                }
-            }
             case "scores", "score", "top" -> {
                 List<String[]> scores = party.scores();
                 if (scores == null) {
@@ -81,7 +75,7 @@ final class PartyCommand extends CoreCommand {
             }
             default -> {
                 if (!ADMIN_SUBS.contains(sub)) {
-                    say(sender, "info", "Usage: <white>/game</white> to join, <white>/game leave</white>, <white>/game scores</white>, <white>/game bet <player> <chips></white>, <white>/game star</white>"
+                    say(sender, "info", "Usage: <white>/game</white> to join, <white>/game leave</white>, <white>/game scores</white>, <white>/game bet</white>"
                             + (sender.hasPermission(MinigamesModule.ADMIN) ? ". Admin: <white>/game start | stop | skip | restart | restart-game | status"
                             + " | enable <game> | disable <game> | test <game> | reset</white>" : ""));
                     return;
@@ -185,7 +179,7 @@ final class PartyCommand extends CoreCommand {
     protected List<String> complete(CommandSender sender, String[] args) {
         boolean admin = sender.hasPermission(MinigamesModule.ADMIN);
         if (args.length <= 1) {
-            List<String> out = new ArrayList<>(List.of("join", "leave", "scores", "bet", "star"));
+            List<String> out = new ArrayList<>(List.of("join", "leave", "scores", "bet"));
             if (admin) {
                 out.addAll(ADMIN_SUBS);
             }

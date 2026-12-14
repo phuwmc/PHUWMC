@@ -16,6 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GameIconsTest {
 
     private static final List<String> GAMES = List.of("pillars", "sumo", "turfwars", "buildbattle", "ctw");
+    /** The games added with Party Games: each uses an icon the pack already has, and has no menus of its own (they are only played in a session). */
+    private static final List<String> PARTY_GAMES = List.of("tag", "blockparty");
     /** The games there were when the icons were introduced (the old minigames.yml the upgrade test uses). */
     private static final List<String> FIRST_GAMES = List.of("pillars", "sumo", "turfwars", "buildbattle");
 
@@ -24,7 +26,12 @@ class GameIconsTest {
         YamlConfiguration games = YamlConfiguration.loadConfiguration(new File("src/main/resources/minigames.yml"));
         String index = Files.readString(Path.of("src/main/resources/pack-extras/icons/index.json"));
         YamlConfiguration plain = YamlConfiguration.loadConfiguration(new File("src/main/resources/glyphs.yml"));
-        assertEquals(GAMES.size(), games.getConfigurationSection("games").getKeys(false).size(), "a new game needs its own icon here");
+        assertEquals(GAMES.size() + PARTY_GAMES.size(), games.getConfigurationSection("games").getKeys(false).size(), "a new game is listed here");
+        for (String id : PARTY_GAMES) {
+            String icon = games.getString("games." + id + ".icon");
+            assertTrue(icon != null && index.contains("\"" + icon + "\""), id + " uses an icon the pack has: " + icon);
+            assertTrue(new File("src/main/resources/" + id + ".yml").isFile(), id + " has its own settings file");
+        }
         for (String id : GAMES) {
             String icon = "icon_" + id;
             assertEquals(icon, games.getString("games." + id + ".icon"));

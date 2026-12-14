@@ -247,3 +247,39 @@ games:
       win: {coins: 25, xp: 100}
       min-seconds: 60
       max-kills-paid: 25
+  # Tag (tag.yml): whoever is IT has 30 seconds to tag someone else, or they are out.
+  tag:
+    name: "<#ED1C43><bold>Tag</bold>"
+    icon: icon_challenge
+    material: NAME_TAG
+    description:
+      - "Whoever is IT has 30 seconds to tag someone."
+      - "Last player left wins."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 0
+  # Block Party (blockparty.yml): stand on the right block before the rest of the floor goes.
+  blockparty:
+    name: "<#ED1C43><bold>Block Party</bold>"
+    icon: icon_event
+    material: MAGENTA_GLAZED_TERRACOTTA
+    description:
+      - "Stand on the right block before"
+      - "the rest of the floor disappears."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 0

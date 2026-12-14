@@ -66,25 +66,13 @@ class PartyScoringTest {
     }
 
     @Test
-    void starsDecideBeforeChips() {
+    void coinsDecideAndStarsBreakATie() {
         Map<UUID, String> names = new LinkedHashMap<>();
         names.put(a, "Ace");
         names.put(b, "Bea");
-        Map<UUID, List<Integer>> places = Map.of(a, List.of(1), b, List.of(2));
-        List<UUID> ranking = PartyScoring.ranking(Map.of(a, 1, b, 2), Map.of(a, 50, b, 0), places, names);
-        assertEquals(List.of(b, a), ranking, "two stars beat one star and fifty chips");
-        assertEquals(List.of(a, b), PartyScoring.ranking(Map.of(a, 2, b, 2), Map.of(a, 3, b, 1), places, names), "level on stars: chips left over decide");
-    }
-
-    @Test
-    void eachStarCostsMoreThanTheLast() {
-        assertEquals(10, PartyScoring.starCost(10, 5, 0));
-        assertEquals(15, PartyScoring.starCost(10, 5, 1));
-        assertEquals(20, PartyScoring.starCost(10, 5, 2));
-        assertEquals(0, PartyScoring.affordable(9, 10, 5, 0));
-        assertEquals(1, PartyScoring.affordable(24, 10, 5, 0));
-        assertEquals(2, PartyScoring.affordable(25, 10, 5, 0), "10 + 15");
-        assertEquals(1, PartyScoring.affordable(25, 10, 5, 2), "a third star costs 20");
+        Map<UUID, List<Integer>> places = Map.of(a, List.of(1), b, List.of(1));
+        assertEquals(List.of(a, b), PartyScoring.ranking(Map.of(a, 0, b, 3), Map.of(a, 50, b, 40), places, names), "more coins beat more stars");
+        assertEquals(List.of(b, a), PartyScoring.ranking(Map.of(a, 1, b, 2), Map.of(a, 30, b, 30), places, names), "level on coins: stars decide");
     }
 
     @Test
@@ -92,16 +80,6 @@ class PartyScoringTest {
         assertEquals(20, PartyScoring.winnings(10, 2.0));
         assertEquals(8, PartyScoring.winnings(5, 1.5), "7.5 rounds up");
         assertEquals(3, PartyScoring.winnings(3, 1.0), "never less than the stake");
-    }
-
-    @Test
-    void theBonusGoesToEveryoneLevelOnTheMost() {
-        Map<UUID, Integer> wins = new LinkedHashMap<>();
-        wins.put(a, 2);
-        wins.put(b, 1);
-        wins.put(c, 2);
-        assertEquals(List.of(a, c), PartyScoring.most(wins));
-        assertEquals(List.of(), PartyScoring.most(Map.of()), "nobody won anything: no bonus");
     }
 
     @Test
@@ -144,7 +122,7 @@ class PartyScoringTest {
     void theShippedFileNamesTheFiveGamesAndTheDefaultPoints() throws Exception {
         YamlConfiguration y = new YamlConfiguration();
         y.load(new File("src/main/resources/party.yml"));
-        assertEquals(List.of("turfwars", "buildbattle", "sumo", "ctw", "pillars"), y.getStringList("games.order"));
+        assertEquals(List.of("turfwars", "buildbattle", "sumo", "ctw", "pillars"), y.getStringList("games.order").subList(0, 5), "the first five games come first");
         assertEquals(List.of(10, 7, 5, 3, 2, 1), y.getIntegerList("scoring.points"));
         YamlConfiguration games = new YamlConfiguration();
         games.load(new File("src/main/resources/minigames.yml"));
@@ -154,7 +132,7 @@ class PartyScoringTest {
         YamlConfiguration messages = new YamlConfiguration();
         messages.load(new File("src/main/resources/messages.yml"));
         for (String key : List.of("closed", "no-games", "starting", "game", "points", "next", "next-final", "skipped", "results",
-                "results-line", "results-you", "reward", "bets-open", "bet-placed", "bet-won", "bet-lost", "star-bought", "star-cost", "bonus-star")) {
+                "results-line", "results-you", "reward", "bets-open", "bet-placed", "bet-won", "bet-lost", "star", "replay")) {
             assertTrue(messages.contains("minigames.party." + key), "messages.yml has minigames.party." + key);
         }
     }

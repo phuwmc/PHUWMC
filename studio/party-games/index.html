@@ -89,26 +89,17 @@
         </section>
 
         <section class="panel">
-          <div class="panel-head"><h3>Betting and stars</h3></div>
+          <div class="panel-head"><h3>Stars and betting</h3></div>
           <div class="panel-body pg-grid">
-            <label class="check"><input type="checkbox" data-k="betting"> Players bet coins on who wins the next game</label>
+            <label class="check"><input type="checkbox" data-k="stars"> Winning a game outright gives a star (team games give none)</label>
+            <div class="divider"></div>
+            <label class="check"><input type="checkbox" data-k="betting"> Betting: players stake coins on who wins the next game</label>
             <label class="check"><input type="checkbox" data-k="openMenu"> The BET menu opens by itself</label>
             <label class="check"><input type="checkbox" data-k="betSelf"> Players may bet on themselves</label>
             <div class="field-row">
               <label class="field">Bets before game 1 (s)<input type="number" min="0" max="120" data-k="betFirst"></label>
               <label class="field">Payout (x stake)<input type="number" min="1" max="20" step="0.1" data-k="payout"></label>
               <label class="field">Team game payout<input type="number" min="1" max="20" step="0.1" data-k="teamPayout"></label>
-            </div>
-            <div class="divider"></div>
-            <label class="check"><input type="checkbox" data-k="stars"> Coins buy stars, and the most stars win</label>
-            <div class="field-row">
-              <label class="field">First star costs<input type="number" min="1" max="100000" data-k="starCost"></label>
-              <label class="field">Each one costs more by<input type="number" min="0" max="100000" data-k="starStep"></label>
-            </div>
-            <div class="field-row">
-              <label class="field">Bonus: most games won<input type="number" min="0" max="100" data-k="bonusWins"></label>
-              <label class="field">Bonus: most bets won<input type="number" min="0" max="100" data-k="bonusBets"></label>
-              <label class="field">Bonus: one lucky player<input type="number" min="0" max="100" data-k="bonusLucky"></label>
             </div>
           </div>
         </section>

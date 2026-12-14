@@ -6,16 +6,16 @@
   const S = window.STUDIO;
   S.shell({ tool: "party-games" });
 
-  const GAMES = { turfwars: "Turf Wars", buildbattle: "Build Battle", sumo: "Sumo", ctw: "Capture the Wool", pillars: "Pillars of Fortune" };
+  const GAMES = { turfwars: "Turf Wars", buildbattle: "Build Battle", sumo: "Sumo", ctw: "Capture the Wool", pillars: "Pillars of Fortune", tag: "Tag", blockparty: "Block Party" };
   const REWARDS = [["participation", "Taking part"], ["first", "1st place"], ["second", "2nd place"], ["third", "3rd place"]];
   const DEFAULTS = () => ({
     name: "<#ED1C43><bold>Party Games</bold>", enabled: true,
     order: Object.keys(GAMES), disabled: [], randomise: false,
-    min: 2, max: 16, countdown: 30, fullCountdown: 10, between: 12, arenaWait: 30,
+    min: 2, max: 16, countdown: 30, fullCountdown: 10, between: 8, arenaWait: 30,
     autoRejoin: true, keepGoing: 2, rejoinWait: 30,
-    points: [10, 7, 5, 3, 2, 1], other: 1, perSession: 0, teamGames: "team", startCoins: 10,
-    stars: true, starCost: 10, starStep: 5, bonusWins: 1, bonusBets: 1, bonusLucky: 1,
-    betting: true, openMenu: true, betFirst: 15, payout: 2, teamPayout: 1.5, betSelf: false,
+    points: [10, 7, 5, 3, 2, 1], other: 1, perSession: 0, teamGames: "team", startCoins: 0,
+    stars: true,
+    betting: false, openMenu: true, betFirst: 15, payout: 2, teamPayout: 1.5, betSelf: false,
     rewards: { participation: { coins: 0, xp: 60 }, first: { coins: 50, xp: 300 }, second: { coins: 30, xp: 180 }, third: { coins: 15, xp: 120 } },
     scoreboard: null,
   });
@@ -56,11 +56,6 @@
     f.teamGames = String(get("scoring.team-games", "team")).toLowerCase() === "individual" ? "individual" : "team";
     f.startCoins = int(get("coins.starting", f.startCoins), 0, 100000, f.startCoins);
     f.stars = get("stars.enabled", f.stars) === true;
-    f.starCost = int(get("stars.first-star-costs", f.starCost), 1, 100000, f.starCost);
-    f.starStep = int(get("stars.each-star-costs-more", f.starStep), 0, 100000, f.starStep);
-    f.bonusWins = int(get("stars.bonus.most-wins", f.bonusWins), 0, 100, f.bonusWins);
-    f.bonusBets = int(get("stars.bonus.best-bets", f.bonusBets), 0, 100, f.bonusBets);
-    f.bonusLucky = int(get("stars.bonus.lucky", f.bonusLucky), 0, 100, f.bonusLucky);
     f.betting = get("betting.enabled", f.betting) === true;
     f.openMenu = get("betting.open-menu", f.openMenu) === true;
     f.betFirst = int(get("betting.seconds-before-first-game", f.betFirst), 0, 120, f.betFirst);
@@ -120,12 +115,6 @@
       "",
       "stars:",
       "  enabled: " + f.stars,
-      "  first-star-costs: " + f.starCost,
-      "  each-star-costs-more: " + f.starStep,
-      "  bonus:",
-      "    most-wins: " + f.bonusWins,
-      "    best-bets: " + f.bonusBets,
-      "    lucky: " + f.bonusLucky,
       "",
       "betting:",
       "  enabled: " + f.betting,
@@ -176,21 +165,19 @@
     const on = d.order.filter((g) => !d.disabled.includes(g));
     const steps = [];
     steps.push("<b>" + d.min + "</b> players in the lobby start a <b>" + d.countdown + " s</b> countdown (up to " + Math.max(d.min, d.max) + " play).");
-    if (d.betting && d.betFirst > 0) steps.push("Everyone starts with <b>" + d.startCoins + " coins</b> and has <b>" + d.betFirst + " s</b> to bet on the first game.");
-    else steps.push("Everyone starts with <b>" + d.startCoins + " coins</b>.");
+    if (d.betting) steps.push("Everyone starts with <b>" + d.startCoins + " coins</b>" + (d.betFirst > 0 ? " and has <b>" + d.betFirst + " s</b> to bet on the first game." : "."));
     on.forEach((g, i) => steps.push("Game " + (i + 1) + "/" + on.length + ": <b>" + esc(GAMES[g] || g) + "</b>" + (d.randomise ? " (order shuffled)" : "")
       + (i < on.length - 1 ? ", then a <b>" + d.between + " s</b> pause" + (d.betting ? " to bet on the next" : "") : "") + "."));
     steps.push("Places pay <b>" + d.points.join(" / ") + "</b> coins" + (d.other ? ", then " + d.other : "") + "."
       + (d.betting ? " A right bet pays <b>x" + d.payout + "</b> (x" + d.teamPayout + " in a team game)." : ""));
-    if (d.stars) steps.push("Stars cost <b>" + [0, 1, 2].map((n) => d.starCost + d.starStep * n).join(", ") + "...</b> coins. The most stars win; coins break a tie.");
-    else steps.push("Whoever ends with the most coins wins.");
-    steps.push("One leaderboard and podium. Each player takes home the coins they ended with, plus the rewards.");
+    if (d.stars) steps.push("Winning a game outright gives a <b>star</b>. Stars are kept for good and break a tie.");
+    steps.push("The most coins win. One leaderboard and podium; each player takes home the coins they ended with, plus the rewards.");
     $("steps").innerHTML = steps.map((s) => "<li>" + s + "</li>").join("");
     const warn = [];
     if (!on.length) warn.push("No game is in sessions: Party Games can't start.");
     if (d.max < d.min) warn.push("Most players is below players to start: it will be raised to " + d.min + ".");
     if (d.betting && d.startCoins === 0 && d.betFirst > 0) warn.push("With 0 starting coins nobody can bet on the first game.");
-    if (d.betting && d.between < 8) warn.push("A pause under 8 seconds leaves little time to bet.");
+    if (d.betting && d.between < 12) warn.push("With betting on, a pause under 12 seconds leaves little time to bet.");
     $("warn").textContent = warn.join(" ");
     $("out").textContent = write(d);
   }

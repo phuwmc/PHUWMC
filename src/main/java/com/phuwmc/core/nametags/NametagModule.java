@@ -257,7 +257,8 @@ public final class NametagModule extends Module implements Listener {
     private boolean shouldShow(Player player) {
         return !player.isDead()
                 && player.getGameMode() != GameMode.SPECTATOR
-                && !player.hasPotionEffect(PotionEffectType.INVISIBILITY);
+                && !player.hasPotionEffect(PotionEffectType.INVISIBILITY)
+                && (plugin.minigames() == null || !plugin.minigames().hidesNames(player.getUniqueId()));
     }
 
     private Location targetFor(Player player) {

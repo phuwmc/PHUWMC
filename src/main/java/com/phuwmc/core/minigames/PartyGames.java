@@ -66,8 +66,8 @@ final class PartyGames {
         final Map<UUID, List<Integer>> places = new HashMap<>();
         /** Players who left or went offline; their score is kept. */
         final Set<UUID> away = new HashSet<>();
-        /** Stars (when party.yml has them on): all a player has, and how many of them they bought (the next one's cost). */
-        final Map<UUID, Integer> stars = new HashMap<>(), bought = new HashMap<>();
+        /** Stars won in this session: one for each game a player won outright. */
+        final Map<UUID, Integer> stars = new HashMap<>();
         /** Games won and bets won, for the bonus stars. */
         final Map<UUID, Integer> wins = new HashMap<>(), betsWon = new HashMap<>();
         /** Bets on the next game (still open) and on the game being played (locked). The chips are already taken. */
@@ -655,6 +655,21 @@ final class PartyGames {
                 se.wins.merge(id, 1, Integer::sum);
             }
         }
+        // A star for winning a game outright: one winner, and not a team game (nobody wins those alone).
+        UUID starred = null;
+        if (s.stars().enabled() && !match.teamGame()) {
+            List<UUID> firsts = new ArrayList<>();
+            for (Map.Entry<UUID, Integer> e : placed.entrySet()) {
+                if (e.getValue() == 1 && se.names.containsKey(e.getKey())) {
+                    firsts.add(e.getKey());
+                }
+            }
+            if (firsts.size() == 1) {
+                starred = firsts.get(0);
+                se.stars.merge(starred, 1, Integer::sum);
+            }
+        }
+        UUID star = starred;
         // The bets on this game: a bet on a winner comes back multiplied, the others are lost.
         double payout = match.teamGame() ? s.stars().teamPayout() : s.stars().payout();
         Map<UUID, Integer> won = new HashMap<>();
@@ -682,19 +697,16 @@ final class PartyGames {
                     Placeholder.unparsed("score", String.valueOf(se.totals.getOrDefault(id, 0))),
                     Placeholder.unparsed("position", PartyScoring.ordinal(positions.getOrDefault(id, ranking.size()))),
                     Placeholder.unparsed("players", String.valueOf(ranking.size())));
+            if (id.equals(star)) {
+                plugin.messages().send(p, "minigames.party.star", Placeholder.parsed("game", gameName(match.game().id())),
+                        Placeholder.unparsed("stars", String.valueOf(se.stars.getOrDefault(id, 0))));
+            }
             Bet bet = settled.get(id);
             if (bet != null) {
                 plugin.messages().send(p, won.containsKey(id) ? "minigames.party.bet-won" : "minigames.party.bet-lost",
                         Placeholder.unparsed("player", se.names.getOrDefault(bet.on(), "?")), Placeholder.unparsed("chips", String.valueOf(bet.chips())),
                         Placeholder.unparsed("won", String.valueOf(won.getOrDefault(id, 0))),
                         Placeholder.unparsed("score", String.valueOf(se.totals.getOrDefault(id, 0))));
-            }
-            PartySettings.Stars st = s.stars();
-            if (st.enabled() && PartyScoring.affordable(se.totals.getOrDefault(id, 0), st.firstCost(), st.costStep(), se.bought.getOrDefault(id, 0)) > 0) {
-                // Enough coins for a star: the line that offers one.
-                plugin.messages().send(p, "minigames.party.star-cost",
-                        Placeholder.unparsed("cost", String.valueOf(PartyScoring.starCost(st.firstCost(), st.costStep(), se.bought.getOrDefault(id, 0)))),
-                        Placeholder.unparsed("chips", String.valueOf(se.totals.getOrDefault(id, 0))));
             }
             plugin.messages().send(p, last ? "minigames.party.next-final" : "minigames.party.next", Placeholder.parsed("game", next),
                     Placeholder.unparsed("seconds", String.valueOf(s.transition())));
@@ -871,50 +883,6 @@ final class PartyGames {
         rt.refreshBoard(p);
     }
 
-    /** /game star [count|max]: chips buy stars, each one costing more than the last. */
-    void buyStars(Player p, String count) {
-        Session se = session;
-        PartySettings.Stars st = settings.stars();
-        UUID id = p.getUniqueId();
-        if (se == null || !member(id) || !st.enabled()) {
-            plugin.messages().send(p, "minigames.party.no-stars");
-            return;
-        }
-        int have = se.totals.getOrDefault(id, 0), owned = se.bought.getOrDefault(id, 0);
-        int most = PartyScoring.affordable(have, st.firstCost(), st.costStep(), owned);
-        int want;
-        try {
-            want = count == null ? 1 : count.equalsIgnoreCase("max") ? most : Integer.parseInt(count);
-        } catch (NumberFormatException e) {
-            want = 0;
-        }
-        if (want < 1 || want > most) {
-            plugin.messages().send(p, "minigames.party.star-cost", Placeholder.unparsed("cost", String.valueOf(PartyScoring.starCost(st.firstCost(), st.costStep(), owned))),
-                    Placeholder.unparsed("chips", String.valueOf(have)));
-            return;
-        }
-        int spent = buy(se, id, want);
-        plugin.messages().send(p, "minigames.party.star-bought", Placeholder.unparsed("count", String.valueOf(want)),
-                Placeholder.unparsed("spent", String.valueOf(spent)), Placeholder.unparsed("stars", String.valueOf(se.stars.getOrDefault(id, 0))),
-                Placeholder.unparsed("chips", String.valueOf(se.totals.getOrDefault(id, 0))),
-                Placeholder.unparsed("cost", String.valueOf(PartyScoring.starCost(st.firstCost(), st.costStep(), se.bought.getOrDefault(id, 0)))));
-        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.3f);
-        rt.refreshBoard(p);
-    }
-
-    /** Buys this many stars for a player (they can afford them). Returns the chips spent. */
-    private int buy(Session se, UUID id, int count) {
-        PartySettings.Stars st = settings.stars();
-        int spent = 0;
-        for (int i = 0; i < count; i++) {
-            spent += PartyScoring.starCost(st.firstCost(), st.costStep(), se.bought.getOrDefault(id, 0));
-            se.bought.merge(id, 1, Integer::sum);
-            se.stars.merge(id, 1, Integer::sum);
-        }
-        se.totals.merge(id, -spent, Integer::sum);
-        return spent;
-    }
-
     /** The session's match is over and its arena is being put back: on to the next game. */
     void closed(Match match, List<Player> carried) {
         Session se = session;
@@ -956,22 +924,9 @@ final class PartyGames {
             return;
         }
         PartySettings.Stars st = s.stars();
-        // Bets that were never played come back; then the bonus stars.
+        // Bets that were never played come back.
         refund(se, se.bets);
         refund(se, se.live);
-        if (st.enabled()) {
-            List<String> bonuses = new ArrayList<>();
-            bonus(se, PartyScoring.most(se.wins), st.bonusWins(), "Most games won", bonuses);
-            bonus(se, PartyScoring.most(se.betsWon), st.bonusBets(), "Best bettor", bonuses);
-            if (st.bonusLucky() > 0 && !here.isEmpty()) {
-                bonus(se, List.of(here.get(random.nextInt(here.size())).getUniqueId()), st.bonusLucky(), "Lucky star", bonuses);
-            }
-            for (Player p : here) {
-                for (String line : bonuses) {
-                    plugin.messages().send(p, "minigames.party.bonus-star", Placeholder.parsed("bonus", line));
-                }
-            }
-        }
         List<UUID> ranking = PartyScoring.ranking(se.stars, se.totals, se.places, se.names);
         Map<UUID, Integer> positions = PartyScoring.positions(ranking, se.stars, se.totals, se.places);
         List<UUID> winners = new ArrayList<>();
@@ -1033,28 +988,16 @@ final class PartyGames {
         List<Results.PlayerResult> players = new ArrayList<>();
         for (UUID id : ranking) {
             int position = positions.get(id);
-            // The coins a player ends the session with are what they take home (someone who left takes nothing).
-            // The score in the statistics is what decided the session: stars, or coins without them.
+            // The coins a player ends the session with are what they take home (someone who left takes nothing), and
+            // their best in the statistics. Their stars are added to the stars they have (kept in the statistics'
+            // "captures" of the game "party": a count that only ever adds up, which is what stars are).
             int coins = Math.max(0, se.totals.getOrDefault(id, 0));
             players.add(new Results.PlayerResult(id, se.names.get(id), position == 1, 0, !brought.contains(id), now - se.started,
-                    position, st.enabled() ? se.stars.getOrDefault(id, 0) : coins, 0, 0, 0, 0, brought.contains(id) ? coins : 0));
+                    position, coins, 0, 0, 0, 0, brought.contains(id) ? coins : 0, se.stars.getOrDefault(id, 0)));
         }
         m.results().recordParty(new Results.MatchResult(ID, "", se.started, now, now - se.started, winners.get(0), players), s.rewards());
         plugin.getLogger().info("[Minigames] Party Games session ended after " + se.scored.size() + " game(s): "
                 + String.join(", ", winnerNames) + " won with " + score(se, winners.get(0)) + ".");
-    }
-
-    /** Gives these players bonus stars and notes it for the results ("Most games won: Ace +1 star"). */
-    private void bonus(Session se, List<UUID> to, int stars, String what, List<String> lines) {
-        if (stars <= 0 || to.isEmpty()) {
-            return;
-        }
-        List<String> names = new ArrayList<>();
-        for (UUID id : to) {
-            se.stars.merge(id, stars, Integer::sum);
-            names.add(Text.escape(se.names.getOrDefault(id, "?")));
-        }
-        lines.add("<white>" + what + "</white><gray>: " + String.join(", ", names) + " <yellow>+" + stars + "★");
     }
 
     private void endCancelled(Session se) {
@@ -1241,14 +1184,10 @@ final class PartyGames {
 
     // ---- The sidebar and placeholders -----------------------------------------------------------
 
-    /** A player's score as text: "3 stars, 12 coins" or "24 coins". */
+    /** A player's score as text: "24 coins, 2 stars" (the stars only in a session that gives them). */
     private String score(Session se, UUID id) {
-        int total = se.totals.getOrDefault(id, 0);
-        if (!settings.stars().enabled()) {
-            return total + " coins";
-        }
-        int stars = se.stars.getOrDefault(id, 0);
-        return stars + (stars == 1 ? " star, " : " stars, ") + total + " coins";
+        int total = se.totals.getOrDefault(id, 0), stars = se.stars.getOrDefault(id, 0);
+        return total + " coins" + (settings.stars().enabled() ? ", " + stars + (stars == 1 ? " star" : " stars") : "");
     }
 
     private int position(Session se, UUID id) {
@@ -1270,7 +1209,6 @@ final class PartyGames {
             case "party_rounds" -> in ? String.valueOf(se.order.size()) : String.valueOf(games().size());
             case "party_score" -> in ? String.valueOf(se.totals.getOrDefault(id, 0)) : "";
             case "party_stars" -> in ? String.valueOf(se.stars.getOrDefault(id, 0)) : "";
-            case "party_star_cost" -> in ? String.valueOf(PartyScoring.starCost(s.stars().firstCost(), s.stars().costStep(), se.bought.getOrDefault(id, 0))) : "";
             case "party_bet" -> {
                 Bet bet = in ? se.live.getOrDefault(id, se.bets.get(id)) : null;
                 yield bet == null ? "-" : bet.chips() + " on " + se.names.getOrDefault(bet.on(), "?");
