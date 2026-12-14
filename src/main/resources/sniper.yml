@@ -1,0 +1,62 @@
+# ==============================================================
+#  PHUWMC Core - Sniper Rifles
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Sniper Rifles: 2 to 16 players in two even teams, Red and Blue, on opposite sides of the
+# arena. Everyone has a bow, and an arrow kills in one hit (the same one-hit arrow as Turf
+# Wars). Someone shot is down until the next round. The last team with anyone standing wins
+# the round, and the first team to win two rounds wins the match: the third round is only
+# played at 1-1, with a speed boost. Players in the same /team are kept on one side when
+# the sides can stay even (minigames.yml, team-balance).
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena sniper <name>
+#   /minigames setarena <name> 1 and 2     two opposite corners of a box around the arena
+#   /minigames setpoint <name> red <n>     where Red players start (one or more)
+#   /minigames setpoint <name> blue <n>    where Blue players start (one or more)
+#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
+
+# Seconds everyone is held in place before the first round.
+start-countdown-seconds: 5
+
+# The longest a whole match lasts. When time is up the team with more rounds wins.
+max-seconds: 600
+
+# Most players in a match.
+max-players: 16
+
+# Rounds a team needs to win the match. 2 = best of three.
+rounds-to-win: 2
+
+# The longest one round lasts. Then the team with more players standing wins it.
+round-seconds: 90
+
+# Seconds between two rounds.
+seconds-between-rounds: 4
+
+# The Speed level everyone has in the deciding round (1 = Speed I, 0 = none).
+final-round-speed: 2
+
+# A round that ends level (time up with as many standing on each side) is played again this
+# many times; after that the match ends with no winner.
+level-round-replays: 1
+
+# Ticks (20 = a second) a player has to wait between two shots. 0 = no wait beyond drawing.
+shot-cooldown-ticks: 10
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_team% %mg_round% %mg_red% %mg_blue% (rounds won) %mg_red_alive% %mg_blue_alive%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#ED1C43><bold>Sniper Rifles"
+    - "<gray>Your team <white>%mg_team%"
+    - ""
+    - "<gray>Round <white>%mg_round%"
+    - "<#FF5555>Red <white>%mg_red%</white> <dark_gray>·</dark_gray> <#5599FF>Blue <white>%mg_blue%"
+    - ""
+    - "<gray>Standing <#FF5555>%mg_red_alive%</#FF5555> <dark_gray>v</dark_gray> <#5599FF>%mg_blue_alive%"
+    - ""
+    - "<muted>%mg_state%"

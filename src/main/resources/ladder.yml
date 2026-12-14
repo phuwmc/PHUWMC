@@ -1,0 +1,55 @@
+# ==============================================================
+#  PHUWMC Core - King of the Ladder
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# King of the Ladder: 2 to 16 players start on a pad at the bottom of a ladder, with 3
+# snowballs each. Climb, knock the others off with snowballs and punches, and the first to
+# reach the top and ring the bell wins. Falling to your death (or out of the arena) is out.
+# The rest are placed by how high they got, then by who fell last.
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena ladder <name>
+#   /minigames setarena <name> 1 and 2     two opposite corners of a box around the ladder and
+#                                           its pad, its bottom under the pad: falling below
+#                                           the box is out.
+#   /minigames setpoint <name> spawn <n>   where players start, on the pad (one or more)
+#   /minigames setpoint <name> bell 1      stand right by the bell at the top (the game uses
+#                                           the bell within 3 blocks of this point)
+#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
+
+# Seconds everyone is held on the pad before the climb.
+start-countdown-seconds: 5
+
+# The longest a match lasts. When time is up, whoever is highest wins.
+max-seconds: 180
+
+# Most players in a match.
+max-players: 16
+
+# Snowballs each player starts with. They are never given back.
+snowballs: 3
+
+# How close a player's eyes must be to the bell to ring it (blocks). No ringing it from below.
+bell-reach: 3.0
+
+# true: falls hurt, and a fall that would kill puts a player out.
+fall-damage: true
+
+# true: players can punch each other (punches hurt and push). Snowballs always push and
+# never hurt.
+pvp: true
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_height% (blocks to the bell) %mg_alive% %mg_players% %mg_time_left%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#ED1C43><bold>King of the Ladder"
+    - ""
+    - "<gray>To the bell <white>%mg_height%</white> blocks"
+    - "<gray>Climbing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
+    - "<gray>Time left <white>%mg_time_left%"
+    - ""
+    - "<muted>%mg_state%"

@@ -5,7 +5,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ## 2.2.0 (15 Dec 2026)
 
-New Party Games. Each needs an arena before a session plays it: its file says how to make one, and `/game status` shows which games are ready.
+Seven new games for Party Games, all for 2 to 16 players. Each needs an arena before a session plays it: its file says how to make one, and `/game status` shows which games are ready.
 
 ### Changed
 - Party Games scoring: coins are the score. Each game pays coins for the place you finish (10/7/5/3/2/1, then 1), plus its own bonuses; the most coins after the last game wins, and those coins are paid into the player's balance
@@ -14,6 +14,11 @@ New Party Games. Each needs an arena before a session plays it: its file says ho
 - Every game, old and new, can be tried on its own by an admin with `/game test <game>`
 
 ### Added
+- Murder Mystery (`murder.yml`): one secret Murderer with a sword that kills in one hit, one Detective whose arrow kills the Murderer in one hit, everyone else Innocent. Gold appears around the map; 10 gold buys a wooden sword that knocks hard. If the Detective dies their bow drops for an Innocent to pick up. Roles and name tags are hidden. Arena: `spawn` points and `gold` points
+- Hide and Seek (`hide.yml`): Hiders are disguised as blocks (picked from the hotbar) and get 30 seconds to hide; standing still turns them into a solid block snapped into place. A Seeker's first hit gives a Hider away; caught Hiders become Seekers. Hiders win if anyone is hidden when the time is up. Arena: `spawn` points for Hiders and `seeker` points
+- Hunters vs Runners (`hunters.yml`): everyone starts in the middle of a maze; the Runners get a 10-second head start to find 3 gold blocks (picked from 9 `gold` points each match) while the fast, armoured Hunter tries to catch them all. Every 30 seconds the Runners glow. Name tags are hidden
+- King of the Ladder (`ladder.yml`): climb the ladder with 3 snowballs to knock the others off; the first to ring the bell at the top wins. Falls hurt. Arena: `spawn` points on the pad and a `bell` point by the bell
+- Sniper Rifles (`sniper.yml`): Red against Blue, one arrow kills (the same one-hit arrow as Turf Wars), best of three rounds, with a speed boost in the deciding round. Arena: `red` and `blue` points
 - Block Party (`blockparty.yml`): a floor of coloured blocks. Each round one block is put in the middle of everyone's hotbar; stand on it before the rest of the floor disappears. Rounds get faster and players can push each other. Arena: `/minigames createarena blockparty <name>`, its two corners, and `floor` 1 and 2 at opposite corners of the floor (the game paints the floor itself)
 - Tag (`tag.yml`): one player is IT, glows and runs faster. They have 30 seconds to tag someone with a punch or an arrow, or they are out and someone else is IT. Last player left wins. Arena: `/minigames createarena tag <name>`, its two corners, one or more `spawn` points
 

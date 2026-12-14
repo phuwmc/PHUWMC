@@ -221,6 +221,11 @@ public final class MinigamesModule extends Module implements Listener {
         registry.register(new com.phuwmc.core.minigames.ctw.CtwGame());
         registry.register(new com.phuwmc.core.minigames.tag.TagGame());
         registry.register(new com.phuwmc.core.minigames.blockparty.BlockPartyGame());
+        registry.register(new com.phuwmc.core.minigames.ladder.LadderGame());
+        registry.register(new com.phuwmc.core.minigames.sniper.SniperGame());
+        registry.register(new com.phuwmc.core.minigames.murder.MurderGame());
+        registry.register(new com.phuwmc.core.minigames.hunters.HuntersGame());
+        registry.register(new com.phuwmc.core.minigames.hide.HideGame());
         this.runtime = new Runtime(this, plugin);
         this.party = new PartyGames(this, plugin, runtime);
     }
@@ -477,6 +482,14 @@ public final class MinigamesModule extends Module implements Listener {
                 // Capture the Wool's own (it also uses team, red, blue and time_left): where each team's wool is,
                 // what you are carrying, and how many captures win.
                 "red_wool", "blue_wool", "carrying", "target",
+                // King of the Ladder's own.
+                "height",
+                // Murder Mystery's own.
+                "role", "gold", "detective",
+                // Hunters vs Runners's own.
+                "found", "runners",
+                // Hide and Seek's own.
+                "hiders",
                 // Tag's own: who is IT and how long they have.
                 "it", "tag_time",
                 // Block Party's own: the round's block and how long is left to stand on it.

@@ -971,6 +971,49 @@ minigames:
     tagged: "<red>⚑ <white><tagger></white> tagged <white><player></white>: <bold><player> is IT!</bold>"
   blockparty:
     round: "<highlight><bold>Round <round>:</bold></highlight> <gray>stand on <white><bold><block></bold></white><gray>! <dark_gray>(<white><seconds></white>s)"
+  ladder:
+    rang: "<gold>🔔 <white><player></white> rang the bell!"
+  sniper:
+    your-team: "<gray>You're on the <team><reset><gray> team. One arrow kills."
+    round: "<highlight><bold>Round <round>!</bold></highlight> <gray>Last team standing wins it."
+    final-round: "<highlight><bold>Round <round>: the deciding round!</bold></highlight> <gray>Everyone is faster."
+    down: "<gray>☠ <player><reset><gray> was shot by <white><killer></white>. <dark_gray>(<white><left></white> left on their team)"
+    round-won: "<gold><bold><team><reset><gold><bold> win round <round>!</bold></gold> <gray>(<#FF5555>Red <red></#FF5555> <dark_gray>-</dark_gray> <#5599FF>Blue <blue></#5599FF><gray>)"
+    round-level: "<gray>That round ended level: it is played again."
+    round-time-up: "<gray>The round's time is up: the team with more players standing wins it."
+  murder:
+    you-murderer: "<red><bold>You are the Murderer.</bold></red> <gray>Kill everyone without being caught. Your sword comes in <white><seconds></white> seconds."
+    you-detective: "<aqua><bold>You are the Detective.</bold></aqua> <gray>Find the Murderer and shoot them: one arrow kills them."
+    you-innocent: "<green><bold>You are Innocent.</bold></green> <gray>Survive. <white><gold></white> gold buys a sword that knocks hard."
+    sword: "<red>Your sword is ready.</red> <gray>One hit kills."
+    knock-sword: "<yellow>You traded <white><gold></white> gold for a Knockback Sword.</yellow> <gray>It pushes hard, but never kills."
+    killed: "<gray>☠ <white><player></white> was killed. <dark_gray>(<white><left></white> left)"
+    murderer-killed: "<green><bold><killer> killed the Murderer, <player>!</bold></green>"
+    murderer-left: "<gray>The Murderer, <white><player></white>, left the game."
+    bow-dropped: "<aqua>The Detective's bow has been dropped!</aqua> <gray>Any Innocent can pick it up."
+    bow-taken: "<aqua>Someone picked up the Detective's bow.</aqua>"
+    innocents-win: "<green><bold>★ The Innocents win!</bold></green> <gray>The Murderer was <white><murderer></white>; the Detective was <white><detective></white>."
+    murderer-wins: "<red><bold>★ The Murderer, <murderer>, wins!</bold></red> <gray>The Detective was <white><detective></white>."
+  hunters:
+    you-hunter: "<red><bold>You are the Hunter.</bold></red> <gray>The Runners have <white><seconds></white> seconds' head start. Catch every one before they find <white><gold></white> gold blocks."
+    you-runner: "<green><bold>You are a Runner.</bold></green> <gray>Find <white><gold></white> gold blocks in the maze before the Hunter catches you all."
+    head-start: "<green><bold>RUN!</bold></green> <gray>The Hunter is released in <white><seconds></white> seconds."
+    released: "<red><bold>The Hunter is loose!</bold></red>"
+    reveal: "<green>The Runners are glowing for <white><seconds></white> seconds!"
+    found: "<gold><bold>⬛ <player> found a gold block!</bold></gold> <gray>(<white><found></white>/<needed>)"
+    runners-win: "<green><bold>★ The Runners win!</bold></green> <gray>They found all <white><needed></white> gold blocks."
+    hunter-wins: "<red><bold>★ The Hunter wins!</bold></red> <gray>(<white><found></white>/<needed> gold found)"
+  hide:
+    you-hider: "<green><bold>You are a Hider.</bold></green> <gray>Right-click a block in your hotbar to become it, then hide: you have <white><seconds></white> seconds. Stand still (or sneak) to become a solid block."
+    you-seeker: "<red><bold>You are the Seeker.</bold></red> <gray>You're let go in <white><seconds></white> seconds. Find every Hider: hit them, or the block they are."
+    hiding: "<green><bold>Hide!</bold></green> <gray>The Seekers are let go in <white><seconds></white> seconds."
+    picked: "<gray>You're now <white><block></white>."
+    seek: "<red><bold>Ready or not, here they come!</bold></red>"
+    given-away: "<yellow><white><player></white> has been found! <gray>They're glowing: catch them!"
+    hidden-again: "<green>You're hidden again."
+    caught: "<gray>☠ <white><player></white> was caught by <red><seeker></red> and is a Seeker now. <dark_gray>(<white><left></white> Hiders left)"
+    hiders-win: "<green><bold>★ The Hiders win!</bold></green> <gray>(<white><left></white> still hidden)"
+    seekers-win: "<red><bold>★ The Seekers win!</bold></red> <gray>Every Hider was caught."
   # Party Games (party.yml): one session of every game, back to back.
   party:
     closed:
@@ -1050,6 +1093,9 @@ minigames:
     bet-range:
       style: error
       text: "Bet between 1 and <white><chips></white> coins (or <white>all</white>)."
+    reward:
+      style: success
+      text: "Party Games: <white>+<coins></white> coins paid into your balance, <white>+<xp></white> XP."
   buildbattle:
     starting: "<gray>Arena <white><arena></white>, <white><players></white> builders. The theme vote starts in <white><seconds></white> seconds."
     theme-vote: "<highlight><bold>Vote for a theme!</bold></highlight> <gray>Click one below or use the papers in your hotbar. <dark_gray>(<white><seconds></white>s)"

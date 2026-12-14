@@ -186,6 +186,39 @@ public abstract class SimpleMatch extends Match {
         gone(p, reason);
     }
 
+    /**
+     * The one-hit arrow, as in Turf Wars: an arrow that hits a living player of this match kills them
+     * right there, when it hits, instead of through Minecraft's damage (which the hurt cooldown, armour
+     * and faster arrows can all make smaller). Call it from {@link #projectileHit} for the arrows that
+     * should kill; it says whether it did.
+     */
+    protected final boolean arrowKill(Player shooter, org.bukkit.event.entity.ProjectileHitEvent event) {
+        if (!(event.getEntity() instanceof org.bukkit.entity.AbstractArrow arrow) || !(event.getHitEntity() instanceof Player victim)
+                || victim.equals(shooter) || state() != MatchState.RUNNING || !isAlive(victim.getUniqueId())
+                || !isAlive(shooter.getUniqueId()) || event.isCancelled()) {
+            return false;
+        }
+        event.setCancelled(true);
+        arrow.remove();
+        if (victim.getWorld().equals(shooter.getWorld())) {
+            bowHit(shooter.getUniqueId(), shooter.getLocation().distance(victim.getLocation()));
+        }
+        hit(victim, shooter);
+        if (!died(victim, shooter, "shot")) {
+            eliminate(victim, shooter, "shot");
+        }
+        return true;
+    }
+
+    /** A bow that never breaks and never runs out (one arrow, which comes back), in this slot. */
+    protected static void bow(Player p, int slot) {
+        org.bukkit.inventory.ItemStack bow = new org.bukkit.inventory.ItemStack(org.bukkit.Material.BOW);
+        bow.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.INFINITY, 1);
+        bow.editMeta(meta -> meta.setUnbreakable(true));
+        p.getInventory().setItem(slot, bow);
+        p.getInventory().setItem(9, new org.bukkit.inventory.ItemStack(org.bukkit.Material.ARROW));
+    }
+
     /** A player is out or has left: a game tidies up after them here (their effects, what they carried). */
     protected void gone(Player p, String reason) {
     }

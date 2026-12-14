@@ -607,6 +607,10 @@ public abstract class Match {
         return false;
     }
 
+    /** A living player swung their arm (a punch at the air or at a block) while the match runs. */
+    public void swung(Player p) {
+    }
+
     /** A living player is about to pick this item up. False = they can't. */
     public boolean pickingUp(Player p, org.bukkit.entity.Item item) {
         return true;

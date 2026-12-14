@@ -1,0 +1,86 @@
+# ==============================================================
+#  PHUWMC Core - Hide and Seek
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Hide and Seek: 2 to 16 players. One is the Seeker (one more for every 8 players); everyone
+# else is a Hider, disguised as a block. Hiders pick their block from their hotbar (right-
+# click one) and get 30 seconds to hide while the Seeker is held, unable to see. A Hider who
+# stands still for a few seconds (or sneaks) turns into a solid block, snapped into place; moving
+# turns them back into a block that follows them. The Seeker has a diamond sword and chainmail.
+# A Seeker's first hit (on the Hider or their block) gives them away: they're visible and
+# glowing for a few seconds and must run, then they hide again. Caught Hiders join the Seekers.
+# The Hiders win if anyone is still hidden when the time runs out; the Seekers by catching all.
+#
+# How the disguise works: the Hider is invisible and a block rides on them, the same way the
+# rank tags ride on players. A solid Hider is a block only on the other players' screens; the
+# world isn't changed. If the moving block sits too high or low on your server, change
+# disguise.offset-y below.
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena hide <name>
+#   /minigames setarena <name> 1 and 2     two opposite corners of a box around the map.
+#                                           Leaving the box puts a player back at their start.
+#   /minigames setpoint <name> spawn <n>   where the Hiders start (one or more)
+#   /minigames setpoint <name> seeker <n>  where the Seekers start and are held (one or more)
+#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
+
+# Seconds everyone is held in place before the start (each player sees their role then).
+start-countdown-seconds: 5
+
+# Seconds the Hiders have to hide before the Seekers are let go.
+hiding-seconds: 30
+
+# How long the seeking lasts after that. When time is up, any Hider still hidden wins.
+max-seconds: 300
+
+# Most players in a match.
+max-players: 16
+
+seekers:
+  # Seekers at the start, and one more for every so many players.
+  at-start: 1
+  one-more-per-players: 8
+  # Damage of a Seeker's hit on a Hider who has been given away (20 = one hit catches them).
+  damage: 10.0
+
+disguise:
+  # The blocks a Hider can be (solid blocks, up to 9: one per hotbar slot).
+  blocks:
+    - OAK_LEAVES
+    - HAY_BLOCK
+    - CRAFTING_TABLE
+    - BOOKSHELF
+    - STONE_BRICKS
+    - OAK_PLANKS
+    - MELON
+    - BARREL
+    - SPRUCE_LOG
+  # Seconds standing still before a Hider becomes a solid block (sneaking: 1 second).
+  solid-after-seconds: 3
+  # Seconds a Hider stays visible and glowing after a Seeker's first hit.
+  given-away-seconds: 5
+  # Where the moving block is drawn, measured from the top of the player's head (the place
+  # anything riding a player sits). -1.8 puts it at their feet.
+  offset-y: -1.8
+
+# Coins on top for each Hider a Seeker catches.
+bonus-coins:
+  per-hider-caught: 4
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_role% (Hider or Seeker) %mg_block% (your block) %mg_phase% (Hiding or Seeking)
+# %mg_phase_time% %mg_hiders% (Hiders left)
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#ED1C43><bold>Hide and Seek"
+    - ""
+    - "<gray>You are <white>%mg_role%"
+    - "<gray>Your block <white>%mg_block%"
+    - ""
+    - "<gray>%mg_phase% <white>%mg_phase_time%"
+    - "<gray>Hiders left <white>%mg_hiders%"
+    - ""
+    - "<muted>%mg_state%"

@@ -17,7 +17,7 @@ class GameIconsTest {
 
     private static final List<String> GAMES = List.of("pillars", "sumo", "turfwars", "buildbattle", "ctw");
     /** The games added with Party Games: each uses an icon the pack already has, and has no menus of its own (they are only played in a session). */
-    private static final List<String> PARTY_GAMES = List.of("tag", "blockparty");
+    private static final List<String> PARTY_GAMES = List.of("tag", "blockparty", "ladder", "sniper", "murder", "hunters", "hide");
     /** The games there were when the icons were introduced (the old minigames.yml the upgrade test uses). */
     private static final List<String> FIRST_GAMES = List.of("pillars", "sumo", "turfwars", "buildbattle");
 

@@ -1,0 +1,69 @@
+# ==============================================================
+#  PHUWMC Core - Murder Mystery
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Murder Mystery: 2 to 16 players (best with 4 or more). One is secretly the Murderer, with a sword that kills in
+# one hit. One is the Detective, with a bow whose arrow kills the Murderer in one hit (and
+# does nothing to anyone else). Everyone else is Innocent. Each player is only told their own
+# role, and name tags are hidden. Gold ingots appear around the map: 10 of them buy a wooden
+# sword that knocks hard but never kills. If the Detective dies, their bow drops (glowing) and
+# any Innocent can pick it up. The Murderer wins by killing everyone or lasting until the time
+# is up; everyone else wins by killing the Murderer.
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena murder <name>
+#   /minigames setarena <name> 1 and 2     two opposite corners of a box around the map
+#   /minigames setpoint <name> spawn <n>   where players start (spread over them; several
+#                                           apart from each other is best)
+#   /minigames setpoint <name> gold <n>    where gold can appear (as many as you like)
+#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
+
+# Seconds everyone is held in place before the start (each player sees their role then).
+start-countdown-seconds: 8
+
+# The longest a match lasts. When time is up and the Murderer is alive, the Murderer wins.
+max-seconds: 240
+
+# Most players in a match.
+max-players: 16
+
+murderer:
+  # Seconds into the match before the Murderer gets their sword.
+  sword-after-seconds: 10
+
+detective:
+  # Ticks (20 = a second) between two shots of the bow, so a missed arrow costs time.
+  reload-ticks: 60
+
+gold:
+  # A new gold ingot appears every so many seconds, at a gold point with none.
+  every-seconds: 4
+  # Most gold ingots lying around at once.
+  most-at-once: 12
+  # Gold that buys the wooden sword (taken from the player).
+  for-a-sword: 10
+  # The wooden sword's Knockback level.
+  sword-knockback: 3
+
+# Coins on top for whoever kills the Murderer.
+bonus-coins:
+  kill-the-murderer: 10
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_role% (your role, only you see it) %mg_gold% %mg_detective% (has the bow / bow dropped)
+# %mg_alive% %mg_time_left%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#ED1C43><bold>Murder Mystery"
+    - ""
+    - "<gray>Your role <white>%mg_role%"
+    - "<gray>Gold <white>%mg_gold%"
+    - "<gray>Detective <white>%mg_detective%"
+    - ""
+    - "<gray>Alive <white>%mg_alive%"
+    - "<gray>Time left <white>%mg_time_left%"
+    - ""
+    - "<muted>%mg_state%"

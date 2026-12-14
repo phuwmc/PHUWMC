@@ -1,0 +1,70 @@
+# ==============================================================
+#  PHUWMC Core - Hunters vs Runners
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Hunters vs Runners: 2 to 16 players start in the middle of a maze. One is the Hunter (one
+# more for every 6 players): fast, in iron armour, with a diamond sword. Everyone else is a
+# Runner. The Runners get a 10-second head start (the Hunter is held and can't see) to find
+# 3 gold blocks hidden in the maze: each match picks 3 of the 9 gold points you set. Walk up
+# to a gold block (or click it) to find it. Every 30 seconds the Runners glow for a moment so
+# the Hunter can see where they are. Name tags are hidden. The Runners win when all the gold
+# is found; the Hunter wins by catching every Runner, or when the time runs out.
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena hunters <name>
+#   /minigames setarena <name> 1 and 2     two opposite corners of a box around the maze
+#   /minigames setpoint <name> spawn <n>   where everyone starts, in the middle (one or more)
+#   /minigames setpoint <name> gold <n>    stand where a gold block could be, 1 to 9: the
+#                                           block at your feet becomes gold when it is picked
+#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
+#   (Save the arena with no gold blocks at the gold points: the game places them.)
+
+# Seconds everyone is held in place before the start (each player sees their role then).
+start-countdown-seconds: 5
+
+# The longest a match lasts. When time is up the Hunter wins.
+max-seconds: 300
+
+# Most players in a match.
+max-players: 16
+
+# Seconds the Hunter is held (and blinded) while the Runners run.
+head-start-seconds: 10
+
+# Gold blocks the Runners must find. Each match picks this many of the arena's gold points.
+gold-blocks: 3
+
+# The Runners glow every so many seconds, for so many seconds.
+reveal:
+  every-seconds: 30
+  seconds: 3
+
+hunter:
+  # The Hunter's Speed level (1 = Speed I) for the whole match.
+  speed: 1
+  # Damage of a Hunter's hit. 20 = one hit catches a Runner.
+  damage: 20.0
+  # One Hunter for every so many players (always at least one).
+  one-per-players: 6
+
+# Coins on top for each gold block a Runner finds.
+bonus-coins:
+  per-gold-block: 5
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_role% (Hunter or Runner) %mg_found% (gold found, e.g. 1/3) %mg_runners% (Runners still in)
+# %mg_time_left%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#ED1C43><bold>Hunters vs Runners"
+    - ""
+    - "<gray>You are <white>%mg_role%"
+    - "<gray>Gold found <white>%mg_found%"
+    - "<gray>Runners left <white>%mg_runners%"
+    - ""
+    - "<gray>Time left <white>%mg_time_left%"
+    - ""
+    - "<muted>%mg_state%"

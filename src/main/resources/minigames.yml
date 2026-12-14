@@ -283,3 +283,93 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
+  # King of the Ladder (ladder.yml)
+  ladder:
+    name: "<#ED1C43><bold>King of the Ladder</bold>"
+    icon: icon_bell
+    material: LADDER
+    description:
+      - "Climb, knock the others off,"
+      - "and ring the bell first."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 0
+  # Sniper Rifles (sniper.yml)
+  sniper:
+    name: "<#ED1C43><bold>Sniper Rifles</bold>"
+    icon: icon_sword
+    material: BOW
+    description:
+      - "Red against Blue, one arrow kills."
+      - "Win two rounds to win."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 3, xp: 8}
+      win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 15
+  # Murder Mystery (murder.yml)
+  murder:
+    name: "<#ED1C43><bold>Murder Mystery</bold>"
+    icon: icon_sword
+    material: IRON_SWORD
+    description:
+      - "One Murderer, one Detective."
+      - "Find out who before it's too late."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 0
+  # Hunters vs Runners (hunters.yml)
+  hunters:
+    name: "<#ED1C43><bold>Hunters vs Runners</bold>"
+    icon: icon_compass
+    material: GOLD_BLOCK
+    description:
+      - "Runners: find 3 gold blocks in the maze."
+      - "The Hunter: catch them first."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 3, xp: 8}
+      win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 15
+  # Hide and Seek (hide.yml)
+  hide:
+    name: "<#ED1C43><bold>Hide and Seek</bold>"
+    icon: icon_search
+    material: OAK_LEAVES
+    description:
+      - "Hiders are blocks. Stand still to blend in."
+      - "Seekers: find them all."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 0

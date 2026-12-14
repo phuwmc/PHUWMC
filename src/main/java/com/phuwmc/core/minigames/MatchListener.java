@@ -496,6 +496,16 @@ final class MatchListener implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSwing(io.papermc.paper.event.player.PlayerArmSwingEvent event) {
+        Player p = event.getPlayer();
+        Match match = rt.matchOf(p.getUniqueId());
+        if (match != null && match.isAlive(p.getUniqueId()) && match.state() == MatchState.RUNNING
+                && event.getHand() == org.bukkit.inventory.EquipmentSlot.HAND) {
+            match.swung(p);
+        }
+    }
+
     /** Items on the ground in a match: only its living players pick them up, and only what the game lets them. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPickup(org.bukkit.event.entity.EntityPickupItemEvent event) {
