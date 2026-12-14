@@ -295,7 +295,7 @@ menus:
           - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
           - ""
           - "<highlight>» Click to join"
-        click: ["command party"]
+        click: ["command game"]
       leave:
         slot: 31
         icon: icon_close

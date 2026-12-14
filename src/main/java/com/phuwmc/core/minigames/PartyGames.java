@@ -191,7 +191,7 @@ final class PartyGames {
             return "there is no such game";
         }
         if (settings.disabled().contains(id)) {
-            return "switched off for Party Games (/party enable " + id + ")";
+            return "switched off for Party Games (/game enable " + id + ")";
         }
         if (!info.enabled()) {
             return "switched off in minigames.yml";
@@ -437,7 +437,7 @@ final class PartyGames {
         lobby.countdown = -1;
         if (order.isEmpty()) {
             tellQueue("minigames.party.no-games", Placeholder.parsed("party", name()));
-            return "No game can be played: see /party status.";
+            return "No game can be played: see /game status.";
         }
         if (s.randomise()) {
             Collections.shuffle(order, random);
@@ -810,7 +810,7 @@ final class PartyGames {
     }
 
     /**
-     * /party bet [player] [coins|all]: stakes coins on that player winning the next game. Without a player
+     * /game bet [player] [coins|all]: stakes coins on that player winning the next game. Without a player
      * the BET menu opens; without an amount, its page of amounts. A new bet replaces the one before (its
      * coins come back first).
      */
@@ -862,7 +862,7 @@ final class PartyGames {
         rt.refreshBoard(p);
     }
 
-    /** /party star [count|max]: chips buy stars, each one costing more than the last. */
+    /** /game star [count|max]: chips buy stars, each one costing more than the last. */
     void buyStars(Player p, String count) {
         Session se = session;
         PartySettings.Stars st = settings.stars();
@@ -1297,7 +1297,7 @@ final class PartyGames {
         return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
     }
 
-    // ---- /party status and /party scores --------------------------------------------------------
+    // ---- /game status and /game scores --------------------------------------------------------
 
     List<String> statusLines() {
         PartySettings s = settings;

@@ -8,15 +8,15 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 Party Games: the five minigames are now played as one session, back to back, instead of one game at a time.
 
 ### Added
-- Party Games: one queue and one lobby. `/party` joins it, and a session then plays Turf Wars, Build Battle, Sumo, Capture the Wool and Pillars of Fortune one after another (`party.yml`)
+- Party Games: one queue and one lobby. `/game` joins it, and a session then plays Turf Wars, Build Battle, Sumo, Capture the Wool and Pillars of Fortune one after another (`party.yml`)
 - Players go straight from one game into the next: the winner is shown, then "Next game: ...", with no trip to the hub in between (`between-games.seconds`, 12 by default). The arena they left is put back in the background, and a game never starts in an arena that is in use or still being put back
 - Session coins: everyone starts with 10, and each game pays 10/7/5/3/2/1 coins for first to sixth place (`scoring.points`), plus that game's own bonuses (coins for kills, Capture the Wool's bonuses). Tied players share the place. The coins a player ends the session with are paid into their balance, once
-- Betting: before each game a BET menu opens with every player's head. Click the player you think will win, choose how much to stake; a right bet comes back doubled (1.5x in a team game), a wrong one is lost (`betting` in party.yml; `/party bet` opens the menu)
-- Stars: coins buy stars with `/party star`, each one costing more than the last (10, 15, 20...). The most stars win the session, coins break a tie, and bonus stars go to the player with the most games won, the most bets won and one lucky player (`stars` in party.yml; switch stars off and the most coins win)
+- Betting: before each game a BET menu opens with every player's head. Click the player you think will win, choose how much to stake; a right bet comes back doubled (1.5x in a team game), a wrong one is lost (`betting` in party.yml; `/game bet` opens the menu)
+- Stars: coins buy stars with `/game star`, each one costing more than the last (10, 15, 20...). The most stars win the session, coins break a tie, and bonus stars go to the player with the most games won, the most bets won and one lucky player (`stars` in party.yml; switch stars off and the most coins win)
 - One final leaderboard, one podium and one payout after the last game, with rewards for 1st, 2nd, 3rd and taking part (`rewards` in party.yml). Set the lobby and podium with `/minigames setwaiting party`, `/minigames setresults party` and `/minigames setpodium party 1|2|3`
-- A player who leaves or disconnects keeps their coins and stars; coming back (or `/party`) puts them in the session again, watching until the next game starts. Being knocked out of one game never takes a player out of the session
+- A player who leaves or disconnects keeps their coins and stars; coming back (or `/game`) puts them in the session again, watching until the next game starts. Being knocked out of one game never takes a player out of the session
 - The sidebar during a session shows the game number, your stars, coins and position above the game's own lines; the Party Games lobby has its own sidebar
-- Admin commands: `/party start`, `stop`, `skip`, `restart`, `status`, `enable <game>`, `disable <game>`, `test <game>` (one game on its own) and `reset`. `/party scores` is for everyone
+- Admin commands: `/game start`, `stop`, `skip`, `restart`, `status`, `enable <game>`, `disable <game>`, `test <game>` (one game on its own) and `reset`. `/game scores` is for everyone
 - The order of the games, a shuffled order each session, the players needed, every amount and every timing are in `party.yml`
 - A "Play Party Games" button at the top of the games menu, and `%phuwmc_minigame_party_players%`, `_waiting` and `_status` for NPC holograms
 - Creator Studio: a Party Games page that edits `party.yml` (game order, players, coins, betting, stars, rewards) and exports it

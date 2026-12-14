@@ -13,14 +13,14 @@
 #   - Before each game the BET menu opens with every player's head: click the one you think
 #     will win and choose how many coins to stake. A bet on the winner comes back doubled;
 #     any other is lost.
-#   - Coins can buy stars (/party star), each star costing more than your last. Whoever has
+#   - Coins can buy stars (/game star), each star costing more than your last. Whoever has
 #     the most stars wins the session; coins break a tie. Bonus stars are handed out at the end.
 #   - The coins you end the session with are the coins you take home.
 # With stars off, whoever ends with the most coins wins.
 #
-# Players join with /party (an NPC can run "party" as the player). /join <game>, the games
+# Players join with /game (an NPC can run "game" as the player). /join <game>, the games
 # menu and the NPCs you already have lead to the same queue. /leave takes a player out; their
-# score is kept and /party puts them back in while the session lasts.
+# score is kept and /game puts them back in while the session lasts.
 #
 # Between two games nobody goes back to a lobby: the winner is shown, everyone gets their
 # coins, "Next game: ..." appears and players go straight into the next arena. The arena they
@@ -34,16 +34,16 @@
 # Each game still needs its own arena, made the usual way (see minigames.yml).
 #
 # Admins (phuwmc.minigames.admin):
-#   /party status             what is being played, and why a game can't be
-#   /party start              start now with the players waiting
-#   /party stop               stop the session: everyone to the hub, no results, no rewards
-#   /party skip               end the game being played without coins for it and go to the next
-#   /party restart            wipe the scores and start again with the same players
-#   /party enable <game>      put a game in sessions; /party disable <game> leaves it out
-#   /party test <game>        join one game on its own, to try an arena
-#   /party reset              clear everything if something is stuck
-# Everyone: /party scores shows the scores so far, /party bet opens the BET menu
-# (/party bet <player> <coins|all> bets without it) and /party star [count|max] buys stars.
+#   /game status             what is being played, and why a game can't be
+#   /game start              start now with the players waiting
+#   /game stop               stop the session: everyone to the hub, no results, no rewards
+#   /game skip               end the game being played without coins for it and go to the next
+#   /game restart            wipe the scores and start again with the same players
+#   /game enable <game>      put a game in sessions; /game disable <game> leaves it out
+#   /game test <game>        join one game on its own, to try an arena
+#   /game reset              clear everything if something is stuck
+# Everyone: /game scores shows the scores so far, /game bet opens the BET menu
+# (/game bet <player> <coins|all> bets without it) and /game star [count|max] buys stars.
 #
 # Live numbers for NPC holograms: %phuwmc_minigame_party_players% (waiting and playing),
 # %phuwmc_minigame_party_waiting%, %phuwmc_minigame_party_status%, %phuwmc_minigame_party_games%.
@@ -63,7 +63,7 @@ games:
   # The games of a session, in the order they are played. Take one out of this list, or name
   # it in "disabled", to leave it out. A game with no arena ready is left out by itself.
   order: [turfwars, buildbattle, sumo, ctw, pillars]
-  # Games left out for now. /party disable <game> and /party enable <game> write this line.
+  # Games left out for now. /game disable <game> and /game enable <game> write this line.
   disabled: []
   # true: a new order every session.
   randomise: false
@@ -134,7 +134,7 @@ stars:
 # lobby just after the session starts.
 betting:
   enabled: true
-  # true: the BET menu opens by itself when bets open. false: players open it with /party bet.
+  # true: the BET menu opens by itself when bets open. false: players open it with /game bet.
   open-menu: true
   # The betting window before the first game, in seconds. 0 = no bets on the first game.
   seconds-before-first-game: 15

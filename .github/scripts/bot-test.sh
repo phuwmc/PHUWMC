@@ -967,7 +967,7 @@ def _in(w, x0, x1):
     return isinstance(w, dict) and x0 <= w.get("x", -9999) <= x1
 check(not pf.get("errors"), "party: the bots played a whole session without errors " + str(pf.get("errors"))[:300])
 check(all(g + "</white> ready" in (pg.get("status") or "").replace("<white>", "") or (g + " ready") in (pg.get("status") or "") for g in ("sumo", "pillars", "turfwars", "ctw", "buildbattle")),
-      "party: /party status lists the five games, each with an arena ready: " + (pg.get("status") or "")[:400])
+      "party: /game status lists the five games, each with an arena ready: " + (pg.get("status") or "")[:400])
 lw = pg.get("lobbyWhere") or {}
 check(pg.get("funnel") is True and abs(lw.get("x", 0) - 80.5) < 2 and abs(lw.get("z", 0) - 80.5) < 2,
       "party: /join <game> puts a player in the one Party Games queue, in its lobby: " + str(lw))
@@ -978,7 +978,7 @@ check("BET" in (bw.get("title") or "") and any("player_head" in x for x in (bw.g
       "party: the BET menu opens by itself with the other player's head: " + str(bw)[:300])
 check(pg.get("betByMenu") is True, "party: clicking a head and then All in places the bet: head slot " + str(pg.get("betHeadSlot")) + ", all-in slot "
       + str(pg.get("betAllSlot")) + " " + str(pg.get("betAmountWindow"))[:200] + " " + str(pg.get("betMenuError")))
-check(pg.get("betSelf") is True and pg.get("betByCommand") is True and pg.get("betPax") is True, "party: nobody bets on themselves; /party bet <player> <coins> works too")
+check(pg.get("betSelf") is True and pg.get("betByCommand") is True and pg.get("betPax") is True, "party: nobody bets on themselves; /game bet <player> <coins> works too")
 check(pg.get("game1") is True and pg.get("fight") is True and _in(pg.get("where1"), 190, 210), "party: game 1/5 (Sumo) starts in its arena: " + str(pg.get("where1")))
 b1 = pg.get("board1") or ""
 # (The bot keeps the first 600 characters of each sidebar line as sent, so a long line's last words can be cut off here.)
@@ -989,7 +989,7 @@ check(pg.get("points1") is True and pg.get("points1Pax") is True, "party: first 
 check(pg.get("betWon") is True and pg.get("betLost") is True, "party: a bet on the winner comes back doubled (10 -> 20), a bet on the loser is lost")
 check(pg.get("next1") is True, "party: 'Next game: Pillars of Fortune!' is announced")
 check(pg.get("starOffer") is True and pg.get("star") is True, "party: coins buy a star (10 coins), and the next one costs more (15)")
-check("Pax" in (pg.get("scores1") or "") and "1 star, 17 coins" in (pg.get("scores1") or ""), "party: /party scores shows stars and coins: " + (pg.get("scores1") or "")[:300])
+check("Pax" in (pg.get("scores1") or "") and "1 star, 17 coins" in (pg.get("scores1") or ""), "party: /game scores shows stars and coins: " + (pg.get("scores1") or "")[:300])
 check("ount: " not in (pg.get("noPodium1") or ""), "party: no podium between games: " + str(pg.get("noPodium1")))
 w2 = pg.get("where2")
 check(pg.get("game2") is True and (_in(w2, 80, 120) or _in(w2, -20, 20)) and pg.get("neverHome") == 0,
@@ -1014,9 +1014,9 @@ check("no session" in (pg.get("statusEnd") or "") and "1</white> waiting" in (pg
 ae = pg.get("arenasEnd") or ""
 check(pg.get("queued") is True and "resetting" not in ae and "running" not in ae and "ending" not in ae and ae.count("ready") >= 5,
       "party: afterwards every arena has been put back and is ready: " + ae[:500])
-check(pg.get("session2") is True and pg.get("skipped") is True and pg.get("game2b") is True, "party: the next session starts with the waiting player; /party skip passes over a game: " + str(pg.get("skip")))
-check(pg.get("disabledLine") == "disabled: [ctw]", "party: /party disable <game> writes party.yml: " + str(pg.get("disabledLine")) + " / " + str(pg.get("disable"))[:160])
-check(pg.get("stopped") is True and "no session" in (pg.get("statusStopped") or ""), "party: /party stop ends the session and sends everyone back: " + str(pg.get("whereStopped")) + " " + str(pg.get("stop"))[:120])
+check(pg.get("session2") is True and pg.get("skipped") is True and pg.get("game2b") is True, "party: the next session starts with the waiting player; /game skip passes over a game: " + str(pg.get("skip")))
+check(pg.get("disabledLine") == "disabled: [ctw]", "party: /game disable <game> writes party.yml: " + str(pg.get("disabledLine")) + " / " + str(pg.get("disable"))[:160])
+check(pg.get("stopped") is True and "no session" in (pg.get("statusStopped") or ""), "party: /game stop ends the session and sends everyone back: " + str(pg.get("whereStopped")) + " " + str(pg.get("stop"))[:120])
 af = pg.get("arenasFinal") or ""
 check("resetting" not in af and "running" not in af and af.count("ready") >= 5, "party: after a stopped session the arenas are ready again: " + af[:400])
 if cs.get("mvPresent"):

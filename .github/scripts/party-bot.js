@@ -169,7 +169,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     loc = /^waiting:/m.test(loc) ? loc.replace(/^waiting:\n/m, "waiting:\n" + partyWaiting) : loc + "waiting:\n" + partyWaiting;
     fs.writeFileSync(locFile, loc);
     s.reload = plain(await rcon("minigames reload"));
-    s.status = plain(await rcon("party status"));
+    s.status = plain(await rcon("game status"));
     s.arenasBefore = plain(await rcon("minigames arenas"));
 
     for (const n of ["Pia", "Pax", "Pol"]) bots.push(await join(n));
@@ -178,7 +178,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     await rcon("give Pia minecraft:diamond 3");
     s.coinsBefore = plain(await rcon("coins Pia"));
 
-    // ---- One queue: /party, and the old /join <game> leads to the same place ----
+    // ---- One queue: /game, and the old /join <game> leads to the same place ----
     const windows = { Pia: [], Pax: [] };
     const watch = (bot, name) => bot.on("windowOpen", (w) => {
       let title = "";
@@ -187,7 +187,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     });
     watch(pia, "Pia");
     watch(pax, "Pax");
-    pia.chat("/party");
+    pia.chat("/game");
     await sleep(700);
     pax.chat("/join sumo");
     s.funnel = await waitChat("Pax", /Pax joined Party Games \(2\//, 6000);
@@ -196,7 +196,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.starting = await waitChat("Pia", /Party Games is starting: 5 games, 2 players/, 15000);
     s.betsOpen = await waitChat("Pia", /Place your bets! Who wins Sumo\? You have 10 coins/, 4000);
     // A third player arrives while the session is on: in the queue for the next one.
-    pol.chat("/party");
+    pol.chat("/game");
     s.queued = await waitChat("Pol", /A session is being played \(game \d of 5\)\. You're in the next one/, 4000);
 
     // ---- The BET menu opens by itself: Pax clicks Pia's head, then "All in". Pia bets with the command. ----
@@ -217,11 +217,11 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
       }
     } catch (e) { s.betMenuError = String(e && e.message || e); }
     s.betByMenu = await waitChat("Pax", /10 coins on Pia to win Sumo/, 4000);
-    if (!s.betByMenu) pax.chat("/party bet Pia all");
+    if (!s.betByMenu) pax.chat("/game bet Pia all");
     try { if (pia.currentWindow) pia.closeWindow(pia.currentWindow); } catch (e) { /* none open */ }
-    pia.chat("/party bet Pia 5");
+    pia.chat("/game bet Pia 5");
     s.betSelf = await waitChat("Pia", /You can't bet on yourself/, 3000);
-    pia.chat("/party bet Pax 5");
+    pia.chat("/game bet Pax 5");
     s.betByCommand = await waitChat("Pia", /5 coins on Pax to win Sumo/, 4000);
     s.betPax = await waitChat("Pax", /10 coins on Pia to win Sumo/, 3000);
 
@@ -231,7 +231,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     await sleep(800);
     s.where1 = await where("Pia");
     s.board1 = board(pia).slice(-900);
-    pax.chat("/party bet Pia 1");
+    pax.chat("/game bet Pia 1");
     s.betsClosed = await waitChat("Pax", /Bets are closed/, 3000);
     mark("Pia"); mark("Pax");
     await rcon("damage Pax 1000 minecraft:out_of_world");
@@ -241,9 +241,9 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.betLost = await waitNew("Pia", /Your bet of 5 coins on Pax lost/, 3000);
     s.next1 = await waitNew("Pia", /Next game: Pillars of Fortune!/, 3000);
     s.starOffer = await waitNew("Pax", /Your next star costs 10 coins; you have 27/, 3000);
-    pax.chat("/party star");
+    pax.chat("/game star");
     s.star = await waitNew("Pax", /\+1 for 10 coins\. You have ★ 1 and 17 coins; the next star costs 15/, 4000);
-    s.scores1 = plain(await rcon("party scores"));
+    s.scores1 = plain(await rcon("game scores"));
     // No podium and no trip to the hub between games.
     s.noPodium1 = await rcon("execute if entity @e[type=minecraft:mannequin,tag=phuwmc_podium]");
 
@@ -262,7 +262,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     bots[1] = pax;
     mark("Pax");
     s.back = await waitNew("Pax", /You're back in Party Games, in position/, 15000);
-    s.scores2 = plain(await rcon("party scores"));
+    s.scores2 = plain(await rcon("game scores"));
 
     // ---- Game 3: Turf Wars (a team game): one kill takes the other team's only life ----
     s.game3 = await waitNew("Pia", /Game 3\/5: Turf Wars/, 60000);
@@ -301,28 +301,28 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.coinsAfter = plain(await rcon("coins Pia"));
     s.paidCount = heard("Pia", /paid into your balance/).length;
     s.perGameRewards = heard("Pia", /Match rewards:/).length;
-    s.statusEnd = plain(await rcon("party status"));
+    s.statusEnd = plain(await rcon("game status"));
     await sleep(8000);
     s.arenasEnd = plain(await rcon("minigames arenas"));
     s.topParty = plain(await rcon("minigames top wins party"));
 
     // ---- The next session: Pol has been waiting. An admin skips its first game, then stops it. ----
     mark("Pia"); mark("Pol");
-    pia.chat("/party");
+    pia.chat("/game");
     s.session2 = await waitNew("Pol", /Party Games is starting/, 20000);
     await sleep(1500);
-    s.skip = plain(await rcon("party skip"));
+    s.skip = plain(await rcon("game skip"));
     s.skipped = await waitNew("Pol", /Sumo is skipped: an admin skipped it/, 4000);
     s.game2b = await waitNew("Pol", /Game 2\/5: Pillars of Fortune/, 25000);
     await sleep(2000);
-    s.disable = plain(await rcon("party disable ctw"));
+    s.disable = plain(await rcon("game disable ctw"));
     s.disabledLine = (fs.readFileSync(dir + "party.yml", "utf8").match(/^\s*disabled:.*$/m) || [""])[0].trim();
-    s.enable = plain(await rcon("party enable ctw"));
-    s.stop = plain(await rcon("party stop"));
+    s.enable = plain(await rcon("game enable ctw"));
+    s.stop = plain(await rcon("game stop"));
     s.stopped = await waitNew("Pol", /An admin stopped the Party Games session/, 5000);
     await sleep(2500);
     s.whereStopped = await where("Pol");
-    s.statusStopped = plain(await rcon("party status"));
+    s.statusStopped = plain(await rcon("game status"));
     await sleep(7000);
     s.arenasFinal = plain(await rcon("minigames arenas"));
     // Back as it was for the bots that follow: players join single games again.

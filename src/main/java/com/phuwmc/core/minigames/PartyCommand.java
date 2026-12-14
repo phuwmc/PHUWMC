@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /party: Party Games. For players: join the queue (/party), leave, the scores. For admins:
+ * /game: Party Games. For players: join the queue (/game), leave, the scores. For admins:
  * start, stop, skip, restart, status, enable and disable games, test one game, reset.
  */
 final class PartyCommand extends CoreCommand {
@@ -24,7 +24,7 @@ final class PartyCommand extends CoreCommand {
     private final MinigamesModule m;
 
     PartyCommand(PHUWMCCore plugin, MinigamesModule m) {
-        super(plugin, "party", "Party Games: every minigame back to back", List.of("partygames"), "minigames", MinigamesModule.USE);
+        super(plugin, "game", "Party Games: every minigame back to back", List.of("partygames"), "minigames", MinigamesModule.USE);
         this.m = m;
     }
 
@@ -38,11 +38,11 @@ final class PartyCommand extends CoreCommand {
         String sub = args.length == 0 ? "join" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
             case "join" -> {
-                // The console and admins can put someone else in: /party join <player>
+                // The console and admins can put someone else in: /game join <player>
                 boolean forOther = args.length > 1 && (!(sender instanceof Player) || sender.hasPermission(MinigamesModule.ADMIN));
                 Player target = forOther ? Bukkit.getPlayerExact(args[1]) : sender instanceof Player p ? p : null;
                 if (target == null) {
-                    say(sender, "error", "Usage: <white>/party join" + (sender instanceof Player ? "" : " <player>") + "</white>");
+                    say(sender, "error", "Usage: <white>/game join" + (sender instanceof Player ? "" : " <player>") + "</white>");
                     return;
                 }
                 party.join(target);
@@ -81,8 +81,8 @@ final class PartyCommand extends CoreCommand {
             }
             default -> {
                 if (!ADMIN_SUBS.contains(sub)) {
-                    say(sender, "info", "Usage: <white>/party</white> to join, <white>/party leave</white>, <white>/party scores</white>, <white>/party bet <player> <chips></white>, <white>/party star</white>"
-                            + (sender.hasPermission(MinigamesModule.ADMIN) ? ". Admin: <white>/party start | stop | skip | restart | status"
+                    say(sender, "info", "Usage: <white>/game</white> to join, <white>/game leave</white>, <white>/game scores</white>, <white>/game bet <player> <chips></white>, <white>/game star</white>"
+                            + (sender.hasPermission(MinigamesModule.ADMIN) ? ". Admin: <white>/game start | stop | skip | restart | status"
                             + " | enable <game> | disable <game> | test <game> | reset</white>" : ""));
                     return;
                 }
@@ -114,7 +114,7 @@ final class PartyCommand extends CoreCommand {
             }
             case "restart" -> {
                 if (party.session() == null) {
-                    say(sender, "error", "There is no session to restart. <white>/party start</white> starts one with the players waiting.");
+                    say(sender, "error", "There is no session to restart. <white>/game start</white> starts one with the players waiting.");
                     return;
                 }
                 party.stop(true);
@@ -133,7 +133,7 @@ final class PartyCommand extends CoreCommand {
             case "enable", "disable" -> {
                 String id = args.length < 2 ? "" : args[1].toLowerCase(Locale.ROOT);
                 if (m.registry().get(id) == null) {
-                    say(sender, "error", "Usage: <white>/party " + sub + " <game></white>. Games: " + String.join(", ", ids()));
+                    say(sender, "error", "Usage: <white>/game " + sub + " <game></white>. Games: " + String.join(", ", ids()));
                     return;
                 }
                 try {
@@ -157,7 +157,7 @@ final class PartyCommand extends CoreCommand {
                     return;
                 }
                 if (m.registry().get(id) == null) {
-                    say(sender, "error", "Usage: <white>/party test <game></white>. Games: " + String.join(", ", ids()));
+                    say(sender, "error", "Usage: <white>/game test <game></white>. Games: " + String.join(", ", ids()));
                     return;
                 }
                 m.runtime().join(p, id, args.length > 2 ? args[2] : null, true, false);

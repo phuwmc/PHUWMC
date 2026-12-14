@@ -984,7 +984,7 @@ minigames:
     left: "<gray>[<red>-</red>] <white><player></white> left the session <dark_gray>(their score is kept if they come back)"
     you-left:
       style: info
-      text: "Your score is kept while this session lasts: <white>/party</white> puts you back in."
+      text: "Your score is kept while this session lasts: <white>/game</white> puts you back in."
     back:
       style: success
       text: "You're back in <party><reset><green>, in position <white><position></white> with what you had. You play again from the next game."
@@ -1002,10 +1002,10 @@ minigames:
     results-you: "<gray>You finished <white><position></white> of <players> with <white><score></white>."
     bonus-star: "<yellow>★ Bonus star</yellow> <dark_gray>·</dark_gray> <bonus>"
     # Bets and stars (party.yml: coins, stars, betting).
-    bets-open: "<highlight><bold>Place your bets!</bold></highlight> <gray>Who wins <game><reset><gray>? You have <white><coins></white> coins. <click:run_command:'/party bet'><highlight>[Open the BET menu]</highlight></click>"
+    bets-open: "<highlight><bold>Place your bets!</bold></highlight> <gray>Who wins <game><reset><gray>? You have <white><coins></white> coins. <click:run_command:'/game bet'><highlight>[Open the BET menu]</highlight></click>"
     bet-placed:
       style: success
-      text: "<white><chips></white> coins on <white><player></white> to win <game><reset><green>. <gray>(<score> coins left; <click:run_command:'/party bet'><highlight>/party bet</highlight></click> changes it)"
+      text: "<white><chips></white> coins on <white><player></white> to win <game><reset><green>. <gray>(<score> coins left; <click:run_command:'/game bet'><highlight>/game bet</highlight></click> changes it)"
     bet-won:
       style: success
       text: "Your bet on <white><player></white> won: <white>+<won></white> coins. You have <white><score></white>."
@@ -1019,7 +1019,7 @@ minigames:
       text: "There is nothing to bet on right now."
     bet-who:
       style: error
-      text: "Bet on a player of this session: <white>/party bet</white> opens the menu."
+      text: "Bet on a player of this session: <white>/game bet</white> opens the menu."
     bet-self:
       style: error
       text: "You can't bet on yourself."
@@ -1034,7 +1034,7 @@ minigames:
       text: "Stars are bought with coins during a Party Games session."
     star-cost:
       style: info
-      text: "Your next star costs <white><cost></white> coins; you have <white><chips></white>. <click:run_command:'/party star'><highlight>[Buy a star]</highlight></click> <click:run_command:'/party star max'><highlight>[Buy all I can]</highlight></click>"
+      text: "Your next star costs <white><cost></white> coins; you have <white><chips></white>. <click:run_command:'/game star'><highlight>[Buy a star]</highlight></click> <click:run_command:'/game star max'><highlight>[Buy all I can]</highlight></click>"
     star-bought:
       style: success
       text: "<yellow>★</yellow> <white>+<count></white> for <white><spent></white> coins. You have <yellow>★ <stars></yellow> and <white><chips></white> coins; the next star costs <white><cost></white>."
