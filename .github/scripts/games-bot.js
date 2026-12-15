@@ -787,15 +787,15 @@ async function blockcmd(s, bots) {
   await rcon("op Blk");
   await rcon("execute in minecraft:overworld run fill 60 119 60 64 119 64 minecraft:stone");
   await rcon("execute in minecraft:overworld run setblock 62 120 62 minecraft:red_shulker_box");
-  await rcon("execute in minecraft:overworld run tp Blk 62.5 120 59.5 0 0");
+  // Facing the box and looking down at it (a bot doesn't send its own head turns: the server sets them).
+  await rcon("execute in minecraft:overworld run tp Blk 62.5 120 59.5 0 30");
   await sleep(1500);
   const block = b.blockAt(new Vec3(62, 120, 62));
   s.block = block ? block.name : null;
-  await b.lookAt(new Vec3(62.5, 120.5, 62.5), true);
-  await sleep(300);
   mark("Blk");
   b.chat("/blockcmd set casino");
   s.set = await waitNew("Blk", /now runs \/casino/, 4000);
+  s.chat = result.chat["Blk"].slice(-4);
   b.chat("/blockcmd left claw prizes");
   s.left = await waitNew("Blk", /Left-clicking it now runs \/claw prizes/, 4000);
   b.chat("/blockcmd title <red><bold>Casino | <gray>Right-click to play");
@@ -820,7 +820,8 @@ async function blockcmd(s, bots) {
   await sleep(1500);
   s.stillThere = (b.blockAt(new Vec3(62, 120, 62)) || {}).name;
   // Removed: a normal block again, and the title goes.
-  await b.lookAt(new Vec3(62.5, 120.5, 62.5), true);
+  await rcon("execute in minecraft:overworld run tp Blk 62.5 120 59.5 0 30");
+  await sleep(800);
   mark("Blk");
   b.chat("/blockcmd remove");
   s.removed = await waitNew("Blk", /normal block again/, 4000);
