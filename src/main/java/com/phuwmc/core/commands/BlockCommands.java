@@ -5,7 +5,6 @@ import com.phuwmc.core.core.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
@@ -51,7 +50,7 @@ import java.util.UUID;
 public final class BlockCommands implements Listener {
 
     /** One block and what it does. */
-    public record Bound(String world, int x, int y, int z, String right, String left, List<String> title, boolean particles) {
+    public record Bound(String world, int x, int y, int z, String right, String left, List<String> title, String particles) {
 
         String key() {
             return BlockCommands.key(world, x, y, z);
@@ -69,8 +68,9 @@ public final class BlockCommands implements Listener {
             return new Bound(world, x, y, z, right, left, List.copyOf(t), particles);
         }
 
-        Bound withParticles(boolean on) {
-            return new Bound(world, x, y, z, right, left, title, on);
+        /** The sparkle style (see BlockSparkles), "" = none. */
+        Bound withParticles(String style) {
+            return new Bound(world, x, y, z, right, left, title, style);
         }
     }
 
@@ -142,11 +142,21 @@ public final class BlockCommands implements Listener {
                 continue;
             }
             Bound bound = new Bound(b.getString("world", ""), b.getInt("x"), b.getInt("y"), b.getInt("z"),
-                    b.getString("right", ""), b.getString("left", ""), b.getStringList("title"), b.getBoolean("particles", false));
+                    b.getString("right", ""), b.getString("left", ""), b.getStringList("title"), sparkles(b));
             if (!bound.world().isEmpty()) {
                 blocks.put(bound.key(), bound);
             }
         }
+    }
+
+    /** The saved sparkle style: a style name, or true/false from before there were styles. */
+    private static String sparkles(ConfigurationSection b) {
+        Object v = b.get("particles");
+        if (v instanceof Boolean on) {
+            return on ? "sparkles" : "";
+        }
+        String s = BlockSparkles.parse(v == null ? "off" : String.valueOf(v));
+        return s == null ? "sparkles" : s;
     }
 
     private void save() {
@@ -184,7 +194,7 @@ public final class BlockCommands implements Listener {
 
     /** Creates or changes the block's entry. */
     Bound put(Block b, java.util.function.UnaryOperator<Bound> change) {
-        Bound now = blocks.getOrDefault(key(b), new Bound(b.getWorld().getName(), b.getX(), b.getY(), b.getZ(), "", "", List.of(), false));
+        Bound now = blocks.getOrDefault(key(b), new Bound(b.getWorld().getName(), b.getX(), b.getY(), b.getZ(), "", "", List.of(), ""));
         Bound next = change.apply(now);
         blocks.put(next.key(), next);
         removeTitle(next.key());
@@ -227,16 +237,14 @@ public final class BlockCommands implements Listener {
                     titles.put(b.key(), spawnTitle(w, b).getUniqueId());
                 }
             }
-            if (b.particles() && tick % 2 == 0) {
+            if (!b.particles().isEmpty()) {
                 Location c = new Location(w, b.x() + 0.5, b.y() + 0.5, b.z() + 0.5);
                 if (!w.getNearbyPlayers(c, 24).isEmpty()) {
-                    double a = tick * 0.35;
-                    for (int i = 0; i < 2; i++) {
-                        double ang = a + i * Math.PI;
-                        w.spawnParticle(Particle.END_ROD, c.clone().add(Math.cos(ang) * 0.75, 0.1 + 0.4 * Math.sin(tick * 0.2), Math.sin(ang) * 0.75),
-                                1, 0, 0, 0, 0);
+                    try {
+                        BlockSparkles.draw(b.particles(), w, c, tick);
+                    } catch (RuntimeException e) {
+                        // A particle this Minecraft version won't draw: nothing, rather than a broken task.
                     }
-                    w.spawnParticle(Particle.HAPPY_VILLAGER, c.clone().add(0, 0.6, 0), 1, 0.4, 0.3, 0.4, 0);
                 }
             }
         }

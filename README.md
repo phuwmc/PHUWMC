@@ -2291,7 +2291,8 @@ Turn any block into a "crate": look at it (within 6 blocks) and type
 - `/blockcmd set <command>`: right-clicking it runs the command as the player (their permissions apply). Start with `console:` to run it from the console; `{player}` is the player's name. Example: `/blockcmd set casino`.
 - `/blockcmd left <command>` (or `none`): left-clicking runs this one, like a crate's preview. Example: `/blockcmd left claw prizes`.
 - `/blockcmd title <line | line>` (or `none`): a title floating over the block, in small caps (ᴄᴀꜱɪɴᴏ); MiniMessage colours, placeholders and `:glyphs:` work.
-- `/blockcmd sparkles on|off`, `/blockcmd info`, `/blockcmd remove`, `/blockcmd list`.
+- `/blockcmd sparkles <style>` (or `off`): particles around the block: sparkles, flame, soul, gold, rainbow, dragon, ender, hearts, notes, enchant, emerald, bubbles, smoke, witch, totem, snow, cherry, lava, rain, crit, magic, electric or firework.
+- `/blockcmd info`, `/blockcmd remove`, `/blockcmd list`.
 
 The block can't be broken (also not by ops: `/blockcmd remove` first), blown up, burnt or pushed, and its own use (a chest or shulker box opening, a door) is replaced by the command. Sneaking ops can hit it without running anything. Saved in `data/block-commands.yml`; permission `phuwmc.blockcmd` (ops).
 

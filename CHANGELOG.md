@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.11.0 (15 Dec 2026)
+
+### Added
+- `/blockcmd sparkles <style>`: each block can have its own particles: sparkles (the original), flame, soul, gold, rainbow, dragon, ender, hearts, notes, enchant, emerald, bubbles, smoke, witch, totem, snow, cherry, lava, rain, crit, magic, electric, firework, or `off`. Tab shows them all. Blocks set with `sparkles on` before keep the original look
+
 ## 2.10.0 (15 Dec 2026)
 
 ### Added

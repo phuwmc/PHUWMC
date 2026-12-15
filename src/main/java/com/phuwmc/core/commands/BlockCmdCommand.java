@@ -73,9 +73,13 @@ public final class BlockCmdCommand extends CoreCommand {
                 plugin.messages().send(p, lines.isEmpty() ? "blockcmd.title-off" : "blockcmd.title");
             }
             case "sparkles", "particles" -> {
-                boolean on = !rest.equalsIgnoreCase("off");
-                blocks.put(b, x -> x.withParticles(on));
-                plugin.messages().send(p, on ? "blockcmd.sparkles-on" : "blockcmd.sparkles-off");
+                String style = BlockSparkles.parse(rest);
+                if (style == null) {
+                    plugin.messages().send(p, "blockcmd.sparkles-unknown", Placeholder.unparsed("styles", String.join(", ", BlockSparkles.STYLES.keySet())));
+                    return;
+                }
+                blocks.put(b, x -> x.withParticles(style));
+                plugin.messages().send(p, style.isEmpty() ? "blockcmd.sparkles-off" : "blockcmd.sparkles-on", Placeholder.unparsed("style", style));
             }
             case "info" -> {
                 BlockCommands.Bound bound = blocks.at(b);
@@ -102,7 +106,7 @@ public final class BlockCmdCommand extends CoreCommand {
         p.sendMessage(Text.parse("<gray>Right-click: <white>" + (b.right().isEmpty() ? "nothing" : Text.escape("/" + strip(b.right())))));
         p.sendMessage(Text.parse("<gray>Left-click: <white>" + (b.left().isEmpty() ? "nothing" : Text.escape("/" + strip(b.left())))));
         p.sendMessage(Text.parse("<gray>Title: <white>" + (b.title().isEmpty() ? "none" : Text.escape(String.join(" | ", b.title())))));
-        p.sendMessage(Text.parse("<gray>Sparkles: <white>" + (b.particles() ? "on" : "off")));
+        p.sendMessage(Text.parse("<gray>Sparkles: <white>" + (b.particles().isEmpty() ? "off" : b.particles())));
     }
 
     private void list(CommandSender sender, BlockCommands blocks) {
@@ -124,8 +128,10 @@ public final class BlockCmdCommand extends CoreCommand {
         if (args.length == 1) {
             return List.of("set", "left", "title", "sparkles", "info", "remove", "list");
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("sparkles")) {
-            return List.of("on", "off");
+        if (args.length == 2 && (args[0].equalsIgnoreCase("sparkles") || args[0].equalsIgnoreCase("particles"))) {
+            List<String> out = new java.util.ArrayList<>(BlockSparkles.STYLES.keySet());
+            out.add("off");
+            return out.stream().filter(s -> s.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && (args[0].equalsIgnoreCase("left") || args[0].equalsIgnoreCase("title"))) {
             return List.of("none");
