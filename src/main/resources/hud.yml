@@ -25,6 +25,7 @@ sidebars:
       - "%level_tag% %level_bar%"
       - ""
       - ":coin_gold: <accent>%coins%"
+      - ":star_gold: <accent>%minigame_party_stars%"
       - ":clock: <white>%playtime%"
       - ":users: %team%"
       - ""

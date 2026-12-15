@@ -124,6 +124,8 @@ I("rules", "Rules", C.NAV, "Server", ["rules", "book", "law", "guide", "handbook
 /* ================= Gameplay ================= */
 I("sword", "Sword", C.GAME, "Combat", ["sword", "pvp", "fight", "weapon", "combat"], { s: "diamond", g: "gold", b: "brown" },
   ["...........sss", "..........ssss", ".........ssss.", "........ssss..", ".......ssss...", "......ssss....", ".g...ssss.....", ".gg.ssss......", "..gggss.......", "...ggg........", "..bbggg.......", ".bbb..gg......", "bbb....g......", "bb............"]);
+I("bow", "Bow", C.GAME, "Combat", ["bow", "arrow", "archery", "stats", "minigames", "pvp"], { b: "brown", w: "silver@a", s: "brown@a", h: "silver", f: "red" },
+  ["..............", ".h........bbb.", "..hh....bbbbb.", "..hs..bbbbw...", "....sbbb.w....", "....bbb.w.....", "...bbbsw......", "...bb.ws......", "..bb.w..s.....", "..bbw....s....", ".bbw......s...", ".bb........ff.", ".bb........f..", ".............."]);
 I("pickaxe", "Pickaxe", C.GAME, "Resources", ["pickaxe", "mine", "tool", "dig"], { d: "diamond", b: "brown", g: "gold" },
   ["..............", "....dddddd....", "..dddddddddd..", ".dddddddddddd.", "ddd..gbbg..ddd", "dd....bb....dd", "d.....bb.....d", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......"]);
 I("diamond", "Diamond", C.GAME, "Resources", ["diamond", "gem", "rare", "premium"], { e: "diamond+", d: "diamond" },

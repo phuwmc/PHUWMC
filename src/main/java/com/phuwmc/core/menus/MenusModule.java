@@ -570,13 +570,10 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         }
         String icon = row != null && row.icon() != null ? row.icon() : item.icon();
         var pack = plugin.resourcePack();
-        // An icon may be named without the "icon_" its item carries (coin_gold = PHUWMC's coin item).
-        if (!icon.isBlank() && pack != null && pack.ui() != null && !pack.ui().hasIcon(icon) && pack.ui().hasIcon("icon_" + icon)) {
-            icon = "icon_" + icon;
-        }
-        if (!icon.isBlank() && pack != null && plugin.uiLoaded(viewer) && pack.ui() != null && pack.ui().hasIcon(icon)) {
+        net.kyori.adventure.key.Key model = pack == null ? null : pack.iconModel(icon, viewer);
+        if (model != null) {
             try {
-                stack.setData(DataComponentTypes.ITEM_MODEL, UiAssets.itemModel(icon));
+                stack.setData(DataComponentTypes.ITEM_MODEL, model);
             } catch (RuntimeException ignored) {
                 // The Minecraft item is shown instead.
             }

@@ -12,7 +12,12 @@ import java.util.function.Predicate;
 
 /** casino.yml. */
 record CasinoSettings(String menuTitle, String spinTitle, double winChance, List<Bet> bets, List<Symbol> symbols,
-                      SlotSpin.Timing timing, boolean sounds, double cooldownSeconds, boolean announce, long announceFrom) {
+                      SlotSpin.Timing timing, boolean sounds, double cooldownSeconds, boolean announce, long announceFrom,
+                      String readyText, boolean winEffects, boolean loseSound, Claw claw) {
+
+    /** /claw: a star for a random cosmetic the player doesn't have. */
+    record Claw(boolean enabled, String title, int cost, int durationTicks, int fastStep, int slowStep, boolean announce) {
+    }
 
     /** A bet button: how many coins, and its picture (a PHUWMC Icon, or the Minecraft item without the pack). */
     record Bet(String id, long amount, String icon, Material item, String name) {
@@ -80,8 +85,12 @@ record CasinoSettings(String menuTitle, String spinTitle, double winChance, List
                 c.integer("animation.fastest-step-ticks", 1, 20),
                 c.integer("animation.slowest-step-ticks", 1, 40));
         return new CasinoSettings(c.string("menu-title"), c.string("spin-title"), chance, List.copyOf(bets), List.copyOf(symbols), timing,
-                c.bool("animation.sounds"), c.decimal("cooldown-seconds", 0, 60), c.bool("announce.enabled"),
-                (long) c.integer("announce.from", 0, Integer.MAX_VALUE));
+                c.bool("animation.sounds"), c.decimal("cooldown-seconds", 0, 86400), c.bool("announce.enabled"),
+                (long) c.integer("announce.from", 0, Integer.MAX_VALUE), c.string("cooldown-ready"),
+                c.bool("effects.win"), c.bool("effects.lose-sound"),
+                new Claw(c.bool("claw.enabled"), c.string("claw.title"), c.integer("claw.cost", 1, 1000),
+                        (int) Math.round(c.decimal("claw.spin-seconds", 1, 20) * 20), c.integer("claw.fastest-step-ticks", 1, 20),
+                        c.integer("claw.slowest-step-ticks", 1, 40), c.bool("claw.announce")));
     }
 
     private static Material item(Cfg c, String where, String name, Predicate<Material> isItem) {

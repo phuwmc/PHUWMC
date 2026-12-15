@@ -132,6 +132,57 @@ public final class CosmeticsModule extends Module implements Listener {
         return c != null && owns(id, c) ? c : settings.first(kind);
     }
 
+    /** Every cosmetic that can be won (those with a price: the free ones everyone has). */
+    public java.util.List<Cosmetic> prizes() {
+        java.util.List<Cosmetic> out = new java.util.ArrayList<>();
+        if (settings == null) {
+            return out;
+        }
+        for (Kind k : Kind.values()) {
+            for (Cosmetic c : settings.of(k).values()) {
+                if (c.price() > 0) {
+                    out.add(c);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The prizes this player doesn't have yet. */
+    public java.util.List<Cosmetic> notOwned(UUID id) {
+        java.util.List<Cosmetic> out = new java.util.ArrayList<>();
+        for (Cosmetic c : prizes()) {
+            if (!owns(id, c)) {
+                out.add(c);
+            }
+        }
+        return out;
+    }
+
+    /** Whether a player's cosmetics have been read (they are read when the player joins). */
+    public boolean loaded(UUID id) {
+        return owned.containsKey(id);
+    }
+
+    /** The reward_flags row that says a player owns this cosmetic. */
+    public static String ownedFlag(Cosmetic c) {
+        return owned(c.kind(), c.key());
+    }
+
+    /** After the flag was saved elsewhere (/claw): the player owns it now. */
+    public void markOwned(UUID id, Cosmetic c) {
+        owned.computeIfAbsent(id, x -> ConcurrentHashMap.newKeySet()).add(owned(c.kind(), c.key()));
+    }
+
+    /** "Win effect", "Kill effect" or "Pillars cage". */
+    public static String kindName(Kind k) {
+        return switch (k) {
+            case WIN -> "Win effect";
+            case KILL -> "Kill effect";
+            case CAGE -> "Pillars cage";
+        };
+    }
+
     public boolean owns(UUID id, Cosmetic c) {
         return c.price() <= 0 || owned.getOrDefault(id, Set.of()).contains(owned(c.kind(), c.key()));
     }

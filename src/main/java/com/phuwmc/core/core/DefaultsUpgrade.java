@@ -68,6 +68,10 @@ public final class DefaultsUpgrade {
             new Upgrade("minigame-icons", List.of("minigames.yml")),
             // The Sumo logo's letters are green (#44f23a), not red; a sumo.png the owner replaced is kept.
             new Upgrade("sumo-logo-green", List.of()),
+            // The sidebar shows the player's stars (:star_gold:) under their coins.
+            new Upgrade("hud-stars", List.of("hud.yml")),
+            // The casino's wait between gambles is 5 minutes, not 1 second.
+            new Upgrade("casino-cooldown", List.of("casino.yml")),
             // A Turf Wars kill pays 5 more coins (2 -> 7).
             new Upgrade("turf-kill-coins", List.of("minigames.yml")),
             // Turf Wars: a kill takes 3 lines (was 1), and the sidebar shows lives, shares and players left.

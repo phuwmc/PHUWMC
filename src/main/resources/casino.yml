@@ -62,11 +62,34 @@ animation:
   # Clicks as the reels move, a thud as each stops, and a fanfare or a groan at the end.
   sounds: true
 
-# Seconds between the end of one spin and the start of the next.
-cooldown-seconds: 1
+# Seconds a player waits after a gamble before the next (300 = 5 minutes). Each player sees their
+# own wait with %casino_cooldown% (in holograms: tick "Each player sees their own copy" in the
+# Hologram Animator), e.g. "4m 12s"; when they can play it shows cooldown-ready.
+cooldown-seconds: 300
+cooldown-ready: "Ready!"
+
+# A win lifts the player into the air, glowing in rainbow colours for 3 seconds, with
+# celebration shooting into the sky for everyone to see. A loss plays a sad sound everyone
+# nearby hears.
+effects:
+  win: true
+  lose-sound: true
 
 # Wins are told to the whole server (messages.yml casino.announce). Losses never are.
 announce:
   enabled: true
   # Only wins paying at least this many coins (0 = every win).
   from: 0
+
+# /claw: spend a star (won in Party Games) to grab a random cosmetic. The cosmetics roll past,
+# slow down and stop on the prize under the claw. A player never wins one they already have,
+# and only players with a star can open it. Wins are announced (messages.yml claw.announce).
+claw:
+  enabled: true
+  title: "The Claw"
+  # Stars per grab.
+  cost: 1
+  spin-seconds: 4.5
+  fastest-step-ticks: 1
+  slowest-step-ticks: 9
+  announce: true

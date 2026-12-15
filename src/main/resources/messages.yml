@@ -177,6 +177,16 @@ casino:
   won: "<gold><bold>JACKPOT!</bold></gold> <gray>You won <gold><amount></gold>!"
   lost: "<gray>No luck this time. You lost <white><amount></white>."
   announce: "<gold><bold>SLOTS</bold></gold> <white><player></white> <gray>just won <gold><amount></gold> on the slot machine!"
+  cooldown: "<gray>You can gamble again in <white><time></white>."
+
+claw:
+  closed: "<red>The claw is closed right now."
+  no-stars: "<red>You need a <yellow>★ star</yellow> to use the claw. Win a Party Games game to earn one!"
+  own-everything: "<green>You already own every prize in the claw!"
+  failed: "<red>Something went wrong with that grab. Your star was not taken."
+  try-again: "<gray>You already had that one, so your star wasn't taken. Try again!"
+  won: "<gold><bold>GOT IT!</bold></gold> <gray>You won <gold><prize></gold>! Pick it in <white>/cosmetics</white>."
+  announce: "<light_purple><bold>CLAW</bold></light_purple> <white><player></white> <gray>just won <gold><prize></gold> on the claw!"
 
 cosmetics:
   picked: "<gray>You picked <primary><name></primary>."

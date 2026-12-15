@@ -182,6 +182,75 @@ public final class MinigamesModule extends Module implements Listener {
     private final Map<String, Pos> pedestals = new LinkedHashMap<>();
     private Podium podium;
     private final StatBoard board = new StatBoard(plugin, this);
+
+    /** How many stars a player has (Party Games wins they keep; /claw spends them). */
+    public int stars(java.util.UUID id) {
+        return board.of(id, PartyGames.ID).captures();
+    }
+
+    /**
+     * Takes one star from a player, in the database, only if they have one. True when one was taken.
+     * Runs off the main thread; the sidebar and menus show the new count once it is done.
+     */
+    public java.util.concurrent.CompletableFuture<Boolean> spendStar(java.util.UUID id) {
+        if (plugin.database() == null) {
+            return java.util.concurrent.CompletableFuture.completedFuture(false);
+        }
+        return plugin.database().transaction(c -> {
+            try (var st = c.prepareStatement("UPDATE minigame_stats SET captures = captures - 1 WHERE uuid = ? AND game = ? AND captures > 0")) {
+                st.setString(1, id.toString());
+                st.setString(2, PartyGames.ID);
+                return st.executeUpdate() == 1;
+            }
+        }).whenComplete((ok, e) -> plugin.sync(() -> board.refresh(id)));
+    }
+
+    /** Gives (or with a negative number takes, never below 0) stars: /claw give. */
+    public java.util.concurrent.CompletableFuture<Integer> addStars(java.util.UUID id, int n) {
+        if (plugin.database() == null) {
+            return java.util.concurrent.CompletableFuture.completedFuture(-1);
+        }
+        return plugin.database().transaction(c -> {
+            try (var st = c.prepareStatement("INSERT INTO minigame_stats (uuid, game, captures) VALUES (?, ?, ?)"
+                    + " ON CONFLICT(uuid, game) DO UPDATE SET captures = MAX(0, captures + excluded.captures)")) {
+                st.setString(1, id.toString());
+                st.setString(2, PartyGames.ID);
+                st.setInt(3, n);
+                st.executeUpdate();
+            }
+            try (var st = c.prepareStatement("UPDATE minigame_stats SET captures = MAX(0, captures) WHERE uuid = ? AND game = ?")) {
+                st.setString(1, id.toString());
+                st.setString(2, PartyGames.ID);
+                st.executeUpdate();
+            }
+            try (var st = c.prepareStatement("SELECT captures FROM minigame_stats WHERE uuid = ? AND game = ?")) {
+                st.setString(1, id.toString());
+                st.setString(2, PartyGames.ID);
+                try (var rs = st.executeQuery()) {
+                    return rs.next() ? rs.getInt(1) : 0;
+                }
+            }
+        }).whenComplete((v, e) -> plugin.sync(() -> board.refresh(id)));
+    }
+
+    /** Reads a player's stars again (after /claw spent one in its own transaction). */
+    public void refreshStars(java.util.UUID id) {
+        board.refresh(id);
+    }
+
+    /** Gives a star back (a /claw pull that could not be finished). */
+    public java.util.concurrent.CompletableFuture<Boolean> refundStar(java.util.UUID id) {
+        if (plugin.database() == null) {
+            return java.util.concurrent.CompletableFuture.completedFuture(false);
+        }
+        return plugin.database().transaction(c -> {
+            try (var st = c.prepareStatement("UPDATE minigame_stats SET captures = captures + 1 WHERE uuid = ? AND game = ?")) {
+                st.setString(1, id.toString());
+                st.setString(2, PartyGames.ID);
+                return st.executeUpdate() == 1;
+            }
+        }).whenComplete((ok, e) -> plugin.sync(() -> board.refresh(id)));
+    }
     /** /minigames debug (see HitDebug). */
     private HitDebug hitDebug;
 

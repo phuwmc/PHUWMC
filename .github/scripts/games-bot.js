@@ -552,10 +552,11 @@ async function casino(s, bots) {
   const [cas, poor] = bots;
   const name = cas.username;
   const yml = dir + "casino.yml";
-  const set = async (chance) => {
+  const set = async (chance, cooldown = 0) => {
     let t = fs.readFileSync(yml, "utf8");
     t = t.replace(/^win-chance:.*$/m, "win-chance: " + chance).replace(/first-reel-seconds:.*$/m, "first-reel-seconds: 0.6")
-      .replace(/next-reel-seconds:.*$/m, "next-reel-seconds: 0.2").replace(/^cooldown-seconds:.*$/m, "cooldown-seconds: 0");
+      .replace(/next-reel-seconds:.*$/m, "next-reel-seconds: 0.2").replace(/^cooldown-seconds:.*$/m, "cooldown-seconds: " + cooldown)
+      .replace(/spin-seconds:.*$/m, "spin-seconds: 1.5");
     fs.writeFileSync(yml, t);
     return plain(await rcon("phuwmc reload casino"));
   };
@@ -612,6 +613,24 @@ async function casino(s, bots) {
   s.poorSame = pb0 === (await bal(poor.username));
   try { poor.closeWindow(poor.currentWindow); } catch (e) { /* closed */ }
 
+  // The claw: a star buys a cosmetic the player doesn't have; without a star it won't open.
+  s.starGiven = plain(await rcon("claw give " + name + " 1"));
+  await sleep(500);
+  mark(name); mark(poor.username);
+  const cw = nextWindow(cas, 5000);
+  cas.chat("/claw");
+  const claw = await cw;
+  s.clawSlots = claw ? [4, 13, 22, 31, 40].map((i) => slotName(claw, i)) : null;
+  if (claw) { try { cas.clickWindow(40, 0, 0); } catch (e) { s.clawClickError = String(e); } }
+  s.clawWon = await waitNew(name, /GOT IT!.*You won /, 10000);
+  s.clawAnnounced = await waitNew(poor.username, new RegExp(name + " just won .* on the claw"), 3000);
+  await sleep(600);
+  s.clawPrize = cas.currentWindow ? slotName(cas.currentWindow, 22) : null;
+  try { cas.closeWindow(cas.currentWindow); } catch (e) { /* closed */ }
+  mark(name);
+  cas.chat("/claw");
+  s.clawNoStar = await waitNew(name, /You need a .*star.* to use the claw/, 5000);
+
   // Leaving during a spin: the win is still paid, and announced.
   s.reload1 = await set(1.0);
   mark(poor.username);
@@ -622,7 +641,22 @@ async function casino(s, bots) {
   s.leftAnnounced = await waitNew(poor.username, new RegExp(name + " just won .*200.* on the slot machine"), 10000);
   await sleep(1500);
   s.b3 = await bal(name);
-  await set(0.45);
+
+  // The wait between gambles: after a spin, the next one is refused until it is over.
+  s.reloadWait = await set(0.0, 300);
+  s.poorReward = plain(await rcon("phuwmc reward " + poor.username + " 300 0 Casino test"));
+  await sleep(800);
+  const pw2 = await open(poor);
+  if (pw2) { try { poor.clickWindow(11, 0, 0); } catch (e) { s.clickError5 = String(e); } }
+  s.poorLost = await waitNew(poor.username, /No luck this time/, 10000);
+  await sleep(500);
+  mark(poor.username);
+  try { poor.closeWindow(poor.currentWindow); } catch (e) { /* closed */ }
+  const pw3 = await open(poor);
+  if (pw3) { try { poor.clickWindow(11, 0, 0); } catch (e) { s.clickError6 = String(e); } }
+  s.waitRefused = await waitNew(poor.username, /You can gamble again in .*m/, 5000);
+  try { poor.closeWindow(poor.currentWindow); } catch (e) { /* closed */ }
+  await set(0.45, 300);
 }
 
 (async () => {

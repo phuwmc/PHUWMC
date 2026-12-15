@@ -8,7 +8,6 @@ import com.phuwmc.core.core.ReloadResult;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.core.gui.Items;
 import com.phuwmc.core.core.gui.Menu;
-import com.phuwmc.core.core.ui.UiAssets;
 import com.phuwmc.core.economy.CoinLedger;
 import com.phuwmc.core.economy.EconomyModule;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -74,10 +73,12 @@ public final class CasinoModule extends Module {
     /** When each player may spin again (millis). */
     private final Map<UUID, Long> nextSpin = new ConcurrentHashMap<>();
     private BukkitTask ticker;
+    private final ClawMachine claw;
 
     public CasinoModule(PHUWMCCore plugin) {
         super(plugin, "casino");
         this.file = new ConfigFile(plugin, "casino.yml");
+        this.claw = new ClawMachine(plugin, this);
     }
 
     @Override
@@ -85,6 +86,9 @@ public final class CasinoModule extends Module {
         ReloadResult r = load();
         if (r != ReloadResult.FAILED) {
             ticker = repeat(this::tick, 1, 1);
+            // Each player's own wait, for holograms ("Each player sees their own copy") and menus.
+            plugin.placeholders().register("casino_cooldown", p -> p == null ? "" : waitText(p.getUniqueId()));
+            plugin.placeholders().register("casino_cooldown_seconds", p -> p == null ? "" : String.valueOf(waitSeconds(p.getUniqueId())));
         }
         return r;
     }
@@ -101,6 +105,7 @@ public final class CasinoModule extends Module {
         ticker = null;
         spins.clear();
         busy.clear();
+        claw.clear();
     }
 
     private ReloadResult load() {
@@ -141,14 +146,12 @@ public final class CasinoModule extends Module {
         boolean pack = plugin.packLoaded(viewer);
         ItemStack stack = Items.item(item, name, lore, pack, tags);
         var rp = plugin.resourcePack();
-        if (icon != null && !icon.isBlank() && rp != null && rp.ui() != null && plugin.uiLoaded(viewer)) {
-            String id = rp.ui().hasIcon(icon) ? icon : rp.ui().hasIcon("icon_" + icon) ? "icon_" + icon : null;
-            if (id != null) {
-                try {
-                    stack.setData(DataComponentTypes.ITEM_MODEL, UiAssets.itemModel(id));
-                } catch (RuntimeException ignored) {
-                    // The Minecraft item is shown.
-                }
+        net.kyori.adventure.key.Key model = rp == null ? null : rp.iconModel(icon, viewer);
+        if (model != null) {
+            try {
+                stack.setData(DataComponentTypes.ITEM_MODEL, model);
+            } catch (RuntimeException ignored) {
+                // The Minecraft item is shown.
             }
         }
         if (glint) {
@@ -185,16 +188,36 @@ public final class CasinoModule extends Module {
         for (int i = 0; i < bets.size(); i++) {
             CasinoSettings.Bet b = bets.get(i);
             boolean afford = balance == null || balance >= b.amount();
-            menu.set(slots[i], icon(p, b.icon(), b.item(), afford, b.name(), List.of(
+            long wait = waitSeconds(p.getUniqueId());
+            menu.set(slots[i], icon(p, b.icon(), b.item(), afford && wait == 0, b.name(), List.of(
                     "<gray>Bet: <white>" + coins(b.amount()),
                     "<gray>Win: <gold>" + coins(b.amount() * 2),
                     "",
-                    afford ? "<yellow>» Click to spin" : "<red>You need " + coins(b.amount()) + "."), TagResolver.empty()),
+                    wait > 0 ? "<red>Next gamble in " + duration(wait) + "."
+                            : afford ? "<yellow>» Click to spin" : "<red>You need " + coins(b.amount()) + "."), TagResolver.empty()),
                     (who, click) -> spin(who, b.id()));
         }
         menu.set(22, icon(p, "close", Material.BARRIER, false, "<red>Close", List.of(), TagResolver.empty()), (who, click) -> who.closeInventory());
         menu.fill(Items.filler(Material.BLACK_STAINED_GLASS_PANE));
         menu.open(p);
+        p.playSound(p.getLocation(), "minecraft:ui.loom.select_pattern", 1f, 1f);
+    }
+
+    /** Seconds until this player may gamble again (0 = now). */
+    public long waitSeconds(UUID id) {
+        long left = nextSpin.getOrDefault(id, 0L) - System.currentTimeMillis();
+        return left <= 0 ? 0 : (left + 999) / 1000;
+    }
+
+    /** "4m 12s", "38s", or the ready text. */
+    String waitText(UUID id) {
+        long s = waitSeconds(id);
+        return s <= 0 ? settings.readyText() : duration(s);
+    }
+
+    static String duration(long seconds) {
+        long m = seconds / 60, s = seconds % 60;
+        return m > 0 ? m + "m " + s + "s" : s + "s";
     }
 
     /** The middle row's slots for this many bet buttons, centred with a gap between them. */
@@ -230,6 +253,8 @@ public final class CasinoModule extends Module {
         UUID id = p.getUniqueId();
         long now = System.currentTimeMillis();
         if (now < nextSpin.getOrDefault(id, 0L)) {
+            plugin.messages().send(p, "casino.cooldown", Placeholder.unparsed("time", duration(waitSeconds(id))));
+            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
             return;
         }
         // One at a time: a second click (or a second menu) while a bet is settling or the reels spin does nothing.
@@ -313,6 +338,7 @@ public final class CasinoModule extends Module {
     }
 
     private void tick() {
+        claw.tick();
         if (spins.isEmpty()) {
             return;
         }
@@ -373,6 +399,18 @@ public final class CasinoModule extends Module {
         if (p == null || !p.isOnline()) {
             return;
         }
+        if (s.plan.win && settings.winEffects()) {
+            celebrate(p);
+        } else if (!s.plan.win && settings.loseSound()) {
+            // Everyone nearby hears the loss.
+            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 2.5f, 0.6f);
+            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 2.5f, 0.8f);
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (p.isOnline()) {
+                    p.getWorld().playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 2.5f, 0.5f);
+                }
+            }, 6);
+        }
         plugin.messages().send(p, s.plan.win ? "casino.won" : "casino.lost",
                 EconomyModule.amountTag("amount", s.plan.win ? won : s.bet.amount(), plugin.packLoaded(p)));
         if (settings.sounds()) {
@@ -400,6 +438,37 @@ public final class CasinoModule extends Module {
         m.set(BACK, icon(p, "arrow_left", Material.ARROW, false, "<yellow>Back to the casino", List.of(), TagResolver.empty()),
                 (who, click) -> openMain(who));
         m.set(CLOSE, icon(p, "close", Material.BARRIER, false, "<red>Close", List.of(), TagResolver.empty()), (who, click) -> who.closeInventory());
+    }
+
+    /** A casino win: levitation, a rainbow glow and celebration everyone sees. */
+    private void celebrate(Player p) {
+        try {
+            Celebration.play(plugin, p);
+        } catch (RuntimeException e) {
+            plugin.getLogger().warning("[Casino] The win effects could not play: " + e);
+        }
+    }
+
+    CasinoSettings settings() {
+        return settings;
+    }
+
+    /** /claw. */
+    public void openClaw(Player p) {
+        claw.open(p);
+    }
+
+    /** One gamble at a time, casino or claw. False when one is already going. */
+    boolean claimBusy(UUID id) {
+        return busy.putIfAbsent(id, Boolean.TRUE) == null;
+    }
+
+    void releaseBusy(UUID id) {
+        busy.remove(id);
+    }
+
+    ItemStack iconItem(Player viewer, String icon, Material item, boolean glint, String name, List<String> lore, TagResolver tags) {
+        return icon(viewer, icon, item, glint, name, lore, tags);
     }
 
     /** Whether this player has a spin going (for tests and other modules). */

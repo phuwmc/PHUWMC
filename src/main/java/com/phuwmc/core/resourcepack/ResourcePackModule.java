@@ -176,6 +176,8 @@ public final class ResourcePackModule extends Module implements Listener {
         }
         // Whole files in PHUWMC's own names (font phuwmc:ui, phuwmc:hud0-3, item models), so the owner's fonts are untouched.
         registerFiles("interface", () -> ui != null && uiEnabled ? ui.files() : Map.of());
+        // Item pictures of the pack's own glyphs (icon: coin_gold in a menu shows :coin_gold:).
+        registerFiles("glyph-items", () -> uiEnabled ? glyphItems().files() : Map.of());
         if (gui == null) {
             try {
                 gui = com.phuwmc.core.core.ui.GuiOverhaul.load(plugin::getResource);
@@ -353,8 +355,59 @@ public final class ResourcePackModule extends Module implements Listener {
         return withAdditions(original, true);
     }
 
+    /** The owner's pack being served, for {@link #glyphItems()}. */
+    private volatile PackFile glyphSource;
+    private volatile String glyphItemsSha1;
+    private volatile GlyphItems.Result glyphItemsResult = new GlyphItems.Result(Map.of(), Set.of());
+
+    /** Item pictures made from the owner's glyphs (worked out once per pack). */
+    private GlyphItems.Result glyphItems() {
+        PackFile src = glyphSource != null ? glyphSource : pack;
+        if (src == null) {
+            return glyphItemsResult;
+        }
+        if (!src.sha1().equals(glyphItemsSha1)) {
+            glyphItemsResult = GlyphItems.of(src.bytes(), src.glyphs());
+            glyphItemsSha1 = src.sha1();
+        }
+        return glyphItemsResult;
+    }
+
+    /** Whether the served pack has an item picture of this glyph (model phuwmc:glyph/&lt;name&gt;). */
+    public boolean hasGlyphItem(String name) {
+        return name != null && glyphItems().names().contains(name);
+    }
+
+    /**
+     * The item model for a menu icon name, for this viewer, or null (the Minecraft item is shown).
+     * A PHUWMC Icon by its own name (icon_home) first, then a glyph of the pack (coin_gold =
+     * :coin_gold: as the pack draws it), then a PHUWMC Icon named without "icon_".
+     */
+    public net.kyori.adventure.key.Key iconModel(String icon, org.bukkit.entity.Player viewer) {
+        if (icon == null || icon.isBlank() || viewer == null || !plugin.uiLoaded(viewer)) {
+            return null;
+        }
+        var assets = ui();
+        if (assets != null && assets.hasIcon(icon)) {
+            return com.phuwmc.core.core.ui.UiAssets.itemModel(icon);
+        }
+        if (hasGlyphItem(icon)) {
+            return glyphItemModel(icon);
+        }
+        if (assets != null && assets.hasIcon("icon_" + icon)) {
+            return com.phuwmc.core.core.ui.UiAssets.itemModel("icon_" + icon);
+        }
+        return null;
+    }
+
+    /** The item model of a glyph's picture. */
+    public static net.kyori.adventure.key.Key glyphItemModel(String name) {
+        return net.kyori.adventure.key.Key.key("phuwmc", "glyph/" + name);
+    }
+
     /** @param generated also the other modules' images and files (locator faces), which change as players join */
     private byte[] withAdditions(PackFile original, boolean generated) throws IOException {
+        glyphSource = original;
         Settings s = settings;
         List<PackExtras.Glyph> extras = new java.util.ArrayList<>();
         if (s.logo()) {

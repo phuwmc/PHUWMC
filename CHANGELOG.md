@@ -3,6 +3,21 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.6.0 (15 Dec 2026)
+
+### Added
+- `/claw`: spend a star to grab a random cosmetic you don't have yet. Only players with a star can open it; cosmetics roll past under the claw, slow down and stop on the prize. Wins are announced ("Steve just won ... on the claw!"). Settings under `claw:` in `casino.yml`; admins can give stars with `/claw give <player> <stars>`
+- Stars on the sidebar, under the coins (`:star_gold:`), and on the profile's Statistics page in place of "Fish caught"
+- `%casino_cooldown%` (and `%casino_cooldown_seconds%`): each player's own wait before their next gamble, for holograms (tick "Each player sees their own copy" in the Hologram Animator)
+- Casino effects: the loom pattern sound when the casino opens; a win lifts the player for 3 seconds, glowing in rainbow colours, with celebration shooting into the sky for everyone to see; a loss plays a sad sound everyone nearby hears
+- Menu icons can be the resource pack's own glyphs: `icon: coin_gold` shows `:coin_gold:` as your pack draws it, `icon: star_gold` shows `:star_gold:`
+- A bow icon
+
+### Changed
+- The casino allows one gamble every 5 minutes per player (`cooldown-seconds: 300`); servers still on the old 1 second get 300
+- Every coin button in the menus shows `:coin_gold:` (your pack's coin)
+- `/stats` (Minigame stats) and the profile's Minigame stats button use the bow icon
+
 ## 2.5.1 (15 Dec 2026)
 
 ### Fixed

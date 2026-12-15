@@ -1146,6 +1146,11 @@ check(cas.get("againOpened") is True and cas.get("lost") is True and _n("b2") ==
       "casino: Play again spins again; closing the menu mid-spin still finishes it, and a loss takes the bet: " + str(cas.get("b1")) + " -> " + str(cas.get("b2")))
 check(cas.get("noLossAnnounced") is True, "casino: losses are not announced")
 check(cas.get("poorRefused") is True and cas.get("poorSame") is True, "casino: a player who can't afford a bet is told, and keeps their coins")
+check(cas.get("clawSlots") is not None and cas.get("clawSlots")[4] == "nether_star" and cas.get("clawSlots")[1] == "hopper",
+      "claw: /claw with a star opens the machine (the claw, the belt, Grab): " + str(cas.get("clawSlots")) + " " + str(cas.get("starGiven")))
+check(cas.get("clawWon") is True and cas.get("clawAnnounced") is True, "claw: a grab wins a cosmetic and it is announced: " + str(cas.get("clawPrize")))
+check(cas.get("clawNoStar") is True, "claw: with no star left, /claw says a star is needed")
+check(cas.get("poorLost") is True and cas.get("waitRefused") is True, "casino: after a gamble the next one waits (cooldown-seconds 300)")
 check(cas.get("leftAnnounced") is True and _n("b3") == (_n("b2") or 0) + 100,
       "casino: leaving during a spin still pays the win (100 bet: +100) and announces it: " + str(cas.get("b2")) + " -> " + str(cas.get("b3")))
 if cs.get("mvPresent"):

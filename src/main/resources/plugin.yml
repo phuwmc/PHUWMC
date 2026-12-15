@@ -352,6 +352,12 @@ permissions:
   phuwmc.casino:
     description: /casino - the double-or-nothing slot machine
     default: true
+  phuwmc.claw:
+    description: /claw - spend a star to grab a cosmetic
+    default: true
+  phuwmc.claw.admin:
+    description: /claw give <player> <stars> - give or take stars
+    default: op
   phuwmc.minigames.mod:
     description: Minigames - see arenas and live matches, and watch them (stopping a match is phuwmc.minigames.admin)
     default: op

@@ -1044,7 +1044,7 @@ menus:
   # page, minigame-stats-<id> (a new game needs its own page here to be clicked into).
   minigame-stats:
     title: "Minigame stats"
-    glyph: icon_stats
+    glyph: icon_bow
     rows: 4
     module: minigames
     content:
@@ -1391,7 +1391,7 @@ menus:
         lore: ["<white>%minigame_turfwars_longest_hit%<gray> blocks"]
       killcoins:
         slot: 21
-        icon: icon_coin_gold
+        icon: coin_gold
         material: GOLD_NUGGET
         name: "<primary><bold>Coins from kills"
         lore: ["<white>%minigame_turfwars_kill_coins%"]
@@ -1555,8 +1555,8 @@ menus:
         lore: ["<gray>Time in the AFK Pool", "<white>%afk_score%"]
       minigames:
         slot: 23
-        icon: icon_trophy
-        material: IRON_SWORD
+        icon: icon_bow
+        material: BOW
         module: minigames
         name: "<primary><bold>Minigame stats"
         lore:
@@ -1738,12 +1738,13 @@ menus:
         material: LEATHER_BOOTS
         name: "<primary><bold>Travelled"
         lore: ["<white>%stat_distance%", "<gray>Jumps <white>%stat_jumps%"]
-      fishing:
+      stars:
         slot: 16
-        icon: icon_fishing
-        material: FISHING_ROD
-        name: "<primary><bold>Fish caught"
-        lore: ["<white>%stat_fish%"]
+        icon: star_gold
+        material: NETHER_STAR
+        module: minigames
+        name: "<primary><bold>Stars"
+        lore: [":star_gold: <white>%minigame_party_stars%", "<gray>One for every Party Games win.", "<gray>Spend them in <white>/claw</white>."]
 
   # ---- /phuwmc: the admin menu ---------------------------------------------------------------
   # Opened by /phuwmc for those with phuwmc.reload. Click verbs: "module reload <id|all>",

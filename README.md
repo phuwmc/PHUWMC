@@ -2390,5 +2390,31 @@ the same on the middle line wins **double the bet**; anything else loses it.
   `coin_bag`, `gold_bar` and `jackpot` (with `coin_gold`). Players without PHUWMC's interface art see
   the Minecraft items set in `casino.yml`.
 - Every bet and result is in the coin log (kind `casino`).
+- **One gamble every 5 minutes** (`cooldown-seconds: 300`). `%casino_cooldown%` shows each player
+  their own wait ("4m 12s", or `cooldown-ready` when they can play); in an Animator hologram, tick
+  "Each player sees their own copy". `%casino_cooldown_seconds%` gives the seconds.
+- **Effects:** opening the casino plays the loom's pattern sound. A win lifts the player for 3
+  seconds, glowing through the rainbow, with celebration shooting into the sky for everyone
+  around (`effects.win`). A loss plays a sad sound everyone nearby hears (`effects.lose-sound`).
 - To open it by walking into an area, give a WorldGuard region (with WorldGuard ExtraFlags Plus)
   `command-on-entry: [/casino]`.
+
+### The claw (`/claw`, `casino.yml` → `claw`)
+
+Stars (one for each Party Games win) buy a grab at the claw: a random cosmetic the player doesn't
+have yet. Only players with a star can open it.
+- A click on **Grab** picks the prize on the server from the cosmetics the player doesn't own, and
+  takes the star and gives the cosmetic in one database transaction. Then a belt of cosmetics rolls
+  under the claw, slows down and stops on the prize. Leaving or closing the menu changes nothing.
+- Wins are announced: "Steve just won Win effect: Lightning on the claw!" (`claw.announce`).
+- `claw.cost` stars per grab (1), `claw.spin-seconds`, step speeds, `claw.announce`.
+- Admins: `/claw give <player> <stars>` (a negative number takes stars; `phuwmc.claw.admin`).
+- The player's stars also show on the sidebar (`:star_gold:` under the coins) and on their
+  profile's Statistics page (where "Fish caught" was).
+
+### Glyphs as menu icons
+A menu `icon:` can name one of the resource pack's own glyphs: `icon: coin_gold` shows `:coin_gold:`
+exactly as the pack draws it, `icon: star_gold` shows `:star_gold:`. PHUWMC copies each glyph's
+picture into the served pack as an item (`phuwmc:glyph/<name>`). A PHUWMC Icon of that exact name
+still wins (icon_home), and a name the pack doesn't have falls back to the PHUWMC Icon without
+"icon_" (coin_gold = icon_coin_gold).
