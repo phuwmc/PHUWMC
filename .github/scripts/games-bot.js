@@ -398,7 +398,8 @@ async function murder(s, bots) {
   }
   s.dbow = await rcon("clear " + d + " minecraft:bow 0");
   // Gold appears at the spawns; an Innocent standing on one picks it up, and 2 buy the Knockback Sword.
-  s.knock = await waitNew(i, /You traded 2 gold for a Knockback Sword/, 15000);
+  // Gold lands at a random free point each second, so the Innocent's own point can take a while: up to 40 seconds.
+  s.knock = await waitNew(i, /You traded 2 gold for a Knockback Sword/, 40000);
   s.murdererGold = await rcon("clear " + m + " minecraft:gold_ingot 0");
   // Nothing but the Murderer's sword hurts: an Innocent punches the Detective.
   await rcon("damage " + d + " 6 minecraft:player_attack by " + j);
