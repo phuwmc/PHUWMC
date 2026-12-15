@@ -89,6 +89,13 @@ team-balance:
   keep-parties-together: true
   max-size-difference: 1
 
+# The words of %minigame_party_waiting_word% and %minigame_party_players_word%, to go after
+# %minigame_party_waiting% and %minigame_party_players% in holograms: "one" when the number is 1,
+# "many" for any other number (0, 2, 3...). For example "player" / "players".
+participant-words:
+  one: "participant"
+  many: "participants"
+
 # Leaving and coming back. A player who leaves a match while alive (/leave, /spawn, or they disconnect)
 # keeps their place: when they come back (/join, or simply reconnecting during Party Games) they are
 # put back exactly where they were, with the same items, health and effects, and their kills, team and

@@ -89,7 +89,8 @@ public final class MinigamesModule extends Module implements Listener {
                            int resetBlocksPerTick, java.util.Set<String> allowedCommands, boolean separateChat,
                            String chatFormat, List<String> lobbyBoardTitle, List<String> lobbyBoardLines,
                            Podium.Settings results, long maxArenaBlocks, boolean keepParties, int maxTeamDifference,
-                           boolean joinNotice, int joinNoticeDelay, int joinNoticeCooldown, Rejoin rejoin) {
+                           boolean joinNotice, int joinNoticeDelay, int joinNoticeCooldown, Rejoin rejoin,
+                           String wordOne, String wordMany) {
 
         /**
          * minigames.yml's rejoin: whether a living player who leaves keeps their place, how long they may stay
@@ -169,7 +170,8 @@ public final class MinigamesModule extends Module implements Listener {
                     c.bool("join-notice.enabled"), c.integer("join-notice.delay-seconds", 0, 120),
                     c.integer("join-notice.cooldown-seconds", 0, 86_400),
                     new Rejoin(c.bool("rejoin.enabled"), c.integer("rejoin.keep-seconds", 0, 86_400),
-                            c.integer("rejoin.combat-seconds", 0, 600), c.bool("rejoin.late-join")));
+                            c.integer("rejoin.combat-seconds", 0, 600), c.bool("rejoin.late-join")),
+                    c.string("participant-words.one"), c.string("participant-words.many"));
         }
 
         private static long amount(ConfigurationSection s, String path) {
@@ -194,8 +196,14 @@ public final class MinigamesModule extends Module implements Listener {
     private final StatBoard board = new StatBoard(plugin, this);
 
     /** "participant" for 1, "participants" for any other number. */
-    static String participants(int n) {
-        return n == 1 ? "participant" : "participants";
+    String participants(int n) {
+        Settings s = settings;
+        return participantWord(n, s == null ? "participant" : s.wordOne(), s == null ? "participants" : s.wordMany());
+    }
+
+    /** The word for one (exactly 1) or for any other number (0, 2, 3...). */
+    static String participantWord(int n, String one, String many) {
+        return n == 1 ? one : many;
     }
 
     /** How many stars a player has (Party Games wins they keep; /claw spends them). */

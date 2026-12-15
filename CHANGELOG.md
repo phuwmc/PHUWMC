@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.9.0 (15 Dec 2026)
+
+### Added
+- `participant-words:` in `minigames.yml`: the words `%minigame_party_waiting_word%` and `%minigame_party_players_word%` show (`one` for 1, `many` for any other number; "participant" / "participants" by default)
+
 ## 2.8.0 (15 Dec 2026)
 
 ### Added
