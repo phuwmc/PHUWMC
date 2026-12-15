@@ -152,7 +152,7 @@
   function textCanvas(el, text, opacity) {
     return MC.render(text, { lineWidth: el.text.lineWidth, background: el.text.background, shadow: el.text.shadow, alignment: el.text.alignment, opacity, glyphs: TX.glyphs(), placeholders: el.text.perPlayer ? placeholderValues() : serverPlaceholders() });
   }
-  function serverPlaceholders() { const p = placeholderValues(); return { online_players: p.online_players, max_players: p.max_players, server_name: p.server_name, tps: p.tps }; }
+  function serverPlaceholders() { const p = placeholderValues(); return { online_players: p.online_players, max_players: p.max_players, server_name: p.server_name, tps: p.tps, minigame_party_waiting: p.minigame_party_waiting, minigame_party_waiting_word: p.minigame_party_waiting_word, minigame_party_players: "0", minigame_party_players_word: p.minigame_party_players_word }; }
 
   function buildObject(el) {
     const old = objs.get(el.id);
