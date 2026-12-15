@@ -6,6 +6,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ## 2.6.0 (15 Dec 2026)
 
 ### Added
+- A built-in gold star icon (`star_gold`), used by the Stars button when the server pack has no `star_gold` glyph.
 - `/claw`: spend a star to grab a random cosmetic you don't have yet. Only players with a star can open it; cosmetics roll past under the claw, slow down and stop on the prize. Wins are announced ("Steve just won ... on the claw!"). Settings under `claw:` in `casino.yml`; admins can give stars with `/claw give <player> <stars>`
 - Stars on the sidebar, under the coins (`:star_gold:`), and on the profile's Statistics page in place of "Fish caught"
 - `%casino_cooldown%` (and `%casino_cooldown_seconds%`): each player's own wait before their next gamble, for holograms (tick "Each player sees their own copy" in the Hologram Animator)

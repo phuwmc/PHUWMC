@@ -54,6 +54,8 @@ I("mail", "Mail", C.SOC, "Groups", ["mail", "message", "letter", "inbox", "msg"]
 /* ================= Economy & Rewards ================= */
 const COIN = ["....aaaaaa....", "..aaaaaaaaaa..", ".aaabbbbbbaaa.", ".aabbbbbbbbaa.", "aabbbcccbbbbaa", "aabbbcbbcbbbaa", "aabbbcbbcbbbaa", "aabbbcccbbbbaa", "aabbbcbbbbbbaa", "aabbbcbbbbbbaa", ".aabbbbbbbbaa.", ".aaabbbbbbaaa.", "..aaaaaaaaaa..", "....aaaaaa...."];
 I("coin_gold", "Gold coin", C.ECO, "Coins", ["coin", "coins", "money", "gold", "balance"], { a: "gold", b: "gold", c: "gold-@b" }, COIN);
+I("star_gold", "Gold star", C.ECO, "Coins", ["star", "stars", "party", "claw", "gold"], { y: "gold", h: "gold+", d: "gold-@y" },
+  ["......yy......", "......hy......", ".....hyyy.....", ".....hyyy.....", "yyyyhhyyyyyyyd", ".yyhhyyyyyyyd.", "..yhyyyyyyyd..", "...yyyyyyyd...", "...yyyyyyyd...", "..yyyyyyyyyd..", "..yyyd..yyyd..", ".yyd......yyd.", ".yd........yd.", E14]);
 I("coin_silver", "Silver coin", C.ECO, "Coins", ["coin", "coins", "money", "silver"], { a: "silver", b: "silver", c: "silver-@b" }, COIN);
 I("currency", "Currency", C.ECO, "Coins", ["money", "cash", "banknote", "currency", "pay"], { a: "green-", b: "green", c: "leaf+" },
   [E14, E14, E14, "aaaaaaaaaaaaaa", "abbbbbbbbbbbba", "abbbbccccbbbba", "abcbccccccbcba", "abcbccccccbcba", "abbbbccccbbbba", "abbbbbbbbbbbba", "aaaaaaaaaaaaaa", E14, E14, E14]);
