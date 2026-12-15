@@ -183,6 +183,11 @@ public final class MinigamesModule extends Module implements Listener {
     private Podium podium;
     private final StatBoard board = new StatBoard(plugin, this);
 
+    /** "participant" for 1, "participants" for any other number. */
+    static String participants(int n) {
+        return n == 1 ? "participant" : "participants";
+    }
+
     /** How many stars a player has (Party Games wins they keep; /claw spends them). */
     public int stars(java.util.UUID id) {
         return board.of(id, PartyGames.ID).captures();
@@ -626,6 +631,10 @@ public final class MinigamesModule extends Module implements Listener {
         plugin.placeholders().register("minigame_" + partyId + "_players", p -> String.valueOf(runtime.inGame(partyId)
                 + (party.session() == null ? 0 : (int) party.session().names.keySet().stream().filter(id -> runtime.matchOf(id) != null).count())));
         plugin.placeholders().register("minigame_" + partyId + "_waiting", p -> String.valueOf(party.queue().size()));
+        // "participant" or "participants" to go after those numbers (1 = participant, anything else = participants).
+        plugin.placeholders().register("minigame_" + partyId + "_waiting_word", p -> participants(party.queue().size()));
+        plugin.placeholders().register("minigame_" + partyId + "_players_word", p -> participants(runtime.inGame(partyId)
+                + (party.session() == null ? 0 : (int) party.session().names.keySet().stream().filter(id -> runtime.matchOf(id) != null).count())));
         plugin.placeholders().register("minigame_" + partyId + "_name", p -> party.settings().name());
         plugin.placeholders().register("minigame_" + partyId + "_games", p -> String.valueOf(party.games().size()));
         plugin.placeholders().register("minigame_" + partyId + "_status", p -> !party.settings().enabled() ? "Closed"

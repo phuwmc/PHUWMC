@@ -146,7 +146,7 @@
   const BLOCKY = /_block$|planks|stone|cobble|_log$|_wood$|wool|glass|_ore$|bricks|dirt|sand$|terracotta|concrete|obsidian|crafting_table|furnace|chest|barrel|bookshelf|tnt|beacon|sea_lantern|glowstone|pumpkin|melon|_leaves$|ice$|slab|stairs/;
 
   function placeholderValues() {
-    return { player_name: ui.viewer.name || "Phuw", player_displayname: ui.viewer.name || "Phuw", player_name_colored: "<white>" + (ui.viewer.name || "Phuw"), online_players: "12", max_players: "100", server_name: "PHUWMC", tps: "20.0", player_ping: "24", player_world: "world", rank: "<gray>Member", rank_name: "Member", rank_id: "member", rank_prefix: "", rank_tag: "", afk: "", casino_cooldown: "4m 12s", casino_cooldown_seconds: "252", minigame_party_stars: "3", coins: "1,250" };
+    return { player_name: ui.viewer.name || "Phuw", player_displayname: ui.viewer.name || "Phuw", player_name_colored: "<white>" + (ui.viewer.name || "Phuw"), online_players: "12", max_players: "100", server_name: "PHUWMC", tps: "20.0", player_ping: "24", player_world: "world", rank: "<gray>Member", rank_name: "Member", rank_id: "member", rank_prefix: "", rank_tag: "", afk: "", casino_cooldown: "4m 12s", casino_cooldown_seconds: "252", minigame_party_stars: "3", minigame_party_waiting: "3", minigame_party_waiting_word: "participants", minigame_party_players_word: "participants", coins: "1,250" };
   }
 
   function textCanvas(el, text, opacity) {

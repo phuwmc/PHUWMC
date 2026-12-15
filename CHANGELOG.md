@@ -12,6 +12,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Casino effects: the loom pattern sound when the casino opens; a win lifts the player for 3 seconds, glowing in rainbow colours, with celebration shooting into the sky for everyone to see; a loss plays a sad sound everyone nearby hears
 - Menu icons can be the resource pack's own glyphs: `icon: coin_gold` shows `:coin_gold:` as your pack draws it, `icon: star_gold` shows `:star_gold:`
 - A bow icon
+- `%minigame_party_waiting_word%` and `%minigame_party_players_word%`: "participant" when the number of players waiting (or playing) is 1, "participants" otherwise, e.g. `%minigame_party_waiting% %minigame_party_waiting_word%` = "1 participant" / "3 participants"
 
 ### Changed
 - The casino allows one gamble every 5 minutes per player (`cooldown-seconds: 300`); servers still on the old 1 second get 300
