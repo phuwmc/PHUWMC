@@ -389,8 +389,13 @@ async function murder(s, bots) {
   s.roles = { m, d, i, j };
   s.onlyOwn = names.every((n) => heard(n, /You are (the Murderer|the Detective|Innocent)/).length === 1);
   s.nameHidden = (await rcon("execute as " + i + " on passengers if entity @s[type=minecraft:text_display]"));
-  await sleep(2500);
-  s.sword = await rcon("clear " + m + " minecraft:diamond_sword 0");
+  // The sword comes 2 seconds in; a busy CI server can be a second or two late, so look for up to 8 seconds.
+  await sleep(2000);
+  for (let t = 0; t < 12; t++) {
+    s.sword = await rcon("clear " + m + " minecraft:diamond_sword 0");
+    if (/Found 1/.test(s.sword || "")) break;
+    await sleep(500);
+  }
   s.dbow = await rcon("clear " + d + " minecraft:bow 0");
   // Gold appears at the spawns; an Innocent standing on one picks it up, and 2 buy the Knockback Sword.
   s.knock = await waitNew(i, /You traded 2 gold for a Knockback Sword/, 15000);
