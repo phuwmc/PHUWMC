@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.5.1 (15 Dec 2026)
+
+### Fixed
+- Holograms from the Hologram Animator: text everyone sees now uses the server's pack glyphs (coloured icons, coins, stars), as in the Animator and in normal holograms. It showed the plain fallback symbols instead, and pack-only glyphs went missing
+
 ## 2.5.0 (15 Dec 2026)
 
 ### Added

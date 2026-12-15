@@ -534,7 +534,9 @@ public final class AnimatedHolograms implements Listener {
         }
         if (d instanceof TextDisplay td && text != null) {
             String rendered = plugin.placeholders().apply(text, viewer);
-            boolean pack = viewer != null && plugin.packLoaded(viewer);
+            // Text everyone shares uses the server's pack glyphs, like normal holograms and the tab list;
+            // personal text follows that player's pack.
+            boolean pack = viewer == null || plugin.packLoaded(viewer);
             String last = viewer == null ? rt.lastText : rt.lastPlayerText.get(viewer.getUniqueId());
             Boolean wasPack = viewer == null ? null : rt.lastPack.get(viewer.getUniqueId());
             if (!rendered.equals(last) || (viewer != null && (wasPack == null || wasPack != pack))) {
