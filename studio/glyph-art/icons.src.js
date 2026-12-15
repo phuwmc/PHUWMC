@@ -38,10 +38,6 @@ I("friends", "Friends", C.SOC, "Groups", ["friends", "social", "two players"], {
   [E14, "..hhh....ggg..", ".hhhhh..ggggg.", ".sssss..sssss.", ".sksks..sksks.", ".sssss..sssss.", "..sss....sss..", ".bbbbb..ccccc.", "bbbbbbbccccccc", "bbbbbbbccccccc", "bbbbbbbccccccc", "bbbbbbbccccccc", "bbbbbbbccccccc", E14]);
 I("team", "Team", C.SOC, "Groups", ["team", "banner", "flag", "clan", "guild"], { g: "gold", p: "brown", a: "brand" },
   [".gg...........", ".ppaaaaaaaaaa.", ".ppaaaaaaaaaa.", ".ppaaawwaaaa..", ".ppaawwwwaa...", ".ppaaawwaaaa..", ".ppaaaaaaaaaa.", ".ppaaaaaaaaaa.", ".pp...........", ".pp...........", ".pp...........", ".pp...........", ".pp...........", ".pp..........."]);
-I("party", "Party", C.SOC, "Groups", ["party", "balloons", "group", "celebrate"], { a: "red", b: "blue" },
-  ["..aaaa........", ".aaaaaa..bbbb.", ".aAaaaa.bbbbbb", ".aaaaaa.bBbbbb", ".aaaaaa.bbbbbb", "..aaaa..bbbbbb", "...aa....bbbb.", "...x......bb..", "....x.....x...", "....x....x....", ".....x..x.....", "......xx......", "......xx......", "......xx......"]);
-I("player_settings", "Player settings", C.SOC, "Players", ["settings", "preferences", "options", "player"], { h: "brown", s: "skin", b: "blue", g: "silver" },
-  ["..hhhh........", ".hhhhhh.......", ".hhssss.......", ".skssks.......", ".ssssss.......", "..ssss........", ".bbssbb.......", "bbbbbbg.ggg.g.", "bbbbbb.ggggg..", "bbbbbbggg.ggg.", "bbbbbbgg...gg.", "bbbbbbggg.ggg.", "bbbbbb.ggggg..", "bbbbbbg.ggg.g."]);
 I("online", "Online players", C.SOC, "Players", ["online", "status", "players", "count"], { h: "dark", s: "skin", b: "cyan", g: "green" },
   ["....hhhhhh....", "...hhhhhhhh...", "...hhssssss...", "...ssksskss...", "...ssssssss...", "....ssssss....", ".....ssss.....", "...bbbssbbb...", "..bbbbbbbbbb..", ".bbbbbbb..ggg.", ".bbbbbbb.ggggg", ".bbbbbbb.ggggg", ".bbbbbbb.ggggg", ".bbbbbbb..ggg."]);
 I("stats", "Player statistics", C.SOC, "Players", ["stats", "statistics", "chart", "graph", "bars"], { a: "blue", b: "green", c: "gold", d: "stone" },
@@ -56,7 +52,6 @@ const COIN = ["....aaaaaa....", "..aaaaaaaaaa..", ".aaabbbbbbaaa.", ".aabbbbbbbb
 I("coin_gold", "Gold coin", C.ECO, "Coins", ["coin", "coins", "money", "gold", "balance"], { a: "gold", b: "gold", c: "gold-@b" }, COIN);
 I("star_gold", "Gold star", C.ECO, "Coins", ["star", "stars", "party", "claw", "gold"], { y: "gold", h: "gold+", d: "gold-@y" },
   ["......yy......", "......hy......", ".....hyyy.....", ".....hyyy.....", "yyyyhhyyyyyyyd", ".yyhhyyyyyyyd.", "..yhyyyyyyyd..", "...yyyyyyyd...", "...yyyyyyyd...", "..yyyyyyyyyd..", "..yyyd..yyyd..", ".yyd......yyd.", ".yd........yd.", E14]);
-I("coin_silver", "Silver coin", C.ECO, "Coins", ["coin", "coins", "money", "silver"], { a: "silver", b: "silver", c: "silver-@b" }, COIN);
 I("currency", "Currency", C.ECO, "Coins", ["money", "cash", "banknote", "currency", "pay"], { a: "green-", b: "green", c: "leaf+" },
   [E14, E14, E14, "aaaaaaaaaaaaaa", "abbbbbbbbbbbba", "abbbbccccbbbba", "abcbccccccbcba", "abcbccccccbcba", "abbbbccccbbbba", "abbbbbbbbbbbba", "aaaaaaaaaaaaaa", E14, E14, E14]);
 I("coin_stack", "Stack of coins", C.ECO, "Coins", ["coins", "stack", "money", "gold", "bet"], { t: "gold+", a: "gold", b: "gold-" },
@@ -71,14 +66,8 @@ I("gold_bar", "Gold bars", C.ECO, "Coins", ["gold", "bar", "bars", "ingot", "bul
   [E14, E14, E14, "....tttttt....", "...tttttttt...", "...aaaaaaaa...", "...aaaaaaaa...", ".tttttt.tttttt", "tttttttttttttt", "aaaaaaabbbbbbb", "aaaaaaabbbbbbb", "aaaaaaabbbbbbb", E14, E14]);
 I("jackpot", "Jackpot", C.ECO, "Coins", ["jackpot", "win", "casino", "slots", "gold", "treasure"], { a: "gold", c: "gold@a", b: "gold-", g: "gold+" },
   ["......w.......", ".....www......", "..w...w..aa...", ".....aaaacca..", "...aaccaaaaaa.", "..aaaaaaaaaaa.", "bbbbbbbbbbbbbb", "bbbbbbbbbbbbbb", "bbbbbggggbbbbb", "bbbbbgkkgbbbbb", "bbbbbggggbbbbb", "bbbbbbbbbbbbbb", "bbbbbbbbbbbbbb", E14]);
-I("chest", "Treasure chest", C.ECO, "Rewards", ["chest", "treasure", "loot", "crate"], { a: "brown", g: "gold" },
-  [E14, "..aaaaaaaaaa..", ".agaaaaaaaaga.", ".agaaaaaaaaga.", ".agaaaaaaaaga.", ".gggggggggggg.", ".agaaggggaaga.", ".agaagkkgaaga.", ".agaaggggaaga.", ".agaaaaaaaaga.", ".agaaaaaaaaga.", ".agaaaaaaaaga.", ".aaaaaaaaaaaa.", E14]);
-I("shop", "Shop", C.ECO, "Shop", ["shop", "store", "market", "buy", "stall"], { r: "red", e: "bone", p: "paper", d: "brown", c: "cyan", s: "stone" },
-  [E14, "..rreerreerr..", ".rrreerreerrr.", "rrrreerreerrrr", "rrrreerreerrrr", ".pppppppppppp.", ".pdddppcccccp.", ".pdddppcccccp.", ".pdddppcccccp.", ".pdddpppppppp.", ".pdddpppppppp.", ".pdddpppppppp.", "ssssssssssssss", E14]);
 I("gift", "Rewards", C.ECO, "Rewards", ["gift", "reward", "present", "prize", "box"], { g: "gold", q: "red", r: "red-" },
   ["..gg......gg..", ".gggg....gggg.", "..gggg..gggg..", "....gggggg....", "qqqqqqggqqqqqq", "qqqqqqggqqqqqq", "qqqqqqggqqqqqq", ".rrrrrggrrrrr.", ".rrrrrggrrrrr.", ".rrrrrggrrrrr.", ".rrrrrggrrrrr.", ".rrrrrggrrrrr.", ".rrrrrggrrrrr.", E14]);
-I("daily", "Daily rewards", C.ECO, "Rewards", ["daily", "calendar", "streak", "day", "reward"], { r: "red", p: "bone", g: "gold" },
-  ["...x......x...", ".rrxrrrrrrxrr.", ".rrrrrrrrrrrr.", ".rrrrrrrrrrrr.", ".pppppppppppp.", ".ppppppgppppp.", ".pppppgggpppp.", ".pppgggggggpp.", ".ppppgggggppp.", ".ppppggpggppp.", ".pppgpppppgpp.", ".pppppppppppp.", ".pppppppppppp.", E14]);
 I("vote", "Voting rewards", C.ECO, "Rewards", ["vote", "ballot", "voting", "poll"], { p: "bone", g: "green@p", c: "blue+", b: "blue" },
   ["....pppppp....", "....ppppgp....", "....pgpgpp....", "....ppgppp....", "....pppppp....", ".ccckkkkkkccc.", ".cccccccccccc.", ".bbbbbbbbbbbb.", ".bbbbbbbbbbbb.", ".bbbbbbbbbbbb.", ".bbbbbbbbbbbb.", ".bbbbbbbbbbbb.", ".bbbbbbbbbbbb.", E14]);
 
@@ -111,8 +100,6 @@ I("teleport", "Teleport", C.NAV, "Places", ["teleport", "portal", "tp", "tpa", "
   ["....pppppp....", "..pppppppppp..", ".pppqqqqqqppp.", ".ppqqqqqqqqpp.", "ppqqqrrrrqqqpp", "ppqqrrrrrrqqpp", "ppqqrrwwrrqqpp", "ppqqrrwwrrqqpp", "ppqqrrrrrrqqpp", "ppqqqrrrrqqqpp", ".ppqqqqqqqqpp.", ".pppqqqqqqppp.", "..pppppppppp..", "....pppppp...."]);
 I("world", "World", C.NAV, "Places", ["world", "globe", "earth", "map", "overworld"], { b: "cyan", g: "green@b" },
   ["....bbbbbb....", "..bbggggbbbb..", ".bbgggggbbbbb.", ".bggggggbbggb.", "bbgggggbbbgggb", "bbbgggbbbbgggb", "bbbbggbbbbbggb", "bbbbbgbbbbbbbb", "bbbbbggbbbbbbb", "bbbbggggbbbgbb", ".bbbggggbbggb.", ".bbbbgggbbbbb.", "..bbbbgbbbbb..", "....bbbbbb...."]);
-I("warp", "Warps", C.NAV, "Places", ["warp", "signpost", "sign", "directions", "travel"], { b: "brown", a: "paper", c: "brown+" },
-  ["......bb......", ".aaaaaaaaaaa..", ".aaaaaaaaaaaa.", ".aaaaaaaaaaa..", "......bb......", "..ccccccccccc.", ".cccccccccccc.", "..ccccccccccc.", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......", ".....bbbb....."]);
 I("settings", "Settings", C.NAV, "Server", ["settings", "gear", "cog", "options", "config"], { s: "silver" },
   [".....ssss.....", "..ss.ssss.ss..", ".ssssssssssss.", ".ssssssssssss.", "..ssssssssss..", "ssssss..ssssss", "sssss....sssss", "sssss....sssss", "ssssss..ssssss", "..ssssssssss..", ".ssssssssssss.", ".ssssssssssss.", "..ss.ssss.ss..", ".....ssss....."]);
 const DISC = (inner) => [E14, "....aaaaaa....", "..aaaaaaaaaa..", ...inner, "..aaaaaaaaaa..", "....aaaaaa....", E14];
@@ -130,38 +117,9 @@ I("bow", "Bow", C.GAME, "Combat", ["bow", "arrow", "archery", "stats", "minigame
   ["..............", ".h........bbb.", "..hh....bbbbb.", "..hs..bbbbw...", "....sbbb.w....", "....bbb.w.....", "...bbbsw......", "...bb.ws......", "..bb.w..s.....", "..bbw....s....", ".bbw......s...", ".bb........ff.", ".bb........f..", ".............."]);
 I("pickaxe", "Pickaxe", C.GAME, "Resources", ["pickaxe", "mine", "tool", "dig"], { d: "diamond", b: "brown", g: "gold" },
   ["..............", "....dddddd....", "..dddddddddd..", ".dddddddddddd.", "ddd..gbbg..ddd", "dd....bb....dd", "d.....bb.....d", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......", "......bb......"]);
-I("diamond", "Diamond", C.GAME, "Resources", ["diamond", "gem", "rare", "premium"], { e: "diamond+", d: "diamond" },
-  [E14, E14, "...eeeeeeee...", "..eeeeeeeeee..", ".eeeeeeeeeeee.", "dddddddddddddd", ".dddddddddddd.", "..dddddddddd..", "...dddddddd...", "....dddddd....", ".....dddd.....", "......dd......", E14, E14]);
-I("emerald", "Emerald", C.GAME, "Resources", ["emerald", "gem", "trade", "villager"], { g: "green", h: "green+" },
-  [E14, "....gggggg....", "...gggggggg...", "..gghhhhhhgg..", "..ghhwwhhhhg..", "..ghhwhhhhhg..", "..ghhhhhhhhg..", "..ghhhhhhhhg..", "..ghhhhhhhhg..", "..ghhhhhhhhg..", "..gghhhhhhgg..", "...gggggggg...", "....gggggg....", E14]);
 const HEART = [E14, "..rrrr..rrrr..", ".rrrrrrrrrrrr.", "rrwwrrrrrrrrrr", "rrwrrrrrrrrrrr", "rrrrrrrrrrrrrr", "rrrrrrrrrrrrrr", ".rrrrrrrrrrrr.", "..rrrrrrrrrr..", "...rrrrrrrr...", "....rrrrrr....", ".....rrrr.....", "......rr......", E14];
-I("heart", "Heart", C.GAME, "Combat", ["heart", "health", "life", "hp", "love"], { r: "red" }, HEART);
-I("shield", "Shield", C.GAME, "Combat", ["shield", "defence", "protect", "guard", "safe"], { b: "blue", g: "gold" },
-  [".bbbbbbbbbbbb.", "bbbbbbbbbbbbbb", "bbbbbbggbbbbbb", "bbbbbbggbbbbbb", "bbbbbbggbbbbbb", "bbggggggggggbb", "bbggggggggggbb", "bbbbbbggbbbbbb", ".bbbbbggbbbbb.", ".bbbbbggbbbbb.", "..bbbbggbbbb..", "...bbbggbbb...", "....bbbbbb....", "......bb......"]);
-I("armor", "Armour", C.GAME, "Combat", ["armour", "armor", "chestplate", "gear", "equipment"], { s: "silver", d: "diamond" },
-  [".sss......sss.", "sssss....sssss", "ssssssssssssss", "ssssssssssssss", "ss.ssssssss.ss", "ss.ssssssss.ss", "...sssddsss...", "...sssddsss...", "...ssssssss...", "...ssssssss...", "...ssssssss...", "...ssssssss...", E14, E14]);
-I("fishing", "Fishing", C.GAME, "Activities", ["fish", "fishing", "catch", "rod"], { o: "orange", y: "yellow@o" },
-  [E14, E14, "......ooo.....", "o...oooooo....", "oo.oooooooooo.", "oooooooooookoo", "ooooyyyyyyyooo", "oo.ooyyyyyooo.", "o...oooooo....", "......oo......", E14, E14, E14, E14]);
-I("mining", "Mining", C.GAME, "Resources", ["mining", "ore", "block", "stone", "dig"], { s: "stone", t: "stone-@s", d: "diamond" },
-  [E14, ".ssssssssssss.", ".sssssssstsss.", ".ssddsssssdds.", ".ssddsssssdds.", ".stssssssssss.", ".sssssddsssss.", ".sssssddsssts.", ".ssssssssssss.", ".sddsssssddss.", ".sddsstssddss.", ".ssssssssssss.", ".ssssssssssss.", E14]);
-I("farming", "Farming", C.GAME, "Activities", ["farming", "carrot", "crop", "harvest", "food"], { g: "leaf", o: "orange" },
-  ["..........gg..", ".......gg.gg.g", "........ggggg.", ".......oogg...", "......ooooggg.", ".....ooooo....", "....oooooo....", "...oooooo.....", "..oooooo......", "..ooooo.......", ".oooo.........", ".ooo..........", "oo............", E14]);
 
 /* ================= Seasonal & Special ================= */
-I("christmas", "Christmas", C.SEAS, "Holidays", ["christmas", "xmas", "tree", "winter", "december"], { y: "yellow", g: "green", r: "red@g", b: "cyan@g", t: "brown" },
-  ["......yy......", "......gg......", ".....gggg.....", "....gggggg....", "...ggrggggg...", "....gggggg....", "...gggggggg...", "..ggggggbggg..", "...gggggggg...", "..gggggggggg..", ".ggrgggggggbg.", "gggggggggggggg", "......tt......", "......tt......"]);
-I("halloween", "Halloween", C.SEAS, "Holidays", ["halloween", "pumpkin", "spooky", "october", "jack"], { g: "leaf", o: "orange" },
-  ["......gg......", ".....gg.......", "..oooooooooo..", ".oooooooooooo.", "oooooooooooooo", "ooookooookoooo", "oookkkookkkooo", "oooooooooooooo", "oooooooooooooo", "ookkokkkkokkoo", "oookkkkkkkkooo", ".oooooooooooo.", "..oooooooooo..", E14]);
-I("easter", "Easter", C.SEAS, "Holidays", ["easter", "egg", "spring", "hunt"], { p: "pink", c: "cyan@p", y: "yellow@p" },
-  [".....pppp.....", "....pppppp....", "...pppppppp...", "..cccccccccc..", "..cccccccccc..", ".pppppppppppp.", ".ppyppyppyppy.", ".pppppppppppp.", ".cccccccccccc.", ".cccccccccccc.", ".pppppppppppp.", "..pppppppppp..", "...pppppppp...", ".....pppp....."]);
-I("valentine", "Valentine's Day", C.SEAS, "Holidays", ["valentine", "love", "letter", "february", "heart"], { e: "bone", r: "red" },
-  [E14, E14, "eeeeeeeeeeeeee", "exeeeeeeeeeexe", "eexeeeeeeeexee", "eeexrreerrxeee", "eeeerrrrrreeee", "eeeerrrrrreeee", "eeeeerrrreeeee", "eeeeeerreeeeee", "eeeeeeeeeeeeee", "eeeeeeeeeeeeee", E14, E14]);
-I("pride", "Pride", C.SEAS, "Holidays", ["pride", "rainbow", "heart", "june"], { r: "red", o: "orange@r", y: "yellow@r", g: "green@r", b: "blue@r", p: "purple@r" },
-  [E14, "..rrrr..rrrr..", ".rrrrrrrrrrrr.", "oooooooooooooo", "oooooooooooooo", "yyyyyyyyyyyyyy", "yyyyyyyyyyyyyy", ".gggggggggggg.", "..gggggggggg..", "...bbbbbbbb...", "....bbbbbb....", ".....pppp.....", "......pp......", E14]);
-I("birthday", "Birthday", C.SEAS, "Events", ["birthday", "cake", "anniversary", "celebrate"], { y: "fire", c: "cyan", p: "pink", b: "paper", r: "red@b", e: "bone" },
-  ["......yy......", "......cc......", "......cc......", "..pppppppppp..", ".pppppppppppp.", ".pppppppppppp.", ".bpbbpbbbpbbp.", ".bbbbbbbbbbbb.", ".bbbbbbbbbbbb.", ".rrrrrrrrrrrr.", ".bbbbbbbbbbbb.", ".bbbbbbbbbbbb.", "eeeeeeeeeeeeee", E14]);
-I("sale", "Sale", C.SEAS, "Events", ["sale", "discount", "tag", "price", "offer", "percent"], { r: "red" },
-  [E14, "....rrrrrrrrrr", "...rrrrrrrrrrr", "..rrrrrrrrrrrr", ".rrrrrwwrrwrrr", "rr.rrrwwrwrrrr", "rr.rrrrrwrrrrr", ".rrrrrrwrwwrrr", "..rrrrwrrwwrrr", "...rrrrrrrrrrr", "....rrrrrrrrrr", E14, E14, E14]);
 I("event", "Special event", C.SEAS, "Events", ["event", "star", "special", "featured", "limited"], { y: "gold" },
   ["......yy......", "......yy......", ".....yyyy.....", ".....yyyy.....", "yyyyyyyyyyyyyy", ".yyyyyyyyyyyy.", "..yyyyyyyyyy..", "...yyyyyyyy...", "...yyyyyyyy...", "..yyyyyyyyyy..", "..yyyy..yyyy..", ".yyy......yyy.", ".yy........yy.", E14]);
 
@@ -183,8 +141,6 @@ I("rank", "Rank", C.UI, "Status", ["rank", "crown", "ranks", "vip", "king"], { g
   [E14, E14, "g.....gg.....g", "gg...gggg...gg", "ggg.gggggg.ggg", "gggggggggggggg", "gggggggggggggg", "ggrgggbbgggrgg", "gggggggggggggg", "hhhhhhhhhhhhhh", "hhhhhhhhhhhhhh", E14, E14, E14]);
 I("patron", "Patron", C.UI, "Status", ["patron", "supporter", "donor", "star", "premium"], { p: "purple", y: "gold" },
   [E14, "....pppppp....", "..pppppppppp..", ".pppppyyppppp.", ".pppppyyppppp.", ".pyyyyyyyyyyp.", ".ppyyyyyyyypp.", ".pppyyyyyyppp.", ".pppyyyyyyppp.", ".ppyyyppyyypp.", ".ppyyppppyypp.", "..pppppppppp..", "....pppppp....", E14]);
-I("staff", "Staff", C.UI, "Status", ["staff", "hammer", "mod", "moderation", "admin", "ban"], { s: "stone", g: "gold", b: "brown" },
-  ["..............", ".gssssssssssg.", ".gssssssssssg.", ".gssssssssssg.", ".gssssssssssg.", ".gssssssssssg.", ".....bbbb.....", ".....bbbb.....", ".....bbbb.....", ".....bbbb.....", ".....bbbb.....", ".....bbbb.....", ".....bbbb.....", ".............."]);
 I("vanish", "Vanish", C.UI, "Status", ["vanish", "eye", "view", "visible", "watch"], { e: "bone", b: "blue" },
   [E14, E14, E14, "....eeeeee....", "..eeebbbbeee..", ".eeebbkkbbeee.", "eeeebbkkbbeeee", ".eeebbkkbbeee.", "..eeebbbbeee..", "....eeeeee....", E14, E14, E14, E14]);
 I("bell", "Notifications", C.UI, "Status", ["bell", "notification", "alert", "announcement"], { g: "gold", h: "orange" },

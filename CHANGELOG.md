@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.12.0 (16 Dec 2026)
+
+### Changed
+- Removed the 23 built-in PHUWMC icons nothing on the server uses (checked against the server's own configs, holograms and /blockcmd titles): armor, birthday, chest, christmas, coin_silver, daily, diamond, easter, emerald, farming, fishing, halloween, heart, mining, party, player_settings, pride, sale, shield, shop, staff, valentine, warp. 66 remain. If a config names one of them, it shows the item's normal look (or its glyphs.yml symbol) instead
+
 ## 2.11.0 (15 Dec 2026)
 
 ### Added
