@@ -3,7 +3,7 @@
 # ==============================================================
 # Apply changes with /minigames reload. A running match keeps the settings it started with.
 #
-# Solo, up to 8 players. Everyone starts in a cage on their own pillar; when the countdown
+# Solo, up to 16 players (one pillar each). Everyone starts in a cage on their own pillar; when the countdown
 # ends the cages open and every few seconds each living player gets a random item. Fall,
 # get knocked off or get killed and you're out. The last one alive wins.
 # How many players a match needs, and the waiting lobby's countdown, are in minigames.yml.

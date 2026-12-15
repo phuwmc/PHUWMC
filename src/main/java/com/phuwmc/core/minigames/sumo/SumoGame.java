@@ -54,7 +54,7 @@ public final class SumoGame implements GameType {
 
     @Override
     public int maxPlayers() {
-        return 10;
+        return 16;
     }
 
     @Override

@@ -1998,7 +1998,7 @@ Small panels beside and above the hotbar: coins on the left, level and XP bar on
 
 ## 51. Minigames (`minigames.yml`, `pillars.yml`, `/minigames`)
 
-One framework for every minigame, with **Pillars of Fortune** (solo, up to 8 players) as the
+One framework for every minigame, with **Pillars of Fortune** (solo, up to 16 players) as the
 first game. A player picks a game from the menu or an NPC, waits in that game's lobby, is
 moved to a free arena when enough people have joined, plays, and goes back to the hub with
 exactly what they had before.
@@ -2213,7 +2213,7 @@ Lives, faster capture, back to your turf, teams (14 Dec):
 
 ## 55a. Capture the Wool (`ctw.yml`)
 
-Red against Blue, 2 to 20 players, on floating islands (`/join ctw`). Each team's wool sits at its
+Red against Blue, 2 to 16 players, on floating islands (`/join ctw`). Each team's wool sits at its
 base. A player punches (or right-clicks) the **other** team's wool to take it, carries it home and places it in a free
 slot of their own team's monument: a capture. The wool is then back at the other base and can be
 taken again. The first team with 3 captures wins (`captures-to-win`); after `max-seconds` (20

@@ -124,7 +124,7 @@ public final class PillarsGame implements GameType {
 
     @Override
     public int maxPlayers() {
-        return 8;
+        return 16;
     }
 
     @Override

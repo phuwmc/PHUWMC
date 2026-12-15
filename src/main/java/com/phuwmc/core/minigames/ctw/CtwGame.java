@@ -123,7 +123,7 @@ public final class CtwGame implements GameType {
 
     @Override
     public int maxPlayers() {
-        return 20;
+        return 16;
     }
 
     @Override

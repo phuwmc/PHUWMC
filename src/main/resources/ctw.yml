@@ -3,7 +3,7 @@
 # ==============================================================
 # Apply changes with /minigames reload. No restart needed.
 #
-# Capture the Wool: Red against Blue, 2 to 20 players, on floating islands. Each team's wool
+# Capture the Wool: Red against Blue, 2 to 16 players, on floating islands. Each team's wool
 # sits at its base. Punch (or right-click) the OTHER team's wool to take it, carry it home,
 # and place it in a free slot of your own team's monument: that is a capture. The wool then goes back to the
 # other team's base and can be taken again. The first team with 3 captures wins.
