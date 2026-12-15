@@ -184,6 +184,17 @@ public abstract class SimpleMatch extends Match {
     }
 
     @Override
+    /**
+     * Round and role games (Block Party, Tag, Murder Mystery, Hide and Seek, Hunters, Sniper, the Ladder):
+     * sitting a round out offline, or leaving with a role, would get round the rules, so a player who leaves
+     * is out and comes back to watch. They don't take late players either: those watch and play the next game.
+     */
+    @Override
+    public boolean keepsPlace() {
+        return false;
+    }
+
+    @Override
     protected void out(Player p, Player killer, String reason) {
         String key = reason.equals("left") ? "minigames.round.out-left" : killer != null ? "minigames.round.out-killed"
                 : reason.equals("void") ? "minigames.round.out-fell" : "minigames.round.out";

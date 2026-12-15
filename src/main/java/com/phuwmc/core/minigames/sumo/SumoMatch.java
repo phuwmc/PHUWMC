@@ -146,6 +146,30 @@ public final class SumoMatch extends Match {
         return dx * dx + dz * dz;
     }
 
+    /** A late player gets a spawn nobody has. */
+    @Override
+    protected int latePlace(Player p) {
+        return freePoint("spawn");
+    }
+
+    /** Left while held at the start and back after it: free to move. */
+    @Override
+    protected void returned(Player p) {
+        if (state() == MatchState.RUNNING) {
+            p.removePotionEffect(PotionEffectType.SLOWNESS);
+            p.removePotionEffect(PotionEffectType.JUMP_BOOST);
+            p.setGameMode(GameMode.ADVENTURE);
+        }
+    }
+
+    @Override
+    protected void joinedRunning(Player p) {
+        p.removePotionEffect(PotionEffectType.SLOWNESS);
+        p.removePotionEffect(PotionEffectType.JUMP_BOOST);
+        p.setGameMode(GameMode.ADVENTURE);
+        title(p, "<green><bold>FIGHT!", "<gray>Push everyone else off", 30);
+    }
+
     @Override
     protected void started() {
         for (Player p : alivePlayers()) {

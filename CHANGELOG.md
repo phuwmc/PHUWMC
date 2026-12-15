@@ -3,6 +3,22 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.7.0 (15 Dec 2026)
+
+### Added
+- Join a game while it's being played: a new player gets a free spawn, pillar or plot (Sumo, Pillars of Fortune, Build Battle while themes are chosen or builds go up) or goes on the team with fewer players (Turf Wars, Capture the Wool). Nobody else is moved. When there's no room, or in a round or role game, they watch it and play the next. Party Games: a new player joins the session being played (starting coins, no places in the games already played)
+- Leave and come back: a player who leaves a match alive (`/leave`, or disconnecting) keeps their place, and comes back to the same spot with the same items, health, effects, team and kills: with `/join`, or simply by reconnecting
+- `/minigames player <name>` (staff): which match a player is in and how they stand in it (playing, away, out, watching), with their team, kills and where they left
+- `rejoin:` in `minigames.yml`: on/off, how long a player may be away (`keep-seconds`, 120), how recent a hit makes leaving count as running from a fight (`combat-seconds`, 12), and `late-join`
+
+### Changed
+- Leaving never saves a life: a player hit in the last 12 seconds who leaves is out for good and the attacker gets the kill; a player who was already out comes back to watch; a match that is over can't be come back to. Round and role games (Block Party, Tag, Murder Mystery, Hide and Seek, Hunters, Sniper Rifles, King of the Ladder) keep their old rule: leaving puts you out, and you come back to watch
+- Rewards count only the time a player actually played (not before they joined late, nor while they were away)
+- Build Battle: a player whose build wasn't rated (back after the tour began) places below everyone rated
+
+### Fixed
+- The stars line now also reaches a sidebar you've edited in `hud.yml`: it goes right under your coins line, once
+
 ## 2.6.0 (15 Dec 2026)
 
 ### Added

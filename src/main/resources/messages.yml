@@ -910,6 +910,21 @@ minigames:
   arena-resetting:
     style: info
     text: "<white><arena></white> is being put back after its last game. Try again in a few seconds."
+  rejoined:
+    style: success
+    text: "You're back in the game in <white><arena></white>, right where you left off."
+  rejoined-watching:
+    style: info
+    text: "You were already out of the game in <white><arena></white>, so you're watching it. <white>/leave</white> takes you back."
+  joined-late:
+    style: success
+    text: "You joined the game in <white><arena></white> while it's being played. Good luck!"
+  player-rejoined:
+    style: info
+    text: "<white><player></white> is back in the game."
+  player-joined-late:
+    style: info
+    text: "<white><player></white> joined the game."
   spectating:
     style: info
     text: "You are watching the game in <white><arena></white>. <white>/leave</white> takes you back."
@@ -1057,9 +1072,12 @@ minigames:
     you-left:
       style: info
       text: "Your score is kept while this session lasts: <white>/game</white> puts you back in."
+    joined-session:
+      style: info
+      text: "<white><player></white> joined <party> while it's being played."
     back:
       style: success
-      text: "You're back in <party><reset><green>, in position <white><position></white> with what you had. You play again from the next game."
+      text: "You're back in <party><reset><green>, in position <white><position></white> with what you had."
     cancelled:
       style: info
       text: "The <party><reset><gray> session ended before a game was played."

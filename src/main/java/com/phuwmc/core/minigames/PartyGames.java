@@ -293,6 +293,10 @@ final class PartyGames {
             plugin.messages().send(p, "minigames.party.no-games", Placeholder.parsed("party", name()));
             return false;
         }
+        // A session is being played and has room: in it now, rather than waiting for the next one.
+        if (se != null && !se.cancelled && m.settings().rejoin().lateJoin() && se.names.size() < capacity(se.order)) {
+            return joinSession(p, se);
+        }
         if (!m.sessions().begin(p)) {
             plugin.messages().send(p, "minigames.save-failed");
             return false;
@@ -318,6 +322,39 @@ final class PartyGames {
         return true;
     }
 
+    /**
+     * Someone new joins the session being played: they start with the session's starting coins and no
+     * places in the games already played, and play the game going on now if it has room (else watch it
+     * and play the next). Nobody else's score changes.
+     */
+    private boolean joinSession(Player p, Session se) {
+        UUID id = p.getUniqueId();
+        if (!m.sessions().begin(p)) {
+            plugin.messages().send(p, "minigames.save-failed");
+            return false;
+        }
+        int played = 0;
+        for (List<Integer> l : se.places.values()) {
+            played = Math.max(played, l.size());
+        }
+        se.names.put(id, p.getName());
+        se.profiles.put(id, p.getPlayerProfile());
+        se.totals.put(id, settings.stars().startCoins());
+        se.places.put(id, new ArrayList<>(Collections.nCopies(played, 0)));
+        m.podium().forget(id);
+        tell(se, "minigames.party.joined-session", Placeholder.unparsed("player", p.getName()), Placeholder.parsed("party", name()));
+        Match match = se.match;
+        if (se.playing && match != null && (match.state() == MatchState.STARTING || match.state() == MatchState.RUNNING)) {
+            rt.enterParty(p, match, true);
+        } else {
+            rt.hold(p, lobby);
+            m.moveBack(p, waitingPlace(p));
+        }
+        rt.refreshBoard(p);
+        plugin.getLogger().info("[Minigames] " + p.getName() + " joined the Party Games session in progress.");
+        return true;
+    }
+
     /** A player of the session who left or went offline is back: their score is as they left it. */
     boolean comeBack(Player p) {
         Session se = session;
@@ -338,7 +375,9 @@ final class PartyGames {
         m.podium().forget(id);
         Match match = se.match;
         if (match != null && (match.state() == MatchState.STARTING || match.state() == MatchState.RUNNING)) {
-            rt.attach(p, match); // watches this game, plays the next
+            // Back as they were in this game: playing if they left alive, watching if they were out; a game
+            // they never played in, they join if it has room (else watch it and play the next).
+            rt.enterParty(p, match, true);
         } else {
             rt.hold(p, lobby);
             m.move(p, waitingPlace(p));

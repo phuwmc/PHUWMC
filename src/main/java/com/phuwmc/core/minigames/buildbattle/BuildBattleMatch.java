@@ -214,6 +214,48 @@ final class BuildBattleMatch extends Match {
         p.setGameMode(GameMode.ADVENTURE);
     }
 
+    /** A late player gets a free plot, while themes are being chosen or builds are going up (not once the tour has begun). */
+    @Override
+    protected int latePlace(Player p) {
+        return state() == MatchState.STARTING || phase == Phase.THEME || phase == Phase.BUILD ? freePoint("plot") : 0;
+    }
+
+    @Override
+    protected void joinedRunning(Player p) {
+        if (phase == Phase.THEME) {
+            themePapers(p);
+        } else if (phase == Phase.BUILD) {
+            p.setGameMode(GameMode.CREATIVE);
+            title(p, "<highlight><bold>" + Text.escape(theme), "<gray>Build it on your plot. You have " + clock(left), 80);
+        }
+    }
+
+    /** Back as they were; the game mode is the one this part of the game needs (they may have left in another). */
+    @Override
+    protected void returned(Player p) {
+        if (state() != MatchState.RUNNING) {
+            return;
+        }
+        switch (phase) {
+            case THEME -> {
+                p.setGameMode(GameMode.ADVENTURE);
+                themePapers(p);
+            }
+            case BUILD -> {
+                p.setGameMode(GameMode.CREATIVE);
+                if (!inOwnPlot(p)) {
+                    back(p);
+                }
+            }
+            default -> {
+                // Rating the builds: no building tools, and at the plot being visited.
+                Sessions.clean(p);
+                p.setGameMode(GameMode.ADVENTURE);
+                back(p);
+            }
+        }
+    }
+
     @Override
     protected void prepared() {
         countdown = settings.startCountdown();
@@ -233,15 +275,20 @@ final class BuildBattleMatch extends Match {
         for (Player p : alivePlayers()) {
             Sessions.clean(p);
             p.setGameMode(GameMode.ADVENTURE);
-            for (int i = 0; i < options.size(); i++) {
-                p.getInventory().setItem(first(options.size()) + i, Items.item(Material.PAPER, "<highlight><bold>" + Text.escape(options.get(i)),
-                        List.of("<gray>Right-click to vote for this theme"), TagResolver.empty()));
-                p.sendMessage(Text.parse("<dark_gray> » <highlight>[" + (i + 1) + "] <white>" + Text.escape(options.get(i)))
-                        .clickEvent(ClickEvent.runCommand("/minigames pick " + (i + 1)))
-                        .hoverEvent(HoverEvent.showText(Component.text("Click to vote for this theme"))));
-            }
-            title(p, "<highlight><bold>Vote for a theme", "<gray>Click one in chat, or use the papers in your hotbar", 60);
+            themePapers(p);
         }
+    }
+
+    /** The theme papers in the hotbar and the clickable list in chat. */
+    private void themePapers(Player p) {
+        for (int i = 0; i < options.size(); i++) {
+            p.getInventory().setItem(first(options.size()) + i, Items.item(Material.PAPER, "<highlight><bold>" + Text.escape(options.get(i)),
+                    List.of("<gray>Right-click to vote for this theme"), TagResolver.empty()));
+            p.sendMessage(Text.parse("<dark_gray> » <highlight>[" + (i + 1) + "] <white>" + Text.escape(options.get(i)))
+                    .clickEvent(ClickEvent.runCommand("/minigames pick " + (i + 1)))
+                    .hoverEvent(HoverEvent.showText(Component.text("Click to vote for this theme"))));
+        }
+        title(p, "<highlight><bold>Vote for a theme", "<gray>Click one in chat, or use the papers in your hotbar", 60);
     }
 
     // ---- Once a second ------------------------------------------------------------------------
@@ -484,6 +531,13 @@ final class BuildBattleMatch extends Match {
         for (UUID id : tour) {
             if (isAlive(id)) {
                 builders.add(id);
+            }
+        }
+        // Someone who came back after the tour began had no build rated: they place below everyone rated.
+        for (UUID id : new ArrayList<>(alive())) {
+            Player p = builders.contains(id) ? null : Bukkit.getPlayer(id);
+            if (p != null && state() == MatchState.RUNNING) {
+                eliminate(p, null, "score");
             }
         }
         List<UUID> ranking = Scores.ranking(builders, scores);

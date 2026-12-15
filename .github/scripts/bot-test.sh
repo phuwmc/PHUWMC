@@ -1151,6 +1151,35 @@ check(cas.get("clawSlots") is not None and cas.get("clawSlots")[4] == "nether_st
 check(cas.get("clawWon") is True and cas.get("clawAnnounced") is True, "claw: a grab wins a cosmetic and it is announced: " + str(cas.get("clawPrize")))
 check(cas.get("clawNoStar") is True, "claw: with no star left, /claw says a star is needed")
 check(cas.get("poorLost") is True and cas.get("waitRefused") is True, "casino: after a gamble the next one waits (cooldown-seconds 300)")
+def near_xz(p, x, z):
+    return isinstance(p, dict) and abs(p.get("x", 1e9) - x) < 1.2 and abs(p.get("z", 1e9) - z) < 1.2
+rj = gs.get("rejoin", {})
+print("rejoin:", rj)
+_rp = lambda k: rj.get(k) or {}
+_s = lambda k: str(rj.get(k) or "")
+check(rj.get("go") is True and rj.get("lateMsg") is True and rj.get("lateTold") is True and "playing" in _s("lateState")
+      and near_xz(rj.get("latePos"), 1280.5, 6.5) and "2" in _s("lateMode") and rj.get("othersStill") is True,
+      "rejoin: a new player joins Sumo half-way, at the free spawn, playing, and nobody else moves: " + _s("lateState") + " " + str(rj.get("latePos")))
+check(rj.get("twice") is True, "rejoin: joining the same match again is refused (one entry per player)")
+check("away (can come back)" in _s("awayState") and "No items" in _s("awayItems") and rj.get("backMsg") is True
+      and near_xz(rj.get("backPos"), 1277.5, 3.5) and "Found 3" in _s("backItems") and "playing" in _s("backState"),
+      "rejoin: a living player leaves to the hub (their own things back) and returns to the same spot with the game's items: "
+      + _s("awayState") + " / " + str(rj.get("backPos")) + " / " + _s("backItems"))
+check("away (can come back)" in _s("offState") and rj.get("reconMsg") is True and rj.get("reconSame") is True and "playing" in _s("reconState"),
+      "rejoin: a living player who disconnects is put straight back where they were when they reconnect: " + _s("offState") + " / " + str(rj.get("reconPos")))
+check("left" in _s("fledState") and "kills 1" in _s("fledKiller"),
+      "rejoin: leaving in the middle of a fight is no escape: out for good, and the attacker gets the knock-out: " + _s("fledState") + " / " + _s("fledKiller"))
+check(rj.get("outBack") is True and "3" in _s("outMode") and "watching" in _s("outState"),
+      "rejoin: an eliminated player who comes back from the hub watches (spectator), not playing: " + _s("outState"))
+check(rj.get("outReconBack") is True and "3" in _s("outReconMode") and "playing" not in _s("outReconState"),
+      "rejoin: an eliminated player who reconnects is not put back as a player, and joining again they watch: " + _s("outReconState"))
+check(rj.get("afterEndNew") is False, "rejoin: once the match is over nobody can come back to it: " + _s("afterEndState"))
+rt = gs.get("rejoinTeams", {})
+print("rejoinTeams:", rt)
+check(rt.get("go") is True and len([t for t in (rt.get("teams") or {}).values() if t]) == 3, "rejoin teams: Capture the Wool with three players on two teams: " + str(rt.get("teams")))
+check("away (can come back)" in str(rt.get("awayState")) and rt.get("backMsg") is True and rt.get("sameTeam") is True and "playing" in str(rt.get("backState")),
+      "rejoin teams: a player who leaves and comes back is on the same team: " + str(rt.get("leaver")) + " " + str(rt.get("backState")))
+check(rt.get("lateMsg") is True and rt.get("smallerSide") is True, "rejoin teams: a late player goes on the side with fewer players: " + str(rt.get("lateState")))
 check(cas.get("leftAnnounced") is True and _n("b3") == (_n("b2") or 0) + 100,
       "casino: leaving during a spin still pays the win (100 bet: +100) and announces it: " + str(cas.get("b2")) + " -> " + str(cas.get("b3")))
 if cs.get("mvPresent"):

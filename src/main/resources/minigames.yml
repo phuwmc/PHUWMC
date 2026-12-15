@@ -89,6 +89,22 @@ team-balance:
   keep-parties-together: true
   max-size-difference: 1
 
+# Leaving and coming back. A player who leaves a match while alive (/leave, /spawn, or they disconnect)
+# keeps their place: when they come back (/join, or simply reconnecting during Party Games) they are
+# put back exactly where they were, with the same items, health and effects, and their kills, team and
+# score untouched. The others play on without them meanwhile, and the match can end without them.
+# Players who were already out come back to watch: leaving never brings anyone back to life.
+#   keep-seconds:   how long a player may be away and still come back as a player (after that: they watch)
+#   combat-seconds: someone hit by another player this recently who leaves is out for good, and whoever
+#                   hit them gets the kill (no escaping a fight by logging out)
+#   late-join:      new players can join a match that has already started (a free spawn, pillar or plot,
+#                   or the smaller team); when a game can't take them right now, they watch it and play the next
+rejoin:
+  enabled: true
+  keep-seconds: 120
+  combat-seconds: 12
+  late-join: true
+
 # A player who joins the server while a game is being played is told about it in chat, with how
 # to watch (/spectate). The text is in messages.yml: minigames.join-live-one (one game; <player>
 # <game> <arena>) and minigames.join-live-many (several; <player> <games> <count>).

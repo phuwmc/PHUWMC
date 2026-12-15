@@ -227,6 +227,35 @@ public final class CtwMatch extends Match {
         return teams.containsKey(id) ? spawn(id) : null;
     }
 
+    @Override
+    public String roleOf(UUID id) {
+        Team t = team(id);
+        return t == null ? "" : name(t);
+    }
+
+    /** A late player goes on the side with fewer players (an odd place is Red, an even one Blue; see prepare). */
+    @Override
+    protected int latePlace(Player p) {
+        Team side = smallerSide(this::team, Team.RED, Team.BLUE);
+        return freePlace(200, side == Team.RED);
+    }
+
+    @Override
+    protected void joinedRunning(Player p) {
+        p.setGameMode(GameMode.SURVIVAL);
+        Team t = team(p.getUniqueId());
+        minigames.plugin().messages().send(p, "minigames.ctw.your-team", Placeholder.parsed("team", colour(t) + name(t)),
+                Placeholder.parsed("other", colour(t.other()) + name(t.other())), Placeholder.unparsed("target", String.valueOf(rules.target())));
+    }
+
+    /** Back on their team with their kit as it was (a wool they carried was dropped when they left). */
+    @Override
+    protected void returned(Player p) {
+        if (state() == MatchState.RUNNING) {
+            p.setGameMode(GameMode.SURVIVAL);
+        }
+    }
+
     // ---- The kit --------------------------------------------------------------------------------
 
     /** The speed boost of ctw.yml (speed-boost), for as long as the match lasts. Given again whenever it is missing. */

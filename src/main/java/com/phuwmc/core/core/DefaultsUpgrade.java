@@ -93,7 +93,9 @@ public final class DefaultsUpgrade {
             // Party Games: every place after the sixth pays 1 (was 0).
             new Upgrade("party-other-places", List.of("party.yml")),
             // Turf Wars: 5 lives (was 3).
-            new Upgrade("turf-lives-5", List.of("turfwars.yml")));
+            new Upgrade("turf-lives-5", List.of("turfwars.yml")),
+            // Coming back to Party Games puts you straight back in the game being played (not "from the next game").
+            new Upgrade("rejoin-texts", List.of("messages.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }
@@ -127,6 +129,26 @@ public final class DefaultsUpgrade {
             done.add(upgrade.id());
             changed = true;
         }
+        // A sidebar someone has edited doesn't match the old default, so "hud-stars" left it as it was: the
+        // stars line is put under its coins line instead (once; taking it out again afterwards sticks).
+        if (!done.contains("hud-stars-line")) {
+            File hud = new File(plugin.getDataFolder(), "hud.yml");
+            if (hud.exists()) {
+                YamlConfiguration user = new YamlConfiguration();
+                try {
+                    user.load(hud);
+                    int n = insertStarsLine(user);
+                    if (n > 0) {
+                        user.save(hud);
+                        plugin.getLogger().info("hud.yml: added the stars line (:star_gold:) under the coins line of " + n + " sidebar(s).");
+                    }
+                } catch (Exception e) {
+                    plugin.getLogger().warning("Could not add the stars line to hud.yml: " + e.getMessage());
+                }
+            }
+            done.add("hud-stars-line");
+            changed = true;
+        }
         if (changed) {
             applied.set("applied", done);
             applied.setComments("applied", List.of("Default-text updates PHUWMC has already applied. Don't edit."));
@@ -137,6 +159,39 @@ public final class DefaultsUpgrade {
                 plugin.getLogger().warning("Could not save data/applied-upgrades.yml: " + e.getMessage());
             }
         }
+    }
+
+    static final String STARS_LINE = ":star_gold: <accent>%minigame_party_stars%";
+
+    /**
+     * Every sidebar in hud.yml that shows %coins% but no stars gets the stars line right under its coins line.
+     * Visible for tests. @return how many sidebars changed
+     */
+    public static int insertStarsLine(YamlConfiguration hud) {
+        var sidebars = hud.getConfigurationSection("sidebars");
+        if (sidebars == null) {
+            return 0;
+        }
+        int changed = 0;
+        for (String id : sidebars.getKeys(false)) {
+            String path = id + ".lines";
+            if (!sidebars.isList(path)) {
+                continue;
+            }
+            List<String> lines = new ArrayList<>(sidebars.getStringList(path));
+            if (lines.stream().anyMatch(l -> l.contains("minigame_party_stars"))) {
+                continue;
+            }
+            for (int i = 0; i < lines.size(); i++) {
+                if (lines.get(i).contains("%coins%")) {
+                    lines.add(i + 1, STARS_LINE);
+                    sidebars.set(path, lines);
+                    changed++;
+                    break;
+                }
+            }
+        }
+        return changed;
     }
 
     /** @return how many values were replaced */

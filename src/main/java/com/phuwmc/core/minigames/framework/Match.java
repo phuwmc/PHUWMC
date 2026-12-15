@@ -45,6 +45,13 @@ public abstract class Match {
     /** How long each eliminated player lasted in the running game (ms), and who walked out. */
     private final Map<UUID, Long> lasted = new LinkedHashMap<>();
     private final Set<UUID> leavers = new LinkedHashSet<>();
+    /**
+     * Living players who left (or went offline) while nobody was fighting them: how they were, so they can
+     * come back to the same spot with the same things. Only while the match runs; see {@link #rejoin}.
+     */
+    private final Map<UUID, Away> away = new LinkedHashMap<>();
+    /** Time not played (ms): before a late player joined, and while a player was away. Taken off how long they lasted. */
+    private final Map<UUID, Long> notPlayed = new java.util.HashMap<>();
     private int seconds;
     private int endCountdown = -1;
     private UUID winner;
@@ -279,12 +286,240 @@ public abstract class Match {
         }
     }
 
-    /** A player leaves for good (their own choice, or they went offline). */
+    /**
+     * A player leaves the arena (their own choice, or they went offline). A living player who wasn't in a
+     * fight keeps their place: they are out of the game for now (the others play on, and it can end without
+     * them), and {@link #rejoin} puts them back where they were, with what they had, while it still runs.
+     * Someone who was hit in the last few seconds (minigames.yml, rejoin.combat-seconds) is out for good, and
+     * whoever hit them gets the kill: leaving never saves a life.
+     */
     public final void remove(Player p) {
-        if (alive.contains(p.getUniqueId())) {
-            eliminate(p, minigames.lastAttacker(p), "left");
+        UUID id = p.getUniqueId();
+        if (alive.contains(id)) {
+            Player attacker = minigames.lastAttacker(p, minigames.settings().rejoin().combatSeconds() * 1000L);
+            boolean keep = attacker == null && minigames.settings().rejoin().enabled() && keepsPlace()
+                    && (state == MatchState.STARTING || state == MatchState.RUNNING);
+            Location where = p.getLocation().clone();
+            eliminate(p, keep ? null : minigames.lastAttacker(p), "left");
+            // Taken after the game has had its say (a carried wool is dropped first), so nothing is copied.
+            if (keep && (state == MatchState.STARTING || state == MatchState.RUNNING)) {
+                away.put(id, Away.of(p, where));
+            }
         }
-        spectators.remove(p.getUniqueId());
+        spectators.remove(id);
+    }
+
+    /** What happened when a player came back to this match. */
+    public enum Back {
+        /** Alive again, where they left, with what they had. */
+        PLAYING,
+        /** They were out (or away too long): they watch. */
+        WATCHING,
+        /** Not theirs to come back to (never in it, or it is over). */
+        NONE
+    }
+
+    /** True when this player played in this match and it is still being played: {@link #rejoin} has something for them. */
+    public boolean playedIn(UUID id) {
+        return names.containsKey(id) && (state == MatchState.STARTING || state == MatchState.RUNNING);
+    }
+
+    /** True when this player left alive and can still come back as a player (not away too long). */
+    public boolean canComeBackAlive(UUID id) {
+        Away a = away.get(id);
+        return a != null && keepsPlace() && (state == MatchState.STARTING || state == MatchState.RUNNING)
+                && System.currentTimeMillis() - a.leftAt() <= minigames.settings().rejoin().keepSeconds() * 1000L;
+    }
+
+    /**
+     * A player of this match is back (the caller has saved their own things and counts them in it). A player
+     * who left alive is put back exactly as they were: same place, inventory, health, effects; their kills,
+     * team and the game's own record of them were never touched. A player who was out watches: nobody comes
+     * back to life by leaving.
+     */
+    public final Back rejoin(Player p) {
+        UUID id = p.getUniqueId();
+        if (!playedIn(id) || alive.contains(id)) {
+            return alive.contains(id) ? Back.PLAYING : Back.NONE;
+        }
+        if (canComeBackAlive(id)) {
+            Away a = away.remove(id);
+            eliminated.remove(id);
+            lasted.remove(id);
+            leavers.remove(id);
+            spectators.remove(id);
+            alive.add(id);
+            notPlayed.merge(id, System.currentTimeMillis() - a.leftAt(), Long::sum);
+            a.restore(p, minigames);
+            returned(p);
+            return Back.PLAYING;
+        }
+        away.remove(id);
+        spectate(p);
+        return Back.WATCHING;
+    }
+
+    /**
+     * Someone new joins while the match is starting or being played: the game gives them a free place (a
+     * spawn, a plot, the smaller team) and gets them going. Nobody else is moved or changed. False when the
+     * game can't take anyone now (no free place, a phase that can't be joined, or it never takes late players).
+     */
+    public final boolean joinLate(Player p) {
+        UUID id = p.getUniqueId();
+        if (names.containsKey(id) || (state != MatchState.STARTING && state != MatchState.RUNNING)) {
+            return false;
+        }
+        int place = roomForOneMore() ? latePlace(p) : 0;
+        if (place <= 0) {
+            return false;
+        }
+        places.put(id, place);
+        names.put(id, p.getName());
+        profiles.put(id, p.getPlayerProfile());
+        notPlayed.put(id, playedMs());
+        alive.add(id);
+        spectators.remove(id);
+        Sessions.clean(p);
+        prepare(p, place);
+        if (state == MatchState.RUNNING) {
+            joinedRunning(p);
+        }
+        return true;
+    }
+
+    /** How a player stands in this match: playing, away (can come back), out, watching, or "" when they aren't in it. */
+    public String statusOf(UUID id) {
+        if (alive.contains(id)) {
+            return "playing";
+        }
+        if (away.containsKey(id)) {
+            return canComeBackAlive(id) ? "away (can come back)" : "away too long (comes back to watch)";
+        }
+        if (spectators.contains(id)) {
+            return names.containsKey(id) ? "out, watching" : "watching";
+        }
+        return names.containsKey(id) ? (leavers.contains(id) ? "left" : "out") : "";
+    }
+
+    /** Where a player who left alive was when they left, as "x y z", or null. */
+    public String awayAt(UUID id) {
+        Away a = away.get(id);
+        return a == null ? null : String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", a.where().getX(), a.where().getY(), a.where().getZ());
+    }
+
+    /** A player's team or role in this match, for staff ("" when the game has none or doesn't show it). */
+    public String roleOf(UUID id) {
+        return "";
+    }
+
+    /** Whether {@link #joinLate} would take this player now (it changes nothing). */
+    public final boolean canTakeLate(Player p) {
+        return !names.containsKey(p.getUniqueId()) && (state == MatchState.STARTING || state == MatchState.RUNNING)
+                && roomForOneMore() && latePlace(p) > 0;
+    }
+
+    /** Fewer players in it (playing, or away and able to come back) than the arena holds. */
+    private boolean roomForOneMore() {
+        return alive.size() + away.size() < arena.capacity(game.requirements(), game.maxPlayers());
+    }
+
+    /** The lowest place number in 1..count that nobody in this match has (players who left keep theirs). 0 = none. */
+    protected final int freePlace(int count) {
+        java.util.Set<Integer> taken = new java.util.HashSet<>(places.values());
+        for (int i = 1; i <= count; i++) {
+            if (!taken.contains(i)) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    /** The lowest place number that is a point of this kind in the arena (pillar, spawn, plot) and nobody has. 0 = none. */
+    protected final int freePoint(String kind) {
+        java.util.Set<Integer> taken = new java.util.HashSet<>(places.values());
+        for (Integer n : new java.util.TreeSet<>(arena.points(kind).keySet())) {
+            if (n > 0 && !taken.contains(n)) {
+                return n;
+            }
+        }
+        return 0;
+    }
+
+    /** The lowest place number in 1..count that nobody has and that is odd (first) or even (second). 0 = none. */
+    protected final int freePlace(int count, boolean odd) {
+        java.util.Set<Integer> taken = new java.util.HashSet<>(places.values());
+        for (int i = odd ? 1 : 2; i <= count; i += 2) {
+            if (!taken.contains(i)) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    /** Living players of this match who are not away, per team key ({@code teamOf}); for putting a late player on the smaller side. */
+    protected final <T> T smallerSide(java.util.function.Function<UUID, T> teamOf, T a, T b) {
+        long na = 0, nb = 0;
+        for (UUID id : alive) {
+            T t = teamOf.apply(id);
+            if (a.equals(t)) {
+                na++;
+            } else if (b.equals(t)) {
+                nb++;
+            }
+        }
+        return nb < na ? b : a;
+    }
+
+    /** How a living player was when they left: put back as it was when they return. */
+    public record Away(Location where, org.bukkit.inventory.ItemStack[] items, org.bukkit.inventory.ItemStack[] armour,
+                       org.bukkit.inventory.ItemStack offHand, int heldSlot, GameMode mode, double health, int food,
+                       float saturation, java.util.Collection<org.bukkit.potion.PotionEffect> effects, float fall,
+                       int fire, int level, float exp, boolean allowFlight, boolean flying, long leftAt) {
+
+        static Away of(Player p, Location where) {
+            var inv = p.getInventory();
+            return new Away(where, clone(inv.getStorageContents()), clone(inv.getArmorContents()),
+                    inv.getItemInOffHand().clone(), inv.getHeldItemSlot(), p.getGameMode(), p.getHealth(), p.getFoodLevel(),
+                    p.getSaturation(), List.copyOf(p.getActivePotionEffects()), p.getFallDistance(), p.getFireTicks(),
+                    p.getLevel(), p.getExp(), p.getAllowFlight(), p.isFlying(), System.currentTimeMillis());
+        }
+
+        private static org.bukkit.inventory.ItemStack[] clone(org.bukkit.inventory.ItemStack[] items) {
+            org.bukkit.inventory.ItemStack[] out = new org.bukkit.inventory.ItemStack[items.length];
+            for (int i = 0; i < items.length; i++) {
+                out[i] = items[i] == null ? null : items[i].clone();
+            }
+            return out;
+        }
+
+        void restore(Player p, MinigamesModule minigames) {
+            Sessions.clean(p);
+            var inv = p.getInventory();
+            inv.setStorageContents(clone(items));
+            inv.setArmorContents(clone(armour));
+            inv.setItemInOffHand(offHand.clone());
+            inv.setHeldItemSlot(Math.max(0, Math.min(8, heldSlot)));
+            var max = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+            p.setHealth(Math.max(0.5, Math.min(max == null ? 20.0 : max.getValue(), health)));
+            p.setFoodLevel(food);
+            p.setSaturation(saturation);
+            for (org.bukkit.potion.PotionEffect e : effects) {
+                p.addPotionEffect(e);
+            }
+            p.setFireTicks(fire);
+            p.setLevel(level);
+            p.setExp(exp);
+            p.setGameMode(mode);
+            minigames.move(p, where).thenRun(() -> {
+                if (p.isOnline()) {
+                    // A world change can reset the game mode; and falling carries on as it was.
+                    p.setGameMode(mode);
+                    p.setAllowFlight(allowFlight);
+                    p.setFlying(allowFlight && flying);
+                    p.setFallDistance(fall);
+                }
+            });
+        }
     }
 
     /** Ends the match with a winner, or with none (everyone left, time ran out, an admin stopped it). */
@@ -294,6 +529,7 @@ public abstract class Match {
         }
         winner = winnerId;
         finalMs = playedMs();
+        away.clear(); // a match that is over can't be come back to
         state = MatchState.ENDING;
         endCountdown = Math.max(1, minigames.endSeconds(this));
         ended();
@@ -305,6 +541,7 @@ public abstract class Match {
         state = MatchState.RESETTING;
         alive.clear();
         spectators.clear();
+        away.clear();
     }
 
     /** The players who are out, in the order they went out (the first out first). */
@@ -319,7 +556,7 @@ public abstract class Match {
 
     /** How long a player was alive in the running game. */
     public long lastedMs(UUID id) {
-        return lasted.getOrDefault(id, playedMs());
+        return Math.max(0, lasted.getOrDefault(id, playedMs()) - notPlayed.getOrDefault(id, 0L));
     }
 
     public boolean left(UUID id) {
@@ -328,6 +565,33 @@ public abstract class Match {
 
     public Component nameOf(UUID id) {
         return Component.text(names.getOrDefault(id, "?"));
+    }
+
+    // ---- Coming back and joining late ----------------------------------------------------------
+
+    /**
+     * False for a game where leaving and coming back would be a way round its rules (a round you sat out,
+     * a role that changed hands): players who leave it are out, and come back to watch.
+     */
+    public boolean keepsPlace() {
+        return true;
+    }
+
+    /** A player who left alive is back where they were, with what they had: a game puts back what it shows them (a bar, a mode). */
+    protected void returned(Player p) {
+    }
+
+    /**
+     * A new player wants to join now: the place number to give them (a free spawn, pillar or plot; the
+     * framework then calls {@link #prepare}), or 0 when they can't join now. It must not change anything
+     * (it is also asked just to check). By default no game takes late players.
+     */
+    protected int latePlace(Player p) {
+        return 0;
+    }
+
+    /** A late player has been prepared and the match is already running: give them what everyone got at the start. */
+    protected void joinedRunning(Player p) {
     }
 
     // ---- What a game defines ----------------------------------------------------------------

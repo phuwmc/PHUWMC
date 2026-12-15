@@ -2270,6 +2270,14 @@ beside or under it to place against), then `validate` and `enable`. Statistics, 
   reconnecting doesn't repeat it); the text is `minigames.join-live-one` and `join-live-many` in
   `messages.yml` (several games are listed by name, each once).
 
+## 55b2. Joining late, leaving and coming back (`minigames.yml` → `rejoin`)
+
+- **Joining a game in progress.** A player who joins while a match is being played goes straight in when the game has room: a free spawn (Sumo), pillar (Pillars of Fortune) or plot (Build Battle, until the tour begins), or the team with fewer players (Turf Wars, Capture the Wool). Nobody else is moved. With no room, or in a round or role game, they watch and play the next one. In Party Games a new player joins the session being played, with the starting coins.
+- **Leaving and coming back.** A player who leaves alive (`/leave`, or disconnecting) keeps their place for `keep-seconds` (120). `/join` (or simply reconnecting) puts them back at the same spot with the same items, health, effects, team, kills and score. The others play on meanwhile, and the match can end without them.
+- **No free lives.** A player hit by another in the last `combat-seconds` (12) who leaves is out for good, and the attacker gets the kill. A player who was already out comes back to watch. A finished match can't be come back to. Round and role games (Block Party, Tag, Murder Mystery, Hide and Seek, Hunters, Sniper Rifles, King of the Ladder) keep the old rule: leaving is going out. Rewards count only the time a player actually played.
+- **Staff:** `/minigames player <name>` shows the match a player belongs to, whether they are playing, away, out or watching, their team, kills and where they left.
+- `rejoin.enabled: false` puts the old behaviour back (leaving is going out); `late-join: false` makes new players wait for the next match.
+
 ## 55c. Build Battle: the winner's celebration (`buildbattle.yml` → `winner-effect`)
 
 When the winner is announced, particles play around the winning plot (the plot, not where the

@@ -196,6 +196,32 @@ public final class PillarsMatch extends Match {
         p.playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.6f, 1.4f);
     }
 
+    /** Left in their cage and back after the start: they play like everyone else. */
+    @Override
+    protected void returned(Player p) {
+        if (state() == MatchState.RUNNING) {
+            p.setGameMode(org.bukkit.GameMode.SURVIVAL);
+        }
+    }
+
+    /** A late player gets a pillar nobody has. */
+    @Override
+    protected int latePlace(Player p) {
+        return freePoint("pillar");
+    }
+
+    /** The cage built for them opens at once, and they get what everyone got at the start. */
+    @Override
+    protected void joinedRunning(Player p) {
+        openCages();
+        if (settings.startEffect() != null && settings.startEffectSeconds() > 0) {
+            p.addPotionEffect(new PotionEffect(settings.startEffect(), settings.startEffectSeconds() * 20,
+                    settings.startEffectLevel() - 1, true, false, true));
+        }
+        p.setGameMode(org.bukkit.GameMode.SURVIVAL);
+        title(p, "<green><bold>GO!", "<gray>A random item every " + settings.lootInterval() + " seconds", 30);
+    }
+
     @Override
     protected void out(Player p, Player killer, String reason) {
         String key = killer != null ? "minigames.pillars.out-killed" : reason.equals("void") ? "minigames.pillars.out-void"

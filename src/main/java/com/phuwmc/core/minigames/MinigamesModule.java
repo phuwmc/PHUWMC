@@ -89,7 +89,15 @@ public final class MinigamesModule extends Module implements Listener {
                            int resetBlocksPerTick, java.util.Set<String> allowedCommands, boolean separateChat,
                            String chatFormat, List<String> lobbyBoardTitle, List<String> lobbyBoardLines,
                            Podium.Settings results, long maxArenaBlocks, boolean keepParties, int maxTeamDifference,
-                           boolean joinNotice, int joinNoticeDelay, int joinNoticeCooldown) {
+                           boolean joinNotice, int joinNoticeDelay, int joinNoticeCooldown, Rejoin rejoin) {
+
+        /**
+         * minigames.yml's rejoin: whether a living player who leaves keeps their place, how long they may stay
+         * away, how recent a hit makes leaving count as running from a fight, and whether new players can join
+         * a match that has started.
+         */
+        public record Rejoin(boolean enabled, int keepSeconds, int combatSeconds, boolean lateJoin) {
+        }
         /** Second and third place pay came later: a minigames.yml without them uses the built-in amounts. */
         private static long placeAmount(ConfigurationSection rewards, ConfigurationSection bundledGames, String game, String path) {
             if (rewards != null && rewards.contains(path)) {
@@ -159,7 +167,9 @@ public final class MinigamesModule extends Module implements Listener {
                     c.integer("max-arena-blocks", 100_000, com.phuwmc.core.minigames.framework.ArenaSnapshot.MAX_BLOCKS),
                     c.bool("team-balance.keep-parties-together"), c.integer("team-balance.max-size-difference", 0, 16),
                     c.bool("join-notice.enabled"), c.integer("join-notice.delay-seconds", 0, 120),
-                    c.integer("join-notice.cooldown-seconds", 0, 86_400));
+                    c.integer("join-notice.cooldown-seconds", 0, 86_400),
+                    new Rejoin(c.bool("rejoin.enabled"), c.integer("rejoin.keep-seconds", 0, 86_400),
+                            c.integer("rejoin.combat-seconds", 0, 600), c.bool("rejoin.late-join")));
         }
 
         private static long amount(ConfigurationSection s, String path) {
@@ -398,6 +408,11 @@ public final class MinigamesModule extends Module implements Listener {
     /** Who last hit this player (within a few seconds): gets the kill if they then fall. */
     public Player lastAttacker(Player victim) {
         return runtime.lastAttacker(victim);
+    }
+
+    /** Who last hit this player in a match, if it was in the last {@code withinMs} milliseconds (and they are online). */
+    public Player lastAttacker(Player victim, long withinMs) {
+        return runtime.lastAttacker(victim, withinMs);
     }
 
     /** Called by a match when it has a result. */
@@ -993,6 +1008,7 @@ public final class MinigamesModule extends Module implements Listener {
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             if (isEnabled()) {
                 party.returning(p);
+                runtime.returning(p);
             }
         }, 40L);
     }
@@ -1397,6 +1413,11 @@ public final class MinigamesModule extends Module implements Listener {
                         status(sender);
                     }
                 }
+                case "player" -> {
+                    if (require(sender, MOD)) {
+                        playerState(sender, args);
+                    }
+                }
                 case "top" -> top(sender, args);
                 case "sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpoint", "setpillar", "setcage",
                      "delpoint", "validate", "enable", "disable", "info", "world", "reload", "session", "save", "reset", "stop",
@@ -1453,6 +1474,33 @@ public final class MinigamesModule extends Module implements Listener {
             }
             if (!any) {
                 say(sender, "plain", "<gray>Nobody is waiting or playing.");
+            }
+        }
+
+        /** /minigames player <name>: the match a player belongs to and how they stand in it (also after they left or went offline). */
+        private void playerState(CommandSender sender, String[] args) {
+            if (args.length < 2) {
+                say(sender, "error", "Usage: <white>/minigames player <name></white>");
+                return;
+            }
+            boolean found = false;
+            for (com.phuwmc.core.minigames.framework.Match match : m.runtime.matches()) {
+                for (Map.Entry<java.util.UUID, String> e : match.names().entrySet()) {
+                    if (!e.getValue().equalsIgnoreCase(args[1])) {
+                        continue;
+                    }
+                    found = true;
+                    java.util.UUID id = e.getKey();
+                    String role = match.roleOf(id);
+                    say(sender, "plain", "<gray>" + esc(e.getValue()) + " in <white>" + esc(match.arena().name()) + "</white> <dark_gray>(" + match.game().id()
+                            + ", " + match.state().name().toLowerCase(Locale.ROOT) + ")</dark_gray>: <white>" + match.statusOf(id) + "</white>"
+                            + (role.isEmpty() ? "" : ", team <white>" + esc(role) + "</white>") + ", kills <white>" + match.kills(id) + "</white>"
+                            + ", place " + match.places().get(id)
+                            + (match.awayAt(id) == null ? "" : ", left at <white>" + match.awayAt(id) + "</white>"));
+                }
+            }
+            if (!found) {
+                say(sender, "plain", "<gray>" + esc(args[1]) + " isn't part of any match being played.");
             }
         }
 

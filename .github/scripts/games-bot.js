@@ -553,6 +553,164 @@ async function hide(s, bots) {
 }
 
 // ---- Casino: the slot machine, settled on the server ----
+// ---- Leaving and coming back, and joining a match that has started (Sumo, then Capture the Wool for teams) ----
+const state = async (name) => plain(await rcon("minigames player " + name));
+const near = (p, x, z) => !!p && Math.abs(p.x - x) < 1.2 && Math.abs(p.z - z) < 1.2;
+async function rejoin(s, bots) {
+  const [a, b, c, d] = ["Rua", "Rob", "Rex", "Ryn"];
+  const [A, B, C, D] = bots;
+  await rcon(W + "forceload add 1264 -16 1311 15");
+  await sleep(1500);
+  await rcon(W + "fill 1270 64 -8 1290 64 8 minecraft:stone");
+  arenaFile("Dojo", "sumo", [1266.0, 58.0, -12.0], [1294.0, 80.0, 12.0],
+    { spawn: [[1274.5, 65.0, 0.5], [1280.5, 65.0, 0.5], [1286.5, 65.0, 0.5], [1280.5, 65.0, 6.5]] });
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Dojo"));
+  for (const n of [a, b, c, d]) { mark(n); }
+  // Players join a game, not a map: the console puts the first three in this arena's lobby.
+  for (const n of [a, b, c]) { await rcon("join sumo Dojo " + n); await sleep(600); }
+  await sleep(1000);
+  s.force = plain(await rcon("minigames forcestart sumo"));
+  s.go = await waitNew(a, /FIGHT!/, 20000);
+  await sleep(1000);
+
+  // 1. Someone new joins half-way: a free spawn, playing, nobody else moved.
+  const bBefore = await where(b);
+  D.chat("/join sumo");
+  s.lateMsg = await waitNew(d, /You joined the game in Dojo/, 6000);
+  s.lateTold = await waitNew(a, /Ryn joined the game/, 3000);
+  await sleep(1500);
+  s.latePos = await where(d);
+  s.lateState = await state(d);
+  s.lateMode = await rcon("data get entity " + d + " playerGameType");
+  s.othersStill = near(await where(b), bBefore.x, bBefore.z);
+  // 7. Joining the same match again: refused, still one entry.
+  mark(d);
+  D.chat("/join sumo");
+  s.twice = await waitNew(d, /already in a game/, 4000);
+  s.statusList = plain(await rcon("minigames status"));
+
+  // 2. A living player walks to a spot, leaves to the hub, and comes back: same spot, same things.
+  await rcon(W + "tp " + a + " 1277.5 65 3.5");
+  await rcon("give " + a + " minecraft:diamond 3");
+  await sleep(800);
+  A.chat("/leave");
+  await sleep(2500);
+  s.awayState = await state(a);
+  s.awayPos = await where(a);
+  s.awayItems = await rcon("clear " + a + " minecraft:diamond 0");
+  mark(a);
+  A.chat("/join sumo");
+  s.backMsg = await waitNew(a, /You're back in the game in Dojo/, 6000);
+  await sleep(1500);
+  s.backPos = await where(a);
+  s.backItems = await rcon("clear " + a + " minecraft:diamond 0");
+  s.backState = await state(a);
+
+  // 3. A living player disconnects and reconnects: put straight back where they were.
+  const bAt = await where(b);
+  B.quit();
+  await sleep(2500);
+  s.offState = await state(b);
+  const B2 = await join(b);
+  bots.push(B2);
+  s.reconMsg = await waitChat(b, /You're back in the game in Dojo/, 10000);
+  await sleep(1500);
+  s.reconPos = await where(b);
+  s.reconSame = near(s.reconPos, bAt.x, bAt.z);
+  s.reconState = await state(b);
+
+  // No free life: Rex is hit by Ryn, then leaves. Rex is out for good and Ryn has the knock-out.
+  await rcon("damage " + c + " 1 minecraft:player_attack by " + d);
+  await sleep(500);
+  C.chat("/leave");
+  await sleep(2500);
+  s.fledState = await state(c);
+  s.fledKiller = await state(d);
+  // 4. An eliminated player comes back from the hub: watching, not playing.
+  mark(c);
+  C.chat("/join sumo");
+  s.outBack = await waitNew(c, /already out of the game in Dojo/, 6000);
+  await sleep(1000);
+  s.outMode = await rcon("data get entity " + c + " playerGameType");
+  s.outState = await state(c);
+  // 5. ...and disconnects and reconnects: not put back in; joining again, still watching.
+  C.quit();
+  await sleep(2500);
+  const C2 = await join(c);
+  bots.push(C2);
+  await sleep(4000);
+  s.outReconState = await state(c);
+  mark(c);
+  C2.chat("/join sumo");
+  s.outReconBack = await waitNew(c, /already out of the game in Dojo/, 6000);
+  await sleep(1000);
+  s.outReconMode = await rcon("data get entity " + c + " playerGameType");
+
+  // 6. The match ends: nobody can come back to it.
+  s.stop = plain(await rcon("minigames stop Dojo"));
+  await sleep(12000);
+  mark(a);
+  A.chat("/join sumo");
+  await sleep(3000);
+  s.afterEnd = heard(a, /back in the game/).length;
+  s.afterEndNew = result.chat[a].slice(marks[a]).some((m) => /back in the game/.test(m));
+  s.afterEndState = await state(a);
+  A.chat("/leave");
+  await sleep(1500);
+}
+
+// 8. Teams: a player who leaves and comes back is on the same team; a late player goes on the smaller side.
+async function rejoinTeams(s, bots) {
+  const names = ["Cra", "Crb", "Crc", "Crd"];
+  const [A, B, C, D] = bots;
+  await rcon(W + "forceload add 1344 -16 1391 15");
+  await sleep(1500);
+  await rcon(W + "fill 1350 64 -5 1378 64 5 minecraft:stone");
+  await rcon(W + "fill 1350 65 -5 1378 70 5 minecraft:air");
+  arenaFile("Fort", "ctw", [1346.0, 60.0, -10.0], [1382.0, 80.0, 10.0], {
+    red: [[1352.5, 65.0, 0.5], [1352.5, 65.0, 2.5]], blue: [[1376.5, 65.0, 0.5], [1376.5, 65.0, 2.5]],
+    redwool: [[1356.5, 65.0, 0.5]], bluewool: [[1372.5, 65.0, 0.5]],
+    redmonument: [[1351.5, 65.0, -1.5], [1351.5, 65.0, -2.5], [1351.5, 65.0, -3.5]],
+    bluemonument: [[1377.5, 65.0, 2.5], [1377.5, 65.0, 3.5], [1377.5, 65.0, 4.5]] });
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Fort"));
+  for (const n of names) { mark(n); }
+  for (const n of names.slice(0, 3)) { await rcon("join ctw Fort " + n); await sleep(600); }
+  await sleep(1000);
+  s.force = plain(await rcon("minigames forcestart ctw"));
+  s.go = await waitNew(names[0], /GO! First to/, 20000);
+  await sleep(1500);
+  const team = (t) => { const m = /team (\w+)/.exec(t); return m ? m[1] : null; };
+  const teams = {};
+  for (const n of names.slice(0, 3)) { teams[n] = team(await state(n)); }
+  s.teams = teams;
+  // Someone from the side with two players leaves and comes back.
+  const count = (t) => Object.values(teams).filter((x) => x === t).length;
+  const big = count("Red") >= 2 ? "Red" : "Blue";
+  const leaver = names.slice(0, 3).find((n) => teams[n] === big);
+  s.leaver = leaver;
+  const L = bots[names.indexOf(leaver)];
+  L.chat("/leave");
+  await sleep(2500);
+  s.awayState = await state(leaver);
+  mark(leaver);
+  L.chat("/join ctw");
+  s.backMsg = await waitNew(leaver, /You're back in the game in Fort/, 6000);
+  await sleep(1000);
+  s.backState = await state(leaver);
+  s.sameTeam = team(s.backState) === teams[leaver];
+  // A late player goes on the other side (it has one player, this one has two).
+  D.chat("/join ctw");
+  s.lateMsg = await waitNew("Crd", /You joined the game in Fort/, 6000);
+  await sleep(1000);
+  s.lateState = await state("Crd");
+  s.lateTeam = team(s.lateState);
+  s.smallerSide = s.lateTeam && s.lateTeam !== big;
+  s.stop = plain(await rcon("minigames stop Fort"));
+  await sleep(10000);
+}
+
 async function casino(s, bots) {
   const [cas, poor] = bots;
   const name = cas.username;
@@ -691,6 +849,8 @@ async function casino(s, bots) {
     await run("hunters", ["Hal", "Ray"], hunters);
     await run("hide", ["Hyd", "Sek"], hide);
     await run("casino", ["Cas", "Cbr"], casino);
+    await run("rejoin", ["Rua", "Rob", "Rex", "Ryn"], rejoin);
+    await run("rejoinTeams", ["Cra", "Crb", "Crc", "Crd"], rejoinTeams);
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }

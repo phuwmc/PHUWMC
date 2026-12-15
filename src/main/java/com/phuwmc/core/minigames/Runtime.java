@@ -314,6 +314,11 @@ final class Runtime {
         board(p);
     }
 
+    /** Party Games: a session's player arrives while its game is being played: see {@link #enter}. */
+    Match.Back enterParty(Player p, Match match, boolean late) {
+        return enter(p, match, late);
+    }
+
     /** Puts the lobby's or the game's scoreboard on a player, or gives them their normal one back. */
     private void board(Player p) {
         var hud = plugin.hud();
@@ -392,8 +397,12 @@ final class Runtime {
     }
 
     Player lastAttacker(Player victim) {
+        return lastAttacker(victim, 12_000L);
+    }
+
+    Player lastAttacker(Player victim, long withinMs) {
         Object[] h = lastHit.get(victim.getUniqueId());
-        if (h == null || System.currentTimeMillis() - (long) h[1] > 12_000L) {
+        if (h == null || System.currentTimeMillis() - (long) h[1] > withinMs) {
             return null;
         }
         return Bukkit.getPlayer((UUID) h[0]);
@@ -528,9 +537,14 @@ final class Runtime {
             plugin.messages().send(p, "minigames.disabled", Placeholder.parsed("game", info == null ? type.id() : info.name()));
             return false;
         }
-        if (inLobby.containsKey(p.getUniqueId()) || inMatch.containsKey(p.getUniqueId())) {
+        if (inLobby.containsKey(p.getUniqueId()) || inMatch.containsKey(p.getUniqueId()) || watching.containsKey(p.getUniqueId())) {
             plugin.messages().send(p, "minigames.already-in");
             return false;
+        }
+        // A match of this game they played in and left: back to it (as a player, or watching if they were out).
+        Match theirs = playedIn(p.getUniqueId(), type.id());
+        if (theirs != null) {
+            return enterSaved(p, theirs, false);
         }
         List<Arena> ready = readyArenas(type.id());
         if (ready.isEmpty()) {
@@ -543,6 +557,16 @@ final class Runtime {
             if (!quick && ready.size() > 1 && plugin.menus() != null && plugin.menus().isEnabled()
                     && plugin.menus().open(p, "arenas-" + type.id())) {
                 return true;
+            }
+            // A match being played that has room: straight in, rather than waiting for the next one.
+            if (!queue && m.settings().rejoin().lateJoin()) {
+                for (Arena a : ready) {
+                    Match running = matchIn(a);
+                    if (running != null && (running.state() == MatchState.STARTING || running.state() == MatchState.RUNNING)
+                            && !m.party().owns(running) && running.canTakeLate(p)) {
+                        return enterSaved(p, running, true);
+                    }
+                }
             }
             arena = pick(type);
             if (arena == null) {
@@ -558,7 +582,9 @@ final class Runtime {
             }
             Match running = matchIn(arena);
             if (!queue && running != null && (running.state() == MatchState.STARTING || running.state() == MatchState.RUNNING)) {
-                return spectate(p, running);
+                // Joins it if the game has room for one more now; otherwise watches it.
+                return m.settings().rejoin().lateJoin() && !m.party().owns(running) && running.canTakeLate(p)
+                        ? enterSaved(p, running, true) : spectate(p, running);
             }
             if (!queue && busy(arena)) {
                 plugin.messages().send(p, "minigames.arena-resetting", Placeholder.unparsed("arena", arena.name()));
@@ -610,6 +636,87 @@ final class Runtime {
         return true;
     }
 
+    /** A match of this game (any, when game is null) that this player played in and that is still being played. */
+    Match playedIn(UUID id, String game) {
+        for (Match match : matches.values()) {
+            if (match.playedIn(id) && (game == null || match.game().id().equalsIgnoreCase(game))) {
+                return match;
+            }
+        }
+        return null;
+    }
+
+    /** A player has just joined the server: one who dropped out of a match alive goes straight back into it. */
+    void returning(Player p) {
+        UUID id = p.getUniqueId();
+        if (!p.isOnline() || inLobby.containsKey(id) || inMatch.containsKey(id) || watching.containsKey(id)) {
+            return;
+        }
+        Match match = playedIn(id, null);
+        if (match != null && !m.party().owns(match) && match.canComeBackAlive(id)) {
+            enterSaved(p, match, false);
+        }
+    }
+
+    /** {@link #enter} for a player whose things haven't been saved yet. */
+    private boolean enterSaved(Player p, Match match, boolean late) {
+        if (!m.sessions().begin(p)) {
+            plugin.messages().send(p, "minigames.save-failed");
+            return false;
+        }
+        if (enter(p, match, late) == Match.Back.NONE) {
+            sendHome(p); // it ended just now: their things back
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Puts a player (their own things already saved) into a match being played. One who played in it is put
+     * back as they were: playing if they left alive, watching if they were out. Someone new joins it as a
+     * player when {@code late} and the game has room now, or watches it. Never two entries for one player.
+     */
+    Match.Back enter(Player p, Match match, boolean late) {
+        UUID id = p.getUniqueId();
+        if (inMatch.get(id) == match && match.has(id)) {
+            return match.isAlive(id) ? Match.Back.PLAYING : Match.Back.WATCHING;
+        }
+        if (match.state() != MatchState.STARTING && match.state() != MatchState.RUNNING) {
+            return Match.Back.NONE;
+        }
+        inMatch.put(id, match);
+        m.podium().forget(id);
+        Match.Back back;
+        String arena = match.arena().name();
+        if (match.playedIn(id)) {
+            back = match.rejoin(p);
+            if (back == Match.Back.PLAYING) {
+                plugin.messages().send(p, "minigames.rejoined", Placeholder.unparsed("arena", arena));
+                tellOthers(match, p, "minigames.player-rejoined");
+            } else {
+                plugin.messages().send(p, "minigames.rejoined-watching", Placeholder.unparsed("arena", arena));
+            }
+        } else if (late && m.settings().rejoin().lateJoin() && match.joinLate(p)) {
+            back = Match.Back.PLAYING;
+            plugin.messages().send(p, "minigames.joined-late", Placeholder.unparsed("arena", arena));
+            tellOthers(match, p, "minigames.player-joined-late");
+        } else {
+            match.spectate(p);
+            back = Match.Back.WATCHING;
+            plugin.messages().send(p, "minigames.spectating", Placeholder.unparsed("arena", arena));
+        }
+        board(p);
+        return back;
+    }
+
+    private void tellOthers(Match match, Player p, String key) {
+        for (Player other : match.online()) {
+            if (other != p) {
+                plugin.messages().send(other, key, Placeholder.unparsed("player", p.getName()));
+            }
+        }
+    }
+
     /**
      * A player watches a match they are not part of (from the arena menu): a spectator like
      * the players who are out, seen by other spectators, unseen by the living, with no
@@ -623,6 +730,9 @@ final class Runtime {
         if (match.state() != MatchState.STARTING && match.state() != MatchState.RUNNING) {
             plugin.messages().send(p, "minigames.arena-resetting", Placeholder.unparsed("arena", match.arena().name()));
             return false;
+        }
+        if (match.playedIn(p.getUniqueId())) {
+            return enterSaved(p, match, false); // their own match: back in it, as they were
         }
         if (!m.sessions().begin(p)) {
             plugin.messages().send(p, "minigames.save-failed");

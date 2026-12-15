@@ -221,6 +221,34 @@ public final class TurfMatch extends Match {
         return teams.containsKey(id) ? spawn(id) : null;
     }
 
+    @Override
+    public String roleOf(UUID id) {
+        Team t = team(id);
+        return t == null ? "" : name(t);
+    }
+
+    /** A late player goes on the side with fewer players (an odd place is Red, an even one Blue; see prepare). */
+    @Override
+    protected int latePlace(Player p) {
+        Team side = smallerSide(this::team, Team.RED, Team.BLUE);
+        return freePlace(200, side == Team.RED);
+    }
+
+    @Override
+    protected void joinedRunning(Player p) {
+        p.setGameMode(GameMode.SURVIVAL);
+        Team t = team(p.getUniqueId());
+        minigames.plugin().messages().send(p, "minigames.turfwars.your-team", Placeholder.parsed("team", colour(t) + name(t)));
+    }
+
+    /** Back with their lives, kit and team as they were; the bar comes back with the next second. */
+    @Override
+    protected void returned(Player p) {
+        if (state() == MatchState.RUNNING) {
+            p.setGameMode(GameMode.SURVIVAL);
+        }
+    }
+
     // ---- The floor --------------------------------------------------------------------------
 
     /** Colours lines first..last (inclusive) for whoever owns them now. Only real floor blocks change. */
