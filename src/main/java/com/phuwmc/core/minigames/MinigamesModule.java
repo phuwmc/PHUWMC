@@ -198,7 +198,7 @@ public final class MinigamesModule extends Module implements Listener {
     /** "participant" for 1, "participants" for any other number. */
     String participants(int n) {
         Settings s = settings;
-        return participantWord(n, s == null ? "participant" : s.wordOne(), s == null ? "participants" : s.wordMany());
+        return participantWord(n, s == null ? "ᴘᴀʀᴛɪᴄɪᴘᴀɴᴛ" : s.wordOne(), s == null ? "ᴘᴀʀᴛɪᴄɪᴘᴀɴᴛꜱ" : s.wordMany());
     }
 
     /** The word for one (exactly 1) or for any other number (0, 2, 3...). */
