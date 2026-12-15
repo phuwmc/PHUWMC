@@ -23,7 +23,7 @@ record CasinoSettings(String menuTitle, String spinTitle, double winChance, List
     }
 
     static CasinoSettings from(Cfg c) {
-        return from(c, Material::isItem);
+        return from(c, m -> m.isItem() && !m.isAir());
     }
 
     static CasinoSettings from(Cfg c, Predicate<Material> isItem) {
@@ -86,7 +86,7 @@ record CasinoSettings(String menuTitle, String spinTitle, double winChance, List
 
     private static Material item(Cfg c, String where, String name, Predicate<Material> isItem) {
         Material m = Material.matchMaterial(name == null ? "" : name.trim());
-        if (m == null || !isItem.test(m) || m.isAir()) {
+        if (m == null || !isItem.test(m)) {
             c.warn(where + ": \"" + name + "\" is not an item. Using GOLD_NUGGET.");
             return Material.GOLD_NUGGET;
         }
