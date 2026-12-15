@@ -232,7 +232,7 @@ final class BuildBattleMatch extends Match {
 
     /** Back as they were; the game mode is the one this part of the game needs (they may have left in another). */
     @Override
-    protected void returned(Player p) {
+    protected void cameBack(Player p) {
         if (state() != MatchState.RUNNING) {
             return;
         }

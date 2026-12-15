@@ -250,7 +250,7 @@ public final class CtwMatch extends Match {
 
     /** Back on their team with their kit as it was (a wool they carried was dropped when they left). */
     @Override
-    protected void returned(Player p) {
+    protected void cameBack(Player p) {
         if (state() == MatchState.RUNNING) {
             p.setGameMode(GameMode.SURVIVAL);
         }

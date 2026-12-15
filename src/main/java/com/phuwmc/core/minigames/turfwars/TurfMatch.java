@@ -243,7 +243,7 @@ public final class TurfMatch extends Match {
 
     /** Back with their lives, kit and team as they were; the bar comes back with the next second. */
     @Override
-    protected void returned(Player p) {
+    protected void cameBack(Player p) {
         if (state() == MatchState.RUNNING) {
             p.setGameMode(GameMode.SURVIVAL);
         }

@@ -198,7 +198,7 @@ public final class PillarsMatch extends Match {
 
     /** Left in their cage and back after the start: they play like everyone else. */
     @Override
-    protected void returned(Player p) {
+    protected void cameBack(Player p) {
         if (state() == MatchState.RUNNING) {
             p.setGameMode(org.bukkit.GameMode.SURVIVAL);
         }

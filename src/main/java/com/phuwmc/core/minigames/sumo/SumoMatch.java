@@ -154,7 +154,7 @@ public final class SumoMatch extends Match {
 
     /** Left while held at the start and back after it: free to move. */
     @Override
-    protected void returned(Player p) {
+    protected void cameBack(Player p) {
         if (state() == MatchState.RUNNING) {
             p.removePotionEffect(PotionEffectType.SLOWNESS);
             p.removePotionEffect(PotionEffectType.JUMP_BOOST);

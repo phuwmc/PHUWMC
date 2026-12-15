@@ -351,7 +351,7 @@ public abstract class Match {
             alive.add(id);
             notPlayed.merge(id, System.currentTimeMillis() - a.leftAt(), Long::sum);
             a.restore(p, minigames);
-            returned(p);
+            cameBack(p);
             return Back.PLAYING;
         }
         away.remove(id);
@@ -578,7 +578,7 @@ public abstract class Match {
     }
 
     /** A player who left alive is back where they were, with what they had: a game puts back what it shows them (a bar, a mode). */
-    protected void returned(Player p) {
+    protected void cameBack(Player p) {
     }
 
     /**

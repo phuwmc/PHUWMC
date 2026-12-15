@@ -183,7 +183,6 @@ public abstract class SimpleMatch extends Match {
     protected void begun() {
     }
 
-    @Override
     /**
      * Round and role games (Block Party, Tag, Murder Mystery, Hide and Seek, Hunters, Sniper, the Ladder):
      * sitting a round out offline, or leaving with a role, would get round the rules, so a player who leaves
