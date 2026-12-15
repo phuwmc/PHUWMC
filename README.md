@@ -2278,6 +2278,13 @@ beside or under it to place against), then `validate` and `enable`. Statistics, 
 - **Staff:** `/minigames player <name>` shows the match a player belongs to, whether they are playing, away, out or watching, their team, kills and where they left.
 - `rejoin.enabled: false` puts the old behaviour back (leaving is going out); `late-join: false` makes new players wait for the next match.
 
+## 55b3. Particle trails (`cosmetics.yml` → `trails`, `trail-options`)
+
+- `/cosmetics` → **Trails**: 30 trails plus None, 28 a page. Left-click uses or buys one; right-click tries it on for 10 seconds. "Other players' trails" hides everyone else's trails for that player only.
+- A trail is drawn only while the player moves, every `every-ticks` ticks (2), for players within `range` blocks (48). Vanished, AFK and spectating players show none, and with `in-games: false` (the default) nobody shows one inside a match.
+- Keys are built in (see the file); names, icons, prices and descriptions can change, and taking an entry out removes it from the menu. Prices set the rarity shown in the menu: up to 300 Common, 800 Rare, 1,500 Epic, above that Legendary.
+- Each trail uses a particle Minecraft already has, so the resource pack doesn't change. A particle a future Minecraft version renames is skipped without breaking the rest.
+
 ## 55c. Build Battle: the winner's celebration (`buildbattle.yml` → `winner-effect`)
 
 When the winner is announced, particles play around the winning plot (the plot, not where the

@@ -40,6 +40,50 @@ class CosmeticsSettingsTest {
     }
 
     @Test
+    void theBundledFileHasThirtyTrailsAndNone() {
+        List<String> warnings = new ArrayList<>();
+        CosmeticsSettings s = CosmeticsSettings.parse(bundled(), bundled(), warnings);
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(31, s.trails().size());
+        assertEquals("none", s.first(Kind.TRAIL).key());
+        assertEquals(0, s.trails().get("none").price());
+        assertEquals(CosmeticsSettings.TRAILS, s.trails().keySet(), "every built-in trail is in the bundled file, and nothing else");
+        // Every trail but "none" has a way to be drawn.
+        for (String key : s.trails().keySet()) {
+            assertTrue(key.equals("none") || Trails.STYLES.containsKey(key), key);
+        }
+        assertEquals(CosmeticsSettings.TRAILS.size() - 1, Trails.STYLES.size());
+        // Four rarities by price.
+        assertEquals(java.util.Set.of(300L, 800L, 1500L, 2500L),
+                new java.util.HashSet<>(s.trails().values().stream().filter(c -> c.price() > 0).map(CosmeticsSettings.Cosmetic::price).toList()));
+        assertFalse(s.trailOptions().inGames(), "trails don't show inside games unless the owner allows it");
+        assertEquals(48, s.trailOptions().range());
+        assertEquals(2, s.trailOptions().everyTicks());
+    }
+
+    @Test
+    void anUnknownTrailIsSkipped() throws Exception {
+        YamlConfiguration user = new YamlConfiguration();
+        user.loadFromString("""
+                trails:
+                  none:
+                    name: None
+                    price: 0
+                  lasers:
+                    name: Lasers
+                    price: 10
+                  flame:
+                    name: Hot
+                    icon: BLAZE_POWDER
+                    price: 5
+                """);
+        List<String> warnings = new ArrayList<>();
+        CosmeticsSettings s = CosmeticsSettings.parse(user, bundled(), warnings);
+        assertEquals(List.of("none", "flame"), List.copyOf(s.trails().keySet()));
+        assertTrue(warnings.stream().anyMatch(w -> w.contains("trails.lasers")), warnings.toString());
+    }
+
+    @Test
     void unknownEffectsAndBadBlocksAreSkipped() throws Exception {
         YamlConfiguration user = new YamlConfiguration();
         user.loadFromString("""

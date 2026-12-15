@@ -14,6 +14,7 @@ import com.phuwmc.core.cosmetics.CosmeticsSettings.Kind;
 import com.phuwmc.core.economy.CoinLedger;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -63,6 +64,14 @@ public final class CosmeticsModule extends Module implements Listener {
     private WinEffects effects;
     private final Map<UUID, Set<String>> owned = new ConcurrentHashMap<>();
     private final Map<UUID, Map<Kind, String>> chosen = new ConcurrentHashMap<>();
+    /** reward_flags row of a player who hides everyone else's trails. */
+    static final String HIDE_TRAILS = "cosmetic-option:hide-trails";
+    /** Where each player was at the last trail draw, the distance walked since the last footprint, and trail previews (key, until). */
+    private final Map<UUID, Location> lastAt = new java.util.HashMap<>();
+    private final Map<UUID, double[]> stepped = new java.util.HashMap<>();
+    private final Map<UUID, Object[]> previews = new java.util.HashMap<>();
+    private org.bukkit.scheduler.BukkitTask trailTask;
+    private long trailTick;
 
     public CosmeticsModule(PHUWMCCore plugin) {
         super(plugin, "cosmetics");
@@ -77,6 +86,7 @@ public final class CosmeticsModule extends Module implements Listener {
         }
         effects = new WinEffects(plugin);
         listen(this);
+        startTrails();
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             loadPlayer(p.getUniqueId());
         }
@@ -85,13 +95,125 @@ public final class CosmeticsModule extends Module implements Listener {
 
     @Override
     protected ReloadResult onReload() {
-        return load();
+        ReloadResult r = load();
+        startTrails();
+        return r;
     }
 
     @Override
     protected void onDisable() {
+        if (trailTask != null) {
+            trailTask.cancel();
+            trailTask = null;
+        }
         owned.clear();
         chosen.clear();
+        lastAt.clear();
+        stepped.clear();
+        previews.clear();
+    }
+
+    // ---- Trails -----------------------------------------------------------------------------
+
+    private void startTrails() {
+        if (trailTask != null) {
+            trailTask.cancel();
+        }
+        int every = settings == null ? 2 : settings.trailOptions().everyTicks();
+        trailTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::drawTrails, every, every);
+    }
+
+    /** Whether this player hides everyone else's trails. */
+    public boolean hidesTrails(UUID id) {
+        return owned.getOrDefault(id, Set.of()).contains(HIDE_TRAILS);
+    }
+
+    /** The trail a player shows now: a preview they asked for, else their own (null or "none" = no trail). */
+    String trailOf(UUID id) {
+        Object[] pv = previews.get(id);
+        if (pv != null) {
+            if (System.currentTimeMillis() < (long) pv[1]) {
+                return (String) pv[0];
+            }
+            previews.remove(id);
+        }
+        Cosmetic c = current(id, Kind.TRAIL);
+        return c == null ? null : c.key();
+    }
+
+    /** Whether a trail can be drawn for this player now: moving, seen, not AFK, not watching, not in a game (unless allowed). */
+    private boolean showsTrail(Player p) {
+        if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR || plugin.isVanished(p) || plugin.isAfk(p.getUniqueId()) || p.isDead()) {
+            return false;
+        }
+        var minigames = plugin.minigames();
+        return settings.trailOptions().inGames() || minigames == null || minigames.gameOf(p.getUniqueId()) == null;
+    }
+
+    private void drawTrails() {
+        if (settings == null) {
+            return;
+        }
+        trailTick++;
+        double range = settings.trailOptions().range();
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            UUID id = p.getUniqueId();
+            Location now = p.getLocation();
+            Location before = lastAt.put(id, now);
+            String key = trailOf(id);
+            if (key == null || key.equals("none") || before == null || before.getWorld() != now.getWorld()) {
+                continue;
+            }
+            double moved = before.distance(now);
+            if (moved < 0.03 || moved > 8 || !showsTrail(p)) {
+                continue; // standing still, or a teleport
+            }
+            List<Player> viewers = new ArrayList<>();
+            for (Player v : now.getWorld().getPlayers()) {
+                if ((v == p || !hidesTrails(v.getUniqueId()) && v.canSee(p)) && v.getLocation().distanceSquared(now) <= range * range) {
+                    viewers.add(v);
+                }
+            }
+            try {
+                Trails.draw(key, p, viewers, trailTick, stepped.computeIfAbsent(id, x -> new double[1]), moved);
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("[Cosmetics] The trail " + key + " could not be drawn: " + e);
+                previews.remove(id);
+            }
+        }
+    }
+
+    /** Shows a trail on a player for a few seconds, even one they don't own (from the Trails page). */
+    void preview(Player p, Cosmetic c, int seconds) {
+        previews.put(p.getUniqueId(), new Object[]{c.key(), System.currentTimeMillis() + seconds * 1000L});
+    }
+
+    /** Turns hiding other players' trails on or off for this player, and saves it. */
+    void toggleHideTrails(UUID id) {
+        Set<String> have = owned.computeIfAbsent(id, x -> ConcurrentHashMap.newKeySet());
+        boolean hide = !have.contains(HIDE_TRAILS);
+        if (hide) {
+            have.add(HIDE_TRAILS);
+        } else {
+            have.remove(HIDE_TRAILS);
+        }
+        if (plugin.database() == null) {
+            return;
+        }
+        plugin.database().transaction(conn -> {
+            if (hide) {
+                return RewardFlags.claim(conn, id, HIDE_TRAILS);
+            }
+            try (PreparedStatement st = conn.prepareStatement("DELETE FROM reward_flags WHERE uuid = ? AND reward = ?")) {
+                st.setString(1, id.toString());
+                st.setString(2, HIDE_TRAILS);
+                st.executeUpdate();
+            }
+            return true;
+        }).exceptionally(e -> {
+            plugin.getLogger().warning("[Cosmetics] Could not save the trail setting of " + id + ": " + e);
+            return false;
+        });
     }
 
     private ReloadResult load() {
@@ -180,6 +302,7 @@ public final class CosmeticsModule extends Module implements Listener {
             case WIN -> "Win effect";
             case KILL -> "Kill effect";
             case CAGE -> "Pillars cage";
+            case TRAIL -> "Trail";
         };
     }
 
@@ -266,6 +389,9 @@ public final class CosmeticsModule extends Module implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         owned.remove(event.getPlayer().getUniqueId());
         chosen.remove(event.getPlayer().getUniqueId());
+        lastAt.remove(event.getPlayer().getUniqueId());
+        stepped.remove(event.getPlayer().getUniqueId());
+        previews.remove(event.getPlayer().getUniqueId());
     }
 
     /** Win-effect fireworks are only for show. */
@@ -341,18 +467,25 @@ public final class CosmeticsModule extends Module implements Listener {
         menu.set(14, Items.item(cage == null ? Material.GLASS : cage.icon(), "<aqua><bold>Cages",
                 List.of("<gray>Your cage in Pillars of Fortune.", "", "<gray>Yours: <white>" + (cage == null ? "none" : cage.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openPage(who, Kind.CAGE));
-        menu.item(16, Items.item(Material.GRAY_DYE, "<light_purple><bold>Coming later",
-                List.of("<gray>Trails and more...", "<gray>New kinds will show up here."), TagResolver.empty()));
+        Cosmetic trail = current(p.getUniqueId(), Kind.TRAIL);
+        menu.set(16, Items.item(trail == null ? Material.BLAZE_POWDER : trail.icon(), "<light_purple><bold>Trails",
+                List.of("<gray>Particles that follow you as you walk.", "", "<gray>Yours: <white>" + (trail == null ? "none" : trail.name()), "",
+                        "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, 0));
         menu.centerRows(0, 2, false);
         menu.open(p);
     }
 
     void openPage(Player p, Kind kind) {
+        if (kind == Kind.TRAIL) {
+            openTrails(p, 0);
+            return;
+        }
         UUID id = p.getUniqueId();
         Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> " + (switch (kind) {
             case WIN -> "Win effects";
             case KILL -> "Kill effects";
             case CAGE -> "Cages";
+            case TRAIL -> "Trails";
         })));
         Cosmetic mine = current(id, kind);
         int slot = 9;
@@ -380,6 +513,75 @@ public final class CosmeticsModule extends Module implements Listener {
         }
         menu.set(22, Items.item(Material.ARROW, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> openMain(who));
         menu.centerRows(0, 2, false);
+        menu.open(p);
+    }
+
+    /** The inside of a 6-row menu: 4 rows of 7, inside the frame. */
+    private static final int[] TRAIL_SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34,
+            37, 38, 39, 40, 41, 42, 43};
+
+    /** A trail's rarity, by its price: what the menu shows. */
+    static String rarity(long price) {
+        return price <= 0 ? "Free" : price <= 300 ? "<gray>Common" : price <= 800 ? "<blue>Rare" : price <= 1500 ? "<light_purple>Epic" : "<gold>Legendary";
+    }
+
+    /** The Trails page: 28 a page, left click to use or buy, right click to try it on for 10 seconds. */
+    void openTrails(Player p, int page) {
+        UUID id = p.getUniqueId();
+        List<Cosmetic> all = new ArrayList<>(settings.trails().values());
+        int pages = Math.max(1, (all.size() + TRAIL_SLOTS.length - 1) / TRAIL_SLOTS.length);
+        int pg = Math.max(0, Math.min(pages - 1, page));
+        Menu menu = new Menu(p, 6, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> Trails"
+                + (pages > 1 ? " <dark_gray>(" + (pg + 1) + "/" + pages + ")" : "")));
+        Cosmetic mine = current(id, Kind.TRAIL);
+        var economy = plugin.economy();
+        for (int i = 0; i < TRAIL_SLOTS.length && pg * TRAIL_SLOTS.length + i < all.size(); i++) {
+            Cosmetic c = all.get(pg * TRAIL_SLOTS.length + i);
+            boolean has = owns(id, c), current = mine != null && mine.key().equals(c.key());
+            List<String> lore = new ArrayList<>();
+            lore.add(rarity(c.price()) + (c.price() > 0 ? " <dark_gray>trail" : ""));
+            c.description().forEach(line -> lore.add("<gray>" + line));
+            lore.add("");
+            if (current) {
+                lore.add("<green>✔ Yours");
+            } else if (has) {
+                lore.add("<highlight>» Click to use it");
+            } else {
+                lore.add("<gray>Costs <gold>" + (economy != null ? economy.amount(c.price()) : c.price() + " coins"));
+                lore.add("<highlight>» Click to buy it");
+            }
+            if (!c.key().equals("none")) {
+                lore.add("<gray>Right-click to try it for 10 seconds");
+            }
+            ItemStack icon = Items.item(c.icon(), (current ? "<green>" : has ? "<white>" : "<gray>") + "<bold>" + c.name(), lore, TagResolver.empty());
+            icon.setData(io.papermc.paper.datacomponent.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, current);
+            menu.set(TRAIL_SLOTS[i], icon, (who, click) -> {
+                if (click.isRightClick() && !c.key().equals("none")) {
+                    who.closeInventory();
+                    preview(who, c, 10);
+                    plugin.messages().send(who, "cosmetics.trail-preview", Placeholder.unparsed("name", c.name()));
+                } else {
+                    pick(who, c);
+                }
+            });
+        }
+        if (pg > 0) {
+            menu.set(45, Items.item(Material.ARROW, "<gray>Previous page", List.of(), TagResolver.empty()), (who, click) -> openTrails(who, pg - 1));
+        }
+        boolean hiding = hidesTrails(id);
+        menu.set(48, Items.item(hiding ? Material.ENDER_EYE : Material.ENDER_PEARL, "<white><bold>Other players' trails: " + (hiding ? "<red>hidden" : "<green>shown"),
+                List.of("<gray>Only changes what you see.", "", "<highlight>» Click to " + (hiding ? "show" : "hide") + " them"), TagResolver.empty()),
+                (who, click) -> {
+                    toggleHideTrails(who.getUniqueId());
+                    plugin.messages().send(who, hidesTrails(who.getUniqueId()) ? "cosmetics.trails-hidden" : "cosmetics.trails-shown");
+                    openTrails(who, pg);
+                });
+        menu.set(49, Items.item(Material.ARROW, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> openMain(who));
+        if (pg < pages - 1) {
+            menu.set(53, Items.item(Material.ARROW, "<gray>Next page", List.of("<gray>Page " + (pg + 2) + " of " + pages), TagResolver.empty()),
+                    (who, click) -> openTrails(who, pg + 1));
+        }
+        menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
         menu.open(p);
     }
 

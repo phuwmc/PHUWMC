@@ -13,12 +13,20 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** cosmetics.yml: the win effects and cages, their names, icons and prices. */
-public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffects, Map<String, Cosmetic> killEffects, Map<String, Cosmetic> cages) {
+/** cosmetics.yml: the win effects, kill effects, cages and trails, their names, icons and prices. */
+public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffects, Map<String, Cosmetic> killEffects, Map<String, Cosmetic> cages,
+                                Map<String, Cosmetic> trails, TrailOptions trailOptions) {
+
+    /**
+     * cosmetics.yml's trail-options: whether trails show inside games (off: never inside a match, so
+     * nobody is given away), how far away other players see them, and how often they are drawn.
+     */
+    public record TrailOptions(boolean inGames, int range, int everyTicks) {
+    }
 
     /** The kinds of cosmetic. The id is used in the saved flags ("cosmetic:win:lightning"). */
     public enum Kind {
-        WIN("win", "win-effects"), KILL("kill", "kill-effects"), CAGE("cage", "cages");
+        WIN("win", "win-effects"), KILL("kill", "kill-effects"), CAGE("cage", "cages"), TRAIL("trail", "trails");
 
         public final String id;
         public final String section;
@@ -36,6 +44,11 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
     /** The win effects PHUWMC knows how to play. */
     public static final Set<String> EFFECTS = Set.of("fireworks", "lightning", "firework-show", "totem", "helix", "dragon");
 
+    /** The particle trails PHUWMC knows how to draw (none: no trail). See {@link Trails}. */
+    public static final Set<String> TRAILS = Set.of("none", "flame", "hearts", "notes", "snow", "emerald", "crit", "clouds", "bubbles",
+            "soul", "cherry", "runes", "magic", "ender", "smoke", "water", "spores", "steps", "rainbow", "stardust", "electric", "lava",
+            "sculk", "witch", "helix", "halo", "totem", "dragon", "galaxy", "firework", "gold");
+
     /** The kill effects PHUWMC knows how to play (none: nothing). */
     public static final Set<String> KILL_EFFECTS = Set.of("none", "blood", "hearts", "flames", "souls", "confetti", "lightning", "explosion", "ender");
 
@@ -44,6 +57,7 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
             case WIN -> winEffects;
             case KILL -> killEffects;
             case CAGE -> cages;
+            case TRAIL -> trails;
         };
     }
 
@@ -60,7 +74,9 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
     /** With the block and item checks given (tests have no server to ask). */
     static CosmeticsSettings from(Cfg c, java.util.function.Predicate<Material> isBlock, java.util.function.Predicate<Material> isItem) {
         return new CosmeticsSettings(c.string("menu-title"), read(c, Kind.WIN, isBlock, isItem), read(c, Kind.KILL, isBlock, isItem),
-                read(c, Kind.CAGE, isBlock, isItem));
+                read(c, Kind.CAGE, isBlock, isItem), read(c, Kind.TRAIL, isBlock, isItem),
+                new TrailOptions(c.bool("trail-options.in-games"), c.integer("trail-options.range", 8, 128),
+                        c.integer("trail-options.every-ticks", 1, 20)));
     }
 
     private static Map<String, Cosmetic> read(Cfg c, Kind kind, java.util.function.Predicate<Material> isBlock, java.util.function.Predicate<Material> isItem) {
@@ -82,6 +98,10 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
             }
             if (kind == Kind.WIN && !EFFECTS.contains(id)) {
                 c.warn(where + " is not a win effect PHUWMC has (" + String.join(", ", sorted(EFFECTS)) + "). Skipped.");
+                continue;
+            }
+            if (kind == Kind.TRAIL && !TRAILS.contains(id)) {
+                c.warn(where + " is not a trail PHUWMC has (" + String.join(", ", sorted(TRAILS)) + "). Skipped.");
                 continue;
             }
             if (kind == Kind.KILL && !KILL_EFFECTS.contains(id)) {

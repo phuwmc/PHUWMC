@@ -6,7 +6,7 @@
 # price: 0 is free for everyone. The first entry of each list is what players have until they pick.
 # Taking an entry out removes it from the menu; players who bought it keep it if it comes back.
 #
-# Win and kill effects are built in, so their keys can't change (win: fireworks, lightning,
+# Win and kill effects and trails are built in, so their keys can't change (win: fireworks, lightning,
 # firework-show, totem, helix, dragon; kill: none, blood, hearts, flames, souls, confetti, lightning,
 # explosion, ender); their names, icons, prices and descriptions can. Cages can be any block.
 
@@ -127,3 +127,176 @@ cages:
     block: GOLD_BLOCK
     price: 1500
     description: ["Solid gold. Show it off."]
+
+# Particle trails: particles that follow you while you move (not while standing still). The keys
+# are built in (none, flame, hearts, notes, snow, emerald, crit, clouds, bubbles, soul, cherry, runes,
+# magic, ender, smoke, water, spores, steps, rainbow, stardust, electric, lava, sculk, witch, helix,
+# halo, totem, dragon, galaxy, firework, gold); names, icons, prices and descriptions can change.
+# Rarity prices: Common 300, Rare 800, Epic 1,500, Legendary 2,500.
+trails:
+  none:
+    name: "None"
+    icon: GRAY_DYE
+    price: 0
+    description: ["No trail."]
+  flame:
+    name: "Flame"
+    icon: BLAZE_POWDER
+    price: 300
+    description: ["Little flames flicker up", "behind you."]
+  hearts:
+    name: "Hearts"
+    icon: POPPY
+    price: 300
+    description: ["Hearts float up as you walk."]
+  notes:
+    name: "Music notes"
+    icon: NOTE_BLOCK
+    price: 300
+    description: ["Notes in every colour pop up", "as you go."]
+  snow:
+    name: "Snowfall"
+    icon: SNOWBALL
+    price: 300
+    description: ["Snowflakes drift down around you."]
+  emerald:
+    name: "Emerald"
+    icon: EMERALD
+    price: 300
+    description: ["Green sparkles at your feet."]
+  crit:
+    name: "Sparks"
+    icon: IRON_SWORD
+    price: 300
+    description: ["Sparks fly off your heels."]
+  clouds:
+    name: "Clouds"
+    icon: WHITE_WOOL
+    price: 300
+    description: ["Walk on little puffs of cloud."]
+  bubbles:
+    name: "Bubbles"
+    icon: PRISMARINE_CRYSTALS
+    price: 300
+    description: ["Bubbles rise and pop behind you."]
+  soul:
+    name: "Soul fire"
+    icon: SOUL_TORCH
+    price: 800
+    description: ["Blue soul flames follow you."]
+  cherry:
+    name: "Cherry blossom"
+    icon: CHERRY_SAPLING
+    price: 800
+    description: ["Pink petals drift down around you."]
+  runes:
+    name: "Enchant runes"
+    icon: ENCHANTED_BOOK
+    price: 800
+    description: ["Enchanting runes rise behind you."]
+  magic:
+    name: "Magic crit"
+    icon: AMETHYST_SHARD
+    price: 800
+    description: ["Purple magic sparks at your heels."]
+  ender:
+    name: "Ender"
+    icon: ENDER_PEARL
+    price: 800
+    description: ["Ender particles swirl around you."]
+  smoke:
+    name: "Campfire smoke"
+    icon: CAMPFIRE
+    price: 800
+    description: ["Soft smoke rises where you walk."]
+  water:
+    name: "Rain drops"
+    icon: WATER_BUCKET
+    price: 800
+    description: ["A little rain falls around you."]
+  spores:
+    name: "Spore blossom"
+    icon: SPORE_BLOSSOM
+    price: 800
+    description: ["Green spores drift around you."]
+  steps:
+    name: "Golden steps"
+    icon: GOLDEN_BOOTS
+    price: 800
+    description: ["Leave golden footprints."]
+  rainbow:
+    name: "Rainbow"
+    icon: FIREWORK_STAR
+    price: 1500
+    description: ["Every colour of the rainbow,", "one after another."]
+  stardust:
+    name: "Stardust"
+    icon: END_ROD
+    price: 1500
+    description: ["Glowing stardust floats behind you."]
+  electric:
+    name: "Electric"
+    icon: LIGHTNING_ROD
+    price: 1500
+    description: ["Electric sparks crackle at your feet."]
+  lava:
+    name: "Lava drips"
+    icon: LAVA_BUCKET
+    price: 1500
+    description: ["Drips of lava fall around you."]
+  sculk:
+    name: "Sculk souls"
+    icon: SCULK_SENSOR
+    price: 1500
+    description: ["Sculk souls rise behind you."]
+  witch:
+    name: "Witch's brew"
+    icon: BREWING_STAND
+    price: 1500
+    description: ["Purple witch magic bubbles up."]
+  helix:
+    name: "Fire helix"
+    icon: FIRE_CHARGE
+    price: 1500
+    description: ["Two flames spiral around you."]
+  halo:
+    name: "Angel halo"
+    icon: GLOWSTONE_DUST
+    price: 1500
+    description: ["A glowing ring over your head."]
+  totem:
+    name: "Totem"
+    icon: TOTEM_OF_UNDYING
+    price: 2500
+    description: ["Totem sparkles burst behind you."]
+  dragon:
+    name: "Dragon breath"
+    icon: DRAGON_BREATH
+    price: 2500
+    description: ["The Ender Dragon's breath", "trails behind you."]
+  galaxy:
+    name: "Galaxy"
+    icon: NETHER_STAR
+    price: 2500
+    description: ["Stars and ender particles", "orbit around you."]
+  firework:
+    name: "Fireworks"
+    icon: FIREWORK_ROCKET
+    price: 2500
+    description: ["Firework sparks in every colour."]
+  gold:
+    name: "Midas"
+    icon: GOLD_BLOCK
+    price: 2500
+    description: ["Gold dust falls wherever you go."]
+
+# Where and how trails are drawn.
+#   in-games:    false = trails show in the hub, lobbies and waiting areas, but not inside a match
+#                (so a trail never gives away a Hider or the Murderer)
+#   range:       how far away (blocks) other players see a trail
+#   every-ticks: how often a trail is drawn while moving (2 = ten times a second)
+# Players can hide everyone else's trails on the Trails page of /cosmetics.
+trail-options:
+  in-games: false
+  range: 48
+  every-ticks: 2

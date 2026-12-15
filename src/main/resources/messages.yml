@@ -194,6 +194,9 @@ cosmetics:
   not-enough: "<red>You need <gold><price></gold> for <white><name></white>."
   no-coins: "<red>Cosmetics can't be bought right now (coins are off)."
   failed: "<red>Something went wrong buying that. Your coins were not taken."
+  trail-preview: "<gray>Trying <primary><name></primary> for 10 seconds: walk around to see it."
+  trails-hidden: "<gray>Other players' trails are now <red>hidden</red> for you."
+  trails-shown: "<gray>Other players' trails are now <green>shown</green> for you."
 
 hologram:
   help:

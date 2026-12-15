@@ -1180,6 +1180,16 @@ check(rt.get("go") is True and len([t for t in (rt.get("teams") or {}).values() 
 check("away (can come back)" in str(rt.get("awayState")) and rt.get("backMsg") is True and rt.get("sameTeam") is True and "playing" in str(rt.get("backState")),
       "rejoin teams: a player who leaves and comes back is on the same team: " + str(rt.get("leaver")) + " " + str(rt.get("backState")))
 check(rt.get("lateMsg") is True and rt.get("smallerSide") is True, "rejoin teams: a late player goes on the side with fewer players: " + str(rt.get("lateState")))
+tr = gs.get("trails", {})
+print("trails:", tr)
+_ti = tr.get("pageItems") or []
+check(tr.get("mainTrails") == "gray_dye" and "Trails" in str(tr.get("pageTitle")) and len([x for x in _ti if x]) == 28 and tr.get("next") == "arrow",
+      "trails: /cosmetics has a Trails button; its page shows 28 trails with an arrow to the next page: " + str(tr.get("pageTitle")) + " " + str(_ti[:6]))
+check(tr.get("preview") is True, "trails: right-clicking a trail tries it on for 10 seconds")
+check(isinstance(tr.get("walking"), int) and tr.get("walking", 0) >= 5 and (tr.get("still") or 0) <= 1,
+      "trails: walking draws the trail for a player nearby (" + str(tr.get("walking")) + " particle packets), standing still draws nothing (" + str(tr.get("still")) + ")")
+check(tr.get("hidden") is True and tr.get("preview2") is True and isinstance(tr.get("walkingHidden"), int) and tr.get("walkingHidden", 99) <= max(1, (tr.get("walking") or 0) // 5),
+      "trails: a player who hides other players' trails doesn't see them (" + str(tr.get("walkingHidden")) + ")")
 check(cas.get("leftAnnounced") is True and _n("b3") == (_n("b2") or 0) + 100,
       "casino: leaving during a spin still pays the win (100 bet: +100) and announces it: " + str(cas.get("b2")) + " -> " + str(cas.get("b3")))
 if cs.get("mvPresent"):

@@ -3,6 +3,18 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.8.0 (15 Dec 2026)
+
+### Added
+- Particle trails: 30 trails that follow you while you walk, on a new Trails page in `/cosmetics` (28 a page). Common (300 coins): Flame, Hearts, Music notes, Snowfall, Emerald, Sparks, Clouds, Bubbles. Rare (800): Soul fire, Cherry blossom, Enchant runes, Magic crit, Ender, Campfire smoke, Rain drops, Spore blossom, Golden steps. Epic (1,500): Rainbow, Stardust, Electric, Lava drips, Sculk souls, Witch's brew, Fire helix, Angel halo. Legendary (2,500): Totem, Dragon breath, Galaxy, Fireworks, Midas. Bought once and kept; also winnable on `/claw`
+- Right-click a trail to try it on for 10 seconds before buying
+- "Other players' trails: shown / hidden" on the Trails page, for players who'd rather not see them
+- `trails:` and `trail-options:` in `cosmetics.yml`: names, icons, prices; whether trails show inside games (`in-games`, off), how far others see them (`range`, 48) and how often they're drawn (`every-ticks`, 2)
+
+### Changed
+- The Cosmetics menu's "Coming later" button is now Trails
+- Trails show only while moving, and never for vanished, AFK or spectating players; by default not inside a match, so a trail never gives a Hider or the Murderer away
+
 ## 2.7.0 (15 Dec 2026)
 
 ### Added

@@ -711,6 +711,74 @@ async function rejoinTeams(s, bots) {
   await sleep(10000);
 }
 
+// ---- Particle trails: the Trails page of /cosmetics, trying one on, and who sees it ----
+async function trails(s, bots) {
+  const [tra, trb] = bots;
+  const seen = { n: 0 };
+  trb._client.on("world_particles", () => { seen.n++; });
+  const open = async (b) => { const w = nextWindow(b, 5000); b.chat("/cosmetics"); return w; };
+  const name = (w, i) => (w && w.slots[i] ? w.slots[i].name : null);
+  // Both stand together in the main world.
+  await rcon("execute in minecraft:overworld run tp Tra 40.5 120 40.5");
+  await rcon("execute in minecraft:overworld run tp Trb 43.5 120 40.5");
+  await rcon("execute in minecraft:overworld run fill 35 119 35 50 119 46 minecraft:stone");
+  await sleep(1500);
+  const main = await open(tra);
+  s.mainTrails = name(main, 16);
+  const page = nextWindow(tra, 5000);
+  try { await tra.clickWindow(16, 0, 0); } catch (e) { s.clickError = String(e); }
+  const w = await page;
+  s.pageTitle = w ? plain(JSON.stringify(w.title)) : null;
+  s.pageItems = w ? [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43].map((i) => name(w, i)) : null;
+  s.next = name(w, 53);
+  s.hideButton = name(w, 48);
+  // Right-click Flame (the second): tried on for 10 seconds.
+  mark("Tra");
+  try { await tra.clickWindow(11, 1, 0); } catch (e) { s.clickError2 = String(e); }
+  s.preview = await waitNew("Tra", /Trying Flame for 10 seconds/, 4000);
+  // Standing still: nothing. Walking: Trb sees particles.
+  await sleep(1000);
+  const still0 = seen.n;
+  await sleep(1500);
+  s.still = seen.n - still0;
+  const walk = async () => {
+    const before = seen.n;
+    for (let i = 0; i < 12; i++) { await rcon("execute in minecraft:overworld run tp Tra " + (40.5 + (i % 6) * 0.4) + " 120 " + (40.5 + Math.floor(i / 6) * 0.4)); await sleep(150); }
+    return seen.n - before;
+  };
+  s.walking = await walk();
+  // Trb hides other players' trails: Trb sees none of Tra's.
+  const tp2 = await open(trb);
+  const pg2 = nextWindow(trb, 5000);
+  try { await trb.clickWindow(16, 0, 0); } catch (e) { s.clickError3 = String(e); }
+  const w2 = await pg2;
+  mark("Trb");
+  const again = nextWindow(trb, 5000);
+  try { await trb.clickWindow(48, 0, 0); } catch (e) { s.clickError4 = String(e); }
+  s.hidden = await waitNew("Trb", /trails are now hidden for you/, 4000);
+  await again;
+  try { trb.closeWindow(trb.currentWindow); } catch (e) { /* closed */ }
+  // Tra tries Flame on again (the first try is about over), so there is a trail to hide.
+  await open(tra);
+  const pg4 = nextWindow(tra, 5000);
+  try { await tra.clickWindow(16, 0, 0); } catch (e) { /* ignore */ }
+  await pg4;
+  mark("Tra");
+  try { await tra.clickWindow(11, 1, 0); } catch (e) { /* ignore */ }
+  s.preview2 = await waitNew("Tra", /Trying Flame/, 4000);
+  await sleep(500);
+  s.walkingHidden = await walk();
+  s.walkingOwn = s.preview2;
+  // Turned back on, for anyone after.
+  const w3 = await open(trb);
+  const pg3 = nextWindow(trb, 5000);
+  try { await trb.clickWindow(16, 0, 0); } catch (e) { /* ignore */ }
+  await pg3;
+  try { await trb.clickWindow(48, 0, 0); } catch (e) { /* ignore */ }
+  await sleep(800);
+  try { trb.closeWindow(trb.currentWindow); } catch (e) { /* closed */ }
+}
+
 async function casino(s, bots) {
   const [cas, poor] = bots;
   const name = cas.username;
@@ -851,6 +919,7 @@ async function casino(s, bots) {
     await run("casino", ["Cas", "Cbr"], casino);
     await run("rejoin", ["Rua", "Rob", "Rex", "Ryn"], rejoin);
     await run("rejoinTeams", ["Cra", "Crb", "Crc", "Crd"], rejoinTeams);
+    await run("trails", ["Tra", "Trb"], trails);
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
