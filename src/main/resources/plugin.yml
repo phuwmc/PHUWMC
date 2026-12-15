@@ -349,6 +349,9 @@ permissions:
   phuwmc.cosmetics:
     description: /cosmetics - win effects and Pillars cages
     default: true
+  phuwmc.casino:
+    description: /casino - the double-or-nothing slot machine
+    default: true
   phuwmc.minigames.mod:
     description: Minigames - see arenas and live matches, and watch them (stopping a match is phuwmc.minigames.admin)
     default: op

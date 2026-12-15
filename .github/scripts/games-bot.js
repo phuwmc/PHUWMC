@@ -547,6 +547,84 @@ async function hide(s, bots) {
   s.after = plain(await rcon("data get entity " + hider + ' active_effects[{id:"minecraft:invisibility"}].duration')) + " / " + (await rcon("execute as " + hider + " on passengers if entity @s[type=minecraft:block_display]"));
 }
 
+// ---- Casino: the slot machine, settled on the server ----
+async function casino(s, bots) {
+  const [cas, poor] = bots;
+  const name = cas.username;
+  const yml = dir + "casino.yml";
+  const set = async (chance) => {
+    let t = fs.readFileSync(yml, "utf8");
+    t = t.replace(/^win-chance:.*$/m, "win-chance: " + chance).replace(/first-reel-seconds:.*$/m, "first-reel-seconds: 0.6")
+      .replace(/next-reel-seconds:.*$/m, "next-reel-seconds: 0.2").replace(/^cooldown-seconds:.*$/m, "cooldown-seconds: 0");
+    fs.writeFileSync(yml, t);
+    return plain(await rcon("phuwmc reload casino"));
+  };
+  const bal = async (who) => {
+    const t = plain(await rcon("coins " + who));
+    const m = /([\d,]+) Coins?/.exec(t);
+    return m ? Number(m[1].replace(/,/g, "")) : t;
+  };
+  const open = async (b) => { const w = nextWindow(b, 5000); b.chat("/casino"); return w; };
+  const slotName = (w, i) => (w && w.slots[i] ? w.slots[i].name : null);
+  s.reload = await set(1.0);
+  s.reward = plain(await rcon("phuwmc reward " + name + " 1600 0 Casino test"));
+  await sleep(1000);
+  s.b0 = await bal(name);
+
+  // A win: the 500 bet, clicked twice at once; only one spin happens.
+  let w = await open(cas);
+  s.title = w ? JSON.stringify(w.title).slice(0, 200) : null;
+  s.buttons = [11, 13, 15].map((i) => slotName(w, i));
+  s.closeButton = slotName(w, 22);
+  mark(name); mark(poor.username);
+  const machine = nextWindow(cas, 5000);
+  try { cas.clickWindow(13, 0, 0); cas.clickWindow(13, 0, 0); } catch (e) { s.clickError = String(e); }
+  w = await machine;
+  s.machineTitle = w ? JSON.stringify(w.title).slice(0, 200) : null;
+  s.spinning = w ? [11, 13, 15, 20, 22, 24, 29, 31, 33].map((i) => slotName(w, i)) : null;
+  s.won = await waitNew(name, /You won .*1,?000/, 10000);
+  s.announced = await waitNew(poor.username, new RegExp(name + " just won .*1,?000.* on the slot machine"), 3000);
+  await sleep(500);
+  w = cas.currentWindow;
+  s.afterButtons = w ? [38, 40, 42].map((i) => slotName(w, i)) : null;
+  s.payLine = w ? [20, 22, 24].map((i) => slotName(w, i)) : null;
+  s.b1 = await bal(name);
+
+  // A loss, closing the menu while the reels spin: the spin still finishes.
+  s.reload0 = await set(0.0);
+  mark(name); mark(poor.username);
+  const again = nextWindow(cas, 5000);
+  try { cas.clickWindow(38, 0, 0); } catch (e) { s.clickError2 = String(e); }
+  const w2 = await again;
+  s.againOpened = !!w2;
+  try { cas.closeWindow(cas.currentWindow); } catch (e) { s.closeError = String(e); }
+  s.lost = await waitNew(name, /No luck this time\. You lost .*500/, 10000);
+  await sleep(800);
+  s.noLossAnnounced = !heard(poor.username, /just won/).slice(marks[poor.username] || 0).length;
+  s.b2 = await bal(name);
+
+  // Not enough coins: nothing is taken.
+  const pb0 = await bal(poor.username);
+  mark(poor.username);
+  const pw = await open(poor);
+  if (pw) { try { poor.clickWindow(15, 0, 0); } catch (e) { s.clickError3 = String(e); } }
+  s.poorRefused = await waitNew(poor.username, /can't afford that bet/, 5000);
+  s.poorSame = pb0 === (await bal(poor.username));
+  try { poor.closeWindow(poor.currentWindow); } catch (e) { /* closed */ }
+
+  // Leaving during a spin: the win is still paid, and announced.
+  s.reload1 = await set(1.0);
+  mark(poor.username);
+  const w3 = await open(cas);
+  if (w3) { try { cas.clickWindow(11, 0, 0); } catch (e) { s.clickError4 = String(e); } }
+  await sleep(400);
+  cas.quit();
+  s.leftAnnounced = await waitNew(poor.username, new RegExp(name + " just won .*200.* on the slot machine"), 10000);
+  await sleep(1500);
+  s.b3 = await bal(name);
+  await set(0.45);
+}
+
 (async () => {
   const bots = [];
   try {
@@ -573,6 +651,7 @@ async function hide(s, bots) {
     await run("murder", ["Mia", "Moe", "Max", "Mel"], murder);
     await run("hunters", ["Hal", "Ray"], hunters);
     await run("hide", ["Hyd", "Sek"], hide);
+    await run("casino", ["Cas", "Cbr"], casino);
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }

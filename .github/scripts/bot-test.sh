@@ -1130,6 +1130,24 @@ check(hs.get("seekerSees") == "crafting_table" and "passed" in (hs.get("realBloc
 check(hs.get("seek") is True and hs.get("found") is True and "1b" in (hs.get("glowing") or ""), "hide: the Seeker swinging at that block gives the Hider away (they glow)")
 check(hs.get("caught") is True and hs.get("win") is True and _ready(hs, "Village", "hide"), "hide: a caught Hider joins the Seekers; with none left the Seekers win: " + str(hs.get("hits")))
 check("entity data" not in (hs.get("after") or "") and "passed" not in (hs.get("after") or ""), "hide: afterwards nobody is invisible and no block rides on anyone: " + str(hs.get("after"))[-160:])
+cs = gs.get("casino", {})
+print("casino:", cs)
+_n = lambda k: cs.get(k) if isinstance(cs.get(k), (int, float)) else None
+check(cs.get("buttons") == ["gold_nugget", "gold_ingot", "gold_block"] and cs.get("closeButton") == "barrier",
+      "casino: /casino shows the 100, 500 and 1,000 bets (plain items without the pack) and Close: " + str(cs.get("buttons")) + " " + str(cs.get("closeButton")))
+check(cs.get("spinning") is not None and all(x for x in cs.get("spinning") or [None]), "casino: a bet opens the slot machine with three reels of three symbols: " + str(cs.get("spinning")))
+check(cs.get("won") is True and _n("b0") is not None and _n("b1") == _n("b0") + 500,
+      "casino: a win (chance 1) pays double: the 500 bet back plus 500, and a double click spins once: " + str(cs.get("b0")) + " -> " + str(cs.get("b1")))
+_pl = cs.get("payLine") or []
+check(len(_pl) == 3 and len(set(_pl)) == 1, "casino: a win stops with three of the same on the pay line: " + str(_pl))
+check(cs.get("announced") is True, "casino: a win is announced to everyone, with the total won (1,000)")
+check(cs.get("afterButtons") == ["gold_ingot", "arrow", "barrier"], "casino: after the spin: Play again, Back and Close: " + str(cs.get("afterButtons")))
+check(cs.get("againOpened") is True and cs.get("lost") is True and _n("b2") == (_n("b1") or 0) - 500,
+      "casino: Play again spins again; closing the menu mid-spin still finishes it, and a loss takes the bet: " + str(cs.get("b1")) + " -> " + str(cs.get("b2")))
+check(cs.get("noLossAnnounced") is True, "casino: losses are not announced")
+check(cs.get("poorRefused") is True and cs.get("poorSame") is True, "casino: a player who can't afford a bet is told, and keeps their coins")
+check(cs.get("leftAnnounced") is True and _n("b3") == (_n("b2") or 0) + 100,
+      "casino: leaving during a spin still pays the win (100 bet: +100) and announces it: " + str(cs.get("b2")) + " -> " + str(cs.get("b3")))
 if cs.get("mvPresent"):
     check("Admin" in (cs.get("mvRank") or "") and "passed" in (cs.get("mvThere") or ""),
           "multiverse: /mv tp <player> <world> from the console moves a player who has a rank tag to another world: " + str(cs.get("mvThere"))[:80]

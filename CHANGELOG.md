@@ -3,6 +3,14 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.5.0 (15 Dec 2026)
+
+### Added
+- Casino (`/casino`, also `/slots`, for everyone): a double-or-nothing slot machine played with coins. Bets of 100, 500 and 1,000 coins; three reels of glinting gold symbols spin, slow down and stop one by one. Three of the same wins double the bet, anything else loses it. Settings in the new `casino.yml` (bets, win chance 45%, symbols, timings, sounds)
+- The result is decided by the server and paid before the reels move, so closing the menu or leaving mid-spin changes nothing. One spin at a time; a bet you can't afford is refused before anything is taken
+- Wins are announced to the whole server with the total won (`casino.announce` in `messages.yml`); losses are not
+- Six new gold icons: stack of coins, stacks of coins, pile of coins, bag of coins, gold bars and jackpot
+
 ## 2.4.0 (15 Dec 2026)
 
 ### Added

@@ -167,6 +167,17 @@ weathertime:
   time-set: "<gray>The time is now <white><time></white> on every world, and stays that way until you change it."
   save-failed: "<red>Changed, but weather-time.yml could not be saved: <white><error></white>"
 
+casino:
+  not-enough: "<red>You can't afford that bet: it costs <gold><amount></gold>."
+  too-rich: "<red>Your balance is at the limit, so a win couldn't be paid. Spend some coins first."
+  busy: "<gray>Your reels are still spinning."
+  failed: "<red>Something went wrong with that spin. Your coins were not taken."
+  no-coins: "<red>The casino is closed right now (coins are off)."
+  closed: "<red>The casino is closed right now."
+  won: "<gold><bold>JACKPOT!</bold></gold> <gray>You won <gold><amount></gold>!"
+  lost: "<gray>No luck this time. You lost <white><amount></white>."
+  announce: "<gold><bold>SLOTS</bold></gold> <white><player></white> <gray>just won <gold><amount></gold> on the slot machine!"
+
 cosmetics:
   picked: "<gray>You picked <primary><name></primary>."
   bought: "<gray>Bought <primary><name></primary>! It's yours for good, and now in use."

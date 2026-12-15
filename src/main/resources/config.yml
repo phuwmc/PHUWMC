@@ -84,6 +84,8 @@ modules:
   minigames: true
   # Win effects and Pillars cages, bought with coins (/cosmetics, cosmetics.yml)
   cosmetics: true
+  # Double-or-nothing slot machine played with coins (/casino, casino.yml)
+  casino: true
   # Weather and time stay as an admin sets them (/setweather, /settime, weather-time.yml)
   weathertime: true
   # Arrows from bows with Power fly faster (arrows.yml)

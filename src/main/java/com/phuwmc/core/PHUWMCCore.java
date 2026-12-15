@@ -64,6 +64,7 @@ public final class PHUWMCCore extends JavaPlugin {
     private ResourcePackModule resourcePack;
     private com.phuwmc.core.logos.LogosModule logos;
     private com.phuwmc.core.cosmetics.CosmeticsModule cosmetics;
+    private com.phuwmc.core.casino.CasinoModule casino;
     private com.phuwmc.core.weather.WeatherTimeModule weatherTime;
     private com.phuwmc.core.transitions.TransitionsModule transitions;
 
@@ -226,6 +227,7 @@ public final class PHUWMCCore extends JavaPlugin {
         add(new com.phuwmc.core.launchpads.LaunchPadsModule(this));
         logos = add(new com.phuwmc.core.logos.LogosModule(this));
         cosmetics = add(new com.phuwmc.core.cosmetics.CosmeticsModule(this));
+        casino = add(new com.phuwmc.core.casino.CasinoModule(this));
         weatherTime = add(new com.phuwmc.core.weather.WeatherTimeModule(this));
         add(new com.phuwmc.core.arrows.ArrowsModule(this));
         transitions = add(new com.phuwmc.core.transitions.TransitionsModule(this));
@@ -312,6 +314,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new HologramCommand(this, holograms));
         commands.add(new com.phuwmc.core.logos.LogoCommand(this, logos));
         commands.add(new com.phuwmc.core.cosmetics.CosmeticsCommand(this, cosmetics));
+        commands.add(new com.phuwmc.core.casino.CasinoCommand(this, casino));
         commands.addAll(com.phuwmc.core.weather.WeatherTimeCommands.all(this, weatherTime));
         commands.addAll(SpawnCommands.all(this, spawn));
         commands.addAll(AfkModule.commands(this, afk));

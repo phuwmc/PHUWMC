@@ -57,6 +57,18 @@ I("coin_gold", "Gold coin", C.ECO, "Coins", ["coin", "coins", "money", "gold", "
 I("coin_silver", "Silver coin", C.ECO, "Coins", ["coin", "coins", "money", "silver"], { a: "silver", b: "silver", c: "silver-@b" }, COIN);
 I("currency", "Currency", C.ECO, "Coins", ["money", "cash", "banknote", "currency", "pay"], { a: "green-", b: "green", c: "leaf+" },
   [E14, E14, E14, "aaaaaaaaaaaaaa", "abbbbbbbbbbbba", "abbbbccccbbbba", "abcbccccccbcba", "abcbccccccbcba", "abbbbccccbbbba", "abbbbbbbbbbbba", "aaaaaaaaaaaaaa", E14, E14, E14]);
+I("coin_stack", "Stack of coins", C.ECO, "Coins", ["coins", "stack", "money", "gold", "bet"], { t: "gold+", a: "gold", b: "gold-" },
+  [E14, "....tttttt....", "..tttttttttt..", "..tttttttttt..", "..aaaaaaaaaa..", "..aaaaaaaaaa..", "..bbbbbbbbbb..", "..bbbbbbbbbb..", "..aaaaaaaaaa..", "..aaaaaaaaaa..", "..bbbbbbbbbb..", "..bbbbbbbbbb..", "...aaaaaaaa...", E14]);
+I("coin_stacks", "Stacks of coins", C.ECO, "Coins", ["coins", "stacks", "money", "gold", "rich", "bet"], { t: "gold+", a: "gold", b: "gold-" },
+  [".....tttt.....", "....tttttt....", "....aaaaaa....", "....bbbbbb....", "....aaaaaa....", "tttt.bbbb.....", "aaaa.aaaa.tttt", "bbbb.bbbb.aaaa", "aaaa.aaaa.bbbb", "bbbb.bbbb.aaaa", "aaaa.aaaa.bbbb", "bbbb.bbbb.aaaa", "aaaa.aaaa.bbbb", "bbbb.bbbb.aaaa"]);
+I("coin_pile", "Pile of coins", C.ECO, "Coins", ["coins", "pile", "heap", "money", "gold", "treasure"], { a: "gold", b: "gold", c: "gold", d: "gold-@a", e: "gold-@b", f: "gold-@c" },
+  [E14, "....aaaaaa....", "...aaaaaaaa...", "...aaddddaa...", "...aaaaaaaa...", "....aaaaaa....", "bbbbbb.ccccccc", "bbbbbbbccccccc", "bbeeeebcffffcc", "bbbbbbbccccccc", "bbbbbbbccccccc", ".bbbbb..ccccc.", E14, E14]);
+I("coin_bag", "Bag of coins", C.ECO, "Coins", ["coins", "bag", "sack", "money", "gold", "loot"], { a: "gold", t: "gold-", c: "gold-@a" },
+  ["....tt..tt....", ".....tttt.....", "......tt......", ".....tttt.....", "....aaaaaa....", "...aaaaaaaa...", "..aaaacccaaa..", ".aaaaacaacaaa.", ".aaaaacaacaaa.", ".aaaaacccaaaa.", ".aaaaacaaaaaa.", ".aaaaacaaaaaa.", "..aaaaaaaaaa..", "...aaaaaaaa..."]);
+I("gold_bar", "Gold bars", C.ECO, "Coins", ["gold", "bar", "bars", "ingot", "bullion", "treasure"], { t: "gold+", a: "gold", b: "gold-" },
+  [E14, E14, E14, "....tttttt....", "...tttttttt...", "...aaaaaaaa...", "...aaaaaaaa...", ".tttttt.tttttt", "tttttttttttttt", "aaaaaaabbbbbbb", "aaaaaaabbbbbbb", "aaaaaaabbbbbbb", E14, E14]);
+I("jackpot", "Jackpot", C.ECO, "Coins", ["jackpot", "win", "casino", "slots", "gold", "treasure"], { a: "gold", c: "gold@a", b: "gold-", g: "gold+" },
+  ["......w.......", ".....www......", "..w...w..aa...", ".....aaaacca..", "...aaccaaaaaa.", "..aaaaaaaaaaa.", "bbbbbbbbbbbbbb", "bbbbbbbbbbbbbb", "bbbbbggggbbbbb", "bbbbbgkkgbbbbb", "bbbbbggggbbbbb", "bbbbbbbbbbbbbb", "bbbbbbbbbbbbbb", E14]);
 I("chest", "Treasure chest", C.ECO, "Rewards", ["chest", "treasure", "loot", "crate"], { a: "brown", g: "gold" },
   [E14, "..aaaaaaaaaa..", ".agaaaaaaaaga.", ".agaaaaaaaaga.", ".agaaaaaaaaga.", ".gggggggggggg.", ".agaaggggaaga.", ".agaagkkgaaga.", ".agaaggggaaga.", ".agaaaaaaaaga.", ".agaaaaaaaaga.", ".agaaaaaaaaga.", ".aaaaaaaaaaaa.", E14]);
 I("shop", "Shop", C.ECO, "Shop", ["shop", "store", "market", "buy", "stall"], { r: "red", e: "bone", p: "paper", d: "brown", c: "cyan", s: "stone" },

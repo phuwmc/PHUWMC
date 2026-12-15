@@ -2366,3 +2366,29 @@ that hits a player pushes them back and makes them flinch, as in old Minecraft, 
 off (the hub). `knockback` (0.4), `damage` (0 = none; real damage follows the usual PvP rules),
 `in-minigames`. Players in creative or spectator mode aren't pushed.
 
+
+## 61. Casino (`casino.yml`, `/casino`)
+
+A double-or-nothing slot machine played with PHUWMC coins. `/casino` (alias `/slots`, everyone:
+`phuwmc.casino`) opens a menu with the bets (100, 500 and 1,000 coins by default). A click spins the
+machine: three reels of glinting gold symbols spin fast, slow down and stop left to right. Three of
+the same on the middle line wins **double the bet**; anything else loses it.
+
+- **The server decides, then the reels show it.** A click picks the result (`win-chance`, 0.45 by
+  default) and settles it in one database transaction: the bet is taken and, on a win, double is
+  paid. Only then do the reels move, so closing the menu, clicking, leaving or a restart during a
+  spin can neither change nor undo it, and nothing is paid twice. The balance on screens catches up
+  when the reels stop.
+- **One spin at a time** per player, with a short wait between spins (`cooldown-seconds`). A bet the
+  player can't afford is refused before anything is taken.
+- **After a spin:** Play again (the same bet), Back to the casino, Close.
+- **Wins are announced** to the whole server with the total won (`messages.yml` `casino.announce`;
+  `announce.from` sets a minimum). Losses never are.
+- **Settings:** the bets (amount, icon, item, name), the reel symbols, the timings
+  (`first-reel-seconds`, `next-reel-seconds`, `fastest-step-ticks`, `slowest-step-ticks`), sounds.
+- **Icons:** six gold PHUWMC Icons drawn for it: `coin_stack`, `coin_stacks`, `coin_pile`,
+  `coin_bag`, `gold_bar` and `jackpot` (with `coin_gold`). Players without PHUWMC's interface art see
+  the Minecraft items set in `casino.yml`.
+- Every bet and result is in the coin log (kind `casino`).
+- To open it by walking into an area, give a WorldGuard region (with WorldGuard ExtraFlags Plus)
+  `command-on-entry: [/casino]`.
