@@ -76,6 +76,12 @@ public final class UtilityModule extends Module implements Listener {
     }
 
     private CommandVisibility visibility;
+    private BlockCommands blockCommands;
+
+    /** Blocks that run a command (/blockcmd), or null while this module is off. */
+    public BlockCommands blockCommands() {
+        return blockCommands;
+    }
 
     @Override
     protected ReloadResult onEnable() {
@@ -87,6 +93,9 @@ public final class UtilityModule extends Module implements Listener {
         ConfigFile.Loaded<CommandVisibility.Settings> vis = file.load(CommandVisibility.Settings::from);
         visibility = new CommandVisibility(plugin, vis.value() != null ? vis.value() : file.loadBundled(CommandVisibility.Settings::from));
         listen(visibility);
+        blockCommands = new BlockCommands(plugin);
+        listen(blockCommands);
+        blockCommands.start();
         plugin.getServer().getOnlinePlayers().forEach(Player::updateCommands);
         // After /phuwmc reload, players who are online keep the flight they had.
         for (Player p : plugin.getServer().getOnlinePlayers()) {
@@ -125,6 +134,10 @@ public final class UtilityModule extends Module implements Listener {
 
     @Override
     protected void onDisable() {
+        if (blockCommands != null) {
+            blockCommands.stop();
+            blockCommands = null;
+        }
         plugin.placeholders().unregister("discord_link");
         // Send everyone the full list again (the hiding listener is removed after this).
         try {
@@ -337,7 +350,8 @@ public final class UtilityModule extends Module implements Listener {
                 new GamemodeCommand(plugin, module, "gmc", GameMode.CREATIVE, "phuwmc.gamemode.creative", List.of()),
                 new GamemodeCommand(plugin, module, "gmsp", GameMode.SPECTATOR, "phuwmc.gamemode.spectator", List.of()),
                 new FlyCommand(plugin, module),
-                new FlySpeedCommand(plugin, module));
+                new FlySpeedCommand(plugin, module),
+                new BlockCmdCommand(plugin, module));
     }
 
     /**

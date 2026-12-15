@@ -475,6 +475,28 @@ tpa:
   toggled-on: "<gray>Teleport requests to you are now <success>on</success>."
 
 # ---- General commands (commands.yml) ----
+# /blockcmd: blocks that run a command when clicked.
+blockcmd:
+  help:
+    style: info
+    text:
+      - "<white>/blockcmd set <command></white> <gray>right-click runs it (as the player; start with console: to run it from the console, {player} = their name)"
+      - "<white>/blockcmd left <command|none></white> <gray>left-click runs it (like a crate's preview)"
+      - "<white>/blockcmd title <line | line | ...></white> <gray>floating title in small caps (none = off)"
+      - "<white>/blockcmd sparkles on|off</white><gray>, <white>info</white><gray>, <white>remove</white><gray>, <white>list</white> <gray>· look at the block first"
+  look: "<red>Look at a block (within 6 blocks) first."
+  set: "<green>Right-clicking the <white><block></white> now runs <white><command></white>."
+  left: "<green>Left-clicking it now runs <white><command></white>."
+  left-off: "<gray>Left-clicking it does nothing now."
+  title: "<green>Title set. It floats over the block in small caps."
+  title-off: "<gray>Title removed."
+  sparkles-on: "<green>Sparkles on."
+  sparkles-off: "<gray>Sparkles off."
+  removed: "<green>That block is a normal block again."
+  none: "<red>That block doesn't run a command."
+  protected: "<red>That block runs a command, so it can't be broken. <white>/blockcmd remove</white> it first."
+  list-empty: "<gray>No blocks run a command yet. Look at one and use <white>/blockcmd set <command></white>."
+
 commands:
   disabled: "<red>That command is turned off on this server."
   gamemode:

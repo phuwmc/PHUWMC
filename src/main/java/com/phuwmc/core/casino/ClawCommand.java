@@ -24,7 +24,9 @@ public final class ClawCommand extends CoreCommand {
             return;
         }
         Player p = requirePlayer(sender);
-        if (p != null) {
+        if (p != null && args.length >= 1 && args[0].equalsIgnoreCase("prizes")) {
+            module.openClawPrizes(p);
+        } else if (p != null) {
             module.openClaw(p);
         }
     }

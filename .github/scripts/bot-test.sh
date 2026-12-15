@@ -1180,6 +1180,16 @@ check(rt.get("go") is True and len([t for t in (rt.get("teams") or {}).values() 
 check("away (can come back)" in str(rt.get("awayState")) and rt.get("backMsg") is True and rt.get("sameTeam") is True and "playing" in str(rt.get("backState")),
       "rejoin teams: a player who leaves and comes back is on the same team: " + str(rt.get("leaver")) + " " + str(rt.get("backState")))
 check(rt.get("lateMsg") is True and rt.get("smallerSide") is True, "rejoin teams: a late player goes on the side with fewer players: " + str(rt.get("lateState")))
+bc = gs.get("blockcmd", {})
+print("blockcmd:", bc)
+check(bc.get("set") is True and bc.get("left") is True and bc.get("title") is True,
+      "blockcmd: an op sets a right-click command, a left-click command and a title on the block they look at")
+check("passed" in str(bc.get("display")), "blockcmd: the title floats over the block: " + str(bc.get("display")))
+check("Casino" in str(bc.get("rightTitle")) or "casino" in str(bc.get("rightTitle")).lower(),
+      "blockcmd: right-clicking the shulker box opens the casino, not the box: " + str(bc.get("rightTitle")))
+check("Prizes" in str(bc.get("leftTitle")), "blockcmd: left-clicking it opens the claw's prizes (like a crate preview): " + str(bc.get("leftTitle")))
+check(bc.get("stillThere") == "red_shulker_box", "blockcmd: hitting it doesn't break it: " + str(bc.get("stillThere")))
+check(bc.get("removed") is True and "passed" not in str(bc.get("displayAfter")), "blockcmd: /blockcmd remove makes it a normal block again and takes the title away")
 tr = gs.get("trails", {})
 print("trails:", tr)
 _ti = tr.get("pageItems") or []

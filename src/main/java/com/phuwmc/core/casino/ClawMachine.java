@@ -145,6 +145,41 @@ final class ClawMachine {
         return stack;
     }
 
+    /**
+     * Every prize the claw can give, like a crate's preview: the ones this player still could win,
+     * and the ones they already have (never won twice). 45 a page.
+     */
+    void prizes(Player p, int page) {
+        CosmeticsModule cos = cosmetics();
+        if (cos == null) {
+            plugin.messages().send(p, "claw.closed");
+            return;
+        }
+        List<Cosmetic> all = cos.prizes();
+        java.util.Set<String> open = new java.util.HashSet<>();
+        cos.notOwned(p.getUniqueId()).forEach(c -> open.add(c.kind() + ":" + c.key()));
+        int pages = Math.max(1, (all.size() + 44) / 45);
+        int pg = Math.max(0, Math.min(pages - 1, page));
+        Menu menu = new Menu(p, 6, Text.parse(settings().title() + " <dark_gray>· Prizes" + (pages > 1 ? " (" + (pg + 1) + "/" + pages + ")" : "")));
+        for (int i = 0; i < 45 && pg * 45 + i < all.size(); i++) {
+            Cosmetic c = all.get(pg * 45 + i);
+            boolean can = open.contains(c.kind() + ":" + c.key());
+            menu.set(i, prizeItem(p, c, false, List.of("<gray>" + CosmeticsModule.kindName(c.kind()), "",
+                    can ? "<yellow>Can be won" : "<green>✔ You have this")), null);
+        }
+        if (pg > 0) {
+            menu.set(45, Items.item(Material.ARROW, "<gray>Previous page", List.of(), TagResolver.empty()), (who, click) -> prizes(who, pg - 1));
+        }
+        menu.set(49, casino.iconItem(p, "star_gold", Material.NETHER_STAR, false, "<yellow><bold>Grab one",
+                List.of("<gray>Costs <yellow>" + settings().cost() + " ★", "<gray>You can still win <white>" + open.size(), "",
+                        "<yellow>» Click to open The Claw"), TagResolver.empty()), (who, click) -> open(who));
+        if (pg < pages - 1) {
+            menu.set(53, Items.item(Material.ARROW, "<gray>Next page", List.of(), TagResolver.empty()), (who, click) -> prizes(who, pg + 1));
+        }
+        menu.fill(Items.filler(Material.BLACK_STAINED_GLASS_PANE));
+        menu.open(p);
+    }
+
     private ItemStack beltItem(Player viewer, Cosmetic c) {
         return prizeItem(viewer, c, true, List.of("<gray>" + CosmeticsModule.kindName(c.kind())));
     }

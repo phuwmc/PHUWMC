@@ -355,6 +355,9 @@ permissions:
   phuwmc.claw:
     description: /claw - spend a star to grab a cosmetic
     default: true
+  phuwmc.blockcmd:
+    description: /blockcmd - make a block run a command when clicked (like a crate)
+    default: op
   phuwmc.claw.admin:
     description: /claw give <player> <stars> - give or take stars
     default: op

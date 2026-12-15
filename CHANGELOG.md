@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.10.0 (15 Dec 2026)
+
+### Added
+- `/blockcmd`: any block can run a command when clicked, like a crate. Look at a block and use `/blockcmd set casino` (right-click), `/blockcmd left claw prizes` (left-click, like a crate's preview), `/blockcmd title <line | line>` (a floating title, in small caps), `/blockcmd sparkles on`, `info`, `remove` and `list`. Commands run as the player, or from the console with `console:` in front (`{player}` is their name). The block can't be broken, blown up, burnt or pushed, and a chest or shulker box doesn't open. Saved in `data/block-commands.yml`. Permission `phuwmc.blockcmd` (ops)
+- `/claw prizes`: every prize the claw can give, which ones you can still win and which you already have
+
 ## 2.9.0 (15 Dec 2026)
 
 ### Added

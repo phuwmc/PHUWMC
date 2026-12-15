@@ -458,6 +458,11 @@ public final class CasinoModule extends Module {
         claw.open(p);
     }
 
+    /** /claw prizes: everything the claw can give. */
+    public void openClawPrizes(Player p) {
+        claw.prizes(p, 0);
+    }
+
     /** One gamble at a time, casino or claw. False when one is already going. */
     boolean claimBusy(UUID id) {
         return busy.putIfAbsent(id, Boolean.TRUE) == null;

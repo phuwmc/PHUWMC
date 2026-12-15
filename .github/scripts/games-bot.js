@@ -780,6 +780,55 @@ async function trails(s, bots) {
   try { trb.closeWindow(trb.currentWindow); } catch (e) { /* closed */ }
 }
 
+// ---- /blockcmd: a block that runs a command, like a crate ----
+async function blockcmd(s, bots) {
+  const Vec3 = require("vec3");
+  const [b] = bots;
+  await rcon("op Blk");
+  await rcon("execute in minecraft:overworld run fill 60 119 60 64 119 64 minecraft:stone");
+  await rcon("execute in minecraft:overworld run setblock 62 120 62 minecraft:red_shulker_box");
+  await rcon("execute in minecraft:overworld run tp Blk 62.5 120 59.5 0 0");
+  await sleep(1500);
+  const block = b.blockAt(new Vec3(62, 120, 62));
+  s.block = block ? block.name : null;
+  await b.lookAt(new Vec3(62.5, 120.5, 62.5), true);
+  await sleep(300);
+  mark("Blk");
+  b.chat("/blockcmd set casino");
+  s.set = await waitNew("Blk", /now runs \/casino/, 4000);
+  b.chat("/blockcmd left claw prizes");
+  s.left = await waitNew("Blk", /Left-clicking it now runs \/claw prizes/, 4000);
+  b.chat("/blockcmd title <red><bold>Casino | <gray>Right-click to play");
+  s.title = await waitNew("Blk", /Title set/, 4000);
+  b.chat("/blockcmd sparkles on");
+  await sleep(2000);
+  s.display = await rcon("execute in minecraft:overworld positioned 62.5 121 62.5 if entity @e[type=text_display,distance=..3]");
+  // Right-click: the casino opens (not the shulker box).
+  const w1 = nextWindow(b, 5000);
+  try { await b.activateBlock(b.blockAt(new Vec3(62, 120, 62))); } catch (e) { s.activateError = String(e); }
+  const win = await w1;
+  s.rightTitle = win ? plain(JSON.stringify(win.title)) : null;
+  try { b.closeWindow(b.currentWindow); } catch (e) { /* closed */ }
+  await sleep(800);
+  // Left-click: the claw's prizes.
+  const w2 = nextWindow(b, 5000);
+  try { b.dig(b.blockAt(new Vec3(62, 120, 62)), true).catch(() => {}); } catch (e) { s.digError = String(e); }
+  const win2 = await w2;
+  try { b.stopDigging(); } catch (e) { /* not digging */ }
+  s.leftTitle = win2 ? plain(JSON.stringify(win2.title)) : null;
+  try { b.closeWindow(b.currentWindow); } catch (e) { /* closed */ }
+  await sleep(1500);
+  s.stillThere = (b.blockAt(new Vec3(62, 120, 62)) || {}).name;
+  // Removed: a normal block again, and the title goes.
+  await b.lookAt(new Vec3(62.5, 120.5, 62.5), true);
+  mark("Blk");
+  b.chat("/blockcmd remove");
+  s.removed = await waitNew("Blk", /normal block again/, 4000);
+  await sleep(800);
+  s.displayAfter = await rcon("execute in minecraft:overworld positioned 62.5 121 62.5 if entity @e[type=text_display,distance=..3]");
+  await rcon("deop Blk");
+}
+
 async function casino(s, bots) {
   const [cas, poor] = bots;
   const name = cas.username;
@@ -921,6 +970,7 @@ async function casino(s, bots) {
     await run("rejoin", ["Rua", "Rob", "Rex", "Ryn"], rejoin);
     await run("rejoinTeams", ["Cra", "Crb", "Crc", "Crd"], rejoinTeams);
     await run("trails", ["Tra", "Trb"], trails);
+    await run("blockcmd", ["Blk"], blockcmd);
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
