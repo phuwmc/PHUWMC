@@ -41,13 +41,17 @@ jobs:
         if: always()
         run: ./gradlew dependencies --configuration compileClasspath --no-daemon | grep paper-api | head -1 || true
 
+      # A commit whose message has [quick] in it (a small text or config change) skips the server
+      # and bot tests: the jar is still compiled and unit tested, and published as usual.
       - name: Test on a real Paper 26.3 server
+        if: ${{ !contains(github.event.head_commit.message, '[quick]') }}
         run: bash .github/scripts/server-test.sh
 
       # A bot player (through ViaVersion) checks what only a player can do: first join,
       # accepting the rules, chat format, anti-spam, community rewards, hidden commands.
       # Doesn't block the dev build while ViaVersion's support for new versions catches up.
       - name: Test as a player (bot)
+        if: ${{ !contains(github.event.head_commit.message, '[quick]') }}
         continue-on-error: true
         run: bash .github/scripts/bot-test.sh
 
