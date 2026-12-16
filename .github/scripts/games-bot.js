@@ -916,7 +916,7 @@ async function casino(s, bots) {
   try { poor.closeWindow(poor.currentWindow); } catch (e) { /* closed */ }
 
   // The claw: a star buys a cosmetic the player doesn't have; without a star it won't open.
-  s.starGiven = plain(await rcon("claw give " + name + " 1"));
+  s.starGiven = plain(await rcon("claw give " + name + " 3"));
   await sleep(500);
   mark(name); mark(poor.username);
   const cw = nextWindow(cas, 5000);
@@ -931,7 +931,7 @@ async function casino(s, bots) {
   try { cas.closeWindow(cas.currentWindow); } catch (e) { /* closed */ }
   mark(name);
   cas.chat("/claw");
-  s.clawNoStar = await waitNew(name, /You need a .*star.* to use the claw/, 5000);
+  s.clawNoStar = await waitNew(name, /You need 3 .*stars.* to use the claw, and you have 0/, 5000);
 
   // Leaving during a spin: the win is still paid, and announced.
   s.reload1 = await set(1.0);

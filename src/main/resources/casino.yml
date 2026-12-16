@@ -81,14 +81,14 @@ announce:
   # Only wins paying at least this many coins (0 = every win).
   from: 0
 
-# /claw: spend a star (won in Party Games) to grab a random cosmetic. The cosmetics roll past,
+# /claw: spend stars (won in Party Games; cost below) to grab a random cosmetic. The cosmetics roll past,
 # slow down and stop on the prize under the claw. A player never wins one they already have,
-# and only players with a star can open it. Wins are announced (messages.yml claw.announce).
+# and only players with enough stars can open it. Wins are announced (messages.yml claw.announce).
 claw:
   enabled: true
   title: "The Claw"
   # Stars per grab.
-  cost: 1
+  cost: 3
   spin-seconds: 4.5
   fastest-step-ticks: 1
   slowest-step-ticks: 9

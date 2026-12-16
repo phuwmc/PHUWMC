@@ -97,7 +97,9 @@ public final class DefaultsUpgrade {
             // Coming back to Party Games puts you straight back in the game being played (not "from the next game").
             new Upgrade("rejoin-texts", List.of("messages.yml")),
             // The casino and the claw wait until the rules are accepted, like /pay.
-            new Upgrade("verify-casino", List.of("verification.yml")));
+            new Upgrade("verify-casino", List.of("verification.yml")),
+            // The claw costs 3 stars (was 1), so cosmetics aren't won too quickly.
+            new Upgrade("claw-cost-3", List.of("casino.yml", "messages.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

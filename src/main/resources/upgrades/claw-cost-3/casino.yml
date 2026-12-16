@@ -1,0 +1,95 @@
+# ==============================================================
+#  PHUWMC Core - casino (/casino)
+# ==============================================================
+# Apply changes with /phuwmc reload casino
+#
+# A double-or-nothing slot machine played with PHUWMC coins. A player picks a bet in /casino;
+# the bet is taken, the server decides the result at that moment, and the three reels then
+# spin and stop to show it. Three of the same on the middle line wins double the bet (the bet
+# back plus the same again). Anything else loses the bet.
+#
+# The result is decided and paid (or not) before the reels start, in one step, so closing the
+# menu, leaving the server or the server stopping during a spin changes nothing.
+# Each player spins one machine at a time. Everyone can use it (permission phuwmc.casino).
+
+# The menus' titles.
+menu-title: "Casino"
+spin-title: "Slots"
+
+# The chance a spin wins, from 0 to 1. A win pays double the bet, so 0.5 would be an even game.
+# 0.45 = 45 wins in 100 spins on average: over time the casino keeps about 10% of what is bet.
+win-chance: 0.45
+
+# The bet buttons, in order. Up to 7.
+#   amount  coins per spin
+#   icon    a PHUWMC Icon (coin_stack, coin_stacks, coin_pile, coin_bag, gold_bar, jackpot, coin_gold...)
+#   item    the Minecraft item shown to players without PHUWMC's interface art
+#   name    the button's name
+bets:
+  small:
+    amount: 100
+    icon: coin_stack
+    item: GOLD_NUGGET
+    name: "<gold><bold>100 coins"
+  medium:
+    amount: 500
+    icon: coin_stacks
+    item: GOLD_INGOT
+    name: "<gold><bold>500 coins"
+  large:
+    amount: 1000
+    icon: coin_bag
+    item: GOLD_BLOCK
+    name: "<gold><bold>1,000 coins"
+
+# What the reels show (at least 2). They all glint like enchanted items. A win is three of the same.
+symbols:
+  - {icon: coin_gold, item: SUNFLOWER}
+  - {icon: coin_stack, item: GOLD_NUGGET}
+  - {icon: coin_pile, item: RAW_GOLD}
+  - {icon: coin_bag, item: BUNDLE}
+  - {icon: gold_bar, item: GOLD_INGOT}
+  - {icon: jackpot, item: GOLD_BLOCK}
+
+animation:
+  # When the left reel stops, and how much later each next reel stops.
+  first-reel-seconds: 2.0
+  next-reel-seconds: 0.9
+  # How fast the reels move: one step every this many ticks at the start (fastest) and just
+  # before a reel stops (slowest). 20 ticks = 1 second.
+  fastest-step-ticks: 1
+  slowest-step-ticks: 7
+  # Clicks as the reels move, a thud as each stops, and a fanfare or a groan at the end.
+  sounds: true
+
+# Seconds a player waits after a gamble before the next (300 = 5 minutes). Each player sees their
+# own wait with %casino_cooldown% (in holograms: tick "Each player sees their own copy" in the
+# Hologram Animator), e.g. "4m 12s"; when they can play it shows cooldown-ready.
+cooldown-seconds: 300
+cooldown-ready: "Ready!"
+
+# A win lifts the player into the air, glowing in rainbow colours for 3 seconds, with
+# celebration shooting into the sky for everyone to see. A loss plays a sad sound everyone
+# nearby hears.
+effects:
+  win: true
+  lose-sound: true
+
+# Wins are told to the whole server (messages.yml casino.announce). Losses never are.
+announce:
+  enabled: true
+  # Only wins paying at least this many coins (0 = every win).
+  from: 0
+
+# /claw: spend a star (won in Party Games) to grab a random cosmetic. The cosmetics roll past,
+# slow down and stop on the prize under the claw. A player never wins one they already have,
+# and only players with a star can open it. Wins are announced (messages.yml claw.announce).
+claw:
+  enabled: true
+  title: "The Claw"
+  # Stars per grab.
+  cost: 1
+  spin-seconds: 4.5
+  fastest-step-ticks: 1
+  slowest-step-ticks: 9
+  announce: true

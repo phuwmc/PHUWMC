@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.15.0 (16 Dec 2026)
+
+### Changed
+- The claw costs 3 stars a grab (was 1), so cosmetics aren't won too quickly: `casino.yml` → `claw` → `cost`. `/claw` says how many are needed and how many you have
+
 ## 2.14.0 (16 Dec 2026)
 
 ### Changed
