@@ -46,9 +46,9 @@ phuwmc-additions: true
 # false = keep them out of the pack.
 phuwmc-interface: true
 
-# Menus (chest windows) show PHUWMC icons and pack glyphs as the items' pictures.
-# false = every menu shows the plain Minecraft item (the "material" of each menu item).
-# Glyphs in chat, holograms, titles and scoreboards, and the hotbar items, are not changed by this.
+# Menus (chest windows) and the hub hotbar items show PHUWMC icons and pack glyphs as the items' pictures.
+# false = they show the plain Minecraft item (the "material" of each item).
+# Glyphs in chat, holograms, titles and scoreboards are not changed by this.
 menu-icons: false
 
 # The interface overhaul: Minecraft's own windows (inventory, chests, furnaces, villagers...),

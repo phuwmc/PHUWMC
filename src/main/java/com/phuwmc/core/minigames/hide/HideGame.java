@@ -33,7 +33,7 @@ public final class HideGame extends SimpleGame<HideGame.Settings> {
      * @param foundCoins    coins on top for each Hider a Seeker catches
      */
     public record Settings(int startCountdown, int maxSeconds, int hideSeconds, int seekers, int perSeeker, List<Material> blocks,
-                           int solidAfter, int revealed, double damage, double offsetY, long foundCoins) {
+                           int solidAfter, int revealed, double damage, double offsetY, long foundCoins, long seekersWin, long hidersWin) {
 
         static Settings from(Cfg c) {
             List<Material> blocks = new ArrayList<>();
@@ -52,7 +52,8 @@ public final class HideGame extends SimpleGame<HideGame.Settings> {
                     c.integer("hiding-seconds", 5, 300), c.integer("seekers.at-start", 1, 8), c.integer("seekers.one-more-per-players", 2, 100),
                     List.copyOf(blocks), c.integer("disguise.solid-after-seconds", 1, 30), c.integer("disguise.given-away-seconds", 1, 60),
                     c.decimal("seekers.damage", 1.0, 1000.0), c.decimal("disguise.offset-y", -4.0, 2.0),
-                    c.integer("bonus-coins.per-hider-caught", 0, 10_000));
+                    c.integer("bonus-coins.per-hider-caught", 0, 10_000),
+                    c.integer("bonus-coins.seekers-win", 0, 10_000), c.integer("bonus-coins.hiders-win", 0, 10_000));
         }
     }
 

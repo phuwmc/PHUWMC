@@ -208,7 +208,7 @@ games:
     # min-seconds, and someone who leaves while still alive gets no "play" reward.
     rewards:
       play: {coins: 5, xp: 20}
-      kill: {coins: 3, xp: 10}
+      kill: {coins: 15, xp: 10}
       win: {coins: 25, xp: 100}
       # Second and third place (the last two out, or Build Battle's next best scores). Second place needs at least 3 players, third at least 4.
       second: {coins: 15, xp: 60}
@@ -227,7 +227,7 @@ games:
     min-players: 2
     rewards:
       play: {coins: 5, xp: 20}
-      kill: {coins: 3, xp: 10}
+      kill: {coins: 5, xp: 10}
       win: {coins: 25, xp: 100}
       second: {coins: 15, xp: 60}
       third: {coins: 10, xp: 40}
@@ -246,7 +246,7 @@ games:
     min-players: 2
     rewards:
       play: {coins: 10, xp: 30}
-      kill: {coins: 7, xp: 8}
+      kill: {coins: 11, xp: 8}
       win: {coins: 25, xp: 100}
       min-seconds: 60
       max-kills-paid: 25
@@ -268,6 +268,9 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 60
       max-kills-paid: 0
+      # In a Party Games session, the coins this game's places pay (first, second...; later places 0),
+      # instead of party.yml's scoring > points. Leave the line out and party.yml's points are used.
+      party-coins: [50, 40, 30]
   # Capture the Wool (ctw.yml): Red against Blue on floating islands. Take the other team's wool
   # and place it in your own monument; three captures win. Everyone on the winning team gets
   # "win". The bonuses for captures, a perfect run and the first bow kill are in ctw.yml.
@@ -282,7 +285,7 @@ games:
     min-players: 2
     rewards:
       play: {coins: 10, xp: 30}
-      kill: {coins: 3, xp: 8}
+      kill: {coins: 5, xp: 8}
       win: {coins: 25, xp: 100}
       min-seconds: 60
       max-kills-paid: 25
@@ -304,6 +307,7 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
+      party-coins: [20]
   # Block Party (blockparty.yml): stand on the right block before the rest of the floor goes.
   blockparty:
     name: "<#ED1C43><bold>Block Party</bold>"
@@ -322,6 +326,7 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
+      party-coins: [25]
   # King of the Ladder (ladder.yml)
   ladder:
     name: "<#ED1C43><bold>King of the Ladder</bold>"
@@ -340,6 +345,7 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
+      party-coins: [25]
   # Sniper Rifles (sniper.yml)
   sniper:
     name: "<#ED1C43><bold>Sniper Rifles</bold>"
@@ -352,7 +358,7 @@ games:
     min-players: 2
     rewards:
       play: {coins: 5, xp: 20}
-      kill: {coins: 3, xp: 8}
+      kill: {coins: 17, xp: 8}
       win: {coins: 25, xp: 100}
       second: {coins: 15, xp: 60}
       third: {coins: 10, xp: 40}
@@ -376,6 +382,8 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
+      # Party Games: no place coins here. Winning pays murder.yml's bonus-coins (the Murderer 60, or each Innocent left 30).
+      party-coins: [0]
   # Hunters vs Runners (hunters.yml)
   hunters:
     name: "<#ED1C43><bold>Hunters vs Runners</bold>"
@@ -388,7 +396,7 @@ games:
     min-players: 2
     rewards:
       play: {coins: 5, xp: 20}
-      kill: {coins: 3, xp: 8}
+      kill: {coins: 25, xp: 8}
       win: {coins: 25, xp: 100}
       second: {coins: 15, xp: 60}
       third: {coins: 10, xp: 40}
@@ -412,3 +420,5 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
+      # Party Games: no place coins here. Winning pays hide.yml's bonus-coins (each Seeker 60, or each Hider left 23).
+      party-coins: [0]

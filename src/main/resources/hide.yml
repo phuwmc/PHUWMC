@@ -67,6 +67,9 @@ disguise:
 # Coins on top for each Hider a Seeker catches.
 bonus-coins:
   per-hider-caught: 4
+  # For winning: each Seeker the game started with when the Seekers win; each Hider still hidden when the Hiders win.
+  seekers-win: 60
+  hiders-win: 23
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_role% (Hider or Seeker) %mg_block% (your block) %mg_phase% (Hiding or Seeking)

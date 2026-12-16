@@ -682,6 +682,12 @@ final class PartyGames {
         for (UUID id : se.names.keySet()) {
             int place = placed.getOrDefault(id, 0);
             int points = PartyScoring.points(s.points(), s.otherPoints(), place);
+            // A game with place coins of its own (minigames.yml party-coins) pays those instead.
+            var info = m.settings().games().get(match.game().id());
+            int own = info == null ? -1 : info.partyCoins(place);
+            if (own >= 0) {
+                points = place > 0 ? own : 0;
+            }
             se.places.computeIfAbsent(id, k -> new ArrayList<>()).add(place);
             // What the game itself pays on top (a kill's coins, Capture the Wool's bonuses) joins the session's coins.
             int extra = 0;

@@ -99,7 +99,9 @@ public final class DefaultsUpgrade {
             // The casino and the claw wait until the rules are accepted, like /pay.
             new Upgrade("verify-casino", List.of("verification.yml")),
             // The claw costs 3 stars (was 1), so cosmetics aren't won too quickly.
-            new Upgrade("claw-cost-3", List.of("casino.yml", "messages.yml")));
+            new Upgrade("claw-cost-3", List.of("casino.yml", "messages.yml")),
+            // A kill pays the owner's new amounts (Turf Wars 11, Pillars 15, Sumo 5, Capture the Wool 5, Sniper 17, Hunters 25).
+            new Upgrade("kill-coins-2", List.of("minigames.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

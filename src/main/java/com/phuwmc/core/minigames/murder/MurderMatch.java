@@ -457,7 +457,8 @@ public final class MurderMatch extends SimpleMatch {
 
     @Override
     public long bonusCoins(UUID id) {
-        return id.equals(murdererKiller) ? settings.murdererBonus() : 0;
+        return (id.equals(murdererKiller) ? settings.murdererBonus() : 0)
+                + (won(id) ? innocentsWon ? settings.innocentsWin() : settings.murdererWins() : 0);
     }
 
     @Override

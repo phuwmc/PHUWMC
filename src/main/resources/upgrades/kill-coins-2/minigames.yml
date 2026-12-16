@@ -1,0 +1,28 @@
+# What a kill paid before the owner's new amounts (16 Dec 2026): Turf Wars 7 -> 11, Pillars 3 -> 15,
+# Sumo 3 -> 5, Capture the Wool 3 -> 5, Sniper 3 -> 17, Hunters vs Runners 3 -> 25.
+# A server still on the old amount moves to the new one; an amount the owner changed is kept.
+games:
+  turfwars:
+    rewards:
+      kill:
+        coins: 7
+  pillars:
+    rewards:
+      kill:
+        coins: 3
+  sumo:
+    rewards:
+      kill:
+        coins: 3
+  ctw:
+    rewards:
+      kill:
+        coins: 3
+  sniper:
+    rewards:
+      kill:
+        coins: 3
+  hunters:
+    rewards:
+      kill:
+        coins: 3

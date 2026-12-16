@@ -568,7 +568,8 @@ public final class HideMatch extends SimpleMatch {
     /** Coins on top for each Hider a Seeker catches (hide.yml). */
     @Override
     public long bonusCoins(UUID id) {
-        return catches.getOrDefault(id, 0) * settings.foundCoins();
+        return catches.getOrDefault(id, 0) * settings.foundCoins()
+                + (won(id) ? hidersWon ? settings.hidersWin() : settings.seekersWin() : 0);
     }
 
     @Override

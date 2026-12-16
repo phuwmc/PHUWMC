@@ -147,7 +147,9 @@ public final class MinigamesModule extends Module implements Listener {
                             placeAmount(r, bundled, id, "third.coins"), placeAmount(r, bundled, id, "third.xp"));
                     games.put(key, new GameInfo(key, g.getString("name", id), g.getString("icon", ""), material,
                             description == null ? List.of() : List.copyOf(description), g.getBoolean("enabled", false),
-                            g.getInt("slot", next), Math.max(1, g.getInt("min-players", 2)), rewards));
+                            g.getInt("slot", next), Math.max(1, g.getInt("min-players", 2)), rewards,
+                            List.copyOf(r != null && r.contains("party-coins") ? r.getIntegerList("party-coins")
+                                    : bundled == null ? List.<Integer>of() : bundled.getIntegerList(id + ".rewards.party-coins"))));
                     next++;
                 }
             }

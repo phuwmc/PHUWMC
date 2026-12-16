@@ -50,9 +50,12 @@ gold:
   # The wooden sword's Knockback level.
   sword-knockback: 3
 
-# Coins on top for whoever kills the Murderer.
+# Coins on top: for whoever kills the Murderer, and for winning (the Murderer when they win;
+# each Innocent or Detective still alive when they win).
 bonus-coins:
   kill-the-murderer: 10
+  murderer-wins: 60
+  innocents-win: 30
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_role% (your role, only you see it) %mg_gold% %mg_detective% (has the bow / bow dropped)
