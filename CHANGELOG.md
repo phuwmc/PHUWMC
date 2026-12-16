@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.17.3 (16 Dec 2026)
+
+### Fixed
+- The casino's wait between gambles started over after a server restart. It is kept in `data/casino-cooldowns.yml` now, so a 12-hour wait stays 12 hours
+
 ## 2.17.2 (16 Dec 2026)
 
 ### Fixed

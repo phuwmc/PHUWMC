@@ -70,8 +70,57 @@ public final class CasinoModule extends Module {
     /** Players whose bet is being settled or whose reels are spinning. */
     private final Map<UUID, Object> busy = new ConcurrentHashMap<>();
     private final Map<UUID, Spin> spins = new ConcurrentHashMap<>();
-    /** When each player may spin again (millis). */
+    /** When each player may spin again (millis). Kept in data/casino-cooldowns.yml, so a restart doesn't reset it. */
     private final Map<UUID, Long> nextSpin = new ConcurrentHashMap<>();
+
+    private java.io.File cooldownFile() {
+        return new java.io.File(new java.io.File(plugin.getDataFolder(), "data"), "casino-cooldowns.yml");
+    }
+
+    /** The waits still running, as YAML: one line per player, "uuid: millis". */
+    static String dumpCooldowns(Map<UUID, Long> waits, long now) {
+        YamlConfiguration y = new YamlConfiguration();
+        new java.util.TreeMap<>(waits).forEach((id, until) -> {
+            if (until > now) {
+                y.set(id.toString(), until);
+            }
+        });
+        return y.saveToString();
+    }
+
+    /** The waits in a saved file that haven't run out yet; anything unreadable is left out. */
+    static Map<UUID, Long> readCooldowns(YamlConfiguration y, long now) {
+        Map<UUID, Long> out = new java.util.HashMap<>();
+        for (String key : y.getKeys(false)) {
+            long until = y.getLong(key, 0);
+            if (until <= now) {
+                continue;
+            }
+            try {
+                out.put(UUID.fromString(key), until);
+            } catch (IllegalArgumentException ignored) {
+                // not a player's id
+            }
+        }
+        return out;
+    }
+
+    private void loadCooldowns() {
+        java.io.File f = cooldownFile();
+        if (f.isFile()) {
+            nextSpin.putAll(readCooldowns(YamlConfiguration.loadConfiguration(f), System.currentTimeMillis()));
+        }
+    }
+
+    private void saveCooldowns() {
+        try {
+            java.io.File f = cooldownFile();
+            f.getParentFile().mkdirs();
+            com.phuwmc.core.core.AsyncWriter.atomicWrite(f.toPath(), dumpCooldowns(nextSpin, System.currentTimeMillis()));
+        } catch (Exception e) {
+            plugin.getLogger().warning("[Casino] Could not save data/casino-cooldowns.yml: " + e.getMessage());
+        }
+    }
     private BukkitTask ticker;
     private final ClawMachine claw;
 
@@ -84,6 +133,7 @@ public final class CasinoModule extends Module {
     @Override
     protected ReloadResult onEnable() {
         ReloadResult r = load();
+        loadCooldowns();
         if (r != ReloadResult.FAILED) {
             ticker = repeat(this::tick, 1, 1);
             // Each player's own wait, for holograms ("Each player sees their own copy") and menus.
@@ -106,6 +156,7 @@ public final class CasinoModule extends Module {
         spins.clear();
         busy.clear();
         claw.clear();
+        saveCooldowns();
     }
 
     private ReloadResult load() {
@@ -386,6 +437,7 @@ public final class CasinoModule extends Module {
         spins.remove(s.player);
         busy.remove(s.player);
         nextSpin.put(s.player, System.currentTimeMillis() + Math.round(settings.cooldownSeconds() * 1000));
+        saveCooldowns();
         long won = s.plan.win ? s.bet.amount() * 2 : 0;
         // The balance shown on screens catches up now, so the reels aren't spoiled by the scoreboard.
         EconomyModule eco = plugin.economy();

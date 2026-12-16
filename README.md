@@ -753,7 +753,7 @@ Rank colours stay separate and never change with the level.
 
 **Milestone rewards** (`level-rewards.yml`): coins, extra XP, permissions (kept while at that level or higher) and console commands, for any level you list. Only listed levels give anything. Each milestone is paid once per player, ever, even after a reset. The defaults give coins at 5, 10, 15, 20, 25, 30, 40 and 50.
 
-**Commands:** `/level` (aliases `/lvl`, `/levels`) shows your level, XP, a progress bar and roughly how long until the next level. `/level <player>` (Mod), `/leveltop` (everyone), `/level givexp|setxp <player> <amount>` (Admin).
+**Commands:** `/level` (aliases `/lvl`, `/levels`) shows your level, XP, a progress bar and roughly how long until the next level. `/level <player>` (Mod), `/leveltop` (everyone), `/phuwmc level givexp|setxp <player> <amount>` (Admin).
 
 ## 21. Community rewards (`community-rewards.yml`)
 
@@ -1427,7 +1427,7 @@ animations:
 | `/verify reset <player>` | Make them accept again (no second reward) | `phuwmc.verify.reset` |
 | `/level [player]` (aliases `/lvl`, `/levels`) | Level, XP and progress | `phuwmc.level` (`phuwmc.level.others`) |
 | `/level curve` | XP and play time for every level | `phuwmc.level` |
-| `/level givexp`, `/level setxp <player> <amount>` | Change someone's XP | `phuwmc.level.admin` |
+| `/phuwmc level givexp`, `/phuwmc level setxp <player> <amount>` | Change someone's XP | `phuwmc.level.admin` |
 | `/leveltop [page]` | Highest levels | `phuwmc.level.top` |
 | `/serverinfo` | Show server info | `phuwmc.serverinfo` |
 | `/hideplayers` | Hide or show other players | `phuwmc.hideplayers` (Patron and Admin) |
