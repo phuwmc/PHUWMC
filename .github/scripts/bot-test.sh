@@ -697,7 +697,7 @@ check((MP.get("spawnClick") or {}).get("closed") is True, "a command button clos
 am = MA.get("main") or {}
 check("\ue706" in am.get("rawTitle", "").lower() or "" in am.get("rawTitle", ""), "with the pack, the menu's title draws PHUWMC's window (the 6-row background)")
 check("phuwmc:ui" in am.get("rawTitle", ""), "the window is drawn in PHUWMC's interface font")
-check("0" not in items(am) and "phuwmc:ui/icon_teleport" in ((am.get("raw") or {}).get("19") or ""), "with the pack there is no glass frame and buttons are the PHUWMC Icons (item models)")
+check("0" not in items(am) and "phuwmc:ui/icon_" not in str(am.get("raw") or {}), "with the pack there is no glass frame, and buttons are plain Minecraft items (resourcepack.yml menu-icons: false)")
 check(MA.get("hudBars", 9) == 0 and (MP.get("hud") or {}).get("bars") == 0, "the hotbar HUD is gone: nothing is drawn on the action bar line, with or without the pack")
 check("Only players" in (mb_.get("console") or ""), "/menu from the console says it is for players")
 try:

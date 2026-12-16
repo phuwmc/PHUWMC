@@ -786,7 +786,7 @@ async function blockcmd(s, bots) {
   const [b] = bots;
   await rcon("op Blk");
   await acceptRules(b);
-  await rcon("execute in minecraft:overworld run fill 60 119 60 64 119 64 minecraft:stone");
+  await rcon("execute in minecraft:overworld run fill 60 119 58 64 119 64 minecraft:stone");
   await rcon("execute in minecraft:overworld run setblock 62 120 62 minecraft:red_shulker_box");
   // Facing the box and looking down at it (a bot doesn't send its own head turns: the server sets them).
   await rcon("execute in minecraft:overworld run tp Blk 62.5 120 59.5 0 30");
