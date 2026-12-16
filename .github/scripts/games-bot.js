@@ -325,6 +325,39 @@ async function ladder(s, bots) {
   s.arena = plain(await rcon("minigames arenas"));
 }
 
+// ---- Colour Run: a 6 x 6 platform over the void that slides, speeds up and turns ----
+async function colourrun(s, bots) {
+  const [a, b] = ["Cor", "Cyx"];
+  await rcon(W + "forceload add 1424 -16 1471 15");
+  await sleep(1500);
+  arenaFile("Runway", "colourrun", [1430.0, 58.0, -14.0], [1466.0, 90.0, 14.0], { platform: [[1448.5, 66.0, 0.5]] });
+  fs.writeFileSync(dir + "colourrun.yml", "start-countdown-seconds: 3\nstill-seconds: 1\nwarning-seconds: 1\nmax-seconds: 120\n"
+    + "speed:\n  start: 3.0\n  top: 6.0\n  ramp-seconds: 4\nturns:\n  shortest-seconds: 1.0\n  longest-seconds: 2.0\n");
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Runway"));
+  for (const n of [a, b]) { mark(n); }
+  for (const bot of bots) { bot.chat("/join colourrun"); await sleep(500); }
+  s.starting = await waitNew(a, /Colour Run: 2 players\. Stay on the platform/, 25000);
+  await sleep(500);
+  // The platform is built under the "platform" point (its middle), 6 x 6, before anyone lands.
+  const corners = [[1445, -3], [1450, -3], [1445, 2], [1450, 2]];
+  s.built = 0;
+  for (const [x, z] of corners) { if ((await rcon(IF + `${x} 65 ${z} minecraft:lime_concrete`)).includes("passed")) s.built++; }
+  s.outside = (await rcon(IF + "1444 65 0 minecraft:lime_concrete")).includes("passed") || (await rcon(IF + "1451 65 0 minecraft:lime_concrete")).includes("passed");
+  s.onIt = (await rcon("execute as " + a + " at @s if block ~ ~-1 ~ minecraft:lime_concrete")).includes("passed");
+  s.go = await waitNew(a, /GO! Stay on the platform/, 15000);
+  await sleep(4000);
+  // It has moved: some of the blocks it started on are gone.
+  let gone = 0;
+  for (const [x, z] of corners) { if ((await rcon(IF + `${x} 65 ${z} minecraft:air`)).includes("passed")) gone++; }
+  s.moved = gone;
+  // The bots stand still, so the platform leaves them behind: one falls, the other wins.
+  s.fell = await waitNew(a, /(Cor|Cyx) (fell|is out)\. \(1 left\)/, 60000);
+  s.winner = await waitNew(a, /★ (Cor|Cyx) wins Colour Run!/, 10000);
+  await sleep(12000);
+  s.arena = plain(await rcon("minigames arenas"));
+}
+
 // ---- Sniper Rifles: Red against Blue, one arrow kills, best of three ----
 async function sniper(s, bots) {
   const names = ["Sid", "Sam"];
@@ -987,6 +1020,7 @@ async function casino(s, bots) {
     await run("tag", ["Tad", "Tov", "Tip"], tag);
     await run("blockparty", ["Bly", "Bex"], blockparty);
     await run("ladder", ["Lea", "Lou", "Lin"], ladder);
+    await run("colourrun", ["Cor", "Cyx"], colourrun);
     await run("sniper", ["Sid", "Sam"], sniper);
     await run("murder", ["Mia", "Moe", "Max", "Mel"], murder);
     await run("hunters", ["Hal", "Ray"], hunters);

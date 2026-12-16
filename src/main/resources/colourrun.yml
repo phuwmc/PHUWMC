@@ -1,0 +1,75 @@
+# ==============================================================
+#  PHUWMC Core - Colour Run
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Colour Run: 2 to 16 players start on a small platform floating over the void. A few seconds
+# after GO a warning shows, then the platform starts to slide, one block at a time. It starts
+# slowly and speeds up, and every few seconds it turns a new way without warning. Its colour
+# shows how fast it is going. Fall off and you are out; the last one left wins.
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena colourrun <name>
+#   /minigames setarena <name> 1 and 2      two opposite corners of a big box over the void: the
+#                                            platform roams anywhere inside it (keeping 1 block
+#                                            from its sides). Put the bottom of the box a few
+#                                            blocks under where the platform will be.
+#   /minigames setpoint <name> platform 1   stand where the MIDDLE of the platform should be, at
+#                                            the height players stand on it (fly there; the game
+#                                            builds the platform itself, under your feet).
+#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
+# Save the arena with no platform built: the game makes it, moves it, and the arena is put back
+# after every match.
+
+# Seconds everyone is held on the platform before GO.
+start-countdown-seconds: 10
+
+# Seconds after GO before the warning, and from the warning until the platform moves.
+still-seconds: 5
+warning-seconds: 2
+
+# The longest a match lasts. When time is up, everyone still on shares first place.
+max-seconds: 300
+
+# Most players in a match.
+max-players: 16
+
+# The platform's width and length in blocks.
+platform-size: 6
+
+# How fast the platform slides, in blocks a second. It starts at "start" and speeds up steadily
+# to "top" over "ramp-seconds" of moving. Walking is about 4.3, sprinting about 5.6.
+speed:
+  start: 1.0
+  top: 4.0
+  ramp-seconds: 60
+
+# How often it turns a new way (a random time between these, every time). It never keeps
+# going into the side of the box: there it turns away by itself.
+turns:
+  shortest-seconds: 2.0
+  longest-seconds: 4.0
+
+# The platform's blocks, from slow to fast: the speed is split into this many stages, and the
+# platform changes to the next block as it reaches each one.
+colours: [LIME_CONCRETE, YELLOW_CONCRETE, ORANGE_CONCRETE, RED_CONCRETE]
+
+# A player this many blocks below the platform is out.
+out-below-blocks: 3
+
+# true: players can punch each other (punches push, never hurt). false: no punching.
+pvp: false
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_speed% (blocks a second) %mg_heading% %mg_alive% %mg_players% %mg_time_left%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#ED1C43><bold>Colour Run"
+    - ""
+    - "<gray>Speed <white>%mg_speed%</white> blocks/s"
+    - "<gray>Standing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
+    - "<gray>Time left <white>%mg_time_left%"
+    - ""
+    - "<muted>%mg_state%"

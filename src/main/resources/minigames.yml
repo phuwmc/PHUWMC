@@ -422,3 +422,21 @@ games:
       max-kills-paid: 0
       # Party Games: no place coins here. Winning pays hide.yml's bonus-coins (each Seeker 60, or each Hider left 23).
       party-coins: [0]
+  # Colour Run (colourrun.yml)
+  colourrun:
+    name: "<#ED1C43><bold>Colour Run</bold>"
+    icon: icon_event
+    material: LIME_CONCRETE
+    description:
+      - "Stay on the sliding platform!"
+      - "It speeds up and turns without warning."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 0

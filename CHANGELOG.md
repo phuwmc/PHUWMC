@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.20.0 (16 Dec 2026)
+
+### Added
+- A new minigame, Colour Run: everyone starts on a 6 x 6 platform over the void. After GO and a warning it slides one block at a time, speeding up from 1 to 4 blocks a second, and turns a new way every 2 to 4 seconds without warning. Its colour shows its speed (lime, yellow, orange, red). Fall off and you're out; the last one left wins. Settings and arena setup in `colourrun.yml`; it's in Party Games' `order` in a new `party.yml` (add `colourrun` to yours)
+
 ## 2.19.0 (16 Dec 2026)
 
 ### Added

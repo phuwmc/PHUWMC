@@ -1088,6 +1088,12 @@ check("Climb is now open" in (ld.get("enable") or "") and ld.get("go") is True a
 check(ld.get("farRing") == 0, "ladder: the bell can't be rung from the bottom")
 check("20.0f" in (ld.get("healthSnow") or "") and ld.get("fell") is True, "ladder: a snowball never hurts, and a deadly fall is out: " + str(ld.get("healthSnow")))
 check(ld.get("rang") is True and ld.get("winner") is True and _ready(ld, "Climb", "ladder"), "ladder: ringing the bell at the top wins, and the arena is free afterwards")
+cr = gs.get("colourrun", {})
+print("colourrun:", cr)
+check("Runway is now open" in (cr.get("enable") or "") and cr.get("starting") is True and cr.get("built") == 4 and cr.get("outside") is False and cr.get("onIt") is True,
+      "colour run: a 6 x 6 platform is built round the platform point, and players start on it: " + str({k: cr.get(k) for k in ("built", "outside", "onIt")}))
+check(cr.get("go") is True and (cr.get("moved") or 0) >= 1, "colour run: after GO and the warning the platform slides away from where it started: " + str(cr.get("moved")))
+check(cr.get("fell") is True and cr.get("winner") is True and _ready(cr, "Runway", "colourrun"), "colour run: a player left behind falls and is out, the last one wins, and the arena is free afterwards")
 sn = gs.get("sniper", {})
 print("sniper:", sn)
 check("Range is now open" in (sn.get("enable") or "") and sn.get("team") is True and sn.get("round1") is True and "Found 1" in (sn.get("bow") or ""),
