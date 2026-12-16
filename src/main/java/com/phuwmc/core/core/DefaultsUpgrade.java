@@ -95,7 +95,9 @@ public final class DefaultsUpgrade {
             // Turf Wars: 5 lives (was 3).
             new Upgrade("turf-lives-5", List.of("turfwars.yml")),
             // Coming back to Party Games puts you straight back in the game being played (not "from the next game").
-            new Upgrade("rejoin-texts", List.of("messages.yml")));
+            new Upgrade("rejoin-texts", List.of("messages.yml")),
+            // The casino and the claw wait until the rules are accepted, like /pay.
+            new Upgrade("verify-casino", List.of("verification.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

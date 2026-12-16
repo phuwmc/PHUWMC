@@ -445,6 +445,26 @@ public final class VerificationModule extends Module implements Listener {
         }
     }
 
+    /**
+     * True (and tells the player) when this command is in blocked-commands and the player hasn't accepted
+     * the rules yet. For features that also open from menus, NPCs, holograms or /blockcmd blocks, which
+     * don't go through typed commands: the casino and the claw ask this themselves.
+     */
+    public boolean refuses(Player p, String command) {
+        Settings s = settings;
+        if (s == null || s.blockedCommands().isEmpty() || isVerified(p.getUniqueId())) {
+            return false;
+        }
+        String label = labelOf(command);
+        if (!s.blockedCommands().contains(label) && !s.blockedCommands().contains(plugin.commandName(label))) {
+            return false;
+        }
+        if (!s.blockedMessage().isEmpty()) {
+            p.sendMessage(Text.parse(s.blockedMessage(), plugin.packLoaded(p)));
+        }
+        return true;
+    }
+
     /** "/Phuwmc:Pay x 5" -> "pay". */
     public static String labelOf(String message) {
         String m = message.startsWith("/") ? message.substring(1) : message;

@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.13.0 (16 Dec 2026)
+
+### Changed
+- `/casino` and `/claw` (and `/claw prizes`) need the rules accepted first, like `/pay`: until then they only say to read `/rules`. This also holds when they're opened from an NPC, a hologram, a menu or a `/blockcmd` block. `verification.yml` → `blocked-commands` now lists `casino` and `claw` (take them out to allow them before the rules)
+
 ## 2.12.0 (16 Dec 2026)
 
 ### Changed

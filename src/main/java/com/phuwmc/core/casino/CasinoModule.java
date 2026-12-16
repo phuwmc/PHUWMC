@@ -176,6 +176,9 @@ public final class CasinoModule extends Module {
     // ---- The casino menu --------------------------------------------------------------------------
 
     public void openMain(Player p) {
+        if (rulesFirst(p, "casino")) {
+            return;
+        }
         Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle()));
         EconomyModule eco = plugin.economy();
         Long balance = eco == null ? null : eco.cachedBalance(p.getUniqueId());
@@ -455,11 +458,26 @@ public final class CasinoModule extends Module {
 
     /** /claw. */
     public void openClaw(Player p) {
+        if (rulesFirst(p, "claw")) {
+            return;
+        }
         claw.open(p);
+    }
+
+    /**
+     * True when the player must accept /rules first (verification.yml, blocked-commands). Asked here, not
+     * only for typed commands, so NPCs, holograms, menus and /blockcmd blocks can't get round it.
+     */
+    private boolean rulesFirst(Player p, String command) {
+        var v = plugin.verification();
+        return v != null && v.refuses(p, command);
     }
 
     /** /claw prizes: everything the claw can give. */
     public void openClawPrizes(Player p) {
+        if (rulesFirst(p, "claw")) {
+            return;
+        }
         claw.prizes(p, 0);
     }
 

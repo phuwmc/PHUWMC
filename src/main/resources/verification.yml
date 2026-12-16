@@ -57,4 +57,6 @@ reminder:
 # Commands players can't use until they accept the rules (with or without "/", aliases too).
 blocked-commands:
   - pay
+  - casino
+  - claw
 blocked-message: "<red>Please read and accept the rules first: <highlight>/rules</highlight>"

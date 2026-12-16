@@ -785,6 +785,7 @@ async function blockcmd(s, bots) {
   const Vec3 = require("vec3");
   const [b] = bots;
   await rcon("op Blk");
+  await acceptRules(b);
   await rcon("execute in minecraft:overworld run fill 60 119 60 64 119 64 minecraft:stone");
   await rcon("execute in minecraft:overworld run setblock 62 120 62 minecraft:red_shulker_box");
   // Facing the box and looking down at it (a bot doesn't send its own head turns: the server sets them).
@@ -830,6 +831,15 @@ async function blockcmd(s, bots) {
   await rcon("deop Blk");
 }
 
+// Accepting the rules (verification.yml): /rules shows them, then /rules accept.
+async function acceptRules(b) {
+  b.chat("/rules");
+  await sleep(1500);
+  try { if (b.currentWindow) b.closeWindow(b.currentWindow); } catch (e) { /* no menu */ }
+  b.chat("/rules accept");
+  await sleep(2000);
+}
+
 async function casino(s, bots) {
   const [cas, poor] = bots;
   const name = cas.username;
@@ -850,6 +860,15 @@ async function casino(s, bots) {
   const open = async (b) => { const w = nextWindow(b, 5000); b.chat("/casino"); return w; };
   const slotName = (w, i) => (w && w.slots[i] ? w.slots[i].name : null);
   s.reload = await set(1.0);
+  // Before accepting the rules, /casino and /claw only say to read them (verification.yml, blocked-commands).
+  mark(name);
+  cas.chat("/casino");
+  s.rulesFirst = await waitNew(name, /accept the rules first/, 4000);
+  cas.chat("/claw");
+  s.rulesFirstClaw = (await waitNew(name, /accept the rules first/, 4000)) && heard(name, /accept the rules first/).length >= 2;
+  s.noMenuBeforeRules = !cas.currentWindow;
+  await acceptRules(cas);
+  await acceptRules(poor);
   s.reward = plain(await rcon("phuwmc reward " + name + " 1600 0 Casino test"));
   await sleep(1000);
   s.b0 = await bal(name);
