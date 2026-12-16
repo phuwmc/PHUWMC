@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.18.0 (16 Dec 2026)
+
+### Added
+- Music for each minigame: `music.yml` → `places` → `game` → `games` → the game's name → its tracks (`sumo: [game_sumo]`). A game without its own plays `places` → `game` → `tracks`. In Party Games each game plays its own music in turn
+
 ## 2.17.3 (16 Dec 2026)
 
 ### Fixed

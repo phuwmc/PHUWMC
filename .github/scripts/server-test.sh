@@ -121,7 +121,7 @@ ident = b'\\x01vorbis' + struct.pack('<IBI', 0, 2, 44100) + bytes(14)
 open('plugins/PHUWMC/music/lobby_theme.ogg', 'wb').write(page(0, ident) + page(44100 * 5, bytes(40)))
 open('plugins/PHUWMC/music/My Song.mp3', 'wb').write(b'ID3')
 "
-printf 'places:\n  lobby:\n    tracks: [lobby_theme, missing_one]\n' > plugins/PHUWMC/music.yml
+printf 'places:\n  lobby:\n    tracks: [lobby_theme, missing_one]\n  game:\n    tracks: [lobby_theme]\n    games:\n      sumo: [sumo_missing]\n' > plugins/PHUWMC/music.yml
 cat > plugins/PHUWMC/data/players.yml <<'EOF2'
 players:
   11111111-1111-4111-8111-111111111111:
@@ -967,7 +967,7 @@ check "grep -q 'empty: \[-\]' '$OUT4'" "places nobody holds show -"
 
 # Music.
 check "unzip -l served.zip | grep -q 'assets/phuwmc_music/sounds/lobby_theme.ogg' && unzip -p served.zip assets/phuwmc_music/sounds.json | grep -q '\"lobby_theme\":{\"sounds\":\[{\"name\":\"phuwmc_music:lobby_theme\",\"stream\":true}\]}'" "a track in the music folder goes into the served pack, with a sounds.json that names it"
-check "grep -q '\[Music\] 1 track(s) in the music folder' '$LOG' && grep -q 'My Song.mp3 is left out: Minecraft only plays .ogg' '$LOG' && grep -q 'there is no music/missing_one.ogg' '$LOG'" "music: an mp3 and a track that isn't there are named in the log"
+check "grep -q '\[Music\] 1 track(s) in the music folder' '$LOG' && grep -q 'My Song.mp3 is left out: Minecraft only plays .ogg' '$LOG' && grep -q 'there is no music/missing_one.ogg' '$LOG' && grep -q 'places.game:sumo: there is no music/sumo_missing.ogg' '$LOG'" "music: an mp3 and a track that isn't there (a game's own too) are named in the log"
 check "unzip -p served.zip assets/minecraft/sounds.json | grep -q '\"music.game\":{\"replace\":true,\"sounds\":\[\]}'" "music: with a track set, the pack silences Minecraft's own music so it can't play over it"
 # Locator heads are gone: nothing of them in the pack, and no locator.yml.
 check "! unzip -l served.zip | grep -q 'locator_bar_dot\\|waypoint_style'" "the served pack has no locator faces"

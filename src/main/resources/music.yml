@@ -42,6 +42,14 @@ places:
   # In a minigame's waiting lobby (after /game or /join, until the game starts).
   waiting:
     tracks: []
-  # During the games themselves.
+  # During the games themselves. "tracks" plays in every game that has no music of its own
+  # under "games"; a game's own list plays in that game instead. The game names are the ones in
+  # minigames.yml: pillars, sumo, turfwars, ctw, buildbattle, tag, blockparty, ladder, sniper,
+  # murder, hunters, hide. A Party Games session plays each game's music in turn.
   game:
     tracks: []
+    games: {}
+    # For example:
+    # games:
+    #   sumo: [game_sumo]
+    #   pillars: [game_pillars]

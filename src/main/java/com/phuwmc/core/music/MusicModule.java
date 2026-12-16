@@ -58,6 +58,20 @@ public final class MusicModule extends Module implements Listener {
                 }
                 places.put(place, List.copyOf(tracks));
             }
+            // A game's own music (places.game.games.<game id>): kept as the place "game:<id>".
+            org.bukkit.configuration.ConfigurationSection games = c.section("places.game.games");
+            for (String game : games == null ? java.util.Set.<String>of() : games.getKeys(false)) {
+                List<String> tracks = new ArrayList<>();
+                for (String t : Cfg.linesFrom(games, game)) {
+                    String name = trackName(t);
+                    if (name == null) {
+                        c.warn("places.game.games." + game + ": \"" + t + "\" is not a track name (small letters, numbers and _ only). Left out.");
+                    } else {
+                        tracks.add(name);
+                    }
+                }
+                places.put("game:" + game.toLowerCase(Locale.ROOT), List.copyOf(tracks));
+            }
             List<String> worlds = new ArrayList<>();
             for (String w : c.lines("places.lobby.worlds")) {
                 worlds.add(w.toLowerCase(Locale.ROOT));
@@ -212,7 +226,7 @@ public final class MusicModule extends Module implements Listener {
         lengths = Map.copyOf(found);
         Settings s = settings;
         if (s != null) {
-            for (String place : PLACES) {
+            for (String place : new TreeMap<>(s.places()).keySet()) {
                 for (String t : s.places().getOrDefault(place, List.of())) {
                     if (!found.containsKey(t)) {
                         warned = true;
@@ -274,6 +288,11 @@ public final class MusicModule extends Module implements Listener {
     private String placeOf(Player p, Settings s) {
         var games = plugin.minigames();
         String in = games == null || !games.isEnabled() ? null : games.musicPlace(p);
+        if ("game".equals(in)) {
+            // The game's own music if it has some; every other game plays places.game.tracks.
+            String own = "game:" + games.musicGame(p);
+            return s.places().getOrDefault(own, List.of()).isEmpty() ? in : own;
+        }
         if (in != null) {
             return in;
         }

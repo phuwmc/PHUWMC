@@ -793,6 +793,12 @@ public final class MinigamesModule extends Module implements Listener {
         return runtime.lobbyOf(id) != null || sessions != null && sessions.has(id) ? "waiting" : null;
     }
 
+    /** The id of the game this player is in a match of (sumo, pillars...), or "" outside a match. */
+    public String musicGame(Player p) {
+        var match = runtime.matchOf(p.getUniqueId());
+        return match == null ? "" : match.game().id().toLowerCase(java.util.Locale.ROOT);
+    }
+
     public boolean owns(Player p) {
         java.util.UUID id = p.getUniqueId();
         if (runtime.lobbyOf(id) != null || runtime.matchOf(id) != null || sessions.has(id)) {
