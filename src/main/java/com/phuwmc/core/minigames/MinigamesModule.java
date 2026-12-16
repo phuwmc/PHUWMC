@@ -984,6 +984,11 @@ public final class MinigamesModule extends Module implements Listener {
             return out;
         }
         out.addAll(a.problems(game.requirements(), game.maxPlayers()));
+        if (a.game().equals("ctw")) {
+            // A captured wool stays in its slot, so two slots in one block leave nowhere for the next capture.
+            out.addAll(a.sharedBlocks("redmonument"));
+            out.addAll(a.sharedBlocks("bluemonument"));
+        }
         String world = a.world();
         if (world != null && Bukkit.getWorld(world) == null) {
             out.add("Its world '" + world + "' isn't loaded. Arena worlds made with /minigames world create load by themselves.");

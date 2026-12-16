@@ -83,7 +83,9 @@ public final class CtwMatch extends Match {
         super(minigames, game, arena);
         this.settings = game.settings();
         // A team can't need more captures than the smaller monument has slots.
-        int slots = Math.min(arena.points("redmonument").size(), arena.points("bluemonument").size());
+        // Slots set in the same block count once: a captured wool stays in its slot.
+        int slots = Math.min(arena.points("redmonument").size() - arena.sharedBlocks("redmonument").size(),
+                arena.points("bluemonument").size() - arena.sharedBlocks("bluemonument").size());
         this.rules = new WoolRules(Math.max(1, Math.min(settings.capturesToWin(), slots)), settings.perfectMinPlayers());
         this.woolKey = new NamespacedKey(minigames.plugin(), "ctw_wool");
         this.bowKey = new NamespacedKey(minigames.plugin(), "ctw_bow");

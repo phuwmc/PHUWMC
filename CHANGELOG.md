@@ -25,6 +25,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Place coins in a Party Games session: Build Battle 50 / 40 / 30, Tag 20, Block Party 25 and Ladder 25 for the winner. Murder Mystery and Hide and Seek pay only their winning coins
 
 ### Fixed
+- Capture the Wool: with two or three monument slots set in the same block, the second capture had nowhere to go. `/minigames validate` now says which slot to set again in another block, the arena won't start until it is fixed, and a match never asks for more captures than there are separate slots
 - Launch pads and slime pads worked once and then never again in a world whose time stands still (daylight cycle off, as in a lobby): the cooldown was counted in that world's time. It is counted in server ticks now
 
 ## 2.15.0 (16 Dec 2026)

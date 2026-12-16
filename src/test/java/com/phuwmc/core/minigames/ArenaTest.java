@@ -125,4 +125,16 @@ class ArenaTest {
         assertTrue(req.group("cage").optional());
         assertTrue(Arena.validName("Sky-1") && !Arena.validName("bad name") && !Arena.validName(""));
     }
+
+    @Test
+    void pointsSetInTheSameBlockAreReportedOnce() {
+        Arena a = new Arena("Isles", "ctw");
+        a.point("redmonument", 1, new Pos("w", 10.5, 64, 10.5, 0, 0));
+        a.point("redmonument", 2, new Pos("w", 10.2, 64.0, 10.9, 90, 0));
+        a.point("redmonument", 3, new Pos("w", 11.5, 64, 10.5, 0, 0));
+        java.util.List<String> shared = a.sharedBlocks("redmonument");
+        org.junit.jupiter.api.Assertions.assertEquals(1, shared.size());
+        org.junit.jupiter.api.Assertions.assertTrue(shared.get(0).startsWith("redmonument 2 is in the same block as redmonument 1"), shared.get(0));
+        org.junit.jupiter.api.Assertions.assertTrue(a.sharedBlocks("bluemonument").isEmpty());
+    }
 }

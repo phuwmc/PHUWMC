@@ -150,6 +150,25 @@ public final class Arena {
      * Everything that stops a match running here, in words an admin can act on. Empty = ready.
      * Worlds are checked by the caller (this class doesn't touch the server).
      */
+    /**
+     * Points of a group that share a block with an earlier one, as problems an admin can act on. For
+     * points that each need a block of their own (Capture the Wool's monument slots: a captured wool stays in its slot).
+     */
+    public List<String> sharedBlocks(String group) {
+        List<String> out = new ArrayList<>();
+        Map<String, Integer> seen = new java.util.HashMap<>();
+        for (Map.Entry<Integer, Pos> e : new java.util.TreeMap<>(points(group)).entrySet()) {
+            Pos p = e.getValue();
+            Integer first = seen.putIfAbsent(p.world() + ":" + p.blockX() + "," + p.blockY() + "," + p.blockZ(), e.getKey());
+            if (first != null) {
+                out.add(group + " " + e.getKey() + " is in the same block as " + group + " " + first
+                        + ": each one needs a block of its own. Stand in a different block and use /minigames setpoint "
+                        + name + " " + group + " " + e.getKey() + " again.");
+            }
+        }
+        return out;
+    }
+
     public List<String> problems(ArenaRequirements req, int gameMax) {
         List<String> out = new ArrayList<>();
         if (req.needsBounds()) {
