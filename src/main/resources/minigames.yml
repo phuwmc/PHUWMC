@@ -440,3 +440,23 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
+  # Territory (territory.yml)
+  territory:
+    name: "<#3DA5FF><bold>Territory</bold>"
+    icon: icon_event
+    material: WHITE_CONCRETE
+    description:
+      - "Paint the floor in your colour!"
+      - "Lock others in to knock them out."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 50, xp: 100}
+      second: {coins: 40, xp: 60}
+      third: {coins: 25, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 0
+      # In a Party Games session: first, second and third (later places 0).
+      party-coins: [50, 40, 25]

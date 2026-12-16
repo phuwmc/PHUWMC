@@ -1095,6 +1095,14 @@ check("Runway is now open" in (cr.get("enable") or "") and cr.get("starting") is
       "colour run: a 6 x 6 platform is built round the platform point, and players start on it: " + str({k: cr.get(k) for k in ("built", "outside", "onIt")}))
 check(cr.get("go") is True and (cr.get("moved") or 0) >= 1, "colour run: after GO and the warning the platform slides away from where it started: " + str(cr.get("moved")))
 check(cr.get("fell") is True and cr.get("winner") is True and _ready(cr, "Runway", "colourrun"), "colour run: a player left behind falls and is out, the last one wins, and the arena is free afterwards")
+te = gs.get("territory", {})
+print("territory:", te)
+check("Paint is now open" in (te.get("enable") or "") and te.get("go") is True and te.get("paintedA") is True and te.get("paintedB") is True,
+      "territory: each player paints the white block under them in their own colour")
+check(te.get("locked") is True and te.get("winner") is True and te.get("captured") is True,
+      "territory: a ring round a player's territory locks them in and out, the pocket becomes the ring's colour, and the last one wins")
+check(te.get("standings") is True and te.get("restored") is True and _ready(te, "Paint", "territory"),
+      "territory: the final standings are shown, and the floor is white again afterwards")
 sn = gs.get("sniper", {})
 print("sniper:", sn)
 check("Range is now open" in (sn.get("enable") or "") and sn.get("team") is True and sn.get("round1") is True and "Found 1" in (sn.get("bow") or ""),

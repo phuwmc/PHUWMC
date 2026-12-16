@@ -358,6 +358,41 @@ async function colourrun(s, bots) {
   s.arena = plain(await rcon("minigames arenas"));
 }
 
+// ---- Territory: paint the white floor; a ring round someone's territory locks them in ----
+async function territory(s, bots) {
+  const [a, b] = ["Tav", "Tox"];
+  await rcon(W + "forceload add 1488 -16 1535 15");
+  await sleep(1500);
+  await rcon(W + "fill 1496 64 -12 1530 64 12 minecraft:white_concrete");
+  arenaFile("Paint", "territory", [1494.0, 58.0, -14.0], [1532.0, 80.0, 14.0], { spawn: [[1502.5, 65.0, -8.5], [1518.5, 65.0, 8.5]] });
+  fs.writeFileSync(dir + "territory.yml", "start-countdown-seconds: 3\nmax-seconds: 90\n");
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Paint"));
+  for (const n of [a, b]) { mark(n); }
+  for (const bot of bots) { bot.chat("/join territory"); await sleep(500); }
+  s.go = await waitNew(a, /GO!/, 30000);
+  await sleep(1500);
+  // Each paints the white block they stand on: Tav (first in) red, Tox blue.
+  s.paintedA = (await rcon(IF + "1502 64 -9 minecraft:red_concrete")).includes("passed");
+  s.paintedB = (await rcon(IF + "1518 64 8 minecraft:blue_concrete")).includes("passed");
+  // Tav walks a ring round Tox's block: x 1516..1520, z 6..10.
+  const ring = [];
+  for (let x = 1516; x <= 1520; x++) ring.push([x, 6]);
+  for (let z = 7; z <= 10; z++) ring.push([1520, z]);
+  for (let x = 1519; x >= 1516; x--) ring.push([x, 10]);
+  for (let z = 9; z >= 7; z--) ring.push([1516, z]);
+  for (const [x, z] of ring) { await rcon(`execute in minecraft:pofarena run tp ${a} ${x}.5 65 ${z}.5`); await sleep(160); }
+  s.locked = await waitNew(a, /Tox was locked in by Tav and is out/, 8000);
+  s.winner = await waitNew(a, /Tav wins Territory/, 8000);
+  s.standings = await waitNew(a, /Top Territories 1\. Tav \d+/, 5000);
+  // The pocket is Tav's now, the block Tox stood on included.
+  s.captured = (await rcon(IF + "1518 64 8 minecraft:red_concrete")).includes("passed");
+  await sleep(12000);
+  // Put back to white.
+  s.restored = (await rcon(IF + "1518 64 8 minecraft:white_concrete")).includes("passed");
+  s.arena = plain(await rcon("minigames arenas"));
+}
+
 // ---- Sniper Rifles: Red against Blue, one arrow kills, best of three ----
 async function sniper(s, bots) {
   const names = ["Sid", "Sam"];
@@ -1021,6 +1056,7 @@ async function casino(s, bots) {
     await run("blockparty", ["Bly", "Bex"], blockparty);
     await run("ladder", ["Lea", "Lou", "Lin"], ladder);
     await run("colourrun", ["Cor", "Cyx"], colourrun);
+    await run("territory", ["Tav", "Tox"], territory);
     await run("sniper", ["Sid", "Sam"], sniper);
     await run("murder", ["Mia", "Moe", "Max", "Mel"], murder);
     await run("hunters", ["Hal", "Ray"], hunters);

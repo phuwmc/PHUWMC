@@ -1,0 +1,81 @@
+# ==============================================================
+#  PHUWMC Core - Territory
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Territory: everyone gets a colour and paints the white floor they walk on. Only white can be
+# painted: a block someone has claimed stays theirs. Lock a player in (your colour, anyone
+# else's and the walls cutting their territory off from the open floor) and they're out, and the
+# blocks in their pocket go to whoever made most of the ring. When time is up, the most blocks
+# wins. Players' block counts add up to "Top Territories" (%top_territories_1_name% ...).
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena territory <name>
+#   /minigames setarena <name> 1 and 2      two opposite corners round the whole floor
+#   /minigames setpoint <name> spawn 1      where a player starts, standing ON the floor; add
+#                                            spawn 2, 3 ... (one each is best). The floor is the
+#                                            layer under the first spawn: every block of "floor"
+#                                            on it inside the box can be painted, nothing else.
+#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
+# Save the arena with the floor all white: it is put back to that after every match.
+
+# Seconds everyone waits at their spawn before GO.
+start-countdown-seconds: 5
+
+# How long a match lasts.
+max-seconds: 120
+
+# Most players in a match (no more than there are colours below).
+max-players: 16
+
+# The block that can be painted.
+floor: WHITE_CONCRETE
+
+# The players' colours, one each, in the order they join.
+colours:
+  - RED_CONCRETE
+  - BLUE_CONCRETE
+  - LIME_CONCRETE
+  - YELLOW_CONCRETE
+  - ORANGE_CONCRETE
+  - MAGENTA_CONCRETE
+  - CYAN_CONCRETE
+  - PURPLE_CONCRETE
+  - PINK_CONCRETE
+  - LIGHT_BLUE_CONCRETE
+  - GREEN_CONCRETE
+  - BROWN_CONCRETE
+  - BLACK_CONCRETE
+  - GRAY_CONCRETE
+  - LIGHT_GRAY_CONCRETE
+  - RED_TERRACOTTA
+
+# Speed for everyone during the match: 0 = none, 1 = Speed I, 2 = Speed II.
+speed-boost: 2
+
+# Locking players in.
+lock-in:
+  enabled: true
+  # How often it's checked.
+  check-seconds: 1
+  # Once the open floor has fewer white blocks than this, nobody more is locked in (late in a
+  # match, every small pocket would otherwise count).
+  min-open-blocks: 40
+
+# true: players can punch each other (pushes, never hurts). false: no punching.
+pvp: false
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_blocks% (yours) %mg_rank% (yours) %mg_leader% %mg_alive% %mg_players% %mg_time_left%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#3DA5FF><bold>Territory"
+    - ""
+    - "<gray>Your blocks <white>%mg_blocks%"
+    - "<gray>Your place <white>%mg_rank%"
+    - "<gray>Leading <white>%mg_leader%"
+    - "<gray>Time left <white>%mg_time_left%"
+    - ""
+    - "<muted>%mg_state%"

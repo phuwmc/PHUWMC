@@ -16,7 +16,7 @@ public final class BundledConfigs {
             "moderation-gui.yml", "announcements.yml", "challenges.yml", "teams.yml", "ambient-sounds.yml",
             "hud.yml",
             "back.yml", "graves.yml", "homes.yml", "portals.yml", "rules.yml", "sleep.yml", "launchpads.yml", "logos.yml", "cosmetics.yml", "casino.yml", "weather-time.yml", "arrows.yml", "teleport-fade.yml", "hub-items.yml", "music.yml", "tpa.yml", "death-messages.yml",
-            "verification.yml", "menus.yml", "minigames.yml", "inventories.yml", "pillars.yml", "sumo.yml", "buildbattle.yml", "turfwars.yml", "ctw.yml", "party.yml", "tag.yml", "colourrun.yml", "hide.yml", "hunters.yml", "murder.yml", "sniper.yml", "ladder.yml", "blockparty.yml");
+            "verification.yml", "menus.yml", "minigames.yml", "inventories.yml", "pillars.yml", "sumo.yml", "buildbattle.yml", "turfwars.yml", "ctw.yml", "party.yml", "tag.yml", "territory.yml", "colourrun.yml", "hide.yml", "hunters.yml", "murder.yml", "sniper.yml", "ladder.yml", "blockparty.yml");
 
     private BundledConfigs() {
     }

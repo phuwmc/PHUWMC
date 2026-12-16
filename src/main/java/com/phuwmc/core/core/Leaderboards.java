@@ -28,7 +28,7 @@ public final class Leaderboards {
 
     private final PHUWMCCore plugin;
     private volatile List<Row> coins = List.of(), levels = List.of(), playtime = List.of(), afk = List.of(),
-            stars = List.of(), kills = List.of(), wins = List.of();
+            stars = List.of(), kills = List.of(), wins = List.of(), territories = List.of();
 
     public Leaderboards(PHUWMCCore plugin) {
         this.plugin = plugin;
@@ -36,7 +36,7 @@ public final class Leaderboards {
 
     public void start() {
         Placeholders ph = plugin.placeholders();
-        for (String board : List.of("coins", "level", "playtime", "afk", "stars", "kills", "wins")) {
+        for (String board : List.of("coins", "level", "playtime", "afk", "stars", "kills", "wins", "territories")) {
             for (int i = 1; i <= SIZE; i++) {
                 int place = i - 1;
                 ph.register("top_" + board + "_" + i + "_name", p -> {
@@ -79,6 +79,7 @@ public final class Leaderboards {
             case "stars" -> stars;
             case "kills" -> kills;
             case "wins" -> wins;
+            case "territories" -> territories;
             default -> playtime;
         };
     }
@@ -115,6 +116,8 @@ public final class Leaderboards {
             stars = games(c, "party", "captures");
             wins = games(c, "party", "wins");
             kills = games(c, com.phuwmc.core.minigames.framework.Results.ALL, "kills");
+            // Territory: every block a player held at the end of their matches, added up.
+            territories = games(c, "territory", "captures");
             afk = List.copyOf(af);
             coins = List.copyOf(co);
             levels = List.copyOf(lv);

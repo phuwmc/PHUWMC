@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.22.0 (17 Dec 2026)
+
+### Added
+- A new minigame, Territory: everyone paints the white concrete floor they walk on in their own colour, with a speed boost. Only white can be painted. Cut a player's territory off from the open floor (any colours plus the walls) and they're locked in and out, and their pocket goes to whoever made most of the ring. The most blocks after 2 minutes wins: 50, 40 and 25 coins. Setup and settings in `territory.yml`; add `territory` to `order` in your `party.yml`
+- Top Territories: every block a player holds at the end of a Territory match adds to their total, on the leaderboard `%top_territories_1_name%`, `_value` and `_head` (1 to 10)
+
 ## 2.21.0 (17 Dec 2026)
 
 ### Changed

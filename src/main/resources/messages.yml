@@ -1065,6 +1065,9 @@ minigames:
     hiders-win: "<green><bold>★ The Hiders win!</bold></green> <gray>(<white><left></white> still hidden)"
     seekers-win: "<red><bold>★ The Seekers win!</bold></red> <gray>Every Hider was caught."
   # Party Games (party.yml): one session of every game, back to back.
+  territory:
+    locked: "<gray>☠ <white><player></white> was locked in by <red><by></red> and is out. <dark_gray>(<white><left></white> left)"
+    standings: "<#3DA5FF><bold>Top Territories</bold> <list>"
   party:
     closed:
       style: error
