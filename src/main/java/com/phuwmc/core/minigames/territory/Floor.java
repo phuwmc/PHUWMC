@@ -139,8 +139,14 @@ final class Floor {
                 }
             }
         }
-        int by = ring.entrySet().stream().max(Map.Entry.<Integer, Integer>comparingByValue().thenComparing(Map.Entry.comparingByKey(),
-                java.util.Comparator.reverseOrder())).map(Map.Entry::getKey).orElse(-1);
+        // Most of the ring; on a tie, the lower player number (the earlier one in).
+        int by = -1, most = 0;
+        for (Map.Entry<Integer, Integer> e : ring.entrySet()) {
+            if (e.getValue() > most || e.getValue() == most && e.getKey() < by) {
+                most = e.getValue();
+                by = e.getKey();
+            }
+        }
         return by < 0 ? null : new Lock(owner, by, inside);
     }
 

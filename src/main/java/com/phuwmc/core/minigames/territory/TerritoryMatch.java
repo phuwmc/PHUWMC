@@ -102,11 +102,11 @@ public final class TerritoryMatch extends SimpleMatch {
                         .append(net.kyori.adventure.text.Component.translatable(colourOf(i).translationKey())));
             }
         }
-        painter = Bukkit.getScheduler().runTaskTimer(minigames.plugin(), this::tick, 1L, 2L);
+        painter = Bukkit.getScheduler().runTaskTimer(minigames.plugin(), this::everyTick, 1L, 2L);
     }
 
     /** Every 2 ticks: paint under everyone still in; every so often, who is locked in; every second, each one's count. */
-    private void tick() {
+    private void everyTick() {
         if (state() != MatchState.RUNNING || floor == null) {
             return;
         }
