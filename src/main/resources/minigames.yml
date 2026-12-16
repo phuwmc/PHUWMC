@@ -176,6 +176,12 @@ max-arena-blocks: 4000000
 # and /minigames always work; everything else is blocked so nobody teleports out with items.
 allowed-commands: [msg, tell, w, m, r, reply, rules, discord, vote]
 
+# Commands that also work in a waiting lobby, but not once a match has started (without the /).
+# /cosmetics lets players change their win effect, kill effect, cage and trail while they wait.
+# Trails don't show during a match (cosmetics.yml, trail-options, in-games), so nobody is given away;
+# they come back when the match is over.
+lobby-commands: [cosmetics]
+
 # The games shown in the minigames menu, in this order.
 #   name         shown to players (MiniMessage, HEX and glyphs allowed)
 #   icon         a PHUWMC icon or glyph name (see /glyphs): shown on the game's button in the

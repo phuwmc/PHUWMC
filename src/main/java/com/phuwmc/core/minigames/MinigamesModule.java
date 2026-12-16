@@ -90,7 +90,7 @@ public final class MinigamesModule extends Module implements Listener {
                            String chatFormat, List<String> lobbyBoardTitle, List<String> lobbyBoardLines,
                            Podium.Settings results, long maxArenaBlocks, boolean keepParties, int maxTeamDifference,
                            boolean joinNotice, int joinNoticeDelay, int joinNoticeCooldown, Rejoin rejoin,
-                           String wordOne, String wordMany) {
+                           String wordOne, String wordMany, java.util.Set<String> lobbyCommands) {
 
         /**
          * minigames.yml's rejoin: whether a living player who leaves keeps their place, how long they may stay
@@ -151,6 +151,10 @@ public final class MinigamesModule extends Module implements Listener {
                     next++;
                 }
             }
+            java.util.Set<String> inLobby = new java.util.HashSet<>();
+            for (String cmd : c.lines("lobby-commands")) {
+                inLobby.add(cmd.toLowerCase(Locale.ROOT).replace("/", "").trim());
+            }
             java.util.Set<String> allowed = new java.util.HashSet<>();
             for (String cmd : c.lines("allowed-commands")) {
                 allowed.add(cmd.toLowerCase(Locale.ROOT).replace("/", "").trim());
@@ -171,7 +175,7 @@ public final class MinigamesModule extends Module implements Listener {
                     c.integer("join-notice.cooldown-seconds", 0, 86_400),
                     new Rejoin(c.bool("rejoin.enabled"), c.integer("rejoin.keep-seconds", 0, 86_400),
                             c.integer("rejoin.combat-seconds", 0, 600), c.bool("rejoin.late-join")),
-                    c.string("participant-words.one"), c.string("participant-words.many"));
+                    c.string("participant-words.one"), c.string("participant-words.many"), java.util.Set.copyOf(inLobby));
         }
 
         private static long amount(ConfigurationSection s, String path) {

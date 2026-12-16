@@ -545,6 +545,11 @@ final class MatchListener implements Listener {
                 || m.settings().allowedCommands().contains(label)) {
             return;
         }
+        // In a waiting lobby (not in a match) a few more work: /cosmetics, to change your look while you wait.
+        if (rt.matchOf(p.getUniqueId()) == null && (m.settings().lobbyCommands().contains(label)
+                || m.settings().lobbyCommands().contains(m.plugin().commandName(label)))) {
+            return;
+        }
         event.setCancelled(true);
         m.plugin().messages().send(p, "minigames.command-blocked", Placeholder.unparsed("command", "/" + label));
     }
