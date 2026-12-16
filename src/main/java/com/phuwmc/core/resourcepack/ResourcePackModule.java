@@ -39,7 +39,7 @@ import java.util.logging.Level;
  * become the glyph registry ({@code <glyph:name>}, {@code :name:}, /glyphs), and it is sent to
  * players with the SHA-1 of exactly the bytes they download:
  * <ul>
- *   <li>self-host: PHUWMC serves it at /&lt;sha1&gt;/phuwmcpack.zip, with the logo and locator faces
+ *   <li>self-host: PHUWMC serves it at /&lt;sha1&gt;/phuwmcpack.zip, with the logo
  *       added in memory (phuwmcpack.zip itself is never changed or copied to another file);</li>
  *   <li>url: PHUWMC downloads hosting.url itself and uses the checksum and glyphs of what is really
  *       there, so a stale upload can't make players' downloads fail.</li>
@@ -49,9 +49,9 @@ public final class ResourcePackModule extends Module implements Listener {
 
     /** Stable id, so re-sending replaces the old copy on the client instead of stacking packs. */
     public static final UUID PACK_ID = UUID.nameUUIDFromBytes("phuwmc:resourcepack".getBytes(StandardCharsets.UTF_8));
-    /** The faces pack (locator heads) sent next to a pack PHUWMC doesn't host itself. */
+    /** The extras pack (menus and HUD art) sent next to a pack PHUWMC doesn't host itself. */
     public static final UUID EXTRAS_ID = UUID.nameUUIDFromBytes("phuwmc:faces-pack".getBytes(StandardCharsets.UTF_8));
-    public static final String EXTRAS_NAME = "phuwmc-faces.zip";
+    public static final String EXTRAS_NAME = "phuwmc-extras.zip";
     private static final Key DEFAULT_FONT = Key.key("phuwmc", "ranks");
     /** The logo's second glyph, sized for the sidebar title. */
     public static final String HUD_LOGO = "logo_hud";
@@ -114,7 +114,7 @@ public final class ResourcePackModule extends Module implements Listener {
     private final Set<UUID> loaded = new HashSet<>();
     /** Bumped on every load, so a slow URL download can't overwrite a newer load. */
     private final java.util.concurrent.atomic.AtomicInteger generation = new java.util.concurrent.atomic.AtomicInteger();
-    /** Other modules' images to add to the served pack (e.g. players' faces for the locator bar). */
+    /** Other modules' images to add to the served pack (e.g. the logos). */
     private final Map<String, java.util.function.Supplier<List<PackExtras.Glyph>>> extraSources = new java.util.LinkedHashMap<>();
 
     // ---- PHUWMC's interface art (menu icons and backgrounds, HUD fonts) ---------------------
@@ -357,7 +357,7 @@ public final class ResourcePackModule extends Module implements Listener {
         }
     }
 
-    /** The owner's pack plus PHUWMC's own images (the logo, faces). The owner's file is never changed. */
+    /** The owner's pack plus PHUWMC's own images (the logo). The owner's file is never changed. */
     private byte[] withAdditions(PackFile original) throws IOException {
         return withAdditions(original, true);
     }
@@ -412,7 +412,7 @@ public final class ResourcePackModule extends Module implements Listener {
         return net.kyori.adventure.key.Key.key("phuwmc", "glyph/" + name);
     }
 
-    /** @param generated also the other modules' images and files (locator faces), which change as players join */
+    /** @param generated also the other modules' images and files , which change as players join */
     private byte[] withAdditions(PackFile original, boolean generated) throws IOException {
         glyphSource = original;
         Settings s = settings;
@@ -577,7 +577,7 @@ public final class ResourcePackModule extends Module implements Listener {
                 served = PackFile.of(withAdditions(local), serverFormat);
                 added = addedFiles(local, served);
             } catch (IOException | RuntimeException e) {
-                plugin.getLogger().severe("[resource pack] Adding the logo and locator faces failed (" + e.getMessage()
+                plugin.getLogger().severe("[resource pack] Adding the logo failed (" + e.getMessage()
                         + "); sending " + PackFile.NAME + " exactly as it is.");
                 served = local;
             }
@@ -684,7 +684,6 @@ public final class ResourcePackModule extends Module implements Listener {
         if (served.glyphs().containsKey("logo") && !local.glyphs().containsKey("logo")) {
             parts.add("logo");
         }
-        parts.add("locator faces if any");
         parts.add("BetterModel's models if installed");
         return String.join(", ", parts);
     }
@@ -748,7 +747,7 @@ public final class ResourcePackModule extends Module implements Listener {
         }
         List<PackCheck.Problem> problems = new java.util.ArrayList<>(remote.check().problems());
         // PHUWMC can't change a file someone else hosts, so it prepares the copy to upload: the
-        // owner's pack plus the logo (and locator faces), in resourcepack/upload/phuwmcpack.zip.
+        // owner's pack plus the logo , in resourcepack/upload/phuwmcpack.zip.
         String uploadSha = local == null ? null : writeUploadCopy(s, local);
         boolean isUploadCopy = uploadSha != null && uploadSha.equals(remote.sha1());
         if (local != null && !local.sha1().equals(remote.sha1()) && !isUploadCopy) {
@@ -973,7 +972,7 @@ public final class ResourcePackModule extends Module implements Listener {
         }
         Glyphs.update(registry);
         if (server != null) {
-            // In url/external modes the web server only exists for the faces pack: the main pack comes from elsewhere.
+            // In url/external modes the web server only exists for the extras pack: the main pack comes from elsewhere.
             server.setPack(mode().equals("self-host") ? next : null);
         }
         if (next != null) {
@@ -1046,21 +1045,21 @@ public final class ResourcePackModule extends Module implements Listener {
         });
     }
 
-    // ---- The faces pack ------------------------------------------------------------------
-    // PHUWMC adds the locator faces to the pack it serves. When another service sends the main
+    // ---- The extras pack ------------------------------------------------------------------
+    // PHUWMC adds its menu and HUD art to the pack it serves. When another service sends the main
     // pack (Minehut's Resource Packs page, hosting.url), PHUWMC can't change that pack, so it
-    // serves a small second pack with only the faces on its own port and sends it as well
+    // serves a small second pack with only that art on its own port and sends it as well
     // (Minecraft stacks server packs). hosting.extra-pack: false turns this off.
 
     private volatile PackFile extras;
     private volatile Set<String> extrasFiles = Set.of();
 
-    /** The faces pack PHUWMC sends next to the main pack, or null. */
+    /** The extras pack PHUWMC sends next to the main pack, or null. */
     public PackFile extrasPack() {
         return extras;
     }
 
-    /** Builds the faces pack for url/external modes, starts or stops its web server, and sends it if it changed. */
+    /** Builds the extras pack for url/external modes, starts or stops its web server, and sends it if it changed. */
     private void updateExtras(boolean resend) {
         Settings s = settings;
         PackFile before = extras;
@@ -1074,14 +1073,14 @@ public final class ResourcePackModule extends Module implements Listener {
                         files.putAll(got);
                     }
                 } catch (RuntimeException e) {
-                    plugin.getLogger().warning("[resource pack] Could not add files to the faces pack: " + e.getMessage());
+                    plugin.getLogger().warning("[resource pack] Could not add files to the extras pack: " + e.getMessage());
                 }
             }
             if (!files.isEmpty()) {
                 try {
                     next = PackFile.of(extrasZip(files), serverFormat);
                 } catch (IOException | RuntimeException e) {
-                    plugin.getLogger().warning("[resource pack] Could not build the faces pack: " + e.getMessage());
+                    plugin.getLogger().warning("[resource pack] Could not build the extras pack: " + e.getMessage());
                 }
             }
         }
@@ -1091,11 +1090,11 @@ public final class ResourcePackModule extends Module implements Listener {
         if (next != null && server == null) {
             try {
                 server = new PackServer(s.bindAddress(), s.port());
-                plugin.getLogger().info("[resource pack] Serving the faces pack (" + EXTRAS_NAME + ", locator heads) on port "
+                plugin.getLogger().info("[resource pack] Serving the extras pack (" + EXTRAS_NAME + ") on port "
                         + server.port() + "; players get it as well as the main pack. Link: " + extrasUrl(null));
             } catch (IOException | RuntimeException | LinkageError e) {
-                plugin.getLogger().warning("[resource pack] Could not start the web server for the faces pack on port " + s.port()
-                        + ": " + e.getMessage() + ". Locator heads stay dots.");
+                plugin.getLogger().warning("[resource pack] Could not start the web server for the extras pack on port " + s.port()
+                        + ": " + e.getMessage() + ". PHUWMC's menu and HUD art is not sent.");
                 extras = null;
                 extrasFiles = Set.of();
                 return;
@@ -1108,7 +1107,7 @@ public final class ResourcePackModule extends Module implements Listener {
             }
         }
         if (extras != null && (before == null || !before.sha1().equals(extras.sha1()))) {
-            plugin.getLogger().info("[resource pack] Faces pack: " + files.keySet().stream().filter(k -> k.contains(FACE_FILES)).count() + " face(s), " + Math.max(1, extras.bytes().length / 1024)
+            plugin.getLogger().info("[resource pack] Extras pack: " + files.size() + " file(s), " + Math.max(1, extras.bytes().length / 1024)
                     + " KB, SHA-1 " + extras.sha1() + ".");
             if (resend && settings.resendOnChange()) {
                 plugin.getServer().getOnlinePlayers().forEach(this::sendExtras);
@@ -1121,7 +1120,7 @@ public final class ResourcePackModule extends Module implements Listener {
     }
 
     /**
-     * The main pack (the one players get now) with the faces pack's files added, as one zip in
+     * The main pack (the one players get now) with the extras pack's files added, as one zip in
      * plugins/PHUWMC/resourcepack/upload/phuwmc-combined.zip. Face files replace older copies of
      * themselves (a re-uploaded combined pack gets updated skins); everything else, pack.mcmeta
      * included, is the main pack's. Written to resourcepack/upload/phuwmc-combined.zip.
@@ -1166,14 +1165,14 @@ public final class ResourcePackModule extends Module implements Listener {
         java.nio.file.Files.write(file.toPath(), out);
         int faceCount = (int) faces.keySet().stream().filter(k -> k.contains(FACE_FILES)).count();
         plugin.getLogger().info("[resource pack] Wrote " + file.getPath() + " (" + out.length / 1024 + " KB, main pack + "
-                + faceCount + " face(s)) for uploading to your host.");
+                + faces.size() + " PHUWMC file(s)) for uploading to your host.");
         return new Combined("plugins/PHUWMC/resourcepack/upload/phuwmc-combined.zip", out.length, faceCount);
     }
 
     /** A pack.mcmeta for the server's format plus the files, with fixed times so the SHA-1 only changes with the files. */
     private byte[] extrasZip(Map<String, byte[]> files) throws IOException {
         int major = serverFormat == null ? 97 : serverFormat.major();
-        String meta = "{\"pack\":{\"description\":\"PHUWMC menus, HUD and player faces\",\"pack_format\":" + major
+        String meta = "{\"pack\":{\"description\":\"PHUWMC menus and HUD\",\"pack_format\":" + major
                 + ",\"min_format\":" + major + ",\"max_format\":" + major + "}}";
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(bytes)) {
@@ -1217,7 +1216,7 @@ public final class ResourcePackModule extends Module implements Listener {
         return new String[]{host, port};
     }
 
-    /** The faces pack's link, or null when there is none. */
+    /** The extras pack's link, or null when there is none. */
     public String extrasUrl(Player player) {
         PackFile ex = extras;
         if (ex == null || server == null) {
@@ -1267,7 +1266,7 @@ public final class ResourcePackModule extends Module implements Listener {
         return Set.copyOf(found);
     }
 
-    /** Sends the faces pack (not required; it only adds the locator faces). */
+    /** Sends the extras pack (not required; it adds the menus' and HUD's art). */
     public boolean sendExtras(Player player) {
         PackFile ex = extras;
         String url = extrasUrl(player);
@@ -1279,8 +1278,7 @@ public final class ResourcePackModule extends Module implements Listener {
                 .packs(info)
                 .required(false)
                 .replace(false)
-                .prompt(Text.parse(uiEnabled && ui != null ? "<gray>PHUWMC's menus and HUD, and players' faces on the locator bar"
-                        : "<gray>Players' faces on the locator bar")));
+                .prompt(Text.parse("<gray>PHUWMC's menus and HUD")));
         return true;
     }
 
@@ -1433,11 +1431,11 @@ public final class ResourcePackModule extends Module implements Listener {
             switch (event.getStatus()) {
                 case SUCCESSFULLY_LOADED -> {
                     extrasLoaded.add(event.getPlayer().getUniqueId());
-                    plugin.getLogger().info(event.getPlayer().getName() + " loaded the faces pack (locator heads).");
+                    plugin.getLogger().info(event.getPlayer().getName() + " loaded the extras pack.");
                 }
-                case DECLINED -> plugin.getLogger().info(event.getPlayer().getName() + " declined the faces pack (locator heads stay dots for them).");
+                case DECLINED -> plugin.getLogger().info(event.getPlayer().getName() + " declined the extras pack (they see menus without PHUWMC's art).");
                 case FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD -> plugin.getLogger().warning(event.getPlayer().getName()
-                        + " could not load the faces pack (" + event.getStatus() + "). URL: " + extrasUrl(event.getPlayer())
+                        + " could not load the extras pack (" + event.getStatus() + "). URL: " + extrasUrl(event.getPlayer())
                         + ". Is that port open (on Minehut: a TCP port with internal port " + settings.port()
                         + ") and is hosting.public-address its address, e.g. host:port?");
                 default -> {

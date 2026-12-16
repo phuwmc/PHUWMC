@@ -46,7 +46,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 31. [NPCs with FancyNpcs](#31-npcs-with-fancynpcs)
 32. [WorldGuard and nightcore](#32-worldguard-and-nightcore)
 33. [Gameplay: sleep, homes, /back, /tpa, staff /tp, graves, portals](#33-gameplay-sleep-homes-back-tpa-staff-tp-graves-portals)
-34. [Locator heads (`locator.yml`)](#34-locator-heads-locatoryml)
+34. [Locator heads (removed)](#34-locator-heads-removed)
 35. [Ambient sounds (`ambient-sounds.yml`)](#35-ambient-sounds-ambient-soundsyml)
 36. [Custom textures and the resource pack](#36-custom-textures-and-the-resource-pack)
 37. [PHUWMC Creator Studio](#37-phuwmc-creator-studio)
@@ -165,7 +165,6 @@ modules:
   announcements: true
   teams: true
   ambient: true
-  locator: true
   hud: true
   studiolink: true
   sleep: true
@@ -1111,18 +1110,9 @@ Each has its own file and can be switched off in `config.yml` (`modules:`). Mess
   - The size is limited: `max-width`, `max-height` and `max-blocks`; vanilla's largest is 21×21.
 - Works in the Overworld and the Nether (`worlds` to choose).
 
-## 34. Locator heads (`locator.yml`)
+## 34. Locator heads (removed)
 
-Minecraft's locator bar (above the hotbar, 1.21.6+) shows nearby players as coloured dots. With locator heads on, each player shows as **their own face**.
-
-- The bar can only draw pictures from the resource pack, so PHUWMC saves each player's face (cut from their skin, hat layer included) in `data/faces/` when they join, and adds the faces to the pack it serves (your `phuwmcpack.zip` isn't changed).
-- A new face is in the pack from the next server restart or `/resourcepack reload`, so everyone online always has the same pack. Until then a brand-new player shows as a normal dot.
-- `color: white` keeps faces in their real colours (the bar tints its icons otherwise). Skins are downloaded again every `refresh-skins-every` (7 days).
-- Needs a resource pack and an online-mode server, since skins come from Mojang.
-- **When your host sends the pack** (Minehut's Resource Packs page, or `hosting.mode: url`), PHUWMC can't add faces to that pack, so it serves a small **second pack with only the faces** (`phuwmc-faces.zip`) on `hosting.port` (8163) and sends it as well; Minecraft stacks the two. On Minehut, add a TCP port with internal port **8163** and put the address and External Port it shows in `resourcepack.yml` → `hosting.public-address`, e.g. `"ext1.minehut.me:10763"` (without the "TCP" label Minehut shows in front of it). `/resourcepack check` shows the faces pack's link; the console logs who loaded it, or why a download failed. `hosting.extra-pack: false` turns it off.
-- **If the faces pack won't download** ("1 out of 1 pack(s) failed to download"): `/resourcepack check` test-downloads it from this machine and from its public link, and says what answers at that address (nothing, NuVotifier, or something else). A Minehut TCP port does one job: the vote port can't also serve packs.
-- **No port to spare?** `/resourcepack combine` writes `resourcepack/upload/phuwmc-combined.zip`: your host's pack plus everyone's faces, one pack. Upload it on your host's resource pack page. While the host's pack has the faces, PHUWMC sends no second pack; faces of players who join later appear after the next combine and upload.
-- Mods such as *Locator Heads* draw heads on the player's own computer instead; they work only for players who install them, and need nothing from the server.
+Removed in 2.16.0. Players show as Minecraft's own dots on the locator bar; a player who had a face goes back to a dot the next time they join. `locator.yml` can be deleted.
 
 ## 35. Ambient sounds (`ambient-sounds.yml`)
 
@@ -1610,7 +1600,6 @@ announcements/       timed broadcasts, /announcements
 challenges/          random event challenges, /challenge
 teams/               /team, /team tp, /topteams
 ambient/             sounds near a spot or across a world
-locator/             player faces on the locator bar
 hud/                 sidebar, boss bars, action bar, /hud
 studio/              Creator Studio link, /studio
 sleep/               multiplayer sleep
@@ -1791,7 +1780,6 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] **Hotbar HUD:** coins sit left of the hotbar and the level and XP bar right of it, level with the hotbar, clear of the off-hand slot; the rotating panel sits one line above. Numbers are readable and the panels have a dark backdrop. `/hud layout minimal` and `/hud layout strip` change it; `/hud hotbar` hides it.
 - [ ] A teleport countdown or other action bar message still appears above the hotbar while the HUD is showing.
 - [ ] **PHUWMC Icons** look sharp in a menu title and in chat (`:icon_home:` after adding it to your pack in the Glyph Library) at your GUI scale.
-- [ ] After a restart, other players show as their faces on your locator bar (not dots).
 - [ ] The tab list shows the server logo above PHUWMC (adjust `logo.height`, `ascent` and `space-lines` in resourcepack.yml if it overlaps).
 - [ ] The sidebar title shows the server logo, and the rank line shows the rank's glyph (adjust `logo.hud` in resourcepack.yml if the logo overlaps).
 - [ ] Nametags: a friend sees your rank tag(s) with your name under it, centred together (e.g. `:bt:` then `:admin:`, name below), and no second vanilla name. Change your rank or tags: it updates at once.

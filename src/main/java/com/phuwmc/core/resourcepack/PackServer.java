@@ -59,7 +59,7 @@ final class PackServer {
         return "/" + pack.sha1() + "/" + name;
     }
 
-    /** The faces pack (url/external modes), served as /<sha1>/phuwmc-faces.zip next to the main pack. */
+    /** The extras pack (url/external modes), served as /<sha1>/phuwmc-extras.zip next to the main pack. */
     private volatile PackFile extras;
     private final Map<String, Object[]> oldExtras = new LinkedHashMap<>();
 

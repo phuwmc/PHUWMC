@@ -9,13 +9,13 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Leaderboards of the last Party Games session, for holograms: `%top_stars_match_1_name%`, `%top_stars_match_1_value%` and `%top_stars_match_1_head%` (1 to 10), and the same with `top_kills_match_` and `top_coins_match_`. They change when a full session ends and are kept over a restart (`data/last-match.yml`)
 - All-time leaderboards: `%top_stars_1_...%` (Party Games stars), `%top_kills_1_...%` (kills in every game) and `%top_wins_1_...%` (Party Games sessions won), refreshed every minute
 - A player's kills over a whole Party Games session are saved in their statistics (game `party`)
-
 - `/blockcmd title` takes every placeholder (`%casino_cooldown%`, `%coins%`, `%top_stars_match_1_name%`, PlaceholderAPI's...). A title with one is drawn for each player with their own values and refreshed twice a second
 - `/cosmetics` plays a sound to the player who opens it: `cosmetics.yml` → `open-sound` (`[]` = none)
 - A game can pay its own place coins in a Party Games session: `minigames.yml` → `games` → the game → `rewards` → `party-coins: [first, second, ...]` (later places 0). Without the line, `party.yml`'s `points` are used
 - Murder Mystery and Hide and Seek pay for winning: `murder.yml` → `bonus-coins` → `murderer-wins: 60`, `innocents-win: 30` (each Innocent or Detective left); `hide.yml` → `bonus-coins` → `seekers-win: 60`, `hiders-win: 23` (each Hider left)
 
 ### Changed
+- Locator heads are removed (players' faces on the locator bar): no `locator.yml`, no faces in the resource pack, and players who had one go back to Minecraft's own dot the next time they join. You can delete `plugins/PHUWMC/locator.yml`
 - Everything is in `/menu`: `/profile`, `/stats`, `/settings`, `/options`, `/leaderboards`, `/leaderboard` and `/lb` are gone. `/menu profile [player]` and `/menu minigame-stats [player]` still show another player's, and a click on a name in chat opens their profile as before
 - `/claw` without enough stars says how many more you need ("You need 2 more ★..."): `messages.yml` → `claw` → `no-stars`, with `<more>`, `<cost>` and `<have>`
 - A Party Games session is won by the most stars (coins break a tie), so the podium shows the players with the most stars. To go back to the most coins: `party.yml` → `scoring` → `rank-by: coins`
@@ -23,6 +23,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Menus and the hub hotbar items show plain Minecraft items: no more glyph or PHUWMC icons as the items' pictures. Chat, holograms, titles and scoreboards keep theirs. To bring them back: `resourcepack.yml` → `menu-icons: true`
 - Coins per kill (`minigames.yml`, changed by itself if you still had the old amount): Turf Wars 11, Pillars 15, Sumo 5, Capture the Wool 5, Sniper 17, Hunters vs Runners 25
 - Place coins in a Party Games session: Build Battle 50 / 40 / 30, Tag 20, Block Party 25 and Ladder 25 for the winner. Murder Mystery and Hide and Seek pay only their winning coins
+
+### Fixed
+- Launch pads and slime pads worked once and then never again in a world whose time stands still (daylight cycle off, as in a lobby): the cooldown was counted in that world's time. It is counted in server ticks now
 
 ## 2.15.0 (16 Dec 2026)
 

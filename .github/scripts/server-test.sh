@@ -121,16 +121,6 @@ players:
     rank: mod
 EOF2
 
-# A face saved earlier for Tester (locator heads): it must go into the served pack.
-mkdir -p plugins/PHUWMC/data/faces
-python3 -c "
-import struct, zlib
-def png(w, h, rgba):
-    raw = b''.join(b'\\x00' + bytes(rgba) * w for _ in range(h))
-    chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
-    return b'\\x89PNG\\r\\n\\x1a\\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')
-open('plugins/PHUWMC/data/faces/11111111-1111-4111-8111-111111111111.png', 'wb').write(png(8, 8, [200, 120, 80, 255]))
-"
 
 # Throwaway test server started in CI only, to check the plugin.
 echo "eula=true" > eula.txt
@@ -377,7 +367,7 @@ rc4 "sleep:65" "phuwmc parse %top_coins_1_head%%top_coins_1_name% has %top_coins
     "papi parse --null papi-sym:%phuwmc_glyph_swords%" "papi parse --null papi-noglyph:%phuwmc_glyph_nosuchglyph%" \
     "fancynpcs version" "npc list" "minigames previewpodium pillars"
 rc4 "rank tag remove Tester bt" "rank tag list Tester" \
-    "minecraft:waypoint modify @a[limit=1] style set phuwmc:face_11111111111141118111111111111111" "minecraft:waypoint modify @a[limit=1] color white"
+    "minecraft:waypoint modify @a[limit=1] style reset" "minecraft:waypoint modify @a[limit=1] color reset"
 
 # Rewards for other plugins' reward commands (CustomVoting runs e.g. "phuwmc reward %PLAYER% 15 50 vote").
 # (Helper, so Tester's balance and XP checks further down stay exact.)
@@ -431,8 +421,8 @@ grep '^resource-pack=' server.properties
 rm -f plugins/PHUWMC/resourcepack/upload/phuwmcpack.zip
 rc5 "resourcepack reload" "sleep:4" "resourcepack check" "sleep:3"
 curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:8163/phuwmcpack.zip" > port-while-external.txt
-# Locator heads: the faces can't go into the host's pack, so PHUWMC serves a faces-only pack.
-curl -s -o faces-pack.zip -w "%{http_code}" "http://127.0.0.1:8163/phuwmc-faces.zip" > faces-pack-code.txt
+# PHUWMC's menu and HUD art can't go into the host's pack, so PHUWMC serves it as a second pack.
+curl -s -o faces-pack.zip -w "%{http_code}" "http://127.0.0.1:8163/phuwmc-extras.zip" > faces-pack-code.txt
 # A public address whose port goes to NuVotifier instead (a Minehut TCP port forwarded to the vote
 # listener): /resourcepack check must say so. A tiny stand-in greets like NuVotifier does.
 python3 -c '
@@ -566,7 +556,7 @@ check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "brandin
 check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
 check "grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the PHUWMC red (#ED1C43) from branding.yml"
-for m in resourcepack ranks chat afk tab nametags motd holograms spawn commands economy playtime moderation levels antispam community firstjoin announcements teams ambient locator hud challenges deathmessages menus minigames inventories; do
+for m in resourcepack ranks chat afk tab nametags motd holograms spawn commands economy playtime moderation levels antispam community firstjoin announcements teams ambient hud challenges deathmessages menus minigames inventories; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done
 check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* to PHUWMC|\\[PHUWMC\\] .*Exception' '$LOG'" "no PHUWMC errors in the log"
@@ -608,7 +598,7 @@ check "grep -q 'tab.yml has a YAML error' '$LOG' && grep -q 'Could not reload' '
 check "grep -q 'Reloaded' '$OUT'" "reload commands report success"
 
 check "grep -q 'Resource pack phuwmcpack.zip loaded: 8 glyphs (from phuwmc-glyphs.json), format 97' '$LOG'" "the pack is read (6 glyphs, plus PHUWMC's logo in two sizes) and checked"
-check "grep -qE 'Resource pack phuwmcpack.zip loaded: 36 glyphs \(from phuwmc-glyphs.json\), format 97 \(server 9[0-9.]*\), [0-9]* KB, SHA-1 [0-9a-f]*, sent by self-host, with PHUWMC.s additions: logo, locator faces if any(, BetterModel.s models if installed)?\. Check: no problems\.' '$LOG'" "the owner's real phuwmcpack.zip loads with all 34 glyphs (+ logo) and no problems"
+check "grep -qE 'Resource pack phuwmcpack.zip loaded: 36 glyphs \(from phuwmc-glyphs.json\), format 97 \(server 9[0-9.]*\), [0-9]* KB, SHA-1 [0-9a-f]*, sent by self-host, with PHUWMC.s additions: logo(, BetterModel.s models if installed)?\. Check: no problems\.' '$LOG'" "the owner's real phuwmcpack.zip loads with all 34 glyphs (+ logo) and no problems"
 check "grep -q 'Glyphs: 36' '$OUT5' && grep -q 'Pack check: no problems' '$OUT5' && grep -q 'phuwmcpack.zip' '$OUT5'" "/resourcepack check reports the pack, its glyphs and the link players get"
 check "grep -q 'The pack web server on this machine: downloaded [0-9]* KB, SHA-1 matches' '$LOG' && grep -q 'The link players get: downloaded [0-9]* KB, SHA-1 matches' '$LOG'" "/resourcepack check really downloads the link players get, and its SHA-1 matches"
 check "[ \"\$(cat pack-links.txt)\" = '200 200' ] && [ '$OLD_SHA' != '$NEW_SHA' ]" "after the pack changes, the old link still downloads for a while (no failed downloads mid-update)"
@@ -618,15 +608,15 @@ check "grep -q 'The pack at hosting.url has no logo' '$LOG' && grep -q 'Upload r
 check "unzip -l upload-copy.zip | grep -q phuwmc_extra_logo.png && cmp -s plugins/PHUWMC/resourcepack/phuwmcpack.zip '$ROOT/src/test/resources/packs/phuwmcpack.zip'" "the upload copy holds the logo, and phuwmcpack.zip itself is untouched"
 check "grep -q 'Resource pack phuwmcpack.zip loaded: 36 glyphs .*sent by http://127.0.0.1:8099/files/phuwmcpack.zip' '$LOG' && [ \"\$(cat mismatch-after-upload.txt)\" = 0 ]" "url hosting with the upload copy: players get the logo, and it isn't reported as a different file"
 check "grep -q 'Your host sends the resource pack (server.properties resource-pack=' '$LOG' && grep -q 'loaded: 34 glyphs .*sent by your host (http://127.0.0.1:8099/files/host.zip)' '$LOG'" "a host that sends the pack itself (Minehut's Resource Packs): PHUWMC reads that pack and doesn't send its own"
-check "grep -q 'Faces pack from the web server on this machine (port 8163): downloaded' '$LOG'" "/resourcepack check downloads the faces pack from this machine's web server"
-check "grep -q 'Nothing answers at faces.example.test:10763' '$LOG'" "/resourcepack check says when nothing answers at the faces pack's public address"
+check "grep -q 'Extras pack from the web server on this machine (port 8163): downloaded' '$LOG'" "/resourcepack check downloads the extras pack from this machine's web server"
+check "grep -q 'Nothing answers at faces.example.test:10763' '$LOG'" "/resourcepack check says when nothing answers at the extras pack's public address"
 check "grep -q 'TCP.* is Minehut.s label, not part of the address. Using .ext1.minehut.me:10763' '$LOG' && grep -q 'http://ext1.minehut.me:10763/' '$OUT5'" "a public address copied with Minehut's TCP label (TCPext1.minehut.me) is corrected, with a warning"
 check "grep -q '127.0.0.1:18192 goes to NuVotifier' '$LOG'" "/resourcepack check spots a public port that goes to NuVotifier instead of the pack web server"
-check "unzip -l combined.zip | grep -q 'sprites/hud/locator_bar_dot/face_11111111111141118111111111111111.png' && unzip -l combined.zip | grep -q 'assets/phuwmc/font/' && unzip -p combined.zip pack.mcmeta | grep -q pack" "/resourcepack combine makes one pack: the host's pack plus the locator faces"
-check "grep -q 'Faces (locator heads): in your host' '$OUT5'" "with the combined pack uploaded, the faces come from the host's pack and no second pack is sent"
+check "unzip -l combined.zip | grep -q 'assets/phuwmc/textures/font/ui/fade.png' && unzip -l combined.zip | grep -q 'assets/phuwmc/font/' && unzip -p combined.zip pack.mcmeta | grep -q pack" "/resourcepack combine makes one pack: the host's pack plus PHUWMC's menu and HUD art"
+check "grep -q 'Extras (menus and HUD art): in your host' '$OUT5'" "with the combined pack uploaded, the art comes from the host's pack and no second pack is sent"
 check "[ \"\$(cat port-while-external.txt)\" = 404 ]" "while the host sends the pack, PHUWMC doesn't serve a main pack of its own"
-check "[ \"\$(cat faces-pack-code.txt)\" = 200 ] && unzip -l faces-pack.zip | grep -q 'sprites/hud/locator_bar_dot/face_11111111111141118111111111111111.png' && unzip -p faces-pack.zip assets/phuwmc/waypoint_style/face_11111111111141118111111111111111.json | grep -q phuwmc:face_ && unzip -p faces-pack.zip pack.mcmeta | grep -q min_format" "with the host's pack, the locator faces are served as a second pack (phuwmc-faces.zip)"
-check "grep -q 'Serving the faces pack (phuwmc-faces.zip, locator heads) on port 8163' '$LOG' && grep -q 'Faces pack (locator heads): sent as well, SHA-1 [0-9a-f]* http://faces.example.test:10763/[0-9a-f]*/phuwmc-faces.zip' '$OUT5'" "the faces pack link uses hosting.public-address host:port (a Minehut TCP port)"
+check "[ \"\$(cat faces-pack-code.txt)\" = 200 ] && unzip -l faces-pack.zip | grep -q 'assets/phuwmc/textures/font/ui/fade.png' && ! unzip -l faces-pack.zip | grep -q 'locator_bar_dot' && unzip -p faces-pack.zip pack.mcmeta | grep -q min_format" "with the host's pack, PHUWMC's art is served as a second pack (phuwmc-extras.zip), with no locator faces in it"
+check "grep -q 'Serving the extras pack (phuwmc-extras.zip) on port 8163' '$LOG' && grep -q 'Extras pack (menus and HUD art): sent as well, SHA-1 [0-9a-f]* http://faces.example.test:10763/[0-9a-f]*/phuwmc-extras.zip' '$OUT5'" "the extras pack link uses hosting.public-address host:port (a Minehut TCP port)"
 check "grep -q 'The pack your host sends has no logo' '$LOG' && unzip -l host-upload.zip | grep -q phuwmc_extra_logo.png" "PHUWMC prepares upload/phuwmcpack.zip (the host's pack plus the logo) to upload there instead"
 check "grep -q 'loaded: 36 glyphs .*sent by your host (http://127.0.0.1:8099/files/host.zip)' '$LOG'" "once that copy is uploaded, the logo is in the pack players get"
 check "grep -q 'Saved a copy of the pack your host sends as resourcepack/phuwmcpack.zip' '$LOG' && grep -q 'Could not download the pack your host sends (http://127.0.0.1:8099/files/host.zip): the server answered HTTP 404. Using resourcepack/phuwmcpack.zip instead' '$LOG' && grep -q 'loaded: 36 glyphs .*sent by your host (resourcepack/phuwmcpack.zip, as http' '$LOG'" "if the host's link can't be read, PHUWMC uses the copy it saved (glyphs and logo keep working)"
@@ -964,10 +954,10 @@ check "grep -q '= <head:Tester>Tester has <coin> 1,175 Coins' '$OUT4'" "%top_coi
 check "grep -q '#1 level: Tester (10)' '$OUT4'" "%top_level_1_...% gives the top level"
 check "grep -q 'empty: \[-\]' '$OUT4'" "places nobody holds show -"
 
-# Locator heads.
-check "unzip -p served.zip assets/phuwmc/waypoint_style/face_11111111111141118111111111111111.json | grep -q 'phuwmc:face_11111111111141118111111111111111' && unzip -l served.zip | grep -q 'sprites/hud/locator_bar_dot/face_11111111111141118111111111111111.png'" "a saved face goes into the served pack as a locator bar waypoint style"
-check "! grep -A1 '> minecraft:waypoint' '$OUT4' | grep -qi 'Unknown or incomplete\\|Incorrect argument\\|Expected' && [ \$(grep -A1 '> minecraft:waypoint' '$OUT4' | grep -ci 'No .* was found') -ge 2 ]" "the waypoint style and colour commands PHUWMC uses are valid Minecraft commands"
-check "[ -f plugins/PHUWMC/locator.yml ]" "locator.yml is created"
+# Locator heads are gone: nothing of them in the pack, and no locator.yml.
+check "! unzip -l served.zip | grep -q 'locator_bar_dot\\|waypoint_style'" "the served pack has no locator faces"
+check "! grep -A1 '> minecraft:waypoint' '$OUT4' | grep -qi 'Unknown or incomplete\\|Incorrect argument\\|Expected' && [ \$(grep -A1 '> minecraft:waypoint' '$OUT4' | grep -ci 'No .* was found') -ge 2 ]" "the waypoint reset commands PHUWMC uses (to undo old locator faces) are valid Minecraft commands"
+check "[ ! -f plugins/PHUWMC/locator.yml ]" "locator.yml is no longer created"
 
 # Extra rank tags (Build Team).
 check "grep -q 'Gave Tester the .*Build Team tag' '$OUT4' && grep -q 'Tester already has the Build Team tag' '$OUT4'" "/rank tag add gives the Build Team tag (once)"

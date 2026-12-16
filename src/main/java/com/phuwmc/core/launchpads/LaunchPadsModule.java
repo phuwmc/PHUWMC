@@ -270,7 +270,9 @@ public final class LaunchPadsModule extends Module implements Listener {
         if (to.getBlock().getType() == s.plate() || below.getRelative(0, 1, 0).getType() == s.plate()) {
             return;
         }
-        long now = p.getWorld().getFullTime();
+        // The server's own tick count: a world's time stands still with the daylight cycle off (a lobby), and a
+        // cooldown counted in it never ends.
+        long now = org.bukkit.Bukkit.getCurrentTick();
         Long last = lastLaunch.get(p.getUniqueId());
         // Never in the same moment as a plate launch either (2 ticks), whatever the cooldown.
         if (last != null && now - last >= 0 && now - last < Math.max(2, sl.cooldownTicks())) {
@@ -393,7 +395,9 @@ public final class LaunchPadsModule extends Module implements Listener {
         if (s.skipMinigames() && plugin.minigames() != null && plugin.minigames().isEnabled() && plugin.minigames().owns(p)) {
             return;
         }
-        long now = p.getWorld().getFullTime();
+        // The server's own tick count: a world's time stands still with the daylight cycle off (a lobby), and a
+        // cooldown counted in it never ends.
+        long now = org.bukkit.Bukkit.getCurrentTick();
         Long last = lastLaunch.get(p.getUniqueId());
         if (last != null && now - last < s.cooldownTicks()) {
             return;

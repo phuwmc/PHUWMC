@@ -316,7 +316,7 @@ resourcepack:
     - "<highlight>/resourcepack</highlight> <dark_gray>-</dark_gray> <gray>download the server resource pack again"
     - "<highlight>/resourcepack info</highlight> <dark_gray>-</dark_gray> <gray>file, checksum, hosting and download address"
     - "<highlight>/resourcepack check [player]</highlight> <dark_gray>-</dark_gray> <gray>check the pack, and download the link players get to test it"
-    - "<highlight>/resourcepack combine</highlight> <dark_gray>-</dark_gray> <gray>one pack (your host's pack + locator faces) to upload to your host"
+    - "<highlight>/resourcepack combine</highlight> <dark_gray>-</dark_gray> <gray>one pack (your host's pack + PHUWMC's menu and HUD art) to upload to your host"
     - "<highlight>/resourcepack glyphs</highlight> <dark_gray>-</dark_gray> <gray>list every texture (click one to use it)"
     - "<highlight>/resourcepack send <player|all></highlight> <dark_gray>-</dark_gray> <gray>send the pack again"
     - "<highlight>/resourcepack reload</highlight> <dark_gray>-</dark_gray> <gray>reload resourcepack.yml and the pack file"

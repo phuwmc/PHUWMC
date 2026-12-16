@@ -182,6 +182,7 @@ public final class PHUWMCCore extends JavaPlugin {
         com.phuwmc.core.core.DataReset.applyPending(getLogger(), database, getDataFolder().toPath().resolve("data"));
         // Keeps every inventory menu (/moderation, editors) safe from item taking.
         getServer().getPluginManager().registerEvents(new com.phuwmc.core.core.gui.MenuListener(this), this);
+        getServer().getPluginManager().registerEvents(new com.phuwmc.core.core.LocatorCleanup(this), this);
         PlayerDirectory directory = new PlayerDirectory(this);
         getServer().getPluginManager().registerEvents(directory, this);
         getServer().getOnlinePlayers().forEach(directory::seen);
@@ -211,7 +212,6 @@ public final class PHUWMCCore extends JavaPlugin {
         announcements = add(new com.phuwmc.core.announcements.AnnouncementsModule(this));
         teams = add(new com.phuwmc.core.teams.TeamsModule(this));
         add(new com.phuwmc.core.ambient.AmbientModule(this));
-        add(new com.phuwmc.core.locator.LocatorModule(this));
         hud = add(new com.phuwmc.core.hud.HudModule(this));
         add(new com.phuwmc.core.sleep.SleepModule(this));
         homes = add(new com.phuwmc.core.homes.HomesModule(this));

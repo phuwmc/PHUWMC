@@ -32,9 +32,9 @@ failed-kick-message: "<red>The resource pack could not be downloaded.\n<gray>Ple
 resend-on-change: true
 
 # With self-hosting, PHUWMC adds a few images of its own to what it sends: the server logo
-# below and players' faces for the locator bar (locator.yml). Your phuwmcpack.zip itself is
+# below and its menu and HUD art. Your phuwmcpack.zip itself is
 # never changed or copied; the additions are made in memory and the checksum players get is
-# that of exactly what is sent. false = send phuwmcpack.zip exactly as it is (no logo, no faces).
+# that of exactly what is sent. false = send phuwmcpack.zip exactly as it is (no logo, no art).
 phuwmc-additions: true
 
 # PHUWMC's interface art: the PHUWMC Icons, and the menu window.
@@ -113,19 +113,18 @@ hosting:
   # port 8163). One external port does one job: the one NuVotifier uses for votes can't also
   # serve packs. /resourcepack check tests the address and says what answers there.
   public-address: ""
-  # Locator heads with mode external or url: PHUWMC can't add the players' faces to a pack it
-  # doesn't host, so it serves a small second pack with just the faces on "port" and sends it
-  # as well (Minecraft stacks the two). Needs that port reachable (public-address above).
-  # false = no faces pack (locator heads stay dots).
+  # With mode external or url: PHUWMC can't add its menu and HUD art to a pack it doesn't
+  # host, so it serves a small second pack with just that art on "port" and sends it as well
+  # (Minecraft stacks the two). Needs that port reachable (public-address above).
+  # false = no second pack.
   # No port you can use? /resourcepack combine writes resourcepack/upload/phuwmc-combined.zip (your
-  # host's pack + the faces) to upload on your host's resource pack page instead. While the
-  # host's pack has the faces, no second pack is sent; faces of newer players appear after
-  # the next combine + upload.
+  # host's pack + PHUWMC's art) to upload on your host's resource pack page instead. While the
+  # host's pack has the art, no second pack is sent.
   extra-pack: true
   # For mode: url. A DIRECT download link to your uploaded phuwmcpack.zip (opening it must
   # download the ZIP, not show a web page). PHUWMC downloads it itself on every load and uses
   # the checksum and glyphs of what is really there, so players' downloads always match.
   # PHUWMC can't change a file it doesn't send itself, so for the logo it writes
   # resourcepack/upload/phuwmcpack.zip (your pack with the logo added): upload THAT file to
-  # this link, then /resourcepack reload. (Locator faces still need self-host.)
+  # this link, then /resourcepack reload.
   url: ""

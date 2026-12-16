@@ -13,7 +13,7 @@ public final class BundledConfigs {
             "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
             "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml",
             "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml",
-            "moderation-gui.yml", "announcements.yml", "challenges.yml", "teams.yml", "ambient-sounds.yml", "locator.yml",
+            "moderation-gui.yml", "announcements.yml", "challenges.yml", "teams.yml", "ambient-sounds.yml",
             "hud.yml",
             "back.yml", "graves.yml", "homes.yml", "portals.yml", "rules.yml", "sleep.yml", "launchpads.yml", "logos.yml", "cosmetics.yml", "casino.yml", "weather-time.yml", "arrows.yml", "teleport-fade.yml", "hub-items.yml", "tpa.yml", "death-messages.yml",
             "verification.yml", "menus.yml", "minigames.yml", "inventories.yml", "pillars.yml", "sumo.yml", "buildbattle.yml", "turfwars.yml", "ctw.yml", "party.yml", "tag.yml", "hide.yml", "hunters.yml", "murder.yml", "sniper.yml", "ladder.yml", "blockparty.yml");

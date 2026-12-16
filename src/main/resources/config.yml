@@ -62,8 +62,6 @@ modules:
   teams: true
   # Sounds near spots or across a world (ambient-sounds.yml)
   ambient: true
-  # Players' faces on the locator bar (locator.yml; needs the resource pack)
-  locator: true
   # Sidebar, boss bars and action bar for each player (hud.yml)
   hud: true
   # Multiplayer sleep: 25% of Overworld players skip the night and the rain (sleep.yml)
