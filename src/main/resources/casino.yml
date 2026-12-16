@@ -64,7 +64,7 @@ animation:
 
 # Seconds a player waits after a gamble before the next (300 = 5 minutes). Each player sees their
 # own wait with %casino_cooldown% (in holograms: tick "Each player sees their own copy" in the
-# Hologram Animator), e.g. "4m 12s"; when they can play it shows cooldown-ready.
+# Hologram Animator), e.g. "4m 12s" or "11h 59m"; when they can play it shows cooldown-ready.
 cooldown-seconds: 300
 cooldown-ready: "Ready!"
 

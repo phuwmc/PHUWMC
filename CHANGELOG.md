@@ -15,6 +15,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Murder Mystery and Hide and Seek pay for winning: `murder.yml` → `bonus-coins` → `murderer-wins: 60`, `innocents-win: 30` (each Innocent or Detective left); `hide.yml` → `bonus-coins` → `seekers-win: 60`, `hiders-win: 23` (each Hider left)
 
 ### Changed
+- The casino's wait is told in hours and days when it is that long ("11h 59m", not "719m 12s"): `%casino_cooldown%`, the menu and the chat message
 - Menus and the hub hotbar items show plain Minecraft items: no more glyph or PHUWMC icons as the items' pictures. Chat, holograms, titles and scoreboards keep theirs. To bring them back: `resourcepack.yml` → `menu-icons: true`
 - Coins per kill (`minigames.yml`, changed by itself if you still had the old amount): Turf Wars 11, Pillars 15, Sumo 5, Capture the Wool 5, Sniper 17, Hunters vs Runners 25
 - Place coins in a Party Games session: Build Battle 50 / 40 / 30, Tag 20, Block Party 25 and Ladder 25 for the winner. Murder Mystery and Hide and Seek pay only their winning coins

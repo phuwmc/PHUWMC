@@ -219,8 +219,9 @@ public final class CasinoModule extends Module {
     }
 
     static String duration(long seconds) {
-        long m = seconds / 60, s = seconds % 60;
-        return m > 0 ? m + "m " + s + "s" : s + "s";
+        long d = seconds / 86_400, h = seconds % 86_400 / 3600, m = seconds % 3600 / 60, s = seconds % 60;
+        // The two biggest parts: "1d 3h", "11h 59m", "4m 12s", "9s".
+        return d > 0 ? d + "d " + h + "h" : h > 0 ? h + "h " + m + "m" : m > 0 ? m + "m " + s + "s" : s + "s";
     }
 
     /** The middle row's slots for this many bet buttons, centred with a gap between them. */
