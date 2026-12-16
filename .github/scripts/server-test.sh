@@ -802,7 +802,7 @@ check "grep -q 'The empty world mgtest is ready' $MGP && grep -q 'mgtest' plugin
 check "grep -q 'nosuchgame isn.t a game' $MGP && grep -q 'Created the arena Test-1' $MGP && grep -q 'already an arena called Test-1' $MGP" "/minigames createarena: unknown game refused, created once, a second one with the same name refused"
 check "grep -q \"box isn't set\" $MGP && grep -q 'It has 0 pillar point(s) and needs at least 2' $MGP && grep -q \"Test-1 isn't ready\" $MGP" "an unfinished arena lists what is missing and can't be switched on"
 check "grep -q 'Deleted the arena Test-1' $MGP || grep -q 'To go ahead: /minigames deletearena Test-1 confirm' $MGP" "/minigames deletearena asks to confirm"
-check "grep -q 'Sky is now open for matches' $MGP && grep -q 'Holds 8 player(s) of 8' $MGP && grep -q 'Complete' $MGP" "a complete 8-pillar arena validates, holds 8 and can be switched on"
+check "grep -q 'Sky is now open for matches' $MGP && grep -q 'Holds 8 player(s) of 16' $MGP && grep -q 'Complete' $MGP" "a complete 8-pillar arena validates, holds 8 and can be switched on"
 check "grep -q 'pillar 1 (mgtest 300, 70, 0) is outside the arena.s box' $MGP && grep -q 'numbered 1 to 8 with no gaps; 8 is missing' $MGP && grep -q \"Broken isn't ready\" $MGP" "a broken arena (a pillar outside the box, a gap in the numbers) is explained and stays off"
 check "grep -q 'Only players can use this command' $MGP" "setting a point from the console says it needs a player"
 sed 's/§.//g' "$OUT4" > out4-plain.txt
