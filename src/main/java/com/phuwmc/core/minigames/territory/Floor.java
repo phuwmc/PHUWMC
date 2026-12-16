@@ -140,10 +140,10 @@ final class Floor {
             }
         }
         // Most of the ring; on a tie, the lower player number (the earlier one in).
-        int by = -1, most = 0;
+        int by = -1, share = 0;
         for (Map.Entry<Integer, Integer> e : ring.entrySet()) {
-            if (e.getValue() > most || e.getValue() == most && e.getKey() < by) {
-                most = e.getValue();
+            if (e.getValue() > share || e.getValue() == share && e.getKey() < by) {
+                share = e.getValue();
                 by = e.getKey();
             }
         }
