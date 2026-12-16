@@ -3,8 +3,8 @@
 # ==============================================================
 # Apply changes with /phuwmc reload menus
 #
-# /menu opens the main menu; /menu <name> opens any menu below; /profile [player] and
-# /settings open those two directly. Every value in a menu is the player's real one:
+# /menu opens the main menu; /menu <name> opens any menu below (/menu settings); /menu profile [player]
+# and /menu minigame-stats [player] show another player's. Every value in a menu is the player's real one:
 # names and lore take PHUWMC placeholders (%coins%, %level%, %playtime%, %team%...),
 # PlaceholderAPI's when it is installed, MiniMessage, the branding tags and :glyph: names.
 #
@@ -56,9 +56,9 @@ pause-button:
   columns: 2
   buttons:
     - "Menu | menu"
-    - "Profile | profile"
+    - "Profile | menu profile"
     - "Minigames | minigames"
-    - "Stats | stats"
+    - "Stats | menu minigame-stats"
     - "Rules | rules"
     - "Discord | discord"
 
@@ -1038,7 +1038,7 @@ menus:
         name: "<gray>No games are being played"
         lore: ["<gray>Games show up here while they run."]
 
-  # ---- Minigame stats (/stats [player], and Minigame stats on a profile) ---------------------
+  # ---- Minigame stats (/menu minigame-stats [player], and Minigame stats on a profile) ---------------------
   # type: minigame-stats lists every game with the player's own numbers in it. Tags: <name> <id>
   # <played> <wins> <losses> <winrate> <kills> <best_streak> <time>. A click opens the game's own
   # page, minigame-stats-<id> (a new game needs its own page here to be clicked into).
@@ -1510,7 +1510,7 @@ menus:
         name: "<red>Close"
         click: ["close"]
 
-  # ---- Profile (yours, or /profile <player>) ----------------------------------------------
+  # ---- Profile (yours, or /menu profile <player>) ----------------------------------------------
   profile:
     title: "<player>"
     glyph: icon_profile
@@ -2474,7 +2474,7 @@ menus:
         icon: icon_settings
         material: COMPARATOR
         name: "<primary><bold>Your screen"
-        lore: ["<white>/options", "", "<highlight>» Click to open Settings"]
+        lore: ["<white>/menu <dark_gray>·</dark_gray> Settings", "", "<highlight>» Click to open Settings"]
         click: ["menu settings"]
       afk:
         slot: 15

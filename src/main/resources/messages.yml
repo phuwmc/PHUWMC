@@ -539,9 +539,9 @@ storage-error: "<red>Couldn't reach the PHUWMC database just now. Try again, or 
 hud:
   help:
     - "<brand><bold>HUD</bold></brand>"
-    - "<highlight>/options</highlight> <dark_gray>-</dark_gray> <gray>show or hide parts of your screen"
+    - "<highlight>/menu</highlight> <dark_gray>→</dark_gray> <highlight>Settings</highlight> <dark_gray>-</dark_gray> <gray>show or hide parts of your screen"
     - "<highlight>/phuwmc hud title <player|all> <title> [| subtitle]</highlight> <dark_gray>-</dark_gray> <gray>admins"
-  hidden: "<gray>Your <white><part></white> is now hidden. <dark_gray>Switch it back on in /options"
+  hidden: "<gray>Your <white><part></white> is now hidden. <dark_gray>Switch it back on in /menu → Settings"
   shown: "<gray>Your <white><part></white> is showing again."
   title-sent: "<gray>Title shown to <white><count></white> player(s)."
 

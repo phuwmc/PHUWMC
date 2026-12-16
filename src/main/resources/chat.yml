@@ -37,7 +37,7 @@ name-hover:
   # Date style for <joined>: d = day, MMM = month (Dec), yyyy = year.
   date-format: "d MMM yyyy"
   # Clicking the name puts this in the chat box. "" = no click.
-  click: "/profile <player>"
+  click: "/menu profile <player>"
 
 # Turn all rank tags on or off.
 prefixes-enabled: true

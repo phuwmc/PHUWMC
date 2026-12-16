@@ -1,0 +1,10 @@
+# What these said while /profile, /stats and /options were commands of their own. They are in /menu now.
+# A value the owner changed is kept.
+animations:
+  tips:
+    frames:
+    - <gray>Type <highlight>/rules</highlight> to read the server rules
+    - <gray>Type <highlight>/spawn</highlight> to return to spawn
+    - <gray>Right-click a player to see their profile
+    - <gray>Type <highlight>/stats</highlight> to see your minigame stats
+    - <gray>Enjoy your stay!

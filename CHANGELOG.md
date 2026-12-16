@@ -15,6 +15,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Murder Mystery and Hide and Seek pay for winning: `murder.yml` → `bonus-coins` → `murderer-wins: 60`, `innocents-win: 30` (each Innocent or Detective left); `hide.yml` → `bonus-coins` → `seekers-win: 60`, `hiders-win: 23` (each Hider left)
 
 ### Changed
+- Everything is in `/menu`: `/profile`, `/stats`, `/settings`, `/options`, `/leaderboards`, `/leaderboard` and `/lb` are gone. `/menu profile [player]` and `/menu minigame-stats [player]` still show another player's, and a click on a name in chat opens their profile as before
 - `/claw` without enough stars says how many more you need ("You need 2 more ★..."): `messages.yml` → `claw` → `no-stars`, with `<more>`, `<cost>` and `<have>`
 - A Party Games session is won by the most stars (coins break a tie), so the podium shows the players with the most stars. To go back to the most coins: `party.yml` → `scoring` → `rank-by: coins`
 - The casino's wait is told in hours and days when it is that long ("11h 59m", not "719m 12s"): `%casino_cooldown%`, the menu and the chat message

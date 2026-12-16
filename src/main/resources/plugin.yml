@@ -311,7 +311,7 @@ permissions:
     description: turn your sidebar, boss bars or action bar on or off
     default: true
   phuwmc.menu:
-    description: /menu, /profile and /settings - the server menus
+    description: /menu - the server menus (profile, statistics, settings, leaderboards)
     default: true
   phuwmc.hud.admin:
     description: /phuwmc hud title - show a title to a player or everyone

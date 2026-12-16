@@ -152,15 +152,15 @@ function finish(bots) {
     P.backToMain = await click(plain, "Return to the last menu");
     close(plain); await sleep(900);
     P.itemsBack = plain.inventory.items().length;
-    P.settings = await openWith(plain, "/settings");
+    P.settings = await openWith(plain, "/menu settings");
     const chatBefore = result.players.Plain.messages.length;
     P.sidebarOff = await click(plain, "Sidebar", false);
     P.sidebarOn = await click(plain, "Click to switch on", false);
     P.settingsChat = result.players.Plain.messages.slice(chatBefore);
     close(plain); await sleep(500);
-    P.profileOther = await openWith(plain, "/profile Artist");
+    P.profileOther = await openWith(plain, "/menu profile Artist");
     close(plain); await sleep(500);
-    P.profileSelf = await openWith(plain, "/profile");
+    P.profileSelf = await openWith(plain, "/menu profile");
     P.stats = await click(plain, "Statistics");
     close(plain); await sleep(500);
     P.rules = await openWith(plain, "/menu rules");
@@ -179,12 +179,12 @@ function finish(bots) {
     close(plain); await sleep(500);
     // The leaderboard commands open their menus.
     // /stats: every minigame, then one game's page, back to the list; the same from the profile.
-    P.statsList = await openWith(plain, "/stats");
+    P.statsList = await openWith(plain, "/menu minigame-stats");
     P.statsPillars = await click(plain, "Pillars of Fortune");
     P.statsBack = await click(plain, "Back");
     P.statsSumo = await click(plain, "Sumo");
     close(plain); await sleep(500);
-    P.profileForStats = await openWith(plain, "/profile");
+    P.profileForStats = await openWith(plain, "/menu profile");
     P.profileStats = await click(plain, "Minigame stats");
     close(plain); await sleep(500);
     P.cmdTopTime = await openWith(plain, "/topplaytime");
@@ -225,7 +225,7 @@ function finish(bots) {
     close(plain); await sleep(900);
     // The invite button follows how things stand: no team, leader, invite sent, same team.
     plain.chat("/team create Clickers"); await sleep(1500);
-    P.inviteCan = await openWith(plain, "/profile Artist");
+    P.inviteCan = await openWith(plain, "/menu profile Artist");
     const beforeInvite = result.players.Plain.messages.length;
     await click(plain, "Invite to your team", false);
     await sleep(2600);
@@ -234,7 +234,7 @@ function finish(bots) {
     plain.chat("/team invite Artist"); await sleep(1200);
     P.inviteChat = result.players.Plain.messages.slice(beforeInvite);
     artist.chat("/team accept"); await sleep(1500);
-    P.inviteSame = await openWith(plain, "/profile Artist");
+    P.inviteSame = await openWith(plain, "/menu profile Artist");
     close(plain); await sleep(500);
     plain.chat("/team disband now"); await sleep(1200);
     close(plain); await sleep(500);

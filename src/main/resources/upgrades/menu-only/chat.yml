@@ -1,0 +1,4 @@
+# What these said while /profile, /stats and /options were commands of their own. They are in /menu now.
+# A value the owner changed is kept.
+name-hover:
+  click: /profile <player>

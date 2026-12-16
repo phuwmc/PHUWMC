@@ -103,7 +103,9 @@ public final class DefaultsUpgrade {
             // A kill pays the owner's new amounts (Turf Wars 11, Pillars 15, Sumo 5, Capture the Wool 5, Sniper 17, Hunters 25).
             new Upgrade("kill-coins-2", List.of("minigames.yml")),
             // The claw says how many more stars are needed.
-            new Upgrade("claw-more-stars", List.of("messages.yml")));
+            new Upgrade("claw-more-stars", List.of("messages.yml")),
+            // /profile, /stats and /options are in /menu: a click on a name in chat opens /menu profile <player>.
+            new Upgrade("menu-only", List.of("chat.yml", "menus.yml", "config.yml", "messages.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

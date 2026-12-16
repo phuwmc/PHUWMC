@@ -1041,10 +1041,8 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
     // ---- Commands ---------------------------------------------------------------------------
 
     public static List<CoreCommand> commands(PHUWMCCore plugin, MenusModule module) {
-        return List.of(new MenuCommand(plugin, module), new Shortcut(plugin, module, "profile", "See your profile, or another player's", true),
-                new Shortcut(plugin, module, "settings", "Your personal settings", false),
-                new Shortcut(plugin, module, "stats", "minigame-stats", "Your minigame statistics, or another player's", true),
-                new Shortcut(plugin, module, "leaderboards", "Leaderboards: the richest, the highest levels, minigame records", false));
+        // Everything is in /menu: there is no /profile, /stats, /settings, /options or /leaderboards of its own.
+        return List.of(new MenuCommand(plugin, module));
     }
 
     /** /menu [name] */
@@ -1059,13 +1057,31 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         @Override
         protected void run(CommandSender sender, String[] args) {
             Player p = requirePlayer(sender);
-            if (p != null) {
-                m.open(p, args.length == 0 ? "main" : args[0]);
+            if (p == null) {
+                return;
             }
+            String menu = args.length == 0 ? "main" : args[0];
+            // /menu profile <player> and /menu minigame-stats <player>: another player's.
+            if (args.length > 1 && OF_OTHERS.contains(menu.toLowerCase(java.util.Locale.ROOT))) {
+                Player target = plugin.findVisiblePlayer(sender, args[1]);
+                if (target == null) {
+                    messages().send(sender, "player-not-online", Placeholder.unparsed("input", args[1]));
+                    return;
+                }
+                m.open(p, menu, target);
+                return;
+            }
+            m.open(p, menu);
         }
+
+        /** The menus that can show another player. */
+        private static final List<String> OF_OTHERS = List.of("profile", "minigame-stats");
 
         @Override
         protected List<String> complete(CommandSender sender, String[] args) {
+            if (args.length == 2 && OF_OTHERS.contains(args[0].toLowerCase(java.util.Locale.ROOT))) {
+                return visiblePlayers(sender);
+            }
             if (args.length != 1) {
                 return List.of();
             }

@@ -1,0 +1,18 @@
+# What these said while /profile, /stats and /options were commands of their own. They are in /menu now.
+# A value the owner changed is kept.
+menus:
+  help:
+    items:
+      screen:
+        lore:
+        - <white>/options
+        - ''
+        - <highlight>» Click to open Settings
+pause-button:
+  buttons:
+  - Menu | menu
+  - Profile | profile
+  - Minigames | minigames
+  - Stats | stats
+  - Rules | rules
+  - Discord | discord

@@ -1408,7 +1408,7 @@ animations:
 | `/phuwmc` | Help | everyone |
 | `/phuwmc info` | Version and module status | `phuwmc.info` |
 | `/menu [name]` (`/menus`, `/gui`) | The server menu, or one menu by name | `phuwmc.menu` |
-| `/profile [player]` | Your profile, or an online player's | `phuwmc.menu` |
+| `/menu profile [player]` | Your profile, or an online player's | `phuwmc.menu` |
 | `/settings` | Your HUD, visibility and teleport settings | `phuwmc.menu` |
 | `/hud hotbar\|sidebar\|bossbar\|actionbar\|all [on\|off]` | Show or hide parts of your HUD | `phuwmc.hud` |
 | `/hud layout [name]` | Pick a hotbar HUD layout | `phuwmc.hud` |
@@ -1490,7 +1490,7 @@ animations:
 |---|---|---|
 | `phuwmc.admin` | op | All management nodes below |
 | `phuwmc.reload`, `phuwmc.info` | op | `/phuwmc reload`, `/phuwmc info` |
-| `phuwmc.menu` | everyone | `/menu`, `/profile`, `/settings`. Each button still needs its feature's own permission |
+| `phuwmc.menu` | everyone | `/menu` (profile, statistics, settings and leaderboards are inside it). Each button still needs its feature's own permission |
 | `phuwmc.rank.list`, `phuwmc.rank.view` | everyone | List ranks, view a player's rank |
 | `phuwmc.rank.set` | op | Set and remove ranks (players are also limited by `can-manage`) |
 | `phuwmc.rank.reload` | op | `/rank reload` |
@@ -1903,7 +1903,7 @@ PHUWMC replaces Minecraft's death messages with its own. There is still exactly 
 | Menu | What it shows | Opens from |
 |---|---|---|
 | `main` | Your head with level, coins, playtime and team, and a button per feature | `/menu` |
-| `profile` | Rank, first join, team, level and XP, coins, playtime, rules; for another player also Message, Teleport request and Pay | `/profile [player]`, the players list |
+| `profile` | Rank, first join, team, level and XP, coins, playtime, rules; for another player also Message, Teleport request and Pay | `/menu profile [player]`, the players list |
 | `stats` | Playtime, level, coins, kills, deaths, distance, fish | profile, main |
 | `ranks` | Every rank, highest first; yours is the enchanted book | main |
 | `coins` | Balance, pay, richest players, how to earn | main |
@@ -2038,7 +2038,7 @@ exactly what they had before.
 | `/join <game>` | Join that game (with several arenas, the arena menu opens) |
 | `/join <arena>` | Join that arena |
 | `/leave` | Leave the lobby or the match |
-| `/stats [player]` | Minigame statistics, per game |
+| `/menu minigame-stats [player]` | Minigame statistics, per game |
 | `/leaderboards` (`/lb`) | The leaderboards menu: richest, levels, playtime, teams, AFK, longest bow shot in any minigame, most wool captured |
 | `/minigames top <game>` | Most wins |
 

@@ -383,7 +383,7 @@ raw = "\n".join(r for r in again.get("rawChat", []) if "back again everyone" in 
 print("raw chat:", raw[:1500])
 check("Playtime:" in raw and "Joined:" in raw and "Rank:" in raw, "hovering a name in chat shows rank, playtime and join date")
 check("Team:" not in raw, "the Team line is left out for a player without a team")
-check("/profile Newbie" in raw and "/msg Newbie" not in raw, "clicking a name in chat offers their profile (private messages are off)")
+check("/menu profile Newbie" in raw and "/msg Newbie" not in raw, "clicking a name in chat offers their profile (private messages are off)")
 staffm = "\n".join(next((s for s in d["sessions"] if s.get("label") == "staff"), {"messages": []})["messages"])
 teamtail = m2.split("back again everyone")[-1]
 print("team (Newbie):", teamtail[-2500:])
@@ -657,7 +657,7 @@ check("Rules" in (MP.get("rulesCommand") or {}).get("title", "") and has(MP.get(
 tl_ = lambda k: (MP.get(k) or {}).get("title", "")
 check("Longest played" in tl_("cmdTopTime") and "Top teams" in tl_("cmdTopTeams"),
       "/topplaytime and /topteams open their leaderboard menus: " + " | ".join([tl_("cmdTopTime"), tl_("cmdTopTeams")])[:200])
-check("Settings" in tl_("cmdOptions"), "/options opens the settings menu (for hosts that take /settings)")
+check("Settings" not in tl_("cmdOptions"), "/options is gone: settings are in /menu: " + tl_("cmdOptions")[:80])
 check(MP.get("rulesClosed") is True, "accepting the rules closes the rules menu")
 check(has(MP.get("rulesAfter"), "Rules accepted") and not has(MP.get("rulesAfter"), "Read and accept") and any("Verified!" in m for m in MP.get("acceptChat") or []),
       "the Read and accept button verifies the player and the menu then shows the rules as accepted: " + str(MP.get("acceptChat"))[:160])

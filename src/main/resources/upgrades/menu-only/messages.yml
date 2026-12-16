@@ -1,0 +1,8 @@
+# What these said while /profile, /stats and /options were commands of their own. They are in /menu now.
+# A value the owner changed is kept.
+hud:
+  help:
+  - <brand><bold>HUD</bold></brand>
+  - <highlight>/options</highlight> <dark_gray>-</dark_gray> <gray>show or hide parts of your screen
+  - <highlight>/phuwmc hud title <player|all> <title> [| subtitle]</highlight> <dark_gray>-</dark_gray> <gray>admins
+  hidden: <gray>Your <white><part></white> is now hidden. <dark_gray>Switch it back on in /options
