@@ -129,16 +129,21 @@ final class Podium implements Listener {
      */
     void returnLater(List<UUID> players, Location results) {
         int seconds = m.settings().results().returnSeconds();
-        if (seconds <= 0 || players.isEmpty() || results == null || results.getWorld() == null) {
+        if (players.isEmpty() || results == null || results.getWorld() == null) {
             return;
         }
         List<UUID> ids = List.copyOf(players);
-        atResults.addAll(ids);
+        for (UUID id : ids) {
+            atResults.put(id, results.clone());
+        }
+        if (seconds <= 0) {
+            return; // they stay until they walk off or join something
+        }
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             for (UUID id : ids) {
                 org.bukkit.entity.Player p = plugin.getServer().getPlayer(id);
                 // Someone who has joined a game since (even one that is over by now) made their own way on.
-                if (!atResults.remove(id) || p == null || m.inAnyGame(id) || !shouldReturn(p.getWorld().equals(results.getWorld()),
+                if (atResults.remove(id) == null || p == null || m.inAnyGame(id) || !shouldReturn(p.getWorld().equals(results.getWorld()),
                         p.getWorld().equals(results.getWorld()) ? p.getLocation().distance(results) : Double.MAX_VALUE)) {
                     continue;
                 }
@@ -149,7 +154,13 @@ final class Podium implements Listener {
     }
 
     /** Players brought to a results area who haven't joined anything since. */
-    private final java.util.Set<UUID> atResults = new java.util.HashSet<>();
+    private final java.util.Map<UUID, Location> atResults = new java.util.HashMap<>();
+
+    /** For music: this player was brought to a results area and is still near it. */
+    boolean nearResults(org.bukkit.entity.Player p) {
+        Location at = atResults.get(p.getUniqueId());
+        return at != null && at.getWorld() != null && p.getWorld().equals(at.getWorld()) && p.getLocation().distance(at) <= NEAR;
+    }
 
     /** The player has joined a game (or left the server): they are no longer waiting at a results area. */
     void forget(UUID id) {

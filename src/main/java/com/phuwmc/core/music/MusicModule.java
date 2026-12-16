@@ -39,7 +39,7 @@ public final class MusicModule extends Module implements Listener {
 
     /** The pack's namespace for these sounds, apart from the owner's own sounds.json. */
     public static final String NS = "phuwmc_music";
-    public static final List<String> PLACES = List.of("lobby", "waiting", "game");
+    public static final List<String> PLACES = List.of("lobby", "waiting", "game", "podium");
 
     /** @param places the tracks of each place; @param lobbyWorlds lower-case world names, empty = every world */
     public record Settings(float volume, int gapTicks, Map<String, List<String>> places, List<String> lobbyWorlds, boolean silenceVanilla) {

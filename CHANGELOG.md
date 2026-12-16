@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.19.0 (16 Dec 2026)
+
+### Added
+- Music at the results area (the podium) after a session: `music.yml` → `places` → `podium` → `tracks`. It plays while a player stays near it, until they go back to the hub or join something
+
 ## 2.18.0 (16 Dec 2026)
 
 ### Added
