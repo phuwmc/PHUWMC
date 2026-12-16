@@ -38,10 +38,6 @@ public final class ColourRunMatch extends SimpleMatch {
         this.floorY = p.blockY() - 1;
     }
 
-    private World world() {
-        return Bukkit.getWorld(arena.world());
-    }
-
     /** Puts the platform where the "platform" point is (its middle), the first time it is needed. */
     private void build() {
         if (platform != null) {
