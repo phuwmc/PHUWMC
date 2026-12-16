@@ -66,6 +66,11 @@ final class Platform {
         return true;
     }
 
+    /** True when any part of a player (half as wide as {@code halfWidth} each way) is over the platform. */
+    static boolean over(Platform p, double x, double z, double halfWidth) {
+        return x + halfWidth > p.x && x - halfWidth < p.x + p.size && z + halfWidth > p.z && z - halfWidth < p.z + p.size;
+    }
+
     boolean covers(int bx, int bz) {
         return bx >= x && bx < x + size && bz >= z && bz < z + size;
     }

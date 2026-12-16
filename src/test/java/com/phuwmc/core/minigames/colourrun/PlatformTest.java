@@ -50,4 +50,13 @@ class PlatformTest {
         assertEquals(2, Platform.stage(1, 4, 2.5, 4));
         assertEquals(3, Platform.stage(1, 4, 4.0, 4));
     }
+
+    @Test
+    void aPlayerHalfOverTheEdgeIsStillOnIt() {
+        Platform p = new Platform(6, 10, 10, 0, 40, 0, 40);
+        assertTrue(Platform.over(p, 12.5, 12.5, 0.3));
+        assertTrue(Platform.over(p, 9.8, 12.5, 0.3), "a toe over the west edge");
+        org.junit.jupiter.api.Assertions.assertFalse(Platform.over(p, 9.6, 12.5, 0.3), "fully past the west edge");
+        org.junit.jupiter.api.Assertions.assertFalse(Platform.over(p, 12.5, 16.4, 0.3), "fully past the south edge");
+    }
 }

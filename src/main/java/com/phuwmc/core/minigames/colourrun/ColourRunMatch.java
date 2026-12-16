@@ -29,6 +29,10 @@ public final class ColourRunMatch extends SimpleMatch {
     private BukkitTask mover;
     /** Ticks since GO, and since the platform started moving (negative before it moves). */
     private int ticksRunning;
+    /** Ticks each player has spent with no part of them over the platform. */
+    private final java.util.Map<UUID, Integer> offFor = new java.util.HashMap<>();
+    /** How long someone can be beside the platform (in the air, falling) before they are out: a second. */
+    private static final int OFF_TICKS = 20;
     private double moved, nextTurnAt;
 
     ColourRunMatch(MinigamesModule minigames, ColourRunGame game, Arena arena) {
@@ -113,6 +117,10 @@ public final class ColourRunMatch extends SimpleMatch {
             return;
         }
         ticksRunning++;
+        leftBehind();
+        if (state() != MatchState.RUNNING) {
+            return;
+        }
         if (ticksRunning == settings.stillSeconds() * 20) {
             for (Player p : online()) {
                 title(p, "<red><bold>⚠ GET READY", "<gray>The platform is about to move!", Math.max(20, settings.warnSeconds() * 20 + 10));
@@ -149,6 +157,30 @@ public final class ColourRunMatch extends SimpleMatch {
         while (moved >= 1.0) {
             moved -= 1.0;
             slide();
+        }
+    }
+
+    /**
+     * Anyone not over the platform for a second is out, wherever they are: a fall is usually caught
+     * sooner by its height ({@link #moved}), and this also catches a player held up in the air.
+     */
+    private void leftBehind() {
+        for (Player p : alivePlayers()) {
+            Location l = p.getLocation();
+            if (Platform.over(platform, l.getX(), l.getZ(), 0.3)) {
+                offFor.remove(p.getUniqueId());
+                continue;
+            }
+            if (offFor.merge(p.getUniqueId(), 1, Integer::sum) >= OFF_TICKS && isAlive(p.getUniqueId())) {
+                offFor.remove(p.getUniqueId());
+                Player killer = minigames.lastAttacker(p, 5000);
+                if (!died(p, killer, "void")) {
+                    eliminate(p, killer, "void");
+                }
+                if (state() != MatchState.RUNNING) {
+                    return;
+                }
+            }
         }
     }
 
