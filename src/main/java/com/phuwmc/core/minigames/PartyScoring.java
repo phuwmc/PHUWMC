@@ -61,15 +61,17 @@ final class PartyScoring {
         return n;
     }
 
+    /** party.yml scoring > rank-by: true = the most stars wins a session (coins break a tie), false = the most coins. */
+    static volatile boolean starsFirst;
+
     /**
-     * Better first: more coins, then more stars (games won outright), then more first places, then
-     * more second, then more third. 0 = level.
+     * Better first: more coins, then more stars (games won outright), or the other way round with
+     * {@link #starsFirst}; then more first places, then more second, then more third. 0 = level.
      */
     static int compare(UUID a, UUID b, Map<UUID, Integer> stars, Map<UUID, Integer> totals, Map<UUID, List<Integer>> places) {
-        int c = Integer.compare(totals.getOrDefault(b, 0), totals.getOrDefault(a, 0));
-        if (c == 0) {
-            c = Integer.compare(stars.getOrDefault(b, 0), stars.getOrDefault(a, 0));
-        }
+        int byCoins = Integer.compare(totals.getOrDefault(b, 0), totals.getOrDefault(a, 0));
+        int byStars = Integer.compare(stars.getOrDefault(b, 0), stars.getOrDefault(a, 0));
+        int c = starsFirst ? byStars != 0 ? byStars : byCoins : byCoins != 0 ? byCoins : byStars;
         for (int place = 1; c == 0 && place <= 3; place++) {
             c = Integer.compare(count(places.get(b), place), count(places.get(a), place));
         }

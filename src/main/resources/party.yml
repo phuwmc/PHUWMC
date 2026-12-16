@@ -13,7 +13,7 @@
 #     coins after the last game wins, and the coins you end with are the coins you take home.
 #   - Stars are for winning. Win a game outright and you get a star; team games give none.
 #     Stars are kept for good (every star a player has ever won:
-#     %phuwmc_minigame_party_stars%) and break a tie on coins.
+#     %phuwmc_minigame_party_stars%) and decide who wins a session.
 #   - Betting is off by default. Switched on (betting, below), a BET menu with every
 #     player's head opens before each game: stake coins on who will win it.
 #
@@ -94,6 +94,10 @@ leaving:
   wait-seconds: 30
 
 scoring:
+  # Who wins a session and stands on the podium:
+  #   stars   the most stars (games won outright); coins break a tie
+  #   coins   the most coins; stars break a tie
+  rank-by: stars
   # The coins first place, second place and so on pay in every game.
   points: [10, 7, 5, 3, 2, 1]
   # What every place after the list pays.
@@ -113,7 +117,7 @@ coins:
   starting: 0
 
 # Stars. true: a player who wins a game outright gets a star (one winner; not a team game,
-# and not a game that ends level). Stars are kept for good and break a tie on coins.
+# and not a game that ends level). Stars are kept for good, and decide who wins the session (scoring > rank-by).
 stars:
   enabled: true
 

@@ -53,6 +53,7 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
     }
 
     static PartySettings from(Cfg c) {
+        PartyScoring.starsFirst = !"coins".equalsIgnoreCase(c.string("scoring.rank-by"));
         List<String> order = new ArrayList<>();
         for (String id : c.lines("games.order")) {
             String key = id.toLowerCase(Locale.ROOT).trim();

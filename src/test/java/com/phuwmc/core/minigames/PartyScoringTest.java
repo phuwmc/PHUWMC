@@ -136,4 +136,22 @@ class PartyScoringTest {
             assertTrue(messages.contains("minigames.party." + key), "messages.yml has minigames.party." + key);
         }
     }
+
+    @Test
+    void withStarsFirstTheMostStarsWinsAndCoinsBreakATie() {
+        UUID rich = new UUID(0, 1), star = new UUID(0, 2), both = new UUID(0, 3);
+        Map<UUID, String> names = new LinkedHashMap<>();
+        names.put(rich, "Rich");
+        names.put(star, "Star");
+        names.put(both, "Both");
+        Map<UUID, Integer> stars = Map.of(rich, 0, star, 2, both, 2), coins = Map.of(rich, 500, star, 40, both, 90);
+        try {
+            PartyScoring.starsFirst = true;
+            assertEquals(List.of(both, star, rich), PartyScoring.ranking(stars, coins, new HashMap<>(), names));
+            PartyScoring.starsFirst = false;
+            assertEquals(List.of(rich, both, star), PartyScoring.ranking(stars, coins, new HashMap<>(), names));
+        } finally {
+            PartyScoring.starsFirst = false;
+        }
+    }
 }
