@@ -864,8 +864,9 @@ async function casino(s, bots) {
   mark(name);
   cas.chat("/casino");
   s.rulesFirst = await waitNew(name, /accept the rules first/, 4000);
+  mark(name);
   cas.chat("/claw");
-  s.rulesFirstClaw = (await waitNew(name, /accept the rules first/, 4000)) && heard(name, /accept the rules first/).length >= 2;
+  s.rulesFirstClaw = await waitNew(name, /accept the rules first/, 4000);
   s.noMenuBeforeRules = !cas.currentWindow;
   await acceptRules(cas);
   await acceptRules(poor);
