@@ -106,7 +106,7 @@ public final class MusicModule extends Module implements Listener {
     static String silenceJson() {
         StringBuilder json = new StringBuilder("{");
         for (int i = 0; i < VANILLA_MUSIC.size(); i++) {
-            json.append(i == 0 ? "" : ",").append('"').append(VANILLA_MUSIC.get(i)).append("":{"replace":true,"sounds":[]}");
+            json.append(i == 0 ? "" : ",").append('"').append(VANILLA_MUSIC.get(i)).append("\":{\"replace\":true,\"sounds\":[]}");
         }
         return json.append('}').toString();
     }
