@@ -1,0 +1,253 @@
+# ==============================================================
+#  PHUWMC Core - Trivia
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Trivia: each round a Minecraft question lands after a slot-machine spin, and everyone gets
+# the same five blocks in the middle of their hotbar, the answer always among them. Right-click
+# the floor with the block that answers it. Only you see the block you placed, so nobody can
+# copy. A wrong block is out at once (struck by lightning); so is anyone who hasn't answered when
+# time is up, and the slowest right answer. The time to answer gets shorter as rounds go by.
+# Last one left wins.
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena trivia <name>
+#   /minigames setarena <name> 1 and 2      two opposite corners round the room
+#   /minigames setpoint <name> spawn 1      where a player starts; add spawn 2, 3 ...
+#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
+
+# Seconds everyone waits at their spawn before the first question.
+start-countdown-seconds: 5
+
+# The longest a match lasts. When time is up, everyone still in shares first place.
+max-seconds: 600
+
+# Most players in a match.
+max-players: 16
+
+# The slot-machine spin before each question, in seconds (0 = none).
+spin-seconds: 2.0
+
+# Seconds to answer the first question; a second less every two rounds, down to the fastest.
+answer-seconds: 12
+fastest-answer-seconds: 6
+
+# Seconds between one round's end and the next spin.
+gap-seconds: 3
+
+# true: a wrong block is out straight away. false: a wrong block counts as no answer at the end.
+wrong-answer-is-out: true
+
+# true: when two or more answered right, the slowest of them is out too.
+slowest-is-out: true
+
+# A lightning strike (just the flash and the sound; it never burns anything) on whoever is out.
+lightning: true
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_round% %mg_answer_time% %mg_alive% %mg_players% %mg_time_left%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#FFD23F><bold>Trivia"
+    - ""
+    - "<gray>Round <white>%mg_round%"
+    - "<gray>Answer in <white>%mg_answer_time%s"
+    - "<gray>Still in <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
+    - ""
+    - "<muted>%mg_state%"
+
+# The questions. Each has:
+#   question  what is asked
+#   answer    the block that answers it (a Minecraft block you can hold, like OBSIDIAN)
+#   wrong     (optional) wrong blocks to offer with it; the rest of the five are other answers
+# Add as many as you like.
+# The winner, second and third get 100, 70 and 50 coins (minigames.yml, games > trivia > rewards).
+questions:
+  - question: "What is a Nether portal's frame made of?"
+    answer: OBSIDIAN
+    wrong: [CRYING_OBSIDIAN, BLACKSTONE, COAL_BLOCK]
+  - question: "Which block is crafted from nine diamonds?"
+    answer: DIAMOND_BLOCK
+    wrong: [EMERALD_BLOCK, LAPIS_BLOCK, IRON_BLOCK]
+  - question: "Which block is crafted from nine iron ingots?"
+    answer: IRON_BLOCK
+    wrong: [IRON_ORE, RAW_IRON_BLOCK, QUARTZ_BLOCK]
+  - question: "Which block is crafted from nine emeralds?"
+    answer: EMERALD_BLOCK
+    wrong: [DIAMOND_BLOCK, EMERALD_ORE, SLIME_BLOCK]
+  - question: "Which block is crafted from nine redstone dust?"
+    answer: REDSTONE_BLOCK
+    wrong: [REDSTONE_ORE, REDSTONE_LAMP, RED_CONCRETE]
+  - question: "Which block is crafted from nine lapis lazuli?"
+    answer: LAPIS_BLOCK
+    wrong: [BLUE_CONCRETE, LAPIS_ORE, BLUE_WOOL]
+  - question: "Which block is crafted from nine gold ingots?"
+    answer: GOLD_BLOCK
+    wrong: [RAW_GOLD_BLOCK, GOLD_ORE, YELLOW_CONCRETE]
+  - question: "Which block bounces you back up when you land on it?"
+    answer: SLIME_BLOCK
+    wrong: [HONEY_BLOCK, HAY_BLOCK, WHITE_WOOL]
+  - question: "Which block slows you down and stops you jumping high?"
+    answer: HONEY_BLOCK
+    wrong: [SLIME_BLOCK, SOUL_SAND, COBWEB]
+  - question: "Which block explodes after you light it?"
+    answer: TNT
+    wrong: [REDSTONE_BLOCK, MAGMA_BLOCK, RESPAWN_ANCHOR]
+  - question: "What is most of the End made of?"
+    answer: END_STONE
+    wrong: [SANDSTONE, PURPUR_BLOCK, OBSIDIAN]
+  - question: "What is most of the Nether made of?"
+    answer: NETHERRACK
+    wrong: [RED_SANDSTONE, BLACKSTONE, MAGMA_BLOCK]
+  - question: "Which block gives you netherite scrap when smelted?"
+    answer: ANCIENT_DEBRIS
+    wrong: [NETHER_GOLD_ORE, BLACKSTONE, GILDED_BLACKSTONE]
+  - question: "Which block is crafted from four planks?"
+    answer: CRAFTING_TABLE
+    wrong: [CHEST, BARREL, BOOKSHELF]
+  - question: "Which block smelts ores?"
+    answer: FURNACE
+    wrong: [SMOKER, CRAFTING_TABLE, DISPENSER]
+  - question: "Which block is made from four snowballs?"
+    answer: SNOW_BLOCK
+    wrong: [ICE, PACKED_ICE, WHITE_WOOL]
+  - question: "Which block is made from four clay balls?"
+    answer: CLAY
+    wrong: [TERRACOTTA, BRICKS, MUD]
+  - question: "What do you get when you smelt sand?"
+    answer: GLASS
+    wrong: [SANDSTONE, WHITE_STAINED_GLASS, QUARTZ_BLOCK]
+  - question: "What do you get when you smelt cobblestone?"
+    answer: STONE
+    wrong: [SMOOTH_STONE, STONE_BRICKS, ANDESITE]
+  - question: "What do you get when you smelt a clay block?"
+    answer: TERRACOTTA
+    wrong: [BRICKS, CLAY, MUD_BRICKS]
+  - question: "What do you get when you smelt a wet sponge?"
+    answer: SPONGE
+    wrong: [WET_SPONGE, HAY_BLOCK, YELLOW_WOOL]
+  - question: "What does a Snow Golem's body need?"
+    answer: SNOW_BLOCK
+    wrong: [PACKED_ICE, WHITE_WOOL, QUARTZ_BLOCK]
+  - question: "What is an Iron Golem's body made of?"
+    answer: IRON_BLOCK
+    wrong: [IRON_BARS, SMOOTH_STONE, ANVIL]
+  - question: "What goes on top of a golem's body to bring it to life?"
+    answer: CARVED_PUMPKIN
+    wrong: [PUMPKIN, MELON, JACK_O_LANTERN]
+  - question: "What is the Wither's T-shaped body made of?"
+    answer: SOUL_SAND
+    wrong: [SOUL_SOIL, NETHERRACK, OBSIDIAN]
+  - question: "Which block does nether wart grow on?"
+    answer: SOUL_SAND
+    wrong: [SOUL_SOIL, NETHERRACK, FARMLAND]
+  - question: "Which block lets you set your spawn in the Nether?"
+    answer: RESPAWN_ANCHOR
+    wrong: [LODESTONE, CRYING_OBSIDIAN, BEACON]
+  - question: "Which block turns a villager into a Librarian?"
+    answer: LECTERN
+    wrong: [BOOKSHELF, ENCHANTING_TABLE, CARTOGRAPHY_TABLE]
+  - question: "Which block turns a villager into a Fletcher?"
+    answer: FLETCHING_TABLE
+    wrong: [SMITHING_TABLE, LOOM, CRAFTING_TABLE]
+  - question: "Which block turns a villager into a Toolsmith?"
+    answer: SMITHING_TABLE
+    wrong: [ANVIL, GRINDSTONE, FLETCHING_TABLE]
+  - question: "Which block turns a villager into an Armorer?"
+    answer: BLAST_FURNACE
+    wrong: [SMOKER, FURNACE, ANVIL]
+  - question: "Which block turns a villager into a Butcher?"
+    answer: SMOKER
+    wrong: [BLAST_FURNACE, CAMPFIRE, FURNACE]
+  - question: "Which block turns a villager into a Cartographer?"
+    answer: CARTOGRAPHY_TABLE
+    wrong: [LECTERN, LOOM, FLETCHING_TABLE]
+  - question: "Which block turns a villager into a Farmer?"
+    answer: COMPOSTER
+    wrong: [HAY_BLOCK, BARREL, FARMLAND]
+  - question: "Which block turns a villager into a Fisherman?"
+    answer: BARREL
+    wrong: [CHEST, COMPOSTER, SMOKER]
+  - question: "Which block turns a villager into a Mason?"
+    answer: STONECUTTER
+    wrong: [GRINDSTONE, STONE_BRICKS, SMITHING_TABLE]
+  - question: "Which block turns a villager into a Shepherd?"
+    answer: LOOM
+    wrong: [WHITE_WOOL, CARTOGRAPHY_TABLE, FLETCHING_TABLE]
+  - question: "Which block turns a villager into a Weaponsmith?"
+    answer: GRINDSTONE
+    wrong: [ANVIL, STONECUTTER, SMITHING_TABLE]
+  - question: "Which block repairs and renames items?"
+    answer: ANVIL
+    wrong: [GRINDSTONE, SMITHING_TABLE, ENCHANTING_TABLE]
+  - question: "Which block plays music discs?"
+    answer: JUKEBOX
+    wrong: [NOTE_BLOCK, BELL, CHISELED_BOOKSHELF]
+  - question: "Mooshrooms live in a biome covered in which block?"
+    answer: MYCELIUM
+    wrong: [PODZOL, GRASS_BLOCK, MOSS_BLOCK]
+  - question: "Which block are End cities mostly built from?"
+    answer: PURPUR_BLOCK
+    wrong: [END_STONE_BRICKS, PURPLE_CONCRETE, AMETHYST_BLOCK]
+  - question: "Which block are ocean monuments mostly built from?"
+    answer: PRISMARINE
+    wrong: [DARK_PRISMARINE, WARPED_PLANKS, CYAN_TERRACOTTA]
+  - question: "Which block lights up ocean monuments?"
+    answer: SEA_LANTERN
+    wrong: [GLOWSTONE, SHROOMLIGHT, BEACON]
+  - question: "Which block are Nether fortresses built from?"
+    answer: NETHER_BRICKS
+    wrong: [RED_NETHER_BRICKS, BRICKS, BLACKSTONE]
+  - question: "Which block summons the Warden when it goes off?"
+    answer: SCULK_SHRIEKER
+    wrong: [SCULK_SENSOR, SCULK_CATALYST, SCULK]
+  - question: "Where do bees live in the wild?"
+    answer: BEE_NEST
+    wrong: [BEEHIVE, HONEYCOMB_BLOCK, OAK_LEAVES]
+  - question: "Which block heals a horse the most when fed to it?"
+    answer: HAY_BLOCK
+    wrong: [MELON, PUMPKIN, MOSS_BLOCK]
+  - question: "Which block sends a redstone pulse when the block in front of it changes?"
+    answer: OBSERVER
+    wrong: [DISPENSER, PISTON, DAYLIGHT_DETECTOR]
+  - question: "Which block pushes blocks but can't pull them back?"
+    answer: PISTON
+    wrong: [STICKY_PISTON, OBSERVER, DISPENSER]
+  - question: "Which block pulls blocks back when it retracts?"
+    answer: STICKY_PISTON
+    wrong: [PISTON, SLIME_BLOCK, HONEY_BLOCK]
+  - question: "Which block moves items from one container into another?"
+    answer: HOPPER
+    wrong: [DROPPER, DISPENSER, CHEST]
+  - question: "Which block drops items instead of using them?"
+    answer: DROPPER
+    wrong: [DISPENSER, HOPPER, OBSERVER]
+  - question: "Which block gives off a redstone signal in daylight?"
+    answer: DAYLIGHT_DETECTOR
+    wrong: [REDSTONE_LAMP, OBSERVER, TARGET]
+  - question: "Which block do you put eyes of ender into to open the End?"
+    answer: END_PORTAL_FRAME
+    wrong: [END_STONE, OBSIDIAN, ENCHANTING_TABLE]
+  - question: "Which block do sea turtles lay their eggs on?"
+    answer: SAND
+    wrong: [GRAVEL, GRASS_BLOCK, CLAY]
+  - question: "Which block can a cactus be placed on?"
+    answer: SAND
+    wrong: [DIRT, GRASS_BLOCK, MOSS_BLOCK]
+  - question: "Which block do Endermen NOT pick up?"
+    answer: STONE
+    wrong: [DIRT, SAND, PUMPKIN]
+  - question: "Which block is a beacon's base NOT allowed to be made of?"
+    answer: COPPER_BLOCK
+    wrong: [IRON_BLOCK, GOLD_BLOCK, EMERALD_BLOCK]
+  - question: "Which block lets you make an ender chest with an eye of ender?"
+    answer: OBSIDIAN
+    wrong: [END_STONE, CHEST, CRYING_OBSIDIAN]
+  - question: "Which block falls when nothing is under it?"
+    answer: GRAVEL
+    wrong: [DIRT, COBBLESTONE, CLAY]
+  - question: "Which ore is found ONLY in mountain biomes?"
+    answer: EMERALD_ORE
+    wrong: [DIAMOND_ORE, GOLD_ORE, LAPIS_ORE]

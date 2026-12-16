@@ -6,7 +6,7 @@
   const S = window.STUDIO;
   S.shell({ tool: "party-games" });
 
-  const GAMES = { turfwars: "Turf Wars", buildbattle: "Build Battle", sumo: "Sumo", ctw: "Capture the Wool", pillars: "Pillars of Fortune", tag: "Tag", blockparty: "Block Party", ladder: "King of the Ladder", sniper: "Sniper Rifles", murder: "Murder Mystery", hunters: "Hunters vs Runners", hide: "Hide and Seek", colourrun: "Colour Run", territory: "Territory" };
+  const GAMES = { turfwars: "Turf Wars", buildbattle: "Build Battle", sumo: "Sumo", ctw: "Capture the Wool", pillars: "Pillars of Fortune", tag: "Tag", blockparty: "Block Party", ladder: "King of the Ladder", sniper: "Sniper Rifles", murder: "Murder Mystery", hunters: "Hunters vs Runners", hide: "Hide and Seek", colourrun: "Colour Run", territory: "Territory", trivia: "Trivia" };
   const REWARDS = [["participation", "Taking part"], ["first", "1st place"], ["second", "2nd place"], ["third", "3rd place"]];
   const DEFAULTS = () => ({
     name: "<#ED1C43><bold>Party Games</bold>", enabled: true,

@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.23.0 (17 Dec 2026)
+
+### Added
+- A new minigame, Trivia: after a slot-machine spin a Minecraft question lands, and everyone gets the same five blocks in the middle of their hotbar, the answer always among them. Right-click the floor with the block that answers it; only you see what you placed, so nobody can copy. A wrong block is out at once (with a lightning strike), and so is anyone who doesn't answer in time and the slowest right answer. Answers get quicker as rounds go by. Last one left wins: 100, 70 and 50 coins. 62 questions to start with, and you can add more in `trivia.yml`; add `trivia` to `order` in your `party.yml`
+
 ## 2.22.0 (17 Dec 2026)
 
 ### Added

@@ -460,3 +460,23 @@ games:
       max-kills-paid: 0
       # In a Party Games session: first, second and third (later places 0).
       party-coins: [50, 40, 25]
+  # Trivia (trivia.yml)
+  trivia:
+    name: "<#FFD23F><bold>Trivia</bold>"
+    icon: icon_event
+    material: BOOKSHELF
+    description:
+      - "Place the block that answers the question!"
+      - "Wrong, too slow or last: you're out."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 100, xp: 100}
+      second: {coins: 70, xp: 60}
+      third: {coins: 50, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 0
+      # In a Party Games session: first, second and third (later places 0).
+      party-coins: [100, 70, 50]

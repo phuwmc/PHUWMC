@@ -393,6 +393,49 @@ async function territory(s, bots) {
   s.arena = plain(await rcon("minigames arenas"));
 }
 
+// ---- Trivia: five blocks, place the one that answers the question ----
+async function trivia(s, bots) {
+  const Vec3 = require("vec3");
+  const [a, b] = ["Qua", "Qix"];
+  const [ba, bb] = bots;
+  await rcon(W + "forceload add 1552 -16 1599 15");
+  await sleep(1500);
+  await rcon(W + "fill 1566 64 -8 1586 64 8 minecraft:stone");
+  arenaFile("Quiz", "trivia", [1562.0, 58.0, -12.0], [1590.0, 80.0, 12.0], { spawn: [[1572.5, 65.0, 0.5], [1580.5, 65.0, 0.5]] });
+  fs.writeFileSync(dir + "trivia.yml", "start-countdown-seconds: 3\nspin-seconds: 0.5\nanswer-seconds: 20\nfastest-answer-seconds: 20\ngap-seconds: 1\n"
+    + "questions:\n  - question: \"Which block is crafted from nine diamonds?\"\n    answer: DIAMOND_BLOCK\n    wrong: [STONE, DIRT, SAND, GLASS]\n");
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Quiz"));
+  for (const n of [a, b]) { mark(n); }
+  for (const bot of bots) { bot.chat("/join trivia"); await sleep(500); }
+  s.asked = await waitNew(a, /Round 1: Which block is crafted from nine diamonds\?/, 40000);
+  await sleep(1000);
+  // Both face the floor in front of them (the server turns a bot's head).
+  await rcon(`execute in minecraft:pofarena run tp ${a} 1572.5 65 0.5 0 45`);
+  await rcon(`execute in minecraft:pofarena run tp ${b} 1580.5 65 0.5 0 45`);
+  await sleep(800);
+  const hotbar = (bot) => [2, 3, 4, 5, 6].map((i) => { const it = bot.inventory.slots[36 + i]; return it ? it.name : null; });
+  s.handA = hotbar(ba);
+  s.handB = hotbar(bb);
+  const answer = async (bot, want, at) => {
+    const names = hotbar(bot);
+    const i = want ? names.indexOf("diamond_block") : names.findIndex((n) => n && n !== "diamond_block");
+    if (i < 0) return "no block";
+    bot.setQuickBarSlot(2 + i);
+    await sleep(400);
+    try { await bot.activateBlock(bot.blockAt(at), new Vec3(0, 1, 0)); return "ok"; } catch (e) { return String(e); }
+  };
+  s.clickA = await answer(ba, true, new Vec3(1572, 64, 1));
+  await sleep(600);
+  s.clickB = await answer(bb, false, new Vec3(1580, 64, 1));
+  s.wrongOut = await waitNew(a, /Qix placed the wrong block and is out/, 8000);
+  s.winner = await waitNew(a, /Qua wins Trivia/, 10000);
+  // The placed block was only shown to the one who placed it: the world itself never changed.
+  s.worldAir = (await rcon(IF + "1572 65 1 minecraft:air")).includes("passed");
+  await sleep(12000);
+  s.arena = plain(await rcon("minigames arenas"));
+}
+
 // ---- Sniper Rifles: Red against Blue, one arrow kills, best of three ----
 async function sniper(s, bots) {
   const names = ["Sid", "Sam"];
@@ -1057,6 +1100,7 @@ async function casino(s, bots) {
     await run("ladder", ["Lea", "Lou", "Lin"], ladder);
     await run("colourrun", ["Cor", "Cyx"], colourrun);
     await run("territory", ["Tav", "Tox"], territory);
+    await run("trivia", ["Qua", "Qix"], trivia);
     await run("sniper", ["Sid", "Sam"], sniper);
     await run("murder", ["Mia", "Moe", "Max", "Mel"], murder);
     await run("hunters", ["Hal", "Ray"], hunters);

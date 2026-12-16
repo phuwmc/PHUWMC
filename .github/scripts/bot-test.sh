@@ -1103,6 +1103,14 @@ check(te.get("locked") is True and te.get("winner") is True and te.get("captured
       "territory: a ring round a player's territory locks them in and out, the pocket becomes the ring's colour, and the last one wins")
 check(te.get("standings") is True and te.get("restored") is True and _ready(te, "Paint", "territory"),
       "territory: the final standings are shown, and the floor is white again afterwards")
+tv = gs.get("trivia", {})
+print("trivia:", {k: v for k, v in tv.items() if k != "arena"})
+check("Quiz is now open" in (tv.get("enable") or "") and tv.get("asked") is True
+      and sorted([n for n in (tv.get("handA") or []) if n]) == sorted(["diamond_block", "stone", "dirt", "sand", "glass"]),
+      "trivia: after the countdown the question is asked and everyone gets the same five blocks, the answer among them, in the middle of the hotbar")
+check(tv.get("clickA") == "ok" and tv.get("wrongOut") is True and tv.get("winner") is True,
+      "trivia: placing a wrong block is out at once, and the last one left wins")
+check(tv.get("worldAir") is True and _ready(tv, "Quiz", "trivia"), "trivia: an answer is only shown to whoever placed it (the world doesn't change), and the arena is free afterwards")
 sn = gs.get("sniper", {})
 print("sniper:", sn)
 check("Range is now open" in (sn.get("enable") or "") and sn.get("team") is True and sn.get("round1") is True and "Found 1" in (sn.get("bow") or ""),

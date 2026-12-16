@@ -332,6 +332,7 @@ public final class MinigamesModule extends Module implements Listener {
         registry.register(new com.phuwmc.core.minigames.hide.HideGame());
         registry.register(new com.phuwmc.core.minigames.colourrun.ColourRunGame());
         registry.register(new com.phuwmc.core.minigames.territory.TerritoryGame());
+        registry.register(new com.phuwmc.core.minigames.trivia.TriviaGame());
         this.runtime = new Runtime(this, plugin);
         this.party = new PartyGames(this, plugin, runtime);
     }

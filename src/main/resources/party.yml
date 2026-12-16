@@ -57,7 +57,7 @@ enabled: true
 games:
   # The games of a session, in the order they are played. Take one out of this list, or name
   # it in "disabled", to leave it out. A game with no arena ready is left out by itself.
-  order: [turfwars, buildbattle, sumo, ctw, pillars, tag, blockparty, ladder, sniper, murder, hunters, hide, colourrun, territory]
+  order: [turfwars, buildbattle, sumo, ctw, pillars, tag, blockparty, ladder, sniper, murder, hunters, hide, colourrun, territory, trivia]
   # Games left out for now. /game disable <game> and /game enable <game> write this line.
   disabled: []
   # true: a new order every session.

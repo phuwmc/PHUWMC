@@ -1065,6 +1065,13 @@ minigames:
     hiders-win: "<green><bold>★ The Hiders win!</bold></green> <gray>(<white><left></white> still hidden)"
     seekers-win: "<red><bold>★ The Seekers win!</bold></red> <gray>Every Hider was caught."
   # Party Games (party.yml): one session of every game, back to back.
+  trivia:
+    question: "<gold><bold>❓ Round <round>:</bold></gold> <white><question></white> <dark_gray>(<white><seconds>s</white>)"
+    answer: "<gray>The answer was <green><answer></green>."
+    nobody-out: "<gray>Nobody would be left, so nobody is out this round."
+    out-wrong: "<gray>⚡ <white><player></white> placed the wrong block and is out. <dark_gray>(<white><left></white> left)"
+    out-none: "<gray>⚡ <white><player></white> didn't answer in time and is out. <dark_gray>(<white><left></white> left)"
+    out-slowest: "<gray>⚡ <white><player></white> was the slowest to answer and is out. <dark_gray>(<white><left></white> left)"
   territory:
     locked: "<gray>☠ <white><player></white> was locked in by <red><by></red> and is out. <dark_gray>(<white><left></white> left)"
     standings: "<#3DA5FF><bold>Top Territories</bold> <list>"

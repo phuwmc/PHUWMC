@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The games added with Party Games: each has its settings file, is in the session's order, and is for 2 to 16 players. */
 class NewGamesTest {
 
-    private static final List<String> NEW = List.of("tag", "blockparty", "ladder", "sniper", "murder", "hunters", "hide", "colourrun", "territory");
+    private static final List<String> NEW = List.of("tag", "blockparty", "ladder", "sniper", "murder", "hunters", "hide", "colourrun", "territory", "trivia");
 
     @Test
     void eachIsSetUpForTwoToSixteenPlayers() {
@@ -28,7 +28,7 @@ class NewGamesTest {
             assertTrue(party.getStringList("games.order").contains(id), id + " is in party.yml's order");
             assertTrue(own.isList("scoreboard.lines"), id + ".yml has a sidebar");
         }
-        assertEquals(14, party.getStringList("games.order").size(), "all fourteen games are in a session by default");
+        assertEquals(15, party.getStringList("games.order").size(), "all fifteen games are in a session by default");
     }
 
     @Test

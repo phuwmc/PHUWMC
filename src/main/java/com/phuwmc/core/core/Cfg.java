@@ -153,6 +153,11 @@ public final class Cfg {
         return parsed;
     }
 
+    /** A list of maps (like Trivia's questions): the user's when they have the list, else the bundled one. */
+    public List<java.util.Map<?, ?>> mapList(String path) {
+        return user.isList(path) ? user.getMapList(path) : bundled == null ? List.of() : bundled.getMapList(path);
+    }
+
     /** A section from the user's file only, or null. */
     public ConfigurationSection section(String path) {
         return user.getConfigurationSection(path);
