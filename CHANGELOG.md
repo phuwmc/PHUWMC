@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.17.2 (16 Dec 2026)
+
+### Fixed
+- The AFK Pool is closed to a player in a minigame's waiting lobby, a game or a Party Games session, admins included: `/afkpool` tells them to `/leave` first, AFK players there are no longer sent to the pool by themselves, and standing in the pool while queued earns nothing (`messages.yml` → `afk-pool` → `in-game`)
+
 ## 2.17.1 (16 Dec 2026)
 
 ### Fixed

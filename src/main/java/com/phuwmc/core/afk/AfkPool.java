@@ -388,7 +388,7 @@ public final class AfkPool {
                         afk.markAfkForPool(p);
                     }
                 }
-                case BLOCKED -> plugin.messages().send(p, p.isInsideVehicle() ? "afk-pool.vehicle" : "afk-pool.paused");
+                case BLOCKED -> plugin.messages().send(p, inMinigame(p) ? "afk-pool.in-game" : p.isInsideVehicle() ? "afk-pool.vehicle" : "afk-pool.paused");
                 case SESSION_CAP -> plugin.messages().send(p, "afk-pool.session-cap",
                         Placeholder.unparsed("max", String.valueOf(s.maxPerSession())));
                 case REWARD -> pay(p, t, s);
@@ -421,10 +421,16 @@ public final class AfkPool {
     }
 
     /** Reasons rewards pause even inside the pool. */
+    /** In a minigame's waiting lobby, a game or a Party Games session: the pool isn't for them until they /leave. */
+    private boolean inMinigame(Player p) {
+        var games = plugin.minigames();
+        return games != null && games.isEnabled() && games.musicPlace(p) != null;
+    }
+
     private boolean blocked(Player p) {
         var mod = plugin.moderation();
         boolean frozen = mod != null && mod.isEnabled() && mod.isFrozen(p);
-        return rewardsBlocked(p.isDead(), p.isInsideVehicle(), p.hasPermission(USE), p.getGameMode(), frozen);
+        return inMinigame(p) || rewardsBlocked(p.isDead(), p.isInsideVehicle(), p.hasPermission(USE), p.getGameMode(), frozen);
     }
 
     // ---- The AFK score: time spent in the pool -------------------------------------------
@@ -602,6 +608,11 @@ public final class AfkPool {
         var mod = plugin.moderation();
         if (mod != null && mod.isEnabled() && mod.isFrozen(p)) {
             plugin.messages().send(p, "afk-pool.frozen");
+            return;
+        }
+        // Not from a waiting lobby or a game, admins included: /leave first.
+        if (inMinigame(p)) {
+            plugin.messages().send(p, "afk-pool.in-game");
             return;
         }
         if (s.tpSeconds() > 0) {

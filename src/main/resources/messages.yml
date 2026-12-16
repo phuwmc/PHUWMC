@@ -285,6 +285,7 @@ afk-pool:
     text: "<gray>AFK Pool paused: you moved. Stay idle to start again."
     channel: actionbar
   vehicle: "<red>AFK Pool rewards don't count while riding something."
+  in-game: "<red>The AFK Pool isn't open to you while you're in a game or its waiting lobby. <gray>Use <white>/leave</white> first."
   reward: "<success>AFK Pool:</success> <gray>+<coins_amount> and <white>+<xp> XP</white> <dark_gray>(<count>/<max> this visit)"
   session-cap: "<gray>You've had the most AFK Pool rewards for this visit (<white><max></white>). <dark_gray>Come back next time you join."
   day-cap: "<gray>You've had today's AFK Pool rewards (<white><max></white>). <dark_gray>More tomorrow."
