@@ -968,6 +968,7 @@ check "grep -q 'empty: \[-\]' '$OUT4'" "places nobody holds show -"
 # Music.
 check "unzip -l served.zip | grep -q 'assets/phuwmc_music/sounds/lobby_theme.ogg' && unzip -p served.zip assets/phuwmc_music/sounds.json | grep -q '\"lobby_theme\":{\"sounds\":\[{\"name\":\"phuwmc_music:lobby_theme\",\"stream\":true}\]}'" "a track in the music folder goes into the served pack, with a sounds.json that names it"
 check "grep -q '\[Music\] 1 track(s) in the music folder' '$LOG' && grep -q 'My Song.mp3 is left out: Minecraft only plays .ogg' '$LOG' && grep -q 'there is no music/missing_one.ogg' '$LOG'" "music: an mp3 and a track that isn't there are named in the log"
+check "unzip -p served.zip assets/minecraft/sounds.json | grep -q '\"music.game\":{\"replace\":true,\"sounds\":\[\]}'" "music: with a track set, the pack silences Minecraft's own music so it can't play over it"
 # Locator heads are gone: nothing of them in the pack, and no locator.yml.
 check "! unzip -l served.zip | grep -q 'locator_bar_dot\\|waypoint_style'" "the served pack has no locator faces"
 check "! grep -A1 '> minecraft:waypoint' '$OUT4' | grep -qi 'Unknown or incomplete\\|Incorrect argument\\|Expected' && [ \$(grep -A1 '> minecraft:waypoint' '$OUT4' | grep -ci 'No .* was found') -ge 2 ]" "the waypoint reset commands PHUWMC uses (to undo old locator faces) are valid Minecraft commands"

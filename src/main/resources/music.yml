@@ -19,6 +19,12 @@
 # Players switch it off for themselves in /menu > Settings (/music opens that page), and its
 # loudness is the Music slider in their own Minecraft settings.
 
+# true: Minecraft's own background music is silent on this server, so it can't play over
+# yours (the resource pack leaves it with nothing to play; it is back to normal the moment a
+# player leaves the server). Only while at least one place below has a track.
+# false: Minecraft's music still starts now and then, on top of yours.
+silence-minecraft-music: true
+
 # How loud, 0.0 to 1.0.
 volume: 0.6
 

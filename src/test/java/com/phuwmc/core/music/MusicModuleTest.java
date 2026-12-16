@@ -28,4 +28,12 @@ class MusicModuleTest {
                 MusicModule.soundsJson(List.of("a", "b")));
         assertEquals("assets/phuwmc_music/sounds/a.ogg", MusicModule.oggPath("a"));
     }
+
+    @Test
+    void minecraftsOwnMusicIsLeftWithNothingToPlay() {
+        String json = MusicModule.silenceJson();
+        org.junit.jupiter.api.Assertions.assertTrue(json.startsWith("{\"music.game\":{\"replace\":true,\"sounds\":[]},"), json);
+        org.junit.jupiter.api.Assertions.assertTrue(json.contains("\"music.creative\":{\"replace\":true,\"sounds\":[]}"));
+        org.junit.jupiter.api.Assertions.assertTrue(json.endsWith("}}"));
+    }
 }

@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.17.1 (16 Dec 2026)
+
+### Fixed
+- Minecraft's own background music played over the server's music. While a place in `music.yml` has a track, the resource pack now leaves Minecraft's music with nothing to play (`music.yml` → `silence-minecraft-music: true`). Run `/resourcepack reload` (and upload the combined pack again if your host sends the pack)
+
 ## 2.17.0 (16 Dec 2026)
 
 ### Added

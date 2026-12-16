@@ -42,7 +42,7 @@ public final class MusicModule extends Module implements Listener {
     public static final List<String> PLACES = List.of("lobby", "waiting", "game");
 
     /** @param places the tracks of each place; @param lobbyWorlds lower-case world names, empty = every world */
-    public record Settings(float volume, int gapTicks, Map<String, List<String>> places, List<String> lobbyWorlds) {
+    public record Settings(float volume, int gapTicks, Map<String, List<String>> places, List<String> lobbyWorlds, boolean silenceVanilla) {
 
         static Settings from(Cfg c) {
             Map<String, List<String>> places = new HashMap<>();
@@ -63,7 +63,7 @@ public final class MusicModule extends Module implements Listener {
                 worlds.add(w.toLowerCase(Locale.ROOT));
             }
             return new Settings((float) c.decimal("volume", 0.0, 1.0), (int) Math.round(c.decimal("gap-seconds", 0.0, 600.0) * 20),
-                    Map.copyOf(places), List.copyOf(worlds));
+                    Map.copyOf(places), List.copyOf(worlds), c.bool("silence-minecraft-music"));
         }
     }
 
@@ -88,6 +88,25 @@ public final class MusicModule extends Module implements Listener {
             json.append(first ? "" : ",").append('"').append(t).append("\":{\"sounds\":[{\"name\":\"").append(NS).append(':').append(t)
                     .append("\",\"stream\":true}]}");
             first = false;
+        }
+        return json.append('}').toString();
+    }
+
+    /** Minecraft's own background music, by the names its sounds.json gives it. */
+    static final List<String> VANILLA_MUSIC = List.of("music.game", "music.creative", "music.menu", "music.end", "music.dragon", "music.credits",
+            "music.under_water", "music.nether.basalt_deltas", "music.nether.crimson_forest", "music.nether.nether_wastes",
+            "music.nether.soul_sand_valley", "music.nether.warped_forest", "music.overworld.badlands", "music.overworld.bamboo_jungle",
+            "music.overworld.cherry_grove", "music.overworld.deep_dark", "music.overworld.desert", "music.overworld.dripstone_caves",
+            "music.overworld.flower_forest", "music.overworld.forest", "music.overworld.frozen_peaks", "music.overworld.grove",
+            "music.overworld.jagged_peaks", "music.overworld.jungle", "music.overworld.lush_caves", "music.overworld.meadow",
+            "music.overworld.old_growth_taiga", "music.overworld.snowy_slopes", "music.overworld.sparse_jungle",
+            "music.overworld.stony_peaks", "music.overworld.swamp");
+
+    /** A sounds.json for the "minecraft" namespace that leaves each of Minecraft's music events with nothing to play. */
+    static String silenceJson() {
+        StringBuilder json = new StringBuilder("{");
+        for (int i = 0; i < VANILLA_MUSIC.size(); i++) {
+            json.append(i == 0 ? "" : ",").append('"').append(VANILLA_MUSIC.get(i)).append("":{"replace":true,"sounds":[]}");
         }
         return json.append('}').toString();
     }
@@ -238,6 +257,11 @@ public final class MusicModule extends Module implements Listener {
         }
         if (!tracks.isEmpty()) {
             out.put("assets/" + NS + "/sounds.json", soundsJson(tracks).getBytes(StandardCharsets.UTF_8));
+            // Minecraft's own music would play over these: while the server's pack is on, it has nothing to play.
+            Settings s = settings;
+            if (s != null && s.silenceVanilla() && s.places().values().stream().anyMatch(l -> !l.isEmpty())) {
+                out.put("assets/minecraft/sounds.json", silenceJson().getBytes(StandardCharsets.UTF_8));
+            }
         }
         return out;
     }
