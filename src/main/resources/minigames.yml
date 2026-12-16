@@ -122,16 +122,16 @@ join-notice:
   delay-seconds: 3
   cooldown-seconds: 600
 
-# The results area. When a game has one, the players still in a match when it ends are taken
-# there (not to the hub), and the first three are stood on its pedestals as figures wearing
-# their skins: the winner, then whoever lasted longest. A match with no winner (stopped, or
-# everyone left) has no podium and players go to the hub as usual.
-# Set it up in game, per game:
-#   /minigames setresults <game>          where the players arrive
-#   /minigames setpodium <game> 1         stand on the pedestal, facing the way the figure
-#   /minigames setpodium <game> 2         should face: 1 = first (the middle), 2 = second
-#   /minigames setpodium <game> 3         (the left), 3 = third (the right)
-#   /minigames delresults <game>          remove it again
+# The results area: where everyone is taken when a Party Games session ends (not to the hub),
+# with the first three stood on its pedestals as figures wearing their skins. Without one,
+# players go to the hub as usual. (A game tried on its own with /game test only has a results
+# area if one was set with the game's name: /minigames setresults <game>.)
+# Set it up in game:
+#   /minigames setresults                 where the players arrive when Party Games ends
+#   /minigames setpodium 1                stand on the pedestal, facing the way the figure
+#   /minigames setpodium 2                should face: 1 = first (the middle), 2 = second
+#   /minigames setpodium 3                (the left), 3 = third (the right)
+#   /minigames delresults                 remove it again
 results:
   enabled: true
   # After this many seconds the players who were brought here are sent on to the hub (spawn).

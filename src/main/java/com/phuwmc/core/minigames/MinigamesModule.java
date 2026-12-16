@@ -295,6 +295,10 @@ public final class MinigamesModule extends Module implements Listener {
         return runtime.lobbyOf(id) != null || runtime.matchOf(id) != null;
     }
 
+    /**
+     * The results area of a game. Party Games has one ("party"), where a session ends; a game tried
+     * on its own (/game test) only has one if it was set by name, and otherwise ends at the hub.
+     */
     public Pos resultsPlace(String game) {
         return results.get(game.toLowerCase(Locale.ROOT));
     }
@@ -1440,7 +1444,7 @@ public final class MinigamesModule extends Module implements Listener {
                 }
                 default -> say(sender, "info", "Usage: <white>/minigames [quickjoin <game> | queue <game> <arena> | top [wins|kills|played|winrate] [game]]</white>. To join a game: <white>/join <game></white>"
                         + (sender.hasPermission(MOD) ? " <white>| status</white>" : "")
-                        + (sender.hasPermission(ADMIN) ? " <white>| arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting | setresults <game> | setpodium <game> <1|2|3> | previewpodium <game> | delresults <game> | createarena <game> <name> | deletearena <arena>"
+                        + (sender.hasPermission(ADMIN) ? " <white>| arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting | setresults | setpodium <1|2|3> | previewpodium | delresults | createarena <game> <name> | deletearena <arena>"
                         + " | setarena <arena> <1|2> | setpillar <arena> <n> | setcage <arena> <n> | setpoint <arena> <group> <n>"
                         + " | delpoint <arena> <group> <n> | validate <arena> | info <arena> | enable <arena> | disable <arena>"
                         + " | world <create|remove|tp|list> [name] | reload</white>" : ""));
@@ -1606,31 +1610,32 @@ public final class MinigamesModule extends Module implements Listener {
                     if (p == null) {
                         return;
                     }
-                    if (args.length < 2 || !m.hasPlaces(args[1])) {
-                        say(sender, "error", "Usage: <white>/minigames setresults <game></white>. Games: " + gameIds() + ", party");
+                    // One results area for everything: the Party Games one. A game's own (only for
+                    // /game test) can still be named: /minigames setresults sumo.
+                    String game = args.length < 2 ? PartyGames.ID : args[1].toLowerCase(Locale.ROOT);
+                    if (!m.hasPlaces(game)) {
+                        say(sender, "error", "Usage: <white>/minigames setresults</white> (stand where players arrive when Party Games ends)");
                         return;
                     }
-                    String game = args[1].toLowerCase(Locale.ROOT);
+                    boolean party = game.equals(PartyGames.ID);
                     m.results.put(game, Pos.of(p.getLocation()));
                     if (savePlaces(sender)) {
-                        say(sender, "success", "After a match of <white>" + game + "</white>, the players still in it arrive here. Now stand on each"
-                                + " pedestal, facing the way the figure should face, and run <white>/minigames setpodium " + game
-                                + " 1</white> (first, the middle), <white>2</white> (second, the left) and <white>3</white> (third, the right).");
+                        String set = "/minigames setpodium " + (party ? "" : game + " ");
+                        say(sender, "success", (party ? "When Party Games ends, the players arrive here."
+                                : "After a match of <white>" + game + "</white> tried on its own, the players arrive here.")
+                                + " Now stand on each pedestal, facing the way the figure should face, and run <white>" + set
+                                + "1</white> (first, the middle), <white>" + set + "2</white> (second, the left) and <white>" + set
+                                + "3</white> (third, the right).");
                     }
                 }
                 case "previewpodium" -> {
-                    if (args.length < 2) {
-                        say(sender, "error", "Usage: <white>/minigames previewpodium <game></white>: three figures in your skin stand on the game's"
-                                + " pedestals, posed as after a match (party = Party Games).");
-                        return;
-                    }
-                    String game = args[1].toLowerCase(Locale.ROOT);
+                    String game = args.length < 2 ? PartyGames.ID : args[1].toLowerCase(Locale.ROOT);
                     List<String> took = m.podium.preview(game, sender instanceof Player pl ? pl.getPlayerProfile() : null);
                     if (took == null) {
-                        say(sender, "error", "<white>" + game + "</white> has no results area. Set it with <white>/minigames setresults " + game
-                                + "</white> and its pedestals with <white>/minigames setpodium " + game + " <1|2|3></white>.");
+                        say(sender, "error", "There is no results area yet. Set it with <white>/minigames setresults</white> and its pedestals"
+                                + " with <white>/minigames setpodium <1|2|3></white>.");
                     } else if (took.isEmpty()) {
-                        say(sender, "error", "No figure could stand: set the pedestals with <white>/minigames setpodium " + game + " <1|2|3></white>.");
+                        say(sender, "error", "No figure could stand: set the pedestals with <white>/minigames setpodium <1|2|3></white>.");
                     } else {
                         say(sender, "success", "Podium preview of <white>" + game + "</white>: " + String.join(", ", took)
                                 + (m.podium.poses().isEmpty() ? " <gray>(plain figures: posed ones need BetterModel)" : "")
@@ -1642,45 +1647,51 @@ public final class MinigamesModule extends Module implements Listener {
                     if (p == null) {
                         return;
                     }
-                    int place = args.length < 3 ? 0 : switch (args[2].toLowerCase(Locale.ROOT)) {
+                    // /minigames setpodium <1|2|3> is the Party Games podium; a game's own is
+                    // /minigames setpodium <game> <1|2|3>.
+                    String game = args.length == 2 ? PartyGames.ID : args.length < 3 ? "" : args[1].toLowerCase(Locale.ROOT);
+                    String which = args.length == 2 ? args[1] : args.length < 3 ? "" : args[2];
+                    int place = switch (which.toLowerCase(Locale.ROOT)) {
                         case "1", "first" -> 1;
                         case "2", "second" -> 2;
                         case "3", "third" -> 3;
                         default -> 0;
                     };
-                    if (args.length < 3 || !m.hasPlaces(args[1]) || place == 0) {
-                        say(sender, "error", "Usage: <white>/minigames setpodium <game> <1|2|3></white>. Stand on the pedestal, facing the way"
-                                + " the figure should face. Games: " + gameIds());
+                    if (!m.hasPlaces(game) || place == 0) {
+                        say(sender, "error", "Usage: <white>/minigames setpodium <1|2|3></white>. Stand on the pedestal, facing the way"
+                                + " the figure should face (1 = first, the middle; 2 = second; 3 = third).");
                         return;
                     }
-                    String game = args[1].toLowerCase(Locale.ROOT);
                     m.pedestals.put(Podium.key(game, place), Pos.of(p.getLocation()));
                     if (savePlaces(sender)) {
                         List<String> missing = new ArrayList<>();
                         for (int i = 1; i <= 3; i++) {
-                            if (m.podiumPlace(game, i) == null) {
+                            if (m.pedestals.get(Podium.key(game, i)) == null) {
                                 missing.add(String.valueOf(i));
                             }
                         }
-                        say(sender, "success", "The " + Podium.placeName(place) + "-place figure of <white>" + game + "</white> will stand here, facing this way."
+                        boolean party = game.equals(PartyGames.ID);
+                        say(sender, "success", "The " + Podium.placeName(place) + "-place figure" + (party ? "" : " of <white>" + game + "</white>")
+                                + " will stand here, facing this way."
                                 + (missing.isEmpty() ? "" : " Still to set: <white>" + String.join(", ", missing) + "</white>.")
-                                + (m.resultsPlace(game) == null ? " Players are only sent here once <white>/minigames setresults " + game
-                                + "</white> is set too." : ""));
+                                + (m.results.get(game) == null ? " Players are only sent here once <white>/minigames setresults"
+                                + (party ? "" : " " + game) + "</white> is set too." : ""));
                     }
                 }
                 case "delresults" -> {
-                    if (args.length < 2 || !m.hasPlaces(args[1])) {
-                        say(sender, "error", "Usage: <white>/minigames delresults <game></white>. Games: " + gameIds() + ", party");
+                    String game = args.length < 2 ? PartyGames.ID : args[1].toLowerCase(Locale.ROOT);
+                    if (!m.hasPlaces(game)) {
+                        say(sender, "error", "Usage: <white>/minigames delresults</white>");
                         return;
                     }
-                    String game = args[1].toLowerCase(Locale.ROOT);
                     m.podium.clear(game);
                     m.results.remove(game);
                     for (int i = 1; i <= 3; i++) {
                         m.pedestals.remove(Podium.key(game, i));
                     }
                     if (savePlaces(sender)) {
-                        say(sender, "success", "Removed the results area of <white>" + game + "</white>. Players go to the hub after a match.");
+                        say(sender, "success", game.equals(PartyGames.ID) ? "Removed the results area. Players go to the hub when Party Games ends."
+                                : "Removed the results area of <white>" + game + "</white>.");
                     }
                 }
                 case "createarena" -> {
@@ -2094,10 +2105,13 @@ public final class MinigamesModule extends Module implements Listener {
             String sub = args[0].toLowerCase(Locale.ROOT);
             if (args.length == 2) {
                 switch (sub) {
-                    case "setwaiting" -> {
+                    case "setwaiting", "setresults", "delresults", "previewpodium" -> {
                         return List.of(PartyGames.ID);
                     }
-                    case "setresults", "setpodium", "previewpodium", "delresults", "createarena", "forcestart" -> {
+                    case "setpodium" -> {
+                        return List.of("1", "2", "3");
+                    }
+                    case "createarena", "forcestart" -> {
                         List<String> ids = new ArrayList<>();
                         for (GameType g : m.registry.all()) {
                             ids.add(g.id());

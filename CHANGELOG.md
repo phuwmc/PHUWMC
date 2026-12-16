@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.14.0 (16 Dec 2026)
+
+### Changed
+- One results area, set without naming a game: `/minigames setresults`, `/minigames setpodium <1|2|3>`, `/minigames previewpodium` and `/minigames delresults` are the Party Games podium, where a session ends. Tab no longer lists every game. A results area already set stays as it is; a single game's own (only used by `/game test`) can still be set by adding the game's name
+
 ## 2.13.0 (16 Dec 2026)
 
 ### Added

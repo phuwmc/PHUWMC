@@ -29,8 +29,8 @@
 #
 # Set in game, not in this file:
 #   /minigames setwaiting             the Party Games lobby (default: the hub)
-#   /minigames setresults party       where everyone arrives after the last game
-#   /minigames setpodium party 1|2|3  the three pedestals of the final podium
+#   /minigames setresults             where everyone arrives after the last game
+#   /minigames setpodium 1|2|3        the three pedestals of the final podium
 # Each game still needs its own arena, made the usual way (see minigames.yml).
 #
 # Admins (phuwmc.minigames.admin):

@@ -2340,7 +2340,7 @@ FancyNpcs shows them.)
   `none` = a plain mannequin for that place.
 - **Never the same pose twice:** no two figures on a podium hold the same pose. If all of a place's
   poses are taken, it gets any pose nobody has.
-- **Try it:** `/minigames previewpodium <game>` (admins) stands three figures in your skin on that
+- **Try it:** `/minigames previewpodium` (admins) stands three figures in your skin on that
   game's pedestals (`party` = Party Games), and says which poses they took.
 - The model is `plugins/BetterModel/players/phuwmc_podium.bbmodel`, written by PHUWMC when the server
   starts (the old `phuwmc_npc.bbmodel` is removed). If BetterModel hasn't loaded it yet, PHUWMC asks it

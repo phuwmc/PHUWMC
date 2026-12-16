@@ -1336,7 +1336,7 @@ final class PartyGames {
             out.add("<yellow>No Party Games lobby yet: players wait at the hub. Stand where they should wait: <white>/minigames setwaiting");
         }
         if (m.resultsPlace(ID) == null) {
-            out.add("<yellow>No results area yet: no podium at the end. <white>/minigames setresults party</white>, then <white>setpodium party 1|2|3");
+            out.add("<yellow>No results area yet: no podium at the end. <white>/minigames setresults</white>, then <white>/minigames setpodium 1|2|3");
         }
         return out;
     }
