@@ -78,6 +78,10 @@ public final class BlockCommands implements Listener {
     private final File file;
     private final Map<String, Bound> blocks = new LinkedHashMap<>();
     private final Map<String, UUID> titles = new HashMap<>();
+    /** Titles with a placeholder (%casino_cooldown%): each nearby player has their own copy, by block and viewer. */
+    private final Map<String, Map<UUID, UUID>> personal = new HashMap<>();
+    /** How far away a player still gets their own copy of a title. */
+    private static final double PERSONAL_RANGE = 32;
     private final Map<UUID, Long> lastUse = new HashMap<>();
     private final NamespacedKey titleKey;
     private BukkitTask task;
@@ -124,6 +128,71 @@ public final class BlockCommands implements Listener {
             }
         }
         titles.clear();
+        for (String key : new ArrayList<>(personal.keySet())) {
+            removePersonal(key);
+        }
+    }
+
+    private void removePersonal(String key) {
+        Map<UUID, UUID> mine = personal.remove(key);
+        if (mine != null) {
+            for (UUID id : mine.values()) {
+                Entity e = Bukkit.getEntity(id);
+                if (e != null) {
+                    e.remove();
+                }
+            }
+        }
+    }
+
+    /** A title with a placeholder in it is drawn for each viewer (their own cooldown, coins, name...). */
+    static boolean personalTitle(List<String> title) {
+        for (String line : title) {
+            int first = line.indexOf('%');
+            if (first >= 0 && line.indexOf('%', first + 1) > first + 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private net.kyori.adventure.text.Component render(Bound b, Player viewer) {
+        List<String> lines = new ArrayList<>();
+        for (String line : b.title()) {
+            // The placeholders first, then small capitals (ᴄᴀꜱɪɴᴏ), which suits Minecraft's font; tags are kept.
+            lines.add(com.phuwmc.core.core.SmallCaps.convert(plugin.placeholders().apply(line, viewer)));
+        }
+        return Text.parseLines(lines);
+    }
+
+    private void syncPersonal(World w, Bound b) {
+        Location c = new Location(w, b.x() + 0.5, b.y() + 0.5, b.z() + 0.5);
+        Map<UUID, UUID> mine = personal.computeIfAbsent(b.key(), k -> new HashMap<>());
+        java.util.Set<UUID> near = new java.util.HashSet<>();
+        for (Player p : w.getNearbyPlayers(c, PERSONAL_RANGE)) {
+            near.add(p.getUniqueId());
+            UUID id = mine.get(p.getUniqueId());
+            Entity e = id == null ? null : Bukkit.getEntity(id);
+            TextDisplay d;
+            if (e instanceof TextDisplay t && t.isValid()) {
+                d = t;
+            } else {
+                d = spawnTitle(w, b, false);
+                p.showEntity(plugin, d);
+                mine.put(p.getUniqueId(), d.getUniqueId());
+            }
+            d.text(render(b, p));
+        }
+        mine.entrySet().removeIf(en -> {
+            if (near.contains(en.getKey())) {
+                return false;
+            }
+            Entity e = Bukkit.getEntity(en.getValue());
+            if (e != null) {
+                e.remove();
+            }
+            return true;
+        });
     }
 
     private void load() {
@@ -218,6 +287,7 @@ public final class BlockCommands implements Listener {
         if (e != null) {
             e.remove();
         }
+        removePersonal(key);
     }
 
     // ---- Titles and sparkles ------------------------------------------------------------------
@@ -228,13 +298,16 @@ public final class BlockCommands implements Listener {
             World w = Bukkit.getWorld(b.world());
             if (w == null || !w.isChunkLoaded(b.x() >> 4, b.z() >> 4)) {
                 titles.remove(b.key()); // not saved with the chunk; made again when it loads
+                removePersonal(b.key());
                 continue;
             }
-            if (!b.title().isEmpty()) {
+            if (!b.title().isEmpty() && personalTitle(b.title())) {
+                syncPersonal(w, b);
+            } else if (!b.title().isEmpty()) {
                 UUID id = titles.get(b.key());
                 Entity e = id == null ? null : Bukkit.getEntity(id);
                 if (e == null || !e.isValid()) {
-                    titles.put(b.key(), spawnTitle(w, b).getUniqueId());
+                    titles.put(b.key(), spawnTitle(w, b, true).getUniqueId());
                 }
             }
             if (!b.particles().isEmpty()) {
@@ -250,14 +323,14 @@ public final class BlockCommands implements Listener {
         }
     }
 
-    private TextDisplay spawnTitle(World w, Bound b) {
+    private TextDisplay spawnTitle(World w, Bound b, boolean forEveryone) {
         double height = 1.1 + 0.27 * b.title().size();
         Location at = new Location(w, b.x() + 0.5, b.y() + height, b.z() + 0.5);
         return w.spawn(at, TextDisplay.class, t -> {
             t.setPersistent(false);
             t.getPersistentDataContainer().set(titleKey, PersistentDataType.BYTE, (byte) 1);
-            // In small capitals (ᴄᴀꜱɪɴᴏ), which suits Minecraft's font; tags and placeholders are kept.
-            t.text(Text.parseLines(b.title().stream().map(com.phuwmc.core.core.SmallCaps::convert).toList()));
+            t.setVisibleByDefault(forEveryone);
+            t.text(render(b, null));
             t.setBillboard(Display.Billboard.CENTER);
             t.setShadowed(true);
             t.setDefaultBackground(false);

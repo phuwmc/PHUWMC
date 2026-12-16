@@ -1193,6 +1193,8 @@ check("passed" in str(bc.get("display")), "blockcmd: the title floats over the b
 check("Casino" in str(bc.get("rightTitle")) or "casino" in str(bc.get("rightTitle")).lower(),
       "blockcmd: right-clicking the shulker box opens the casino, not the box: " + str(bc.get("rightTitle")))
 check("Prizes" in str(bc.get("leftTitle")), "blockcmd: left-clicking it opens the claw's prizes (like a crate preview): " + str(bc.get("leftTitle")))
+check("ᴡᴀʟʟᴇᴛ" in str(bc.get("personal")) and "%" not in str(bc.get("personal")),
+      "blockcmd: a title's placeholders are filled in for the viewer (%coins%, %casino_cooldown%): " + str(bc.get("personal"))[-300:])
 check(bc.get("stillThere") == "red_shulker_box", "blockcmd: hitting it doesn't break it: " + str(bc.get("stillThere")))
 check(bc.get("removed") is True and "passed" not in str(bc.get("displayAfter")), "blockcmd: /blockcmd remove makes it a normal block again and takes the title away")
 tr = gs.get("trails", {})

@@ -823,6 +823,10 @@ async function blockcmd(s, bots) {
   // Removed: a normal block again, and the title goes.
   await rcon("execute in minecraft:overworld run tp Blk 62.5 120 59.5 0 30");
   await sleep(800);
+  // A title with placeholders: each viewer gets their own copy, with the values filled in.
+  b.chat("/blockcmd title <gold>Wallet %coins% | %casino_cooldown%");
+  await sleep(2500);
+  s.personal = plain(await rcon("execute in minecraft:overworld positioned 62.5 121 62.5 run data get entity @e[type=text_display,distance=..3,limit=1] text"));
   mark("Blk");
   b.chat("/blockcmd remove");
   s.removed = await waitNew("Blk", /normal block again/, 4000);

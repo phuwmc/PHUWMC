@@ -10,6 +10,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - All-time leaderboards: `%top_stars_1_...%` (Party Games stars), `%top_kills_1_...%` (kills in every game) and `%top_wins_1_...%` (Party Games sessions won), refreshed every minute
 - A player's kills over a whole Party Games session are saved in their statistics (game `party`)
 
+- `/blockcmd title` takes every placeholder (`%casino_cooldown%`, `%coins%`, `%top_stars_match_1_name%`, PlaceholderAPI's...). A title with one is drawn for each player with their own values and refreshed twice a second
 - A game can pay its own place coins in a Party Games session: `minigames.yml` → `games` → the game → `rewards` → `party-coins: [first, second, ...]` (later places 0). Without the line, `party.yml`'s `points` are used
 - Murder Mystery and Hide and Seek pay for winning: `murder.yml` → `bonus-coins` → `murderer-wins: 60`, `innocents-win: 30` (each Innocent or Detective left); `hide.yml` → `bonus-coins` → `seekers-win: 60`, `hiders-win: 23` (each Hider left)
 
