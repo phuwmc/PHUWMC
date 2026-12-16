@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.17.0 (16 Dec 2026)
+
+### Added
+- Your own music: put `.ogg` files in `plugins/PHUWMC/music/`, name them in the new `music.yml` (`places` → `lobby`, `waiting` or `game` → `tracks`) and run `/resourcepack reload`. PHUWMC adds them to the resource pack and plays them to each player by where they are; a place with several tracks plays them in order. Minecraft only plays `.ogg`, so convert mp3 or wav files first
+- A Music switch in `/menu` → Settings, for each player. `/music` opens that page
+
 ## 2.16.0 (16 Dec 2026)
 
 ### Added

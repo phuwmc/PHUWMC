@@ -232,6 +232,7 @@ public final class PHUWMCCore extends JavaPlugin {
         add(new com.phuwmc.core.arrows.ArrowsModule(this));
         transitions = add(new com.phuwmc.core.transitions.TransitionsModule(this));
         add(new com.phuwmc.core.hubitems.HubItemsModule(this));
+        add(new com.phuwmc.core.music.MusicModule(this));
 
         registerCommands();
 
@@ -348,6 +349,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.minigames.MinigamesModule.commands(this, minigames));
         // The inventories module has no command of its own: /phuwmc reload inventories re-reads inventories.yml.
         commands.addAll(com.phuwmc.core.menus.MenusModule.commands(this, menus));
+        commands.add(new com.phuwmc.core.music.MusicCommand(this));
         // Commands that no longer have a name of their own. What staff still need of them is a
         // tool under /phuwmc (/phuwmc level ..., /phuwmc challenge ...); the rest is in the menus.
         for (var it = commands.iterator(); it.hasNext(); ) {

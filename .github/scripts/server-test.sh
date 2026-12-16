@@ -111,6 +111,17 @@ PY
 
 # Two players who have "joined before" (offline), for coins, playtime and moderation tests.
 mkdir -p plugins/PHUWMC/data
+# Music: one track in the music folder, named in music.yml, must go into the served pack. The file is the
+# smallest thing that reads as Ogg Vorbis (an identification header and a last page 5 seconds in).
+mkdir -p plugins/PHUWMC/music
+python3 -c "
+import struct
+page = lambda granule, body: b'OggS' + bytes(2) + struct.pack('<q', granule) + struct.pack('<III', 1, 0, 0) + bytes(1) + body
+ident = b'\\x01vorbis' + struct.pack('<IBI', 0, 2, 44100) + bytes(14)
+open('plugins/PHUWMC/music/lobby_theme.ogg', 'wb').write(page(0, ident) + page(44100 * 5, bytes(40)))
+open('plugins/PHUWMC/music/My Song.mp3', 'wb').write(b'ID3')
+"
+printf 'places:\n  lobby:\n    tracks: [lobby_theme, missing_one]\n' > plugins/PHUWMC/music.yml
 cat > plugins/PHUWMC/data/players.yml <<'EOF2'
 players:
   11111111-1111-4111-8111-111111111111:
@@ -954,6 +965,9 @@ check "grep -q '= <head:Tester>Tester has <coin> 1,175 Coins' '$OUT4'" "%top_coi
 check "grep -q '#1 level: Tester (10)' '$OUT4'" "%top_level_1_...% gives the top level"
 check "grep -q 'empty: \[-\]' '$OUT4'" "places nobody holds show -"
 
+# Music.
+check "unzip -l served.zip | grep -q 'assets/phuwmc_music/sounds/lobby_theme.ogg' && unzip -p served.zip assets/phuwmc_music/sounds.json | grep -q '\"lobby_theme\":{\"sounds\":\[{\"name\":\"phuwmc_music:lobby_theme\",\"stream\":true}\]}'" "a track in the music folder goes into the served pack, with a sounds.json that names it"
+check "grep -q '\[Music\] 1 track(s) in the music folder' '$LOG' && grep -q 'My Song.mp3 is left out: Minecraft only plays .ogg' '$LOG' && grep -q 'there is no music/missing_one.ogg' '$LOG'" "music: an mp3 and a track that isn't there are named in the log"
 # Locator heads are gone: nothing of them in the pack, and no locator.yml.
 check "! unzip -l served.zip | grep -q 'locator_bar_dot\\|waypoint_style'" "the served pack has no locator faces"
 check "! grep -A1 '> minecraft:waypoint' '$OUT4' | grep -qi 'Unknown or incomplete\\|Incorrect argument\\|Expected' && [ \$(grep -A1 '> minecraft:waypoint' '$OUT4' | grep -ci 'No .* was found') -ge 2 ]" "the waypoint reset commands PHUWMC uses (to undo old locator faces) are valid Minecraft commands"

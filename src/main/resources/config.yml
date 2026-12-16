@@ -92,6 +92,8 @@ modules:
   transitions: true
   # Vote, Join a game and Cosmetics in the hotbar while in the hub (hub-items.yml)
   hubitems: true
+  # Your own music in the lobby and waiting lobbies, from plugins/PHUWMC/music/ (music.yml)
+  music: true
   # Separate inventories per group of worlds, like Multiverse-Inventories (inventories.yml)
   inventories: true
   # Gold pressure plates throw players into the air, with a sound and a trail (launchpads.yml)

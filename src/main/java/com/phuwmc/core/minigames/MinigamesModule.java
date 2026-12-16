@@ -784,6 +784,15 @@ public final class MinigamesModule extends Module implements Listener {
      * rest of the server: they are in a waiting lobby or a match, hold a saved session, or stand
      * in a world a minigame uses (one PHUWMC made for arenas, or one an arena is in).
      */
+    /** For music: "game" in a match, "waiting" in a waiting lobby (or between a session's games), null outside minigames. */
+    public String musicPlace(Player p) {
+        java.util.UUID id = p.getUniqueId();
+        if (runtime.matchOf(id) != null) {
+            return "game";
+        }
+        return runtime.lobbyOf(id) != null || sessions != null && sessions.has(id) ? "waiting" : null;
+    }
+
     public boolean owns(Player p) {
         java.util.UUID id = p.getUniqueId();
         if (runtime.lobbyOf(id) != null || runtime.matchOf(id) != null || sessions.has(id)) {

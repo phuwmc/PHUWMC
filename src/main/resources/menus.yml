@@ -2323,6 +2323,32 @@ menus:
         name: "<error><bold>OFF"
         lore: ["<gray>Boss bars", "", "<highlight>» Click to switch on"]
         click: ["toggle bossbar"]
+      music:
+        slot: 12
+        icon: icon_bell
+        material: JUKEBOX
+        module: music
+        name: "<primary><bold>Music"
+        lore: ["<gray>The server's music in the lobby", "<gray>and waiting lobbies.", "", "<gray>Now %setting_music_state%", "", "<highlight>» Click to switch"]
+        click: ["toggle music"]
+      music-on:
+        slot: 21
+        icon: icon_confirm
+        material: LIME_DYE
+        module: music
+        show-if: "%setting_music%"
+        name: "<success><bold>ON"
+        lore: ["<gray>Music", "", "<highlight>» Click to switch off"]
+        click: ["toggle music"]
+      music-off:
+        slot: 21
+        icon: icon_close
+        material: GRAY_DYE
+        module: music
+        hide-if: "%setting_music%"
+        name: "<error><bold>OFF"
+        lore: ["<gray>Music", "", "<highlight>» Click to switch on"]
+        click: ["toggle music"]
       tpa:
         slot: 15
         icon: icon_teleport

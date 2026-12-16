@@ -1,0 +1,41 @@
+# ==============================================================
+#  PHUWMC Core - music
+# ==============================================================
+# Apply changes with /phuwmc reload music (new or changed files: /resourcepack reload too).
+#
+# Your own music in the lobby, in the Party Games waiting lobby and (if you like) in games.
+#
+# HOW TO ADD A TRACK
+#   1. Minecraft only plays .ogg files (Ogg Vorbis). Convert an mp3 or wav with any free
+#      converter (Audacity: File > Export > Export as OGG).
+#   2. Put the .ogg in plugins/PHUWMC/music/. Name it with small letters, numbers and _ only:
+#      lobby_theme.ogg
+#   3. Write its name (without .ogg) in a place's "tracks" below.
+#   4. /resourcepack reload. PHUWMC adds the files to the resource pack it sends; players hear
+#      them once they have the new pack (at their next join, or straight away if
+#      resourcepack.yml has resend-on-change: true).
+# Each minute of music adds roughly 1 MB to the pack. Use music you have the right to use.
+#
+# Players switch it off for themselves in /menu > Settings (/music opens that page), and its
+# loudness is the Music slider in their own Minecraft settings.
+
+# How loud, 0.0 to 1.0.
+volume: 0.6
+
+# Seconds of silence between the end of one track and the start of the next.
+gap-seconds: 2
+
+# Where music plays. A place with several tracks plays them in order, then starts again; one
+# track simply loops. tracks: [] = no music there.
+places:
+  # In the hub: everywhere a player isn't in a minigame. worlds: [] = every world;
+  # or name the worlds, e.g. [world].
+  lobby:
+    tracks: []
+    worlds: []
+  # In a minigame's waiting lobby (after /game or /join, until the game starts).
+  waiting:
+    tracks: []
+  # During the games themselves.
+  game:
+    tracks: []
