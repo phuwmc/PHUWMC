@@ -13,7 +13,7 @@
 #
 # Set by commands, not in this file:
 #   /minigames sethub                 where players return after a game (default: the server spawn)
-#   /minigames setwaiting <game>      a game's waiting lobby
+#   /minigames setwaiting             the Party Games waiting lobby (where players wait for a session)
 #   /minigames world create <name>    an empty void world for arenas, loaded at every start
 #   /minigames createarena <game> <name>, setarena <arena> <1|2> (two opposite corners),
 #   /minigames setpillar <arena> <n>, setcage <arena> <n>, validate <arena>, enable <arena>

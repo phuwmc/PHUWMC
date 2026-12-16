@@ -605,13 +605,16 @@ final class Runtime {
         inLobby.put(p.getUniqueId(), lobby);
         m.podium().forget(p.getUniqueId());
         board(p);
-        Pos waiting = m.waitingPlace(type.id());
+        // A game played on its own (an admin trying an arena) waits in its own lobby if one was set,
+        // otherwise in the Party Games lobby.
+        Pos own = m.waitingPlace(type.id());
+        Pos waiting = own != null ? own : m.waitingPlace(PartyGames.ID);
         Location to = waiting == null ? null : waiting.location();
         // Without a waiting lobby (or with one in a world that isn't loaded) players wait at the hub.
         // That looks like "nothing happened", so say why, to the console and to an admin who joins.
         if (to == null) {
             String why = waiting == null
-                    ? type.id() + " has no waiting lobby. Stand where players should wait and run /minigames setwaiting " + type.id() + "."
+                    ? "There is no waiting lobby yet. Stand where players should wait and run /minigames setwaiting."
                     : "The waiting lobby of " + type.id() + " is in the world \"" + waiting.world() + "\", which is not loaded.";
             if (noWaitingWarned.add(type.id() + ":" + (waiting == null))) {
                 plugin.getLogger().warning("[Minigames] " + why + " Players wait at the hub until then.");

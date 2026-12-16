@@ -6,6 +6,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ## 2.13.0 (16 Dec 2026)
 
 ### Changed
+- `/minigames setwaiting` on its own sets the Party Games waiting lobby; Tab and the usage only offer Party Games now, not every game. A game tried on its own with `/game test` waits in the Party Games lobby unless it has its own (which can still be set by name)
 - `/casino` and `/claw` (and `/claw prizes`) need the rules accepted first, like `/pay`: until then they only say to read `/rules`. This also holds when they're opened from an NPC, a hologram, a menu or a `/blockcmd` block. `verification.yml` → `blocked-commands` now lists `casino` and `claw` (take them out to allow them before the rules)
 
 ## 2.12.0 (16 Dec 2026)

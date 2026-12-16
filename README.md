@@ -2006,7 +2006,7 @@ exactly what they had before.
 **How it fits together**
 
 - **The hub** is your normal lobby. `/minigames sethub` marks where players return to.
-- **Each game has a waiting lobby** (`/minigames setwaiting <game>`), and one or more **arenas**.
+- **Players wait in the Party Games lobby** (`/minigames setwaiting`, standing where they should wait), and each game has one or more **arenas**. A game tried on its own with `/game test` waits there too, unless it was given its own lobby (`/minigames setwaiting <game>`, hidden from Tab).
 - **Arenas are separate from the game.** An arena is a box in a world plus numbered points
   (pillars, cages). The game only says which points it needs.
 - **A player's own things are safe.** On joining, their inventory, armour, XP, health, food,

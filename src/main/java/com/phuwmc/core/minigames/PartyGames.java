@@ -1333,7 +1333,7 @@ final class PartyGames {
             }
         }
         if (m.waitingPlace(ID) == null) {
-            out.add("<yellow>No Party Games lobby yet: players wait at the hub. Stand where they should wait: <white>/minigames setwaiting party");
+            out.add("<yellow>No Party Games lobby yet: players wait at the hub. Stand where they should wait: <white>/minigames setwaiting");
         }
         if (m.resultsPlace(ID) == null) {
             out.add("<yellow>No results area yet: no podium at the end. <white>/minigames setresults party</white>, then <white>setpodium party 1|2|3");

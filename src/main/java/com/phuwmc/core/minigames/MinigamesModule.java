@@ -916,7 +916,7 @@ public final class MinigamesModule extends Module implements Listener {
 
     private void savePlaces() throws IOException {
         YamlConfiguration y = new YamlConfiguration();
-        y.options().setHeader(List.of("The minigames hub and each game's waiting lobby. Set with /minigames sethub and /minigames setwaiting <game>."));
+        y.options().setHeader(List.of("The minigames hub and each game's waiting lobby. Set with /minigames sethub and /minigames setwaiting (Party Games)."));
         if (hub != null) {
             hub.write(y.createSection("hub"));
         }
@@ -1436,7 +1436,7 @@ public final class MinigamesModule extends Module implements Listener {
                 }
                 default -> say(sender, "info", "Usage: <white>/minigames [quickjoin <game> | queue <game> <arena> | top [wins|kills|played|winrate] [game]]</white>. To join a game: <white>/join <game></white>"
                         + (sender.hasPermission(MOD) ? " <white>| status</white>" : "")
-                        + (sender.hasPermission(ADMIN) ? " <white>| arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting <game> | setresults <game> | setpodium <game> <1|2|3> | previewpodium <game> | delresults <game> | createarena <game> <name> | deletearena <arena>"
+                        + (sender.hasPermission(ADMIN) ? " <white>| arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting | setresults <game> | setpodium <game> <1|2|3> | previewpodium <game> | delresults <game> | createarena <game> <name> | deletearena <arena>"
                         + " | setarena <arena> <1|2> | setpillar <arena> <n> | setcage <arena> <n> | setpoint <arena> <group> <n>"
                         + " | delpoint <arena> <group> <n> | validate <arena> | info <arena> | enable <arena> | disable <arena>"
                         + " | world <create|remove|tp|list> [name] | reload</white>" : ""));
@@ -1583,13 +1583,18 @@ public final class MinigamesModule extends Module implements Listener {
                     if (p == null) {
                         return;
                     }
-                    if (args.length < 2 || !m.hasPlaces(args[1])) {
-                        say(sender, "error", "Usage: <white>/minigames setwaiting <game></white>. Games: " + gameIds() + ", party");
+                    // Party Games is what players join, so its lobby is the default. A single game's own
+                    // lobby (only for /game test) can still be named: /minigames setwaiting sumo.
+                    String which = args.length < 2 ? PartyGames.ID : args[1].toLowerCase(Locale.ROOT);
+                    if (!m.hasPlaces(which)) {
+                        say(sender, "error", "Usage: <white>/minigames setwaiting</white> (stand where players wait for Party Games)");
                         return;
                     }
-                    m.waiting.put(args[1].toLowerCase(Locale.ROOT), Pos.of(p.getLocation()));
+                    m.waiting.put(which, Pos.of(p.getLocation()));
                     if (savePlaces(sender)) {
-                        say(sender, "success", "The waiting lobby for <white>" + args[1].toLowerCase(Locale.ROOT) + "</white> is now here.");
+                        say(sender, "success", which.equals(PartyGames.ID)
+                                ? "The Party Games waiting lobby is now here."
+                                : "The waiting lobby for <white>" + which + "</white> (when it's tried on its own with /game test) is now here.");
                     }
                 }
                 case "setresults" -> {
@@ -2085,7 +2090,10 @@ public final class MinigamesModule extends Module implements Listener {
             String sub = args[0].toLowerCase(Locale.ROOT);
             if (args.length == 2) {
                 switch (sub) {
-                    case "setwaiting", "setresults", "setpodium", "previewpodium", "delresults", "createarena", "forcestart" -> {
+                    case "setwaiting" -> {
+                        return List.of(PartyGames.ID);
+                    }
+                    case "setresults", "setpodium", "previewpodium", "delresults", "createarena", "forcestart" -> {
                         List<String> ids = new ArrayList<>();
                         for (GameType g : m.registry.all()) {
                             ids.add(g.id());
