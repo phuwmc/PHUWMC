@@ -154,7 +154,7 @@ public final class ModerationGui {
         ItemStack stack = Items.item(s.material(), s.name(), s.lore(), tags);
         // The icon as the item's picture. A menu takes it off again for a viewer without the interface art.
         var pack = plugin.resourcePack();
-        if (!s.icon().isEmpty() && pack != null && pack.ui() != null && pack.ui().hasIcon(s.icon())) {
+        if (!s.icon().isEmpty() && pack != null && pack.menuIcons() && pack.ui() != null && pack.ui().hasIcon(s.icon())) {
             try {
                 stack.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL, com.phuwmc.core.core.ui.UiAssets.itemModel(s.icon()));
             } catch (RuntimeException ignored) {

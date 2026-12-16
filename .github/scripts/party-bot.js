@@ -326,6 +326,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.arenasEnd = plain(await rcon("minigames arenas"));
     s.topParty = plain(await rcon("minigames top wins party"));
     s.lifetimeStars = plain(await rcon("minigames top captures party"));
+    s.matchTops = plain(await rcon("phuwmc parse coins [%top_coins_match_1_name%=%top_coins_match_1_value%] stars [%top_stars_match_1_name%=%top_stars_match_1_value%] kills [%top_kills_match_1_name%] none [%top_coins_match_9_name%]"));
 
     // ---- The next session: Pol has been waiting. An admin skips its first game, then stops it. ----
     mark("Pia"); mark("Pol");

@@ -3,6 +3,16 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.16.0 (16 Dec 2026)
+
+### Added
+- Leaderboards of the last Party Games session, for holograms: `%top_stars_match_1_name%`, `%top_stars_match_1_value%` and `%top_stars_match_1_head%` (1 to 10), and the same with `top_kills_match_` and `top_coins_match_`. They change when a full session ends and are kept over a restart (`data/last-match.yml`)
+- All-time leaderboards: `%top_stars_1_...%` (Party Games stars), `%top_kills_1_...%` (kills in every game) and `%top_wins_1_...%` (Party Games sessions won), refreshed every minute
+- A player's kills over a whole Party Games session are saved in their statistics (game `party`)
+
+### Changed
+- Menus show plain Minecraft items: no more glyph or PHUWMC icons as the items' pictures. Chat, holograms, titles, scoreboards and the hotbar items keep theirs. To bring menu icons back: `resourcepack.yml` → `menu-icons: true`
+
 ## 2.15.0 (16 Dec 2026)
 
 ### Changed

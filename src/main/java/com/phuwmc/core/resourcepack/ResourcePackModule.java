@@ -122,6 +122,12 @@ public final class ResourcePackModule extends Module implements Listener {
     private com.phuwmc.core.core.ui.UiAssets ui;
     private volatile boolean uiEnabled = true;
     private volatile boolean guiEnabled = true;
+    /** resourcepack.yml menu-icons: menus show PHUWMC icons and glyphs as the items' pictures. */
+    private volatile boolean menuIcons;
+
+    public boolean menuIcons() {
+        return menuIcons;
+    }
     private Map<String, byte[]> gui;
     private volatile boolean uiServed, uiInExtras;
     /** Players who loaded the second pack (it carries the interface when the host sends the main pack). */
@@ -223,6 +229,7 @@ public final class ResourcePackModule extends Module implements Listener {
             var user = file.loadUser();
             uiEnabled = user.getBoolean("phuwmc-interface", true);
             guiEnabled = user.getBoolean("gui-overhaul", true);
+            menuIcons = user.getBoolean("menu-icons", false);
         } catch (IOException | org.bukkit.configuration.InvalidConfigurationException | RuntimeException e) {
             uiEnabled = true; // the broken file is reported by the normal load
             guiEnabled = true;
@@ -384,7 +391,7 @@ public final class ResourcePackModule extends Module implements Listener {
      * :coin_gold: as the pack draws it), then a PHUWMC Icon named without "icon_".
      */
     public net.kyori.adventure.key.Key iconModel(String icon, org.bukkit.entity.Player viewer) {
-        if (icon == null || icon.isBlank() || viewer == null || !plugin.uiLoaded(viewer)) {
+        if (!menuIcons || icon == null || icon.isBlank() || viewer == null || !plugin.uiLoaded(viewer)) {
             return null;
         }
         var assets = ui();

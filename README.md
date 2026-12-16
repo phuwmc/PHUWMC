@@ -373,6 +373,8 @@ These placeholders give the top 10, worked out every minute, for hologram lines:
 | `%top_coins_1_name%`, `%top_coins_1_value%`, `%top_coins_1_head%` | Richest players: name, coins (with the coin symbol), face |
 | `%top_level_1_...%` | Highest levels |
 | `%top_playtime_1_...%` | Most playtime |
+| `%top_stars_1_...%`, `%top_kills_1_...%`, `%top_wins_1_...%` | All time: Party Games stars, kills in every game, Party Games sessions won |
+| `%top_stars_match_1_...%`, `%top_kills_match_1_...%`, `%top_coins_match_1_...%` | The last finished Party Games session: most stars, kills and coins. They change when a session ends (kept in `data/last-match.yml`) |
 | `%topteam_1_name%`, `%topteam_1_score%`, `%topteam_1_head%` | Top teams (the head is the leader's) |
 
 `_head` draws the player's face inside the text (Minecraft 1.21.9+, no resource pack); `<head:Name>` does the same in any PHUWMC text. For example, a hologram line `"<accent>#1</accent> %top_coins_1_head% <white>%top_coins_1_name%</white> <gray>%top_coins_1_value%"`. Try any of these with `/phuwmc parse <text>`.

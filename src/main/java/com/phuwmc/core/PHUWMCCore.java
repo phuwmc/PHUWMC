@@ -247,6 +247,15 @@ public final class PHUWMCCore extends JavaPlugin {
         com.phuwmc.core.integrations.MultiverseBridge.settle(this);
         // Top-10 placeholders (with player heads) for leaderboard holograms.
         new com.phuwmc.core.core.Leaderboards(this).start();
+        matchTops = new com.phuwmc.core.core.MatchTops(this);
+        matchTops.start();
+    }
+
+    private com.phuwmc.core.core.MatchTops matchTops;
+
+    /** The last Party Games session's top lists (null before the plugin has started). */
+    public com.phuwmc.core.core.MatchTops matchTops() {
+        return matchTops;
     }
 
     private com.phuwmc.core.core.PapiHook papiHook;

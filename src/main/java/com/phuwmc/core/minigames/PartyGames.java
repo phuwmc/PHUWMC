@@ -68,6 +68,8 @@ final class PartyGames {
         final Set<UUID> away = new HashSet<>();
         /** Stars won in this session: one for each game a player won outright. */
         final Map<UUID, Integer> stars = new HashMap<>();
+        /** Kills in this session, every game together. */
+        final Map<UUID, Integer> kills = new HashMap<>();
         /** Games won and bets won, for the bonus stars. */
         final Map<UUID, Integer> wins = new HashMap<>(), betsWon = new HashMap<>();
         /** Bets on the next game (still open) and on the game being played (locked). The chips are already taken. */
@@ -688,6 +690,9 @@ final class PartyGames {
                 extra = (int) Math.min(100_000, pay.killCoins() * Math.min(match.kills(id), pay.maxKillsPaid()) + Math.max(0, match.bonusCoins(id)));
             }
             se.totals.merge(id, points + extra, Integer::sum);
+            if (match.names().containsKey(id) && match.kills(id) > 0) {
+                se.kills.merge(id, match.kills(id), Integer::sum);
+            }
             earned.put(id, points);
             bonus.put(id, extra);
             if (place == 1) {
@@ -1025,14 +1030,21 @@ final class PartyGames {
         // One payout for the whole session, saved like a match of its own so it can never be paid twice.
         long now = System.currentTimeMillis();
         List<Results.PlayerResult> players = new ArrayList<>();
+        List<com.phuwmc.core.core.MatchTops.Entry> tops = new ArrayList<>();
         for (UUID id : ranking) {
             int position = positions.get(id);
             // The coins a player ends the session with are what they take home (someone who left takes nothing), and
             // their best in the statistics. Their stars are added to the stars they have (kept in the statistics'
             // "captures" of the game "party": a count that only ever adds up, which is what stars are).
             int coins = Math.max(0, se.totals.getOrDefault(id, 0));
-            players.add(new Results.PlayerResult(id, se.names.get(id), position == 1, 0, !brought.contains(id), now - se.started,
-                    position, coins, 0, 0, 0, 0, brought.contains(id) ? coins : 0, se.stars.getOrDefault(id, 0)));
+            players.add(new Results.PlayerResult(id, se.names.get(id), position == 1, se.kills.getOrDefault(id, 0), !brought.contains(id),
+                    now - se.started, position, coins, 0, 0, 0, 0, brought.contains(id) ? coins : 0, se.stars.getOrDefault(id, 0)));
+            tops.add(new com.phuwmc.core.core.MatchTops.Entry(se.names.get(id), se.stars.getOrDefault(id, 0),
+                    se.kills.getOrDefault(id, 0), coins));
+        }
+        // The holograms of this session's best: %top_stars_match_1_name% and the rest.
+        if (plugin.matchTops() != null) {
+            plugin.matchTops().record(tops);
         }
         m.results().recordParty(new Results.MatchResult(ID, "", se.started, now, now - se.started, winners.get(0), players), s.rewards());
         plugin.getLogger().info("[Minigames] Party Games session ended after " + se.scored.size() + " game(s): "

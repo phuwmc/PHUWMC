@@ -1032,6 +1032,9 @@ check("ount: 2" in (pg.get("figures") or "") and abs(we.get("x", 0) - 60.5) < 3 
 check("Found 3" in (pg.get("diamonds") or ""), "party: what a player had before the session is back afterwards: " + str(pg.get("diamonds")))
 check("no session" in (pg.get("statusEnd") or "") and "1</white> waiting" in (pg.get("statusEnd") or "").replace("<white>", "") or "1 waiting" in (pg.get("statusEnd") or ""),
       "party: the session is over and the third player is still queued for the next: " + (pg.get("statusEnd") or "")[:200])
+mt = pg.get("matchTops") or ""
+check(re.search(r"coins \[P\w+=[\d,.]+\]", mt) and re.search(r"stars \[P\w+=\d+\]", mt) and "none [-]" in mt and "%top_" not in mt,
+      "party: the session's top coins and stars are in the last-match placeholders (%top_coins_match_1_name%...): " + mt[-300:])
 ae = pg.get("arenasEnd") or ""
 check(pg.get("queued") is True and "resetting" not in ae and "running" not in ae and "ending" not in ae and ae.count("ready") >= 5,
       "party: afterwards every arena has been put back and is ready: " + ae[:500])
