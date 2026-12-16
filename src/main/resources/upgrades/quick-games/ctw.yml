@@ -1,0 +1,3 @@
+# Capture the Wool before the 5-minute, one-capture format (17 Dec 2026). A value the owner changed is kept.
+max-seconds: 1200
+captures-to-win: 3

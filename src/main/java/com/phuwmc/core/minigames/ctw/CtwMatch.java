@@ -78,6 +78,8 @@ public final class CtwMatch extends Match {
     private final Map<UUID, Team> glowing = new HashMap<>();
     private int countdown;
     private Team winningTeam;
+    /** Time ran out level: the next capture or kill wins. The second it began, or -1. */
+    private long suddenDeathFrom = -1;
 
     CtwMatch(MinigamesModule minigames, CtwGame game, Arena arena) {
         super(minigames, game, arena);
@@ -588,6 +590,10 @@ public final class CtwMatch extends Match {
             other.playSound(other.getLocation(), mine ? Sound.ENTITY_PLAYER_LEVELUP : Sound.ENTITY_WITHER_HURT, mine ? 1f : 0.5f, 1.2f);
             title(other, colour(t) + "<bold>" + name(t) + " " + score + "/" + rules.target(), coloured(p) + " <gray>captured the wool", 40);
         }
+        if (suddenDeathFrom >= 0 && !rules.won(t)) {
+            win(t);
+            return;
+        }
         if (rules.won(t)) {
             if (settings.perfectCoins() > 0 && rules.perfectRun(id, names().size())) {
                 tellCoins("minigames.ctw.perfect-run", settings.perfectCoins(), Placeholder.parsed("player", coloured(p)),
@@ -902,6 +908,14 @@ public final class CtwMatch extends Match {
             if (bow && settings.firstBowCoins() > 0 && rules.claimFirstBowKill(killer.getUniqueId())) {
                 tellCoins("minigames.ctw.first-bow-kill", settings.firstBowCoins(), Placeholder.parsed("player", coloured(killer)));
             }
+            if (suddenDeathFrom >= 0) {
+                Team winner = team(killer.getUniqueId());
+                Bukkit.getScheduler().runTask(minigames.plugin(), () -> {
+                    if (state() == MatchState.RUNNING) {
+                        win(winner);
+                    }
+                });
+            }
         } else {
             tell(reason.equals("void") ? "minigames.ctw.fell" : "minigames.ctw.died", Placeholder.parsed("player", coloured(p)));
         }
@@ -946,9 +960,17 @@ public final class CtwMatch extends Match {
             }
             return;
         }
-        if (playedMs() / 1000 >= settings.maxSeconds()) {
+        if (suddenDeathFrom >= 0) {
+            if (playedMs() / 1000 - suddenDeathFrom >= settings.suddenDeathSeconds()) {
+                tell("minigames.ctw.sudden-death-over");
+                finish(null);
+                return;
+            }
+        } else if (playedMs() / 1000 >= settings.maxSeconds()) {
             timeUp();
-            return;
+            if (state() != MatchState.RUNNING) {
+                return;
+            }
         }
         for (Team owner : Team.values()) {
             Wool w = rules.wool(owner);
@@ -1015,14 +1037,44 @@ public final class CtwMatch extends Match {
 
     // ---- The end --------------------------------------------------------------------------------
 
+    /** Time is up: more captures wins, then more kills, then time-up-tie (sudden death or a draw). */
     private void timeUp() {
         tell("minigames.ctw.time-up");
         int red = rules.score(Team.RED), blue = rules.score(Team.BLUE);
-        if (red == blue) {
-            finish(null);
-        } else {
+        if (red != blue) {
             win(red > blue ? Team.RED : Team.BLUE);
+            return;
         }
+        int redKills = teamKills(Team.RED), blueKills = teamKills(Team.BLUE);
+        if (redKills != blueKills) {
+            Team t = redKills > blueKills ? Team.RED : Team.BLUE;
+            tell("minigames.ctw.won-on-kills", Placeholder.parsed("team", colour(t) + name(t)),
+                    Placeholder.unparsed("kills", String.valueOf(Math.max(redKills, blueKills))),
+                    Placeholder.unparsed("other", String.valueOf(Math.min(redKills, blueKills))));
+            win(t);
+            return;
+        }
+        if (!settings.suddenDeath()) {
+            finish(null);
+            return;
+        }
+        suddenDeathFrom = playedMs() / 1000;
+        tell("minigames.ctw.sudden-death");
+        for (Player p : online()) {
+            title(p, "<red><bold>SUDDEN DEATH", "<gray>The next capture or kill wins!", 50);
+            p.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.6f, 1.2f);
+        }
+    }
+
+    /** Kills by everyone who played on this team, those who left included. */
+    private int teamKills(Team t) {
+        int total = 0;
+        for (UUID id : names().keySet()) {
+            if (team(id) == t) {
+                total += kills(id);
+            }
+        }
+        return total;
     }
 
     private void win(Team t) {

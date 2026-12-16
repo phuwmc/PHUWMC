@@ -1,0 +1,5 @@
+# Build Battle and Capture the Wool before they were made quicker (17 Dec 2026). A value the owner changed is kept.
+modes:
+  classic:
+    build-seconds: 300
+    vote-seconds-per-plot: 15

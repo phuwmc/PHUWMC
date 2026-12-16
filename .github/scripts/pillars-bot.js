@@ -364,7 +364,14 @@ async function where(name) {
     // Quick join goes to the fullest lobby with a free place (Duo), and its countdown starts the match there.
     bea.chat("/leave");
     await sleep(1500);
+    // /minigames quickjoin, queue and top are for admins only now: a player is refused, the console puts her in.
+    const deniedBefore = result.chat.Bea.filter((m) => /don't have permission/.test(m)).length;
     bea.chat("/minigames quickjoin pillars");
+    await sleep(1200);
+    bea.chat("/minigames top");
+    await sleep(1200);
+    s.selDenied = result.chat.Bea.filter((m) => /don't have permission/.test(m)).length - deniedBefore;
+    await rcon("minigames quickjoin pillars Bea");
     s.selQuick = await waitChat("Bea", /Bea joined .*2\/2/, 5000);
     const before = result.chat.Bea.filter((m) => /The cages open/.test(m)).length;
     s.selStarted = false;

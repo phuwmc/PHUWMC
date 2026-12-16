@@ -3,6 +3,15 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.21.0 (17 Dec 2026)
+
+### Changed
+- Build Battle is quicker: 2 minutes to build (`buildbattle.yml` → `build-seconds: 120`) and 10 seconds on each plot when rating (`vote-seconds-per-plot: 10`). Your own build still can't be rated by you, and the winning plot is still shown at the end
+- Capture the Wool lasts at most 5 minutes (`ctw.yml` → `max-seconds: 300`) and the first capture wins (`captures-to-win: 1`). When time is up, more captures wins, then more kills; with both level, sudden death: the next capture or kill wins, for at most a minute (`time-up-tie: sudden-death` or `draw`, `sudden-death-seconds`)
+- `/minigames quickjoin`, `/minigames queue` and `/minigames top` are for admins only (`phuwmc.minigames.admin`) and the console; everyone else is told they don't have permission. Players join with `/join` and see leaderboards in `/menu`
+
+Your files change by themselves where you still had the old values.
+
 ## 2.20.0 (16 Dec 2026)
 
 ### Added

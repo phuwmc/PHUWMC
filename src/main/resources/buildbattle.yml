@@ -58,10 +58,10 @@ modes:
     # How long everyone has to pick a theme, and how many themes they choose from (2 to 5).
     theme-vote-seconds: 15
     theme-choices: 5
-    # How long the build lasts (300 = 5 minutes).
-    build-seconds: 300
+    # How long the build lasts (120 = 2 minutes).
+    build-seconds: 120
     # How long everyone looks at each plot while rating it.
-    vote-seconds-per-plot: 15
+    vote-seconds-per-plot: 10
 
 # The six ratings, worst first, as "Name | ITEM". They are worth 0 to 5. A player who doesn't
 # rate a build counts as the middle (2.5), so not voting can't pull a rival down.

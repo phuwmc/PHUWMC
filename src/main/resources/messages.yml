@@ -1230,7 +1230,10 @@ minigames:
     died: "<gray>☠ <player> <gray>died."
     fell: "<gray>☠ <player> <gray>fell."
     left: "<gray><player> <gray>left the game."
-    time-up: "<gray>Time is up! The team with more captures wins."
+    time-up: "<gray>Time is up!"
+    won-on-kills: "<gray>Nobody captured more: <team> <gray>win on kills (<white><kills></white> to <white><other></white>)."
+    sudden-death: "<red><bold>SUDDEN DEATH!</bold></red> <gray>Captures and kills are level: the next capture or kill wins."
+    sudden-death-over: "<gray>Nobody scored in sudden death. It's a draw."
     winner: "<gold><bold>★</bold></gold> <team> <gold><bold>wins Capture the Wool!</bold></gold> <gray>(<white><score></white> to <white><other></white>, arena <arena>)"
     draw: "<gray>Time is up with the score level (<white><red_score></white> - <white><blue_score></white>). It's a draw."
   sumo:

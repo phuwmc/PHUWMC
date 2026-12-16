@@ -39,12 +39,20 @@
 # Seconds at the spawns before the match starts.
 start-countdown-seconds: 5
 
-# The longest a match lasts. Then the team with more captures wins (a draw if equal).
-max-seconds: 1200
+# The longest a match lasts (300 = 5 minutes). When time is up the team with more captures
+# wins; with captures level, the team with more kills; with kills level too, "time-up-tie".
+max-seconds: 300
 
-# Wool a team must capture to win. A monument needs at least this many slots; with fewer, the
-# number of slots is what wins.
-captures-to-win: 3
+# With captures and kills both level when time is up:
+#   sudden-death   play on: the next capture or kill wins (for at most sudden-death-seconds,
+#                  then it's a draw)
+#   draw           the match ends level
+time-up-tie: sudden-death
+sudden-death-seconds: 60
+
+# Wool a team must capture to win (1 = the first capture wins). A monument needs at least
+# this many slots; with fewer, the number of slots is what wins.
+captures-to-win: 1
 
 wool:
   # true: a carrier who dies leaves the wool where they died. false: it goes straight back

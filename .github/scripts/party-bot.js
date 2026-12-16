@@ -154,7 +154,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     const dir = SERVER + "/plugins/PHUWMC/";
     // Short games: Turf Wars with one life (one kill ends it), Capture the Wool for its shortest time (60 s).
     fs.writeFileSync(dir + "turfwars.yml", "start-countdown-seconds: 2\nbuild:\n  first-seconds: 5\n  later-seconds: 5\ncombat-seconds: 60\nlives: 1\n");
-    fs.writeFileSync(dir + "ctw.yml", "start-countdown-seconds: 2\nmax-seconds: 60\nrespawn-protection-seconds: 0\n");
+    fs.writeFileSync(dir + "ctw.yml", "start-countdown-seconds: 2\nmax-seconds: 60\nrespawn-protection-seconds: 0\ntime-up-tie: draw\n");
     fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars, turfwars, ctw, buildbattle]\n  disabled: []\n"
       + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 12\n"
       + "leaving:\n  wait-seconds: 40\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: true\n  seconds-before-first-game: 16\n");

@@ -105,7 +105,9 @@ public final class DefaultsUpgrade {
             // The claw says how many more stars are needed.
             new Upgrade("claw-more-stars", List.of("messages.yml")),
             // /profile, /stats and /options are in /menu: a click on a name in chat opens /menu profile <player>.
-            new Upgrade("menu-only", List.of("chat.yml", "menus.yml", "config.yml", "messages.yml")));
+            new Upgrade("menu-only", List.of("chat.yml", "menus.yml", "config.yml", "messages.yml")),
+            // Build Battle: 2 minutes to build, 10 seconds a plot. Capture the Wool: 5 minutes, one capture wins.
+            new Upgrade("quick-games", List.of("buildbattle.yml", "ctw.yml", "messages.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

@@ -185,7 +185,7 @@ async function placeOn(bot, x, y, z) {
       + "  bluemonument:\n" + pt(1, 623.5, 65.0, 2.5) + pt(2, 623.5, 65.0, 3.5) + pt(3, 623.5, 65.0, 4.5);
     fs.writeFileSync(SERVER + "/plugins/PHUWMC/minigames/arenas/Isles.yml", yml);
     // Shorter times than shipped; no respawn protection, so the test can kill a player who has just respawned.
-    fs.writeFileSync(SERVER + "/plugins/PHUWMC/ctw.yml", "start-countdown-seconds: 2\nwool:\n  drop-on-death: true\n  return-seconds: 4\n  pickup-radius: 1.5\n"
+    fs.writeFileSync(SERVER + "/plugins/PHUWMC/ctw.yml", "start-countdown-seconds: 2\nmax-seconds: 1200\ncaptures-to-win: 3\nwool:\n  drop-on-death: true\n  return-seconds: 4\n  pickup-radius: 1.5\n"
       + "respawn-protection-seconds: 0\nkit:\n  items:\n    - IRON_SWORD\n    - BOW\n    - \"ARROW 64\"\n    - \"COOKED_BEEF 32\"\n");
     s.reload = plain(await rcon("minigames reload"));
     s.enable = plain(await rcon("minigames enable Isles"));

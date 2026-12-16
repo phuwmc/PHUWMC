@@ -1,0 +1,4 @@
+# Capture the Wool's time-up text before kills and sudden death decided it. A value the owner changed is kept.
+minigames:
+  ctw:
+    time-up: <gray>Time is up! The team with more captures wins.

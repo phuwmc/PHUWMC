@@ -1413,6 +1413,10 @@ public final class MinigamesModule extends Module implements Listener {
                 }
                 case "quickjoin", "queue" -> {
                     // quickjoin skips the arena menu; queue waits for an arena's next game rather than watching this one.
+                    // Admins only (and the console): players join through /join and Party Games.
+                    if (!require(sender, ADMIN)) {
+                        return;
+                    }
                     if (args.length < 2 || sub.equals("queue") && args.length < 3) {
                         say(sender, "error", "Usage: <white>/minigames " + sub + " <game>" + (sub.equals("queue") ? " <arena>" : "") + "</white>");
                         return;
@@ -1460,7 +1464,12 @@ public final class MinigamesModule extends Module implements Listener {
                         playerState(sender, args);
                     }
                 }
-                case "top" -> top(sender, args);
+                case "top" -> {
+                    // Admins only (and the console): players see the leaderboards in /menu.
+                    if (require(sender, ADMIN)) {
+                        top(sender, args);
+                    }
+                }
                 case "sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpoint", "setpillar", "setcage",
                      "delpoint", "validate", "enable", "disable", "info", "world", "reload", "session", "save", "reset", "stop",
                      "forcestart", "debug", "previewpodium" -> {
@@ -2101,13 +2110,13 @@ public final class MinigamesModule extends Module implements Listener {
         protected List<String> complete(CommandSender sender, String[] args) {
             boolean admin = sender.hasPermission(ADMIN);
             if (args.length == 1) {
-                List<String> out = new ArrayList<>(List.of("top", "quickjoin", "queue"));
+                List<String> out = new ArrayList<>();
                 if (sender.hasPermission(MOD)) {
                     out.add("arenas");
                     out.add("status");
                 }
                 if (admin) {
-                    out.addAll(List.of("sethub", "setwaiting", "setresults", "setpodium", "previewpodium", "delresults", "createarena", "deletearena", "setarena", "setpillar", "setcage",
+                    out.addAll(List.of("top", "quickjoin", "queue", "sethub", "setwaiting", "setresults", "setpodium", "previewpodium", "delresults", "createarena", "deletearena", "setarena", "setpillar", "setcage",
                             "setpoint", "delpoint", "validate", "info", "enable", "disable", "world", "reload", "save", "reset",
                             "stop", "forcestart", "debug"));
                 }

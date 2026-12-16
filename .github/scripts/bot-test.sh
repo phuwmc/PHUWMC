@@ -802,6 +802,7 @@ check(ps.get("selQuickFirst") is True and ps.get("selMenuOpened") is False,
 st = ps.get("selStatusTwo") or ""
 check(ps.get("selAceJoined") is True and "1 waiting (Duo)" in st and "1 waiting (Trio)" in st,
       "arena select: the console can still choose an arena (1/2 in Duo, another lobby in Trio): " + st[:200])
+check(ps.get("selDenied") == 2, "/minigames quickjoin and /minigames top are refused for a player who isn't an admin: " + str(ps.get("selDenied")))
 check(ps.get("selQuick") is True and ps.get("selStarted") is True and "Duo (pillars) " in (ps.get("selStatusMatch") or ""),
       "arena select: quick join picks the fullest lobby and the match starts in the chosen arena")
 check(ps.get("selSpectating") is True and ps.get("selCyMode") == "spectator" and "2 alive of 2" in (ps.get("selStatusWatched") or "")
