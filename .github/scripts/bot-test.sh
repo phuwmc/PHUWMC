@@ -764,7 +764,7 @@ check(ps.get("modCannotStop") is True and ps.get("stoppedWatching") is True and 
       "staff: a Mod can't stop a match (Admins only); /leave ends watching and gives their state back")
 check(ps.get("cyOut") is True and ps.get("cySpectator") == "spectator" and ps.get("cyItems") == "", "pillars: a fatal hit eliminates the player (credited to the attacker) and makes them an empty-handed spectator")
 check(ps.get("beaOut") is True and ps.get("winner") is True, "pillars: falling into the void eliminates, and the last player alive is announced as the winner")
-check(ps.get("reward") is True and "+33 coins, +130 XP" in (ps.get("rewardLine") or ""), "rewards: the winner gets play + kill + win (5+3+25 coins, 20+10+100 XP): " + str(ps.get("rewardLine")))
+check(ps.get("reward") is True and "+45 coins, +130 XP" in (ps.get("rewardLine") or ""), "rewards: the winner gets play + kill + win (5+15+25 coins, 20+10+100 XP): " + str(ps.get("rewardLine")))
 check("+20 coins, +80 XP" in (ps.get("loserReward") or ""), "rewards: second of three gets the play and second-place rewards (5+15 coins, 20+60 XP): " + str(ps.get("loserReward")))
 check("+5 coins, +20 XP" in (ps.get("thirdReward") or ""), "rewards: third of three gets only the play reward (third place pays from 4 players): " + str(ps.get("thirdReward")))
 check(ps.get("ownAfter") == ["stickx3", "paperx2", ""] and ps.get("modesAfter") == ["survival", "survival", "survival"] and ps.get("sessions") == 0,
@@ -963,7 +963,7 @@ check(tp(cs.get("dug")), "ctw: players can dig inside the arena")
 check(cs.get("win") is True and cs.get("perfect") is False, "ctw: three captures win, and a perfect run isn't announced in a match of two (it needs more than four players)")
 check(cs.get("bonus") is True and "+140 coins, +520 XP" in (cs.get("rewardKai") or ""),
       "ctw: the capturing player's bonus is as much again per capture (35 coins and 130 XP, and three times that again): " + str(cs.get("rewardKai")))
-check("+16 coins, +46 XP" in (cs.get("rewardLux") or ""), "ctw: the other player gets play and two kills, no capture bonus: " + str(cs.get("rewardLux")))
+check("+20 coins, +46 XP" in (cs.get("rewardLux") or ""), "ctw: the other player gets play and two kills, no capture bonus: " + str(cs.get("rewardLux")))
 check(all(tp(v) for v in (cs.get("back") or [None])) and "passed" not in (cs.get("itemsLeft") or "passed") and "Isles (ctw, pofarena) ready" in (cs.get("arenasEnd") or "")
       and "1. Kai - 1" in (cs.get("stats") or ""),
       "ctw: afterwards the monument is empty, the dug block is back, nothing is left lying around, the arena is free and the win is counted: "
