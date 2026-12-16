@@ -181,7 +181,7 @@ casino:
 
 claw:
   closed: "<red>The claw is closed right now."
-  no-stars: "<red>You need <yellow><cost> ★ stars</yellow> to use the claw, and you have <yellow><have></yellow>. Win Party Games games to earn more!"
+  no-stars: "<red>You need <yellow><more> more ★</yellow> to use the claw: it costs <yellow><cost> ★</yellow> and you have <yellow><have> ★</yellow>. Win Party Games games to earn more!"
   own-everything: "<green>You already own every prize in the claw!"
   failed: "<red>Something went wrong with that grab. Your stars were not taken."
   try-again: "<gray>You already had that one, so your stars weren't taken. Try again!"

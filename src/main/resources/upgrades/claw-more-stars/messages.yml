@@ -1,0 +1,3 @@
+# The claw's "not enough stars" text before it said how many more are needed.
+claw:
+  no-stars: "<red>You need <yellow><cost> ★ stars</yellow> to use the claw, and you have <yellow><have></yellow>. Win Party Games games to earn more!"

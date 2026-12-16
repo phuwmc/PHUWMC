@@ -935,7 +935,7 @@ async function casino(s, bots) {
   try { cas.closeWindow(cas.currentWindow); } catch (e) { /* closed */ }
   mark(name);
   cas.chat("/claw");
-  s.clawNoStar = await waitNew(name, /You need 3 .*stars.* to use the claw, and you have 0/, 5000);
+  s.clawNoStar = await waitNew(name, /You need 3 more .* to use the claw: it costs 3 .* and you have 0/, 5000);
 
   // Leaving during a spin: the win is still paid, and announced.
   s.reload1 = await set(1.0);

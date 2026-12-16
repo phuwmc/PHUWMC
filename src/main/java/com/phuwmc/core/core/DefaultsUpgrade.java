@@ -101,7 +101,9 @@ public final class DefaultsUpgrade {
             // The claw costs 3 stars (was 1), so cosmetics aren't won too quickly.
             new Upgrade("claw-cost-3", List.of("casino.yml", "messages.yml")),
             // A kill pays the owner's new amounts (Turf Wars 11, Pillars 15, Sumo 5, Capture the Wool 5, Sniper 17, Hunters 25).
-            new Upgrade("kill-coins-2", List.of("minigames.yml")));
+            new Upgrade("kill-coins-2", List.of("minigames.yml")),
+            // The claw says how many more stars are needed.
+            new Upgrade("claw-more-stars", List.of("messages.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

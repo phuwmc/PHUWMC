@@ -110,7 +110,7 @@ final class ClawMachine {
             int cost = settings().cost();
             if (stars < cost) {
                 plugin.messages().send(p, "claw.no-stars", Placeholder.unparsed("cost", String.valueOf(cost)),
-                        Placeholder.unparsed("have", String.valueOf(stars)));
+                        Placeholder.unparsed("have", String.valueOf(stars)), Placeholder.unparsed("more", String.valueOf(cost - stars)));
                 p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
                 return;
             }
