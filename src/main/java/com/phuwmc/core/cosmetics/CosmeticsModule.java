@@ -228,10 +228,12 @@ public final class CosmeticsModule extends Module implements Listener {
             return settings == null ? ReloadResult.FAILED : ReloadResult.WARNINGS;
         }
         boolean[] warned = {false};
-        settings = CosmeticsSettings.from(new Cfg("cosmetics.yml", user, file.bundled(), message -> {
+        Cfg cfg = new Cfg("cosmetics.yml", user, file.bundled(), message -> {
             warned[0] = true;
             plugin.getLogger().warning("cosmetics.yml: " + message);
-        }));
+        });
+        settings = CosmeticsSettings.from(cfg);
+        openSound = com.phuwmc.core.core.Sounds.parse(cfg, "open-sound");
         plugin.getLogger().info("[Cosmetics] " + settings.winEffects().size() + " win effects, " + settings.killEffects().size() + " kill effects, "
                 + settings.cages().size() + " cages.");
         return warned[0] ? ReloadResult.WARNINGS : ReloadResult.SUCCESS;
@@ -454,6 +456,14 @@ public final class CosmeticsModule extends Module implements Listener {
     }
 
     // ---- Menus ------------------------------------------------------------------------------
+
+    /** cosmetics.yml open-sound: played to the player who runs /cosmetics. */
+    private volatile List<com.phuwmc.core.core.Sounds.Entry> openSound = List.of();
+
+    /** /cosmetics: its sound, for that player only. Not played by a Back button. */
+    void playOpenSound(Player p) {
+        com.phuwmc.core.core.Sounds.play(p, openSound);
+    }
 
     public void openMain(Player p) {
         Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle()));

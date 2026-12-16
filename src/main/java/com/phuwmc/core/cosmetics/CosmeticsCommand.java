@@ -25,6 +25,7 @@ public final class CosmeticsCommand extends CoreCommand {
             return;
         }
         String page = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        module.playOpenSound(p);
         switch (page) {
             case "win", "wins", "win-effects", "effects" -> module.openPage(p, CosmeticsSettings.Kind.WIN);
             case "kill", "kills", "kill-effects" -> module.openPage(p, CosmeticsSettings.Kind.KILL);
