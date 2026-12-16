@@ -934,7 +934,7 @@ if [ -f plugins/bettermodel.jar ]; then
   check "[ -f plugins/BetterModel/players/phuwmc_podium.bbmodel ] && cmp -s plugins/BetterModel/players/phuwmc_podium.bbmodel '$ROOT/src/main/resources/podium/phuwmc_podium.bbmodel'" "podium poses: the posed figure model is put in plugins/BetterModel/players/"
   check "[ ! -f plugins/BetterModel/players/phuwmc_npc.bbmodel ]" "podium poses: the old animated NPC model is not in BetterModel's folder"
   check "grep -q 'BetterModel has loaded the posed figure model' '$LOG'" "podium poses: BetterModel loads the posed figure model"
-  check "grep -q 'pillars has no results area' '$OUT4'" "/minigames previewpodium answers (no results area set on the test server)"
+  check "grep -q 'There is no results area yet' '$OUT4'" "/minigames previewpodium answers (no results area set on the test server)"
   check "! grep -i 'phuwmc_podium\|\[Podium\]' '$LOG' | grep -qiE 'exception|error|could not|failed|still has no'" "podium poses: no errors, and BetterModel reads the model without complaints"
 else
   echo "::warning::BetterModel could not be downloaded; its merge was not tested"
