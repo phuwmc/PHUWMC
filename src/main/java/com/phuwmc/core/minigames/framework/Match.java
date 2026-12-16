@@ -697,6 +697,10 @@ public abstract class Match {
         return true;
     }
 
+    /** A living player in the running match ate or drank this (TryToDeath: the poisonous potato). */
+    public void ate(Player p, org.bukkit.inventory.ItemStack item) {
+    }
+
     /** May this player use (right-click with) this kind of item right now? */
     public boolean mayUse(Player p, org.bukkit.Material item) {
         return true;

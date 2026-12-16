@@ -436,6 +436,34 @@ async function trivia(s, bots) {
   s.arena = plain(await rcon("minigames arenas"));
 }
 
+// ---- TryToDeath: do what the title says (here: stand on magma) or you're out ----
+async function trytodeath(s, bots) {
+  const [a, b] = ["Dax", "Dun"];
+  await rcon(W + "forceload add 1616 -16 1663 15");
+  await sleep(1500);
+  await rcon(W + "fill 1624 64 -8 1652 64 8 minecraft:stone");
+  await rcon(W + "setblock 1645 64 0 minecraft:magma_block");
+  arenaFile("Doom", "trytodeath", [1620.0, 58.0, -12.0], [1656.0, 80.0, 12.0], { spawn: [[1630.5, 65.0, 0.5], [1634.5, 65.0, 0.5]] });
+  fs.writeFileSync(dir + "trytodeath.yml", "start-countdown-seconds: 3\ngap-seconds: 1\nchallenges:\n  magma:\n    title: MAGMA\n"
+    + "    subtitle: Stand on a magma block!\n    seconds: 10\n    touch: [MAGMA_BLOCK]\n    damage: [hot_floor]\n");
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Doom"));
+  for (const n of [a, b]) { mark(n); }
+  for (const bot of bots) { bot.chat("/join trytodeath"); await sleep(500); }
+  s.round = await waitNew(a, /Round 1: MAGMA/, 40000);
+  await sleep(1000);
+  await rcon(`execute in minecraft:pofarena run tp ${a} 1645.5 65 0.5`);
+  s.done = await waitNew(a, /Dax did it/, 6000);
+  await sleep(1500);
+  // Done players go back to the start.
+  const at = plain(await rcon(`execute in minecraft:pofarena run data get entity ${a} Pos`));
+  s.back = /1630\.5d?, 65/.test(at);
+  s.out = await waitNew(a, /Dun didn't do it in time and is out/, 15000);
+  s.winner = await waitNew(a, /Dax wins TryToDeath/, 8000);
+  await sleep(12000);
+  s.arena = plain(await rcon("minigames arenas"));
+}
+
 // ---- Sniper Rifles: Red against Blue, one arrow kills, best of three ----
 async function sniper(s, bots) {
   const names = ["Sid", "Sam"];
@@ -1101,6 +1129,7 @@ async function casino(s, bots) {
     await run("colourrun", ["Cor", "Cyx"], colourrun);
     await run("territory", ["Tav", "Tox"], territory);
     await run("trivia", ["Qua", "Qix"], trivia);
+    await run("trytodeath", ["Dax", "Dun"], trytodeath);
     await run("sniper", ["Sid", "Sam"], sniper);
     await run("murder", ["Mia", "Moe", "Max", "Mel"], murder);
     await run("hunters", ["Hal", "Ray"], hunters);

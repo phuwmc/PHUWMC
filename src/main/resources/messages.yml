@@ -1072,6 +1072,12 @@ minigames:
     out-wrong: "<gray>⚡ <white><player></white> placed the wrong block and is out. <dark_gray>(<white><left></white> left)"
     out-none: "<gray>⚡ <white><player></white> didn't answer in time and is out. <dark_gray>(<white><left></white> left)"
     out-slowest: "<gray>⚡ <white><player></white> was the slowest to answer and is out. <dark_gray>(<white><left></white> left)"
+  trytodeath:
+    challenge: "<red><bold>☠ Round <round>: <title></bold></red> <gray><subtitle> <dark_gray>(<white><seconds>s</white>)"
+    done: "<green>✔</green> <white><player></white> <gray>did it. <dark_gray>(<white><count></white>/<white><of></white>)"
+    out: "<gray>⚡ <white><player></white> didn't do it in time and is out. <dark_gray>(<white><left></white> left)"
+    nobody-did-it: "<gray>Nobody did it, so nobody is out this round."
+    none-built: "<red>This arena has none of TryToDeath's challenges built in it. Build some (see trytodeath.yml)."
   territory:
     locked: "<gray>☠ <white><player></white> was locked in by <red><by></red> and is out. <dark_gray>(<white><left></white> left)"
     standings: "<#3DA5FF><bold>Top Territories</bold> <list>"

@@ -1,0 +1,189 @@
+# ==============================================================
+#  PHUWMC Core - TryToDeath
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# TryToDeath: a big title gives everyone a way to "die" (SPIKES, LAVA, ROSE...). Do it before the
+# timer runs out, or you're out. Nobody really gets hurt: the game notices the damage and stops
+# it, so doing the challenge is what counts, never just getting hurt by something else. Done
+# players go back to the start; when time is up the rest are out (with a lightning strike). The
+# time gets shorter each round. Last one left wins.
+#
+# You build the challenges in the arena: a dripstone pit, a lava pool, a field of flowers with one
+# wither rose in it, a cactus, a magma floor, a water tank, a high ledge... A challenge is only
+# played in an arena that has its blocks ("needs-blocks", or its "touch" blocks) somewhere in the
+# box, and its points if it uses some. The console says which ones an arena can play when a match
+# starts there.
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena trytodeath <name>
+#   /minigames setarena <name> 1 and 2      two opposite corners round everything
+#   /minigames setpoint <name> spawn 1      where a player starts (and goes back to); spawn 2, 3...
+#   Optional points, for the challenges that use them:
+#   /minigames setpoint <name> anvil 1      anvils fall from here (stand high up over the spot)
+#   /minigames setpoint <name> bee 1        angry bees come out here
+#   /minigames setpoint <name> lightning 1  lightning strikes here: stand on it to be "struck"
+#   VOID: build a hole through the floor that drops out of the bottom of the box.
+#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
+
+# Seconds everyone waits at their spawn before the first challenge.
+start-countdown-seconds: 5
+
+# The longest a match lasts. When time is up, everyone still in shares first place.
+max-seconds: 600
+
+# Most players in a match.
+max-players: 16
+
+# Seconds between rounds.
+gap-seconds: 3
+
+# Each round is this many seconds shorter than the last, down to the shortest.
+faster-each-round: 1
+shortest-seconds: 6
+
+# A lightning strike (the flash and sound only) on whoever is out.
+lightning-on-out: true
+
+anvils:
+  # How often an anvil falls from each "anvil" point during ANVIL.
+  every-seconds: 0.75
+bees:
+  # Bees set loose at each "bee" point during BEE.
+  per-point: 3
+
+# The challenges. Each one:
+#   title, subtitle    what the big title says
+#   seconds            how long the first round with it lasts
+#   It is done by ANY of these:
+#   damage             hurt by one of these kinds of damage (Minecraft's names): cactus, lava,
+#                      in_fire, on_fire, campfire, hot_floor, sweet_berry_bush, stalagmite,
+#                      falling_anvil, drown, fall, freeze, sting, wither, lightning_bolt
+#   touch              touching or standing in one of these blocks
+#   eat                eating one of these items
+#   underwater-seconds head under water this long
+#   void: true         dropping out of the bottom of the box
+#   lightning: true    standing on a "lightning" point when it strikes
+#   What the game adds:
+#   give               items handed out for the round
+#   anvils: true       anvils fall from the "anvil" points
+#   bees: true         angry bees at the "bee" points
+#   needs-blocks       blocks the arena must have for it to be played (if not given, its touch blocks)
+#   enabled: false     never played
+# Add your own the same way.
+challenges:
+  spikes:
+    title: "SPIKES"
+    subtitle: "Jump onto a pointed dripstone spike!"
+    seconds: 20
+    damage: [stalagmite]
+    needs-blocks: [POINTED_DRIPSTONE]
+  snow:
+    title: "SNOW"
+    subtitle: "Find the snow and walk into it!"
+    seconds: 18
+    touch: [SNOW, SNOW_BLOCK]
+    needs-blocks: [SNOW]
+  rose:
+    title: "ROSE"
+    subtitle: "Find the wither rose among the flowers and stand on it!"
+    seconds: 25
+    touch: [WITHER_ROSE]
+    damage: [wither]
+  cactus:
+    title: "CACTUS"
+    subtitle: "Hug a cactus!"
+    seconds: 18
+    damage: [cactus]
+    needs-blocks: [CACTUS]
+  lava:
+    title: "LAVA"
+    subtitle: "Find the lava pool and step in!"
+    seconds: 18
+    touch: [LAVA]
+    damage: [lava]
+  fire:
+    title: "FIRE"
+    subtitle: "Find the fire and stand in it!"
+    seconds: 18
+    touch: [FIRE, SOUL_FIRE]
+    damage: [in_fire]
+  berries:
+    title: "SWEET BERRIES"
+    subtitle: "Walk into a sweet berry bush!"
+    seconds: 18
+    touch: [SWEET_BERRY_BUSH]
+    damage: [sweet_berry_bush]
+  magma:
+    title: "MAGMA"
+    subtitle: "Stand on a magma block!"
+    seconds: 16
+    touch: [MAGMA_BLOCK]
+    damage: [hot_floor]
+  anvil:
+    title: "ANVIL"
+    subtitle: "Stand under a falling anvil!"
+    seconds: 18
+    anvils: true
+    damage: [falling_anvil]
+  drowning:
+    title: "DROWNING"
+    subtitle: "Dive in and stay under water for 3 seconds!"
+    seconds: 20
+    underwater-seconds: 3
+    damage: [drown]
+    needs-blocks: [WATER]
+  fall:
+    title: "FALL"
+    subtitle: "Jump off something high enough to hurt!"
+    seconds: 18
+    damage: [fall]
+  campfire:
+    title: "CAMPFIRE"
+    subtitle: "Stand on a lit campfire!"
+    seconds: 16
+    damage: [campfire]
+    needs-blocks: [CAMPFIRE, SOUL_CAMPFIRE]
+  powdersnow:
+    title: "POWDER SNOW"
+    subtitle: "Find the powder snow and sink into it!"
+    seconds: 20
+    touch: [POWDER_SNOW]
+    damage: [freeze]
+  bee:
+    title: "BEE"
+    subtitle: "Get stung by a bee!"
+    seconds: 18
+    bees: true
+    damage: [sting]
+  potato:
+    title: "BERRY"
+    subtitle: "Eat the poisonous potato!"
+    seconds: 15
+    give: [POISONOUS_POTATO, BAKED_POTATO, POTATO, CARROT, BEETROOT]
+    eat: [POISONOUS_POTATO]
+  void:
+    title: "VOID"
+    subtitle: "Jump into the void pit!"
+    seconds: 18
+    void: true
+  lightning:
+    title: "LIGHTNING"
+    subtitle: "Stand on the marked platform and get struck!"
+    seconds: 18
+    lightning: true
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_round% %mg_challenge% %mg_round_time% %mg_alive% %mg_players% %mg_time_left%
+scoreboard:
+  title: "%logo_hud%"
+  lines:
+    - ""
+    - "<#FF4F5E><bold>TryToDeath"
+    - ""
+    - "<gray>Round <white>%mg_round%"
+    - "<gray>Do <white>%mg_challenge%"
+    - "<gray>Time <white>%mg_round_time%s"
+    - "<gray>Still in <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
+    - ""
+    - "<muted>%mg_state%"

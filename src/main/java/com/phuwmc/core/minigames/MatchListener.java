@@ -425,6 +425,15 @@ final class MatchListener implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEat(org.bukkit.event.player.PlayerItemConsumeEvent event) {
+        Player p = event.getPlayer();
+        Match match = rt.matchOf(p.getUniqueId());
+        if (match != null && match.state() == MatchState.RUNNING && match.isAlive(p.getUniqueId())) {
+            match.ate(p, event.getItem());
+        }
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
         if (!mayBuild(event.getPlayer(), event.getBlock())) {

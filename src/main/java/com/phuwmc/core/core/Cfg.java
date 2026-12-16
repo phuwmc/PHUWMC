@@ -158,6 +158,11 @@ public final class Cfg {
         return user.isList(path) ? user.getMapList(path) : bundled == null ? List.of() : bundled.getMapList(path);
     }
 
+    /** A section from the bundled file, or null. */
+    public ConfigurationSection bundledSection(String path) {
+        return bundled == null ? null : bundled.getConfigurationSection(path);
+    }
+
     /** A section from the user's file only, or null. */
     public ConfigurationSection section(String path) {
         return user.getConfigurationSection(path);

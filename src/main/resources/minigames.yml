@@ -480,3 +480,21 @@ games:
       max-kills-paid: 0
       # In a Party Games session: first, second and third (later places 0).
       party-coins: [100, 70, 50]
+  # TryToDeath (trytodeath.yml)
+  trytodeath:
+    name: "<#FF4F5E><bold>TryToDeath</bold>"
+    icon: icon_event
+    material: MAGMA_BLOCK
+    description:
+      - "Do what the title says to 'die'!"
+      - "Too slow and you're out."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 0

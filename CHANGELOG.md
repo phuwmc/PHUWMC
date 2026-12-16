@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.24.0 (17 Dec 2026)
+
+### Added
+- A new minigame, TryToDeath: a big title gives everyone a way to "die" and a timer; do it in time or you're out (with a lightning strike). Nobody really gets hurt: the game only notices the right kind of damage, block or action, so being hurt by something else never counts. 17 challenges to start: SPIKES, SNOW, ROSE, CACTUS, LAVA, FIRE, SWEET BERRIES, MAGMA, ANVIL, DROWNING, FALL, CAMPFIRE, POWDER SNOW, BEE, BERRY (the poisonous potato), VOID and LIGHTNING. You build them in the arena; each arena only plays the ones it has. Rounds get shorter as they go. Add your own challenges in `trytodeath.yml`; add `trytodeath` to `order` in your `party.yml`
+
 ## 2.23.0 (17 Dec 2026)
 
 ### Added

@@ -1111,6 +1111,12 @@ check("Quiz is now open" in (tv.get("enable") or "") and tv.get("asked") is True
 check(tv.get("clickA") == "ok" and tv.get("wrongOut") is True and tv.get("winner") is True,
       "trivia: placing a wrong block is out at once, and the last one left wins")
 check(tv.get("worldAir") is True and _ready(tv, "Quiz", "trivia"), "trivia: an answer is only shown to whoever placed it (the world doesn't change), and the arena is free afterwards")
+td = gs.get("trytodeath", {})
+print("trytodeath:", {k: v for k, v in td.items() if k != "arena"})
+check("Doom is now open" in (td.get("enable") or "") and td.get("round") is True and td.get("done") is True and td.get("back") is True,
+      "trytodeath: the challenge is shown, standing on the magma does it, and the player goes back to the start")
+check(td.get("out") is True and td.get("winner") is True and _ready(td, "Doom", "trytodeath"),
+      "trytodeath: whoever didn't do it in time is out, the last one wins, and the arena is free afterwards")
 sn = gs.get("sniper", {})
 print("sniper:", sn)
 check("Range is now open" in (sn.get("enable") or "") and sn.get("team") is True and sn.get("round1") is True and "Found 1" in (sn.get("bow") or ""),
