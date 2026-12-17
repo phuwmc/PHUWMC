@@ -15,7 +15,8 @@ import java.util.Set;
 
 /** cosmetics.yml: the win effects, kill effects, cages and trails, their names, icons and prices. */
 public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffects, Map<String, Cosmetic> killEffects, Map<String, Cosmetic> cages,
-                                Map<String, Cosmetic> trails, Map<String, Cosmetic> arrowTrails, TrailOptions trailOptions) {
+                                Map<String, Cosmetic> trails, Map<String, Cosmetic> arrowTrails, Map<String, Cosmetic> chatColors,
+                                TrailOptions trailOptions) {
 
     /**
      * cosmetics.yml's trail-options: whether trails show inside games (off: never inside a match, so
@@ -27,7 +28,7 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
     /** The kinds of cosmetic. The id is used in the saved flags ("cosmetic:win:lightning"). */
     public enum Kind {
         WIN("win", "win-effects"), KILL("kill", "kill-effects"), CAGE("cage", "cages"), TRAIL("trail", "trails"),
-        ARROW("arrow", "arrow-trails");
+        ARROW("arrow", "arrow-trails"), CHAT("chat", "chat-colors");
 
         public final String id;
         public final String section;
@@ -60,6 +61,7 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
             case CAGE -> cages;
             case TRAIL -> trails;
             case ARROW -> arrowTrails;
+            case CHAT -> chatColors;
         };
     }
 
@@ -76,7 +78,7 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
     /** With the block and item checks given (tests have no server to ask). */
     static CosmeticsSettings from(Cfg c, java.util.function.Predicate<Material> isBlock, java.util.function.Predicate<Material> isItem) {
         return new CosmeticsSettings(c.string("menu-title"), read(c, Kind.WIN, isBlock, isItem), read(c, Kind.KILL, isBlock, isItem),
-                read(c, Kind.CAGE, isBlock, isItem), read(c, Kind.TRAIL, isBlock, isItem), read(c, Kind.ARROW, isBlock, isItem),
+                read(c, Kind.CAGE, isBlock, isItem), read(c, Kind.TRAIL, isBlock, isItem), read(c, Kind.ARROW, isBlock, isItem), read(c, Kind.CHAT, isBlock, isItem),
                 new TrailOptions(c.bool("trail-options.in-games"), c.integer("trail-options.range", 8, 128),
                         c.integer("trail-options.every-ticks", 1, 20)));
     }
@@ -108,6 +110,11 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
             }
             if (kind == Kind.ARROW && !id.equals("none") && !ArrowTrails.STYLES.containsKey(id)) {
                 c.warn(where + " is not an arrow trail PHUWMC has (" + String.join(", ", sorted(ArrowTrails.STYLES.keySet())) + "). Skipped.");
+                continue;
+            }
+            if (kind == Kind.CHAT && !id.equals("none") && net.kyori.adventure.text.format.NamedTextColor.NAMES.value(id) == null) {
+                c.warn(where + " is not a Minecraft chat colour (" + String.join(", ", sorted(net.kyori.adventure.text.format.NamedTextColor.NAMES.keys()))
+                        + ", or none). Skipped.");
                 continue;
             }
             if (kind == Kind.KILL && !KILL_EFFECTS.contains(id)) {

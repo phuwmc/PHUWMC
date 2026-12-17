@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.1.0 (17 Dec 2026)
+
+### Added
+- Chat Colours in `/cosmetics` (or `/cosmetics chat-colors`): a shop of the Minecraft chat colours, one dye each (lime for green, light blue for aqua, a redstone block for dark red...). Hover one to see "Purchase access to the AQUA chatcolor", its price, and "You need more coins." when you can't afford it. Bought once with coins and kept for good; click one you own to wear it, or No colour to go back. A bought colour wins over the rank's chat colour. Names, dyes and prices in `cosmetics.yml` → `chat-colors`
+
 ## 3.0.0 (17 Dec 2026)
 
 ### Changed

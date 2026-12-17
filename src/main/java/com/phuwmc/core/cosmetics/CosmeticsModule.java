@@ -3,6 +3,7 @@ package com.phuwmc.core.cosmetics;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.ConfigFile;
+import com.phuwmc.core.core.Currency;
 import com.phuwmc.core.core.Module;
 import com.phuwmc.core.core.ReloadResult;
 import com.phuwmc.core.core.RewardFlags;
@@ -385,6 +386,7 @@ public final class CosmeticsModule extends Module implements Listener {
             case CAGE -> "Pillars cage";
             case TRAIL -> "Trail";
             case ARROW -> "Arrow trail";
+            case CHAT -> "Chat colour";
         };
     }
 
@@ -565,13 +567,24 @@ public final class CosmeticsModule extends Module implements Listener {
         menu.set(17, Items.item(arrow == null ? Material.SPECTRAL_ARROW : arrow.icon(), "<gold><bold>Arrow Trails",
                 List.of("<gray>Particles behind the arrows you shoot.", "", "<gray>Yours: <white>" + (arrow == null ? "none" : arrow.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.ARROW, 0));
-        menu.centerRows(0, 2, false);
+        Cosmetic chat = current(p.getUniqueId(), Kind.CHAT);
+        if (!settings.chatColors().isEmpty()) {
+            String yours = chat == null || chat.key().equals("none") ? "<white>none" : "<" + chat.key() + ">" + chat.name();
+            menu.set(22, Items.item(chat == null || chat.key().equals("none") ? Material.LIGHT_BLUE_DYE : chat.icon(), "<aqua><bold>Chat Colours",
+                    List.of("<gray>The colour of your chat messages.", "", "<gray>Yours: " + yours, "",
+                            "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openChatColors(who));
+        }
+        menu.centerRows(0, 1, false);
         menu.open(p);
     }
 
     void openPage(Player p, Kind kind) {
         if (kind == Kind.TRAIL || kind == Kind.ARROW) {
             openTrails(p, kind, 0);
+            return;
+        }
+        if (kind == Kind.CHAT) {
+            openChatColors(p);
             return;
         }
         UUID id = p.getUniqueId();
@@ -581,6 +594,7 @@ public final class CosmeticsModule extends Module implements Listener {
             case CAGE -> "Cages";
             case TRAIL -> "Trails";
             case ARROW -> "Arrow trails";
+            case CHAT -> "Chat colours";
         })));
         Cosmetic mine = current(id, kind);
         int slot = 9;
@@ -608,6 +622,63 @@ public final class CosmeticsModule extends Module implements Listener {
         }
         menu.set(22, Items.item(Material.ARROW, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> openMain(who));
         menu.centerRows(0, 2, false);
+        menu.open(p);
+    }
+
+    /** Where the chat colours go: two blocks of three on rows 3 and 4 (as on the reference shop), then row 5. */
+    static final int[] CHAT_SLOTS = {19, 20, 21, 23, 24, 25, 28, 29, 30, 32, 33, 34, 38, 39, 40, 41, 42};
+
+    /** The colour a player's chat messages are in (a Minecraft colour name), or null for the normal colour. */
+    public String chatColor(UUID id) {
+        if (!isEnabled() || settings == null) {
+            return null;
+        }
+        Cosmetic c = current(id, Kind.CHAT);
+        return c == null || c.key().equals("none") ? null : c.key();
+    }
+
+    /** The Chat Colours shop: one dye per colour; buy once with coins, click an owned one to wear it. */
+    void openChatColors(Player p) {
+        UUID id = p.getUniqueId();
+        Menu menu = new Menu(p, 6, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> Chat Colours"));
+        Cosmetic mine = current(id, Kind.CHAT);
+        var economy = plugin.economy();
+        Long balance = economy != null ? economy.cachedBalance(id) : null;
+        menu.set(4, Items.item(Material.SUNFLOWER, "<gold><bold>Your coins", List.of("<white>" + (balance == null ? "?" : economy.amount(balance)),
+                "", "<gray>Buy a colour once and keep it for good."), TagResolver.empty()), (who, click) -> { });
+        int i = 0;
+        for (Cosmetic c : settings.chatColors().values()) {
+            boolean none = c.key().equals("none");
+            if (!none && i >= CHAT_SLOTS.length) {
+                continue;
+            }
+            boolean has = owns(id, c), current = mine != null && mine.key().equals(c.key());
+            String tag = none ? "<white>" : "<" + c.key() + "><bold>";
+            String shown = tag + Text.escape(c.name()) + (none ? "</white>" : "</bold></" + c.key() + ">");
+            List<String> lore = new ArrayList<>();
+            if (none) {
+                lore.add("<white>Your messages in the normal chat colour.");
+            } else if (has) {
+                lore.add("<white>You own the " + shown + " <white>chatcolor.");
+            } else {
+                lore.add("<white>Purchase access to the " + shown + " <white>chatcolor.");
+            }
+            c.description().forEach(line -> lore.add("<gray>" + line));
+            lore.add("");
+            if (current) {
+                lore.add("<green>✔ Using it now");
+            } else if (has) {
+                lore.add("<highlight>» Click to use it");
+            } else {
+                lore.add("<white>Price: <green>" + Currency.number(c.price()) + "</green> " + Text.escape(Currency.name(c.price()).toLowerCase(java.util.Locale.ROOT)) + ".");
+                lore.add(balance != null && balance < c.price() ? "<red><bold>You need more " + Text.escape(Currency.name(2).toLowerCase(java.util.Locale.ROOT)) + "."
+                        : "<highlight>» Click to buy it");
+            }
+            ItemStack icon = Items.item(c.icon(), shown + (none ? "" : " <white>chatcolor"), lore, TagResolver.empty());
+            icon.setData(io.papermc.paper.datacomponent.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, current);
+            menu.set(none ? 13 : CHAT_SLOTS[i++], icon, (who, click) -> pick(who, c));
+        }
+        menu.set(49, Items.item(Material.OAK_SIGN, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> openMain(who));
         menu.open(p);
     }
 

@@ -119,4 +119,34 @@ class CosmeticsSettingsTest {
         assertEquals("cosmetic-chosen:cage:", CosmeticsModule.chosenPrefix(Kind.CAGE));
         assertFalse(CosmeticsModule.chosenPrefix(Kind.WIN).startsWith("cosmetic:"), "picks are never mistaken for purchases");
     }
+
+    @Test
+    void theBundledChatColoursAreRealColoursAndFitTheShop() {
+        List<String> warnings = new ArrayList<>();
+        CosmeticsSettings s = CosmeticsSettings.parse(bundled(), bundled(), warnings);
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals("none", s.first(Kind.CHAT).key());
+        assertEquals(0, s.chatColors().get("none").price());
+        assertEquals(Material.LIGHT_BLUE_DYE, s.chatColors().get("aqua").icon());
+        assertEquals(Material.REDSTONE_BLOCK, s.chatColors().get("dark_red").icon());
+        assertTrue(s.chatColors().size() - 1 <= CosmeticsModule.CHAT_SLOTS.length, "every colour has a place in the shop");
+        for (String key : s.chatColors().keySet()) {
+            assertTrue(key.equals("none") || net.kyori.adventure.text.format.NamedTextColor.NAMES.value(key) != null, key);
+        }
+    }
+
+    @Test
+    void aChatColourThatIsNotAMinecraftColourIsSkipped() {
+        YamlConfiguration user = new YamlConfiguration();
+        user.set("chat-colors.none.name", "None");
+        user.set("chat-colors.rainbowish.name", "Nope");
+        user.set("chat-colors.aqua.name", "AQUA");
+        user.set("chat-colors.aqua.icon", "LIGHT_BLUE_DYE");
+        user.set("chat-colors.aqua.price", 15);
+        List<String> warnings = new ArrayList<>();
+        CosmeticsSettings s = CosmeticsSettings.parse(user, bundled(), warnings);
+        assertEquals(List.of("none", "aqua"), List.copyOf(s.chatColors().keySet()));
+        assertTrue(warnings.stream().anyMatch(w -> w.contains("rainbowish") && w.contains("not a Minecraft chat colour")), warnings.toString());
+        assertEquals(15, s.chatColors().get("aqua").price());
+    }
 }

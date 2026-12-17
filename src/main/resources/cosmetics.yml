@@ -453,3 +453,74 @@ trail-options:
   in-games: false
   range: 48
   every-ticks: 2
+
+# Chat Colours (/cosmetics chat-colors): the colour of a player's chat messages. Bought once with
+# coins and kept for good, like everything here; a bought colour wins over the rank's chat-color.
+# Each key is a Minecraft colour: black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold,
+# gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white. "none" (free) is the normal colour.
+# name: what the shop shows (in that colour), icon: its item, price: coins. The shop fits 17 colours.
+chat-colors:
+  none:
+    name: "No colour"
+    icon: BARRIER
+    price: 0
+  dark_green:
+    name: "DARK GREEN"
+    icon: GREEN_DYE
+    price: 500
+  dark_aqua:
+    name: "DARK AQUA"
+    icon: CYAN_DYE
+    price: 500
+  dark_purple:
+    name: "DARK PURPLE"
+    icon: PURPLE_DYE
+    price: 500
+  gold:
+    name: "GOLD"
+    icon: ORANGE_DYE
+    price: 750
+  dark_red:
+    name: "DARK RED"
+    icon: REDSTONE_BLOCK
+    price: 500
+  red:
+    name: "RED"
+    icon: RED_DYE
+    price: 500
+  green:
+    name: "GREEN"
+    icon: LIME_DYE
+    price: 500
+  aqua:
+    name: "AQUA"
+    icon: LIGHT_BLUE_DYE
+    price: 500
+  light_purple:
+    name: "LIGHT PURPLE"
+    icon: PINK_DYE
+    price: 500
+  yellow:
+    name: "YELLOW"
+    icon: YELLOW_DYE
+    price: 750
+  white:
+    name: "WHITE"
+    icon: WHITE_DYE
+    price: 250
+  blue:
+    name: "BLUE"
+    icon: BLUE_DYE
+    price: 500
+  gray:
+    name: "GRAY"
+    icon: LIGHT_GRAY_DYE
+    price: 250
+  dark_gray:
+    name: "DARK GRAY"
+    icon: GRAY_DYE
+    price: 250
+  dark_blue:
+    name: "DARK BLUE"
+    icon: LAPIS_LAZULI
+    price: 500

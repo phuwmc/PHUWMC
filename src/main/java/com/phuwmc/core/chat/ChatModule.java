@@ -137,7 +137,12 @@ public final class ChatModule extends Module implements Listener {
             message = Text.parsePlayer(PlainTextComponentSerializer.plainText().serialize(message), colors, glyphs);
         }
         ColorSpec messageColor = rank != null && rank.chatColor() != null ? rank.chatColor() : current.messageColor();
-        Component styledMessage = Text.parse(messageColor.wrap("<message>"), Placeholder.component("message", message));
+        // A chat colour from /cosmetics wins over the rank's and the default message colour.
+        var cosmetics = plugin.cosmetics();
+        String bought = cosmetics != null ? cosmetics.chatColor(source.getUniqueId()) : null;
+        Component styledMessage = bought != null
+                ? Text.parse("<" + bought + "><message>", Placeholder.component("message", message))
+                : Text.parse(messageColor.wrap("<message>"), Placeholder.component("message", message));
 
         String format = rank != null && !rank.chatFormat().isBlank() ? rank.chatFormat() : current.format();
         // Component placeholders are inserted as-is: player input is never parsed as configured MiniMessage.
