@@ -234,6 +234,24 @@ public final class MinigamesModule extends Module implements Listener {
         }).whenComplete((ok, e) -> plugin.sync(() -> board.refresh(id)));
     }
 
+    /** Sets a player's stars to exactly this many: /star set. */
+    public java.util.concurrent.CompletableFuture<Integer> setStars(java.util.UUID id, int n) {
+        if (plugin.database() == null) {
+            return java.util.concurrent.CompletableFuture.completedFuture(-1);
+        }
+        int to = Math.max(0, n);
+        return plugin.database().transaction(c -> {
+            try (var st = c.prepareStatement("INSERT INTO minigame_stats (uuid, game, captures) VALUES (?, ?, ?)"
+                    + " ON CONFLICT(uuid, game) DO UPDATE SET captures = excluded.captures")) {
+                st.setString(1, id.toString());
+                st.setString(2, PartyGames.ID);
+                st.setInt(3, to);
+                st.executeUpdate();
+            }
+            return to;
+        }).whenComplete((v, e) -> plugin.sync(() -> board.refresh(id)));
+    }
+
     /** Gives (or with a negative number takes, never below 0) stars: /claw give. */
     public java.util.concurrent.CompletableFuture<Integer> addStars(java.util.UUID id, int n) {
         if (plugin.database() == null) {
@@ -1367,7 +1385,7 @@ public final class MinigamesModule extends Module implements Listener {
         private final MinigamesModule m;
 
         Command(PHUWMCCore plugin, MinigamesModule m) {
-            super(plugin, "minigames", "Minigames: games, arenas and setup", List.of(), "minigames", USE);
+            super(plugin, "minigames", "Minigames: games, arenas and setup", List.of("mg"), "minigames", USE);
             this.m = m;
         }
 

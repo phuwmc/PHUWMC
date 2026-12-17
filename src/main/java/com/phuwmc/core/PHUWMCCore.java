@@ -233,6 +233,8 @@ public final class PHUWMCCore extends JavaPlugin {
         transitions = add(new com.phuwmc.core.transitions.TransitionsModule(this));
         add(new com.phuwmc.core.hubitems.HubItemsModule(this));
         add(new com.phuwmc.core.music.MusicModule(this));
+        coinParty = new com.phuwmc.core.coinparty.CoinPartyModule(this);
+        add(coinParty);
 
         registerCommands();
 
@@ -253,6 +255,12 @@ public final class PHUWMCCore extends JavaPlugin {
     }
 
     private com.phuwmc.core.core.MatchTops matchTops;
+    private com.phuwmc.core.coinparty.CoinPartyModule coinParty;
+
+    /** Coin parties (null before the plugin has started). */
+    public com.phuwmc.core.coinparty.CoinPartyModule coinParty() {
+        return coinParty;
+    }
 
     /** The last Party Games session's top lists (null before the plugin has started). */
     public com.phuwmc.core.core.MatchTops matchTops() {
@@ -326,6 +334,8 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new com.phuwmc.core.cosmetics.CosmeticsCommand(this, cosmetics));
         commands.add(new com.phuwmc.core.casino.CasinoCommand(this, casino));
         commands.add(new com.phuwmc.core.casino.ClawCommand(this, casino));
+        commands.add(new com.phuwmc.core.casino.StarCommand(this));
+        commands.add(new com.phuwmc.core.coinparty.CoinPartyCommand(this, coinParty));
         commands.addAll(com.phuwmc.core.weather.WeatherTimeCommands.all(this, weatherTime));
         commands.addAll(SpawnCommands.all(this, spawn));
         commands.addAll(AfkModule.commands(this, afk));

@@ -101,7 +101,7 @@ final class Trails {
         return null;
     }
 
-    private static void spawn(List<Player> viewers, String name, Location at, int count, double dx, double dy, double dz, double speed, Color colour) {
+    static void spawn(List<Player> viewers, String name, Location at, int count, double dx, double dy, double dz, double speed, Color colour) {
         Particle type = particle(name);
         if (type == null) {
             return;

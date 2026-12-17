@@ -30,12 +30,14 @@ public final class CosmeticsCommand extends CoreCommand {
             case "win", "wins", "win-effects", "effects" -> module.openPage(p, CosmeticsSettings.Kind.WIN);
             case "kill", "kills", "kill-effects" -> module.openPage(p, CosmeticsSettings.Kind.KILL);
             case "cage", "cages" -> module.openPage(p, CosmeticsSettings.Kind.CAGE);
+            case "trail", "trails" -> module.openPage(p, CosmeticsSettings.Kind.TRAIL);
+            case "arrow", "arrows", "arrow-trails", "arrowtrails" -> module.openPage(p, CosmeticsSettings.Kind.ARROW);
             default -> module.openMain(p);
         }
     }
 
     @Override
     protected List<String> complete(CommandSender sender, String[] args) {
-        return args.length == 1 ? List.of("win-effects", "kill-effects", "cages") : List.of();
+        return args.length == 1 ? List.of("win-effects", "kill-effects", "cages", "trails", "arrow-trails") : List.of();
     }
 }

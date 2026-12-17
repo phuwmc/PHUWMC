@@ -464,6 +464,33 @@ async function trytodeath(s, bots) {
   s.arena = plain(await rcon("minigames arenas"));
 }
 
+// ---- /star, /mg, and a coin party raining gold ----
+async function coinparty(s, bots) {
+  const [g] = bots;
+  s.starSet = plain(await rcon("star set Gol 7"));
+  s.starRemove = plain(await rcon("star remove Gol 2"));
+  s.starGive = plain(await rcon("star give Gol 1"));
+  s.mg = plain(await rcon("mg arenas"));
+  fs.writeFileSync(dir + "coinparty.yml", "seconds: 2\ningots: 6\nradius: 1\nheight: 3\ncoins:\n  min: 40\n  max: 40\n");
+  s.reload = plain(await rcon("phuwmc reload coinparty"));
+  await rcon("execute in minecraft:overworld run fill 60 119 58 64 119 64 minecraft:stone");
+  await rcon("execute in minecraft:overworld run tp Gol 62.5 120 61.5");
+  mark("Gol");
+  s.give = plain(await rcon("coinparty give Gol 1"));
+  s.told = await waitNew("Gol", /Coin parties waiting for you: 1/, 5000);
+  const coins = async () => { const m = plain(await rcon("coins Gol")).replace(/,/g, "").match(/(\d+)/); return m ? Number(m[1]) : -1; };
+  s.before = await coins();
+  mark("Gil");
+  g.chat("/coinparty");
+  s.started = await waitNew("Gil", /Gol is making it rain gold/, 6000);
+  await sleep(7000);
+  s.after = await coins();
+  s.ingotsLeft = plain(await rcon("execute in minecraft:overworld positioned 62.5 120 61.5 if entity @e[type=item,distance=..12]"));
+  mark("Gol");
+  g.chat("/coinparty");
+  s.noneLeft = await waitNew("Gol", /You don't have a coin party/, 5000);
+}
+
 // ---- Sniper Rifles: Red against Blue, one arrow kills, best of three ----
 async function sniper(s, bots) {
   const names = ["Sid", "Sam"];
@@ -1135,6 +1162,7 @@ async function casino(s, bots) {
     await run("hunters", ["Hal", "Ray"], hunters);
     await run("hide", ["Hyd", "Sek"], hide);
     await run("casino", ["Cas", "Cbr"], casino);
+    await run("coinparty", ["Gol", "Gil"], coinparty);
     await run("rejoin", ["Rua", "Rob", "Rex", "Ryn"], rejoin);
     await run("rejoinTeams", ["Cra", "Crb", "Crc", "Crd"], rejoinTeams);
     await run("trails", ["Tra", "Trb"], trails);

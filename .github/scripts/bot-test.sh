@@ -1117,6 +1117,15 @@ check("Doom is now open" in (td.get("enable") or "") and td.get("round") is True
       "trytodeath: the challenge is shown, standing on the magma does it, and the player goes back to the start")
 check(td.get("out") is True and td.get("winner") is True and _ready(td, "Doom", "trytodeath"),
       "trytodeath: whoever didn't do it in time is out, the last one wins, and the arena is free afterwards")
+cp = gs.get("coinparty", {})
+print("coinparty:", cp)
+check("They have 7 ★" in (cp.get("starSet") or "") and "They have 5 ★" in (cp.get("starRemove") or "") and "They have 6 ★" in (cp.get("starGive") or ""),
+      "/star set, remove and give change a player's stars")
+check("Arenas" in (cp.get("mg") or ""), "/mg is /minigames")
+check(cp.get("told") is True and cp.get("started") is True, "a coin party given is announced to its owner, and opening it tells everyone")
+gain = (cp.get("after") or 0) - (cp.get("before") or 0)
+check(gain > 0 and gain % 40 == 0 and cp.get("noneLeft") is True,
+      "coin party: picking up its gold ingots pays coins (40 each here, never kept as items), and it's used up: " + str(gain))
 sn = gs.get("sniper", {})
 print("sniper:", sn)
 check("Range is now open" in (sn.get("enable") or "") and sn.get("team") is True and sn.get("round1") is True and "Found 1" in (sn.get("bow") or ""),

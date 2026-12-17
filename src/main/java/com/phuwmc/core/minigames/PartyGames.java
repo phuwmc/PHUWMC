@@ -1053,6 +1053,13 @@ final class PartyGames {
             plugin.matchTops().record(tops);
         }
         m.results().recordParty(new Results.MatchResult(ID, "", se.started, now, now - se.started, winners.get(0), players), s.rewards());
+        // The winner (or winners, level at the top) unlock a coin party.
+        var party = plugin.coinParty();
+        if (party != null && party.isEnabled()) {
+            for (UUID w : winners) {
+                party.sessionWon(w);
+            }
+        }
         plugin.getLogger().info("[Minigames] Party Games session ended after " + se.scored.size() + " game(s): "
                 + String.join(", ", winnerNames) + " won with " + score(se, winners.get(0)) + ".");
     }

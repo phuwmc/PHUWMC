@@ -106,6 +106,11 @@ public final class CosmeticsModule extends Module implements Listener {
             trailTask.cancel();
             trailTask = null;
         }
+        if (arrowTask != null) {
+            arrowTask.cancel();
+            arrowTask = null;
+        }
+        arrows.clear();
         owned.clear();
         chosen.clear();
         lastAt.clear();
@@ -181,6 +186,80 @@ public final class CosmeticsModule extends Module implements Listener {
                 previews.remove(id);
             }
         }
+    }
+
+    // ---- Arrow trails ---------------------------------------------------------------------
+
+    /** Arrows in flight with a trail: the arrow, its trail, and the tick it was shot. */
+    private final Map<org.bukkit.entity.AbstractArrow, Object[]> arrows = new java.util.HashMap<>();
+    private org.bukkit.scheduler.BukkitTask arrowTask;
+
+    /** A player with an arrow trail shoots: their arrow is followed until it lands. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onShoot(org.bukkit.event.entity.ProjectileLaunchEvent event) {
+        if (!(event.getEntity() instanceof org.bukkit.entity.AbstractArrow arrow) || !(arrow.getShooter() instanceof Player p) || settings == null) {
+            return;
+        }
+        Cosmetic c = current(p.getUniqueId(), Kind.ARROW);
+        if (c == null || c.key().equals("none") || !showsTrail(p)) {
+            return;
+        }
+        follow(arrow, c.key(), p);
+    }
+
+    private void follow(org.bukkit.entity.AbstractArrow arrow, String key, Player shooter) {
+        arrows.put(arrow, new Object[]{key, shooter.getUniqueId(), trailTick});
+        if (arrowTask == null) {
+            arrowTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::drawArrows, 1L, 1L);
+        }
+    }
+
+    private void drawArrows() {
+        double range = settings == null ? 32 : settings.trailOptions().range() * 2;
+        var it = arrows.entrySet().iterator();
+        while (it.hasNext()) {
+            var e = it.next();
+            org.bukkit.entity.AbstractArrow a = e.getKey();
+            String key = (String) e.getValue()[0];
+            UUID shooter = (UUID) e.getValue()[1];
+            if (!a.isValid() || a.isInBlock() || a.isOnGround() || a.getTicksLived() > 200) {
+                it.remove();
+                continue;
+            }
+            Location at = a.getLocation();
+            List<Player> viewers = new ArrayList<>();
+            for (Player v : at.getWorld().getPlayers()) {
+                if ((v.getUniqueId().equals(shooter) || !hidesTrails(v.getUniqueId())) && v.getLocation().distanceSquared(at) <= range * range) {
+                    viewers.add(v);
+                }
+            }
+            try {
+                ArrowTrails.draw(key, at, viewers, a.getTicksLived());
+            } catch (RuntimeException ex) {
+                plugin.getLogger().warning("[Cosmetics] The arrow trail " + key + " could not be drawn: " + ex);
+                it.remove();
+            }
+        }
+        if (arrows.isEmpty() && arrowTask != null) {
+            arrowTask.cancel();
+            arrowTask = null;
+        }
+    }
+
+    /** Tries an arrow trail: a harmless arrow flies from the player's eyes with it (nobody can pick it up). */
+    void previewArrow(Player p, Cosmetic c) {
+        org.bukkit.entity.Arrow arrow = p.launchProjectile(org.bukkit.entity.Arrow.class, p.getEyeLocation().getDirection().multiply(2.2));
+        arrow.setPickupStatus(org.bukkit.entity.AbstractArrow.PickupStatus.DISALLOWED);
+        arrow.setDamage(0);
+        arrow.setPersistent(false);
+        arrow.addScoreboardTag("phuwmc-preview");
+        arrows.remove(arrow);
+        follow(arrow, c.key(), p);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (arrow.isValid()) {
+                arrow.remove();
+            }
+        }, 100L);
     }
 
     /** Shows a trail on a player for a few seconds, even one they don't own (from the Trails page). */
@@ -305,6 +384,7 @@ public final class CosmeticsModule extends Module implements Listener {
             case KILL -> "Kill effect";
             case CAGE -> "Pillars cage";
             case TRAIL -> "Trail";
+            case ARROW -> "Arrow trail";
         };
     }
 
@@ -468,26 +548,30 @@ public final class CosmeticsModule extends Module implements Listener {
     public void openMain(Player p) {
         Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle()));
         Cosmetic win = current(p.getUniqueId(), Kind.WIN), kill = current(p.getUniqueId(), Kind.KILL), cage = current(p.getUniqueId(), Kind.CAGE);
-        menu.set(10, Items.item(win == null ? Material.FIREWORK_ROCKET : win.icon(), "<yellow><bold>Win effects",
+        menu.set(9, Items.item(win == null ? Material.FIREWORK_ROCKET : win.icon(), "<yellow><bold>Win effects",
                 List.of("<gray>What happens when you win a game.", "", "<gray>Yours: <white>" + (win == null ? "none" : win.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openPage(who, Kind.WIN));
-        menu.set(12, Items.item(kill == null ? Material.GRAY_DYE : kill.icon(), "<red><bold>Kill effects",
+        menu.set(11, Items.item(kill == null ? Material.GRAY_DYE : kill.icon(), "<red><bold>Kill effects",
                 List.of("<gray>What happens where a player you", "<gray>knock out was, in every game.", "", "<gray>Yours: <white>" + (kill == null ? "none" : kill.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openPage(who, Kind.KILL));
-        menu.set(14, Items.item(cage == null ? Material.GLASS : cage.icon(), "<aqua><bold>Cages",
+        menu.set(13, Items.item(cage == null ? Material.GLASS : cage.icon(), "<aqua><bold>Cages",
                 List.of("<gray>Your cage in Pillars of Fortune.", "", "<gray>Yours: <white>" + (cage == null ? "none" : cage.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openPage(who, Kind.CAGE));
         Cosmetic trail = current(p.getUniqueId(), Kind.TRAIL);
-        menu.set(16, Items.item(trail == null ? Material.BLAZE_POWDER : trail.icon(), "<light_purple><bold>Trails",
+        menu.set(15, Items.item(trail == null ? Material.BLAZE_POWDER : trail.icon(), "<light_purple><bold>Trails",
                 List.of("<gray>Particles that follow you as you walk.", "", "<gray>Yours: <white>" + (trail == null ? "none" : trail.name()), "",
-                        "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, 0));
+                        "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.TRAIL, 0));
+        Cosmetic arrow = current(p.getUniqueId(), Kind.ARROW);
+        menu.set(17, Items.item(arrow == null ? Material.SPECTRAL_ARROW : arrow.icon(), "<gold><bold>Arrow Trails",
+                List.of("<gray>Particles behind the arrows you shoot.", "", "<gray>Yours: <white>" + (arrow == null ? "none" : arrow.name()), "",
+                        "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.ARROW, 0));
         menu.centerRows(0, 2, false);
         menu.open(p);
     }
 
     void openPage(Player p, Kind kind) {
-        if (kind == Kind.TRAIL) {
-            openTrails(p, 0);
+        if (kind == Kind.TRAIL || kind == Kind.ARROW) {
+            openTrails(p, kind, 0);
             return;
         }
         UUID id = p.getUniqueId();
@@ -496,6 +580,7 @@ public final class CosmeticsModule extends Module implements Listener {
             case KILL -> "Kill effects";
             case CAGE -> "Cages";
             case TRAIL -> "Trails";
+            case ARROW -> "Arrow trails";
         })));
         Cosmetic mine = current(id, kind);
         int slot = 9;
@@ -537,19 +622,25 @@ public final class CosmeticsModule extends Module implements Listener {
 
     /** The Trails page: 28 a page, left click to use or buy, right click to try it on for 10 seconds. */
     void openTrails(Player p, int page) {
+        openTrails(p, Kind.TRAIL, page);
+    }
+
+    /** The Trails or Arrow Trails page: 28 a page, left click to use or buy, right click to try it. */
+    void openTrails(Player p, Kind kind, int page) {
         UUID id = p.getUniqueId();
-        List<Cosmetic> all = new ArrayList<>(settings.trails().values());
+        boolean arrowsPage = kind == Kind.ARROW;
+        List<Cosmetic> all = new ArrayList<>(settings.of(kind).values());
         int pages = Math.max(1, (all.size() + TRAIL_SLOTS.length - 1) / TRAIL_SLOTS.length);
         int pg = Math.max(0, Math.min(pages - 1, page));
-        Menu menu = new Menu(p, 6, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> Trails"
+        Menu menu = new Menu(p, 6, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> " + (arrowsPage ? "Arrow Trails" : "Trails")
                 + (pages > 1 ? " <dark_gray>(" + (pg + 1) + "/" + pages + ")" : "")));
-        Cosmetic mine = current(id, Kind.TRAIL);
+        Cosmetic mine = current(id, kind);
         var economy = plugin.economy();
         for (int i = 0; i < TRAIL_SLOTS.length && pg * TRAIL_SLOTS.length + i < all.size(); i++) {
             Cosmetic c = all.get(pg * TRAIL_SLOTS.length + i);
             boolean has = owns(id, c), current = mine != null && mine.key().equals(c.key());
             List<String> lore = new ArrayList<>();
-            lore.add(rarity(c.price()) + (c.price() > 0 ? " <dark_gray>trail" : ""));
+            lore.add(rarity(c.price()) + (c.price() > 0 ? " <dark_gray>" + (arrowsPage ? "arrow trail" : "trail") : ""));
             c.description().forEach(line -> lore.add("<gray>" + line));
             lore.add("");
             if (current) {
@@ -561,12 +652,15 @@ public final class CosmeticsModule extends Module implements Listener {
                 lore.add("<highlight>» Click to buy it");
             }
             if (!c.key().equals("none")) {
-                lore.add("<gray>Right-click to try it for 10 seconds");
+                lore.add(arrowsPage ? "<gray>Right-click to shoot a test arrow" : "<gray>Right-click to try it for 10 seconds");
             }
             ItemStack icon = Items.item(c.icon(), (current ? "<green>" : has ? "<white>" : "<gray>") + "<bold>" + c.name(), lore, TagResolver.empty());
             icon.setData(io.papermc.paper.datacomponent.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, current);
             menu.set(TRAIL_SLOTS[i], icon, (who, click) -> {
-                if (click.isRightClick() && !c.key().equals("none")) {
+                if (click.isRightClick() && !c.key().equals("none") && arrowsPage) {
+                    who.closeInventory();
+                    previewArrow(who, c);
+                } else if (click.isRightClick() && !c.key().equals("none")) {
                     who.closeInventory();
                     preview(who, c, 10);
                     plugin.messages().send(who, "cosmetics.trail-preview", Placeholder.unparsed("name", c.name()));
@@ -576,7 +670,7 @@ public final class CosmeticsModule extends Module implements Listener {
             });
         }
         if (pg > 0) {
-            menu.set(45, Items.item(Material.ARROW, "<gray>Previous page", List.of(), TagResolver.empty()), (who, click) -> openTrails(who, pg - 1));
+            menu.set(45, Items.item(Material.ARROW, "<gray>Previous page", List.of(), TagResolver.empty()), (who, click) -> openTrails(who, kind, pg - 1));
         }
         boolean hiding = hidesTrails(id);
         menu.set(48, Items.item(hiding ? Material.ENDER_EYE : Material.ENDER_PEARL, "<white><bold>Other players' trails: " + (hiding ? "<red>hidden" : "<green>shown"),
@@ -584,12 +678,12 @@ public final class CosmeticsModule extends Module implements Listener {
                 (who, click) -> {
                     toggleHideTrails(who.getUniqueId());
                     plugin.messages().send(who, hidesTrails(who.getUniqueId()) ? "cosmetics.trails-hidden" : "cosmetics.trails-shown");
-                    openTrails(who, pg);
+                    openTrails(who, kind, pg);
                 });
         menu.set(49, Items.item(Material.ARROW, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> openMain(who));
         if (pg < pages - 1) {
             menu.set(53, Items.item(Material.ARROW, "<gray>Next page", List.of("<gray>Page " + (pg + 2) + " of " + pages), TagResolver.empty()),
-                    (who, click) -> openTrails(who, pg + 1));
+                    (who, click) -> openTrails(who, kind, pg + 1));
         }
         menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
         menu.open(p);

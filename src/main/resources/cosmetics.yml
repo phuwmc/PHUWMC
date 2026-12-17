@@ -297,6 +297,152 @@ trails:
     price: 2500
     description: ["Gold dust falls wherever you go."]
 
+# Arrow Trails: particles behind the arrows a player shoots, until they land. PHUWMC knows these:
+# none, flame, soul, hearts, notes, crit, snow, bubbles, emerald, smoke, redstone, sky, magic, runes, witch, cherry, electric, glow, lava, ender, stardust, sculk, firework, gold, totem, dragon, rainbow, galaxy.
+# Names, icons, prices and descriptions can change. Right-click one in the menu to shoot a test arrow.
+arrow-trails:
+  none:
+    name: "None"
+    icon: GRAY_DYE
+    price: 0
+    description: ["No arrow trail."]
+  flame:
+    name: "Flame"
+    icon: BLAZE_POWDER
+    price: 300
+    description: ["Your arrows trail fire."]
+  soul:
+    name: "Soul flame"
+    icon: SOUL_TORCH
+    price: 300
+    description: ["Blue soul fire behind your arrows."]
+  hearts:
+    name: "Cupid"
+    icon: POPPY
+    price: 300
+    description: ["Every arrow trails hearts."]
+  notes:
+    name: "Melody"
+    icon: NOTE_BLOCK
+    price: 300
+    description: ["Music notes follow your arrows."]
+  crit:
+    name: "Critical"
+    icon: IRON_SWORD
+    price: 300
+    description: ["The sparks of a critical hit."]
+  snow:
+    name: "Frost"
+    icon: SNOWBALL
+    price: 300
+    description: ["Snowflakes behind your arrows."]
+  bubbles:
+    name: "Bubbles"
+    icon: PRISMARINE_CRYSTALS
+    price: 300
+    description: ["A string of popping bubbles."]
+  emerald:
+    name: "Emerald"
+    icon: EMERALD
+    price: 300
+    description: ["Green sparkles along the way."]
+  smoke:
+    name: "Smoke"
+    icon: CAMPFIRE
+    price: 300
+    description: ["A thick line of smoke."]
+  redstone:
+    name: "Redstone"
+    icon: REDSTONE
+    price: 300
+    description: ["A bright red dust line."]
+  sky:
+    name: "Sky"
+    icon: LIGHT_BLUE_DYE
+    price: 300
+    description: ["A light blue dust line."]
+  magic:
+    name: "Magic"
+    icon: ENCHANTED_BOOK
+    price: 800
+    description: ["Blue enchanted sparks."]
+  runes:
+    name: "Runes"
+    icon: ENCHANTING_TABLE
+    price: 800
+    description: ["Enchanting runes swirl round", "each arrow."]
+  witch:
+    name: "Witch"
+    icon: CAULDRON
+    price: 800
+    description: ["Purple witch magic."]
+  cherry:
+    name: "Cherry blossom"
+    icon: CHERRY_SAPLING
+    price: 800
+    description: ["Pink petals fall behind", "your arrows."]
+  electric:
+    name: "Electric"
+    icon: LIGHTNING_ROD
+    price: 800
+    description: ["Crackling sparks."]
+  glow:
+    name: "Glow"
+    icon: GLOW_INK_SAC
+    price: 800
+    description: ["A glowing green-blue streak."]
+  lava:
+    name: "Lava"
+    icon: LAVA_BUCKET
+    price: 800
+    description: ["Popping lava embers."]
+  ender:
+    name: "Ender"
+    icon: ENDER_PEARL
+    price: 1500
+    description: ["A purple portal haze."]
+  stardust:
+    name: "Stardust"
+    icon: END_ROD
+    price: 1500
+    description: ["Shining white stars."]
+  sculk:
+    name: "Sculk"
+    icon: SCULK
+    price: 1500
+    description: ["Souls of the deep dark."]
+  firework:
+    name: "Firework"
+    icon: FIREWORK_ROCKET
+    price: 1500
+    description: ["Firework sparks all the way."]
+  gold:
+    name: "Gold"
+    icon: GOLD_INGOT
+    price: 1500
+    description: ["A shimmering golden line."]
+  totem:
+    name: "Totem"
+    icon: TOTEM_OF_UNDYING
+    price: 2500
+    description: ["The burst of a totem of undying."]
+  dragon:
+    name: "Dragon"
+    icon: DRAGON_BREATH
+    price: 2500
+    description: ["Dragon's breath behind every shot."]
+  rainbow:
+    name: "Rainbow"
+    icon: AMETHYST_SHARD
+    price: 2500
+    description: ["Every colour of the rainbow."]
+  galaxy:
+    name: "Galaxy"
+    icon: ENDER_EYE
+    price: 2500
+    description: ["Stars, portals and magic", "all at once."]
+
+
 # Where and how trails are drawn.
 #   in-games:    false = trails show in the hub, lobbies and waiting areas, but not inside a match
 #                (so a trail never gives away a Hider or the Murderer)

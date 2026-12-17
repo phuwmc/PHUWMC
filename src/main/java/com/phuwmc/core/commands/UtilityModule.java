@@ -401,7 +401,7 @@ public final class UtilityModule extends Module implements Listener {
         private final UtilityModule module;
 
         FlySpeedCommand(PHUWMCCore plugin, UtilityModule module) {
-            super(plugin, "flyspeed", "Set your own flight speed (1-20)", List.of(), "commands", FLY_SPEED);
+            super(plugin, "flyspeed", "Set your own flight speed (1-20)", List.of("fs"), "commands", FLY_SPEED);
             this.module = module;
         }
 

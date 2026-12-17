@@ -3,6 +3,14 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 2.25.0 (17 Dec 2026)
+
+### Added
+- Coin parties: the winner of a Party Games session unlocks one. They're told straight away (and each time they join until it's used). `/coinparty` (or `/cp`, or a `/blockcmd` block running it) rains gold ingots round them for 15 seconds; anyone who picks one up gets 30 to 50 coins and a ding, and the ingot is gone. Admins: `/coinparty give|remove <player> [amount]` and `/coinparty start`. Settings in `coinparty.yml`; `%phuwmc_coinparties%` shows how many a player has
+- Arrow Trails in `/cosmetics`: 28 particle trails behind the arrows you shoot (`cosmetics.yml` → `arrow-trails`). Right-click one in the menu to shoot a test arrow. `/cosmetics arrow-trails` opens the page
+- `/star give|remove|set <player> <amount>` changes a player's stars, online or not (`phuwmc.star.admin`)
+- `/mg` for `/minigames`, and `/fs` for `/flyspeed`
+
 ## 2.24.0 (17 Dec 2026)
 
 ### Added

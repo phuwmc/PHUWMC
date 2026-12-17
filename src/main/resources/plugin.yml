@@ -358,6 +358,15 @@ permissions:
   phuwmc.blockcmd:
     description: /blockcmd - make a block run a command when clicked (like a crate)
     default: op
+  phuwmc.coinparty:
+    description: /coinparty - open a coin party you've won
+    default: true
+  phuwmc.coinparty.admin:
+    description: /coinparty give|remove|start - give, take or start coin parties
+    default: op
+  phuwmc.star.admin:
+    description: /star give|remove|set <player> <amount> - change a player's stars
+    default: op
   phuwmc.claw.admin:
     description: /claw give <player> <stars> - give or take stars
     default: op

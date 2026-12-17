@@ -94,6 +94,8 @@ modules:
   hubitems: true
   # Your own music in the lobby and waiting lobbies, from plugins/PHUWMC/music/ (music.yml)
   music: true
+  # Coin parties: the Party Games winner makes it rain gold (coinparty.yml)
+  coinparty: true
   # Separate inventories per group of worlds, like Multiverse-Inventories (inventories.yml)
   inventories: true
   # Gold pressure plates throw players into the air, with a sound and a trail (launchpads.yml)

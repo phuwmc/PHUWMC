@@ -1,0 +1,38 @@
+# ==============================================================
+#  PHUWMC Core - Coin parties
+# ==============================================================
+# Apply changes with /phuwmc reload coinparty.
+#
+# The winner of a Party Games session unlocks a coin party. They're told straight away, and
+# reminded each time they join until they open it. /coinparty opens one where they stand (not
+# while in a game or a waiting lobby): gold ingots rain from the sky round them, and anyone who
+# picks one up gets a random number of coins and a ding. The ingots are never kept.
+#
+# /coinparty                       open one of yours
+# /coinparty give <player> [n]     an admin gives some (phuwmc.coinparty.admin)
+# /coinparty remove <player> [n]   an admin takes some
+# /coinparty start                 an admin starts one where they stand, without using one up
+# A /blockcmd block can open it too: /blockcmd set coinparty
+# %phuwmc_coinparties% is how many a player has waiting.
+
+# Coin parties the winner of a Party Games session gets (0 = none).
+party-games-winner: 1
+
+# How long the gold rains, in seconds, and how many ingots fall in all.
+seconds: 15
+ingots: 40
+
+# How far round the player the ingots land (blocks), and how high above they appear.
+radius: 8
+height: 14
+
+# Coins for each ingot picked up: a random number from min to max.
+coins:
+  min: 30
+  max: 50
+
+# What falls. A GOLD_INGOT, or any other item.
+item: GOLD_INGOT
+
+# Seconds an ingot lies on the ground before it disappears.
+ingot-seconds: 30
