@@ -377,6 +377,8 @@ async function say(bot, text, wait = 2600) {
       board.list = await rcon("board list");
       board.removed = await rcon("board remove bottest");
       await rcon("deop Staffer");
+      // ranks.yml op-rank: /deop took Staffer's rank away as well; the later tests need the Mod back.
+      board.rank = await rcon("rank set Staffer mod");
       await sleep(2500);
       board.gone = texts(staff2.bot).filter((t) => t.includes("Leaderboard")).length;
     } catch (e) {
