@@ -1,0 +1,52 @@
+# Interactive leaderboards (/board). A top ten in floating text with each player's face, and two
+# buttons under it that each player clicks for their own view:
+#   Top Ten  <->  Near You   (the ten places round your own)
+#   Global   <->  Team       (only the players in your team)
+# Everyone sees their own copy, so one player's clicks never change the board for anyone else.
+# No resource pack needed: the faces are Minecraft's own heads in text (1.21.9+).
+#
+# Place one: stand where the board should be, look at where players will stand, and run
+#   /board create <name>        (e.g. /board create hub-wins)
+# Then /board list, /board remove <name>, /board refresh (work the numbers out now).
+# Boards are kept in data/boards.yml.
+
+# How often the numbers are worked out from the database, in minutes ("will update in 18m").
+update-minutes: 20
+# Players further than this many blocks away don't get the board drawn.
+view-distance: 32
+# How big the text is (1 = Minecraft's normal floating text size).
+scale: 0.8
+# The dark box behind the text: 0 = none, 255 = solid black.
+background-opacity: 90
+# Every row is padded with dots to this many pixels, so the numbers line up on the right.
+row-width: 190
+
+# The top line of each kind of board. <scope> = Global or Team <name>, <view> = Top Ten or Near You.
+titles:
+  wins: "<primary><bold>Party Games</bold></primary> <gray>-</gray> <white>Wins</white> <gray>-</gray> <yellow><scope>"
+
+# A row. <place> = 1., 2. ...  <head> = the player's face, <name> = their name, <dots> = the dots.
+row: "<gray><place></gray> <head> <white><name></white><dots>"
+# The viewer's own row (Near You shows it in the middle).
+row-you: "<gray><place></gray> <head> <primary><bold><name></bold></primary><dots>"
+# The number at the end of a row.
+value: "<yellow><value>"
+# A place nobody has yet.
+empty-row: "<gray><place></gray> <dark_gray>-/-</dark_gray><dots><dark_gray>-/-</dark_gray>"
+# Under the rows: the viewer's own place (only when they have one).
+footer-place: "<gray>You are <primary>#<place></primary>"
+# Team view for a player with no team.
+no-team: "<gray>Join a team (<white>/team</white>) to see your team here."
+# The last line. <time> = until the numbers are worked out again.
+footer: "<gray>Leaderboard will update in <white><time>"
+
+buttons:
+  top-ten: "<yellow><bold>Top Ten"
+  near-you: "<yellow><bold>Near You"
+  global: "<yellow><bold>Global"
+  team: "<yellow><bold>Team"
+  # The second line of every button.
+  hint: "<gray>Click to Toggle"
+
+# Played to the player who clicks a button. "" = no sound.
+click-sound: ui.button.click

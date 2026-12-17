@@ -218,6 +218,7 @@ public final class PHUWMCCore extends JavaPlugin {
         add(new com.phuwmc.core.hubitems.HubItemsModule(this));
         coinParty = new com.phuwmc.core.coinparty.CoinPartyModule(this);
         add(coinParty);
+        boards = add(new com.phuwmc.core.boards.BoardsModule(this));
 
         registerCommands();
 
@@ -239,6 +240,7 @@ public final class PHUWMCCore extends JavaPlugin {
 
     private com.phuwmc.core.core.MatchTops matchTops;
     private com.phuwmc.core.coinparty.CoinPartyModule coinParty;
+    private com.phuwmc.core.boards.BoardsModule boards;
 
     /** Coin parties (null before the plugin has started). */
     public com.phuwmc.core.coinparty.CoinPartyModule coinParty() {
@@ -318,6 +320,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new com.phuwmc.core.casino.ClawCommand(this, casino));
         commands.add(new com.phuwmc.core.casino.StarCommand(this));
         commands.add(new com.phuwmc.core.coinparty.CoinPartyCommand(this, coinParty));
+        commands.add(new com.phuwmc.core.boards.BoardCommand(this, boards));
         commands.addAll(com.phuwmc.core.weather.WeatherTimeCommands.all(this, weatherTime));
         commands.addAll(SpawnCommands.all(this, spawn));
         commands.addAll(AfkModule.commands(this, afk));

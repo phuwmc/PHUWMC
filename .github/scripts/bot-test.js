@@ -356,6 +356,32 @@ async function say(bot, text, wait = 2600) {
     } else {
       flow2.push({ missing: "/mod Newbie", reason: "no menu" });
     }
+    // ---- Interactive leaderboard (/board): this player's own copy, and a click toggles a button ----
+    const board = (result.board = {});
+    try {
+      board.op = await rcon("op Staffer");
+      await sleep(800);
+      staff2.bot.chat("/board create bottest");
+      await sleep(4000);
+      const texts = (b) => Object.values(b.entities).filter((e) => e.name === "text_display").map((e) => deepText(e.metadata).join(""));
+      board.before = texts(staff2.bot).filter((t) => t.includes("Toggle") || t.includes("Leaderboard"));
+      board.othersSee = texts(bot).filter((t) => t.includes("Toggle") || t.includes("Leaderboard")).length;
+      const areas = Object.values(staff2.bot.entities).filter((e) => e.name === "interaction");
+      board.areas = areas.length;
+      for (const a of areas) {
+        staff2.bot.attack(a);
+        await sleep(1500);
+      }
+      board.after = texts(staff2.bot).filter((t) => t.includes("Toggle") || t.includes("Leaderboard"));
+      board.othersAfter = texts(bot).filter((t) => t.includes("Toggle"));
+      board.list = await rcon("board list");
+      board.removed = await rcon("board remove bottest");
+      await rcon("deop Staffer");
+      await sleep(2500);
+      board.gone = texts(staff2.bot).filter((t) => t.includes("Leaderboard")).length;
+    } catch (e) {
+      board.error = String(e && e.stack || e);
+    }
     staff2.bot.quit();
     bot.quit();
     await sleep(1000);

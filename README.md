@@ -2201,3 +2201,7 @@ have yet. Only players with a star can open it.
 ### Glyphs as menu icons
 
 Removed in 3.0 (menu icons came from the resource pack).
+
+## Interactive leaderboards (`boards.yml`, `/board`)
+
+A Party Games wins top ten in floating text with players' faces, and two buttons each player clicks for their own view: **Top Ten / Near You** (the ten places round your own) and **Global / Team** (only your team). Stand where the board goes, look at where players will stand, and run `/board create <name>`. `/board list`, `/board remove <name>` and `/board refresh` (work the numbers out now) do the rest; boards are kept in `data/boards.yml`. Every text, the size, the update time and the click sound are in `boards.yml`. Permission: `phuwmc.board.admin`.

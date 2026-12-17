@@ -174,7 +174,7 @@ p.write_text(text)
 PY
 rcon "phuwmc reload"
 
-rcon "afk" "motd reload" "motd preview" "phuwmc reload nametags" \
+rcon "board list" "board create x" "afk" "motd reload" "motd preview" "phuwmc reload nametags" \
      "phuwmc reload afk"
 rcon "phuwmc info" "rank list" "rank view Nobody123" "rank set Nobody123 admin" "motd preview" \
      "setspawn" "rules" "hologram list" "tab refresh" "phuwmc reload"
@@ -636,6 +636,8 @@ check "grep -q 'Usage: /hologram face' '$OUT4' && grep -q 'There is no hologram 
 
 # Stage 5 (plugin): a :shortcode: is plain text since 3.0 (no resource pack).
 check "grep -q '⚔' '$OUT' && grep -q ':nosuchsymbol:' '$OUT'" "Unicode symbols in the MOTD come through; :shortcodes: stay as typed"
+check "grep -q 'No boards yet' '$OUT' && grep -q 'Only players' '$OUT'" "/board list answers (no boards yet); /board create needs a player"
+check "grep -q 'Module boards: ok' '$LOG' && [ -f plugins/PHUWMC/boards.yml ]" "the interactive leaderboards module starts and writes boards.yml"
 check "[ ! -f plugins/PHUWMC/glyphs.yml ] && [ ! -f plugins/PHUWMC/resourcepack.yml ] && [ ! -f plugins/PHUWMC/music.yml ] && [ ! -f plugins/PHUWMC/logos.yml ] && [ ! -f plugins/PHUWMC/teleport-fade.yml ]" "no resource pack, glyph, music, logo or fade files are created"
 
 # Verification and levels.
