@@ -460,6 +460,7 @@ check(any("Flight enabled" in m for m in fly.get("messages", [])), "/fly says fl
 check(fly.get("off") is False and any("Flight disabled" in m for m in fly.get("messages", [])), "/fly again turns it off (one /fly, not two)")
 
 # ---- Gameplay (gameplay-bot.js) ----
+log = open(sys.argv[2], encoding="utf-8", errors="replace").read()
 def load(f):
     try:
         return json.load(open(f))
