@@ -16,13 +16,20 @@ import java.util.Set;
 /** cosmetics.yml: the win effects, kill effects, cages and trails, their names, icons and prices. */
 public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffects, Map<String, Cosmetic> killEffects, Map<String, Cosmetic> cages,
                                 Map<String, Cosmetic> trails, Map<String, Cosmetic> arrowTrails, Map<String, Cosmetic> chatColors,
-                                TrailOptions trailOptions) {
+                                TrailOptions trailOptions, ChatRental chatRental) {
 
     /**
      * cosmetics.yml's trail-options: whether trails show inside games (off: never inside a match, so
      * nobody is given away), how far away other players see them, and how often they are drawn.
      */
     public record TrailOptions(boolean inGames, int range, int everyTicks) {
+    }
+
+    /** cosmetics.yml's chat-color-rental: a chat colour for a few days for a small price (days 0 = off: buy only). */
+    public record ChatRental(long price, int days) {
+        public boolean on() {
+            return days > 0;
+        }
     }
 
     /** The kinds of cosmetic. The id is used in the saved flags ("cosmetic:win:lightning"). */
@@ -80,7 +87,8 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
         return new CosmeticsSettings(c.string("menu-title"), read(c, Kind.WIN, isBlock, isItem), read(c, Kind.KILL, isBlock, isItem),
                 read(c, Kind.CAGE, isBlock, isItem), read(c, Kind.TRAIL, isBlock, isItem), read(c, Kind.ARROW, isBlock, isItem), read(c, Kind.CHAT, isBlock, isItem),
                 new TrailOptions(c.bool("trail-options.in-games"), c.integer("trail-options.range", 8, 128),
-                        c.integer("trail-options.every-ticks", 1, 20)));
+                        c.integer("trail-options.every-ticks", 1, 20)),
+                new ChatRental(c.integer("chat-color-rental.price", 0, 1_000_000_000), c.integer("chat-color-rental.days", 0, 3650)));
     }
 
     private static Map<String, Cosmetic> read(Cfg c, Kind kind, java.util.function.Predicate<Material> isBlock, java.util.function.Predicate<Material> isItem) {

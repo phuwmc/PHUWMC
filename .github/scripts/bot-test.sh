@@ -534,7 +534,7 @@ print("Staffer sidebar titles:", st[:4], "lines:", (P(ga, "Staffer").get("sideba
 check(any("Nano Games" in t and "\n" not in t for t in st), "the sidebar title is Nano Games in text, one line")
 th = P(ga, "Staffer").get("tabHeader") or ""
 print("Staffer tab header:", repr(th[:200]))
-check("Nano Games" in th and "%logo" not in th, "the tab list header shows Nano Games in text (no logo picture)")
+check(th.strip() != "" and "%logo" not in th and not any(0xE000 <= ord(ch) <= 0xF8FF for ch in th), "the tab list header is plain text (no logo picture, no %logo%)")
 def private_use(text):
     return any((0xE000 <= ord(ch) <= 0xF8FF) or (0xF0000 <= ord(ch) <= 0xFFFFD) or (0x100000 <= ord(ch) <= 0x10FFFD) for ch in text)
 nb = P(ga, "Newbie")

@@ -454,11 +454,17 @@ trail-options:
   range: 48
   every-ticks: 2
 
-# Chat Colours (/cosmetics chat-colors): the colour of a player's chat messages. Bought once with
-# coins and kept for good, like everything here; a bought colour wins over the rank's chat-color.
+# Chat Colours (/cosmetics chat-colors): the colour of a player's chat messages. Left-click a colour
+# to have it for chat-color-rental days (renting again adds the days on), right-click to buy it for
+# good at its price. A chat colour wins over the rank's chat-color. When a rental runs out, messages
+# go back to the normal colour.
 # Each key is a Minecraft colour: black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold,
 # gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white. "none" (free) is the normal colour.
-# name: what the shop shows (in that colour), icon: its item, price: coins. The shop fits 17 colours.
+# name: what the shop shows (in that colour), icon: its item, price: coins to keep it forever. The shop fits 17 colours.
+chat-color-rental:
+  # Coins for a few days of one colour. days: 0 = no renting, colours are only bought for good.
+  price: 100
+  days: 2
 chat-colors:
   none:
     name: "No colour"
@@ -467,60 +473,60 @@ chat-colors:
   dark_green:
     name: "DARK GREEN"
     icon: GREEN_DYE
-    price: 500
+    price: 950
   dark_aqua:
     name: "DARK AQUA"
     icon: CYAN_DYE
-    price: 500
+    price: 950
   dark_purple:
     name: "DARK PURPLE"
     icon: PURPLE_DYE
-    price: 500
+    price: 950
   gold:
     name: "GOLD"
     icon: ORANGE_DYE
-    price: 750
+    price: 950
   dark_red:
     name: "DARK RED"
     icon: REDSTONE_BLOCK
-    price: 500
+    price: 950
   red:
     name: "RED"
     icon: RED_DYE
-    price: 500
+    price: 950
   green:
     name: "GREEN"
     icon: LIME_DYE
-    price: 500
+    price: 950
   aqua:
     name: "AQUA"
     icon: LIGHT_BLUE_DYE
-    price: 500
+    price: 950
   light_purple:
     name: "LIGHT PURPLE"
     icon: PINK_DYE
-    price: 500
+    price: 950
   yellow:
     name: "YELLOW"
     icon: YELLOW_DYE
-    price: 750
+    price: 950
   white:
     name: "WHITE"
     icon: WHITE_DYE
-    price: 250
+    price: 950
   blue:
     name: "BLUE"
     icon: BLUE_DYE
-    price: 500
+    price: 950
   gray:
     name: "GRAY"
     icon: LIGHT_GRAY_DYE
-    price: 250
+    price: 950
   dark_gray:
     name: "DARK GRAY"
     icon: GRAY_DYE
-    price: 250
+    price: 950
   dark_blue:
     name: "DARK BLUE"
     icon: LAPIS_LAZULI
-    price: 500
+    price: 950

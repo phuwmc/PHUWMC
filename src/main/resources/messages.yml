@@ -160,6 +160,7 @@ claw:
 cosmetics:
   picked: "<gray>You picked <primary><name></primary>."
   bought: "<gray>Bought <primary><name></primary>! It's yours for good, and now in use."
+  rented: "<gray>The <primary><name></primary> chat colour is yours for <white><days></white> days, and now in use."
   not-enough: "<red>You need <gold><price></gold> for <white><name></white>."
   no-coins: "<red>Cosmetics can't be bought right now (coins are off)."
   failed: "<red>Something went wrong buying that. Your coins were not taken."

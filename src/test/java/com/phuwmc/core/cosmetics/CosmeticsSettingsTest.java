@@ -129,6 +129,9 @@ class CosmeticsSettingsTest {
         assertEquals(0, s.chatColors().get("none").price());
         assertEquals(Material.LIGHT_BLUE_DYE, s.chatColors().get("aqua").icon());
         assertEquals(Material.REDSTONE_BLOCK, s.chatColors().get("dark_red").icon());
+        assertEquals(950, s.chatColors().get("aqua").price(), "forever");
+        assertEquals(new CosmeticsSettings.ChatRental(100, 2), s.chatRental(), "or 100 coins for 2 days");
+        assertTrue(s.chatRental().on());
         assertTrue(s.chatColors().size() - 1 <= CosmeticsModule.CHAT_SLOTS.length, "every colour has a place in the shop");
         for (String key : s.chatColors().keySet()) {
             assertTrue(key.equals("none") || net.kyori.adventure.text.format.NamedTextColor.NAMES.value(key) != null, key);
