@@ -176,7 +176,7 @@ challenges:
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_round% %mg_challenge% %mg_round_time% %mg_alive% %mg_players% %mg_time_left%
 scoreboard:
-  title: "<#ED1C43><bold>PHUWMC"
+  title: "<primary><bold>Nano Games"
   lines:
     - ""
     - "<#FF4F5E><bold>TryToDeath"

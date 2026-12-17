@@ -1,6 +1,6 @@
 # PHUWMC Core
 
-**Since 3.0 PHUWMC needs no resource pack.** Players join without downloading anything: every symbol is plain text that Minecraft draws itself.
+**Since 3.0 the server is called Nano Games (yellow, #FFAA00) and PHUWMC needs no resource pack.** The plugin itself, its commands, permissions and folder are still named PHUWMC. Players join without downloading anything: every symbol is plain text that Minecraft draws itself.
 
 One plugin for the PHUWMC server that handles **ranks and permissions, chat formatting, the tab list, rank nametags, AFK, the server list MOTD, holograms (including animated, clickable ones made in the Creator Studio), spawn, private messages, playtime and coins, moderation (bans, mutes, warnings, freeze, vanish), rules and verification, levels 1-50 with rewards, community chat rewards, anti-spam, a first-join welcome gift and hidden vanilla commands**, all in the PHUWMC red branding. It replaces separate tab, rank, hologram, MOTD and spawn plugins, and it needs no other plugins (no LuckPerms or Vault). PlaceholderAPI is optional: when it's installed, its placeholders work in PHUWMC text too.
 

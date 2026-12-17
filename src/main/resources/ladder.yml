@@ -43,10 +43,10 @@ pvp: true
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_height% (blocks to the bell) %mg_alive% %mg_players% %mg_time_left%
 scoreboard:
-  title: "<#ED1C43><bold>PHUWMC"
+  title: "<primary><bold>Nano Games"
   lines:
     - ""
-    - "<#ED1C43><bold>King of the Ladder"
+    - "<#FFAA00><bold>King of the Ladder"
     - ""
     - "<gray>To the bell <white>%mg_height%</white> blocks"
     - "<gray>Climbing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"

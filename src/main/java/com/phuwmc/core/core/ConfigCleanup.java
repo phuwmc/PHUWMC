@@ -69,7 +69,7 @@ public final class ConfigCleanup {
             {"<white>:bt:</white>", "Build Team"},
             {"<white>:beta:</white>", "Beta Tester"},
             {":lightbulb:<bold></bold>", ":lightbulb:"},
-            {"%logo_hud%", "<#ED1C43><bold>PHUWMC"},
+            {"%logo_hud%", "<primary><bold>Nano Games"},
             {"%logo%", ""},
             {"phuwmc_music:levelup", "minecraft:entity.player.levelup"},
     };

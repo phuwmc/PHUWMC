@@ -61,10 +61,10 @@ bonus-coins:
 # %mg_role% (your role, only you see it) %mg_gold% %mg_detective% (has the bow / bow dropped)
 # %mg_alive% %mg_time_left%
 scoreboard:
-  title: "<#ED1C43><bold>PHUWMC"
+  title: "<primary><bold>Nano Games"
   lines:
     - ""
-    - "<#ED1C43><bold>Murder Mystery"
+    - "<#FFAA00><bold>Murder Mystery"
     - ""
     - "<gray>Your role <white>%mg_role%"
     - "<gray>Gold <white>%mg_gold%"

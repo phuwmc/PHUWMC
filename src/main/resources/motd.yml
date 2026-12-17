@@ -3,7 +3,7 @@
 # ==============================================================
 # Apply changes with /motd reload. Preview in chat with /motd preview.
 #
-# Each MOTD has two lines. MiniMessage colours, HEX (<#ED1C43>), gradients and the
+# Each MOTD has two lines. MiniMessage colours, HEX (<#FFAA00>), gradients and the
 # branding.yml tags (<primary>, <brand>) and Unicode symbols (★) work.
 # Placeholders: %online_players%  %max_players%  %server_name%  %mc_version%  %tps%
 #               %animation:<name>% (animations change each time the list is refreshed)
@@ -17,19 +17,19 @@ rotation-seconds: 30
 motds:
   # Shown normally.
   default:
-    - line1: "<primary><bold>PHUWMC</bold></primary>"
+    - line1: "<primary><bold>Nano Games</bold></primary>"
       line2: "<gray>Community Server <dark_gray>•</dark_gray> <gray>v%mc_version%"
-    - line1: "<brand><bold>PHUWMC</bold></brand> <dark_gray>|</dark_gray> <gray>Community server"
+    - line1: "<brand><bold>Nano Games</bold></brand> <dark_gray>|</dark_gray> <gray>Community server"
       line2: "<highlight>%online_players%</highlight> <gray>players online right now"
-    - line1: "<gray>Welcome to <brand><bold>PHUWMC</bold></brand><gray>!"
+    - line1: "<gray>Welcome to <brand><bold>Nano Games</bold></brand><gray>!"
       line2: "<gray>Levels, rewards and a friendly community <primary>❤</primary>"
   # Shown while the whitelist is on (if enabled below).
   maintenance:
-    - line1: "<brand><bold>PHUWMC</bold></brand>"
+    - line1: "<brand><bold>Nano Games</bold></brand>"
       line2: "<red>Down for maintenance. Back soon!"
   # Shown while the server is full (if enabled below).
   full:
-    - line1: "<brand><bold>PHUWMC</bold></brand>"
+    - line1: "<brand><bold>Nano Games</bold></brand>"
       line2: "<accent>The server is full right now. Try again soon!"
   # Add your own sets (any name) for the scheduled dates below, for example:
   # winter:

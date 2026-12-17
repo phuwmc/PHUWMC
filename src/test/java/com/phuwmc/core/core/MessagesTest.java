@@ -29,7 +29,7 @@ public class MessagesTest {
     void plainMessagesLookExactlyAsBefore() throws Exception {
         Messages m = load("", new ArrayList<>());
         // default style = prefix + text, the same as before styles existed
-        assertEquals("[PHUWMC] You don't have permission to do that.",
+        assertEquals("[Nano Games] You don't have permission to do that.",
                 plain(m.render(Messages.DEFAULT_STYLE, m.raw("no-permission"))));
         assertTrue(m.styles().containsAll(List.of("default", "info", "success", "error", "notify", "announcement", "plain")));
     }
@@ -51,13 +51,13 @@ public class MessagesTest {
         assertTrue(warnings.isEmpty(), warnings.toString());
         assertEquals("[Shop] Bought <item>!".replace("<item>", "a sword"),
                 plain(m.render("shopping", "Bought <item>!", Placeholder.unparsed("item", "a sword"))));
-        assertEquals("[PHUWMC] Nope.\nAsk staff.", plain(m.render("error", m.raw("no-permission"))));
+        assertEquals("[Nano Games] Nope.\nAsk staff.", plain(m.render("error", m.raw("no-permission"))));
         assertEquals("Hi", plain(m.render("plain", "Hi")));
         // a caller's own <message> placeholder never replaces the style's text slot
-        assertEquals("[PHUWMC] Next (message 1/3)", plain(m.render("info", "Next (message <message>)",
+        assertEquals("[Nano Games] Next (message 1/3)", plain(m.render("info", "Next (message <message>)",
                 Placeholder.unparsed("message", "1/3"))));
         // unknown prefix names fall back to the main prefix
-        assertEquals("[PHUWMC] x", plain(m.render("plain", "<prefix:nope>x")));
+        assertEquals("[Nano Games] x", plain(m.render("plain", "<prefix:nope>x")));
         // the style colour applies to the text
         Component c = m.render("success", "Done");
         assertTrue(Text.plain(c).endsWith("Done"));

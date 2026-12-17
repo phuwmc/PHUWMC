@@ -167,7 +167,7 @@ public final class VerificationModule extends Module implements Listener {
         }
         // The branded default (if spawn.yml was upgraded first).
         List<String> branded = new ArrayList<>(lines);
-        return !branded.isEmpty() && branded.get(0).contains("PHUWMC Rules") && branded.size() == 6
+        return !branded.isEmpty() && (branded.get(0).contains("PHUWMC Rules") || branded.get(0).contains("Nano Games Rules")) && branded.size() == 6
                 && branded.get(1).contains("Be respectful to everyone");
     }
 

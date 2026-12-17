@@ -43,10 +43,10 @@ sudden-death:
 # %mg_arena% %mg_alive% %mg_players% %mg_out% %mg_kills% (your knock-outs) %mg_time%
 # %mg_time_left% %mg_knockback% %mg_state%
 scoreboard:
-  title: "<#ED1C43><bold>PHUWMC"
+  title: "<primary><bold>Nano Games"
   lines:
     - ""
-    - "<#ED1C43><bold>Sumo"
+    - "<#FFAA00><bold>Sumo"
     - "<gray>Arena <white>%mg_arena%"
     - ""
     - "<gray>Standing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"

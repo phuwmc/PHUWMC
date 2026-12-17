@@ -4,7 +4,7 @@
 # Apply changes with /tab reload
 #
 # Text uses MiniMessage: colours (<red>, <#FF5555>), gradients
-# (<gradient:#ED1C43:#FF6F8A>text</gradient>), branding.yml tags (<primary>, <brand>), <bold> and so on.
+# (<gradient:#FFAA00:#FFD37A>text</gradient>), branding.yml tags (<primary>, <brand>), <bold> and so on.
 #
 # Placeholders:
 #   %player_name%          the viewer's name

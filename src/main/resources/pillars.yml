@@ -27,10 +27,10 @@ max-minutes: 15
 # The sidebar during a match (in place of the normal one). lines: [] = no change.
 # %mg_arena% %mg_alive% %mg_players% %mg_out% %mg_kills% %mg_time% %mg_next_item% %mg_state% %mg_event%
 scoreboard:
-  title: "<#ED1C43><bold>PHUWMC"
+  title: "<primary><bold>Nano Games"
   lines:
     - ""
-    - "<#ED1C43><bold>Pillars of Fortune"
+    - "<#FFAA00><bold>Pillars of Fortune"
     - "<gray>Arena <white>%mg_arena%"
     - ""
     - "<gray>Alive <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"

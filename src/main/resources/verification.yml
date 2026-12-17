@@ -35,7 +35,7 @@ reward:
       pitch: 1.4
 
 # Before a verified player's name in chat (chat.yml's <verified> tag) and in %verified%.
-symbol: "<hover:show_text:'<success>Verified</success> <gray>- accepted the PHUWMC rules'><green>✔</green></hover> "
+symbol: "<hover:show_text:'<success>Verified</success> <gray>- accepted the Nano Games rules'><green>✔</green></hover> "
 # For players who haven't accepted yet. "" = nothing.
 unverified-symbol: ""
 
@@ -47,7 +47,7 @@ reminder:
   repeat-minutes: 10
   message:
     - ""
-    - " <brand><bold>Welcome to PHUWMC!</bold></brand>"
+    - " <brand><bold>Welcome to Nano Games!</bold></brand>"
     - " <gray>Please read our rules: type <click:run_command:'/rules'><hover:show_text:'<gray>Click to read the rules'><highlight>/rules</highlight></hover></click><gray>."
     - " <gray>Accept them to get your <green>✔</green><gray>, <accent><coins_amount></accent> <gray>and <accent><xp> XP</accent><gray>."
     - ""

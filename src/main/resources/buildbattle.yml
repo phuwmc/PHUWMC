@@ -194,10 +194,10 @@ themes:
 # %mg_arena% %mg_players% %mg_alive% %mg_theme% %mg_phase% (Theme vote, Build!, Rating, Results)
 # %mg_time_left% %mg_plot% (which plot is being rated, e.g. 2/5) %mg_state%
 scoreboard:
-  title: "<#ED1C43><bold>PHUWMC"
+  title: "<primary><bold>Nano Games"
   lines:
     - ""
-    - "<#ED1C43><bold>Build Battle"
+    - "<#FFAA00><bold>Build Battle"
     - "<gray>Arena <white>%mg_arena%"
     - ""
     - "<gray>Theme <white>%mg_theme%"

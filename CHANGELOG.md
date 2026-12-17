@@ -6,6 +6,8 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ## 3.0.0 (17 Dec 2026)
 
 ### Changed
+- The server is now called Nano Games: the MOTD, tab list, scoreboards, menus, chat prefix, welcome, rules and ban screens say Nano Games (`config.yml` → `server-name`). Commands, permissions, placeholders and the `plugins/PHUWMC` folder keep their names, so nothing of your setup breaks
+- The server colours are the Patron yellow (#FFAA00) instead of red: `branding.yml` → `primary` and the `brand` gradient, so every `<primary>` and `<brand>` text follows
 - PHUWMC no longer uses a resource pack. Players join straight away with nothing to download, and nobody is kicked for saying no to a pack
 - Every glyph is now a plain symbol Minecraft draws itself: the check mark is a green ✔, the coin a gold ⛃, stars a gold ⭐, the info icon ℹ, deaths ☠ and ⚔, drowning ≈, tips ✦, the online count ●
 - Join and leave messages start with a green + and a red - instead of the dots

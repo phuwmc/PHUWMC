@@ -44,7 +44,7 @@ backfill-existing-playtime: true
 
 # ---- How levels look ----------------------------------------------------------------
 # <level> is the number. Tiers cover a range of levels; "levels" sets single levels and
-# wins over tiers. Use HEX (<#ED1C43>), gradients, branding tags (<primary>, <brand>),
+# wins over tiers. Use HEX (<#FFAA00>), gradients, branding tags (<primary>, <brand>),
 # <bold> and Unicode symbols.
 # {phase} makes a gradient move (in the tab list, nametags and holograms; a chat message
 # can't change after it is sent, so chat shows one moment of it).
@@ -55,8 +55,8 @@ tiers:
   "16-20": "<#B57BFF>[<level>]</#B57BFF>"
   "21-30": "<#FF5FA8>[<level>]</#FF5FA8>"
   "31-40": "<#FFA53D>[<level>]</#FFA53D>"
-  "41-49": "<bold><gradient:#F5B841:#FF5A75>[<level>]</gradient></bold>"
-  "50": "<bold><gradient:#ED1C43:#F5B841:#FFF4CC:#F5B841:#ED1C43:{phase}>[<level>]</gradient></bold>"
+  "41-49": "<bold><gradient:#F5B841:#FFC94D>[<level>]</gradient></bold>"
+  "50": "<bold><gradient:#FFAA00:#F5B841:#FFF4CC:#F5B841:#FFAA00:{phase}>[<level>]</gradient></bold>"
 levels: {}
 # Seconds for one full sweep of an animated ({phase}) level.
 animation-seconds: 3
@@ -69,7 +69,7 @@ level-up:
   # <xp_next> XP needed for it, <hours_next> roughly how many hours of play that is.
   message:
     - ""
-    - " <brand><bold>PHUWMC LEVEL UP!</bold></brand>"
+    - " <brand><bold>Nano Games LEVEL UP!</bold></brand>"
     - " <gray>Congratulations! You've reached <white>Level <level></white>."
     - " <dark_gray>Next: level <next> in <xp_next> XP (about <hours_next> of play)."
     - ""

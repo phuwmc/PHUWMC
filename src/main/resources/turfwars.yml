@@ -163,10 +163,10 @@ kit-menu-title: "<dark_gray>Turf Wars kits"
 # still in) %mg_red_percent% %mg_blue_percent% (share of the floor, 0-100) %mg_return% (seconds
 # left to get back to your turf, empty when there is no clock)
 scoreboard:
-  title: "<#ED1C43><bold>PHUWMC"
+  title: "<primary><bold>Nano Games"
   lines:
     - ""
-    - "<#ED1C43><bold>Turf Wars"
+    - "<#FFAA00><bold>Turf Wars"
     - "<gray>Round <white>%mg_round%</white> <dark_gray>·</dark_gray> <white>%mg_phase%"
     - "<gray>Time <white>%mg_phase_time%"
     - ""

@@ -12,7 +12,7 @@
 # names (https://jd.papermc.io -> Material), e.g. RED_CONCRETE or WRITABLE_BOOK.
 
 titles:
-  main: "<primary><bold>PHUWMC</bold></primary> <dark_gray>»</dark_gray> <dark_gray>Moderation"
+  main: "<primary><bold>Nano Games</bold></primary> <dark_gray>»</dark_gray> <dark_gray>Moderation"
   online: "<dark_gray>Online players"
   offline: "<dark_gray>All players"
   search: "<dark_gray>Search: <search>"

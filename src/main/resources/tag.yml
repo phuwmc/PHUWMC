@@ -43,10 +43,10 @@ bow: true
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_it% (who is IT) %mg_tag_time% (how long they have) %mg_alive% %mg_players% %mg_time_left%
 scoreboard:
-  title: "<#ED1C43><bold>PHUWMC"
+  title: "<primary><bold>Nano Games"
   lines:
     - ""
-    - "<#ED1C43><bold>Tag"
+    - "<#FFAA00><bold>Tag"
     - ""
     - "<gray>IT <white>%mg_it%"
     - "<gray>Time to tag <white>%mg_tag_time%"

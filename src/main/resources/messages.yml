@@ -18,17 +18,17 @@
 #       - sound: minecraft:block.note_block.bass
 #         pitch: 0.8
 #
-# Everything uses MiniMessage: HEX (<#ED1C43>), gradients, <bold> <italic> <underlined>
+# Everything uses MiniMessage: HEX (<#FFAA00>), gradients, <bold> <italic> <underlined>
 # <strikethrough>, branding tags (<primary>, <success>...), Unicode symbols (✔ ⛃ ⭐),
 # <newline>, and <click:...>/<hover:...> for clickable and hoverable text.
 
 # The main prefix, used as <prefix> in any message or style.
-prefix: "<dark_gray>[<brand>PHUWMC</brand>]</dark_gray> "
+prefix: "<dark_gray>[<brand>Nano Games</brand>]</dark_gray> "
 
 # More prefixes, used as <prefix:name>.
 prefixes:
   staff: "<dark_gray>[<primary>Staff</primary>]</dark_gray> "
-  announcement: "<dark_gray>[<brand>PHUWMC</brand>]</dark_gray> "
+  announcement: "<dark_gray>[<brand>Nano Games</brand>]</dark_gray> "
   notify: "<dark_gray>[<accent>!</accent>]</dark_gray> "
 
 # Reusable formats. <message> is where the text goes; colours set here are the
@@ -65,7 +65,7 @@ phuwmc:
     - "<highlight>/phuwmc reward \\<player> \\<coins> \\<xp> [reason]</highlight> <dark_gray>-</dark_gray> <gray>pay coins and XP (for CustomVoting's reward commands)"
     - "<highlight>/phuwmc resetdata</highlight> <dark_gray>-</dark_gray> <gray>wipe coins, levels, cosmetics, kits and stats for every player (owner only)"
     - "<highlight>/phuwmc level</highlight>, <highlight>/phuwmc challenge</highlight>, <highlight>/phuwmc hud title</highlight> <dark_gray>-</dark_gray> <gray>staff tools"
-    - "<highlight>/phuwmc integrations</highlight> <dark_gray>-</dark_gray> <gray>WorldGuard, nightcore, PlaceholderAPI and other plugins PHUWMC works with"
+    - "<highlight>/phuwmc integrations</highlight> <dark_gray>-</dark_gray> <gray>WorldGuard, nightcore, PlaceholderAPI and other plugins Nano Games works with"
     - "<highlight>/rank</highlight> <dark_gray>-</dark_gray> <gray>ranks"
     - "<highlight>/hologram</highlight> <dark_gray>-</dark_gray> <gray>holograms"
     - "<highlight>/tab</highlight>, <highlight>/motd</highlight> <dark_gray>-</dark_gray> <gray>tab list and server list"
@@ -484,7 +484,7 @@ messaging:
   no-reply-target: "<red>Nobody has messaged you yet. Use <white>/msg \\<player> \\<message></white>."
   reply-offline: "<red>The player you were talking to is no longer online."
 
-storage-error: "<red>Couldn't reach the PHUWMC database just now. Try again, or ask staff to check the console."
+storage-error: "<red>Couldn't reach the Nano Games database just now. Try again, or ask staff to check the console."
 
 # ---- HUD (hud.yml) ----
 hud:

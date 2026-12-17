@@ -49,8 +49,8 @@
 # data packs when the server starts, so a change shows after the next restart.
 pause-button:
   enabled: true
-  label: "<#ED1C43>PHUWMC"
-  title: "<#ED1C43><bold>PHUWMC"
+  label: "<#FFAA00>Nano Games"
+  title: "<primary><bold>Nano Games"
   columns: 2
   buttons:
     - "Menu | menu"
@@ -121,7 +121,7 @@ menus:
 
   # ---- The main menu ----------------------------------------------------------------------
   main:
-    title: "<bold>PHUWMC</bold> Menu"
+    title: "<bold>Nano Games</bold> Menu"
     rows: 6
     items:
       profile:
@@ -260,7 +260,7 @@ menus:
       party:
         slot: 4
         material: NETHER_STAR
-        name: "<#ED1C43><bold>Play Party Games"
+        name: "<#FFAA00><bold>Play Party Games"
         lore:
           - "<gray>Every game, back to back."
           - "<gray>Points for each place, one winner."
@@ -1560,7 +1560,7 @@ menus:
   # Opened by /phuwmc for those with phuwmc.reload. Click verbs: "module reload <id|all>",
   # "module toggle <id>" (writes config.yml). List tags: <id>, <state>, <result>.
   admin:
-    title: "<bold>PHUWMC</bold> Admin"
+    title: "<bold>Nano Games</bold> Admin"
     rows: 6
     permission: phuwmc.reload
     content:

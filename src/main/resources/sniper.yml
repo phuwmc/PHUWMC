@@ -48,10 +48,10 @@ shot-cooldown-ticks: 10
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_team% %mg_round% %mg_red% %mg_blue% (rounds won) %mg_red_alive% %mg_blue_alive%
 scoreboard:
-  title: "<#ED1C43><bold>PHUWMC"
+  title: "<primary><bold>Nano Games"
   lines:
     - ""
-    - "<#ED1C43><bold>Sniper Rifles"
+    - "<#FFAA00><bold>Sniper Rifles"
     - "<gray>Your team <white>%mg_team%"
     - ""
     - "<gray>Round <white>%mg_round%"

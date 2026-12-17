@@ -17,7 +17,7 @@ update-interval-ticks: 20
 sidebars:
   main:
     enabled: true
-    title: "<#ED1C43><bold>PHUWMC"
+    title: "<primary><bold>Nano Games"
     title-interval-ticks: 40
     lines:
       - ""

@@ -40,7 +40,7 @@ join-messages:
   join: "<dark_gray>[<green>+</green>]</dark_gray> %rank_prefix%%player_name_colored%"
   # Shown instead of 'join' the first time someone joins, only while the firstjoin module
   # is off (otherwise first-join.yml adds its own line after 'join'). Empty = use 'join'.
-  first-join: "<primary>✦</primary> <gray>Welcome <white>%player_name%</white> to <brand>PHUWMC</brand> for the first time!"
+  first-join: "<primary>✦</primary> <gray>Welcome <white>%player_name%</white> to <brand>Nano Games</brand> for the first time!"
 
 quit-messages:
   mode: custom
@@ -92,12 +92,12 @@ welcome:
   # (otherwise first-join.yml's welcome is sent). Empty = use 'lines'.
   first-join-lines:
     - ""
-    - "  <brand><bold>Welcome to PHUWMC!</bold></brand>"
+    - "  <brand><bold>Welcome to Nano Games!</bold></brand>"
     - "  <gray>Please read the rules with <highlight>/rules</highlight> and have fun."
     - ""
   title:
     enabled: false
-    title: "<brand><bold>PHUWMC</bold></brand>"
+    title: "<brand><bold>Nano Games</bold></brand>"
     subtitle: "<gray>Welcome, %player_name%"
     fade-in-ticks: 10
     stay-ticks: 60
@@ -135,7 +135,7 @@ protection:
 server-info:
   enabled: true
   lines:
-    - "<brand><bold>PHUWMC</bold></brand>"
+    - "<brand><bold>Nano Games</bold></brand>"
     - "<gray>Players online: <highlight>%online_players%</highlight>/<highlight>%max_players%</highlight>"
     - "<gray>Server TPS: <highlight>%tps%</highlight>"
     - "<gray>Type <highlight>/rules</highlight> for the rules and <highlight>/spawn</highlight> to get back to spawn."

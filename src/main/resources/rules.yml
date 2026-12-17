@@ -10,7 +10,7 @@
 
 header:
   - ""
-  - "<brand><bold>PHUWMC Rules</bold></brand>"
+  - "<brand><bold>Nano Games Rules</bold></brand>"
   - "<dark_gray>Please read these carefully.</dark_gray>"
 
 rules:
@@ -24,7 +24,7 @@ rules:
 accept-footer:
   - ""
   - "<gray>By clicking below, you agree to follow these rules."
-  - "<click:run_command:'/rules accept'><hover:show_text:'<success>Click to accept the PHUWMC rules'><success><bold>[ </bold></success><green>✔</green> <success><bold>I ACCEPT THE RULES ]</bold></success></hover></click>"
+  - "<click:run_command:'/rules accept'><hover:show_text:'<success>Click to accept the Nano Games rules'><success><bold>[ </bold></success><green>✔</green> <success><bold>I ACCEPT THE RULES ]</bold></success></hover></click>"
   - ""
 
 # Shown to players who already accepted. <date> is when they did.

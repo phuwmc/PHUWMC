@@ -75,10 +75,10 @@ bonus-coins:
 # %mg_role% (Hider or Seeker) %mg_block% (your block) %mg_phase% (Hiding or Seeking)
 # %mg_phase_time% %mg_hiders% (Hiders left)
 scoreboard:
-  title: "<#ED1C43><bold>PHUWMC"
+  title: "<primary><bold>Nano Games"
   lines:
     - ""
-    - "<#ED1C43><bold>Hide and Seek"
+    - "<#FFAA00><bold>Hide and Seek"
     - ""
     - "<gray>You are <white>%mg_role%"
     - "<gray>Your block <white>%mg_block%"

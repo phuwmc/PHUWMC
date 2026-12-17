@@ -21,13 +21,13 @@ welcome:
   delay-seconds: 1
   lines:
     - ""
-    - " <brand><bold>Welcome to PHUWMC, %player_name%!</bold></brand>"
+    - " <brand><bold>Welcome to Nano Games, %player_name%!</bold></brand>"
     - " <gray>We're glad you're here. Explore, build and say hi in chat."
     - ""
   title:
     enabled: true
     title: "<brand><bold>Welcome!</bold></brand>"
-    subtitle: "<gray>to the PHUWMC community"
+    subtitle: "<gray>to the Nano Games community"
 
 reward:
   # Paid once per player, recorded in the coin history (/coins). 0 = no gift.

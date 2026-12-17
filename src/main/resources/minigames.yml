@@ -37,7 +37,7 @@ lobby:
   # The sidebar shown in a waiting lobby (in place of the normal one). lines: [] = no change.
   # %mg_game% %mg_waiting% %mg_max% %mg_min% %mg_needed% %mg_countdown% %mg_state%
   scoreboard:
-    title: "<#ED1C43><bold>PHUWMC"
+    title: "<primary><bold>Nano Games"
     lines:
       - ""
       - "%mg_game%"
@@ -182,7 +182,7 @@ lobby-commands: [cosmetics]
 # and can't be joined, whatever "enabled" says.
 games:
   pillars:
-    name: "<#ED1C43><bold>Pillars of Fortune</bold>"
+    name: "<#FFAA00><bold>Pillars of Fortune</bold>"
     material: QUARTZ_PILLAR
     description:
       - "Random items on your own pillar."
@@ -203,7 +203,7 @@ games:
       max-kills-paid: 7
   # Sumo (sumo.yml): bare hands on one platform. "kill" is a knock-out.
   sumo:
-    name: "<#ED1C43><bold>Sumo</bold>"
+    name: "<#FFAA00><bold>Sumo</bold>"
     material: SLIME_BALL
     description:
       - "Knock everyone off the platform."
@@ -221,7 +221,7 @@ games:
   # Turf Wars (turfwars.yml): Red against Blue, shoot the other team to take their turf.
   # Everyone on the winning team gets "win". Kits are bought with coins (turfwars.yml).
   turfwars:
-    name: "<#ED1C43><bold>Turf Wars</bold>"
+    name: "<#FFAA00><bold>Turf Wars</bold>"
     material: RED_WOOL
     description:
       - "Every kill takes enemy turf."
@@ -236,7 +236,7 @@ games:
       max-kills-paid: 25
   # Build Battle (buildbattle.yml): everyone builds a theme, then rates each build. No kills.
   buildbattle:
-    name: "<#ED1C43><bold>Build Battle</bold>"
+    name: "<#FFAA00><bold>Build Battle</bold>"
     material: BRICKS
     description:
       - "Build the theme in 5 minutes."
@@ -258,7 +258,7 @@ games:
   # and place it in your own monument; three captures win. Everyone on the winning team gets
   # "win". The bonuses for captures, a perfect run and the first bow kill are in ctw.yml.
   ctw:
-    name: "<#ED1C43><bold>Capture the Wool</bold>"
+    name: "<#FFAA00><bold>Capture the Wool</bold>"
     material: WHITE_WOOL
     description:
       - "Steal the enemy wool, bring it home."
@@ -273,7 +273,7 @@ games:
       max-kills-paid: 25
   # Tag (tag.yml): whoever is IT has 30 seconds to tag someone else, or they are out.
   tag:
-    name: "<#ED1C43><bold>Tag</bold>"
+    name: "<#FFAA00><bold>Tag</bold>"
     material: NAME_TAG
     description:
       - "Whoever is IT has 30 seconds to tag someone."
@@ -291,7 +291,7 @@ games:
       party-coins: [20]
   # Block Party (blockparty.yml): stand on the right block before the rest of the floor goes.
   blockparty:
-    name: "<#ED1C43><bold>Block Party</bold>"
+    name: "<#FFAA00><bold>Block Party</bold>"
     material: MAGENTA_GLAZED_TERRACOTTA
     description:
       - "Stand on the right block before"
@@ -309,7 +309,7 @@ games:
       party-coins: [25]
   # King of the Ladder (ladder.yml)
   ladder:
-    name: "<#ED1C43><bold>King of the Ladder</bold>"
+    name: "<#FFAA00><bold>King of the Ladder</bold>"
     material: LADDER
     description:
       - "Climb, knock the others off,"
@@ -327,7 +327,7 @@ games:
       party-coins: [25]
   # Sniper Rifles (sniper.yml)
   sniper:
-    name: "<#ED1C43><bold>Sniper Rifles</bold>"
+    name: "<#FFAA00><bold>Sniper Rifles</bold>"
     material: BOW
     description:
       - "Red against Blue, one arrow kills."
@@ -344,7 +344,7 @@ games:
       max-kills-paid: 15
   # Murder Mystery (murder.yml)
   murder:
-    name: "<#ED1C43><bold>Murder Mystery</bold>"
+    name: "<#FFAA00><bold>Murder Mystery</bold>"
     material: IRON_SWORD
     description:
       - "One Murderer, one Detective."
@@ -363,7 +363,7 @@ games:
       party-coins: [0]
   # Hunters vs Runners (hunters.yml)
   hunters:
-    name: "<#ED1C43><bold>Hunters vs Runners</bold>"
+    name: "<#FFAA00><bold>Hunters vs Runners</bold>"
     material: GOLD_BLOCK
     description:
       - "Runners: find 3 gold blocks in the maze."
@@ -380,7 +380,7 @@ games:
       max-kills-paid: 15
   # Hide and Seek (hide.yml)
   hide:
-    name: "<#ED1C43><bold>Hide and Seek</bold>"
+    name: "<#FFAA00><bold>Hide and Seek</bold>"
     material: OAK_LEAVES
     description:
       - "Hiders are blocks. Stand still to blend in."
@@ -399,7 +399,7 @@ games:
       party-coins: [0]
   # Colour Run (colourrun.yml)
   colourrun:
-    name: "<#ED1C43><bold>Colour Run</bold>"
+    name: "<#FFAA00><bold>Colour Run</bold>"
     material: LIME_CONCRETE
     description:
       - "Stay on the sliding platform!"

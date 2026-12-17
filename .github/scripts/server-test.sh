@@ -419,11 +419,11 @@ NAMED=0
 check() { if eval "$1"; then echo "PASS: $2"; NAMED=$((NAMED+1)); else echo "::error::FAIL: $2"; FAIL=1; fi; }
 
 check "grep -q 'Enabling PHUWMC' '$LOG'" "plugin enabled"
-check "grep -q 'messages.yml: updated' '$LOG' && grep -q '<brand>PHUWMC</brand>' plugins/PHUWMC/messages.yml" "branding upgrade recolours untouched default messages"
+check "grep -q 'messages.yml: updated' '$LOG' && grep -q '<brand>Nano Games</brand>' plugins/PHUWMC/messages.yml" "branding upgrade recolours untouched default messages"
 check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "branding upgrade keeps edited messages"
 check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
-check "grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the PHUWMC red (#ED1C43) from branding.yml"
+check "grep -q '§x§f§f§a§a§0§0' '$OUT'" "messages use the Nano Games yellow (#FFAA00) from branding.yml"
 for m in ranks chat afk tab nametags motd holograms spawn commands economy playtime moderation levels antispam community firstjoin announcements teams ambient hud challenges deathmessages menus minigames inventories; do
   check "grep -qE 'Module $m: ok' '$LOG'" "module $m started cleanly"
 done

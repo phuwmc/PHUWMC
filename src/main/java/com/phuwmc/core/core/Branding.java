@@ -28,7 +28,7 @@ public final class Branding {
 
     private static volatile Map<String, TextColor> colors = parseColors(DEFAULT_COLORS);
     private static volatile Map<String, List<String>> gradients = Map.of(
-            "brand", List.of("#ED1C43", "#FF6F8A", "#ED1C43"),
+            "brand", List.of("#FFAA00", "#FFD37A", "#FFAA00"),
             "prestige", List.of("#F5B841", "#FFE08A", "#F5B841"));
     private static volatile TagResolver resolver = buildResolver(colors);
     private static volatile Pattern gradientOpen = openPattern(gradients.keySet());
@@ -39,10 +39,10 @@ public final class Branding {
 
     private static Map<String, String> defaults() {
         Map<String, String> m = new LinkedHashMap<>();
-        m.put("primary", "#ED1C43");
-        m.put("primary-dark", "#B3122F");
-        m.put("primary-light", "#FF5A75");
-        m.put("highlight", "#FFB3C1");
+        m.put("primary", "#FFAA00");
+        m.put("primary-dark", "#C77F00");
+        m.put("primary-light", "#FFC94D");
+        m.put("highlight", "#FFE3A3");
         m.put("background", "#15171D");
         m.put("surface", "#252934");
         m.put("text", "#E8E8E8");
@@ -94,7 +94,7 @@ public final class Branding {
 
     /**
      * Turns gradient tags into MiniMessage gradients before parsing:
-     * {@code <brand>} becomes {@code <gradient:#ED1C43:#FF6F8A:#ED1C43>} and {@code </brand>} becomes {@code </gradient>}.
+     * {@code <brand>} becomes {@code <gradient:#FFAA00:#FFD37A:#FFAA00>} and {@code </brand>} becomes {@code </gradient>}.
      */
     public static String expandGradients(String text) {
         if (text.indexOf('<') < 0 || gradients.isEmpty()) {

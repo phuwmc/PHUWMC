@@ -50,7 +50,7 @@ class ConfigCleanupTest {
                 + "join: \"<green>+</green> %player%\"\n"
                 + "prefix: \"Admin\"\n"
                 + "click: \"<click:run_command:'/rules'>:unknown:</click>\"\n"
-                + "title: \"<#ED1C43><bold>PHUWMC\"\n"
+                + "title: \"<primary><bold>Nano Games\"\n"
                 + "sound: minecraft:entity.player.levelup\n", out);
         assertEquals(out, ConfigCleanup.noPack(out));
     }

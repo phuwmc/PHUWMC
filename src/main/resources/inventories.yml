@@ -37,7 +37,7 @@ groups:
 separate:
   inventory: true      # items, armour, off hand
   ender-chest: true
-  xp: true             # the experience bar (not PHUWMC levels or coins: those are server-wide)
+  xp: true             # the experience bar (not Nano Games levels or coins: those are server-wide)
   health: true
   hunger: true
   effects: true        # potion effects

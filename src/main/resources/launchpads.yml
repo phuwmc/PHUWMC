@@ -47,7 +47,7 @@ sound:
 trail:
   enabled: true
   particle: cloud
-  color: "#ED1C43"
+  color: "#FFAA00"
   count: 2
   spread: 0.05
   every-ticks: 1

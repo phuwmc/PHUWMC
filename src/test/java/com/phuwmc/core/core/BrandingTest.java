@@ -21,7 +21,7 @@ class BrandingTest {
     @AfterEach
     void restore() {
         Branding.update(Map.of(), Map.of(
-                "brand", List.of("#ED1C43", "#FF6F8A", "#ED1C43"),
+                "brand", List.of("#FFAA00", "#FFD37A", "#FFAA00"),
                 "prestige", List.of("#F5B841", "#FFE08A", "#F5B841")));
     }
 
@@ -40,17 +40,17 @@ class BrandingTest {
 
     @Test
     void paletteTagsColourText() {
-        assertEquals(TextColor.fromHexString("#ED1C43"), firstColor(Text.parse("<primary>PHUWMC</primary>")));
+        assertEquals(TextColor.fromHexString("#FFAA00"), firstColor(Text.parse("<primary>PHUWMC</primary>")));
         assertEquals(TextColor.fromHexString("#F5B841"), firstColor(Text.parse("<accent>25 Coins")));
-        assertEquals(TextColor.fromHexString("#B3122F"), firstColor(Text.parse("<primary_dark>x")));
-        assertEquals(TextColor.fromHexString("#B3122F"), firstColor(Text.parse("<primary-dark>x")));
+        assertEquals(TextColor.fromHexString("#C77F00"), firstColor(Text.parse("<primary_dark>x")));
+        assertEquals(TextColor.fromHexString("#C77F00"), firstColor(Text.parse("<primary-dark>x")));
         assertEquals("PHUWMC", Text.plain(Text.parse("<primary>PHUWMC</primary>")));
     }
 
     @Test
     void gradientTagsExpand() {
-        assertEquals("<gradient:#ED1C43:#FF6F8A:#ED1C43>PHUWMC</gradient>", Branding.expandGradients("<brand>PHUWMC</brand>"));
-        assertEquals("<bold><gradient:#ED1C43:#FF6F8A:#ED1C43:-0.5>P</gradient></bold>",
+        assertEquals("<gradient:#FFAA00:#FFD37A:#FFAA00>PHUWMC</gradient>", Branding.expandGradients("<brand>PHUWMC</brand>"));
+        assertEquals("<bold><gradient:#FFAA00:#FFD37A:#FFAA00:-0.5>P</gradient></bold>",
                 Branding.expandGradients("<bold><brand:-0.5>P</brand></bold>"));
         assertEquals("<branding>", Branding.expandGradients("<branding>"));
         assertEquals("PHUWMC", Text.plain(Text.parse("<brand>PHUWMC</brand>")));

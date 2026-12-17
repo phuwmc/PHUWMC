@@ -63,10 +63,10 @@ pvp: false
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_speed% (blocks a second) %mg_heading% %mg_alive% %mg_players% %mg_time_left%
 scoreboard:
-  title: "<#ED1C43><bold>PHUWMC"
+  title: "<primary><bold>Nano Games"
   lines:
     - ""
-    - "<#ED1C43><bold>Colour Run"
+    - "<#FFAA00><bold>Colour Run"
     - ""
     - "<gray>Speed <white>%mg_speed%</white> blocks/s"
     - "<gray>Standing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"

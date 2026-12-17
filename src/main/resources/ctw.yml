@@ -149,10 +149,10 @@ rewards:
 # %mg_red_wool% %mg_blue_wool% (Safe, Taken by <player>, Dropped 23s) %mg_carrying% (what you
 # carry: Nothing, Red wool, Blue wool) %mg_time_left% %mg_kills% %mg_arena% %mg_state%
 scoreboard:
-  title: "<#ED1C43><bold>PHUWMC"
+  title: "<primary><bold>Nano Games"
   lines:
     - ""
-    - "<#ED1C43><bold>Capture the Wool"
+    - "<#FFAA00><bold>Capture the Wool"
     - "<gray>Time <white>%mg_time_left%"
     - ""
     - "<#FF5555>Red <white>%mg_red%</white><dark_gray>/</dark_gray><white>%mg_target%"

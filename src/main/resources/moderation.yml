@@ -39,7 +39,7 @@ notify:
 # What the player sees on their screen. <reason> <actor> <remaining> <expires> <duration> <date> <id>
 screens:
   ban:
-    - "<red><bold>You are banned from PHUWMC</bold></red>"
+    - "<red><bold>You are banned from Nano Games</bold></red>"
     - ""
     - "<gray>Reason: <white><reason>"
     - "<gray>Banned by: <white><actor>"
