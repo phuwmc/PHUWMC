@@ -891,7 +891,8 @@ async function trails(s, bots) {
   await rcon("execute in minecraft:overworld run fill 35 119 35 50 119 46 minecraft:stone");
   await sleep(1500);
   const main = await open(tra);
-  s.mainTrails = name(main, 16);
+  s.mainTrails = name(main, 15);
+  s.mainArrows = name(main, 17);
   const page = nextWindow(tra, 5000);
   try { await tra.clickWindow(15, 0, 0); } catch (e) { s.clickError = String(e); }
   const w = await page;

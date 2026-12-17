@@ -1240,6 +1240,7 @@ print("trails:", tr)
 _ti = tr.get("pageItems") or []
 check(tr.get("mainTrails") == "gray_dye" and "Trails" in str(tr.get("pageTitle")) and len([x for x in _ti if x]) == 28 and tr.get("next") == "arrow",
       "trails: /cosmetics has a Trails button; its page shows 28 trails with an arrow to the next page: " + str(tr.get("pageTitle")) + " " + str(_ti[:6]))
+check(tr.get("mainArrows") == "gray_dye", "/cosmetics has an Arrow Trails button beside Trails: " + str(tr.get("mainArrows")))
 check(tr.get("preview") is True, "trails: right-clicking a trail tries it on for 10 seconds")
 check(isinstance(tr.get("walking"), int) and tr.get("walking", 0) >= 5 and (tr.get("still") or 0) <= 1,
       "trails: walking draws the trail for a player nearby (" + str(tr.get("walking")) + " particle packets), standing still draws nothing (" + str(tr.get("still")) + ")")
