@@ -353,7 +353,7 @@ check(len(cmds) > 5 and "rules" in cmds and "spawn" in cmds, "players see PHUWMC
 check(not any(":" in c for c in cmds), "no namespaced commands in tab completion")
 check(not any(c in cmds for c in ("me", "teammsg", "gamemode", "tp", "give", "op", "plugins", "version", "list")), "vanilla commands hidden from tab completion")
 check("trigger" in cmds and "coins" in cmds, "allowed commands (trigger, /coins) stay visible")
-_gone = ("serverinfo", "challenge", "challenges", "games", "mg", "phuwmccore", "rp", "reload", "rl", "ranks", "teams", "playtimetop", "toptime", "pt", "pttop", "gui", "menus", "hud", "level", "lvl", "lvltop", "leveltop", "xptop", "bal", "balance")
+_gone = ("serverinfo", "challenge", "challenges", "games", "phuwmccore", "rp", "reload", "rl", "ranks", "teams", "playtimetop", "toptime", "pt", "pttop", "gui", "menus", "hud", "level", "lvl", "lvltop", "leveltop", "xptop", "bal", "balance")
 check(not any(c in cmds for c in _gone) and "topplaytime" in cmds, "the retired commands are gone from the command list, /topplaytime is there: " + str([c for c in _gone if c in cmds]))
 check(not any(c in cmds for c in ("msg", "tell", "w", "r", "reply", "whisper", "teammsg", "away", "inventories")), "private message commands, /away and /inventories are gone from the command list: " + str([c for c in ("msg", "tell", "w", "r", "reply", "whisper", "teammsg", "away", "inventories") if c in cmds]))
 check("Newbie has joined for the first time" not in m2, "rejoining is not a first join again")

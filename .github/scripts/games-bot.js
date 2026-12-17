@@ -893,7 +893,7 @@ async function trails(s, bots) {
   const main = await open(tra);
   s.mainTrails = name(main, 16);
   const page = nextWindow(tra, 5000);
-  try { await tra.clickWindow(16, 0, 0); } catch (e) { s.clickError = String(e); }
+  try { await tra.clickWindow(15, 0, 0); } catch (e) { s.clickError = String(e); }
   const w = await page;
   s.pageTitle = w ? plain(JSON.stringify(w.title)) : null;
   s.pageItems = w ? [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43].map((i) => name(w, i)) : null;
@@ -917,7 +917,7 @@ async function trails(s, bots) {
   // Trb hides other players' trails: Trb sees none of Tra's.
   const tp2 = await open(trb);
   const pg2 = nextWindow(trb, 5000);
-  try { await trb.clickWindow(16, 0, 0); } catch (e) { s.clickError3 = String(e); }
+  try { await trb.clickWindow(15, 0, 0); } catch (e) { s.clickError3 = String(e); }
   const w2 = await pg2;
   mark("Trb");
   const again = nextWindow(trb, 5000);
@@ -928,7 +928,7 @@ async function trails(s, bots) {
   // Tra tries Flame on again (the first try is about over), so there is a trail to hide.
   await open(tra);
   const pg4 = nextWindow(tra, 5000);
-  try { await tra.clickWindow(16, 0, 0); } catch (e) { /* ignore */ }
+  try { await tra.clickWindow(15, 0, 0); } catch (e) { /* ignore */ }
   await pg4;
   mark("Tra");
   try { await tra.clickWindow(11, 1, 0); } catch (e) { /* ignore */ }
@@ -939,7 +939,7 @@ async function trails(s, bots) {
   // Turned back on, for anyone after.
   const w3 = await open(trb);
   const pg3 = nextWindow(trb, 5000);
-  try { await trb.clickWindow(16, 0, 0); } catch (e) { /* ignore */ }
+  try { await trb.clickWindow(15, 0, 0); } catch (e) { /* ignore */ }
   await pg3;
   try { await trb.clickWindow(48, 0, 0); } catch (e) { /* ignore */ }
   await sleep(800);
