@@ -20,7 +20,7 @@ class HubItemsTest {
         assertEquals(List.of("vote", "games", "cosmetics"), s.items().stream().map(HubItemsModule.Entry::id).toList());
         assertEquals(List.of(2, 4, 6), s.items().stream().map(HubItemsModule.Entry::slot).toList(), "slots 3, 5 and 7, counted from 0");
         assertEquals(List.of("vote", "menu minigames", "cosmetics"), s.items().stream().map(HubItemsModule.Entry::command).toList());
-        assertEquals(List.of("icon_vote", "icon_compass", "icon_cosmetics"), s.items().stream().map(HubItemsModule.Entry::icon).toList());
+        assertEquals(List.of("", "", ""), s.items().stream().map(HubItemsModule.Entry::icon).toList(), "no resource pack icons since 3.0");
     }
 
     @Test
