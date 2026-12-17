@@ -22,7 +22,7 @@ class BoardLayoutTest {
 
     @Test
     void topTenFillsEmptyPlaces() {
-        List<BoardLayout.Row> rows = BoardLayout.rows(players(3), new UUID(9, 9), false);
+        List<BoardLayout.Row> rows = BoardLayout.rows(players(3), new UUID(9, 9));
         assertEquals(10, rows.size());
         assertEquals(1, rows.get(0).place());
         assertEquals("P2", rows.get(2).entry().name());
@@ -31,18 +31,11 @@ class BoardLayoutTest {
     }
 
     @Test
-    void nearYouCentresOnTheViewer() {
+    void theViewersOwnRowIsMarkedAndTheirPlaceFound() {
         List<BoardLayout.Entry> all = players(50);
-        List<BoardLayout.Row> rows = BoardLayout.rows(all, new UUID(0, 29), true);
-        assertEquals(26, rows.get(0).place());
-        assertTrue(rows.get(4).you(), "the viewer is 5th of the ten");
-        assertEquals(30, rows.get(4).place());
+        assertTrue(BoardLayout.rows(all, new UUID(0, 2)).get(2).you());
+        assertEquals(10, BoardLayout.rows(all, new UUID(0, 29)).size());
         assertEquals(30, BoardLayout.placeOf(all, new UUID(0, 29)));
-        // Near the top or bottom the window stays inside the list.
-        assertEquals(1, BoardLayout.rows(all, new UUID(0, 1), true).get(0).place());
-        assertEquals(41, BoardLayout.rows(all, new UUID(0, 49), true).get(0).place());
-        // Not on the list: the top ten.
-        assertEquals(1, BoardLayout.rows(all, new UUID(5, 5), true).get(0).place());
         assertEquals(0, BoardLayout.placeOf(all, new UUID(5, 5)));
     }
 

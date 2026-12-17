@@ -6,7 +6,7 @@ import java.util.UUID;
 
 /**
  * The text of an interactive leaderboard, worked out without the server: which rows a viewer sees
- * (Top Ten or Near You, Global or their team) and how each row is padded with dots so every row is
+ * (Global or their team) and how each row is padded with dots so every row is
  * the same width in Minecraft's font. Then the board, drawn centred, has its numbers in a straight
  * column on the right, as on the reference board.
  */
@@ -25,24 +25,10 @@ final class BoardLayout {
     private BoardLayout() {
     }
 
-    /**
-     * The ten rows a viewer sees. {@code near}: the ten round the viewer's own place (Top Ten when
-     * they have no place). Places past the end of the list are empty rows.
-     */
-    static List<Row> rows(List<Entry> ranked, UUID viewer, boolean near) {
-        int mine = -1;
-        for (int i = 0; i < ranked.size(); i++) {
-            if (ranked.get(i).id().equals(viewer)) {
-                mine = i;
-                break;
-            }
-        }
-        int start = 0;
-        if (near && mine >= 0) {
-            start = Math.max(0, Math.min(mine - ROWS / 2 + 1, ranked.size() - ROWS));
-        }
+    /** The ten rows a viewer sees: the top ten, with empty rows for places nobody has yet. */
+    static List<Row> rows(List<Entry> ranked, UUID viewer) {
         List<Row> out = new ArrayList<>(ROWS);
-        for (int i = start; i < start + ROWS; i++) {
+        for (int i = 0; i < ROWS; i++) {
             Entry e = i < ranked.size() ? ranked.get(i) : null;
             out.add(new Row(i + 1, e, e != null && e.id().equals(viewer)));
         }

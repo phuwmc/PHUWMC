@@ -47,8 +47,7 @@ import java.util.UUID;
 
 /**
  * Interactive leaderboards (boards.yml, /board): a top ten in floating text with each player's face,
- * and two buttons under it, Top Ten / Near You and Global / Team, that each player clicks for their
- * own view. Every player sees their own copy of the text, so one player's clicks don't change the
+ * and a Global / Team button under it that each player clicks for their own view. Every player sees their own copy of the text, so one player's clicks don't change the
  * board for anyone else. Nothing needs a resource pack: faces are Minecraft's own heads in text.
  * <p>
  * The numbers are worked out from the database every {@code update-minutes}. Boards are placed with
@@ -62,7 +61,7 @@ public final class BoardsModule extends Module implements Listener {
 
     record Settings(int updateMinutes, int viewDistance, int rowWidth, float scale, int backgroundAlpha,
                     Map<String, String> titles, String row, String rowYou, String value, String emptyRow, String footer,
-                    String footerPlace, String noTeam, String topTen, String nearYou, String global, String team,
+                    String footerPlace, String noTeam, String global, String team,
                     String toggleHint, Sound clickSound) {
 
         static Settings from(Cfg c) {
@@ -81,7 +80,7 @@ public final class BoardsModule extends Module implements Listener {
             return new Settings(c.integer("update-minutes", 1, 1440), c.integer("view-distance", 8, 128),
                     c.integer("row-width", 100, 400), (float) c.decimal("scale", 0.3, 3.0), c.integer("background-opacity", 0, 255),
                     titles, c.string("row"), c.string("row-you"), c.string("value"), c.string("empty-row"), c.string("footer"),
-                    c.string("footer-place"), c.string("no-team"), c.string("buttons.top-ten"), c.string("buttons.near-you"),
+                    c.string("footer-place"), c.string("no-team"),
                     c.string("buttons.global"), c.string("buttons.team"), c.string("buttons.hint"), sound);
         }
     }
@@ -93,12 +92,12 @@ public final class BoardsModule extends Module implements Listener {
         }
     }
 
-    /** What one player sees of one board: their text and their two button labels. */
+    /** What one player sees of one board: their text and their button's label. */
     private static final class View {
         TextDisplay main;
-        TextDisplay[] buttons = new TextDisplay[2];
+        TextDisplay[] buttons = new TextDisplay[BUTTONS];
         String text = "";
-        String[] labels = {"", ""};
+        String[] labels = {""};
     }
 
     private final ConfigFile file;
@@ -107,9 +106,11 @@ public final class BoardsModule extends Module implements Listener {
     private final Map<String, Board> boards = new LinkedHashMap<>();
     /** board id -> viewer -> what they see. */
     private final Map<String, Map<UUID, View>> views = new HashMap<>();
-    /** board id -> its two click areas (shared by everyone). */
+    /** How many buttons a board has: Global / Team. */
+    static final int BUTTONS = 1;
+    /** board id -> its click areas (shared by everyone). */
     private final Map<String, Interaction[]> buttons = new HashMap<>();
-    /** Each player's choice: [0] Near You instead of Top Ten, [1] Team instead of Global. */
+    /** Each player's choice: [0] Team instead of Global. */
     private final Map<UUID, boolean[]> choices = new HashMap<>();
     private final Map<UUID, Long> lastClick = new HashMap<>();
     /** stat -> everyone with a number, best first. */
@@ -358,7 +359,7 @@ public final class BoardsModule extends Module implements Listener {
     }
 
     private Location buttonAt(Board b, Location base, int i) {
-        double side = (i == 0 ? -1 : 1) * 1.1 * settings.scale();
+        double side = (i - (BUTTONS - 1) / 2.0) * 2.2 * settings.scale();
         Location at = base.clone().add(right(b.yaw()).multiply(side)).add(0, 0.75, 0);
         at.setYaw(b.yaw());
         at.setPitch(0);
@@ -371,7 +372,7 @@ public final class BoardsModule extends Module implements Listener {
         top.setYaw(b.yaw());
         top.setPitch(0);
         v.main = text(top, viewer, b.id());
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < BUTTONS; i++) {
             v.buttons[i] = text(buttonAt(b, base, i), viewer, b.id());
         }
         return v;
@@ -395,12 +396,12 @@ public final class BoardsModule extends Module implements Listener {
 
     private void ensureButtons(Board b, Location base) {
         Interaction[] areas = buttons.get(b.id());
-        if (areas != null && areas[0].isValid() && areas[1].isValid()) {
+        if (areas != null && java.util.Arrays.stream(areas).allMatch(Entity::isValid)) {
             return;
         }
         clearButtons(b.id());
-        areas = new Interaction[2];
-        for (int i = 0; i < 2; i++) {
+        areas = new Interaction[BUTTONS];
+        for (int i = 0; i < BUTTONS; i++) {
             Location at = buttonAt(b, base, i).add(0, -0.05, 0);
             areas[i] = at.getWorld().spawn(at, Interaction.class, e -> {
                 e.setPersistent(false);
@@ -419,10 +420,10 @@ public final class BoardsModule extends Module implements Listener {
             v.text = text;
             v.main.text(Text.parse(text));
         }
-        boolean[] c = choices.getOrDefault(p.getUniqueId(), new boolean[2]);
+        boolean[] c = choices.getOrDefault(p.getUniqueId(), new boolean[BUTTONS]);
         Settings s = settings;
-        String[] labels = {(c[0] ? s.nearYou() : s.topTen()) + "\n" + s.toggleHint(), (c[1] ? s.team() : s.global()) + "\n" + s.toggleHint()};
-        for (int i = 0; i < 2; i++) {
+        String[] labels = {(c[0] ? s.team() : s.global()) + "\n" + s.toggleHint()};
+        for (int i = 0; i < BUTTONS; i++) {
             if (!labels[i].equals(v.labels[i])) {
                 v.labels[i] = labels[i];
                 v.buttons[i].text(Text.parse(labels[i]));
@@ -433,11 +434,11 @@ public final class BoardsModule extends Module implements Listener {
     /** The whole board for one viewer, as MiniMessage. */
     String render(Board b, UUID viewer) {
         Settings s = settings;
-        boolean[] c = choices.getOrDefault(viewer, new boolean[2]);
+        boolean[] c = choices.getOrDefault(viewer, new boolean[BUTTONS]);
         List<BoardLayout.Entry> all = ranked.getOrDefault(b.stat(), List.of());
         String scope = "Global";
         String note = null;
-        if (c[1]) {
+        if (c[0]) {
             Integer team = teamOf.get(viewer);
             if (team == null) {
                 all = List.of();
@@ -455,9 +456,8 @@ public final class BoardsModule extends Module implements Listener {
             }
         }
         StringBuilder out = new StringBuilder();
-        out.append(s.titles().getOrDefault(b.stat(), b.stat()).replace("<scope>", Text.escape(scope))
-                .replace("<view>", c[0] ? "Near You" : "Top Ten")).append('\n');
-        for (BoardLayout.Row row : BoardLayout.rows(all, viewer, c[0])) {
+        out.append(s.titles().getOrDefault(b.stat(), b.stat()).replace("<scope>", Text.escape(scope))).append('\n');
+        for (BoardLayout.Row row : BoardLayout.rows(all, viewer)) {
             out.append(line(row)).append('\n');
         }
         if (note != null) {
@@ -520,7 +520,12 @@ public final class BoardsModule extends Module implements Listener {
         if (areas == null) {
             return board != null;
         }
-        int which = areas[0].getUniqueId().equals(entity.getUniqueId()) ? 0 : areas[1].getUniqueId().equals(entity.getUniqueId()) ? 1 : -1;
+        int which = -1;
+        for (int i = 0; i < areas.length; i++) {
+            if (areas[i].getUniqueId().equals(entity.getUniqueId())) {
+                which = i;
+            }
+        }
         if (which < 0) {
             return true;
         }
@@ -530,7 +535,7 @@ public final class BoardsModule extends Module implements Listener {
             return true; // a right click also counts as a use: one toggle per click
         }
         lastClick.put(p.getUniqueId(), now);
-        boolean[] c = choices.computeIfAbsent(p.getUniqueId(), x -> new boolean[2]);
+        boolean[] c = choices.computeIfAbsent(p.getUniqueId(), x -> new boolean[BUTTONS]);
         c[which] = !c[which];
         if (settings.clickSound() != null) {
             p.playSound(p.getLocation(), settings.clickSound(), 0.6f, 1.4f);

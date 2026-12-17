@@ -6,7 +6,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ## 3.2.0 (18 Dec 2026)
 
 ### Added
-- Interactive leaderboards (`/board`, `boards.yml`): a Party Games top ten in floating text with each player's face, and two buttons under it, Top Ten / Near You and Global / Team. Each player clicks for their own view, so nobody changes the board for anyone else. "Leaderboard will update in 18m" counts down to the next refresh, empty places show -/-, and your own place shows underneath. No resource pack needed
+- Interactive leaderboards (`/board`, `boards.yml`): a Party Games top ten in floating text with each player's face, and a Global / Team button under it. Each player clicks for their own view, so nobody changes the board for anyone else. "Leaderboard will update in 18m" counts down to the next refresh, empty places show -/-, and your own place shows underneath. No resource pack needed
 - Place one with `/board create <name>` standing where it goes and looking at where players will stand; `/board list`, `/board remove <name>`, `/board refresh`. Needs `phuwmc.board.admin` (ops)
 
 ## 3.1.0 (17 Dec 2026)
