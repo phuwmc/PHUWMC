@@ -19,7 +19,6 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>MiniMessage: {@code <red>}, {@code <#FF5555>}, {@code <gradient:#FF0000:#0000FF>}, {@code <bold>}...</li>
  *   <li>Legacy codes: {@code &c}, {@code &l}, {@code &#FF5555}, {@code &x&F&F&5&5&5&5} (and the same with §)</li>
- *   <li>Resource pack textures: {@code <glyph:name>} and {@code :name:}</li>
  * </ul>
  */
 public final class Text {
@@ -41,13 +40,7 @@ public final class Text {
                     .resolver(StandardTags.gradient())
                     .resolver(StandardTags.rainbow())
                     .resolver(StandardTags.reset())
-                    .resolver(Glyphs.resolver())
                     .build())
-            .build();
-
-    /** Players without colour permission but with glyph permission: only {@code <glyph:...>}. */
-    private static final MiniMessage PLAYER_GLYPHS = MiniMessage.builder()
-            .tags(Glyphs.resolver())
             .build();
 
     private static final Pattern LEGACY_HEX = Pattern.compile("[&§]#([0-9a-fA-F]{6})");
@@ -58,27 +51,23 @@ public final class Text {
     private Text() {
     }
 
-    /** Parses configured text for a player who has the resource pack. */
+    /** Parses configured text. */
     public static Component parse(String text, TagResolver... resolvers) {
         return parse(text, true, resolvers);
     }
 
     /**
-     * Parses configured text for one viewer. When {@code packLoaded} is false, a private-use
-     * pack character is never included: shortcodes use the glyphs.yml symbol instead.
+     * Parses configured text for one viewer. {@code packLoaded} is left from the resource pack
+     * days (before 3.0) and changes nothing.
      */
     public static Component parse(String text, boolean packLoaded, TagResolver... resolvers) {
         Boolean previous = PACK_NOW.get();
         PACK_NOW.set(packLoaded);
         try {
             String prepared = Currency.expand(convertLegacy(text == null ? "" : text), packLoaded);
-            prepared = Glyphs.expandShortcodes(prepared, packLoaded);
-            if (!packLoaded) {
-                prepared = Glyphs.stripPrivateUse(prepared);
-            }
             prepared = Branding.expandGradients(prepared);
             return MM.deserialize(prepared, TagResolver.resolver(TagResolver.resolver(resolvers), coinTag(packLoaded),
-                    Glyphs.resolver(packLoaded), Branding.resolver(), Heads.RESOLVER));
+                    Branding.resolver(), Heads.RESOLVER));
         } finally {
             PACK_NOW.set(previous);
         }
@@ -87,11 +76,8 @@ public final class Text {
     /** {@code <coin>} inside a placeholder, resolved for this viewer. The symbol itself is not parsed as {@code <coin>}. */
     private static TagResolver coinTag(boolean packLoaded) {
         return TagResolver.resolver("coin", (args, context) -> {
-            String symbol = Glyphs.expandShortcodes(Currency.symbolFor(packLoaded), packLoaded);
-            if (!packLoaded) {
-                symbol = Glyphs.stripPrivateUse(symbol);
-            }
-            return Tag.selfClosingInserting(MM.deserialize(symbol, Glyphs.resolver(packLoaded), Branding.resolver()));
+            String symbol = Currency.symbolFor(packLoaded);
+            return Tag.selfClosingInserting(MM.deserialize(symbol, Branding.resolver()));
         });
     }
 
@@ -104,22 +90,13 @@ public final class Text {
      * A chat message typed by a player.
      *
      * @param colors allow colours, gradients and bold/italic (legacy & codes too)
-     * @param glyphs allow resource pack textures through :name: shortcodes and <glyph:name>
+     * @param glyphs no longer used (there are no resource pack textures since 3.0)
      */
     public static Component parsePlayer(String raw, boolean colors, boolean glyphs) {
         if (colors) {
-            String prepared = convertLegacy(raw);
-            return PLAYER_STYLE.deserialize(glyphs ? Glyphs.expandShortcodes(prepared) : stripGlyphTags(prepared));
-        }
-        if (glyphs) {
-            // Escape everything the player typed, then turn known shortcodes into glyph tags.
-            return PLAYER_GLYPHS.deserialize(Glyphs.expandShortcodes(PLAYER_GLYPHS.escapeTags(raw)));
+            return PLAYER_STYLE.deserialize(convertLegacy(raw));
         }
         return Component.text(raw);
-    }
-
-    private static String stripGlyphTags(String text) {
-        return text.replace("<glyph:", "\\<glyph:");
     }
 
     /** Converts &c, &l, &#RRGGBB and &x&R&R&G&G&B&B codes into MiniMessage tags. */

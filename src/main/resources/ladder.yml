@@ -43,7 +43,7 @@ pvp: true
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_height% (blocks to the bell) %mg_alive% %mg_players% %mg_time_left%
 scoreboard:
-  title: "%logo_hud%"
+  title: "<#ED1C43><bold>PHUWMC"
   lines:
     - ""
     - "<#ED1C43><bold>King of the Ladder"

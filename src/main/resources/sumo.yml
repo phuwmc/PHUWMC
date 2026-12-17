@@ -43,7 +43,7 @@ sudden-death:
 # %mg_arena% %mg_alive% %mg_players% %mg_out% %mg_kills% (your knock-outs) %mg_time%
 # %mg_time_left% %mg_knockback% %mg_state%
 scoreboard:
-  title: "%logo_hud%"
+  title: "<#ED1C43><bold>PHUWMC"
   lines:
     - ""
     - "<#ED1C43><bold>Sumo"

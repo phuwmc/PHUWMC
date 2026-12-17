@@ -21,11 +21,13 @@ public record CoreSettings(
             + " \"phuwmc reward %PLAYER% 15 50 vote\". This line can be deleted.");
 
     /** Modules that no longer exist; an old config.yml may still name them, which is fine. */
-    private static final List<String> RETIRED_MODULES = List.of("studiolink", "seasonal", "messaging", "npcanimations", "locator");
+    private static final List<String> RETIRED_MODULES = List.of("studiolink", "seasonal", "messaging", "npcanimations", "locator",
+            // 3.0: no resource pack any more (and so no music, floating logos or teleport fade).
+            "resourcepack", "logos", "transitions", "music");
 
-    public static final List<String> MODULE_IDS = List.of("resourcepack", "ranks", "chat", "afk", "tab",
+    public static final List<String> MODULE_IDS = List.of("ranks", "chat", "afk", "tab",
             "nametags", "motd", "holograms", "spawn", "commands", "economy", "playtime", "moderation",
-            "levels", "verification", "antispam", "community", "firstjoin", "announcements", "teams", "ambient", "hud", "sleep", "homes", "back", "graves", "tpa", "portals", "challenges", "deathmessages", "menus", "minigames", "inventories", "launchpads", "logos", "cosmetics", "casino", "weathertime", "arrows", "transitions", "hubitems", "music", "coinparty");
+            "levels", "verification", "antispam", "community", "firstjoin", "announcements", "teams", "ambient", "hud", "sleep", "homes", "back", "graves", "tpa", "portals", "challenges", "deathmessages", "menus", "minigames", "inventories", "launchpads", "cosmetics", "casino", "weathertime", "arrows", "hubitems", "coinparty");
 
     /** Text that cycles through frames. Used anywhere as %animation:name%. */
     public record Animation(int intervalTicks, List<String> frames) {

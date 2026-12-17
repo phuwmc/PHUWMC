@@ -149,7 +149,7 @@ rewards:
 # %mg_red_wool% %mg_blue_wool% (Safe, Taken by <player>, Dropped 23s) %mg_carrying% (what you
 # carry: Nothing, Red wool, Blue wool) %mg_time_left% %mg_kills% %mg_arena% %mg_state%
 scoreboard:
-  title: "%logo_hud%"
+  title: "<#ED1C43><bold>PHUWMC"
   lines:
     - ""
     - "<#ED1C43><bold>Capture the Wool"

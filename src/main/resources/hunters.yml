@@ -66,7 +66,7 @@ bonus-coins:
 # %mg_role% (Hunter or Runner) %mg_found% (gold found, e.g. 1/3) %mg_runners% (Runners still in)
 # %mg_time_left%
 scoreboard:
-  title: "%logo_hud%"
+  title: "<#ED1C43><bold>PHUWMC"
   lines:
     - ""
     - "<#ED1C43><bold>Hunters vs Runners"

@@ -6,7 +6,7 @@
 #
 # Everything is drawn for each player, so placeholders show their own values
 # (%player_name%, %coins%, %level%, %playtime%, %team%, %online_players%...).
-# %rank_prefix% = the rank's tag (its glyph), %rank% = its name. %logo% = the server logo.
+# %rank_prefix% = the rank's tag, %rank% = its name.
 
 # How often (ticks) lines and bars are redrawn. 20 = once a second.
 update-interval-ticks: 20
@@ -17,17 +17,17 @@ update-interval-ticks: 20
 sidebars:
   main:
     enabled: true
-    title: "%logo%"
+    title: "<#ED1C43><bold>PHUWMC"
     title-interval-ticks: 40
     lines:
       - ""
       - "%rank_prefix%%player_name%"
       - "%level_tag% %level_bar%"
       - ""
-      - ":coin_gold: <accent>%coins%"
-      - ":star_gold: <accent>%minigame_party_stars%"
-      - ":clock: <white>%playtime%"
-      - ":users: %team%"
+      - "<gold>⛃</gold> <accent>%coins%"
+      - "<gold>⭐</gold> <accent>%minigame_party_stars%"
+      - "<yellow>⌚</yellow> <white>%playtime%"
+      - "<green>☺</green> %team%"
       - ""
       - "<gray>Online: <primary>%online_players%</primary>"
       - ""

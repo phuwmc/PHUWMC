@@ -47,7 +47,7 @@ lightning: true
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_round% %mg_answer_time% %mg_alive% %mg_players% %mg_time_left%
 scoreboard:
-  title: "%logo_hud%"
+  title: "<#ED1C43><bold>PHUWMC"
   lines:
     - ""
     - "<#FFD23F><bold>Trivia"

@@ -15,7 +15,7 @@
 #   show-prefix    show the prefix tag in chat and the tab list
 #   prefix         the tag text, e.g. ADMIN. Full MiniMessage, so it can also hold
 #                  colours and gradients (<gradient:#FF0000:#0000FF>ADMIN</gradient>),
-#                  Unicode symbols (✦ ★ ⚔) and resource pack textures (<glyph:admin> or :admin:)
+#                  Unicode symbols (✦ ★ ⚔)
 #   prefix-color   tag colour or gradient (tags inside the prefix take priority).
 #                  Use white for texture prefixes so they keep their real colours.
 #   prefix-bold    tag in bold
@@ -71,9 +71,8 @@ ranks:
     permissions:
       # Every PHUWMC command: ranks, holograms, spawn, tab, MOTD and reloads.
       - phuwmc.admin
-      # Colours, gradients and resource pack textures in their own chat messages.
+      # Colours and gradients in their own chat messages.
       - phuwmc.chat.color
-      - phuwmc.chat.glyphs
       # Minigames setup, and the world-group inventories. bypass = one inventory in every world
       # group (it never applies inside a minigame: a game always saves and clears the player).
       - phuwmc.minigames.admin
@@ -145,7 +144,6 @@ ranks:
     can-manage: []
     # Donor perks go here, for example:
     #   - phuwmc.chat.color     colours and gradients in chat
-    #   - phuwmc.chat.glyphs    resource pack textures in chat (:name:)
     #   - someplugin.feature
     permissions: []
 
@@ -169,12 +167,12 @@ ranks:
 # the Build Team, which staff and ranked players can be part of too. A player's tags sit to
 # the LEFT of their rank tag in chat, the tab list and nametags, in the order listed here.
 #   /rank tag add <player> bt      /rank tag remove <player> bt      /rank tag list [player]
-#   display       MiniMessage; :bt: is your resource pack's glyph (⚒ from glyphs.yml without a pack)
+#   display       MiniMessage (colours, gradients, Unicode symbols)
 #   permissions   extra permissions for holders (they also get phuwmc.tag.<id>)
 tags:
   bt:
     name: "Build Team"
-    display: "<white>:bt:</white>"
+    display: "Build Team"
     permissions: []
 
 # Permission updates PHUWMC has already added to this file. Don't edit.

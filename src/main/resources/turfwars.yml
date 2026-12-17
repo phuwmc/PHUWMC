@@ -163,7 +163,7 @@ kit-menu-title: "<dark_gray>Turf Wars kits"
 # still in) %mg_red_percent% %mg_blue_percent% (share of the floor, 0-100) %mg_return% (seconds
 # left to get back to your turf, empty when there is no clock)
 scoreboard:
-  title: "%logo_hud%"
+  title: "<#ED1C43><bold>PHUWMC"
   lines:
     - ""
     - "<#ED1C43><bold>Turf Wars"

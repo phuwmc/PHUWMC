@@ -7,10 +7,7 @@ import java.util.Locale;
  * How coins look everywhere, from one place (economy.yml, currency section).
  *
  * <ul>
- *   <li>{@code <coin>} in any PHUWMC text is the coin symbol ({@code symbol}). A player who has
- *       the resource pack sees the pack glyph. Everyone else sees {@code fallback}, or the
- *       glyphs.yml symbol for that shortcode (⛃ by default). A private-use pack character is
- *       never sent to someone who does not have the pack.</li>
+ *   <li>{@code <coin>} in any PHUWMC text is the coin symbol ({@code symbol}, a gold ⛃ by default).</li>
  *   <li>{@link #display(long)} writes an amount the configured way ({@code format}), e.g.
  *       "⛃ 250 Coins". Every coin message, reward and menu uses it.</li>
  * </ul>
@@ -18,7 +15,7 @@ import java.util.Locale;
  */
 public final class Currency {
 
-    public static final String DEFAULT_SYMBOL = "<white>:coin_gold:</white>";
+    public static final String DEFAULT_SYMBOL = "<gold>⛃</gold>";
     public static final String DEFAULT_FORMAT = "<symbol> <amount> <name>";
 
     private record State(String symbol, String format, String singular, String plural, String fallback) {
@@ -47,21 +44,9 @@ public final class Currency {
         return state.symbol();
     }
 
-    /**
-     * The symbol for one viewer. Pack players get {@code symbol}. Everyone else gets a symbol
-     * that contains no private-use character: the configured fallback, then the glyphs.yml
-     * symbol, then nothing.
-     */
+    /** The symbol (the same for every viewer since 3.0: there is no resource pack). */
     public static String symbolFor(boolean packLoaded) {
-        State s = state;
-        if (packLoaded || !Glyphs.usesPrivateUse(s.symbol())) {
-            return s.symbol();
-        }
-        if (!s.fallback().isBlank() && !Glyphs.containsPrivateUse(s.fallback())) {
-            return s.fallback();
-        }
-        String derived = Glyphs.symbolsFor(s.symbol());
-        return derived != null && !Glyphs.containsPrivateUse(derived) ? derived : "";
+        return state.symbol();
     }
 
     /** Replaces {@code <coin>} with the pack symbol. Runs before glyph shortcodes. */

@@ -13,7 +13,7 @@
 menu-title: "Cosmetics"
 
 # Played to a player when they use /cosmetics (only they hear it). [] = no sound.
-# Any Minecraft sound or one from your resource pack; volume 0 to 1, pitch 0.5 to 2.
+# Any Minecraft sound; volume 0 to 1, pitch 0.5 to 2.
 open-sound:
   - sound: minecraft:block.ender_chest.open
     volume: 0.6

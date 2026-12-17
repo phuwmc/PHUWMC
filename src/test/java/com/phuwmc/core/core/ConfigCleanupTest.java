@@ -34,4 +34,24 @@ class ConfigCleanupTest {
         assertTrue(out.startsWith("menus:\n  settings:\n    items:\n"));
         assertEquals(out, ConfigCleanup.withoutHotbarButton(out));
     }
+
+    @Test
+    void packGlyphNamesBecomePlainSymbols() {
+        String in = "# :check: in a comment stays\n"
+                + "ok: \"<white>:check:</white> Done :coin_gold: 5 :star_gold:\"\n"
+                + "join: \":dot_green: %player%\"\n"
+                + "prefix: \":admin:\"\n"
+                + "click: \"<click:run_command:'/rules'>:unknown:</click>\"\n"
+                + "title: \"%logo_hud%\"\n"
+                + "sound: phuwmc_music:levelup\n";
+        String out = ConfigCleanup.noPack(in);
+        assertEquals("# :check: in a comment stays\n"
+                + "ok: \"<green>✔</green> Done <gold>⛃</gold> 5 <gold>⭐</gold>\"\n"
+                + "join: \"<green>+</green> %player%\"\n"
+                + "prefix: \"Admin\"\n"
+                + "click: \"<click:run_command:'/rules'>:unknown:</click>\"\n"
+                + "title: \"<#ED1C43><bold>PHUWMC\"\n"
+                + "sound: minecraft:entity.player.levelup\n", out);
+        assertEquals(out, ConfigCleanup.noPack(out));
+    }
 }

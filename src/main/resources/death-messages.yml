@@ -10,8 +10,6 @@
 # Each category below has several messages; one is picked at random each time (never the
 # same one twice in a row). Write them like any PHUWMC text:
 #   - colours and HEX: <red>, <#FF5555>, <gradient:#ff0000:#ffaa00>...</gradient>
-#   - glyphs from your resource pack: :skull: or <glyph:skull> (see /glyphs). Players without the
-#     pack see the glyphs.yml symbol instead, never an empty box.
 #   - ordinary Unicode symbols: ☠ ⚔ ♨ ✦
 #   - PHUWMC placeholders for the player who died: %rank_prefix%, %player_name_colored% ...
 #   - {player}       the player who died

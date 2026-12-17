@@ -154,7 +154,7 @@ async function die(key, commands, wait = 3000) {
       const original = fs.readFileSync(path, "utf8");
       fs.writeFileSync(path, original.replace(
         /  kill:\n    name: "\/kill"\n    damage-types: \[generic_kill\]\n    messages:\n      - .*\n/,
-        '  kill:\n    name: "the kill command"\n    damage-types: [generic_kill]\n    messages:\n      - "<#FF00AA>:swords: {player} was erased by {death_cause}"\n'));
+        '  kill:\n    name: "the kill command"\n    damage-types: [generic_kill]\n    messages:\n      - "<#FF00AA>⚔ {player} was erased by {death_cause}"\n'));
       result.reload = await rcon("deathmessages reload");
       await die("edited", ["kill Diver"]);
       fs.writeFileSync(path, original);

@@ -61,7 +61,7 @@ bonus-coins:
 # %mg_role% (your role, only you see it) %mg_gold% %mg_detective% (has the bow / bow dropped)
 # %mg_alive% %mg_time_left%
 scoreboard:
-  title: "%logo_hud%"
+  title: "<#ED1C43><bold>PHUWMC"
   lines:
     - ""
     - "<#ED1C43><bold>Murder Mystery"

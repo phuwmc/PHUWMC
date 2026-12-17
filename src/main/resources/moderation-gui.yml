@@ -54,71 +54,57 @@ reasons:
   - "Breaking the rules"
 
 # Main menu buttons. <count> is filled in where it makes sense.
-# Every button: icon = a PHUWMC Icon, shown to staff who have PHUWMC's interface art (the resource pack);
-# material = the Minecraft item everyone else sees.
+# Every button: material = the Minecraft item everyone else sees.
 main:
   search:
-    icon: icon_search
     material: COMPASS
     name: "<primary><bold>Player Management"
     lore: ["<gray>Find any player by name", "<gray>and manage them.", "", "<highlight>Click to search"]
   online:
-    icon: icon_online
     material: PLAYER_HEAD
     name: "<success>Online Players"
     lore: ["<gray><count> online right now", "", "<highlight>Click to view"]
   offline:
-    icon: icon_friends
     material: SKELETON_SKULL
     name: "<info>All Players"
     lore: ["<gray>Everyone who has ever joined,", "<gray>most recent first.", "", "<highlight>Click to view"]
   bans:
-    icon: icon_ban
     material: BARRIER
     name: "<red>Active Bans"
     lore: ["<gray><count> active", "", "<highlight>Click to view and unban"]
   mutes:
-    icon: icon_mute
     material: BOOK
     name: "<accent>Active Mutes"
     lore: ["<gray><count> active", "", "<highlight>Click to view and unmute"]
   warnings:
-    icon: icon_warning
     material: PAPER
     name: "<yellow>Player Warnings"
     lore: ["<gray><count> warnings given", "", "<highlight>Click to review"]
   freezes:
-    icon: icon_freeze
     material: PACKED_ICE
     name: "<aqua>Frozen Players"
     lore: ["<gray><count> frozen", "", "<highlight>Click to view and unfreeze"]
   vanished:
-    icon: icon_vanish
     material: ENDER_EYE
     name: "<light_purple>Vanished Staff"
     lore: ["<gray><count> vanished", "", "<highlight>Click to view"]
   history:
-    icon: icon_clock
     material: WRITABLE_BOOK
     name: "<primary>Moderation History"
     lore: ["<gray>Every action, newest first:", "<gray>who, what, why and when.", "", "<highlight>Click to view"]
   live:
-    icon: icon_sword
     material: SPYGLASS
     name: "<primary>Live Games"
     lore: ["<gray><count> minigame match(es) being played.", "<gray>Watch one without being seen.", "", "<highlight>Click to view"]
   vanish:
-    icon: icon_vanish
     material: ENDER_PEARL
     name: "<light_purple>Your Vanish: <status>"
     lore: ["<gray>Hide from players, the tab list", "<gray>and the player count.", "", "<highlight>Click to turn <toggle>"]
   settings:
-    icon: icon_settings
     material: COMPARATOR
     name: "<gray>Reload / Settings"
     lore: ["<gray>Reload moderation.yml and", "<gray>these menus. (Admins)", "", "<highlight>Click to open"]
   reports:
-    icon: icon_report
     material: WRITABLE_BOOK
     name: "<red>Player Reports"
     lore: ["<gray><count> waiting", "<gray>Sent by players with /report.", "", "<highlight>Click to view"]

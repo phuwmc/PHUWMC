@@ -5,7 +5,6 @@
 
    status: "ready" (opens) or "planned" (shown as "Coming soon"). */
 window.PHUWMC_CATEGORIES = [
-  { id: "resource-pack", name: "Resource Pack", description: "Textures, glyphs and the pack players download." },
   { id: "hologram", name: "Hologram", description: "Floating text, items and blocks, animated." },
   { id: "hud", name: "HUD", description: "What players see on screen: action bar, boss bars, titles and the scoreboard." },
   { id: "text", name: "Text & chat", description: "Write and convert the text players read in chat, menus and names." },
@@ -14,31 +13,6 @@ window.PHUWMC_CATEGORIES = [
 ];
 
 window.PHUWMC_TOOLS = [
-  {
-    id: "rank-studio",
-    category: "resource-pack",
-    num: "01",
-    name: "Rank Studio",
-    icon: "pack",
-    href: "rank-studio/index.html",
-    status: "ready",
-    summary: "Resource pack generator",
-    description: "Design rank textures in a layered pixel editor with templates, an icon library and live in-game preview, then export the resource pack PHUWMC reads.",
-    tags: ["Pixel editor", "Layers", "Templates", "Pack export"],
-  },
-  {
-    id: "glyph-library",
-    category: "resource-pack",
-    num: "02",
-    name: "Glyph Library",
-    icon: "glyph",
-    href: "glyph-library/index.html",
-    status: "ready",
-    summary: "PHUWMC Icons, pixel glyphs and your pack",
-    start: "Browse the library",
-    description: "Browse the PHUWMC Icons and hundreds of pixel glyphs and Unicode symbols, preview them on game backgrounds at every GUI scale, pick the ones you want and generate phuwmcpack.zip, with no character clashes.",
-    tags: ["PHUWMC Icons", "Previews", "Pack generator", "Conflict check"],
-  },
   {
     id: "hologram-animator",
     category: "hologram",
@@ -87,21 +61,8 @@ window.PHUWMC_TOOLS = [
     status: "ready",
     summary: "Small caps converter (ᴘʜᴜᴡᴍᴄ)",
     start: "Convert text",
-    description: "Turn normal text into ꜱᴍᴀʟʟ ᴄᴀᴘꜱ for chat, menus, holograms and names. MiniMessage tags, placeholders and glyph shortcodes are left alone, and a chat preview shows how it looks in game.",
+    description: "Turn normal text into ꜱᴍᴀʟʟ ᴄᴀᴘꜱ for chat, menus, holograms and names. MiniMessage tags and placeholders are left alone, and a chat preview shows how it looks in game.",
     tags: ["Small caps", "Keeps tags", "Chat preview", "One-click copy"],
-  },
-  {
-    id: "interface-gallery",
-    category: "resource-pack",
-    num: "06",
-    name: "Interface Gallery",
-    icon: "window",
-    href: "interface-gallery/index.html",
-    status: "ready",
-    summary: "Menu window and the interface overhaul",
-    start: "Browse the textures",
-    description: "See every interface texture PHUWMC adds to the pack: its own menu window, and Minecraft's windows, buttons, tooltips and hotbar in the same slate style. Search them and view them at any size.",
-    tags: ["Menu window", "Containers", "Buttons", "HUD"],
   },
   {
     id: "party-games",
@@ -119,6 +80,4 @@ window.PHUWMC_TOOLS = [
 ];
 
 /* Links that are not tools but belong in the Studio. */
-window.PHUWMC_EXTRAS = [
-  { name: "Classic pack generator", href: "../tools/resource-pack-generator.html", icon: "classic", description: "The original single-page generator. Packs it made open in Rank Studio too." },
-];
+window.PHUWMC_EXTRAS = [];

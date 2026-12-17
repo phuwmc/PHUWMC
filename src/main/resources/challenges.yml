@@ -41,8 +41,8 @@ guaranteed-xp: 50
 # type: coins, bonus-xp, or command.
 # A command runs once, as console, after the XP and coins are saved.
 # Placeholders in the command: %player% %uuid% %amount% %challenge% %objective%
-# text: optional sentence shown instead of the usual reward line. MiniMessage and :name: glyphs
-# work. Placeholders: %xp% %coins% (the coin glyph and the amount) %amount% %bonus% %coin_name%
+# text: optional sentence shown instead of the usual reward line. MiniMessage and Unicode
+# symbols work. Placeholders: %xp% %coins% (the coin symbol and the amount) %amount% %bonus% %coin_name%
 # weight: 0 turns that entry off.
 reward-pool:
   coins:
@@ -80,7 +80,7 @@ math:
 # ---- Questions ----
 # Add your own here: no code needed, then /phuwmc reload challenges.
 #   my-question:                 any name (letters, numbers, - and _)
-#     question: "..."            what is asked. MiniMessage colours and :name: glyphs work
+#     question: "..."            what is asked. MiniMessage colours and Unicode symbols work
 #     answers: ["...", "..."]    every answer that counts. Capitals, extra spaces and a full
 #                                stop at the end don't matter ("The End" = "the end." = "THE  END")
 #     category: minecraft        only a label, for your own order

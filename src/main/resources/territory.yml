@@ -68,7 +68,7 @@ pvp: false
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_blocks% (yours) %mg_rank% (yours) %mg_leader% %mg_alive% %mg_players% %mg_time_left%
 scoreboard:
-  title: "%logo_hud%"
+  title: "<#ED1C43><bold>PHUWMC"
   lines:
     - ""
     - "<#3DA5FF><bold>Territory"

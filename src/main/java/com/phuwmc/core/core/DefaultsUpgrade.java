@@ -51,7 +51,7 @@ public final class DefaultsUpgrade {
             // The round PHUWMC logo as the server icon too (the logo is now made from the server icon).
             new Upgrade("round-logo", List.of()),
             // hosting.mode: auto, so a host that sends the pack itself (Minehut's Resource Packs) is used.
-            new Upgrade("pack-auto", List.of("resourcepack.yml")),
+            new Upgrade("pack-auto", List.of()),
             // CustomVoting's player commands stay visible. PHUWMC does not register /vote.
             new Upgrade("vote-allowlist", List.of("commands.yml")),
             // Private messages are off: clicking a name in chat offers their profile, not /msg.
@@ -136,8 +136,6 @@ public final class DefaultsUpgrade {
                 }
             }
             upgradeBinary(plugin, "icons/server-icon.png", "icons/server-icon.png", "upgrades/" + upgrade.id() + "/server-icon.png");
-            upgradeBinary(plugin, "resourcepack/logo.png", "pack-extras/logo.png", "upgrades/" + upgrade.id() + "/logo.png");
-            upgradeBinary(plugin, "logos/sumo.png", "logos/sumo.png", "upgrades/" + upgrade.id() + "/sumo.png");
             done.add(upgrade.id());
             changed = true;
         }
@@ -152,7 +150,7 @@ public final class DefaultsUpgrade {
                     int n = insertStarsLine(user);
                     if (n > 0) {
                         user.save(hud);
-                        plugin.getLogger().info("hud.yml: added the stars line (:star_gold:) under the coins line of " + n + " sidebar(s).");
+                        plugin.getLogger().info("hud.yml: added the stars line (⭐) under the coins line of " + n + " sidebar(s).");
                     }
                 } catch (Exception e) {
                     plugin.getLogger().warning("Could not add the stars line to hud.yml: " + e.getMessage());
@@ -173,7 +171,7 @@ public final class DefaultsUpgrade {
         }
     }
 
-    static final String STARS_LINE = ":star_gold: <accent>%minigame_party_stars%";
+    static final String STARS_LINE = "<gold>⭐</gold> <accent>%minigame_party_stars%";
 
     /**
      * Every sidebar in hud.yml that shows %coins% but no stars gets the stars line right under its coins line.

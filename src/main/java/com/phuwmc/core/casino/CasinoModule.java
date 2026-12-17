@@ -196,15 +196,6 @@ public final class CasinoModule extends Module {
     private ItemStack icon(Player viewer, String icon, Material item, boolean glint, String name, List<String> lore, TagResolver tags) {
         boolean pack = plugin.packLoaded(viewer);
         ItemStack stack = Items.item(item, name, lore, pack, tags);
-        var rp = plugin.resourcePack();
-        net.kyori.adventure.key.Key model = rp == null ? null : rp.iconModel(icon, viewer);
-        if (model != null) {
-            try {
-                stack.setData(DataComponentTypes.ITEM_MODEL, model);
-            } catch (RuntimeException ignored) {
-                // The Minecraft item is shown.
-            }
-        }
         if (glint) {
             try {
                 stack.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);

@@ -37,7 +37,7 @@ lobby:
   # The sidebar shown in a waiting lobby (in place of the normal one). lines: [] = no change.
   # %mg_game% %mg_waiting% %mg_max% %mg_min% %mg_needed% %mg_countdown% %mg_state%
   scoreboard:
-    title: "%logo_hud%"
+    title: "<#ED1C43><bold>PHUWMC"
     lines:
       - ""
       - "%mg_game%"
@@ -51,7 +51,7 @@ lobby:
       - "<muted>/leave to go back"
 
 # Sounds, heard only by the players they are for. Each is a list of sounds: sound (any Minecraft
-# sound, or one from your resource pack as "namespace:name"), volume and pitch (0.5 to 2.0).
+# sound,), volume and pitch (0.5 to 2.0).
 # [] = no sound.
 sounds:
   # The countdown sound plays when a countdown shows one of these seconds: the waiting lobby's
@@ -152,16 +152,6 @@ results:
     - "<gold>Winner"
     - ""
     - ""
-  # The pose each figure holds, for first, second and third (needs BetterModel; without it the figures
-  # are plain mannequins). One of a place's poses is picked at random each time, and no two figures
-  # ever hold the same pose: if a place's poses are all taken, it gets any pose nobody has.
-  # "none" = a plain mannequin for that place.
-  # Poses: standing, arms-crossed, hands-on-hips, waving, thinking, pointing, salute, sword-salute,
-  #        sword-shoulder, cheering, dab, flex, bowing
-  poses:
-    first: [cheering, dab, flex, sword-salute]
-    second: [hands-on-hips, waving, thinking, sword-shoulder]
-    third: [arms-crossed, salute, pointing, bowing]
 
 # How many blocks are checked per tick when an arena is put back after a match. Higher is
 # faster; lower is lighter on the server. 40000 restores a typical arena in under a second.
@@ -183,11 +173,8 @@ allowed-commands: [msg, tell, w, m, r, reply, rules, discord, vote]
 lobby-commands: [cosmetics]
 
 # The games shown in the minigames menu, in this order.
-#   name         shown to players (MiniMessage, HEX and glyphs allowed)
-#   icon         a PHUWMC icon or glyph name (see /glyphs): shown on the game's button in the
-#                minigames menu and in /stats. Each game has its own: icon_pillars, icon_sumo,
-#                icon_turfwars, icon_buildbattle, icon_ctw
-#   material     the Minecraft item shown to players without the resource pack
+#   name         shown to players (MiniMessage and HEX allowed)
+#   material     the Minecraft item shown on the game's button
 #   description  one or two short lines (they show under the game's name in menus)
 #   enabled      false = shown as unavailable; nobody can join
 #   min-players  how many players a match needs to start
@@ -196,7 +183,6 @@ lobby-commands: [cosmetics]
 games:
   pillars:
     name: "<#ED1C43><bold>Pillars of Fortune</bold>"
-    icon: icon_pillars
     material: QUARTZ_PILLAR
     description:
       - "Random items on your own pillar."
@@ -218,7 +204,6 @@ games:
   # Sumo (sumo.yml): bare hands on one platform. "kill" is a knock-out.
   sumo:
     name: "<#ED1C43><bold>Sumo</bold>"
-    icon: icon_sumo
     material: SLIME_BALL
     description:
       - "Knock everyone off the platform."
@@ -237,7 +222,6 @@ games:
   # Everyone on the winning team gets "win". Kits are bought with coins (turfwars.yml).
   turfwars:
     name: "<#ED1C43><bold>Turf Wars</bold>"
-    icon: icon_turfwars
     material: RED_WOOL
     description:
       - "Every kill takes enemy turf."
@@ -253,7 +237,6 @@ games:
   # Build Battle (buildbattle.yml): everyone builds a theme, then rates each build. No kills.
   buildbattle:
     name: "<#ED1C43><bold>Build Battle</bold>"
-    icon: icon_buildbattle
     material: BRICKS
     description:
       - "Build the theme in 5 minutes."
@@ -276,7 +259,6 @@ games:
   # "win". The bonuses for captures, a perfect run and the first bow kill are in ctw.yml.
   ctw:
     name: "<#ED1C43><bold>Capture the Wool</bold>"
-    icon: icon_ctw
     material: WHITE_WOOL
     description:
       - "Steal the enemy wool, bring it home."
@@ -292,7 +274,6 @@ games:
   # Tag (tag.yml): whoever is IT has 30 seconds to tag someone else, or they are out.
   tag:
     name: "<#ED1C43><bold>Tag</bold>"
-    icon: icon_challenge
     material: NAME_TAG
     description:
       - "Whoever is IT has 30 seconds to tag someone."
@@ -311,7 +292,6 @@ games:
   # Block Party (blockparty.yml): stand on the right block before the rest of the floor goes.
   blockparty:
     name: "<#ED1C43><bold>Block Party</bold>"
-    icon: icon_event
     material: MAGENTA_GLAZED_TERRACOTTA
     description:
       - "Stand on the right block before"
@@ -330,7 +310,6 @@ games:
   # King of the Ladder (ladder.yml)
   ladder:
     name: "<#ED1C43><bold>King of the Ladder</bold>"
-    icon: icon_bell
     material: LADDER
     description:
       - "Climb, knock the others off,"
@@ -349,7 +328,6 @@ games:
   # Sniper Rifles (sniper.yml)
   sniper:
     name: "<#ED1C43><bold>Sniper Rifles</bold>"
-    icon: icon_sword
     material: BOW
     description:
       - "Red against Blue, one arrow kills."
@@ -367,7 +345,6 @@ games:
   # Murder Mystery (murder.yml)
   murder:
     name: "<#ED1C43><bold>Murder Mystery</bold>"
-    icon: icon_sword
     material: IRON_SWORD
     description:
       - "One Murderer, one Detective."
@@ -387,7 +364,6 @@ games:
   # Hunters vs Runners (hunters.yml)
   hunters:
     name: "<#ED1C43><bold>Hunters vs Runners</bold>"
-    icon: icon_compass
     material: GOLD_BLOCK
     description:
       - "Runners: find 3 gold blocks in the maze."
@@ -405,7 +381,6 @@ games:
   # Hide and Seek (hide.yml)
   hide:
     name: "<#ED1C43><bold>Hide and Seek</bold>"
-    icon: icon_search
     material: OAK_LEAVES
     description:
       - "Hiders are blocks. Stand still to blend in."
@@ -425,7 +400,6 @@ games:
   # Colour Run (colourrun.yml)
   colourrun:
     name: "<#ED1C43><bold>Colour Run</bold>"
-    icon: icon_event
     material: LIME_CONCRETE
     description:
       - "Stay on the sliding platform!"
@@ -443,7 +417,6 @@ games:
   # Territory (territory.yml)
   territory:
     name: "<#3DA5FF><bold>Territory</bold>"
-    icon: icon_event
     material: WHITE_CONCRETE
     description:
       - "Paint the floor in your colour!"
@@ -463,7 +436,6 @@ games:
   # Trivia (trivia.yml)
   trivia:
     name: "<#FFD23F><bold>Trivia</bold>"
-    icon: icon_event
     material: BOOKSHELF
     description:
       - "Place the block that answers the question!"
@@ -483,7 +455,6 @@ games:
   # TryToDeath (trytodeath.yml)
   trytodeath:
     name: "<#FF4F5E><bold>TryToDeath</bold>"
-    icon: icon_event
     material: MAGMA_BLOCK
     description:
       - "Do what the title says to 'die'!"

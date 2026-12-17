@@ -1,6 +1,8 @@
 # PHUWMC Core
 
-One plugin for the PHUWMC server that handles **ranks and permissions, chat formatting, the tab list, rank nametags, AFK, custom rank textures (with a resource pack generator), the server list MOTD, holograms (including animated, clickable ones made in the Creator Studio), spawn, private messages, playtime and coins, moderation (bans, mutes, warnings, freeze, vanish), rules and verification, levels 1-50 with rewards, community chat rewards, anti-spam, a first-join welcome gift and hidden vanilla commands**, all in the PHUWMC red branding. It replaces separate tab, rank, hologram, MOTD and spawn plugins, and it needs no other plugins (no LuckPerms or Vault). PlaceholderAPI is optional: when it's installed, its placeholders work in PHUWMC text too.
+**Since 3.0 PHUWMC needs no resource pack.** Players join without downloading anything: every symbol is plain text that Minecraft draws itself.
+
+One plugin for the PHUWMC server that handles **ranks and permissions, chat formatting, the tab list, rank nametags, AFK, the server list MOTD, holograms (including animated, clickable ones made in the Creator Studio), spawn, private messages, playtime and coins, moderation (bans, mutes, warnings, freeze, vanish), rules and verification, levels 1-50 with rewards, community chat rewards, anti-spam, a first-join welcome gift and hidden vanilla commands**, all in the PHUWMC red branding. It replaces separate tab, rank, hologram, MOTD and spawn plugins, and it needs no other plugins (no LuckPerms or Vault). PlaceholderAPI is optional: when it's installed, its placeholders work in PHUWMC text too.
 
 | | |
 |---|---|
@@ -48,7 +50,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 33. [Gameplay: sleep, homes, /back, /tpa, staff /tp, graves, portals](#33-gameplay-sleep-homes-back-tpa-staff-tp-graves-portals)
 34. [Locator heads (removed)](#34-locator-heads-removed)
 35. [Ambient sounds (`ambient-sounds.yml`)](#35-ambient-sounds-ambient-soundsyml)
-36. [Custom textures and the resource pack](#36-custom-textures-and-the-resource-pack)
+36. [Custom textures and the resource pack (removed)](#36-custom-textures-and-the-resource-pack-removed)
 37. [PHUWMC Creator Studio](#37-phuwmc-creator-studio)
 38. [Placeholders and animations](#38-placeholders-and-animations)
 39. [Commands](#39-commands)
@@ -62,7 +64,7 @@ One plugin for the PHUWMC server that handles **ranks and permissions, chat form
 47. [Death messages (`death-messages.yml`)](#47-death-messages-death-messagesyml)
 48. [Menus (`menus.yml`, `/menu`)](#48-menus-menusyml-menu)
 49. [Hotbar HUD (`hud.yml`)](#49-hotbar-hud-hudyml)
-50. [PHUWMC Icons and the interface art](#50-phuwmc-icons-and-the-interface-art)
+50. [PHUWMC Icons and the interface art (removed)](#50-phuwmc-icons-and-the-interface-art-removed)
 51. [Minigames (`minigames.yml`, `pillars.yml`, `/minigames`)](#51-minigames-minigamesyml-pillarsyml-minigames)
 52. [Inventories per world (`inventories.yml`)](#52-inventories-per-world-inventoriesyml)
 
@@ -118,13 +120,10 @@ plugins/PHUWMC/
   graves.yml      graves: expiry, what happens then, the name above
   portals.yml     custom-shaped Nether portals: frame blocks, size limits
   afk.yml         /afk and auto-AFK
-  resourcepack.yml  sending the resource pack, self-hosting
-  resourcepack/   phuwmcpack.zip (the server's only pack) goes here
   commands.yml    /discord, game mode, /fly, private messages, which commands players see
   economy.yml     coins: names, starting balance, limits
   playtime.yml    saving playtime, hourly coin rewards, /playtimetop
   moderation.yml  limits for Mods, ban/kick screens, mute and freeze rules, vanish
-  glyphs.yml      :name: shortcodes for Unicode symbols (no pack needed)
   teams.yml       team size, names, /team tp cost and countdown, /topteams scoring
   holograms/      animated holograms from the Hologram Animator (one .json each)
   messages.yml    every command message
@@ -151,7 +150,6 @@ modules:
   spawn: true
   nametags: true
   afk: true
-  resourcepack: true
   messaging: true
   commands: true
   economy: true
@@ -247,7 +245,7 @@ Besides their one rank, a player can hold any number of **tags**: for teams such
 tags:
   bt:
     name: "Build Team"
-    display: "<white>:bt:</white>"   # your pack's bt glyph (⚒ without a pack)
+    display: "Build Team"
     permissions: []                  # extra permissions for holders (they also get phuwmc.tag.bt)
 ```
 
@@ -323,7 +321,6 @@ Player4
 - **`update-interval-ticks`** controls refreshes for animations and ping. Set it to `0` to update only when someone joins, leaves or changes rank. Only text that actually changed is sent to players.
 
 
-**The server logo** sits above the title: the header starts with `%logo%`. It's made from your **server icon**: `plugins/PHUWMC/icons/server-icon.png` (the one motd.yml shows), else Minecraft's own `server-icon.png` in the server folder (`logo.image` in resourcepack.yml picks another PNG). PHUWMC adds it to the resource pack players get (your `phuwmcpack.zip` isn't changed). Change the icon and run `/resourcepack reload`. A resource pack is the only way to show a picture in text, so players need PHUWMC's pack: `/resourcepack check <player>` says whether their game loaded it and, if `%logo%` is empty, exactly why (the console says it too). Its size and the space below it are `logo:` in `resourcepack.yml`. Without a resource pack, `%logo%` is simply empty.
 
 ## 7. MOTD (`motd.yml`)
 
@@ -338,7 +335,7 @@ Player4
   - `max-players` sets a fake maximum, or `online+1`.
   - `hover` replaces the names shown when hovering over the count.
   - `count-text` replaces the count with your own text.
-- **Text:** HEX, gradients, the branding tags and `glyphs.yml` symbols (`:star:` → ★) all work. Resource pack glyphs can't: the server list is drawn before the pack is downloaded, so they'd show as boxes.
+- **Text:** HEX, gradients, the branding tags and Unicode symbols (★) all work: the server list is drawn before the pack is downloaded, so they'd show as boxes.
 - **Icons:** put images in `plugins/PHUWMC/icons/`. Any size works, because they're scaled to 64x64. Your logo is included as `server-icon.png`, and each MOTD can use its own icon.
 
 Use `/motd preview` to see the current MOTD in chat, and `/motd reload` to apply changes without a restart.
@@ -456,7 +453,6 @@ Every piece of text the plugin controls accepts the same formatting. That covers
 | `&c`, `&l`, `&o`, `&r`... | Classic colour and style codes |
 | `<bold>`, `<italic>`, `<underlined>`... | Styles |
 | `✦ ★ ⚔ ❤` | Any Unicode symbol |
-| `<glyph:admin>` or `:admin:` | A texture from your resource pack (see the resource pack section below) |
 
 Settings that take one colour also accept a gradient. These are the colour settings in `ranks.yml` (`prefix-color`, `name-color`, `chat-color`) and `chat.yml`. Write them as `"#FF0000 to #0000FF"`, `"#8A2BE2 to #FF69B4 to #00FFFF"` or `rainbow`. For example:
 
@@ -613,11 +609,9 @@ currency:
   singular: "Coin"
   plural: "Coins"
   symbol: "<white>:coin_gold:</white>"   # "" for none. Players with the pack see this.
-  fallback: ""                           # empty = the glyphs.yml symbol (⛃), for everyone else
   format: "<symbol> <amount> <name>"     # e.g. "<amount> <name> <symbol>"
 ```
 
-- `:coin_gold:` is your resource pack's coin glyph. A player who has loaded the pack sees it. Everyone else sees `fallback`, or ⛃ from `glyphs.yml` when `fallback` is empty. A private-use pack character is never sent to someone without the pack. `/coins` and challenge rewards use this.
 - `<coin>` in any PHUWMC text is the symbol, for your own messages.
 - In reward messages, `<coins_amount>` is the paid amount written this way; `<coins>` is still just the number.
 - Untouched reward messages from older versions switch to `<coins_amount>` once; edited ones are kept.
@@ -713,7 +707,7 @@ New players are asked to read the rules and accept them. Accepting **verifies** 
 - **Reminders:** unverified players are reminded 3 seconds after joining and every 10 minutes (`reminder`).
 - **Needs verification:** `/pay` (add more in `blocked-commands`). Unverified players are told to read the rules first.
 - **Staff:** `/verify <player>` shows whether someone has accepted and when (Mod). `/verify reset <player>` makes them accept again (Admin); they don't get the reward a second time.
-- The check mark is `symbol` in `verification.yml` (it has a hover text). By default it is `:check:`: the `check` glyph from your resource pack, or the ✔ symbol from `glyphs.yml` if the pack has no glyph by that name. `unverified-symbol` is shown for players who haven't accepted (empty by default).
+- The check mark is `symbol` in `verification.yml` (it has a hover text). By default it is a green ✔. `unverified-symbol` is shown for players who haven't accepted (empty by default).
 
 Rules used to live in `spawn.yml`. If you had changed them there, they are copied into `rules.yml` the first time it's created.
 
@@ -850,7 +844,7 @@ announcements:
 - **Text:** every announcement can use:
   - HEX (`<#ED1C43>`), gradients and the branding tags
   - `<bold>`, `<italic>`, `<underlined>`, `<strikethrough>`
-  - Unicode, resource pack glyphs (`:check:`) and named prefixes (`<prefix:announcement>`)
+  - Unicode (✔ ℹ ★) and named prefixes (`<prefix:announcement>`)
   - clickable and hoverable text
   - per-player placeholders (`%player_name%`, `%level%`, …)
   - several lines with `|`, with blank lines between them
@@ -986,7 +980,6 @@ Each player gets their own **hotbar HUD** (see [Hotbar HUD](#49-hotbar-hud-hudym
 
 - **Sidebar presets** (`sidebars:`): each has a title (one line, or frames that rotate), up to 15 lines, and optional `worlds` and `permission`. A player gets the first preset that matches them, so you can have one for the lobby and one for survival, or one for staff. No score numbers are shown on the right.
 - **The default sidebar** shows the server logo as its title, the rank's tag (its glyph, `%rank_prefix%`) and name, level and level bar, coins, playtime, team and players online. `%rank%` is the rank's *name*; `%rank_prefix%` is its tag.
-- **The logo in the sidebar:** `%logo%` in a sidebar title shows the logo at a size made for the sidebar (`%logo_hud%`, set by `logo.hud` in resourcepack.yml). It reaches up above the sidebar and down into its first line, which is why the default sidebar starts with an empty line.
 - **Boss bars** (`boss-bars:`): text, colour, style and progress. Progress can be a placeholder, e.g. `%xp_progress%` for level progress. The example ships switched off.
 - **Action bar** (`action-bar:`): a line above the hotbar, refreshed every 2 seconds. Switched off by default.
 - `/hud hotbar|sidebar|bossbar|actionbar|all [on|off]` lets each player hide parts for themselves (remembered), and `/hud layout [name]` picks a hotbar HUD layout. `/hud title <player|all> <title> [| subtitle]` (`phuwmc.hud.admin`) shows a title.
@@ -1003,7 +996,6 @@ PHUWMC has no NPCs of its own: use **[FancyNpcs](https://hangar.papermc.io/Olive
 - **PHUWMC commands from NPCs:** give an NPC a player-command action, e.g. `/npc action shop ANY_CLICK add player_command vote` for the vote menu, or `spawn`, `rules`, `team info`, `discord`. These work for every player.
 - **Other plugins' commands from NPCs:** PHUWMC hides other plugins' commands from players (`command-visibility` in `commands.yml`). If an NPC makes a player run another plugin's command, add that command to `command-visibility.allowed`. Commands an NPC runs as the console are never affected.
 - `/npc` is FancyNpcs' command; as with other admin commands, only ops and staff with FancyNpcs' permissions see it.
-- **Resource pack glyphs in NPCs:** with PlaceholderAPI, `%phuwmc_glyph_<name>%` puts any glyph from your pack (the same names as `/glyphs` and `:name:`) into display names, hologram lines and dialogue, mixed with ordinary text, colours and HEX: `/npc displayname shop %phuwmc_glyph_coin_gold% <#FFD700>Shopkeeper`. In `/glyphs`, **shift-click** a glyph to put its placeholder in your chat box. It is written as MiniMessage with the glyph's font, so FancyNpcs draws the texture, and a player without the pack gets the glyphs.yml symbol instead (never an empty box). Nothing changes in your pack. You can also type `<font:phuwmc:ranks>` yourself around a character; a pasted private-use character without its font shows as a box. *Tested:* the placeholders through `papi parse` on the CI server. *Not tested:* how FancyNpcs itself draws them, because no game client could look at an NPC in CI; check one NPC in game first (see the test list).
 
 ## 32. WorldGuard and nightcore
 
@@ -1138,73 +1130,9 @@ With WorldGuard installed, `region: <id>` (instead of `location` and `range`) pl
 
 The examples in the file are switched off (`enabled: false`); set your own spots and switch them on, then `/phuwmc reload ambient`.
 
-## 36. Custom textures and the resource pack
+## 36. Custom textures and the resource pack (removed)
 
-Custom rank textures use Minecraft's **font system**:
-- The resource pack holds a font, `phuwmc:ranks`, that maps each texture (a PNG) to a private-use Unicode character (U+E000 and up). It never replaces normal letters, so it can't clash with other packs.
-- The plugin reads the texture **names** from the pack, so you write `<glyph:helper>` or `:helper:` instead of invisible characters.
-
-### 1. Make the pack: Rank Studio (or the classic generator)
-
-The best tool is **Rank Studio** in the Creator Studio (`studio/index.html`; see the Creator Studio section). The original single-page generator below still works.
-
-Open the file in any browser. It needs no install or internet, and it opens with the PHUWMC badges ready to edit.
-
-- **+ Badge:** a pixel-art rank label from text. Choose:
-  - text colour, background or a two-colour gradient
-  - an icon (square, heart, star, crown, sword, diamond, check, flame, shield) and its colour
-  - border, bold, text shadow and padding
-- **+ Symbol:** a single 8×8 icon in any colour.
-- **+ Upload PNG:** your own texture, at any size. Set the height it shows at in game (9px fits a text line).
-- **+ Gap:** invisible spacing, including negative spacing, to fine-tune combinations such as `:admin::gap::star:`.
-- **Character settings:** each texture's character, height and ascent (vertical position) can be changed. "Centre on the text line" works these out for you.
-- **Preview:** shows the tab list, a nametag above a player and chat lines drawn with your textures, as you type. Lettering is an approximation of Minecraft's font.
-- **Export phuwmcpack.zip** builds the complete pack:
-  - `pack.mcmeta` (format 97 for 26.3)
-  - `pack.png`
-  - the font JSON
-  - the textures
-  - `phuwmc-glyphs.json`, the names the plugin reads
-- **Import pack** loads an exported pack back in for editing. Your work is also kept in the browser between visits.
-
-### 2. Install it
-
-**The server's pack is always `plugins/PHUWMC/resourcepack/phuwmcpack.zip`.** No other file is read or sent. An older `pack.zip` is renamed to `phuwmcpack.zip` once (with a console line), other ZIPs in the folder are ignored with a warning, and the `served-pack.zip` copy older versions wrote is deleted.
-
-1. Put the export (`phuwmcpack.zip`) in `plugins/PHUWMC/resourcepack/`, or send it from Rank Studio with **Send pack to server** and run `/studio apply`.
-2. Run `/resourcepack reload`. The console prints one line: how many glyphs it found and from where, the pack's format and the server's, the size and SHA-1, how it is sent, and the result of the pack check.
-3. Use the textures anywhere, for example `prefix: "<glyph:helper>"` with `prefix-color: "white"`. White keeps a texture's real colours, because Minecraft tints textures with the text colour. `/resourcepack glyphs` lists every texture; click one to copy its tag.
-
-**The pack check.** Every time the pack loads, PHUWMC checks it the way Minecraft reads it and prints anything wrong in the console:
-- `pack.mcmeta`: present at the top of the ZIP (not inside a folder), a description, valid `min_format`/`max_format`, and whether they include the server's own format (read from the server jar, e.g. 97.1 for 26.3).
-- Every JSON file parses; fonts have valid providers; every bitmap's image exists, is a real PNG and splits evenly into its characters; `ascent` is not above `height`; no character is drawn twice in a font.
-- Every glyph name in `phuwmc-glyphs.json` points to a character the font really draws (otherwise `:name:` would show a box). A pack made without Rank Studio still gets glyph names: one per image, from its file name.
-- Sounds in `sounds.json` and textures in models that aren't in the pack, paths Minecraft ignores (capital letters, spaces), duplicate files, and the 250 MB limit.
-- A Rank Studio project file (`.phuwmcpack`, which is JSON) renamed to `.zip` is recognised and explained.
-
-Errors don't stop the pack being sent unless it can't be used at all (not a ZIP, no `pack.mcmeta`); then the previous pack stays.
-
-### 3. How players get it (`resourcepack.yml`)
-
-- **Hosting (`hosting.mode: self-host`, the default):** the plugin serves the pack itself from port **8163**, at `http://<address>:8163/<sha1>/phuwmcpack.zip`. Open that port on your host, the same way as the game port.
-  - What is sent is `phuwmcpack.zip` plus PHUWMC's additions (the logo and the locator-bar faces), built in memory; `phuwmcpack.zip` itself is never changed or copied. The checksum sent is that of exactly those bytes. `phuwmc-additions: false` sends `phuwmcpack.zip` exactly as it is.
-  - When the pack changes, the previous version stays downloadable for 10 minutes, so a player sent the old link mid-update doesn't fail.
-  - The download address is built from the address each player used to join. Set `public-address` if that doesn't reach the machine: behind a proxy, or a domain with an SRV record (the domain's IP isn't the server's).
-- **Your host sends the pack (Minehut's Resource Packs page, or `resource-pack=` in server.properties):** with `hosting.mode: auto` (the default) PHUWMC notices and steps aside. It doesn't send a pack itself or open a port; it downloads the pack your host sends to learn the glyph names. You upload and update the pack in **one place: your host's page**. If that pack has no logo, PHUWMC writes `resourcepack/upload/phuwmcpack.zip` (the same pack with the logo added) and the console says to upload that one on your host's page in place of the old one, then restart. Existing servers switch from `self-host` to `auto` once.
-- **Hosting (`hosting.mode: url`):** upload `phuwmcpack.zip` somewhere and put its **direct download** link in `hosting.url`. On every load PHUWMC downloads that link itself, checks it, and sends players the checksum and glyph names of what is really there, so they always match. If it differs from your local `phuwmcpack.zip`, or the link is broken or a web page, the console says so. PHUWMC can't change a file it doesn't send, so for the logo it writes **`resourcepack/upload/phuwmcpack.zip`**: your pack with the logo added. Upload that file to your link instead and run `/resourcepack reload`, and `%logo%` works (the console says so while the logo is missing). Locator faces still need self-hosting.
-- **On join:** players are asked to download it (`prompt`, after `delay-ticks`).
-- **Required:** with `required: true`, players who decline are kicked with *"This server requires you to install the resource pack"*, plus instructions. They can rejoin and accept. A failed download gets its own message. Staff with `phuwmc.resourcepack.bypass` are never kicked.
-- **Changing the pack:** after `/resourcepack reload` with a new pack, everyone online gets it again (`resend-on-change`).
-- **Commands:**
-  - `/resourcepack` lets players download it again.
-  - `/resourcepack info` shows the file, checksum, hosting and download address.
-  - `/resourcepack check [player]` lists the check results, shows the exact link and SHA-1 a player is sent, then **downloads that link** from the server and says whether it matches. (Some hosts can't reach their own public address even when players can; then try the link in a browser.)
-- **When a player's download fails,** the console names the player, the link and the usual cause (port not open, wrong address, or a pack their game couldn't apply).
-
-**Limitations:**
-- **Players without the pack** see empty boxes where textures should be. The tab list and nametags look the same to every player, so they can't show text instead to just those players. That's why the pack is required by default.
-- **The server list (MOTD)** is drawn before the pack downloads, so don't use textures there. Colours and gradients are fine.
-- **Bedrock players** (Geyser) can't use Java resource packs.
+Removed in 3.0: PHUWMC no longer uses a resource pack, so players join without downloading anything. Rank tags, the coin, the check mark and the other symbols are ordinary text and Unicode characters (✔ ⛃ ⭐ ★ ☠ ⚔ ℹ) that Minecraft's own font draws. `/resourcepack`, `/glyphs`, `resourcepack.yml` and `glyphs.yml` are gone; a `:name:` shortcode is now just text. At start, PHUWMC turns the old glyph names it used (`:check:`, `:coin_gold:`, `:star_gold:`, `:admin:`...) in your files into the plain symbols.
 
 ## 37. PHUWMC Creator Studio
 
@@ -1218,8 +1146,6 @@ The tools:
 
 | Category | Tool | What it does |
 |---|---|---|
-| Resource Pack | **01 Rank Studio** (`studio/rank-studio/`) | Layered pixel editor for rank textures; exports the resource pack the plugin reads |
-| Resource Pack | **02 Glyph Library** (`studio/glyph-library/`) | 383 pixel glyphs and 734 Unicode symbols to browse, copy, favourite and add to your pack; draw or upload your own |
 | Hologram | **03 Hologram Animator** (`studio/hologram-animator/`) | 3D hologram editor with an animation timeline; exports the files the plugin loads with `/hologram load` |
 | HUD | **04 HUD Studio** (`studio/hud-studio/`) | Edits `hud.yml` (sidebar presets, boss bars, action bar) on a live player-screen preview, with the plugin's own checks; imports and exports the file |
 | Server | **05 Announcement Editor** (`studio/announcement-editor/`) | Edits `announcements.yml` with a live chat preview and the plugin's own checks; imports and exports the file |
@@ -1229,50 +1155,7 @@ The tools:
 
 ### Rank Studio
 
-- **Textures:** a project holds any number of rank textures and gaps.
-  - **+ Template:** 14 styles: Classic, Medieval, Fantasy, RPG, Neon, Royal, Crystal, Fire, Ice, Minimalist, Pill, Tag, Arrow and Outlined text.
-  - **+ Rank set:** one template applied to a list of names at once.
-  - **+ Blank**, **+ PNG** and **+ Gap**.
-- **Layers** (top of the list is drawn in front). You can rename (double-click), reorder (drag, or Up and Down), hide, lock, set opacity, duplicate, delete, and rasterize (turn into pixels).
-  - **Background:** shapes are rectangle, rounded, pill, cut corners, banner, tag, arrow or plaque. Each has a solid or gradient fill, a border, a bevel and patterns (stripes, dots, checker, scanlines, shine, sparkles).
-  - **Text:** fonts are Standard 5×7, Small 3×5, Bold or Wide, at 1× or 2×, with letter spacing. Colour can be solid or a gradient (horizontal, vertical or diagonal, up to 4 colours). Icons can be inserted into text as `:name:`.
-  - **Icon:** 51 original pixel icons in 9 categories (weapons, armour, gems, royal, potions, magic, nature, symbols, decor). Each has a changeable main colour, automatic outline and shading, and 1× or 2× size. **My icons** holds uploaded PNGs, reusable across the project.
-  - **Pixels:** free drawing.
-  - **Effects:** text, icon and pixel layers can each have an outline (with or without corners), a drop shadow and a top highlight.
-- **Auto size:** a texture can resize to fit its text and icons, with padding and gap settings. Change the text and the background follows.
-- **Colours:**
-  - **Colours in this texture:** every colour the texture uses, as swatches. Click one to change it everywhere in that texture, using the colour wheel.
-  - **Recolour:** turn the hue, saturation and brightness of one texture or all of them, with a before/after preview.
-  - **Variant:** a copy with new text and shifted colours, for ranks that come in steps (VIP, VIP+, MVP).
-  - Icons that use their built-in colours keep them; give the icon a colour (or rasterize it) to recolour it too.
-- **Rank set from ranks.yml:** **Load from ranks.yml** fills the list with every rank that shows a prefix, highest weight first, with its `prefix-color` and its key as the texture name. Lines can also be typed as `VIP #55FF55`.
-- **PNG:** download one texture or all of them (as a .zip) at 1×, 2×, 4×, 8× or 16×, with sharp pixels. Useful for Discord role icons and the website.
-- **Pixel tools:**
-  - pencil (B) and eraser (E); right-click erases
-  - fill bucket (G) and colour picker (I)
-  - line (L), rectangle (U) and ellipse (O), filled or outlined
-  - selection (M): drag to select, drag inside to move, Delete, Ctrl+C / Ctrl+V, Enter to place
-  - move (V)
-- **Editing:**
-  - colour with opacity, and recent colours
-  - undo and redo (Ctrl+Z, Ctrl+Shift+Z; 100 steps)
-  - zoom (+, −, 0 to fit, Ctrl+scroll) and pixel grid (#)
-- **Preview:** a tab list, a nametag above a player and chat lines drawn with your textures, plus a gallery of every texture. The background can be day, sunset, night, the Nether, the End, dark or light, to check contrast. The rank line takes combinations like `:star::helper:`.
-- **Files:**
-  - **Save project** downloads a `.phuwmcpack` file.
-  - **Open** reads `.phuwmcpack` files and any PHUWMC pack ZIP. Badges from the classic generator become editable layers.
-  - **Export pack ZIP** writes:
-    - `pack.mcmeta` (format 97)
-    - `pack.png`
-    - `assets/<ns>/font/<path>.json`
-    - one PNG per texture
-    - `phuwmc-glyphs.json` (what the plugin reads)
-    - `phuwmc-rankstudio.json`, the full project, so an exported pack can be reopened and edited
-  - **Pack settings:** description, font id, format and icon.
-
-The exported pack is `phuwmcpack.zip`: put it in `plugins/PHUWMC/resourcepack/` and run `/resourcepack reload` (or use **Send pack to server**). The plugin's server test uses a pack exported from Rank Studio.
-
-- **Server logo** (Pack settings): every export includes your server logo as the glyphs `logo` and `logo_hud`, so `%logo%` works in the tab list and sidebar whoever sends the pack, including Minehut's Resource Packs page. It's the PHUWMC logo until you choose your own PNG (e.g. `server-icon.png`); untick it to leave it out.
+Removed from the list in 3.0 (it made resource packs). Its files stay because the Hologram Animator uses its drawing engine.
 
 ### Hologram Animator
 
@@ -1303,17 +1186,7 @@ The exported pack is `phuwmcpack.zip`: put it in `plugins/PHUWMC/resourcepack/` 
 
 ### Glyph Library
 
-- **The PHUWMC Icons** come first: 80 detailed 16×16 icons in seven categories (Player & Social, Economy & Rewards, Progression, Server & Navigation, Gameplay, Seasonal & Special, Interface). They are the icons the plugin's menus and hotbar HUD use. See [PHUWMC Icons and the interface art](#50-phuwmc-icons-and-the-interface-art).
-- **Preview where it will be seen:** the detail panel shows the selected glyph on a chat, menu, tooltip or light background, and at its real size next to text for GUI scale 1 to 4.
-- **Your pack in one place:** **Open my pack ZIP** (Pack & conflicts) loads the `phuwmcpack.zip` your server uses now, with every glyph keeping its name and character. **Select shown** picks everything in view that isn't in the pack yet, and **Generate phuwmcpack.zip** builds the pack: font definitions, textures and `phuwmc-glyphs.json`, with no JSON to edit.
-- **Two more kinds of symbol**, both searchable and in five more categories (Ranks & Status, Fantasy & RPG, Decorative, Currency & Economy, Miscellaneous), each with sub-categories such as crowns, staff, swords, runes, potions, borders, arrows, coins, shopping, hearts, warnings and social icons:
-  - **383 pixel glyphs** (232 original designs plus colour variants, mostly 8×8, with 9×9 coins and badges like VIP, MVP, OWNER, ADMIN). These go into the resource pack, so players need the pack to see them.
-  - **734 Unicode symbols** (★ ⚔ ❤ ➜ ⛃ …) that Minecraft's own font draws, marked "no pack needed". Copy and paste them anywhere.
-- **Previews, copy and favourites:** a large preview, buttons to copy the symbol, `<glyph:name>`, `:name:` or the pack character, and a star to favourite. Favourites are shared by every tool.
-- **Add to pack:** pick one or many and add them to your pack (the Rank Studio project), then generate the pack here or export it in Rank Studio. The library shows which glyphs are already in the pack and their character (U+E0xx).
-- **No clashes:** characters are given out by Rank Studio's allocator, which skips every character already used and stays inside the private-use area (U+E000–U+F8FF). **Pack & conflicts** lists your pack's characters, and **Import pack ZIP** checks another PHUWMC pack against your project, with one-click fixes for clashing characters or names.
-- **Create your own:** draw in a pixel editor (8×8, 9×9, 16×9 or 16×16; pencil, eraser, fill, picker, mirror, undo) or upload a PNG (scaled down if needed), with a live chat preview. They go into **My glyphs**, can be added to the pack, and can be exported or imported as a file.
-- **Also inside the other tools:** Rank Studio has a **Glyph Library** button (adds the glyph to the project; with a text layer selected it can insert `:name:`), and the Hologram Animator's **Glyph** and **Symbols** buttons insert into hologram text (a glyph not yet in the pack can be added in one click).
+Removed in 3.0 (it made resource packs).
 
 ### HUD Studio
 
@@ -1375,11 +1248,9 @@ These placeholders work in the tab list, MOTD, holograms, join, quit and welcome
 
 Placeholders that need a player do nothing in the MOTD and normal holograms, because those are the same for everyone. Animated holograms can show them: turn on "Each player sees their own copy" for that text.
 
-**Symbols.** `:star:`, `:heart:`, `:swords:`, `:coin:` and 70 more from `glyphs.yml` become ordinary Unicode symbols (★ ❤ ⚔ ⛀) that need no resource pack. Add your own there. Pack textures with the same name win. Symbols added in newer PHUWMC versions (such as `coin_gold`) work even if your `glyphs.yml` is older; your own value wins for any name it has.
 
 **PlaceholderAPI** (optional): when PlaceholderAPI is installed, any of its placeholders (for example `%vault_eco_balance%` with its expansions) also work everywhere in the table above, after PHUWMC's own. PHUWMC also offers its placeholders to other plugins as `%phuwmc_<name>%`, for example `%phuwmc_rank%`, `%phuwmc_rank_prefix%` or `%phuwmc_afk%` (converted to legacy colour codes, which other plugins expect). Without PlaceholderAPI nothing changes.
 
-**Glyphs in other plugins (FancyNpcs names, holograms, dialogue):** `%phuwmc_glyph_<name>%` gives a pack glyph from the same registry as `/glyphs` and `:name:`, written as MiniMessage with its font (`<font:phuwmc:ranks><white>\uE005</white></font>`), so any plugin that reads MiniMessage shows the texture. Mix it with text, colours and HEX as usual, e.g. `/npc displayname shop %phuwmc_glyph_coin_gold% <#FFD700>Shopkeeper`. Without the pack the player gets the glyphs.yml symbol for that name, or nothing (never an empty box). `%phuwmc_glyphchar_<name>%` gives only the character, for plugins that put text in the default font themselves. In `/glyphs`, **shift-click** a glyph to put its `%phuwmc_glyph_<name>%` in your chat box. You can also type the font tag yourself in anything that reads MiniMessage; a pasted private-use character on its own shows as a box, because it needs the font. Glyphs added to the pack appear after `/resourcepack reload`. Both placeholders need PlaceholderAPI, and FancyNpcs's PlaceholderAPI support.
 
 **Animations** are defined in `config.yml` and can be used anywhere above:
 ```yaml
@@ -1434,12 +1305,6 @@ animations:
 | `/afk` (alias `/away`) | Toggle AFK | `phuwmc.afk` |
 | `/afkpool` | Teleport to the AFK Pool (countdown) | `phuwmc.afkpool` |
 | `/setafkpool [pos1 \| pos2 \| clearbox \| info]` | Set the pool point (where you stand), its box corners, or show its settings | `phuwmc.afkpool.admin` |
-| `/resourcepack` (alias `/rp`) | Download the resource pack again | `phuwmc.resourcepack` |
-| `/resourcepack info` / `glyphs` | Pack details / list textures | `phuwmc.resourcepack.admin` |
-| `/resourcepack check [player]` | Check the pack and test-download the link a player gets | `phuwmc.resourcepack.admin` |
-| `/resourcepack combine` | One pack (your host's pack + locator faces) to upload to your host | `phuwmc.resourcepack.admin` |
-| `/resourcepack send <player\|all>` | Send the pack again | `phuwmc.resourcepack.admin` |
-| `/resourcepack reload` | Reload resourcepack.yml and the pack file | `phuwmc.resourcepack.admin` |
 | `/discord` | Discord invite | `phuwmc.discord` |
 | `/team ...`, `/topteams` | Teams and the team leaderboard | `phuwmc.team`, `phuwmc.team.tp`, `phuwmc.team.top` (everyone) |
 | `/phuwmc reward <player> <coins> <xp> [reason]` | Pay coins and XP (for CustomVoting's and other plugins' reward commands) | `phuwmc.reward` |
@@ -1466,7 +1331,6 @@ animations:
 | `/tp`, `/teleport` | Minecraft's teleport, for Mods and Admins only | `minecraft.command.teleport` (Mod rank) |
 | `/graves` (alias `/grave`), `/graves claim <id>` | Your graves and where they are | `phuwmc.graves` |
 | `/graves list [player]`, `inspect <id>`, `recover <id> [player]`, `tp <id>` | Look after anyone's graves | `phuwmc.graves.admin` |
-| `/glyphs [filter]` | Every glyph in the pack; click one to copy its `:name:` | `phuwmc.glyphs` |
 | `/challenge` (alias `/challenges`) | The current random challenge, and your progress | `phuwmc.challenge` |
 | `/challenge start [id]`, `stop`, `reload` | Start one now, end it with no winner, or reload `challenges.yml` | `phuwmc.challenge.admin` |
 
@@ -1491,9 +1355,6 @@ animations:
 | `phuwmc.afk.exempt` | nobody | Never marked AFK automatically |
 | `phuwmc.afkpool` | everyone | `/afkpool`, and earning AFK Pool rewards |
 | `phuwmc.afkpool.admin` | op (and Admin) | `/setafkpool` |
-| `phuwmc.resourcepack` | everyone | `/resourcepack` (download again) |
-| `phuwmc.resourcepack.admin` | op | `/resourcepack reload`, `send`, `info`, `glyphs` |
-| `phuwmc.resourcepack.bypass` | nobody | Not kicked for declining the required pack |
 | `phuwmc.tab.admin`, `phuwmc.motd.admin`, `phuwmc.hologram.admin` | op | Tab, MOTD and hologram commands |
 | `phuwmc.spawn` | everyone | `/spawn` |
 | `phuwmc.spawn.others`, `phuwmc.spawn.set`, `phuwmc.spawn.reload` | op | Send others to spawn, set spawns, reload |
@@ -1527,7 +1388,6 @@ animations:
 | `phuwmc.homes`, `phuwmc.back`, `phuwmc.tpa`, `phuwmc.graves` | everyone | `/home`, `/back`, teleport requests, `/graves` |
 | `phuwmc.tpa.bypass` | op | Send requests to players who used `/tptoggle` |
 | `phuwmc.graves.admin` | op (and Admin) | `/graves list`, `inspect`, `recover`, `tp` for anyone's graves |
-| `phuwmc.glyphs` | op (and Admin) | `/glyphs` |
 | `minecraft.command.teleport`, `minecraft.command.tp` | op (and Mod) | Minecraft's `/tp` |
 | `phuwmc.commands.seeall` | op | See and use every command, including Minecraft's (permissions still apply) |
 | `phuwmc.group.<rank>` | automatic | Held by every player of that rank, for other plugins to check |
@@ -1541,8 +1401,8 @@ Ranks hand out permissions through `ranks.yml`. To take an "everyone" permission
 | Command | Reloads |
 |---|---|
 | `/phuwmc reload` | config.yml, messages.yml and every module, starting or stopping modules to match config.yml |
-| `/phuwmc reload <module>` | One module, by its id under `modules:` in config.yml (resourcepack, ranks, chat, afk, tab, nametags, motd, holograms, spawn, messaging, commands, economy, playtime, moderation, levels, verification, antispam, community, firstjoin, announcements, teams, ambient, locator, hud, studiolink, sleep, homes, back, graves, tpa, portals, challenges) |
-| `/rank reload`, `/tab reload`, `/motd reload`, `/hologram reload`, `/spawn reload`, `/resourcepack reload` | That module's file |
+| `/phuwmc reload <module>` | One module, by its id under `modules:` in config.yml (ranks, chat, afk, tab, nametags, motd, holograms, spawn, messaging, commands, economy, playtime, moderation, levels, verification, antispam, community, firstjoin, announcements, teams, ambient, locator, hud, studiolink, sleep, homes, back, graves, tpa, portals, challenges) |
+| `/rank reload`, `/tab reload`, `/motd reload`, `/hologram reload`, `/spawn reload` | That module's file |
 
 The data files (`data/players.yml`, `data/spawns.yml`, `data/phuwmc.db`) are managed by commands and aren't reloaded from disk. Only edit or copy them while the server is stopped.
 
@@ -1584,7 +1444,6 @@ holograms/           holograms (holograms.yml) and animated/ (Creator Studio fil
 spawn/               spawn, join messages, protection, /serverinfo, /hideplayers
 nametags/            rank lines above player names
 afk/                 /afk, auto-AFK, PlayerAfkChangeEvent
-resourcepack/        reading the pack, its glyph names, the built-in web server, sending to players, /glyphs
 commands/            /discord, /gms /gmc /gmsp, /fly, which commands players see
 messaging/           /msg, /tell, /r
 playtime/            playtime tracking, hourly rewards (PlaytimeStore), /playtime, /playtimetop
@@ -1612,7 +1471,6 @@ integrations/        WorldGuard regions and nightcore coins, loaded only when th
 
 **Unit tests** (`./gradlew test`, part of `build`) check the animated-hologram code against the editor: `studio/spec/animation-cases.json` (made by `node studio/spec/make-cases.js` from the editor's own animation code) and the editor's templates in `studio/spec/templates/` (made by `node studio/spec/export-templates.js`). CI regenerates both and fails if they're out of date.
 
-The resource pack generator is `tools/resource-pack-generator.html`, built from `tools/src/generator.html` by `python3 tools/build.py`.
 
 Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.PlayerRankChangeEvent`.
 
@@ -1638,18 +1496,12 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
    - **Disabled modules:** their commands reply "this feature is turned off".
    - **Other plugins:** FancyNpcs, PlaceholderAPI, WorldEdit, WorldGuard and nightcore start next to PHUWMC with no errors; `%phuwmc_...%` works through PlaceholderAPI; `/phuwmc integrations` lists the WorldGuard regions at a spot in priority order; PHUWMC coins are registered in nightcore and a balance read through nightcore matches the database, also after a reload.
    - **AFK Pool, `/flyspeed`, `/hideplayers`:** an old `afk.yml` gets the `pool:` section once (keeping edits), an old `ranks.yml` gets `/hideplayers` for Patron and Admin once, the pool reads a WorldGuard region or a box, both reward modes load, the console is told these commands need a player, and WorldGuard Extra Flags Plus starts next to PHUWMC. The bot test (`afk-pool-bot.js`) checks who can use `/flyspeed` and `/hideplayers`, the mapped fly speed, `/setafkpool`, `/afkpool`, a reward after a full idle interval, no rewards for an autoclicker, the per-visit and daily caps, the re-entry cooldown across a relog, leaving, and a boat.
-   - **Resource pack and textures** (using a pack exported by the generator):
-     - The small test pack is read as 8 glyphs (its own 6, plus the logo in tab and sidebar sizes). The owner's phuwmcpack.zip is read as 36 (its 34, plus the logo) and the pack check reports no problems.
-     - The built-in web server starts, serves the exact file (checksum checked), and returns 404 for anything else.
-     - `/resourcepack info` and `glyphs` work.
-     - `:admin:` and `<glyph:heart>` turn into the pack's characters U+E000 and U+E004.
    - **Colours:** `&#FF0000` codes and `<gradient>` produce the right HEX colours.
    - **Storage:** the SQLite database opens on the real server (driver downloaded by Paper from `plugin.yml` → `libraries`) and has the PHUWMC tables; an old `ranks.yml` gets the new staff permissions exactly once and keeps its own.
    - **General commands:** `/discord` sends the link; `/gmc`, `/fly`, `/msg`, `/tell`, `/w`, `/r` and `/reply` are PHUWMC's (not vanilla's) and answer correctly from the console.
    - **Coins and playtime** (with two made-up offline players): `/givecoins` adds coins (with thousands separators) and writes `coin_log`; `/coins <player>` shows the saved balance; negative, non-numeric and unknown-player cases are refused; `/playtime <player>` and `/playtimetop` work.
    - **Moderation:** `/ban` with times, combined times (`1w2d`), minutes (`30min`) and permanent; replacing a ban; `/mute`, `/warn`, `/freeze`, `/unban`, `/unmute`, `/unfreeze`; `/kick` needs the player online; `/banish` asks for confirmation, runs once and resets the rank through `players.yml`; the database has every action; offline players' warning, banish and end of freeze wait for their next join.
    - **Hologram facing:** `/hologram face` (direction, degrees with tilt, player), `rotate`, `nudge` on normal and animated holograms, saved to their files; bad input is explained.
-   - **Symbols:** `:swords:` from `glyphs.yml` becomes ⚔ without a pack; unknown shortcodes stay as typed.
    - **Animated holograms** (using the example file from the format spec):
      - `/hologram load` spawns exactly the item, the block and the click box; `/hologram files` lists it.
      - The spinning item's rotation really changes between two reads a second apart.
@@ -1657,7 +1509,7 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
      - A broken file is reported (in the console and `/hologram files`) and the others still load; a file without a location asks for `here` when loaded from the console.
      - All five editor templates load without a single warning.
      - `/hologram export` writes a valid file with one element per line.
-   - **Nametags, AFK and the resource pack** reload cleanly.
+   - **Nametags and AFK** reload cleanly.
    - **Branding upgrade:** an old `messages.yml` has its untouched default texts turned PHUWMC red while an edited message is kept; the old default icon is replaced; the upgrade is recorded so it runs once; messages really use `#ED1C43`.
    - **Verification and levels:** `/verify` and `/verify reset` on an offline player; the new files are created; `/level givexp` (2,700 XP = level 10), the level 5 and 10 milestone coins paid once and **not again after `/level setxp 0` and levelling again**; reward flags, XP and milestone coins in the database; `/leveltop` by name; `/level curve` (115,215 XP for level 50); database schema 8; an old `ranks.yml` gets the new permissions once; `chat.yml` has the ✓ and level; anti-spam, community and first-join modules start and reload.
 3. **Unit tests** compare the plugin's animation code with the editor's for 364 cases (every animation type, easing, repeat mode and trigger), and read every editor template. They also check:
@@ -1720,11 +1572,6 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] After a restart it's back in the same place; `/hologram unload` and `load` work.
 - [ ] With PlaceholderAPI installed, `/papi parse me %phuwmc_rank%` shows your rank, and a PlaceholderAPI placeholder works in the tab list.
 
-**Resource pack and textures**
-- [ ] Port 8163 is open on your host. When you join, the download prompt appears, and the pack loads.
-- [ ] Declining kicks you with the "requires the resource pack" message, and rejoining lets you accept.
-- [ ] `/resourcepack glyphs` shows the textures as pictures (not boxes).
-- [ ] A rank with `prefix: "<glyph:helper>"` and `prefix-color: "white"` shows the badge in chat, tab and nametag.
 
 **Nametags and AFK**
 - [ ] The rank line sits just above the normal name (adjust `height` in nametags.yml if it overlaps or floats).
@@ -1780,8 +1627,6 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] **Hotbar HUD:** coins sit left of the hotbar and the level and XP bar right of it, level with the hotbar, clear of the off-hand slot; the rotating panel sits one line above. Numbers are readable and the panels have a dark backdrop. `/hud layout minimal` and `/hud layout strip` change it; `/hud hotbar` hides it.
 - [ ] A teleport countdown or other action bar message still appears above the hotbar while the HUD is showing.
 - [ ] **PHUWMC Icons** look sharp in a menu title and in chat (`:icon_home:` after adding it to your pack in the Glyph Library) at your GUI scale.
-- [ ] The tab list shows the server logo above PHUWMC (adjust `logo.height`, `ascent` and `space-lines` in resourcepack.yml if it overlaps).
-- [ ] The sidebar title shows the server logo, and the rank line shows the rank's glyph (adjust `logo.hud` in resourcepack.yml if the logo overlaps).
 - [ ] Nametags: a friend sees your rank tag(s) with your name under it, centred together (e.g. `:bt:` then `:admin:`, name below), and no second vanilla name. Change your rank or tags: it updates at once.
 
 **Moderation menus** (the bot checks that the menus open, list players and show the right buttons for a Mod; the pop-up forms need a real 26.3 client)
@@ -1800,7 +1645,6 @@ Please go through this list on a test server (or a copy of your world) before us
 - [ ] A challenge appears in chat in the announcement style, with a boss bar counting down, including for a creative or spectator player. `/challenge` shows your own progress. Creative and spectator progress stays at zero.
 - [ ] A jump on land counts once. A jump in water, on a ladder, or in a minecart does not count.
 - [ ] Picking up cobblestone from a block you broke during the challenge counts. Dropping it and picking it up, another player's drop, a chest broken before the challenge, a dropper or dispenser, and `/give` do not.
-- [ ] With the resource pack loaded, the winner line and `/coins` show the coin glyph. With the pack declined, both show the fallback (⛃) and never the private-use character.
 - [ ] Killing a hostile mob, crafting a diamond pickaxe, catching a fish, and walking 100 blocks each complete the matching challenge. The first player to finish is named, with the XP and the extra reward, and a second player does not get it.
 - [ ] If the time runs out, chat says there was no winner. `/challenge stop` does the same. `/challenge start jump` runs that one immediately.
 - [ ] Inside a WorldGuard region that blocks the action (no breaking, no crafting), that action does not count.
@@ -1810,7 +1654,6 @@ Please go through this list on a test server (or a copy of your world) before us
 - **Per-player text only in animated holograms, and it costs entities.** Normal holograms show the same text to everyone. In animated holograms, "each player sees their own copy" gives every nearby player their own text entity (hidden from everyone else), which is fine for a few holograms at spawn but not for hundreds.
 - **Items and blocks can't fade.** Minecraft only has opacity for text, so fade and keyframe opacity only affect text elements.
 - **Click boxes don't rotate or move with animations.** Minecraft's click areas are upright boxes at the element's position.
-- **Menus and the hotbar HUD look their best only with PHUWMC's interface art.** It travels with the resource pack. Without it a player still gets every menu, as a normal chest window with Minecraft items, and no hotbar HUD. How the window, the icon items and the HUD look in a real game client has not been checked yet (CI has no game client); see the checklist.
 - **The hotbar HUD is drawn on the action bar line.** PHUWMC's own action bar messages are shown with it. An action bar message from Minecraft itself or another plugin shows until the HUD's next redraw (up to a second), then the HUD replaces it.
 - **The hotbar HUD is measured from the middle of the screen**, which is where Minecraft draws the hotbar. It can sit beside or above the hotbar; it can't be pinned to a screen corner, because the server is never told how wide a player's screen is.
 - **HUD text has its own small font** with letters, digits and common punctuation. Other characters show as `?`.
@@ -1818,7 +1661,6 @@ Please go through this list on a test server (or a copy of your world) before us
 - **Menu lists show online data.** The players list and profiles are for online players; the leaderboards update once a minute.
 - **Disabled modules keep their commands until a restart.** Paper registers commands at startup. The commands still answer, but they say the feature is off.
 - **Wildcard permissions** (`*` or `plugin.*`) aren't supported in `ranks.yml`. List nodes individually, or use a plugin's own parent node (like `phuwmc.admin`).
-- **Players without the resource pack see boxes** instead of textures in the tab list and nametags, which look the same for every viewer. The pack is required by default for this reason.
 - **Nametag height** depends on the client's rendering. The default `height: 0.8` is a starting point to fine-tune in game.
 - **Self-hosting the pack needs one open port** (8163 by default). If your host can't open one, use `hosting.mode: url`.
 - **Folia is not supported.**
@@ -1827,7 +1669,6 @@ Please go through this list on a test server (or a copy of your world) before us
 - **Commands over RCON** that read the database (coins, playtime, moderation) wait up to a few milliseconds for it, so RCON gets the reply. In game the server never waits.
 - **Months and years in durations are fixed lengths** (30 and 365 days).
 - **Level 50's animation only moves where text is redrawn** (tab list, nametags, holograms). A chat message can't change after it's sent, so chat shows one moment of the gradient.
-- **Resource pack glyphs can't be used in the MOTD.** The server list is drawn before the pack is downloaded; plain Unicode symbols work.
 - **Anti-spam can't judge what a message means.** Someone can still type 50 different short sentences for a community reward; the minimum length, the repeat check and the 3-second counting gap make that slow, not impossible.
 - **The moderation forms are Minecraft's own dialogs** (added in 1.21.6). Paper still marks the dialog API as experimental, so a future Paper update could need a small change there.
 - **Hidden commands use an allowlist.** If you add another plugin, add its commands to `command-visibility.allowed` in `commands.yml` (or switch to `mode: hide-vanilla`), or non-op players won't see them.
@@ -1880,7 +1721,7 @@ PHUWMC replaces Minecraft's death messages with its own. There is still exactly 
 - **Random variations:** give a category several messages; one is picked each time, never the same twice in a row. `with-killer:` lines are used when someone is to blame (pushed into lava, knocked off a ledge).
 - **Mobs:** `mobs:` gives one kind of mob its own lines (the default file has `creeper` and `warden`), used for anything it kills.
 - **Placeholders:** `{player}`, `{killer}` (a player's name, a named mob's name, or the mob type), `{weapon}` (the killer's held item, with its tooltip on hover), `{death_cause}` (the category's `name`), and every PHUWMC `%placeholder%` for the player who died.
-- **Formatting:** MiniMessage colours, HEX (`<#FF5555>`), gradients, ordinary Unicode (☠ ⚔ ❄) and pack glyphs (`:skull:` or `<glyph:skull>`). If someone online has no resource pack, they get the same message with glyphs.yml symbols instead of pack glyphs.
+- **Formatting:** MiniMessage colours, HEX (`<#FF5555>`), gradients, ordinary Unicode (☠ ⚔ ❄) (☠) (`<glyph:skull>`). If someone online has no resource pack, they get the same message with glyphs.yml symbols instead of pack glyphs.
 - Vanished staff still die quietly, and the `show_death_messages` gamerule still turns all of them off.
 - `/deathmessages test <category|all> [killer]` shows a message to you only. `/deathmessages list` lists the categories. `/deathmessages reload` (or `/phuwmc reload deathmessages`) applies edits with no restart.
 
@@ -1901,7 +1742,7 @@ PHUWMC replaces Minecraft's death messages with its own. There is still exactly 
 | `travel` | Spawn, homes, /back, teleport to a player or teammate, AFK Pool, graves | main |
 | `homes` | Your homes: click to go, right-click to delete, a button to set one | travel, main |
 | `players` | Everyone online, by rank; a click opens their profile | travel, server |
-| `settings` | Hotbar HUD, sidebar, boss bars, hide players, teleport requests, AFK, the resource pack | `/settings`, main |
+| `settings` | Hotbar HUD, sidebar, boss bars, hide players, teleport requests, AFK | `/settings`, main |
 | `server` | Players online, version, TPS, Discord, rules, help | main |
 | `rules` | The rules from rules.yml, and Read and accept | main |
 | `help` | The commands, grouped by what they do | main |
@@ -1918,7 +1759,7 @@ There is no cosmetics menu: the plugin has no cosmetics yet, and a button that d
 
 **One look for every menu.** `/menu`, `/mod` and graves all get the same window:
 - With PHUWMC's interface art, the window is PHUWMC's own (dark, red header, white title) and buttons are the PHUWMC Icons.
-- Without it, the window is the normal chest with a glass frame (`theme.filler`) and Minecraft items (`material`). Glyphs in text fall back to the plain symbols in glyphs.yml.
+- Without it, the window is the normal chest with a glass frame (`theme.filler`) and Minecraft items (`material`).
 - `theme.background: false` switches the drawn window off for everyone.
 
 **Editing.** Each menu in `menus.yml` is a title, a number of rows and buttons. The file's header explains every setting. The short version:
@@ -1957,34 +1798,9 @@ Small panels beside and above the hotbar: coins on the left, level and XP bar on
 - It hides in Spectator mode, where there is no hotbar.
 - **How it works:** the HUD is one line of action bar text. Spacing characters move each panel sideways from the middle of the screen, and four fonts with a lowered baseline (`phuwmc:hud0` to `hud3`) put the rows beside and above the hotbar. Every panel moves back by exactly as much as it moved out, so the line has no width and a real action bar message still appears centred.
 
-## 50. PHUWMC Icons and the interface art
+## 50. PHUWMC Icons and the interface art (removed)
 
-**The PHUWMC Icons** are 80 original icons, 16×16, in seven categories:
-
-| Category | Icons |
-|---|---|
-| Player & Social | profile, friends, team, party, player settings, online, statistics, chat, mail |
-| Economy & Rewards | gold coin, silver coin, currency, treasure chest, shop, rewards, daily rewards, voting |
-| Progression | XP, level, level up, achievement, trophy, challenge, quest, leaderboard |
-| Server & Navigation | home, spawn, compass, teleport, world, warps, settings, information, help, rules |
-| Gameplay | sword, pickaxe, diamond, emerald, heart, shield, armour, fishing, mining, farming |
-| Seasonal & Special | Christmas, Halloween, Easter, Valentine's Day, Pride, birthday, sale, special event |
-| Interface | playtime, AFK, AFK Pool, back, next, close, confirm, rank, patron, staff, vanish, notifications, locked, grave, cosmetics |
-
-- **Each minigame has its own icon** (Gameplay, Minigames): `icon_pillars` (five pillars), `icon_sumo` (the platform), `icon_turfwars` (a floating island half blue, half red) and `icon_buildbattle` (a floating island with a plot and a house); Capture the Wool has `icon_ctw` (an island with red, white and blue wool). They are three-dimensional, drawn 32×32 with a yellow outline, and shown at the same size as the other icons: sharpest in a menu slot at GUI scale 2 and 4, and in text at GUI scale 4. It is the game's `icon:` in `minigames.yml`, so it shows on the game's button in `/minigames`, in `/stats`, in the title of the game's own menu and arena list, and at the top of its stats page. A server that still had the old icons (trophy, target, sword, pickaxe) is moved to the new ones once; an icon you chose yourself is kept.
-- **One name everywhere.** An icon's id (`icon_home`) is its texture's file name, its name in text (`:icon_home:`, `<glyph:icon_home>`), its name in the Studio, and the `icon:` of a menu button or HUD panel.
-- **Where they are kept.** `studio/glyph-art/icons.src.js` is the original artwork (flat colours on a 14×14 grid). `node studio/glyph-art/build.js` shades and outlines every icon the same way and writes the Minecraft-ready PNGs (`studio/assets/glyphs/icons/`), the Glyph Library's data, `studio/spec/glyph-registry.json` (every glyph in the Library) and the copies inside the plugin. `studio/glyph-art/README.md` explains how to draw one. CI fails if the generated files don't match the art.
-- **They show 8 pixels tall**, like the 8×8 glyphs, so they sit on a line of text with twice the detail.
-
-**The interface art** is what the plugin adds to the pack for its menus and HUD: the icons as a font and as items, the menu window and the HUD's fonts. It is separate from your glyphs:
-- It lives in PHUWMC's own files (`assets/phuwmc/font/ui.json`, `hud0-3.json`, `items/ui/`, `textures/font/ui/`), so your font (`phuwmc:ranks`) and your `phuwmcpack.zip` are never changed.
-- **Self-hosting:** it is added to what PHUWMC sends, like the logo. Nothing to do.
-- **Your host sends the pack (Minehut, `hosting.url`):** it travels in the second pack PHUWMC serves (the one that carries the locator faces), or run `/resourcepack combine` and upload `resourcepack/upload/phuwmc-combined.zip`, which has everything in one file. After a plugin update that changes the art, combine and upload again; until then PHUWMC says so in the console and uses the plain look.
-- A glyph in your own pack with the same name as an icon wins in text.
-- `phuwmc-interface: false` in `resourcepack.yml` keeps it out of the pack.
-- You do **not** need to add the icons to your pack in the Studio for the menus to use them. Add them there when you want them in your own font, for example to use `:icon_home:` in chat for players who only have your host's pack.
-
----
+Removed in 3.0: PHUWMC no longer uses a resource pack, so players join without downloading anything. Menus are normal chest windows with a glass frame and Minecraft items; the `icon:` and `glyph:` lines in menus.yml, hub-items.yml, moderation-gui.yml and minigames.yml are no longer used.
 
 ## 51. Minigames (`minigames.yml`, `pillars.yml`, `/minigames`)
 
@@ -2097,36 +1913,7 @@ nothing to set up per pad: place the plate and it works.
 
 ## 54. Floating logos (`logos.yml`, `/logo`)
 
-Big pixel-art pictures floating in the world, like game logos over the hub NPCs. Each logo is
-one display entity showing a picture from the server's resource pack: no blocks, nothing saved
-in the world.
-
-1. Put PNG pictures in `plugins/PHUWMC/logos/` (file names: a-z, 0-9, `-` and `_`; up to
-   512 x 512 pixels; a transparent background works best). PHUWMC starts the folder with
-   `pillars.png`, `sumo.png` and `buildbattle.png`.
-2. Run `/logo reload`. New pictures are added to the resource pack and players get the new pack.
-3. Stand where the logo should go, look the way it should face, and run
-   `/logo place <picture> [blocks wide] [name]`. It appears three blocks above your feet.
-
-| Command | What it does |
-| --- | --- |
-| `/logo list` | The pictures in the folder and the logos placed |
-| `/logo place <picture> [blocks wide] [name]` | Places one above where you stand |
-| `/logo move <name>` | Brings it to where you stand |
-| `/logo nudge <name> <up\|down\|north\|south\|east\|west> [blocks]` | Moves it a little (0.5 blocks unless you say) |
-| `/logo size <name> <blocks wide>` | 0.5 to 64 blocks |
-| `/logo rotate <name> <north\|south\|east\|west\|degrees>` | Turns it |
-| `/logo teleport <name>`, `/logo remove <name>` | |
-| `/logo reload` | Reads `logos.yml` and the folder again |
-
-- A logo is a real 3D sign: it reads the right way round from the front and backwards from behind.
-  If players see the back, turn it with `/logo rotate`.
-- Logos are 3D: the picture is pushed out `thickness` picture pixels deep, with sides in each
-  pixel's own colour (shaded darker by the game) and holes where the picture is see-through.
-- `logos.yml`: `default-size`, `thickness` (in picture pixels, 1 to 16), `full-bright` (on: bright at night),
-  `view-range`, and the placed logos themselves.
-- Players who refused the resource pack don't see logos. Permission: `phuwmc.logo.admin` (admins).
-- Module switch: `modules.logos` in config.yml.
+Removed in 3.0: PHUWMC no longer uses a resource pack, so players join without downloading anything. Floating logos were pictures from the pack, so `/logo` and `logos.yml` are gone. The `%logo%` and `%logo_hud%` placeholders are gone too: game scoreboards show **PHUWMC** in text instead.
 
 ## 55. Turf Wars (`turfwars.yml`)
 
@@ -2319,24 +2106,7 @@ like fireworks above it. `style` (`spiral`, `fireworks`, `both`), `particle`, `b
 
 ## 57. Posed podium figures (`minigames.yml` → `results.poses`)
 
-With **BetterModel** installed, the three figures on a results podium are player models wearing the
-players' skins, each holding a still pose from the approved mockup. Without BetterModel they are plain
-mannequins, as before. (The animated lobby NPCs of 1.x-2.3 are gone: FancyNpcs NPCs look as
-FancyNpcs shows them.)
-
-- **Poses:** `standing`, `arms-crossed`, `hands-on-hips`, `waving`, `thinking`, `pointing`, `salute`,
-  `sword-salute`, `sword-shoulder`, `cheering`, `dab`, `flex`, `bowing`.
-- **Per place** (`results.poses.first`, `second`, `third`): a list; one is picked at random each time.
-  `none` = a plain mannequin for that place.
-- **Never the same pose twice:** no two figures on a podium hold the same pose. If all of a place's
-  poses are taken, it gets any pose nobody has.
-- **Try it:** `/minigames previewpodium` (admins) stands three figures in your skin on that
-  game's pedestals (`party` = Party Games), and says which poses they took.
-- The model is `plugins/BetterModel/players/phuwmc_podium.bbmodel`, written by PHUWMC when the server
-  starts (the old `phuwmc_npc.bbmodel` is removed). If BetterModel hasn't loaded it yet, PHUWMC asks it
-  to reload once. BetterModel needs `module.player-animation: true` (its default).
-- The model is made by `tools/podium-poses/make-model.js` from the mockup's poses (`poses.js`) and
-  BetterModel's player rig (`steve.bbmodel`, MIT).
+Removed in 3.0: the posed figures were BetterModel models, which need a resource pack. The podium always shows Minecraft's own mannequins wearing the winners' skins, with their names above them.
 
 ## 58. Cosmetics (`cosmetics.yml`, `/cosmetics`)
 
@@ -2429,8 +2199,5 @@ have yet. Only players with a star can open it.
   profile's Statistics page (where "Fish caught" was).
 
 ### Glyphs as menu icons
-A menu `icon:` can name one of the resource pack's own glyphs: `icon: coin_gold` shows `:coin_gold:`
-exactly as the pack draws it, `icon: star_gold` shows `:star_gold:`. PHUWMC copies each glyph's
-picture into the served pack as an item (`phuwmc:glyph/<name>`). A PHUWMC Icon of that exact name
-still wins (icon_home), and a name the pack doesn't have falls back to the PHUWMC Icon without
-"icon_" (coin_gold = icon_coin_gold).
+
+Removed in 3.0 (menu icons came from the resource pack).

@@ -37,9 +37,9 @@ public final class ConfigCleanup {
             try {
                 String before = Files.readString(file, StandardCharsets.UTF_8);
                 String after = before;
-                // glyphs.yml lists the symbol each name falls back to: both names stay defined there.
+                // glyphs.yml (gone since 3.0) is left as it was; nothing reads it any more.
                 if (!name.equals("glyphs.yml")) {
-                    after = coinGlyph(after);
+                    after = noPack(coinGlyph(after));
                 }
                 if (name.equals("hud.yml")) {
                     after = withoutHotbarHud(after);
@@ -49,7 +49,7 @@ public final class ConfigCleanup {
                 }
                 if (!after.equals(before)) {
                     AsyncWriter.atomicWrite(file, after);
-                    log.info(name + ": updated for this version (the coin is :coin_gold: everywhere; the hotbar HUD is gone).");
+                    log.info(name + ": updated for this version (resource pack symbols became plain ones; the hotbar HUD is gone).");
                 }
             } catch (Exception e) {
                 log.warning("Could not update " + name + " for this version (" + e.getMessage() + "). It is used as it is.");
@@ -60,6 +60,62 @@ public final class ConfigCleanup {
     /** Every icon_coin_gold becomes coin_gold; names that only contain it (my_icon_coin_gold_2) are left alone. */
     static String coinGlyph(String text) {
         return OLD_COIN.matcher(text).replaceAll("coin_gold");
+    }
+
+    /** Old forms that only existed to colour a pack texture, checked before the single names. */
+    private static final String[][] NO_PACK_FORMS = {
+            {"<white>:check:</white>", "<green>✔</green>"},
+            {"<white>:coin_gold:</white>", "<gold>⛃</gold>"},
+            {"<white>:bt:</white>", "Build Team"},
+            {"<white>:beta:</white>", "Beta Tester"},
+            {":lightbulb:<bold></bold>", ":lightbulb:"},
+            {"%logo_hud%", "<#ED1C43><bold>PHUWMC"},
+            {"%logo%", ""},
+            {"phuwmc_music:levelup", "minecraft:entity.player.levelup"},
+    };
+
+    /** Resource pack glyph names (before 3.0) and the plain symbol each one became. */
+    private static final java.util.Map<String, String> NO_PACK_SYMBOLS = java.util.Map.ofEntries(
+            java.util.Map.entry("check", "<green>✔</green>"), java.util.Map.entry("coin_gold", "<gold>⛃</gold>"),
+            java.util.Map.entry("star_gold", "<gold>⭐</gold>"), java.util.Map.entry("info", "<aqua>ℹ</aqua>"),
+            java.util.Map.entry("dot_green", "<green>+</green>"), java.util.Map.entry("dot_red", "<red>-</red>"),
+            java.util.Map.entry("icon_grave", "☠"), java.util.Map.entry("skull", "☠"), java.util.Map.entry("icon_sword", "⚔"),
+            java.util.Map.entry("icon_pool", "<aqua>≈</aqua>"), java.util.Map.entry("icon_home", "⌂"),
+            java.util.Map.entry("lightbulb", "<yellow>✦</yellow>"), java.util.Map.entry("globe", "<green>●</green>"),
+            java.util.Map.entry("contract", "<yellow>✎</yellow>"), java.util.Map.entry("at_sign", "<gray>@</gray>"),
+            java.util.Map.entry("crown_gold", "<gold>♔</gold>"), java.util.Map.entry("clock", "<yellow>⌚</yellow>"),
+            java.util.Map.entry("users", "<green>☺</green>"), java.util.Map.entry("star", "★"),
+            java.util.Map.entry("admin", "Admin"), java.util.Map.entry("mod", "Mod"), java.util.Map.entry("patron", "Patron"),
+            java.util.Map.entry("bt", "Build Team"), java.util.Map.entry("beta", "Beta Tester"));
+    private static final Pattern SHORTCODE = Pattern.compile(":([a-z_]+):");
+
+    /**
+     * Since 3.0 there is no resource pack: the glyph names PHUWMC used (:check:, :coin_gold:, the rank
+     * tags...) become plain symbols. Comment lines are left alone, and so are names it doesn't know.
+     */
+    static String noPack(String text) {
+        if (text.indexOf(':') < 0 && !text.contains("%logo")) {
+            return text;
+        }
+        String[] lines = text.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            if (line.stripLeading().startsWith("#")) {
+                continue;
+            }
+            for (String[] form : NO_PACK_FORMS) {
+                line = line.replace(form[0], form[1]);
+            }
+            java.util.regex.Matcher m = SHORTCODE.matcher(line);
+            StringBuilder out = new StringBuilder();
+            while (m.find()) {
+                String symbol = NO_PACK_SYMBOLS.get(m.group(1));
+                m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(symbol == null ? m.group() : symbol));
+            }
+            m.appendTail(out);
+            lines[i] = out.toString();
+        }
+        return String.join("\n", lines);
     }
 
     /** hud.yml without its hotbar-hud section and the comment block above it. */

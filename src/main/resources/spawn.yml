@@ -48,7 +48,7 @@ quit-messages:
 
 # Sounds when someone joins. Every sound plays only for one player ("client-side"):
 # nobody standing nearby hears it, and it doesn't come from a place in the world.
-# Each sound: sound (any Minecraft sound name, or a custom one from a resource pack),
+# Each sound: sound (any Minecraft sound name),
 # volume (0-10), pitch (0.5-2) and delay-ticks (20 ticks = 1 second).
 # Sound names: https://minecraft.wiki/w/Sounds.json (e.g. minecraft:entity.player.levelup)
 # Vanished staff don't trigger any of these.

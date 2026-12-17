@@ -9,8 +9,6 @@ import com.phuwmc.core.core.Sounds;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.core.gui.Items;
 import com.phuwmc.core.core.gui.Menu;
-import com.phuwmc.core.core.ui.Ui;
-import com.phuwmc.core.core.ui.UiAssets;
 import com.phuwmc.core.menus.MenuSettings.ContentDef;
 import com.phuwmc.core.menus.MenuSettings.ItemDef;
 import com.phuwmc.core.menus.MenuSettings.MenuDef;
@@ -60,8 +58,6 @@ import java.util.regex.Pattern;
 public final class MenusModule extends Module implements Listener, Menu.Theme {
 
     public static final String USE = "phuwmc.menu";
-    private static final TextColor TITLE = TextColor.color(0xFFFFFF);
-    private static final TextColor TAB_TITLE = TextColor.color(0xE9EAEE);
     private static final Pattern TOKEN = Pattern.compile("%[A-Za-z0-9_:.\\-]+%");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH).withZone(ZoneId.systemDefault());
 
@@ -207,26 +203,12 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
 
     @Override
     public boolean background(Player viewer) {
-        MenuSettings s = settings;
-        return s != null && s.theme().background() && plugin.uiLoaded(viewer);
+        return false;
     }
 
     @Override
     public Component title(Player viewer, int rows, Component title) {
-        if (!background(viewer)) {
-            return title;
-        }
-        // The window, then the title in capitals, centred on the tab above it. Siblings, not parent and
-        // child: the text must not inherit the interface font.
-        var pack = plugin.resourcePack();
-        UiAssets ui = pack == null ? null : pack.ui();
-        Component window = Component.empty().append(Ui.image(UiAssets.menuBackground(rows), Ui.FONT));
-        if (ui == null) {
-            return window.append(light(title));
-        }
-        String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(title);
-        return window.append(Component.text(ui.tabTitle(plain)).font(Ui.TITLE_FONT).color(TAB_TITLE)
-                .shadowColor(net.kyori.adventure.text.format.ShadowColor.none()));
+        return title;
     }
 
     @Override
@@ -242,20 +224,9 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         };
     }
 
-    /** The header band is red, so the title is drawn white; pictures (anything with its own font) keep their colours. */
-    private static Component light(Component c) {
-        Component out = c.font() != null ? c : c.color(TITLE);
-        List<Component> kids = new ArrayList<>();
-        for (Component k : c.children()) {
-            kids.add(light(k));
-        }
-        return out.children(kids);
-    }
-
-    /** Whether text for this viewer may use pack glyphs (icons included). */
+    /** Whether text for this viewer may use pack glyphs (there is no resource pack any more). */
     private boolean glyphs(Player viewer) {
-        var pack = plugin.resourcePack();
-        return pack != null && pack.isEnabled() && pack.uiServed() ? plugin.uiLoaded(viewer) : plugin.packLoaded(viewer);
+        return false;
     }
 
     // ---- Opening ----------------------------------------------------------------------------
@@ -291,8 +262,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         o.page = page;
         o.history.addAll(history);
         boolean g = glyphs(viewer);
-        String icon = def.glyph().isBlank() ? "" : ":" + def.glyph() + ":";
-        String text = s.theme().title().replace("<icon>", icon).replace("<title>", def.title()).trim();
+        String text = s.theme().title().replace("<icon>", "").replace("<title>", def.title()).trim();
         Component title = Text.parse(plugin.placeholders().apply(text, subject), g, nameTags(viewer, subject));
         o.menu = new Menu(viewer, def.rows(), title);
         Menu mine = o.menu;
@@ -566,16 +536,6 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                 } catch (NumberFormatException ignored) {
                     // one item
                 }
-            }
-        }
-        String icon = row != null && row.icon() != null ? row.icon() : item.icon();
-        var pack = plugin.resourcePack();
-        net.kyori.adventure.key.Key model = pack == null ? null : pack.iconModel(icon, viewer);
-        if (model != null) {
-            try {
-                stack.setData(DataComponentTypes.ITEM_MODEL, model);
-            } catch (RuntimeException ignored) {
-                // The Minecraft item is shown instead.
             }
         }
         if (item.glow()) {

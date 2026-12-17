@@ -11,8 +11,7 @@
 # so the name doesn't show twice. Lines that come out empty are left out (a Guest has no
 # rank tag, so only the name shows), and spaces at the ends of a line are ignored.
 #
-# Lines use MiniMessage: colours, HEX, gradients, Unicode symbols and
-# resource pack textures (<glyph:name> or :name:).
+# Lines use MiniMessage: colours, HEX, gradients and Unicode symbols.
 # Placeholders: %rank_tag% (the rank prefix), %rank%, %rank_name%,
 # %player_name%, %player_name_colored%, %afk%, %animation:<name>% and more.
 # Individual ranks can use their own lines with 'nametag:' in ranks.yml.

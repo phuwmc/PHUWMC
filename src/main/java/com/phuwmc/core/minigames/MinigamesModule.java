@@ -1693,8 +1693,7 @@ public final class MinigamesModule extends Module implements Listener {
                     } else if (took.isEmpty()) {
                         say(sender, "error", "No figure could stand: set the pedestals with <white>/minigames setpodium <1|2|3></white>.");
                     } else {
-                        say(sender, "success", "Podium preview of <white>" + game + "</white>: " + String.join(", ", took)
-                                + (m.podium.poses().isEmpty() ? " <gray>(plain figures: posed ones need BetterModel)" : "")
+                        say(sender, "success", "Podium preview of <white>" + game + "</white>: " + took.size() + " figure(s)"
                                 + ". They go after " + m.settings().results().staySeconds() + " seconds or at the next match.");
                     }
                 }

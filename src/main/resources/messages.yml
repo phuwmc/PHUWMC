@@ -19,7 +19,7 @@
 #         pitch: 0.8
 #
 # Everything uses MiniMessage: HEX (<#ED1C43>), gradients, <bold> <italic> <underlined>
-# <strikethrough>, branding tags (<primary>, <success>...), glyphs (:check:), Unicode,
+# <strikethrough>, branding tags (<primary>, <success>...), Unicode symbols (✔ ⛃ ⭐),
 # <newline>, and <click:...>/<hover:...> for clickable and hoverable text.
 
 # The main prefix, used as <prefix> in any message or style.
@@ -128,37 +128,6 @@ motd:
     - "<highlight>/motd reload</highlight> <dark_gray>-</dark_gray> <gray>reload motd.yml"
     - "<highlight>/motd preview</highlight> <dark_gray>-</dark_gray> <gray>show the current MOTD in chat"
   preview: "<gray>The server list currently shows:"
-
-logo:
-  help:
-    - "<brand><bold>Logos</bold></brand> <gray>(pictures from plugins/PHUWMC/logos/)"
-    - "<highlight>/logo list</highlight> <dark_gray>-</dark_gray> <gray>the pictures and the logos placed"
-    - "<highlight>/logo place <picture> [blocks wide] [name]</highlight> <dark_gray>-</dark_gray> <gray>above where you stand, facing the way you look"
-    - "<highlight>/logo move <name></highlight> <dark_gray>-</dark_gray> <gray>bring it to where you stand"
-    - "<highlight>/logo nudge <name> <up|down|north|south|east|west> [blocks]</highlight> <dark_gray>-</dark_gray> <gray>move it a little"
-    - "<highlight>/logo size <name> <blocks wide></highlight>, <highlight>/logo rotate <name> <north|south|east|west|degrees></highlight>"
-    - "<highlight>/logo flip <name></highlight> <dark_gray>-</dark_gray> <gray>turn it round (logos read backwards from behind)"
-    - "<highlight>/logo teleport <name></highlight>, <highlight>/logo remove <name></highlight>"
-    - "<highlight>/logo reload</highlight> <dark_gray>-</dark_gray> <gray>read new pictures and send players the new pack"
-  images: "<gray>Pictures (<white><count></white>): <white><images></white>"
-  no-images: "<gray>There are no pictures yet. Put PNG files in <white>plugins/PHUWMC/logos/</white>, then <highlight>/logo reload</highlight>."
-  none: "<gray>No logos are placed yet. Place one with <highlight>/logo place <picture></highlight>."
-  list-header: "<gray>Placed logos (<white><count></white>):"
-  list-entry: "<dark_gray>-</dark_gray> <primary><name></primary> <gray>(picture <white><image></white>, <white><size></white> blocks wide) in <white><world></white> at <white><x> <y> <z></white>"
-  no-image: "<red>There is no picture called <white><image></white> in plugins/PHUWMC/logos/. See <highlight>/logo list</highlight>."
-  invalid-size: "<red>The width must be a number from 0.5 to 64 blocks."
-  invalid-name: "<red>Logo names can use letters, numbers, - and _ (up to 32 characters)."
-  invalid-direction: "<red>Use north, south, east, west or a number of degrees."
-  exists: "<red>A logo called <white><name></white> already exists."
-  not-found: "<red>There is no logo called <white><name></white>. See <highlight>/logo list</highlight>."
-  placed: "<gray>Placed <primary><name></primary>, <white><size></white> blocks wide. Adjust it with <highlight>/logo nudge</highlight>, <highlight>size</highlight> and <highlight>rotate</highlight>."
-  not-in-pack: "<yellow>The picture <white><image></white> is not in the resource pack players have yet, so the logo is invisible for now. Run <highlight>/logo reload</highlight> (and check <highlight>/resourcepack check</highlight>)."
-  moved: "<gray>Moved <primary><name></primary> to your position."
-  nudged: "<gray>Moved <primary><name></primary> <white><blocks></white> blocks <white><direction></white>."
-  size-set: "<gray><primary><name></primary> is now <white><size></white> blocks wide."
-  rotated: "<gray><primary><name></primary> now faces <white><direction></white>."
-  removed: "<gray>Removed the logo <white><name></white>."
-  world-not-loaded: "<red>The world of <white><name></white> is not loaded."
 
 weathertime:
   weather-usage: "<red>Usage: <white>/setweather <clear|rain|thunder|cycle></white> <gray>(now: <white><current></white>)"
@@ -322,37 +291,6 @@ afk-pool:
     - "<gray>Area: <white><area></white>"
     - "<gray>Reward: <coins_amount> and <white><xp> XP</white> every <white><interval></white> after <white><afk_after></white> idle"
     - "<gray>In the pool: <white><players></white>"
-
-resourcepack:
-  help:
-    - "<brand><bold>Resource pack</bold></brand>"
-    - "<highlight>/resourcepack</highlight> <dark_gray>-</dark_gray> <gray>download the server resource pack again"
-    - "<highlight>/resourcepack info</highlight> <dark_gray>-</dark_gray> <gray>file, checksum, hosting and download address"
-    - "<highlight>/resourcepack check [player]</highlight> <dark_gray>-</dark_gray> <gray>check the pack, and download the link players get to test it"
-    - "<highlight>/resourcepack combine</highlight> <dark_gray>-</dark_gray> <gray>one pack (your host's pack + PHUWMC's menu and HUD art) to upload to your host"
-    - "<highlight>/resourcepack glyphs</highlight> <dark_gray>-</dark_gray> <gray>list every texture (click one to use it)"
-    - "<highlight>/resourcepack send <player|all></highlight> <dark_gray>-</dark_gray> <gray>send the pack again"
-    - "<highlight>/resourcepack reload</highlight> <dark_gray>-</dark_gray> <gray>reload resourcepack.yml and the pack file"
-  sent: "<gray>Sending the resource pack. Click <green>Yes</green> on the download screen."
-  sent-other: "<gray>Sent the resource pack to <white><player></white>."
-  sent-all: "<gray>Sent the resource pack to everyone online."
-  none: "<red>There is no resource pack set up yet (resourcepack/phuwmcpack.zip)."
-  no-glyphs: "<gray>The resource pack has no named textures. Make one with Rank Studio in the Creator Studio."
-  glyphs-header: "<gray>Textures (<white><count></white>). Use them as <white>\\<glyph:name></white> or <white>:name:</white>. Click to copy:"
-  info:
-    - "<brand><bold>Resource pack</bold></brand>"
-    - "<gray>File: <white><file></white> <dark_gray>(<status>)"
-    - "<gray>Size: <white><size></white>  Glyphs: <white><glyphs></white>  Required: <white><required></white>"
-    - "<gray>SHA-1: <white><sha1></white>"
-    - "<gray>Hosting: <white><hosting></white>"
-    - "<gray>Download address: <white><url></white>"
-
-# ---- /glyphs ----
-glyphs:
-  none: "<red>The resource pack has no glyphs loaded. <gray>Check <white>/resourcepack check</white>."
-  no-match: "<red>No glyph names contain <white><filter></white>."
-  header: "<brand><bold>Glyphs</bold></brand> <gray>(<count>) from the resource pack. Hover for details, <white>click one to copy</white> its :name: to your clipboard."
-  footer: "<dark_gray>Paste with Ctrl+V. Use :name: (or \\<glyph:name>) in chat, ranks.yml, holograms, the tab list... <gray>/glyphs \\<part of a name></gray> narrows the list, <gray>/glyphs \\<page></gray> jumps to a page."
 
 # ---- Multiplayer sleep (sleep.yml) ----
 # <player> who went to bed, <sleeping>, <needed>, <more> (still needed), <percentage>
@@ -584,7 +522,6 @@ menus:
   confirm-yes: "<success>Yes"
   cancel: "<gray>Cancel"
 
-
 # ---- Teams (settings in teams.yml) ----
 teams:
   help:
@@ -761,9 +698,9 @@ moderation:
 
 # /rules accept and /verify
 verify:
-  already: "<white>:check:</white> <gray>You have already accepted the rules."
+  already: "<green>✔</green> <gray>You have already accepted the rules."
   read-first: "<gray>Please read the rules first: <click:run_command:'/rules'><hover:show_text:'<gray>Click to read the rules'><highlight>/rules</highlight></hover></click>"
-  status-yes: "<white>:check:</white> <white><player></white> <gray>accepted the rules on <white><date></white>."
+  status-yes: "<green>✔</green> <white><player></white> <gray>accepted the rules on <white><date></white>."
   status-no: "<white><player></white> <gray>has <red>not</red> accepted the rules yet."
   not-verified: "<white><player></white> <gray>isn't verified, so there was nothing to reset."
   reset: "<gray>Reset <white><player></white>'s verification. They need to accept the rules again (without a second reward)."
@@ -883,8 +820,7 @@ challenges:
   reload-failed:
     style: error
     text: "challenges.yml has an error, so the old settings are still active. See the console."
-  # %coins% is the coin amount the way /coins shows it (the coin glyph, then the number and name).
-  # :name: glyphs in these lines, and in a question, are drawn the same way as in announcements.
+  # %coins% is the coin amount the way /coins shows it (the coin symbol, then the number and name).
   reward-both: "%xp% XP and %coins%"
   reward-xp: "%xp% XP"
   reward-xp-bonus: "%xp% XP, including %bonus% bonus XP"
@@ -909,7 +845,6 @@ death-messages:
     text: "There is no category called <white><category></white>. Categories: <categories>"
   test-line: "<dark_gray>[test: <category>]"
   test-empty: "<gray>Category <white><category></white> has no messages (Minecraft's message is used)."
-
 
 # Minigames (minigames.yml)
 minigames:

@@ -168,18 +168,6 @@ cd "$SERVER"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/bot-test.js" "$SERVER/bot-log.json" || echo "bot exited with $?"
 echo "::endgroup::"
 
-echo "::group::Resource pack delivery (the owner's real pack)"
-# Put the owner's phuwmcpack.zip in place; pack-bot.js reloads, joins, downloads exactly the
-# link it is sent and reports it loaded, then a second player reports a failed download.
-cp "$ROOT/src/test/resources/packs/phuwmcpack.zip" plugins/PHUWMC/resourcepack/phuwmcpack.zip
-NODE_PATH="$ROOT/.bot/node_modules" timeout 120 node "$ROOT/.github/scripts/pack-bot.js" "$SERVER/pack-log.json" "$SERVER" || echo "pack bot exited with $?"
-cat pack-log.json 2>/dev/null
-SERVER_FORMAT=$(sed -n 's/.*uses resource pack format \([0-9.]*\)\..*/\1/p' "$LOG" | head -1)
-echo "server resource pack format: $SERVER_FORMAT"
-python3 -I "$ROOT/.github/scripts/validate-pack.py" downloaded-pack.zip "$SERVER_FORMAT" > pack-validate.txt 2>&1; echo "validator exit $?" >> pack-validate.txt
-cat pack-validate.txt
-echo "::endgroup::"
-
 echo "::group::Gameplay, phase A (sleep, homes, /back, /tpa, staff /tp, a grave)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/gameplay-bot.js" A "$SERVER/gameplay-a.json" "$LOG" || echo "gameplay bot A exited with $?"
 cat gameplay-a.json 2>/dev/null
@@ -330,7 +318,7 @@ check(not d["errors"], "the bot joined and played without errors " + str(d["erro
 check("Announcement one for Newbie" in m1, "timed announcements arrive, with placeholders filled in for each player")
 check("Announcement two" in m1, "announcements rotate through their messages")
 check("Newbie has joined for the first time!" in m1, "first join: everyone sees 'has joined for the first time!'")
-check("+⛃ 10 Coins welcome gift" in m1, "first join: 10 coin welcome gift, with the coin symbol (⛃ = :coin_gold: without a pack)")
+check("+⛃ 10 Coins welcome gift" in m1, "first join: 10 coin welcome gift, with the coin symbol ⛃")
 check("Please read our rules" in m1, "unverified players are reminded to read /rules")
 check("Unknown or incomplete command" in m1, "/me is hidden from players")
 check("Private messages are switched off" in m1, "/minecraft:tell is refused: private messages are off for everyone")
@@ -338,7 +326,7 @@ check("read and accept the rules first" in m1, "/pay needs verification")
 check("Please read the rules first" in m1, "/rules accept only works after /rules")
 check(any(l.startswith("[1] Newbie: hello everyone") for l in console), "chat before verifying: level, no check mark")
 check("Verified!" in m1 and "25 Coins" in m1, "accepting the rules verifies and pays 25 coins")
-# The verified mark is the :check: glyph (✔ from glyphs.yml when there is no pack, as here).
+# The verified mark is a green ✔ (no resource pack since 3.0).
 check(any(re.match(r"^[^\s\[]+ \[1\] Newbie: this is my second message", l) for l in console), "chat after verifying: check mark, then level, then name")
 check(any(re.match(r"^[^\s\[]+ \[2\] Newbie: I found some diamonds", l) for l in console), "chat shows the new level right after levelling up")
 check(not any("Newbie: this is my second message" in l for l in console[console.index(next(l for l in console if "this is my second message" in l)) + 1:]), "the duplicate message was not sent")
@@ -378,7 +366,7 @@ tail = m2.split("back again everyone")[-1]
 check("Unknown or incomplete command" in tail, "a Guest can't use /mod (hidden command)")
 check("Please read our rules" not in m2, "verified players are not reminded again")
 check(any(re.match(r"^[^\s\[]+ \[2\] Newbie: back again everyone", l) for l in console), "the check mark and new level stay after rejoining")
-check(any(l.startswith("✔ [1] Newbie") for l in console), "without a 'check' pack glyph, :check: falls back to ✔")
+check(any(l.startswith("✔ [1] Newbie") for l in console), "the verified mark is a plain ✔")
 raw = "\n".join(r for r in again.get("rawChat", []) if "back again everyone" in r)
 print("raw chat:", raw[:1500])
 check("Playtime:" in raw and "Joined:" in raw and "Rank:" in raw, "hovering a name in chat shows rank, playtime and join date")
@@ -402,13 +390,13 @@ check("Type /team disband confirm" in staffm and "The team Phuwers was disbanded
 check("You're not in a team" in staffm.split("was disbanded")[-1], "after disbanding, the leader is in no team")
 print("tag give:", d.get("tagGive"))
 alllog = [re.sub(r"^\[[^]]*\]: (\[Not Secure\] )?", "", l.rstrip("\n")) for l in open(sys.argv[2], encoding="utf-8", errors="replace")]
-check(any(re.search(r"⚒ Newbie: team chat check$", l) for l in alllog), "a Guest with the Build Team tag shows it (⚒ without a pack) before their name")
-check(any(re.search(r"⚒ MOD Staffer: build team hello$", l) for l in alllog), "a Mod with the Build Team tag shows it to the left of their rank tag")
+check(any(re.search(r"Build Team Newbie: team chat check$", l) for l in alllog), "a Guest with the Build Team tag shows it (as words, no pack) before their name")
+check(any(re.search(r"Build Team MOD Staffer: build team hello$", l) for l in alllog), "a Mod with the Build Team tag shows it to the left of their rank tag")
 hud = d.get("hud", {})
 side = "\n".join(hud.get("sidebar", []))
 print("hud:", json.dumps({k: (v[:6] if isinstance(v, list) else v) for k, v in hud.items()}, ensure_ascii=False)[:2500])
 check("Online:" in side and not re.search(r"%[a-z_]+%", side), "the sidebar shows (per-player lines with placeholders filled in)")
-check(any(t.strip() == "" for t in hud.get("sidebar", [])[:2]), "without a resource pack the sidebar title is simply empty (no %logo% text)")
+check(any("PHUWMC" in t for t in hud.get("sidebar", [])[:2]) and "%logo" not in side, "the sidebar title is the PHUWMC name in text (no logo picture, no %logo% text)")
 check(any("Level" in b and "bar" in b for b in hud.get("bossbars", [])), "a boss bar from hud.yml shows, with placeholders")
 check(hud.get("sidebarRemoved") is True and any("sidebar" in m and "hidden" in m for m in hud.get("messages", [])), "switching the sidebar off hides it")
 own = d.get("ownToggle", {})
@@ -470,29 +458,6 @@ check(fly.get("afterGamemode") is True, "flight comes back after /gmsp then /gms
 check(fly.get("afterRejoin") is True, "flight is restored after rejoining")
 check(any("Flight enabled" in m for m in fly.get("messages", [])), "/fly says flight is enabled (the message used to be missing)")
 check(fly.get("off") is False and any("Flight disabled" in m for m in fly.get("messages", [])), "/fly again turns it off (one /fly, not two)")
-
-# ---- Resource pack delivery (pack-bot.js) ----
-log = open(sys.argv[2], encoding="utf-8", errors="replace").read()
-try:
-    pk = json.load(open("pack-log.json"))
-except Exception as e:
-    pk = {"errors": ["no pack-log.json: %s" % e], "packer": {}, "failer": {}}
-val = open("pack-validate.txt").read() if __import__("os").path.exists("pack-validate.txt") else ""
-req = pk["packer"].get("request") or {}
-print("pack request:", req, "download:", {k: pk["packer"].get(k) for k in ("http", "bytes", "sha1", "contentType")})
-check(not pk["errors"], "the pack bots ran without errors " + str(pk["errors"]))
-check(bool(re.search(r"Resource pack phuwmcpack\.zip loaded: 36 glyphs \(from phuwmc-glyphs\.json\), format 97", log)), "the owner's phuwmcpack.zip loads: its 34 glyphs plus PHUWMC's logo (tab and sidebar sizes), format 97")
-check("Check: no problems." in log, "the pack check finds no problems in the owner's pack (or in what PHUWMC adds)")
-check(req.get("url", "").endswith("/phuwmcpack.zip") and req.get("forced") is True, "a joining player is sent a link to phuwmcpack.zip, as a required pack")
-check(pk["packer"].get("http") == 200 and pk["packer"].get("sha1") == req.get("hash") and pk["packer"].get("bytes", 0) > 10000,
-      "the link the player is sent downloads a file whose SHA-1 is exactly the one sent with it")
-check("validator exit 0" in val and "errors=0" in val, "an independent check of the downloaded pack (against the server's real pack format) finds no errors")
-check(all(n in val for n in ("admin", "bt", "coin_gold", "check", "logo", "signal_full")), "the downloaded pack names every one of the owner's glyphs, plus the logo")
-check("Packer loaded the resource pack." in log, "the server sees the player load the pack")
-check("could not be downloaded" in (pk["failer"].get("kicked") or ""), "a player whose download fails is told and disconnected (required pack)")
-check(bool(re.search(r"Failer could not load the resource pack \(FAILED_DOWNLOAD\)\. URL: http://.*/phuwmcpack\.zip\. Their game couldn't download it: is port 8163 open", log)),
-      "a failed download is logged with the link and what usually causes it")
-check("SHA-1" in (pk.get("check") or "") and "phuwmcpack.zip" in (pk.get("check") or ""), "/resourcepack check shows the link and checksum a player gets")
 
 # ---- Gameplay (gameplay-bot.js) ----
 def load(f):
@@ -565,20 +530,20 @@ check(all("Test passed" in (x or "") for x in gb.get("lit") or [None]), "a stair
 check(not any("Test passed" in (x or "") for x in gb.get("leaky") or []), "a frame with a gap does not light")
 st = P(ga, "Staffer").get("sidebarTitles") or []
 print("Staffer sidebar titles:", st[:4], "lines:", (P(ga, "Staffer").get("sidebar") or [])[:12])
-check(any("\ue8fe" in t and "\n" not in t for t in st), "with the pack, the sidebar title is the server logo (%logo% as the one-line sidebar logo)")
+check(any("PHUWMC" in t and "\n" not in t for t in st), "the sidebar title is PHUWMC in text, one line")
 th = P(ga, "Staffer").get("tabHeader") or ""
 print("Staffer tab header:", repr(th[:200]))
-check("\ue8ff" in th, "with the pack, the tab list header shows the server logo at the top (%logo%)")
+check("PHUWMC" in th and "%logo" not in th, "the tab list header shows PHUWMC in text (no logo picture)")
 def private_use(text):
     return any((0xE000 <= ord(ch) <= 0xF8FF) or (0xF0000 <= ord(ch) <= 0xFFFFD) or (0x100000 <= ord(ch) <= 0x10FFFD) for ch in text)
 nb = P(ga, "Newbie")
 declined = "\n".join(nb.get("sidebarTitles") or []) + "\n" + "\n".join(nb.get("sidebar") or []) + "\n" + (nb.get("tabHeader") or "") + "\n" + "\n".join(nb.get("actionbars") or [])
 check(not private_use(declined) and ":clock:" not in declined and ":users:" not in declined,
-      "a player who has not loaded the pack gets no private-use characters or raw shortcodes in the HUD")
+      "nobody gets private-use characters or raw shortcodes in the HUD")
 check(any("MOD" in l and "Staffer" in l for l in P(ga, "Staffer").get("sidebar") or []), "the sidebar shows the rank's tag before the name (%rank_prefix%)")
 tn = P(ga, "Walker").get("tabNames") or []
 print("tab names Walker saw:", [t[:60] for t in tn[-8:]])
-check(any("Staffer" in t and "\ue005" in t for t in tn), "with the pack, the tab list shows Staffer's rank tag glyph (the Build Team tag), not only the coloured name")
+check(any("Staffer" in t and "Build Team" in t for t in tn), "the tab list shows Staffer's Build Team tag in words")
 check("Test passed" in (gb.get("pigInNether") or ""), "an animal goes through the custom portal to the Nether (vanilla travel)")
 check("Test passed" in (gb.get("portalStill") or ""), "the custom portal stays after being used")
 check(bool(re.search(r"\[Portals\] Walker lit a 6-block custom Nether portal", log2)), "lighting a custom portal is logged")
@@ -598,8 +563,8 @@ check(ch.get("wrongIgnored") is True, "a wrong answer, or the answer inside a lo
 check(ch.get("mutedIgnored") is True, "a muted player's answer does not win: " + str(ch.get("muted"))[:80])
 check(ch.get("wonIt") is True, "the right answer wins whatever its capitals, spacing and full stop (BLUE   Whale.), and in any game mode (creative here)")
 check(ch.get("winsAfterRepeat") == 1, "answering again after the win does nothing")
-check(ch.get("coinGlyph") is True, "the coin reward in the winner line uses the coin glyph, like /coins")
-check(ch.get("coinFallback") is True, "a client that has not loaded the pack sees the coin fallback, not the private-use glyph")
+check(ch.get("coinGlyph") is True, "the coin reward in the winner line uses the coin symbol ⛃, like /coins")
+check(ch.get("coinFallback") is True, "the coin symbol is the plain ⛃, never a private-use character")
 check(ch.get("denied") is True, "a Guest is refused /phuwmc challenge start, stop and reload")
 check(ch.get("autoStarted") is True, "a question is asked on its own after the configured delay")
 check(ch.get("timedOut") is True, "when nobody answers in time the challenge ends and the answer is shown")
@@ -695,9 +660,8 @@ check(has(MP.get("homes"), "base"), "the homes menu lists the player's homes")
 check(any("no menu called" in m for m in MP.get("unknown") or []), "/menu <unknown> says there is no such menu")
 check((MP.get("spawnClick") or {}).get("closed") is True, "a command button closes the menu and runs its command (/spawn)")
 am = MA.get("main") or {}
-check("\ue706" in am.get("rawTitle", "").lower() or "" in am.get("rawTitle", ""), "with the pack, the menu's title draws PHUWMC's window (the 6-row background)")
-check("phuwmc:ui" in am.get("rawTitle", ""), "the window is drawn in PHUWMC's interface font")
-check("0" not in items(am) and "phuwmc:ui/icon_" not in str(am.get("raw") or {}), "with the pack there is no glass frame, and buttons are plain Minecraft items (resourcepack.yml menu-icons: false)")
+check(not pua(am.get("rawTitle", "")) and "phuwmc:ui" not in str(am), "a player who would have had the pack before gets the same plain menu (no window art, no icon models)")
+check("stained_glass_pane" in ((am.get("raw") or {}).get("0") or ""), "every menu is framed with glass panes")
 check(MA.get("hudBars", 9) == 0 and (MP.get("hud") or {}).get("bars") == 0, "the hotbar HUD is gone: nothing is drawn on the action bar line, with or without the pack")
 check("Only players" in (mb_.get("console") or ""), "/menu from the console says it is for players")
 try:

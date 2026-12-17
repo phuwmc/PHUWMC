@@ -23,7 +23,7 @@ win-chance: 0.45
 # The bet buttons, in order. Up to 7.
 #   amount  coins per spin
 #   icon    a PHUWMC Icon (coin_stack, coin_stacks, coin_pile, coin_bag, gold_bar, jackpot, coin_gold...)
-#   item    the Minecraft item shown to players without PHUWMC's interface art
+#   item    the Minecraft item shown on the button
 #   name    the button's name
 bets:
   small:

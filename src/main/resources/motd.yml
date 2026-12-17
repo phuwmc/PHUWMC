@@ -4,9 +4,7 @@
 # Apply changes with /motd reload. Preview in chat with /motd preview.
 #
 # Each MOTD has two lines. MiniMessage colours, HEX (<#ED1C43>), gradients and the
-# branding.yml tags (<primary>, <brand>) work, and so do glyphs.yml symbols (:star: -> ★).
-# Resource pack glyphs (:admin:) can NOT be used here: the server list is drawn before
-# the resource pack is downloaded, so they would show as a box.
+# branding.yml tags (<primary>, <brand>) and Unicode symbols (★) work.
 # Placeholders: %online_players%  %max_players%  %server_name%  %mc_version%  %tps%
 #               %animation:<name>% (animations change each time the list is refreshed)
 

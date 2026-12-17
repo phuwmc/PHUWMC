@@ -152,7 +152,7 @@ scoreboard:
   # The sidebar in the Party Games lobby. lines: [] = the normal sidebar stays.
   # %mg_game% %mg_waiting% %mg_max% %mg_min% %mg_needed% %mg_countdown% %mg_state%
   lobby:
-    title: "%logo_hud%"
+    title: "<#ED1C43><bold>PHUWMC"
     lines:
       - ""
       - "%mg_game%"

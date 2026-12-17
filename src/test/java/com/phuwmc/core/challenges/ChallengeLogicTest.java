@@ -3,7 +3,6 @@ package com.phuwmc.core.challenges;
 import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.Currency;
 import com.phuwmc.core.core.Durations;
-import com.phuwmc.core.core.Glyphs;
 import com.phuwmc.core.core.Text;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
@@ -105,16 +104,12 @@ class ChallengeLogicTest {
     }
 
     @Test
-    void rewardLineUsesTheCoinSymbolAndGlyphsInTheSameParse() {
-        Map<String, String> previous = Glyphs.symbols();
+    void rewardLineUsesTheCoinSymbol() {
         try {
-            Glyphs.updateSymbols(Map.of("coin_gold", "⛃", "logo", "★"));
-            Currency.update("<white>:coin_gold:</white>", Currency.DEFAULT_FORMAT, "Coin", "Coins");
-            String phrase = ChallengeText.fillReward("%xp% XP and %coins% :logo:", 15, 7, 0, 7);
+            Currency.update("<gold>⛃</gold>", Currency.DEFAULT_FORMAT, "Coin", "Coins");
+            String phrase = ChallengeText.fillReward("%xp% XP and %coins% ★", 15, 7, 0, 7);
             String line = ChallengeText.splice("<white><reward></white>", null, phrase);
             String plain = Text.plain(Text.parse(line));
-            assertFalse(plain.contains(":coin_gold:"), plain);
-            assertFalse(plain.contains(":logo:"), plain);
             assertTrue(plain.contains("⛃"), plain);
             assertTrue(plain.contains("★"), plain);
             assertTrue(plain.contains("15"), plain);
@@ -122,7 +117,6 @@ class ChallengeLogicTest {
             assertTrue(plain.contains("Coins"), plain);
             assertEquals("15 XP and 7 Coins", ChallengeText.plainReward(15, 7, false));
         } finally {
-            Glyphs.updateSymbols(previous);
             Currency.update(Currency.DEFAULT_SYMBOL, Currency.DEFAULT_FORMAT, "Coin", "Coins");
         }
     }

@@ -1,12 +1,10 @@
 package com.phuwmc.core.menus;
 
-import com.phuwmc.core.core.ui.UiAssets;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -25,13 +23,6 @@ class MenusYamlTest {
     void everyBundledButtonIsWiredUp() throws Exception {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.load(new File("src/main/resources/menus.yml"));
-        UiAssets ui = UiAssets.load(path -> {
-            try {
-                return new FileInputStream(new File("src/main/resources", path));
-            } catch (java.io.IOException e) {
-                return null;
-            }
-        });
         ConfigurationSection menus = yaml.getConfigurationSection("menus");
         List<String> problems = new ArrayList<>();
         assertTrue(menus.contains("main"), "there is a main menu");
@@ -40,10 +31,6 @@ class MenusYamlTest {
             int size = m.getInt("rows") * 9;
             if (size < 9 || size > 54) {
                 problems.add(id + ": rows");
-            }
-            String glyph = m.getString("glyph", "");
-            if (!glyph.isEmpty() && !ui.hasIcon(glyph) && !ui.hasIcon("icon_" + glyph)) {
-                problems.add(id + ": glyph " + glyph + " is not a PHUWMC Icon");
             }
             List<ConfigurationSection> buttons = new ArrayList<>();
             ConfigurationSection items = m.getConfigurationSection("items");
@@ -79,9 +66,8 @@ class MenusYamlTest {
                 }
             }
             for (ConfigurationSection b : buttons) {
-                String icon = b.getString("icon", "");
-                if (!icon.isEmpty() && !ui.hasIcon(icon) && !ui.hasIcon("icon_" + icon)) {
-                    problems.add(id + "." + b.getName() + ": icon " + icon + " is not a PHUWMC Icon");
+                if (b.contains("icon")) {
+                    problems.add(id + "." + b.getName() + ": icon is left from the resource pack (3.0 has none)");
                 }
                 for (String path : List.of("click", "right-click")) {
                     for (String action : b.getStringList(path)) {

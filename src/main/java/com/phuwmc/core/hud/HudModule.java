@@ -181,12 +181,9 @@ public final class HudModule extends Module implements Listener {
         return Text.parse(plugin.placeholders().apply(text, p), plugin.packLoaded(p));
     }
 
-    /**
-     * A sidebar title or line is one line of text: %logo% (sized for the tab list, with empty
-     * lines under it) becomes %logo_hud%, the logo sized for the sidebar, and line breaks go.
-     */
+    /** A sidebar title or line is one line of text: line breaks go. */
     static String oneLine(String text) {
-        return text.replace("%logo%", "%" + com.phuwmc.core.resourcepack.ResourcePackModule.HUD_LOGO + "%");
+        return text;
     }
 
     private Component renderLine(String text, Player p, boolean packLoaded) {

@@ -20,10 +20,8 @@
 #   announcements.yml  timed broadcasts
 #   nametags.yml   rank lines above player names
 #   afk.yml        /afk and auto-AFK
-#   resourcepack.yml  the resource pack with your rank textures
 #   messages.yml   every command message
 #   data/          player ranks and spawn points (managed by commands)
-#   resourcepack/  put the pack ZIP from the generator here
 
 # Turn whole features on or off. A module switched off here stops
 # completely on the next /phuwmc reload; its commands then reply
@@ -37,7 +35,6 @@ modules:
   spawn: true
   nametags: true
   afk: true
-  resourcepack: true
   # /discord, /gms /gmc /gmsp and /fly (settings in commands.yml)
   commands: true
   # Coins: /coins, /pay, /givecoins (economy.yml)
@@ -74,7 +71,7 @@ modules:
   graves: true
   # /tpa, /tpahere, /tpaccept, /tpdeny, /tpacancel, /tptoggle (tpa.yml)
   tpa: true
-  # Custom death messages with glyphs, HEX and random variations (death-messages.yml)
+  # Custom death messages with symbols, HEX and random variations (death-messages.yml)
   deathmessages: true
   # /menu: the server menus, and the shared look of every PHUWMC menu (menus.yml)
   menus: true
@@ -88,20 +85,14 @@ modules:
   weathertime: true
   # Arrows from bows with Power fly faster (arrows.yml)
   arrows: true
-  # The screen fades through black when a player is teleported (teleport-fade.yml)
-  transitions: true
   # Vote, Join a game and Cosmetics in the hotbar while in the hub (hub-items.yml)
   hubitems: true
-  # Your own music in the lobby and waiting lobbies, from plugins/PHUWMC/music/ (music.yml)
-  music: true
   # Coin parties: the Party Games winner makes it rain gold (coinparty.yml)
   coinparty: true
   # Separate inventories per group of worlds, like Multiverse-Inventories (inventories.yml)
   inventories: true
   # Gold pressure plates throw players into the air, with a sound and a trail (launchpads.yml)
   launchpads: true
-  # Big floating pictures, such as game logos over the hub NPCs (/logo, logos.yml)
-  logos: true
   # Nether portals of any closed shape, crying obsidian optional (portals.yml)
   portals: true
   # Random event challenges: one at a time, first to finish wins (challenges.yml)

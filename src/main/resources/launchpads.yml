@@ -35,8 +35,7 @@ skip-in-minigames: true
 # Only players with this permission are launched. "" = everyone.
 permission: ""
 
-# The sound at take-off, heard by players nearby. Any Minecraft sound, or one from your
-# resource pack ("namespace:name"). "" = no sound. Pitch 0.5 to 2.0.
+# The sound at take-off, heard by players nearby. Any Minecraft sound. "" = no sound. Pitch 0.5 to 2.0.
 sound:
   sound: minecraft:entity.firework_rocket.launch
   volume: 1.0

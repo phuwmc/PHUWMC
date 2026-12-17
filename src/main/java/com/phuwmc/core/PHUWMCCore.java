@@ -26,8 +26,6 @@ import com.phuwmc.core.holograms.HologramModule;
 import com.phuwmc.core.motd.MotdCommand;
 import com.phuwmc.core.motd.MotdModule;
 import com.phuwmc.core.nametags.NametagModule;
-import com.phuwmc.core.resourcepack.ResourcePackCommand;
-import com.phuwmc.core.resourcepack.ResourcePackModule;
 import com.phuwmc.core.ranks.Rank;
 import com.phuwmc.core.ranks.RankCommand;
 import com.phuwmc.core.ranks.RankModule;
@@ -57,21 +55,12 @@ public final class PHUWMCCore extends JavaPlugin {
     private Placeholders placeholders;
 
     /**
-     * In start-up order. The resource pack comes first so its textures are known before
-     * anything is drawn; ranks come next because chat, tab and nametags read them.
+     * In start-up order. Ranks come first because chat, tab and nametags read them.
      */
     private final Map<String, Module> modules = new LinkedHashMap<>();
-    private ResourcePackModule resourcePack;
-    private com.phuwmc.core.logos.LogosModule logos;
     private com.phuwmc.core.cosmetics.CosmeticsModule cosmetics;
     private com.phuwmc.core.casino.CasinoModule casino;
     private com.phuwmc.core.weather.WeatherTimeModule weatherTime;
-    private com.phuwmc.core.transitions.TransitionsModule transitions;
-
-    /** The teleport fade (teleport-fade.yml). Never null after enable; it does nothing while its module is off. */
-    public com.phuwmc.core.transitions.TransitionsModule transitions() {
-        return transitions;
-    }
     private RankModule ranks;
     private AfkModule afk;
     private NametagModule nametags;
@@ -110,8 +99,6 @@ public final class PHUWMCCore extends JavaPlugin {
     public void onLoad() {
         // WorldGuard only accepts new flags before it enables, so the AFK Pool flag is registered here.
         com.phuwmc.core.integrations.WorldGuardBridge.registerPoolFlag(this);
-        // BetterModel loads its models when it starts, so the posed podium figure has to be in its folder before that.
-        com.phuwmc.core.minigames.PodiumModelFile.install(this);
     }
 
     /** Other PHUWMC jars found in plugins/ next to the one that is running (file names); empty when there is only one. */
@@ -190,7 +177,6 @@ public final class PHUWMCCore extends JavaPlugin {
         com.phuwmc.core.core.Skins.start(this);
         teleports.start();
 
-        resourcePack = add(new ResourcePackModule(this));
         ranks = add(new RankModule(this));
         chat = add(new ChatModule(this));
         afk = add(new AfkModule(this));
@@ -225,14 +211,11 @@ public final class PHUWMCCore extends JavaPlugin {
         inventories = add(new com.phuwmc.core.inventories.InventoriesModule(this));
         menus = add(new com.phuwmc.core.menus.MenusModule(this));
         add(new com.phuwmc.core.launchpads.LaunchPadsModule(this));
-        logos = add(new com.phuwmc.core.logos.LogosModule(this));
         cosmetics = add(new com.phuwmc.core.cosmetics.CosmeticsModule(this));
         casino = add(new com.phuwmc.core.casino.CasinoModule(this));
         weatherTime = add(new com.phuwmc.core.weather.WeatherTimeModule(this));
         add(new com.phuwmc.core.arrows.ArrowsModule(this));
-        transitions = add(new com.phuwmc.core.transitions.TransitionsModule(this));
         add(new com.phuwmc.core.hubitems.HubItemsModule(this));
-        add(new com.phuwmc.core.music.MusicModule(this));
         coinParty = new com.phuwmc.core.coinparty.CoinPartyModule(this);
         add(coinParty);
 
@@ -330,7 +313,6 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new TabCommand(this, tab));
         commands.add(new MotdCommand(this, motd));
         commands.add(new HologramCommand(this, holograms));
-        commands.add(new com.phuwmc.core.logos.LogoCommand(this, logos));
         commands.add(new com.phuwmc.core.cosmetics.CosmeticsCommand(this, cosmetics));
         commands.add(new com.phuwmc.core.casino.CasinoCommand(this, casino));
         commands.add(new com.phuwmc.core.casino.ClawCommand(this, casino));
@@ -339,8 +321,6 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.weather.WeatherTimeCommands.all(this, weatherTime));
         commands.addAll(SpawnCommands.all(this, spawn));
         commands.addAll(AfkModule.commands(this, afk));
-        commands.add(new ResourcePackCommand(this, resourcePack));
-        commands.add(new com.phuwmc.core.resourcepack.GlyphsCommand(this));
         commands.addAll(UtilityModule.commands(this, utility));
         commands.addAll(EconomyModule.commands(this, economy));
         commands.addAll(PlaytimeModule.commands(this, playtime));
@@ -359,7 +339,6 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.minigames.MinigamesModule.commands(this, minigames));
         // The inventories module has no command of its own: /phuwmc reload inventories re-reads inventories.yml.
         commands.addAll(com.phuwmc.core.menus.MenusModule.commands(this, menus));
-        commands.add(new com.phuwmc.core.music.MusicCommand(this));
         // Commands that no longer have a name of their own. What staff still need of them is a
         // tool under /phuwmc (/phuwmc level ..., /phuwmc challenge ...); the rest is in the menus.
         for (var it = commands.iterator(); it.hasNext(); ) {
@@ -448,40 +427,7 @@ public final class PHUWMCCore extends JavaPlugin {
             getLogger().warning("Using built-in messages until messages.yml is fixed.");
             messages = messagesFile.loadBundled(cfg -> Messages.from(cfg, messagesFile.bundled()));
         }
-        ConfigFile.Loaded<Map<String, String>> syms = new ConfigFile(this, "glyphs.yml").load(PHUWMCCore::symbols);
-        if (syms.value() != null) {
-            com.phuwmc.core.core.Glyphs.updateSymbols(syms.value());
-        }
-        return core.result().and(msgs.result()).and(syms.result()).and(brand.result());
-    }
-
-    /** glyphs.yml: shortcode name -> Unicode symbol. */
-    private static Map<String, String> symbols(com.phuwmc.core.core.Cfg cfg) {
-        Map<String, String> out = new LinkedHashMap<>();
-        // Symbols added in newer versions (e.g. coin_gold) work even in an older glyphs.yml;
-        // the server's own file wins for every name it has.
-        var bundled = cfg.bundled().getConfigurationSection("symbols");
-        if (bundled != null) {
-            for (String key : bundled.getKeys(false)) {
-                out.put(key.toLowerCase(java.util.Locale.ROOT), bundled.getString(key, ""));
-            }
-        }
-        var section = cfg.user().getConfigurationSection("symbols");
-        if (section == null) {
-            return out;
-        }
-        for (String key : section.getKeys(false)) {
-            String name = key.toLowerCase(java.util.Locale.ROOT);
-            String value = section.getString(key, "");
-            if (!name.matches("[a-z0-9_\\-]{1,32}")) {
-                cfg.warn("symbols." + key + ": names use a-z, 0-9, - and _. Skipped.");
-            } else if (value.isEmpty() || value.codePointCount(0, value.length()) > 8 || value.contains("<")) {
-                cfg.warn("symbols." + key + " should be 1 to 8 characters (no tags). Skipped.");
-            } else {
-                out.put(name, value);
-            }
-        }
-        return out;
+        return core.result().and(msgs.result()).and(brand.result());
     }
 
     /**
@@ -676,17 +622,12 @@ public final class PHUWMCCore extends JavaPlugin {
         return teleports;
     }
 
-    public ResourcePackModule resourcePack() {
-        return resourcePack != null && resourcePack.isEnabled() ? resourcePack : null;
-    }
-
-    /** True when this player has finished loading the server resource pack. */
+    /**
+     * Since 3.0 PHUWMC uses no resource pack, so this is always false: every text is drawn with
+     * Minecraft's own font. Kept so the many places that pass it on don't all have to change.
+     */
     public boolean packLoaded(org.bukkit.entity.Player player) {
-        if (player == null) {
-            return false;
-        }
-        // Without PHUWMC's resource pack module, it can't know: don't hide glyphs on a guess.
-        return resourcePack == null || !resourcePack.isEnabled() || resourcePack.hasLoaded(player);
+        return false;
     }
 
     /** The homes module, or null when it is off. */
@@ -700,11 +641,6 @@ public final class PHUWMCCore extends JavaPlugin {
     }
 
     private com.phuwmc.core.menus.MenusModule menus;
-
-    /** True when this player has PHUWMC's menu and HUD art (the interface font and the icon items). */
-    public boolean uiLoaded(org.bukkit.entity.Player player) {
-        return player != null && resourcePack != null && resourcePack.isEnabled() && resourcePack.uiLoaded(player);
-    }
 
     /** The teams module, or null when it is off. */
     public com.phuwmc.core.teams.TeamsModule teams() {

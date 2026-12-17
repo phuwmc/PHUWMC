@@ -16,7 +16,6 @@ in-creative: false
 
 # Each item:
 #   slot      the hotbar slot, 1 (left) to 9 (right)
-#   icon      a PHUWMC icon (see /glyphs): shown to players with the resource pack
 #   material  the Minecraft item shown to players without the pack
 #   name      MiniMessage; placeholders work
 #   lore      lines under the name
@@ -24,21 +23,18 @@ in-creative: false
 items:
   vote:
     slot: 3
-    icon: icon_vote
     material: DIAMOND
     name: "<primary><bold>Vote"
     lore: ["<gray>Vote for the server", "<gray>and earn rewards.", "", "<highlight>» Click to vote"]
     command: "vote"
   games:
     slot: 5
-    icon: icon_compass
     material: COMPASS
     name: "<primary><bold>Join a game"
     lore: ["<gray>Pick a minigame to play.", "", "<highlight>» Click to open"]
     command: "menu minigames"
   cosmetics:
     slot: 7
-    icon: icon_cosmetics
     material: SLIME_BALL
     name: "<primary><bold>Cosmetics"
     lore: ["<gray>Kill effects, win effects", "<gray>and cages.", "", "<highlight>» Click to open"]

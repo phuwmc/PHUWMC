@@ -5,7 +5,6 @@ import com.phuwmc.core.core.ConfigFile;
 import com.phuwmc.core.core.Module;
 import com.phuwmc.core.core.ReloadResult;
 import com.phuwmc.core.core.gui.Items;
-import com.phuwmc.core.core.ui.UiAssets;
 import com.phuwmc.core.spawn.SpawnStore;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -185,14 +184,6 @@ public final class HubItemsModule extends Module implements Listener {
         // The id, and how it looks for this viewer (pack or not), so a changed item is replaced.
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, e.id());
         item.setItemMeta(meta);
-        var rp = plugin.resourcePack();
-        String icon = e.icon();
-        if (!icon.isBlank() && rp != null && rp.ui() != null && !rp.ui().hasIcon(icon) && rp.ui().hasIcon("icon_" + icon)) {
-            icon = "icon_" + icon;
-        }
-        if (!icon.isBlank() && rp != null && rp.menuIcons() && rp.ui() != null && rp.ui().hasIcon(icon) && plugin.uiLoaded(viewer)) {
-            item.setData(DataComponentTypes.ITEM_MODEL, UiAssets.itemModel(icon));
-        }
         return item;
     }
 

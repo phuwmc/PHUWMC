@@ -6,12 +6,10 @@
 # /menu opens the main menu; /menu <name> opens any menu below (/menu settings); /menu profile [player]
 # and /menu minigame-stats [player] show another player's. Every value in a menu is the player's real one:
 # names and lore take PHUWMC placeholders (%coins%, %level%, %playtime%, %team%...),
-# PlaceholderAPI's when it is installed, MiniMessage, the branding tags and :glyph: names.
+# PlaceholderAPI's when it is installed, MiniMessage, the branding tags.
 #
 # A button:
 #   slot: 13                  or  slots: [10, 11, "19-25"]   (0 = top left, 9 per row)
-#   icon: icon_home           a PHUWMC Icon, shown as the item for players who have PHUWMC's
-#                             interface art (it comes with the resource pack, see README)
 #   material: RED_BED         the Minecraft item everyone else sees. HEAD = the player's head
 #   name / lore               a lore line whose placeholders are all empty is left out
 #   click: [...]              what a click does, in order (right-click: [...] for right clicks)
@@ -63,19 +61,17 @@ pause-button:
     - "Discord | discord"
 
 theme:
-  # PHUWMC's own window, drawn for players who have the interface art. Everyone else gets
-  # the normal chest window with the glass frame below.
-  background: true
+  # (PHUWMC's own window art needed the resource pack; since 3.0 every menu is a normal chest window.)
+  background: false
   # Your own items under an open menu (the game always draws them there):
-  #   window   hidden for players who get PHUWMC's own window, which has no inventory part
+  #   window   never hidden (there is no PHUWMC window art any more)
   #   always   hidden for everyone          never   always shown
   # They are only hidden on your screen while the menu is open. Nothing is taken or moved.
   hide-inventory: window
-  # The frame for players without the interface art. AIR = none.
+  # The frame around the buttons. AIR = none.
   filler: BLACK_STAINED_GLASS_PANE
-  # Menu titles. <icon> = the menu's glyph, <title> = its title. On PHUWMC's own window the title
-  # is written in capitals on the tab above it (letters, digits and punctuation only).
-  title: "<icon> <title>"
+  # Menu titles. <title> = the menu's title.
+  title: "<title>"
   # true = each row's buttons are centred: a row with fewer buttons (a hidden one, a short
   # list) sits in the middle, keeping the gaps between them. Rows with a button in their first
   # or last column, and the bottom row of Back/Close/pages, stay as set. A menu can opt out
@@ -91,22 +87,18 @@ theme:
   # The buttons every menu gets on its bottom row: Back (left), Close (right), pages (middle).
   buttons:
     back:
-      icon: icon_arrow_left
       material: ARROW
       name: "<highlight>Back"
       lore: ["<gray>Return to the last menu"]
     close:
-      icon: icon_close
       material: BARRIER
       name: "<error>Close"
       lore: []
     previous:
-      icon: icon_arrow_left
       material: SPECTRAL_ARROW
       name: "<highlight>Previous page"
       lore: ["<gray>Page <page> of <pages>"]
     next:
-      icon: icon_arrow_right
       material: SPECTRAL_ARROW
       name: "<highlight>Next page"
       lore: ["<gray>Page <page> of <pages>"]
@@ -130,7 +122,6 @@ menus:
   # ---- The main menu ----------------------------------------------------------------------
   main:
     title: "<bold>PHUWMC</bold> Menu"
-    glyph: icon_compass
     rows: 6
     items:
       profile:
@@ -147,14 +138,12 @@ menus:
         click: ["menu profile"]
       travel:
         slot: 19
-        icon: icon_teleport
         material: ENDER_PEARL
         name: "<primary><bold>Travel"
         lore: ["<gray>Spawn, your homes, /back and", "<gray>teleport requests.", "", "<highlight>» Click to open"]
         click: ["menu travel"]
       homes:
         slot: 20
-        icon: icon_home
         material: RED_BED
         module: homes
         permission: phuwmc.homes
@@ -163,7 +152,6 @@ menus:
         click: ["menu homes"]
       teams:
         slot: 21
-        icon: icon_team
         material: WHITE_BANNER
         module: teams
         name: "<primary><bold>Teams"
@@ -171,14 +159,12 @@ menus:
         click: ["menu teams"]
       leaderboards:
         slot: 22
-        icon: icon_leaderboard
         material: GOLD_BLOCK
         name: "<primary><bold>Leaderboards"
         lore: ["<gray>The richest, the highest levels,", "<gray>the longest played, the top teams", "<gray>and the minigame records.", "", "<highlight>» Click to open"]
         click: ["menu leaderboards"]
       challenges:
         slot: 23
-        icon: icon_challenge
         material: TARGET
         module: challenges
         name: "<primary><bold>Challenges"
@@ -186,14 +172,12 @@ menus:
         click: ["menu challenges"]
       rewards:
         slot: 24
-        icon: icon_gift
         material: CHEST
         name: "<primary><bold>Rewards"
         lore: ["<gray>Everything that pays coins and XP:", "<gray>playing, levels, chatting, voting.", "", "<highlight>» Click to open"]
         click: ["menu rewards"]
       coins:
         slot: 28
-        icon: coin_gold
         material: GOLD_NUGGET
         module: economy
         name: "<primary><bold>Coins"
@@ -201,14 +185,12 @@ menus:
         click: ["menu coins"]
       stats:
         slot: 29
-        icon: icon_stats
         material: BOOK
         name: "<primary><bold>Statistics"
         lore: ["<gray>Your playtime, level, kills,", "<gray>deaths and distance travelled.", "", "<highlight>» Click to open"]
         click: ["menu stats"]
       afk:
         slot: 30
-        icon: icon_pool
         material: WATER_BUCKET
         module: afk
         permission: phuwmc.afkpool
@@ -217,7 +199,6 @@ menus:
         click: ["menu afk"]
       rules:
         slot: 31
-        icon: icon_rules
         material: WRITABLE_BOOK
         module: verification
         name: "<primary><bold>Rules"
@@ -225,28 +206,24 @@ menus:
         click: ["menu rules"]
       help:
         slot: 32
-        icon: icon_help
         material: KNOWLEDGE_BOOK
         name: "<primary><bold>Help"
         lore: ["<gray>The commands you can use,", "<gray>grouped by what they do.", "", "<highlight>» Click to open"]
         click: ["menu help"]
       info:
         slot: 33
-        icon: icon_info
         material: BEACON
         name: "<primary><bold>Server"
         lore: ["<gray>Online <white>%online_players%</white> <dark_gray>/</dark_gray> <white>%max_players%</white>", "<gray>Minecraft <white>%mc_version%</white>", "", "<highlight>» Click to open"]
         click: ["menu server"]
       settings:
         slot: 34
-        icon: icon_settings
         material: COMPARATOR
         name: "<primary><bold>Settings"
         lore: ["<gray>Your HUD, who you see and", "<gray>teleport requests.", "", "<highlight>» Click to open"]
         click: ["menu settings"]
       minigames:
         slot: 40
-        icon: icon_trophy
         material: QUARTZ_PILLAR
         module: minigames
         permission: phuwmc.minigames
@@ -259,7 +236,6 @@ menus:
   # come from that file). Tags: <name> <description> <waiting> <playing> <max> <min> <status> <id>.
   minigames:
     title: "Minigames"
-    glyph: icon_trophy
     rows: 4
     module: minigames
     permission: phuwmc.minigames
@@ -276,7 +252,6 @@ menus:
           - "<highlight>» Click for its leaderboards and your statistics"
         click: ["command minigames open <id>"]
       empty:
-        icon: icon_trophy
         material: BARRIER
         name: "<gray>No games yet"
         lore: ["<gray>Check back soon."]
@@ -284,7 +259,6 @@ menus:
       # Party Games (party.yml): the one queue. A session plays every game above back to back.
       party:
         slot: 4
-        icon: icon_trophy
         material: NETHER_STAR
         name: "<#ED1C43><bold>Play Party Games"
         lore:
@@ -297,7 +271,6 @@ menus:
         click: ["command game"]
       leave:
         slot: 31
-        icon: icon_close
         material: RED_BED
         show-if: "%mg_game%"
         name: "<error><bold>Leave your game"
@@ -307,14 +280,12 @@ menus:
   # Pillars of Fortune: one mode for now. A new mode is another button here.
   game-pillars:
     title: "Pillars of Fortune"
-    glyph: icon_pillars
     rows: 4
     module: minigames
     permission: phuwmc.minigames
     items:
       about:
         slot: 4
-        icon: icon_pillars
         material: QUARTZ_PILLAR
         name: "%minigame_pillars_name%"
         lore:
@@ -324,7 +295,6 @@ menus:
           - "<gray>Last one standing wins."
       solo:
         slot: 13
-        icon: icon_sword
         material: IRON_SWORD
         name: "<primary><bold>Play in Party Games"
         lore:
@@ -337,7 +307,6 @@ menus:
         click: ["command game"]
       top:
         slot: 21
-        icon: icon_leaderboard
         material: GOLD_INGOT
         name: "<primary><bold>Leaderboards"
         lore: ["<gray>Most wins <white>%minigame_pillars_top_wins%", "<gray>Most kills <white>%minigame_pillars_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most kills"]
@@ -345,7 +314,6 @@ menus:
         right-click: ["menu pillars-top-kills"]
       cosmetics:
         slot: 22
-        icon: icon_cosmetics
         material: FIREWORK_ROCKET
         module: cosmetics
         name: "<primary><bold>Cosmetics"
@@ -353,7 +321,6 @@ menus:
         click: ["command cosmetics"]
       stats:
         slot: 23
-        icon: icon_stats
         material: BOOK
         name: "<primary><bold>Your statistics"
         lore:
@@ -372,7 +339,6 @@ menus:
   # <status> <players> <max> <state>.
   arenas-pillars:
     title: "Pillars: choose an arena"
-    glyph: icon_pillars
     rows: 5
     module: minigames
     permission: phuwmc.minigames
@@ -395,7 +361,6 @@ menus:
     items:
       quick:
         slot: 40
-        icon: icon_teleport
         material: ENDER_PEARL
         glow: true
         name: "<accent><bold>Quick join"
@@ -403,7 +368,6 @@ menus:
         click: ["command minigames quickjoin pillars"]
       games:
         slot: 36
-        icon: icon_arrow_left
         material: ARROW
         name: "<white>Back to Pillars of Fortune"
         click: ["menu game-pillars"]
@@ -412,7 +376,6 @@ menus:
   # List tags: <place>, <name>, <value>. The entry is the player's head.
   pillars-top-wins:
     title: "Pillars: most wins"
-    glyph: icon_leaderboard
     rows: 4
     module: minigames
     content:
@@ -427,7 +390,6 @@ menus:
         lore: ["<gray>Win a match to be first."]
   pillars-top-kills:
     title: "Pillars: most kills"
-    glyph: icon_leaderboard
     rows: 4
     module: minigames
     content:
@@ -443,14 +405,12 @@ menus:
   # Sumo (and Turf Wars after each Sumo page): the same pages as Pillars of Fortune.
   game-sumo:
     title: "Sumo"
-    glyph: icon_sumo
     rows: 4
     module: minigames
     permission: phuwmc.minigames
     items:
       about:
         slot: 4
-        icon: icon_sumo
         material: SLIME_BALL
         name: "%minigame_sumo_name%"
         lore:
@@ -460,7 +420,6 @@ menus:
           - "<gray>Last one standing wins."
       solo:
         slot: 13
-        icon: icon_sword
         material: IRON_SWORD
         name: "<primary><bold>Play in Party Games"
         lore:
@@ -473,7 +432,6 @@ menus:
         click: ["command game"]
       top:
         slot: 21
-        icon: icon_leaderboard
         material: GOLD_INGOT
         name: "<primary><bold>Leaderboards"
         lore: ["<gray>Most wins <white>%minigame_sumo_top_wins%", "<gray>Most knock-outs <white>%minigame_sumo_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most knock-outs"]
@@ -481,7 +439,6 @@ menus:
         right-click: ["menu sumo-top-kills"]
       cosmetics:
         slot: 22
-        icon: icon_cosmetics
         material: FIREWORK_ROCKET
         module: cosmetics
         name: "<primary><bold>Cosmetics"
@@ -489,7 +446,6 @@ menus:
         click: ["command cosmetics win-effects"]
       stats:
         slot: 23
-        icon: icon_stats
         material: BOOK
         name: "<primary><bold>Your statistics"
         lore:
@@ -503,14 +459,12 @@ menus:
   # Capture the Wool: the same pages as the other games.
   game-ctw:
     title: "Capture the Wool"
-    glyph: icon_ctw
     rows: 4
     module: minigames
     permission: phuwmc.minigames
     items:
       about:
         slot: 4
-        icon: icon_ctw
         material: WHITE_WOOL
         name: "%minigame_ctw_name%"
         lore:
@@ -520,7 +474,6 @@ menus:
           - "<gray>Three captures win."
       solo:
         slot: 13
-        icon: icon_sword
         material: IRON_SWORD
         name: "<primary><bold>Play in Party Games"
         lore:
@@ -533,7 +486,6 @@ menus:
         click: ["command game"]
       top:
         slot: 21
-        icon: icon_leaderboard
         material: GOLD_INGOT
         name: "<primary><bold>Leaderboards"
         lore: ["<gray>Most wins <white>%minigame_ctw_top_wins%", "<gray>Most kills <white>%minigame_ctw_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most kills"]
@@ -541,7 +493,6 @@ menus:
         right-click: ["menu ctw-top-kills"]
       cosmetics:
         slot: 22
-        icon: icon_cosmetics
         material: FIREWORK_ROCKET
         module: cosmetics
         name: "<primary><bold>Cosmetics"
@@ -549,7 +500,6 @@ menus:
         click: ["command cosmetics win-effects"]
       stats:
         slot: 23
-        icon: icon_stats
         material: BOOK
         name: "<primary><bold>Your statistics"
         lore:
@@ -562,14 +512,12 @@ menus:
 
   game-turfwars:
     title: "Turf Wars"
-    glyph: icon_turfwars
     rows: 4
     module: minigames
     permission: phuwmc.minigames
     items:
       about:
         slot: 4
-        icon: icon_turfwars
         material: RED_WOOL
         name: "%minigame_turfwars_name%"
         lore:
@@ -579,7 +527,6 @@ menus:
           - "<gray>Take it all to win."
       solo:
         slot: 13
-        icon: icon_sword
         material: IRON_SWORD
         name: "<primary><bold>Play in Party Games"
         lore:
@@ -592,7 +539,6 @@ menus:
         click: ["command game"]
       top:
         slot: 21
-        icon: icon_leaderboard
         material: GOLD_INGOT
         name: "<primary><bold>Leaderboards"
         lore: ["<gray>Most wins <white>%minigame_turfwars_top_wins%", "<gray>Most kills <white>%minigame_turfwars_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most kills"]
@@ -600,7 +546,6 @@ menus:
         right-click: ["menu turfwars-top-kills"]
       cosmetics:
         slot: 22
-        icon: icon_cosmetics
         material: FIREWORK_ROCKET
         module: cosmetics
         name: "<primary><bold>Cosmetics"
@@ -608,7 +553,6 @@ menus:
         click: ["command cosmetics win-effects"]
       stats:
         slot: 23
-        icon: icon_stats
         material: BOOK
         name: "<primary><bold>Your statistics"
         lore:
@@ -622,14 +566,12 @@ menus:
   # Build Battle: the same pages again.
   game-buildbattle:
     title: "Build Battle"
-    glyph: icon_buildbattle
     rows: 4
     module: minigames
     permission: phuwmc.minigames
     items:
       about:
         slot: 4
-        icon: icon_buildbattle
         material: BRICKS
         name: "%minigame_buildbattle_name%"
         lore:
@@ -639,7 +581,6 @@ menus:
           - "<gray>The best score wins."
       solo:
         slot: 13
-        icon: icon_pickaxe
         material: IRON_PICKAXE
         name: "<primary><bold>Play in Party Games"
         lore:
@@ -652,14 +593,12 @@ menus:
         click: ["command game"]
       top:
         slot: 21
-        icon: icon_leaderboard
         material: GOLD_INGOT
         name: "<primary><bold>Leaderboards"
         lore: ["<gray>Most wins <white>%minigame_buildbattle_top_wins%", "", "<highlight>» Click to see the list"]
         click: ["menu buildbattle-top-wins"]
       cosmetics:
         slot: 22
-        icon: icon_cosmetics
         material: FIREWORK_ROCKET
         module: cosmetics
         name: "<primary><bold>Cosmetics"
@@ -667,7 +606,6 @@ menus:
         click: ["command cosmetics win-effects"]
       stats:
         slot: 23
-        icon: icon_stats
         material: BOOK
         name: "<primary><bold>Your statistics"
         lore:
@@ -679,7 +617,6 @@ menus:
           - "<gray>Best score <white>%minigame_buildbattle_best_score%</white><gray>/5"
           - "<gray>Time played <white>%minigame_buildbattle_time%"
 
-
   # A game's arenas. Players don't choose maps (/join <game> puts them in the best arena),
   # so only admins see this: /join <game> with several arenas, as an admin.
   # type: minigame-arenas-<game>. The block's colour is the arena's state (green waiting,
@@ -688,7 +625,6 @@ menus:
   # <status> <players> <max> <state>.
   arenas-sumo:
     title: "Sumo: choose an arena"
-    glyph: icon_sumo
     rows: 5
     module: minigames
     permission: phuwmc.minigames
@@ -711,7 +647,6 @@ menus:
     items:
       quick:
         slot: 40
-        icon: icon_teleport
         material: ENDER_PEARL
         glow: true
         name: "<accent><bold>Quick join"
@@ -719,14 +654,12 @@ menus:
         click: ["command minigames quickjoin sumo"]
       games:
         slot: 36
-        icon: icon_arrow_left
         material: ARROW
         name: "<white>Back to Sumo"
         click: ["menu game-sumo"]
 
   arenas-ctw:
     title: "Capture the Wool: choose an arena"
-    glyph: icon_ctw
     rows: 5
     module: minigames
     permission: phuwmc.minigames
@@ -749,7 +682,6 @@ menus:
     items:
       quick:
         slot: 40
-        icon: icon_teleport
         material: ENDER_PEARL
         glow: true
         name: "<accent><bold>Quick join"
@@ -757,14 +689,12 @@ menus:
         click: ["command minigames quickjoin ctw"]
       games:
         slot: 36
-        icon: icon_arrow_left
         material: ARROW
         name: "<white>Back to Capture the Wool"
         click: ["menu game-ctw"]
 
   arenas-turfwars:
     title: "Turf Wars: choose an arena"
-    glyph: icon_turfwars
     rows: 5
     module: minigames
     permission: phuwmc.minigames
@@ -787,7 +717,6 @@ menus:
     items:
       quick:
         slot: 40
-        icon: icon_teleport
         material: ENDER_PEARL
         glow: true
         name: "<accent><bold>Quick join"
@@ -795,7 +724,6 @@ menus:
         click: ["command minigames quickjoin turfwars"]
       games:
         slot: 36
-        icon: icon_arrow_left
         material: ARROW
         name: "<white>Back to Turf Wars"
         click: ["menu game-turfwars"]
@@ -804,7 +732,6 @@ menus:
   # List tags: <place>, <name>, <value>. The entry is the player's head.
   arenas-buildbattle:
     title: "Build Battle: choose an arena"
-    glyph: icon_buildbattle
     rows: 5
     module: minigames
     permission: phuwmc.minigames
@@ -827,7 +754,6 @@ menus:
     items:
       quick:
         slot: 40
-        icon: icon_teleport
         material: ENDER_PEARL
         glow: true
         name: "<accent><bold>Quick join"
@@ -835,7 +761,6 @@ menus:
         click: ["command minigames quickjoin buildbattle"]
       games:
         slot: 36
-        icon: icon_arrow_left
         material: ARROW
         name: "<white>Back to Build Battle"
         click: ["menu game-buildbattle"]
@@ -844,7 +769,6 @@ menus:
   # List tags: <place>, <name>, <value>. The entry is the player's head.
   sumo-top-wins:
     title: "Sumo: most wins"
-    glyph: icon_leaderboard
     rows: 4
     module: minigames
     content:
@@ -860,7 +784,6 @@ menus:
 
   ctw-top-wins:
     title: "Capture the Wool: most wins"
-    glyph: icon_leaderboard
     rows: 4
     module: minigames
     content:
@@ -876,7 +799,6 @@ menus:
 
   turfwars-top-wins:
     title: "Turf Wars: most wins"
-    glyph: icon_leaderboard
     rows: 4
     module: minigames
     content:
@@ -891,7 +813,6 @@ menus:
         lore: ["<gray>Win a match to be first."]
   buildbattle-top-wins:
     title: "Build Battle: most wins"
-    glyph: icon_leaderboard
     rows: 4
     module: minigames
     content:
@@ -906,7 +827,6 @@ menus:
         lore: ["<gray>Win a match to be first."]
   sumo-top-kills:
     title: "Sumo: most knock-outs"
-    glyph: icon_leaderboard
     rows: 4
     module: minigames
     content:
@@ -921,7 +841,6 @@ menus:
 
   ctw-top-kills:
     title: "Capture the Wool: most kills"
-    glyph: icon_leaderboard
     rows: 4
     module: minigames
     content:
@@ -936,7 +855,6 @@ menus:
 
   turfwars-top-kills:
     title: "Turf Wars: most kills"
-    glyph: icon_leaderboard
     rows: 4
     module: minigames
     content:
@@ -951,7 +869,6 @@ menus:
 
   turfwars-top-hit:
     title: "Turf Wars: longest bow hit"
-    glyph: icon_leaderboard
     rows: 4
     module: minigames
     content:
@@ -966,7 +883,6 @@ menus:
 
   turfwars-top-streak:
     title: "Turf Wars: best killstreak"
-    glyph: icon_leaderboard
     rows: 4
     module: minigames
     content:
@@ -984,7 +900,6 @@ menus:
   # Tags: <arena> <game> <state> <alive> <players> <time> <names>.
   live-games:
     title: "Live games"
-    glyph: icon_event
     rows: 4
     module: minigames
     permission: phuwmc.minigames.mod
@@ -992,7 +907,6 @@ menus:
       type: matches
       slots: ["10-16", "19-25"]
       item:
-        icon: icon_event
         material: SPYGLASS
         name: "<primary><bold><arena></bold> <dark_gray>·</dark_gray> <game>"
         lore:
@@ -1005,7 +919,6 @@ menus:
         click: ["command spectate <arena>"]
         right-click: ["command minigames stop <arena>"]
       empty:
-        icon: icon_event
         material: GRAY_DYE
         name: "<gray>No games are being played"
         lore: ["<gray>Matches show up here while they run."]
@@ -1015,14 +928,12 @@ menus:
   # Tags: <arena> <game> <state> <alive> <players> <time> <names>.
   spectate:
     title: "Watch a game"
-    glyph: icon_event
     rows: 4
     module: minigames
     content:
       type: matches
       slots: ["10-16", "19-25"]
       item:
-        icon: icon_event
         material: SPYGLASS
         name: "<game> <dark_gray>·</dark_gray> <primary><arena>"
         lore:
@@ -1033,7 +944,6 @@ menus:
           - "<highlight>» Click to watch"
         click: ["command spectate <arena>"]
       empty:
-        icon: icon_event
         material: GRAY_DYE
         name: "<gray>No games are being played"
         lore: ["<gray>Games show up here while they run."]
@@ -1044,7 +954,6 @@ menus:
   # page, minigame-stats-<id> (a new game needs its own page here to be clicked into).
   minigame-stats:
     title: "Minigame stats"
-    glyph: icon_bow
     rows: 4
     module: minigames
     content:
@@ -1069,80 +978,67 @@ menus:
         lore: ["<gray>Minigame statistics"]
       back:
         slot: 27
-        icon: icon_arrow_left
         material: ARROW
         name: "<white>Back"
         click: ["back"]
       close:
         slot: 35
-        icon: icon_close
         material: BARRIER
         name: "<red>Close"
         click: ["close"]
 
   minigame-stats-pillars:
     title: "Pillars stats"
-    glyph: icon_stats
     rows: 4
     module: minigames
     items:
       game:
         slot: 4
-        icon: icon_pillars
         material: GOLDEN_SWORD
         name: "%minigame_pillars_name%"
         lore: ["<gray><player>'s numbers in this game."]
       played:
         slot: 10
-        icon: icon_friends
         material: PAPER
         name: "<primary><bold>Games played"
         lore: ["<white>%minigame_pillars_played%"]
       wins:
         slot: 11
-        icon: icon_trophy
         material: GOLD_INGOT
         name: "<primary><bold>Wins"
         lore: ["<white>%minigame_pillars_wins%"]
       losses:
         slot: 12
-        icon: icon_close
         material: REDSTONE
         name: "<primary><bold>Losses"
         lore: ["<white>%minigame_pillars_losses%"]
       winrate:
         slot: 13
-        icon: icon_stats
         material: COMPARATOR
         name: "<primary><bold>Win rate"
         lore: ["<white>%minigame_pillars_winrate%"]
       kills:
         slot: 14
-        icon: icon_sword
         material: IRON_SWORD
         name: "<primary><bold>Kills"
         lore: ["<white>%minigame_pillars_kills%"]
       streak:
         slot: 15
-        icon: icon_challenge
         material: BLAZE_POWDER
         name: "<primary><bold>Best win streak"
         lore: ["<white>%minigame_pillars_best_streak%"]
       time:
         slot: 16
-        icon: icon_clock
         material: CLOCK
         name: "<primary><bold>Time played"
         lore: ["<white>%minigame_pillars_time%"]
       top3:
         slot: 21
-        icon: icon_achievement
         material: EMERALD
         name: "<primary><bold>Top 3 finishes"
         lore: ["<white>%minigame_pillars_top3%"]
       top:
         slot: 22
-        icon: icon_leaderboard
         material: GOLD_BLOCK
         name: "<primary><bold>Leaderboards"
         lore: ["<gray>Most wins <white>%minigame_pillars_top_wins%", "<gray>Most kills <white>%minigame_pillars_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most kills"]
@@ -1150,80 +1046,67 @@ menus:
         right-click: ["menu pillars-top-kills"]
       back:
         slot: 27
-        icon: icon_arrow_left
         material: ARROW
         name: "<white>Back"
         click: ["back"]
       close:
         slot: 35
-        icon: icon_close
         material: BARRIER
         name: "<red>Close"
         click: ["close"]
 
   minigame-stats-sumo:
     title: "Sumo stats"
-    glyph: icon_stats
     rows: 4
     module: minigames
     items:
       game:
         slot: 4
-        icon: icon_sumo
         material: SLIME_BALL
         name: "%minigame_sumo_name%"
         lore: ["<gray><player>'s numbers in this game."]
       played:
         slot: 10
-        icon: icon_friends
         material: PAPER
         name: "<primary><bold>Games played"
         lore: ["<white>%minigame_sumo_played%"]
       wins:
         slot: 11
-        icon: icon_trophy
         material: GOLD_INGOT
         name: "<primary><bold>Wins"
         lore: ["<white>%minigame_sumo_wins%"]
       losses:
         slot: 12
-        icon: icon_close
         material: REDSTONE
         name: "<primary><bold>Losses"
         lore: ["<white>%minigame_sumo_losses%"]
       winrate:
         slot: 13
-        icon: icon_stats
         material: COMPARATOR
         name: "<primary><bold>Win rate"
         lore: ["<white>%minigame_sumo_winrate%"]
       kills:
         slot: 14
-        icon: icon_sword
         material: IRON_SWORD
         name: "<primary><bold>Knock-outs"
         lore: ["<white>%minigame_sumo_kills%"]
       streak:
         slot: 15
-        icon: icon_challenge
         material: BLAZE_POWDER
         name: "<primary><bold>Best win streak"
         lore: ["<white>%minigame_sumo_best_streak%"]
       time:
         slot: 16
-        icon: icon_clock
         material: CLOCK
         name: "<primary><bold>Time played"
         lore: ["<white>%minigame_sumo_time%"]
       top3:
         slot: 21
-        icon: icon_achievement
         material: EMERALD
         name: "<primary><bold>Top 3 finishes"
         lore: ["<white>%minigame_sumo_top3%"]
       top:
         slot: 22
-        icon: icon_leaderboard
         material: GOLD_BLOCK
         name: "<primary><bold>Leaderboards"
         lore: ["<gray>Most wins <white>%minigame_sumo_top_wins%", "<gray>Most knock-outs <white>%minigame_sumo_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most knock-outs"]
@@ -1231,80 +1114,67 @@ menus:
         right-click: ["menu sumo-top-kills"]
       back:
         slot: 27
-        icon: icon_arrow_left
         material: ARROW
         name: "<white>Back"
         click: ["back"]
       close:
         slot: 35
-        icon: icon_close
         material: BARRIER
         name: "<red>Close"
         click: ["close"]
 
   minigame-stats-ctw:
     title: "Capture the Wool stats"
-    glyph: icon_stats
     rows: 4
     module: minigames
     items:
       game:
         slot: 4
-        icon: icon_ctw
         material: WHITE_WOOL
         name: "%minigame_ctw_name%"
         lore: ["<gray><player>'s numbers in this game."]
       played:
         slot: 10
-        icon: icon_friends
         material: PAPER
         name: "<primary><bold>Games played"
         lore: ["<white>%minigame_ctw_played%"]
       wins:
         slot: 11
-        icon: icon_trophy
         material: GOLD_INGOT
         name: "<primary><bold>Wins"
         lore: ["<white>%minigame_ctw_wins%"]
       losses:
         slot: 12
-        icon: icon_close
         material: REDSTONE
         name: "<primary><bold>Losses"
         lore: ["<white>%minigame_ctw_losses%"]
       winrate:
         slot: 13
-        icon: icon_stats
         material: COMPARATOR
         name: "<primary><bold>Win rate"
         lore: ["<white>%minigame_ctw_winrate%"]
       kills:
         slot: 14
-        icon: icon_sword
         material: IRON_SWORD
         name: "<primary><bold>Kills"
         lore: ["<white>%minigame_ctw_kills%"]
       streak:
         slot: 15
-        icon: icon_challenge
         material: BLAZE_POWDER
         name: "<primary><bold>Best win streak"
         lore: ["<white>%minigame_ctw_best_streak%"]
       time:
         slot: 16
-        icon: icon_clock
         material: CLOCK
         name: "<primary><bold>Time played"
         lore: ["<white>%minigame_ctw_time%"]
       top3:
         slot: 21
-        icon: icon_achievement
         material: EMERALD
         name: "<primary><bold>Top 3 finishes"
         lore: ["<white>%minigame_ctw_top3%"]
       top:
         slot: 22
-        icon: icon_leaderboard
         material: GOLD_BLOCK
         name: "<primary><bold>Leaderboards"
         lore: ["<gray>Most wins <white>%minigame_ctw_top_wins%", "<gray>Most kills <white>%minigame_ctw_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most kills"]
@@ -1312,106 +1182,89 @@ menus:
         right-click: ["menu ctw-top-kills"]
       back:
         slot: 27
-        icon: icon_arrow_left
         material: ARROW
         name: "<white>Back"
         click: ["back"]
       close:
         slot: 35
-        icon: icon_close
         material: BARRIER
         name: "<red>Close"
         click: ["close"]
 
   minigame-stats-turfwars:
     title: "Turf Wars stats"
-    glyph: icon_stats
     rows: 4
     module: minigames
     items:
       game:
         slot: 4
-        icon: icon_turfwars
         material: SLIME_BALL
         name: "%minigame_turfwars_name%"
         lore: ["<gray><player>'s numbers in this game."]
       played:
         slot: 10
-        icon: icon_friends
         material: PAPER
         name: "<primary><bold>Games played"
         lore: ["<white>%minigame_turfwars_played%"]
       wins:
         slot: 11
-        icon: icon_trophy
         material: GOLD_INGOT
         name: "<primary><bold>Wins"
         lore: ["<white>%minigame_turfwars_wins%"]
       losses:
         slot: 12
-        icon: icon_close
         material: REDSTONE
         name: "<primary><bold>Losses"
         lore: ["<white>%minigame_turfwars_losses%"]
       winrate:
         slot: 13
-        icon: icon_stats
         material: COMPARATOR
         name: "<primary><bold>Win rate"
         lore: ["<white>%minigame_turfwars_winrate%"]
       kills:
         slot: 14
-        icon: icon_sword
         material: IRON_SWORD
         name: "<primary><bold>Kills"
         lore: ["<white>%minigame_turfwars_kills%"]
       streak:
         slot: 15
-        icon: icon_challenge
         material: BLAZE_POWDER
         name: "<primary><bold>Best win streak"
         lore: ["<white>%minigame_turfwars_best_streak%"]
       time:
         slot: 16
-        icon: icon_clock
         material: CLOCK
         name: "<primary><bold>Time played"
         lore: ["<white>%minigame_turfwars_time%"]
       killstreak:
         slot: 19
-        icon: icon_challenge
         material: BLAZE_ROD
         name: "<primary><bold>Best killstreak"
         lore: ["<white>%minigame_turfwars_best_killstreak%<gray> kills in a row, in one match"]
       longhit:
         slot: 20
-        icon: icon_sword
         material: BOW
         name: "<primary><bold>Longest bow hit"
         lore: ["<white>%minigame_turfwars_longest_hit%<gray> blocks"]
       killcoins:
         slot: 21
-        icon: coin_gold
         material: GOLD_NUGGET
         name: "<primary><bold>Coins from kills"
         lore: ["<white>%minigame_turfwars_kill_coins%"]
       tophit:
         slot: 23
-        icon: icon_leaderboard
         material: SPECTRAL_ARROW
         name: "<primary><bold>Longest bow hits"
         lore: ["<gray>Record <white>%minigame_turfwars_top_longest-hit%", "", "<highlight>» Click: the leaderboard"]
         click: ["menu turfwars-top-hit"]
       topstreak:
         slot: 24
-        icon: icon_leaderboard
         material: BLAZE_POWDER
         name: "<primary><bold>Best killstreaks"
         lore: ["<gray>Record <white>%minigame_turfwars_top_killstreak%", "", "<highlight>» Click: the leaderboard"]
         click: ["menu turfwars-top-streak"]
       top:
         slot: 22
-        icon: icon_leaderboard
         material: GOLD_BLOCK
         name: "<primary><bold>Leaderboards"
         lore: ["<gray>Most wins <white>%minigame_turfwars_top_wins%", "<gray>Most kills <white>%minigame_turfwars_top_kills%", "", "<highlight>» Left-click: most wins", "<highlight>» Right-click: most kills"]
@@ -1419,93 +1272,78 @@ menus:
         right-click: ["menu turfwars-top-kills"]
       back:
         slot: 27
-        icon: icon_arrow_left
         material: ARROW
         name: "<white>Back"
         click: ["back"]
       close:
         slot: 35
-        icon: icon_close
         material: BARRIER
         name: "<red>Close"
         click: ["close"]
 
   minigame-stats-buildbattle:
     title: "Build Battle stats"
-    glyph: icon_stats
     rows: 4
     module: minigames
     items:
       game:
         slot: 4
-        icon: icon_buildbattle
         material: BRICKS
         name: "%minigame_buildbattle_name%"
         lore: ["<gray><player>'s numbers in this game."]
       played:
         slot: 10
-        icon: icon_friends
         material: PAPER
         name: "<primary><bold>Games played"
         lore: ["<white>%minigame_buildbattle_played%"]
       wins:
         slot: 11
-        icon: icon_trophy
         material: GOLD_INGOT
         name: "<primary><bold>Wins"
         lore: ["<white>%minigame_buildbattle_wins%"]
       losses:
         slot: 12
-        icon: icon_close
         material: REDSTONE
         name: "<primary><bold>Losses"
         lore: ["<white>%minigame_buildbattle_losses%"]
       winrate:
         slot: 13
-        icon: icon_stats
         material: COMPARATOR
         name: "<primary><bold>Win rate"
         lore: ["<white>%minigame_buildbattle_winrate%"]
       streak:
         slot: 15
-        icon: icon_challenge
         material: BLAZE_POWDER
         name: "<primary><bold>Best win streak"
         lore: ["<white>%minigame_buildbattle_best_streak%"]
       time:
         slot: 16
-        icon: icon_clock
         material: CLOCK
         name: "<primary><bold>Time played"
         lore: ["<white>%minigame_buildbattle_time%"]
       top3:
         slot: 14
-        icon: icon_achievement
         material: EMERALD
         name: "<primary><bold>Top 3 finishes"
         lore: ["<white>%minigame_buildbattle_top3%"]
       best:
         slot: 21
-        icon: icon_rank
         material: NETHER_STAR
         name: "<primary><bold>Best score"
         lore: ["<white>%minigame_buildbattle_best_score%</white><gray>/5"]
       top:
         slot: 22
-        icon: icon_leaderboard
         material: GOLD_BLOCK
         name: "<primary><bold>Leaderboards"
         lore: ["<gray>Most wins <white>%minigame_buildbattle_top_wins%", "", "<highlight>» Left-click: most wins"]
         click: ["menu buildbattle-top-wins"]
       back:
         slot: 27
-        icon: icon_arrow_left
         material: ARROW
         name: "<white>Back"
         click: ["back"]
       close:
         slot: 35
-        icon: icon_close
         material: BARRIER
         name: "<red>Close"
         click: ["close"]
@@ -1513,7 +1351,6 @@ menus:
   # ---- Profile (yours, or /menu profile <player>) ----------------------------------------------
   profile:
     title: "<player>"
-    glyph: icon_profile
     rows: 6
     items:
       head:
@@ -1527,35 +1364,30 @@ menus:
           - "<gray>Status %afk%"
       level:
         slot: 19
-        icon: icon_level
         material: EXPERIENCE_BOTTLE
         module: levels
         name: "<primary><bold>Level %level%"
         lore: ["%level_bar%", "<gray>XP <white>%xp%</white>", "<gray>To the next level <white>%xp_next%</white> XP"]
       coins:
         slot: 20
-        icon: coin_gold
         material: GOLD_NUGGET
         module: economy
         name: "<primary><bold>Coins"
         lore: ["<accent>%coins%</accent> <gray>%coins_name%"]
       playtime:
         slot: 21
-        icon: icon_clock
         material: CLOCK
         module: playtime
         name: "<primary><bold>Playtime"
         lore: ["<white>%playtime%"]
       afk:
         slot: 22
-        icon: icon_afk
         material: LIGHT_BLUE_BED
         module: afk
         name: "<primary><bold>AFK score"
         lore: ["<gray>Time in the AFK Pool", "<white>%afk_score%"]
       minigames:
         slot: 23
-        icon: icon_bow
         material: BOW
         module: minigames
         name: "<primary><bold>Minigame stats"
@@ -1568,13 +1400,11 @@ menus:
         click: ["menu minigame-stats"]
       combat:
         slot: 24
-        icon: icon_sword
         material: DIAMOND_SWORD
         name: "<primary><bold>Survival"
         lore: ["<gray>Players defeated <white>%stat_player_kills%", "<gray>Mobs defeated <white>%stat_mob_kills%", "<gray>Deaths <white>%stat_deaths%", "<gray>Travelled <white>%stat_distance%"]
       team:
         slot: 25
-        icon: icon_team
         material: WHITE_BANNER
         module: teams
         show-if: "%team%"
@@ -1582,7 +1412,6 @@ menus:
         lore: ["<gray>Leader <white>%team_leader%</white>", "<gray>Members <white>%team_members%</white>", "<gray>Rank <white>#%team_rank%</white>"]
       no-team:
         slot: 25
-        icon: icon_team
         material: GRAY_BANNER
         module: teams
         hide-if: "%team%"
@@ -1590,7 +1419,6 @@ menus:
         lore: ["<gray>Not in a team yet."]
       stats:
         slot: 40
-        icon: icon_stats
         material: BOOK
         who: self
         name: "<primary><bold>Statistics"
@@ -1598,7 +1426,6 @@ menus:
         click: ["menu stats"]
       cosmetics:
         slot: 41
-        icon: icon_cosmetics
         material: FIREWORK_ROCKET
         who: self
         module: cosmetics
@@ -1607,7 +1434,6 @@ menus:
         click: ["command cosmetics"]
       teleport:
         slot: 37
-        icon: icon_teleport
         material: ENDER_PEARL
         who: other
         module: tpa
@@ -1616,7 +1442,6 @@ menus:
         click: ["command tpa <player>"]
       pay:
         slot: 38
-        icon: coin_gold
         material: GOLD_NUGGET
         who: other
         module: economy
@@ -1628,7 +1453,6 @@ menus:
       # %invite_can% and the others are "yes" in exactly one case (see the note at the top).
       invite:
         slot: 42
-        icon: icon_friends
         material: LIME_BANNER
         who: other
         module: teams
@@ -1639,7 +1463,6 @@ menus:
         click: ["run team invite <player>"]
       invite-sent:
         slot: 42
-        icon: icon_mail
         material: PAPER
         who: other
         module: teams
@@ -1648,7 +1471,6 @@ menus:
         lore: ["<gray><player> has an invite to", "<gray><white>%viewer_team%</white> waiting."]
       invite-same:
         slot: 42
-        icon: icon_confirm
         material: LIME_DYE
         who: other
         module: teams
@@ -1657,7 +1479,6 @@ menus:
         lore: ["<gray><player> is in <white>%team%</white> with you."]
       invite-taken:
         slot: 42
-        icon: icon_lock
         material: GRAY_BANNER
         who: other
         module: teams
@@ -1666,7 +1487,6 @@ menus:
         lore: ["<gray><player> is in <white>%team%</white>."]
       invite-full:
         slot: 42
-        icon: icon_lock
         material: GRAY_BANNER
         who: other
         module: teams
@@ -1675,7 +1495,6 @@ menus:
         lore: ["<gray><white>%viewer_team_members%</white> of <white>%team_max%</white> members."]
       invite-not-leader:
         slot: 42
-        icon: icon_lock
         material: GRAY_BANNER
         who: other
         module: teams
@@ -1684,7 +1503,6 @@ menus:
         lore: ["<gray>Ask <white>%viewer_team_leader%</white> to invite <player>."]
       invite-no-team:
         slot: 42
-        icon: icon_team
         material: WHITE_BANNER
         who: other
         module: teams
@@ -1696,62 +1514,53 @@ menus:
   # ---- Statistics --------------------------------------------------------------------------
   stats:
     title: "Statistics"
-    glyph: icon_stats
     rows: 4
     items:
       playtime:
         slot: 10
-        icon: icon_clock
         material: CLOCK
         module: playtime
         name: "<primary><bold>Playtime"
         lore: ["<white>%playtime%", "<gray>First joined <white>%first_join%"]
       level:
         slot: 11
-        icon: icon_xp
         material: EXPERIENCE_BOTTLE
         module: levels
         name: "<primary><bold>Level %level%"
         lore: ["%level_bar%", "<gray>XP <white>%xp%</white>"]
       coins:
         slot: 12
-        icon: coin_gold
         material: GOLD_NUGGET
         module: economy
         name: "<primary><bold>Coins"
         lore: ["<accent>%coins%</accent> <gray>%coins_name%"]
       kills:
         slot: 13
-        icon: icon_sword
         material: IRON_SWORD
         name: "<primary><bold>Combat"
         lore: ["<gray>Players defeated <white>%stat_player_kills%", "<gray>Mobs defeated <white>%stat_mob_kills%"]
       deaths:
         slot: 14
-        icon: icon_grave
         material: SKELETON_SKULL
         name: "<primary><bold>Deaths"
         lore: ["<white>%stat_deaths%"]
       distance:
         slot: 15
-        icon: icon_world
         material: LEATHER_BOOTS
         name: "<primary><bold>Travelled"
         lore: ["<white>%stat_distance%", "<gray>Jumps <white>%stat_jumps%"]
       stars:
         slot: 16
-        icon: star_gold
         material: NETHER_STAR
         module: minigames
         name: "<primary><bold>Stars"
-        lore: [":star_gold: <white>%minigame_party_stars%", "<gray>One for every Party Games win.", "<gray>Spend them in <white>/claw</white>."]
+        lore: ["<gold>⭐</gold> <white>%minigame_party_stars%", "<gray>One for every Party Games win.", "<gray>Spend them in <white>/claw</white>."]
 
   # ---- /phuwmc: the admin menu ---------------------------------------------------------------
   # Opened by /phuwmc for those with phuwmc.reload. Click verbs: "module reload <id|all>",
   # "module toggle <id>" (writes config.yml). List tags: <id>, <state>, <result>.
   admin:
     title: "<bold>PHUWMC</bold> Admin"
-    glyph: icon_settings
     rows: 6
     permission: phuwmc.reload
     content:
@@ -1765,7 +1574,6 @@ menus:
     items:
       about:
         slot: 4
-        icon: icon_info
         material: BEACON
         name: "<primary><bold>PHUWMC Core"
         lore: ["<gray>Every part of the plugin.", "<gray>Switching one off or on is saved in config.yml.", "", "<gray>Text commands: <white>/phuwmc help"]
@@ -1779,19 +1587,16 @@ menus:
   # ---- Coins -------------------------------------------------------------------------------
   coins:
     title: "Coins"
-    glyph: coin_gold
     rows: 4
     module: economy
     items:
       balance:
         slot: 13
-        icon: coin_gold
         material: GOLD_BLOCK
         name: "<accent><bold>%coins%</bold></accent> <gray>%coins_name%"
         lore: ["<gray>Your balance."]
       pay:
         slot: 11
-        icon: icon_currency
         material: PAPER
         permission: phuwmc.pay
         name: "<primary><bold>Pay a player"
@@ -1799,14 +1604,12 @@ menus:
         click: ["ask Who, and how many coins? (for example: Steve 50) | pay {input}"]
       top:
         slot: 15
-        icon: icon_leaderboard
         material: GOLD_INGOT
         name: "<primary><bold>Richest players"
         lore: ["<highlight>» Click to open"]
         click: ["menu top-coins"]
       earn:
         slot: 22
-        icon: icon_gift
         material: CHEST
         name: "<primary><bold>How to earn coins"
         lore: ["<highlight>» Click to open"]
@@ -1815,19 +1618,16 @@ menus:
   # ---- Rewards -----------------------------------------------------------------------------
   rewards:
     title: "Rewards"
-    glyph: icon_gift
     rows: 4
     items:
       playtime:
         slot: 10
-        icon: icon_clock
         material: CLOCK
         module: playtime
         name: "<primary><bold>Playing"
         lore: ["<gray>Coins for every hour you play", "<gray>(fewer while AFK).", "", "<gray>Played <white>%playtime%"]
       levels:
         slot: 11
-        icon: icon_level_up
         material: EXPERIENCE_BOTTLE
         module: levels
         name: "<primary><bold>Levelling up"
@@ -1835,14 +1635,12 @@ menus:
         click: ["menu top-levels"]
       community:
         slot: 12
-        icon: icon_chat
         material: WRITABLE_BOOK
         module: community
         name: "<primary><bold>Chatting"
         lore: ["<gray>A reward for every <white>%community_goal%</white> messages.", "", "<gray>Progress <white>%community_progress%</white> / <white>%community_goal%"]
       rules:
         slot: 13
-        icon: icon_rules
         material: BOOK
         module: verification
         name: "<primary><bold>Accepting the rules"
@@ -1850,7 +1648,6 @@ menus:
         click: ["menu rules"]
       challenges:
         slot: 14
-        icon: icon_challenge
         material: TARGET
         module: challenges
         name: "<primary><bold>Challenges"
@@ -1858,14 +1655,12 @@ menus:
         click: ["menu challenges"]
       vote:
         slot: 15
-        icon: icon_vote
         material: PAPER
         name: "<primary><bold>Voting"
         lore: ["<gray>Vote for the server for coins and XP.", "", "<highlight>» Click for /vote"]
         click: ["command vote"]
       discord:
         slot: 16
-        icon: icon_bell
         material: BELL
         module: commands
         name: "<primary><bold>Discord"
@@ -1875,7 +1670,6 @@ menus:
   # ---- Teams -------------------------------------------------------------------------------
   teams:
     title: "Teams"
-    glyph: icon_team
     rows: 6
     module: teams
     # Your team's members. Tags: <name>, <role> (Leader or Member), <status> (Online or Offline),
@@ -1892,21 +1686,18 @@ menus:
     items:
       mine:
         slot: 4
-        icon: icon_team
         material: WHITE_BANNER
         show-if: "%team%"
         name: "<primary><bold>%team%"
         lore: ["<gray>Leader <white>%team_leader%</white>", "<gray>Members <white>%team_members%</white><gray>/%team_max%", "<gray>Rank <white>#%team_rank%</white>"]
       none:
         slot: 4
-        icon: icon_team
         material: GRAY_BANNER
         hide-if: "%team%"
         name: "<primary><bold>No team yet"
         lore: ["<gray>Create one, or accept an invite", "<gray>from another player."]
       create:
         slot: 22
-        icon: icon_confirm
         material: LIME_DYE
         hide-if: "%team%"
         name: "<success><bold>Create a team"
@@ -1914,7 +1705,6 @@ menus:
         click: ["ask Name your team | team create {input}"]
       invited:
         slot: 13
-        icon: icon_mail
         material: PAPER
         show-if: "%team_invite%"
         glow: true
@@ -1924,7 +1714,6 @@ menus:
         right-click: ["run team deny"]
       invite:
         slot: 47
-        icon: icon_friends
         material: PLAYER_HEAD
         show-if: "%team_is_leader%"
         name: "<primary><bold>Invite a player"
@@ -1932,7 +1721,6 @@ menus:
         click: ["ask Who do you want to invite? | team invite {input}"]
       transfer:
         slot: 48
-        icon: icon_rank
         material: GOLDEN_HELMET
         show-if: "%team_is_leader%"
         name: "<primary><bold>Hand over leadership"
@@ -1940,14 +1728,12 @@ menus:
         click: ["ask Who should lead the team? | team transfer {input}"]
       top:
         slot: 50
-        icon: icon_trophy
         material: GOLD_INGOT
         name: "<primary><bold>All teams"
         lore: ["<gray>Every team, by score.", "", "<highlight>» Click to open"]
         click: ["menu top-teams"]
       leave:
         slot: 51
-        icon: icon_close
         material: RED_DYE
         show-if: "%team%"
         hide-if: "%team_is_leader%"
@@ -1956,7 +1742,6 @@ menus:
         click: ["confirm Leave %team%? | team leave"]
       disband:
         slot: 51
-        icon: icon_close
         material: TNT
         show-if: "%team_is_leader%"
         name: "<error><bold>Disband the team"
@@ -1966,12 +1751,10 @@ menus:
   # ---- Leaderboards ------------------------------------------------------------------------
   leaderboards:
     title: "Leaderboards"
-    glyph: icon_leaderboard
     rows: 4
     items:
       coins:
         slot: 10
-        icon: coin_gold
         material: GOLD_NUGGET
         module: economy
         name: "<primary><bold>Richest"
@@ -1979,7 +1762,6 @@ menus:
         click: ["menu top-coins"]
       levels:
         slot: 12
-        icon: icon_level
         material: EXPERIENCE_BOTTLE
         module: levels
         name: "<primary><bold>Highest level"
@@ -1987,7 +1769,6 @@ menus:
         click: ["menu top-levels"]
       playtime:
         slot: 14
-        icon: icon_clock
         material: CLOCK
         module: playtime
         name: "<primary><bold>Longest played"
@@ -1995,7 +1776,6 @@ menus:
         click: ["menu top-playtime"]
       teams:
         slot: 16
-        icon: icon_team
         material: WHITE_BANNER
         module: teams
         name: "<primary><bold>Top teams"
@@ -2003,7 +1783,6 @@ menus:
         click: ["menu top-teams"]
       afk:
         slot: 20
-        icon: icon_afk
         material: CLOCK
         module: afk
         name: "<primary><bold>Top AFK score"
@@ -2011,7 +1790,6 @@ menus:
         click: ["menu top-afk"]
       bow:
         slot: 22
-        icon: icon_turfwars
         material: BOW
         module: minigames
         name: "<primary><bold>Longest bow shot"
@@ -2019,7 +1797,6 @@ menus:
         click: ["menu top-bow"]
       wool:
         slot: 24
-        icon: icon_ctw
         material: WHITE_WOOL
         module: minigames
         name: "<primary><bold>Most wool captured"
@@ -2029,7 +1806,6 @@ menus:
   # Longest bow hit in any minigame, server wide.
   top-bow:
     title: "Longest bow shot"
-    glyph: icon_leaderboard
     rows: 4
     module: minigames
     content:
@@ -2045,7 +1821,6 @@ menus:
   # Most wool captured in Capture the Wool, all matches added up.
   top-wool:
     title: "Most wool captured"
-    glyph: icon_leaderboard
     rows: 4
     module: minigames
     content:
@@ -2061,7 +1836,6 @@ menus:
   # List tags: <place>, <name>, <value>. The entry is the player's head.
   top-coins:
     title: "Richest players"
-    glyph: coin_gold
     rows: 4
     module: economy
     content:
@@ -2075,7 +1849,6 @@ menus:
         name: "<gray>Nobody yet"
   top-levels:
     title: "Highest levels"
-    glyph: icon_level
     rows: 4
     module: levels
     content:
@@ -2089,7 +1862,6 @@ menus:
         name: "<gray>Nobody yet"
   top-playtime:
     title: "Longest played"
-    glyph: icon_clock
     rows: 4
     module: playtime
     content:
@@ -2103,7 +1875,6 @@ menus:
         name: "<gray>Nobody yet"
   top-afk:
     title: "Top AFK score"
-    glyph: icon_afk
     rows: 4
     module: afk
     content:
@@ -2118,7 +1889,6 @@ menus:
   # List tags: <place>, <name> (the team), <value> (its score), <members>, <leader>. The entry is the leader's head.
   top-teams:
     title: "Top teams"
-    glyph: icon_team
     rows: 4
     module: teams
     content:
@@ -2134,12 +1904,10 @@ menus:
   # ---- Travel ------------------------------------------------------------------------------
   travel:
     title: "Travel"
-    glyph: icon_teleport
     rows: 4
     items:
       spawn:
         slot: 10
-        icon: icon_spawn
         material: COMPASS
         module: spawn
         permission: phuwmc.spawn
@@ -2148,7 +1916,6 @@ menus:
         click: ["command spawn"]
       homes:
         slot: 11
-        icon: icon_home
         material: RED_BED
         module: homes
         permission: phuwmc.homes
@@ -2157,7 +1924,6 @@ menus:
         click: ["menu homes"]
       back:
         slot: 12
-        icon: icon_arrow_left
         material: RECOVERY_COMPASS
         module: back
         permission: phuwmc.back
@@ -2166,7 +1932,6 @@ menus:
         click: ["command back"]
       players:
         slot: 13
-        icon: icon_friends
         material: PLAYER_HEAD
         module: tpa
         name: "<primary><bold>Teleport to a player"
@@ -2174,7 +1939,6 @@ menus:
         click: ["menu players"]
       team:
         slot: 14
-        icon: icon_team
         material: WHITE_BANNER
         module: teams
         show-if: "%team%"
@@ -2184,7 +1948,6 @@ menus:
         click: ["menu teams"]
       afk:
         slot: 15
-        icon: icon_pool
         material: WATER_BUCKET
         module: afk
         permission: phuwmc.afkpool
@@ -2195,7 +1958,6 @@ menus:
   # List tags: <name>, <world>, <x>, <y>, <z>.
   homes:
     title: "Homes"
-    glyph: icon_home
     rows: 4
     module: homes
     permission: phuwmc.homes
@@ -2203,21 +1965,18 @@ menus:
       type: homes
       slots: ["10-16", "19-25"]
       item:
-        icon: icon_home
         material: RED_BED
         name: "<primary><bold><name>"
         lore: ["<gray><world> <dark_gray>·</dark_gray> <white><x>, <y>, <z>", "", "<highlight>» Click to go there", "<muted>Right-click to delete"]
         click: ["command home <name>"]
         right-click: ["confirm Delete your home <name>? | home delete <name>"]
       empty:
-        icon: icon_home
         material: WHITE_BED
         name: "<gray>No homes yet"
         lore: ["<gray>Stand where you want one and", "<gray>use the button above."]
     items:
       set:
         slot: 4
-        icon: icon_confirm
         material: LIME_DYE
         name: "<success><bold>Set a home here"
         lore: ["<gray><white>%homes%</white> of <white>%homes_limit%</white> used.", "", "<highlight>» Click to type its name"]
@@ -2226,7 +1985,6 @@ menus:
   # List tags: <name> in the rank's colours, <rank>, <level>. The entry is the player's head.
   players:
     title: "Players online"
-    glyph: icon_online
     rows: 6
     content:
       type: players
@@ -2239,7 +1997,6 @@ menus:
   # /report: pick who you are reporting; a pop-up then asks what happened.
   report:
     title: "Report a player"
-    glyph: icon_report
     rows: 6
     module: moderation
     content:
@@ -2255,7 +2012,6 @@ menus:
     items:
       about:
         slot: 4
-        icon: icon_report
         material: WRITABLE_BOOK
         name: "<primary><bold>Report a player"
         lore: ["<gray>Click the player you want to report.", "<gray>You will be asked what happened."]
@@ -2268,12 +2024,10 @@ menus:
   # %setting_<name>_state% a coloured ON or OFF.
   settings:
     title: "Settings"
-    glyph: icon_settings
     rows: 5
     items:
       sidebar:
         slot: 10
-        icon: icon_quest
         material: PAINTING
         module: hud
         name: "<primary><bold>Sidebar"
@@ -2281,7 +2035,6 @@ menus:
         click: ["toggle sidebar"]
       sidebar-on:
         slot: 19
-        icon: icon_confirm
         material: LIME_DYE
         module: hud
         show-if: "%setting_sidebar%"
@@ -2290,7 +2043,6 @@ menus:
         click: ["toggle sidebar"]
       sidebar-off:
         slot: 19
-        icon: icon_close
         material: GRAY_DYE
         module: hud
         hide-if: "%setting_sidebar%"
@@ -2299,7 +2051,6 @@ menus:
         click: ["toggle sidebar"]
       bossbar:
         slot: 11
-        icon: icon_bell
         material: DRAGON_HEAD
         module: hud
         name: "<primary><bold>Boss bars"
@@ -2307,7 +2058,6 @@ menus:
         click: ["toggle bossbar"]
       bossbar-on:
         slot: 20
-        icon: icon_confirm
         material: LIME_DYE
         module: hud
         show-if: "%setting_bossbar%"
@@ -2316,42 +2066,14 @@ menus:
         click: ["toggle bossbar"]
       bossbar-off:
         slot: 20
-        icon: icon_close
         material: GRAY_DYE
         module: hud
         hide-if: "%setting_bossbar%"
         name: "<error><bold>OFF"
         lore: ["<gray>Boss bars", "", "<highlight>» Click to switch on"]
         click: ["toggle bossbar"]
-      music:
-        slot: 12
-        icon: icon_bell
-        material: JUKEBOX
-        module: music
-        name: "<primary><bold>Music"
-        lore: ["<gray>The server's music in the lobby", "<gray>and waiting lobbies.", "", "<gray>Now %setting_music_state%", "", "<highlight>» Click to switch"]
-        click: ["toggle music"]
-      music-on:
-        slot: 21
-        icon: icon_confirm
-        material: LIME_DYE
-        module: music
-        show-if: "%setting_music%"
-        name: "<success><bold>ON"
-        lore: ["<gray>Music", "", "<highlight>» Click to switch off"]
-        click: ["toggle music"]
-      music-off:
-        slot: 21
-        icon: icon_close
-        material: GRAY_DYE
-        module: music
-        hide-if: "%setting_music%"
-        name: "<error><bold>OFF"
-        lore: ["<gray>Music", "", "<highlight>» Click to switch on"]
-        click: ["toggle music"]
       tpa:
         slot: 15
-        icon: icon_teleport
         material: ENDER_PEARL
         module: tpa
         name: "<primary><bold>Teleport requests"
@@ -2359,7 +2081,6 @@ menus:
         click: ["toggle tpa"]
       tpa-on:
         slot: 24
-        icon: icon_confirm
         material: LIME_DYE
         module: tpa
         show-if: "%setting_tpa%"
@@ -2368,45 +2089,32 @@ menus:
         click: ["toggle tpa"]
       tpa-off:
         slot: 24
-        icon: icon_close
         material: GRAY_DYE
         module: tpa
         hide-if: "%setting_tpa%"
         name: "<error><bold>OFF"
         lore: ["<gray>Teleport requests", "", "<highlight>» Click to switch on"]
         click: ["toggle tpa"]
-      pack:
-        slot: 16
-        icon: icon_cosmetics
-        material: PAINTING
-        module: resourcepack
-        name: "<primary><bold>Resource pack"
-        lore: ["<gray>Download the server pack again", "<gray>(icons, rank tags, this window).", "", "<highlight>» Click to download"]
-        click: ["command resourcepack"]
 
   # ---- Server ------------------------------------------------------------------------------
   server:
     title: "%server_name%"
-    glyph: icon_info
     rows: 4
     items:
       online:
         slot: 11
-        icon: icon_online
         material: PLAYER_HEAD
         name: "<primary><bold>Players online"
         lore: ["<white>%online_players%</white> <gray>of</gray> <white>%max_players%", "", "<highlight>» Click to see them"]
         click: ["menu players"]
       info:
         slot: 13
-        icon: icon_info
         material: BEACON
         module: spawn
         name: "<primary><bold>%server_name%"
         lore: ["<gray>Minecraft <white>%mc_version%", "<gray>Players <white>%online_players%</white><dark_gray>/</dark_gray>%max_players%", "<gray>TPS <white>%tps%"]
       discord:
         slot: 15
-        icon: icon_chat
         material: BELL
         module: commands
         name: "<primary><bold>Discord"
@@ -2414,7 +2122,6 @@ menus:
         click: ["command discord"]
       rules:
         slot: 21
-        icon: icon_rules
         material: WRITABLE_BOOK
         module: verification
         name: "<primary><bold>Rules"
@@ -2422,7 +2129,6 @@ menus:
         click: ["menu rules"]
       help:
         slot: 23
-        icon: icon_help
         material: KNOWLEDGE_BOOK
         name: "<primary><bold>Help"
         lore: ["<highlight>» Click to open"]
@@ -2432,14 +2138,12 @@ menus:
   # List tags: <rule> (the line from rules.yml), <number>.
   rules:
     title: "Rules"
-    glyph: icon_rules
     rows: 5
     module: verification
     content:
       type: rules
       slots: ["10-16", "19-25"]
       item:
-        icon: icon_rules
         material: PAPER
         name: "<rule>"
         lore: []
@@ -2447,7 +2151,6 @@ menus:
       # Shown until the player has accepted. Opening this menu is not accepting: only this click is.
       accept:
         slot: 40
-        icon: icon_confirm
         material: LIME_DYE
         hide-if: "%verified%"
         glow: true
@@ -2456,7 +2159,6 @@ menus:
         click: ["command rules accept"]
       accepted:
         slot: 40
-        icon: icon_confirm
         material: EMERALD
         show-if: "%verified%"
         name: "<success><bold>Rules accepted %verified%"
@@ -2465,25 +2167,21 @@ menus:
   # ---- Help --------------------------------------------------------------------------------
   help:
     title: "Help"
-    glyph: icon_help
     rows: 4
     items:
       travel:
         slot: 10
-        icon: icon_teleport
         material: ENDER_PEARL
         name: "<primary><bold>Getting around"
         lore: ["<white>/spawn", "<white>/home <dark_gray>·</dark_gray> /home set <name>", "<white>/back", "<white>/tpa <player> <dark_gray>·</dark_gray> /tpaccept", "", "<highlight>» Click to open Travel"]
         click: ["menu travel"]
       social:
         slot: 11
-        icon: icon_chat
         material: PAPER
         name: "<primary><bold>Talking"
         lore: ["<gray>Chat is for everyone.", "<gray>Right-click a player for their profile.", "<white>/discord"]
       teams:
         slot: 12
-        icon: icon_team
         material: WHITE_BANNER
         module: teams
         name: "<primary><bold>Teams"
@@ -2491,27 +2189,23 @@ menus:
         click: ["menu teams"]
       progress:
         slot: 13
-        icon: icon_level
         material: EXPERIENCE_BOTTLE
         name: "<primary><bold>Progress"
         lore: ["<white>/playtime <dark_gray>·</dark_gray> /topplaytime", "<white>/coins <dark_gray>·</dark_gray> /pay <player> <amount>", "<gray>Your level is on the scoreboard."]
       screen:
         slot: 14
-        icon: icon_settings
         material: COMPARATOR
         name: "<primary><bold>Your screen"
         lore: ["<white>/menu <dark_gray>·</dark_gray> Settings", "", "<highlight>» Click to open Settings"]
         click: ["menu settings"]
       afk:
         slot: 15
-        icon: icon_afk
         material: CLOCK
         module: afk
         name: "<primary><bold>Away"
         lore: ["<white>/afk", "<white>/afkpool"]
       rules:
         slot: 16
-        icon: icon_rules
         material: WRITABLE_BOOK
         module: verification
         name: "<primary><bold>Rules"
@@ -2521,13 +2215,11 @@ menus:
   # ---- AFK Pool ----------------------------------------------------------------------------
   afk:
     title: "AFK Pool"
-    glyph: icon_pool
     rows: 3
     module: afk
     items:
       go:
         slot: 11
-        icon: icon_pool
         material: WATER_BUCKET
         permission: phuwmc.afkpool
         name: "<primary><bold>Go to the AFK Pool"
@@ -2535,13 +2227,11 @@ menus:
         click: ["command afkpool"]
       status:
         slot: 13
-        icon: icon_afk
         material: CLOCK
         name: "<primary><bold>Your status"
         lore: ["<gray>AFK tag %afk%", "<gray>Playtime <white>%playtime%"]
       toggle:
         slot: 15
-        icon: icon_clock
         material: RED_BED
         permission: phuwmc.afk
         name: "<primary><bold>Mark yourself AFK"
@@ -2551,13 +2241,11 @@ menus:
   # ---- Challenges --------------------------------------------------------------------------
   challenges:
     title: "Challenges"
-    glyph: icon_challenge
     rows: 3
     module: challenges
     items:
       now:
         slot: 13
-        icon: icon_challenge
         material: TARGET
         show-if: "%challenge%"
         glow: true
@@ -2565,7 +2253,6 @@ menus:
         lore: ["<gray>Time left <white>%challenge_time%", "", "<gray>Type the answer in chat.", "<gray>The first correct answer wins."]
       none:
         slot: 13
-        icon: icon_clock
         material: CLOCK
         hide-if: "%challenge%"
         name: "<primary><bold>No challenge right now"

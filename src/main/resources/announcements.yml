@@ -27,17 +27,17 @@ announcements:
     mode: rotate
     messages:
       - |
-        :info: <gray>Join our <click:open_url:'https://discord.gg/CyUtxre6W8'><hover:show_text:'<gray>Open Discord'><blue><underlined>Discord</underlined></blue></hover></click> to stay up to date with server news!
+        <aqua>ℹ</aqua> <gray>Join our <click:open_url:'https://discord.gg/CyUtxre6W8'><hover:show_text:'<gray>Open Discord'><blue><underlined>Discord</underlined></blue></hover></click> to stay up to date with server news!
 
 
-      - ":info: <white><gray>Event announcements and giveaways happen on our <click:run_command:'/discord'><blue><underlined>Discord</underlined></blue></click> first."
+      - "<aqua>ℹ</aqua> <white><gray>Event announcements and giveaways happen on our <click:run_command:'/discord'><blue><underlined>Discord</underlined></blue></click> first."
 
   rules:
     enabled: true
     interval: 15m
     mode: fixed
     messages:
-      - ":contract: <gray>Please be kind, don't grief and don't spam. <click:run_command:'/rules'><hover:show_text:'<gray>Read the rules'><primary>/rules</primary></hover></click>."
+      - "<yellow>✎</yellow> <gray>Please be kind, don't grief and don't spam. <click:run_command:'/rules'><hover:show_text:'<gray>Read the rules'><primary>/rules</primary></hover></click>."
 
   tips:
     enabled: true
@@ -45,7 +45,7 @@ announcements:
     mode: rotate
     spacing: false
     messages:
-      - ":lightbulb:<bold></bold> <gray>Earn XP and level up just by playing. Your level is on the scoreboard and in <accent>/menu</accent>."
-      - ":lightbulb:<bold></bold> <gray>Be active in chat and earn yourself <accent>Community Rewards</accent>."
-      - ":lightbulb: <gray>See who has played the most with <accent>/topplaytime</accent>."
-      - ":globe: <gray>There are currently <aqua>%online_players%</aqua> players online!"
+      - "<yellow>✦</yellow> <gray>Earn XP and level up just by playing. Your level is on the scoreboard and in <accent>/menu</accent>."
+      - "<yellow>✦</yellow> <gray>Be active in chat and earn yourself <accent>Community Rewards</accent>."
+      - "<yellow>✦</yellow> <gray>See who has played the most with <accent>/topplaytime</accent>."
+      - "<green>●</green> <gray>There are currently <aqua>%online_players%</aqua> players online!"

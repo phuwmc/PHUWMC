@@ -10,12 +10,12 @@ public final class BundledConfigs {
 
     public static final List<String> FILES = List.of(
             "config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
-            "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml", "resourcepack.yml",
-            "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "glyphs.yml", "branding.yml",
+            "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml",
+            "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "branding.yml",
             "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml",
             "moderation-gui.yml", "announcements.yml", "challenges.yml", "teams.yml", "ambient-sounds.yml",
             "hud.yml",
-            "back.yml", "graves.yml", "homes.yml", "portals.yml", "rules.yml", "sleep.yml", "launchpads.yml", "logos.yml", "cosmetics.yml", "casino.yml", "weather-time.yml", "arrows.yml", "teleport-fade.yml", "hub-items.yml", "music.yml", "coinparty.yml", "tpa.yml", "death-messages.yml",
+            "back.yml", "graves.yml", "homes.yml", "portals.yml", "rules.yml", "sleep.yml", "launchpads.yml", "cosmetics.yml", "casino.yml", "weather-time.yml", "arrows.yml", "hub-items.yml", "coinparty.yml", "tpa.yml", "death-messages.yml",
             "verification.yml", "menus.yml", "minigames.yml", "inventories.yml", "pillars.yml", "sumo.yml", "buildbattle.yml", "turfwars.yml", "ctw.yml", "party.yml", "tag.yml", "trytodeath.yml", "trivia.yml", "territory.yml", "colourrun.yml", "hide.yml", "hunters.yml", "murder.yml", "sniper.yml", "ladder.yml", "blockparty.yml");
 
     private BundledConfigs() {

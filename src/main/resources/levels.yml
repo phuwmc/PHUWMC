@@ -45,7 +45,7 @@ backfill-existing-playtime: true
 # ---- How levels look ----------------------------------------------------------------
 # <level> is the number. Tiers cover a range of levels; "levels" sets single levels and
 # wins over tiers. Use HEX (<#ED1C43>), gradients, branding tags (<primary>, <brand>),
-# <bold> and glyphs.
+# <bold> and Unicode symbols.
 # {phase} makes a gradient move (in the tab list, nametags and holograms; a chat message
 # can't change after it is sent, so chat shows one moment of it).
 tiers:

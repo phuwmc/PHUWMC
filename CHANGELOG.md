@@ -3,6 +3,28 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.0.0 (17 Dec 2026)
+
+### Changed
+- PHUWMC no longer uses a resource pack. Players join straight away with nothing to download, and nobody is kicked for saying no to a pack
+- Every glyph is now a plain symbol Minecraft draws itself: the check mark is a green ✔, the coin a gold ⛃, stars a gold ⭐, the info icon ℹ, deaths ☠ and ⚔, drowning ≈, tips ✦, the online count ●
+- Join and leave messages start with a green + and a red - instead of the dots
+- Rank tags are plain words for you to style: Admin, Mod, Patron, and Build Team / Beta Tester for the extra tags (`ranks.yml` → `prefix` and `tags`)
+- Game scoreboards and the sidebar show PHUWMC in text where the logo picture was; the tab list header no longer has a logo line
+- Menus are always the normal chest window with a glass frame and Minecraft items (no PHUWMC window art or icon pictures)
+- The level-up sound is Minecraft's own level-up sound (`levels.yml` → `level-up.sound`)
+- The results podium always shows plain figures in the winners' skins (the posed figures were BetterModel models, which need a pack)
+- On start, PHUWMC turns any old glyph names left in your files (`:check:`, `:coin_gold:`, `:star_gold:`, `:admin:`, `%logo_hud%`...) into the plain symbols, so nothing shows as raw text
+
+### Removed
+- The resource pack: `/resourcepack` (`/rp`), `resourcepack.yml`, the pack web server on port 8163 and the pack check
+- `/glyphs`, `glyphs.yml` and `:name:` shortcodes (a `:name:` is now just text), the `%phuwmc_glyph_...%` placeholders and the `phuwmc.chat.glyphs` permission
+- All music (lobby, waiting, game and podium tracks), `/music`, `music.yml` and the Music button in Settings
+- Floating logos (`/logo`, `logos.yml`) and the `%logo%` / `%logo_hud%` placeholders
+- The teleport fade (`teleport-fade.yml`): it was drawn with the pack
+- The Resource pack button in Settings, and the `icon:` / `glyph:` lines in `menus.yml`, `hub-items.yml`, `moderation-gui.yml` and `minigames.yml`
+- The Rank Studio, Glyph Library and Interface Gallery pages of the Creator Studio, and the classic pack generator
+
 ## 2.25.0 (17 Dec 2026)
 
 ### Added

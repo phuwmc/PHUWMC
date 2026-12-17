@@ -5,7 +5,7 @@
 #
 # Sounds that play now and then to players near a spot (a fountain, a forest, a cave), or
 # anywhere in a world (wind, distant birds). Each player hears them on their own timer and
-# only they hear their copy. Vanilla sounds and your resource pack's sounds both work
+# only they hear their copy. Any Minecraft sound works
 # (e.g. phuwmc:ambient.spawn_birds from the pack's sounds.json).
 #
 # Each sound:
