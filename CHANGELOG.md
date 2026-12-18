@@ -5,9 +5,8 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ## 3.5.0 (2026-12-18)
 
-### Changed
-- The buttons on the main /cosmetics page now have fixed icons: totem (win effects), golden sword (kill effects), gray concrete (cages), golden boots (trails), spectral arrow (arrow trails) and paper (chat colours).
-- Those icons can be changed under `main-menu-icons:` in `cosmetics.yml`; `equipped` shows the cosmetic the player has on, as before.
+### Added
+- `main-menu-icons:` in `cosmetics.yml` sets the icons of the main /cosmetics buttons. The default, `equipped`, shows the cosmetic the player has on, same as before.
 
 ## 3.4.0 (18 Dec 2026)
 
