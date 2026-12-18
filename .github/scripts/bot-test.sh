@@ -1086,6 +1086,11 @@ check("Quiz is now open" in (tv.get("enable") or "") and tv.get("asked") is True
 check(tv.get("clickA") == "ok" and tv.get("wrongOut") is True and tv.get("winner") is True,
       "trivia: placing a wrong block is out at once, and the last one left wins")
 check(tv.get("worldAir") is True and _ready(tv, "Quiz", "trivia"), "trivia: an answer is only shown to whoever placed it (the world doesn't change), and the arena is free afterwards")
+sw = gs.get("slimewalls", {})
+print("slimewalls:", {k: v for k, v in sw.items() if k != "arena"})
+check("Slimy is now open" in (sw.get("enable") or "") and sw.get("starting") is True and sw.get("go") is True and (sw.get("slime") or 0) >= 3,
+      "slime walls: after GO a slime wall slides in from the west: " + str(sw.get("slime")))
+check(sw.get("winner") is True and _ready(sw, "Slimy", "slimewalls"), "slime walls: a wall pushes a player off, the last one wins, and the arena is free afterwards")
 td = gs.get("trytodeath", {})
 print("trytodeath:", {k: v for k, v in td.items() if k != "arena"})
 check("Doom is now open" in (td.get("enable") or "") and td.get("round") is True and td.get("done") is True and td.get("back") is True,

@@ -1,0 +1,95 @@
+# ==============================================================
+#  PHUWMC Core - Slime Walls
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Slime Walls: walls of slime blocks slide across a flat platform, one after another, each with
+# holes in it. Stand in a hole and the wall passes over you; anyone it touches is pushed off and
+# is out. The walls get faster, their holes fewer and smaller, and later walls come from any side.
+# Every few walls a random event shakes things up. Last one standing wins. How many walls each
+# player gets past is their score; their best is their record (/stats).
+#
+# An arena (see minigames.yml for the commands):
+#   Build a flat platform (any size; 16 x 11 works well) with a drop all round (void or water),
+#   and at least 4 blocks of air above it.
+#   /minigames createarena slimewalls <name>
+#   /minigames setarena <name> 1 and 2      two opposite corners of the PLATFORM itself, the box
+#                                            reaching a few blocks above it: the walls cross
+#                                            exactly this area, and leaving the box is out.
+#   /minigames setpoint <name> floor 1      stand on the platform (its height is the floor).
+#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
+# The game builds and removes the walls itself, and the arena is put back after every match
+# (also after a crumbling platform).
+
+# Seconds everyone is held on the platform before GO.
+start-countdown-seconds: 10
+
+# The longest a match lasts. When time is up, everyone still in shares first place.
+max-seconds: 600
+
+# Most players in a match.
+max-players: 16
+
+wall:
+  # The block the walls are made of.
+  block: SLIME_BLOCK
+  # How tall the walls are, in blocks (3 = too tall to jump over).
+  height: 3
+
+# How fast the walls slide, in blocks a second. The first wall goes at "start", every wall after
+# it is "growth" times faster (1.1 = 10% faster each wall), never more than "top".
+speed:
+  start: 1.0
+  growth: 1.1
+  top: 4.0
+
+walls:
+  # Seconds between one wall leaving the platform and the next one starting.
+  pause-seconds: 1.5
+  # The side the first walls come from (west, east, north or south) ...
+  first-side: west
+  # ... until this wall: from here on each wall comes from a random side.
+  any-side-from: 6
+
+holes:
+  # The first wall has "start" holes; one fewer every "fewer-every" walls, never under "least".
+  start: 3
+  fewer-every: 5
+  least: 1
+  # Each hole is "width-start" blocks wide at first; one block narrower every "narrower-every"
+  # walls, never under 1.
+  width-start: 3
+  narrower-every: 7
+
+events:
+  # A random event every this many walls (0 = never). Each one lasts for that wall.
+  every: 3
+  # Which events can come up (true / false).
+  speed: true         # everyone gets Speed II
+  slowness: true      # everyone gets Slowness
+  jump: true          # everyone gets Jump Boost II
+  blindness: true     # 3 seconds of Blindness as the wall starts
+  double: true        # a second wall right behind the first, with its own holes
+  shrink: true        # the platform's outer ring crumbles away (until it is too small)
+  snowballs: true     # snowballs knock random players a block or two every second
+  reverse: true       # the wall comes from the other side to the last one
+
+# A player this many blocks below the platform is out (falling off, or the edge crumbling).
+out-below-blocks: 3
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_wall% (this wall's number) %mg_walls% (walls you've got past) %mg_speed% (blocks a second)
+# %mg_event% %mg_alive% %mg_players% %mg_time_left%
+scoreboard:
+  title: "<gold><bold>   NANOGAMES   "
+  lines:
+    - ""
+    - " <gray>┌</gray> <green><bold>Slime Walls"
+    - " <gray>│</gray> <gray>Wall <white>%mg_wall%</white>  <gray>Speed <white>%mg_speed%"
+    - " <gray>└</gray> <gray>Event <yellow>%mg_event%"
+    - ""
+    - " <gray>Walls passed: <white>%mg_walls%"
+    - " <gray>Standing: <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
+    - " <gray>Time left: <white>%mg_time_left%"
+    - ""
+    - " <muted>%mg_state%"

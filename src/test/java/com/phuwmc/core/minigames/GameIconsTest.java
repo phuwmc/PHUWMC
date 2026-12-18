@@ -15,7 +15,7 @@ class GameIconsTest {
 
     private static final List<String> GAMES = List.of("pillars", "sumo", "turfwars", "buildbattle", "ctw");
     /** The games added with Party Games (only played in a session). */
-    private static final List<String> PARTY_GAMES = List.of("tag", "blockparty", "ladder", "sniper", "murder", "hunters", "hide", "colourrun", "territory", "trivia", "trytodeath");
+    private static final List<String> PARTY_GAMES = List.of("tag", "blockparty", "ladder", "sniper", "murder", "hunters", "hide", "colourrun", "territory", "trivia", "trytodeath", "slimewalls");
 
     @Test
     void everyGameIsListedWithItsOwnFileAndNoPackIcon() {

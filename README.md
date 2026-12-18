@@ -2205,3 +2205,8 @@ Removed in 3.0 (menu icons came from the resource pack).
 ## Interactive leaderboards (`boards.yml`, `/board`)
 
 A Party Games wins top ten in floating text with players' faces, and a **Global / Team** button each player clicks for their own view (Team shows only your team). Stand where the board goes, look at where players will stand, and run `/board create <name>`. `/board list`, `/board remove <name>` and `/board refresh` (work the numbers out now) do the rest; boards are kept in `data/boards.yml`. Every text, the size, the update time and the click sound are in `boards.yml`. Permission: `phuwmc.board.admin`.
+
+## Slime Walls (`slimewalls.yml`)
+
+Walls of slime blocks with holes slide across a flat platform; stand in a hole or get pushed off and out. Walls speed up, holes get fewer and narrower, and later walls come from any side. Every few walls a random event (speed, slowness, jump boost, blindness, double wall, crumbling platform, knockback snowballs, reversed wall). Last one standing wins; walls survived are the score (record = best). Arena: corners 1 and 2 on the platform's corners (box a few blocks tall), `floor` point standing on the platform.
+

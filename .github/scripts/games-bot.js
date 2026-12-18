@@ -464,6 +464,38 @@ async function trytodeath(s, bots) {
   s.arena = plain(await rcon("minigames arenas"));
 }
 
+// ---- Slime Walls: slime walls with holes slide across the platform; touched = pushed off ----
+async function slimewalls(s, bots) {
+  const [a, b] = ["Sla", "Slo"];
+  await rcon(W + "forceload add 1696 -16 1727 15");
+  await sleep(1500);
+  await rcon(W + "fill 1700 64 -5 1715 64 5 minecraft:stone");
+  await rcon(W + "fill 1700 65 -5 1715 70 5 minecraft:air");
+  arenaFile("Slimy", "slimewalls", [1700.0, 64.0, -5.0], [1715.0, 70.0, 5.0], { floor: [[1707.5, 65.0, 0.5]] });
+  fs.writeFileSync(dir + "slimewalls.yml", "start-countdown-seconds: 3\nmax-seconds: 120\nspeed:\n  start: 2.0\n  growth: 1.5\n  top: 8.0\n"
+    + "walls:\n  pause-seconds: 0.5\nholes:\n  start: 1\n  width-start: 1\nevents:\n  every: 0\n");
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Slimy"));
+  for (const n of [a, b]) { mark(n); }
+  for (const bot of bots) { bot.chat("/join slimewalls"); await sleep(500); }
+  s.starting = await waitNew(a, /Slime Walls: 2 players\. Dodge the walls/, 25000);
+  s.go = await waitNew(a, /GO!/, 15000);
+  // The first wall starts 3 seconds after GO from the west, at 2 blocks a second.
+  await sleep(4200);
+  s.slime = 0;
+  for (let x = 1700; x <= 1706; x++) {
+    for (let z = -5; z <= 5; z += 2) {
+      if ((await rcon(IF + `${x} 66 ${z} minecraft:slime_block`)).includes("passed")) s.slime++;
+    }
+  }
+  // The bots stand still: sooner or later a wall without a hole where they stand pushes one off.
+  s.winner = await waitNew(a, /★ (Sla|Slo) wins Slime Walls!/, 90000);
+  await sleep(12000);
+  s.wallsGone = (await rcon(`execute in minecraft:pofarena if blocks 1700 65 -5 1715 68 5 1700 75 -5 all`)).includes("passed")
+    || !(await rcon(IF + "1707 66 0 minecraft:slime_block")).includes("passed");
+  s.arena = plain(await rcon("minigames arenas"));
+}
+
 // ---- /star, /mg, and a coin party raining gold ----
 async function coinparty(s, bots) {
   const [g] = bots;
@@ -1158,6 +1190,7 @@ async function casino(s, bots) {
     await run("territory", ["Tav", "Tox"], territory);
     await run("trivia", ["Qua", "Qix"], trivia);
     await run("trytodeath", ["Dax", "Dun"], trytodeath);
+    await run("slimewalls", ["Sla", "Slo"], slimewalls);
     await run("sniper", ["Sid", "Sam"], sniper);
     await run("murder", ["Mia", "Moe", "Max", "Mel"], murder);
     await run("hunters", ["Hal", "Ray"], hunters);

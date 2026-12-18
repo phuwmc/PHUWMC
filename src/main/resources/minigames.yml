@@ -477,3 +477,20 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
+  # Slime Walls (slimewalls.yml)
+  slimewalls:
+    name: "<#FFAA00><bold>Slime Walls</bold>"
+    material: SLIME_BLOCK
+    description:
+      - "Dodge the slime walls: stand in a hole!"
+      - "Faster walls, random events. Last one standing wins."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 0

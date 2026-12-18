@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.4.0 (18 Dec 2026)
+
+### Added
+- New minigame: **Slime Walls** (`slimewalls.yml`, game 17, also in Party Games). Slime walls with holes slide across a flat platform; stand in a hole or get pushed off. Each wall is faster, holes get fewer and narrower, and from wall 6 they come from any side. Every 3 walls a random event: speed boost, slowness, jump boost, blindness, a double wall, a crumbling platform edge, knockback snowballs or a wall from behind (each on/off in `slimewalls.yml`). Last one standing wins; walls survived are your score and your best is your record in `/stats`
+- Set it up like the other games: `/minigames createarena slimewalls <name>`, the arena corners on the platform's corners, and a `floor` point standing on it (steps in `slimewalls.yml`)
+
 ## 3.3.0 (18 Dec 2026)
 
 ### Added
