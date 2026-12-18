@@ -213,7 +213,9 @@ async function phaseA() {
   // ---- /tpa ----
   // PHUWMC's own sounds use the "master" category (0); ambient sounds (ambient-sounds.yml) are not counted.
   const soundsSince = (name, t) => ((result.players[name] || {}).sounds || [])
-    .filter((x) => x.t >= t && (x.category === undefined || x.category === 0 || x.category === "master")).length;
+    .filter((x) => x.t >= t && (x.category === undefined || x.category === 0 || x.category === "master"))
+    // Not the announcements' chime (announcements.yml: volume 0.4, pitch 1.4), which comes every 20 seconds here.
+    .filter((x) => !(Math.abs((x.volume ?? 0) - 0.4) < 0.01 && Math.abs((x.pitch ?? 0) - 1.4) < 0.01)).length;
   const tpaAt = Date.now();
   await say(walker, "/tpa Sleeper", 1500);
   result.tpaRequestSounds = soundsSince("Sleeper", tpaAt);
