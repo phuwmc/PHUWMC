@@ -35,6 +35,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -314,6 +315,21 @@ public final class CosmeticsModule extends Module implements Listener {
         });
         settings = CosmeticsSettings.from(cfg);
         openSound = com.phuwmc.core.core.Sounds.parse(cfg, "open-sound");
+        Map<String, Material> icons = new HashMap<>();
+        for (String key : List.of("win-effects", "kill-effects", "cages", "trails", "arrow-trails", "chat-colours")) {
+            String value = cfg.string("main-menu-icons." + key).trim();
+            if (value.isEmpty() || value.equalsIgnoreCase("equipped")) {
+                continue;
+            }
+            Material m = Material.matchMaterial(value);
+            if (m == null || !m.isItem() || m.isAir()) {
+                warned[0] = true;
+                plugin.getLogger().warning("cosmetics.yml: main-menu-icons." + key + " \"" + value + "\" is not an item. Showing the equipped one.");
+                continue;
+            }
+            icons.put(key, m);
+        }
+        mainIcons = Map.copyOf(icons);
         plugin.getLogger().info("[Cosmetics] " + settings.winEffects().size() + " win effects, " + settings.killEffects().size() + " kill effects, "
                 + settings.cages().size() + " cages.");
         return warned[0] ? ReloadResult.WARNINGS : ReloadResult.SUCCESS;
@@ -639,6 +655,17 @@ public final class CosmeticsModule extends Module implements Listener {
     /** cosmetics.yml open-sound: played to the player who runs /cosmetics. */
     private volatile List<com.phuwmc.core.core.Sounds.Entry> openSound = List.of();
 
+    /** cosmetics.yml main-menu-icons: a fixed icon per /cosmetics button; missing = the player's equipped one. */
+    private volatile Map<String, Material> mainIcons = Map.of();
+
+    private Material mainIcon(String key, Cosmetic equipped, Material fallback) {
+        Material fixed = mainIcons.get(key);
+        if (fixed != null) {
+            return fixed;
+        }
+        return equipped == null ? fallback : equipped.icon();
+    }
+
     /** /cosmetics: its sound, for that player only. Not played by a Back button. */
     void playOpenSound(Player p) {
         com.phuwmc.core.core.Sounds.play(p, openSound);
@@ -647,27 +674,27 @@ public final class CosmeticsModule extends Module implements Listener {
     public void openMain(Player p) {
         Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle()));
         Cosmetic win = current(p.getUniqueId(), Kind.WIN), kill = current(p.getUniqueId(), Kind.KILL), cage = current(p.getUniqueId(), Kind.CAGE);
-        menu.set(9, Items.item(win == null ? Material.FIREWORK_ROCKET : win.icon(), "<yellow><bold>Win effects",
+        menu.set(9, Items.item(mainIcon("win-effects", win, Material.FIREWORK_ROCKET), "<yellow><bold>Win effects",
                 List.of("<gray>What happens when you win a game.", "", "<gray>Yours: <white>" + (win == null ? "none" : win.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openPage(who, Kind.WIN));
-        menu.set(11, Items.item(kill == null ? Material.GRAY_DYE : kill.icon(), "<red><bold>Kill effects",
+        menu.set(11, Items.item(mainIcon("kill-effects", kill, Material.GRAY_DYE), "<red><bold>Kill effects",
                 List.of("<gray>What happens where a player you", "<gray>knock out was, in every game.", "", "<gray>Yours: <white>" + (kill == null ? "none" : kill.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openPage(who, Kind.KILL));
-        menu.set(13, Items.item(cage == null ? Material.GLASS : cage.icon(), "<aqua><bold>Cages",
+        menu.set(13, Items.item(mainIcon("cages", cage, Material.GLASS), "<aqua><bold>Cages",
                 List.of("<gray>Your cage in Pillars of Fortune.", "", "<gray>Yours: <white>" + (cage == null ? "none" : cage.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openPage(who, Kind.CAGE));
         Cosmetic trail = current(p.getUniqueId(), Kind.TRAIL);
-        menu.set(15, Items.item(trail == null ? Material.BLAZE_POWDER : trail.icon(), "<light_purple><bold>Trails",
+        menu.set(15, Items.item(mainIcon("trails", trail, Material.BLAZE_POWDER), "<light_purple><bold>Trails",
                 List.of("<gray>Particles that follow you as you walk.", "", "<gray>Yours: <white>" + (trail == null ? "none" : trail.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.TRAIL, 0));
         Cosmetic arrow = current(p.getUniqueId(), Kind.ARROW);
-        menu.set(17, Items.item(arrow == null ? Material.SPECTRAL_ARROW : arrow.icon(), "<gold><bold>Arrow Trails",
+        menu.set(17, Items.item(mainIcon("arrow-trails", arrow, Material.SPECTRAL_ARROW), "<gold><bold>Arrow Trails",
                 List.of("<gray>Particles behind the arrows you shoot.", "", "<gray>Yours: <white>" + (arrow == null ? "none" : arrow.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.ARROW, 0));
         Cosmetic chat = current(p.getUniqueId(), Kind.CHAT);
         if (!settings.chatColors().isEmpty()) {
             String yours = chat == null || chat.key().equals("none") ? "<white>none" : "<" + chat.key() + ">" + chat.name();
-            menu.set(22, Items.item(chat == null || chat.key().equals("none") ? Material.LIGHT_BLUE_DYE : chat.icon(), "<aqua><bold>Chat Colours",
+            menu.set(22, Items.item(mainIcon("chat-colours", chat == null || chat.key().equals("none") ? null : chat, Material.LIGHT_BLUE_DYE), "<aqua><bold>Chat Colours",
                     List.of("<gray>The colour of your chat messages.", "", "<gray>Yours: " + yours, "",
                             "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openChatColors(who));
         }

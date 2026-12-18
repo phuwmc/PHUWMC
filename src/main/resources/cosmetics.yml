@@ -12,6 +12,16 @@
 
 menu-title: "Cosmetics"
 
+# The icons of the buttons on the main /cosmetics page. Any Minecraft item (e.g. NETHER_STAR).
+# equipped = show the cosmetic the player has on (or a default icon if they have none).
+main-menu-icons:
+  win-effects: TOTEM_OF_UNDYING
+  kill-effects: GOLDEN_SWORD
+  cages: GRAY_CONCRETE
+  trails: GOLDEN_BOOTS
+  arrow-trails: SPECTRAL_ARROW
+  chat-colours: PAPER
+
 # Played to a player when they use /cosmetics (only they hear it). [] = no sound.
 # Any Minecraft sound; volume 0 to 1, pitch 0.5 to 2.
 open-sound:
