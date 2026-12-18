@@ -17,20 +17,20 @@ update-interval-ticks: 20
 sidebars:
   main:
     enabled: true
-    title: "<primary><bold>Nano Games"
+    # Spaces either side of the title make the whole sidebar wider.
+    title: "<gold><bold>   NANOGAMES   "
     title-interval-ticks: 40
     lines:
       - ""
-      - "%rank_prefix%%player_name%"
-      - "%level_tag% %level_bar%"
+      # The game being played now (minigames.yml now-playing), with its time left.
+      - " <gray>┌</gray> <yellow><bold>%mg_now_game%"
+      - " <gray>│</gray> %mg_now_time%"
+      - " <gray>└</gray> <white>/join"
       - ""
-      - "<gold>⛃</gold> <accent>%coins%"
-      - "<gold>⭐</gold> <accent>%minigame_party_stars%"
-      - "<yellow>⌚</yellow> <white>%playtime%"
-      - "<green>☺</green> %team%"
+      - " <gray>Coins: <white>%coins%"
+      - " <gray>Stars: <white>%minigame_party_stars%"
       - ""
-      - "<gray>Online: <primary>%online_players%</primary>"
-      - ""
+      - " <gold>ᴇxᴀᴍᴘʟᴇɪᴘ.ᴄᴏᴍ"
     worlds: []
     permission: ""
 

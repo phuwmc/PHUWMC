@@ -90,7 +90,11 @@ public final class MinigamesModule extends Module implements Listener {
                            String chatFormat, List<String> lobbyBoardTitle, List<String> lobbyBoardLines,
                            Podium.Settings results, long maxArenaBlocks, boolean keepParties, int maxTeamDifference,
                            boolean joinNotice, int joinNoticeDelay, int joinNoticeCooldown, Rejoin rejoin,
-                           String wordOne, String wordMany, java.util.Set<String> lobbyCommands) {
+                           String wordOne, String wordMany, java.util.Set<String> lobbyCommands, NowPlaying nowPlaying) {
+
+        /** minigames.yml's now-playing: %mg_now_game% and %mg_now_time% for the sidebar. */
+        public record NowPlaying(String none, String time, String waiting) {
+        }
 
         /**
          * minigames.yml's rejoin: whether a living player who leaves keeps their place, how long they may stay
@@ -177,7 +181,8 @@ public final class MinigamesModule extends Module implements Listener {
                     c.integer("join-notice.cooldown-seconds", 0, 86_400),
                     new Rejoin(c.bool("rejoin.enabled"), c.integer("rejoin.keep-seconds", 0, 86_400),
                             c.integer("rejoin.combat-seconds", 0, 600), c.bool("rejoin.late-join")),
-                    c.string("participant-words.one"), c.string("participant-words.many"), java.util.Set.copyOf(inLobby));
+                    c.string("participant-words.one"), c.string("participant-words.many"), java.util.Set.copyOf(inLobby),
+                    new NowPlaying(c.string("now-playing.none"), c.string("now-playing.time"), c.string("now-playing.waiting")));
         }
 
         private static long amount(ConfigurationSection s, String path) {
@@ -632,6 +637,19 @@ public final class MinigamesModule extends Module implements Listener {
                 "party_stars", "party_bet")) {
             plugin.placeholders().register("mg_" + key, p -> p == null ? "" : runtime.value(p, key));
         }
+        // The game being played on the server right now, for the sidebar: %mg_now_game% (its name)
+        // and %mg_now_time% ("Time Left: 3:51", or "Waiting for players..." when nothing is on).
+        plugin.placeholders().register("mg_now_game", p -> {
+            com.phuwmc.core.minigames.framework.Match m = nowPlaying();
+            GameInfo info = m == null ? null : settings().games().get(m.game().id());
+            return m == null ? settings().nowPlaying().none() : info != null ? info.name() : m.game().id();
+        });
+        plugin.placeholders().register("mg_now_time", p -> {
+            com.phuwmc.core.minigames.framework.Match m = nowPlaying();
+            String left = m == null ? null : m.value("time_left", p);
+            return m == null || left == null || left.isEmpty() ? settings().nowPlaying().waiting()
+                    : settings().nowPlaying().time().replace("<time>", left);
+        });
         // A player's numbers across every game, for their profile.
         plugin.placeholders().register("minigames_played", p -> p == null ? "" : String.valueOf(total(p, 0)));
         plugin.placeholders().register("minigames_wins", p -> p == null ? "" : String.valueOf(total(p, 1)));
@@ -791,6 +809,20 @@ public final class MinigamesModule extends Module implements Listener {
 
     public int playing(String game) {
         return runtime.playing(game);
+    }
+
+    /** The match being played now: a running one first, else one counting down. Null when none. */
+    com.phuwmc.core.minigames.framework.Match nowPlaying() {
+        com.phuwmc.core.minigames.framework.Match starting = null;
+        for (com.phuwmc.core.minigames.framework.Match m : runtime.matches()) {
+            if (m.state() == com.phuwmc.core.minigames.framework.MatchState.RUNNING) {
+                return m;
+            }
+            if (starting == null && m.state() == com.phuwmc.core.minigames.framework.MatchState.STARTING) {
+                starting = m;
+            }
+        }
+        return starting;
     }
 
     public Settings settings() {

@@ -96,6 +96,14 @@ participant-words:
   one: "ᴘᴀʀᴛɪᴄɪᴘᴀɴᴛ"
   many: "ᴘᴀʀᴛɪᴄɪᴘᴀɴᴛꜱ"
 
+# The game being played on the server right now, for the sidebar (hud.yml):
+#   %phuwmc_mg_now_game%  its name (from games.<id>.name), or none when nothing is on
+#   %phuwmc_mg_now_time%  time, with <time> = the time left (3:51), or waiting when nothing is on
+now-playing:
+  none: "Party Games"
+  time: "<gray>Time Left: <yellow><time>"
+  waiting: "<yellow>Waiting for players..."
+
 # Leaving and coming back. A player who leaves a match while alive (/leave, /spawn, or they disconnect)
 # keeps their place: when they come back (/join, or simply reconnecting during Party Games) they are
 # put back exactly where they were, with the same items, health and effects, and their kills, team and

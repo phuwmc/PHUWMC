@@ -3,6 +3,14 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.3.0 (18 Dec 2026)
+
+### Added
+- `%mg_now_game%` and `%mg_now_time%` for the sidebar: the game being played on the server right now and its time left ("Time Left: 3:51"), or "Waiting for players..." when nothing is on. Texts in `minigames.yml` → `now-playing`
+
+### Changed
+- The default sidebar (`hud.yml` → `sidebars.main`) is wider, with the title NANOGAMES, the game now playing in a ┌ │ └ bracket with its time and /join, then Coins and Stars, and the server address in small caps
+
 ## 3.2.0 (18 Dec 2026)
 
 ### Added

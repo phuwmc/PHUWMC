@@ -405,8 +405,8 @@ check(any(re.search(r"Build Team MOD Staffer: build team hello$", l) for l in al
 hud = d.get("hud", {})
 side = "\n".join(hud.get("sidebar", []))
 print("hud:", json.dumps({k: (v[:6] if isinstance(v, list) else v) for k, v in hud.items()}, ensure_ascii=False)[:2500])
-check("Online:" in side and not re.search(r"%[a-z_]+%", side), "the sidebar shows (per-player lines with placeholders filled in)")
-check(any("Nano Games" in t for t in hud.get("sidebar", [])[:2]) and "%logo" not in side, "the sidebar title is the server name in text (no logo picture, no %logo% text)")
+check("Coins:" in side and "/join" in side and ("Waiting for players..." in side or "Time Left:" in side) and not re.search(r"%[a-z_]+%", side), "the sidebar shows the game now playing, its time (or Waiting for players...), /join, coins and stars, placeholders filled in")
+check(any("NANOGAMES" in t for t in hud.get("sidebar", [])[:2]) and "%logo" not in side, "the sidebar title is NANOGAMES in text (no logo picture, no %logo% text)")
 check(any("Level" in b and "bar" in b for b in hud.get("bossbars", [])), "a boss bar from hud.yml shows, with placeholders")
 check(hud.get("sidebarRemoved") is True and any("sidebar" in m and "hidden" in m for m in hud.get("messages", [])), "switching the sidebar off hides it")
 own = d.get("ownToggle", {})
@@ -541,7 +541,7 @@ check(all("Test passed" in (x or "") for x in gb.get("lit") or [None]), "a stair
 check(not any("Test passed" in (x or "") for x in gb.get("leaky") or []), "a frame with a gap does not light")
 st = P(ga, "Staffer").get("sidebarTitles") or []
 print("Staffer sidebar titles:", st[:4], "lines:", (P(ga, "Staffer").get("sidebar") or [])[:12])
-check(any("Nano Games" in t and "\n" not in t for t in st), "the sidebar title is Nano Games in text, one line")
+check(any("NANOGAMES" in t and "\n" not in t for t in st), "the sidebar title is NANOGAMES in text, one line")
 th = P(ga, "Staffer").get("tabHeader") or ""
 print("Staffer tab header:", repr(th[:200]))
 check(th.strip() != "" and "%logo" not in th and not any(0xE000 <= ord(ch) <= 0xF8FF for ch in th), "the tab list header is plain text (no logo picture, no %logo%)")
@@ -551,7 +551,7 @@ nb = P(ga, "Newbie")
 declined = "\n".join(nb.get("sidebarTitles") or []) + "\n" + "\n".join(nb.get("sidebar") or []) + "\n" + (nb.get("tabHeader") or "") + "\n" + "\n".join(nb.get("actionbars") or [])
 check(not private_use(declined) and ":clock:" not in declined and ":users:" not in declined,
       "nobody gets private-use characters or raw shortcodes in the HUD")
-check(any("MOD" in l and "Staffer" in l for l in P(ga, "Staffer").get("sidebar") or []), "the sidebar shows the rank's tag before the name (%rank_prefix%)")
+check(any("┌" in l for l in P(ga, "Staffer").get("sidebar") or []) and any("└" in l and "/join" in l for l in P(ga, "Staffer").get("sidebar") or []), "the sidebar has the ┌ │ └ bracket round the game now playing")
 tn = P(ga, "Walker").get("tabNames") or []
 print("tab names Walker saw:", [t[:60] for t in tn[-8:]])
 check(any("Staffer" in t and "Build Team" in t for t in tn), "the tab list shows Staffer's Build Team tag in words")
