@@ -13,6 +13,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - `/music play|preview|stop|pause|resume|skip|list|info|reload` for admins (`phuwmc.music.admin`), and `/music on|off|volume <0-100>` for everyone.
 - `/settings` has a Music switch and a Music volume button (100, 75, 50, 25%), kept for each player. Minecraft's own "Jukebox/Note Blocks" slider changes it too.
 - Placeholders `%music_song%`, `%music_author%` and `%music_volume%`.
+- Studio: new **Music** tool (`studio/music/`). Drop in .nbs files, listen to them in the browser, tick which songs play in the lobby, waiting lobby, podium, each game, worlds and regions, choose shuffle or in order, and export `music.yml`.
 
 ## 3.8.0 (2026-12-19)
 

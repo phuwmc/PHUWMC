@@ -1,0 +1,381 @@
+<title>Music Studio</title>
+<meta name="claude:search" content="A music planner for a Minecraft server: drop in Note Block Studio (.nbs) songs, listen to them in the browser, choose which songs play in the lobby, waiting lobby, podium, each minigame, worlds and regions, shuffled or in order, then copy or download the music.yml file. Like a playlist editor or jukebox manager for note block music.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"MC";src:url(data:font/otf;base64,@@FONT@@) format("opentype");font-weight:400}
+@font-face{font-family:"MC";src:url(data:font/otf;base64,@@FONTB@@) format("opentype");font-weight:700}
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f5f2,#111214);--panel:light-dark(#ffffff,#1a1b1f);--line:light-dark(#e3e1dc,#2b2d33);
+--ink:light-dark(#17181b,#ecebe7);--soft:light-dark(#62646b,#9a9ca3);--gold:#FFAA00;--goldink:light-dark(#8a5a00,#FFC24D);
+--field:light-dark(#f3f2ee,#23252a);--on:light-dark(#fff6e0,#2a2416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{font:700 30px/1.05 MC,Inter,sans-serif;margin:0;letter-spacing:.5px}
+h1 b{color:var(--gold)}
+.sub{color:var(--soft);margin:4px 0 0;font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:600 14px Inter,system-ui,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.primary{background:var(--gold);border-color:var(--gold);color:#1a1100}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font:600 13px Inter,sans-serif;color:var(--soft);margin:0 0 10px}
+.drop{display:block;cursor:pointer;border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--soft);margin-bottom:12px}
+.drop.over{border-color:var(--gold);background:var(--on)}
+.songs{display:flex;flex-direction:column;gap:6px}
+.song{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border-radius:10px;background:var(--field);border:1px solid transparent}
+.song.on{border-color:var(--gold)}
+.song .play{width:44px;height:44px;min-height:44px;padding:0;justify-content:center;border-radius:50%;font-size:16px}
+.song b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song small{display:block;color:var(--soft);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .x{min-height:32px;width:32px;padding:0;justify-content:center}
+.bad{color:light-dark(#b3261e,#ff8a80);font-size:13px;margin:6px 0 0}
+.player{margin-top:12px;padding:12px;border-radius:12px;background:#17181b;color:#ecebe7}
+.player .now{font:16px MC,monospace;-webkit-font-smoothing:none;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{height:8px;border-radius:4px;background:#2b2d33;margin:8px 0 4px;overflow:hidden;cursor:pointer}
+.track i{display:block;height:100%;width:0;background:var(--gold)}
+.player .row{color:#9a9ca3;font-size:12.5px;justify-content:space-between}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.places{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.place{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:64px;padding:10px 12px;text-align:left;border-radius:12px}
+.place.on{border-color:var(--gold);background:var(--on)}
+.place span{font-weight:400;color:var(--soft);font-size:12.5px}
+.place.has span{color:var(--goldink)}
+h3{font:600 15px Inter,sans-serif;margin:18px 0 8px}
+.pick{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.pick label{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:10px;background:var(--field);cursor:pointer}
+.pick input{width:20px;height:20px;accent-color:var(--gold)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:36px;background:transparent}
+.seg button.on{background:var(--gold);color:#1a1100}
+.addplace{display:flex;gap:8px;margin-top:10px}
+input[type=text],input[type=number]{font:16px Inter,system-ui,sans-serif;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);min-height:40px}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.settings label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:13px}
+input[type=range]{accent-color:var(--gold);width:100%}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}
+.out textarea{width:100%;min-height:280px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);padding:10px;resize:vertical}
+.status{min-height:22px;font-size:13.5px;margin-top:8px;color:var(--goldink)}
+.empty{color:var(--soft);font-size:14px;padding:10px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1><b>Nano Games</b> Music</h1>
+      <p class="sub">Add your .nbs songs, listen to them, choose where each plays, then export music.yml.</p>
+    </div>
+    <div class="acts">
+      <label class="btn" for="ymlFile">Open music.yml</label>
+      <input type="file" id="ymlFile" accept=".yml,.yaml,text/yaml,text/plain" hidden>
+      <button id="exportBtn" class="primary">Export music.yml</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Songs</h2>
+      <label class="drop" id="drop" for="nbsFile">Drop .nbs files here, or click to choose them<br><span class="note">They stay in your browser. Put the same files in <b>plugins/PHUWMC/music/</b> on the server.</span></label>
+      <input type="file" id="nbsFile" accept=".nbs" multiple hidden>
+      <div class="songs" id="songs"></div>
+      <div id="bad"></div>
+      <div class="player" id="player" hidden>
+        <div class="now" id="nowTitle"></div>
+        <div class="track" id="track" title="Click to jump"><i id="bar"></i></div>
+        <div class="row"><span id="nowTime">0:00</span><span id="nowInfo"></span></div>
+        <p class="note" style="color:#9a9ca3">A preview made in your browser: close to the note block sounds, not exact.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Where songs play</h2>
+      <div class="places" id="places"></div>
+      <div class="addplace">
+        <select id="newKind" aria-label="Kind"><option value="worlds">World</option><option value="regions">WorldGuard region</option></select>
+        <input type="text" id="newName" placeholder="name, e.g. survival" aria-label="Name">
+        <button id="addPlace">Add</button>
+      </div>
+      <div id="placeEdit"></div>
+      <h3>Everywhere</h3>
+      <div class="settings">
+        <label for="vol">Volume <span id="volText" class="note" style="margin:0"></span><input type="range" id="vol" min="0" max="100" step="5"></label>
+        <label for="gap">Seconds between songs<input type="number" id="gap" min="0" max="60" step="1"></label>
+        <label><span>Stereo</span><span class="row" style="font-weight:400"><input type="checkbox" id="stereo" style="width:20px;height:20px;accent-color:var(--gold)"> Panned notes come from the side</span></label>
+      </div>
+    </section>
+  </div>
+
+  <section class="card out" id="out" hidden style="margin-top:16px">
+    <h2>Your music.yml</h2>
+    <div class="row" style="margin-bottom:10px">
+      <button id="copyBtn" class="primary">Copy</button>
+      <button id="dlBtn">Download</button>
+      <button id="closeOut">Close</button>
+    </div>
+    <textarea id="yml" spellcheck="false" readonly></textarea>
+    <p class="note">Put it in <b>plugins/PHUWMC/music.yml</b> (replace the whole file) and the .nbs files in <b>plugins/PHUWMC/music/</b>, then run <b>/music reload</b>.</p>
+    <div class="status" id="outStatus"></div>
+  </section>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const GAMES = [["pillars","Pillars of Fortune"],["sumo","Sumo"],["turfwars","Turf Wars"],["buildbattle","Build Battle"],["ctw","Capture the Wool"],["tag","Tag"],["blockparty","Block Party"],["ladder","Ladder"],["sniper","Sniper"],["murder","Murder"],["hunters","Hunters"],["hide","Hide and Seek"],["colourrun","Colour Run"],["territory","Territory"],["trivia","Trivia"],["trytodeath","Try To Death"],["slimewalls","Slime Walls"]];
+const BASE = [["lobby","Lobby","The hub"],["waiting","Waiting lobby","Before a game"],["podium","Podium","After Party Games"],["games.default","Every game","Without its own songs"]];
+
+/* ---- Reading .nbs (every version, as the plugin does) ---- */
+function readNbs(buf) {
+  const d = new DataView(buf); let o = 0;
+  const u8 = () => d.getUint8(o++), u16 = () => { const v = d.getUint16(o, true); o += 2; return v; }, s16 = () => { const v = d.getInt16(o, true); o += 2; return v; };
+  const i32 = () => { const v = d.getInt32(o, true); o += 4; return v; };
+  const str = () => { const n = i32(); if (n < 0 || o + n > buf.byteLength) throw new Error("the file is broken"); const s = new TextDecoder().decode(new Uint8Array(buf, o, n)); o += n; return s; };
+  if (buf.byteLength < 8) throw new Error("the file is empty or cut short");
+  const first = u16(); let version = 0, vanilla = 10, length = first;
+  if (first === 0) { version = u8(); vanilla = u8(); if (version > 5) throw new Error("it is from a newer Note Block Studio (version " + version + ")"); if (version >= 3) length = u16(); }
+  const layers = u16(), title = str(), author = str(), original = str(); str();
+  const tempo = u16() / 100; u8(); u8(); u8(); for (let i = 0; i < 5; i++) i32(); str();
+  if (version >= 4) { u8(); u8(); u16(); }
+  if (!(tempo > 0)) throw new Error("its tempo is 0");
+  const notes = []; let tick = -1;
+  for (;;) { const j = u16(); if (!j) break; tick += j; let layer = -1;
+    for (;;) { const lj = u16(); if (!lj) break; layer += lj; const inst = u8(), key = u8(); let vel = 100, pan = 100, fine = 0;
+      if (version >= 4) { vel = u8(); pan = u8(); fine = s16(); }
+      notes.push({ tick, layer, inst, key, vel, pan, fine }); } }
+  const lv = [], lp = [];
+  for (let i = 0; i < layers && o + 4 <= buf.byteLength; i++) { str(); if (version >= 4) u8(); lv[i] = Math.min(100, u8()) / 100; lp[i] = version >= 2 ? (u8() - 100) / 100 : 0; }
+  notes.sort((a, b) => a.tick - b.tick || a.layer - b.layer);
+  for (const n of notes) { n.volume = Math.min(1, n.vel / 100) * (lv[n.layer] ?? 1); n.panning = Math.max(-1, Math.min(1, (n.pan - 100) / 100 + (lp[n.layer] ?? 0))); }
+  const last = notes.length ? notes[notes.length - 1].tick + 1 : 0;
+  return { title: title.trim(), author: (original.trim() || author.trim()), tempo, length: Math.max(length, last), notes, layers, vanilla };
+}
+function idOf(name) {
+  let n = name.toLowerCase().trim(); if (n.endsWith(".nbs")) n = n.slice(0, -4);
+  return n.replace(/[\s-]+/g, "_").replace(/[^a-z0-9_.()']/g, "").replace(/_+/g, "_");
+}
+const mmss = (s) => Math.floor(s / 60) + ":" + String(Math.round(s) % 60).padStart(2, "0");
+
+/* ---- State ---- */
+let songs = [];   // {id, file, title, author, tempo, length, notes}
+let bad = [];
+let cfg = { volume: 1, stereo: true, gap: 2, places: {} }; // places: path -> {songs:[], shuffle}
+let sel = "lobby";
+function place(path) { return cfg.places[path] || (cfg.places[path] = { songs: path === "lobby" ? ["*"] : [], shuffle: true }); }
+place("lobby");
+
+/* ---- A tiny YAML reader for music.yml's shape (maps, lists, scalars) ---- */
+function yaml(text) {
+  const root = {}, stack = [{ ind: -1, obj: root }];
+  const lines = text.replace(/\r/g, "").split("\n");
+  const scalar = (v) => { v = v.trim(); if (/^".*"$/.test(v) || /^'.*'$/.test(v)) return v.slice(1, -1);
+    if (v.startsWith("[")) return v.slice(1, v.lastIndexOf("]")).split(",").map((x) => scalar(x)).filter((x) => x !== "");
+    if (v === "{}") return {}; if (v === "true" || v === "false") return v === "true"; if (v !== "" && !isNaN(+v)) return +v; return v; };
+  const strip = (l) => { let q = null; for (let i = 0; i < l.length; i++) { const c = l[i]; if (q) { if (c === q) q = null; } else if (c === '"' || c === "'") q = c; else if (c === "#" && (i === 0 || /\s/.test(l[i - 1]))) return l.slice(0, i); } return l; };
+  for (let k = 0; k < lines.length; k++) {
+    const raw = strip(lines[k]); if (!raw.trim()) continue;
+    const ind = raw.length - raw.trimStart().length, t = raw.trim();
+    while (stack.length > 1 && ind <= stack[stack.length - 1].ind) stack.pop();
+    const top = stack[stack.length - 1];
+    if (t.startsWith("- ")) { if (Array.isArray(top.obj)) top.obj.push(scalar(t.slice(2))); continue; }
+    const m = t.match(/^("[^"]*"|'[^']*'|[^:]+):\s*(.*)$/); if (!m) continue;
+    const key = m[1].replace(/^["']|["']$/g, "").trim(), val = m[2];
+    if (Array.isArray(top.obj)) continue;
+    if (val === "") { let next = ""; for (let j = k + 1; j < lines.length; j++) { const s = strip(lines[j]); if (s.trim()) { next = s.trim(); break; } }
+      const child = next.startsWith("- ") ? [] : {}; top.obj[key] = child; stack.push({ ind, obj: child }); }
+    else top.obj[key] = scalar(val);
+  }
+  return root;
+}
+function fromYaml(y) {
+  const pl = (v) => Array.isArray(v) ? { songs: v.map(String).map((s) => s === "*" ? "*" : idOf(s)), shuffle: true }
+    : v && typeof v === "object" ? { songs: (v.songs || []).map(String).map((s) => s === "*" ? "*" : idOf(s)), shuffle: (v.order || "shuffle") !== "in-order" } : { songs: [], shuffle: true };
+  const c = { volume: typeof y.volume === "number" ? y.volume : 1, stereo: y.stereo !== false, gap: typeof y["gap-seconds"] === "number" ? y["gap-seconds"] : 2, places: {}, lobbyWorlds: [] };
+  for (const p of ["lobby", "waiting", "podium"]) if (y[p] !== undefined) c.places[p] = pl(y[p]);
+  if (y.lobby && Array.isArray(y.lobby.worlds)) c.lobbyWorlds = y.lobby.worlds.map(String);
+  for (const group of ["games", "worlds", "regions"]) for (const [k, v] of Object.entries(y[group] || {})) c.places[group + "." + k.toLowerCase()] = pl(v);
+  return c;
+}
+
+/* ---- music.yml out ---- */
+function toYaml() {
+  const L = [], list = (a) => "[" + a.map((s) => s === "*" ? '"*"' : s).join(", ") + "]";
+  const pl = (ind, p) => { const x = cfg.places[p] || { songs: [], shuffle: true }; L.push(ind + "songs: " + list(x.songs)); L.push(ind + "order: " + (x.shuffle ? "shuffle" : "in-order")); };
+  L.push("# Nano Games music (made with the Studio's Music tool). Apply with /music reload.",
+    "# Songs: .nbs files in plugins/PHUWMC/music/, named by file name in small letters with spaces as _.",
+    "# songs: [] = no music there; \"*\" = every song. order: shuffle or in-order.", "",
+    "volume: " + Math.round(cfg.volume * 100) / 100, "stereo: " + cfg.stereo, "gap-seconds: " + cfg.gap, "",
+    "# The hub: everywhere a player isn't in a minigame, a region or a world below.", "lobby:");
+  pl("  ", "lobby"); L.push("  # The worlds the lobby music plays in. [] = the world of the main spawn (/setspawn).", "  worlds: " + list(cfg.lobbyWorlds || []), "");
+  L.push("# A minigame's waiting lobby, and between the games of a Party Games session.", "waiting:"); pl("  ", "waiting"); L.push("");
+  L.push("# The results podium after Party Games.", "podium:"); pl("  ", "podium"); L.push("");
+  L.push("# During the games. \"default\" plays in every game without songs of its own.", "games:", "  default:"); pl("    ", "games.default");
+  for (const [g] of GAMES) { const x = cfg.places["games." + g]; if (x && x.songs.length) { L.push("  " + g + ":"); pl("    ", "games." + g); } }
+  for (const [group, note] of [["worlds", "Worlds with their own music, by world name."], ["regions", "WorldGuard regions with their own music (they win over worlds and the lobby)."]]) {
+    const keys = Object.keys(cfg.places).filter((k) => k.startsWith(group + ".")).sort();
+    L.push("", "# " + note, group + ":" + (keys.length ? "" : " {}"));
+    for (const k of keys) { L.push("  " + k.slice(group.length + 1) + ":"); pl("    ", k); }
+  }
+  return L.join("\n") + "\n";
+}
+
+/* ---- Rendering ---- */
+function songsIn(path) { const p = cfg.places[path]; return !p ? [] : p.songs.includes("*") ? songs.map((s) => s.id) : p.songs; }
+function placeList() {
+  const extra = Object.keys(cfg.places).filter((k) => k.startsWith("worlds.") || k.startsWith("regions.")).sort();
+  return BASE.map(([p, n, d]) => ({ p, n, d }))
+    .concat(GAMES.map(([g, n]) => ({ p: "games." + g, n, d: "Game" })))
+    .concat(extra.map((k) => ({ p: k, n: k.split(".").slice(1).join("."), d: k.startsWith("worlds.") ? "World" : "Region" })));
+}
+function summary(path) {
+  const p = cfg.places[path];
+  if (!p || !p.songs.length) return path.startsWith("games.") && path !== "games.default" && (cfg.places["games.default"]?.songs.length) ? "Uses Every game" : "No music";
+  if (p.songs.includes("*")) return "Every song";
+  return p.songs.length + (p.songs.length === 1 ? " song" : " songs");
+}
+function renderSongs() {
+  $("songs").innerHTML = songs.length ? songs.map((s, i) => `<div class="song${playing && playing.song === s ? " on" : ""}">
+      <button class="play" data-play="${i}" aria-label="${playing && playing.song === s ? "Stop" : "Play"} ${esc(s.title)}">${playing && playing.song === s ? "■" : "▶"}</button>
+      <div><b>${esc(s.title)}</b><small>${esc(s.author || "Unknown")} · ${mmss(s.length / s.tempo)} · <code>${esc(s.id)}</code></small></div>
+      <button class="x" data-rm="${i}" aria-label="Remove ${esc(s.title)}">×</button></div>`).join("")
+    : `<p class="empty">No songs yet. Add the .nbs files you'll put on the server.</p>`;
+  $("bad").innerHTML = bad.map((b) => `<p class="bad">✘ ${esc(b)}</p>`).join("");
+}
+function renderPlaces() {
+  $("places").innerHTML = placeList().map(({ p, n, d }) => `<button class="place${p === sel ? " on" : ""}${cfg.places[p]?.songs.length ? " has" : ""}" data-place="${esc(p)}">${esc(n)}<span>${esc(d)} · ${summary(p)}</span></button>`).join("");
+  const info = placeList().find((x) => x.p === sel) || { n: sel };
+  const p = place(sel), all = p.songs.includes("*");
+  const known = new Set(songs.map((s) => s.id));
+  const missing = p.songs.filter((id) => id !== "*" && !known.has(id));
+  $("placeEdit").innerHTML = `<h3>${esc(info.n)}</h3>
+    <div class="row"><div class="seg" role="group" aria-label="Order"><button data-order="shuffle" class="${p.shuffle ? "on" : ""}">Shuffle</button><button data-order="in-order" class="${p.shuffle ? "" : "on"}">In order</button></div>
+    ${sel.startsWith("worlds.") || sel.startsWith("regions.") ? `<button data-delplace="1">Remove this ${sel.startsWith("worlds.") ? "world" : "region"}</button>` : ""}</div>
+    <div class="pick">
+      <label><input type="checkbox" data-all="1" ${all ? "checked" : ""}> <b>Every song</b> <span class="note" style="margin:0">including songs you add later</span></label>
+      ${songs.map((s) => `<label><input type="checkbox" data-song="${esc(s.id)}" ${all || p.songs.includes(s.id) ? "checked" : ""} ${all ? "disabled" : ""}> ${esc(s.title)} <span class="note" style="margin:0">${mmss(s.length / s.tempo)}</span></label>`).join("")}
+      ${missing.map((id) => `<label><input type="checkbox" data-song="${esc(id)}" checked> ${esc(id)} <span class="note" style="margin:0">not added here</span></label>`).join("")}
+    </div>
+    ${sel === "lobby" ? `<p class="note">Plays in the world of your /setspawn unless music.yml names other worlds.</p>` : ""}`;
+}
+function renderSettings() { $("vol").value = Math.round(cfg.volume * 100); $("volText").textContent = Math.round(cfg.volume * 100) + "%"; $("gap").value = cfg.gap; $("stereo").checked = cfg.stereo; }
+function render() { renderSongs(); renderPlaces(); renderSettings(); save(); }
+
+/* ---- Edits ---- */
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  const d = t.dataset;
+  if (d.place) { sel = d.place; renderPlaces(); return; }
+  if (d.order) { place(sel).shuffle = d.order === "shuffle"; render(); return; }
+  if (d.delplace) { delete cfg.places[sel]; sel = "lobby"; render(); return; }
+  if (d.play !== undefined) { const s = songs[+d.play]; if (playing && playing.song === s) stop(); else start(s, 0); return; }
+  if (d.rm !== undefined) { const s = songs[+d.rm]; if (playing && playing.song === s) stop(); songs.splice(+d.rm, 1); render(); return; }
+});
+document.addEventListener("change", (e) => {
+  const t = e.target, p = place(sel);
+  if (t.dataset.all) { p.songs = t.checked ? ["*"] : songs.map((s) => s.id); render(); return; }
+  if (t.dataset.song) { const id = t.dataset.song; p.songs = p.songs.filter((x) => x !== id && x !== "*"); if (t.checked) p.songs.push(id); render(); return; }
+  if (t.id === "gap") { cfg.gap = Math.max(0, Math.min(60, +t.value || 0)); save(); return; }
+  if (t.id === "stereo") { cfg.stereo = t.checked; save(); return; }
+});
+$("vol").oninput = (e) => { cfg.volume = +e.target.value / 100; $("volText").textContent = e.target.value + "%"; save(); };
+$("addPlace").onclick = () => {
+  const name = $("newName").value.trim().toLowerCase(); if (!name) { $("newName").focus(); return; }
+  sel = $("newKind").value + "." + name; place(sel); $("newName").value = ""; render();
+};
+
+async function addFiles(files) {
+  for (const f of files) {
+    if (!f.name.toLowerCase().endsWith(".nbs")) { bad.push(f.name + ": not a .nbs file"); continue; }
+    try {
+      const s = readNbs(await f.arrayBuffer()), id = idOf(f.name);
+      songs = songs.filter((x) => x.id !== id);
+      songs.push({ id, file: f.name, title: s.title || id, author: s.author, tempo: s.tempo, length: s.length, notes: s.notes });
+      bad = bad.filter((b) => !b.startsWith(f.name + ":"));
+    } catch (err) { bad.push(f.name + ": " + (err.message || "can't be read") + ". Download it again."); }
+  }
+  songs.sort((a, b) => a.title.localeCompare(b.title)); render();
+}
+$("nbsFile").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+const drop = $("drop");
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); addFiles([...e.dataTransfer.files]); });
+$("ymlFile").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { cfg = fromYaml(yaml(await f.text())); place("lobby"); sel = "lobby"; render(); } catch (err) { bad.push("music.yml: " + err.message); renderSongs(); }
+};
+
+/* ---- Preview: a small synth in the browser, with Minecraft's note block ranges ---- */
+// Octave of each instrument at pitch 1.0 relative to the harp (F#4), and its voice.
+const VOICE = [[0,"triangle",0.8],[-2,"sine",0.5],[0,"kick",0.25],[0,"snare",0.2],[0,"hat",0.08],[-1,"sawtooth",0.45],[1,"sine",0.6],[2,"sine",1.2],[2,"sine",1.4],[2,"triangle",0.3],[0,"square",0.5],[1,"square",0.25],[-2,"sawtooth",0.9],[0,"square",0.4],[0,"triangle",0.5],[0,"sine",1.0]];
+let ctx = null, playing = null, timer = null, noise = null;
+function noiseBuf() { if (noise) return noise; const n = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return (noise = n); }
+function voice(n, at, master) {
+  const [oct, type, len] = VOICE[n.inst] || VOICE[0];
+  let semis = n.key - 45 + n.fine / 100; while (semis < -12) semis += 12; while (semis > 12) semis -= 12;
+  const freq = 369.99 * Math.pow(2, semis / 12 + oct);
+  const g = ctx.createGain(), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  const vol = 0.18 * n.volume * master;
+  g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+  if (pan) { pan.pan.value = cfg.stereo ? n.panning : 0; g.connect(pan).connect(ctx.destination); } else g.connect(ctx.destination);
+  if (type === "kick" || type === "snare" || type === "hat") {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf();
+    const f = ctx.createBiquadFilter(); f.type = type === "hat" ? "highpass" : type === "snare" ? "bandpass" : "lowpass"; f.frequency.value = type === "hat" ? 7000 : type === "snare" ? 1800 : 160 * Math.pow(2, semis / 12);
+    src.connect(f).connect(g); src.start(at); src.stop(at + len);
+  } else {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; o.connect(g); o.start(at); o.stop(at + len + 0.05);
+  }
+}
+function start(song, fromTick) {
+  stop(true);
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  ctx.resume?.();
+  const t0 = ctx.currentTime + 0.08 - fromTick / song.tempo;
+  let i = song.notes.findIndex((n) => n.tick >= fromTick); if (i < 0) i = song.notes.length;
+  playing = { song, t0, i };
+  $("player").hidden = false; $("nowTitle").textContent = "♫ " + song.title; $("nowInfo").textContent = song.tempo + " ticks/s · " + song.notes.length + " notes";
+  timer = setInterval(() => {
+    const p = playing; if (!p) return;
+    const horizon = ctx.currentTime + 0.15;
+    while (p.i < p.song.notes.length && p.t0 + p.song.notes[p.i].tick / p.song.tempo < horizon) { const n = p.song.notes[p.i++]; voice(n, Math.max(ctx.currentTime, p.t0 + n.tick / p.song.tempo), cfg.volume); }
+    const pos = Math.max(0, (ctx.currentTime - p.t0) * p.song.tempo);
+    $("bar").style.width = Math.min(100, pos / p.song.length * 100) + "%";
+    $("nowTime").textContent = mmss(pos / p.song.tempo) + " / " + mmss(p.song.length / p.song.tempo);
+    if (pos >= p.song.length) stop();
+  }, 40);
+  renderSongs();
+}
+function stop(keep) { clearInterval(timer); timer = null; playing = null; if (!keep) { $("bar").style.width = "0"; renderSongs(); } }
+$("track").onclick = (e) => { if (!playing) return; const r = e.currentTarget.getBoundingClientRect(); start(playing.song, Math.floor((e.clientX - r.left) / r.width * playing.song.length)); };
+
+/* ---- Export ---- */
+$("exportBtn").onclick = () => { $("yml").value = toYaml(); $("out").hidden = false; $("outStatus").textContent = ""; $("out").scrollIntoView({ behavior: "smooth", block: "start" }); };
+$("closeOut").onclick = () => { $("out").hidden = true; };
+$("copyBtn").onclick = async () => {
+  try { await navigator.clipboard.writeText($("yml").value); $("outStatus").textContent = "Copied. Paste it over music.yml, then /music reload."; }
+  catch { $("yml").select(); $("outStatus").textContent = "Select-all is on: press Ctrl+C (or Cmd+C) to copy."; }
+};
+$("dlBtn").onclick = async () => {
+  const data = $("yml").value;
+  try { const dl = window.claude?.use ? await window.claude.use("downloads") : null;
+    if (dl) { await dl.save({ filename: "music.yml", data }); $("outStatus").textContent = "Saved music.yml."; return; } }
+  catch { $("outStatus").textContent = "Download didn't go through. Use Copy instead."; return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "text/yaml" })); a.download = "music.yml"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+
+/* ---- Remembered in this browser: the settings and song list (not the song files) ---- */
+const KEY = "ng-music-studio";
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ cfg, sel })); } catch {} }
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.cfg && s.cfg.places) { cfg = s.cfg; sel = s.sel || "lobby"; } } catch {}
+render();
+}
+</script>
