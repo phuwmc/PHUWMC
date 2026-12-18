@@ -375,6 +375,30 @@ async function say(bot, text, wait = 2600) {
       board.after = texts(staff2.bot).filter((t) => t.includes("Toggle") || t.includes("Leaderboard"));
       board.othersAfter = texts(bot).filter((t) => t.includes("Toggle"));
       board.list = await rcon("board list");
+      // /particlearea: a 3x3x3 box around Staffer from pos1/pos2, then the particles reach the player.
+      const pa = (result.parea = { particles: 0 });
+      try {
+        const here = staff2.bot.entity.position.floored();
+        staff2.bot._client.on("world_particles", () => pa.particles++);
+        staff2.bot.chat("/particlearea pos1");
+        await sleep(600);
+        pa.list0 = await rcon("particlearea list");
+        await rcon(`tp Staffer ${here.x + 2} ${here.y} ${here.z + 2}`);
+        await sleep(800);
+        staff2.bot.chat("/particlearea pos2");
+        await sleep(600);
+        staff2.bot.chat("/particlearea create bottestarea");
+        await sleep(600);
+        staff2.bot.chat("/particlearea set bottestarea end_rod 0.5");
+        pa.particles = 0;
+        await sleep(3000);
+        pa.list = await rcon("particlearea list");
+        pa.deleted = await rcon("particlearea delete bottestarea");
+        await sleep(500);
+        pa.listAfter = await rcon("particlearea list");
+      } catch (e) {
+        pa.error = String(e && e.stack || e);
+      }
       board.removed = await rcon("board remove bottest");
       await rcon("deop Staffer");
       // ranks.yml op-rank: /deop took Staffer's rank away as well; the later tests need the Mod back.

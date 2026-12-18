@@ -3,6 +3,13 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.6.0 (2026-12-19)
+
+### Added
+- Particle areas: make any box of blocks glow with particles, e.g. the inside of a portal. Select it with the WorldEdit wand (or `/particlearea pos1` and `pos2`), then `/particlearea create <name>`.
+- `/particlearea set <name> <particle> [#colour] [density]` changes an area's look; `/particlearea list` and `/particlearea delete <name>`. Operators only (`phuwmc.particleareas.admin`).
+- `particle-areas.yml`: the default look (gold dust, #FFAA00), how thick and how often, and how close players must be. Areas are saved in the same file and can be edited by hand. Turn it all off with `particleareas: false` in config.yml.
+
 ## 3.5.0 (2026-12-18)
 
 ### Added

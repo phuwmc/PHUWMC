@@ -11,10 +11,11 @@ authors: [Phuw]
 #   nightcore      - PHUWMC coins as a currency for NightExpress plugins
 #   FancyNpcs      - /phuwmc integrations reports it; NPC text can use %phuwmc_...% (needs PlaceholderAPI)
 #   DiscordSRV     - /discord shows the PHUWMC invite; /discord link and the rest go to DiscordSRV
+#   WorldEdit / FastAsyncWorldEdit - /particlearea create uses your wand selection
 # Not listed, because PHUWMC never looks them up: CustomVoting and NuVotifier (they run
-# "phuwmc reward ..."), Extra Flags Plus (its flags belong to WorldGuard) and WorldEdit
-# (WorldGuard loads it). The Excellent* plugins below are loadbefore, not softdepend.
-softdepend: [PlaceholderAPI, WorldGuard, nightcore, FancyNpcs, DiscordSRV, Multiverse-Core]
+# "phuwmc reward ..."), Extra Flags Plus (its flags belong to WorldGuard).
+# The Excellent* plugins below are loadbefore, not softdepend.
+softdepend: [PlaceholderAPI, WorldGuard, nightcore, FancyNpcs, DiscordSRV, Multiverse-Core, WorldEdit, FastAsyncWorldEdit]
 # Start before NightExpress's shop/crate plugins, so the PHUWMC coins currency is there when they load.
 loadbefore: [ExcellentShop, ExcellentCrates, ExcellentJobs, ExcellentQuests, ExcellentClaims, SunLight]
 # SQLite for data/phuwmc.db. Paper downloads it once (from Maven Central) and caches it in libraries/.
@@ -341,6 +342,9 @@ permissions:
     default: true
   phuwmc.board.admin:
     description: /board - place and remove interactive leaderboards
+    default: op
+  phuwmc.particleareas.admin:
+    description: /particlearea - make areas glow with particles
     default: op
   phuwmc.coinparty.admin:
     description: /coinparty give|remove|start - give, take or start coin parties

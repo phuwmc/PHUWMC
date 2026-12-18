@@ -1,0 +1,33 @@
+# ==============================================================
+#  Nano Games - particle areas
+# ==============================================================
+# Make a box of blocks glow with particles, e.g. the inside of a portal.
+# Apply changes with /phuwmc reload particleareas. No restart needed.
+#
+# Making one (operators, phuwmc.particleareas.admin):
+#   1. Select the box with the WorldEdit wand (or stand at each corner and use
+#      /particlearea pos1 and /particlearea pos2).
+#   2. /particlearea create <name>
+# Then: /particlearea list, /particlearea delete <name>,
+#       /particlearea set <name> <particle> [#colour] [density]
+
+# What every area uses unless it sets its own (see "areas" below).
+# particle: any Minecraft particle without extra data, e.g. dust, end_rod, portal, flame,
+# soul_fire_flame, happy_villager, glow, wax_on. dust and entity_effect use color.
+particle: dust
+color: "#FFAA00"
+# Particles per block of the box, each time. 0.15 = about 20 for a 1 x 15 x 9 portal.
+density: 0.15
+# How big dust particles are (0.5 to 4).
+dust-size: 1.0
+# How often they appear, in ticks (20 = one second).
+every-ticks: 4
+# Only shown while a player is within this many blocks of the box.
+range: 48
+# Never more than this many particles per area each time, however big the box.
+max-per-area: 300
+
+# The areas. /particlearea create writes them here; you can also edit them by hand.
+# Each one: world, from and to (the two corners, "x y z"), and optionally its own
+# particle, color and density ("" or left out = the defaults above).
+areas: {}
