@@ -231,6 +231,19 @@ public final class BoardsModule extends Module implements Listener {
         return true;
     }
 
+    /** Changes a board's place or facing (/board move, nudge, up, down, rotate) and draws it again. Null if no such board. */
+    Board change(String id, java.util.function.UnaryOperator<Board> how) {
+        Board b = boards.get(id);
+        if (b == null) {
+            return null;
+        }
+        Board moved = how.apply(b);
+        boards.put(id, moved);
+        clear(id);
+        saveBoards();
+        return moved;
+    }
+
     Map<String, Board> boards() {
         return boards;
     }
@@ -353,6 +366,42 @@ public final class BoardsModule extends Module implements Listener {
     }
 
     /** To the viewer's right, along the board's face. */
+    /** Keeps a facing between -180 and 180. */
+    static float wrap(float yaw) {
+        float y = yaw % 360f;
+        if (y >= 180f) {
+            y -= 360f;
+        } else if (y < -180f) {
+            y += 360f;
+        }
+        return y;
+    }
+
+    /**
+     * One block in a direction (x, y, z): compass ones, up/down, or forward/back/left/right as seen by
+     * a player reading the board (forward = towards the board's back, away from the reader). Null if unknown.
+     */
+    static double[] offset(String dir, float yaw) {
+        double r = Math.toRadians(yaw);
+        // Minecraft: yaw 0 looks south (+z), 90 looks west (-x). (fx, fz) is the way the board's creator
+        // looked, towards the readers; a reader looks the other way, so their forward is -(fx, fz).
+        double fx = -Math.sin(r), fz = Math.cos(r);
+        return switch (dir) {
+            case "north" -> new double[] {0, 0, -1};
+            case "south" -> new double[] {0, 0, 1};
+            case "east" -> new double[] {1, 0, 0};
+            case "west" -> new double[] {-1, 0, 0};
+            case "up" -> new double[] {0, 1, 0};
+            case "down" -> new double[] {0, -1, 0};
+            case "forward" -> new double[] {-fx, 0, -fz};
+            case "back", "backward" -> new double[] {fx, 0, fz};
+            // The same right as the buttons' (right(yaw)): the reader's right hand.
+            case "right" -> new double[] {fz, 0, -fx};
+            case "left" -> new double[] {-fz, 0, fx};
+            default -> null;
+        };
+    }
+
     private static Vector right(float yaw) {
         double r = Math.toRadians(yaw);
         return new Vector(Math.cos(r), 0, Math.sin(r));

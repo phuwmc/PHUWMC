@@ -361,6 +361,8 @@ check("Team" in at and "Click to Toggle" in at, "clicking the button toggles it 
 check("Join a team" in at, "the Team view tells a player with no team how to join one")
 check("Team" not in " | ".join(bd.get("othersAfter", [])), "another player's board doesn't change when someone else clicks")
 check("bottest" in bd.get("list", "") and "removed" in bd.get("removed", "") and bd.get("gone", 1) == 0, "/board list and /board remove (the board disappears)")
+check("moved 1.0 up" in bd.get("up", "") and "moved 2.0 east" in bd.get("nudge", "") and "turned 90.0" in bd.get("rotate", ""), "/board up, nudge and rotate: " + " | ".join([bd.get("up", ""), bd.get("nudge", ""), bd.get("rotate", "")])[:400])
+check(bd.get("afterMove", 0) >= 1, "the board is drawn again after it moves")
 pa = d.get("parea", {})
 check("bottestarea" in pa.get("list", "") and "end_rod" in pa.get("list", ""), "/particlearea create from pos1/pos2 and /particlearea set: " + str(pa)[:300])
 check(pa.get("particles", 0) > 0, "a particle area sends particles to a player standing in it: " + str(pa.get("particles")))

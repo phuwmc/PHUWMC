@@ -374,6 +374,11 @@ async function say(bot, text, wait = 2600) {
       }
       board.after = texts(staff2.bot).filter((t) => t.includes("Toggle") || t.includes("Leaderboard"));
       board.othersAfter = texts(bot).filter((t) => t.includes("Toggle"));
+      board.up = await rcon("board up bottest 1");
+      board.nudge = await rcon("board nudge bottest east 2");
+      board.rotate = await rcon("board rotate bottest 90");
+      await sleep(2000);
+      board.afterMove = texts(staff2.bot).filter((t) => t.includes("Leaderboard")).length;
       board.list = await rcon("board list");
       // /particlearea: a 3x3x3 box around Staffer from pos1/pos2, then the particles reach the player.
       const pa = (result.parea = { particles: 0 });

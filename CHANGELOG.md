@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.8.0 (2026-12-19)
+
+### Added
+- Move leaderboards without placing them again: `/board move <name>` (to where you stand), `/board nudge <name> <north|south|east|west|up|down|forward|back|left|right> [blocks]`, `/board up <name> [blocks]` and `/board down <name> [blocks]` (0.5 blocks by default), and `/board rotate <name> [degrees]` (45 by default, negative turns the other way).
+
 ## 3.7.0 (2026-12-19)
 
 ### Added
