@@ -629,7 +629,7 @@ final class Runtime {
         for (UUID id : lobby.players) {
             Player other = Bukkit.getPlayer(id);
             if (other != null) {
-                plugin.messages().send(other, "minigames.joined", Placeholder.unparsed("player", p.getName()),
+                plugin.messages().send(other, "minigames.joined", Placeholder.unparsed("player", p.getName()), Placeholder.unparsed("rank", rankName(p)),
                         Placeholder.parsed("game", info.name()), Placeholder.unparsed("count", String.valueOf(lobby.players.size())),
                         Placeholder.unparsed("max", String.valueOf(capacity)),
                         Placeholder.unparsed("arena", arena.name()),
@@ -767,7 +767,7 @@ final class Runtime {
             for (UUID id : lobby.players) {
                 Player other = Bukkit.getPlayer(id);
                 if (other != null) {
-                    plugin.messages().send(other, "minigames.left", Placeholder.unparsed("player", p.getName()),
+                    plugin.messages().send(other, "minigames.left", Placeholder.unparsed("player", p.getName()), Placeholder.unparsed("rank", rankName(p)),
                             Placeholder.unparsed("count", String.valueOf(lobby.players.size())));
                 }
             }
@@ -1217,5 +1217,12 @@ final class Runtime {
         lobbies.clear();
         matches.clear();
         resets.clear();
+    }
+
+    /** The player's rank name, as plain text (for "[Admin] Phuw joined the game."). */
+    private String rankName(Player p) {
+        var ranks = plugin.ranks();
+        var r = ranks == null ? null : ranks.rankOf(p.getUniqueId());
+        return r == null ? "" : com.phuwmc.core.core.Text.plain(com.phuwmc.core.core.Text.parse(r.displayName()));
     }
 }

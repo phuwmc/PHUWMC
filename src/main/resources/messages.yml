@@ -910,8 +910,8 @@ minigames:
   save-failed:
     style: error
     text: "Your inventory could not be saved, so you were not moved. Please tell a staff member."
-  joined: "<gray>[<green>+</green>] <white><player></white> joined <game><reset> <dark_gray>(<white><count></white>/<max>, <min> needed)"
-  left: "<gray>[<red>-</red>] <white><player></white> left <dark_gray>(<white><count></white> waiting)"
+  joined: "<gold><bold>NanoGames</bold></gold> <dark_gray>›</dark_gray> <gray>[<rank>]</gray> <white><player> joined the game. <green><count>/<max>"
+  left: "<gold><bold>NanoGames</bold></gold> <dark_gray>›</dark_gray> <gray>[<rank>]</gray> <white><player> left the game. <red><count> waiting"
   you-left:
     style: info
     text: "You left the game. Everything you had before it is back."

@@ -9,6 +9,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - `%mg_now_game%` and `%mg_now_time%` for the sidebar: the game being played on the server right now and its time left ("Time Left: 3:51"), or "Waiting for players..." when nothing is on. Texts in `minigames.yml` → `now-playing`
 
 ### Changed
+- Game join and leave announcements look like "**NanoGames** › [Rank] Phuw joined the game. 5/16" (`messages.yml` → `minigames.joined` and `minigames.left`; `<rank>` is the player's rank name)
 - The default sidebar (`hud.yml` → `sidebars.main`) is wider, with the title NANOGAMES, the game now playing in a ┌ │ └ bracket with its time and /join, then Coins and Stars, and the server address in small caps
 
 ## 3.2.0 (18 Dec 2026)

@@ -954,6 +954,8 @@ except Exception as e:
     pf = {"errors": [str(e)], "steps": {}}
 pg = pf.get("steps", {})
 print("party games:", {k: v for k, v in pg.items() if not isinstance(v, str) or len(v) < 400}, pf.get("errors"))
+pjoin = [m for m in pf.get("messages", []) if "joined the game." in m]
+check(any(re.search(r"NanoGames › \[[^\]]+\] \S+ joined the game\. \d+/\d+", m) for m in pjoin), "a game join is announced as 'NanoGames › [Rank] Name joined the game. 2/16': " + str(pjoin[:2]))
 def _in(w, x0, x1):
     return isinstance(w, dict) and x0 <= w.get("x", -9999) <= x1
 check(not pf.get("errors"), "party: the bots played a whole session without errors " + str(pf.get("errors"))[:300])

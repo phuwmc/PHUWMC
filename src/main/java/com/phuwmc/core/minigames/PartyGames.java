@@ -310,7 +310,7 @@ final class PartyGames {
         for (UUID other : queue()) {
             Player o = Bukkit.getPlayer(other);
             if (o != null) {
-                plugin.messages().send(o, "minigames.joined", Placeholder.unparsed("player", p.getName()),
+                plugin.messages().send(o, "minigames.joined", Placeholder.unparsed("player", p.getName()), Placeholder.unparsed("rank", rankName(p)),
                         Placeholder.parsed("game", name()), Placeholder.unparsed("count", String.valueOf(waiting)),
                         Placeholder.unparsed("max", String.valueOf(capacity(games))), Placeholder.unparsed("arena", ""),
                         Placeholder.unparsed("min", String.valueOf(s.minPlayers())));
@@ -1380,5 +1380,12 @@ final class PartyGames {
                     se.away.contains(id) ? "left" : ""});
         }
         return out;
+    }
+
+    /** The player's rank name, as plain text (for "[Admin] Phuw joined the game."). */
+    private String rankName(Player p) {
+        var ranks = plugin.ranks();
+        var r = ranks == null ? null : ranks.rankOf(p.getUniqueId());
+        return r == null ? "" : com.phuwmc.core.core.Text.plain(com.phuwmc.core.core.Text.parse(r.displayName()));
     }
 }
