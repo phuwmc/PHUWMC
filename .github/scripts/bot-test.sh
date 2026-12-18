@@ -291,6 +291,11 @@ NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node "$ROOT/.github/scripts/menu
 python3 -c "import json; d = json.load(open('menu-bot.json')); [v.pop('rawBars', None) for v in d.get('players', {}).values()]; print(json.dumps(d, ensure_ascii=False)[:200000])" 2>/dev/null || cat menu-bot.json 2>/dev/null | head -c 20000
 echo "::endgroup::"
 
+echo "::group::Music (music-bot.js)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/music-bot.js" "$SERVER/music-bot.json" "$SERVER" || echo "music bot exited with $?"
+python3 -c "import json; d = json.load(open('music-bot.json')); d.pop('heard', None); print(json.dumps(d, ensure_ascii=False)[:20000])" 2>/dev/null || head -c 20000 music-bot.json 2>/dev/null
+echo "::endgroup::"
+
 kill "$SERVER_PID" 2>/dev/null; sleep 5; kill -9 "$SERVER_PID" 2>/dev/null || true
 echo "::group::Bot log"; cat bot-log.json 2>/dev/null; echo "::endgroup::"
 echo "::group::Bot server console after the restart"; cat "$LOG2" 2>/dev/null; echo "::endgroup::"
@@ -592,6 +597,26 @@ check(ch.get("autoStarted") is True, "a question is asked on its own after the c
 check(ch.get("timedOut") is True, "when nobody answers in time the challenge ends and the answer is shown")
 check(bool(re.search(r"What is \d+ [+x-] \d+\?", ch.get("mathAsked") or "")), "/phuwmc challenge start math asks a made-up sum: " + str(ch.get("mathAsked"))[:80])
 check(ch.get("commandRan") is True or "won the command reward" in log2, "a command reward runs once, as console, for the winner")
+# ---- Music (music-bot.js) ----
+try:
+    mu = json.load(open("music-bot.json"))
+except Exception as e:
+    mu = {"errors": ["no music-bot.json: %s" % e]}
+print("music bot errors:", mu.get("errors"))
+check("2 song" in (mu.get("reload") or "") and "could not be read" in (mu.get("reload") or ""), "/music reload reads the .nbs files in plugins/PHUWMC/music/ and counts the broken one: " + (mu.get("reload") or "")[:200])
+check("bot_song_one" in (mu.get("list") or "") and "Bot Song One" in (mu.get("list") or "") and "broken.nbs" in (mu.get("list") or ""), "/music list shows each song (id, title, author, length) and why a file can't be read: " + (mu.get("list") or "")[:400])
+check((mu.get("alphaCount") or 0) > 50, "lobby music plays to a player as note block sounds (record category): %s notes in 9 s" % mu.get("alphaCount"))
+mg = mu.get("medianGapMs")
+check(mg is not None and 70 <= mg <= 130, "notes keep the song's tempo (10 ticks a second = 100 ms apart): median gap %s ms" % mg)
+check((mu.get("inStepOf") or 0) > 20 and mu.get("inStep") == mu.get("inStepOf"), "two players in the lobby hear the same notes in step: %s of %s" % (mu.get("inStep"), mu.get("inStepOf")))
+check(mu.get("gammaInStep") is True, "a player who joins mid-song hears it from where it is, in step with the others (joined after %s ms, first notes %s)" % (mu.get("gammaJoinedAfterMs"), (mu.get("gammaFirst") or [])[:2]))
+check(mu.get("betaWhileOff") == 0 and (mu.get("alphaWhileBetaOff") or 0) > 10, "/music off stops it for that player only (%s heard while off, the other player %s)" % (mu.get("betaWhileOff"), mu.get("alphaWhileBetaOff")))
+check(mu.get("betaHalfVolume") is not None and abs(mu.get("betaHalfVolume") - 0.5) < 0.02 and abs((mu.get("alphaVolume") or 0) - 1.0) < 0.02, "/music volume 50 halves it for that player only: %s vs %s" % (mu.get("betaHalfVolume"), mu.get("alphaVolume")))
+check(mu.get("netherPitches") == [2.0], "in a world with its own music (music.yml worlds), that song plays and the lobby's doesn't: %s" % mu.get("netherPitches"))
+check((mu.get("netherBursts") or 0) >= 2, "when a song ends, the playlist plays the next one after the gap: %s plays in 6 s" % mu.get("netherBursts"))
+check((mu.get("backInLobby") or 0) > 5, "back in the lobby, its music plays again: %s notes" % mu.get("backInLobby"))
+check("0 song" in (mu.get("reloadAfter") or ""), "the test songs are removed again: " + (mu.get("reloadAfter") or "")[:120])
+
 # ---- Menus (menu-bot.js) ----
 try:
     mb_ = json.load(open("menu-bot.json"))

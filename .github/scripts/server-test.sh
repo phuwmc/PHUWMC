@@ -639,7 +639,7 @@ check "grep -q 'Usage: /hologram face' '$OUT4' && grep -q 'There is no hologram 
 check "grep -q '⚔' '$OUT' && grep -q ':nosuchsymbol:' '$OUT'" "Unicode symbols in the MOTD come through; :shortcodes: stay as typed"
 check "grep -q 'No boards yet' '$OUT' && grep -q 'Only players' '$OUT'" "/board list answers (no boards yet); /board create needs a player"
 check "grep -q 'Module boards: ok' '$LOG' && [ -f plugins/PHUWMC/boards.yml ]" "the interactive leaderboards module starts and writes boards.yml"
-check "[ ! -f plugins/PHUWMC/glyphs.yml ] && [ ! -f plugins/PHUWMC/resourcepack.yml ] && [ ! -f plugins/PHUWMC/music.yml ] && [ ! -f plugins/PHUWMC/logos.yml ] && [ ! -f plugins/PHUWMC/teleport-fade.yml ]" "no resource pack, glyph, music, logo or fade files are created"
+check "[ ! -f plugins/PHUWMC/glyphs.yml ] && [ ! -f plugins/PHUWMC/resourcepack.yml ] && [ ! -f plugins/PHUWMC/logos.yml ] && [ ! -f plugins/PHUWMC/teleport-fade.yml ]" "no resource pack, glyph, logo or fade files are created"
 
 # Verification and levels.
 check "grep -q 'Tester has not accepted the rules yet' '$OUT4'" "/verify shows an unverified player"

@@ -1,0 +1,77 @@
+# ==============================================================
+#  Nano Games - music
+# ==============================================================
+# Note Block Studio songs (.nbs), played as Minecraft's own note block sounds: no resource pack.
+# Apply changes with /music reload (or /phuwmc reload music).
+#
+# ADDING A SONG
+#   1. Download a .nbs file (for example from mcutils.com/note-block-songs), or save one from
+#      Note Block Studio.
+#   2. Put it in plugins/PHUWMC/music/ (folders inside it are fine).
+#   3. /music reload. Its name for this file is its file name in small letters, with spaces and
+#      dashes as _ : "Blue Monday.nbs" is blue_monday. /music list shows them all.
+#   With "*" in the lobby's songs (as below), a new file plays in the lobby straight away.
+#
+# Admins: /music opens the music menu (every song, play, preview, pause, skip, and shift-click a
+# song to choose where it plays). Players: /music on, /music off, /music volume <0-100>, or the
+# Music buttons in /settings. Minecraft's own "Jukebox/Note Blocks" slider changes it too.
+#
+# Every place below has a playlist:
+#   songs   file names without .nbs, or "*" for every song in the folder. [] = no music there.
+#   order   shuffle (a new order each time round, never the same song twice in a row) or in-order
+# Everyone in one place hears the same song at the same moment; someone who walks in hears it
+# from where it is. Each match has its own music, starting with the match.
+
+# How loud, 0.0 to 1.0 (each player's own volume is on top of this).
+volume: 1.0
+
+# Notes that Note Block Studio pans left or right come from that side.
+stereo: true
+
+# Seconds of quiet between two songs.
+gap-seconds: 2
+
+# The hub: everywhere a player isn't in a minigame, a region or a world below.
+lobby:
+  songs: ["*"]
+  order: shuffle
+  # The worlds the lobby music plays in. [] = the world of the main spawn (/setspawn).
+  worlds: []
+
+# A minigame's waiting lobby, and between the games of a Party Games session.
+waiting:
+  songs: []
+  order: shuffle
+
+# The results podium after Party Games, while players stay near it.
+podium:
+  songs: []
+  order: shuffle
+
+# During the games. "default" plays in every game without songs of its own. The game names:
+# pillars, sumo, turfwars, ctw, buildbattle, tag, blockparty, ladder, sniper, murder, hunters,
+# hide, colourrun, territory, trivia, trytodeath, slimewalls. A Party Games session plays each
+# game's own music in turn.
+games:
+  default:
+    songs: []
+    order: shuffle
+  # For example:
+  # turfwars:
+  #   songs: [axel_f_beverly_hills_cop, blue_monday]
+  #   order: shuffle
+  # buildbattle:
+  #   songs: [billie_jean]
+  #   order: in-order
+
+# Worlds with their own music (instead of the lobby's), by world name.
+worlds: {}
+  # survival:
+  #   songs: [some_song]
+  #   order: shuffle
+
+# WorldGuard regions with their own music, by region name (they win over worlds and the lobby).
+regions: {}
+  # arcade:
+  #   songs: [blue_monday]
+  #   order: in-order

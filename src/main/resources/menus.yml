@@ -2072,6 +2072,36 @@ menus:
         name: "<error><bold>OFF"
         lore: ["<gray>Boss bars", "", "<highlight>» Click to switch on"]
         click: ["toggle bossbar"]
+      music:
+        slot: 12
+        material: NOTE_BLOCK
+        module: music
+        name: "<primary><bold>Music"
+        lore: ["<gray>Note block songs in the lobby", "<gray>and in games.", "", "<gray>Now %setting_music_state%", "", "<highlight>» Click to switch"]
+        click: ["toggle music"]
+      music-on:
+        slot: 21
+        material: LIME_DYE
+        module: music
+        show-if: "%setting_music%"
+        name: "<success><bold>ON"
+        lore: ["<gray>Music", "", "<highlight>» Click to switch off"]
+        click: ["toggle music"]
+      music-off:
+        slot: 21
+        material: GRAY_DYE
+        module: music
+        hide-if: "%setting_music%"
+        name: "<error><bold>OFF"
+        lore: ["<gray>Music", "", "<highlight>» Click to switch on"]
+        click: ["toggle music"]
+      music-volume:
+        slot: 13
+        material: JUKEBOX
+        module: music
+        name: "<primary><bold>Music volume"
+        lore: ["<gray>How loud the music is, for you.", "", "<gray>Now <white>%music_volume%</white>", "", "<highlight>» Click to change: 100, 75, 50, 25"]
+        click: ["run music volume cycle quiet"]
       tpa:
         slot: 15
         material: ENDER_PEARL

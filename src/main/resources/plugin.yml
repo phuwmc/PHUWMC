@@ -343,6 +343,9 @@ permissions:
   phuwmc.board.admin:
     description: /board - place and remove interactive leaderboards
     default: op
+  phuwmc.music.admin:
+    description: /music menu, play, preview, stop, pause, resume, skip, list, info and reload
+    default: op
   phuwmc.particleareas.admin:
     description: /particlearea - make areas glow with particles
     default: op

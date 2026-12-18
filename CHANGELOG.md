@@ -3,6 +3,17 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.9.0 (2026-12-19)
+
+### Added
+- Music is back, with Note Block Studio songs: put `.nbs` files in `plugins/PHUWMC/music/` and run `/music reload`. They play as Minecraft's own note block sounds, so no resource pack is needed. Every instrument, pitch, layer, volume, stereo position and tempo of the song is kept; the original format and every Open Note Block Studio version (1 to 5) are read, and a broken file is named in the console and in `/music list` with what's wrong.
+- `music.yml` says what plays where: the lobby (every song in the folder to start with), the minigame waiting lobby, the results podium, every game (`games: default`) or one game (`games: turfwars`), whole worlds and WorldGuard regions. Each place has a song list, played shuffled or in order, moving on by itself when a song ends.
+- Everyone in a place hears the same song at the same moment, and someone who walks in hears it from where it is. Each match has its own music, from the start of the match. Music changes as soon as a player moves to another place.
+- `/music` for admins opens the music menu: every song with its title, author and length; left-click plays it here for everyone, right-click previews it just for you, shift-click chooses where it plays (saved in `music.yml`). Pause, resume, stop, skip and reload buttons, and what's playing now.
+- `/music play|preview|stop|pause|resume|skip|list|info|reload` for admins (`phuwmc.music.admin`), and `/music on|off|volume <0-100>` for everyone.
+- `/settings` has a Music switch and a Music volume button (100, 75, 50, 25%), kept for each player. Minecraft's own "Jukebox/Note Blocks" slider changes it too.
+- Placeholders `%music_song%`, `%music_author%` and `%music_volume%`.
+
 ## 3.8.0 (2026-12-19)
 
 ### Added

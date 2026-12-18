@@ -859,6 +859,12 @@ public final class MinigamesModule extends Module implements Listener {
         return match == null ? "" : match.game().id().toLowerCase(java.util.Locale.ROOT);
     }
 
+    /** For music: one name per running match (its arena), so the players of one match hear the same song in step. "" outside a match. */
+    public String musicMatch(Player p) {
+        var match = runtime.matchOf(p.getUniqueId());
+        return match == null ? "" : match.arena().name().toLowerCase(java.util.Locale.ROOT) + "@" + System.identityHashCode(match);
+    }
+
     public boolean owns(Player p) {
         java.util.UUID id = p.getUniqueId();
         if (runtime.lobbyOf(id) != null || runtime.matchOf(id) != null || sessions.has(id)) {

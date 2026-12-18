@@ -93,6 +93,8 @@ modules:
   boards: true
   # Boxes of blocks that glow with particles, e.g. portals (particle-areas.yml, /particlearea)
   particleareas: true
+  # Note Block Studio songs in the lobby, waiting lobbies and games (music.yml, /music)
+  music: true
   # Separate inventories per group of worlds, like Multiverse-Inventories (inventories.yml)
   inventories: true
   # Gold pressure plates throw players into the air, with a sound and a trail (launchpads.yml)
