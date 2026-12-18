@@ -440,6 +440,7 @@ check "grep -q '\[Launch pads\] light_weighted_pressure_plate launches players (
 check "! grep -q 'launchpads.yml.*\(not a\|needs extra\)' '$LOG'" "launch pads: no warnings from launchpads.yml"
 check "grep -q '\[Arrows\] Arrows fly 1.40x as fast (Power V 2.50x), thrown things 1.30x, in minigames.' '$LOG'" "arrows: bow shots and thrown things in minigames fly faster (arrows.yml)"
 check "grep -q '\[Weather and time\] Weather: clear, time: 6000.' '$LOG'" "weather and time: kept clear at noon by default (weather-time.yml)"
+check "grep -q 'Own times: {world=179900}' '$LOG'" "weather and time: world-times keeps the world called world at 179900"
 check "grep -q '\[Cosmetics\] 6 win effects, 9 kill effects, 7 cages.' '$LOG' && ! grep -q 'cosmetics.yml:' '$LOG'" "cosmetics: the module is on and cosmetics.yml loads with no warnings"
 check "grep -qE 'Modules: ' '$OUT'" "/phuwmc info works"
 check "grep -qE 'holograms.*: (ok|started|stopped|disabled)' '$OUT'" "/phuwmc reload reports every module"

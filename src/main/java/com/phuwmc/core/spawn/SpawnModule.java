@@ -119,6 +119,7 @@ public final class SpawnModule extends Module implements Listener {
     private final ConfigFile file;
     private Settings settings;
     private SpawnStore store;
+    private final SpawnEffects effects = new SpawnEffects(plugin, this);
 
     public SpawnModule(PHUWMCCore plugin) {
         super(plugin, "spawn");
@@ -142,7 +143,14 @@ public final class SpawnModule extends Module implements Listener {
             plugin.getLogger().info("No spawn set yet. Stand where you want it and run /setspawn.");
         }
         listen(this);
+        loadEffects();
+        repeat(effects::tick, 20, 20);
         return loaded.result();
+    }
+
+    private void loadEffects() {
+        ConfigFile.Loaded<SpawnEffects.Settings> fx = file.load(SpawnEffects.Settings::from);
+        effects.settings(fx.value() != null ? fx.value() : file.loadBundled(SpawnEffects.Settings::from));
     }
 
     @Override
@@ -153,11 +161,13 @@ public final class SpawnModule extends Module implements Listener {
             return ReloadResult.FAILED;
         }
         settings = loaded.value();
+        loadEffects();
         return loaded.result();
     }
 
     @Override
     protected void onDisable() {
+        effects.removeAll();
     }
 
     public Settings settings() {
@@ -344,6 +354,7 @@ public final class SpawnModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.NORMAL)
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+        effects.remove(player);
         switch (settings.quitMode()) {
             case "none" -> event.quitMessage(null);
             case "custom" -> event.quitMessage(settings.quitMessage().isBlank() || plugin.isVanished(player) ? null

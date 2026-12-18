@@ -120,6 +120,27 @@ async function die(key, commands, wait = 3000) {
     await sleep(1000);
     slayer.chat("/setspawn");
     await sleep(1500);
+    // spawn.yml spawn-effects (off for the other tests): Speed II and Jump Boost II within 200 blocks of spawn.
+    const fx = (result.spawnEffects = {});
+    try {
+      const fs = require("fs");
+      const spawnYml = SERVER + "/plugins/PHUWMC/spawn.yml";
+      const original = fs.readFileSync(spawnYml, "utf8");
+      fs.writeFileSync(spawnYml, original.replace(/(spawn-effects:\n  enabled: )false/, "$1true"));
+      fx.reload = await rcon("phuwmc reload spawn");
+      await sleep(2500);
+      fx.speed = await rcon('data get entity Slayer active_effects[{id:"minecraft:speed"}].amplifier');
+      fx.jump = await rcon('data get entity Slayer active_effects[{id:"minecraft:jump_boost"}].amplifier');
+      fx.particles = await rcon('data get entity Slayer active_effects[{id:"minecraft:speed"}].show_particles');
+      await rcon("tp Slayer 800.5 -60 800.5");
+      await sleep(2500);
+      fx.afterLeaving = await rcon('execute if data entity Slayer active_effects[{id:"minecraft:speed"}]');
+      fs.writeFileSync(spawnYml, original);
+      await rcon("phuwmc reload spawn");
+      await rcon("tp Slayer 500.5 -60 500.5");
+    } catch (e) {
+      fx.error = String(e && e.stack || e);
+    }
     await rcon("deop Slayer");
     await sleep(300);
     result.deopRank = await rcon("rank view Slayer");

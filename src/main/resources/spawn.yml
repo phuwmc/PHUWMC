@@ -129,6 +129,23 @@ protection:
   # whole radius as well. Without WorldGuard this does nothing.
   worldguard-regions-decide: true
 
+# Potion effects players have while near the main spawn (/setspawn without a name). They last
+# as long as the player stays within the radius, and go when they walk out, change world, join
+# a minigame or log out. A potion a player drank themselves is never taken away.
+spawn-effects:
+  enabled: true
+  # Blocks from the spawn (measured flat, so height doesn't matter).
+  radius: 200
+  # Effect and level, e.g. "speed 2" = Speed II. Any Minecraft effect: speed, jump_boost,
+  # night_vision, haste, regeneration, resistance...
+  effects:
+    - "speed 2"
+    - "jump_boost 2"
+  # The swirling effect particles around players. false = none.
+  show-particles: false
+  # Players in a minigame (waiting, playing or watching) don't get them.
+  skip-in-minigames: true
+
 # /rules and accepting the rules are in rules.yml and verification.yml.
 
 # Server information lines (the /serverinfo command was removed; kept for menus and placeholders).

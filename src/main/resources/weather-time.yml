@@ -10,3 +10,9 @@ weather: clear
 # A time of day to stay at, in ticks (0 to 23999): 1000 morning, 6000 noon, 13000 night,
 # 18000 midnight. Or cycle (normal day and night).
 time: 6000
+
+# Worlds that keep their own time instead of the one above, e.g. world: 179900.
+# Like /time set, any number of ticks works here (179900 is day 7 at 11900, so it also sets
+# the moon phase), or a name (noon, night, midnight...), or cycle. {} = none.
+world-times:
+  world: 179900

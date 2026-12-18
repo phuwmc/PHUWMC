@@ -29,8 +29,12 @@ public final class WeatherTimeModule extends Module implements Listener {
     public static final String ADMIN = "phuwmc.weathertime.admin";
     public static final java.util.List<String> WEATHERS = java.util.List.of("clear", "rain", "thunder", "cycle");
 
-    /** -1 = cycle. */
-    record Settings(String weather, long time) {
+    /** -1 = cycle. worldTimes: weather-time.yml world-times, a world's own fixed time (full time, so it can be above 23999). */
+    record Settings(String weather, long time, Map<String, Long> worldTimes) {
+
+        Settings(String weather, long time) {
+            this(weather, time, Map.of());
+        }
     }
 
     private final ConfigFile file;
@@ -96,8 +100,23 @@ public final class WeatherTimeModule extends Module implements Listener {
             time = 6000L;
             result = ReloadResult.WARNINGS;
         }
-        settings = new Settings(weather, time);
-        plugin.getLogger().info("[Weather and time] Weather: " + weather + ", time: " + (time < 0 ? "cycle" : time) + ".");
+        Map<String, Long> worldTimes = new HashMap<>();
+        var section = user.isConfigurationSection("world-times") ? user.getConfigurationSection("world-times")
+                : file.bundled().getConfigurationSection("world-times");
+        if (section != null) {
+            for (String name : section.getKeys(false)) {
+                Long t = parseWorldTime(section.getString(name, ""));
+                if (t == null) {
+                    plugin.getLogger().warning("weather-time.yml: world-times." + name + " should be a time in ticks (e.g. 179900), a name like noon, or cycle. Skipped.");
+                    result = ReloadResult.WARNINGS;
+                } else {
+                    worldTimes.put(name, t);
+                }
+            }
+        }
+        settings = new Settings(weather, time, Map.copyOf(worldTimes));
+        plugin.getLogger().info("[Weather and time] Weather: " + weather + ", time: " + (time < 0 ? "cycle" : time) + "."
+                + (worldTimes.isEmpty() ? "" : " Own times: " + worldTimes + "."));
         return result;
     }
 
@@ -123,6 +142,17 @@ public final class WeatherTimeModule extends Module implements Listener {
         };
     }
 
+    /** A world-times value: any tick count 0 and up (like /time set, so 179900 also sets the moon phase), a name, or cycle. */
+    public static Long parseWorldTime(String raw) {
+        String s = raw == null ? "" : raw.trim();
+        try {
+            long t = Long.parseLong(s);
+            return t >= 0 ? t : null;
+        } catch (NumberFormatException e) {
+            return parseTime(s);
+        }
+    }
+
     public String weather() {
         return settings.weather();
     }
@@ -133,14 +163,14 @@ public final class WeatherTimeModule extends Module implements Listener {
 
     /** Sets and saves the weather (clear, rain, thunder or cycle). */
     public void setWeather(String weather) throws IOException {
-        settings = new Settings(weather, settings.time());
+        settings = new Settings(weather, settings.time(), settings.worldTimes());
         save();
         applyAll();
     }
 
     /** Sets and saves the time (0..23999, or -1 for cycle). */
     public void setTime(long time) throws IOException {
-        settings = new Settings(settings.weather(), time);
+        settings = new Settings(settings.weather(), time, settings.worldTimes());
         save();
         applyAll();
     }
@@ -177,11 +207,18 @@ public final class WeatherTimeModule extends Module implements Listener {
         GameRule<Boolean> timeRule = timeRule(), weatherRule = weatherRule();
         before.computeIfAbsent(w.getUID(), id -> new Boolean[]{timeRule == null ? null : w.getGameRuleValue(timeRule),
                 weatherRule == null ? null : w.getGameRuleValue(weatherRule)});
-        boolean cycleTime = s.time() < 0, cycleWeather = s.weather().equals("cycle");
+        Long own = s.worldTimes().get(w.getName());
+        long time = own != null ? own : s.time();
+        boolean cycleTime = time < 0, cycleWeather = s.weather().equals("cycle");
         setRule(w, timeRule, cycleTime);
         setRule(w, weatherRule, cycleWeather);
         if (!cycleTime) {
-            w.setTime(s.time());
+            if (own != null) {
+                // Like /time set: the full time, so the day number (and the moon phase) is kept too.
+                w.setFullTime(time);
+            } else {
+                w.setTime(time);
+            }
         }
         if (!cycleWeather) {
             changing = true;

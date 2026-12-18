@@ -53,6 +53,11 @@ sed -e 's/^  afk-after-seconds: .*/  afk-after-seconds: 5/' -e 's/^  reentry-coo
 # A fast announcement for the test: first after 5 s, then every 20 s, rotating.
 # The hub hotbar items are off for the bots (they compare inventories); ctw-bot.js switches them on for its own check.
 sed 's/^enabled: true/enabled: false/' "$ROOT/src/main/resources/hub-items.yml" > plugins/PHUWMC/hub-items.yml
+# The bundled world-times keeps "world" at a fixed time; the sleep test needs its day/night back.
+sed 's/^  world: 179900/  {}/; s/^world-times:$/world-times: {}/; /^  {}$/d' "$ROOT/src/main/resources/weather-time.yml" > plugins/PHUWMC/weather-time.yml
+# Spawn effects (Speed, Jump Boost near spawn) would change how far players move in later tests;
+# death-bot.js switches them on for its own check and off again.
+sed '/^spawn-effects:/,/^  enabled:/ s/enabled: true/enabled: false/' "$ROOT/src/main/resources/spawn.yml" > plugins/PHUWMC/spawn.yml
 # The bots try each game on its own first (a switch only these tests use: on a server, games are only
 # played in Party Games); party-bot.js then plays a session the way players do.
 printf 'enabled: false\ntesting:\n  single-games: true\n' > plugins/PHUWMC/party.yml
@@ -688,6 +693,10 @@ print("death bot:", json.dumps(d, ensure_ascii=False)[:3000], dm.get("errors"))
 def one(key, pattern):
     lines = d.get(key) or []
     return len(lines) == 1 and re.search(pattern, lines[0]) is not None
+sfx = dm.get("spawnEffects", {})
+check(sfx.get("speed", "").rstrip().endswith("1b") and sfx.get("jump", "").rstrip().endswith("1b"), "spawn-effects: Speed II and Jump Boost II at spawn: " + str(sfx)[:300])
+check(sfx.get("particles", "").rstrip().endswith("0b"), "spawn-effects: no effect particles (show-particles: false)")
+check("passed" not in sfx.get("afterLeaving", "passed"), "spawn-effects: the effects go when the player leaves the radius: " + str(sfx.get("afterLeaving")))
 VANILLA = re.compile(r"Diver (hit the ground too hard|fell from a high place|tried to swim in lava|was killed|was slain by|was blown up by|blew up|fell out of the world)")
 check(one("fall", r"Diver (met the ground at full speed|forgot their parachute|found out gravity always wins)"), "a fall death shows one of the fall messages from death-messages.yml, once")
 check(one("lava", r"Diver (went for a dip in the lava|became one with the lava)"), "a lava death shows a lava message, once")

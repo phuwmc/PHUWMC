@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.7.0 (2026-12-19)
+
+### Added
+- Spawn effects: Speed II and Jump Boost II for every player within 200 blocks of the main spawn, with no effect particles. They go when a player walks out, changes world, joins a minigame or logs out; potions a player drank are left alone. Set the radius, effects and particles under `spawn-effects:` in `spawn.yml`.
+- `world-times:` in `weather-time.yml` gives a world its own fixed time. The world called `world` now always stays at 179900, like `/time set 179900` (the moon phase included).
+
 ## 3.6.0 (2026-12-19)
 
 ### Added
