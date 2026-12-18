@@ -1,0 +1,461 @@
+<title>Rank Editor</title>
+<meta name="claude:search" content="A simple editor for a Minecraft server's ranks: pick each rank's tag text, tag colour, name colour and chat colour with swatches and gradients, and see it live in chat, the tab list and above a player's head. Open your ranks.yml, change the look, and copy or download the updated file with permissions untouched. Like a rank or prefix designer for LuckPerms-style chat tags.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"MC";src:url(data:font/otf;base64,@@FONT@@) format("opentype");font-weight:400}
+@font-face{font-family:"MC";src:url(data:font/otf;base64,@@FONTB@@) format("opentype");font-weight:700}
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f5f2,#111214);--panel:light-dark(#ffffff,#1a1b1f);--line:light-dark(#e3e1dc,#2b2d33);
+--ink:light-dark(#17181b,#ecebe7);--soft:light-dark(#62646b,#9a9ca3);--gold:#FFAA00;--goldink:light-dark(#8a5a00,#FFC24D);
+--field:light-dark(#f3f2ee,#23252a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{font:700 30px/1.05 MC,Inter,sans-serif;margin:0;letter-spacing:.5px}
+h1 b{color:var(--gold)}
+.sub{color:var(--soft);margin:4px 0 0;font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:600 14px Inter,system-ui,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover{border-color:var(--soft)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.primary{background:var(--gold);border-color:var(--gold);color:#1a1100}
+.primary:hover{border-color:#c98600}
+.danger{color:light-dark(#b3261e,#ff8a80)}
+.grid{display:grid;grid-template-columns:260px minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.pv{position:sticky;top:12px}
+@media(max-width:1100px){.grid{grid-template-columns:240px minmax(0,1fr)}.pv{grid-column:1/-1;order:-1;position:static}}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font:600 13px Inter,sans-serif;color:var(--soft);margin:0 0 10px}
+.ranks{display:flex;flex-direction:column;gap:6px}
+.rk{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:8px 8px 8px 12px;border-radius:10px;border:1px solid transparent;cursor:pointer;background:var(--field)}
+.rk.on{border-color:var(--gold);background:light-dark(#fff6e0,#2a2416)}
+.rk .mc{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk small{display:block;color:var(--soft);font-size:12px}
+.mv{display:flex;gap:2px}
+.mv button{min-height:32px;width:32px;padding:0;justify-content:center;font-size:13px}
+.addrow{margin-top:10px;display:flex;gap:6px}
+.addrow button{flex:1;justify-content:center}
+label.f{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
+label.f:first-child{margin-top:0}
+.hint{color:var(--soft);font-weight:400;font-size:12.5px}
+input[type=text]{width:100%;font:16px Inter,system-ui,sans-serif;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tog{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;min-height:40px}
+.tog input{width:20px;height:20px;accent-color:var(--gold)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:36px;background:transparent}
+.seg button.on{background:var(--gold);color:#1a1100}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sw button{width:30px;min-height:30px;height:30px;padding:0;border-radius:8px;border:2px solid var(--line)}
+.sw button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--gold)}
+.stops{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.stop{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 4px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+.stop.on{border-color:var(--gold)}
+.stop input[type=color]{width:34px;height:30px;border:0;padding:0;background:none;cursor:pointer}
+.stop code{font-size:12.5px}
+.stop button{min-height:28px;width:28px;padding:0;justify-content:center}
+.bar{height:10px;border-radius:6px;margin-top:8px;border:1px solid var(--line)}
+.scene{border-radius:12px;overflow:hidden;background:linear-gradient(#6fa8e8,#a9cdf2 55%,#7cb35b 55%,#5e9444);padding:14px;display:flex;flex-direction:column;gap:12px;font-family:MC,monospace;-webkit-font-smoothing:none}
+.mc{font-family:MC,monospace;-webkit-font-smoothing:none;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.chat{background:rgba(0,0,0,.45);padding:6px 8px;font-size:17px;line-height:1.45;color:#fff}
+.chat div{white-space:pre-wrap;overflow-wrap:anywhere}
+.tab{align-self:center;background:rgba(0,0,0,.55);padding:6px;min-width:min(100%,300px);font-size:16px;color:#fff}
+.tab div{background:rgba(255,255,255,.08);padding:2px 6px;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag3d{align-self:center;text-align:center;font-size:17px;line-height:1.3}
+.tag3d span.l{display:inline-block;background:rgba(0,0,0,.28);padding:1px 6px;margin:1px 0}
+.steve{width:36px;height:72px;margin:4px auto 0;background:linear-gradient(#6b4b2b 0 22%,#c79b72 22% 50%,#2f8fbf 50% 78%,#3b3f8f 78%);border-radius:3px}
+.out textarea{width:100%;min-height:260px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);padding:10px;resize:vertical}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}
+.status{min-height:22px;font-size:13.5px;margin-top:8px;color:var(--goldink)}
+.banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:light-dark(#fff6e0,#2a2416);border:1px solid light-dark(#f1d79a,#5a4618);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:min(560px,92vw);padding:18px}
+dialog textarea{width:100%;min-height:200px;font:13px ui-monospace,monospace;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1><b>Nano Games</b> Rank Editor</h1>
+      <p class="sub">Pick a tag and colours for each rank. Export gives you your ranks.yml with only the look changed.</p>
+    </div>
+    <div class="acts">
+      <label class="btn" for="file">Open ranks.yml</label>
+      <input type="file" id="file" accept=".yml,.yaml,text/yaml,text/plain" hidden>
+      <button id="pasteBtn">Paste ranks.yml</button>
+      <button id="exportBtn" class="primary">Export ranks.yml</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner">
+    <span id="source">Showing the built-in ranks. Open your own <b>plugins/PHUWMC/ranks.yml</b> first so your permissions are kept.</span>
+    <button id="resetBtn">Start over</button>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Ranks, highest first</h2>
+      <div class="ranks" id="ranks"></div>
+      <div class="addrow"><button id="addBtn">+ New rank</button></div>
+      <p class="note">A new rank gets the lowest rank's permissions. Add its perks in ranks.yml afterwards.</p>
+    </section>
+
+    <section class="card" id="editor"></section>
+
+    <section class="card pv">
+      <h2>In game</h2>
+      <div class="scene">
+        <div class="tag3d mc" id="pvTag"></div>
+        <div class="tab mc" id="pvTab"></div>
+        <div class="chat mc" id="pvChat"></div>
+      </div>
+      <label class="f" for="pvName">Preview player</label>
+      <input type="text" id="pvName" value="Phuw" maxlength="16">
+    </section>
+  </div>
+
+  <section class="card out" id="out" hidden style="margin-top:16px">
+    <h2>Your ranks.yml</h2>
+    <div class="row" style="margin-bottom:10px">
+      <button id="copyBtn" class="primary">Copy</button>
+      <button id="dlBtn">Download</button>
+      <button id="closeOut">Close</button>
+    </div>
+    <textarea id="yml" spellcheck="false" readonly></textarea>
+    <p class="note">Put it in <b>plugins/PHUWMC/ranks.yml</b> (replace the whole file), then run <b>/rank reload</b>. Permissions, inherits and everything else you had are kept exactly as they were.</p>
+    <div class="status" id="outStatus"></div>
+  </section>
+</div>
+
+<dialog id="pasteDlg">
+  <form method="dialog" id="pasteForm">
+    <h2 style="margin:0 0 8px;font:600 16px Inter,sans-serif">Paste your ranks.yml</h2>
+    <textarea id="pasteText" spellcheck="false" placeholder="ranks:&#10;  admin:&#10;    display-name: &quot;Admin&quot;&#10;    ..."></textarea>
+    <div class="row" style="margin-top:10px;justify-content:flex-end">
+      <button value="cancel" type="button" id="pasteCancel">Cancel</button>
+      <button value="ok" class="primary" id="pasteOk">Load</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+{
+const DEFAULT_YML = @@DEFAULT@@;
+const MC = {black:"#000000",dark_blue:"#0000AA",dark_green:"#00AA00",dark_aqua:"#00AAAA",dark_red:"#AA0000",dark_purple:"#AA00AA",gold:"#FFAA00",gray:"#AAAAAA",grey:"#AAAAAA",dark_gray:"#555555",dark_grey:"#555555",blue:"#5555FF",green:"#55FF55",aqua:"#55FFFF",red:"#FF5555",light_purple:"#FF55FF",yellow:"#FFFF55",white:"#FFFFFF"};
+const SWATCH = ["#FFAA00","#FFD37A","#FF5555","#FF9B9B","#AA0000","#FF55FF","#AA00AA","#5555FF","#55E6FF","#AEF3FF","#00AAAA","#55FF55","#00AA00","#FFFF55","#FFFFFF","#AAAAAA","#555555"];
+const PRESETS = [["#FF5555","#FFAA00"],["#FFAA00","#FFFF55"],["#55E6FF","#5555FF"],["#FF55FF","#55E6FF"],["#55FF55","#00AAAA"],["#AA00AA","#FF55FF"]];
+const LOOK = ["display-name","weight","show-prefix","prefix","prefix-color","prefix-bold","name-color","chat-color"];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let text = DEFAULT_YML, fromUser = false, ranks = [], sel = 0, editTarget = "tag", stop = 0, removed = [];
+
+/* ---- Reading ranks.yml: only the ranks section's simple values are needed ---- */
+function unq(v) {
+  v = v.trim();
+  if (v.startsWith('"')) { const m = v.match(/^"((?:[^"\\]|\\.)*)"/); return m ? m[1].replace(/\\(.)/g, "$1") : v; }
+  if (v.startsWith("'")) { const m = v.match(/^'((?:[^']|'')*)'/); return m ? m[1].replace(/''/g, "'") : v; }
+  return v.replace(/\s+#.*$/, "").trim();
+}
+function block(lines) { // [start,end) of the ranks: section
+  const s = lines.findIndex((l) => /^ranks:\s*(#.*)?$/.test(l));
+  if (s < 0) return null;
+  let e = s + 1;
+  while (e < lines.length && (lines[e].trim() === "" || /^\s*#/.test(lines[e]) || /^\s/.test(lines[e]))) e++;
+  return [s, e];
+}
+function parse(src) {
+  const lines = src.replace(/\r/g, "").split("\n"), b = block(lines);
+  if (!b) throw new Error("There is no \"ranks:\" section in that file.");
+  const out = [];
+  let cur = null;
+  for (let i = b[0] + 1; i < b[1]; i++) {
+    const l = lines[i];
+    let m = l.match(/^  ([A-Za-z0-9_.-]+):\s*(#.*)?$/);
+    if (m) { cur = { id: m[1].toLowerCase(), v: {} }; out.push(cur); continue; }
+    m = l.match(/^    ([a-z-]+):\s*(.*)$/);
+    if (m && cur && LOOK.includes(m[1])) cur.v[m[1]] = unq(m[2]);
+  }
+  if (!out.length) throw new Error("The ranks: section has no ranks in it.");
+  return out.map(fromRaw);
+}
+function colourOf(raw, fallback) {
+  const v = (raw || "").trim().toLowerCase();
+  if (!v) return fallback;
+  if (v === "rainbow") return { mode: "rainbow", stops: ["#FF5555", "#5555FF"] };
+  const parts = (v.startsWith("gradient:") ? v.slice(9) : v).split(/\s+to\s+|:/).map((p) => p.trim());
+  const hex = parts.map((p) => MC[p] || (/^#?[0-9a-f]{6}$/.test(p) ? "#" + p.replace("#", "").toUpperCase() : null));
+  if (hex.some((h) => !h)) return fallback;
+  return hex.length > 1 ? { mode: "gradient", stops: hex } : { mode: "solid", stops: [hex[0]] };
+}
+function fromRaw(r) {
+  const v = r.v, prefix = v.prefix ?? v["display-name"] ?? r.id.toUpperCase();
+  const plain = /<[^>]+>|&[0-9a-fk-or]/i.test(prefix);
+  return {
+    id: r.id, isNew: false,
+    name: v["display-name"] ?? r.id,
+    weight: Number(v.weight ?? 0),
+    showTag: (v["show-prefix"] ?? "true") !== "false",
+    tag: plain ? prefix.replace(/<[^>]+>/g, "").replace(/&[0-9a-fk-or]/gi, "") : prefix,
+    rawTag: plain ? prefix : null,
+    bold: (v["prefix-bold"] ?? "false") === "true",
+    tagColour: colourOf(v["prefix-color"], { mode: "solid", stops: ["#FFFFFF"] }),
+    nameColour: colourOf(v["name-color"], { mode: "solid", stops: ["#AAAAAA"] }),
+    chatColour: v["chat-color"] ? colourOf(v["chat-color"], null) : null,
+  };
+}
+
+/* ---- Writing: change only the look lines of each rank, keep everything else ---- */
+function q(s) { return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
+function colourText(c) { return !c ? "" : c.mode === "rainbow" ? "rainbow" : c.stops.join(" to "); }
+function lookLines(r) {
+  return {
+    "display-name": q(r.name), weight: String(r.weight), "show-prefix": String(r.showTag),
+    prefix: q(r.rawTag && r.tag === stripTags(r.rawTag) ? r.rawTag : r.tag),
+    "prefix-color": q(colourText(r.tagColour)), "prefix-bold": String(r.bold),
+    "name-color": q(colourText(r.nameColour)), "chat-color": q(colourText(r.chatColour)),
+  };
+}
+function stripTags(s) { return s.replace(/<[^>]+>/g, "").replace(/&[0-9a-fk-or]/gi, ""); }
+function build() {
+  const lines = text.replace(/\r/g, "").split("\n"), b = block(lines);
+  const before = lines.slice(0, b[0] + 1), after = lines.slice(b[1]);
+  const body = lines.slice(b[0] + 1, b[1]);
+  // Split the section into per-rank chunks (comments above a rank stay with the rank before it).
+  const chunks = []; let head = [];
+  for (const l of body) {
+    const m = l.match(/^  ([A-Za-z0-9_.-]+):\s*(#.*)?$/);
+    if (m) chunks.push({ id: m[1].toLowerCase(), lines: [l] });
+    else if (chunks.length) chunks[chunks.length - 1].lines.push(l);
+    else head.push(l);
+  }
+  const byId = Object.fromEntries(ranks.map((r) => [r.id, r]));
+  const out = [...head];
+  for (const c of chunks) {
+    if (removed.includes(c.id)) continue;
+    const r = byId[c.id];
+    if (!r) { out.push(...c.lines); continue; }
+    const want = lookLines(r), done = new Set(), ls = [c.lines[0]];
+    for (const l of c.lines.slice(1)) {
+      const m = l.match(/^    ([a-z-]+):/);
+      if (m && want[m[1]] !== undefined) { ls.push("    " + m[1] + ": " + want[m[1]]); done.add(m[1]); }
+      else ls.push(l);
+    }
+    const missing = LOOK.filter((k) => !done.has(k)).map((k) => "    " + k + ": " + want[k]);
+    ls.splice(1, 0, ...missing);
+    out.push(...ls);
+  }
+  // New ranks go at the end of the section, with no permissions of their own.
+  let tail = [];
+  while (out.length && out[out.length - 1].trim() === "") tail.push(out.pop());
+  for (const r of ranks.filter((x) => x.isNew)) {
+    // Only the lowest rank's permissions (the default rank's): a new rank never inherits staff powers.
+    const lower = ranks.filter((x) => !x.isNew).sort((a, b2) => a.weight - b2.weight)[0];
+    const w = lookLines(r);
+    out.push("", "  " + r.id + ":", ...LOOK.map((k) => "    " + k + ": " + w[k]),
+      "    inherits: [" + (lower ? lower.id : "") + "]", "    can-manage: []", "    permissions: []");
+  }
+  out.push(...(tail.length ? tail : [""]));
+  return [...before, ...out, ...after].join("\n");
+}
+
+/* ---- Colour helpers (the same maths as MiniMessage's gradient and rainbow) ---- */
+const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const toHex = (a) => "#" + a.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase();
+function at(c, t) {
+  if (c.mode === "solid") return c.stops[0];
+  if (c.mode === "rainbow") { const h = t * 360; return `hsl(${h},100%,60%)`; }
+  const n = c.stops.length - 1, p = Math.min(n - 1e-9, t * n), i = Math.floor(p), f = p - i;
+  const a = hx(c.stops[i]), b = hx(c.stops[i + 1]);
+  return toHex(a.map((v, k) => v + (b[k] - v) * f));
+}
+function paint(str, c, bold) {
+  const chars = [...str], n = Math.max(1, chars.length - 1);
+  return chars.map((ch, i) => `<span style="color:${at(c, chars.length === 1 ? 0 : i / n)}${bold ? ";font-weight:700" : ""}">${esc(ch)}</span>`).join("");
+}
+function cssBar(c) {
+  if (!c) return "var(--field)";
+  if (c.mode === "solid") return c.stops[0];
+  if (c.mode === "rainbow") return "linear-gradient(90deg,hsl(0,100%,60%),hsl(90,100%,60%),hsl(180,100%,60%),hsl(270,100%,60%),hsl(360,100%,60%))";
+  return `linear-gradient(90deg,${c.stops.join(",")})`;
+}
+
+/* ---- Rendering ---- */
+function tagHtml(r) { return r.showTag && r.tag ? paint(r.tag, r.tagColour, r.bold) + " " : ""; }
+function nameHtml(r, name) { return paint(name, r.nameColour, false); }
+function renderList() {
+  const sorted = order();
+  $("ranks").innerHTML = sorted.map((r, i) => `
+    <div class="rk${r === ranks[sel] ? " on" : ""}" data-i="${ranks.indexOf(r)}" tabindex="0" role="button" aria-label="Edit ${esc(r.name)}">
+      <div><div class="mc">${tagHtml(r)}${nameHtml(r, r.name)}</div><small>${esc(r.id)}${r.isNew ? " · new" : ""}</small></div>
+      <div class="mv"><button data-up="${ranks.indexOf(r)}" aria-label="Move up" ${i === 0 ? "disabled" : ""}>▲</button><button data-dn="${ranks.indexOf(r)}" aria-label="Move down" ${i === sorted.length - 1 ? "disabled" : ""}>▼</button></div>
+    </div>`).join("");
+}
+function order() { return [...ranks].sort((a, b) => b.weight - a.weight); }
+function picker(key, c, allowNone) {
+  const modes = (allowNone ? [["none", "Normal"]] : []).concat([["solid", "One colour"], ["gradient", "Gradient"], ["rainbow", "Rainbow"]]);
+  const mode = c ? c.mode : "none";
+  const active = Math.min(stop, (c?.stops.length || 1) - 1);
+  return `<div class="seg" role="group">${modes.map(([m, l]) => `<button data-mode="${key}:${m}" class="${m === mode ? "on" : ""}">${l}</button>`).join("")}</div>
+    ${c && c.mode !== "rainbow" ? `
+      <div class="stops">${c.stops.map((s, i) => `<span class="stop${c.mode === "gradient" && i === active ? " on" : ""}" data-stop="${key}:${i}">
+        <input type="color" value="${s.toLowerCase()}" data-col="${key}:${i}" aria-label="Colour ${i + 1}"><code>${s}</code>
+        ${c.mode === "gradient" && c.stops.length > 2 ? `<button data-rm="${key}:${i}" aria-label="Remove colour">×</button>` : ""}</span>`).join("")}
+        ${c.mode === "gradient" && c.stops.length < 4 ? `<button data-addstop="${key}">+ colour</button>` : ""}</div>
+      <div class="sw">${SWATCH.map((s) => `<button data-sw="${key}:${s}" style="background:${s}" class="${c.stops[c.mode === "gradient" ? active : 0] === s ? "on" : ""}" aria-label="${s}"></button>`).join("")}</div>
+      ${c.mode === "gradient" ? `<div class="sw">${PRESETS.map((p) => `<button data-pre="${key}:${p.join(",")}" style="width:56px;background:linear-gradient(90deg,${p.join(",")})" aria-label="Gradient ${p.join(" to ")}"></button>`).join("")}</div>` : ""}` : ""}
+    <div class="bar" style="background:${cssBar(c)}"></div>`;
+}
+function renderEditor() {
+  const r = ranks[sel];
+  if (!r) { $("editor").innerHTML = "<p>No rank selected.</p>"; return; }
+  $("editor").innerHTML = `
+    <h2>Editing ${esc(r.name)}</h2>
+    <label class="f" for="eName">Rank name <span class="hint">shown in /rank messages</span></label>
+    <input type="text" id="eName" value="${esc(r.name)}" maxlength="32">
+    <label class="f" for="eTag">Tag <span class="hint">the word in front of the name</span></label>
+    <input type="text" id="eTag" value="${esc(r.tag)}" maxlength="24">
+    <div class="row">
+      <label class="tog"><input type="checkbox" id="eShow" ${r.showTag ? "checked" : ""}> Show the tag</label>
+      <label class="tog"><input type="checkbox" id="eBold" ${r.bold ? "checked" : ""}> Bold</label>
+    </div>
+    ${r.rawTag && r.tag === stripTags(r.rawTag) ? `<p class="note">This tag has its own colour codes in the file. They're kept unless you change the text.</p>` : ""}
+    <label class="f">Tag colour</label>${picker("tagColour", r.tagColour, false)}
+    <label class="f">Name colour</label>${picker("nameColour", r.nameColour, false)}
+    <label class="f">Chat colour <span class="hint">the colour of their messages</span></label>${picker("chatColour", r.chatColour, true)}
+    <div class="row" style="margin-top:18px;justify-content:space-between">
+      <span class="hint">File name: <code>${esc(r.id)}</code></span>
+      <button id="delBtn" class="danger">Delete rank</button>
+    </div>`;
+}
+function renderPreview() {
+  const r = ranks[sel]; if (!r) return;
+  const name = $("pvName").value.trim() || "Phuw";
+  $("pvChat").innerHTML = order().slice(0, 4).map((x) =>
+    `<div>${tagHtml(x)}${nameHtml(x, x === r ? name : sample(x))}<span style="color:#AAAAAA">:</span> ${paint(x === r ? "gg! that was close" : "hey everyone", x.chatColour || DEFAULT_CHAT, false)}</div>`).join("");
+  $("pvTab").innerHTML = order().map((x) => `<div>${tagHtml(x)}${nameHtml(x, x === r ? name : sample(x))}</div>`).join("");
+  $("pvTag").innerHTML = (r.showTag && r.tag ? `<span class="l">${paint(r.tag, r.tagColour, r.bold)}</span><br>` : "") + `<span class="l">${nameHtml(r, name)}</span><div class="steve"></div>`;
+}
+const DEFAULT_CHAT = { mode: "solid", stops: ["#E8E8E8"] };
+const SAMPLES = ["Notch", "Alex", "Steve", "Pixel", "Mango", "Kiwi", "Bolt", "Juno"];
+function sample(x) { return SAMPLES[ranks.indexOf(x) % SAMPLES.length]; }
+function render() { renderList(); renderEditor(); renderPreview(); save(); }
+function soft() { renderList(); renderPreview(); save(); }
+
+/* ---- Edits ---- */
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button,[data-i]"); if (!t) return;
+  const d = t.dataset, r = ranks[sel];
+  if (d.up !== undefined || d.dn !== undefined) {
+    e.stopPropagation();
+    const list = order(), me = ranks[+(d.up ?? d.dn)], i = list.indexOf(me), j = d.up !== undefined ? i - 1 : i + 1;
+    if (list[j]) { const w = me.weight; me.weight = list[j].weight; list[j].weight = w; if (me.weight === list[j].weight) me.weight += d.up !== undefined ? 1 : -1; }
+    render(); return;
+  }
+  if (d.i !== undefined && !t.matches("button")) { sel = +d.i; stop = 0; render(); return; }
+  if (d.mode) {
+    const [k, m] = d.mode.split(":"), old = r[k];
+    const first = old?.stops?.[0] || "#FFAA00";
+    r[k] = m === "none" ? null : m === "solid" ? { mode: "solid", stops: [first] }
+      : m === "gradient" ? { mode: "gradient", stops: old?.mode === "gradient" ? old.stops : [first, "#FFFFFF"] } : { mode: "rainbow", stops: [first] };
+    stop = 0; render(); return;
+  }
+  if (d.sw) { const [k, c] = d.sw.split(":"); const s = r[k]; s.stops[s.mode === "gradient" ? Math.min(stop, s.stops.length - 1) : 0] = c; render(); return; }
+  if (d.pre) { const [k, c] = d.pre.split(":"); r[k].stops = c.split(","); stop = 0; render(); return; }
+  if (d.addstop) { const s = r[d.addstop]; s.stops.push(s.stops[s.stops.length - 1]); stop = s.stops.length - 1; render(); return; }
+  if (d.rm) { const [k, i] = d.rm.split(":"); r[k].stops.splice(+i, 1); stop = 0; render(); return; }
+  if (t.closest("[data-stop]") && !t.matches("input")) { stop = +t.closest("[data-stop]").dataset.stop.split(":")[1]; renderEditor(); return; }
+  if (t.id === "delBtn") {
+    if (ranks.length < 2) return;
+    if (t.dataset.sure !== "1") { t.dataset.sure = "1"; t.textContent = r.isNew ? "Click again to delete" : "Delete, and its permissions too?"; return; }
+    if (!r.isNew) removed.push(r.id);
+    ranks.splice(sel, 1); sel = ranks.indexOf(order()[0]); render(); return;
+  }
+});
+document.addEventListener("focusin", (e) => { const s = e.target.closest?.("[data-stop]"); if (s) { const i = +s.dataset.stop.split(":")[1]; if (i !== stop) { stop = i; } } });
+document.addEventListener("input", (e) => {
+  const t = e.target, r = ranks[sel];
+  if (t.dataset.col) { const [k, i] = t.dataset.col.split(":"); r[k].stops[+i] = t.value.toUpperCase(); stop = +i; t.nextElementSibling.textContent = t.value.toUpperCase(); soft(); refreshBars(); return; }
+  if (t.id === "eName") { r.name = t.value; soft(); return; }
+  if (t.id === "eTag") { r.tag = t.value; soft(); return; }
+  if (t.id === "eShow") { r.showTag = t.checked; soft(); return; }
+  if (t.id === "eBold") { r.bold = t.checked; soft(); return; }
+  if (t.id === "pvName") renderPreview();
+});
+function refreshBars() { const r = ranks[sel]; document.querySelectorAll("#editor .bar").forEach((b, i) => b.style.background = cssBar([r.tagColour, r.nameColour, r.chatColour][i])); }
+document.addEventListener("change", (e) => { if (e.target.dataset?.col) renderEditor(); });
+document.addEventListener("keydown", (e) => { const t = e.target; if ((e.key === "Enter" || e.key === " ") && t.matches?.(".rk")) { e.preventDefault(); sel = +t.dataset.i; render(); } });
+
+$("addBtn").onclick = () => {
+  let n = 1, id; do { id = "rank" + n++; } while (ranks.some((r) => r.id === id) || removed.includes(id));
+  // Just above the lowest rank; move it up with the arrows.
+  const low = order()[order().length - 1];
+  let w = (low ? low.weight : 0) + 5; while (ranks.some((r) => r.weight === w)) w++;
+  ranks.push({ id, isNew: true, name: "New rank", weight: w, showTag: true, tag: "VIP", rawTag: null, bold: true,
+    tagColour: { mode: "solid", stops: ["#55FF55"] }, nameColour: { mode: "solid", stops: ["#AAFFAA"] }, chatColour: null });
+  sel = ranks.length - 1; render();
+  $("eName").focus(); $("eName").select();
+};
+// A new rank's id follows its name until it's exported.
+document.addEventListener("change", (e) => {
+  if (e.target.id !== "eName") return;
+  const r = ranks[sel]; if (!r.isNew) return;
+  const base = r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "rank";
+  let id = base, n = 2; while (ranks.some((x) => x !== r && x.id === id) || removed.includes(id)) id = base + n++;
+  r.id = id; render();
+});
+
+function load(src, label) {
+  try {
+    const parsed = parse(src);
+    text = src; ranks = parsed; removed = []; sel = ranks.indexOf(order()[0]); fromUser = label !== null;
+    $("source").innerHTML = label === null ? "Showing the built-in ranks. Open your own <b>plugins/PHUWMC/ranks.yml</b> first so your permissions are kept."
+      : "Editing <b>" + esc(label) + "</b> · " + ranks.length + " ranks. Permissions and other settings stay as they are.";
+    $("out").hidden = true; render(); return true;
+  } catch (err) { $("source").textContent = "Couldn't read that file: " + err.message; return false; }
+}
+$("file").onchange = async (e) => { const f = e.target.files[0]; if (f) load(await f.text(), f.name); e.target.value = ""; };
+$("pasteBtn").onclick = () => { $("pasteText").value = ""; $("pasteDlg").showModal(); };
+$("pasteCancel").onclick = () => $("pasteDlg").close();
+$("pasteForm").onsubmit = (e) => { e.preventDefault(); if (load($("pasteText").value, "your pasted ranks.yml")) $("pasteDlg").close(); };
+$("resetBtn").onclick = (e) => {
+  const b = e.currentTarget;
+  if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Click again to start over"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Start over"; }, 4000); return; }
+  b.dataset.sure = ""; b.textContent = "Start over"; load(DEFAULT_YML, null);
+};
+$("exportBtn").onclick = () => {
+  $("yml").value = build(); $("out").hidden = false; $("outStatus").textContent = fromUser ? "" : "This is built from the built-in ranks. If you changed permissions in your own file, open it first.";
+  $("out").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+$("closeOut").onclick = () => { $("out").hidden = true; };
+$("copyBtn").onclick = async () => {
+  try { await navigator.clipboard.writeText($("yml").value); $("outStatus").textContent = "Copied. Paste it over your ranks.yml, then /rank reload."; }
+  catch { $("yml").select(); $("outStatus").textContent = "Select-all is on: press Ctrl+C (or Cmd+C) to copy."; }
+};
+$("dlBtn").onclick = async () => {
+  const data = $("yml").value;
+  try {
+    const dl = window.claude?.use ? await window.claude.use("downloads") : null;
+    if (dl) { await dl.save({ filename: "ranks.yml", data }); $("outStatus").textContent = "Saved ranks.yml."; return; }
+  } catch (err) { $("outStatus").textContent = "Download didn't go through. Use Copy instead."; return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], { type: "text/yaml" })); a.download = "ranks.yml"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+
+function save() { try { localStorage.setItem("ng-rank-editor", JSON.stringify({ text, ranks, removed, fromUser, sel })); } catch {} }
+try {
+  const s = JSON.parse(localStorage.getItem("ng-rank-editor") || "null");
+  if (s && s.ranks?.length) { text = s.text; ranks = s.ranks; removed = s.removed || []; fromUser = s.fromUser; sel = Math.min(s.sel || 0, ranks.length - 1);
+    $("source").innerHTML = fromUser ? "Picking up where you left off. Permissions and other settings stay as they are." : $("source").innerHTML; render(); }
+  else load(DEFAULT_YML, null);
+} catch { load(DEFAULT_YML, null); }
+}
+</script>

@@ -7,6 +7,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ### Added
 - Move leaderboards without placing them again: `/board move <name>` (to where you stand), `/board nudge <name> <north|south|east|west|up|down|forward|back|left|right> [blocks]`, `/board up <name> [blocks]` and `/board down <name> [blocks]` (0.5 blocks by default), and `/board rotate <name> [degrees]` (45 by default, negative turns the other way).
+- Studio: new **Rank Editor** (`studio/rank-editor/`). Open your `ranks.yml`, pick each rank's tag, tag colour, name colour and chat colour from swatches (one colour, gradient or rainbow) with a live chat, tab list and nametag preview, and export the file. Only the look changes; permissions and comments stay as they were.
 
 ## 3.7.0 (2026-12-19)
 
