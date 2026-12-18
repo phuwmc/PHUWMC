@@ -7,7 +7,7 @@
 </head>
 <body>
 <title>Rank Editor</title>
-<meta name="claude:search" content="A simple editor for a Minecraft server's ranks: pick each rank's tag text, tag colour, name colour and chat colour with swatches and gradients, and see it live in chat, the tab list and above a player's head. Open your ranks.yml, change the look, and copy or download the updated file with permissions untouched. Like a rank or prefix designer for LuckPerms-style chat tags.">
+<meta name="claude:search" content="A simple editor for a Minecraft server's ranks: build each rank's tag from parts that each have their own colour (like grey brackets around a gold word), and pick name and chat colours with swatches and gradients, and see it live in chat, the tab list and above a player's head. Open your ranks.yml, change the look, and copy or download the updated file with permissions untouched. Like a rank or prefix designer for LuckPerms-style chat tags.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -68,6 +68,11 @@ input[type=text]{width:100%;font:16px Inter,system-ui,sans-serif;padding:9px 12p
 .stop input[type=color]{width:34px;height:30px;border:0;padding:0;background:none;cursor:pointer}
 .stop code{font-size:12.5px}
 .stop button{min-height:28px;width:28px;padding:0;justify-content:center}
+.parts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border-radius:10px;background:#3a3d44;margin-top:6px}
+.part{min-height:40px;padding:0 10px;border-radius:8px;border:2px solid transparent;background:rgba(255,255,255,.06);font:18px MC,monospace;-webkit-font-smoothing:none;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.part.on{border-color:var(--gold);background:rgba(255,170,0,.15)}
+.part.empty{color:#9a9ca3;font:italic 13px Inter,sans-serif;text-shadow:none}
+.partedit{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
 .bar{height:10px;border-radius:6px;margin-top:8px;border:1px solid var(--line)}
 .scene{border-radius:12px;overflow:hidden;background:linear-gradient(#6fa8e8,#a9cdf2 55%,#7cb35b 55%,#5e9444);padding:14px;display:flex;flex-direction:column;gap:12px;font-family:MC,monospace;-webkit-font-smoothing:none}
 .mc{font-family:MC,monospace;-webkit-font-smoothing:none;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
@@ -92,7 +97,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <header>
     <div>
       <h1><b>Nano Games</b> Rank Editor</h1>
-      <p class="sub">Pick a tag and colours for each rank. Export gives you your ranks.yml with only the look changed.</p>
+      <p class="sub">Build each rank's tag from parts, each in its own colour. Export gives you your ranks.yml with only the look changed.</p>
     </div>
     <div class="acts">
       <label class="btn" for="file">Open ranks.yml</label>
@@ -157,13 +162,16 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 {
 const DEFAULT_YML = "# ==============================================================\n#  PHUWMC Core - ranks\n# ==============================================================\n# Apply changes with /rank reload. Assign ranks in game with /rank set \u003cplayer> \u003crank>.\n#\n# Colours can be:\n#   \"#RRGGBB\" in quotes (without quotes YAML treats # as a comment)\n#   a Minecraft colour name such as red, aqua, gold or gray\n#   a gradient: \"#FF0000 to #0000FF\"  or  \"#8A2BE2 to #FF69B4 to #00FFFF\"\n#   rainbow\n#\n# Settings for each rank:\n#   display-name   name shown in /rank messages and %rank_name%\n#   weight         higher = more senior; also the order in the tab list\n#   show-prefix    show the prefix tag in chat and the tab list\n#   prefix         the tag text, e.g. ADMIN. Full MiniMessage, so it can also hold\n#                  colours and gradients (\u003cgradient:#FF0000:#0000FF>ADMIN\u003c/gradient>),\n#                  Unicode symbols (\u2726 \u2605 \u2694)\n#   prefix-color   tag colour or gradient (tags inside the prefix take priority).\n#                  Use white for texture prefixes so they keep their real colours.\n#   prefix-bold    tag in bold\n#   name-color     username colour or gradient in chat, the tab list and nametags\n#   chat-color     (optional) message colour for this rank; empty = chat.yml's message-color\n#   chat-format    (optional) a whole chat format just for this rank; empty = chat.yml's format\n#   tab-format     (optional) tab list name format just for this rank; empty = tab.yml's format\n#   nametag        (optional) lines shown above this rank's players; empty = nametags.yml's lines\n#   inherits       ranks whose permissions this rank also gets\n#   can-manage     ranks this rank may give out and take away with /rank set (also needs phuwmc.rank.set)\n#   permissions    permission nodes this rank gets. Start a node with - to deny it,\n#                  even if it is inherited. Nothing is granted unless it is listed here.\n#\n# Server operators and the console can always set any rank, which is how you make the first Admin.\n\n# Rank for players who have not been given one.\n# It cannot be a rank that grants phuwmc.admin or phuwmc.rank.set.\ndefault-rank: guest\n\n# The rank /op gives. Being an operator and this rank go together: /op \u003cplayer> gives it (also\n# to an operator who joins without it), /deop \u003cplayer> takes it away again (back to default-rank).\n# A player with a higher rank keeps theirs. Empty or none = /op leaves ranks alone.\nop-rank: admin\n\n# Other plugins' permissions that only some ranks may have. Under a rank's name, the beginnings of\n# permission names: every permission starting with one of them is given to that rank and the ranks\n# above it, and DENIED to everyone below, whatever the plugin itself would give by default.\n# A line starting with - is left alone (not given, not denied). A rank's own \"permissions\" list\n# wins, so a single node can still be handed to a lower rank there.\n#   multiverse.          Multiverse-Core, -Portals, -Inventories... (/mv ...)\n#   -multiverse.access.  left alone: which worlds players may enter (Multiverse's enforce-access)\n#   plots.               PlotSquared (/plot ...)\n# Remove a line to give that plugin's permissions back to the plugin's own defaults\n# (restricted-permissions: {} for none at all).\nrestricted-permissions:\n  admin:\n    - \"multiverse.\"\n    - \"-multiverse.access.\"\n    - \"plots.\"\n\nranks:\n  admin:\n    display-name: \"Admin\"\n    weight: 100\n    show-prefix: true\n    prefix: \"ADMIN\"\n    prefix-color: \"#FF5555\"\n    prefix-bold: true\n    name-color: \"#FF9B9B\"\n    chat-color: \"\"\n    inherits: [mod]\n    can-manage: [mod, patron, guest]\n    permissions:\n      # Every PHUWMC command: ranks, holograms, spawn, tab, MOTD and reloads.\n      - phuwmc.admin\n      # Colours and gradients in their own chat messages.\n      - phuwmc.chat.color\n      # Minigames setup, and the world-group inventories. bypass = one inventory in every world\n      # group (it never applies inside a minigame: a game always saves and clears the player).\n      - phuwmc.minigames.admin\n      - phuwmc.inventories.admin\n      - phuwmc.inventories.bypass\n      # /gmc in the lobby and in minigames too (Mods can't use it there).\n      - phuwmc.gamemode.anywhere\n      # Vanilla commands are NOT granted automatically. Add the ones you want, for example:\n      # - minecraft.command.gamemode\n      # - minecraft.command.give\n\n  mod:\n    display-name: \"Mod\"\n    weight: 50\n    show-prefix: true\n    prefix: \"MOD\"\n    prefix-color: \"#55E6FF\"\n    prefix-bold: true\n    name-color: \"#AEF3FF\"\n    chat-color: \"\"\n    inherits: [patron]\n    can-manage: []\n    permissions:\n      # Minecraft's /tp and /teleport: staff only (also the Teleport button in /mod).\n      - minecraft.command.teleport\n      - minecraft.command.tp\n      - phuwmc.spawn.others\n      - phuwmc.gamemode.survival\n      - phuwmc.gamemode.creative\n      - phuwmc.gamemode.spectator\n      - phuwmc.fly\n      - phuwmc.playtime.others\n      - phuwmc.coins.others\n      # Moderation. Mods can ban for at most 1 day (moderation.yml: limits).\n      - phuwmc.kick\n      - phuwmc.warn\n      - phuwmc.mute\n      - phuwmc.unmute\n      - phuwmc.ban\n      - phuwmc.unban\n      - phuwmc.freeze\n      - phuwmc.unfreeze\n      - phuwmc.history\n      - phuwmc.vanish\n      - phuwmc.vanish.see\n      - phuwmc.moderation.notify\n      - phuwmc.moderation.gui\n      # See and watch live minigame matches (stopping a match is for Admins).\n      - phuwmc.minigames.mod\n      # Verification, levels and anti-spam.\n      - phuwmc.verify.check\n      - phuwmc.level.others\n      - phuwmc.antispam.bypass\n      # Moderation commands, uncomment the ones you want mods to have:\n      # - minecraft.command.kick\n      # - minecraft.command.ban\n      # - minecraft.command.pardon\n\n  patron:\n    display-name: \"Patron\"\n    weight: 20\n    show-prefix: true\n    prefix: \"PATRON\"\n    prefix-color: \"#FFAA00\"\n    prefix-bold: true\n    name-color: \"#FFD37A\"\n    chat-color: \"\"\n    inherits: [guest]\n    can-manage: []\n    # Donor perks go here, for example:\n    #   - phuwmc.chat.color     colours and gradients in chat\n    #   - someplugin.feature\n    permissions: []\n\n  guest:\n    display-name: \"Guest\"\n    weight: 0\n    # Guests have no tag; their name is simply grey.\n    show-prefix: false\n    prefix: \"GUEST\"\n    prefix-color: \"#AAAAAA\"\n    prefix-bold: false\n    name-color: \"#AAAAAA\"\n    chat-color: \"\"\n    inherits: []\n    can-manage: []\n    # Basic commands (/spawn, /rules, /afkpool, chat) are allowed for everyone by default,\n    # so nothing is needed here. Use a - entry to take one away, e.g. - phuwmc.afkpool\n    permissions: []\n\n# Extra tags a player can have on top of their rank, as many as they like: for teams such as\n# the Build Team, which staff and ranked players can be part of too. A player's tags sit to\n# the LEFT of their rank tag in chat, the tab list and nametags, in the order listed here.\n#   /rank tag add \u003cplayer> bt      /rank tag remove \u003cplayer> bt      /rank tag list [player]\n#   display       MiniMessage (colours, gradients, Unicode symbols)\n#   permissions   extra permissions for holders (they also get phuwmc.tag.\u003cid>)\ntags:\n  bt:\n    name: \"Build Team\"\n    display: \"Build Team\"\n    permissions: []\n\n# Permission updates PHUWMC has already added to this file. Don't edit.\napplied-upgrades:\n  - 2.0-staff-commands\n  - 3.0-verification-levels\n  - 3.1-antispam\n  - 4.0-moderation-gui\n  - 5.0-staff-teleport\n  - 6.0-hideplayers-patron\n  - 7.0-minigames-inventories\n  - 8.0-creative-anywhere\n  - 9.0-hideplayers-removed\n";
 const MC = {black:"#000000",dark_blue:"#0000AA",dark_green:"#00AA00",dark_aqua:"#00AAAA",dark_red:"#AA0000",dark_purple:"#AA00AA",gold:"#FFAA00",gray:"#AAAAAA",grey:"#AAAAAA",dark_gray:"#555555",dark_grey:"#555555",blue:"#5555FF",green:"#55FF55",aqua:"#55FFFF",red:"#FF5555",light_purple:"#FF55FF",yellow:"#FFFF55",white:"#FFFFFF"};
-const SWATCH = ["#FFAA00","#FFD37A","#FF5555","#FF9B9B","#AA0000","#FF55FF","#AA00AA","#5555FF","#55E6FF","#AEF3FF","#00AAAA","#55FF55","#00AA00","#FFFF55","#FFFFFF","#AAAAAA","#555555"];
+const LEGACY = {"0":"#000000","1":"#0000AA","2":"#00AA00","3":"#00AAAA","4":"#AA0000","5":"#AA00AA","6":"#FFAA00","7":"#AAAAAA","8":"#555555","9":"#5555FF",a:"#55FF55",b:"#55FFFF",c:"#FF5555",d:"#FF55FF",e:"#FFFF55",f:"#FFFFFF"};
+const SWATCH = ["#FFAA00","#FFD37A","#FF5555","#FF9B9B","#AA0000","#FF55FF","#AA00AA","#5555FF","#55E6FF","#AEF3FF","#00AAAA","#55FF55","#00AA00","#FFFF55","#FFFFFF","#AAAAAA","#555555","#000000"];
 const PRESETS = [["#FF5555","#FFAA00"],["#FFAA00","#FFFF55"],["#55E6FF","#5555FF"],["#FF55FF","#55E6FF"],["#55FF55","#00AAAA"],["#AA00AA","#FF55FF"]];
 const LOOK = ["display-name","weight","show-prefix","prefix","prefix-color","prefix-bold","name-color","chat-color"];
+const GREY = { mode: "solid", stops: ["#555555"] };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-let text = DEFAULT_YML, fromUser = false, ranks = [], sel = 0, editTarget = "tag", stop = 0, removed = [];
+let text = DEFAULT_YML, fromUser = false, ranks = [], sel = 0, part = 0, stop = 0, removed = [];
 
 /* ---- Reading ranks.yml: only the ranks section's simple values are needed ---- */
 function unq(v) {
@@ -172,7 +180,7 @@ function unq(v) {
   if (v.startsWith("'")) { const m = v.match(/^'((?:[^']|'')*)'/); return m ? m[1].replace(/''/g, "'") : v; }
   return v.replace(/\s+#.*$/, "").trim();
 }
-function block(lines) { // [start,end) of the ranks: section
+function block(lines) {
   const s = lines.findIndex((l) => /^ranks:\s*(#.*)?$/.test(l));
   if (s < 0) return null;
   let e = s + 1;
@@ -194,27 +202,64 @@ function parse(src) {
   if (!out.length) throw new Error("The ranks: section has no ranks in it.");
   return out.map(fromRaw);
 }
+function hexOf(p) {
+  p = p.trim().toLowerCase();
+  return MC[p] || (/^#?[0-9a-f]{6}$/.test(p) ? "#" + p.replace("#", "").toUpperCase() : null);
+}
 function colourOf(raw, fallback) {
   const v = (raw || "").trim().toLowerCase();
   if (!v) return fallback;
-  if (v === "rainbow") return { mode: "rainbow", stops: ["#FF5555", "#5555FF"] };
-  const parts = (v.startsWith("gradient:") ? v.slice(9) : v).split(/\s+to\s+|:/).map((p) => p.trim());
-  const hex = parts.map((p) => MC[p] || (/^#?[0-9a-f]{6}$/.test(p) ? "#" + p.replace("#", "").toUpperCase() : null));
-  if (hex.some((h) => !h)) return fallback;
+  if (v === "rainbow") return { mode: "rainbow", stops: ["#FF5555"] };
+  const hex = (v.startsWith("gradient:") ? v.slice(9) : v).split(/\s+to\s+|:/).map(hexOf);
+  if (!hex.length || hex.some((h) => !h)) return fallback;
   return hex.length > 1 ? { mode: "gradient", stops: hex } : { mode: "solid", stops: [hex[0]] };
 }
+/* A prefix in MiniMessage (or & codes) into parts: runs of text with one colour and boldness. */
+function toParts(src, base, bold) {
+  const parts = [], start = { colour: base, bold };
+  let stack = [start];
+  const top = () => stack[stack.length - 1];
+  const add = (t) => {
+    if (!t) return;
+    const s = top(), last = parts[parts.length - 1];
+    if (last && same(last.colour, s.colour) && last.bold === s.bold && s.colour.mode === "solid") last.text += t;
+    else parts.push({ text: t, colour: JSON.parse(JSON.stringify(s.colour)), bold: s.bold });
+  };
+  const re = /\\<|<\/?[^<>]+>|[&§][0-9a-fk-or]/gi;
+  let i = 0, m;
+  while ((m = re.exec(src))) {
+    add(src.slice(i, m.index)); i = re.lastIndex;
+    const tok = m[0];
+    if (tok === "\\<") { add("<"); continue; }
+    if (/^[&§]/.test(tok)) {
+      const c = tok[1].toLowerCase();
+      if (LEGACY[c]) stack = [{ colour: { mode: "solid", stops: [LEGACY[c]] }, bold: false }];
+      else if (c === "l") stack[stack.length - 1] = { ...top(), bold: true };
+      else if (c === "r") stack = [start];
+      continue;
+    }
+    const inner = tok.slice(1, -1).toLowerCase();
+    if (inner.startsWith("/")) { if (stack.length > 1) stack.pop(); continue; }
+    if (inner === "reset") { stack = [start]; continue; }
+    if (inner === "bold" || inner === "b") { stack.push({ ...top(), bold: true }); continue; }
+    if (inner.startsWith("rainbow")) { stack.push({ ...top(), colour: { mode: "rainbow", stops: ["#FF5555"] } }); continue; }
+    if (inner.startsWith("gradient")) { stack.push({ ...top(), colour: colourOf(inner, top().colour) }); continue; }
+    const col = hexOf(inner.replace(/^(color|colour|c):/, ""));
+    if (col) { stack.push({ ...top(), colour: { mode: "solid", stops: [col] } }); continue; }
+    stack.push({ ...top() }); // italic, font and other tags: no change here
+  }
+  add(src.slice(i));
+  return parts.length ? parts : [{ text: "", colour: base, bold }];
+}
 function fromRaw(r) {
-  const v = r.v, prefix = v.prefix ?? v["display-name"] ?? r.id.toUpperCase();
-  const plain = /<[^>]+>|&[0-9a-fk-or]/i.test(prefix);
+  const v = r.v;
+  const base = colourOf(v["prefix-color"], { mode: "solid", stops: ["#FFFFFF"] });
   return {
     id: r.id, isNew: false,
     name: v["display-name"] ?? r.id,
     weight: Number(v.weight ?? 0),
     showTag: (v["show-prefix"] ?? "true") !== "false",
-    tag: plain ? prefix.replace(/<[^>]+>/g, "").replace(/&[0-9a-fk-or]/gi, "") : prefix,
-    rawTag: plain ? prefix : null,
-    bold: (v["prefix-bold"] ?? "false") === "true",
-    tagColour: colourOf(v["prefix-color"], { mode: "solid", stops: ["#FFFFFF"] }),
+    parts: toParts(v.prefix ?? v["display-name"] ?? r.id.toUpperCase(), base, (v["prefix-bold"] ?? "false") === "true"),
     nameColour: colourOf(v["name-color"], { mode: "solid", stops: ["#AAAAAA"] }),
     chatColour: v["chat-color"] ? colourOf(v["chat-color"], null) : null,
   };
@@ -223,21 +268,30 @@ function fromRaw(r) {
 /* ---- Writing: change only the look lines of each rank, keep everything else ---- */
 function q(s) { return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
 function colourText(c) { return !c ? "" : c.mode === "rainbow" ? "rainbow" : c.stops.join(" to "); }
+function partMM(p) {
+  const t = p.text.replace(/\\/g, "\\\\").replace(/</g, "\\<");
+  const body = p.bold ? "<bold>" + t + "</bold>" : t;
+  const c = p.colour;
+  if (c.mode === "rainbow") return "<rainbow>" + body + "</rainbow>";
+  if (c.mode === "gradient") return "<gradient:" + c.stops.join(":") + ">" + body + "</gradient>";
+  return "<color:" + c.stops[0] + ">" + body + "</color>";
+}
 function lookLines(r) {
+  const parts = r.parts.filter((p) => p.text);
+  const one = parts.length <= 1, p0 = parts[0] || { text: "", colour: { mode: "solid", stops: ["#FFFFFF"] }, bold: false };
   return {
     "display-name": q(r.name), weight: String(r.weight), "show-prefix": String(r.showTag),
-    prefix: q(r.rawTag && r.tag === stripTags(r.rawTag) ? r.rawTag : r.tag),
-    "prefix-color": q(colourText(r.tagColour)), "prefix-bold": String(r.bold),
+    // One part: plain text with its colour, like before. Several: each part carries its own colour.
+    prefix: q(one ? p0.text : parts.map(partMM).join("")),
+    "prefix-color": q(one ? colourText(p0.colour) : "white"), "prefix-bold": String(one ? p0.bold : false),
     "name-color": q(colourText(r.nameColour)), "chat-color": q(colourText(r.chatColour)),
   };
 }
-function stripTags(s) { return s.replace(/<[^>]+>/g, "").replace(/&[0-9a-fk-or]/gi, ""); }
 function build() {
   const lines = text.replace(/\r/g, "").split("\n"), b = block(lines);
   const before = lines.slice(0, b[0] + 1), after = lines.slice(b[1]);
   const body = lines.slice(b[0] + 1, b[1]);
-  // Split the section into per-rank chunks (comments above a rank stay with the rank before it).
-  const chunks = []; let head = [];
+  const chunks = [], head = [];
   for (const l of body) {
     const m = l.match(/^  ([A-Za-z0-9_.-]+):\s*(#.*)?$/);
     if (m) chunks.push({ id: m[1].toLowerCase(), lines: [l] });
@@ -256,12 +310,10 @@ function build() {
       if (m && want[m[1]] !== undefined) { ls.push("    " + m[1] + ": " + want[m[1]]); done.add(m[1]); }
       else ls.push(l);
     }
-    const missing = LOOK.filter((k) => !done.has(k)).map((k) => "    " + k + ": " + want[k]);
-    ls.splice(1, 0, ...missing);
+    ls.splice(1, 0, ...LOOK.filter((k) => !done.has(k)).map((k) => "    " + k + ": " + want[k]));
     out.push(...ls);
   }
-  // New ranks go at the end of the section, with no permissions of their own.
-  let tail = [];
+  const tail = [];
   while (out.length && out[out.length - 1].trim() === "") tail.push(out.pop());
   for (const r of ranks.filter((x) => x.isNew)) {
     // Only the lowest rank's permissions (the default rank's): a new rank never inherits staff powers.
@@ -279,7 +331,7 @@ const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const toHex = (a) => "#" + a.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("").toUpperCase();
 function at(c, t) {
   if (c.mode === "solid") return c.stops[0];
-  if (c.mode === "rainbow") { const h = t * 360; return `hsl(${h},100%,60%)`; }
+  if (c.mode === "rainbow") return `hsl(${t * 360},100%,60%)`;
   const n = c.stops.length - 1, p = Math.min(n - 1e-9, t * n), i = Math.floor(p), f = p - i;
   const a = hx(c.stops[i]), b = hx(c.stops[i + 1]);
   return toHex(a.map((v, k) => v + (b[k] - v) * f));
@@ -295,9 +347,17 @@ function cssBar(c) {
   return `linear-gradient(90deg,${c.stops.join(",")})`;
 }
 
+/* The colour a picker edits: "part" is the selected part of the tag. */
+function getC(r, k) { return k === "part" ? r.parts[part]?.colour : r[k]; }
+function setC(r, k, v) { if (k === "part") r.parts[part].colour = v; else r[k] = v; }
+
 /* ---- Rendering ---- */
-function tagHtml(r) { return r.showTag && r.tag ? paint(r.tag, r.tagColour, r.bold) + " " : ""; }
+function tagHtml(r) {
+  const t = r.parts.filter((p) => p.text);
+  return r.showTag && t.length ? t.map((p) => paint(p.text, p.colour, p.bold)).join("") + " " : "";
+}
 function nameHtml(r, name) { return paint(name, r.nameColour, false); }
+function order() { return [...ranks].sort((a, b) => b.weight - a.weight); }
 function renderList() {
   const sorted = order();
   $("ranks").innerHTML = sorted.map((r, i) => `
@@ -306,7 +366,6 @@ function renderList() {
       <div class="mv"><button data-up="${ranks.indexOf(r)}" aria-label="Move up" ${i === 0 ? "disabled" : ""}>▲</button><button data-dn="${ranks.indexOf(r)}" aria-label="Move down" ${i === sorted.length - 1 ? "disabled" : ""}>▼</button></div>
     </div>`).join("");
 }
-function order() { return [...ranks].sort((a, b) => b.weight - a.weight); }
 function picker(key, c, allowNone) {
   const modes = (allowNone ? [["none", "Normal"]] : []).concat([["solid", "One colour"], ["gradient", "Gradient"], ["rainbow", "Rainbow"]]);
   const mode = c ? c.mode : "none";
@@ -319,23 +378,41 @@ function picker(key, c, allowNone) {
         ${c.mode === "gradient" && c.stops.length < 4 ? `<button data-addstop="${key}">+ colour</button>` : ""}</div>
       <div class="sw">${SWATCH.map((s) => `<button data-sw="${key}:${s}" style="background:${s}" class="${c.stops[c.mode === "gradient" ? active : 0] === s ? "on" : ""}" aria-label="${s}"></button>`).join("")}</div>
       ${c.mode === "gradient" ? `<div class="sw">${PRESETS.map((p) => `<button data-pre="${key}:${p.join(",")}" style="width:56px;background:linear-gradient(90deg,${p.join(",")})" aria-label="Gradient ${p.join(" to ")}"></button>`).join("")}</div>` : ""}` : ""}
-    <div class="bar" style="background:${cssBar(c)}"></div>`;
+    <div class="bar" data-bar="${key}" style="background:${cssBar(c)}"></div>`;
+}
+function partsHtml(r) {
+  return r.parts.map((p, i) => `<button class="part${i === part ? " on" : ""}${p.text ? "" : " empty"}" data-part="${i}" aria-label="Part ${i + 1}">${p.text ? paint(p.text, p.colour, p.bold) : "empty"}</button>`).join("")
+    + `<button data-addpart="1" aria-label="Add a part">+ Part</button>`;
 }
 function renderEditor() {
   const r = ranks[sel];
   if (!r) { $("editor").innerHTML = "<p>No rank selected.</p>"; return; }
+  if (part >= r.parts.length) part = r.parts.length - 1;
+  const p = r.parts[part];
+  const hasBrackets = r.parts.length > 2 && r.parts[0].text === "[" && r.parts[r.parts.length - 1].text === "]";
   $("editor").innerHTML = `
     <h2>Editing ${esc(r.name)}</h2>
     <label class="f" for="eName">Rank name <span class="hint">shown in /rank messages</span></label>
     <input type="text" id="eName" value="${esc(r.name)}" maxlength="32">
-    <label class="f" for="eTag">Tag <span class="hint">the word in front of the name</span></label>
-    <input type="text" id="eTag" value="${esc(r.tag)}" maxlength="24">
-    <div class="row">
+    <label class="f">Tag <span class="hint">click a part to colour it</span></label>
+    <div class="row" style="justify-content:space-between">
       <label class="tog"><input type="checkbox" id="eShow" ${r.showTag ? "checked" : ""}> Show the tag</label>
-      <label class="tog"><input type="checkbox" id="eBold" ${r.bold ? "checked" : ""}> Bold</label>
+      <button id="brackets">${hasBrackets ? "Remove [ ] brackets" : "Add [ ] brackets"}</button>
     </div>
-    ${r.rawTag && r.tag === stripTags(r.rawTag) ? `<p class="note">This tag has its own colour codes in the file. They're kept unless you change the text.</p>` : ""}
-    <label class="f">Tag colour</label>${picker("tagColour", r.tagColour, false)}
+    <div class="parts" id="parts">${partsHtml(r)}</div>
+    <div class="partedit">
+      <label class="f" for="ePart">Part ${part + 1} text</label>
+      <input type="text" id="ePart" value="${esc(p.text)}" maxlength="24" placeholder="e.g. VIP, [ or ★">
+      <div class="row" style="justify-content:space-between">
+        <label class="tog"><input type="checkbox" id="eBold" ${p.bold ? "checked" : ""}> Bold</label>
+        <div class="row">
+          <button data-movepart="-1" ${part === 0 ? "disabled" : ""} aria-label="Move part left">◀</button>
+          <button data-movepart="1" ${part === r.parts.length - 1 ? "disabled" : ""} aria-label="Move part right">▶</button>
+          <button id="delPart" class="danger" ${r.parts.length < 2 ? "disabled" : ""}>Remove part</button>
+        </div>
+      </div>
+      <label class="f">Part colour</label>${picker("part", p.colour, false)}
+    </div>
     <label class="f">Name colour</label>${picker("nameColour", r.nameColour, false)}
     <label class="f">Chat colour <span class="hint">the colour of their messages</span></label>${picker("chatColour", r.chatColour, true)}
     <div class="row" style="margin-top:18px;justify-content:space-between">
@@ -343,19 +420,26 @@ function renderEditor() {
       <button id="delBtn" class="danger">Delete rank</button>
     </div>`;
 }
-function renderPreview() {
-  const r = ranks[sel]; if (!r) return;
-  const name = $("pvName").value.trim() || "Phuw";
-  $("pvChat").innerHTML = order().slice(0, 4).map((x) =>
-    `<div>${tagHtml(x)}${nameHtml(x, x === r ? name : sample(x))}<span style="color:#AAAAAA">:</span> ${paint(x === r ? "gg! that was close" : "hey everyone", x.chatColour || DEFAULT_CHAT, false)}</div>`).join("");
-  $("pvTab").innerHTML = order().map((x) => `<div>${tagHtml(x)}${nameHtml(x, x === r ? name : sample(x))}</div>`).join("");
-  $("pvTag").innerHTML = (r.showTag && r.tag ? `<span class="l">${paint(r.tag, r.tagColour, r.bold)}</span><br>` : "") + `<span class="l">${nameHtml(r, name)}</span><div class="steve"></div>`;
-}
 const DEFAULT_CHAT = { mode: "solid", stops: ["#E8E8E8"] };
 const SAMPLES = ["Notch", "Alex", "Steve", "Pixel", "Mango", "Kiwi", "Bolt", "Juno"];
 function sample(x) { return SAMPLES[ranks.indexOf(x) % SAMPLES.length]; }
+function renderPreview() {
+  const r = ranks[sel]; if (!r) return;
+  const name = $("pvName").value.trim() || "Phuw";
+  const shown = order().filter((x) => x !== r).slice(0, 3).concat(r);
+  $("pvChat").innerHTML = shown.map((x) =>
+    `<div>${tagHtml(x)}${nameHtml(x, x === r ? name : sample(x))}<span style="color:#AAAAAA">:</span> ${paint(x === r ? "gg! that was close" : "hey everyone", x.chatColour || DEFAULT_CHAT, false)}</div>`).join("");
+  $("pvTab").innerHTML = order().map((x) => `<div>${tagHtml(x)}${nameHtml(x, x === r ? name : sample(x))}</div>`).join("");
+  const tag = tagHtml(r);
+  $("pvTag").innerHTML = (tag ? `<span class="l">${tag.trimEnd()}</span><br>` : "") + `<span class="l">${nameHtml(r, name)}</span><div class="steve"></div>`;
+}
 function render() { renderList(); renderEditor(); renderPreview(); save(); }
-function soft() { renderList(); renderPreview(); save(); }
+function soft() {
+  renderList(); renderPreview(); save();
+  const r = ranks[sel], box = $("parts");
+  if (box) box.innerHTML = partsHtml(r);
+  for (const b of document.querySelectorAll("#editor [data-bar]")) b.style.background = cssBar(getC(r, b.dataset.bar));
+}
 
 /* ---- Edits ---- */
 document.addEventListener("click", (e) => {
@@ -367,63 +451,84 @@ document.addEventListener("click", (e) => {
     if (list[j]) { const w = me.weight; me.weight = list[j].weight; list[j].weight = w; if (me.weight === list[j].weight) me.weight += d.up !== undefined ? 1 : -1; }
     render(); return;
   }
-  if (d.i !== undefined && !t.matches("button")) { sel = +d.i; stop = 0; render(); return; }
-  if (d.mode) {
-    const [k, m] = d.mode.split(":"), old = r[k];
-    const first = old?.stops?.[0] || "#FFAA00";
-    r[k] = m === "none" ? null : m === "solid" ? { mode: "solid", stops: [first] }
-      : m === "gradient" ? { mode: "gradient", stops: old?.mode === "gradient" ? old.stops : [first, "#FFFFFF"] } : { mode: "rainbow", stops: [first] };
+  if (d.i !== undefined && !t.matches("button")) { sel = +d.i; part = 0; stop = 0; render(); return; }
+  if (d.part !== undefined) { part = +d.part; stop = 0; renderEditor(); $("ePart").focus(); return; }
+  if (d.addpart) {
+    const cur = r.parts[part];
+    r.parts.splice(part + 1, 0, { text: "", colour: JSON.parse(JSON.stringify(cur.colour)), bold: cur.bold });
+    part++; stop = 0; render(); $("ePart").focus(); return;
+  }
+  if (d.movepart) {
+    const j = part + +d.movepart; if (j < 0 || j >= r.parts.length) return;
+    [r.parts[part], r.parts[j]] = [r.parts[j], r.parts[part]]; part = j; render(); return;
+  }
+  if (t.id === "delPart") { if (r.parts.length > 1) { r.parts.splice(part, 1); part = Math.max(0, part - 1); stop = 0; render(); } return; }
+  if (t.id === "brackets") {
+    const n = r.parts.length;
+    if (n > 2 && r.parts[0].text === "[" && r.parts[n - 1].text === "]") { r.parts = r.parts.slice(1, -1); part = 0; }
+    else { r.parts = [{ text: "[", colour: { ...GREY, stops: [...GREY.stops] }, bold: false }, ...r.parts.filter((p) => p.text), { text: "]", colour: { ...GREY, stops: [...GREY.stops] }, bold: false }]; part = 0; }
+    if (!r.parts.length) r.parts = [{ text: "", colour: { mode: "solid", stops: ["#FFFFFF"] }, bold: false }];
     stop = 0; render(); return;
   }
-  if (d.sw) { const [k, c] = d.sw.split(":"); const s = r[k]; s.stops[s.mode === "gradient" ? Math.min(stop, s.stops.length - 1) : 0] = c; render(); return; }
-  if (d.pre) { const [k, c] = d.pre.split(":"); r[k].stops = c.split(","); stop = 0; render(); return; }
-  if (d.addstop) { const s = r[d.addstop]; s.stops.push(s.stops[s.stops.length - 1]); stop = s.stops.length - 1; render(); return; }
-  if (d.rm) { const [k, i] = d.rm.split(":"); r[k].stops.splice(+i, 1); stop = 0; render(); return; }
-  if (t.closest("[data-stop]") && !t.matches("input")) { stop = +t.closest("[data-stop]").dataset.stop.split(":")[1]; renderEditor(); return; }
+  if (d.mode) {
+    const [k, m] = d.mode.split(":"), old = getC(r, k);
+    const first = old?.stops?.[0] || "#FFAA00";
+    setC(r, k, m === "none" ? null : m === "solid" ? { mode: "solid", stops: [first] }
+      : m === "gradient" ? { mode: "gradient", stops: old?.mode === "gradient" ? old.stops : [first, "#FFFFFF"] } : { mode: "rainbow", stops: [first] });
+    stop = 0; render(); return;
+  }
+  if (d.sw) { const [k, c] = d.sw.split(":"); const s = getC(r, k); s.stops[s.mode === "gradient" ? Math.min(stop, s.stops.length - 1) : 0] = c; render(); return; }
+  if (d.pre) { const [k, c] = d.pre.split(":"); getC(r, k).stops = c.split(","); stop = 0; render(); return; }
+  if (d.addstop) { const s = getC(r, d.addstop); s.stops.push(s.stops[s.stops.length - 1]); stop = s.stops.length - 1; render(); return; }
+  if (d.rm) { const [k, i] = d.rm.split(":"); getC(r, k).stops.splice(+i, 1); stop = 0; render(); return; }
   if (t.id === "delBtn") {
     if (ranks.length < 2) return;
     if (t.dataset.sure !== "1") { t.dataset.sure = "1"; t.textContent = r.isNew ? "Click again to delete" : "Delete, and its permissions too?"; return; }
     if (!r.isNew) removed.push(r.id);
-    ranks.splice(sel, 1); sel = ranks.indexOf(order()[0]); render(); return;
+    ranks.splice(sel, 1); sel = ranks.indexOf(order()[0]); part = 0; render(); return;
   }
 });
-document.addEventListener("focusin", (e) => { const s = e.target.closest?.("[data-stop]"); if (s) { const i = +s.dataset.stop.split(":")[1]; if (i !== stop) { stop = i; } } });
+// Clicking a gradient's colour box makes the swatches edit that colour.
+document.addEventListener("click", (e) => {
+  const s = e.target.closest?.("[data-stop]");
+  if (s && !e.target.closest("button")) { const i = +s.dataset.stop.split(":")[1]; if (i !== stop) { stop = i; if (!e.target.matches("input")) renderEditor(); } }
+});
 document.addEventListener("input", (e) => {
   const t = e.target, r = ranks[sel];
-  if (t.dataset.col) { const [k, i] = t.dataset.col.split(":"); r[k].stops[+i] = t.value.toUpperCase(); stop = +i; t.nextElementSibling.textContent = t.value.toUpperCase(); soft(); refreshBars(); return; }
+  if (t.dataset.col) { const [k, i] = t.dataset.col.split(":"); getC(r, k).stops[+i] = t.value.toUpperCase(); stop = +i; t.nextElementSibling.textContent = t.value.toUpperCase(); soft(); return; }
   if (t.id === "eName") { r.name = t.value; soft(); return; }
-  if (t.id === "eTag") { r.tag = t.value; soft(); return; }
+  if (t.id === "ePart") { r.parts[part].text = t.value; soft(); return; }
   if (t.id === "eShow") { r.showTag = t.checked; soft(); return; }
-  if (t.id === "eBold") { r.bold = t.checked; soft(); return; }
+  if (t.id === "eBold") { r.parts[part].bold = t.checked; soft(); return; }
   if (t.id === "pvName") renderPreview();
 });
-function refreshBars() { const r = ranks[sel]; document.querySelectorAll("#editor .bar").forEach((b, i) => b.style.background = cssBar([r.tagColour, r.nameColour, r.chatColour][i])); }
-document.addEventListener("change", (e) => { if (e.target.dataset?.col) renderEditor(); });
-document.addEventListener("keydown", (e) => { const t = e.target; if ((e.key === "Enter" || e.key === " ") && t.matches?.(".rk")) { e.preventDefault(); sel = +t.dataset.i; render(); } });
+document.addEventListener("change", (e) => {
+  if (e.target.dataset?.col) { renderEditor(); return; }
+  if (e.target.id !== "eName") return;
+  // A new rank's file name follows its name until it's exported.
+  const r = ranks[sel]; if (!r.isNew) return;
+  const base = r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "rank";
+  let id = base, n = 2; while (ranks.some((x) => x !== r && x.id === id) || removed.includes(id)) id = base + n++;
+  r.id = id; render();
+});
+document.addEventListener("keydown", (e) => { const t = e.target; if ((e.key === "Enter" || e.key === " ") && t.matches?.(".rk")) { e.preventDefault(); sel = +t.dataset.i; part = 0; render(); } });
 
 $("addBtn").onclick = () => {
   let n = 1, id; do { id = "rank" + n++; } while (ranks.some((r) => r.id === id) || removed.includes(id));
   // Just above the lowest rank; move it up with the arrows.
   const low = order()[order().length - 1];
   let w = (low ? low.weight : 0) + 5; while (ranks.some((r) => r.weight === w)) w++;
-  ranks.push({ id, isNew: true, name: "New rank", weight: w, showTag: true, tag: "VIP", rawTag: null, bold: true,
-    tagColour: { mode: "solid", stops: ["#55FF55"] }, nameColour: { mode: "solid", stops: ["#AAFFAA"] }, chatColour: null });
-  sel = ranks.length - 1; render();
+  ranks.push({ id, isNew: true, name: "New rank", weight: w, showTag: true,
+    parts: [{ text: "VIP", colour: { mode: "solid", stops: ["#55FF55"] }, bold: true }],
+    nameColour: { mode: "solid", stops: ["#AAFFAA"] }, chatColour: null });
+  sel = ranks.length - 1; part = 0; render();
   $("eName").focus(); $("eName").select();
 };
-// A new rank's id follows its name until it's exported.
-document.addEventListener("change", (e) => {
-  if (e.target.id !== "eName") return;
-  const r = ranks[sel]; if (!r.isNew) return;
-  const base = r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "rank";
-  let id = base, n = 2; while (ranks.some((x) => x !== r && x.id === id) || removed.includes(id)) id = base + n++;
-  r.id = id; render();
-});
 
 function load(src, label) {
   try {
     const parsed = parse(src);
-    text = src; ranks = parsed; removed = []; sel = ranks.indexOf(order()[0]); fromUser = label !== null;
+    text = src; ranks = parsed; removed = []; sel = ranks.indexOf(order()[0]); part = 0; fromUser = label !== null;
     $("source").innerHTML = label === null ? "Showing the built-in ranks. Open your own <b>plugins/PHUWMC/ranks.yml</b> first so your permissions are kept."
       : "Editing <b>" + esc(label) + "</b> · " + ranks.length + " ranks. Permissions and other settings stay as they are.";
     $("out").hidden = true; render(); return true;
@@ -458,12 +563,15 @@ $("dlBtn").onclick = async () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
 
-function save() { try { localStorage.setItem("ng-rank-editor", JSON.stringify({ text, ranks, removed, fromUser, sel })); } catch {} }
+const KEY = "ng-rank-editor-2";
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ text, ranks, removed, fromUser, sel })); } catch {} }
 try {
-  const s = JSON.parse(localStorage.getItem("ng-rank-editor") || "null");
-  if (s && s.ranks?.length) { text = s.text; ranks = s.ranks; removed = s.removed || []; fromUser = s.fromUser; sel = Math.min(s.sel || 0, ranks.length - 1);
-    $("source").innerHTML = fromUser ? "Picking up where you left off. Permissions and other settings stay as they are." : $("source").innerHTML; render(); }
-  else load(DEFAULT_YML, null);
+  const s = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (s && s.ranks?.length && s.ranks.every((r) => Array.isArray(r.parts) && r.parts.length)) {
+    text = s.text; ranks = s.ranks; removed = s.removed || []; fromUser = s.fromUser; sel = Math.min(s.sel || 0, ranks.length - 1);
+    if (fromUser) $("source").textContent = "Picking up where you left off. Permissions and other settings stay as they are.";
+    render();
+  } else load(DEFAULT_YML, null);
 } catch { load(DEFAULT_YML, null); }
 }
 </script>
