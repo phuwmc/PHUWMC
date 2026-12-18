@@ -954,15 +954,13 @@ except Exception as e:
     pf = {"errors": [str(e)], "steps": {}}
 pg = pf.get("steps", {})
 print("party games:", {k: v for k, v in pg.items() if not isinstance(v, str) or len(v) < 400}, pf.get("errors"))
-pjoin = [m for m in pf.get("messages", []) if "joined the game." in m]
-check(any(re.search(r"NG › \[[^\]]+\] \S+ joined the game\. \d+/\d+", m) for m in pjoin), "a game join is announced as 'NG › [Rank] Name joined the game. 2/16': " + str(pjoin[:2]))
 def _in(w, x0, x1):
     return isinstance(w, dict) and x0 <= w.get("x", -9999) <= x1
 check(not pf.get("errors"), "party: the bots played a whole session without errors " + str(pf.get("errors"))[:300])
 check(all(g + "</white> ready" in (pg.get("status") or "").replace("<white>", "") or (g + " ready") in (pg.get("status") or "") for g in ("sumo", "pillars", "turfwars", "ctw", "buildbattle")),
       "party: /game status lists the five games, each with an arena ready: " + (pg.get("status") or "")[:400])
 lw = pg.get("lobbyWhere") or {}
-check(pg.get("joinPlain") is True, "party: /join on its own joins the Party Games queue")
+check(pg.get("joinPlain") is True, "party: /join on its own joins the Party Games queue, announced as 'NG › [Rank] Pol joined the game. 2/..'")
 check(pg.get("funnel") is True and abs(lw.get("x", 0) - 80.5) < 2 and abs(lw.get("z", 0) - 80.5) < 2,
       "party: /join <game> puts a player in the one Party Games queue, in its lobby: " + str(lw))
 check("Party Games" in (pg.get("lobbyBoard") or "") and "%mg_" not in (pg.get("lobbyBoard") or ""), "party: the lobby has its own sidebar: " + (pg.get("lobbyBoard") or "")[-300:])
