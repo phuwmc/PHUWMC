@@ -275,6 +275,21 @@ public final class CoinPartyModule extends Module implements Listener {
         return meta != null && meta.getPersistentDataContainer().has(key, PersistentDataType.STRING);
     }
 
+    /**
+     * Every player can collect ingots, whatever their rank: this runs first (LOWEST), before other
+     * plugins or region rules that stop some players picking items up (WorldGuard's item-pickup,
+     * hub protection) can cancel it.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onAttemptPickup(org.bukkit.event.player.PlayerAttemptPickupItemEvent event) {
+        if (!isPartyIngot(event.getItem())) {
+            return;
+        }
+        event.setCancelled(true);
+        event.setFlyAtPlayer(false);
+        collect(event.getPlayer(), event.getItem());
+    }
+
     /** Picking an ingot up: it's gone, and they get the coins and a ding. Never kept in an inventory. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onPickup(EntityPickupItemEvent event) {
@@ -282,10 +297,16 @@ public final class CoinPartyModule extends Module implements Listener {
             return;
         }
         event.setCancelled(true);
-        if (!(event.getEntity() instanceof Player p) || event.getItem().isDead()) {
+        if (event.getEntity() instanceof Player p) {
+            collect(p, event.getItem());
+        }
+    }
+
+    private void collect(Player p, Item item) {
+        if (item.isDead() || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
             return;
         }
-        event.getItem().remove();
+        item.remove();
         Settings s = settings;
         long coins = s.minCoins() == s.maxCoins() ? s.minCoins() : ThreadLocalRandom.current().nextLong(s.minCoins(), s.maxCoins() + 1L);
         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1.8f);

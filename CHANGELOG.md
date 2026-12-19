@@ -10,6 +10,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ### Fixed
 - Podium figures set inside a block (the pedestal was built on the spot, or the spot was set standing in front of it) were hidden in it. They now stand on top, and the console says which spot to set again with `/minigames setpodium`.
+- Coin party: every player can collect the falling gold, whatever their rank. Before, region rules or another plugin that stop some players picking up items (WorldGuard's `item-pickup`, hub protection) also stopped them collecting it.
 
 ## 3.12.0 (2026-12-19)
 
