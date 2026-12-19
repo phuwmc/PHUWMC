@@ -9,13 +9,13 @@ import java.util.List;
 public record GameInfo(String id, String name, String icon, String material, List<String> description,
                        boolean enabled, int slot, int minPlayers, Results.Rewards rewards, List<Integer> partyCoins) {
 
-    /** Without coins of its own for a Party Games session's places: party.yml's points are used. */
+    /** Without coins of its own for a Nano Games session's places: party.yml's points are used. */
     public GameInfo(String id, String name, String icon, String material, List<String> description,
                     boolean enabled, int slot, int minPlayers, Results.Rewards rewards) {
         this(id, name, icon, material, description, enabled, slot, minPlayers, rewards, List.of());
     }
 
-    /** What a place in this game pays in a Party Games session, or -1: party.yml's points decide. */
+    /** What a place in this game pays in a Nano Games session, or -1: party.yml's points decide. */
     public int partyCoins(int place) {
         if (partyCoins == null || partyCoins.isEmpty()) {
             return -1;

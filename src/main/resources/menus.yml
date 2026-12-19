@@ -247,7 +247,7 @@ menus:
         lore:
           - "<description>"
           - ""
-          - "<gray>Part of every Party Games session."
+          - "<gray>Part of every Nano Games session."
           - ""
           - "<highlight>» Click for its leaderboards and your statistics"
         click: ["command minigames open <id>"]
@@ -256,11 +256,11 @@ menus:
         name: "<gray>No games yet"
         lore: ["<gray>Check back soon."]
     items:
-      # Party Games (party.yml): the one queue. A session plays every game above back to back.
+      # Nano Games (party.yml): the one queue. A session plays every game above back to back.
       party:
         slot: 4
         material: NETHER_STAR
-        name: "<#FFAA00><bold>Play Party Games"
+        name: "<#FFAA00><bold>Play Nano Games"
         lore:
           - "<gray>Every game, back to back."
           - "<gray>Points for each place, one winner."
@@ -296,14 +296,14 @@ menus:
       solo:
         slot: 13
         material: IRON_SWORD
-        name: "<primary><bold>Play in Party Games"
+        name: "<primary><bold>Play in Nano Games"
         lore:
           - "<gray>Pillars of Fortune is one of the games"
-          - "<gray>of a Party Games session."
+          - "<gray>of a Nano Games session."
           - ""
           - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
           - ""
-          - "<highlight>» Click to join Party Games"
+          - "<highlight>» Click to join Nano Games"
         click: ["command game"]
       top:
         slot: 21
@@ -421,14 +421,14 @@ menus:
       solo:
         slot: 13
         material: IRON_SWORD
-        name: "<primary><bold>Play in Party Games"
+        name: "<primary><bold>Play in Nano Games"
         lore:
           - "<gray>Sumo is one of the games"
-          - "<gray>of a Party Games session."
+          - "<gray>of a Nano Games session."
           - ""
           - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
           - ""
-          - "<highlight>» Click to join Party Games"
+          - "<highlight>» Click to join Nano Games"
         click: ["command game"]
       top:
         slot: 21
@@ -475,14 +475,14 @@ menus:
       solo:
         slot: 13
         material: IRON_SWORD
-        name: "<primary><bold>Play in Party Games"
+        name: "<primary><bold>Play in Nano Games"
         lore:
           - "<gray>Capture the Wool is one of the games"
-          - "<gray>of a Party Games session."
+          - "<gray>of a Nano Games session."
           - ""
           - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
           - ""
-          - "<highlight>» Click to join Party Games"
+          - "<highlight>» Click to join Nano Games"
         click: ["command game"]
       top:
         slot: 21
@@ -528,14 +528,14 @@ menus:
       solo:
         slot: 13
         material: IRON_SWORD
-        name: "<primary><bold>Play in Party Games"
+        name: "<primary><bold>Play in Nano Games"
         lore:
           - "<gray>Turf Wars is one of the games"
-          - "<gray>of a Party Games session."
+          - "<gray>of a Nano Games session."
           - ""
           - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
           - ""
-          - "<highlight>» Click to join Party Games"
+          - "<highlight>» Click to join Nano Games"
         click: ["command game"]
       top:
         slot: 21
@@ -582,14 +582,14 @@ menus:
       solo:
         slot: 13
         material: IRON_PICKAXE
-        name: "<primary><bold>Play in Party Games"
+        name: "<primary><bold>Play in Nano Games"
         lore:
           - "<gray>Build Battle is one of the games"
-          - "<gray>of a Party Games session."
+          - "<gray>of a Nano Games session."
           - ""
           - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
           - ""
-          - "<highlight>» Click to join Party Games"
+          - "<highlight>» Click to join Nano Games"
         click: ["command game"]
       top:
         slot: 21
@@ -1554,7 +1554,7 @@ menus:
         material: NETHER_STAR
         module: minigames
         name: "<primary><bold>Stars"
-        lore: ["<gold>⭐</gold> <white>%minigame_party_stars%", "<gray>One for every Party Games win.", "<gray>Spend them in <white>/claw</white>."]
+        lore: ["<gold>⭐</gold> <white>%minigame_party_stars%", "<gray>One for every Nano Games win.", "<gray>Spend them in <white>/claw</white>."]
 
   # ---- /phuwmc: the admin menu ---------------------------------------------------------------
   # Opened by /phuwmc for those with phuwmc.reload. Click verbs: "module reload <id|all>",

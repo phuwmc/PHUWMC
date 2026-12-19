@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The last finished Party Games session's top lists, for holograms:
+ * The last finished Nano Games session's top lists, for holograms:
  * <pre>
  *   %top_stars_match_1_name%  %top_stars_match_1_value%  %top_stars_match_1_head%
  *   %top_kills_match_1_...%   %top_coins_match_1_...%    (1 to 10)

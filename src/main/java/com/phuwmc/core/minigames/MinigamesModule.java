@@ -217,7 +217,7 @@ public final class MinigamesModule extends Module implements Listener {
         return n == 1 ? one : many;
     }
 
-    /** How many stars a player has (Party Games wins they keep; /claw spends them). */
+    /** How many stars a player has (Nano Games wins they keep; /claw spends them). */
     public int stars(java.util.UUID id) {
         return board.of(id, PartyGames.ID).captures();
     }
@@ -321,7 +321,7 @@ public final class MinigamesModule extends Module implements Listener {
     }
 
     /**
-     * The results area of a game. Party Games has one ("party"), where a session ends; a game tried
+     * The results area of a game. Nano Games has one ("party"), where a session ends; a game tried
      * on its own (/game test) only has one if it was set by name, and otherwise ends at the hub.
      */
     public Pos resultsPlace(String game) {
@@ -365,17 +365,17 @@ public final class MinigamesModule extends Module implements Listener {
 
     private BetMenu betMenu;
 
-    /** Party Games' BET menu: the players' heads, then how much to stake. */
+    /** Nano Games' BET menu: the players' heads, then how much to stake. */
     BetMenu betMenu() {
         return betMenu;
     }
 
-    /** Party Games: the one queue and session that plays every game back to back (party.yml). */
+    /** Nano Games: the one queue and session that plays every game back to back (party.yml). */
     PartyGames party() {
         return party;
     }
 
-    /** True for a game's id and for Party Games' own: both have a waiting lobby and a results area. */
+    /** True for a game's id and for Nano Games' own: both have a waiting lobby and a results area. */
     private boolean hasPlaces(String id) {
         return id != null && (registry.get(id.toLowerCase(Locale.ROOT)) != null || PartyGames.ID.equalsIgnoreCase(id));
     }
@@ -447,7 +447,7 @@ public final class MinigamesModule extends Module implements Listener {
         return name == null || name.isBlank() ? null : name.toLowerCase(Locale.ROOT);
     }
 
-    /** How long a match shows its result before it is closed: in a Party Games session, the pause before the next game. */
+    /** How long a match shows its result before it is closed: in a Nano Games session, the pause before the next game. */
     public int endSeconds(com.phuwmc.core.minigames.framework.Match match) {
         return party.owns(match) ? party.transitionSeconds() : settings.endSeconds();
     }
@@ -480,7 +480,7 @@ public final class MinigamesModule extends Module implements Listener {
 
     /** Saves a finished match (statistics, rewards) and tells each player what they earned. */
     final class Recorder {
-        /** @param pay false: statistics only (a game of a Party Games session, which pays once at its end) */
+        /** @param pay false: statistics only (a game of a Nano Games session, which pays once at its end) */
         void record(com.phuwmc.core.minigames.framework.Match match, boolean pay) {
             GameInfo info = settings.games().get(match.game().id());
             if (info == null || plugin.database() == null) {
@@ -500,7 +500,7 @@ public final class MinigamesModule extends Module implements Listener {
             save(result, pay ? info.rewards() : NOTHING, "minigames.reward");
         }
 
-        /** A Party Games session's final result: its statistics (game "party") and the one payout. */
+        /** A Nano Games session's final result: its statistics (game "party") and the one payout. */
         void recordParty(com.phuwmc.core.minigames.framework.Results.MatchResult result, com.phuwmc.core.minigames.framework.Results.Rewards rewards) {
             if (plugin.database() != null) {
                 save(result, rewards, "minigames.party.reward");
@@ -636,7 +636,7 @@ public final class MinigamesModule extends Module implements Listener {
                 "it", "tag_time",
                 // Block Party's own: the round's block and how long is left to stand on it.
                 "block", "find_time",
-                // Party Games' own: the session's game number and count, your Total Score and position, who leads, what is next.
+                // Nano Games' own: the session's game number and count, your Total Score and position, who leads, what is next.
                 "party_name", "party_game", "party_round", "party_rounds", "party_score", "party_position", "party_players",
                 "party_leader", "party_next",
                 // ...your stars in this session, and your bet on the next game.
@@ -704,7 +704,7 @@ public final class MinigamesModule extends Module implements Listener {
                 });
             }
         }
-        // Party Games as a whole, for NPC holograms and menus: %phuwmc_minigame_party_players% (waiting and playing),
+        // Nano Games as a whole, for NPC holograms and menus: %phuwmc_minigame_party_players% (waiting and playing),
         // _waiting, _status, and a player's own sessions played, sessions won and best Total Score.
         String partyId = PartyGames.ID;
         plugin.placeholders().register("minigame_" + partyId + "_players", p -> String.valueOf(runtime.inGame(partyId)
@@ -1010,7 +1010,7 @@ public final class MinigamesModule extends Module implements Listener {
 
     private void savePlaces() throws IOException {
         YamlConfiguration y = new YamlConfiguration();
-        y.options().setHeader(List.of("The minigames hub and each game's waiting lobby. Set with /minigames sethub and /minigames setwaiting (Party Games)."));
+        y.options().setHeader(List.of("The minigames hub and each game's waiting lobby. Set with /minigames sethub and /minigames setwaiting (Nano Games)."));
         if (hub != null) {
             hub.write(y.createSection("hub"));
         }
@@ -1110,7 +1110,7 @@ public final class MinigamesModule extends Module implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         multiverseBypass(event.getPlayer());
         recover(event.getPlayer());
-        // Someone who dropped out of a Party Games session is put back in it, once they have arrived.
+        // Someone who dropped out of a Nano Games session is put back in it, once they have arrived.
         Player p = event.getPlayer();
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             if (isEnabled()) {
@@ -1236,7 +1236,7 @@ public final class MinigamesModule extends Module implements Listener {
      */
     static void join(MinigamesModule m, CommandSender sender, String[] args, boolean quick, boolean queue) {
         var messages = m.plugin().messages();
-        // Games are only played in Party Games: /join, with or without a game's name, joins its queue.
+        // Games are only played in Nano Games: /join, with or without a game's name, joins its queue.
         if (sender instanceof Player self && m.party.funnels(self) && !(args.length > 1 && sender.hasPermission(ADMIN) && Bukkit.getPlayerExact(args[args.length - 1]) != null)) {
             m.party.join(self);
             return;
@@ -1296,7 +1296,7 @@ public final class MinigamesModule extends Module implements Listener {
         private final MinigamesModule m;
 
         JoinCommand(PHUWMCCore plugin, MinigamesModule m) {
-            super(plugin, "join", "Join Party Games", List.of(), "minigames", USE);
+            super(plugin, "join", "Join Nano Games", List.of(), "minigames", USE);
             this.m = m;
         }
 
@@ -1478,7 +1478,7 @@ public final class MinigamesModule extends Module implements Listener {
                 }
                 case "quickjoin", "queue" -> {
                     // quickjoin skips the arena menu; queue waits for an arena's next game rather than watching this one.
-                    // Admins only (and the console): players join through /join and Party Games.
+                    // Admins only (and the console): players join through /join and Nano Games.
                     if (!require(sender, ADMIN)) {
                         return;
                     }
@@ -1691,17 +1691,17 @@ public final class MinigamesModule extends Module implements Listener {
                     if (p == null) {
                         return;
                     }
-                    // Party Games is what players join, so its lobby is the default. A single game's own
+                    // Nano Games is what players join, so its lobby is the default. A single game's own
                     // lobby (only for /game test) can still be named: /minigames setwaiting sumo.
                     String which = args.length < 2 ? PartyGames.ID : args[1].toLowerCase(Locale.ROOT);
                     if (!m.hasPlaces(which)) {
-                        say(sender, "error", "Usage: <white>/minigames setwaiting</white> (stand where players wait for Party Games)");
+                        say(sender, "error", "Usage: <white>/minigames setwaiting</white> (stand where players wait for Nano Games)");
                         return;
                     }
                     m.waiting.put(which, Pos.of(p.getLocation()));
                     if (savePlaces(sender)) {
                         say(sender, "success", which.equals(PartyGames.ID)
-                                ? "The Party Games waiting lobby is now here."
+                                ? "The Nano Games waiting lobby is now here."
                                 : "The waiting lobby for <white>" + which + "</white> (when it's tried on its own with /game test) is now here.");
                     }
                 }
@@ -1710,18 +1710,18 @@ public final class MinigamesModule extends Module implements Listener {
                     if (p == null) {
                         return;
                     }
-                    // One results area for everything: the Party Games one. A game's own (only for
+                    // One results area for everything: the Nano Games one. A game's own (only for
                     // /game test) can still be named: /minigames setresults sumo.
                     String game = args.length < 2 ? PartyGames.ID : args[1].toLowerCase(Locale.ROOT);
                     if (!m.hasPlaces(game)) {
-                        say(sender, "error", "Usage: <white>/minigames setresults</white> (stand where players arrive when Party Games ends)");
+                        say(sender, "error", "Usage: <white>/minigames setresults</white> (stand where players arrive when Nano Games ends)");
                         return;
                     }
                     boolean party = game.equals(PartyGames.ID);
                     m.results.put(game, Pos.of(p.getLocation()));
                     if (savePlaces(sender)) {
                         String set = "/minigames setpodium " + (party ? "" : game + " ");
-                        say(sender, "success", (party ? "When Party Games ends, the players arrive here."
+                        say(sender, "success", (party ? "When Nano Games ends, the players arrive here."
                                 : "After a match of <white>" + game + "</white> tried on its own, the players arrive here.")
                                 + " Now stand on each pedestal, facing the way the figure should face, and run <white>" + set
                                 + "1</white> (first, the middle), <white>" + set + "2</white> (second, the left) and <white>" + set
@@ -1746,7 +1746,7 @@ public final class MinigamesModule extends Module implements Listener {
                     if (p == null) {
                         return;
                     }
-                    // /minigames setpodium <1|2|3> is the Party Games podium; a game's own is
+                    // /minigames setpodium <1|2|3> is the Nano Games podium; a game's own is
                     // /minigames setpodium <game> <1|2|3>.
                     String game = args.length == 2 ? PartyGames.ID : args.length < 3 ? "" : args[1].toLowerCase(Locale.ROOT);
                     String which = args.length == 2 ? args[1] : args.length < 3 ? "" : args[2];
@@ -1789,7 +1789,7 @@ public final class MinigamesModule extends Module implements Listener {
                         m.pedestals.remove(Podium.key(game, i));
                     }
                     if (savePlaces(sender)) {
-                        say(sender, "success", game.equals(PartyGames.ID) ? "Removed the results area. Players go to the hub when Party Games ends."
+                        say(sender, "success", game.equals(PartyGames.ID) ? "Removed the results area. Players go to the hub when Nano Games ends."
                                 : "Removed the results area of <white>" + game + "</white>.");
                     }
                 }

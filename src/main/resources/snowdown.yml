@@ -8,7 +8,7 @@
 # and you can hit the same player as often as you like. Fists, falls and everything else do
 # nothing: only snowballs count. Snowballs never run out. Nobody is ever out: a
 # fall off the map puts you back on the pad. When time is up, whoever has the most hits wins
-# (and gets the Party Games star); level players are split by who got there first.
+# (and gets the Nano Games star); level players are split by who got there first.
 #
 # Coins: coins-per-hit (below) for every hit, on top of the coins for the place you finish
 # in (minigames.yml, games: snowdown: rewards).

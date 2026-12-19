@@ -150,7 +150,7 @@ casino:
 
 claw:
   closed: "<red>The claw is closed right now."
-  no-stars: "<red>You need <yellow><more> more ★</yellow> to use the claw: it costs <yellow><cost> ★</yellow> and you have <yellow><have> ★</yellow>. Win Party Games games to earn more!"
+  no-stars: "<red>You need <yellow><more> more ★</yellow> to use the claw: it costs <yellow><cost> ★</yellow> and you have <yellow><have> ★</yellow>. Win Nano Games games to earn more!"
   own-everything: "<green>You already own every prize in the claw!"
   failed: "<red>Something went wrong with that grab. Your stars were not taken."
   try-again: "<gray>You already had that one, so your stars weren't taken. Try again!"
@@ -244,9 +244,9 @@ afk:
 # <afk_after> <interval> idle time and reward interval, <coins> <coins_amount> <xp> the reward,
 # <count>/<max> rewards this visit, <seconds>, <world> <x> <y> <z>
 coinparty:
-  unlocked: "<gold><bold>✦ COIN PARTY UNLOCKED!</bold></gold> <gray>You won Party Games, so you can make it rain gold. Type <white>/coinparty</white> to open it. <dark_gray>(<white><count></white> waiting)"
+  unlocked: "<gold><bold>✦ COIN PARTY UNLOCKED!</bold></gold> <gray>You won Nano Games, so you can make it rain gold. Type <white>/coinparty</white> to open it. <dark_gray>(<white><count></white> waiting)"
   waiting: "<gold>✦</gold> <gray>Coin parties waiting for you: <gold><count></gold>. Type <white>/coinparty</white> to make it rain gold!"
-  none: "<red>You don't have a coin party. <gray>Win a Party Games session to unlock one."
+  none: "<red>You don't have a coin party. <gray>Win a Nano Games session to unlock one."
   not-in-games: "<red>Leave the game first: coin parties are opened in the lobby."
   already: "<red>Your coin party is still raining!"
   started: "<gold><bold>✦ COIN PARTY!</bold></gold> <white><player></white> <gray>is making it rain gold. Go grab some!"
@@ -860,10 +860,10 @@ minigames:
     text: "There is no arena called <white><input></white> for that game."
   join-usage:
     style: error
-    text: "To play, use <white>/game</white>: it puts you in the Party Games queue."
+    text: "To play, use <white>/game</white>: it puts you in the Nano Games queue."
   join-game-only:
     style: error
-    text: "You don't pick a map: use <white>/game</white> to join Party Games."
+    text: "You don't pick a map: use <white>/game</white> to join Nano Games."
   coming-soon:
     style: info
     text: "<game><reset><gray> is coming soon."
@@ -1014,7 +1014,7 @@ minigames:
     seekers-win: "<red><bold>★ The Seekers win!</bold></red> <gray>Every Hider was caught."
   snowdown:
     most-hits: "<white>❄ <white><player></white> <gray>hit the most players: <white><hits></white> hits!"
-  # Party Games (party.yml): one session of every game, back to back.
+  # Nano Games (party.yml): one session of every game, back to back.
   trivia:
     question: "<gold><bold>❓ Round <round>:</bold></gold> <white><question></white> <dark_gray>(<white><seconds>s</white>)"
     answer: "<gray>The answer was <green><answer></green>."
@@ -1064,7 +1064,7 @@ minigames:
     left: "<gray>[<red>-</red>] <white><player></white> left the session"
     you-left:
       style: info
-      text: "You left with <white><score></white> coins, paid into your balance. <white>/game</white> puts you back in, starting again with <white><rejoin></white>."
+      text: "You left with <white><score></white> session coins: <white><paid></white> paid into your balance. <white>/game</white> puts you back in, starting again with <white><rejoin></white>."
     joined-session:
       style: info
       text: "<white><player></white> joined <party> while it's being played."
@@ -1123,7 +1123,7 @@ minigames:
       text: "Bet between 1 and <white><chips></white> coins (or <white>all</white>)."
     reward:
       style: success
-      text: "Party Games: <white>+<coins></white> coins paid into your balance, <white>+<xp></white> XP."
+      text: "Nano Games: <white>+<coins></white> coins paid into your balance, <white>+<xp></white> XP."
   buildbattle:
     starting: "<gray>Arena <white><arena></white>, <white><players></white> builders. The theme vote starts in <white><seconds></white> seconds."
     theme-vote: "<highlight><bold>Vote for a theme!</bold></highlight> <gray>Click one below or use the papers in your hotbar. <dark_gray>(<white><seconds></white>s)"

@@ -115,7 +115,7 @@ public final class TurfMatch extends Match {
 
     // ---- Teams, kits ------------------------------------------------------------------------
 
-    /** Party Games bets: the team of the winner, or none for a draw. */
+    /** Nano Games bets: the team of the winner, or none for a draw. */
     @Override
     public String betWinner() {
         UUID w = winner();

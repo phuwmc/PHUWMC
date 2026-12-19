@@ -55,7 +55,7 @@ public final class DataReset {
             new Part("kits", "Turf Wars kits bought and the kit picked",
                     "SELECT COUNT(*) FROM reward_flags WHERE reward LIKE 'turfwars-kit:%'",
                     "DELETE FROM reward_flags WHERE reward LIKE 'turfwars-%'"),
-            new Part("stats", "minigame and Party Games statistics (wins, kills, stars, leaderboards) and match history",
+            new Part("stats", "minigame and Nano Games statistics (wins, kills, stars, leaderboards) and match history",
                     "SELECT COUNT(DISTINCT uuid) FROM minigame_stats",
                     "DELETE FROM minigame_rewards",
                     "DELETE FROM minigame_matches",

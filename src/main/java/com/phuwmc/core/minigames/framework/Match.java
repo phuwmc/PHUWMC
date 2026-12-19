@@ -835,7 +835,7 @@ public abstract class Match {
     }
 
     /**
-     * How everyone finished, for a Party Games session's score: groups of players, the best group
+     * How everyone finished, for a Nano Games session's score: groups of players, the best group
      * first; players in one group are tied. Players who walked out or disconnected are in none.
      * By default: the winner, then everyone still in when it ended (tied), then whoever went out,
      * the last one out first. Without a winner everyone still in shares first place. Read when

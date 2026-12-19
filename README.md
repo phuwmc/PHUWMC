@@ -372,8 +372,8 @@ These placeholders give the top 10, worked out every minute, for hologram lines:
 | `%top_coins_1_name%`, `%top_coins_1_value%`, `%top_coins_1_head%` | Richest players: name, coins (with the coin symbol), face |
 | `%top_level_1_...%` | Highest levels |
 | `%top_playtime_1_...%` | Most playtime |
-| `%top_stars_1_...%`, `%top_kills_1_...%`, `%top_wins_1_...%` | All time: Party Games stars, kills in every game, Party Games sessions won |
-| `%top_stars_match_1_...%`, `%top_kills_match_1_...%`, `%top_coins_match_1_...%` | The last finished Party Games session: most stars, kills and coins. They change when a session ends (kept in `data/last-match.yml`) |
+| `%top_stars_1_...%`, `%top_kills_1_...%`, `%top_wins_1_...%` | All time: Nano Games stars, kills in every game, Nano Games sessions won |
+| `%top_stars_match_1_...%`, `%top_kills_match_1_...%`, `%top_coins_match_1_...%` | The last finished Nano Games session: most stars, kills and coins. They change when a session ends (kept in `data/last-match.yml`) |
 | `%topteam_1_name%`, `%topteam_1_score%`, `%topteam_1_head%` | Top teams (the head is the leader's) |
 
 `_head` draws the player's face inside the text (Minecraft 1.21.9+, no resource pack); `<head:Name>` does the same in any PHUWMC text. For example, a hologram line `"<accent>#1</accent> %top_coins_1_head% <white>%top_coins_1_name%</white> <gray>%top_coins_1_value%"`. Try any of these with `/phuwmc parse <text>`.
@@ -1815,7 +1815,7 @@ exactly what they had before.
 **How it fits together**
 
 - **The hub** is your normal lobby. `/minigames sethub` marks where players return to.
-- **Players wait in the Party Games lobby** (`/minigames setwaiting`, standing where they should wait), and each game has one or more **arenas**. A game tried on its own with `/game test` waits there too, unless it was given its own lobby (`/minigames setwaiting <game>`, hidden from Tab).
+- **Players wait in the Nano Games lobby** (`/minigames setwaiting`, standing where they should wait), and each game has one or more **arenas**. A game tried on its own with `/game test` waits there too, unless it was given its own lobby (`/minigames setwaiting <game>`, hidden from Tab).
 - **Arenas are separate from the game.** An arena is a box in a world plus numbered points
   (pillars, cages). The game only says which points it needs.
 - **A player's own things are safe.** On joining, their inventory, armour, XP, health, food,
@@ -2052,7 +2052,7 @@ beside or under it to place against), then `validate` and `enable`. Statistics, 
 
 ## 55b2. Joining late, leaving and coming back (`minigames.yml` → `rejoin`)
 
-- **Joining a game in progress.** A player who joins while a match is being played goes straight in when the game has room: a free spawn (Sumo), pillar (Pillars of Fortune) or plot (Build Battle, until the tour begins), or the team with fewer players (Turf Wars, Capture the Wool). Nobody else is moved. With no room, or in a round or role game, they watch and play the next one. In Party Games a new player joins the session being played, with the starting coins.
+- **Joining a game in progress.** A player who joins while a match is being played goes straight in when the game has room: a free spawn (Sumo), pillar (Pillars of Fortune) or plot (Build Battle, until the tour begins), or the team with fewer players (Turf Wars, Capture the Wool). Nobody else is moved. With no room, or in a round or role game, they watch and play the next one. In Nano Games a new player joins the session being played, with the starting coins.
 - **Leaving and coming back.** A player who leaves alive (`/leave`, or disconnecting) keeps their place for `keep-seconds` (120). `/join` (or simply reconnecting) puts them back at the same spot with the same items, health, effects, team, kills and score. The others play on meanwhile, and the match can end without them.
 - **No free lives.** A player hit by another in the last `combat-seconds` (12) who leaves is out for good, and the attacker gets the kill. A player who was already out comes back to watch. A finished match can't be come back to. Round and role games (Block Party, Tag, Murder Mystery, Hide and Seek, Hunters, Sniper Rifles, King of the Ladder) keep the old rule: leaving is going out. Rewards count only the time a player actually played.
 - **Staff:** `/minigames player <name>` shows the match a player belongs to, whether they are playing, away, out or watching, their team, kills and where they left.
@@ -2190,7 +2190,7 @@ the same on the middle line wins **double the bet**; anything else loses it.
 
 ### The claw (`/claw`, `casino.yml` → `claw`)
 
-Stars (one for each Party Games win) buy a grab at the claw: a random cosmetic the player doesn't
+Stars (one for each Nano Games win) buy a grab at the claw: a random cosmetic the player doesn't
 have yet. Only players with a star can open it.
 - A click on **Grab** picks the prize on the server from the cosmetics the player doesn't own, and
   takes the star and gives the cosmetic in one database transaction. Then a belt of cosmetics rolls
@@ -2207,7 +2207,7 @@ Removed in 3.0 (menu icons came from the resource pack).
 
 ## Interactive leaderboards (`boards.yml`, `/board`)
 
-A Party Games wins top ten in floating text with players' faces, and a **Global / Team** button each player clicks for their own view (Team shows only your team). Stand where the board goes, look at where players will stand, and run `/board create <name>`. `/board list`, `/board remove <name>` and `/board refresh` (work the numbers out now) do the rest; boards are kept in `data/boards.yml`. Every text, the size, the update time and the click sound are in `boards.yml`. Permission: `phuwmc.board.admin`.
+A Nano Games wins top ten in floating text with players' faces, and a **Global / Team** button each player clicks for their own view (Team shows only your team). Stand where the board goes, look at where players will stand, and run `/board create <name>`. `/board list`, `/board remove <name>` and `/board refresh` (work the numbers out now) do the rest; boards are kept in `data/boards.yml`. Every text, the size, the update time and the click sound are in `boards.yml`. Permission: `phuwmc.board.admin`.
 
 ## Slime Walls (`slimewalls.yml`)
 

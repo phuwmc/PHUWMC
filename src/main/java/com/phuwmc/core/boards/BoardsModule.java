@@ -56,7 +56,7 @@ import java.util.UUID;
  */
 public final class BoardsModule extends Module implements Listener {
 
-    /** The statistics a board can show. Only Party Games wins for now. */
+    /** The statistics a board can show. Only Nano Games wins for now. */
     static final List<String> STATS = List.of("wins");
 
     record Settings(int updateMinutes, int viewDistance, int rowWidth, float scale, int backgroundAlpha,

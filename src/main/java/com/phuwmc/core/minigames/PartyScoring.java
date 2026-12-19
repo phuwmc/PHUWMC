@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The arithmetic of a Party Games session: places from a game's result, points for a place,
+ * The arithmetic of a Nano Games session: places from a game's result, points for a place,
  * and the final order. No server needed, so it is tested on its own.
  */
 final class PartyScoring {

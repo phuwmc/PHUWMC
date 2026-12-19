@@ -1,4 +1,4 @@
-// The games added with Party Games, each played on its own by bots on the CI server (the tests' own switch for
+// The games added with Nano Games, each played on its own by bots on the CI server (the tests' own switch for
 // that is on here), in a small arena built for it. One scenario per game: it starts, its own rule works, it ends
 // with the right winner, and the arena is free again.
 //   node games-bot.js <out.json> <server dir>

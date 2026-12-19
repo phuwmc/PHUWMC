@@ -81,7 +81,7 @@ announce:
   # Only wins paying at least this many coins (0 = every win).
   from: 0
 
-# /claw: spend stars (won in Party Games; cost below) to grab a random cosmetic. The cosmetics roll past,
+# /claw: spend stars (won in Nano Games; cost below) to grab a random cosmetic. The cosmetics roll past,
 # slow down and stop on the prize under the claw. A player never wins one they already have,
 # and only players with enough stars can open it. Wins are announced (messages.yml claw.announce).
 claw:

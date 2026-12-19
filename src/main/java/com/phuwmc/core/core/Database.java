@@ -161,7 +161,7 @@ public final class Database {
             new String[]{
                     "CREATE TABLE coin_parties (uuid TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0 CHECK (count >= 0))"
             },
-            // 16: Party Games bets placed with real coins, until the game they are on is settled.
+            // 16: Nano Games bets placed with real coins, until the game they are on is settled.
             new String[]{
                     "CREATE TABLE party_bets (uuid TEXT PRIMARY KEY, stake INTEGER NOT NULL CHECK (stake > 0))"
             }

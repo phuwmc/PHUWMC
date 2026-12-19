@@ -38,19 +38,19 @@ lobby:
   # The worlds the lobby music plays in. [] = the world of the main spawn (/setspawn).
   worlds: []
 
-# A minigame's waiting lobby, and between the games of a Party Games session.
+# A minigame's waiting lobby, and between the games of a Nano Games session.
 waiting:
   songs: []
   order: shuffle
 
-# The results podium after Party Games, while players stay near it.
+# The results podium after Nano Games, while players stay near it.
 podium:
   songs: []
   order: shuffle
 
 # During the games. "default" plays in every game without songs of its own. The game names:
 # pillars, sumo, turfwars, ctw, buildbattle, tag, blockparty, ladder, sniper, murder, hunters,
-# hide, colourrun, territory, trivia, trytodeath, slimewalls, snowdown. A Party Games session plays each
+# hide, colourrun, territory, trivia, trytodeath, slimewalls, snowdown. A Nano Games session plays each
 # game's own music in turn.
 games:
   default:

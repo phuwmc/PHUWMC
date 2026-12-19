@@ -24,7 +24,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * /claw: a player spends a star (won in Party Games) to grab a cosmetic they don't have yet.
+ * /claw: a player spends a star (won in Nano Games) to grab a cosmetic they don't have yet.
  * <p>
  * The prize is picked on the server from the cosmetics the player doesn't own, and the star and
  * the cosmetic change hands in one database transaction before anything moves. Then a belt of
@@ -385,7 +385,7 @@ final class ClawMachine {
             int have = e == null ? 0 : stars;
             boolean more = have >= settings().cost() && cosmetics() != null && !cosmetics().notOwned(id).isEmpty();
             m.set(AGAIN, more ? pullButton(p, have) : casino.iconItem(p, "star_gold", Material.NETHER_STAR, false, "<gray>No more grabs",
-                    List.of(have < settings().cost() ? "<gray>Win a Party Games game for a star." : "<gray>You own every prize!"), TagResolver.empty()),
+                    List.of(have < settings().cost() ? "<gray>Win a Nano Games game for a star." : "<gray>You own every prize!"), TagResolver.empty()),
                     more ? (who, click) -> {
                         Menu fresh = machine(who, have);
                         fresh.open(who);

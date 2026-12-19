@@ -295,7 +295,7 @@ final class Runtime {
         board(p);
     }
 
-    /** Party Games: a player waits in its lobby (the queue, or between two games of a session). */
+    /** Nano Games: a player waits in its lobby (the queue, or between two games of a session). */
     void hold(Player p, Lobby lobby) {
         lobby.players.add(p.getUniqueId());
         inLobby.put(p.getUniqueId(), lobby);
@@ -307,14 +307,14 @@ final class Runtime {
         inLobby.remove(id, lobby);
     }
 
-    /** Party Games: a player of the session who came back watches the game being played until the next one. */
+    /** Nano Games: a player of the session who came back watches the game being played until the next one. */
     void attach(Player p, Match match) {
         inMatch.put(p.getUniqueId(), match);
         match.spectate(p);
         board(p);
     }
 
-    /** Party Games: a session's player arrives while its game is being played: see {@link #enter}. */
+    /** Nano Games: a session's player arrives while its game is being played: see {@link #enter}. */
     Match.Back enterParty(Player p, Match match, boolean late) {
         return enter(p, match, late);
     }
@@ -514,7 +514,7 @@ final class Runtime {
      * @param queue     for a chosen arena with a game in progress: wait for its next game rather than watch this one
      */
     boolean join(Player p, String gameId, String arenaName, boolean quick, boolean queue) {
-        // Games are only played as part of a Party Games session: every way of joining one leads to its queue.
+        // Games are only played as part of a Nano Games session: every way of joining one leads to its queue.
         if (m.party().funnels(p)) {
             return m.party().join(p);
         }
@@ -606,7 +606,7 @@ final class Runtime {
         m.podium().forget(p.getUniqueId());
         board(p);
         // A game played on its own (an admin trying an arena) waits in its own lobby if one was set,
-        // otherwise in the Party Games lobby.
+        // otherwise in the Nano Games lobby.
         Pos own = m.waitingPlace(type.id());
         Pos waiting = own != null ? own : m.waitingPlace(PartyGames.ID);
         Location to = waiting == null ? null : waiting.location();
@@ -1036,7 +1036,7 @@ final class Runtime {
     }
 
     /**
-     * A Party Games session's match is over: no podium and no trip to the hub. The session's
+     * A Nano Games session's match is over: no podium and no trip to the hub. The session's
      * players stay together and are handed back to it (it moves them into the next game, or to
      * its lobby); anyone else who was watching goes home. The arena is put back in the background.
      */

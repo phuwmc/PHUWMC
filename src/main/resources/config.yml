@@ -87,7 +87,7 @@ modules:
   arrows: true
   # Vote, Join a game and Cosmetics in the hotbar while in the hub (hub-items.yml)
   hubitems: true
-  # Coin parties: the Party Games winner makes it rain gold (coinparty.yml)
+  # Coin parties: the Nano Games winner makes it rain gold (coinparty.yml)
   coinparty: true
   # Interactive leaderboards you click to change (boards.yml, /board)
   boards: true

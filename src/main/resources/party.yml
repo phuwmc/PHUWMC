@@ -1,9 +1,9 @@
 # ==============================================================
-#  PHUWMC Core - Party Games
+#  PHUWMC Core - Nano Games
 # ==============================================================
 # Apply changes with /minigames reload. No restart needed.
 #
-# Party Games is one queue and one session: everyone who joins waits in one lobby, and a
+# Nano Games is one queue and one session: everyone who joins waits in one lobby, and a
 # session then plays every game below back to back. After the last game there is one
 # leaderboard, one podium and one payout.
 #
@@ -28,7 +28,7 @@
 # put back or is in use.
 #
 # Set in game, not in this file:
-#   /minigames setwaiting             the Party Games lobby (default: the hub)
+#   /minigames setwaiting             the Nano Games lobby (default: the hub)
 #   /minigames setresults             where everyone arrives after the last game
 #   /minigames setpodium 1|2|3        the three pedestals of the final podium
 # Each game still needs its own arena, made the usual way (see minigames.yml).
@@ -49,9 +49,9 @@
 # %phuwmc_minigame_party_waiting%, %phuwmc_minigame_party_status%, %phuwmc_minigame_party_games%.
 
 # What it is called in chat and on the sidebar.
-name: "<#FFAA00><bold>Party Games</bold>"
+name: "<#FFAA00><bold>Nano Games</bold>"
 
-# false: nobody can join Party Games (a session being played finishes).
+# false: nobody can join Nano Games (a session being played finishes).
 enabled: true
 
 games:
@@ -112,8 +112,12 @@ scoring:
 # The session's coins. What a player holds when the session ends is paid into their balance
 # (a player who left takes nothing). A session of one player pays nothing.
 coins:
-  # Coins everyone starts a session with (and bets with). Paid into their balance at the end.
+  # Session coins everyone starts with: they bet with them, and placings and kills add to them.
   starting: 100
+  # What one session coin is worth in real coins when the session ends (or a player leaves):
+  # 0.25 = 4 session coins make 1 coin. The coins are the score and the betting chips; this keeps
+  # what a session pays small, except for a lucky run of big bets. 0 to 1.
+  pay-out-rate: 0.25
 
 # Stars. true: a player who wins a game outright gets a star (one winner; not a team game,
 # and not a game that ends level). Stars are kept for good, and decide who wins the session (scoring > rank-by).
@@ -163,7 +167,7 @@ rewards:
   per-game: false
 
 scoreboard:
-  # The sidebar in the Party Games lobby. lines: [] = the normal sidebar stays.
+  # The sidebar in the Nano Games lobby. lines: [] = the normal sidebar stays.
   # %mg_game% %mg_waiting% %mg_max% %mg_min% %mg_needed% %mg_countdown% %mg_state%
   lobby:
     title: "<primary><bold>Nano Games"
@@ -186,7 +190,7 @@ scoreboard:
   # %mg_party_leader% %mg_party_next%. The game's own lines already show who is still in.
   game-header:
     - ""
-    - "<#FFAA00><bold>Party Games</bold> <gray>%mg_party_round%<dark_gray>/</dark_gray>%mg_party_rounds% <dark_gray>·</dark_gray> <white>%mg_party_position%"
+    - "<#FFAA00><bold>Nano Games</bold> <gray>%mg_party_round%<dark_gray>/</dark_gray>%mg_party_rounds% <dark_gray>·</dark_gray> <white>%mg_party_position%"
     - "<gray>Coins <white>%mg_party_score%</white> <dark_gray>·</dark_gray> <yellow>★ %mg_party_stars%"
   # false: only the lines above are shown during a game.
   show-game-lines: true

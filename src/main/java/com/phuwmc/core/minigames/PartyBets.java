@@ -9,7 +9,7 @@ import java.sql.SQLException;
 import java.util.UUID;
 
 /**
- * Party Games bets placed with players' real coins (party.yml betting.coins: balance).
+ * Nano Games bets placed with players' real coins (party.yml betting.coins: balance).
  *
  * A stake leaves the player's balance when the bet is placed and is written to party_bets in the
  * same transaction, so the coins are always either in the balance or in that table. A settled bet
@@ -42,9 +42,9 @@ final class PartyBets {
         long delta = stake - old;
         long balance;
         if (delta > 0) {
-            balance = CoinLedger.spend(c, id, delta, "party-bet", "Party Games bet");
+            balance = CoinLedger.spend(c, id, delta, "party-bet", "Nano Games bet");
         } else if (delta < 0) {
-            balance = CoinLedger.give(c, id, -delta, Long.MAX_VALUE, "party-bet", "CONSOLE", "Party Games bet lowered");
+            balance = CoinLedger.give(c, id, -delta, Long.MAX_VALUE, "party-bet", "CONSOLE", "Nano Games bet lowered");
         } else {
             balance = CoinLedger.balance(c, id);
         }
@@ -74,7 +74,7 @@ final class PartyBets {
         long stake = staked(c, id);
         if (stake > 0) {
             write(c, id, 0);
-            CoinLedger.give(c, id, stake, Long.MAX_VALUE, "party-bet", "CONSOLE", "Party Games bet refunded");
+            CoinLedger.give(c, id, stake, Long.MAX_VALUE, "party-bet", "CONSOLE", "Nano Games bet refunded");
         }
         return stake;
     }

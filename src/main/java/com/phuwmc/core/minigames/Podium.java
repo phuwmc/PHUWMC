@@ -217,7 +217,7 @@ final class Podium implements Listener {
     }
 
     /**
-     * Stands the first three of this order on the pedestals of a game's results area (Party Games
+     * Stands the first three of this order on the pedestals of a game's results area (Nano Games
      * has its own, "party"): each as a figure with the player's name and, when known, their skin.
      */
     void show(String game, List<UUID> top, java.util.function.Function<UUID, String> names,

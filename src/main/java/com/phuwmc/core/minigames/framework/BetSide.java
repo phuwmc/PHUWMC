@@ -3,7 +3,7 @@ package com.phuwmc.core.minigames.framework;
 import org.bukkit.Material;
 
 /**
- * A side players can bet on in Party Games, for a game whose players are on teams or have roles
+ * A side players can bet on in Nano Games, for a game whose players are on teams or have roles
  * (Red team, Murderer, Hunters...). {@code key} is what {@link Match#betWinner()} returns when this
  * side wins; {@code name} is MiniMessage.
  */

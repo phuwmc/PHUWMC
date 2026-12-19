@@ -6,8 +6,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ## 3.14.0 (2026-12-20)
 
 ### Changed
-- Party Games betting, redone (`party.yml` `betting`, now on by default):
-  - Everyone starts a session with 100 coins to bet (`coins.starting`), and the coins they end with are paid into their balance.
+- Party Games is now called **Nano Games** everywhere players see it (menus, messages, scoreboards, the Studio). The `/game` command, `party.yml` and the `%minigame_party_...%` placeholders keep their names.
+- Nano Games betting, redone (`party.yml` `betting`, now on by default):
+  - Everyone starts a session with 100 session coins to bet (`coins.starting`). What they end with is paid into their balance at 4 session coins to 1 coin (`coins.pay-out-rate: 0.25`), so a normal session pays a little and a lucky run of big bets pays a lot.
   - The BET menu pops up by itself when bets open; the chat link is gone. It offers 5, 15, 50 coins and All in (`betting.amounts`), each paying 2x.
   - Solo games: bet on a player. Team games (Turf Wars, Capture the Wool, Sniper): bet on a team colour. Role games: bet on a side (Murderer, Detective or Innocents; Hunters or Runners; Hiders or Seekers). A draw gives side bets back.
   - Run out of coins and you watch the next game as a spectator, then play on with 20 coins (`betting.broke-coins`).

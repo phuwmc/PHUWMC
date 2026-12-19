@@ -22,7 +22,7 @@ row-width: 190
 
 # The top line of each kind of board. <scope> = Global or Team <name>.
 titles:
-  wins: "<primary><bold>Party Games</bold></primary> <gray>-</gray> <white>Wins</white> <gray>-</gray> <yellow><scope>"
+  wins: "<primary><bold>Nano Games</bold></primary> <gray>-</gray> <white>Wins</white> <gray>-</gray> <yellow><scope>"
 
 # A row. <place> = 1., 2. ...  <head> = the player's face, <name> = their name, <dots> = the dots.
 row: "<gray><place></gray> <head> <white><name></white><dots>"

@@ -92,7 +92,7 @@ class MenusYamlTest {
         menus.load(new File("src/main/resources/menus.yml"));
         YamlConfiguration games = new YamlConfiguration();
         games.load(new File("src/main/resources/minigames.yml"));
-        // The games added with Party Games are only played in a session and have no pages of their own.
+        // The games added with Nano Games are only played in a session and have no pages of their own.
         for (String id : games.getConfigurationSection("games").getKeys(false)) {
             if (!menus.contains("menus.game-" + id)) {
                 continue;

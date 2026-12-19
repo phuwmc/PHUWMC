@@ -11,7 +11,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The games added with Party Games: each has its settings file, is in the session's order, and is for 2 to 16 players. */
+/** The games added with Nano Games: each has its settings file, is in the session's order, and is for 2 to 16 players. */
 class NewGamesTest {
 
     private static final List<String> NEW = List.of("tag", "blockparty", "ladder", "sniper", "murder", "hunters", "hide", "colourrun", "territory", "trivia", "trytodeath", "slimewalls", "snowdown");

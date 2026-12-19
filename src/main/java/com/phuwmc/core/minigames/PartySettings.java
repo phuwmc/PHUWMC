@@ -11,10 +11,10 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * party.yml: Party Games, one session that plays every game back to back.
+ * party.yml: Nano Games, one session that plays every game back to back.
  *
  * @param name           what it is called in chat and on the sidebar
- * @param enabled        Party Games can be joined
+ * @param enabled        Nano Games can be joined
  * @param singleGames    not in the shipped file: the automated tests set it to play one game at a time. Always false on a server
  * @param order          the games of a session, in the order they are played
  * @param disabled       games left out of sessions
@@ -54,7 +54,13 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
      * @param rejoinCoins coins a player who left and came back starts again with
      */
     record Stars(boolean enabled, int startCoins, boolean betting, int betSeconds, double payout, double teamPayout, boolean betOnSelf,
-                 boolean openMenu, boolean realCoins, int maxBet, List<Integer> amounts, int brokeCoins, int rejoinCoins) {
+                 boolean openMenu, boolean realCoins, int maxBet, List<Integer> amounts, int brokeCoins, int rejoinCoins,
+                 double payOutRate) {
+
+        /** The real coins a session's coins are worth when paid into a balance (coins.pay-out-rate). */
+        long paid(int sessionCoins) {
+            return Math.max(0, Math.round(Math.max(0, sessionCoins) * payOutRate));
+        }
     }
 
     static PartySettings from(Cfg c) {
@@ -100,7 +106,8 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                         c.bool("betting.enabled"), c.integer("betting.seconds-before-first-game", 0, 120), c.decimal("betting.payout", 1.0, 20.0),
                         c.decimal("betting.team-game-payout", 1.0, 20.0), c.bool("betting.bet-on-yourself"), c.bool("betting.open-menu"),
                         "balance".equalsIgnoreCase(c.string("betting.coins")), c.integer("betting.max-bet", 0, 1_000_000),
-                        amounts(c), c.integer("betting.broke-coins", 0, 100_000), c.integer("betting.rejoin-coins", 0, 100_000)),
+                        amounts(c), c.integer("betting.broke-coins", 0, 100_000), c.integer("betting.rejoin-coins", 0, 100_000),
+                        c.decimal("coins.pay-out-rate", 0.0, 1.0)),
                 c.integer("games.per-session", 0, 100));
     }
 

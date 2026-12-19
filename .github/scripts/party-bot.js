@@ -1,4 +1,4 @@
-// A whole Party Games session, played by bots on the CI server (after the other game bots made an arena for each game).
+// A whole Nano Games session, played by bots on the CI server (after the other game bots made an arena for each game).
 //   node party-bot.js <out.json> <server dir>
 // Two players queue (one through the old /join <game>), bet in the BET menu, and play all five games back to back:
 // no hub and no podium in between, coins for each place, bets paid, a star bought, one player disconnecting and
@@ -158,7 +158,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars, turfwars, ctw, buildbattle]\n  disabled: []\n"
       + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 12\n"
       + "leaving:\n  wait-seconds: 40\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: true\n  seconds-before-first-game: 16\n  coins: session\n");
-    // The Party Games lobby and its results area with three pedestals, in the main world.
+    // The Nano Games lobby and its results area with three pedestals, in the main world.
     const R = (x, z, pad) => `${pad}world: ${MAIN}\n${pad}x: ${x}\n${pad}y: -60.0\n${pad}z: ${z}\n${pad}yaw: 180.0\n${pad}pitch: 0.0\n`;
     const locFile = dir + "minigames/locations.yml";
     let loc = fs.existsSync(locFile) ? fs.readFileSync(locFile, "utf8") : "";
@@ -197,7 +197,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.funnel = await waitChat("Pax", /NG › \[[^\]]+\] Pax joined the game\. 2\//, 6000);
     s.lobbyWhere = await where("Pax");
     s.lobbyBoard = board(pax).slice(-600);
-    s.starting = await waitChat("Pia", /Party Games is starting: 5 games, 2 players/, 15000);
+    s.starting = await waitChat("Pia", /Nano Games is starting: 5 games, 2 players/, 15000);
     s.betsOpen = await waitChat("Pia", /Place your bets! Who wins Sumo\? You have 10 coins/, 4000);
     // A third player arrives while the session is on: in the queue for the next one.
     pol.chat("/game");
@@ -281,7 +281,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     pax = await join("Pax");
     bots[1] = pax;
     mark("Pax");
-    s.back = await waitNew("Pax", /You're back in Party Games, in position/, 15000);
+    s.back = await waitNew("Pax", /You're back in Nano Games, in position/, 15000);
     s.scores2 = plain(await rcon("scores"));
 
     // ---- Game 3: Turf Wars (a team game): one kill takes the other team's only life ----
@@ -306,11 +306,11 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     mark("Pia"); mark("Pax");
     s.points5 = await waitNew("Pia", /Build Battle: \d\w\w place, \+\d+ coins/, 90000);
     s.lastGame = await waitNew("Pia", /That was the last game/, 3000);
-    s.results = await waitNew("Pia", /Party Games FINAL RESULTS/, 20000);
+    s.results = await waitNew("Pia", /Nano Games FINAL RESULTS/, 20000);
     s.resultsYou = await waitNew("Pia", /You finished \d\w\w of 2 with \d+ coins, \d+ stars?/, 3000);
     s.stars = heard("Pia", /\+1 star for winning/);
-    s.paid = await waitNew("Pia", /Party Games: \+\d+ coins paid into your balance/, 8000);
-    s.paidPax = await waitNew("Pax", /Party Games: \+\d+ coins paid into your balance/, 3000);
+    s.paid = await waitNew("Pia", /Nano Games: \+\d+ coins paid into your balance/, 8000);
+    s.paidPax = await waitNew("Pax", /Nano Games: \+\d+ coins paid into your balance/, 3000);
     s.resultLines = result.chat.Pia.slice(marks.Pia).filter((m) => /^\s*\d\. |FINAL|You finished|paid into/.test(m)).slice(0, 12);
     await sleep(2500);
     s.whereEnd = await where("Pia");
@@ -331,7 +331,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     // ---- The next session: Pol has been waiting. An admin skips its first game, then stops it. ----
     mark("Pia"); mark("Pol");
     pia.chat("/game");
-    s.session2 = await waitNew("Pol", /Party Games is starting/, 20000);
+    s.session2 = await waitNew("Pol", /Nano Games is starting/, 20000);
     await sleep(1500);
     s.skip = plain(await rcon("game skip"));
     s.skipped = await waitNew("Pol", /Sumo is skipped: an admin skipped it/, 4000);
@@ -341,7 +341,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.disabledLine = (fs.readFileSync(dir + "party.yml", "utf8").match(/^\s*disabled:.*$/m) || [""])[0].trim();
     s.enable = plain(await rcon("game enable ctw"));
     s.stop = plain(await rcon("game stop"));
-    s.stopped = await waitNew("Pol", /An admin stopped the Party Games session/, 5000);
+    s.stopped = await waitNew("Pol", /An admin stopped the Nano Games session/, 5000);
     await sleep(2500);
     s.whereStopped = await where("Pol");
     s.statusStopped = plain(await rcon("game status"));

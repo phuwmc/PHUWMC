@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /game: Party Games. For players: join the queue (/game) and the scores (leaving is /leave). For admins:
+ * /game: Nano Games. For players: join the queue (/game) and the scores (leaving is /leave). For admins:
  * start, stop, skip, restart, status, enable and disable games, test one game, reset.
  */
 final class PartyCommand extends CoreCommand {
@@ -24,7 +24,7 @@ final class PartyCommand extends CoreCommand {
     private final MinigamesModule m;
 
     PartyCommand(PHUWMCCore plugin, MinigamesModule m) {
-        super(plugin, "game", "Party Games: every minigame back to back", List.of("partygames"), "minigames", MinigamesModule.USE);
+        super(plugin, "game", "Nano Games: every minigame back to back", List.of("partygames"), "minigames", MinigamesModule.USE);
         this.m = m;
     }
 
@@ -78,12 +78,12 @@ final class PartyCommand extends CoreCommand {
             }
             case "start" -> {
                 String why = party.begin();
-                say(sender, why == null ? "success" : "error", why == null ? "Party Games started with the players who were waiting." : why);
+                say(sender, why == null ? "success" : "error", why == null ? "Nano Games started with the players who were waiting." : why);
             }
             case "stop" -> {
                 boolean stopped = party.stop(false);
                 say(sender, stopped ? "success" : "error", stopped
-                        ? "Stopped the Party Games session: everyone is back at the hub, with no results or rewards."
+                        ? "Stopped the Nano Games session: everyone is back at the hub, with no results or rewards."
                         : "There is no session to stop.");
             }
             case "restart" -> {
@@ -92,7 +92,7 @@ final class PartyCommand extends CoreCommand {
                     return;
                 }
                 party.stop(true);
-                say(sender, "success", "Restarted Party Games: the scores are wiped and the same players start again from the first game.");
+                say(sender, "success", "Restarted Nano Games: the scores are wiped and the same players start again from the first game.");
             }
             case "skip" -> {
                 String game = party.skip();
@@ -106,7 +106,7 @@ final class PartyCommand extends CoreCommand {
             }
             case "reset" -> {
                 int sent = party.reset();
-                say(sender, "success", "Party Games is cleared: no session, nobody waiting. " + sent + " player(s) went back to the hub."
+                say(sender, "success", "Nano Games is cleared: no session, nobody waiting. " + sent + " player(s) went back to the hub."
                         + " Arenas are put back by themselves; <white>/minigames arenas</white> shows them.");
             }
             case "enable", "disable" -> {
@@ -118,10 +118,10 @@ final class PartyCommand extends CoreCommand {
                 try {
                     String line = party.setGame(id, sub.equals("enable"));
                     if (line == null) {
-                        say(sender, "info", "<white>" + id + "</white> is already " + (sub.equals("enable") ? "part of" : "left out of") + " Party Games.");
+                        say(sender, "info", "<white>" + id + "</white> is already " + (sub.equals("enable") ? "part of" : "left out of") + " Nano Games.");
                     } else {
                         say(sender, "success", "<white>" + id + "</white> is " + (sub.equals("enable") ? "part of" : "left out of")
-                                + " Party Games from the next session. party.yml now has <white>" + Text.escape(line) + "</white>."
+                                + " Nano Games from the next session. party.yml now has <white>" + Text.escape(line) + "</white>."
                                 + (sub.equals("enable") && party.problem(id) != null ? " <yellow>It can't be played yet: " + Text.escape(party.problem(id)) + "." : ""));
                     }
                 } catch (IOException e) {
@@ -171,12 +171,12 @@ final class PartyCommand extends CoreCommand {
         return List.of();
     }
 
-    /** /scores: the scores of the Party Games session being played. Works during a game too. */
+    /** /scores: the scores of the Nano Games session being played. Works during a game too. */
     static final class ScoresCommand extends CoreCommand {
         private final MinigamesModule m;
 
         ScoresCommand(PHUWMCCore plugin, MinigamesModule m) {
-            super(plugin, "scores", "The scores of the Party Games session", List.of(), "minigames", MinigamesModule.USE);
+            super(plugin, "scores", "The scores of the Nano Games session", List.of(), "minigames", MinigamesModule.USE);
             this.m = m;
         }
 
@@ -185,11 +185,11 @@ final class PartyCommand extends CoreCommand {
             PartyGames party = m.party();
             List<String[]> scores = party.scores();
             if (scores == null) {
-                messages().sendText(sender, "info", "No Party Games session is being played right now.");
+                messages().sendText(sender, "info", "No Nano Games session is being played right now.");
                 return;
             }
             var se = party.session();
-            messages().sendText(sender, "plain", "<brand><bold>Party Games scores</bold></brand> <gray>game " + Math.min(se.order.size(), se.index + 1)
+            messages().sendText(sender, "plain", "<brand><bold>Nano Games scores</bold></brand> <gray>game " + Math.min(se.order.size(), se.index + 1)
                     + " of " + se.order.size());
             for (String[] row : scores) {
                 messages().sendText(sender, "plain", "<gray>" + row[0] + ". <white>" + Text.escape(row[1]) + "</white> <dark_gray>-</dark_gray> <highlight>"

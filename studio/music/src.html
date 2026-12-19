@@ -132,7 +132,7 @@ input[type=range]{accent-color:var(--gold);width:100%}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const GAMES = [["pillars","Pillars of Fortune"],["sumo","Sumo"],["turfwars","Turf Wars"],["buildbattle","Build Battle"],["ctw","Capture the Wool"],["tag","Tag"],["blockparty","Block Party"],["ladder","Ladder"],["sniper","Sniper"],["murder","Murder"],["hunters","Hunters"],["hide","Hide and Seek"],["colourrun","Colour Run"],["territory","Territory"],["trivia","Trivia"],["trytodeath","Try To Death"],["slimewalls","Slime Walls"],["snowdown","Snowdown"]];
-const BASE = [["lobby","Lobby","The hub"],["waiting","Waiting lobby","Before a game"],["podium","Podium","After Party Games"],["games.default","Every game","Without its own songs"]];
+const BASE = [["lobby","Lobby","The hub"],["waiting","Waiting lobby","Before a game"],["podium","Podium","After Nano Games"],["games.default","Every game","Without its own songs"]];
 
 /* ---- Reading .nbs (every version, as the plugin does) ---- */
 function readNbs(buf) {
@@ -216,8 +216,8 @@ function toYaml() {
     "volume: " + Math.round(cfg.volume * 100) / 100, "stereo: " + cfg.stereo, "gap-seconds: " + cfg.gap, "",
     "# The hub: everywhere a player isn't in a minigame, a region or a world below.", "lobby:");
   pl("  ", "lobby"); L.push("  # The worlds the lobby music plays in. [] = the world of the main spawn (/setspawn).", "  worlds: " + list(cfg.lobbyWorlds || []), "");
-  L.push("# A minigame's waiting lobby, and between the games of a Party Games session.", "waiting:"); pl("  ", "waiting"); L.push("");
-  L.push("# The results podium after Party Games.", "podium:"); pl("  ", "podium"); L.push("");
+  L.push("# A minigame's waiting lobby, and between the games of a Nano Games session.", "waiting:"); pl("  ", "waiting"); L.push("");
+  L.push("# The results podium after Nano Games.", "podium:"); pl("  ", "podium"); L.push("");
   L.push("# During the games. \"default\" plays in every game without songs of its own.", "games:", "  default:"); pl("    ", "games.default");
   for (const [g] of GAMES) { const x = cfg.places["games." + g]; if (x && x.songs.length) { L.push("  " + g + ":"); pl("    ", "games." + g); } }
   for (const [group, note] of [["worlds", "Worlds with their own music, by world name."], ["regions", "WorldGuard regions with their own music (they win over worlds and the lobby)."]]) {

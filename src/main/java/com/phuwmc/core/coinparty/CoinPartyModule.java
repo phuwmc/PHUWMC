@@ -31,7 +31,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Coin parties (coinparty.yml): the winner of a Party Games session earns one, kept until they open
+ * Coin parties (coinparty.yml): the winner of a Nano Games session earns one, kept until they open
  * it with /coinparty (or a /blockcmd block that runs it). Opening it rains gold ingots from the sky
  * round them; anyone who picks one up gets a random handful of coins and a ding, and the ingot is gone.
  */
@@ -162,7 +162,7 @@ public final class CoinPartyModule extends Module implements Listener {
         }));
     }
 
-    /** The winner of a Party Games session: their coin party, and they're told how to open it. */
+    /** The winner of a Nano Games session: their coin party, and they're told how to open it. */
     public void sessionWon(UUID id) {
         Settings s = settings;
         if (s == null || s.sessionWinner() <= 0) {

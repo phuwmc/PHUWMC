@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Party Games' BET menu. The first page shows the head of every player in the session: click
+ * Nano Games' BET menu. The first page shows the head of every player in the session: click
  * one to bet on them winning the next game. The second page asks how many coins. Nothing in
  * it can be taken; a click only ever runs {@link PartyGames#bet}.
  */

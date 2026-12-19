@@ -421,7 +421,7 @@ public final class MurderMatch extends SimpleMatch {
         }
     }
 
-    /** Party Games bets: the Murderer; the Detective if they stopped the Murderer; else the Innocents. */
+    /** Nano Games bets: the Murderer; the Detective if they stopped the Murderer; else the Innocents. */
     @Override
     public String betWinner() {
         if (!innocentsWon) {

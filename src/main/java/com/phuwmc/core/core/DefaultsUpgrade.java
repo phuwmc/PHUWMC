@@ -90,11 +90,11 @@ public final class DefaultsUpgrade {
             new Upgrade("ctw-flint", List.of("ctw.yml")),
             // ...and 64 planks to build with.
             new Upgrade("ctw-blocks", List.of("ctw.yml")),
-            // Party Games: every place after the sixth pays 1 (was 0).
+            // Nano Games: every place after the sixth pays 1 (was 0).
             new Upgrade("party-other-places", List.of("party.yml")),
             // Turf Wars: 5 lives (was 3).
             new Upgrade("turf-lives-5", List.of("turfwars.yml")),
-            // Coming back to Party Games puts you straight back in the game being played (not "from the next game").
+            // Coming back to Nano Games puts you straight back in the game being played (not "from the next game").
             new Upgrade("rejoin-texts", List.of("messages.yml")),
             // The casino and the claw wait until the rules are accepted, like /pay.
             new Upgrade("verify-casino", List.of("verification.yml")),

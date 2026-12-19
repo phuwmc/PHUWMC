@@ -518,7 +518,7 @@ public final class HideMatch extends SimpleMatch {
         finish(left.size() == 1 ? left.get(0) : null);
     }
 
-    /** Party Games bets: the Hiders or the Seekers. */
+    /** Nano Games bets: the Hiders or the Seekers. */
     @Override
     public String betWinner() {
         return hidersWon ? "hiders" : "seekers";

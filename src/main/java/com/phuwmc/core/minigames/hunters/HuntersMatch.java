@@ -309,7 +309,7 @@ public final class HuntersMatch extends SimpleMatch {
         finish(h);
     }
 
-    /** Party Games bets: the Runners or the Hunters. */
+    /** Nano Games bets: the Runners or the Hunters. */
     @Override
     public String betWinner() {
         return runnersWon ? "runners" : winner() != null ? "hunters" : null;

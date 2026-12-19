@@ -1,4 +1,4 @@
-/* PHUWMC Creator Studio - Party Games: edits party.yml (the games of a session and their order,
+/* PHUWMC Creator Studio - Nano Games: edits party.yml (the games of a session and their order,
    players and timing, the coins each place pays, betting, stars and the rewards at the end).
    The same keys and limits as the plugin's PartySettings. */
 (function () {
@@ -9,7 +9,7 @@
   const GAMES = { turfwars: "Turf Wars", buildbattle: "Build Battle", sumo: "Sumo", ctw: "Capture the Wool", pillars: "Pillars of Fortune", tag: "Tag", blockparty: "Block Party", ladder: "King of the Ladder", sniper: "Sniper Rifles", murder: "Murder Mystery", hunters: "Hunters vs Runners", hide: "Hide and Seek", colourrun: "Colour Run", territory: "Territory", trivia: "Trivia", trytodeath: "TryToDeath", slimewalls: "Slime Walls", snowdown: "Snowdown" };
   const REWARDS = [["participation", "Taking part"], ["first", "1st place"], ["second", "2nd place"], ["third", "3rd place"]];
   const DEFAULTS = () => ({
-    name: "<#ED1C43><bold>Party Games</bold>", enabled: true,
+    name: "<#ED1C43><bold>Nano Games</bold>", enabled: true,
     order: Object.keys(GAMES), disabled: [], randomise: false,
     min: 2, max: 16, countdown: 30, fullCountdown: 10, between: 8, arenaWait: 30,
     autoRejoin: true, keepGoing: 2, rejoinWait: 30,
@@ -77,7 +77,7 @@
   function write(f) {
     const on = f.order.filter((g) => !f.disabled.includes(g));
     const L = [
-      "# PHUWMC Core - Party Games. Made with the Creator Studio.",
+      "# PHUWMC Core - Nano Games. Made with the Creator Studio.",
       "# Apply with /minigames reload. Every setting is explained in the party.yml the plugin ships.",
       "name: " + q(f.name),
       "enabled: " + f.enabled,
@@ -174,7 +174,7 @@
     steps.push("The most coins win. One leaderboard and podium; each player takes home the coins they ended with, plus the rewards.");
     $("steps").innerHTML = steps.map((s) => "<li>" + s + "</li>").join("");
     const warn = [];
-    if (!on.length) warn.push("No game is in sessions: Party Games can't start.");
+    if (!on.length) warn.push("No game is in sessions: Nano Games can't start.");
     if (d.max < d.min) warn.push("Most players is below players to start: it will be raised to " + d.min + ".");
     if (d.betting && d.startCoins === 0 && d.betFirst > 0) warn.push("With 0 starting coins nobody can bet on the first game.");
     if (d.betting && d.between < 12) warn.push("With betting on, a pause under 12 seconds leaves little time to bet.");

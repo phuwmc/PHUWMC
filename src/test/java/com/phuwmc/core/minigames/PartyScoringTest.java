@@ -14,7 +14,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Party Games: places, points, the final order, stars and bets. */
+/** Nano Games: places, points, the final order, stars and bets. */
 class PartyScoringTest {
 
     private final UUID a = new UUID(0, 1), b = new UUID(0, 2), c = new UUID(0, 3), d = new UUID(0, 4);
@@ -93,7 +93,7 @@ class PartyScoringTest {
 
     @Test
     void theSidebarKeepsToFifteenLines() {
-        List<String> lines = new ArrayList<>(List.of("", "Party Games", "Score"));
+        List<String> lines = new ArrayList<>(List.of("", "Nano Games", "Score"));
         for (int i = 0; i < 8; i++) {
             lines.add("line " + i);
             lines.add("");

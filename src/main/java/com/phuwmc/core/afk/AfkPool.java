@@ -421,7 +421,7 @@ public final class AfkPool {
     }
 
     /** Reasons rewards pause even inside the pool. */
-    /** In a minigame's waiting lobby, a game or a Party Games session: the pool isn't for them until they /leave. */
+    /** In a minigame's waiting lobby, a game or a Nano Games session: the pool isn't for them until they /leave. */
     private boolean inMinigame(Player p) {
         var games = plugin.minigames();
         return games != null && games.isEnabled() && games.musicPlace(p) != null;

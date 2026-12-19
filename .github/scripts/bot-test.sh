@@ -59,7 +59,7 @@ sed 's/^  world: 179900/  {}/; s/^world-times:$/world-times: {}/; /^  {}$/d' "$R
 # death-bot.js switches them on for its own check and off again.
 sed '/^spawn-effects:/,/^  enabled:/ s/enabled: true/enabled: false/' "$ROOT/src/main/resources/spawn.yml" > plugins/PHUWMC/spawn.yml
 # The bots try each game on its own first (a switch only these tests use: on a server, games are only
-# played in Party Games); party-bot.js then plays a session the way players do.
+# played in Nano Games); party-bot.js then plays a session the way players do.
 printf 'enabled: false\ntesting:\n  single-games: true\n' > plugins/PHUWMC/party.yml
 cat > plugins/PHUWMC/announcements.yml <<'AEOF'
 first-delay: 5s
@@ -253,7 +253,7 @@ except Exception as e:
 PY
 echo "::endgroup::"
 
-echo "::group::Party Games: a whole session of five games (party-bot.js)"
+echo "::group::Nano Games: a whole session of five games (party-bot.js)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 560 node "$ROOT/.github/scripts/party-bot.js" "$SERVER/party-bot.json" "$SERVER" || echo "party bot exited with $?"
 python3 - <<'PY' || true
 import json
@@ -267,7 +267,7 @@ except Exception as e:
 PY
 echo "::endgroup::"
 
-echo "::group::The games added with Party Games, each on its own (games-bot.js)"
+echo "::group::The games added with Nano Games, each on its own (games-bot.js)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 1200 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
 python3 - <<'PY' || true
 import json
@@ -1000,10 +1000,10 @@ check(not pf.get("errors"), "party: the bots played a whole session without erro
 check(all(g + "</white> ready" in (pg.get("status") or "").replace("<white>", "") or (g + " ready") in (pg.get("status") or "") for g in ("sumo", "pillars", "turfwars", "ctw", "buildbattle")),
       "party: /game status lists the five games, each with an arena ready: " + (pg.get("status") or "")[:400])
 lw = pg.get("lobbyWhere") or {}
-check(pg.get("joinPlain") is True, "party: /join on its own joins the Party Games queue, announced as 'NG › [Rank] Pol joined the game. 2/..'")
+check(pg.get("joinPlain") is True, "party: /join on its own joins the Nano Games queue, announced as 'NG › [Rank] Pol joined the game. 2/..'")
 check(pg.get("funnel") is True and abs(lw.get("x", 0) - 80.5) < 2 and abs(lw.get("z", 0) - 80.5) < 2,
-      "party: /join <game> puts a player in the one Party Games queue, in its lobby: " + str(lw))
-check("Party Games" in (pg.get("lobbyBoard") or "") and "%mg_" not in (pg.get("lobbyBoard") or ""), "party: the lobby has its own sidebar: " + (pg.get("lobbyBoard") or "")[-300:])
+      "party: /join <game> puts a player in the one Nano Games queue, in its lobby: " + str(lw))
+check("Nano Games" in (pg.get("lobbyBoard") or "") and "%mg_" not in (pg.get("lobbyBoard") or ""), "party: the lobby has its own sidebar: " + (pg.get("lobbyBoard") or "")[-300:])
 check(pg.get("starting") is True and pg.get("betsOpen") is True, "party: with two waiting the session starts and bets on the first game open")
 bw = pg.get("betWindow") or {}
 check("BET" in (bw.get("title") or "") and any("player_head" in x for x in (bw.get("slots") or [])),
@@ -1014,7 +1014,7 @@ check(pg.get("betSelf") is True and pg.get("betByCommand") is True and pg.get("b
 check(pg.get("game1") is True and pg.get("fight") is True and _in(pg.get("where1"), 190, 210), "party: game 1/5 (Sumo) starts in its arena: " + str(pg.get("where1")))
 b1 = pg.get("board1") or ""
 # (The bot keeps the first 600 characters of each sidebar line as sent, so a long line's last words can be cut off here.)
-check("Party Games" in b1 and "★ 0" in b1 and "Sumo" in b1 and b1.index("Party Games") < b1.index("Sumo") and "%mg_" not in b1,
+check("Nano Games" in b1 and "★ 0" in b1 and "Sumo" in b1 and b1.index("Nano Games") < b1.index("Sumo") and "%mg_" not in b1,
       "party: the sidebar shows the session (game n/5, stars, coins, position) above the game's own lines: " + b1[-600:])
 check(pg.get("betsClosed") is True, "party: bets are closed while a game is played")
 check(pg.get("points1") is True and pg.get("points1Pax") is True, "party: first place pays 10 coins and second 7")

@@ -251,7 +251,7 @@ public final class PHUWMCCore extends JavaPlugin {
         return coinParty;
     }
 
-    /** The last Party Games session's top lists (null before the plugin has started). */
+    /** The last Nano Games session's top lists (null before the plugin has started). */
     public com.phuwmc.core.core.MatchTops matchTops() {
         return matchTops;
     }

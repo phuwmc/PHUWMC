@@ -35,7 +35,7 @@ public interface GameType {
     }
 
     /**
-     * What Party Games players bet on before this game: its teams or roles. Empty = they bet on
+     * What Nano Games players bet on before this game: its teams or roles. Empty = they bet on
      * a player to win it. Each side's key is what its matches' {@link Match#betWinner()} returns.
      */
     default java.util.List<BetSide> betSides() {

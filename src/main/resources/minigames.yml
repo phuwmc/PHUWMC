@@ -4,7 +4,7 @@
 # Apply changes with /minigames reload (or /phuwmc reload minigames). No restart needed.
 #
 # The minigames framework: the games, their arenas, statistics and what each game pays.
-# The games are played in Party Games (party.yml): players join one queue with /game (an NPC
+# The games are played in Nano Games (party.yml): players join one queue with /game (an NPC
 # can run that command), and a session plays every game back to back. There is no joining
 # one game on its own; /join leads to the same queue. What a player had before is saved to
 # disk and always given back (also after a crash); nothing from a game leaves it.
@@ -13,7 +13,7 @@
 #
 # Set by commands, not in this file:
 #   /minigames sethub                 where players return after a game (default: the server spawn)
-#   /minigames setwaiting             the Party Games waiting lobby (where players wait for a session)
+#   /minigames setwaiting             the Nano Games waiting lobby (where players wait for a session)
 #   /minigames world create <name>    an empty void world for arenas, loaded at every start
 #   /minigames createarena <game> <name>, setarena <arena> <1|2> (two opposite corners),
 #   /minigames setpillar <arena> <n>, setcage <arena> <n>, validate <arena>, enable <arena>
@@ -100,12 +100,12 @@ participant-words:
 #   %phuwmc_mg_now_game%  its name (from games.<id>.name), or none when nothing is on
 #   %phuwmc_mg_now_time%  time, with <time> = the time left (3:51), or waiting when nothing is on
 now-playing:
-  none: "Party Games"
+  none: "Nano Games"
   time: "<gray>Time Left: <yellow><time>"
   waiting: "<yellow>Waiting for players..."
 
 # Leaving and coming back. A player who leaves a match while alive (/leave, /spawn, or they disconnect)
-# keeps their place: when they come back (/join, or simply reconnecting during Party Games) they are
+# keeps their place: when they come back (/join, or simply reconnecting during Nano Games) they are
 # put back exactly where they were, with the same items, health and effects, and their kills, team and
 # score untouched. The others play on without them meanwhile, and the match can end without them.
 # Players who were already out come back to watch: leaving never brings anyone back to life.
@@ -130,12 +130,12 @@ join-notice:
   delay-seconds: 3
   cooldown-seconds: 600
 
-# The results area: where everyone is taken when a Party Games session ends (not to the hub),
+# The results area: where everyone is taken when a Nano Games session ends (not to the hub),
 # with the first three stood on its pedestals as figures wearing their skins. Without one,
 # players go to the hub as usual. (A game tried on its own with /game test only has a results
 # area if one was set with the game's name: /minigames setresults <game>.)
 # Set it up in game:
-#   /minigames setresults                 where the players arrive when Party Games ends
+#   /minigames setresults                 where the players arrive when Nano Games ends
 #   /minigames setpodium 1                stand on the pedestal, facing the way the figure
 #   /minigames setpodium 2                should face: 1 = first (the middle), 2 = second
 #   /minigames setpodium 3                (the left), 3 = third (the right)
@@ -259,7 +259,7 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 60
       max-kills-paid: 0
-      # In a Party Games session, the coins this game's places pay (first, second...; later places 0),
+      # In a Nano Games session, the coins this game's places pay (first, second...; later places 0),
       # instead of party.yml's scoring > points. Leave the line out and party.yml's points are used.
       party-coins: [50, 40, 30]
   # Capture the Wool (ctw.yml): Red against Blue on floating islands. Take the other team's wool
@@ -367,7 +367,7 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
-      # Party Games: no place coins here. Winning pays murder.yml's bonus-coins (the Murderer 60, or each Innocent left 30).
+      # Nano Games: no place coins here. Winning pays murder.yml's bonus-coins (the Murderer 60, or each Innocent left 30).
       party-coins: [0]
   # Hunters vs Runners (hunters.yml)
   hunters:
@@ -403,7 +403,7 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
-      # Party Games: no place coins here. Winning pays hide.yml's bonus-coins (each Seeker 60, or each Hider left 23).
+      # Nano Games: no place coins here. Winning pays hide.yml's bonus-coins (each Seeker 60, or each Hider left 23).
       party-coins: [0]
   # Colour Run (colourrun.yml)
   colourrun:
@@ -439,7 +439,7 @@ games:
       third: {coins: 25, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
-      # In a Party Games session: first, second and third (later places 0).
+      # In a Nano Games session: first, second and third (later places 0).
       party-coins: [50, 40, 25]
   # Trivia (trivia.yml)
   trivia:
@@ -458,7 +458,7 @@ games:
       third: {coins: 50, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
-      # In a Party Games session: first, second and third (later places 0).
+      # In a Nano Games session: first, second and third (later places 0).
       party-coins: [100, 70, 50]
   # TryToDeath (trytodeath.yml)
   trytodeath:

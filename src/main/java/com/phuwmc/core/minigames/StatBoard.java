@@ -76,7 +76,7 @@ final class StatBoard {
         });
     }
 
-    /** Every game, and Party Games (whose sessions are saved like a game of their own). */
+    /** Every game, and Nano Games (whose sessions are saved like a game of their own). */
     private List<String> games() {
         List<String> games = new java.util.ArrayList<>(m.settings().games().keySet());
         games.add(PartyGames.ID);

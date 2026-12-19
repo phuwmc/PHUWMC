@@ -36,7 +36,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Party Games (party.yml): one queue and one session that plays every minigame back to back.
+ * Nano Games (party.yml): one queue and one session that plays every minigame back to back.
  * <p>
  * The games themselves are untouched. A session starts each one through the same code a
  * waiting lobby uses, reads its result when it ends ({@link Match#standings()}), adds the
@@ -46,7 +46,7 @@ import java.util.UUID;
  */
 final class PartyGames {
 
-    /** The id Party Games has where a game's id is used: its waiting lobby, results area and statistics. */
+    /** The id Nano Games has where a game's id is used: its waiting lobby, results area and statistics. */
     static final String ID = "party";
 
     /**
@@ -129,9 +129,9 @@ final class PartyGames {
             // Real-coin bets of a session the server stopped in the middle of go back.
             plugin.database().transaction(PartyBets::refundAll).whenComplete((n, e) -> {
                 if (e != null) {
-                    plugin.getLogger().warning("[Minigames] Could not refund unfinished Party Games bets: " + e.getMessage());
+                    plugin.getLogger().warning("[Minigames] Could not refund unfinished Nano Games bets: " + e.getMessage());
                 } else if (n > 0) {
-                    plugin.getLogger().info("[Minigames] Refunded " + n + " Party Games bet(s) from a session that didn't finish.");
+                    plugin.getLogger().info("[Minigames] Refunded " + n + " Nano Games bet(s) from a session that didn't finish.");
                 }
             });
         }
@@ -155,7 +155,7 @@ final class PartyGames {
     // ---- What the rest of the module asks -------------------------------------------------------
 
     /**
-     * True when joining one game leads to Party Games: always, on a server. Games are only played as
+     * True when joining one game leads to Nano Games: always, on a server. Games are only played as
      * part of a session. (The automated tests switch this off to play one game at a time.)
      */
     boolean funnels(Player p) {
@@ -217,7 +217,7 @@ final class PartyGames {
             return "there is no such game";
         }
         if (settings.disabled().contains(id)) {
-            return "switched off for Party Games (/game enable " + id + ")";
+            return "switched off for Nano Games (/game enable " + id + ")";
         }
         if (!info.enabled()) {
             return "switched off in minigames.yml";
@@ -293,7 +293,7 @@ final class PartyGames {
 
     // ---- Joining, leaving, coming back ----------------------------------------------------------
 
-    /** Puts a player in the Party Games queue (or back in the session they left). */
+    /** Puts a player in the Nano Games queue (or back in the session they left). */
     boolean join(Player p) {
         PartySettings s = settings;
         UUID id = p.getUniqueId();
@@ -302,7 +302,7 @@ final class PartyGames {
             return comeBack(p);
         }
         if (s == null || !s.enabled()) {
-            plugin.messages().send(p, "minigames.party.closed", Placeholder.parsed("party", s == null ? "Party Games" : s.name()));
+            plugin.messages().send(p, "minigames.party.closed", Placeholder.parsed("party", s == null ? "Nano Games" : s.name()));
             return false;
         }
         if (rt.lobbyOf(id) != null || rt.matchOf(id) != null || rt.watched(id) != null) {
@@ -372,7 +372,7 @@ final class PartyGames {
             m.moveBack(p, waitingPlace(p));
         }
         rt.refreshBoard(p);
-        plugin.getLogger().info("[Minigames] " + p.getName() + " joined the Party Games session in progress.");
+        plugin.getLogger().info("[Minigames] " + p.getName() + " joined the Nano Games session in progress.");
         return true;
     }
 
@@ -440,22 +440,23 @@ final class PartyGames {
             refund(se, back);
         }
         se.live.remove(id);
-        int coins = Math.max(0, se.totals.getOrDefault(id, 0));
+        int chips = Math.max(0, se.totals.getOrDefault(id, 0));
+        long coins = settings.stars().realCoins() ? 0 : settings.stars().paid(chips);
         se.totals.put(id, 0);
         se.cashedOut.add(id);
         se.sitNext.remove(id);
         var eco = plugin.economy();
         if (coins > 0 && eco != null && eco.isEnabled()) {
             String who = p.getName();
-            eco.deposit(id, coins, "minigame", "CONSOLE", "Party Games: left with " + coins + " coins").whenComplete((bal, e) -> {
+            eco.deposit(id, coins, "minigame", "CONSOLE", "Nano Games: left with " + chips + " session coins").whenComplete((bal, e) -> {
                 if (e != null) {
-                    plugin.getLogger().warning("[Minigames] Could not pay " + who + " their " + coins + " Party Games coins: " + e.getMessage());
+                    plugin.getLogger().warning("[Minigames] Could not pay " + who + " their " + coins + " Nano Games coins: " + e.getMessage());
                 }
             });
         }
         if (p.isOnline()) {
             plugin.messages().send(p, "minigames.party.you-left", Placeholder.parsed("party", name()),
-                    Placeholder.unparsed("score", String.valueOf(coins)),
+                    Placeholder.unparsed("score", String.valueOf(chips)), Placeholder.unparsed("paid", String.valueOf(coins)),
                     Placeholder.unparsed("rejoin", String.valueOf(settings.stars().rejoinCoins())));
         }
         tell(se, "minigames.party.left", Placeholder.unparsed("player", se.names.get(id)));
@@ -556,7 +557,7 @@ final class PartyGames {
             se.places.put(id, new ArrayList<>());
         }
         if (se.names.isEmpty()) {
-            return "Nobody is waiting in the Party Games lobby.";
+            return "Nobody is waiting in the Nano Games lobby.";
         }
         session = se;
         List<String> names = new ArrayList<>();
@@ -567,7 +568,7 @@ final class PartyGames {
                 Placeholder.unparsed("count", String.valueOf(order.size())),
                 Placeholder.parsed("games", String.join("<reset><gray>, ", names)),
                 Placeholder.unparsed("players", String.valueOf(se.names.size())));
-        plugin.getLogger().info("[Minigames] Party Games session started with " + se.names.size() + " player(s): " + String.join(", ", order) + ".");
+        plugin.getLogger().info("[Minigames] Nano Games session started with " + se.names.size() + " player(s): " + String.join(", ", order) + ".");
         if (s.stars().betting() && s.stars().betSeconds() > 0 && se.names.size() > 1) {
             // The first game's bets are placed in the lobby; later ones in the pause between two games.
             se.preGame = s.stars().betSeconds();
@@ -638,7 +639,7 @@ final class PartyGames {
             se.skipped.add(game);
             refund(se, se.bets);
             tell(se, "minigames.party.skipped", Placeholder.parsed("game", gameName(game)), Placeholder.unparsed("reason", why));
-            plugin.getLogger().info("[Minigames] Party Games skipped " + game + ": " + why + ".");
+            plugin.getLogger().info("[Minigames] Nano Games skipped " + game + ": " + why + ".");
         }
     }
 
@@ -707,7 +708,7 @@ final class PartyGames {
         }
     }
 
-    /** Players who can't go straight into a game wait in the Party Games lobby, out of the arena that is being put back. */
+    /** Players who can't go straight into a game wait in the Nano Games lobby, out of the arena that is being put back. */
     private void hold(List<Player> players) {
         for (Player p : players) {
             if (rt.lobbyOf(p.getUniqueId()) != lobby) {
@@ -1033,7 +1034,7 @@ final class PartyGames {
             Map<UUID, long[]> out = new HashMap<>();
             for (Map.Entry<UUID, Bet> e : bets.entrySet()) {
                 long payout = won.getOrDefault(e.getKey(), 0);
-                long balance = PartyBets.settle(c, e.getKey(), payout, "Party Games bet on " + e.getValue().label() + " won");
+                long balance = PartyBets.settle(c, e.getKey(), payout, "Nano Games bet on " + e.getValue().label() + " won");
                 if (balance >= 0) {
                     out.put(e.getKey(), new long[]{e.getValue().chips(), balance});
                 }
@@ -1041,7 +1042,7 @@ final class PartyGames {
             return out;
         }).whenComplete((out, e) -> plugin.sync(() -> {
             if (e != null) {
-                plugin.getLogger().warning("[Minigames] Could not settle Party Games bets on " + game + ": " + e.getMessage());
+                plugin.getLogger().warning("[Minigames] Could not settle Nano Games bets on " + game + ": " + e.getMessage());
                 return;
             }
             for (Map.Entry<UUID, long[]> r : out.entrySet()) {
@@ -1096,7 +1097,7 @@ final class PartyGames {
                 return back;
             }).whenComplete((back, e) -> plugin.sync(() -> {
                 if (e != null) {
-                    plugin.getLogger().warning("[Minigames] Could not refund Party Games bets: " + e.getMessage());
+                    plugin.getLogger().warning("[Minigames] Could not refund Nano Games bets: " + e.getMessage());
                     return;
                 }
                 tellBalances(back, "minigames.party.bet-refunded");
@@ -1214,7 +1215,7 @@ final class PartyGames {
                 if (cause instanceof com.phuwmc.core.economy.CoinLedger.CoinException) {
                     plugin.messages().send(p, "minigames.party.bet-broke");
                 } else {
-                    plugin.getLogger().warning("[Minigames] Could not place " + p.getName() + "'s Party Games bet: " + cause.getMessage());
+                    plugin.getLogger().warning("[Minigames] Could not place " + p.getName() + "'s Nano Games bet: " + cause.getMessage());
                 }
                 return;
             }
@@ -1276,7 +1277,7 @@ final class PartyGames {
                 rt.unhold(p.getUniqueId(), lobby);
                 rt.sendHome(p);
             }
-            plugin.getLogger().info("[Minigames] Party Games session ended before a game was played.");
+            plugin.getLogger().info("[Minigames] Nano Games session ended before a game was played.");
             return;
         }
         PartySettings.Stars st = s.stars();
@@ -1350,7 +1351,7 @@ final class PartyGames {
             // "captures" of the game "party": a count that only ever adds up, which is what stars are).
             int coins = Math.max(0, se.totals.getOrDefault(id, 0));
             players.add(new Results.PlayerResult(id, se.names.get(id), position == 1, se.kills.getOrDefault(id, 0), !brought.contains(id),
-                    now - se.started, position, coins, 0, 0, 0, 0, brought.contains(id) ? coins : 0, se.stars.getOrDefault(id, 0)));
+                    now - se.started, position, coins, 0, 0, 0, 0, brought.contains(id) ? st.paid(coins) : 0, se.stars.getOrDefault(id, 0)));
             tops.add(new com.phuwmc.core.core.MatchTops.Entry(se.names.get(id), se.stars.getOrDefault(id, 0),
                     se.kills.getOrDefault(id, 0), coins));
         }
@@ -1366,7 +1367,7 @@ final class PartyGames {
                 party.sessionWon(w);
             }
         }
-        plugin.getLogger().info("[Minigames] Party Games session ended after " + se.scored.size() + " game(s): "
+        plugin.getLogger().info("[Minigames] Nano Games session ended after " + se.scored.size() + " game(s): "
                 + String.join(", ", winnerNames) + " won with " + score(se, winners.get(0)) + ".");
     }
 
@@ -1387,7 +1388,7 @@ final class PartyGames {
                 rt.sendHome(p);
             }
         }
-        plugin.getLogger().info("[Minigames] Party Games session " + (se.restart ? "restarted" : "stopped") + " by an admin.");
+        plugin.getLogger().info("[Minigames] Nano Games session " + (se.restart ? "restarted" : "stopped") + " by an admin.");
         if (se.restart) {
             begin();
         }
@@ -1470,7 +1471,7 @@ final class PartyGames {
         return true;
     }
 
-    /** Clears everything: the session is stopped and everyone in the Party Games lobby goes home. */
+    /** Clears everything: the session is stopped and everyone in the Nano Games lobby goes home. */
     int reset() {
         stop(false);
         session = null;
@@ -1567,7 +1568,7 @@ final class PartyGames {
         return PartyScoring.positions(ranking, se.stars, se.totals, se.places).getOrDefault(id, ranking.size());
     }
 
-    /** %mg_party_...% for a player, and the lobby's values while they wait in the Party Games lobby. */
+    /** %mg_party_...% for a player, and the lobby's values while they wait in the Nano Games lobby. */
     String value(Player p, String key) {
         PartySettings s = settings;
         Session se = session;
@@ -1644,7 +1645,7 @@ final class PartyGames {
         PartySettings s = settings;
         List<String> out = new ArrayList<>();
         Session se = session;
-        out.add("<brand><bold>Party Games</bold></brand> <gray>" + (!s.enabled() ? "<red>switched off (party.yml)"
+        out.add("<brand><bold>Nano Games</bold></brand> <gray>" + (!s.enabled() ? "<red>switched off (party.yml)"
                 : se == null ? "no session; <white>" + queue().size() + "</white> waiting (needs " + s.minPlayers() + ")"
                 + (lobby.countdown >= 0 ? ", starts in <white>" + lobby.countdown + "s" : "")
                 : "game <white>" + Math.min(se.order.size(), se.index + 1) + "</white>/" + se.order.size() + ", <white>" + present(se).size()
@@ -1666,7 +1667,7 @@ final class PartyGames {
             }
         }
         if (m.waitingPlace(ID) == null) {
-            out.add("<yellow>No Party Games lobby yet: players wait at the hub. Stand where they should wait: <white>/minigames setwaiting");
+            out.add("<yellow>No Nano Games lobby yet: players wait at the hub. Stand where they should wait: <white>/minigames setwaiting");
         }
         if (m.resultsPlace(ID) == null) {
             out.add("<yellow>No results area yet: no podium at the end. <white>/minigames setresults</white>, then <white>/minigames setpodium 1|2|3");

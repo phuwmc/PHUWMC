@@ -80,7 +80,7 @@ public final class SniperMatch extends SimpleMatch {
         return "Red against Blue. One arrow kills. The first team to win " + settings.roundsToWin() + " rounds wins.";
     }
 
-    /** Party Games bets: the team of the winner, or none for a draw. */
+    /** Nano Games bets: the team of the winner, or none for a draw. */
     @Override
     public String betWinner() {
         UUID w = winner();
