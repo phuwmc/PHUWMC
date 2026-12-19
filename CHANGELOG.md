@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.11.0 (2026-12-19)
+
+### Added
+- Server list: hovering over the player count now shows who's online, highest rank first and in their rank colours, under a "Nano Games" header, with "...and 3 more" past 12 names. Vanished staff are hidden. Change it under `players.online-list` in `motd.yml`; fixed `players.hover` lines still win if you set them.
+
 ## 3.10.0 (2026-12-19)
 
 ### Added

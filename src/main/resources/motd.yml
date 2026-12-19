@@ -61,10 +61,26 @@ players:
   hide-count: false
   # Maximum players shown: -1 = the real value, a number, or online+1.
   max-players: -1
-  # Lines shown when hovering over the player count. Empty = list real player names.
+  # Fixed lines shown when hovering over the player count. When set, these replace the online list below.
   hover: []
   #  - "<primary>PHUWMC"
   #  - "<gray>%online_players% players online"
   # Text shown instead of the player count, e.g. "<green>Open". Empty = show the count.
   # (The client shows this in place of the count; colours work.)
   count-text: ""
+  # When hover (above) is empty: hovering over the player count lists who is online,
+  # highest rank first, in rank name colours. Vanished staff are left out.
+  # Placeholders: %count% (players listed), %more% (in "more"), and in "line" the player
+  # ones such as %player_name%, %player_name_colored%, %rank_tag%, %level%.
+  online-list:
+    enabled: true
+    header:
+      - "<primary><bold>Nano Games</bold>"
+      - "<gray>%count% online"
+      - ""
+    line: "<dark_gray>» </dark_gray>%player_name_colored%"
+    # How many names to show before "more" (0-50).
+    max: 12
+    more: "<gray>...and %more% more"
+    empty: "<gray>Nobody online. Be the first!"
+    footer: []

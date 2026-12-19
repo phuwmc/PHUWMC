@@ -333,7 +333,8 @@ Player4
 - **Player count:**
   - `hide-count` hides it completely.
   - `max-players` sets a fake maximum, or `online+1`.
-  - `hover` replaces the names shown when hovering over the count.
+  - `online-list` (on by default): hovering over the count lists who's online, highest rank first and in their rank's name colour, with a header, up to `max` names and an "...and 3 more" line. Vanished staff are left out.
+  - `hover` shows your own fixed lines instead.
   - `count-text` replaces the count with your own text.
 - **Text:** HEX, gradients, the branding tags and Unicode symbols (★) all work: the server list is drawn before the pack is downloaded, so they'd show as boxes.
 - **Icons:** put images in `plugins/PHUWMC/icons/`. Any size works, because they're scaled to 64x64. Your logo is included as `server-icon.png`, and each MOTD can use its own icon.

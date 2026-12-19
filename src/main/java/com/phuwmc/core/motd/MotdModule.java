@@ -49,6 +49,16 @@ public final class MotdModule extends Module implements Listener {
         }
     }
 
+    /** The list of online players shown when someone hovers over the player count. */
+    public record OnlineList(boolean enabled, List<String> header, String line, int max, String more, String empty, List<String> footer) {
+        static OnlineList from(Cfg cfg) {
+            return new OnlineList(cfg.bool("players.online-list.enabled"), cfg.lines("players.online-list.header"),
+                    cfg.string("players.online-list.line"), cfg.integer("players.online-list.max", 0, 50),
+                    cfg.string("players.online-list.more"), cfg.string("players.online-list.empty"),
+                    cfg.lines("players.online-list.footer"));
+        }
+    }
+
     public record Settings(
             String rotation,
             long intervalMs,
@@ -61,7 +71,8 @@ public final class MotdModule extends Module implements Listener {
             boolean maxIsOnlinePlusOne,
             List<String> hoverLines,
             String countText,
-            String defaultIcon
+            String defaultIcon,
+            OnlineList onlineList
     ) {
         static Settings from(Cfg cfg) {
             Map<String, List<Motd>> sets = new HashMap<>();
@@ -144,7 +155,8 @@ public final class MotdModule extends Module implements Listener {
                     plusOne,
                     cfg.lines("players.hover"),
                     cfg.string("players.count-text"),
-                    cfg.string("icon"));
+                    cfg.string("icon"),
+                    OnlineList.from(cfg));
         }
     }
 
@@ -152,6 +164,8 @@ public final class MotdModule extends Module implements Listener {
     private volatile Settings settings;
     private volatile Map<String, CachedServerIcon> icons = Map.of();
     private final AtomicInteger sequence = new AtomicInteger();
+    /** The hover lines for the online list, rebuilt every second on the main thread (the ping can run off it). */
+    private volatile List<String> onlineLines = List.of();
 
     public MotdModule(PHUWMCCore plugin) {
         super(plugin, "motd");
@@ -165,6 +179,7 @@ public final class MotdModule extends Module implements Listener {
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
         loadIcons();
         listen(this);
+        repeat(this::buildOnlineList, 1L, 20L);
         return loaded.result();
     }
 
@@ -175,6 +190,7 @@ public final class MotdModule extends Module implements Listener {
             return ReloadResult.FAILED;
         }
         settings = loaded.value();
+        buildOnlineList();
         return loadIcons() ? loaded.result() : ReloadResult.WARNINGS.and(loaded.result());
     }
 
@@ -230,7 +246,13 @@ public final class MotdModule extends Module implements Listener {
         } else if (s.maxPlayers() >= 0) {
             event.setMaxPlayers(s.maxPlayers());
         }
-        if (!s.hoverLines().isEmpty()) {
+        if (s.hoverLines().isEmpty() && s.onlineList().enabled()) {
+            List<PaperServerListPingEvent.ListedPlayerInfo> listed = event.getListedPlayers();
+            listed.clear();
+            for (String text : onlineLines) {
+                listed.add(new PaperServerListPingEvent.ListedPlayerInfo(text, new UUID(0, 0)));
+            }
+        } else if (!s.hoverLines().isEmpty()) {
             List<PaperServerListPingEvent.ListedPlayerInfo> listed = event.getListedPlayers();
             listed.clear();
             for (String line : s.hoverLines()) {
@@ -246,6 +268,60 @@ public final class MotdModule extends Module implements Listener {
                     .serialize(Text.parse(plugin.placeholders().apply(s.countText(), null))));
             event.setProtocolVersion(-1);
         }
+    }
+
+    /** Visible online players, highest rank first, then by name. */
+    public List<org.bukkit.entity.Player> listedPlayers() {
+        List<org.bukkit.entity.Player> players = new ArrayList<>();
+        for (org.bukkit.entity.Player p : Bukkit.getOnlinePlayers()) {
+            if (!plugin.isVanished(p)) {
+                players.add(p);
+            }
+        }
+        players.sort(java.util.Comparator
+                .comparingInt((org.bukkit.entity.Player p) -> {
+                    var rank = plugin.rankOf(p.getUniqueId());
+                    return rank == null ? 0 : -rank.weight();
+                })
+                .thenComparing(p -> p.getName().toLowerCase(java.util.Locale.ROOT)));
+        return players;
+    }
+
+    private void buildOnlineList() {
+        OnlineList o = settings.onlineList();
+        if (!o.enabled()) {
+            onlineLines = List.of();
+            return;
+        }
+        List<org.bukkit.entity.Player> players = listedPlayers();
+        String count = String.valueOf(players.size());
+        List<String> lines = new ArrayList<>();
+        for (String h : o.header()) {
+            lines.add(legacy(h.replace("%count%", count), null));
+        }
+        if (players.isEmpty()) {
+            if (!o.empty().isBlank()) {
+                lines.add(legacy(o.empty(), null));
+            }
+        } else {
+            int shown = Math.min(players.size(), o.max());
+            for (int i = 0; i < shown; i++) {
+                lines.add(legacy(o.line().replace("%count%", count), players.get(i)));
+            }
+            int more = players.size() - shown;
+            if (more > 0 && !o.more().isBlank()) {
+                lines.add(legacy(o.more().replace("%more%", String.valueOf(more)).replace("%count%", count), null));
+            }
+        }
+        for (String f : o.footer()) {
+            lines.add(legacy(f.replace("%count%", count), null));
+        }
+        onlineLines = List.copyOf(lines);
+    }
+
+    /** The hover list only supports legacy colour codes, so gradients become their nearest colours. */
+    private String legacy(String line, org.bukkit.entity.Player player) {
+        return LegacyComponentSerializer.legacySection().serialize(Text.parse(plugin.placeholders().apply(line, player)));
     }
 
     // ---- Icons ------------------------------------------------------------------------
