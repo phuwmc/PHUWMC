@@ -180,8 +180,12 @@ public final class PlaytimeModule extends Module implements Listener {
         boolean coins = set.rewardsEnabled() && plugin.isModuleEnabled("economy");
         EconomyModule economy = plugin.economy();
         long maxBalance = economy != null ? economy.settings().maxBalance() : Long.MAX_VALUE;
-        PlaytimeStore.Rules rules = new PlaytimeStore.Rules(coins, set.intervalMs(), set.amount(), set.afkAmount(),
-                set.afkShare(), maxBalance);
+        // The player's rank may earn more (ranks.yml coin-multiplier and xp-multiplier).
+        com.phuwmc.core.levels.Progression.Boost boost = plugin.earnBoost();
+        double coinBoost = boost.coins(id), xpBoost = boost.xp(id);
+        PlaytimeStore.Rules rules = new PlaytimeStore.Rules(coins, set.intervalMs(),
+                com.phuwmc.core.levels.Progression.boosted(set.amount(), coinBoost),
+                com.phuwmc.core.levels.Progression.boosted(set.afkAmount(), coinBoost), set.afkShare(), maxBalance);
         // Levels: XP for the same time, saved in the same transaction (null when levels are off).
         com.phuwmc.core.levels.Progression.Context levels = plugin.levelsContext();
         return plugin.database().transaction(c -> {
@@ -193,8 +197,9 @@ public final class PlaytimeModule extends Module implements Listener {
             List<PlaytimeStore.Reward> rewards = PlaytimeStore.add(c, id, active, afk, pool, rules);
             com.phuwmc.core.levels.Progression.Outcome outcome = null;
             if (levels != null) {
-                var change = com.phuwmc.core.levels.XpLedger.addPlaytime(c, id, active, levels.xpPerHour(), afk,
-                        levels.afkXpPerHour(), levels.curve());
+                var change = com.phuwmc.core.levels.XpLedger.addPlaytime(c, id, active,
+                        com.phuwmc.core.levels.Progression.boosted(levels.xpPerHour(), xpBoost), afk,
+                        com.phuwmc.core.levels.Progression.boosted(levels.afkXpPerHour(), xpBoost), levels.curve());
                 outcome = com.phuwmc.core.levels.Progression.milestones(c, id,
                         com.phuwmc.core.levels.Progression.combine(filled, change), levels);
             }

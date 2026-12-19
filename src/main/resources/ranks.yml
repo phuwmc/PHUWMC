@@ -22,6 +22,9 @@
 #   name-color     username colour or gradient in chat, the tab list and nametags
 #   chat-color     (optional) message colour for this rank; empty = chat.yml's message-color
 #   chat-format    (optional) a whole chat format just for this rank; empty = chat.yml's format
+#   coin-multiplier (optional) how many times the usual coins this rank earns from minigames,
+#                  challenges, chat rewards, the AFK Pool and playtime. 1 = normal, 2.5 = 2.5x. 0 to 10.
+#   xp-multiplier  (optional) the same for XP. Gifts, level rewards and /coins give are never multiplied.
 #   tab-format     (optional) tab list name format just for this rank; empty = tab.yml's format
 #   nametag        (optional) lines shown above this rank's players; empty = nametags.yml's lines
 #   inherits       ranks whose permissions this rank also gets
@@ -140,6 +143,9 @@ ranks:
     prefix-bold: true
     name-color: "#FFD37A"
     chat-color: ""
+    # Patrons earn 2.5x the coins and XP of a guest.
+    coin-multiplier: 2.5
+    xp-multiplier: 2.5
     inherits: [guest]
     can-manage: []
     # Donor perks go here, for example:

@@ -33,7 +33,44 @@ public final class Progression {
      * @param backfill   give XP for playtime from before levels existed (once per player)
      */
     public record Context(boolean coins, long maxBalance, boolean levels, LevelCurve curve, long xpPerHour,
-                          long afkXpPerHour, boolean backfill, Map<Integer, Milestone> milestones) {
+                          long afkXpPerHour, boolean backfill, Map<Integer, Milestone> milestones, Boost boost) {
+
+        public Context(boolean coins, long maxBalance, boolean levels, LevelCurve curve, long xpPerHour,
+                       long afkXpPerHour, boolean backfill, Map<Integer, Milestone> milestones) {
+            this(coins, maxBalance, levels, curve, xpPerHour, afkXpPerHour, backfill, milestones, Boost.NONE);
+        }
+
+        public Context {
+            boost = boost == null ? Boost.NONE : boost;
+        }
+    }
+
+    /**
+     * How many times the usual coins and XP a player earns (their rank's coin-multiplier and
+     * xp-multiplier). Must be safe to call from the database thread.
+     */
+    public interface Boost {
+        Boost NONE = new Boost() {
+            public double coins(UUID id) {
+                return 1.0;
+            }
+
+            public double xp(UUID id) {
+                return 1.0;
+            }
+        };
+
+        double coins(UUID id);
+
+        double xp(UUID id);
+    }
+
+    /** amount x multiplier, rounded; never negative. */
+    public static long boosted(long amount, double multiplier) {
+        if (amount <= 0 || multiplier == 1.0) {
+            return Math.max(0, amount);
+        }
+        return Math.max(0, Math.round(amount * multiplier));
     }
 
     /**
@@ -55,6 +92,14 @@ public final class Progression {
     }
 
     private Progression() {
+    }
+
+    /**
+     * Pays coins and XP the player earned by playing (minigames, challenges, chat, AFK Pool), times
+     * their rank's coin-multiplier and xp-multiplier. Gifts and admin rewards use {@link #reward}.
+     */
+    public static Paid earn(Connection c, UUID id, long coins, long xp, String kind, String note, Context ctx) throws SQLException {
+        return reward(c, id, boosted(coins, ctx.boost().coins(id)), boosted(xp, ctx.boost().xp(id)), kind, note, ctx);
     }
 
     /** Pays coins and XP (either may be 0), then any milestones the XP reached. */

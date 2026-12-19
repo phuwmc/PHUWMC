@@ -159,7 +159,7 @@ public final class Results {
                         continue; // already paid
                     }
                 }
-                Progression.Paid paid = Progression.reward(c, p.id(), parts[i][0], parts[i][1], "minigame",
+                Progression.Paid paid = Progression.earn(c, p.id(), parts[i][0], parts[i][1], "minigame",
                         r.game() + " " + kinds[i] + " (match " + matchId + ")", ctx);
                 coins += paid.coins();
                 xp += paid.xp();
@@ -186,7 +186,7 @@ public final class Results {
                     fresh = ps.executeUpdate() > 0;
                 }
                 if (fresh) {
-                    Progression.Paid paid = Progression.reward(c, p.id(), 0, bonusXp, "minigame",
+                    Progression.Paid paid = Progression.earn(c, p.id(), 0, bonusXp, "minigame",
                             r.game() + " killstreak (match " + matchId + ")", ctx);
                     xp += paid.xp();
                     levels.add(paid.levels());
@@ -206,7 +206,7 @@ public final class Results {
                     fresh = ps.executeUpdate() > 0;
                 }
                 if (fresh) {
-                    Progression.Paid paid = Progression.reward(c, p.id(), bonusCoins, 0, "minigame",
+                    Progression.Paid paid = Progression.earn(c, p.id(), bonusCoins, 0, "minigame",
                             r.game() + " bonus (match " + matchId + ")", ctx);
                     coins += paid.coins();
                     if (paid.balance() >= 0) {

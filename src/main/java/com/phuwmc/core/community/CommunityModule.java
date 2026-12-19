@@ -171,7 +171,7 @@ public final class CommunityModule extends Module implements Listener {
             int[] r = count(c, id, s.needed());
             Progression.Paid paid = null;
             for (int i = 0; i < r[1]; i++) {
-                paid = Progression.reward(c, id, s.coins(), s.xp(), "community", s.needed() + " chat messages", ctx);
+                paid = Progression.earn(c, id, s.coins(), s.xp(), "community", s.needed() + " chat messages", ctx);
             }
             return new Object[]{r[0], r[1], paid};
         }).whenComplete((res, e) -> plugin.sync(() -> {

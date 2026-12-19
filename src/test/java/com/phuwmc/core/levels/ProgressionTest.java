@@ -62,6 +62,34 @@ class ProgressionTest {
     }
 
     @Test
+    void rankMultipliersBoostEarningsButNotGifts() throws Exception {
+        UUID patron = UUID.randomUUID(), guest = UUID.randomUUID();
+        Progression.Boost boost = new Progression.Boost() {
+            public double coins(UUID id) {
+                return id.equals(patron) ? 2.5 : 1.0;
+            }
+
+            public double xp(UUID id) {
+                return id.equals(patron) ? 2.5 : 1.0;
+            }
+        };
+        Progression.Context ctx = new Progression.Context(true, 1_000_000_000L, true, CURVE, 100, 0, false, Map.of(), boost);
+        Database db = open("boost.db");
+        Progression.Paid p = db.transaction(c -> Progression.earn(c, patron, 10, 8, "minigame", "test", ctx)).get();
+        assertEquals(25, p.coins(), "a Patron earns 2.5x coins");
+        assertEquals(20, p.xp(), "a Patron earns 2.5x XP");
+        Progression.Paid g = db.transaction(c -> Progression.earn(c, guest, 10, 8, "minigame", "test", ctx)).get();
+        assertEquals(10, g.coins());
+        assertEquals(8, g.xp());
+        Progression.Paid gift = db.transaction(c -> Progression.reward(c, patron, 10, 8, "first-join", "gift", ctx)).get();
+        assertEquals(10, gift.coins(), "gifts are not multiplied");
+        assertEquals(3, Progression.boosted(1, 2.5), "rounded");
+        assertEquals(0, Progression.boosted(5, 0));
+        assertEquals(1, new Progression.Context(true, 1, true, CURVE, 1, 0, false, Map.of()).boost().coins(patron));
+        db.close();
+    }
+
+    @Test
     void playtimeXpCarriesPartialHoursAndIgnoresAfk() throws Exception {
         UUID p = UUID.randomUUID();
         Database db = open("a.db");

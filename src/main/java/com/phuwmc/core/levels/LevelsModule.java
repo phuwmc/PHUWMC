@@ -261,7 +261,7 @@ public final class LevelsModule extends Module implements Listener {
         Settings s = settings;
         EconomyModule economy = plugin.economy();
         return new Progression.Context(economy != null, economy != null ? economy.settings().maxBalance() : Long.MAX_VALUE,
-                true, s.curve(), s.xpPerHour(), s.afkXpPerHour(), s.backfill(), s.milestones());
+                true, s.curve(), s.xpPerHour(), s.afkXpPerHour(), s.backfill(), s.milestones(), plugin.earnBoost());
     }
 
     // ---- Players ----------------------------------------------------------------------

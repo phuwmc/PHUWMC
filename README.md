@@ -204,6 +204,8 @@ ranks:
     chat-color: ""             # optional message colour just for this rank
     chat-format: ""            # optional whole chat format just for this rank
     tab-format: ""             # optional tab name format just for this rank
+    coin-multiplier: 1         # optional: 2.5 = earns 2.5x coins (minigames, challenges, chat, AFK Pool, playtime)
+    xp-multiplier: 1           # optional: the same for XP (gifts and /coins give are never multiplied)
     inherits: [patron]         # also gets Patron's permissions (and Patron's from Guest)
     can-manage: []             # ranks this rank can hand out with /rank set
     permissions:

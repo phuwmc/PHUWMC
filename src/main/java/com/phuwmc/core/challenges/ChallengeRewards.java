@@ -42,7 +42,7 @@ public final class ChallengeRewards {
         RewardFlags.claim(c, winner, "challenge:" + eventId);
         long coins = Math.max(0, bonusCoins);
         long xp = Math.max(0, guaranteedXp) + Math.max(0, bonusXp);
-        Progression.Paid paid = Progression.reward(c, winner, coins, xp, "challenge", "challenge " + eventId, ctx);
+        Progression.Paid paid = Progression.earn(c, winner, coins, xp, "challenge", "challenge " + eventId, ctx);
         return new Result(true, paid.coins(), paid.xp(), paid.balance(), paid.levels());
     }
 }

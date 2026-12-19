@@ -36,8 +36,18 @@ public record Rank(
         String tabFormat,
         List<String> nametagLines,
         Set<String> canManage,
-        Map<String, Boolean> permissions
+        Map<String, Boolean> permissions,
+        double coinMultiplier,
+        double xpMultiplier
 ) {
+
+    /** A rank with no earning boost (x1 coins and XP). */
+    public Rank(String id, String displayName, int weight, boolean showPrefix, String prefix, ColorSpec prefixColor,
+                boolean prefixBold, ColorSpec nameColor, ColorSpec chatColor, String chatFormat, String tabFormat,
+                List<String> nametagLines, Set<String> canManage, Map<String, Boolean> permissions) {
+        this(id, displayName, weight, showPrefix, prefix, prefixColor, prefixBold, nameColor, chatColor, chatFormat,
+                tabFormat, nametagLines, canManage, permissions, 1.0, 1.0);
+    }
 
     /** Every player holds phuwmc.group.<id> for their rank, so other plugins can check it. */
     public String groupPermission() {

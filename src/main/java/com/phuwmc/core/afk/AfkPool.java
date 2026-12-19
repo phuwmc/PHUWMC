@@ -523,7 +523,7 @@ public final class AfkPool {
             if (!claimDaily(c, id, today, maxDay)) {
                 return null;
             }
-            return Progression.reward(c, id, s.coins(), s.xp(), "afk-pool", "AFK Pool", ctx);
+            return Progression.earn(c, id, s.coins(), s.xp(), "afk-pool", "AFK Pool", ctx);
         }).whenComplete((paid, e) -> plugin.sync(() -> {
             PoolTracker now = trackers.get(id);
             if (e != null) {

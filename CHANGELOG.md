@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.12.0 (2026-12-19)
+
+### Added
+- Rank earning boosts: `coin-multiplier` and `xp-multiplier` for each rank in `ranks.yml`. Patron is set to 2.5, so Patrons earn 2.5x the coins and XP of a Guest from minigames, challenges, chat rewards, the AFK Pool and playtime. Welcome gifts, level rewards, the casino and `/coins give` stay the same.
+
 ## 3.11.0 (2026-12-19)
 
 ### Added

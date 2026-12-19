@@ -583,7 +583,22 @@ public final class PHUWMCCore extends JavaPlugin {
         }
         EconomyModule eco = economy();
         return new com.phuwmc.core.levels.Progression.Context(eco != null, eco != null ? eco.settings().maxBalance() : Long.MAX_VALUE,
-                false, com.phuwmc.core.levels.LevelCurve.defaults(), 0, 0, false, Map.of());
+                false, com.phuwmc.core.levels.LevelCurve.defaults(), 0, 0, false, Map.of(), earnBoost());
+    }
+
+    /** Each player's rank coin-multiplier and xp-multiplier (ranks.yml). Any thread. */
+    public com.phuwmc.core.levels.Progression.Boost earnBoost() {
+        return new com.phuwmc.core.levels.Progression.Boost() {
+            public double coins(UUID id) {
+                Rank rank = rankOf(id);
+                return rank == null ? 1.0 : rank.coinMultiplier();
+            }
+
+            public double xp(UUID id) {
+                Rank rank = rankOf(id);
+                return rank == null ? 1.0 : rank.xpMultiplier();
+            }
+        };
     }
 
     /** Hands the result of an XP change to the levels module (messages, milestones). Main thread. */

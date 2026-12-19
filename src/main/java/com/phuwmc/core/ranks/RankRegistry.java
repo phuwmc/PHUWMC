@@ -161,7 +161,22 @@ public final class RankRegistry {
                 s.getString("tab-format", ""),
                 nametag == null ? List.of() : nametag,
                 Set.copyOf(canManage),
-                Map.copyOf(permissions(cfg, raw.id(), all, resolved, new HashSet<>())));
+                Map.copyOf(permissions(cfg, raw.id(), all, resolved, new HashSet<>())),
+                multiplier(cfg, s, where, "coin-multiplier"),
+                multiplier(cfg, s, where, "xp-multiplier"));
+    }
+
+    /** How many times the usual coins or XP this rank earns: 1 = normal, 0 to 10. */
+    private static double multiplier(Cfg cfg, ConfigurationSection s, String where, String key) {
+        if (!s.contains(key)) {
+            return 1.0;
+        }
+        double value = s.getDouble(key, 1.0);
+        if (!(value >= 0 && value <= 10)) {
+            cfg.warn(where + key + " must be between 0 and 10. Using 1.");
+            return 1.0;
+        }
+        return value;
     }
 
     private static ColorSpec color(Cfg cfg, ConfigurationSection s, String where, String key, ColorSpec fallback) {
