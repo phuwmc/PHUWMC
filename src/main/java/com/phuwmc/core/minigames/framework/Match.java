@@ -865,6 +865,14 @@ public abstract class Match {
         return out;
     }
 
+    /**
+     * For a game with {@link GameType#betSides()}: the key of the side that won this match, or null
+     * when no side won (a draw), which gives the bets on it back.
+     */
+    public String betWinner() {
+        return null;
+    }
+
     /** True for a game of two sides (its {@link #standings()} are the winning side, then the other). */
     public boolean teamGame() {
         return false;

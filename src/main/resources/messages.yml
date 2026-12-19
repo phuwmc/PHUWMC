@@ -1061,10 +1061,10 @@ minigames:
     waiting-for-players:
       style: info
       text: "Not enough players are left (<needed> needed). Waiting <white><seconds></white> seconds for someone to come back..."
-    left: "<gray>[<red>-</red>] <white><player></white> left the session <dark_gray>(their score is kept if they come back)"
+    left: "<gray>[<red>-</red>] <white><player></white> left the session"
     you-left:
       style: info
-      text: "Your score is kept while this session lasts: <white>/game</white> puts you back in."
+      text: "You left with <white><score></white> coins, paid into your balance. <white>/game</white> puts you back in, starting again with <white><rejoin></white>."
     joined-session:
       style: info
       text: "<white><player></white> joined <party> while it's being played."
@@ -1085,7 +1085,7 @@ minigames:
     results-you: "<gray>You finished <white><position></white> of <players> with <white><score></white>."
     star: "<yellow><bold>★ +1 star</bold></yellow> <gray>for winning <game><reset><gray>. You have <yellow>★ <stars></yellow> this session."
     # Bets (party.yml: betting; off unless the owner switches it on).
-    bets-open: "<highlight><bold>Place your bets!</bold></highlight> <gray>Who wins <game><reset><gray>? You have <white><coins></white> coins. <click:run_command:'/game bet'><highlight>[Open the BET menu]</highlight></click>"
+    bets-open: "<highlight><bold>Place your bets!</bold></highlight> <gray>Who wins <game><reset><gray>? You have <white><coins></white> coins."
     bet-placed:
       style: success
       text: "<white><chips></white> coins on <white><player></white> to win <game><reset><green>. <gray>(<score> coins left; <click:run_command:'/game bet'><highlight>/game bet</highlight></click> changes it)"
@@ -1093,7 +1093,16 @@ minigames:
       style: success
       text: "Your bet on <white><player></white> won: <white>+<won></white> coins. You have <white><score></white>."
     bet-lost: "<gray>Your bet of <white><chips></white> coins on <white><player></white> lost."
-    bet-refunded: "<gray>That game wasn't played: your <white><chips></white> coins are back."
+    bet-refunded: "<gray>Your bet is off (no winner, or the game wasn't played): your <white><chips></white> coins are back."
+    bet-side:
+      style: error
+      text: "Bet on a side of this game: <white><sides></white>. <white>/game bet</white> opens the menu."
+    broke:
+      style: error
+      text: "You're out of coins! You'll watch <game><reset><red>, then play on with <white><coins></white> coins."
+    back-in:
+      style: success
+      text: "You're back in the game with <white><coins></white> coins."
     bets-closed:
       style: error
       text: "Bets are closed. They open again when this game ends."

@@ -34,6 +34,14 @@ public interface GameType {
         return java.util.List.of();
     }
 
+    /**
+     * What Party Games players bet on before this game: its teams or roles. Empty = they bet on
+     * a player to win it. Each side's key is what its matches' {@link Match#betWinner()} returns.
+     */
+    default java.util.List<BetSide> betSides() {
+        return java.util.List.of();
+    }
+
     /** A new match of this game in an arena. The framework fills it with players and runs it. */
     Match createMatch(com.phuwmc.core.minigames.MinigamesModule minigames, Arena arena);
 }

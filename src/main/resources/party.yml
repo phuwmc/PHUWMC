@@ -79,7 +79,7 @@ players:
 between-games:
   # Seconds from one game's result to the start of the next: time to read who won and see
   # what is next (with betting on, also to place a bet: give it 12 or more). 2 to 60.
-  seconds: 8
+  seconds: 15
   # A game whose arena is in use (an admin testing it) is waited for this long, then skipped.
   arena-wait-seconds: 30
 
@@ -112,9 +112,8 @@ scoring:
 # The session's coins. What a player holds when the session ends is paid into their balance
 # (a player who left takes nothing). A session of one player pays nothing.
 coins:
-  # Coins everyone starts a session with. With betting on session coins (betting.coins: session),
-  # give them some to bet before the first game (10, say).
-  starting: 0
+  # Coins everyone starts a session with (and bets with). Paid into their balance at the end.
+  starting: 100
 
 # Stars. true: a player who wins a game outright gets a star (one winner; not a team game,
 # and not a game that ends level). Stars are kept for good, and decide who wins the session (scoring > rank-by).
@@ -124,24 +123,31 @@ stars:
 # Betting: off by default. With it on, bets are placed in the pause between two games, and
 # for the first game in the lobby just after the session starts.
 betting:
-  enabled: false
+  # Bets are placed in the pause between two games, and for the first game in the lobby just
+  # after the session starts. Players bet the session's coins: on a player to win a solo game,
+  # on a team colour in a team game, and on a side in a role game (Murderer, Detective or
+  # Innocents; Hunters or Runners; Hiders or Seekers).
+  enabled: true
   # true: the BET menu opens by itself when bets open. false: players open it with /game bet.
   open-menu: true
   # The betting window before the first game, in seconds. 0 = no bets on the first game.
   seconds-before-first-game: 15
-  # A bet on the winner returns the stake times this (2.0 = doubled). In a team game half
-  # the players win, so it pays less.
+  # The stakes the BET menu offers (up to 6), besides All in.
+  amounts: [5, 15, 50]
+  # A winning bet returns the stake times this (2.0 = doubled): on a player, and on a team or side.
   payout: 2.0
-  team-game-payout: 1.5
+  team-game-payout: 2.0
   # true: players may bet on themselves.
   bet-on-yourself: false
-  # What players bet with:
-  #   balance  their real coins (the same as /coins). The stake leaves their balance when they bet
-  #            and a winning bet pays straight into it. Bets on a game that isn't played come back.
-  #   session  the coins they earned in this session (start them with coins.starting).
-  coins: balance
-  # The most coins one bet may stake with "balance" (the BET menu offers a quarter, half and all of
-  # this, or of their balance if lower). 0 = no limit.
+  # A player who runs out of coins watches the next game as a spectator, then plays on with this
+  # many coins. 0 = they keep playing with none.
+  broke-coins: 20
+  # A player who leaves takes the coins they have at that moment (paid into their balance then).
+  # If they come back to the same session, they start again with this many.
+  rejoin-coins: 20
+  # What players bet with: session (the coins above) or balance (their real coins, the stake taken
+  # from their balance when they bet; max-bet caps one bet then, 0 = no limit).
+  coins: session
   max-bet: 500
 
 # Paid once, at the end of the session, on top of the session's coins, to the players who are

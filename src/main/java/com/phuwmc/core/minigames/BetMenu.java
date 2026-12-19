@@ -88,12 +88,13 @@ final class BetMenu implements Listener {
         return stack;
     }
 
-    /** The first page: who to bet on. Tells the player why when there is nothing to bet on. */
+    /** The first page: who (or which team or side) to bet on. Tells the player why when there is nothing to bet on. */
     void open(Player p) {
         PartyGames party = m.party();
         String game = party.betGame();
-        Map<UUID, String> targets = party.betTargets(p);
-        if (game == null || targets.isEmpty()) {
+        List<com.phuwmc.core.minigames.framework.BetSide> sides = party.betSides();
+        Map<UUID, String> targets = sides.isEmpty() ? party.betTargets(p) : Map.of();
+        if (game == null || sides.isEmpty() && targets.isEmpty()) {
             plugin.messages().send(p, party.session() == null || !party.member(p.getUniqueId()) ? "minigames.party.no-bets" : "minigames.party.bets-closed");
             return;
         }
@@ -103,31 +104,45 @@ final class BetMenu implements Listener {
             return;
         }
         Holder holder = new Holder();
-        int rows = targets.size() <= 7 ? 3 : targets.size() <= 14 ? 4 : 5;
-        Inventory inv = Bukkit.createInventory(holder, rows * 9, Text.parse("<dark_gray><bold>BET</bold> <dark_gray>· who wins next?"));
+        int count = sides.isEmpty() ? targets.size() : sides.size();
+        int rows = count <= 7 ? 3 : count <= 14 ? 4 : 5;
+        String what = sides.isEmpty() ? "who wins next?" : "which side wins?";
+        Inventory inv = Bukkit.createInventory(holder, rows * 9, Text.parse("<dark_gray><bold>BET</bold> <dark_gray>· " + what));
         holder.inventory = inv;
         String mine = party.betOf(p.getUniqueId());
         inv.setItem(4, item(Material.GOLD_INGOT, "<gold><bold>Your coins: " + budget, List.of(
                 "<gray>Next game: " + game,
                 mine == null ? "<gray>You haven't bet yet." : "<gray>Your bet: <white>" + Text.escape(mine),
                 "",
-                "<gray>Pick the player you think will win.",
-                "<gray>Right, and your stake comes back multiplied.",
+                sides.isEmpty() ? "<gray>Pick the player you think will win." : "<gray>Pick the side you think will win.",
+                "<gray>Right, and your stake comes back doubled.",
                 "<gray>Wrong, and it is gone.")));
-        int i = 0;
-        for (Map.Entry<UUID, String> e : targets.entrySet()) {
-            if (i >= HEAD_SLOTS.length || HEAD_SLOTS[i] >= rows * 9) {
-                break;
+        if (!sides.isEmpty()) {
+            // The sides, spread out in the middle row.
+            int n = sides.size();
+            int start = 13 - (n - 1);
+            for (int i = 0; i < n && i < 5; i++) {
+                var side = sides.get(i);
+                int slot = start + i * 2;
+                inv.setItem(slot, item(side.icon(), "<bold>" + side.name(), List.of("<gray>to win " + game, "", "<highlight>» Click to bet on them")));
+                holder.actions.put(slot, new String[]{side.key()});
             }
-            int slot = HEAD_SLOTS[i++];
-            inv.setItem(slot, head(e.getKey(), e.getValue(), List.of("<gray>to win " + game, "", "<highlight>» Click to bet on them")));
-            holder.actions.put(slot, new String[]{e.getValue()});
+        } else {
+            int i = 0;
+            for (Map.Entry<UUID, String> e : targets.entrySet()) {
+                if (i >= HEAD_SLOTS.length || HEAD_SLOTS[i] >= rows * 9) {
+                    break;
+                }
+                int slot = HEAD_SLOTS[i++];
+                inv.setItem(slot, head(e.getKey(), e.getValue(), List.of("<gray>to win " + game, "", "<highlight>» Click to bet on them")));
+                holder.actions.put(slot, new String[]{e.getValue()});
+            }
         }
         p.openInventory(inv);
     }
 
-    /** The second page: how many coins on this player. */
-    void openAmounts(Player p, UUID target, String name) {
+    /** The second page: how many coins on this player or side (on = null for a side). */
+    void openAmounts(Player p, UUID on, String side, String label) {
         PartyGames party = m.party();
         String game = party.betGame();
         int budget = party.betBudget(p.getUniqueId());
@@ -135,23 +150,47 @@ final class BetMenu implements Listener {
             plugin.messages().send(p, game == null ? "minigames.party.bets-closed" : "minigames.party.bet-broke");
             return;
         }
+        String target = side != null ? side : label;
         Holder holder = new Holder();
-        Inventory inv = Bukkit.createInventory(holder, 27, Text.parse("<dark_gray><bold>BET</bold> <dark_gray>· on " + Text.escape(name)));
+        Inventory inv = Bukkit.createInventory(holder, 27, Text.parse("<dark_gray><bold>BET</bold> <dark_gray>· on " + Text.escape(label)));
         holder.inventory = inv;
-        inv.setItem(4, head(target, name, List.of("<gray>to win " + game, "<gray>You have <white>" + budget + "</white> coins.")));
-        // A quarter, a half, everything: without the same amount twice when there are only a few coins.
-        Set<Integer> stakes = new LinkedHashSet<>(List.of(Math.max(1, budget / 4), Math.max(1, budget / 2), budget));
-        int[] slots = stakes.size() == 3 ? new int[]{11, 13, 15} : stakes.size() == 2 ? new int[]{12, 14} : new int[]{13};
-        Material[] icons = {Material.GOLD_NUGGET, Material.GOLD_INGOT, Material.GOLD_BLOCK};
-        int i = 0;
-        for (int stake : stakes) {
-            boolean all = stake == budget;
-            inv.setItem(slots[i], item(icons[all ? 2 : Math.min(i, 1)], "<gold><bold>" + (all ? "All in: " : "") + stake + " coins",
-                    List.of("<gray>on <white>" + Text.escape(name), "", "<highlight>» Click to bet")));
-            holder.actions.put(slots[i], new String[]{name, String.valueOf(stake)});
-            i++;
+        List<String> about = List.of("<gray>to win " + game, "<gray>You have <white>" + budget + "</white> coins.");
+        if (on != null) {
+            inv.setItem(4, head(on, label, about));
+        } else {
+            Material icon = Material.WHITE_WOOL;
+            String name = label;
+            for (var s : party.betSides()) {
+                if (s.key().equals(side)) {
+                    icon = s.icon();
+                    name = s.name();
+                }
+            }
+            inv.setItem(4, item(icon, "<bold>" + name, about));
         }
-        inv.setItem(22, item(Material.ARROW, "<gray>Back", List.of("<gray>Pick another player.")));
+        // The set amounts (party.yml betting.amounts), then All in. One they can't afford is greyed out.
+        List<Integer> amounts = party.betAmounts();
+        Material[] icons = {Material.GOLD_NUGGET, Material.GOLD_INGOT, Material.RAW_GOLD, Material.GOLD_INGOT, Material.RAW_GOLD, Material.RAW_GOLD};
+        int n = amounts.size() + 1;
+        int start = 13 - (n - 1);
+        if (n > 5) {
+            start = 9 + (9 - n) / 2;
+        }
+        for (int i = 0; i < n; i++) {
+            int slot = n > 5 ? start + i : start + i * 2;
+            boolean all = i == amounts.size();
+            int stake = all ? budget : amounts.get(i);
+            if (!all && stake > budget) {
+                inv.setItem(slot, item(Material.GRAY_DYE, "<dark_gray>" + stake + " coins", List.of("<gray>You only have " + budget + ".")));
+                continue;
+            }
+            int pays = PartyScoring.winnings(stake, party.payoutFor(side));
+            inv.setItem(slot, item(all ? Material.GOLD_BLOCK : icons[Math.min(i, icons.length - 1)],
+                    "<gold><bold>" + (all ? "All in: " : "") + stake + " coins",
+                    List.of("<gray>on <white>" + Text.escape(label), "<gray>Pays <gold>" + pays + "</gold> if they win.", "", "<highlight>» Click to bet")));
+            holder.actions.put(slot, new String[]{target, String.valueOf(stake)});
+        }
+        inv.setItem(22, item(Material.ARROW, "<gray>Back", List.of(on != null ? "<gray>Pick another player." : "<gray>Pick another side.")));
         holder.actions.put(22, new String[0]);
         p.openInventory(inv);
     }

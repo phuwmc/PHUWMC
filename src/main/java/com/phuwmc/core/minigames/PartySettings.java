@@ -49,9 +49,12 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
      * @param openMenu    the BET menu opens by itself when bets open
      * @param realCoins   bets use players' real balance (betting.coins: balance), not the session's coins
      * @param maxBet      the most one bet may stake with real coins (0 = no limit)
+     * @param amounts     the stakes the BET menu offers, besides All in
+     * @param brokeCoins  coins a player who ran out gets back after sitting out one game (0 = they don't sit out)
+     * @param rejoinCoins coins a player who left and came back starts again with
      */
     record Stars(boolean enabled, int startCoins, boolean betting, int betSeconds, double payout, double teamPayout, boolean betOnSelf,
-                 boolean openMenu, boolean realCoins, int maxBet) {
+                 boolean openMenu, boolean realCoins, int maxBet, List<Integer> amounts, int brokeCoins, int rejoinCoins) {
     }
 
     static PartySettings from(Cfg c) {
@@ -96,8 +99,28 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                 new Stars(c.bool("stars.enabled"), c.integer("coins.starting", 0, 100_000),
                         c.bool("betting.enabled"), c.integer("betting.seconds-before-first-game", 0, 120), c.decimal("betting.payout", 1.0, 20.0),
                         c.decimal("betting.team-game-payout", 1.0, 20.0), c.bool("betting.bet-on-yourself"), c.bool("betting.open-menu"),
-                        !"session".equalsIgnoreCase(c.string("betting.coins")), c.integer("betting.max-bet", 0, 1_000_000)),
+                        "balance".equalsIgnoreCase(c.string("betting.coins")), c.integer("betting.max-bet", 0, 1_000_000),
+                        amounts(c), c.integer("betting.broke-coins", 0, 100_000), c.integer("betting.rejoin-coins", 0, 100_000)),
                 c.integer("games.per-session", 0, 100));
+    }
+
+    /** betting.amounts: up to 6 stakes, each 1 or more, smallest first. */
+    private static List<Integer> amounts(Cfg c) {
+        java.util.TreeSet<Integer> out = new java.util.TreeSet<>();
+        for (String v : c.lines("betting.amounts")) {
+            try {
+                int n = Integer.parseInt(v.trim());
+                if (n >= 1 && n <= 1_000_000) {
+                    out.add(n);
+                }
+            } catch (NumberFormatException e) {
+                c.warn("betting.amounts: '" + v + "' is not a number. Skipped.");
+            }
+        }
+        if (out.isEmpty()) {
+            out.addAll(List.of(5, 15, 50));
+        }
+        return List.copyOf(out).subList(0, Math.min(6, out.size()));
     }
 
     private static long amount(Cfg c, String path) {

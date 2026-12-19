@@ -518,6 +518,12 @@ public final class HideMatch extends SimpleMatch {
         finish(left.size() == 1 ? left.get(0) : null);
     }
 
+    /** Party Games bets: the Hiders or the Seekers. */
+    @Override
+    public String betWinner() {
+        return hidersWon ? "hiders" : "seekers";
+    }
+
     @Override
     public boolean won(UUID id) {
         return hidersWon ? isAlive(id) && !seeker(id) : startSeekers.contains(id);

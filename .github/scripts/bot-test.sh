@@ -1029,8 +1029,8 @@ check("ount: " not in (pg.get("noPodium1") or ""), "party: no podium between gam
 w2 = pg.get("where2")
 check(pg.get("game2") is True and (_in(w2, 80, 120) or _in(w2, -20, 20)) and pg.get("neverHome") == 0,
       "party: players go straight from one arena into the next game's, without the hub: " + str(w2))
-check(pg.get("points2") is True and pg.get("left") is True, "party: a player who disconnects is out of that game; the others are told their score is kept")
-check(pg.get("back") is True and "Pax - 27 coins" in (pg.get("scores2") or "") and "(left)" not in (pg.get("scores2") or ""), "party: coming back puts them in the session again with their coins: " + (pg.get("scores2") or "")[:300])
+check(pg.get("points2") is True and pg.get("left") is True, "party: a player who disconnects is out of that game; the others are told they left")
+check(pg.get("back") is True and "Pax - 20 coins" in (pg.get("scores2") or "") and "(left)" not in (pg.get("scores2") or ""), "party: a player who left took their 27 coins; coming back puts them in the session again with 20: " + (pg.get("scores2") or "")[:300])
 check(pg.get("game3") is True and pg.get("game3Pax") is True, "party: the session waited for them and game 3/5 (Turf Wars) has both players")
 check(pg.get("combat") is True and pg.get("points3") is True and pg.get("points3Pax") is True,
       "party: in a team game the winning team gets first place and the other second: " + str(pg.get("line3")))

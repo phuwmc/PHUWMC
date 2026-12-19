@@ -260,7 +260,6 @@ public final class CoinPartyModule extends Module implements Listener {
         Item item = centre.getWorld().dropItem(at, stack, it -> {
             it.setCanMobPickup(false);
             it.setPersistent(false);
-            it.setGlowing(true);
             it.setVelocity(new org.bukkit.util.Vector(0, -0.2, 0));
         });
         Bukkit.getScheduler().runTaskLater(plugin, () -> {

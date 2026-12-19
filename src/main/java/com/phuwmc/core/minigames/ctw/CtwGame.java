@@ -166,6 +166,11 @@ public final class CtwGame implements GameType {
     }
 
     @Override
+    public java.util.List<com.phuwmc.core.minigames.framework.BetSide> betSides() {
+        return com.phuwmc.core.minigames.framework.BetSide.RED_BLUE;
+    }
+
+    @Override
     public Match createMatch(MinigamesModule minigames, Arena arena) {
         return new CtwMatch(minigames, this, arena);
     }

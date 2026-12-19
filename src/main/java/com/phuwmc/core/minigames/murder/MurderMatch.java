@@ -421,6 +421,15 @@ public final class MurderMatch extends SimpleMatch {
         }
     }
 
+    /** Party Games bets: the Murderer; the Detective if they stopped the Murderer; else the Innocents. */
+    @Override
+    public String betWinner() {
+        if (!innocentsWon) {
+            return murderer != null && murderer.equals(winner()) ? "murderer" : null;
+        }
+        return detective != null && detective.equals(murdererKiller) ? "detective" : "innocents";
+    }
+
     @Override
     public boolean won(UUID id) {
         return innocentsWon ? !id.equals(murderer) && isAlive(id) : id.equals(murderer) && murderer.equals(winner());

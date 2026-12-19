@@ -47,6 +47,11 @@ public final class SniperGame extends SimpleGame<SniperGame.Settings> {
     }
 
     @Override
+    public java.util.List<com.phuwmc.core.minigames.framework.BetSide> betSides() {
+        return com.phuwmc.core.minigames.framework.BetSide.RED_BLUE;
+    }
+
+    @Override
     public Match createMatch(MinigamesModule minigames, Arena arena) {
         return new SniperMatch(minigames, this, arena);
     }

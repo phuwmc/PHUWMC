@@ -68,6 +68,13 @@ public final class HideGame extends SimpleGame<HideGame.Settings> {
     }
 
     @Override
+    public java.util.List<com.phuwmc.core.minigames.framework.BetSide> betSides() {
+        return java.util.List.of(
+                new com.phuwmc.core.minigames.framework.BetSide("seekers", "<#FF5555>Seekers", org.bukkit.Material.ENDER_EYE),
+                new com.phuwmc.core.minigames.framework.BetSide("hiders", "<#55FF55>Hiders", org.bukkit.Material.OAK_LEAVES));
+    }
+
+    @Override
     public Match createMatch(MinigamesModule minigames, Arena arena) {
         return new HideMatch(minigames, this, arena);
     }

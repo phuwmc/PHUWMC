@@ -95,6 +95,14 @@ public final class CtwMatch extends Match {
 
     // ---- Teams, places --------------------------------------------------------------------------
 
+    /** Party Games bets: the team of the winner, or none for a draw. */
+    @Override
+    public String betWinner() {
+        UUID w = winner();
+        Team t = w == null ? null : team(w);
+        return t == null ? null : t == Team.RED ? "red" : "blue";
+    }
+
     Team team(UUID id) {
         return teams.get(id);
     }

@@ -309,6 +309,12 @@ public final class HuntersMatch extends SimpleMatch {
         finish(h);
     }
 
+    /** Party Games bets: the Runners or the Hunters. */
+    @Override
+    public String betWinner() {
+        return runnersWon ? "runners" : winner() != null ? "hunters" : null;
+    }
+
     @Override
     public boolean won(UUID id) {
         return runnersWon ? !hunter(id) && isAlive(id) : hunter(id) && winner() != null;

@@ -64,6 +64,13 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
     }
 
     @Override
+    public java.util.List<com.phuwmc.core.minigames.framework.BetSide> betSides() {
+        return java.util.List.of(
+                new com.phuwmc.core.minigames.framework.BetSide("hunters", "<#FF5555>Hunters", org.bukkit.Material.IRON_SWORD),
+                new com.phuwmc.core.minigames.framework.BetSide("runners", "<#55FF55>Runners", org.bukkit.Material.FEATHER));
+    }
+
+    @Override
     public Match createMatch(MinigamesModule minigames, Arena arena) {
         return new HuntersMatch(minigames, this, arena);
     }

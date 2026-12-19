@@ -53,6 +53,14 @@ public final class MurderGame extends SimpleGame<MurderGame.Settings> {
     }
 
     @Override
+    public java.util.List<com.phuwmc.core.minigames.framework.BetSide> betSides() {
+        return java.util.List.of(
+                new com.phuwmc.core.minigames.framework.BetSide("murderer", "<#FF5555>Murderer", org.bukkit.Material.IRON_SWORD),
+                new com.phuwmc.core.minigames.framework.BetSide("detective", "<#55E6FF>Detective", org.bukkit.Material.BOW),
+                new com.phuwmc.core.minigames.framework.BetSide("innocents", "<#55FF55>Innocents", org.bukkit.Material.LIME_WOOL));
+    }
+
+    @Override
     public Match createMatch(MinigamesModule minigames, Arena arena) {
         return new MurderMatch(minigames, this, arena);
     }
