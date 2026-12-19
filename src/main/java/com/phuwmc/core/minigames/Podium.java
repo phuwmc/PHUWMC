@@ -273,6 +273,10 @@ final class Podium implements Listener {
                     // only shows up close).
                     e.setCustomNameVisible(false);
                 });
+                if (!figure.isValid()) {
+                    plugin.getLogger().warning("[Minigames] The figure for place " + place + " of " + game + " didn't appear (stopped by another"
+                            + " plugin or a region's mob-spawning rule).");
+                }
                 spawned.add(figure.getUniqueId());
                 }
                 net.kyori.adventure.text.Component label = Text.parse(line(s.names(), index, "<white><player>"), Placeholder.unparsed("player", name));
@@ -409,6 +413,26 @@ final class Podium implements Listener {
             if (e.getScoreboardTags().contains(TAG)) {
                 e.remove();
             }
+        }
+    }
+
+    /**
+     * Region and world plugins (WorldGuard's mob-spawning deny, Multiverse's spawning rules, mob
+     * limiters) cancel the spawn of a mannequin as a mob, so the figure never appears while its name
+     * does. Our figures are placed on purpose: they always spawn.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onSpawn(org.bukkit.event.entity.EntitySpawnEvent event) {
+        if (event.isCancelled() && event.getEntity().getScoreboardTags().contains(TAG)) {
+            event.setCancelled(false);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onSpawnChecked(org.bukkit.event.entity.EntitySpawnEvent event) {
+        if (event.isCancelled() && event.getEntity().getScoreboardTags().contains(TAG)) {
+            plugin.getLogger().warning("[Minigames] Another plugin stopped a podium figure from appearing at "
+                    + event.getLocation().getBlockX() + " " + event.getLocation().getBlockY() + " " + event.getLocation().getBlockZ() + ".");
         }
     }
 
