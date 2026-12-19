@@ -347,10 +347,30 @@ final class Podium implements Listener {
                             + " is inside blocks; the figure stands " + up + " block(s) higher. Stand on the pedestal and run"
                             + " /minigames setpodium " + (game.equals(PartyGames.ID) ? "" : game + " ") + place + " to fix it.");
                 }
-                return l;
+                return ground(l);
             }
         }
         return at;
+    }
+
+    /**
+     * The figure has no gravity (nobody can push it off), so it stands on whatever is under its spot:
+     * a spot set while jumping or a little above the pedestal comes down onto it (at most 4 blocks).
+     */
+    private static Location ground(Location l) {
+        org.bukkit.block.Block feet = l.getBlock();
+        for (int down = 0; down <= 4; down++) {
+            org.bukkit.block.Block b = feet.getRelative(0, -down, 0);
+            if (b.isSolid() || !b.getCollisionShape().getBoundingBoxes().isEmpty()) {
+                double top = b.getBoundingBox().getMaxY();
+                if (top <= l.getY() + 1e-6) {
+                    Location out = l.clone();
+                    out.setY(top);
+                    return out;
+                }
+            }
+        }
+        return l;
     }
 
     /** A plain figure always stands (posed figures needed a resource pack). */

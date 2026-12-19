@@ -8,6 +8,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ### Fixed
 - A rank `display-name` written with colour codes (`&#FF1C1C&lᴍᴀɴᴀɢᴇʀ`) showed the codes as text in menus (Players online, profiles), `%rank_name%` and moderation messages. Its colours show now.
 - Podium figures didn't appear when a region or world rule blocks mob spawning (WorldGuard `mob-spawning deny`, Multiverse spawning, mob limiters): only their names showed. The figures now always spawn, and the console says if another plugin still stops one.
+- Podium figures stand on their pedestal instead of floating when the spot was set a little above it.
 
 ## 3.16.0 (2026-12-20)
 
