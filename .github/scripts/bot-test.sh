@@ -1135,6 +1135,7 @@ sd = gs.get("snowdown", {})
 print("snowdown:", {k: v for k, v in sd.items() if k not in ("arena", "board")})
 check("Snowy is now open" in (sd.get("enable") or "") and sd.get("starting") is True and sd.get("go") is True and "16" in (sd.get("snowballs") or ""),
       "snowdown: after GO everyone has 16 snowballs: " + (sd.get("snowballs") or "")[:120])
+check("16" in (sd.get("afterThrows") or ""), "snowdown: snowballs never run out (still 16 after throwing): " + (sd.get("afterThrows") or "")[:120])
 check("20.0f" in (sd.get("punch") or "") and "20.0f" in (sd.get("health") or ""), "snowdown: punches and snowballs never hurt: " + (sd.get("punch") or "") + " / " + (sd.get("health") or ""))
 check("65.0d" in (sd.get("backOnPad") or "") and ("1770.5d" in (sd.get("backOnPad") or "") or "1790.5d" in (sd.get("backOnPad") or "")),
       "snowdown: a player who falls off goes back on the pad instead of out: " + (sd.get("backOnPad") or "")[:160])

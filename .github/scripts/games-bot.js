@@ -512,6 +512,10 @@ async function snowdown(s, bots) {
   s.go = await waitNew(a, /GO!/, 15000);
   await sleep(800);
   s.snowballs = plain(await rcon("clear " + a + " minecraft:snowball 0"));
+  // Throw three: unlimited snowballs, so the stack is full again straight away.
+  for (let i = 0; i < 3; i++) { try { bots[0].activateItem(); } catch (e) { /* gone */ } await sleep(150); }
+  await sleep(400);
+  s.afterThrows = plain(await rcon("clear " + a + " minecraft:snowball 0"));
   // A punch does nothing.
   await rcon("damage " + b + " 6 minecraft:player_attack by " + a);
   await sleep(400);

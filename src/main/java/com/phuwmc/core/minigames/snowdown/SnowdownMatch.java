@@ -30,6 +30,8 @@ public final class SnowdownMatch extends SimpleMatch {
     /** When each player reached their hit count: of two players level, the first to get there is ahead. */
     private final Map<UUID, Long> reached = new HashMap<>();
     private int respawns;
+    /** With unlimited snowballs: tops everyone's stack up every tick. */
+    private org.bukkit.scheduler.BukkitTask topUp;
 
     SnowdownMatch(MinigamesModule minigames, SnowdownGame game, Arena arena) {
         super(minigames, game, arena);
@@ -56,29 +58,55 @@ public final class SnowdownMatch extends SimpleMatch {
         p.getInventory().setItem(0, new ItemStack(Material.SNOWBALL, settings.snowballs()));
     }
 
-    /** Once a second: snowballs back, up to the most a player holds. */
+    @Override
+    protected void begun() {
+        if (settings.unlimited()) {
+            topUp = org.bukkit.Bukkit.getScheduler().runTaskTimer(minigames.plugin(), () -> {
+                if (state() == MatchState.RUNNING) {
+                    for (Player p : alivePlayers()) {
+                        fill(p, settings.snowballs());
+                    }
+                }
+            }, 1L, 1L);
+        }
+    }
+
+    @Override
+    protected void cleanup() {
+        if (topUp != null) {
+            topUp.cancel();
+            topUp = null;
+        }
+    }
+
+    /** Once a second (without unlimited snowballs): snowballs back, up to the most a player holds. */
     @Override
     protected void running() {
-        if (settings.refill() <= 0) {
+        if (settings.unlimited() || settings.refill() <= 0) {
             return;
         }
         for (Player p : alivePlayers()) {
-            int have = 0;
-            for (ItemStack item : p.getInventory().getContents()) {
-                if (item != null && item.getType() == Material.SNOWBALL) {
-                    have += item.getAmount();
-                }
+            fill(p, settings.refill());
+        }
+    }
+
+    /** Gives a player up to {@code add} snowballs, never more than the most they hold. */
+    private void fill(Player p, int addAtMost) {
+        int have = 0;
+        for (ItemStack item : p.getInventory().getContents()) {
+            if (item != null && item.getType() == Material.SNOWBALL) {
+                have += item.getAmount();
             }
-            int add = Math.min(settings.refill(), settings.snowballs() - have);
-            if (add > 0) {
-                ItemStack held = p.getInventory().getItem(0);
-                if (held != null && held.getType() == Material.SNOWBALL) {
-                    held.setAmount(held.getAmount() + add);
-                } else if (held == null || held.getType().isAir()) {
-                    p.getInventory().setItem(0, new ItemStack(Material.SNOWBALL, add));
-                } else {
-                    p.getInventory().addItem(new ItemStack(Material.SNOWBALL, add));
-                }
+        }
+        int add = Math.min(addAtMost, settings.snowballs() - have);
+        if (add > 0) {
+            ItemStack held = p.getInventory().getItem(0);
+            if (held != null && held.getType() == Material.SNOWBALL) {
+                held.setAmount(held.getAmount() + add);
+            } else if (held == null || held.getType().isAir()) {
+                p.getInventory().setItem(0, new ItemStack(Material.SNOWBALL, add));
+            } else {
+                p.getInventory().addItem(new ItemStack(Material.SNOWBALL, add));
             }
         }
     }

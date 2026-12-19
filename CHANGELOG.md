@@ -7,7 +7,8 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ### Added
 - New game, **Snowdown** (game 18, in Party Games after Slime Walls): everyone for themselves on a pad, snowballs only. Every snowball that hits another player is a point, as often as you like on the same player, and pays 2 coins. Fists, falls and everything else do nothing; nobody is ever out (falling off puts you back on the pad). When time is up (2 minutes), the most hits wins the game and its star; level players are split by who got there first.
-- `snowdown.yml`: match length, snowballs held (16) and given back each second (2), coins per hit, a cap on paid hits, knockback, and the sidebar (your hits, your place, the leader, time left).
+- Snowballs never run out: the stack is full again straight after every throw.
+- `snowdown.yml`: match length, unlimited snowballs (or a number held and given back each second), coins per hit, a cap on paid hits, knockback, and the sidebar (your hits, your place, the leader, time left).
 - An arena: `/minigames createarena snowdown <name>`, the two corners, and `/minigames setpoint <name> spawn <n>` for the pad.
 
 ## 3.9.0 (2026-12-19)

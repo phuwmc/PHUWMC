@@ -6,7 +6,7 @@
 # Snowdown: everyone for themselves. Players start on a pad with snowballs and throw them at
 # as many other players as they can. Every snowball that hits another player is one point,
 # and you can hit the same player as often as you like. Fists, falls and everything else do
-# nothing: only snowballs count. Snowballs come back by themselves. Nobody is ever out: a
+# nothing: only snowballs count. Snowballs never run out. Nobody is ever out: a
 # fall off the map puts you back on the pad. When time is up, whoever has the most hits wins
 # (and gets the Party Games star); level players are split by who got there first.
 #
@@ -31,9 +31,11 @@ max-seconds: 120
 max-players: 16
 
 snowballs:
-  # The most snowballs a player holds.
+  # true: snowballs never run out (the stack is full again straight after every throw).
+  unlimited: true
+  # How many a player holds.
   most: 16
-  # Snowballs given back each second, up to that.
+  # With unlimited: false, snowballs given back each second, up to "most".
   per-second: 2
 
 # Coins for each hit.
