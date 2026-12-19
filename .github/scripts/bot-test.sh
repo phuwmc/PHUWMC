@@ -1072,7 +1072,10 @@ check("Chase is now open" in (tg.get("enable") or "") and tg.get("starting") is 
 check("1b" in (tg.get("glow") or "") and "1b" not in (tg.get("glowOther") or "1b"), "tag: the player who is IT glows, the others don't: " + str(tg.get("glow"))[-30:] + " / " + str(tg.get("glowOther"))[-30:])
 check((tg.get("speedIt") or "").rstrip().endswith(": 1b") and (tg.get("speedOther") or "").count("passed") == 2,
       "tag: everyone has Speed I and the player who is IT Speed II: " + str(tg.get("speedIt"))[-60:] + " / " + str(tg.get("speedOther"))[-60:])
-check("Found 1" in (tg.get("bow") or ""), "tag: everyone has a bow: " + str(tg.get("bow")))
+check("Found 1" in (tg.get("snowIt") or "") and (tg.get("snowOther") or "").count("No items") == 2,
+      "tag: whoever is IT has one snowball; the others have no snowball and no bow: " + str(tg.get("snowIt")) + " / " + str(tg.get("snowOther")))
+check((tg.get("snowAfter") or "").startswith("No items") and "Found 1" in (tg.get("snowAfter") or ""),
+      "tag: the snowball goes to the new IT: " + str(tg.get("snowAfter")))
 check(tg.get("stillIt") is True and "20.0f" in (tg.get("health") or ""), "tag: a hit from someone who isn't IT changes nothing and takes no health: " + str(tg.get("health")))
 _ga = (tg.get("glowAfter") or "").split(" / ")
 check(tg.get("tagged") is True and len(_ga) == 2 and ("no elements" in _ga[0] or "0b" in _ga[0]) and _ga[1].rstrip().endswith("1b"), "tag: a hit from the player who is IT passes it on, and the glow with it: " + str(tg.get("glowAfter")))

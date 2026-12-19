@@ -25,15 +25,16 @@ public final class TagGame implements GameType {
      * @param tagSeconds how long the player who is IT has to tag someone
      * @param speed      everyone's Speed level (0 = none)
      * @param itSpeed    how many levels faster the player who is IT is
-     * @param bow        everyone has a bow that never runs out
+     * @param bow        everyone has a bow that never runs out (an arrow from the player who is IT tags)
+     * @param snowball   whoever becomes IT gets one snowball that tags whoever it hits
      */
     public record Settings(int startCountdown, int maxSeconds, int tagSeconds, int speed, int itSpeed, boolean glow, boolean bow,
-                           int maxPlayers, List<String> boardTitle, List<String> boardLines) {
+                           boolean snowball, int maxPlayers, List<String> boardTitle, List<String> boardLines) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 30, 3600),
                     c.integer("tag-seconds", 5, 600), c.integer("speed.everyone", 0, 10), c.integer("speed.it-extra", 0, 10),
-                    c.bool("it-glows"), c.bool("bow"), c.integer("max-players", 2, 100),
+                    c.bool("it-glows"), c.bool("bow"), c.bool("it-snowball"), c.integer("max-players", 2, 100),
                     List.of(c.string("scoreboard.title")), List.copyOf(c.lines("scoreboard.lines")));
         }
     }

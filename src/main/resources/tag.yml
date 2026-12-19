@@ -4,7 +4,7 @@
 # Apply changes with /minigames reload. No restart needed.
 #
 # Tag: 2 to 16 players. One player is IT: they glow, run a little faster and have 30 seconds
-# to tag someone else with a punch or an arrow. Tag someone and they are IT, with a fresh
+# to tag someone else with a punch (an empty hand) or their one snowball. Tag someone and they are IT, with a fresh
 # 30 seconds (they can tag you straight back). If the time runs out, the player who is IT is
 # out and someone else becomes IT. The last player left wins. Nothing takes health away.
 #
@@ -37,8 +37,11 @@ speed:
 # true: the player who is IT glows, so everyone sees them through walls.
 it-glows: true
 
+# Tagging is a punch with an empty hand.
+# true: whoever is IT also gets one snowball: it tags whoever it hits (one throw per turn as IT).
+it-snowball: true
 # true: everyone has a bow that never runs out. An arrow from the player who is IT tags.
-bow: true
+bow: false
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_it% (who is IT) %mg_tag_time% (how long they have) %mg_alive% %mg_players% %mg_time_left%

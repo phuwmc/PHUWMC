@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.15.0 (2026-12-20)
+
+### Changed
+- Tag: you tag with a punch from an empty hand, and bows are gone. Whoever is IT gets one snowball that tags whoever it hits; it passes to the next IT (`tag.yml`: `it-snowball`, and `bow: true` brings bows back).
+
 ## 3.14.0 (2026-12-20)
 
 ### Changed

@@ -184,7 +184,8 @@ async function tag(s, bots) {
   // Speed I is amplifier 0, which the saved data leaves out: ask whether the effect is there, and not at level II.
   s.speedOther = (await rcon("execute if data entity " + other + ' active_effects[{id:"minecraft:speed"}]')) + " / "
     + (await rcon("execute unless data entity " + other + ' active_effects[{id:"minecraft:speed",amplifier:1b}]'));
-  s.bow = await rcon("clear " + other + " minecraft:bow 0");
+  s.snowIt = await rcon("clear " + first + " minecraft:snowball 0");
+  s.snowOther = (await rcon("clear " + other + " minecraft:snowball 0")) + " / " + (await rcon("clear " + other + " minecraft:bow 0"));
   s.board = board(bots[0]).slice(-700);
   // Someone who isn't IT hits: nothing happens. The player who is IT hits: the other one is IT, with a fresh 6 seconds.
   await rcon("damage " + first + " 4 minecraft:player_attack by " + other);
@@ -195,6 +196,7 @@ async function tag(s, bots) {
   s.tagged = await waitNew(a, new RegExp(first + " tagged " + other + ": " + other + " is IT!"), 4000);
   await sleep(500);
   s.glowAfter = (await rcon("data get entity " + first + " Glowing")) + " / " + (await rcon("data get entity " + other + " Glowing"));
+  s.snowAfter = (await rcon("clear " + first + " minecraft:snowball 0")) + " / " + (await rcon("clear " + other + " minecraft:snowball 0"));
   // Nobody is tagged again: the player who is IT runs out of time and is out; someone else is IT; and again, until one is left.
   s.out1 = await waitNew(a, new RegExp(other + " is out\\. \\(2 left\\)"), 12000);
   s.mode1 = await rcon("data get entity " + other + " playerGameType");

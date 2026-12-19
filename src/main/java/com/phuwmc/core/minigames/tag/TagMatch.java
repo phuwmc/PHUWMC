@@ -48,7 +48,8 @@ public final class TagMatch extends SimpleMatch {
 
     @Override
     protected String rule() {
-        return "Whoever is IT glows and has " + settings.tagSeconds() + " seconds to tag someone, or they are out.";
+        return "Whoever is IT glows and has " + settings.tagSeconds() + " seconds to tag someone with a punch"
+                + (settings.snowball() ? " (or their one snowball)" : "") + ", or they are out.";
     }
 
     UUID it() {
@@ -118,6 +119,14 @@ public final class TagMatch extends SimpleMatch {
             now.setGlowing(true);
         }
         speed(now, true);
+        // One snowball for whoever is IT: the last IT's goes with the title.
+        if (before != null) {
+            before.getInventory().remove(Material.SNOWBALL);
+        }
+        if (settings.snowball()) {
+            now.getInventory().remove(Material.SNOWBALL);
+            now.getInventory().setItem(1, new ItemStack(Material.SNOWBALL));
+        }
         tell(tagger == null ? "minigames.tag.it" : "minigames.tag.tagged", Placeholder.unparsed("player", now.getName()),
                 Placeholder.unparsed("tagger", tagger == null ? "" : tagger.getName()), Placeholder.unparsed("seconds", String.valueOf(left)));
         title(now, "<red><bold>YOU'RE IT!", "<gray>Tag someone within " + left + " seconds", 40);
@@ -151,7 +160,10 @@ public final class TagMatch extends SimpleMatch {
         }
     }
 
-    /** Nothing hurts. A hit from the player who is IT (a punch or their arrow) passes it on. */
+    /**
+     * Nothing hurts. The player who is IT tags with a punch from an empty hand, their one snowball
+     * (see {@link #projectileHit}), or an arrow when bows are on.
+     */
     @Override
     public void damaged(Player victim, Player attacker, EntityDamageEvent event) {
         if (event.getCause() == EntityDamageEvent.DamageCause.VOID) {
@@ -162,15 +174,37 @@ public final class TagMatch extends SimpleMatch {
             return;
         }
         event.setDamage(0.0);
-        if (attacker.getUniqueId().equals(it) && isAlive(victim.getUniqueId())) {
-            tags++;
+        boolean tags = false;
+        if (event instanceof org.bukkit.event.entity.EntityDamageByEntityEvent by) {
+            if (by.getDamager() instanceof org.bukkit.entity.Arrow) {
+                tags = settings.bow();
+            } else if (by.getDamager() instanceof org.bukkit.entity.Projectile) {
+                tags = false; // a snowball tags in projectileHit
+            } else {
+                tags = attacker.getInventory().getItemInMainHand().getType().isAir();
+            }
+        } else if (event.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK) {
+            tags = attacker.getInventory().getItemInMainHand().getType().isAir();
+        }
+        if (tags) {
+            tag(victim, attacker);
+        }
+    }
+
+    private void tag(Player victim, Player attacker) {
+        if (attacker.getUniqueId().equals(it) && isAlive(victim.getUniqueId()) && !victim.getUniqueId().equals(it)) {
+            this.tags++;
             make(victim.getUniqueId(), attacker);
         }
     }
 
-    /** Arrows don't stay stuck in the arena. */
+    /** The IT's snowball tags whoever it hits. Arrows and snowballs don't stay in the arena. */
     @Override
     public void projectileHit(Player shooter, org.bukkit.event.entity.ProjectileHitEvent event) {
+        if (event.getEntity() instanceof org.bukkit.entity.Snowball && settings.snowball()
+                && event.getHitEntity() instanceof Player victim && shooter != null && state() == MatchState.RUNNING) {
+            tag(victim, shooter);
+        }
         if (event.getHitBlock() != null) {
             event.getEntity().remove();
         }
