@@ -335,7 +335,7 @@ public final class HomesModule extends Module implements Listener {
 
     private String rankName(UUID id) {
         Rank r = plugin.rankOf(id);
-        return r == null ? "your rank" : r.displayName();
+        return r == null ? "your rank" : r.plainName();
     }
 
     List<String> names(UUID id) {

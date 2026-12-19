@@ -69,7 +69,21 @@ public record Rank(
 
     /** The rank's name in its prefix colour, as MiniMessage. */
     public String displayMiniMessage() {
-        return prefixColor.wrap(Text.escape(displayName));
+        return prefixColor.wrap(styledName());
+    }
+
+    /**
+     * display-name as MiniMessage: colours written into it (&c, &#FF1C1C, &l or MiniMessage tags) are
+     * kept; a plain name is escaped.
+     */
+    public String styledName() {
+        boolean styled = displayName.indexOf('&') >= 0 || displayName.indexOf('§') >= 0 || displayName.indexOf('<') >= 0;
+        return styled ? Text.convertLegacy(displayName) : Text.escape(displayName);
+    }
+
+    /** display-name without its colour codes, for logs and plain text. */
+    public String plainName() {
+        return Text.plain(Text.parse(styledName()));
     }
 
     /** The rank's name in its prefix colour, used in command messages. */

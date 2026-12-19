@@ -303,7 +303,7 @@ public final class RankModule extends Module implements Listener {
                 if (syncOp(p, deop) && sender != null) {
                     plugin.messages().send(sender, deop ? "rank.op-rank-taken" : "rank.op-rank-given",
                             net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("player", p.getName() == null ? who : p.getName()),
-                            net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("rank", opRank() == null ? "" : opRank().displayName()));
+                            net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.parsed("rank", opRank() == null ? "" : opRank().styledName()));
                 }
             }
         });

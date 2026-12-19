@@ -402,7 +402,7 @@ public final class ModerationGui {
     private List<String> shortInfo(UUID id) {
         List<String> lore = new ArrayList<>();
         Rank rank = plugin.rankOf(id);
-        lore.add("<gray>Rank: <white>" + (rank == null ? "-" : Text.escape(rank.displayName())));
+        lore.add("<gray>Rank: <white>" + (rank == null ? "-" : rank.styledName()));
         lore.add("<gray>Status: " + status(id));
         return lore;
     }
@@ -728,7 +728,7 @@ public final class ModerationGui {
         var economy = plugin.economy();
         TagResolver tags = TagResolver.resolver(
                 Placeholder.unparsed("player", target.name()),
-                Placeholder.unparsed("rank", rank == null ? "-" : rank.displayName()),
+                Placeholder.parsed("rank", rank == null ? "-" : rank.styledName()),
                 Placeholder.component("verified", Text.parse(verification == null ? "<gray>-"
                         : verification.isVerified(id) ? "<white>:check:</white> <success>Yes" : "<red>No",
                         plugin.packLoaded(viewer))),
@@ -1111,8 +1111,8 @@ public final class ModerationGui {
     /** Banish asks a second time, with the buttons swapped so a double click can't confirm it. */
     private void openBanishAgain(Player viewer, Draft d) {
         Rank lowest = m.service().lowestRank();
-        TagResolver tags = TagResolver.resolver(draftTags(d), Placeholder.unparsed("rank",
-                lowest == null ? "the lowest rank" : lowest.displayName()));
+        TagResolver tags = TagResolver.resolver(draftTags(d), Placeholder.parsed("rank",
+                lowest == null ? "the lowest rank" : lowest.styledName()));
         Menu menu = new Menu(viewer, 3, title("banish", tags));
         menu.set(13, spec(picker(), "banish-warning", tags), null);
         menu.set(11, spec(picker(), "confirm-banish-again", tags), (p, c) -> execute(p, d));

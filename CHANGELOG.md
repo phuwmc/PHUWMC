@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.16.1 (2026-12-20)
+
+### Fixed
+- A rank `display-name` written with colour codes (`&#FF1C1C&lᴍᴀɴᴀɢᴇʀ`) showed the codes as text in menus (Players online, profiles), `%rank_name%` and moderation messages. Its colours show now.
+
 ## 3.16.0 (2026-12-20)
 
 ### Added

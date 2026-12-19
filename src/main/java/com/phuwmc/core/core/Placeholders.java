@@ -149,7 +149,7 @@ public final class Placeholders {
             case "player_ping" -> String.valueOf(player.getPing());
             case "player_world" -> Text.escape(player.getWorld().getName());
             case "rank" -> rank == null ? "" : rank.displayMiniMessage();
-            case "rank_name" -> rank == null ? "" : Text.escape(rank.displayName());
+            case "rank_name" -> rank == null ? "" : rank.styledName();
             case "rank_id" -> rank == null ? "" : rank.id();
             // Every tag is closed explicitly, so the colour and bold never spill onto the text after it.
             // Extra tags (Build Team...) come first, to the left of the rank tag.

@@ -188,7 +188,7 @@ public final class ModerationCommands {
             pending.put(key, new Pending(target, reason, System.currentTimeMillis() + seconds * 1000L));
             Rank lowest = m.lowestRank();
             messages().send(sender, "moderation.banish-confirm", Placeholder.unparsed("player", target.name()),
-                    Placeholder.unparsed("rank", lowest == null ? "the lowest rank" : lowest.displayName()),
+                    Placeholder.parsed("rank", lowest == null ? "the lowest rank" : lowest.styledName()),
                     Placeholder.unparsed("seconds", String.valueOf(seconds)));
         }
 
