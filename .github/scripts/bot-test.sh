@@ -1131,6 +1131,15 @@ print("slimewalls:", {k: v for k, v in sw.items() if k != "arena"})
 check("Slimy is now open" in (sw.get("enable") or "") and sw.get("starting") is True and sw.get("go") is True and (sw.get("slime") or 0) >= 3,
       "slime walls: after GO a slime wall slides in from the west: " + str(sw.get("slime")))
 check(sw.get("winner") is True and _ready(sw, "Slimy", "slimewalls"), "slime walls: a wall pushes a player off, the last one wins, and the arena is free afterwards")
+sd = gs.get("snowdown", {})
+print("snowdown:", {k: v for k, v in sd.items() if k not in ("arena", "board")})
+check("Snowy is now open" in (sd.get("enable") or "") and sd.get("starting") is True and sd.get("go") is True and "16" in (sd.get("snowballs") or ""),
+      "snowdown: after GO everyone has 16 snowballs: " + (sd.get("snowballs") or "")[:120])
+check("20.0f" in (sd.get("punch") or "") and "20.0f" in (sd.get("health") or ""), "snowdown: punches and snowballs never hurt: " + (sd.get("punch") or "") + " / " + (sd.get("health") or ""))
+check("65.0d" in (sd.get("backOnPad") or "") and ("1770.5d" in (sd.get("backOnPad") or "") or "1790.5d" in (sd.get("backOnPad") or "")),
+      "snowdown: a player who falls off goes back on the pad instead of out: " + (sd.get("backOnPad") or "")[:160])
+check(sd.get("mostHits") is True and sd.get("winner") is True and _ready(sd, "Snowy", "snowdown"),
+      "snowdown: three snowball hits on the same player are three points, the most hits wins when time is up, and the arena is free afterwards")
 td = gs.get("trytodeath", {})
 print("trytodeath:", {k: v for k, v in td.items() if k != "arena"})
 check("Doom is now open" in (td.get("enable") or "") and td.get("round") is True and td.get("done") is True and td.get("back") is True,

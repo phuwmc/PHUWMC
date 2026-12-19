@@ -50,7 +50,7 @@ podium:
 
 # During the games. "default" plays in every game without songs of its own. The game names:
 # pillars, sumo, turfwars, ctw, buildbattle, tag, blockparty, ladder, sniper, murder, hunters,
-# hide, colourrun, territory, trivia, trytodeath, slimewalls. A Party Games session plays each
+# hide, colourrun, territory, trivia, trytodeath, slimewalls, snowdown. A Party Games session plays each
 # game's own music in turn.
 games:
   default:

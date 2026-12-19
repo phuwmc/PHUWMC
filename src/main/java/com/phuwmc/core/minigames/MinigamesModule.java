@@ -358,6 +358,7 @@ public final class MinigamesModule extends Module implements Listener {
         registry.register(new com.phuwmc.core.minigames.trivia.TriviaGame());
         registry.register(new com.phuwmc.core.minigames.trytodeath.TryToDeathGame());
         registry.register(new com.phuwmc.core.minigames.slimewalls.SlimeWallsGame());
+        registry.register(new com.phuwmc.core.minigames.snowdown.SnowdownGame());
         this.runtime = new Runtime(this, plugin);
         this.party = new PartyGames(this, plugin, runtime);
     }
@@ -629,6 +630,8 @@ public final class MinigamesModule extends Module implements Listener {
                 "hiders",
                 // Slime Walls's own.
                 "wall", "walls", "speed",
+                // Snowdown's own.
+                "hits", "leader", "most_hits", "rank",
                 // Tag's own: who is IT and how long they have.
                 "it", "tag_time",
                 // Block Party's own: the round's block and how long is left to stand on it.

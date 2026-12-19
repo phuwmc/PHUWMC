@@ -496,6 +496,45 @@ async function slimewalls(s, bots) {
   s.arena = plain(await rcon("minigames arenas"));
 }
 
+// ---- Snowdown: snowballs only, every hit a point, most hits wins ----
+async function snowdown(s, bots) {
+  const [a, b] = ["Sno", "Sny"];
+  await rcon(W + "forceload add 1760 -16 1807 15");
+  await sleep(1500);
+  await rcon(W + "fill 1765 64 -6 1800 64 6 minecraft:snow_block");
+  arenaFile("Snowy", "snowdown", [1762.0, 58.0, -10.0], [1803.0, 80.0, 10.0], { spawn: [[1770.5, 65.0, 0.5], [1790.5, 65.0, 0.5]] });
+  fs.writeFileSync(dir + "snowdown.yml", "start-countdown-seconds: 3\nmax-seconds: 25\nsnowballs:\n  most: 16\n  per-second: 2\ncoins-per-hit: 2\n");
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Snowy"));
+  for (const n of [a, b]) { mark(n); }
+  for (const bot of bots) { bot.chat("/join snowdown"); await sleep(500); }
+  s.starting = await waitNew(a, /Snowdown: 2 players\. Snowballs only/, 25000);
+  s.go = await waitNew(a, /GO!/, 15000);
+  await sleep(800);
+  s.snowballs = plain(await rcon("clear " + a + " minecraft:snowball 0"));
+  // A punch does nothing.
+  await rcon("damage " + b + " 6 minecraft:player_attack by " + a);
+  await sleep(400);
+  s.punch = plain(await rcon("data get entity " + b + " Health"));
+  // Three snowballs from Sno hit Sny: three points (the same player as often as you like).
+  for (let i = 0; i < 3; i++) {
+    await rcon(W + "tp " + b + " 1780.5 65 0.5");
+    await sleep(300);
+    await rcon(W + `summon minecraft:snowball 1777.5 66.2 0.5 {Owner:[I;${offlineIds(a)}],Motion:[1.2d,0.0d,0.0d]}`);
+    await sleep(900);
+  }
+  s.health = plain(await rcon("data get entity " + b + " Health"));
+  // Sny falls off the map: back on the pad, not out.
+  await rcon(W + "tp " + b + " 1780.5 40 0.5");
+  await sleep(2500);
+  s.backOnPad = plain(await rcon(W + "data get entity " + b + " Pos"));
+  s.mostHits = await waitNew(a, /Sno hit the most players: 3 hits!/, 35000);
+  s.winner = heard(a, /★ Sno wins Snowdown!/).length > 0 || await waitNew(a, /★ Sno wins Snowdown!/, 3000);
+  s.board = board(bots[0]).slice(-600);
+  await sleep(12000);
+  s.arena = plain(await rcon("minigames arenas"));
+}
+
 // ---- /star, /mg, and a coin party raining gold ----
 async function coinparty(s, bots) {
   const [g] = bots;
@@ -1191,6 +1230,7 @@ async function casino(s, bots) {
     await run("trivia", ["Qua", "Qix"], trivia);
     await run("trytodeath", ["Dax", "Dun"], trytodeath);
     await run("slimewalls", ["Sla", "Slo"], slimewalls);
+    await run("snowdown", ["Sno", "Sny"], snowdown);
     await run("sniper", ["Sid", "Sam"], sniper);
     await run("murder", ["Mia", "Moe", "Max", "Mel"], murder);
     await run("hunters", ["Hal", "Ray"], hunters);

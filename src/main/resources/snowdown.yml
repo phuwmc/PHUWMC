@@ -1,0 +1,64 @@
+# ==============================================================
+#  Nano Games - Snowdown
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Snowdown: everyone for themselves. Players start on a pad with snowballs and throw them at
+# as many other players as they can. Every snowball that hits another player is one point,
+# and you can hit the same player as often as you like. Fists, falls and everything else do
+# nothing: only snowballs count. Snowballs come back by themselves. Nobody is ever out: a
+# fall off the map puts you back on the pad. When time is up, whoever has the most hits wins
+# (and gets the Party Games star); level players are split by who got there first.
+#
+# Coins: coins-per-hit (below) for every hit, on top of the coins for the place you finish
+# in (minigames.yml, games: snowdown: rewards).
+#
+# An arena (see minigames.yml for the commands):
+#   /minigames createarena snowdown <name>
+#   /minigames setarena <name> 1 and 2     two opposite corners of a box around the arena:
+#                                           leaving it (or falling below it) puts a player
+#                                           back on the pad
+#   /minigames setpoint <name> spawn <n>   where players start and come back to (one or more)
+#   /minigames validate <name>, /minigames save <name>, /minigames enable <name>
+
+# Seconds everyone is held on the pad before throwing starts.
+start-countdown-seconds: 5
+
+# How long a match lasts. When time is up, the most hits wins.
+max-seconds: 120
+
+# Most players in a match.
+max-players: 16
+
+snowballs:
+  # The most snowballs a player holds.
+  most: 16
+  # Snowballs given back each second, up to that.
+  per-second: 2
+
+# Coins for each hit.
+coins-per-hit: 2
+
+# The most hits paid for in one match (0 = no limit).
+max-paid-hits: 0
+
+# true: a hit pushes the player back a little, like a normal snowball. Hits never hurt.
+knockback: true
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_hits% (yours) %mg_rank% (your place) %mg_leader% %mg_most_hits% %mg_time_left%
+scoreboard:
+  title: "<primary><bold>Nano Games"
+  lines:
+    - ""
+    - "<#FFAA00><bold>Snowdown"
+    - ""
+    - "<gray>Your hits <white>%mg_hits%"
+    - "<gray>Your place <white>%mg_rank%"
+    - ""
+    - "<gray>Leader <white>%mg_leader%"
+    - "<gray>Most hits <white>%mg_most_hits%"
+    - ""
+    - "<gray>Time left <white>%mg_time_left%"
+    - ""
+    - "<muted>%mg_state%"

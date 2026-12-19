@@ -494,3 +494,20 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
+  # Snowdown (snowdown.yml)
+  snowdown:
+    name: "<#FFAA00><bold>Snowdown</bold>"
+    material: SNOWBALL
+    description:
+      - "Snowballs only: every hit is a point."
+      - "Most hits wins. 2 coins a hit."
+    enabled: true
+    min-players: 2
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 25, xp: 100}
+      second: {coins: 15, xp: 60}
+      third: {coins: 10, xp: 40}
+      min-seconds: 10
+      max-kills-paid: 0

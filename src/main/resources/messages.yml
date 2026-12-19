@@ -1012,6 +1012,8 @@ minigames:
     caught: "<gray>☠ <white><player></white> was caught by <red><seeker></red> and is a Seeker now. <dark_gray>(<white><left></white> Hiders left)"
     hiders-win: "<green><bold>★ The Hiders win!</bold></green> <gray>(<white><left></white> still hidden)"
     seekers-win: "<red><bold>★ The Seekers win!</bold></red> <gray>Every Hider was caught."
+  snowdown:
+    most-hits: "<white>❄ <white><player></white> <gray>hit the most players: <white><hits></white> hits!"
   # Party Games (party.yml): one session of every game, back to back.
   trivia:
     question: "<gold><bold>❓ Round <round>:</bold></gold> <white><question></white> <dark_gray>(<white><seconds>s</white>)"
