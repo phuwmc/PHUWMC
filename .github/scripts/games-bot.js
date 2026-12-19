@@ -528,8 +528,8 @@ async function snowdown(s, bots) {
     await sleep(900);
   }
   s.health = plain(await rcon("data get entity " + b + " Health"));
-  // Sny falls off the map: back on the pad, not out.
-  await rcon(W + "tp " + b + " 1780.5 40 0.5");
+  // Sny falls into the void (a teleport out of a match's arena is refused, so the void's own damage): back on the pad, not out.
+  await rcon("damage " + b + " 1000 minecraft:out_of_world");
   await sleep(2500);
   s.backOnPad = plain(await rcon(W + "data get entity " + b + " Pos"));
   s.mostHits = await waitNew(a, /Sno hit the most players: 3 hits!/, 35000);
