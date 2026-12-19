@@ -237,6 +237,7 @@ final class Podium implements Listener {
             if (at == null) {
                 continue;
             }
+            at = standable(at, game, place);
             UUID id = top.get(place - 1);
             String named = names.apply(id);
             String name = named == null ? "?" : named;
@@ -323,6 +324,29 @@ final class Podium implements Listener {
         lastShown = List.of();
         show(game, top, id -> "Preview " + (top.indexOf(id) + 1), id -> profile);
         return List.copyOf(lastShown);
+    }
+
+    /**
+     * A figure placed inside blocks can't be seen (a pedestal built where the spot was set, or the
+     * spot set standing in front of it): it is lifted to the first place above with room for it.
+     */
+    private Location standable(Location at, String game, int place) {
+        if (at.getWorld() == null) {
+            return at;
+        }
+        for (int up = 0; up <= 6; up++) {
+            Location l = at.clone().add(0, up, 0);
+            if (!l.getBlock().isSolid() && !l.clone().add(0, 1, 0).getBlock().isSolid()) {
+                if (up > 0) {
+                    l.setY(l.getBlockY()); // standing on the block below
+                    plugin.getLogger().warning("[Minigames] The " + placeName(place) + "-place podium spot of " + game
+                            + " is inside blocks; the figure stands " + up + " block(s) higher. Stand on the pedestal and run"
+                            + " /minigames setpodium " + (game.equals(PartyGames.ID) ? "" : game + " ") + place + " to fix it.");
+                }
+                return l;
+            }
+        }
+        return at;
     }
 
     /** A plain figure always stands (posed figures needed a resource pack). */

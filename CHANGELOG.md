@@ -8,6 +8,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ### Changed
 - Party Games betting now uses players' real coins by default. The stake leaves your balance when you bet, a winning bet pays straight back into it, and bets on a game that isn't played (skipped, stopped, or the server restarting) are refunded. Bets are capped at 500 coins (`party.yml` `betting.max-bet`). Set `betting.coins: session` to bet with the session's coins as before.
 
+### Fixed
+- Podium figures set inside a block (the pedestal was built on the spot, or the spot was set standing in front of it) were hidden in it. They now stand on top, and the console says which spot to set again with `/minigames setpodium`.
+
 ## 3.12.0 (2026-12-19)
 
 ### Added
