@@ -47,9 +47,11 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
      * @param teamPayout  the same for a team game, where half the players win
      * @param betOnSelf   a player may bet on themselves
      * @param openMenu    the BET menu opens by itself when bets open
+     * @param realCoins   bets use players' real balance (betting.coins: balance), not the session's coins
+     * @param maxBet      the most one bet may stake with real coins (0 = no limit)
      */
     record Stars(boolean enabled, int startCoins, boolean betting, int betSeconds, double payout, double teamPayout, boolean betOnSelf,
-                 boolean openMenu) {
+                 boolean openMenu, boolean realCoins, int maxBet) {
     }
 
     static PartySettings from(Cfg c) {
@@ -93,7 +95,8 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                 List.copyOf(c.lines("scoreboard.game-header")), c.bool("scoreboard.show-game-lines"),
                 new Stars(c.bool("stars.enabled"), c.integer("coins.starting", 0, 100_000),
                         c.bool("betting.enabled"), c.integer("betting.seconds-before-first-game", 0, 120), c.decimal("betting.payout", 1.0, 20.0),
-                        c.decimal("betting.team-game-payout", 1.0, 20.0), c.bool("betting.bet-on-yourself"), c.bool("betting.open-menu")),
+                        c.decimal("betting.team-game-payout", 1.0, 20.0), c.bool("betting.bet-on-yourself"), c.bool("betting.open-menu"),
+                        !"session".equalsIgnoreCase(c.string("betting.coins")), c.integer("betting.max-bet", 0, 1_000_000)),
                 c.integer("games.per-session", 0, 100));
     }
 

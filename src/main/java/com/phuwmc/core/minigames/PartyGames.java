@@ -104,6 +104,7 @@ final class PartyGames {
     /** The queue for the next session, and where a session's players are held between two games. */
     final Runtime.Lobby lobby = new Runtime.Lobby(ID, "");
     private Session session;
+    private boolean leftoversChecked;
     private final java.util.Random random = new java.util.Random();
 
     PartyGames(MinigamesModule m, PHUWMCCore plugin, Runtime rt) {
@@ -115,6 +116,17 @@ final class PartyGames {
     ReloadResult reload() {
         if (file == null) {
             file = new ConfigFile(plugin, "party.yml");
+        }
+        if (!leftoversChecked && session == null && plugin.database() != null) {
+            leftoversChecked = true;
+            // Real-coin bets of a session the server stopped in the middle of go back.
+            plugin.database().transaction(PartyBets::refundAll).whenComplete((n, e) -> {
+                if (e != null) {
+                    plugin.getLogger().warning("[Minigames] Could not refund unfinished Party Games bets: " + e.getMessage());
+                } else if (n > 0) {
+                    plugin.getLogger().info("[Minigames] Refunded " + n + " Party Games bet(s) from a session that didn't finish.");
+                }
+            });
         }
         ConfigFile.Loaded<PartySettings> loaded = file.load(PartySettings::from);
         if (loaded.value() != null) {
@@ -723,16 +735,22 @@ final class PartyGames {
         // The bets on this game: a bet on a winner comes back multiplied, the others are lost.
         double payout = match.teamGame() ? s.stars().teamPayout() : s.stars().payout();
         Map<UUID, Integer> won = new HashMap<>();
+        boolean real = s.stars().realCoins();
         for (Map.Entry<UUID, Bet> e : se.live.entrySet()) {
             if (placed.getOrDefault(e.getValue().on(), 0) == 1) {
                 int back = PartyScoring.winnings(e.getValue().chips(), payout);
-                se.totals.merge(e.getKey(), back, Integer::sum);
+                if (!real) {
+                    se.totals.merge(e.getKey(), back, Integer::sum);
+                }
                 se.betsWon.merge(e.getKey(), 1, Integer::sum);
                 won.put(e.getKey(), back);
             }
         }
         Map<UUID, Bet> settled = new HashMap<>(se.live);
         se.live.clear();
+        if (real) {
+            settleReal(se, settled, won, gameName(match.game().id()));
+        }
         List<UUID> ranking = ranking(se);
         Map<UUID, Integer> positions = PartyScoring.positions(ranking, se.stars, se.totals, se.places);
         boolean last = se.index + 1 >= se.order.size();
@@ -751,7 +769,7 @@ final class PartyGames {
                 plugin.messages().send(p, "minigames.party.star", Placeholder.parsed("game", gameName(match.game().id())),
                         Placeholder.unparsed("stars", String.valueOf(se.stars.getOrDefault(id, 0))));
             }
-            Bet bet = settled.get(id);
+            Bet bet = real ? null : settled.get(id);
             if (bet != null) {
                 plugin.messages().send(p, won.containsKey(id) ? "minigames.party.bet-won" : "minigames.party.bet-lost",
                         Placeholder.unparsed("player", se.names.getOrDefault(bet.on(), "?")), Placeholder.unparsed("chips", String.valueOf(bet.chips())),
@@ -809,7 +827,7 @@ final class PartyGames {
         }
         for (Player p : here) {
             plugin.messages().send(p, "minigames.party.bets-open", Placeholder.parsed("game", game),
-                    Placeholder.unparsed("coins", String.valueOf(se.totals.getOrDefault(p.getUniqueId(), 0))));
+                    Placeholder.unparsed("coins", String.valueOf(betBudget(p.getUniqueId()))));
         }
         if (st.openMenu()) {
             // After the game's own result has been on screen for a moment (sooner in the lobby, before the first game).
@@ -819,7 +837,7 @@ final class PartyGames {
                     return;
                 }
                 for (Player p : present(se)) {
-                    if (se.totals.getOrDefault(p.getUniqueId(), 0) > 0 && !se.bets.containsKey(p.getUniqueId())) {
+                    if (betBudget(p.getUniqueId()) > 0 && !se.bets.containsKey(p.getUniqueId())) {
                         m.betMenu().open(p);
                     }
                 }
@@ -854,7 +872,18 @@ final class PartyGames {
             return 0;
         }
         Bet old = se.bets.get(id);
-        return se.totals.getOrDefault(id, 0) + (old == null ? 0 : old.chips());
+        int staked = old == null ? 0 : old.chips();
+        PartySettings.Stars st = settings.stars();
+        if (!st.realCoins()) {
+            return se.totals.getOrDefault(id, 0) + staked;
+        }
+        com.phuwmc.core.economy.EconomyModule eco = plugin.economy();
+        Long balance = eco == null ? null : eco.cachedBalance(id);
+        long have = (balance == null ? 0 : balance) + staked;
+        if (st.maxBet() > 0) {
+            have = Math.min(have, st.maxBet());
+        }
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(0, have));
     }
 
     /** A player's bet on the next game as "5 on Ace", or null. */
@@ -869,7 +898,87 @@ final class PartyGames {
         return se == null ? null : se.profiles.get(id);
     }
 
+    /** Real-coin bets on a game that has a result: winners are paid, the rest lose their stake. */
+    private void settleReal(Session se, Map<UUID, Bet> settled, Map<UUID, Integer> won, String game) {
+        if (settled.isEmpty() || plugin.database() == null) {
+            return;
+        }
+        Map<UUID, Bet> bets = new HashMap<>(settled);
+        Map<UUID, String> names = new HashMap<>(se.names);
+        plugin.database().transaction(c -> {
+            Map<UUID, long[]> out = new HashMap<>();
+            for (Map.Entry<UUID, Bet> e : bets.entrySet()) {
+                long payout = won.getOrDefault(e.getKey(), 0);
+                long balance = PartyBets.settle(c, e.getKey(), payout, "Party Games bet on " + names.getOrDefault(e.getValue().on(), "?") + " won");
+                if (balance >= 0) {
+                    out.put(e.getKey(), new long[]{e.getValue().chips(), balance});
+                }
+            }
+            return out;
+        }).whenComplete((out, e) -> plugin.sync(() -> {
+            if (e != null) {
+                plugin.getLogger().warning("[Minigames] Could not settle Party Games bets on " + game + ": " + e.getMessage());
+                return;
+            }
+            for (Map.Entry<UUID, long[]> r : out.entrySet()) {
+                UUID id = r.getKey();
+                com.phuwmc.core.economy.EconomyModule eco = plugin.economy();
+                if (eco != null) {
+                    eco.cached(id, r.getValue()[1]);
+                }
+                Player p = Bukkit.getPlayer(id);
+                Bet bet = bets.get(id);
+                if (p == null || bet == null) {
+                    continue;
+                }
+                plugin.messages().send(p, won.containsKey(id) ? "minigames.party.bet-won" : "minigames.party.bet-lost",
+                        Placeholder.unparsed("player", names.getOrDefault(bet.on(), "?")), Placeholder.unparsed("chips", String.valueOf(bet.chips())),
+                        Placeholder.unparsed("won", String.valueOf(won.getOrDefault(id, 0))),
+                        Placeholder.unparsed("score", String.valueOf(r.getValue()[1])));
+                rt.refreshBoard(p);
+            }
+        }));
+    }
+
+    /** Updates the cached balances and tells each player (refunds: {coins, balance}). */
+    private void tellBalances(Map<UUID, long[]> back, String key) {
+        com.phuwmc.core.economy.EconomyModule eco = plugin.economy();
+        for (Map.Entry<UUID, long[]> r : back.entrySet()) {
+            if (eco != null) {
+                eco.cached(r.getKey(), r.getValue()[1]);
+            }
+            Player p = Bukkit.getPlayer(r.getKey());
+            if (p != null) {
+                plugin.messages().send(p, key, Placeholder.unparsed("chips", String.valueOf(r.getValue()[0])));
+            }
+        }
+    }
+
     private void refund(Session se, Map<UUID, Bet> bets) {
+        if (settings.stars().realCoins()) {
+            List<UUID> ids = new ArrayList<>(bets.keySet());
+            bets.clear();
+            if (ids.isEmpty() || plugin.database() == null) {
+                return;
+            }
+            plugin.database().transaction(c -> {
+                Map<UUID, long[]> back = new HashMap<>();
+                for (UUID id : ids) {
+                    long coins = PartyBets.refund(c, id);
+                    if (coins > 0) {
+                        back.put(id, new long[]{coins, com.phuwmc.core.economy.CoinLedger.balance(c, id)});
+                    }
+                }
+                return back;
+            }).whenComplete((back, e) -> plugin.sync(() -> {
+                if (e != null) {
+                    plugin.getLogger().warning("[Minigames] Could not refund Party Games bets: " + e.getMessage());
+                    return;
+                }
+                tellBalances(back, "minigames.party.bet-refunded");
+            }));
+            return;
+        }
         for (Map.Entry<UUID, Bet> e : bets.entrySet()) {
             se.totals.merge(e.getKey(), e.getValue().chips(), Integer::sum);
             Player p = Bukkit.getPlayer(e.getKey());
@@ -925,6 +1034,10 @@ final class PartyGames {
             plugin.messages().send(p, "minigames.party.bet-range", Placeholder.unparsed("chips", String.valueOf(have)));
             return;
         }
+        if (st.realCoins()) {
+            placeReal(p, se, target.getUniqueId(), target.getName(), stake);
+            return;
+        }
         se.totals.put(id, have - stake);
         se.bets.put(id, new Bet(target.getUniqueId(), stake));
         plugin.messages().send(p, "minigames.party.bet-placed", Placeholder.unparsed("player", target.getName()),
@@ -932,6 +1045,51 @@ final class PartyGames {
                 Placeholder.unparsed("score", String.valueOf(have - stake)));
         rt.refreshBoard(p);
     }
+
+    /** A bet with real coins: the stake leaves the balance first, then the bet counts. */
+    private void placeReal(Player p, Session se, UUID on, String onName, int stake) {
+        UUID id = p.getUniqueId();
+        com.phuwmc.core.economy.EconomyModule eco = plugin.economy();
+        if (eco == null || plugin.database() == null) {
+            plugin.messages().send(p, "minigames.party.no-bets");
+            return;
+        }
+        if (pending.contains(id)) {
+            return; // the last click is still being saved
+        }
+        pending.add(id);
+        long max = eco.settings().maxBalance();
+        plugin.database().transaction(c -> PartyBets.stake(c, id, stake, max)).whenComplete((balance, e) -> plugin.sync(() -> {
+            pending.remove(id);
+            if (e != null) {
+                Throwable cause = e.getCause() != null ? e.getCause() : e;
+                if (cause instanceof com.phuwmc.core.economy.CoinLedger.CoinException) {
+                    plugin.messages().send(p, "minigames.party.bet-broke");
+                } else {
+                    plugin.getLogger().warning("[Minigames] Could not place " + p.getName() + "'s Party Games bet: " + cause.getMessage());
+                }
+                return;
+            }
+            eco.cached(id, balance);
+            if (session != se || !betsOpen(se) || !member(id)) {
+                // Bets closed while it was being saved: the coins go straight back.
+                Map<UUID, Bet> back = new HashMap<>();
+                back.put(id, new Bet(on, stake));
+                refund(se, back);
+                plugin.messages().send(p, "minigames.party.bets-closed");
+                return;
+            }
+            se.bets.put(id, new Bet(on, stake));
+            if (p.isOnline()) {
+                plugin.messages().send(p, "minigames.party.bet-placed", Placeholder.unparsed("player", onName),
+                        Placeholder.unparsed("chips", String.valueOf(stake)), Placeholder.parsed("game", gameName(se.order.get(se.index + 1))),
+                        Placeholder.unparsed("score", String.valueOf(balance)));
+                rt.refreshBoard(p);
+            }
+        }));
+    }
+
+    private final Set<UUID> pending = new java.util.HashSet<>();
 
     /** The session's match is over and its arena is being put back: on to the next game. */
     void closed(Match match, List<Player> carried) {
@@ -1066,6 +1224,8 @@ final class PartyGames {
 
     private void endCancelled(Session se) {
         session = null;
+        refund(se, se.bets);
+        refund(se, se.live);
         for (Player p : present(se)) {
             plugin.messages().send(p, se.restart ? "minigames.party.restarted" : "minigames.party.stopped", Placeholder.parsed("party", name()));
             if (se.restart) {

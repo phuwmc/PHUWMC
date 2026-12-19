@@ -112,8 +112,8 @@ scoring:
 # The session's coins. What a player holds when the session ends is paid into their balance
 # (a player who left takes nothing). A session of one player pays nothing.
 coins:
-  # Coins everyone starts a session with. With betting on, give them some to bet before the
-  # first game (10, say).
+  # Coins everyone starts a session with. With betting on session coins (betting.coins: session),
+  # give them some to bet before the first game (10, say).
   starting: 0
 
 # Stars. true: a player who wins a game outright gets a star (one winner; not a team game,
@@ -135,6 +135,14 @@ betting:
   team-game-payout: 1.5
   # true: players may bet on themselves.
   bet-on-yourself: false
+  # What players bet with:
+  #   balance  their real coins (the same as /coins). The stake leaves their balance when they bet
+  #            and a winning bet pays straight into it. Bets on a game that isn't played come back.
+  #   session  the coins they earned in this session (start them with coins.starting).
+  coins: balance
+  # The most coins one bet may stake with "balance" (the BET menu offers a quarter, half and all of
+  # this, or of their balance if lower). 0 = no limit.
+  max-bet: 500
 
 # Paid once, at the end of the session, on top of the session's coins, to the players who are
 # still in it. First place gets "participation" and "first"; second and third likewise. Second place is paid with 3

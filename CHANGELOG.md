@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.13.0 (2026-12-19)
+
+### Changed
+- Party Games betting now uses players' real coins by default. The stake leaves your balance when you bet, a winning bet pays straight back into it, and bets on a game that isn't played (skipped, stopped, or the server restarting) are refunded. Bets are capped at 500 coins (`party.yml` `betting.max-bet`). Set `betting.coins: session` to bet with the session's coins as before.
+
 ## 3.12.0 (2026-12-19)
 
 ### Added
