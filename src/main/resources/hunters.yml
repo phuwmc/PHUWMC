@@ -16,7 +16,9 @@
 # An arena (see minigames.yml for the commands):
 #   /minigames createarena hunters <name>
 #   /minigames setarena <name> 1 and 2     two opposite corners of a box around the maze
-#   /minigames setpoint <name> spawn <n>   where everyone starts, in the middle (one or more)
+#   /minigames setpoint <name> spawn <n>   where the Runners start, in the middle (one or more)
+#   /minigames setpoint <name> hunter <n>  where the Hunters start, e.g. a cage at the edge (one or
+#                                           more). None = the Hunters start at spawn too.
 #   Build a yellow concrete block (9 of them, say) where gold could be, with air on top of
 #   each, and save the arena like that: /minigames save <name>.
 #   /minigames validate <name>, /minigames enable <name>

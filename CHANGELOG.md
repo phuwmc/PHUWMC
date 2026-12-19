@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.16.0 (2026-12-20)
+
+### Added
+- Hunters vs Runners: the Hunters can start somewhere of their own. Stand there and run `/minigames setpoint <arena> hunter 1` (add `hunter 2`... for more). The Runners start at the spawn points; an arena without hunter points starts everyone at spawn as before.
+
 ## 3.15.0 (2026-12-20)
 
 ### Changed

@@ -60,7 +60,7 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
     @Override
     public ArenaRequirements requirements() {
         return new ArenaRequirements(List.of(new ArenaRequirements.Group("spawn", 1, false, false),
-                new ArenaRequirements.Group("gold", 0, false, true)), true);
+                new ArenaRequirements.Group("gold", 0, false, true), new ArenaRequirements.Group("hunter", 0, false, true)), true);
     }
 
     @Override

@@ -75,12 +75,32 @@ public final class HuntersMatch extends SimpleMatch {
         return hunters.contains(id);
     }
 
+    /** The Hunters are picked before anyone is placed, so they can start at the arena's hunter points. */
     @Override
-    protected void setup() {
-        List<UUID> ids = new ArrayList<>(alive());
+    protected void arrange(List<Player> players) {
+        List<UUID> ids = new ArrayList<>();
+        for (Player p : players) {
+            ids.add(p.getUniqueId());
+        }
         Collections.shuffle(ids, random);
         int count = Math.max(1, Math.min(ids.size() - 1, ids.size() / settings.playersPerHunter()));
-        hunters.addAll(ids.subList(0, Math.max(1, count)));
+        hunters.addAll(ids.subList(0, Math.max(1, Math.min(count, ids.size()))));
+    }
+
+    /** Hunters start at the hunter points when the arena has any; everyone else (and Hunters without them) at spawn. */
+    @Override
+    protected String spawnGroup(UUID id) {
+        return hunter(id) && !arena.points("hunter").isEmpty() ? "hunter" : "spawn";
+    }
+
+    @Override
+    protected void setup() {
+        if (hunters.isEmpty()) {
+            List<UUID> ids = new ArrayList<>(alive());
+            Collections.shuffle(ids, random);
+            int count = Math.max(1, Math.min(ids.size() - 1, ids.size() / settings.playersPerHunter()));
+            hunters.addAll(ids.subList(0, Math.max(1, count)));
+        }
         // This match's gold: so many of the gold places, picked at random. The places are the blocks
         // on top of every marker block (yellow concrete) in the arena; the ones that get no gold are
         // covered (stone). An arena with gold points set uses those instead, and clears the others.
