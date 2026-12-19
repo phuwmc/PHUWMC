@@ -115,9 +115,10 @@ coins:
   # Session coins everyone starts with: they bet with them, and placings and kills add to them.
   starting: 100
   # What one session coin is worth in real coins when the session ends (or a player leaves):
-  # 0.25 = 4 session coins make 1 coin. The coins are the score and the betting chips; this keeps
-  # what a session pays small, except for a lucky run of big bets. 0 to 1.
-  pay-out-rate: 0.25
+  # 0.5 = 2 session coins make 1 coin. The coins are the score and the betting chips; this keeps
+  # what a session pays fair, with a lucky run of big bets paying the most. Someone who leaves
+  # before playing a game takes nothing. 0 to 1.
+  pay-out-rate: 0.5
 
 # Stars. true: a player who wins a game outright gets a star (one winner; not a team game,
 # and not a game that ends level). Stars are kept for good, and decide who wins the session (scoring > rank-by).

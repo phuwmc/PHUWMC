@@ -7,6 +7,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ### Changed
 - Tag: you tag with a punch from an empty hand, and bows are gone. Whoever is IT gets one snowball that tags whoever it hits; it passes to the next IT (`tag.yml`: `it-snowball`, and `bow: true` brings bows back).
+- Nano Games pays out at 2 session coins to 1 coin (`coins.pay-out-rate: 0.5`, was 0.25), and someone who leaves before playing a game takes nothing.
 
 ## 3.14.0 (2026-12-20)
 

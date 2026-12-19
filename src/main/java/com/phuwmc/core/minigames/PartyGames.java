@@ -441,7 +441,8 @@ final class PartyGames {
         }
         se.live.remove(id);
         int chips = Math.max(0, se.totals.getOrDefault(id, 0));
-        long coins = settings.stars().realCoins() ? 0 : settings.stars().paid(chips);
+        // Nothing for someone who leaves before playing a game: joining and leaving can't farm the starting coins.
+        long coins = settings.stars().realCoins() || !playedAny(se, id) ? 0 : settings.stars().paid(chips);
         se.totals.put(id, 0);
         se.cashedOut.add(id);
         se.sitNext.remove(id);
@@ -915,6 +916,16 @@ final class PartyGames {
         }
     }
 
+    /** True once a player has had a place in at least one game of the session. */
+    private static boolean playedAny(Session se, UUID id) {
+        for (int place : se.places.getOrDefault(id, List.of())) {
+            if (place > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The stakes the BET menu offers, besides All in. */
     List<Integer> betAmounts() {
         return settings.stars().amounts();
@@ -1351,7 +1362,7 @@ final class PartyGames {
             // "captures" of the game "party": a count that only ever adds up, which is what stars are).
             int coins = Math.max(0, se.totals.getOrDefault(id, 0));
             players.add(new Results.PlayerResult(id, se.names.get(id), position == 1, se.kills.getOrDefault(id, 0), !brought.contains(id),
-                    now - se.started, position, coins, 0, 0, 0, 0, brought.contains(id) ? st.paid(coins) : 0, se.stars.getOrDefault(id, 0)));
+                    now - se.started, position, coins, 0, 0, 0, 0, brought.contains(id) && playedAny(se, id) ? st.paid(coins) : 0, se.stars.getOrDefault(id, 0)));
             tops.add(new com.phuwmc.core.core.MatchTops.Entry(se.names.get(id), se.stars.getOrDefault(id, 0),
                     se.kills.getOrDefault(id, 0), coins));
         }
