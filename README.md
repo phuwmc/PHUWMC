@@ -1827,7 +1827,7 @@ exactly what they had before.
 
 1. `/minigames world create pillars`: an empty void world. `/minigames world tp pillars`.
 2. Build the arena: one pillar per player (2 to 8), spaced apart.
-3. `/minigames createarena <name> pillars`.
+3. `/minigames createarena pillars <name>`.
 4. Stand at one corner of the arena's box and run `/minigames setarena <name> 1`, then the
    opposite corner with `2`. Leave room above and below: leaving the box means being out.
 5. Stand on each pillar and run `/minigames setpillar <name>`. Each call adds the next pillar.
