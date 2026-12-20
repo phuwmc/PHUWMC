@@ -144,7 +144,13 @@ if [ "$HAVE_CV" = 1 ]; then
 else
   echo "::warning::CustomVoting could not be downloaded from Spigot: not checked"
 fi
-check "! grep -q 'Exception' $L4" "no errors in the log with the vote plugins (start 4)"
+# Any exception is shown; only one that involves PHUWMC fails the check (Votifier and CustomVoting on a
+# new Paper build are their own authors' business, and are reported as a warning).
+if grep -q 'Exception' $L4; then
+  echo "::group::Exceptions in start 4"; grep -n -B3 -A12 'Exception' $L4 | head -120; echo "::endgroup::"
+  grep -B3 -A12 'Exception' $L4 | grep -qi 'phuwmc' || echo "::warning::A vote plugin logged an exception on this Paper build (not PHUWMC): see 'Exceptions in start 4'"
+fi
+check "! grep -B3 -A12 'Exception' $L4 | grep -qi 'phuwmc'" "no PHUWMC errors in the log with the vote plugins (start 4)"
 
 echo "PASS $PASSES FAIL $FAILS"
 [ "$FAILS" -eq 0 ]
