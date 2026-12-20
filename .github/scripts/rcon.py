@@ -13,11 +13,17 @@ def send(sock, request_id, kind, body):
 def receive(sock):
     raw = b""
     while len(raw) < 4:
-        raw += sock.recv(4 - len(raw))
+        chunk = sock.recv(4 - len(raw))
+        if not chunk:
+            raise ConnectionError("the server closed the RCON connection")
+        raw += chunk
     length = struct.unpack("<i", raw)[0]
     data = b""
     while len(data) < length:
-        data += sock.recv(length - len(data))
+        chunk = sock.recv(length - len(data))
+        if not chunk:
+            raise ConnectionError("the server closed the RCON connection")
+        data += chunk
     request_id, _kind = struct.unpack("<ii", data[:8])
     return request_id, data[8:-2].decode("utf-8", "replace")
 
