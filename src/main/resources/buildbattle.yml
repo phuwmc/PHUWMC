@@ -32,6 +32,10 @@ plot:
   # The most armour stands, item frames, paintings, boats and minecarts on one plot (so a build
   # can't lag the server). Mobs can't be spawned in Build Battle at all.
   max-entities: 20
+  # How far a builder can fly past their plot's edges and above its build height before they are
+  # brought back to it, in blocks. Building is still only allowed inside the plot. -1 = never
+  # brought back while building (put barriers around the plots to keep players in).
+  fly-room: 10
 
 # The celebration when the winner is announced: particles around the WINNING PLOT (wherever the
 # winner is standing), seen by everyone looking at the result. It lasts until the result screen is

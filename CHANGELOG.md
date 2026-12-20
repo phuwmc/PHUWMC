@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.18.0 (2026-12-20)
+
+### Changed
+- Build Battle: builders can fly around their plot without being sent back. They can go 10 blocks past its edges and above its build height (`buildbattle.yml` `plot.fly-room`; -1 = never sent back, for arenas walled in with barriers). Building is still only inside the plot.
+
 ## 3.17.0 (2026-12-20)
 
 ### Added

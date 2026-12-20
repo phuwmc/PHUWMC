@@ -369,9 +369,13 @@ final class BuildBattleMatch extends Match {
         if (plot == null || !l.getWorld().getName().equals(arena.world())) {
             return false;
         }
+        if (settings.flyRoom() < 0) {
+            return true; // plot.fly-room: -1, the arena's walls (barriers) keep builders in
+        }
         int half = settings.plotSize() / 2;
-        return Math.abs(l.getX() - (plot.blockX() + 0.5)) <= half + 1.5 && Math.abs(l.getZ() - (plot.blockZ() + 0.5)) <= half + 1.5
-                && l.getY() >= plot.blockY() - 1 && l.getY() <= plot.blockY() + settings.plotHeight() + 3;
+        double room = 1.5 + settings.flyRoom();
+        return Math.abs(l.getX() - (plot.blockX() + 0.5)) <= half + room && Math.abs(l.getZ() - (plot.blockZ() + 0.5)) <= half + room
+                && l.getY() >= plot.blockY() - 1 && l.getY() <= plot.blockY() + settings.plotHeight() + 3 + settings.flyRoom();
     }
 
     private void back(Player p) {

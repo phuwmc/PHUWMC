@@ -32,10 +32,13 @@ public final class BuildBattleGame implements GameType {
     /**
      * @param plotSize   a plot's width and length in blocks (odd, so it has a middle block)
      * @param plotHeight how high a player can build above the plot's floor
+     * @param flyRoom    blocks a builder may fly past their plot's edges and build height before being
+     *                   brought back (-1 = never brought back while building)
      */
     public record Settings(int startCountdown, int themeVoteSeconds, int themeChoices, int buildSeconds, int voteSeconds,
                            int plotSize, int plotHeight, List<String> themes, List<Rating> ratings, List<Pattern> banned,
-                           List<String> boardTitle, List<String> boardLines, int maxEntities, WinnerEffect.Settings winnerEffect) {
+                           List<String> boardTitle, List<String> boardLines, int maxEntities, WinnerEffect.Settings winnerEffect,
+                           int flyRoom) {
 
         static Settings from(Cfg c) {
             String mode = "modes.classic.";
@@ -78,7 +81,7 @@ public final class BuildBattleGame implements GameType {
                     c.integer(mode + "vote-seconds-per-plot", 3, 120), size % 2 == 0 ? size + 1 : size,
                     c.integer("plot.height", 4, 250), List.copyOf(themes), List.copyOf(ratings), List.copyOf(banned),
                     List.of(c.string("scoreboard.title")), List.copyOf(c.lines("scoreboard.lines")), c.integer("plot.max-entities", 0, 1000),
-                    winnerEffect(c));
+                    winnerEffect(c), c.integer("plot.fly-room", -1, 200));
         }
 
         private static WinnerEffect.Settings winnerEffect(Cfg c) {
