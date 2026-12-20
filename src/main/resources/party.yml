@@ -43,7 +43,7 @@
 #   /game enable <game>      put a game in sessions; /game disable <game> leaves it out
 #   /game test <game>        try one game's arena on its own after building it
 #   /game reset              clear everything if something is stuck
-# Everyone: /scores shows the scores so far. With betting on, /game bet opens the BET menu.
+# Everyone: /scores shows the scores so far. With betting on, /bet (or /game bet) opens the BET menu.
 #
 # Live numbers for NPC holograms: %phuwmc_minigame_party_players% (waiting and playing),
 # %phuwmc_minigame_party_waiting%, %phuwmc_minigame_party_status%, %phuwmc_minigame_party_games%.
@@ -133,7 +133,7 @@ betting:
   # on a team colour in a team game, and on a side in a role game (Murderer, Detective or
   # Innocents; Hunters or Runners; Hiders or Seekers).
   enabled: true
-  # true: the BET menu opens by itself when bets open. false: players open it with /game bet.
+  # true: the BET menu opens by itself when bets open. false: players open it with /bet.
   open-menu: true
   # The betting window before the first game, in seconds. 0 = no bets on the first game.
   seconds-before-first-game: 15

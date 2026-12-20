@@ -225,7 +225,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     try { if (pia.currentWindow) pia.closeWindow(pia.currentWindow); } catch (e) { /* none open */ }
     pia.chat("/game bet Pia 5");
     s.betSelf = await waitChat("Pia", /You can't bet on yourself/, 3000);
-    pia.chat("/game bet Pax 5");
+    pia.chat("/bet Pax 5");
     s.betByCommand = await waitChat("Pia", /5 coins on Pax to win Sumo/, 4000);
     s.betPax = await waitChat("Pax", /10 coins on Pia to win Sumo/, 3000);
 
