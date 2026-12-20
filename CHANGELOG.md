@@ -11,6 +11,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ### Changed
 - The 18 game files (`sumo.yml`, `murder.yml`, `turfwars.yml`...) are in their own folder, `plugins/PHUWMC/games/`. Yours are moved there on the first start with all your changes. A game file you put in `plugins/PHUWMC/` later (an old copy, or one from the Studio) is moved into `games/` on the next start or `/minigames reload`; the newer copy wins and the other is kept as `games/<name>.old`.
 - Every game file has `max-players` (Pillars of Fortune, Sumo, Turf Wars, Build Battle and Capture the Wool read it now too; 16 as before).
+- Every game has its own statistics and leaderboard pages now. Clicking one of the 13 newer games in the Statistics menu did nothing; games without their own pages in `menus.yml` get Sumo's, with their own name, icon and numbers. Pages you made yourself are used as they are.
 - Time of day and weather: a world's time or weather set in `/worlds` is kept, over `weather-time.yml`'s general time and weather (which used to undo it). A world's own time in `weather-time.yml` `world-times` still wins, and `/worlds` says so on its Time button.
 - `/worlds` plot worlds: plot size, road width and height are typed in (no upper limit), and the floor, fill, wall, claimed wall and road blocks are typed too, e.g. `yellow_wool`. PlotSquared mixes like `50%stone,50%andesite` work. A name that isn't a Minecraft block is refused with a message.
 

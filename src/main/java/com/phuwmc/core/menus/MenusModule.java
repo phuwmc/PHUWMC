@@ -94,8 +94,29 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         this.file = new ConfigFile(plugin, "menus.yml");
     }
 
+    /** Each game's icon from minigames.yml, for the statistics pages made for games without their own. */
+    private void readGameIcons() {
+        java.util.Map<String, String> icons = new java.util.HashMap<>();
+        try {
+            org.bukkit.configuration.file.YamlConfiguration y = new ConfigFile(plugin, "minigames.yml").loadUser();
+            org.bukkit.configuration.ConfigurationSection games = y.getConfigurationSection("games");
+            if (games != null) {
+                for (String id : games.getKeys(false)) {
+                    String mat = games.getString(id + ".material", "");
+                    if (org.bukkit.Material.matchMaterial(mat) != null) {
+                        icons.put(id.toLowerCase(Locale.ROOT), mat.toUpperCase(Locale.ROOT));
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // the minigames module reports a broken minigames.yml
+        }
+        MenuSettings.gameIcons = java.util.Map.copyOf(icons);
+    }
+
     @Override
     protected ReloadResult onEnable() {
+        readGameIcons();
         ConfigFile.Loaded<MenuSettings> loaded = file.load(MenuSettings::from);
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(MenuSettings::from);
         Menu.theme(this);
@@ -131,6 +152,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
 
     @Override
     protected ReloadResult onReload() {
+        readGameIcons();
         ConfigFile.Loaded<MenuSettings> loaded = file.load(MenuSettings::from);
         if (loaded.value() == null) {
             return ReloadResult.FAILED;

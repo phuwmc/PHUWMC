@@ -84,9 +84,29 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick
         if (user != null) {
             user.getKeys(false).stream().filter(k -> !ids.contains(k)).forEach(ids::add);
         }
+        // Every game gets its statistics and leaderboard pages: a game without its own in menus.yml gets
+        // Sumo's, with its name, icon and placeholders (the Statistics menu links to them for every game).
+        Map<String, ConfigurationSection> made = new LinkedHashMap<>();
+        for (String file : com.phuwmc.core.core.GameFiles.NAMES) {
+            String game = file.substring(0, file.length() - 4);
+            for (String template : List.of("minigame-stats-sumo", "sumo-top-wins", "sumo-top-kills")) {
+                String wanted = template.replace("sumo", game);
+                if (ids.contains(wanted)) {
+                    continue;
+                }
+                ConfigurationSection t = user != null && user.isConfigurationSection(template) ? user.getConfigurationSection(template)
+                        : bundled == null ? null : bundled.getConfigurationSection(template);
+                ConfigurationSection copy = t == null ? null : forGame(t, game);
+                if (copy != null) {
+                    made.put(wanted, copy);
+                    ids.add(wanted);
+                }
+            }
+        }
         for (String rawId : ids) {
             String id = rawId.toLowerCase(Locale.ROOT);
-            ConfigurationSection s = user != null && user.isConfigurationSection(rawId) ? user.getConfigurationSection(rawId)
+            ConfigurationSection s = made.containsKey(rawId) ? made.get(rawId)
+                    : user != null && user.isConfigurationSection(rawId) ? user.getConfigurationSection(rawId)
                     : bundled == null ? null : bundled.getConfigurationSection(rawId);
             if (s == null) {
                 continue;
@@ -165,6 +185,27 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick
         }
         return new MenuSettings(theme, java.util.Collections.unmodifiableMap(menus),
                 new ProfileClick.Settings(c.bool("player-click.enabled"), right, mode, target), PauseButton.Settings.from(c));
+    }
+
+    /** Each game's menu icon (minigames.yml games: <id> material), set by the menus module before loading. */
+    static volatile Map<String, String> gameIcons = Map.of();
+
+    /** A copy of one of Sumo's pages for another game: its id, name (placeholder), icon and "kills" for "knock-outs". */
+    static ConfigurationSection forGame(ConfigurationSection sumoPage, String game) {
+        org.bukkit.configuration.file.YamlConfiguration out = new org.bukkit.configuration.file.YamlConfiguration();
+        out.set("page", sumoPage);
+        String text = out.saveToString()
+                .replace("Knock-outs", "Kills").replace("knock-outs", "kills")
+                .replace("SLIME_BALL", gameIcons.getOrDefault(game, "PAPER"))
+                .replace("Sumo", "%minigame_" + game + "_name%")
+                .replace("sumo", game);
+        org.bukkit.configuration.file.YamlConfiguration back = new org.bukkit.configuration.file.YamlConfiguration();
+        try {
+            back.loadFromString(text);
+        } catch (org.bukkit.configuration.InvalidConfigurationException e) {
+            return null;
+        }
+        return back.getConfigurationSection("page");
     }
 
     private static ItemDef button(Cfg c, String name) {
