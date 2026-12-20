@@ -6,8 +6,8 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ## 3.23.0 (2026-12-20)
 
 ### Added
-- `/worlds`: a menu of the server's worlds. Players see the worlds their rank may enter and click one to go there.
-- Staff (`phuwmc.worlds.admin`, so the Manager rank) get **+ New world**: normal, flat, void, nether, end or a plot world, with name, seed, structures, game mode, PvP, difficulty, time, weather, mobs and who can enter. Worlds are made with Multiverse-Core.
+- `/worlds` (staff only: `phuwmc.worlds.admin`, so operators and the Manager rank): a menu of the server's worlds. Click one to go there.
+- **+ New world**: normal, flat, void, nether, end or a plot world, with name, seed, structures, game mode, PvP, difficulty, time, weather, mobs and who can enter. Worlds are made with Multiverse-Core.
 - Plot worlds (PlotSquared): plot size, road width, height, and the floor, fill, wall, claimed wall and road blocks, chosen in the menu. **Plot rules** sets how many plots each rank may own and whether it may claim and merge.
 - Right-click a world in `/worlds` for its settings: rename, icon (the item in your hand), set spawn, mode, PvP, difficulty, time, weather, mobs, show in the list, who can enter, load/unload, and delete (type its name to confirm; `world` and `partygames` can't be deleted).
 - Who can enter is checked everywhere: `/mv tp`, `/tp`, portals and the menu. `world` and `partygames` are open to every rank; the operator rank (Manager) enters every world. Worlds `worlds.yml` doesn't list (arena worlds) stay open.

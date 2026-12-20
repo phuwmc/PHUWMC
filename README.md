@@ -1004,8 +1004,8 @@ PHUWMC has no NPCs of its own: use **[FancyNpcs](https://hangar.papermc.io/Olive
 
 ### Worlds menu (`/worlds`, `worlds.yml`)
 
-`/worlds` lists the worlds a player's rank may enter; click one to go there. Staff with
-`phuwmc.worlds.admin` (operators, so the Manager rank) also get **+ New world** (normal, flat, void,
+`/worlds` is for staff with `phuwmc.worlds.admin` (operators, so the Manager rank): click a world to
+go there, **+ New world** (normal, flat, void,
 nether, end, or a PlotSquared plot world with its plot size, road width and blocks) and right-click a
 world for its settings: name, icon, spawn, game mode, PvP, difficulty, time, weather, mobs, who can
 enter (ranks, tags, everyone or staff only), load/unload and delete. **Plot rules** sets how many plots

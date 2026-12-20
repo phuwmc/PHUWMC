@@ -1,9 +1,9 @@
 # ==============================================================
 #  Nano Games - worlds (/worlds)
 # ==============================================================
-# /worlds opens the worlds menu. Players see the worlds they may enter and click one to go there.
-# Staff with phuwmc.worlds.admin (operators, so the Manager rank) also get "+ New world" and
-# right-click a world for its settings: name, icon, spawn, game mode, PvP, difficulty, time,
+# /worlds (staff only: phuwmc.worlds.admin, so operators and the Manager rank) opens the worlds
+# menu: click a world to go there, "+ New world" to make one, and right-click a world for its
+# settings: name, icon, spawn, game mode, PvP, difficulty, time,
 # weather, mobs, who can enter, and for plot worlds the plot rules. /worlds reload reads this file.
 #
 # Worlds are made with Multiverse-Core (needed for creating, loading and deleting). Plot worlds
