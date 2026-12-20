@@ -1082,7 +1082,8 @@ async function wardrobe(s, bots) {
   s.doorIn = await has("oak_door");
   s.hiddenFromB = !(wb.players.Wda && wb.players.Wda.entity);
   s.hiddenFromA = !(wa.players.Wdb && wa.players.Wdb.entity);
-  s.petIn = await count("@e[type=minecraft:sheep,tag=phuwmc_pet]");
+  s.petIn = await count("@e[type=minecraft:sheep,tag=phuwmc_pet,tag=!phuwmc_wardrobe]");
+  s.copyPet = await count("@e[type=minecraft:sheep,tag=phuwmc_wardrobe]");
   mark("Wda");
   wa.chat("/spawn");
   s.blocked = await waitNew("Wda", /can't do that in the wardrobe/, 3000);

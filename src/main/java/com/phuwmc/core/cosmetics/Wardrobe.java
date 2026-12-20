@@ -320,6 +320,9 @@ final class Wardrobe implements Listener {
                     Location petAt = in.copyAt.clone().add(side);
                     petAt.setDirection(p.getLocation().toVector().subtract(petAt.toVector()).setY(0));
                     in.pet = pets.spawn(petAt, spec, null, p);
+                    if (in.pet != null) {
+                        in.pet.addScoreboardTag(TAG); // the copy's pet, not one following a player
+                    }
                 }
             }
             if (in.ticks % 20 == 1 && !options.actionBar().isBlank()) {

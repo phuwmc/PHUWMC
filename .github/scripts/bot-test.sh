@@ -1278,7 +1278,8 @@ check(wd.get("diamondsIn") == 0 and wd.get("helmetIn") == 1 and wd.get("doorIn")
       "wardrobe: inside, the player's items are put away and the hotbar has the wardrobe buttons: " + str([wd.get("diamondsIn"), wd.get("helmetIn"), wd.get("doorIn")]))
 check(wd.get("seenBefore") is True and wd.get("hiddenFromB") is True and wd.get("hiddenFromA") is True,
       "wardrobe: the player and everyone else are hidden from each other while inside (per player)")
-check(wd.get("petIn") == 0 and wd.get("blocked") is True, "wardrobe: their real pet is put away, and other commands are blocked inside")
+check(wd.get("petIn") == 0 and wd.get("copyPet") == 1 and wd.get("blocked") is True,
+      "wardrobe: their real pet is put away (the pet they're trying stands by the copy instead), and other commands are blocked inside")
 check("Hats" in str(wd.get("hatsTitle")) and wd.get("crown") is True and (wd.get("copyHat") or 0) >= 3,
       "wardrobe: the Hats button opens Hats; a hat given with /wardrobe give is worn, and shows on the copy: " + str(wd.get("copyHat")))
 check(wd.get("copyAfter") == 0 and wd.get("diamondsAfter") == 3 and wd.get("helmetAfter") == 0 and wd.get("seenAfter") is True,
