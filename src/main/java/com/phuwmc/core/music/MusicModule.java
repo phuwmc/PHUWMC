@@ -49,7 +49,8 @@ public final class MusicModule extends Module implements Listener {
 
     public record Settings(float volume, boolean stereo, int gapTicks, Map<String, Channel.Playlist> places,
                            Channel.Playlist gameDefault, Map<String, Channel.Playlist> games,
-                           Map<String, Channel.Playlist> worlds, Map<String, Channel.Playlist> regions, List<String> lobbyWorlds) {
+                           Map<String, Channel.Playlist> worlds, Map<String, Channel.Playlist> regions, List<String> lobbyWorlds,
+                           boolean startOn) {
 
         static Settings from(Cfg c) {
             Map<String, Channel.Playlist> places = new HashMap<>();
@@ -65,7 +66,7 @@ public final class MusicModule extends Module implements Listener {
             games.remove("default");
             return new Settings((float) c.decimal("volume", 0.0, 1.0), c.bool("stereo"), (int) Math.round(c.decimal("gap-seconds", 0.0, 60.0) * 20),
                     Map.copyOf(places), gameDefault, Map.copyOf(games), Map.copyOf(named(c, "worlds")), Map.copyOf(named(c, "regions")),
-                    List.copyOf(lobbyWorlds));
+                    List.copyOf(lobbyWorlds), c.bool("players-start-with-music-on"));
         }
 
         /** A playlist: a section {songs, order}, or just a list of songs (shuffled). */
@@ -106,7 +107,7 @@ public final class MusicModule extends Module implements Listener {
 
     private final ConfigFile file;
     private final MusicLibrary library = new MusicLibrary();
-    private final NamespacedKey offKey, volumeKey;
+    private final NamespacedKey offKey, choiceKey, volumeKey;
     private volatile Settings settings;
     // Concurrent: placeholders (%music_song%) may be read off the main thread.
     private final Map<String, Channel> channels = new java.util.concurrent.ConcurrentHashMap<>();
@@ -120,6 +121,7 @@ public final class MusicModule extends Module implements Listener {
         super(plugin, "music");
         this.file = new ConfigFile(plugin, "music.yml");
         this.offKey = new NamespacedKey(plugin, "music_off");
+        this.choiceKey = new NamespacedKey(plugin, "music_choice");
         this.volumeKey = new NamespacedKey(plugin, "music_volume");
     }
 
@@ -389,15 +391,27 @@ public final class MusicModule extends Module implements Listener {
 
     // ---- Players' own settings ----------------------------------------------------------------
 
+    /**
+     * Whether this player hears music: their own choice (/music on|off, /settings) if they made one,
+     * else music.yml's players-start-with-music-on. (An older "off" kept from before still counts.)
+     */
     public boolean on(Player p) {
-        return !p.getPersistentDataContainer().has(offKey, PersistentDataType.BYTE);
+        var pdc = p.getPersistentDataContainer();
+        Byte choice = pdc.get(choiceKey, PersistentDataType.BYTE);
+        if (choice != null) {
+            return choice != 0;
+        }
+        if (pdc.has(offKey, PersistentDataType.BYTE)) {
+            return false;
+        }
+        return settings == null || settings.startOn();
     }
 
     public void setOn(Player p, boolean on) {
-        if (on) {
-            p.getPersistentDataContainer().remove(offKey);
-        } else {
-            p.getPersistentDataContainer().set(offKey, PersistentDataType.BYTE, (byte) 1);
+        var pdc = p.getPersistentDataContainer();
+        pdc.remove(offKey);
+        pdc.set(choiceKey, PersistentDataType.BYTE, (byte) (on ? 1 : 0));
+        if (!on) {
             listening.remove(p.getUniqueId());
         }
     }

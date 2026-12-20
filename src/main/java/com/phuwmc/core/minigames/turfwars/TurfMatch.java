@@ -648,6 +648,10 @@ public final class TurfMatch extends Match {
 
     @Override
     public void damaged(Player victim, Player attacker, EntityDamageEvent event) {
+        if (event.getCause() == EntityDamageEvent.DamageCause.FALL && !settings.fallDamage()) {
+            event.setCancelled(true); // turfwars.yml fall-damage: false
+            return;
+        }
         if (attacker == null || attacker == victim || !(event instanceof EntityDamageByEntityEvent by)) {
             return;
         }

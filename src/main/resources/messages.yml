@@ -1072,6 +1072,9 @@ minigames:
     joined-session:
       style: info
       text: "<white><player></white> joined <party> while it's being played."
+    watch-until-next:
+      style: info
+      text: "You're in! Watch this game: you play from the next one."
     back:
       style: success
       text: "You're back in <party><reset><green>, in position <white><position></white> with what you had."

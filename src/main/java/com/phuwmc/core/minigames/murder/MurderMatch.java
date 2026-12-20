@@ -193,6 +193,15 @@ public final class MurderMatch extends SimpleMatch {
                 giveSword(m);
             }
         }
+        // Creepy sounds for everyone near the Murderer once they have the sword (murder.yml creepy-sounds).
+        if (played() >= settings.swordDelay() && murderer != null && isAlive(murderer)) {
+            Player m = Bukkit.getPlayer(murderer);
+            if (m != null) {
+                List<Player> others = new ArrayList<>(alivePlayers());
+                others.remove(m);
+                com.phuwmc.core.minigames.framework.Dread.tick(minigames.plugin(), settings.dread(), List.of(m), others, random);
+            }
+        }
         if (--nextGold <= 0) {
             nextGold = settings.goldEvery();
             spawnGold();

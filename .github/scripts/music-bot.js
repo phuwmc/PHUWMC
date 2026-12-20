@@ -127,7 +127,7 @@ function finish() {
     fs.writeFileSync(MUSIC + "/broken.nbs", Buffer.from([1, 2, 3]));
     configBefore = fs.existsSync(CONFIG) ? fs.readFileSync(CONFIG, "utf8") : null;
     fs.writeFileSync(CONFIG, [
-      "volume: 1.0", "stereo: true", "gap-seconds: 1",
+      "players-start-with-music-on: true", "volume: 1.0", "stereo: true", "gap-seconds: 1",
       "lobby:", "  songs: [bot_song_one]", "  order: in-order", "  worlds: [world]",
       "waiting:", "  songs: []", "podium:", "  songs: []",
       "games:", "  default:", "    songs: []",

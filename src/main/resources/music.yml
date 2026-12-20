@@ -22,6 +22,10 @@
 # Everyone in one place hears the same song at the same moment; someone who walks in hears it
 # from where it is. Each match has its own music, starting with the match.
 
+# false: nobody hears music until they turn it on (/music on, or Music in /settings).
+# true: everyone hears it until they turn it off. A player's own choice is always kept.
+players-start-with-music-on: false
+
 # How loud, 0.0 to 1.0 (each player's own volume is on top of this).
 volume: 1.0
 

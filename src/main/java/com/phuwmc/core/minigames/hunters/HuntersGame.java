@@ -33,7 +33,8 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
      */
     public record Settings(int startCountdown, int maxSeconds, int headStart, int goldNeeded, int revealEvery, int revealFor,
                            int hunterSpeed, double damage, int playersPerHunter, long goldCoins,
-                           org.bukkit.Material marker, org.bukkit.Material cover, int nightTime) {
+                           org.bukkit.Material marker, org.bukkit.Material cover, int nightTime,
+                           com.phuwmc.core.minigames.framework.Dread.Settings dread) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 60, 3600),
@@ -41,7 +42,7 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                     c.integer("reveal.seconds", 1, 60), c.integer("hunter.speed", 0, 5), c.decimal("hunter.damage", 1.0, 1000.0),
                     c.integer("hunter.one-per-players", 2, 100), c.integer("bonus-coins.per-gold-block", 0, 10_000),
                     block(c, "gold-places.marker", org.bukkit.Material.YELLOW_CONCRETE), block(c, "gold-places.others-get", org.bukkit.Material.STONE),
-                    c.integer("night-time", -1, 23_999));
+                    c.integer("night-time", -1, 23_999), com.phuwmc.core.minigames.framework.Dread.Settings.from(c, "creepy-sounds"));
         }
 
         private static org.bukkit.Material block(Cfg c, String path, org.bukkit.Material fallback) {

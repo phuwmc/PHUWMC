@@ -59,7 +59,40 @@ final class Scores {
 
     /** True when the block is inside the plot whose floor's middle is at (cx, floorY, cz). */
     static boolean inPlot(int cx, int floorY, int cz, int size, int height, int x, int y, int z) {
-        int half = size / 2;
-        return Math.abs(x - cx) <= half && Math.abs(z - cz) <= half && y >= floorY && y < floorY + height;
+        return Area.around(cx, floorY, cz, size).contains(x, y, z, height);
+    }
+
+    /**
+     * A plot's floor: the blocks a builder may build on and above, inclusive. Either selected with
+     * /minigames setplot (any width and length, even sizes too), or plot.size around the plot point
+     * (an even size has no middle block: the point's block is the one just past the middle).
+     */
+    record Area(int minX, int maxX, int minZ, int maxZ, int floorY) {
+
+        static Area around(int blockX, int floorY, int blockZ, int size) {
+            int below = size / 2, above = size - 1 - below;
+            return new Area(blockX - below, blockX + above, blockZ - below, blockZ + above, floorY);
+        }
+
+        boolean contains(int x, int y, int z, int height) {
+            return x >= minX && x <= maxX && z >= minZ && z <= maxZ && y >= floorY && y < floorY + height;
+        }
+
+        double middleX() {
+            return (minX + maxX + 1) / 2.0;
+        }
+
+        double middleZ() {
+            return (minZ + maxZ + 1) / 2.0;
+        }
+
+        /** Half the longer side, for "how far out of the plot" checks. */
+        double halfX() {
+            return (maxX - minX + 1) / 2.0;
+        }
+
+        double halfZ() {
+            return (maxZ - minZ + 1) / 2.0;
+        }
     }
 }

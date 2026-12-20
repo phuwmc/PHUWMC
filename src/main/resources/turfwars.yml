@@ -55,6 +55,9 @@ lines-per-kill:
 # out and only the turf decides (how it was before).
 lives: 5
 
+# true: players take fall damage as normal. false: falling never hurts (only the other team does).
+fall-damage: false
+
 # Back to your turf. For maps where players don't respawn on their own turf: after a respawn a
 # player has this many seconds to stand on their own team's turf again. The time left is shown
 # above the hotbar, and from warn-at-seconds it turns red and beeps. Getting back in time stops

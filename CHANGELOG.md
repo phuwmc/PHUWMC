@@ -3,6 +3,23 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.21.0 (2026-12-20)
+
+### Added
+- Build Battle: `/minigames setplot <arena> <n>` makes plot n exactly the floor you select with the WorldEdit wand (any width and length, even sizes too). Its builder starts in the exact middle, so plots are never off-centre. `setpoint ... plot` with `plot.size` still works for plots already set.
+- Murder Mystery and Hunters vs Runners: creepy sounds. Innocents near the armed Murderer, and Runners near a Hunter, hear a heartbeat that gets louder and faster the closer it is, and now and then a cave sound. Only the player who is close hears it (`creepy-sounds` in `murder.yml` and `hunters.yml`).
+
+### Changed
+- Music is off for players until they turn it on (`/music on`, or Music in `/settings`). Players who already chose keep their choice. `music.yml` `players-start-with-music-on: true` brings back music for everyone.
+- `/music` (on, off, volume) works for everyone in games and lobbies.
+- Someone who joins a Nano Games session (or a game) that has already started watches the game being played and plays from the next one, so nobody drops into a round half-way. `minigames.yml` `rejoin.late-join-plays-now: true` brings back joining straight in.
+- Turf Wars: no fall damage (`turfwars.yml` `fall-damage: true` turns it back on).
+
+### Fixed
+- Players who came back to watch a game (Hunters vs Runners, Murder Mystery and other role games) were put on the roof in the middle of the arena. Watchers now appear at the arena's first spawn point.
+- The locator bar showed a pink and black square for some players (an old face style left from the resource pack). Every player's locator dot is reset to Minecraft's own when they join.
+- Build Battle: plots with an even size were one block bigger on one side (the size was rounded up to an odd number).
+
 ## 3.20.0 (2026-12-20)
 
 ### Added

@@ -559,7 +559,7 @@ final class Runtime {
                 return true;
             }
             // A match being played that has room: straight in, rather than waiting for the next one.
-            if (!queue && m.settings().rejoin().lateJoin()) {
+            if (!queue && m.settings().rejoin().lateJoin() && m.settings().rejoin().lateJoinPlaysNow()) {
                 for (Arena a : ready) {
                     Match running = matchIn(a);
                     if (running != null && (running.state() == MatchState.STARTING || running.state() == MatchState.RUNNING)
@@ -583,7 +583,7 @@ final class Runtime {
             Match running = matchIn(arena);
             if (!queue && running != null && (running.state() == MatchState.STARTING || running.state() == MatchState.RUNNING)) {
                 // Joins it if the game has room for one more now; otherwise watches it.
-                return m.settings().rejoin().lateJoin() && !m.party().owns(running) && running.canTakeLate(p)
+                return m.settings().rejoin().lateJoin() && m.settings().rejoin().lateJoinPlaysNow() && !m.party().owns(running) && running.canTakeLate(p)
                         ? enterSaved(p, running, true) : spectate(p, running);
             }
             if (!queue && busy(arena)) {
@@ -699,7 +699,7 @@ final class Runtime {
             } else {
                 plugin.messages().send(p, "minigames.rejoined-watching", Placeholder.unparsed("arena", arena));
             }
-        } else if (late && m.settings().rejoin().lateJoin() && match.joinLate(p)) {
+        } else if (late && m.settings().rejoin().lateJoin() && m.settings().rejoin().lateJoinPlaysNow() && match.joinLate(p)) {
             back = Match.Back.PLAYING;
             plugin.messages().send(p, "minigames.joined-late", Placeholder.unparsed("arena", arena));
             tellOthers(match, p, "minigames.player-joined-late");

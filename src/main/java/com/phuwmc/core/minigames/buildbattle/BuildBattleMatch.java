@@ -96,9 +96,9 @@ final class BuildBattleMatch extends Match {
         if (plot == null) {
             return false;
         }
-        int half = settings.plotSize() / 2;
-        org.bukkit.util.BoundingBox box = new org.bukkit.util.BoundingBox(plot.blockX() - half, plot.blockY(), plot.blockZ() - half,
-                plot.blockX() + half + 1, plot.blockY() + settings.plotHeight(), plot.blockZ() + half + 1);
+        Scores.Area area = area(places().get(p.getUniqueId()));
+        org.bukkit.util.BoundingBox box = new org.bukkit.util.BoundingBox(area.minX(), area.floorY(), area.minZ(),
+                area.maxX() + 1, area.floorY() + settings.plotHeight(), area.maxZ() + 1);
         long there = at.getWorld().getNearbyEntities(box, e -> !(e instanceof Player)).size();
         if (there >= settings.maxEntities()) {
             minigames.plugin().messages().send(p, "minigames.buildbattle.too-many-entities",
@@ -125,15 +125,35 @@ final class BuildBattleMatch extends Match {
         return place == null ? null : arena.points("plot").get(place);
     }
 
+    /**
+     * Plot n's floor: the floor selected for it with /minigames setplot when the plot point is on that
+     * floor, otherwise plot.size around the plot point. Null when the plot has no point.
+     */
+    private Scores.Area area(Integer n) {
+        Pos p = n == null ? null : arena.points("plot").get(n);
+        if (p == null) {
+            return null;
+        }
+        Pos a = arena.points(BuildBattleGame.FLOOR_FROM).get(n), b = arena.points(BuildBattleGame.FLOOR_TO).get(n);
+        if (a != null && b != null) {
+            Scores.Area sel = new Scores.Area(Math.min(a.blockX(), b.blockX()), Math.max(a.blockX(), b.blockX()),
+                    Math.min(a.blockZ(), b.blockZ()), Math.max(a.blockZ(), b.blockZ()), p.blockY());
+            if (p.blockX() >= sel.minX() && p.blockX() <= sel.maxX() && p.blockZ() >= sel.minZ() && p.blockZ() <= sel.maxZ()) {
+                return sel;
+            }
+        }
+        return Scores.Area.around(p.blockX(), p.blockY(), p.blockZ(), settings.plotSize());
+    }
+
     /** The number of the plot this block is in, or 0. */
     private int plotAt(Block b) {
         if (!b.getWorld().getName().equals(arena.world())) {
             return 0;
         }
-        for (Map.Entry<Integer, Pos> e : arena.points("plot").entrySet()) {
-            Pos p = e.getValue();
-            if (Scores.inPlot(p.blockX(), p.blockY(), p.blockZ(), settings.plotSize(), settings.plotHeight(), b.getX(), b.getY(), b.getZ())) {
-                return e.getKey();
+        for (Integer n : arena.points("plot").keySet()) {
+            Scores.Area area = area(n);
+            if (area != null && area.contains(b.getX(), b.getY(), b.getZ(), settings.plotHeight())) {
+                return n;
             }
         }
         return 0;
@@ -372,9 +392,9 @@ final class BuildBattleMatch extends Match {
         if (settings.flyRoom() < 0) {
             return true; // plot.fly-room: -1, the arena's walls (barriers) keep builders in
         }
-        int half = settings.plotSize() / 2;
-        double room = 1.5 + settings.flyRoom();
-        return Math.abs(l.getX() - (plot.blockX() + 0.5)) <= half + room && Math.abs(l.getZ() - (plot.blockZ() + 0.5)) <= half + room
+        Scores.Area area = area(places().get(p.getUniqueId()));
+        double room = 1.0 + settings.flyRoom();
+        return Math.abs(l.getX() - area.middleX()) <= area.halfX() + room && Math.abs(l.getZ() - area.middleZ()) <= area.halfZ() + room
                 && l.getY() >= plot.blockY() - 1 && l.getY() <= plot.blockY() + settings.plotHeight() + 3 + settings.flyRoom();
     }
 
@@ -451,9 +471,9 @@ final class BuildBattleMatch extends Match {
     /** Where everyone stands to look at a plot: outside its front edge, a little above the floor, facing it. */
     private Location view(UUID builder) {
         Pos plot = plot(builder);
-        int half = settings.plotSize() / 2;
-        return new Location(world(), plot.blockX() + 0.5, plot.blockY() + Math.min(settings.plotHeight() - 1, 5),
-                plot.blockZ() + 0.5 - half - 4, 0f, 15f);
+        Scores.Area area = area(places().get(builder));
+        return new Location(world(), area.middleX(), plot.blockY() + Math.min(settings.plotHeight() - 1, 5),
+                area.minZ() + 0.5 - 4, 0f, 15f);
     }
 
     private boolean nearStop(Location l) {
@@ -461,8 +481,8 @@ final class BuildBattleMatch extends Match {
             return true;
         }
         Pos plot = plot(tour.get(stop));
-        int reach = settings.plotSize() / 2 + 12;
-        return Math.abs(l.getX() - plot.blockX()) <= reach && Math.abs(l.getZ() - plot.blockZ()) <= reach
+        Scores.Area area = area(places().get(tour.get(stop)));
+        return Math.abs(l.getX() - area.middleX()) <= area.halfX() + 12 && Math.abs(l.getZ() - area.middleZ()) <= area.halfZ() + 12
                 && l.getY() >= plot.blockY() - 3 && l.getY() <= plot.blockY() + settings.plotHeight() + 12;
     }
 
@@ -588,8 +608,9 @@ final class BuildBattleMatch extends Match {
         Location at = w == null || plot(w) == null ? null : view(w);
         if (at != null) {
             Pos plot = plot(w);
-            WinnerEffect.play(minigames.plugin(), this, new Location(world(), plot.blockX() + 0.5, plot.blockY(), plot.blockZ() + 0.5),
-                    settings.plotSize(), settings.plotHeight(), settings.winnerEffect());
+            Scores.Area area = area(places().get(w));
+            WinnerEffect.play(minigames.plugin(), this, new Location(world(), area.middleX(), plot.blockY(), area.middleZ()),
+                    Math.max(area.maxX() - area.minX(), area.maxZ() - area.minZ()) + 1, settings.plotHeight(), settings.winnerEffect());
         }
         for (Player p : online()) {
             boolean won = p.getUniqueId().equals(w);

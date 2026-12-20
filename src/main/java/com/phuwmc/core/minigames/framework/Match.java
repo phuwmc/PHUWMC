@@ -136,6 +136,22 @@ public abstract class Match {
     }
 
     /** The middle of the arena's box: where spectators arrive. */
+    /**
+     * Where watchers are put (players who are out, come back to watch, or join to watch): the arena's
+     * first spawn point when it has spawn points, so nobody lands on a roof in the middle of the box;
+     * otherwise the middle of the arena.
+     */
+    public Location watchPlace() {
+        java.util.Map<Integer, Pos> spawns = arena.points("spawn");
+        if (!spawns.isEmpty()) {
+            Location at = spawns.get(java.util.Collections.min(spawns.keySet())).location();
+            if (at != null && at.getWorld() != null && at.getWorld().getName().equals(arena.world())) {
+                return at;
+            }
+        }
+        return centre();
+    }
+
     public Location centre() {
         return new Location(world(), (arena.minX() + arena.maxX() + 1) / 2.0, Math.min(arena.maxY(), (arena.minY() + arena.maxY()) / 2.0 + 8),
                 (arena.minZ() + arena.maxZ() + 1) / 2.0);
@@ -230,7 +246,7 @@ public abstract class Match {
             for (UUID id : spectators) {
                 Player p = Bukkit.getPlayer(id);
                 if (p != null && !near(p.getLocation(), 12)) {
-                    minigames.move(p, centre());
+                    minigames.move(p, watchPlace());
                 }
             }
             second();
@@ -282,7 +298,7 @@ public abstract class Match {
         Sessions.clean(p);
         p.setGameMode(GameMode.SPECTATOR);
         if (!near(p.getLocation(), 0)) {
-            minigames.move(p, centre());
+            minigames.move(p, watchPlace());
         }
     }
 

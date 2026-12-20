@@ -48,4 +48,24 @@ class ScoresTest {
         assertFalse(Scores.inPlot(310, 64, 0, 9, 10, 310, 63, 0), "the floor itself can't be broken");
         assertFalse(Scores.inPlot(310, 64, 0, 9, 10, 310, 74, 0), "above the build height");
     }
+
+    @Test
+    void selectedFloorsCanBeAnySizeAndAreCentred() {
+        // A 16 x 20 floor selected with /minigames setplot: x 100..115, z 0..19.
+        Scores.Area a = new Scores.Area(100, 115, 0, 19, 65);
+        assertEquals(108.0, a.middleX(), 1e-9, "an even width's middle is the line between its two middle blocks");
+        assertEquals(10.0, a.middleZ(), 1e-9);
+        assertEquals(8.0, a.halfX(), 1e-9);
+        assertTrue(a.contains(100, 65, 0, 30) && a.contains(115, 94, 19, 30));
+        assertFalse(a.contains(99, 65, 0, 30) || a.contains(116, 65, 0, 30) || a.contains(100, 65, 20, 30), "one past an edge");
+        assertFalse(a.contains(105, 64, 5, 30), "the floor itself");
+        // plot.size around a point: odd sizes are centred on its block, even ones end one block further on the + side.
+        Scores.Area odd = Scores.Area.around(10, 64, 10, 17);
+        assertEquals(2, odd.minX());
+        assertEquals(18, odd.maxX());
+        Scores.Area even = Scores.Area.around(10, 64, 10, 16);
+        assertEquals(2, even.minX());
+        assertEquals(17, even.maxX());
+        assertEquals(10.0, even.middleX(), 1e-9);
+    }
 }

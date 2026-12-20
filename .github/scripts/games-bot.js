@@ -800,6 +800,18 @@ async function hide(s, bots) {
 // ---- Leaving and coming back, and joining a match that has started (Sumo, then Capture the Wool for teams) ----
 const state = async (name) => plain(await rcon("minigames player " + name));
 const near = (p, x, z) => !!p && Math.abs(p.x - x) < 1.2 && Math.abs(p.z - z) < 1.2;
+function lateJoinPlaysNow(on) {
+  const f = dir + "minigames.yml";
+  let y = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "";
+  y = y.replace(/\n  late-join-plays-now: (true|false)/, "");
+  if (/\nrejoin:\n/.test(y)) {
+    y = y.replace(/\nrejoin:\n/, "\nrejoin:\n  late-join-plays-now: " + on + "\n");
+  } else {
+    y += "\nrejoin:\n  late-join-plays-now: " + on + "\n";
+  }
+  fs.writeFileSync(f, y);
+}
+
 async function rejoin(s, bots) {
   const [a, b, c, d] = ["Rua", "Rob", "Rex", "Ryn"];
   const [A, B, C, D] = bots;
@@ -808,6 +820,9 @@ async function rejoin(s, bots) {
   await rcon(W + "fill 1270 64 -8 1290 64 8 minecraft:stone");
   arenaFile("Dojo", "sumo", [1266.0, 58.0, -12.0], [1294.0, 80.0, 12.0],
     { spawn: [[1274.5, 65.0, 0.5], [1280.5, 65.0, 0.5], [1286.5, 65.0, 0.5], [1280.5, 65.0, 6.5]] });
+  // These scenes test playing straight away when joining a game that has started (off by default:
+  // new players watch until the next game), so it is switched on here.
+  lateJoinPlaysNow(true);
   s.reload = plain(await rcon("minigames reload"));
   s.enable = plain(await rcon("minigames enable Dojo"));
   for (const n of [a, b, c, d]) { mark(n); }

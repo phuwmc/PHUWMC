@@ -367,6 +367,10 @@ final class PartyGames {
         Match match = se.match;
         if (se.playing && match != null && (match.state() == MatchState.STARTING || match.state() == MatchState.RUNNING)) {
             rt.enterParty(p, match, true);
+            if (!match.isAlive(id)) {
+                // minigames.yml rejoin.late-join-plays-now: false (or no room): they watch this game and play the next.
+                plugin.messages().send(p, "minigames.party.watch-until-next");
+            }
         } else {
             rt.hold(p, lobby);
             m.moveBack(p, waitingPlace(p));

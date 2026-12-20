@@ -78,3 +78,17 @@ scoreboard:
 # The time of day the players of this game see, for them alone (the world and the lobby keep
 # theirs). 18000 = midnight, 13000 = dusk, 6000 = noon; -1 = the world's own time.
 night-time: 18000
+
+# Creepy sounds for Innocents and the Detective near the Murderer (once they have the sword). Only the player who is close hears them,
+# so they know danger is near but not where. A heartbeat that gets louder and faster the closer it
+# is, and now and then a scare sound when it's very close.
+#   radius         how close, in blocks, before the heartbeat starts
+#   heartbeat-sound, scare-sound   Minecraft sound names ("" = none), e.g. entity.warden.heartbeat,
+#                  ambient.cave, entity.warden.nearby_closer, entity.enderman.stare, block.sculk_shrieker.shriek
+#   scare-chance   percent chance each second of the scare sound while within half the radius
+creepy-sounds:
+  enabled: true
+  radius: 12
+  heartbeat-sound: entity.warden.heartbeat
+  scare-sound: ambient.cave
+  scare-chance: 15

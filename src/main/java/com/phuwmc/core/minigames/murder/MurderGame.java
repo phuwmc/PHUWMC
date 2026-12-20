@@ -31,7 +31,7 @@ public final class MurderGame extends SimpleGame<MurderGame.Settings> {
      */
     public record Settings(int startCountdown, int maxSeconds, int swordDelay, int reloadTicks, int goldEvery, int goldMax,
                            int goldNeeded, int knockback, long murdererBonus, boolean misfireKills, long murdererWins, long innocentsWin,
-                           int nightTime) {
+                           int nightTime, com.phuwmc.core.minigames.framework.Dread.Settings dread) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 60, 3600),
@@ -40,7 +40,7 @@ public final class MurderGame extends SimpleGame<MurderGame.Settings> {
                     c.integer("gold.sword-knockback", 0, 10), c.integer("bonus-coins.kill-the-murderer", 0, 10_000),
                     c.bool("detective.shooting-an-innocent-kills-you"),
                     c.integer("bonus-coins.murderer-wins", 0, 10_000), c.integer("bonus-coins.innocents-win", 0, 10_000),
-                    c.integer("night-time", -1, 23_999));
+                    c.integer("night-time", -1, 23_999), com.phuwmc.core.minigames.framework.Dread.Settings.from(c, "creepy-sounds"));
         }
     }
 

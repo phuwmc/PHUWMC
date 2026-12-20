@@ -229,6 +229,14 @@ public final class HuntersMatch extends SimpleMatch {
                 p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.8f, 1f);
             }
         }
+        // Creepy sounds for Runners near a Hunter, once the Hunters are let go (hunters.yml creepy-sounds).
+        if (released || settings.headStart() <= 0) {
+            List<Player> chasers = new ArrayList<>(), chased = new ArrayList<>();
+            for (Player p : alivePlayers()) {
+                (hunter(p.getUniqueId()) ? chasers : chased).add(p);
+            }
+            com.phuwmc.core.minigames.framework.Dread.tick(minigames.plugin(), settings.dread(), chasers, chased, random);
+        }
         // Every so often the Runners glow for a moment, so the Hunter knows where they are.
         int due = t > settings.headStart() ? (t - settings.headStart()) / settings.revealEvery() : 0;
         if (due > reveals) {

@@ -539,7 +539,7 @@ final class MatchListener implements Listener {
         }
     }
 
-    /** While you play, only the commands in minigames.yml work (and /leave, /game, /bet, /scores). Admins are not limited. */
+    /** While you play, only the commands in minigames.yml work (and /leave, /game, /bet, /scores, /music). Admins are not limited. */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
         Player p = event.getPlayer();
@@ -550,7 +550,7 @@ final class MatchListener implements Listener {
         if (label.contains(":")) {
             label = label.substring(label.indexOf(':') + 1);
         }
-        if (label.equals("leave") || label.equals("join") || label.equals("game") || label.equals("partygames") || label.equals("scores") || label.equals("bet") || label.equals("minigames") || label.equals("mg") || label.equals("games")
+        if (label.equals("leave") || label.equals("join") || label.equals("game") || label.equals("partygames") || label.equals("scores") || label.equals("bet") || label.equals("music") || label.equals("minigames") || label.equals("mg") || label.equals("games")
                 || m.settings().allowedCommands().contains(label)) {
             return;
         }
@@ -641,7 +641,7 @@ final class MatchListener implements Listener {
         Player p = event.getPlayer();
         Match match = rt.matchOf(p.getUniqueId());
         if (match != null && match.state() != MatchState.RESETTING) {
-            event.setRespawnLocation(match.centre());
+            event.setRespawnLocation(match.watchPlace());
             m.plugin().getServer().getScheduler().runTask(m.plugin(), () -> {
                 if (p.isOnline() && rt.matchOf(p.getUniqueId()) == match) {
                     match.spectate(p);

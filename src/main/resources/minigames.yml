@@ -112,13 +112,16 @@ now-playing:
 #   keep-seconds:   how long a player may be away and still come back as a player (after that: they watch)
 #   combat-seconds: someone hit by another player this recently who leaves is out for good, and whoever
 #                   hit them gets the kill (no escaping a fight by logging out)
-#   late-join:      new players can join a match that has already started (a free spawn, pillar or plot,
-#                   or the smaller team); when a game can't take them right now, they watch it and play the next
+#   late-join:      new players can join a Nano Games session (or a game) that has already started
+#   late-join-plays-now: false = they watch the game being played and play from the next one (fair for
+#                   everyone already playing); true = they jump into the game being played if it has room
+#                   (a free spawn, pillar or plot, or the smaller team), else watch it and play the next
 rejoin:
   enabled: true
   keep-seconds: 120
   combat-seconds: 12
   late-join: true
+  late-join-plays-now: false
 
 # A player who joins the server while a game is being played is told about it in chat, with how
 # to watch (/spectate). The text is in messages.yml: minigames.join-live-one (one game; <player>

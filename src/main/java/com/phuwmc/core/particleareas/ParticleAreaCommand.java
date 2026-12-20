@@ -143,7 +143,7 @@ public final class ParticleAreaCommand extends CoreCommand {
      * The player's WorldEdit (or FastAsyncWorldEdit) selection in their world as two corners, or null when
      * WorldEdit is missing or nothing is selected. Reflection, so Nano Games needs no WorldEdit to build or run.
      */
-    static int[][] worldEditSelection(Player p) {
+    public static int[][] worldEditSelection(Player p) {
         if (Bukkit.getPluginManager().getPlugin("WorldEdit") == null && Bukkit.getPluginManager().getPlugin("FastAsyncWorldEdit") == null) {
             return null;
         }

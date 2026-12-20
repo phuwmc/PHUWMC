@@ -23,6 +23,9 @@ import java.util.regex.Pattern;
  */
 public final class BuildBattleGame implements GameType {
 
+    /** The point groups /minigames setplot writes: the two corners of a plot's floor. */
+    public static final String FLOOR_FROM = "floorfrom", FLOOR_TO = "floorto";
+
     public static final String ID = "buildbattle";
 
     /** One of the six ratings a build can be given, worst first. */
@@ -30,7 +33,7 @@ public final class BuildBattleGame implements GameType {
     }
 
     /**
-     * @param plotSize   a plot's width and length in blocks (odd, so it has a middle block)
+     * @param plotSize   a plot's width and length in blocks, for plots not selected with /minigames setplot
      * @param plotHeight how high a player can build above the plot's floor
      * @param flyRoom    blocks a builder may fly past their plot's edges and build height before being
      *                   brought back (-1 = never brought back while building)
@@ -78,7 +81,7 @@ public final class BuildBattleGame implements GameType {
             int size = c.integer("plot.size", 5, 65);
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer(mode + "theme-vote-seconds", 3, 120),
                     c.integer(mode + "theme-choices", 2, 5), c.integer(mode + "build-seconds", 10, 3600),
-                    c.integer(mode + "vote-seconds-per-plot", 3, 120), size % 2 == 0 ? size + 1 : size,
+                    c.integer(mode + "vote-seconds-per-plot", 3, 120), size,
                     c.integer("plot.height", 4, 250), List.copyOf(themes), List.copyOf(ratings), List.copyOf(banned),
                     List.of(c.string("scoreboard.title")), List.copyOf(c.lines("scoreboard.lines")), c.integer("plot.max-entities", 0, 1000),
                     winnerEffect(c), c.integer("plot.fly-room", -1, 200));
@@ -139,7 +142,9 @@ public final class BuildBattleGame implements GameType {
     @Override
     public ArenaRequirements requirements() {
         // One plot per player: the point is the middle of the plot's floor, where its builder stands.
-        return new ArenaRequirements(List.of(new ArenaRequirements.Group("plot", 2, true, false)), true);
+        // floorfrom/floorto n: the two corners of plot n's floor, set together by /minigames setplot (optional).
+        return new ArenaRequirements(List.of(new ArenaRequirements.Group("plot", 2, true, false),
+                new ArenaRequirements.Group(FLOOR_FROM, 0, false, true), new ArenaRequirements.Group(FLOOR_TO, 0, false, true)), true);
     }
 
     @Override

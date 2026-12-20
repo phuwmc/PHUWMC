@@ -101,7 +101,7 @@ public final class MinigamesModule extends Module implements Listener {
          * away, how recent a hit makes leaving count as running from a fight, and whether new players can join
          * a match that has started.
          */
-        public record Rejoin(boolean enabled, int keepSeconds, int combatSeconds, boolean lateJoin) {
+        public record Rejoin(boolean enabled, int keepSeconds, int combatSeconds, boolean lateJoin, boolean lateJoinPlaysNow) {
         }
         /** Second and third place pay came later: a minigames.yml without them uses the built-in amounts. */
         private static long placeAmount(ConfigurationSection rewards, ConfigurationSection bundledGames, String game, String path) {
@@ -180,7 +180,7 @@ public final class MinigamesModule extends Module implements Listener {
                     c.bool("join-notice.enabled"), c.integer("join-notice.delay-seconds", 0, 120),
                     c.integer("join-notice.cooldown-seconds", 0, 86_400),
                     new Rejoin(c.bool("rejoin.enabled"), c.integer("rejoin.keep-seconds", 0, 86_400),
-                            c.integer("rejoin.combat-seconds", 0, 600), c.bool("rejoin.late-join")),
+                            c.integer("rejoin.combat-seconds", 0, 600), c.bool("rejoin.late-join"), c.bool("rejoin.late-join-plays-now")),
                     c.string("participant-words.one"), c.string("participant-words.many"), java.util.Set.copyOf(inLobby),
                     new NowPlaying(c.string("now-playing.none"), c.string("now-playing.time"), c.string("now-playing.waiting")));
         }
@@ -1537,7 +1537,7 @@ public final class MinigamesModule extends Module implements Listener {
                     }
                 }
                 case "sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpoint", "setpillar", "setcage",
-                     "delpoint", "validate", "enable", "disable", "info", "world", "reload", "session", "save", "reset", "stop",
+                     "setplot", "delpoint", "validate", "enable", "disable", "info", "world", "reload", "session", "save", "reset", "stop",
                      "forcestart", "debug", "previewpodium" -> {
                     if (require(sender, ADMIN)) {
                         admin(sender, sub, args);
@@ -1546,7 +1546,7 @@ public final class MinigamesModule extends Module implements Listener {
                 default -> say(sender, "info", "Usage: <white>/minigames [quickjoin <game> | queue <game> <arena> | top [wins|kills|played|winrate] [game]]</white>. To join a game: <white>/join <game></white>"
                         + (sender.hasPermission(MOD) ? " <white>| status</white>" : "")
                         + (sender.hasPermission(ADMIN) ? " <white>| arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting | setresults | setpodium <1|2|3> | previewpodium | delresults | createarena <game> <name> | deletearena <arena>"
-                        + " | setarena <arena> <1|2> | setpillar <arena> <n> | setcage <arena> <n> | setpoint <arena> <group> <n>"
+                        + " | setarena <arena> <1|2> | setpillar <arena> <n> | setcage <arena> <n> | setpoint <arena> <group> <n> | setplot <arena> <n>"
                         + " | delpoint <arena> <group> <n> | validate <arena> | info <arena> | enable <arena> | disable <arena>"
                         + " | world <create|remove|tp|list> [name] | reload</white>" : ""));
             }
@@ -1864,6 +1864,7 @@ public final class MinigamesModule extends Module implements Listener {
                     }
                 }
                 case "setpillar", "setcage", "setpoint", "delpoint" -> point(sender, sub, args);
+                case "setplot" -> setPlot(sender, args);
                 case "validate", "info" -> {
                     Arena a = args.length < 2 ? null : arena(sender, args[1]);
                     if (args.length < 2) {
@@ -2033,6 +2034,66 @@ public final class MinigamesModule extends Module implements Listener {
                 String warn = a.hasBounds() && !a.contains(here) ? " <yellow>It is outside the arena's box.</yellow>" : "";
                 say(sender, "success", group + " " + number + " of <white>" + a.name() + "</white> is " + esc(here.describe()) + " ("
                         + a.points(group).size() + " set)." + warn);
+            }
+        }
+
+        /**
+         * /minigames setplot <arena> <n>: Build Battle plot n is the floor selected with the WorldEdit wand
+         * (its bottom layer is the floor; any width and length). The builder starts in its exact middle.
+         */
+        private void setPlot(CommandSender sender, String[] args) {
+            if (args.length < 3) {
+                say(sender, "error", "Usage: <white>/minigames setplot <arena> <number></white> <gray>(select the plot's floor with the WorldEdit wand first)");
+                return;
+            }
+            Arena a = arena(sender, args[1]);
+            if (a == null) {
+                return;
+            }
+            GameType game = m.registry.get(a.game());
+            if (game == null || !game.id().equals("buildbattle")) {
+                say(sender, "error", "setplot is for Build Battle arenas. For other games use <white>/minigames setpoint</white>.");
+                return;
+            }
+            int n;
+            try {
+                n = Integer.parseInt(args[2]);
+            } catch (NumberFormatException e) {
+                n = -1;
+            }
+            if (n < 1 || n > game.maxPlayers()) {
+                say(sender, "error", "The plot number is 1 to " + game.maxPlayers() + ".");
+                return;
+            }
+            Player p = requirePlayer(sender);
+            if (p == null) {
+                return;
+            }
+            int[][] box = com.phuwmc.core.particleareas.ParticleAreaCommand.worldEditSelection(p);
+            if (box == null) {
+                say(sender, "error", "Select plot " + n + "'s floor with the WorldEdit wand first: left-click one corner of the floor, "
+                        + "right-click the opposite corner, then run this again. (Needs WorldEdit.)");
+                return;
+            }
+            int minX = Math.min(box[0][0], box[1][0]), maxX = Math.max(box[0][0], box[1][0]);
+            int minY = Math.min(box[0][1], box[1][1]);
+            int minZ = Math.min(box[0][2], box[1][2]), maxZ = Math.max(box[0][2], box[1][2]);
+            int width = maxX - minX + 1, length = maxZ - minZ + 1;
+            if (width < 3 || length < 3 || width > 129 || length > 129) {
+                say(sender, "error", "That selection is " + width + " x " + length + " blocks. A plot's floor is 3 to 129 blocks each way.");
+                return;
+            }
+            String world = p.getWorld().getName();
+            Pos middle = new Pos(world, (minX + maxX + 1) / 2.0, minY + 1, (minZ + maxZ + 1) / 2.0,
+                    Math.round(p.getLocation().getYaw() / 45f) * 45f, 0f);
+            a.point("plot", n, middle);
+            a.point(com.phuwmc.core.minigames.buildbattle.BuildBattleGame.FLOOR_FROM, n, new Pos(world, minX + 0.5, minY, minZ + 0.5, 0f, 0f));
+            a.point(com.phuwmc.core.minigames.buildbattle.BuildBattleGame.FLOOR_TO, n, new Pos(world, maxX + 0.5, minY, maxZ + 0.5, 0f, 0f));
+            if (save(sender, a)) {
+                String warn = a.hasBounds() && !a.contains(middle) ? " <yellow>It is outside the arena's box.</yellow>" : "";
+                say(sender, "success", "Plot " + n + " of <white>" + a.name() + "</white> is the floor from " + minX + " " + minZ + " to " + maxX + " " + maxZ
+                        + " (" + width + " x " + length + " blocks, floor at y " + minY + "). Its builder starts in the exact middle ("
+                        + a.points("plot").size() + " plots set)." + warn);
             }
         }
 
@@ -2224,7 +2285,7 @@ public final class MinigamesModule extends Module implements Listener {
                     case "world" -> {
                         return List.of("create", "remove", "tp", "list");
                     }
-                    case "deletearena", "setarena", "setpillar", "setcage", "setpoint", "delpoint", "validate", "info", "enable", "disable",
+                    case "deletearena", "setarena", "setpillar", "setcage", "setpoint", "setplot", "delpoint", "validate", "info", "enable", "disable",
                          "save", "reset", "stop" -> {
                         List<String> names = new ArrayList<>();
                         for (Arena a : m.arenas.all()) {

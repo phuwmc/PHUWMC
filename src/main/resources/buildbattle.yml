@@ -12,10 +12,15 @@
 #   /minigames createarena buildbattle <name>
 #   /minigames setarena <name> 1 and 2     two opposite corners of a box around ALL the plots,
 #                                           with room above them for the builds
-#   /minigames setpoint <name> plot <n>    stand in the MIDDLE of plot n, on its floor (2 to 16
-#                                           of them; the arena holds as many players as it has
-#                                           plots). Players build from the height you stand at
-#                                           upwards; the floor under your feet can't be broken.
+#   /minigames setplot <name> <n>          BEST: select plot n's floor with the WorldEdit wand
+#                                           (left-click one corner of the floor, right-click the
+#                                           opposite one), then run this. The plot is exactly that
+#                                           floor, any width and length (even sizes too), and its
+#                                           builder starts in the exact middle. Players build on
+#                                           top of it; the floor itself can't be broken.
+#   or /minigames setpoint <name> plot <n>  stand in the MIDDLE of plot n, on its floor: the plot
+#                                           is then plot.size around that block (below).
+#   2 to 16 plots; the arena holds as many players as it has plots.
 #   /minigames validate <name>, /minigames enable <name>
 # Keep the plots apart: at least plot.size + 2 blocks from one middle to the next.
 # The podium afterwards, the rewards, the minimum players and the menu entry are in
@@ -24,8 +29,9 @@
 # Seconds on the plots before the theme vote starts.
 start-countdown-seconds: 5
 
-# A plot: its width and length in blocks around the point you set (an odd number, so it has a
-# middle), and how high a player can build above the floor.
+# A plot: how high a player can build above the floor, and (for plots set with setpoint, not
+# setplot) its width and length in blocks around the point you set. An odd size has a middle
+# block; with an even size the point's block is the one just past the middle.
 plot:
   size: 25
   height: 30

@@ -12,8 +12,9 @@ import java.nio.file.Path;
 
 /**
  * Locator heads are gone (2.16.0). A player whose face was on the locator bar still has that style
- * saved on them, and the pack no longer has the picture: the first time they join, their dot is put
- * back to Minecraft's own and their saved face (data/faces/) is deleted. With no faces left, this does nothing.
+ * saved on them, and with no pack the bar draws it as a pink and black square. So every player's
+ * dot is put back to Minecraft's own style when they join (whether or not their old face file in
+ * data/faces/ is still there; it is deleted if it is). PHUWMC sets no locator style of its own.
  */
 public final class LocatorCleanup implements Listener {
 
@@ -26,10 +27,6 @@ public final class LocatorCleanup implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player p = event.getPlayer();
-        Path face = plugin.getDataFolder().toPath().resolve("data").resolve("faces").resolve(p.getUniqueId() + ".png");
-        if (!Files.isRegularFile(face)) {
-            return;
-        }
         // A moment after joining, once the waypoint exists.
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             if (!p.isOnline()) {
@@ -37,7 +34,7 @@ public final class LocatorCleanup implements Listener {
             }
             var console = plugin.getServer().getConsoleSender();
             plugin.getServer().dispatchCommand(console, "minecraft:waypoint modify " + p.getUniqueId() + " style reset");
-            plugin.getServer().dispatchCommand(console, "minecraft:waypoint modify " + p.getUniqueId() + " color reset");
+            Path face = plugin.getDataFolder().toPath().resolve("data").resolve("faces").resolve(p.getUniqueId() + ".png");
             try {
                 Files.deleteIfExists(face);
             } catch (IOException e) {
