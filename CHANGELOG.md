@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.24.0 (2026-12-20)
+
+### Changed
+- `/worlds` plot worlds: plot size, road width and height are typed in (no upper limit), and the floor, fill, wall, claimed wall and road blocks are typed too, e.g. `yellow_wool`. PlotSquared mixes like `50%stone,50%andesite` work. A name that isn't a Minecraft block is refused with a message.
+
 ## 3.23.0 (2026-12-20)
 
 ### Added

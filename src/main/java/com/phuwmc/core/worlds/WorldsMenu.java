@@ -31,10 +31,6 @@ final class WorldsMenu {
     private static final List<String> MODES = List.of("survival", "creative", "adventure");
     private static final List<String> DIFFICULTIES = List.of("peaceful", "easy", "normal", "hard");
     private static final List<String> TIMES = List.of("cycle", "day", "night");
-    private static final List<String> FLOORS = List.of("grass_block", "moss_block", "sand", "snow_block", "stone", "white_concrete", "quartz_block");
-    private static final List<String> FILLS = List.of("dirt", "stone", "sandstone", "deepslate");
-    private static final List<String> WALLS = List.of("stone_slab", "smooth_stone_slab", "oak_slab", "stone_brick_slab", "quartz_slab", "sandstone_slab");
-    private static final List<String> ROADS = List.of("quartz_block", "stone_bricks", "polished_andesite", "smooth_stone", "dirt_path", "gray_concrete");
 
     private final PHUWMCCore plugin;
     private final WorldsModule m;
@@ -524,38 +520,24 @@ final class WorldsMenu {
         Menu menu = frame(p, 5, "New plot world: " + Text.escape(d.name));
         common(menu, p, d, () -> plotOptions(p, d));
         // Row 3: the plot's shape and blocks.
-        menu.set(28, item(Material.GRASS_BLOCK, "<gold>Plot size: <white>" + d.plotSize, "<gray>Left-click: bigger, right-click: smaller", "<gray>(shift: 10 at a time)."), (pl, c) -> {
-            d.plotSize = clamp(d.plotSize + step(c), 8, 256);
-            plotOptions(pl, d);
-        });
-        menu.set(29, item(Material.QUARTZ_BLOCK, "<gold>Road width: <white>" + d.roadWidth, "<gray>Left-click: wider, right-click: narrower."), (pl, c) -> {
-            d.roadWidth = clamp(d.roadWidth + step(c), 1, 32);
-            plotOptions(pl, d);
-        });
-        menu.set(30, item(icon(d.floor, Material.GRASS_BLOCK), "<gold>Floor: <white>" + nice(d.floor), "<gray>Click: next choice, or the block in", "<gray>your hand (shift-click)."), (pl, c) -> {
-            d.floor = choose(pl, c, FLOORS, d.floor);
-            plotOptions(pl, d);
-        });
-        menu.set(31, item(icon(d.filling, Material.DIRT), "<gold>Fill: <white>" + nice(d.filling), "<gray>Under the floor."), (pl, c) -> {
-            d.filling = choose(pl, c, FILLS, d.filling);
-            plotOptions(pl, d);
-        });
-        menu.set(32, item(icon(d.wall, Material.STONE_SLAB), "<gold>Wall: <white>" + nice(d.wall), "<gray>Round a plot nobody owns."), (pl, c) -> {
-            d.wall = choose(pl, c, WALLS, d.wall);
-            plotOptions(pl, d);
-        });
-        menu.set(33, item(icon(d.wallClaimed, Material.SANDSTONE_SLAB), "<gold>Wall when claimed: <white>" + nice(d.wallClaimed)), (pl, c) -> {
-            d.wallClaimed = choose(pl, c, WALLS, d.wallClaimed);
-            plotOptions(pl, d);
-        });
-        menu.set(34, item(icon(d.road, Material.QUARTZ_BLOCK), "<gold>Road: <white>" + nice(d.road)), (pl, c) -> {
-            d.road = choose(pl, c, ROADS, d.road);
-            plotOptions(pl, d);
-        });
-        menu.set(22, item(Material.LADDER, "<gold>Height: <white>" + d.height, "<gray>The plot floor's height (y)."), (pl, c) -> {
-            d.height = clamp(d.height + step(c), -60, 250);
-            plotOptions(pl, d);
-        });
+        String typeIt = "<yellow>Click to type a value.";
+        String typeBlock = "<yellow>Click to type a block, e.g. yellow_wool";
+        menu.set(28, item(Material.GRASS_BLOCK, "<gold>Plot size: <white>" + d.plotSize, "<gray>Width and length of a plot, in blocks.", typeIt),
+                (pl, c) -> askNumber(pl, d, "Plot size", d.plotSize, 2, v -> d.plotSize = v));
+        menu.set(29, item(Material.QUARTZ_BLOCK, "<gold>Road width: <white>" + d.roadWidth, "<gray>Blocks between plots.", typeIt),
+                (pl, c) -> askNumber(pl, d, "Road width", d.roadWidth, 0, v -> d.roadWidth = v));
+        menu.set(30, item(icon(d.floor, Material.GRASS_BLOCK), "<gold>Floor: <white>" + nice(d.floor), "<gray>The plot's top layer.", typeBlock),
+                (pl, c) -> askBlock(pl, d, "Floor", d.floor, v -> d.floor = v));
+        menu.set(31, item(icon(d.filling, Material.DIRT), "<gold>Fill: <white>" + nice(d.filling), "<gray>Under the floor.", typeBlock),
+                (pl, c) -> askBlock(pl, d, "Fill", d.filling, v -> d.filling = v));
+        menu.set(32, item(icon(d.wall, Material.STONE_SLAB), "<gold>Wall: <white>" + nice(d.wall), "<gray>Round a plot nobody owns.", typeBlock),
+                (pl, c) -> askBlock(pl, d, "Wall", d.wall, v -> d.wall = v));
+        menu.set(33, item(icon(d.wallClaimed, Material.SANDSTONE_SLAB), "<gold>Wall when claimed: <white>" + nice(d.wallClaimed), typeBlock),
+                (pl, c) -> askBlock(pl, d, "Wall when claimed", d.wallClaimed, v -> d.wallClaimed = v));
+        menu.set(34, item(icon(d.road, Material.QUARTZ_BLOCK), "<gold>Road: <white>" + nice(d.road), typeBlock),
+                (pl, c) -> askBlock(pl, d, "Road", d.road, v -> d.road = v));
+        menu.set(22, item(Material.LADDER, "<gold>Height: <white>" + d.height, "<gray>The plot floor's height (y).", typeIt),
+                (pl, c) -> askNumber(pl, d, "Height", d.height, -64, v -> d.height = v));
         menu.set(23, item(Material.WRITABLE_BOOK, "<aqua>Plot rules per rank", "<gray>How many plots each rank may own."), (pl, c) -> plotRules(pl));
         menu.set(36, item(Material.ARROW, "<gray>Back"), (pl, c) -> createType(pl));
         menu.set(40, item(Material.EMERALD_BLOCK, "<green><bold>CREATE", "<gray>Plots " + d.plotSize + " x " + d.plotSize + ", roads " + d.roadWidth + " wide.",
@@ -567,22 +549,58 @@ final class WorldsMenu {
         menu.open(p);
     }
 
-    private static int step(ClickType c) {
-        int n = c.isShiftClick() ? 10 : 1;
-        return c.isRightClick() ? -n : n;
+    /** Asks for a whole number (at least min, no upper limit) in a form, then shows the plot options again. */
+    private void askNumber(Player p, WorldsModule.Draft d, String what, int now, int min, java.util.function.IntConsumer set) {
+        Forms.show(plugin, p, Text.parse("<gold>" + what), List.of(Text.parse("<gray>A whole number, " + min + " or more.")),
+                List.of(Forms.text("value", Text.parse(what), String.valueOf(now), 9)), Text.parse("<green>Set"), Text.parse("<gray>Back"),
+                (pl, view) -> {
+                    String raw = view.getText("value") == null ? "" : view.getText("value").strip();
+                    try {
+                        int v = Integer.parseInt(raw);
+                        if (v < min) {
+                            throw new NumberFormatException();
+                        }
+                        set.accept(v);
+                    } catch (NumberFormatException e) {
+                        plugin.messages().sendText(pl, "error", Text.escape(raw) + " isn't a whole number of " + min + " or more.");
+                    }
+                    plotOptions(pl, d);
+                }, () -> plotOptions(p, d));
     }
 
-    private static int clamp(int v, int lo, int hi) {
-        return Math.max(lo, Math.min(hi, v));
+    /**
+     * Asks for a block in a form ("yellow_wool"; PlotSquared's mixes like "50%stone,50%andesite" work too),
+     * then shows the plot options again. Every block named must be a real Minecraft block.
+     */
+    private void askBlock(Player p, WorldsModule.Draft d, String what, String now, java.util.function.Consumer<String> set) {
+        Forms.show(plugin, p, Text.parse("<gold>" + what),
+                List.of(Text.parse("<gray>A Minecraft block name, like yellow_wool or stone_brick_slab. A mix works too: 50%stone,50%andesite")),
+                List.of(Forms.text("value", Text.parse(what), now, 120)), Text.parse("<green>Set"), Text.parse("<gray>Back"),
+                (pl, view) -> {
+                    String raw = view.getText("value") == null ? "" : view.getText("value").strip().toLowerCase(Locale.ROOT).replace(' ', '_');
+                    String bad = badBlock(raw);
+                    if (bad == null) {
+                        set.accept(raw);
+                    } else {
+                        plugin.messages().sendText(pl, "error", Text.escape(bad) + " isn't a Minecraft block.");
+                    }
+                    plotOptions(pl, d);
+                }, () -> plotOptions(p, d));
     }
 
-    /** The next block in the list, or (shift-click) the block in the player's hand. */
-    private static String choose(Player p, ClickType c, List<String> list, String now) {
-        Material hand = p.getInventory().getItemInMainHand().getType();
-        if (c.isShiftClick() && hand.isBlock() && !hand.isAir()) {
-            return hand.getKey().getKey();
+    /** The first part of a block (or block mix) that isn't a real block, or null when all are. */
+    static String badBlock(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "(nothing)";
         }
-        return next(list, now, c.isRightClick());
+        for (String part : raw.split(",")) {
+            String name = part.strip().replaceFirst("^\\d+(\\.\\d+)?%", "").replaceFirst("^minecraft:", "");
+            Material mat = Material.matchMaterial(name);
+            if (name.isEmpty() || mat == null || !mat.isBlock() || mat.isAir() && !name.equals("air")) {
+                return part.strip();
+            }
+        }
+        return null;
     }
 
     private void finish(Player p, WorldsModule.Draft d) {
