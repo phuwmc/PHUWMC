@@ -3,6 +3,13 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.20.0 (2026-12-20)
+
+### Added
+- `/takecoins <player> <amount>`: takes coins away from a player (never below 0).
+- `/setcoins <player> <amount>`: sets a player's balance exactly (`0` empties it).
+- Both are for staff with the `/givecoins` permission (`phuwmc.coins.give`), work for offline players, tell the player if they're online, and are always written to the console and the coin history.
+
 ## 3.19.1 (2026-12-20)
 
 ### Fixed

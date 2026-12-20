@@ -604,6 +604,8 @@ WorldGuard decides between overlapping regions and parent regions as it does for
 | `/coins <player>` | Someone else's (Mod) |
 | `/pay <player> <amount>` | Sends coins. Checks you have enough; no negatives, no decimals, not yourself. The other player can be offline. |
 | `/givecoins <player> <amount>` | Creates coins (Admin). Always logged. |
+| `/takecoins <player> <amount>` | Takes coins away, never below 0 (Admin). Always logged. |
+| `/setcoins <player> <amount>` | Sets a balance exactly, 0 allowed (Admin). Always logged. |
 
 **How coins look** is set in `economy.yml` → `currency`, and used by every coin message: balances, payments, the hourly reward, verification, first-join, community and level rewards, and the moderation menus. The symbol is chosen per player.
 
@@ -1321,6 +1323,8 @@ animations:
 | `/coins [player]` | Balance | `phuwmc.coins` (`phuwmc.coins.others`) |
 | `/pay <player> <amount>` | Send coins | `phuwmc.pay` |
 | `/givecoins <player> <amount>` | Create coins | `phuwmc.coins.give` |
+| `/takecoins <player> <amount>` | Take coins away | `phuwmc.coins.give` |
+| `/setcoins <player> <amount>` | Set a balance | `phuwmc.coins.give` |
 | `/ban`, `/mute`, `/freeze <player> [time] [reason]` | Punish | `phuwmc.ban` / `.mute` / `.freeze` |
 | `/warn`, `/kick <player> [reason]` | Warn, kick | `phuwmc.warn` / `.kick` |
 | `/unban`, `/unmute`, `/unfreeze <player>` | Lift | `phuwmc.unban` / `.unmute` / `.unfreeze` |
@@ -1371,7 +1375,7 @@ animations:
 | `phuwmc.gamemode.others`, `phuwmc.fly.others` | op (and Admin) | Change someone else's game mode or flight |
 | `phuwmc.flyspeed` | op (and Admin) | `/flyspeed` |
 | `phuwmc.playtime.others`, `phuwmc.coins.others` | op (and Mod) | Someone else's playtime or balance |
-| `phuwmc.coins.give` | op (and Admin) | `/givecoins` |
+| `phuwmc.coins.give` | op (and Admin) | `/givecoins`, `/takecoins`, `/setcoins` |
 | `phuwmc.kick`, `.warn`, `.mute`, `.unmute`, `.ban`, `.unban`, `.freeze`, `.unfreeze`, `.history` | op (and Mod) | Moderation commands |
 | `phuwmc.moderation.unlimited` | op (and Admin) | No duration limits, permanent punishments, override anyone's punishments |
 | `phuwmc.moderation.notify` | op (and Mod) | See moderation actions in chat |

@@ -189,7 +189,7 @@ permissions:
     description: /pay
     default: true
   phuwmc.coins.give:
-    description: /givecoins
+    description: /givecoins, /takecoins, /setcoins
     default: op
 
   # ---- Moderation (moderation.yml) ----

@@ -257,7 +257,8 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
     // ---- Commands ---------------------------------------------------------------------
 
     public static List<CoreCommand> commands(PHUWMCCore plugin, EconomyModule module) {
-        return List.of(new CoinsCommand(plugin, module), new PayCommand(plugin, module), new GiveCommand(plugin, module));
+        return List.of(new CoinsCommand(plugin, module), new PayCommand(plugin, module), new GiveCommand(plugin, module),
+                new TakeCommand(plugin, module), new SetCommand(plugin, module));
     }
 
     static final class CoinsCommand extends CoreCommand {
@@ -442,6 +443,85 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
         @Override
         protected List<String> complete(CommandSender sender, String[] args) {
             return args.length == 1 ? plugin.knownNames(sender, true) : List.of();
+        }
+    }
+
+    /**
+     * /takecoins and /setcoins (staff, the /givecoins permission): take coins away or set a balance
+     * exactly. Both are written to the coin log and the console.
+     */
+    abstract static class AdjustCommand extends CoreCommand {
+        final EconomyModule m;
+        private final boolean set;
+
+        AdjustCommand(PHUWMCCore plugin, EconomyModule m, String name, String description, boolean set) {
+            super(plugin, name, description, List.of(), "economy", GIVE);
+            this.m = m;
+            this.set = set;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            String usage = "/" + (set ? "setcoins" : "takecoins") + " <player> <amount>";
+            if (args.length < 2) {
+                messages().send(sender, "usage", Placeholder.unparsed("usage", usage));
+                return;
+            }
+            RankModule.Target who = plugin.resolveKnown(args[0]);
+            if (who == null) {
+                messages().send(sender, "player-not-found", Placeholder.unparsed("input", args[0]));
+                return;
+            }
+            String raw = args[1].trim();
+            long amount = set && raw.equals("0") ? 0 : parseAmount(raw);
+            if (amount < 0 || (!set && amount == 0)) {
+                messages().send(sender, "economy.invalid-amount", Placeholder.unparsed("input", args[1]));
+                return;
+            }
+            Settings s = m.settings();
+            String actor = sender instanceof Player p ? p.getName() : "CONSOLE";
+            plugin.settle(sender, plugin.database().transaction(c -> set
+                            ? CoinLedger.set(c, who.uuid(), amount, s.maxBalance(), actor)
+                            : CoinLedger.take(c, who.uuid(), amount, actor)))
+                    .whenComplete((r, e) -> plugin.sync(() -> {
+                        if (e != null) {
+                            Throwable cause = e.getCause() != null ? e.getCause() : e;
+                            if (cause instanceof CoinLedger.CoinException) {
+                                messages().send(sender, "economy.receiver-full", m.tags(sender, who.name(), amount, 0));
+                            } else {
+                                plugin.getLogger().warning("/" + (set ? "setcoins" : "takecoins") + " failed: " + cause);
+                                messages().send(sender, "storage-error");
+                            }
+                            return;
+                        }
+                        m.cached(who.uuid(), r.after());
+                        long changed = set ? r.after() : r.before() - r.after();
+                        messages().send(sender, set ? "economy.set" : "economy.taken", m.tags(sender, who.name(), changed, r.after()));
+                        Player target = plugin.getServer().getPlayer(who.uuid());
+                        if (target != null && target != sender) {
+                            messages().send(target, set ? "economy.set-for-you" : "economy.taken-from-you", m.tags(target, actor, changed, r.after()));
+                        }
+                        // Always logged: staff changing balances.
+                        plugin.getLogger().info("[Coins] " + actor + (set ? " set " + who.name() + "'s balance to " + m.amount(r.after())
+                                : " took " + m.amount(changed) + " from " + who.name()) + " (it was " + m.amount(r.before()) + ").");
+                    }));
+        }
+
+        @Override
+        protected List<String> complete(CommandSender sender, String[] args) {
+            return args.length == 1 ? plugin.knownNames(sender, true) : List.of();
+        }
+    }
+
+    static final class TakeCommand extends AdjustCommand {
+        TakeCommand(PHUWMCCore plugin, EconomyModule m) {
+            super(plugin, m, "takecoins", "Take coins from a player (staff)", false);
+        }
+    }
+
+    static final class SetCommand extends AdjustCommand {
+        SetCommand(PHUWMCCore plugin, EconomyModule m) {
+            super(plugin, m, "setcoins", "Set a player's coin balance (staff)", true);
         }
     }
 }

@@ -10,6 +10,8 @@
 #   /coins <player>       (phuwmc.coins.others, Mod)      someone else's balance
 #   /pay <player> <amount>  (phuwmc.pay, everyone)
 #   /givecoins <player> <amount>  (phuwmc.coins.give, Admin)  creates coins; always logged
+#   /takecoins <player> <amount>  (phuwmc.coins.give, Admin)  takes coins (never below 0); always logged
+#   /setcoins <player> <amount>   (phuwmc.coins.give, Admin)  sets a balance exactly (0 allowed); always logged
 # The hourly playtime reward is set in playtime.yml.
 
 currency:

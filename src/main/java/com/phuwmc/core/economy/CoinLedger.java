@@ -98,6 +98,53 @@ public final class CoinLedger {
         return balance(c, from);
     }
 
+    /** What staff /takecoins or /setcoins did: how much was taken (or the change) and the new balance. */
+    public record Adjusted(long before, long after) {
+    }
+
+    /** Staff /takecoins: takes up to amount (never below 0). Logged. */
+    public static Adjusted take(Connection c, UUID from, long amount, String actor) throws SQLException {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("amount must be positive");
+        }
+        long before = balance(c, from);
+        long taken = Math.min(before, amount);
+        if (taken > 0) {
+            try (PreparedStatement s = c.prepareStatement("UPDATE balances SET coins = coins - ? WHERE uuid = ? AND coins >= ?")) {
+                s.setLong(1, taken);
+                s.setString(2, from.toString());
+                s.setLong(3, taken);
+                if (s.executeUpdate() != 1) {
+                    throw new CoinException(Failure.NOT_ENOUGH);
+                }
+            }
+            log(c, "take", from, null, taken, actor, null);
+        }
+        return new Adjusted(before, balance(c, from));
+    }
+
+    /** Staff /setcoins: sets the balance exactly (0 to maxBalance). Logged with the old balance. */
+    public static Adjusted set(Connection c, UUID id, long value, long maxBalance, String actor) throws SQLException {
+        if (value < 0) {
+            throw new IllegalArgumentException("value must be 0 or more");
+        }
+        if (value > maxBalance) {
+            throw new CoinException(Failure.TOO_RICH);
+        }
+        try (PreparedStatement s = c.prepareStatement("INSERT OR IGNORE INTO balances(uuid, coins) VALUES(?, 0)")) {
+            s.setString(1, id.toString());
+            s.executeUpdate();
+        }
+        long before = balance(c, id);
+        try (PreparedStatement s = c.prepareStatement("UPDATE balances SET coins = ? WHERE uuid = ?")) {
+            s.setLong(1, value);
+            s.setString(2, id.toString());
+            s.executeUpdate();
+        }
+        log(c, "set", null, id, value, actor, "was " + before);
+        return new Adjusted(before, value);
+    }
+
     private static void add(Connection c, UUID to, long amount, long maxBalance) throws SQLException {
         try (PreparedStatement s = c.prepareStatement("INSERT OR IGNORE INTO balances(uuid, coins) VALUES(?, 0)")) {
             s.setString(1, to.toString());
