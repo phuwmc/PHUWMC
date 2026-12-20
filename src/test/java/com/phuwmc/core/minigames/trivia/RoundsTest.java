@@ -55,7 +55,7 @@ class RoundsTest {
 
     @Test
     void everyBundledQuestionHasABlockAnswerAndWrongOnes() {
-        YamlConfiguration y = YamlConfiguration.loadConfiguration(new File("src/main/resources/trivia.yml"));
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(new File("src/main/resources/games/trivia.yml"));
         List<Map<?, ?>> qs = y.getMapList("questions");
         assertTrue(qs.size() >= 50, "a good bank to start with: " + qs.size());
         for (Map<?, ?> q : qs) {

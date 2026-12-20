@@ -126,9 +126,9 @@ public final class DefaultsUpgrade {
                 continue;
             }
             for (String name : upgrade.files()) {
-                File file = new File(plugin.getDataFolder(), name);
+                File file = new File(plugin.getDataFolder(), GameFiles.path(name));
                 if (file.exists()) {
-                    int n = upgradeFile(plugin, file, "upgrades/" + upgrade.id() + "/" + name, name);
+                    int n = upgradeFile(plugin, file, "upgrades/" + upgrade.id() + "/" + name, GameFiles.path(name));
                     if (n > 0) {
                         plugin.getLogger().info(name + ": updated " + n + " default text(s) to the new PHUWMC "
                                 + upgrade.id() + ". Text you had changed was kept.");

@@ -35,6 +35,9 @@ start-countdown-seconds: 5
 # The longest a match lasts (Mineplex: 15 minutes). Then the team with more lines wins.
 max-seconds: 900
 
+# Most players in a match (an arena also holds no more than it has spawns, pillars or plots).
+max-players: 16
+
 build:
   first-seconds: 40
   later-seconds: 20

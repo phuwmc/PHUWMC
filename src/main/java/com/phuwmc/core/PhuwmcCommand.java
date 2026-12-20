@@ -53,6 +53,7 @@ final class PhuwmcCommand extends CoreCommand {
             case "integrations" -> integrations(sender, args);
             case "reward" -> reward(sender, args);
             case "resetdata" -> resetData(sender, args);
+            case "economy", "coins" -> economy(sender);
             default -> messages().sendList(sender, "phuwmc.help");
         }
     }
@@ -328,6 +329,22 @@ final class PhuwmcCommand extends CoreCommand {
         return "<white>" + name + " " + Text.escape(other.getPluginMeta().getVersion()) + "</white><gray>:</gray> " + state;
     }
 
+    /** /phuwmc economy: every way coins are earned and spent, with this server's numbers (also written to economy-overview.txt). */
+    private void economy(CommandSender sender) {
+        if (!require(sender, INFO)) {
+            return;
+        }
+        com.phuwmc.core.economy.EconomyOverview overview = new com.phuwmc.core.economy.EconomyOverview(plugin);
+        List<String> lines = overview.lines();
+        for (String line : lines) {
+            sender.sendMessage(com.phuwmc.core.core.Text.parse(line));
+        }
+        java.io.File f = overview.write(lines);
+        if (f != null) {
+            messages().sendText(sender, "info", "Also saved as <white>plugins/PHUWMC/" + f.getName() + "</white>, to read on your computer.");
+        }
+    }
+
     private void info(CommandSender sender) {
         if (!require(sender, INFO)) {
             return;
@@ -353,6 +370,7 @@ final class PhuwmcCommand extends CoreCommand {
                 options.add("info");
                 options.add("parse");
                 options.add("integrations");
+                options.add("economy");
             }
             if (sender.hasPermission(REWARD)) {
                 options.add("reward");

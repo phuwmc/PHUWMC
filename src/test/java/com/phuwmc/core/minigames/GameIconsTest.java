@@ -22,7 +22,7 @@ class GameIconsTest {
         YamlConfiguration games = YamlConfiguration.loadConfiguration(new File("src/main/resources/minigames.yml"));
         assertEquals(GAMES.size() + PARTY_GAMES.size(), games.getConfigurationSection("games").getKeys(false).size(), "a new game is listed here");
         for (String id : PARTY_GAMES) {
-            assertTrue(new File("src/main/resources/" + id + ".yml").isFile(), id + " has its own settings file");
+            assertTrue(new File("src/main/resources/games/" + id + ".yml").isFile(), id + " has its own settings file");
         }
         for (String id : games.getConfigurationSection("games").getKeys(false)) {
             assertFalse(games.contains("games." + id + ".icon"), id + " still names a resource pack icon");

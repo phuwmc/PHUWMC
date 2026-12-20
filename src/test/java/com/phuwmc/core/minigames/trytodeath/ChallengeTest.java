@@ -37,7 +37,7 @@ class ChallengeTest {
 
     @Test
     void everyBundledChallengeHasSomethingToDo() {
-        YamlConfiguration y = YamlConfiguration.loadConfiguration(new File("src/main/resources/trytodeath.yml"));
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(new File("src/main/resources/games/trytodeath.yml"));
         var s = y.getConfigurationSection("challenges");
         assertTrue(s.getKeys(false).size() >= 15, "the brief's challenges: " + s.getKeys(false));
         for (String id : s.getKeys(false)) {

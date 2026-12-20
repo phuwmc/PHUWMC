@@ -54,8 +54,11 @@ public final class SumoGame implements GameType {
 
     @Override
     public int maxPlayers() {
-        return 16;
+        return maxPlayers;
     }
+
+    /** max-players in the game's file (16 when it isn't set). */
+    private volatile int maxPlayers = 16;
 
     @Override
     public ArenaRequirements requirements() {
@@ -68,7 +71,10 @@ public final class SumoGame implements GameType {
         if (file == null) {
             file = new ConfigFile(plugin, "sumo.yml");
         }
-        ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
+        ConfigFile.Loaded<Settings> loaded = file.load(c -> {
+            maxPlayers = c.integer("max-players", 2, 100);
+            return Settings.from(c);
+        });
         if (loaded.value() != null) {
             settings = loaded.value();
         } else if (settings == null) {

@@ -26,6 +26,10 @@ worlds:
   # access: rank ids from ranks.yml (or tag ids), or "*" for every rank. The operator rank
   # (ranks.yml op-rank, Manager) can always enter every world, whatever this says.
   # [] = only the operator rank and players with phuwmc.worlds.bypass.
+  # Also set from the menu (leave them out to keep the world as it is):
+  #   mode: survival|creative|adventure   time: cycle|day|night   weather: on|off
+  # A time here wins over weather-time.yml's general time and weather; weather-time.yml
+  # world-times (a world's own fixed time) wins over this.
   world:
     name: "Hub"
     icon: GRASS_BLOCK

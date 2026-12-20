@@ -139,7 +139,9 @@ async function where(name) {
     fs.mkdirSync(SERVER + "/plugins/PHUWMC/minigames/arenas", { recursive: true });
     fs.writeFileSync(SERVER + "/plugins/PHUWMC/minigames/arenas/Trio.yml", yml);
     const edit = (file, pairs) => {
-      const f = SERVER + "/plugins/PHUWMC/" + file;
+      // Game files live in games/ since 3.24.
+      const g = SERVER + "/plugins/PHUWMC/games/" + file;
+      const f = fs.existsSync(g) ? g : SERVER + "/plugins/PHUWMC/" + file;
       let t = fs.readFileSync(f, "utf8");
       for (const [a, b] of pairs) t = t.replace(a, b);
       fs.writeFileSync(f, t);

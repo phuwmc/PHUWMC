@@ -19,7 +19,8 @@ class BundledYamlTest {
     @Test
     void noKeyIsReadAsABoolean() {
         List<String> bad = new ArrayList<>();
-        File[] files = new File("src/main/resources").listFiles((d, n) -> n.endsWith(".yml"));
+        List<File> files = new ArrayList<>(List.of(new File("src/main/resources").listFiles((d, n) -> n.endsWith(".yml"))));
+        files.addAll(List.of(new File("src/main/resources/" + GameFiles.FOLDER).listFiles((d, n) -> n.endsWith(".yml"))));
         for (File f : files) {
             YamlConfiguration y = new YamlConfiguration();
             try {
@@ -47,6 +48,12 @@ class BundledYamlTest {
         for (File f : files) {
             onDisk.add(f.getName());
         }
+        // The game files are in games/ (GameFiles), and BundledConfigs names them like the others.
+        for (File f : new File("src/main/resources/" + GameFiles.FOLDER).listFiles((d, n) -> n.endsWith(".yml"))) {
+            onDisk.add(f.getName());
+        }
+        assertEquals(new TreeSet<>(GameFiles.NAMES), new TreeSet<>(List.of(new File("src/main/resources/" + GameFiles.FOLDER).list())),
+                "games/ holds exactly the game files GameFiles knows");
         assertEquals(onDisk.size(), BundledConfigs.FILES.size());
         assertEquals(onDisk, new TreeSet<>(BundledConfigs.FILES));
     }

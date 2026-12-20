@@ -28,7 +28,7 @@ public final class ConfigFile {
 
     public ConfigFile(JavaPlugin plugin, String name) {
         this.plugin = plugin;
-        this.name = name;
+        this.name = GameFiles.path(name);
     }
 
     public String name() {
@@ -48,6 +48,10 @@ public final class ConfigFile {
 
     /** The user's file. Throws if the YAML cannot be read, so the caller can keep its old settings. */
     public YamlConfiguration loadUser() throws IOException, InvalidConfigurationException {
+        if (name.startsWith(GameFiles.FOLDER + "/")) {
+            // A game file dropped into the plugin folder (by hand or from the Studio) takes its place in games/.
+            GameFiles.adopt(plugin.getDataFolder(), name.substring(GameFiles.FOLDER.length() + 1), plugin.getLogger());
+        }
         saveDefault();
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.load(file());

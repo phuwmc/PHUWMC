@@ -29,6 +29,9 @@
 # Seconds on the plots before the theme vote starts.
 start-countdown-seconds: 5
 
+# Most players in a match (an arena also holds no more than it has spawns, pillars or plots).
+max-players: 16
+
 # A plot: how high a player can build above the floor, and (for plots set with setpoint, not
 # setplot) its width and length in blocks around the point you set. An odd size has a middle
 # block; with an even size the point's block is the one just past the middle.

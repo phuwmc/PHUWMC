@@ -21,7 +21,7 @@ class NewGamesTest {
         YamlConfiguration games = YamlConfiguration.loadConfiguration(new File("src/main/resources/minigames.yml"));
         YamlConfiguration party = YamlConfiguration.loadConfiguration(new File("src/main/resources/party.yml"));
         for (String id : NEW) {
-            YamlConfiguration own = YamlConfiguration.loadConfiguration(new File("src/main/resources/" + id + ".yml"));
+            YamlConfiguration own = YamlConfiguration.loadConfiguration(new File("src/main/resources/games/" + id + ".yml"));
             assertEquals(16, own.getInt("max-players"), id + ".yml max-players");
             assertEquals(2, games.getInt("games." + id + ".min-players"), id + " min-players in minigames.yml");
             assertTrue(games.getBoolean("games." + id + ".enabled"), id + " is switched on");

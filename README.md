@@ -127,6 +127,12 @@ plugins/PHUWMC/
   teams.yml       team size, names, /team tp cost and countdown, /topteams scoring
   holograms/      animated holograms from the Hologram Animator (one .json each)
   messages.yml    every command message
+  minigames.yml   every game's name, icon, minimum players and rewards; arenas, rejoining
+  party.yml       Nano Games sessions: order, betting, session coins
+  worlds.yml      /worlds: who can enter each world, plot rules
+  games/          one file per game: sumo.yml, murder.yml, turfwars.yml... (its rules and timings).
+                  A game file put in plugins/PHUWMC/ itself (an old one, or from the Studio) is
+                  moved into games/ on the next start or /minigames reload; the newer copy wins.
   icons/          server list icons (server-icon.png is your logo, scaled to 64x64)
   data/
     players.yml   player ranks by UUID (managed by /rank)

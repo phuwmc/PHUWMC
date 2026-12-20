@@ -210,9 +210,15 @@ public final class WeatherTimeModule extends Module implements Listener {
         Long own = s.worldTimes().get(w.getName());
         long time = own != null ? own : s.time();
         boolean cycleTime = time < 0, cycleWeather = s.weather().equals("cycle");
-        setRule(w, timeRule, cycleTime);
-        setRule(w, weatherRule, cycleWeather);
-        if (!cycleTime) {
+        // A world whose time or weather was set in /worlds keeps it (world-times here still wins for time).
+        boolean timeFromWorlds = own == null && setInWorlds(w, "time"), weatherFromWorlds = setInWorlds(w, "weather");
+        if (!timeFromWorlds) {
+            setRule(w, timeRule, cycleTime);
+        }
+        if (!weatherFromWorlds) {
+            setRule(w, weatherRule, cycleWeather);
+        }
+        if (!cycleTime && !timeFromWorlds) {
             if (own != null) {
                 // Like /time set: the full time, so the day number (and the moon phase) is kept too.
                 w.setFullTime(time);
@@ -220,7 +226,7 @@ public final class WeatherTimeModule extends Module implements Listener {
                 w.setTime(time);
             }
         }
-        if (!cycleWeather) {
+        if (!cycleWeather && !weatherFromWorlds) {
             changing = true;
             try {
                 boolean wet = !s.weather().equals("clear");
@@ -236,6 +242,21 @@ public final class WeatherTimeModule extends Module implements Listener {
                 changing = false;
             }
         }
+    }
+
+    /** Whether /worlds (worlds.yml) has its own time or weather for this world. */
+    private boolean setInWorlds(World w, String what) {
+        var worlds = plugin.worlds();
+        if (worlds == null || !worlds.isEnabled()) {
+            return false;
+        }
+        var e = worlds.entry(w.getName());
+        return e != null && !(what.equals("time") ? e.time() : e.weather()).isEmpty();
+    }
+
+    /** Whether weather-time.yml world-times gives this world its own time (then /worlds can't change it). */
+    public boolean hasOwnTime(String world) {
+        return settings != null && settings.worldTimes().containsKey(world);
     }
 
     private static void setRule(World w, GameRule<Boolean> rule, Boolean value) {
@@ -277,14 +298,14 @@ public final class WeatherTimeModule extends Module implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onWeather(WeatherChangeEvent event) {
-        if (!changing && !settings.weather().equals("cycle")) {
+        if (!changing && !settings.weather().equals("cycle") && !setInWorlds(event.getWorld(), "weather")) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onThunder(ThunderChangeEvent event) {
-        if (!changing && !settings.weather().equals("cycle")) {
+        if (!changing && !settings.weather().equals("cycle") && !setInWorlds(event.getWorld(), "weather")) {
             event.setCancelled(true);
         }
     }

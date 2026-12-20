@@ -218,7 +218,14 @@ final class WorldsMenu {
                 settings(pl, id);
             });
             String time = m.time(w);
-            menu.set(16, item(Material.CLOCK, "<gold>Time: <white>" + (time.equals("cycle") ? "day and night" : "always " + time), "<gray>Click to change."), (pl, c) -> {
+            boolean fixedElsewhere = plugin.weatherTime() != null && plugin.weatherTime().isEnabled() && plugin.weatherTime().hasOwnTime(id);
+            menu.set(16, item(Material.CLOCK, "<gold>Time: <white>" + (time.equals("cycle") ? "day and night" : "always " + time),
+                    fixedElsewhere ? "<yellow>Set in weather-time.yml (world-times)," : "<gray>Click to change.",
+                    fixedElsewhere ? "<yellow>which wins. Change it there." : ""), (pl, c) -> {
+                if (fixedElsewhere) {
+                    plugin.messages().sendText(pl, "info", Text.escape(id) + "'s time is set in weather-time.yml under world-times. Change or remove it there, then /phuwmc reload weathertime.");
+                    return;
+                }
                 m.setTime(w, next(TIMES, time, c.isRightClick()));
                 settings(pl, id);
             });

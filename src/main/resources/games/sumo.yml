@@ -26,6 +26,9 @@ start-countdown-seconds: 3
 # the platform wins.
 max-seconds: 180
 
+# Most players in a match (an arena also holds no more than it has spawns, pillars or plots).
+max-players: 16
+
 # How far a punch pushes: 1.0 is Minecraft's own knockback, 1.5 is half as far again.
 knockback:
   horizontal: 1.0

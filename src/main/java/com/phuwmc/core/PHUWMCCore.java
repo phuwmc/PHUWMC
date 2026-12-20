@@ -61,6 +61,11 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.cosmetics.CosmeticsModule cosmetics;
     private com.phuwmc.core.casino.CasinoModule casino;
     private com.phuwmc.core.weather.WeatherTimeModule weatherTime;
+
+    /** weather-time.yml (null before the plugin has started). */
+    public com.phuwmc.core.weather.WeatherTimeModule weatherTime() {
+        return weatherTime;
+    }
     private RankModule ranks;
     private AfkModule afk;
     private NametagModule nametags;
@@ -152,6 +157,8 @@ public final class PHUWMCCore extends JavaPlugin {
         // rules.yml may copy custom rules out of an old spawn.yml the first time it is created.
         // That has to happen before saveDefault, which would otherwise write the bundled file and skip the copy.
         com.phuwmc.core.verify.VerificationModule.migrateRules(this);
+        // Game files (sumo.yml...) live in games/ since 3.24: ones still in the plugin folder move there first.
+        com.phuwmc.core.core.GameFiles.adoptAll(getDataFolder(), getLogger());
         for (String name : BundledConfigs.FILES) {
             new ConfigFile(this, name).saveDefault();
         }

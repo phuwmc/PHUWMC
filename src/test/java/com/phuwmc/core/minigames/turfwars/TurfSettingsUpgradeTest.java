@@ -18,7 +18,7 @@ class TurfSettingsUpgradeTest {
 
     @Test
     void theShippedSettingsAreThreeLinesAKillFiveLivesAndThirtySecondsToGetBack() {
-        YamlConfiguration now = yml("turfwars.yml");
+        YamlConfiguration now = yml("games/turfwars.yml");
         assertEquals(3, now.getInt("lines-per-kill.first-round"));
         assertEquals(1, now.getInt("lines-per-kill.more-each-round"));
         assertEquals(5, now.getInt("lives"));
@@ -31,10 +31,10 @@ class TurfSettingsUpgradeTest {
         for (String old : new String[]{"upgrades/turf-lives-0/turfwars.yml", "upgrades/turf-lives/turfwars.yml"}) {
             YamlConfiguration user = yml(old);
             assertEquals(1, user.getInt("lines-per-kill.first-round"), old);
-            int changed = DefaultsUpgrade.upgrade(user, yml(old), yml("turfwars.yml"));
+            int changed = DefaultsUpgrade.upgrade(user, yml(old), yml("games/turfwars.yml"));
             assertTrue(changed >= 2, old + ": " + changed);
             assertEquals(3, user.getInt("lines-per-kill.first-round"), old);
-            assertEquals(yml("turfwars.yml").getStringList("scoreboard.lines"), user.getStringList("scoreboard.lines"), old);
+            assertEquals(yml("games/turfwars.yml").getStringList("scoreboard.lines"), user.getStringList("scoreboard.lines"), old);
         }
     }
 
@@ -42,11 +42,11 @@ class TurfSettingsUpgradeTest {
     void aFileStillOnThreeLivesGetsFiveAndOneTheOwnerSetKeepsIt() {
         YamlConfiguration user = yml("upgrades/turf-lives-5/turfwars.yml");
         assertEquals(3, user.getInt("lives"));
-        DefaultsUpgrade.upgrade(user, yml("upgrades/turf-lives-5/turfwars.yml"), yml("turfwars.yml"));
+        DefaultsUpgrade.upgrade(user, yml("upgrades/turf-lives-5/turfwars.yml"), yml("games/turfwars.yml"));
         assertEquals(5, user.getInt("lives"));
         YamlConfiguration own = yml("upgrades/turf-lives-5/turfwars.yml");
         own.set("lives", 4);
-        DefaultsUpgrade.upgrade(own, yml("upgrades/turf-lives-5/turfwars.yml"), yml("turfwars.yml"));
+        DefaultsUpgrade.upgrade(own, yml("upgrades/turf-lives-5/turfwars.yml"), yml("games/turfwars.yml"));
         assertEquals(4, own.getInt("lives"));
     }
 
@@ -55,7 +55,7 @@ class TurfSettingsUpgradeTest {
         YamlConfiguration user = yml("upgrades/turf-lives/turfwars.yml");
         user.set("lines-per-kill.first-round", 2);
         user.set("combat-seconds", 45);
-        DefaultsUpgrade.upgrade(user, yml("upgrades/turf-lives/turfwars.yml"), yml("turfwars.yml"));
+        DefaultsUpgrade.upgrade(user, yml("upgrades/turf-lives/turfwars.yml"), yml("games/turfwars.yml"));
         assertEquals(2, user.getInt("lines-per-kill.first-round"));
         assertEquals(45, user.getInt("combat-seconds"));
     }

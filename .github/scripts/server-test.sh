@@ -265,7 +265,7 @@ rc4() { python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" >> "$OUT4" 2>&
 rc4 "discord" "gmc" "gmc Nobody" "fly" "fly Nobody" "phuwmc reload commands"
 # Stage 2: coins and playtime (offline players; payments need a player, so /pay is checked from the console only for refusal).
 rc4 "givecoins Tester 100" "givecoins Tester 1,000" "coins Tester" "givecoins Tester -5" "givecoins Tester abc" \
-    "givecoins Nobody 5" "pay Tester 5" "takecoins Tester 100" "setcoins Tester 1,100" "takecoins Tester 0" "setcoins Tester -1" "takecoins Nobody 5" \
+    "givecoins Nobody 5" "pay Tester 5" "takecoins Tester 100" "setcoins Tester 1,100" "takecoins Tester 0" "setcoins Tester -1" "takecoins Nobody 5" "phuwmc economy" \
     "playtime Tester" "topplaytime" "topplaytime 2" "phuwmc reload economy" "phuwmc reload playtime"
 # Stage 3: moderation from the console (Tester is a Guest, Helper a Mod; both offline).
 rc4 "ban Tester 2d griefing" "mute Tester 1h spamming chat" "warn Tester be nice" "kick Tester bye" \
@@ -570,6 +570,7 @@ check "[ \$(grep -c \"isn't a valid amount\" '$OUT4') -ge 2 ]" "negative and non
 check "grep -q 'Unknown player Nobody' '$OUT4'" "/givecoins to an unknown player is refused"
 check "grep -q '\\[Coins\\] CONSOLE gave Tester 100 Coins' '$LOG'" "/givecoins is logged to the console"
 check "grep -q 'Took .\\{0,6\\}100 Coins from Tester. Their balance: .\\{0,6\\}1,000 Coins' '$OUT4' && grep -q \"Set Tester's balance to .\\{0,6\\}1,100 Coins\" '$OUT4'" "/takecoins takes coins and /setcoins sets the balance (back to 1,100 here)"
+check "grep -q 'Coins: where they come from' '$OUT4' && grep -q 'Sumo: play' '$OUT4' && grep -q 'Nano Games sessions' '$OUT4' && [ -f plugins/PHUWMC/economy-overview.txt ]" "/phuwmc economy lists every way to earn and spend coins, and writes economy-overview.txt"
 check "grep -q '\\[Coins\\] CONSOLE took 100 Coins from Tester (it was 1,100 Coins)' '$LOG' && grep -q \"\\[Coins\\] CONSOLE set Tester's balance to 1,100 Coins (it was 1,000 Coins)\" '$LOG'" "/takecoins and /setcoins are logged to the console"
 python3 - plugins/PHUWMC/data/phuwmc.db > db-check.txt 2>&1 <<'PY'
 import sqlite3, sys

@@ -43,6 +43,9 @@ start-countdown-seconds: 5
 # wins; with captures level, the team with more kills; with kills level too, "time-up-tie".
 max-seconds: 300
 
+# Most players in a match (an arena also holds no more than it has spawns, pillars or plots).
+max-players: 16
+
 # With captures and kills both level when time is up:
 #   sudden-death   play on: the next capture or kill wins (for at most sudden-death-seconds,
 #                  then it's a draw)

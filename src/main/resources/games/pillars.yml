@@ -11,6 +11,9 @@
 # Seconds in the cage before the game starts.
 start-countdown-seconds: 10
 
+# Most players in a match (an arena also holds no more than it has spawns, pillars or plots).
+max-players: 16
+
 # The block the starting cages are made of.
 cage:
   material: GLASS

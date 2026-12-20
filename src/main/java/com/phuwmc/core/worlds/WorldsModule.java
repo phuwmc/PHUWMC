@@ -53,7 +53,7 @@ public final class WorldsModule extends Module implements Listener {
     public static final String ADMIN = "phuwmc.worlds.admin", BYPASS = "phuwmc.worlds.bypass";
 
     /** A world worlds.yml lists. */
-    public record Entry(String id, String name, String icon, List<String> access, boolean show, String type, String mode) {
+    public record Entry(String id, String name, String icon, List<String> access, boolean show, String type, String mode, String time, String weather) {
     }
 
     /** What a rank may do in plot worlds. plots -1 = no limit. */
@@ -79,6 +79,8 @@ public final class WorldsModule extends Module implements Listener {
         ReloadResult r = load();
         listen(this);
         Bukkit.getOnlinePlayers().forEach(this::applyPlotPerms);
+        // After every module has started (weather-time.yml sets every world's time and weather when it starts).
+        plugin.getServer().getScheduler().runTask(plugin, () -> Bukkit.getWorlds().forEach(this::reapply));
         return r;
     }
 
@@ -117,7 +119,7 @@ public final class WorldsModule extends Module implements Listener {
                 }
                 worlds.put(id.toLowerCase(Locale.ROOT), new Entry(id, w.getString("name", id), w.getString("icon", "GRASS_BLOCK"),
                         List.copyOf(Cfg.linesFrom(w, "access")), w.getBoolean("show", true), w.getString("type", "normal"),
-                        w.getString("mode", "")));
+                        w.getString("mode", ""), w.getString("time", ""), w.getString("weather", "")));
             }
         }
         Map<String, PlotRule> rules = new LinkedHashMap<>();
@@ -215,6 +217,42 @@ public final class WorldsModule extends Module implements Listener {
             }
         } catch (IllegalArgumentException ignored) {
             // an unknown mode in worlds.yml: left alone
+        }
+    }
+
+    @EventHandler
+    public void onWorldLoad(org.bukkit.event.world.WorldLoadEvent event) {
+        reapply(event.getWorld());
+    }
+
+    /** Puts back the time and weather /worlds saved for this world (without writing worlds.yml again). */
+    void reapply(World w) {
+        Entry e = entry(w.getName());
+        if (e == null) {
+            return;
+        }
+        boolean ownTime = plugin.weatherTime() != null && plugin.weatherTime().isEnabled() && plugin.weatherTime().hasOwnTime(w.getName());
+        if (!e.time().isEmpty() && !ownTime) {
+            GameRule<Boolean> rule = rule("ADVANCE_TIME", "DO_DAYLIGHT_CYCLE");
+            if (rule != null) {
+                w.setGameRule(rule, e.time().equals("cycle"));
+            }
+            if (e.time().equals("day")) {
+                w.setTime(6000);
+            } else if (e.time().equals("night")) {
+                w.setTime(18000);
+            }
+        }
+        if (!e.weather().isEmpty()) {
+            boolean on = e.weather().equals("on");
+            GameRule<Boolean> rule = rule("ADVANCE_WEATHER", "DO_WEATHER_CYCLE");
+            if (rule != null) {
+                w.setGameRule(rule, on);
+            }
+            if (!on) {
+                w.setStorm(false);
+                w.setThundering(false);
+            }
         }
     }
 
@@ -500,6 +538,7 @@ public final class WorldsModule extends Module implements Listener {
         } else if (time.equals("night")) {
             w.setTime(18000);
         }
+        saveWorld(w.getName(), Map.of("time", time));
     }
 
     void setWeather(World w, boolean on) {
@@ -514,6 +553,7 @@ public final class WorldsModule extends Module implements Listener {
         if (multiverse()) {
             console("mv modify " + w.getName() + " set allow-weather " + on);
         }
+        saveWorld(w.getName(), Map.of("weather", on ? "on" : "off"));
     }
 
     void setMobs(World w, boolean on) {
