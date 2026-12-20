@@ -16,7 +16,27 @@ import java.util.Set;
 /** cosmetics.yml: the win effects, kill effects, cages and trails, their names, icons and prices. */
 public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffects, Map<String, Cosmetic> killEffects, Map<String, Cosmetic> cages,
                                 Map<String, Cosmetic> trails, Map<String, Cosmetic> arrowTrails, Map<String, Cosmetic> chatColors,
-                                TrailOptions trailOptions, ChatRental chatRental) {
+                                TrailOptions trailOptions, ChatRental chatRental, Map<String, Cosmetic> hats, Map<String, Cosmetic> pets,
+                                Map<String, List<HatPart>> hatParts, Map<String, PetSpec> petSpecs, WearOptions wear) {
+
+    /**
+     * One piece of a hat: a block or item, shown above the wearer's head. offset is in blocks from the top
+     * of the head (y up, z forward), scale its size (1 = a whole block), rotation in degrees (x, y, z).
+     * A block is centred on its offset; its bottom sits at the offset's height.
+     */
+    public record HatPart(Material material, boolean block, float[] offset, float[] scale, float[] rotation) {
+    }
+
+    /** A pet: the mob, and whether it is a baby. */
+    public record PetSpec(org.bukkit.entity.EntityType type, boolean baby) {
+    }
+
+    /**
+     * cosmetics.yml's wear-options: where hats and pets show. Never in a match (it would give hiders and
+     * the Murderer away) unless in-games is on; pets keep this close and are brought back past teleport-distance.
+     */
+    public record WearOptions(boolean hatsInGames, boolean petsInGames, double petFollow, double petTeleport, boolean seeOwnHat) {
+    }
 
     /**
      * cosmetics.yml's trail-options: whether trails show inside games (off: never inside a match, so
@@ -35,7 +55,7 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
     /** The kinds of cosmetic. The id is used in the saved flags ("cosmetic:win:lightning"). */
     public enum Kind {
         WIN("win", "win-effects"), KILL("kill", "kill-effects"), CAGE("cage", "cages"), TRAIL("trail", "trails"),
-        ARROW("arrow", "arrow-trails"), CHAT("chat", "chat-colors");
+        ARROW("arrow", "arrow-trails"), CHAT("chat", "chat-colors"), HAT("hat", "hats"), PET("pet", "pets");
 
         public final String id;
         public final String section;
@@ -69,6 +89,8 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
             case TRAIL -> trails;
             case ARROW -> arrowTrails;
             case CHAT -> chatColors;
+            case HAT -> hats;
+            case PET -> pets;
         };
     }
 
@@ -88,7 +110,89 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
                 read(c, Kind.CAGE, isBlock, isItem), read(c, Kind.TRAIL, isBlock, isItem), read(c, Kind.ARROW, isBlock, isItem), read(c, Kind.CHAT, isBlock, isItem),
                 new TrailOptions(c.bool("trail-options.in-games"), c.integer("trail-options.range", 8, 128),
                         c.integer("trail-options.every-ticks", 1, 20)),
-                new ChatRental(c.integer("chat-color-rental.price", 0, 1_000_000_000), c.integer("chat-color-rental.days", 0, 3650)));
+                new ChatRental(c.integer("chat-color-rental.price", 0, 1_000_000_000), c.integer("chat-color-rental.days", 0, 3650)),
+                read(c, Kind.HAT, isBlock, isItem), read(c, Kind.PET, isBlock, isItem), hatParts(c, isBlock, isItem), petSpecs(c),
+                new WearOptions(c.bool("wear-options.hats-in-games"), c.bool("wear-options.pets-in-games"),
+                        c.decimal("wear-options.pet-follow-distance", 1.0, 16.0), c.decimal("wear-options.pet-teleport-distance", 4.0, 64.0),
+                        c.bool("wear-options.see-own-hat")));
+    }
+
+    /** hats: <key>: parts: each hat's pieces. "none" has none. A hat with no valid piece is left out (with a warning). */
+    private static Map<String, List<HatPart>> hatParts(Cfg c, java.util.function.Predicate<Material> isBlock, java.util.function.Predicate<Material> isItem) {
+        ConfigurationSection section = c.section(Kind.HAT.section);
+        if (section == null) {
+            section = c.bundled().getConfigurationSection(Kind.HAT.section);
+        }
+        Map<String, List<HatPart>> out = new LinkedHashMap<>();
+        if (section == null) {
+            return out;
+        }
+        for (String key : section.getKeys(false)) {
+            List<HatPart> parts = new ArrayList<>();
+            List<java.util.Map<?, ?>> raw = section.getMapList(key + ".parts");
+            int n = 0;
+            for (java.util.Map<?, ?> m : raw) {
+                n++;
+                String where = "hats." + key + ".parts " + n;
+                Object b = m.get("block"), i = m.get("item");
+                String name = String.valueOf(b != null ? b : i);
+                Material mat = Material.matchMaterial(name);
+                boolean block = b != null;
+                if (mat == null || (block ? !isBlock.test(mat) : !isItem.test(mat))) {
+                    c.warn(where + ": \"" + name + "\" is not a Minecraft " + (block ? "block" : "item") + ". That piece is left out.");
+                    continue;
+                }
+                parts.add(new HatPart(mat, block, floats(m.get("offset"), 0f), floats(m.get("scale"), 1f), floats(m.get("rotation"), 0f)));
+            }
+            out.put(key.toLowerCase(Locale.ROOT), List.copyOf(parts));
+        }
+        return out;
+    }
+
+    /** [x, y, z], or one number for all three. */
+    static float[] floats(Object v, float fallback) {
+        if (v instanceof Number num) {
+            return new float[]{num.floatValue(), num.floatValue(), num.floatValue()};
+        }
+        float[] out = {fallback, fallback, fallback};
+        if (v instanceof List<?> l) {
+            for (int k = 0; k < Math.min(3, l.size()); k++) {
+                if (l.get(k) instanceof Number num) {
+                    out[k] = num.floatValue();
+                }
+            }
+        }
+        return out;
+    }
+
+    /** pets: <key>: mob, baby. "none" is no pet. */
+    private static Map<String, PetSpec> petSpecs(Cfg c) {
+        ConfigurationSection section = c.section(Kind.PET.section);
+        if (section == null) {
+            section = c.bundled().getConfigurationSection(Kind.PET.section);
+        }
+        Map<String, PetSpec> out = new LinkedHashMap<>();
+        if (section == null) {
+            return out;
+        }
+        for (String key : section.getKeys(false)) {
+            if (key.equalsIgnoreCase("none")) {
+                continue;
+            }
+            String mob = section.getString(key + ".mob", "");
+            org.bukkit.entity.EntityType type = null;
+            try {
+                type = org.bukkit.entity.EntityType.valueOf(mob.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ignored) {
+                // reported below
+            }
+            if (type == null || !type.isAlive() || !type.isSpawnable() || type == org.bukkit.entity.EntityType.PLAYER) {
+                c.warn("pets." + key + ".mob: \"" + mob + "\" is not a mob that can be a pet. Left out.");
+                continue;
+            }
+            out.put(key.toLowerCase(Locale.ROOT), new PetSpec(type, section.getBoolean(key + ".baby", false)));
+        }
+        return out;
     }
 
     private static Map<String, Cosmetic> read(Cfg c, Kind kind, java.util.function.Predicate<Material> isBlock, java.util.function.Predicate<Material> isItem) {

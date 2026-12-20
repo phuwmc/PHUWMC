@@ -1039,6 +1039,83 @@ async function trails(s, bots) {
   try { trb.closeWindow(trb.currentWindow); } catch (e) { /* closed */ }
 }
 
+// ---- Hats, pets and the wardrobe ----
+async function wardrobe(s, bots) {
+  const [wa, wb] = bots;
+  const count = async (sel) => { const m = /count: (\d+)/.exec(await rcon("execute if entity " + sel)); return m ? +m[1] : 0; };
+  const has = async (item) => { const m = /Found (\d+)/.exec(plain(await rcon("clear Wda minecraft:" + item + " 0"))); return m ? +m[1] : 0; };
+  await rcon("op Wda");
+  await acceptRules(wa);
+  await acceptRules(wb);
+  await rcon("execute in minecraft:overworld run fill 75 119 75 90 119 90 minecraft:stone");
+  await rcon("execute in minecraft:overworld run tp Wda 80.5 120 80.5 0 0");
+  await rcon("execute in minecraft:overworld run tp Wdb 83.5 120 80.5 90 0");
+  await rcon("clear Wda");
+  await rcon("give Wda minecraft:diamond 3");
+  s.give = plain(await rcon("wardrobe give Wda hat crown"));
+  await sleep(1500);
+  // A pet tried on from the Pets page follows its owner.
+  const mainW = nextWindow(wa, 5000);
+  wa.chat("/cosmetics");
+  const main = await mainW;
+  s.mainHats = main && main.slots[21] ? main.slots[21].name : null;
+  s.mainPets = main && main.slots[23] ? main.slots[23].name : null;
+  const petsW = nextWindow(wa, 5000);
+  try { await wa.clickWindow(23, 0, 0); } catch (e) { s.clickPets = String(e); }
+  const pw = await petsW;
+  s.petsTitle = pw ? plain(JSON.stringify(pw.title)) : null;
+  mark("Wda");
+  try { await wa.clickWindow(11, 1, 0); } catch (e) { s.clickSheep = String(e); }
+  s.petTry = await waitNew("Wda", /Trying on Woolly/, 4000);
+  await sleep(1500);
+  s.pet = await count("@e[type=minecraft:sheep,tag=phuwmc_pet]");
+  // The stand, then in.
+  mark("Wda");
+  wa.chat("/wardrobe setstand");
+  s.setstand = await waitNew("Wda", /wardrobe stand is set/, 4000);
+  s.seenBefore = !!(wb.players.Wda && wb.players.Wda.entity);
+  wa.chat("/wardrobe");
+  await sleep(2500);
+  s.copy = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe]");
+  s.diamondsIn = await has("diamond");
+  s.helmetIn = await has("leather_helmet");
+  s.doorIn = await has("oak_door");
+  s.hiddenFromB = !(wb.players.Wda && wb.players.Wda.entity);
+  s.hiddenFromA = !(wa.players.Wdb && wa.players.Wdb.entity);
+  s.petIn = await count("@e[type=minecraft:sheep,tag=phuwmc_pet]");
+  mark("Wda");
+  wa.chat("/spawn");
+  s.blocked = await waitNew("Wda", /can't do that in the wardrobe/, 3000);
+  // The hotbar's Hats button opens the Hats page; the crown (given above) is worn from it.
+  wa.setQuickBarSlot(0);
+  await sleep(300);
+  const hatsW = nextWindow(wa, 5000);
+  wa.activateItem();
+  const hw = await hatsW;
+  s.hatsTitle = hw ? plain(JSON.stringify(hw.title)) : null;
+  mark("Wda");
+  try { await wa.clickWindow(29, 0, 0); } catch (e) { s.clickCrown = String(e); }
+  s.crown = await waitNew("Wda", /You picked Crown/, 4000);
+  try { wa.closeWindow(wa.currentWindow); } catch (e) { /* closed */ }
+  await sleep(1000);
+  s.copyHat = await count("@e[type=minecraft:block_display,tag=phuwmc_hat]");
+  // The door leaves: items back, the copy gone, both see each other again, and the crown on their head.
+  wa.setQuickBarSlot(8);
+  await sleep(300);
+  wa.activateItem();
+  await sleep(2500);
+  s.copyAfter = await count("@e[type=minecraft:mannequin,tag=phuwmc_wardrobe]");
+  s.diamondsAfter = await has("diamond");
+  s.helmetAfter = await has("leather_helmet");
+  s.seenAfter = !!(wb.players.Wda && wb.players.Wda.entity);
+  s.hatAfter = await count("@e[type=minecraft:block_display,tag=phuwmc_hat]");
+  s.where = await where("Wda");
+  s.take = plain(await rcon("wardrobe take Wda hat crown"));
+  await sleep(1500);
+  s.hatTaken = await count("@e[type=minecraft:block_display,tag=phuwmc_hat]");
+  await rcon("deop Wda");
+}
+
 // ---- /blockcmd: a block that runs a command, like a crate ----
 async function blockcmd(s, bots) {
   const Vec3 = require("vec3");
@@ -1262,9 +1339,10 @@ async function casino(s, bots) {
     await run("rejoinTeams", ["Cra", "Crb", "Crc", "Crd"], rejoinTeams);
     await run("trails", ["Tra", "Trb"], trails);
     await run("blockcmd", ["Blk"], blockcmd);
+    await run("wardrobe", ["Wda", "Wdb"], wardrobe);
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
   finish(bots);
 })();
-setTimeout(() => { result.errors.push("timed out"); finish([]); }, 1150000);
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 1260000);

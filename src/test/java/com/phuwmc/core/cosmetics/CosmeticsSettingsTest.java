@@ -152,4 +152,55 @@ class CosmeticsSettingsTest {
         assertTrue(warnings.stream().anyMatch(w -> w.contains("rainbowish") && w.contains("not a Minecraft chat colour")), warnings.toString());
         assertEquals(15, s.chatColors().get("aqua").price());
     }
+
+    @Test
+    void theBundledFileHasFifteenHatsAndFifteenPets() {
+        List<String> warnings = new ArrayList<>();
+        CosmeticsSettings s = CosmeticsSettings.parse(bundled(), bundled(), warnings);
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(16, s.hats().size());
+        assertEquals("none", s.first(Kind.HAT).key());
+        assertEquals(16, s.pets().size());
+        assertEquals("none", s.first(Kind.PET).key());
+        assertEquals(15, s.petSpecs().size(), "every pet but none has a mob");
+        for (String key : s.hats().keySet()) {
+            assertEquals(!key.equals("none"), !s.hatParts().getOrDefault(key, List.of()).isEmpty(), key + " has pieces");
+        }
+        assertEquals(Material.GOLD_BLOCK, s.hatParts().get("crown").get(0).material());
+        assertTrue(s.petSpecs().get("sheep").baby());
+        assertEquals(org.bukkit.entity.EntityType.SHEEP, s.petSpecs().get("sheep").type());
+        assertFalse(s.wear().hatsInGames(), "hats would give hiders and the Murderer away");
+        assertFalse(s.wear().petsInGames());
+        assertFalse(s.wear().seeOwnHat());
+        assertEquals(3.0, s.wear().petFollow());
+        assertEquals(12.0, s.wear().petTeleport());
+    }
+
+    @Test
+    void aHatPieceSitsCentredOnTopOfTheHead() {
+        CosmeticsSettings.HatPart brim = new CosmeticsSettings.HatPart(Material.BLACK_WOOL, true,
+                new float[]{0, 0, 0}, new float[]{0.8f, 0.1f, 0.8f}, new float[]{0, 0, 0});
+        org.bukkit.util.Transformation t = Hats.transform(brim);
+        assertEquals(-0.4f, t.getTranslation().x(), 1e-5);
+        assertEquals(0f, t.getTranslation().y(), 1e-5);
+        assertEquals(-0.4f, t.getTranslation().z(), 1e-5);
+        assertEquals(0.8f, t.getScale().x(), 1e-5);
+        // A piece turned 45 degrees about y is still centred.
+        CosmeticsSettings.HatPart turned = new CosmeticsSettings.HatPart(Material.GOLD_BLOCK, true,
+                new float[]{0, 0.2f, 0}, new float[]{0.5f, 0.5f, 0.5f}, new float[]{0, 45, 0});
+        org.bukkit.util.Transformation u = Hats.transform(turned);
+        org.joml.Vector3f centre = new org.joml.Vector3f(0.5f, 0, 0.5f);
+        u.getLeftRotation().transform(new org.joml.Vector3f(0.25f, 0, 0.25f), centre);
+        centre.add(u.getTranslation());
+        assertEquals(0f, centre.x(), 1e-5);
+        assertEquals(0.2f, centre.y(), 1e-5);
+        assertEquals(0f, centre.z(), 1e-5);
+    }
+
+    @Test
+    void floatsReadAListOrOneNumber() {
+        assertArrayEquals(new float[]{1f, 2f, 3f}, CosmeticsSettings.floats(List.of(1, 2, 3.0), 0f));
+        assertArrayEquals(new float[]{0.5f, 0.5f, 0.5f}, CosmeticsSettings.floats(0.5, 0f));
+        assertArrayEquals(new float[]{1f, 1f, 1f}, CosmeticsSettings.floats(null, 1f));
+    }
 }

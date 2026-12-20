@@ -42,6 +42,13 @@ public final class Sessions {
         this.logger = logger;
     }
 
+    /** Run before a state is saved (the wardrobe gives a player their own items back first). */
+    private java.util.function.Consumer<Player> beforeBegin = p -> { };
+
+    public void beforeBegin(java.util.function.Consumer<Player> hook) {
+        this.beforeBegin = hook == null ? p -> { } : hook;
+    }
+
     private File file(UUID id) {
         return new File(folder, id + ".yml");
     }
@@ -58,6 +65,11 @@ public final class Sessions {
      * @return false when the state could not be written; the player is then left untouched
      */
     public boolean begin(Player p) {
+        try {
+            beforeBegin.accept(p);
+        } catch (RuntimeException e) {
+            logger.warning("Before saving " + p.getName() + "'s inventory: " + e);
+        }
         if (!has(p.getUniqueId())) {
             try {
                 write(p);

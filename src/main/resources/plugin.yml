@@ -58,6 +58,7 @@ permissions:
       phuwmc.announcements: true
       phuwmc.challenge.admin: true
       phuwmc.reward: true
+      phuwmc.wardrobe.admin: true
       phuwmc.rank.tag: true
       phuwmc.hud.admin: true
       phuwmc.flyspeed: true
@@ -328,6 +329,12 @@ permissions:
   phuwmc.cosmetics:
     description: /cosmetics - win effects and Pillars cages
     default: true
+  phuwmc.wardrobe:
+    description: /wardrobe - try on hats, pets and other cosmetics in front of a copy of yourself
+    default: true
+  phuwmc.wardrobe.admin:
+    description: /wardrobe setstand, removestand, give and take
+    default: op
   phuwmc.casino:
     description: /casino - the double-or-nothing slot machine
     default: true

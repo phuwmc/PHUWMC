@@ -168,6 +168,15 @@ cosmetics:
   trail-preview: "<gray>Trying <primary><name></primary> for 10 seconds: walk around to see it."
   trails-hidden: "<gray>Other players' trails are now <red>hidden</red> for you."
   trails-shown: "<gray>Other players' trails are now <green>shown</green> for you."
+  try-on: "<gray>Trying on <primary><name></primary> for 10 seconds."
+  wardrobe-not-set: "<red>The wardrobe isn't open yet."
+  wardrobe-not-set-admin: "<red>The wardrobe has no stand yet. Stand where players should stand, face the way their copy should be, and run <white>/wardrobe setstand</white>."
+  wardrobe-off: "<red>The wardrobe is closed (cosmetics.yml wardrobe.enabled)."
+  wardrobe-busy: "<red>You can't open the wardrobe in a game."
+  wardrobe-failed: "<red>The wardrobe couldn't open: your items could not be saved, so nothing was changed."
+  wardrobe-stand-set: "<green>The wardrobe stand is set here. Players' copies stand <white><distance></white> blocks in front."
+  wardrobe-stand-removed: "<green>The wardrobe stand was removed."
+  wardrobe-blocked: "<red>You can't do that in the wardrobe. Press <white>SHIFT</white> to leave."
 
 hologram:
   help:

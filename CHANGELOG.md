@@ -3,6 +3,21 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.25.0 (2026-12-21)
+
+### Added
+- Hats: 15 hats made from Minecraft blocks and items (Top Hat, Party Hat, Chef Hat, Cowboy Hat, Miner Helmet, Santa Hat, Pumpkin Head, Wizard Hat, Pirate Hat, Viking Helmet, Flower Crown, Bee Antennae, Frog Hat, Halo, Crown), no resource pack. In `/cosmetics` (new Hats button) or `/cosmetics hats`. Left-click buys or wears one, right-click tries it on for 10 seconds. Their shapes, prices and icons are in `cosmetics.yml` under `hats:`.
+- Pets: 15 pets that follow you (Woolly the lamb, Chick, Bunny, Cat, Fox, Pup, Turtle, Frog, Panda, Axolotl, Bee, Parrot, Allay, Camel, Goat). In `/cosmetics` (new Pets button) or `/cosmetics pets`. They can't be hurt, pushed, sheared, fed, ridden or leashed, and are never saved with the world. `cosmetics.yml` `pets:` (each has a `mob` and `baby`).
+- `cosmetics.yml` `wear-options`: hats and pets are put away inside minigames (they would give away a Hider or the Murderer), how close a pet stays and when it is brought over, and `see-own-hat` (off: your own hat doesn't block the top of your screen; everyone else still sees it).
+- The Wardrobe, `/wardrobe`: you stand still and a copy of yourself, with your skin, turns slowly in front of you wearing the hat you pick, with your pet beside it. Everyone else is hidden from you and you from them, for you only. The hotbar opens Hats, Pets, Trails, Arrow Trails, Win effects, Kill effects, Cages and Chat Colours; SHIFT (or the door) leaves. Your items are saved first and come back even after a crash. Options in `cosmetics.yml` `wardrobe:` (distance, spin speed, the action bar text, commands allowed inside).
+- `/wardrobe setstand` (staff): stand where players should stand, facing where their copy should be. `/wardrobe removestand` turns it off. Saved in `data/wardrobe.yml`.
+- `/wardrobe give <player> <kind> <name>` and `/wardrobe take ...` (staff): give or take any cosmetic, e.g. `/wardrobe give Steve hat crown`. Works with `blockcmd` and other plugins' rewards.
+- Permissions: `phuwmc.wardrobe` (everyone) and `phuwmc.wardrobe.admin` (part of `phuwmc.admin`).
+
+### Changed
+- The claw can now give hats and pets too (it gives any cosmetic with a price).
+- Joining a game from the wardrobe takes you out of it first, with your own items.
+
 ## 3.24.0 (2026-12-20)
 
 ### Changed

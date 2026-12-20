@@ -166,6 +166,9 @@ public final class HubItemsModule extends Module implements Listener {
         if (p.getGameMode() == GameMode.SPECTATOR || (p.getGameMode() == GameMode.CREATIVE && !s.inCreative())) {
             return false;
         }
+        if (plugin.cosmetics() != null && plugin.cosmetics().inWardrobe(p.getUniqueId())) {
+            return false; // the wardrobe's own buttons are on the hotbar
+        }
         return plugin.minigames() == null || !plugin.minigames().inSession(p.getUniqueId());
     }
 

@@ -334,6 +334,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new MotdCommand(this, motd));
         commands.add(new HologramCommand(this, holograms));
         commands.add(new com.phuwmc.core.cosmetics.CosmeticsCommand(this, cosmetics));
+        commands.add(new com.phuwmc.core.cosmetics.WardrobeCommand(this, cosmetics));
         commands.add(new com.phuwmc.core.casino.CasinoCommand(this, casino));
         commands.add(new com.phuwmc.core.casino.ClawCommand(this, casino));
         commands.add(new com.phuwmc.core.casino.StarCommand(this));

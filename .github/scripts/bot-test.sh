@@ -268,7 +268,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::The games added with Nano Games, each on its own (games-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 1200 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 1320 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -1268,6 +1268,23 @@ check("ᴡᴀʟʟᴇᴛ" in str(bc.get("personal")) and "%" not in str(bc.get("p
       "blockcmd: a title's placeholders are filled in for the viewer (%coins%, %casino_cooldown%): " + str(bc.get("personal"))[-300:])
 check(bc.get("stillThere") == "red_shulker_box", "blockcmd: hitting it doesn't break it: " + str(bc.get("stillThere")))
 check(bc.get("removed") is True and "passed" not in str(bc.get("displayAfter")), "blockcmd: /blockcmd remove makes it a normal block again and takes the title away")
+wd = gs.get("wardrobe", {})
+print("wardrobe:", wd)
+check(wd.get("mainHats") == "leather_helmet" and wd.get("mainPets") == "lead" and "Pets" in str(wd.get("petsTitle")),
+      "hats and pets: /cosmetics has Hats and Pets buttons, and a Pets page: " + str(wd.get("mainHats")) + " " + str(wd.get("mainPets")) + " " + str(wd.get("petsTitle")))
+check(wd.get("petTry") is True and (wd.get("pet") or 0) == 1, "pets: right-clicking a pet tries it on, and it appears next to its owner: " + str(wd.get("pet")))
+check(wd.get("setstand") is True and (wd.get("copy") or 0) == 1, "wardrobe: /wardrobe setstand, then /wardrobe puts a copy of the player in front of them")
+check(wd.get("diamondsIn") == 0 and wd.get("helmetIn") == 1 and wd.get("doorIn") == 1,
+      "wardrobe: inside, the player's items are put away and the hotbar has the wardrobe buttons: " + str([wd.get("diamondsIn"), wd.get("helmetIn"), wd.get("doorIn")]))
+check(wd.get("seenBefore") is True and wd.get("hiddenFromB") is True and wd.get("hiddenFromA") is True,
+      "wardrobe: the player and everyone else are hidden from each other while inside (per player)")
+check(wd.get("petIn") == 0 and wd.get("blocked") is True, "wardrobe: their real pet is put away, and other commands are blocked inside")
+check("Hats" in str(wd.get("hatsTitle")) and wd.get("crown") is True and (wd.get("copyHat") or 0) >= 3,
+      "wardrobe: the Hats button opens Hats; a hat given with /wardrobe give is worn, and shows on the copy: " + str(wd.get("copyHat")))
+check(wd.get("copyAfter") == 0 and wd.get("diamondsAfter") == 3 and wd.get("helmetAfter") == 0 and wd.get("seenAfter") is True,
+      "wardrobe: the door leaves: items back, copy gone, seen again: " + str([wd.get("copyAfter"), wd.get("diamondsAfter"), wd.get("helmetAfter"), wd.get("seenAfter")]))
+check((wd.get("hatAfter") or 0) >= 3 and wd.get("hatTaken") == 0,
+      "hats: outside, the player wears the crown; /wardrobe take takes it off: " + str([wd.get("hatAfter"), wd.get("hatTaken")]))
 tr = gs.get("trails", {})
 print("trails:", tr)
 _ti = tr.get("pageItems") or []

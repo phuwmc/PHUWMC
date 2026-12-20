@@ -21,6 +21,8 @@ main-menu-icons:
   trails: equipped
   arrow-trails: equipped
   chat-colours: equipped
+  hats: equipped
+  pets: equipped
 
 # Played to a player when they use /cosmetics (only they hear it). [] = no sound.
 # Any Minecraft sound; volume 0 to 1, pitch 0.5 to 2.
@@ -540,3 +542,298 @@ chat-colors:
     name: "DARK BLUE"
     icon: LAPIS_LAZULI
     price: 950
+
+# Hats: built from normal Minecraft blocks and items, so no resource pack is needed. Bought with coins
+# on the Hats page of /cosmetics (or in the wardrobe, /wardrobe); "none" is no hat.
+#   name, icon, price, description: like the other cosmetics
+#   parts: the pieces, each a block (or an item: item: poppy) with
+#     offset:   [x, y, z] in blocks from the top of the head: x to the side, y up, z forward
+#     scale:    [x, y, z] its size (1 = a whole block); a block's bottom sits at the offset's height
+#     rotation: [x, y, z] in degrees (optional)
+# Hats show in the hub, lobbies and waiting areas, and follow where the wearer looks (wear-options).
+hats:
+  none:
+    name: "No hat"
+    icon: BARRIER
+    price: 0
+    description: ["Nothing on your head."]
+  top-hat:
+    name: "Top Hat"
+    icon: BLACK_WOOL
+    price: 300
+    description: ["Dapper."]
+    parts:
+      - {block: black_wool, offset: [0, 0, 0], scale: [0.78, 0.05, 0.78]}
+      - {block: black_wool, offset: [0, 0.05, 0], scale: [0.46, 0.42, 0.46]}
+      - {block: red_concrete, offset: [0, 0.05, 0], scale: [0.48, 0.07, 0.48]}
+  party-hat:
+    name: "Party Hat"
+    icon: FIREWORK_STAR
+    price: 300
+    description: ["Every day is a party."]
+    parts:
+      - {block: lime_concrete, offset: [0, 0, 0], scale: [0.42, 0.12, 0.42]}
+      - {block: yellow_concrete, offset: [0, 0.12, 0], scale: [0.32, 0.12, 0.32]}
+      - {block: magenta_concrete, offset: [0, 0.24, 0], scale: [0.22, 0.12, 0.22]}
+      - {block: white_wool, offset: [0, 0.36, 0], scale: [0.12, 0.1, 0.12]}
+  chef:
+    name: "Chef Hat"
+    icon: WHITE_WOOL
+    price: 300
+    description: ["Cooking up wins."]
+    parts:
+      - {block: white_concrete, offset: [0, 0, 0], scale: [0.52, 0.1, 0.52]}
+      - {block: white_wool, offset: [0, 0.1, 0], scale: [0.62, 0.26, 0.62]}
+  cowboy:
+    name: "Cowboy Hat"
+    icon: BROWN_TERRACOTTA
+    price: 500
+    description: ["Yeehaw."]
+    parts:
+      - {block: brown_terracotta, offset: [0, 0, 0], scale: [0.85, 0.05, 0.85]}
+      - {block: brown_terracotta, offset: [0, 0.05, 0], scale: [0.46, 0.26, 0.46]}
+      - {block: dark_oak_planks, offset: [0, 0.05, 0], scale: [0.48, 0.05, 0.48]}
+  miner:
+    name: "Miner Helmet"
+    icon: YELLOW_CONCRETE
+    price: 500
+    description: ["Lights the way."]
+    parts:
+      - {block: yellow_concrete, offset: [0, -0.02, 0], scale: [0.56, 0.22, 0.56]}
+      - {block: glowstone, offset: [0, 0.04, 0.28], scale: [0.14, 0.14, 0.06]}
+  santa:
+    name: "Santa Hat"
+    icon: RED_WOOL
+    price: 500
+    description: ["Ho ho ho."]
+    parts:
+      - {block: white_wool, offset: [0, 0, 0], scale: [0.56, 0.08, 0.56]}
+      - {block: red_wool, offset: [0, 0.08, 0], scale: [0.46, 0.14, 0.46]}
+      - {block: red_wool, offset: [0.04, 0.22, 0], scale: [0.34, 0.12, 0.34]}
+      - {block: red_wool, offset: [0.1, 0.34, 0], scale: [0.2, 0.1, 0.2]}
+      - {block: white_wool, offset: [0.18, 0.42, 0], scale: [0.12, 0.12, 0.12]}
+  pumpkin:
+    name: "Pumpkin Head"
+    icon: JACK_O_LANTERN
+    price: 800
+    description: ["Spooky all year."]
+    parts:
+      - {block: jack_o_lantern, offset: [0, 0, 0], scale: [0.42, 0.42, 0.42]}
+  wizard:
+    name: "Wizard Hat"
+    icon: PURPLE_WOOL
+    price: 800
+    description: ["Magic in the air."]
+    parts:
+      - {block: purple_wool, offset: [0, 0, 0], scale: [0.7, 0.05, 0.7]}
+      - {block: purple_wool, offset: [0, 0.05, 0], scale: [0.42, 0.16, 0.42]}
+      - {block: yellow_wool, offset: [0, 0.05, 0], scale: [0.44, 0.05, 0.44]}
+      - {block: purple_wool, offset: [0, 0.21, -0.03], scale: [0.3, 0.16, 0.3]}
+      - {block: purple_wool, offset: [0, 0.37, -0.08], scale: [0.18, 0.14, 0.18]}
+  pirate:
+    name: "Pirate Hat"
+    icon: BLACK_CONCRETE
+    price: 800
+    description: ["Arr."]
+    parts:
+      - {block: black_concrete, offset: [0, 0, 0], scale: [0.72, 0.06, 0.5]}
+      - {block: black_concrete, offset: [0, 0.06, 0], scale: [0.46, 0.2, 0.46]}
+      - {item: skeleton_skull, offset: [0, 0.15, 0.24], scale: [0.18, 0.18, 0.18]}
+  viking:
+    name: "Viking Helmet"
+    icon: IRON_BLOCK
+    price: 1000
+    description: ["For Valhalla."]
+    parts:
+      - {block: iron_block, offset: [0, -0.02, 0], scale: [0.56, 0.16, 0.56]}
+      - {block: white_concrete, offset: [0.33, 0.1, 0], scale: [0.08, 0.26, 0.08], rotation: [0, 0, -25]}
+      - {block: white_concrete, offset: [-0.33, 0.1, 0], scale: [0.08, 0.26, 0.08], rotation: [0, 0, 25]}
+  flower-crown:
+    name: "Flower Crown"
+    icon: POPPY
+    price: 1000
+    description: ["Fresh from the meadow."]
+    parts:
+      - {item: poppy, offset: [0.2, 0.08, 0.2], scale: [0.3, 0.3, 0.3]}
+      - {item: dandelion, offset: [-0.2, 0.08, 0.2], scale: [0.3, 0.3, 0.3]}
+      - {item: cornflower, offset: [0.2, 0.08, -0.2], scale: [0.3, 0.3, 0.3]}
+      - {item: allium, offset: [-0.2, 0.08, -0.2], scale: [0.3, 0.3, 0.3]}
+  bee:
+    name: "Bee Antennae"
+    icon: HONEYCOMB
+    price: 1000
+    description: ["Buzz buzz."]
+    parts:
+      - {block: yellow_concrete, offset: [0, 0, 0], scale: [0.5, 0.06, 0.5]}
+      - {block: black_concrete, offset: [0.12, 0.06, 0.05], scale: [0.04, 0.24, 0.04]}
+      - {block: black_concrete, offset: [-0.12, 0.06, 0.05], scale: [0.04, 0.24, 0.04]}
+      - {block: yellow_concrete, offset: [0.12, 0.28, 0.05], scale: [0.08, 0.08, 0.08]}
+      - {block: yellow_concrete, offset: [-0.12, 0.28, 0.05], scale: [0.08, 0.08, 0.08]}
+  frog:
+    name: "Frog Hat"
+    icon: LIME_CONCRETE
+    price: 1500
+    description: ["Ribbit."]
+    parts:
+      - {block: lime_concrete, offset: [0, 0, 0], scale: [0.5, 0.14, 0.5]}
+      - {block: white_concrete, offset: [0.13, 0.14, 0.13], scale: [0.12, 0.12, 0.12]}
+      - {block: white_concrete, offset: [-0.13, 0.14, 0.13], scale: [0.12, 0.12, 0.12]}
+      - {block: black_concrete, offset: [0.13, 0.17, 0.19], scale: [0.06, 0.06, 0.02]}
+      - {block: black_concrete, offset: [-0.13, 0.17, 0.19], scale: [0.06, 0.06, 0.02]}
+  halo:
+    name: "Halo"
+    icon: GOLD_INGOT
+    price: 1500
+    description: ["Angelic."]
+    parts:
+      - {block: gold_block, offset: [0, 0.32, 0.21], scale: [0.5, 0.04, 0.06]}
+      - {block: gold_block, offset: [0, 0.32, -0.21], scale: [0.5, 0.04, 0.06]}
+      - {block: gold_block, offset: [0.21, 0.32, 0], scale: [0.06, 0.04, 0.36]}
+      - {block: gold_block, offset: [-0.21, 0.32, 0], scale: [0.06, 0.04, 0.36]}
+  crown:
+    name: "Crown"
+    icon: GOLD_BLOCK
+    price: 2500
+    description: ["Fit for a king."]
+    parts:
+      - {block: gold_block, offset: [0, 0, 0], scale: [0.54, 0.12, 0.54]}
+      - {block: gold_block, offset: [0.2, 0.12, 0.2], scale: [0.1, 0.1, 0.1]}
+      - {block: gold_block, offset: [-0.2, 0.12, 0.2], scale: [0.1, 0.1, 0.1]}
+      - {block: gold_block, offset: [0.2, 0.12, -0.2], scale: [0.1, 0.1, 0.1]}
+      - {block: gold_block, offset: [-0.2, 0.12, -0.2], scale: [0.1, 0.1, 0.1]}
+      - {block: redstone_block, offset: [0, 0.04, 0.27], scale: [0.08, 0.06, 0.02]}
+
+# Pets: a little mob that follows you in the hub, lobbies and waiting areas. It can't be hurt, pushed,
+# ridden or sheared, and it goes away during a match and when you log off. "none" is no pet.
+#   mob:  the Minecraft mob (SHEEP, FOX, CAT, BEE...)   baby: true for the baby version
+pets:
+  none:
+    name: "No pet"
+    icon: BARRIER
+    price: 0
+    description: ["No pet following you."]
+  sheep:
+    name: "Woolly"
+    icon: WHITE_WOOL
+    price: 300
+    description: ["A fluffy lamb."]
+    mob: SHEEP
+    baby: true
+  chicken:
+    name: "Chick"
+    icon: EGG
+    price: 300
+    description: ["Peep peep."]
+    mob: CHICKEN
+    baby: true
+  rabbit:
+    name: "Bunny"
+    icon: RABBIT_FOOT
+    price: 300
+    description: ["Hop hop."]
+    mob: RABBIT
+  cat:
+    name: "Cat"
+    icon: STRING
+    price: 500
+    description: ["Purrs a lot."]
+    mob: CAT
+    baby: true
+  fox:
+    name: "Fox"
+    icon: SWEET_BERRIES
+    price: 500
+    description: ["A sleepy fox kit."]
+    mob: FOX
+    baby: true
+  wolf:
+    name: "Pup"
+    icon: BONE
+    price: 500
+    description: ["A loyal pup."]
+    mob: WOLF
+    baby: true
+  turtle:
+    name: "Turtle"
+    icon: TURTLE_SCUTE
+    price: 800
+    description: ["Slow and steady."]
+    mob: TURTLE
+    baby: true
+  frog:
+    name: "Frog"
+    icon: LILY_PAD
+    price: 800
+    description: ["Ribbit."]
+    mob: FROG
+  panda:
+    name: "Panda"
+    icon: BAMBOO
+    price: 800
+    description: ["A baby panda."]
+    mob: PANDA
+    baby: true
+  axolotl:
+    name: "Axolotl"
+    icon: AXOLOTL_BUCKET
+    price: 1000
+    description: ["Smiles all the time."]
+    mob: AXOLOTL
+  bee:
+    name: "Bee"
+    icon: HONEYCOMB
+    price: 1000
+    description: ["Buzzes after you."]
+    mob: BEE
+  parrot:
+    name: "Parrot"
+    icon: FEATHER
+    price: 1000
+    description: ["Flies along."]
+    mob: PARROT
+  allay:
+    name: "Allay"
+    icon: AMETHYST_SHARD
+    price: 1500
+    description: ["Hums a little tune."]
+    mob: ALLAY
+  camel:
+    name: "Camel"
+    icon: SAND
+    price: 1500
+    description: ["A baby camel."]
+    mob: CAMEL
+    baby: true
+  goat:
+    name: "Goat"
+    icon: GOAT_HORN
+    price: 1500
+    description: ["A little kid."]
+    mob: GOAT
+    baby: true
+
+# Where hats and pets show. Never inside a match by default (a hat or pet would give away a Hider or the
+# Murderer). A pet walks to stay within pet-follow-distance blocks and is brought over past pet-teleport-distance.
+# see-own-hat: false hides your own hat from you (it would sit at the top of your screen); others still see it,
+# and you see it in F5 only when this is true. You always see it in the wardrobe.
+wear-options:
+  hats-in-games: false
+  pets-in-games: false
+  pet-follow-distance: 3
+  pet-teleport-distance: 12
+  see-own-hat: false
+
+# The wardrobe (/wardrobe): try on and buy cosmetics in front of a copy of yourself that turns slowly.
+# Set where players stand with /wardrobe setstand (stand there facing the way the copy should be).
+#   distance:  how far in front of the player the copy stands
+#   spin:      degrees the copy turns each tick (0 = still)
+#   pet-side:  how far to the copy's side the pet stands
+#   action-bar: shown to the player the whole time they are in the wardrobe
+#   allowed-commands: commands that still work inside (everything else is blocked)
+wardrobe:
+  enabled: true
+  distance: 3.0
+  spin: 2.0
+  pet-side: 1.3
+  action-bar: "<gold><bold>SHIFT</bold></gold> <white>to leave the wardrobe"
+  allowed-commands: [wardrobe, cosmetics, msg, r, tell]

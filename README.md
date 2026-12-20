@@ -2087,6 +2087,16 @@ beside or under it to place against), then `validate` and `enable`. Statistics, 
 - Keys are built in (see the file); names, icons, prices and descriptions can change, and taking an entry out removes it from the menu. Prices set the rarity shown in the menu: up to 300 Common, 800 Rare, 1,500 Epic, above that Legendary.
 - Each trail uses a particle Minecraft already has, so the resource pack doesn't change. A particle a future Minecraft version renames is skipped without breaking the rest.
 
+## 55b3a. Hats, pets and the Wardrobe (`cosmetics.yml` → `hats`, `pets`, `wear-options`, `wardrobe`)
+
+- `/cosmetics` → **Hats** and **Pets** (or `/cosmetics hats`, `/cosmetics pets`): 15 of each plus None, priced like trails. Left-click wears or buys one; right-click tries it on for 10 seconds.
+- A hat is built from block and item displays sitting on the head; each entry's `parts` lists them: `block:` or `item:`, `offset: [x, y, z]` in blocks from the top of the head (y up), `scale` (1 = a whole block) and `rotation` in degrees. No resource pack is needed.
+- A pet is a real mob (`mob:` any mob name, `baby: true` for a young one) with its own behaviour taken away: it walks after its owner, can't be hurt, pushed, sheared, fed, ridden or leashed, and is never saved with the world.
+- `wear-options`: `hats-in-games` / `pets-in-games` (off: put away while waiting for, playing or watching a game), `pet-follow-distance` (3), `pet-teleport-distance` (12), `see-own-hat` (off: your own hat is hidden from you only).
+- **The Wardrobe** (`/wardrobe`, or the Wardrobe button on the Hats and Pets pages): the player stands still at the stand and a copy of them with their skin turns in front of them, wearing the hat they pick, with their pet beside it. Everyone else is hidden from them and they from everyone, per player. The hotbar opens every cosmetics page; SHIFT or the door leaves. Damage, hunger, item drops and pickups are off and only `allowed-commands` work. Their items are saved to `data/wardrobe-sessions/` first and come back at the next join after a crash. A game or a teleport by another plugin takes them out first.
+- Setting up: stand where players should stand, face where the copy should be, `/wardrobe setstand` (rounded to the block centre and the nearest side). The copy stands `distance` blocks in front (3) and turns `spin` degrees a tick (2). `/wardrobe removestand` closes it.
+- Staff: `/wardrobe give <player> <hat|pet|trail|arrow|win|kill|cage|chat> <name>` and `/wardrobe take ...` (`phuwmc.wardrobe.admin`).
+
 ## 55b4. Blocks that run a command (`/blockcmd`)
 
 Turn any block into a "crate": look at it (within 6 blocks) and type

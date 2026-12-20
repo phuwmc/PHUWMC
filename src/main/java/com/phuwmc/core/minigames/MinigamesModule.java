@@ -341,6 +341,12 @@ public final class MinigamesModule extends Module implements Listener {
         this.folder = new File(plugin.getDataFolder(), "minigames");
         this.arenas = new ArenaStore(new File(folder, "arenas"));
         this.sessions = new Sessions(new File(plugin.getDataFolder(), "data/minigames/sessions"), plugin.getLogger());
+        this.sessions.beforeBegin(p -> {
+            var cosmetics = plugin.cosmetics();
+            if (cosmetics != null) {
+                cosmetics.leaveWardrobe(p);
+            }
+        });
         registry.register(new PillarsGame());
         registry.register(new com.phuwmc.core.minigames.sumo.SumoGame());
         registry.register(new com.phuwmc.core.minigames.buildbattle.BuildBattleGame());

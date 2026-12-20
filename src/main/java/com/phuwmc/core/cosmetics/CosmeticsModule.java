@@ -74,6 +74,14 @@ public final class CosmeticsModule extends Module implements Listener {
     private final Map<UUID, Object[]> previews = new java.util.HashMap<>();
     private org.bukkit.scheduler.BukkitTask trailTask;
     private long trailTick;
+    /** Hats and pets on players, the wardrobe, the tick that moves them, and hats and pets being tried on (kind -> key, until). */
+    private Hats hats;
+    private Pets pets;
+    private Wardrobe wardrobe;
+    private Wardrobe.Options wardrobeOptions;
+    private org.bukkit.scheduler.BukkitTask wearTask;
+    private long wearTick;
+    private final Map<UUID, Map<Kind, Object[]>> tries = new java.util.HashMap<>();
 
     public CosmeticsModule(PHUWMCCore plugin) {
         super(plugin, "cosmetics");
@@ -87,8 +95,15 @@ public final class CosmeticsModule extends Module implements Listener {
             return result;
         }
         effects = new WinEffects(plugin);
+        Pets.removeLeftovers(plugin);
+        hats = new Hats(plugin);
+        pets = new Pets(plugin);
+        wardrobe = new Wardrobe(plugin, this, hats, pets);
+        wardrobe.options(wardrobeOptions);
         listen(this);
+        listen(wardrobe);
         startTrails();
+        wearTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::wear, 1L, 1L);
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             loadPlayer(p.getUniqueId());
         }
@@ -99,11 +114,31 @@ public final class CosmeticsModule extends Module implements Listener {
     protected ReloadResult onReload() {
         ReloadResult r = load();
         startTrails();
+        if (wardrobe != null) {
+            wardrobe.options(wardrobeOptions);
+        }
+        if (hats != null) {
+            hats.clear(); // rebuilt with the new shapes on the next tick
+        }
         return r;
     }
 
     @Override
     protected void onDisable() {
+        if (wardrobe != null) {
+            wardrobe.leaveAll();
+        }
+        if (wearTask != null) {
+            wearTask.cancel();
+            wearTask = null;
+        }
+        if (hats != null) {
+            hats.clear();
+        }
+        if (pets != null) {
+            pets.clear();
+        }
+        tries.clear();
         if (trailTask != null) {
             trailTask.cancel();
             trailTask = null;
@@ -316,7 +351,7 @@ public final class CosmeticsModule extends Module implements Listener {
         settings = CosmeticsSettings.from(cfg);
         openSound = com.phuwmc.core.core.Sounds.parse(cfg, "open-sound");
         Map<String, Material> icons = new HashMap<>();
-        for (String key : List.of("win-effects", "kill-effects", "cages", "trails", "arrow-trails", "chat-colours")) {
+        for (String key : List.of("win-effects", "kill-effects", "cages", "trails", "arrow-trails", "chat-colours", "hats", "pets")) {
             String value = cfg.string("main-menu-icons." + key).trim();
             if (value.isEmpty() || value.equalsIgnoreCase("equipped")) {
                 continue;
@@ -330,8 +365,17 @@ public final class CosmeticsModule extends Module implements Listener {
             icons.put(key, m);
         }
         mainIcons = Map.copyOf(icons);
+        Set<String> allowed = new HashSet<>();
+        for (String command : cfg.lines("wardrobe.allowed-commands")) {
+            String c = command.trim().toLowerCase(java.util.Locale.ROOT);
+            allowed.add(c.startsWith("/") ? c.substring(1) : c);
+        }
+        allowed.add("wardrobe");
+        wardrobeOptions = new Wardrobe.Options(cfg.bool("wardrobe.enabled"), cfg.decimal("wardrobe.distance", 1.5, 10.0),
+                (float) cfg.decimal("wardrobe.spin", 0.0, 30.0), cfg.decimal("wardrobe.pet-side", 0.0, 5.0),
+                cfg.string("wardrobe.action-bar"), Set.copyOf(allowed));
         plugin.getLogger().info("[Cosmetics] " + settings.winEffects().size() + " win effects, " + settings.killEffects().size() + " kill effects, "
-                + settings.cages().size() + " cages.");
+                + settings.cages().size() + " cages, " + Math.max(0, settings.hats().size() - 1) + " hats, " + settings.petSpecs().size() + " pets.");
         return warned[0] ? ReloadResult.WARNINGS : ReloadResult.SUCCESS;
     }
 
@@ -403,6 +447,8 @@ public final class CosmeticsModule extends Module implements Listener {
             case TRAIL -> "Trail";
             case ARROW -> "Arrow trail";
             case CHAT -> "Chat colour";
+            case HAT -> "Hat";
+            case PET -> "Pet";
         };
     }
 
@@ -518,6 +564,7 @@ public final class CosmeticsModule extends Module implements Listener {
         lastAt.remove(event.getPlayer().getUniqueId());
         stepped.remove(event.getPlayer().getUniqueId());
         previews.remove(event.getPlayer().getUniqueId());
+        tries.remove(event.getPlayer().getUniqueId());
     }
 
     /** Win-effect fireworks are only for show. */
@@ -691,6 +738,18 @@ public final class CosmeticsModule extends Module implements Listener {
         menu.set(17, Items.item(mainIcon("arrow-trails", arrow, Material.SPECTRAL_ARROW), "<gold><bold>Arrow Trails",
                 List.of("<gray>Particles behind the arrows you shoot.", "", "<gray>Yours: <white>" + (arrow == null ? "none" : arrow.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.ARROW, 0));
+        Cosmetic hat = current(p.getUniqueId(), Kind.HAT);
+        if (settings.hats().size() > 1) {
+            menu.set(21, Items.item(mainIcon("hats", hat == null || hat.key().equals("none") ? null : hat, Material.LEATHER_HELMET), "<yellow><bold>Hats",
+                    List.of("<gray>Something on top of your head.", "", "<gray>Yours: <white>" + (hat == null ? "none" : hat.name()), "",
+                            "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.HAT, 0));
+        }
+        Cosmetic pet = current(p.getUniqueId(), Kind.PET);
+        if (!settings.petSpecs().isEmpty()) {
+            menu.set(23, Items.item(mainIcon("pets", pet == null || pet.key().equals("none") ? null : pet, Material.LEAD), "<green><bold>Pets",
+                    List.of("<gray>A little friend that follows you.", "", "<gray>Yours: <white>" + (pet == null ? "none" : pet.name()), "",
+                            "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.PET, 0));
+        }
         Cosmetic chat = current(p.getUniqueId(), Kind.CHAT);
         if (!settings.chatColors().isEmpty()) {
             String yours = chat == null || chat.key().equals("none") ? "<white>none" : "<" + chat.key() + ">" + chat.name();
@@ -703,7 +762,7 @@ public final class CosmeticsModule extends Module implements Listener {
     }
 
     void openPage(Player p, Kind kind) {
-        if (kind == Kind.TRAIL || kind == Kind.ARROW) {
+        if (kind == Kind.TRAIL || kind == Kind.ARROW || kind == Kind.HAT || kind == Kind.PET) {
             openTrails(p, kind, 0);
             return;
         }
@@ -719,6 +778,8 @@ public final class CosmeticsModule extends Module implements Listener {
             case TRAIL -> "Trails";
             case ARROW -> "Arrow trails";
             case CHAT -> "Chat colours";
+            case HAT -> "Hats";
+            case PET -> "Pets";
         })));
         Cosmetic mine = current(id, kind);
         int slot = 9;
@@ -846,11 +907,17 @@ public final class CosmeticsModule extends Module implements Listener {
     /** The Trails or Arrow Trails page: 28 a page, left click to use or buy, right click to try it. */
     void openTrails(Player p, Kind kind, int page) {
         UUID id = p.getUniqueId();
-        boolean arrowsPage = kind == Kind.ARROW;
+        boolean arrowsPage = kind == Kind.ARROW, wearPage = kind == Kind.HAT || kind == Kind.PET;
+        String word = switch (kind) {
+            case ARROW -> "arrow trail";
+            case HAT -> "hat";
+            case PET -> "pet";
+            default -> "trail";
+        };
         List<Cosmetic> all = new ArrayList<>(settings.of(kind).values());
         int pages = Math.max(1, (all.size() + TRAIL_SLOTS.length - 1) / TRAIL_SLOTS.length);
         int pg = Math.max(0, Math.min(pages - 1, page));
-        Menu menu = new Menu(p, 6, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> " + (arrowsPage ? "Arrow Trails" : "Trails")
+        Menu menu = new Menu(p, 6, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> " + (arrowsPage ? "Arrow Trails" : kind == Kind.HAT ? "Hats" : kind == Kind.PET ? "Pets" : "Trails")
                 + (pages > 1 ? " <dark_gray>(" + (pg + 1) + "/" + pages + ")" : "")));
         Cosmetic mine = current(id, kind);
         var economy = plugin.economy();
@@ -858,7 +925,7 @@ public final class CosmeticsModule extends Module implements Listener {
             Cosmetic c = all.get(pg * TRAIL_SLOTS.length + i);
             boolean has = owns(id, c), current = mine != null && mine.key().equals(c.key());
             List<String> lore = new ArrayList<>();
-            lore.add(rarity(c.price()) + (c.price() > 0 ? " <dark_gray>" + (arrowsPage ? "arrow trail" : "trail") : ""));
+            lore.add(rarity(c.price()) + (c.price() > 0 ? " <dark_gray>" + word : ""));
             c.description().forEach(line -> lore.add("<gray>" + line));
             lore.add("");
             if (current) {
@@ -870,12 +937,17 @@ public final class CosmeticsModule extends Module implements Listener {
                 lore.add("<highlight>» Click to buy it");
             }
             if (!c.key().equals("none")) {
-                lore.add(arrowsPage ? "<gray>Right-click to shoot a test arrow" : "<gray>Right-click to try it for 10 seconds");
+                lore.add(arrowsPage ? "<gray>Right-click to shoot a test arrow" : wearPage ? "<gray>Right-click to try it on for 10 seconds"
+                        : "<gray>Right-click to try it for 10 seconds");
             }
             ItemStack icon = Items.item(c.icon(), (current ? "<green>" : has ? "<white>" : "<gray>") + "<bold>" + c.name(), lore, TagResolver.empty());
             icon.setData(io.papermc.paper.datacomponent.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, current);
             menu.set(TRAIL_SLOTS[i], icon, (who, click) -> {
-                if (click.isRightClick() && !c.key().equals("none") && arrowsPage) {
+                if (click.isRightClick() && !c.key().equals("none") && wearPage) {
+                    who.closeInventory();
+                    tryOn(who.getUniqueId(), c, 10);
+                    plugin.messages().send(who, "cosmetics.try-on", Placeholder.unparsed("name", c.name()));
+                } else if (click.isRightClick() && !c.key().equals("none") && arrowsPage) {
                     who.closeInventory();
                     previewArrow(who, c);
                 } else if (click.isRightClick() && !c.key().equals("none")) {
@@ -891,7 +963,15 @@ public final class CosmeticsModule extends Module implements Listener {
             menu.set(45, Items.item(Material.ARROW, "<gray>Previous page", List.of(), TagResolver.empty()), (who, click) -> openTrails(who, kind, pg - 1));
         }
         boolean hiding = hidesTrails(id);
-        menu.set(48, Items.item(hiding ? Material.ENDER_EYE : Material.ENDER_PEARL, "<white><bold>Other players' trails: " + (hiding ? "<red>hidden" : "<green>shown"),
+        if (wearPage) {
+            if (wardrobe != null && wardrobe.stand() != null && !wardrobe.isInside(id) && wardrobeOptions != null && wardrobeOptions.enabled()) {
+                menu.set(48, Items.item(Material.ARMOR_STAND, "<gold><bold>Wardrobe", List.of("<gray>See yourself wearing it, from", "<gray>every side.",
+                        "", "<highlight>» Click to go in"), TagResolver.empty()), (who, click) -> {
+                    who.closeInventory();
+                    openWardrobe(who);
+                });
+            }
+        } else menu.set(48, Items.item(hiding ? Material.ENDER_EYE : Material.ENDER_PEARL, "<white><bold>Other players' trails: " + (hiding ? "<red>hidden" : "<green>shown"),
                 List.of("<gray>Only changes what you see.", "", "<highlight>» Click to " + (hiding ? "show" : "hide") + " them"), TagResolver.empty()),
                 (who, click) -> {
                     toggleHideTrails(who.getUniqueId());
@@ -931,5 +1011,246 @@ public final class CosmeticsModule extends Module implements Listener {
                 default -> plugin.messages().send(p, "cosmetics.failed");
             }
         }));
+    }
+
+    // ---- Hats, pets and the wardrobe --------------------------------------------------------
+
+    /** Puts a hat or pet on a player for a few seconds, even one they don't own (right-click on its page). */
+    void tryOn(UUID id, Cosmetic c, int seconds) {
+        tries.computeIfAbsent(id, x -> new EnumMap<>(Kind.class)).put(c.kind(), new Object[]{c.key(), System.currentTimeMillis() + seconds * 1000L});
+    }
+
+    /** The hat or pet a player shows now: one they are trying on, else their own; null for none. */
+    String shownKey(UUID id, Kind kind) {
+        Map<Kind, Object[]> mine = tries.get(id);
+        Object[] t = mine == null ? null : mine.get(kind);
+        if (t != null) {
+            if (System.currentTimeMillis() < (long) t[1]) {
+                return (String) t[0];
+            }
+            mine.remove(kind);
+        }
+        Cosmetic c = current(id, kind);
+        return c == null || c.key().equals("none") ? null : c.key();
+    }
+
+    /** Whether a player shows their hat and pet now: seen, alive, not in the wardrobe, and not in a game (unless allowed). */
+    private boolean wears(Player p, boolean inGames) {
+        if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR || plugin.isVanished(p) || p.isDead() || wardrobe.isInside(p.getUniqueId())) {
+            return false;
+        }
+        var minigames = plugin.minigames();
+        return inGames || minigames == null || !minigames.inSession(p.getUniqueId());
+    }
+
+    /** Every tick: the wardrobe turns, hats follow heads; every 5 ticks pets follow their owners. */
+    private void wear() {
+        if (settings == null || hats == null) {
+            return;
+        }
+        wearTick++;
+        try {
+            wardrobe.tick(settings.hatParts(), settings.petSpecs());
+        } catch (RuntimeException e) {
+            plugin.getLogger().warning("[Cosmetics] The wardrobe had a problem: " + e);
+        }
+        CosmeticsSettings.WearOptions o = settings.wear();
+        List<Player> hideFrom = wardrobe.players();
+        Map<Player, String> wantHats = new java.util.LinkedHashMap<>(), wantPets = new java.util.LinkedHashMap<>();
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            UUID id = p.getUniqueId();
+            wantHats.put(p, wears(p, o.hatsInGames()) ? shownKey(id, Kind.HAT) : null);
+            wantPets.put(p, wears(p, o.petsInGames()) ? shownKey(id, Kind.PET) : null);
+        }
+        try {
+            hats.tick(wantHats, hideFrom, settings.hatParts(), o.seeOwnHat());
+        } catch (RuntimeException e) {
+            plugin.getLogger().warning("[Cosmetics] Hats could not be shown: " + e);
+            hats.clear();
+        }
+        if (wearTick % 5 == 0) {
+            try {
+                pets.tick(wantPets, hideFrom, settings.petSpecs(), o.petFollow(), o.petTeleport());
+            } catch (RuntimeException e) {
+                plugin.getLogger().warning("[Cosmetics] Pets could not be shown: " + e);
+                pets.clear();
+            }
+        }
+    }
+
+    /** Someone goes into the wardrobe: they don't see anyone else's hat or pet. */
+    void hideWornFrom(Player viewer) {
+        hats.worn().values().forEach(w -> w.parts.forEach(d -> viewer.hideEntity(plugin, d)));
+        pets.pets().values().forEach(pet -> viewer.hideEntity(plugin, pet.mob()));
+    }
+
+    /** They come out: they see the others' hats and pets again (their own hat only if see-own-hat is on). */
+    void showWornTo(Player viewer) {
+        boolean seeOwn = settings != null && settings.wear().seeOwnHat();
+        hats.worn().forEach((owner, w) -> {
+            if (seeOwn || !owner.equals(viewer.getUniqueId())) {
+                w.parts.forEach(d -> viewer.showEntity(plugin, d));
+            }
+        });
+        pets.pets().values().forEach(pet -> viewer.showEntity(plugin, pet.mob()));
+    }
+
+    /** /wardrobe: in, with the reason when it can't. */
+    public void openWardrobe(Player p) {
+        if (!isEnabled() || wardrobe == null) {
+            return;
+        }
+        switch (wardrobe.enter(p)) {
+            case OK -> { }
+            case OFF -> plugin.messages().send(p, "cosmetics.wardrobe-off");
+            case NOT_SET -> plugin.messages().send(p, p.hasPermission("phuwmc.wardrobe.admin") ? "cosmetics.wardrobe-not-set-admin" : "cosmetics.wardrobe-not-set");
+            case BUSY -> plugin.messages().send(p, "cosmetics.wardrobe-busy");
+            case FAILED -> plugin.messages().send(p, "cosmetics.wardrobe-failed");
+        }
+    }
+
+    /** Whether a player is in the wardrobe now. */
+    public boolean inWardrobe(UUID id) {
+        return wardrobe != null && wardrobe.isInside(id);
+    }
+
+    /** Takes a player out of the wardrobe with their items back (a game is about to save their inventory). */
+    public void leaveWardrobe(Player p) {
+        if (wardrobe != null) {
+            wardrobe.leave(p, false);
+        }
+    }
+
+    Wardrobe wardrobe() {
+        return wardrobe;
+    }
+
+    /** /wardrobe give: a cosmetic for free, saved like a bought one. */
+    public CompletableFuture<Boolean> give(UUID id, Cosmetic c) {
+        if (plugin.database() == null) {
+            return CompletableFuture.completedFuture(false);
+        }
+        String flag = owned(c.kind(), c.key());
+        return plugin.database().transaction(conn -> RewardFlags.claim(conn, id, flag)).thenApply(added -> {
+            owned.computeIfPresent(id, (k, have) -> {
+                have.add(flag);
+                return have;
+            });
+            return added;
+        });
+    }
+
+    /** /wardrobe take: takes a bought cosmetic away (and its pick, so they go back to the first one). */
+    public CompletableFuture<Boolean> take(UUID id, Cosmetic c) {
+        if (plugin.database() == null) {
+            return CompletableFuture.completedFuture(false);
+        }
+        String flag = owned(c.kind(), c.key());
+        return plugin.database().transaction(conn -> {
+            int n;
+            try (PreparedStatement st = conn.prepareStatement("DELETE FROM reward_flags WHERE uuid = ? AND (reward = ? OR reward = ?)")) {
+                st.setString(1, id.toString());
+                st.setString(2, flag);
+                st.setString(3, chosenPrefix(c.kind()) + c.key());
+                n = st.executeUpdate();
+            }
+            return n > 0;
+        }).thenApply(removed -> {
+            Set<String> have = owned.get(id);
+            if (have != null) {
+                have.remove(flag);
+            }
+            Map<Kind, String> picks = chosen.get(id);
+            if (picks != null && c.key().equals(picks.get(c.kind()))) {
+                picks.remove(c.kind());
+            }
+            return removed;
+        });
+    }
+
+    /** Pets and wardrobe copies are placed on purpose: region and mob-limit rules don't stop them. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onWornSpawn(org.bukkit.event.entity.EntitySpawnEvent event) {
+        Set<String> tags = event.getEntity().getScoreboardTags();
+        if (event.isCancelled() && (tags.contains(Pets.TAG) || tags.contains(Wardrobe.TAG) || tags.contains(Hats.TAG))) {
+            event.setCancelled(false);
+        }
+    }
+
+    private static boolean shown(org.bukkit.entity.Entity e) {
+        Set<String> tags = e.getScoreboardTags();
+        return tags.contains(Pets.TAG) || tags.contains(Wardrobe.TAG);
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPetDamage(org.bukkit.event.entity.EntityDamageEvent event) {
+        if (shown(event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** No shearing, feeding, riding, leashing, dyeing or trading with a pet. */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPetInteract(org.bukkit.event.player.PlayerInteractEntityEvent event) {
+        if (shown(event.getRightClicked())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPetLeash(org.bukkit.event.entity.PlayerLeashEntityEvent event) {
+        if (shown(event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPetTarget(org.bukkit.event.entity.EntityTargetEvent event) {
+        if (shown(event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** A chicken pet lays no eggs; an allay or fox pet picks nothing up; nothing changes a block. */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPetDrop(org.bukkit.event.entity.EntityDropItemEvent event) {
+        if (shown(event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPetPickup(org.bukkit.event.entity.EntityPickupItemEvent event) {
+        if (shown(event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPetBlock(org.bukkit.event.entity.EntityChangeBlockEvent event) {
+        if (shown(event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPetTransform(org.bukkit.event.entity.EntityTransformEvent event) {
+        if (shown(event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPetBurn(org.bukkit.event.entity.EntityCombustEvent event) {
+        if (shown(event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPetMount(org.bukkit.event.entity.EntityMountEvent event) {
+        if (shown(event.getEntity()) || shown(event.getMount())) {
+            event.setCancelled(true);
+        }
     }
 }
