@@ -193,19 +193,34 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick
     /** A copy of one of Sumo's pages for another game: its id, name (placeholder), icon and "kills" for "knock-outs". */
     static ConfigurationSection forGame(ConfigurationSection sumoPage, String game) {
         org.bukkit.configuration.file.YamlConfiguration out = new org.bukkit.configuration.file.YamlConfiguration();
-        out.set("page", sumoPage);
-        String text = out.saveToString()
-                .replace("Knock-outs", "Kills").replace("knock-outs", "kills")
+        copy(sumoPage, out.createSection("page"), game);
+        return out.getConfigurationSection("page");
+    }
+
+    private static void copy(ConfigurationSection from, ConfigurationSection to, String game) {
+        for (String key : from.getKeys(false)) {
+            Object v = from.get(key);
+            if (v instanceof ConfigurationSection sub) {
+                copy(sub, to.createSection(key), game);
+            } else if (v instanceof String text) {
+                to.set(key, swap(text, game));
+            } else if (v instanceof List<?> list) {
+                List<Object> out = new ArrayList<>();
+                for (Object o : list) {
+                    out.add(o instanceof String t ? swap(t, game) : o);
+                }
+                to.set(key, out);
+            } else {
+                to.set(key, v);
+            }
+        }
+    }
+
+    private static String swap(String text, String game) {
+        return text.replace("Knock-outs", "Kills").replace("knock-outs", "kills")
                 .replace("SLIME_BALL", gameIcons.getOrDefault(game, "PAPER"))
                 .replace("Sumo", "%minigame_" + game + "_name%")
                 .replace("sumo", game);
-        org.bukkit.configuration.file.YamlConfiguration back = new org.bukkit.configuration.file.YamlConfiguration();
-        try {
-            back.loadFromString(text);
-        } catch (org.bukkit.configuration.InvalidConfigurationException e) {
-            return null;
-        }
-        return back.getConfigurationSection("page");
     }
 
     private static ItemDef button(Cfg c, String name) {
