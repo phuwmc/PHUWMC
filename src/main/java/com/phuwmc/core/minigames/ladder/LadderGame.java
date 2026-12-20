@@ -21,13 +21,14 @@ public final class LadderGame extends SimpleGame<LadderGame.Settings> {
     /**
      * @param reach      how close (blocks, from the eyes) a player must be to ring the bell
      * @param fallDamage falls hurt (and can put a player out)
+     * @param fireDamage lava, fire and magma burn (and can put a player out)
      * @param pvp        punches hurt and push
      */
-    public record Settings(int startCountdown, int maxSeconds, int snowballs, double reach, boolean fallDamage, boolean pvp) {
+    public record Settings(int startCountdown, int maxSeconds, int snowballs, double reach, boolean fallDamage, boolean pvp, boolean fireDamage) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 30, 3600),
-                    c.integer("snowballs", 0, 64), c.decimal("bell-reach", 1.0, 6.0), c.bool("fall-damage"), c.bool("pvp"));
+                    c.integer("snowballs", 0, 64), c.decimal("bell-reach", 1.0, 6.0), c.bool("fall-damage"), c.bool("pvp"), c.bool("fire-damage"));
         }
     }
 

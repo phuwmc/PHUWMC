@@ -13,6 +13,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Who can enter is checked everywhere: `/mv tp`, `/tp`, portals and the menu. `world` and `partygames` are open to every rank; the operator rank (Manager) enters every world. Worlds `worlds.yml` doesn't list (arena worlds) stay open.
 - `worlds.yml` holds it all and can be edited by hand; `/worlds reload` reads it again.
 
+### Changed
+- King of the Ladder: lava, fire and magma burn players, so lava pits work (`ladder.yml` `fire-damage`; `false` turns it off). Burning to death puts a player out, like a deadly fall.
+
 ## 3.22.0 (2026-12-20)
 
 ### Added

@@ -105,7 +105,7 @@ public final class LadderMatch extends SimpleMatch {
         return true;
     }
 
-    /** Snowballs and punches push; falls hurt if ladder.yml says so; nothing else does. */
+    /** Snowballs and punches push; falls, lava and fire hurt if ladder.yml says so; nothing else does. */
     @Override
     public void damaged(Player victim, Player attacker, EntityDamageEvent event) {
         if (event.getDamageSource().getDamageType() == org.bukkit.damage.DamageType.THROWN
@@ -118,6 +118,12 @@ public final class LadderMatch extends SimpleMatch {
             case FALL -> {
                 if (!settings.fallDamage()) {
                     event.setCancelled(true);
+                }
+            }
+            case LAVA, FIRE, FIRE_TICK, HOT_FLOOR -> {
+                if (!settings.fireDamage()) {
+                    event.setCancelled(true);
+                    victim.setFireTicks(0);
                 }
             }
             case PROJECTILE -> event.setDamage(0.0);

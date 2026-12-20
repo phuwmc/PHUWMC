@@ -40,6 +40,10 @@ fall-damage: true
 # never hurt.
 pvp: true
 
+# true: lava, fire and magma burn players (lava pits!), and burning to death puts a player out.
+# false: they don't hurt.
+fire-damage: true
+
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_height% (blocks to the bell) %mg_alive% %mg_players% %mg_time_left%
 scoreboard:
