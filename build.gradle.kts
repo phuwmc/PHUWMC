@@ -10,17 +10,13 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/") {
         name = "papermc"
     }
-    // PlaceholderAPI (optional at runtime: PHUWMC only uses it when the plugin is installed).
-    maven("https://repo.extendedclip.com/releases/") {
-        name = "placeholderapi"
-    }
 }
 
 // The exact Paper API build to compile against. Pin it so every build is repeatable.
 // Pass -PpaperApi=26.3.build.<n>-stable to try another build.
 val paperApi: String = (findProperty("paperApi") as String?) ?: "26.3.build.273-stable"
 
-// Stand-ins for the few classes PHUWMC calls in WorldGuard/WorldEdit and nightcore (src/stubs/java).
+// Stand-ins for the few classes PHUWMC calls in WorldGuard/WorldEdit, nightcore and PlaceholderAPI (src/stubs/java).
 // They are only compiled against, never put in the jar: when those plugins are installed their real
 // classes are used, and when they aren't PHUWMC never touches them. This keeps both optional with no
 // extra download at build time.
@@ -33,7 +29,6 @@ sourceSets {
 dependencies {
     // Provided by the server at runtime, so nothing is bundled into the jar.
     compileOnly("io.papermc.paper:paper-api:$paperApi")
-    compileOnly("me.clip:placeholderapi:2.11.6")
     "stubsCompileOnly"("io.papermc.paper:paper-api:$paperApi")
     compileOnly(sourceSets["stubs"].output)
     // Tests check the nightcore currency against the stand-in interface.
