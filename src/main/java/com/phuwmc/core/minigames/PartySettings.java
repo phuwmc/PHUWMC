@@ -20,6 +20,7 @@ import java.util.Set;
  * @param disabled       games left out of sessions
  * @param randomise      a new order every session
  * @param perSession     how many games a session plays (0 = all of them)
+ * @param everyArena     a game is played once in each of its ready arenas (two Sumo maps: Sumo twice)
  * @param transition     seconds between one game's result and the next game
  * @param arenaWait      how long a session waits for a game's arena to be free before that game is skipped
  * @param keepGoingWith  fewest players a session carries on with
@@ -34,7 +35,8 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                      int minPlayers, int maxPlayers, int countdown, int fullCountdown, int transition, int arenaWait,
                      boolean autoRejoin, int keepGoingWith, int rejoinWait, List<Integer> points, int otherPoints,
                      boolean teamShared, Results.Rewards rewards, boolean perGameRewards, List<String> lobbyTitle,
-                     List<String> lobbyLines, List<String> header, boolean gameLines, Stars stars, int perSession) {
+                     List<String> lobbyLines, List<String> header, boolean gameLines, Stars stars, int perSession,
+                     boolean everyArena) {
 
     /**
      * The session's coins, stars and bets (party.yml "coins", "stars" and "betting").
@@ -108,7 +110,7 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                         "balance".equalsIgnoreCase(c.string("betting.coins")), c.integer("betting.max-bet", 0, 1_000_000),
                         amounts(c), c.integer("betting.broke-coins", 0, 100_000), c.integer("betting.rejoin-coins", 0, 100_000),
                         c.decimal("coins.pay-out-rate", 0.0, 1.0)),
-                c.integer("games.per-session", 0, 100));
+                c.integer("games.per-session", 0, 100), c.bool("games.every-arena"));
     }
 
     /** betting.amounts: up to 6 stakes, each 1 or more, smallest first. */

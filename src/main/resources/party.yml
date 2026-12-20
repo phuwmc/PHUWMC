@@ -63,8 +63,12 @@ games:
   # true: a new order every session.
   randomise: false
   # How many games a session plays: the first so many of the order (with randomise, a
-  # different set each session). 0 = all of them. A game is never played twice in a session.
+  # different set each session). 0 = all of them.
   per-session: 0
+  # true: every ready arena is played once per session, so a game with two arenas (two Sumo maps)
+  # is played twice, once on each, in a random order (with randomise) that keeps the same game
+  # apart where it can. false: each game once, on its best-fitting free arena.
+  every-arena: false
 
 players:
   # A session's countdown starts when this many are waiting.

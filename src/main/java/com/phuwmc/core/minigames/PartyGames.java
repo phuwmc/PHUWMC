@@ -98,8 +98,21 @@ final class PartyGames {
         boolean cancelled, restart;
         final long started = System.currentTimeMillis();
 
+        /** The arena each game of the order is played in (party.yml games.every-arena); null = any free one. */
+        final List<String> arenas;
+
         Session(List<String> order) {
+            this(order, null);
+        }
+
+        Session(List<String> order, List<String> arenas) {
             this.order = List.copyOf(order);
+            this.arenas = arenas == null ? java.util.Collections.nCopies(order.size(), (String) null) : new ArrayList<>(arenas);
+        }
+
+        /** The arena planned for game i, or null. */
+        String arenaAt(int i) {
+            return i >= 0 && i < arenas.size() ? arenas.get(i) : null;
         }
     }
 
@@ -538,15 +551,39 @@ final class PartyGames {
             tellQueue("minigames.party.no-games", Placeholder.parsed("party", name()));
             return "No game can be played: see /game status.";
         }
-        if (s.randomise()) {
+        List<String> planned = null;
+        if (s.everyArena()) {
+            // Every ready arena once: a game with two ready arenas is played twice, once in each.
+            List<String[]> rounds = new ArrayList<>();
+            for (String game : order) {
+                for (Arena a : m.arenas().of(game)) {
+                    if (rt.ready(a)) {
+                        rounds.add(new String[] {game, a.name()});
+                    }
+                }
+            }
+            if (s.randomise()) {
+                Collections.shuffle(rounds, random);
+                spreadOut(rounds);
+            }
+            order = new ArrayList<>();
+            planned = new ArrayList<>();
+            for (String[] r : rounds) {
+                order.add(r[0]);
+                planned.add(r[1]);
+            }
+        } else if (s.randomise()) {
             Collections.shuffle(order, random);
         }
         if (s.perSession() > 0 && order.size() > s.perSession()) {
             // A shorter session: the first so many of the order (of the shuffled order, a different set each time).
             order = new ArrayList<>(order.subList(0, s.perSession()));
+            if (planned != null) {
+                planned = new ArrayList<>(planned.subList(0, s.perSession()));
+            }
         }
         int cap = capacity(order);
-        Session se = new Session(order);
+        Session se = new Session(order, planned);
         for (UUID id : queue()) {
             Player p = Bukkit.getPlayer(id);
             if (p == null) {
@@ -623,7 +660,10 @@ final class PartyGames {
             } else if (here.size() < info.minPlayers()) {
                 why = "it needs " + info.minPlayers() + " players";
             } else {
-                Arena arena = freeArena(type, here.size());
+                Arena arena = plannedArena(se.arenaAt(next), type, here.size());
+                if (arena == null) {
+                    arena = freeArena(type, here.size());
+                }
                 if (arena != null) {
                     start(se, type, arena, here);
                     return;
@@ -645,6 +685,34 @@ final class PartyGames {
             refund(se, se.bets);
             tell(se, "minigames.party.skipped", Placeholder.parsed("game", gameName(game)), Placeholder.unparsed("reason", why));
             plugin.getLogger().info("[Minigames] Nano Games skipped " + game + ": " + why + ".");
+        }
+    }
+
+    /**
+     * party.yml games.every-arena: the arena this round was planned for, when it is ready, free and holds
+     * everyone here; else null (and the usual choice is made).
+     */
+    private Arena plannedArena(String name, GameType type, int players) {
+        Arena a = name == null ? null : m.arenas().get(name);
+        if (a == null || !type.id().equalsIgnoreCase(a.game()) || !rt.ready(a) || rt.busy(a)
+                || a.capacity(type.requirements(), type.maxPlayers()) < players) {
+            return null;
+        }
+        return a;
+    }
+
+    /** After shuffling: the same game twice in a row is moved apart when another game can go between. */
+    static void spreadOut(List<String[]> rounds) {
+        for (int i = 1; i < rounds.size(); i++) {
+            if (!rounds.get(i)[0].equals(rounds.get(i - 1)[0])) {
+                continue;
+            }
+            for (int j = i + 1; j < rounds.size(); j++) {
+                if (!rounds.get(j)[0].equals(rounds.get(i - 1)[0])) {
+                    java.util.Collections.swap(rounds, i, j);
+                    break;
+                }
+            }
         }
     }
 

@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.22.0 (2026-12-20)
+
+### Added
+- Nano Games can play every arena in one session: with `games.every-arena: true` in `party.yml`, each ready arena is played once, so a game with two arenas (two Sumo maps) is played twice, once on each. With `randomise: true` the order is random, and the same game is kept apart where another can go between. `per-session` still limits how many are played.
+
 ## 3.21.0 (2026-12-20)
 
 ### Added
