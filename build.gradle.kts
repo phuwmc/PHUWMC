@@ -14,7 +14,7 @@ repositories {
 
 // The exact Paper API build to compile against. Pin it so every build is repeatable.
 // Pass -PpaperApi=26.4.1.build.<n>-<channel> to try another build.
-val paperApi: String = (findProperty("paperApi") as String?) ?: "26.4.1.build.+"
+val paperApi: String = (findProperty("paperApi") as String?) ?: "26.4.1.build.79-alpha"
 
 // Stand-ins for the few classes PHUWMC calls in WorldGuard/WorldEdit, nightcore and PlaceholderAPI (src/stubs/java).
 // They are only compiled against, never put in the jar: when those plugins are installed their real

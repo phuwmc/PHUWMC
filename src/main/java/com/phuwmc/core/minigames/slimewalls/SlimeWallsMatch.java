@@ -323,7 +323,7 @@ public final class SlimeWallsMatch extends SimpleMatch {
         p.setVelocity(p.getVelocity().add(new Vector(Math.cos(a) * 0.7, 0.3, Math.sin(a) * 0.7)));
         World world = world();
         if (world != null) {
-            world.spawnParticle(Particle.ITEM_SNOWBALL, p.getLocation().add(0, 1.2, 0), 12, 0.2, 0.2, 0.2, 0.05);
+            world.spawnParticle(Particle.SNOWFLAKE, p.getLocation().add(0, 1.2, 0), 12, 0.2, 0.2, 0.2, 0.05);
         }
         p.playSound(p.getLocation(), Sound.ENTITY_SNOWBALL_THROW, 1f, 1f);
         p.sendActionBar(com.phuwmc.core.core.Text.parse("<aqua>❄ A snowball hits you!"));

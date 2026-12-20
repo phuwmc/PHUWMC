@@ -1449,7 +1449,7 @@ Requires JDK 25.
 ./gradlew build          (Windows: gradlew.bat build)
 ```
 
-The jar is written to `build/libs/phuwmc-core-<version>.jar` (the version is in `build.gradle.kts`). The build uses the newest Paper API `26.4.1` build. To try a particular one, run `./gradlew build -PpaperApi=26.4.1.build.<n>-<channel>`.
+The jar is written to `build/libs/phuwmc-core-<version>.jar` (the version is in `build.gradle.kts`). The build pins Paper API `26.4.1.build.79-alpha`. To try another build, run `./gradlew build -PpaperApi=26.4.1.build.<n>-<channel>`.
 
 Every push to GitHub is also built automatically by GitHub Actions (`.github/workflows/build.yml`) with JDK 25 and the real Paper API. The jar can be downloaded from each run's **Artifacts** section.
 
@@ -1503,7 +1503,7 @@ Other plugins can react to rank changes by listening for `com.phuwmc.core.ranks.
 
 **Tested automatically on every push.** GitHub Actions does all of the following:
 
-1. Compiles with JDK 25 against the newest Paper API `26.4.1` build. There are no compile warnings and no deprecated API.
+1. Compiles with JDK 25 against Paper API `26.4.1.build.79-alpha`. There are no compile warnings and no deprecated API.
 2. **Downloads the newest Paper 26.3 server, starts it with the plugin, and runs these checks** (`.github/scripts/server-test.sh`, through RCON). Together with the bot script in step 4, that is **517 named checks**: 281 from RCON and 236 from the bots. Each named check is one `PASS` line.
    - **Startup:** the plugin enables with no errors or stack traces. 25 modules start cleanly, including challenges. verification, sleep, homes, back, graves, tpa and portals start switched off, their YAML files are still created, and they are switched on before the other checks. Every config file is created.
    - **Menus, the hotbar HUD and the interface art:** the menus module starts cleanly; the pack players get holds PHUWMC's interface fonts, icon items and menu window, and your own font file is unchanged by them; `/resourcepack combine` includes them; `/glyphs` lists the PHUWMC Icons in their own group. Bot players then use them: one without the pack (normal chest window, glass frame, plain symbols, every button of the main menu, Back, the coins leaderboard with real balances, a settings toggle, `/profile` for yourself and for someone else, statistics, rules, ranks, the players list, homes, an unknown menu, a command button, no hotbar HUD) and one with it (PHUWMC's window in the title, icon items, no glass frame, the hotbar HUD with real coins and level, `/hud layout`, `/hud hotbar on|off`).
