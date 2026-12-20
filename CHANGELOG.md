@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.19.0 (2026-12-20)
+
+### Added
+- Murder Mystery and Hunters vs Runners are played at night: only the players of that game see it (the world and the lobby keep their time). `night-time` in `murder.yml` and `hunters.yml` (18000 = midnight, -1 = off).
+
 ## 3.18.0 (2026-12-20)
 
 ### Changed

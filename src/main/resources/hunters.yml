@@ -80,3 +80,7 @@ scoreboard:
     - "<gray>Time left <white>%mg_time_left%"
     - ""
     - "<muted>%mg_state%"
+
+# The time of day the players of this game see, for them alone (the world and the lobby keep
+# theirs). 18000 = midnight, 13000 = dusk, 6000 = noon; -1 = the world's own time.
+night-time: 18000

@@ -150,6 +150,9 @@ public final class MurderMatch extends SimpleMatch {
 
     @Override
     protected void equip(Player p) {
+        if (settings.nightTime() >= 0) {
+            p.setPlayerTime(settings.nightTime(), false); // night for the players of this game only
+        }
         if (p.getUniqueId().equals(detective)) {
             giveBow(p);
         }

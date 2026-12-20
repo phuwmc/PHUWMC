@@ -128,6 +128,7 @@ public final class Sessions {
         p.setFlying(false);
         p.setAllowFlight(false);
         p.setGameMode(GameMode.ADVENTURE);
+        p.resetPlayerTime(); // a game's own time of day (night in Murder Mystery) ends with it
     }
 
     /**
