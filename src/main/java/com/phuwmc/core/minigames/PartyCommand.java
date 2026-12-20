@@ -171,6 +171,56 @@ final class PartyCommand extends CoreCommand {
         return List.of();
     }
 
+    /**
+     * /bet: the same as /game bet, for everyone. Alone it opens the BET menu; /bet <player or side>
+     * [amount|all] bets straight away.
+     */
+    static final class BetCommand extends CoreCommand {
+        private final MinigamesModule m;
+
+        BetCommand(PHUWMCCore plugin, MinigamesModule m) {
+            super(plugin, "bet", "Bet on who wins the next Nano Games game", List.of(), "minigames", MinigamesModule.USE);
+            this.m = m;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            Player p = requirePlayer(sender);
+            if (p != null) {
+                m.party().bet(p, args.length > 0 ? args[0] : null, args.length > 1 ? args[1] : null);
+            }
+        }
+
+        @Override
+        protected List<String> complete(CommandSender sender, String[] args) {
+            if (!(sender instanceof Player p)) {
+                return List.of();
+            }
+            PartyGames party = m.party();
+            if (args.length <= 1) {
+                List<String> out = new ArrayList<>();
+                var sides = party.betSides();
+                if (!sides.isEmpty()) {
+                    for (var side : sides) {
+                        out.add(side.key());
+                    }
+                } else {
+                    out.addAll(party.betTargets(p).values());
+                }
+                return out;
+            }
+            if (args.length == 2) {
+                List<String> out = new ArrayList<>();
+                for (int a : party.betAmounts()) {
+                    out.add(String.valueOf(a));
+                }
+                out.add("all");
+                return out;
+            }
+            return List.of();
+        }
+    }
+
     /** /scores: the scores of the Nano Games session being played. Works during a game too. */
     static final class ScoresCommand extends CoreCommand {
         private final MinigamesModule m;

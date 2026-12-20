@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.17.0 (2026-12-20)
+
+### Added
+- `/bet` for every player: opens the BET menu, or `/bet <player or side> <amount|all>` bets straight away (tab completes the names and amounts). `/game bet` still works.
+
 ## 3.16.1 (2026-12-20)
 
 ### Fixed

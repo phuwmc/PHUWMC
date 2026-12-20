@@ -1225,7 +1225,8 @@ public final class MinigamesModule extends Module implements Listener {
 
     public static List<CoreCommand> commands(PHUWMCCore plugin, MinigamesModule module) {
         return List.of(new Command(plugin, module), new JoinCommand(plugin, module), new LeaveCommand(plugin, module),
-                new SpectateCommand(plugin, module), new PartyCommand(plugin, module), new PartyCommand.ScoresCommand(plugin, module));
+                new SpectateCommand(plugin, module), new PartyCommand(plugin, module), new PartyCommand.ScoresCommand(plugin, module),
+                new PartyCommand.BetCommand(plugin, module));
     }
 
     /** /leave: out of the waiting lobby or the match, back to the hub with what you had before. */

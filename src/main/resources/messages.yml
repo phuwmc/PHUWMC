@@ -1088,7 +1088,7 @@ minigames:
     bets-open: "<highlight><bold>Place your bets!</bold></highlight> <gray>Who wins <game><reset><gray>? You have <white><coins></white> coins."
     bet-placed:
       style: success
-      text: "<white><chips></white> coins on <white><player></white> to win <game><reset><green>. <gray>(<score> coins left; <click:run_command:'/game bet'><highlight>/game bet</highlight></click> changes it)"
+      text: "<white><chips></white> coins on <white><player></white> to win <game><reset><green>. <gray>(<score> coins left; <click:run_command:'/bet'><highlight>/bet</highlight></click> changes it)"
     bet-won:
       style: success
       text: "Your bet on <white><player></white> won: <white>+<won></white> coins. You have <white><score></white>."
@@ -1096,7 +1096,7 @@ minigames:
     bet-refunded: "<gray>Your bet is off (no winner, or the game wasn't played): your <white><chips></white> coins are back."
     bet-side:
       style: error
-      text: "Bet on a side of this game: <white><sides></white>. <white>/game bet</white> opens the menu."
+      text: "Bet on a side of this game: <white><sides></white>. <white>/bet</white> opens the menu."
     broke:
       style: error
       text: "You're out of coins! You'll watch <game><reset><red>, then play on with <white><coins></white> coins."
@@ -1111,7 +1111,7 @@ minigames:
       text: "There is nothing to bet on right now."
     bet-who:
       style: error
-      text: "Bet on a player of this session: <white>/game bet</white> opens the menu."
+      text: "Bet on a player of this session: <white>/bet</white> opens the menu."
     bet-self:
       style: error
       text: "You can't bet on yourself."
