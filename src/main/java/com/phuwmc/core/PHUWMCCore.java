@@ -221,6 +221,7 @@ public final class PHUWMCCore extends JavaPlugin {
         boards = add(new com.phuwmc.core.boards.BoardsModule(this));
         particleAreas = add(new com.phuwmc.core.particleareas.ParticleAreasModule(this));
         music = add(new com.phuwmc.core.music.MusicModule(this));
+        worlds = add(new com.phuwmc.core.worlds.WorldsModule(this));
 
         registerCommands();
 
@@ -245,6 +246,12 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.boards.BoardsModule boards;
     private com.phuwmc.core.particleareas.ParticleAreasModule particleAreas;
     private com.phuwmc.core.music.MusicModule music;
+    private com.phuwmc.core.worlds.WorldsModule worlds;
+
+    /** /worlds (null before the plugin has started). */
+    public com.phuwmc.core.worlds.WorldsModule worlds() {
+        return worlds;
+    }
 
     /** Coin parties (null before the plugin has started). */
     public com.phuwmc.core.coinparty.CoinPartyModule coinParty() {
@@ -327,6 +334,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new com.phuwmc.core.boards.BoardCommand(this, boards));
         commands.add(new com.phuwmc.core.particleareas.ParticleAreaCommand(this, particleAreas));
         commands.add(new com.phuwmc.core.music.MusicCommand(this, music));
+        commands.add(new com.phuwmc.core.worlds.WorldsCommand(this, worlds));
         commands.addAll(com.phuwmc.core.weather.WeatherTimeCommands.all(this, weatherTime));
         commands.addAll(SpawnCommands.all(this, spawn));
         commands.addAll(AfkModule.commands(this, afk));

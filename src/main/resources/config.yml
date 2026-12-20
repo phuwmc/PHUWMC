@@ -95,6 +95,8 @@ modules:
   particleareas: true
   # Note Block Studio songs in the lobby, waiting lobbies and games (music.yml, /music)
   music: true
+  # /worlds: go to worlds, and make and change them with Multiverse and PlotSquared (worlds.yml)
+  worlds: true
   # Separate inventories per group of worlds, like Multiverse-Inventories (inventories.yml)
   inventories: true
   # Gold pressure plates throw players into the air, with a sound and a trail (launchpads.yml)

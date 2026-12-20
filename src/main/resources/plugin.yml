@@ -346,6 +346,15 @@ permissions:
   phuwmc.music.admin:
     description: /music menu, play, preview, stop, pause, resume, skip, list, info and reload
     default: op
+  phuwmc.worlds.admin:
+    description: /worlds - make worlds, change their settings and who can enter, plot rules, /worlds reload
+    default: op
+  phuwmc.worlds.bypass:
+    description: Enter every world, whoever worlds.yml lets in
+    default: op
+  phuwmc.worlds.keepmode:
+    description: Keep your own game mode when going to a world that has one set in /worlds
+    default: op
   phuwmc.particleareas.admin:
     description: /particlearea - make areas glow with particles
     default: op

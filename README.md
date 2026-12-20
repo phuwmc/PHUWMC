@@ -1002,6 +1002,18 @@ PHUWMC has no NPCs of its own: use **[FancyNpcs](https://hangar.papermc.io/Olive
 - **Other plugins' commands from NPCs:** PHUWMC hides other plugins' commands from players (`command-visibility` in `commands.yml`). If an NPC makes a player run another plugin's command, add that command to `command-visibility.allowed`. Commands an NPC runs as the console are never affected.
 - `/npc` is FancyNpcs' command; as with other admin commands, only ops and staff with FancyNpcs' permissions see it.
 
+### Worlds menu (`/worlds`, `worlds.yml`)
+
+`/worlds` lists the worlds a player's rank may enter; click one to go there. Staff with
+`phuwmc.worlds.admin` (operators, so the Manager rank) also get **+ New world** (normal, flat, void,
+nether, end, or a PlotSquared plot world with its plot size, road width and blocks) and right-click a
+world for its settings: name, icon, spawn, game mode, PvP, difficulty, time, weather, mobs, who can
+enter (ranks, tags, everyone or staff only), load/unload and delete. **Plot rules** sets how many plots
+each rank may own and whether it may claim and merge. Worlds are made and deleted with Multiverse-Core;
+plot worlds need PlotSquared. A world `worlds.yml` doesn't list is open to everyone (arena worlds). The
+operator rank and `phuwmc.worlds.bypass` enter every world; `/mv tp`, `/tp` and portals into a world a
+rank can't enter are stopped. `world` and `partygames` are open to every rank by default.
+
 ## 32. WorldGuard and nightcore
 
 Both are optional. PHUWMC finds them when they're installed, and `/phuwmc integrations` shows what it's doing with each one (and PlaceholderAPI, FancyNpcs and DiscordSRV). They're tested together with PHUWMC on Paper 26.3 in every CI run.

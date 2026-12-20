@@ -1,0 +1,57 @@
+# ==============================================================
+#  Nano Games - worlds (/worlds)
+# ==============================================================
+# /worlds opens the worlds menu. Players see the worlds they may enter and click one to go there.
+# Staff with phuwmc.worlds.admin (operators, so the Manager rank) also get "+ New world" and
+# right-click a world for its settings: name, icon, spawn, game mode, PvP, difficulty, time,
+# weather, mobs, who can enter, and for plot worlds the plot rules. /worlds reload reads this file.
+#
+# Worlds are made with Multiverse-Core (needed for creating, loading and deleting). Plot worlds
+# need PlotSquared too. Everything here is also changed from the menu, which writes this file.
+#
+# A world that isn't listed below is open to everyone and isn't shown to players in /worlds
+# (arena worlds, worlds made some other way). Managers see every loaded world and can list one by
+# opening its settings.
+
+# Shown when a player tries to go to a world they may not enter (/mv tp, /tp, portals, the menu).
+no-access: "<red>You can't go to <white><world></white>."
+
+# The menu's title.
+title: "Worlds"
+
+# Worlds the menu can never delete (the main world, the Nano Games world).
+protected: [world, partygames]
+
+worlds:
+  # access: rank ids from ranks.yml (or tag ids), or "*" for every rank. The operator rank
+  # (ranks.yml op-rank, Manager) can always enter every world, whatever this says.
+  # [] = only the operator rank and players with phuwmc.worlds.bypass.
+  world:
+    name: "Hub"
+    icon: GRASS_BLOCK
+    access: ["*"]
+    show: true
+  partygames:
+    name: "Nano Games"
+    icon: NETHER_STAR
+    access: ["*"]
+    show: true
+
+# Plot worlds (PlotSquared): what each rank may do, as PlotSquared permissions given by Nano Games.
+#   plots   how many plots a player of that rank may own (-1 = no limit)
+#   claim   may claim plots (/plot claim, /plot auto) and use the basic plot commands
+#   merge   may merge their plots
+# A rank not listed gets PlotSquared's own defaults.
+plot-rules:
+  guest:
+    plots: 1
+    claim: true
+    merge: false
+  patron:
+    plots: 4
+    claim: true
+    merge: true
+  staff:
+    plots: 10
+    claim: true
+    merge: true
