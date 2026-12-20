@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.19.1 (2026-12-20)
+
+### Fixed
+- Murder Mystery: every round has an armed Murderer. If the Murderer's sword goes missing after it is handed out (in a test it never showed), it is given back within a second, and the console says so (another plugin changing inventories in the arena would cause it). The console also names each round's Murderer and Detective, for admins.
+
 ## 3.19.0 (2026-12-20)
 
 ### Added

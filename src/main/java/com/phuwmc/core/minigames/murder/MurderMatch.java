@@ -92,6 +92,8 @@ public final class MurderMatch extends SimpleMatch {
             roles.put(id, id.equals(murderer) ? Role.MURDERER : id.equals(detective) ? Role.DETECTIVE : Role.INNOCENT);
         }
         bowHolder = detective;
+        minigames.plugin().getLogger().info("Murder Mystery (" + arena.name() + "): Murderer " + nameOf(murderer)
+                + (detective == null ? ", no Detective" : ", Detective " + nameOf(detective)) + ", " + ids.size() + " players.");
         // Each player is told only their own role, privately.
         for (Player p : alivePlayers()) {
             Role r = role(p.getUniqueId());
@@ -181,6 +183,15 @@ public final class MurderMatch extends SimpleMatch {
             if (m != null && isAlive(murderer)) {
                 giveSword(m);
             }
+        } else if (played() >= settings.swordDelay() && murderer != null && isAlive(murderer)) {
+            // A round must always have an armed Murderer: if the sword went missing (another plugin
+            // cleared the inventory, a kit was given over it...), it comes back, and the console says so.
+            Player m = Bukkit.getPlayer(murderer);
+            if (m != null && !hasKind(m, "sword") && !"sword".equals(kind(m.getItemOnCursor()))) {
+                minigames.plugin().getLogger().warning("Murder Mystery (" + arena.name() + "): " + m.getName()
+                        + "'s Murderer sword was missing from their inventory, so it was given again. Another plugin may be changing inventories in this arena.");
+                giveSword(m);
+            }
         }
         if (--nextGold <= 0) {
             nextGold = settings.goldEvery();
@@ -221,6 +232,14 @@ public final class MurderMatch extends SimpleMatch {
             i.setCanMobPickup(false);
         });
         gold.put(n, item.getUniqueId());
+    }
+
+    private static String nameOf(UUID id) {
+        if (id == null) {
+            return "-";
+        }
+        String n = Bukkit.getOfflinePlayer(id).getName();
+        return n == null ? id.toString() : n;
     }
 
     /** Gold: anyone but the Murderer. The dropped bow: an Innocent. Nothing else. */
