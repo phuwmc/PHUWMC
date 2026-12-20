@@ -1042,7 +1042,7 @@ async function trails(s, bots) {
 // ---- Hats, pets and the wardrobe ----
 async function wardrobe(s, bots) {
   const [wa, wb] = bots;
-  const count = async (sel) => { const m = /count: (\d+)/.exec(await rcon("execute if entity " + sel)); return m ? +m[1] : 0; };
+  const count = async (sel) => { const m = /count: (\d+)/i.exec(await rcon("execute if entity " + sel)); return m ? +m[1] : 0; };
   const has = async (item) => { const m = /Found (\d+)/.exec(plain(await rcon("clear Wda minecraft:" + item + " 0"))); return m ? +m[1] : 0; };
   await rcon("op Wda");
   await acceptRules(wa);
