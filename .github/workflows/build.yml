@@ -40,7 +40,7 @@ jobs:
 
       # A commit whose message has [quick] in it (a small text or config change) skips the server
       # and bot tests: the jar is still compiled and unit tested, and published as usual.
-      - name: Test on a real Paper 26.3 server
+      - name: Test on a real Paper 26.4.1 server
         if: ${{ !contains(github.event.head_commit.message, '[quick]') }}
         run: bash .github/scripts/server-test.sh
 
@@ -71,7 +71,7 @@ jobs:
           if ! gh release view dev-build > /dev/null 2>&1; then
             gh release create dev-build --prerelease --verify-tag \
               --title "PHUWMC Core - latest dev build" \
-              --notes "Built and tested automatically on a real Paper 26.3 server from the newest commit. Download the phuwmc-core jar below and put it in your server's plugins folder."
+              --notes "Built and tested automatically on a real Paper 26.4.1 server from the newest commit. Download the phuwmc-core jar below and put it in your server's plugins folder."
           fi
           JAR=$(ls build/libs/phuwmc-core-*.jar | grep -v -- '-sources\|-javadoc' | head -1)
           gh release upload dev-build "$JAR" --clobber

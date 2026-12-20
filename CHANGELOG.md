@@ -5,6 +5,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ## 3.24.0 (2026-12-20)
 
+### Changed
+- Built for and tested on Paper 26.4.1 (the newest Paper; players on older Minecraft versions join through ViaVersion/ViaBackwards). It still starts on Paper 26.3 too, so it works on your old server while you move.
+
 ### Added
 - `/phuwmc economy`: every way coins are earned and spent on your server, with your numbers and the file each one is in (minigame rewards, game bonuses, Nano Games and betting, casino, coin parties, challenges, AFK Pool, playtime, level rewards, first join, rank boosts, cosmetics prices, kits...). Also saved as `plugins/PHUWMC/economy-overview.txt`.
 

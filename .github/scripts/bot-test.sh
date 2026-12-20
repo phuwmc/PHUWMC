@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A bot player on a real Paper 26.3 server: checks what only a player can trigger
+# A bot player on a real Paper 26.4.1 server: checks what only a player can trigger
 # (first join, accepting the rules, the check mark and level in chat, anti-spam,
 # community rewards, hidden commands, rejoining). The bot connects through ViaVersion,
 # which lets an older client version join.
@@ -27,7 +27,7 @@ for p in ViaVersion ViaBackwards; do
   fi
 done
 # The owner runs Multiverse-Core: the bots play with it installed too.
-MVJ=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "https://api.modrinth.com/v2/project/multiverse-core/version?loaders=%5B%22paper%22%5D&game_versions=%5B%2226.3%22%5D" || true)
+MVJ=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "https://api.modrinth.com/v2/project/multiverse-core/version?loaders=%5B%22paper%22%5D&game_versions=%5B%2226.4.1%22,%2226.4%22,%2226.3%22%5D" || true)
 MVURL=$(echo "$MVJ" | jq -r '([.[] | select(.version_type=="release")] + .)[0].files | (map(select(.primary)) + .)[0].url' 2>/dev/null || true)
 echo "Multiverse-Core: $MVURL"
 [ -n "$MVURL" ] && [ "$MVURL" != "null" ] && curl -fsSL -o plugins/multiverse-core.jar "$MVURL" || echo "could not download Multiverse-Core"
