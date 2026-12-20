@@ -92,8 +92,8 @@ public final class MurderMatch extends SimpleMatch {
             roles.put(id, id.equals(murderer) ? Role.MURDERER : id.equals(detective) ? Role.DETECTIVE : Role.INNOCENT);
         }
         bowHolder = detective;
-        minigames.plugin().getLogger().info("Murder Mystery (" + arena.name() + "): Murderer " + nameOf(murderer)
-                + (detective == null ? ", no Detective" : ", Detective " + nameOf(detective)) + ", " + ids.size() + " players.");
+        minigames.plugin().getLogger().info("Murder Mystery (" + arena.name() + "): Murderer " + plainName(murderer)
+                + (detective == null ? ", no Detective" : ", Detective " + plainName(detective)) + ", " + ids.size() + " players.");
         // Each player is told only their own role, privately.
         for (Player p : alivePlayers()) {
             Role r = role(p.getUniqueId());
@@ -234,12 +234,9 @@ public final class MurderMatch extends SimpleMatch {
         gold.put(n, item.getUniqueId());
     }
 
-    private static String nameOf(UUID id) {
-        if (id == null) {
-            return "-";
-        }
-        String n = Bukkit.getOfflinePlayer(id).getName();
-        return n == null ? id.toString() : n;
+    private static String plainName(UUID id) {
+        String n = id == null ? null : Bukkit.getOfflinePlayer(id).getName();
+        return n == null ? String.valueOf(id) : n;
     }
 
     /** Gold: anyone but the Murderer. The dropped bow: an Innocent. Nothing else. */
