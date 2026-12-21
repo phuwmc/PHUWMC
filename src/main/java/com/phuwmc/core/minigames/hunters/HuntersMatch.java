@@ -177,6 +177,9 @@ public final class HuntersMatch extends SimpleMatch {
 
     @Override
     protected void equip(Player p) {
+        if (!settings.locatorBar()) {
+            com.phuwmc.core.minigames.framework.Locator.hide(p); // nobody is pointed at on the locator bar
+        }
         if (settings.nightTime() >= 0) {
             p.setPlayerTime(settings.nightTime(), false); // night for the players of this game only
         }

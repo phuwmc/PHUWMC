@@ -36,7 +36,7 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                      boolean autoRejoin, int keepGoingWith, int rejoinWait, List<Integer> points, int otherPoints,
                      boolean teamShared, Results.Rewards rewards, boolean perGameRewards, List<String> lobbyTitle,
                      List<String> lobbyLines, List<String> header, boolean gameLines, Stars stars, int perSession,
-                     boolean everyArena) {
+                     boolean everyArena, boolean endWhenAlone) {
 
     /**
      * The session's coins, stars and bets (party.yml "coins", "stars" and "betting").
@@ -110,7 +110,7 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                         "balance".equalsIgnoreCase(c.string("betting.coins")), c.integer("betting.max-bet", 0, 1_000_000),
                         amounts(c), c.integer("betting.broke-coins", 0, 100_000), c.integer("betting.rejoin-coins", 0, 100_000),
                         c.decimal("coins.pay-out-rate", 0.0, 1.0), c.bool("betting.bet-item")),
-                c.integer("games.per-session", 0, 100), c.bool("games.every-arena"));
+                c.integer("games.per-session", 0, 100), c.bool("games.every-arena"), c.bool("leaving.end-when-one-left"));
     }
 
     /** betting.amounts: up to 6 stakes, each 1 or more, smallest first. */

@@ -157,7 +157,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     fs.writeFileSync(dir + "ctw.yml", "start-countdown-seconds: 2\nmax-seconds: 60\nrespawn-protection-seconds: 0\ntime-up-tie: draw\n");
     fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars, turfwars, ctw, buildbattle]\n  disabled: []\n"
       + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 12\n"
-      + "leaving:\n  wait-seconds: 40\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: true\n  seconds-before-first-game: 16\n  coins: session\n");
+      + "leaving:\n  wait-seconds: 40\n  end-when-one-left: false\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: true\n  seconds-before-first-game: 16\n  coins: session\n");
     // The Nano Games lobby and its results area with three pedestals, in the main world.
     const R = (x, z, pad) => `${pad}world: ${MAIN}\n${pad}x: ${x}\n${pad}y: -60.0\n${pad}z: ${z}\n${pad}yaw: 180.0\n${pad}pitch: 0.0\n`;
     const locFile = dir + "minigames/locations.yml";
@@ -361,6 +361,25 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.statusStopped = plain(await rcon("game status"));
     await sleep(7000);
     s.arenasFinal = plain(await rcon("minigames arenas"));
+    // ---- A third session with leaving.end-when-one-left on: Pol disconnects in the first game, and Pia goes straight to the results ----
+    fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars]\n  disabled: []\n"
+      + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 12\n"
+      + "leaving:\n  wait-seconds: 40\n  end-when-one-left: true\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: false\n");
+    s.reload3 = plain(await rcon("minigames reload"));
+    mark("Pia"); mark("Pol");
+    pia.chat("/game");
+    await sleep(500);
+    pol.chat("/game");
+    s.session3 = await waitNew("Pia", /Nano Games is starting/, 25000);
+    s.fight3 = await waitNew("Pia", /Bare hands only/, 40000);
+    await sleep(1500);
+    mark("Pia");
+    try { pol.quit(); } catch (e) { /* already gone */ }
+    s.aloneResults = await waitNew("Pia", /Nano Games FINAL RESULTS/, 8000);
+    s.aloneWon = await waitNew("Pia", /Sumo: 1st place/, 1000) || heard("Pia", /Sumo: 1st place/).length > 0;
+    await sleep(1500);
+    s.aloneStatus = plain(await rcon("game status"));
+    await sleep(8000);
     // Back as it was for the bots that follow (the tests' own switch for playing one game at a time).
     fs.writeFileSync(dir + "party.yml", "enabled: false\ntesting:\n  single-games: true\n");
     s.off = plain(await rcon("minigames reload"));
@@ -369,4 +388,4 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
   }
   finish(bots);
 })();
-setTimeout(() => { result.errors.push("timed out"); finish([]); }, 520000);
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 600000);

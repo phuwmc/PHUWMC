@@ -91,6 +91,10 @@ leaving:
   # true: a player who disconnects and comes back while the session lasts is put back in it,
   # with their score. They watch the game being played and play again from the next one.
   auto-rejoin: true
+  # true: when only one player of the session is left, it ends there and then. The game being played is
+  # theirs, and they go straight to the results. false: the session waits (wait-seconds) for someone to
+  # come back, as it does when it drops below keep-going-with.
+  end-when-one-left: true
   # A session carries on while at least this many of its players are here.
   keep-going-with: 2
   # With fewer than that, the session waits this many seconds for someone to come back,

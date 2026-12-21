@@ -79,6 +79,10 @@ scoreboard:
 # theirs). 18000 = midnight, 13000 = dusk, 6000 = noon; -1 = the world's own time.
 night-time: 18000
 
+# The locator bar (the dots above the hotbar that point at other players). false = the players of
+# this game are on nobody's bar while they play, so it can't be used to find them.
+locator-bar: false
+
 # Creepy sounds for Innocents and the Detective near the Murderer (once they have the sword). Only the player who is close hears them,
 # so they know danger is near but not where. A heartbeat that gets louder and faster the closer it
 # is, and now and then a scare sound when it's very close.

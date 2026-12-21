@@ -845,6 +845,7 @@ final class Runtime {
             plugin.hud().override(p.getUniqueId(), null, List.of(), List.of());
         }
         p.resetPlayerTime(); // back to the world's time of day after a night game
+        com.phuwmc.core.minigames.framework.Locator.show(p);
         p.setFallDistance(0f);
         m.moveBack(p, to != null ? to : m.hubFor(p)).thenRun(() -> {
             if (p.isOnline() && plugin.inventories() != null && plugin.inventories().isEnabled()) {

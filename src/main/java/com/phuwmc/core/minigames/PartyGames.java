@@ -96,6 +96,8 @@ final class PartyGames {
         boolean replay;
         /** An admin stopped the session: no results, no rewards. */
         boolean cancelled, restart;
+        /** One player is left: the session ends as soon as the game being played is closed. */
+        boolean endNow;
         final long started = System.currentTimeMillis();
 
         /** The arena each game of the order is played in (party.yml games.every-arena); null = any free one. */
@@ -484,6 +486,33 @@ final class PartyGames {
                     Placeholder.unparsed("rejoin", String.valueOf(settings.stars().rejoinCoins())));
         }
         tell(se, "minigames.party.left", Placeholder.unparsed("player", se.names.get(id)));
+        // One player left (or none): there is nobody to play against. The session ends now, with the
+        // results as they are, instead of a game played out alone or a wait for someone to come back.
+        if (settings.endWhenAlone() && session == se && !se.cancelled && !se.endNow && present(se).size() <= 1) {
+            endNow(se);
+        }
+    }
+
+    private void endNow(Session se) {
+        se.endNow = true;
+        List<Player> here = present(se);
+        Match match = se.match;
+        if (match != null && se.playing) {
+            if (match.state() == MatchState.STARTING || match.state() == MatchState.RUNNING) {
+                // Whoever is still in it has won this game (a team or role game just ends).
+                match.finish(here.size() == 1 && !match.teamGame() ? here.get(0).getUniqueId() : null);
+            }
+            if (match.state() == MatchState.ENDING) {
+                rt.close(match); // comes back through closed(), which goes to the results
+            }
+            if (session == se) {
+                se.match = null;
+                se.playing = false;
+                finale();
+            }
+        } else {
+            finale();
+        }
     }
 
     // ---- Once a second --------------------------------------------------------------------------
@@ -1370,6 +1399,10 @@ final class PartyGames {
         }
         if (se.cancelled) {
             endCancelled(se);
+            return;
+        }
+        if (se.endNow) {
+            finale();
             return;
         }
         if (se.replay) {

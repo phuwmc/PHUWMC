@@ -257,7 +257,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::Nano Games: a whole session of five games (party-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 560 node "$ROOT/.github/scripts/party-bot.js" "$SERVER/party-bot.json" "$SERVER" || echo "party bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 640 node "$ROOT/.github/scripts/party-bot.js" "$SERVER/party-bot.json" "$SERVER" || echo "party bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -1063,6 +1063,8 @@ check(pg.get("queued") is True and "resetting" not in ae and "running" not in ae
 check(pg.get("session2") is True and pg.get("skipped") is True and pg.get("game2b") is True, "party: the next session starts with the waiting player; /game skip passes over a game: " + str(pg.get("skip")))
 check(pg.get("disabledLine") == "disabled: [ctw]", "party: /game disable <game> writes party.yml: " + str(pg.get("disabledLine")) + " / " + str(pg.get("disable"))[:160])
 check(pg.get("stopped") is True and "no session" in (pg.get("statusStopped") or ""), "party: /game stop ends the session and sends everyone back: " + str(pg.get("whereStopped")) + " " + str(pg.get("stop"))[:120])
+check(pg.get("session3") is True and pg.get("fight3") is True and pg.get("aloneResults") is True and "no session" in (pg.get("aloneStatus") or ""),
+      "party: with one player left mid-game the session ends at once and they get the results: " + str(pg.get("aloneStatus"))[:80] + " won " + str(pg.get("aloneWon")))
 af = pg.get("arenasFinal") or ""
 check("resetting" not in af and "running" not in af and af.count("ready") >= 5, "party: after a stopped session the arenas are ready again: " + af[:400])
 try:

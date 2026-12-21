@@ -87,3 +87,7 @@ scoreboard:
     - "<gray>Hiders left <white>%mg_hiders%"
     - ""
     - "<muted>%mg_state%"
+
+# The locator bar (the dots above the hotbar that point at other players). false = the players of
+# this game are on nobody's bar while they play, so it can't be used to find them.
+locator-bar: false

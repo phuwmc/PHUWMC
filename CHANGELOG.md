@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.43.0 (2026-12-22)
+
+### Changed
+- Murder Mystery, Hunters vs Runners and Hide and Seek: the locator bar (the dots above the hotbar that point at other players) no longer gives anyone away. Players of these games are on nobody's bar while they play and are back on it afterwards. The other games keep theirs. Switch per game: `locator-bar` in `games/murder.yml`, `games/hunters.yml` and `games/hide.yml`.
+- Nano Games: when a player leaves and only one player of the session is left, the session ends there and then. The game being played goes to the player who stayed, and they are taken straight to the results and the podium. Before, the session waited for someone to come back. Switch: `party.yml` `leaving: end-when-one-left`.
+
 ## 3.42.0 (2026-12-21)
 
 ### Added
