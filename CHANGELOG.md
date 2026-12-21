@@ -7,6 +7,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ### Changed
 - Network: the player count in the server list is everyone on the network (lobby + game server), not only the server that answers the ping.
+- `/phuwmc info` run by a player also shows who the server thinks they are: their UUID, their rank on this server, and their rank and coins in the database. On a network, both servers must show the same.
 
 ### Fixed
 - Network: a server that started before the lobby had moved its data into the database kept showing players with no rank, and asked them to accept the rules again, until it was restarted. Each login now reads that player's rank, rules tick, ban, mute and freeze from the shared database.

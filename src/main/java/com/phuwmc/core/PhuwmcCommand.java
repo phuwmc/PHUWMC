@@ -391,6 +391,37 @@ final class PhuwmcCommand extends CoreCommand {
             sender.sendMessage(com.phuwmc.core.core.Text.parse("<gray>Network: <white><network></white>",
                     Placeholder.unparsed("network", plugin.network().describe())));
         }
+        if (sender instanceof org.bukkit.entity.Player p && plugin.database() != null && plugin.database().isOpen()) {
+            // Who this server thinks you are, next to what the database holds: on a network both servers must agree.
+            java.util.UUID id = p.getUniqueId();
+            String here = plugin.ranks() != null && plugin.ranks().isEnabled() ? plugin.ranks().rankOf(id).id() : "ranks off";
+            boolean shared = plugin.database().kind() == com.phuwmc.core.core.Database.Kind.MYSQL;
+            plugin.database().query(c -> {
+                String rank = "-";
+                if (shared) {
+                    try (var st = c.prepareStatement("SELECT rank_id FROM player_ranks WHERE uuid = ?")) {
+                        st.setString(1, id.toString());
+                        try (var rs = st.executeQuery()) {
+                            rank = rs.next() ? String.valueOf(rs.getString(1)) : "none";
+                        }
+                    }
+                }
+                String coins = "none";
+                try (var st = c.prepareStatement("SELECT coins FROM balances WHERE uuid = ?")) {
+                    st.setString(1, id.toString());
+                    try (var rs = st.executeQuery()) {
+                        if (rs.next()) {
+                            coins = String.valueOf(rs.getLong(1));
+                        }
+                    }
+                }
+                return new String[]{rank, coins};
+            }).whenComplete((found, error) -> plugin.sync(() -> p.sendMessage(com.phuwmc.core.core.Text.parse(
+                    "<gray>You: <white><uuid></white> rank here: <white><here></white>, in the database: rank <white><rank></white>, coins <white><coins></white>",
+                    Placeholder.unparsed("uuid", id.toString()), Placeholder.unparsed("here", here),
+                    Placeholder.unparsed("rank", error != null ? "error: " + error.getMessage() : shared ? found[0] : "(not shared)"),
+                    Placeholder.unparsed("coins", error != null ? "?" : found[1])))));
+        }
     }
 
     @Override
