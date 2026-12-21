@@ -282,6 +282,10 @@ public final class PHUWMCCore extends JavaPlugin {
         }, getLogger());
         // Servers sharing one database talk to each other (config.yml network).
         network.start();
+        if (network.active()) {
+            networkTeleport = new com.phuwmc.core.network.NetworkTeleport(this, network);
+            getServer().getPluginManager().registerEvents(networkTeleport, this);
+        }
         // What /phuwmc status on another server shows about this one.
         network.statusPart("server", () -> java.util.Map.of(
                 "tps", String.format(java.util.Locale.ROOT, "%.1f", Math.min(20.0, getServer().getTPS()[0])),
@@ -302,6 +306,12 @@ public final class PHUWMCCore extends JavaPlugin {
 
     private com.phuwmc.core.core.MatchTops matchTops;
     private com.phuwmc.core.network.Network network;
+    private com.phuwmc.core.network.NetworkTeleport networkTeleport;
+
+    /** /tp across the servers of a network (null without one). */
+    public com.phuwmc.core.network.NetworkTeleport networkTeleport() {
+        return networkTeleport;
+    }
 
     /** Servers sharing one database (never null after start; check {@code active()}). */
     public com.phuwmc.core.network.Network network() {
@@ -944,6 +954,15 @@ public final class PHUWMCCore extends JavaPlugin {
             return new RankModule.Target(cached.getUniqueId(), cached.getName() == null ? name : cached.getName());
         }
         return sharedPlayer(name);
+    }
+
+    /** Removes a player with this screen: from the whole network when there is one, not just from this server. */
+    public void kick(org.bukkit.entity.Player p, net.kyori.adventure.text.Component reason) {
+        if (network != null && network.active()) {
+            network.kick(p, reason);
+        } else {
+            p.kick(reason);
+        }
     }
 
     /** On a network the player may only ever have played on another server: the shared database knows them (or null). */

@@ -3,6 +3,24 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.42.0 (2026-12-21)
+
+### Added
+- `/tp <player>` works across the network. If the player is on the other server, you are sent there and put next to them. `/tp <who> <player>` works the same way for moving someone else. It uses Minecraft's own `/tp` permission, so it is for staff as before. The teleport button in `/mod` does it too.
+- The `/mod` menu's Online list shows everyone on the network, not only the players of the server you are on. Players on another server have an "On: <server>" line, and you can kick, ban, mute, banish or teleport to them from there.
+- Betting: while bets are open, every player who can bet holds a gold ingot in the middle of the hotbar. A right click with it opens the BET menu, to place or change a bet. It is taken away when the game starts and can't be dropped or moved. Switch: `party.yml` `betting: bet-item`.
+- Join, leave and first-join welcome lines are shown on every server of the network.
+
+### Changed
+- Guests can't use `/rank` or any of its extras (`/rank list`, `/rank view` ...): players on the default rank are told they don't have permission. Staff who can set ranks are not affected. Switch: `ranks.yml` `default-rank-can-use-rank-command`.
+- A "left" line now shows when someone leaves the network from the game server too (before, only from the lobby). It appears about two seconds after they leave, once it is known they didn't just change server.
+- "First join" means new to the network: the welcome and the first-time spawn no longer happen again the first time a player visits the other server.
+
+### Fixed
+- Banish now removes the player. On a network, a kicked, banned or banished player on the game server was only dropped back onto the lobby; they are now disconnected with the kick screen. The same for players sent off by maintenance mode.
+- Banish reaches a player who is on the other server: their inventory is cleared and they are removed there, straight away.
+- Changing server with Velocity's own `/server` no longer shows a "left" line.
+
 ## 3.41.0 (2026-12-21)
 
 ### Added

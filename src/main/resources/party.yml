@@ -139,6 +139,9 @@ betting:
   enabled: true
   # true: the BET menu opens by itself when bets open. false: players open it with /bet.
   open-menu: true
+  # true: while bets are open, players hold a gold ingot in the middle of their hotbar.
+  # A right click with it opens the BET menu (to place or change a bet). It is taken away when the game starts.
+  bet-item: true
   # The betting window before the first game, in seconds. 0 = no bets on the first game.
   seconds-before-first-game: 15
   # The stakes the BET menu offers (up to 6), besides All in.

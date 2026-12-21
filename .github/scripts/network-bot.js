@@ -82,6 +82,7 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     const ben = await join("Ben");
     bots.push(ben);
     await sleep(2000);
+    c.joinLocal = heard("Ana", /\[\+\].*Ben/);
     // Shared chat: Ana goes to nano2 by Velocity's own /server (not into a game), then each says something.
     ana.chat("/server nano2");
     c.anaOnTwo = await waitFor(() => /Ana/.test(r2("list")), 15000);
@@ -90,6 +91,9 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     c.chatToGames = await waitFor(() => heard("Ana", /\[Lobby\].*hello-from-lobby/), 8000);
     ana.chat("hello-from-games");
     c.chatToLobby = await waitFor(() => heard("Ben", /\[Games\].*hello-from-games/), 8000);
+    // She only changed server (by Velocity's own command, which the plugin isn't told about): no "left" line.
+    await sleep(3500);
+    c.noLeftOnServerCommand = !result.chat.Ben.some((m) => /\[-\].*Ana/.test(m));
     // /hub on nano2: back to the lobby.
     ana.chat("/hub");
     c.backToLobby = await waitFor(() => /Ana/.test(r1("list")), 15000);
@@ -107,7 +111,7 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     s.list2 = r2("list");
     s.gameStatus = r2("game status");
     c.sentToGames = c.sending && arrived && /1<\/white> waiting|1 waiting/.test(s.gameStatus);
-    c.noLeftMessage = !result.chat.Ben.slice(benHeardBefore).some((m) => /Ana left/.test(m));
+    c.noLeftMessage = !result.chat.Ben.slice(benHeardBefore).some((m) => /Ana left|\[-\].*Ana/.test(m));
     // One tab list (the Velocity add-on): Ben on the lobby has Ana, who is on the game server, in his list, and she has him.
     c.tabAcross = await waitFor(() => !!ben.players.Ana && !!ana.players.Ben, 15000);
     s.tabOfBen = Object.keys(ben.players).join(",");
@@ -134,10 +138,77 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     s.coinsOn1 = r1("coins Ana");
     c.coinsOn1 = /\b30\b|\b4[0-9]\b/.test(s.coinsOn1);
 
-    // A kick from the lobby's console reaches Ana, who is on the game server.
+    // Join, welcome and leave lines are for the whole network: Dan joins the lobby, Ana on the game server sees it.
+    const dan = await join("Dan");
+    bots.push(dan);
+    c.joinAcross = await waitFor(() => heard("Ana", /\[\+\].*Dan/), 8000);
+    c.welcomeAcross = await waitFor(() => heard("Ana", /Dan has joined for the first time/), 8000);
+    // /rank is not for players on the default rank; a ranked player (Ana, patron) can use it.
+    dan.chat("/rank list");
+    c.guestNoRank = await waitFor(() => heard("Dan", /don't have permission/), 6000);
+    const anaBefore = result.chat.Ana.length;
+    ana.chat("/rank list");
+    await sleep(2500);
+    const anaNew = result.chat.Ana.slice(anaBefore);
+    s.rankList = anaNew.join(" | ").slice(0, 300);
+    c.rankedMayRank = anaNew.length > 0 && !anaNew.some((m) => /don't have permission/.test(m));
+    // Dan moves to the game server: no second join line, no second welcome. Then he leaves the network from there.
+    dan.chat("/server nano2");
+    await waitFor(() => /Dan/.test(r2("list")), 15000);
+    await sleep(4000);
+    const count = (name, re) => result.chat[name].filter((m) => re.test(m)).length;
+    s.danLines = "Ana join " + count("Ana", /\[\+\].*Dan/) + " welcome " + count("Ana", /Dan has joined for the first time/)
+      + "; Ben welcome " + count("Ben", /Dan has joined for the first time/) + " left " + count("Ben", /\[-\].*Dan/);
+    c.welcomeOnce = count("Ana", /\[\+\].*Dan/) === 1 && count("Ana", /Dan has joined for the first time/) === 1
+      && count("Ben", /Dan has joined for the first time/) === 1 && count("Ben", /\[-\].*Dan/) === 0;
+    dan.quit();
+    c.leftAcross = await waitFor(() => heard("Ben", /\[-\].*Dan/) && heard("Ana", /\[-\].*Dan/), 12000);
+    await sleep(1500);
+    c.leftOnce = count("Ben", /\[-\].*Dan/) === 1 && count("Ana", /\[-\].*Dan/) === 1;
+
+    // /tp to a player on the other server: Ben (an operator on the lobby) ends up next to Ana on the game server.
+    r1("op Ben");
+    await sleep(1500);
+    ben.chat("/tp Ana");
+    c.tpGoing = await waitFor(() => heard("Ben", /Teleporting to Ana on/), 6000);
+    c.tpArrived = await waitFor(() => /Ben/.test(r2("list")), 15000);
+    await sleep(4000);
+    s.tpNear = r2("execute at Ana if entity @a[name=Ben,distance=..3]");
+    c.tpNear = /Test passed/.test(s.tpNear);
+    ben.chat("/hub");
+    await waitFor(() => /Ben/.test(r1("list")), 15000);
+    await sleep(4500);
+
+    // The moderation menu's Online list has the players of the other server too (counted with Ana there, and again after she is gone).
+    const heads = async () => {
+      try {
+        ben.chat("/mod");
+        await sleep(1500);
+        if (!ben.currentWindow) return -1;
+        await Promise.race([ben.clickWindow(12, 0, 0), sleep(4000)]);
+        await sleep(1500);
+        const w = ben.currentWindow;
+        if (!w) return -2;
+        const n = w.slots.filter((it, i) => it && it.name === "player_head" && i < w.inventoryStart).length;
+        ben.closeWindow(w);
+        await sleep(500);
+        return n;
+      } catch (e) {
+        result.errors.push("mod menu: " + e.message);
+        return -3;
+      }
+    };
+    s.modHeadsWith = await heads();
+
+    // A kick from the lobby's console reaches Ana, who is on the game server, and takes her off the network (not onto the lobby).
     s.kick = r1("kick Ana network test");
     c.kickAcross = await waitFor(() => !/Ana/.test(r2("list")), 10000);
     s.listAfterKick = r2("list");
+    c.kickDisconnects = await waitFor(() => !!ana.ended || !!ana.kickedWith, 8000) && !/Ana/.test(r1("list"));
+    s.anaKick = (ana.kickedWith || ana.ended || "").slice(0, 300);
+    await sleep(4500);
+    s.modHeadsWithout = await heads();
+    c.modMenuNetwork = s.modHeadsWithout >= 1 && s.modHeadsWith === s.modHeadsWithout + 1;
 
     // Cara's rank was put straight into the database after both servers started: her login reads it.
     const cara = await join("Cara");
@@ -145,6 +216,16 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     await sleep(3000);
     s.rankAtLogin = r1("rank view Cara");
     c.rankAtLogin = /atron/.test(s.rankAtLogin);
+
+    // Banish from the game server's console: Cara, on the lobby, is removed and back on the lowest rank.
+    await sleep(2000);
+    s.banish = r2("banish Cara network test");
+    s.banishConfirm = r2("banish confirm");
+    c.banishAcross = await waitFor(() => !!cara.kickedWith || !!cara.ended, 12000);
+    s.caraKick = (cara.kickedWith || cara.ended || "").slice(0, 300);
+    await sleep(2000);
+    s.rankAfterBanish = r1("rank view Cara");
+    c.banishRank = /guest/i.test(s.rankAfterBanish) && !/atron/.test(s.rankAfterBanish);
 
     // A ban from the game server's console kicks Ben off the lobby.
     s.ban = r2("ban Ben 1d network test");

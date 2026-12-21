@@ -192,7 +192,7 @@ public final class ModerationGui {
         }
         Menu menu = new Menu(viewer, 5, title("main"));
         Map<String, ItemSpec> main = settings.main();
-        long online = plugin.getServer().getOnlinePlayers().stream().filter(viewer::canSee).count();
+        long online = plugin.getServer().getOnlinePlayers().stream().filter(viewer::canSee).count() + elsewhere().size();
         long vanished = plugin.getServer().getOnlinePlayers().stream().filter(m.vanish::isVanished).count();
         menu.set(11, spec(main, "search", count(0)), (p, c) -> openSearch(p));
         menu.set(12, spec(main, "online", count(online)), (p, c) -> openPlayers(p, Kind.ONLINE, null, 0));
@@ -306,6 +306,19 @@ public final class ModerationGui {
                 }, () -> openMain(viewer));
     }
 
+    /** Players on the other servers of a network (none without one). */
+    private List<com.phuwmc.core.network.Network.Remote> elsewhere() {
+        var network = plugin.network();
+        return network != null && network.active() ? network.playersElsewhere() : List.of();
+    }
+
+    /** The server (as players know it) this player is on, if that is another server of the network; else null. */
+    private String serverOf(UUID id) {
+        var network = plugin.network();
+        var r = network != null && network.active() ? network.elsewhere(id) : null;
+        return r == null ? null : network.settings().display(r.server());
+    }
+
     private void openPlayers(Player viewer, Kind kind, String search, int page) {
         if (!viewer.hasPermission(USE)) {
             return;
@@ -316,6 +329,14 @@ public final class ModerationGui {
                 boolean v = m.vanish.isVanished(p);
                 if (kind == Kind.ONLINE ? viewer.canSee(p) : v && viewer.hasPermission(Vanish.SEE)) {
                     list.add(new Known(p.getUniqueId(), p.getName(), System.currentTimeMillis()));
+                }
+            }
+            if (kind == Kind.ONLINE) {
+                // A network: everyone on the other servers too.
+                for (var r : elsewhere()) {
+                    if (plugin.getServer().getPlayer(r.uuid()) == null) {
+                        list.add(new Known(r.uuid(), r.name(), System.currentTimeMillis()));
+                    }
                 }
             }
             list.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
@@ -379,7 +400,11 @@ public final class ModerationGui {
             List<String> lore = new ArrayList<>(shortInfo(k.uuid()));
             if (kind == Kind.OFFLINE || kind == Kind.SEARCH) {
                 boolean on = plugin.getServer().getPlayer(k.uuid()) != null && viewer.canSee(plugin.getServer().getPlayer(k.uuid()));
-                lore.add("<gray>Last seen: <white>" + (on ? "online now" : Text.escape(ago(k.lastSeen()))));
+                lore.add("<gray>Last seen: <white>" + (on || serverOf(k.uuid()) != null ? "online now" : Text.escape(ago(k.lastSeen()))));
+            }
+            String server = serverOf(k.uuid());
+            if (server != null) {
+                lore.add("<gray>On: <white>" + Text.escape(server));
             }
             lore.add("");
             lore.add("<highlight>Click to manage");
@@ -721,7 +746,8 @@ public final class ModerationGui {
     private void showPlayer(Player viewer, RankModule.Target target, Info info) {
         UUID id = target.uuid();
         Player online = plugin.getServer().getPlayer(id);
-        boolean isOnline = online != null && viewer.canSee(online);
+        String otherServer = serverOf(id);
+        boolean isOnline = (online != null && viewer.canSee(online)) || otherServer != null;
         Rank rank = plugin.rankOf(id);
         var verification = plugin.verification();
         var levels = plugin.levels();
@@ -740,7 +766,7 @@ public final class ModerationGui {
                 Placeholder.parsed("status", status(id)),
                 Placeholder.unparsed("warnings", String.valueOf(info.counts()[Type.WARN.ordinal()])),
                 Placeholder.unparsed("punishments", String.valueOf(info.counts()[info.counts().length - 1])),
-                Placeholder.unparsed("seen", isOnline ? "online now" : ago(info.lastSeen())),
+                Placeholder.unparsed("seen", otherServer != null ? "online now (" + otherServer + ")" : isOnline ? "online now" : ago(info.lastSeen())),
                 Placeholder.unparsed("joined", joined(id)),
                 Placeholder.unparsed("team", plugin.teams() == null || plugin.teams().teamName(id).isEmpty() ? "none"
                         : plugin.teams().teamName(id)));
@@ -800,6 +826,12 @@ public final class ModerationGui {
         if (isOnline && !viewer.getUniqueId().equals(id) && plugin.teleports().mayUseStaffTp(viewer)) {
             menu.set(33, spec(settings.actions(), "teleport", Placeholder.unparsed("player", target.name())), (p, c) -> {
                 Player now = plugin.getServer().getPlayer(id);
+                if (now == null && plugin.teleports().mayUseStaffTp(p) && plugin.networkTeleport() != null
+                        && plugin.networkTeleport().goTo(p, target.name())) {
+                    p.closeInventory();
+                    plugin.getLogger().info("[Moderation] " + p.getName() + " teleported to " + target.name() + " (another server) from the moderation menu.");
+                    return;
+                }
                 if (now == null || !p.canSee(now)) {
                     plugin.messages().send(p, "moderation.tp-offline", Placeholder.unparsed("player", target.name()));
                     openPlayer(p, target);

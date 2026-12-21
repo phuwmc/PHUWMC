@@ -238,10 +238,14 @@ public final class ModerationService {
                 return;
             }
             Player still = plugin.getServer().getPlayer(target.uuid());
+            boolean elsewhere = still == null && m.onAnotherServer(target.name());
             if (still != null) {
-                still.kick(m.screen(m.settings().banishScreen(), e));
+                plugin.kick(still, m.screen(m.settings().banishScreen(), e));
+            } else if (elsewhere) {
+                // They are on another server of the network: it clears their inventory and removes them.
+                m.tellNetwork("apply", e);
             }
-            messages().send(sender, online != null ? "moderation.did-banish" : "moderation.did-banish-offline", m.tags(e),
+            messages().send(sender, online != null || elsewhere ? "moderation.did-banish" : "moderation.did-banish-offline", m.tags(e),
                     Placeholder.parsed("rank", lowest == null ? "(ranks are off)" : lowest.styledName()));
             m.notifyStaff("moderation.staff-banish", e, sender instanceof Player pl ? pl : null);
             done.complete(e);

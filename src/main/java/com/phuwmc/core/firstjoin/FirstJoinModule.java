@@ -110,6 +110,10 @@ public final class FirstJoinModule extends Module implements Listener {
             for (String line : s.broadcast()) {
                 String text = plugin.placeholders().apply(line, player);
                 plugin.getServer().getConsoleSender().sendMessage(Text.parse(text, false));
+                var network = plugin.network();
+                if (network != null && network.active()) {
+                    network.say(Text.parse(text, false)); // the other servers of the network welcome them too
+                }
                 for (Player online : plugin.getServer().getOnlinePlayers()) {
                     online.sendMessage(Text.parse(text, plugin.packLoaded(online)));
                 }

@@ -350,7 +350,7 @@ public final class ModerationModule extends Module implements Listener {
     }
 
     /** The other servers of a network do the same for their players (no announcement: the server it came from made it). */
-    private void tellNetwork(String what, Entry e) {
+    void tellNetwork(String what, Entry e) {
         var net = plugin.network();
         if (net != null && net.active()) {
             net.publish("moderation", e.uuid(), what + ":" + e.type().name());
@@ -381,6 +381,27 @@ public final class ModerationModule extends Module implements Listener {
             return;
         }
         long now = System.currentTimeMillis();
+        if (type == Type.BANISH) {
+            // Banished from another server while they are here: the inventory goes and they are removed, as there.
+            if (plugin.getServer().getPlayer(id) == null) {
+                return;
+            }
+            plugin.database().transaction(c -> {
+                Punishments.takePending(c, id, "banish");
+                List<Entry> h = Punishments.history(c, id, 0, 5);
+                return h.stream().filter(x -> x.type() == Type.BANISH).findFirst().orElse(null);
+            }).whenComplete((e, error) -> plugin.sync(() -> {
+                Player p = plugin.getServer().getPlayer(id);
+                if (p == null) {
+                    return;
+                }
+                clearInventory(p);
+                if (e != null) {
+                    plugin.kick(p, screen(settings.banishScreen(), e));
+                }
+            }));
+            return;
+        }
         if (type == Type.KICK || type == Type.WARN) {
             // Not kept as active: show the newest one of that kind.
             plugin.database().query(c -> {
@@ -406,7 +427,7 @@ public final class ModerationModule extends Module implements Listener {
             case BAN -> {
                 bans.put(e.uuid(), e);
                 if (online != null) {
-                    online.kick(screen(settings.banScreen(), e));
+                    plugin.kick(online, screen(settings.banScreen(), e));
                 }
                 if (announce && settings.announceBans()) {
                     announce("moderation.announce-ban", e);
@@ -426,7 +447,7 @@ public final class ModerationModule extends Module implements Listener {
             }
             case KICK -> {
                 if (online != null) {
-                    online.kick(screen(settings.kickScreen(), e));
+                    plugin.kick(online, screen(settings.kickScreen(), e));
                 }
                 if (announce && settings.announceKicks()) {
                     announce("moderation.announce-kick", e);

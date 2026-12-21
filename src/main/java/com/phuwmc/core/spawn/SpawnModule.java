@@ -246,12 +246,43 @@ public final class SpawnModule extends Module implements Listener {
 
     // ---- Join and quit ----------------------------------------------------------------
 
+    /** Players who are joining now and have been on another server of the network before. */
+    private final java.util.Set<java.util.UUID> knownOnNetwork = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPreLogin(org.bukkit.event.player.AsyncPlayerPreLoginEvent event) {
+        var net = plugin.network();
+        if (net == null || !net.active()
+                || event.getLoginResult() != org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result.ALLOWED) {
+            return;
+        }
+        java.util.UUID id = event.getUniqueId();
+        try {
+            boolean known = plugin.database().query(c -> {
+                try (var st = c.prepareStatement("SELECT 1 FROM players WHERE uuid = ?")) {
+                    st.setString(1, id.toString());
+                    try (var rs = st.executeQuery()) {
+                        return rs.next();
+                    }
+                }
+            }).get(3, java.util.concurrent.TimeUnit.SECONDS);
+            if (known) {
+                knownOnNetwork.add(id);
+            } else {
+                knownOnNetwork.remove(id);
+            }
+        } catch (Exception e) {
+            // not known: this server's own "played before" decides
+        }
+    }
+
     @EventHandler(priority = EventPriority.NORMAL)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         // /hideplayers was removed: forget the choice it used to remember (nobody is hidden any more).
         player.getPersistentDataContainer().remove(new org.bukkit.NamespacedKey(plugin, "hide_players"));
-        boolean firstJoin = !player.hasPlayedBefore();
+        // On a network "first join" means new to the network, not new to this server.
+        boolean firstJoin = !player.hasPlayedBefore() && !knownOnNetwork.remove(player.getUniqueId());
         Settings s = settings;
 
         switch (s.joinMode()) {
@@ -272,8 +303,12 @@ public final class SpawnModule extends Module implements Listener {
         }
         // A network: "joined" once, when someone comes to the lobby; not when they move between servers.
         var net = plugin.network();
-        if (net != null && net.active() && (!net.settings().isLobby() || net.seenElsewhere(player.getName()))) {
-            event.joinMessage(null);
+        if (net != null && net.active()) {
+            if (net.seenElsewhere(player.getName()) || net.arrivedElsewhere(player.getUniqueId(), 30_000)) {
+                event.joinMessage(null);
+            } else if (event.joinMessage() != null && !plugin.isVanished(player)) {
+                net.say(event.joinMessage()); // the other servers show it too
+            }
         }
 
         // The first-time spawn (/setspawnfirsttime) is where a brand-new player arrives, once.
@@ -358,6 +393,7 @@ public final class SpawnModule extends Module implements Listener {
 
     @EventHandler(priority = EventPriority.NORMAL)
     public void onQuit(PlayerQuitEvent event) {
+        knownOnNetwork.remove(event.getPlayer().getUniqueId());
         Player player = event.getPlayer();
         effects.remove(player);
         switch (settings.quitMode()) {
@@ -369,8 +405,27 @@ public final class SpawnModule extends Module implements Listener {
         }
         // A network: no "left" when they're only moving to another server (or leaving the game server).
         var net = plugin.network();
-        if (net != null && net.active() && (!net.settings().isLobby() || net.leavingForNetwork(player.getUniqueId()))) {
+        if (net != null && net.active()) {
+            // "left" once, on every server, when they leave the network; nothing when they only change server.
+            // Whether they turned up on another server is known a moment later, so the line is shown then.
+            Component line = event.quitMessage();
+            UUID id = player.getUniqueId();
             event.quitMessage(null);
+            if (line == null || plugin.isVanished(player) || net.leavingForNetwork(id) || !plugin.isEnabled()) {
+                return;
+            }
+            var network = net;
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (network.arrivedElsewhere(id, 20_000) || plugin.getServer().getPlayer(id) != null) {
+                    return;
+                }
+                plugin.getServer().getConsoleSender().sendMessage(line);
+                for (Player online : plugin.getServer().getOnlinePlayers()) {
+                    online.sendMessage(line);
+                }
+                network.say(line);
+                network.publish("left", id, null);
+            }, 50L);
         }
     }
 

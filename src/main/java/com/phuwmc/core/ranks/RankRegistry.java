@@ -32,6 +32,13 @@ public final class RankRegistry {
     private final Map<String, Rank> ranks;
     private final Rank defaultRank;
 
+    private boolean defaultRankUsesRankCommand;
+
+    /** Whether players on the default rank may use /rank at all (ranks.yml default-rank-can-use-rank-command). */
+    public boolean defaultRankUsesRankCommand() {
+        return defaultRankUsesRankCommand;
+    }
+
     private RankRegistry(Map<String, Rank> ranks, Rank defaultRank) {
         this.ranks = ranks;
         this.defaultRank = defaultRank;
@@ -104,7 +111,9 @@ public final class RankRegistry {
                 throw new IllegalStateException("Every possible default rank grants admin permissions. Fix ranks.yml.");
             }
         }
-        return new RankRegistry(java.util.Collections.unmodifiableMap(ranks), defaultRank);
+        RankRegistry registry = new RankRegistry(java.util.Collections.unmodifiableMap(ranks), defaultRank);
+        registry.defaultRankUsesRankCommand = cfg.bool("default-rank-can-use-rank-command");
+        return registry;
     }
 
     private static boolean grantsDangerous(Rank rank) {

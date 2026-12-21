@@ -158,7 +158,7 @@ public final class Maintenance implements Listener {
             }
         }
         Component why = screen();
-        out.forEach(p -> p.kick(why));
+        out.forEach(p -> plugin.kick(p, why));
         return out.size();
     }
 
@@ -184,7 +184,7 @@ public final class Maintenance implements Listener {
             if (allowed(p)) {
                 plugin.messages().sendText(p, "info", "<red>Maintenance mode is on.</red> Only staff can join. <white>/maintenance off</white> opens the server again.");
             } else {
-                p.kick(screen());
+                plugin.kick(p, screen());
             }
         });
     }

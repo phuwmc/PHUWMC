@@ -35,6 +35,10 @@ public final class RankCommand extends CoreCommand {
 
     @Override
     protected void run(CommandSender sender, String[] args) {
+        if (lockedOut(sender)) {
+            messages().send(sender, "no-permission");
+            return;
+        }
         if (args.length == 0) {
             help(sender);
             return;
@@ -77,6 +81,16 @@ public final class RankCommand extends CoreCommand {
                 }
             }
         }
+    }
+
+    /** Players on the default rank (guests) can't use /rank at all, unless ranks.yml allows it or they manage ranks. */
+    private boolean lockedOut(CommandSender sender) {
+        if (!(sender instanceof org.bukkit.entity.Player p) || p.isOp() || p.hasPermission(SET)
+                || ranks.registry().defaultRankUsesRankCommand()) {
+            return false;
+        }
+        Rank rank = ranks.rankOf(p.getUniqueId());
+        return rank == null || rank == ranks.registry().defaultRank();
     }
 
     private void help(CommandSender sender) {
@@ -264,6 +278,9 @@ public final class RankCommand extends CoreCommand {
 
     @Override
     protected List<String> complete(CommandSender sender, String[] args) {
+        if (lockedOut(sender)) {
+            return List.of();
+        }
         List<String> options = new ArrayList<>();
         boolean canSet = sender.hasPermission(SET);
         if (args.length == 1) {

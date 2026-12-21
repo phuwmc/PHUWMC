@@ -267,6 +267,15 @@ public final class Punishments {
         return out;
     }
 
+    /** Drops one waiting action of this player (it has just been done). */
+    public static void takePending(Connection c, UUID uuid, String action) throws SQLException {
+        try (PreparedStatement s = c.prepareStatement("DELETE FROM pending_actions WHERE uuid=? AND action=?")) {
+            s.setString(1, uuid.toString());
+            s.setString(2, action);
+            s.executeUpdate();
+        }
+    }
+
     // ---- Vanish -----------------------------------------------------------------------
 
     public static List<UUID> vanished(Connection c) throws SQLException {

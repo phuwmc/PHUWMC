@@ -1011,6 +1011,9 @@ check(pg.get("starting") is True and pg.get("betsOpen") is True, "party: with tw
 bw = pg.get("betWindow") or {}
 check("BET" in (bw.get("title") or "") and any("player_head" in x for x in (bw.get("slots") or [])),
       "party: the BET menu opens by itself with the other player's head: " + str(bw)[:300])
+check(pg.get("betItem") == "gold_ingot", "party: while bets are open a gold ingot sits in the middle of the hotbar: " + str(pg.get("betItem")))
+check(pg.get("betItemOpens") is True, "party: a right click with the gold ingot opens the BET menu " + str(pg.get("betItemError")))
+check(pg.get("betItemGone") is True, "party: the gold ingot is taken away when the game starts")
 check(pg.get("betByMenu") is True, "party: clicking a head and then All in places the bet: head slot " + str(pg.get("betHeadSlot")) + ", all-in slot "
       + str(pg.get("betAllSlot")) + " " + str(pg.get("betAmountWindow"))[:200] + " " + str(pg.get("betMenuError")))
 check(pg.get("betSelf") is True and pg.get("betByCommand") is True and pg.get("betPax") is True, "party: nobody bets on themselves; /game bet <player> <coins> works too")

@@ -38,6 +38,10 @@
 # It cannot be a rank that grants phuwmc.admin or phuwmc.rank.set.
 default-rank: guest
 
+# Whether players on the default rank may use /rank and its extras (/rank list, /rank view ...).
+# false = they are told they don't have permission. Staff with phuwmc.rank.set can always use it.
+default-rank-can-use-rank-command: false
+
 # The rank /op gives. Being an operator and this rank go together: /op <player> gives it (also
 # to an operator who joins without it), /deop <player> takes it away again (back to default-rank).
 # A player with a higher rank keeps theirs. Empty or none = /op leaves ranks alone.

@@ -196,7 +196,7 @@ mysql -h 127.0.0.1 -P 3306 -uphuwmc -pphuwmc phuwmc_net -e "INSERT INTO player_r
 echo "::group::Bots across the network (network-bot.js)"
 cd "$ROOT"
 [ -d .bot/node_modules/mineflayer ] || { mkdir -p .bot && cd .bot && npm install --no-audit --no-fund --silent mineflayer > npm.log 2>&1 || cat npm.log; cd "$ROOT"; }
-NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node .github/scripts/network-bot.js "$NET/bot.json" || echo "network bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 540 node .github/scripts/network-bot.js "$NET/bot.json" || echo "network bot exited with $?"
 echo "::endgroup::"
 python3 - "$NET/bot.json" <<'PY'
 import json, sys
@@ -231,6 +231,14 @@ check "ok tabAcross" "one tab list: a player on the lobby has the player who is 
 check "ok tabOnce" "back on the same server, each player is in the list once, as that server shows them"
 check "ok kickAcross" "a kick from the lobby removes a player who is on the game server"
 check "ok rankAtLogin" "a rank that changed in the database while a server was not told is read when the player logs in"
+check "ok joinLocal && ok joinAcross && ok welcomeAcross" "a join line and the first-join welcome are shown on the other server too"
+check "ok welcomeOnce && ok noLeftOnServerCommand" "changing server shows no second join line, no second welcome and no 'left' line (also with Velocity's own /server)"
+check "ok leftAcross && ok leftOnce" "leaving the network from the game server shows one 'left' line on both servers"
+check "ok guestNoRank && ok rankedMayRank" "/rank is refused for a player on the default rank and works for a ranked player"
+check "ok tpGoing && ok tpArrived && ok tpNear" "/tp <player> takes staff to a player on the other server, next to them"
+check "ok modMenuNetwork" "the moderation menu's Online list has the players of the other server too"
+check "ok kickDisconnects" "a kicked player is off the network, not dropped onto the lobby"
+check "ok banishAcross && ok banishRank" "banish from the other server removes the player and resets their rank"
 check "ok backToLobby" "/hub on nano2 brings the player back to the lobby"
 
 echo "::group::Shared settings: one edit, both servers"

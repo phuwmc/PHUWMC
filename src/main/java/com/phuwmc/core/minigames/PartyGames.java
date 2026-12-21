@@ -489,6 +489,31 @@ final class PartyGames {
     // ---- Once a second --------------------------------------------------------------------------
 
     void tick() {
+        tickSession();
+        m.betMenu().syncItems(betItemHolders());
+    }
+
+    /** Who should be holding the bet item right now: everyone who can place a bet, while bets are open. */
+    private List<Player> betItemHolders() {
+        Session se = session;
+        PartySettings s = settings;
+        if (se == null || s == null || !s.stars().betItem() || !betsOpen(se)) {
+            return List.of();
+        }
+        List<Player> here = present(se);
+        if (here.size() < 2 && !s.stars().betOnSelf()) {
+            return List.of();
+        }
+        List<Player> out = new ArrayList<>();
+        for (Player p : here) {
+            if (p.getGameMode() != org.bukkit.GameMode.SPECTATOR && (betBudget(p.getUniqueId()) > 0 || se.bets.containsKey(p.getUniqueId()))) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    private void tickSession() {
         PartySettings s = settings;
         if (s == null) {
             return;

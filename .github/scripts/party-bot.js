@@ -223,6 +223,18 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.betByMenu = await waitChat("Pax", /10 coins on Pia to win Sumo/, 4000);
     if (!s.betByMenu) pax.chat("/game bet Pia all");
     try { if (pia.currentWindow) pia.closeWindow(pia.currentWindow); } catch (e) { /* none open */ }
+    // ---- The bet item: a gold ingot in the middle of the hotbar; a right click opens the BET menu ----
+    await sleep(600);
+    s.betItem = (pia.inventory.slots[36 + 4] || {}).name || null;
+    try {
+      const before = windows.Pia.length;
+      pia.setQuickBarSlot(4);
+      await sleep(300);
+      pia.activateItem();
+      await sleep(1500);
+      s.betItemOpens = windows.Pia.length > before;
+      if (pia.currentWindow) pia.closeWindow(pia.currentWindow);
+    } catch (e) { s.betItemError = String(e && e.message || e); }
     pia.chat("/game bet Pia 5");
     s.betSelf = await waitChat("Pia", /You can't bet on yourself/, 3000);
     pia.chat("/bet Pax 5");
@@ -233,6 +245,8 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.game1 = await waitChat("Pia", /Game 1\/5: Sumo/, 20000);
     s.fight = await waitChat("Pia", /Bare hands only/, 15000);
     await sleep(800);
+    await sleep(700);
+    s.betItemGone = !pia.inventory.slots.some((it) => it && it.name === "gold_ingot");
     s.where1 = await where("Pia");
     s.board1 = board(pia).slice(-900);
     pax.chat("/game bet Pia 1");

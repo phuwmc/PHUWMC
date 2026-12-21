@@ -51,7 +51,7 @@ public final class Network implements Listener {
     }
 
     /** What a server last said about itself. */
-    public record Status(String server, long updated, List<String> players, Map<String, String> data) {
+    public record Status(String server, long updated, List<String> players, Map<String, String> data, Map<String, String> ids) {
         public boolean online() {
             return System.currentTimeMillis() - updated < OFFLINE_AFTER_MS;
         }
@@ -65,7 +65,9 @@ public final class Network implements Listener {
     private final NetworkSettings settings;
     private final Map<String, Consumer<Event>> handlers = new ConcurrentHashMap<>();
     private final Map<String, Supplier<Map<String, String>>> statusParts = new ConcurrentHashMap<>();
-    private final Map<String, Consumer<Player>> arrivals = new ConcurrentHashMap<>();
+    private final Map<String, java.util.function.BiConsumer<Player, String>> arrivals = new ConcurrentHashMap<>();
+    /** When each player last joined another server of the network (from its "arrived" event). */
+    private final Map<UUID, Long> arrivedElsewhere = new ConcurrentHashMap<>();
     private volatile Map<String, Status> statuses = Map.of();
     /** Players this server sent elsewhere a moment ago: their quit message is left out. */
     private final Map<UUID, Long> sentAway = new ConcurrentHashMap<>();
@@ -149,6 +151,17 @@ public final class Network implements Listener {
         });
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         on("chat", this::showChat);
+        on("arrived", e -> {
+            if (e.uuid() != null) {
+                arrivedElsewhere.put(e.uuid(), System.currentTimeMillis());
+            }
+        });
+        on("left", e -> {
+            if (e.uuid() != null) {
+                arrivedElsewhere.remove(e.uuid());
+            }
+        });
+        on("say", this::showSay);
         placeholders();
         tasks.add(plugin.getServer().getScheduler().runTaskTimer(plugin, this::poll, 20L, 20L));
         tasks.add(plugin.getServer().getScheduler().runTaskTimer(plugin, this::writeStatus, 5L, 60L));
@@ -309,11 +322,15 @@ public final class Network implements Listener {
             return;
         }
         List<String> names = new ArrayList<>();
+        Map<String, String> ids = new HashMap<>();
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             if (!plugin.isVanished(p)) {
                 names.add(p.getName());
+                ids.put(p.getName(), p.getUniqueId().toString());
             }
         }
+        long cutoff = System.currentTimeMillis() - 120_000;
+        arrivedElsewhere.values().removeIf(t -> t < cutoff);
         Map<String, String> data = new HashMap<>();
         statusParts.forEach((name, part) -> {
             try {
@@ -327,6 +344,7 @@ public final class Network implements Listener {
         });
         Map<String, Object> json = new HashMap<>();
         json.put("players", names);
+        json.put("ids", ids);
         json.put("data", data);
         String body = GSON.toJson(json);
         long now = System.currentTimeMillis();
@@ -356,6 +374,7 @@ public final class Network implements Listener {
     static Status parse(String server, long updated, String body) {
         List<String> players = List.of();
         Map<String, String> data = Map.of();
+        Map<String, String> ids = Map.of();
         try {
             Map<String, Object> json = GSON.fromJson(body, new TypeToken<Map<String, Object>>() { }.getType());
             if (json != null) {
@@ -367,11 +386,16 @@ public final class Network implements Listener {
                     map.forEach((k, v) -> d.put(String.valueOf(k), String.valueOf(v)));
                     data = d;
                 }
+                if (json.get("ids") instanceof Map<?, ?> map) {
+                    Map<String, String> d = new HashMap<>();
+                    map.forEach((k, v) -> d.put(String.valueOf(k), String.valueOf(v)));
+                    ids = d;
+                }
             }
         } catch (RuntimeException ignored) {
             // a status we can't read counts as empty
         }
-        return new Status(server, updated, players, data);
+        return new Status(server, updated, players, data, ids);
     }
 
     /** What a server last said about itself (null if it never has); check {@link Status#online()}. */
@@ -412,6 +436,109 @@ public final class Network implements Listener {
         return out;
     }
 
+    /** Someone on another server of the network. */
+    public record Remote(UUID uuid, String name, String server) {
+    }
+
+    /** Everyone on the other servers of the network (vanished players are never listed). */
+    public List<Remote> playersElsewhere() {
+        List<Remote> out = new ArrayList<>();
+        for (Status s : statuses.values()) {
+            if (!s.online() || s.server().equals(settings.thisServer())) {
+                continue;
+            }
+            for (String name : s.players()) {
+                UUID id = null;
+                try {
+                    String raw = s.ids().get(name);
+                    id = raw == null ? null : UUID.fromString(raw);
+                } catch (IllegalArgumentException ignored) {
+                    // an older version on that server: no ids
+                }
+                if (id != null) {
+                    out.add(new Remote(id, name, s.server()));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The player of this name on another server (any capitals), or null. */
+    public Remote elsewhere(String name) {
+        for (Remote r : playersElsewhere()) {
+            if (r.name().equalsIgnoreCase(name)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    /** The player on another server, or null. */
+    public Remote elsewhere(UUID id) {
+        for (Remote r : playersElsewhere()) {
+            if (r.uuid().equals(id)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    /** Whether this player joined another server of the network in the last {@code withinMs}. */
+    public boolean arrivedElsewhere(UUID id, long withinMs) {
+        Long t = arrivedElsewhere.get(id);
+        return t != null && System.currentTimeMillis() - t < withinMs;
+    }
+
+    /**
+     * Removes a player from the whole network with this screen. A plain kick on a server behind Velocity
+     * only drops them onto the lobby; Velocity is asked to disconnect them, and the plain kick follows if it didn't.
+     */
+    public void kick(Player p, Component reason) {
+        if (!started) {
+            p.kick(reason);
+            return;
+        }
+        UUID id = p.getUniqueId();
+        try {
+            ByteArrayDataOutput out = ByteStreams.newDataOutput();
+            out.writeUTF("KickPlayerRaw");
+            out.writeUTF(p.getName());
+            out.writeUTF(GsonComponentSerializer.gson().serialize(reason));
+            p.sendPluginMessage(plugin, CHANNEL, out.toByteArray());
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                Player still = plugin.getServer().getPlayer(id);
+                if (still != null) {
+                    still.kick(reason);
+                }
+            }, 20L);
+        } catch (RuntimeException e) {
+            p.kick(reason);
+        }
+    }
+
+    /** Shows a line to everyone on every server (join, leave and welcome lines). This server shows it itself. */
+    public void say(Component line) {
+        if (started && line != null) {
+            publish("say", null, GsonComponentSerializer.gson().serialize(line));
+        }
+    }
+
+    private void showSay(Event e) {
+        if (e.data() == null) {
+            return;
+        }
+        Component line;
+        try {
+            line = GsonComponentSerializer.gson().deserialize(e.data());
+        } catch (RuntimeException ex) {
+            return;
+        }
+        plugin.getServer().getConsoleSender().sendMessage(line);
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            p.sendMessage(line);
+        }
+    }
+
     /** Whether this player was just seen on another server (they are moving across, not new to the network). */
     public boolean seenElsewhere(String name) {
         for (Status s : statuses.values()) {
@@ -443,6 +570,11 @@ public final class Network implements Listener {
 
     /** What to do with a player who arrives with a note of this kind ("party": join Nano Games). */
     public void onArrival(String kind, Consumer<Player> action) {
+        arrivals.put(kind, (p, data) -> action.accept(p));
+    }
+
+    /** The same, for a note that carries something (who to teleport to). */
+    public void onArrival(String kind, java.util.function.BiConsumer<Player, String> action) {
         arrivals.put(kind, action);
     }
 
@@ -456,10 +588,14 @@ public final class Network implements Listener {
             plugin.messages().send(p, "network.games-offline", Placeholder.unparsed("server", settings.display(settings.games())));
             return;
         }
+        plugin.messages().send(p, "network.sending", Placeholder.unparsed("server", settings.display(settings.games())));
+        sendWithNote(p, settings.games(), kind, null);
+    }
+
+    /** Sends a player to {@code target} with a note for it: what to do with them when they arrive ({@link #onArrival}). */
+    public void sendWithNote(Player p, String target, String kind, String data) {
         UUID id = p.getUniqueId();
-        String target = settings.games();
         long now = System.currentTimeMillis();
-        plugin.messages().send(p, "network.sending", Placeholder.unparsed("server", settings.display(target)));
         plugin.database().query(c -> {
             try (PreparedStatement st = c.prepareStatement("INSERT INTO join_notes (uuid, target, kind, data, created) VALUES (?, ?, ?, ?, ?)"
                     + " ON CONFLICT(uuid) DO UPDATE SET target = excluded.target, kind = excluded.kind, data = excluded.data,"
@@ -467,7 +603,7 @@ public final class Network implements Listener {
                 st.setString(1, id.toString());
                 st.setString(2, target);
                 st.setString(3, kind);
-                st.setString(4, null);
+                st.setString(4, data);
                 st.setLong(5, now);
                 st.executeUpdate();
             }
@@ -499,14 +635,18 @@ public final class Network implements Listener {
         }
         long now = System.currentTimeMillis();
         String self = settings.thisServer();
+        // The other servers learn at once that this player is on the network (not waiting for the next status).
+        publish("arrived", id, null);
+        arrivedElsewhere.remove(id);
+        plugin.getServer().getScheduler().runTask(plugin, this::writeStatus);
         plugin.database().query(c -> {
-            String kind = null;
-            try (PreparedStatement st = c.prepareStatement("SELECT kind, created FROM join_notes WHERE uuid = ? AND target = ?")) {
+            String[] kind = null;
+            try (PreparedStatement st = c.prepareStatement("SELECT kind, created, data FROM join_notes WHERE uuid = ? AND target = ?")) {
                 st.setString(1, id.toString());
                 st.setString(2, self);
                 try (ResultSet rs = st.executeQuery()) {
                     if (rs.next() && now - rs.getLong(2) < 2 * 60_000L) {
-                        kind = rs.getString(1);
+                        kind = new String[]{rs.getString(1), rs.getString(3)};
                     }
                 }
             }
@@ -520,7 +660,7 @@ public final class Network implements Listener {
             if (kind == null) {
                 return;
             }
-            Consumer<Player> action = arrivals.get(kind);
+            java.util.function.BiConsumer<Player, String> action = arrivals.get(kind[0]);
             if (action == null) {
                 return;
             }
@@ -528,7 +668,7 @@ public final class Network implements Listener {
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
                 Player still = plugin.getServer().getPlayer(id);
                 if (still != null) {
-                    action.accept(still);
+                    action.accept(still, kind[1]);
                 }
             }, 10L);
         });
@@ -544,7 +684,11 @@ public final class Network implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         // Kept a little while: the quit message reads it first (it runs before this).
         UUID id = event.getPlayer().getUniqueId();
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> sentAway.remove(id), 20L);
+        if (!plugin.isEnabled()) {
+            return;
+        }
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> sentAway.remove(id), 100L);
+        plugin.getServer().getScheduler().runTask(plugin, this::writeStatus);
     }
 
     // ---- Shared chat -------------------------------------------------------------------------
