@@ -102,7 +102,7 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     c.coinsOn1 = /\b30\b|\b4[0-9]\b/.test(s.coinsOn1);
 
     // A ban from the game server's console kicks Ben off the lobby.
-    r2("ban Ben 1d network test");
+    s.ban = r2("ban Ben 1d network test");
     c.benKicked = await waitFor(() => !!ben.kickedWith || !!ben.ended, 10000);
     s.benKickReason = ben.kickedWith || ben.ended || "";
   } catch (e) {

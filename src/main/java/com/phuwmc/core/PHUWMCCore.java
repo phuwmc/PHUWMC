@@ -801,6 +801,21 @@ public final class PHUWMCCore extends JavaPlugin {
         if (cached != null && cached.hasPlayedBefore()) {
             return new RankModule.Target(cached.getUniqueId(), cached.getName() == null ? name : cached.getName());
         }
+        if (database != null && database.kind() == com.phuwmc.core.core.Database.Kind.MYSQL) {
+            // On a network the player may only ever have played on another server: the shared database knows them.
+            try {
+                return database.query(c -> {
+                    try (var st = c.prepareStatement("SELECT uuid, name FROM players WHERE name_lower = ? LIMIT 1")) {
+                        st.setString(1, name.toLowerCase(java.util.Locale.ROOT));
+                        try (var rs = st.executeQuery()) {
+                            return rs.next() ? new RankModule.Target(java.util.UUID.fromString(rs.getString(1)), rs.getString(2)) : null;
+                        }
+                    }
+                }).get(3, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (Exception e) {
+                return null;
+            }
+        }
         return null;
     }
 
