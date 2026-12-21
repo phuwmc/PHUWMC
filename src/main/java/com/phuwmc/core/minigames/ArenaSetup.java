@@ -259,7 +259,8 @@ final class ArenaSetup implements Listener {
                 if (a.game().equals("buildbattle") && step.group().equals("plot")) {
                     // The plot is the WorldEdit selection: the same as /minigames setplot, with its own messages.
                     p.performCommand("minigames setplot " + a.name() + " " + step.number());
-                    if (!a.points("plot").containsKey(step.number())) {
+                    Arena now = m.arenas().get(s.arena); // as the command left it
+                    if (now == null || !now.points("plot").containsKey(step.number())) {
                         return;
                     }
                 } else {
@@ -350,7 +351,8 @@ final class ArenaSetup implements Listener {
         } else {
             p.performCommand("minigames save " + a.name());
         }
-        if (a.enabled()) {
+        Arena now = m.arenas().get(a.name()); // as the command left it
+        if (now != null && now.enabled()) {
             say(p, "success", "<white>" + esc(a.name()) + "</white> is ready to play. Try it now: <click:run_command:'/game test " + a.game() + " " + a.name()
                     + "'><highlight>[Test it]</highlight></click>");
         }

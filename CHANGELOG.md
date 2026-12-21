@@ -14,6 +14,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - The waiting lobby is quiet: "joined the game", "left the game" and "every arena is in use" are no longer chat lines (who is here, how many are needed and the countdown are on the scoreboard), and "countdown stopped" shows above the hotbar. (`calm.yml` `hide` and `actionbar`)
 - The final results list the first 3 places in chat (it was 10), then your own line and what you were paid. (`party.yml` `scoring: results-shown`)
 
+### Fixed
+- The arena guide's last line, "is ready to play" with **[Test it]**, was not shown after the arena was saved and opened (3.44.0 to 3.47.0).
+
 Already the case, so nothing changed: other players' hats, pets and trails are not shown inside a match (`cosmetics.yml` `in-games`, `hats-in-games`, `pets-in-games`).
 
 ## 3.47.0 (2026-12-22)
