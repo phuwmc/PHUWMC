@@ -73,7 +73,9 @@ bot.once("login", () => {
   bot.physicsEnabled = false;
   const write = bot._client.write.bind(bot._client);
   bot._client.write = (name, data) => {
-    if (name === "position" || name === "position_look" || name === "flying") return;
+    // The answer to a teleport (position_look) is let through, as a real client sends it: without it the
+    // server keeps waiting for it and ignores clicks on blocks.
+    if (name === "position" || name === "look" || name === "flying") return;
     write(name, data);
   };
 });
@@ -174,9 +176,10 @@ bot.once("spawn", async () => {
     await sleep(500);
     let opened = 0;
     bot.on("windowOpen", () => { opened++; });
+    let seq = 500;
     const rightClick = (x, y, z) => bot._client.write("block_place", { hand: 0, location: { x, y, z }, direction: 1,
-      cursorX: 0.5, cursorY: 1.0, cursorZ: 0.5, insideBlock: false, worldBorderHit: false, sequence: 0 });
-    const leftClick = (x, y, z) => bot._client.write("block_dig", { status: 0, location: { x, y, z }, face: 1, sequence: 0 });
+      cursorX: 0.5, cursorY: 1.0, cursorZ: 0.5, insideBlock: false, worldBorderHit: false, sequence: ++seq });
+    const leftClick = (x, y, z) => bot._client.write("block_dig", { status: 0, location: { x, y, z }, face: 1, sequence: ++seq });
     try {
       rightClick(304, -61, 304);
       await sleep(1500);
