@@ -271,6 +271,8 @@ check "! grep -aq 'Velocity calls this server' '$L1' '$L2' && ! grep -q 'has not
 printf 'percentage: 55\nworlds: [unclosed\n' > "$P2/tpa.yml"
 r2 "phuwmc check" | tee "$NET/check3.txt"
 check "grep -q \"tpa.yml can't be read\" '$NET/check3.txt' && grep -q 'line 2' '$NET/check3.txt'" "/phuwmc check names a file with a mistake, and the line"
+r1 "phuwmc status" | tee "$NET/status1.txt"
+check "grep -q 'Lobby (this server): .* players, TPS' '$NET/status1.txt' && grep -q 'Games: .* players, TPS .* ms a tick, v' '$NET/status1.txt' && grep -q 'Setup: ' '$NET/status1.txt'" "/phuwmc status shows both servers (players, TPS, version) and whether the setup needs anything"
 r1 "phuwmc shared" | tee "$NET/ss-status.txt"
 check "grep -q 'the same on every server' '$NET/ss-status.txt' && grep -q 'This server only: .*spawn.yml' '$NET/ss-status.txt'" "/phuwmc shared says what is in step and what stays on this server"
 echo "::endgroup::"

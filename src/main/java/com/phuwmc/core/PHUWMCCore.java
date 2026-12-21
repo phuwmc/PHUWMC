@@ -282,6 +282,12 @@ public final class PHUWMCCore extends JavaPlugin {
         }, getLogger());
         // Servers sharing one database talk to each other (config.yml network).
         network.start();
+        // What /phuwmc status on another server shows about this one.
+        network.statusPart("server", () -> java.util.Map.of(
+                "tps", String.format(java.util.Locale.ROOT, "%.1f", Math.min(20.0, getServer().getTPS()[0])),
+                "mspt", String.format(java.util.Locale.ROOT, "%.0f", getServer().getAverageTickTime()),
+                "max", String.valueOf(getServer().getMaxPlayers()),
+                "version", getPluginMeta().getVersion()));
         sharedSettings.started();
         // Next to Multiverse-Core: its game mode and flight enforcement is switched off, once.
         com.phuwmc.core.integrations.MultiverseBridge.settle(this);

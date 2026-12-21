@@ -55,6 +55,11 @@ final class PhuwmcCommand extends CoreCommand {
             case "resetdata" -> resetData(sender, args);
             case "economy", "coins" -> economy(sender);
             case "backup" -> backup(sender);
+            case "status" -> {
+                if (require(sender, INFO)) {
+                    status(sender);
+                }
+            }
             case "check" -> {
                 if (require(sender, RELOAD)) {
                     check(sender);
@@ -455,6 +460,61 @@ final class PhuwmcCommand extends CoreCommand {
         }
     }
 
+    /** /phuwmc status: every server of the network at a glance, the Nano Games session, and whether anything needs fixing. */
+    private void status(CommandSender sender) {
+        var server = plugin.getServer();
+        var net = plugin.network();
+        var ns = plugin.coreSettings().network();
+        boolean network = net != null && net.active();
+        Runtime rt = Runtime.getRuntime();
+        String here = network ? ns.display(ns.thisServer()) : plugin.coreSettings().serverName();
+        sender.sendMessage(Text.parse("<brand><bold>Status</bold></brand>" + (plugin.coreSettings().testServer() ? " <red><bold>TEST SERVER" : "")));
+        sender.sendMessage(Text.parse("<green>● <white><name></white> <gray>(this server): <white><online>/<max></white> players, TPS <white><tps></white>,"
+                        + " <white><mspt></white> ms a tick, memory <white><used></white> of <white><memory></white> GB, v<version>",
+                Placeholder.unparsed("name", here), Placeholder.unparsed("online", String.valueOf(server.getOnlinePlayers().size())),
+                Placeholder.unparsed("max", String.valueOf(server.getMaxPlayers())),
+                Placeholder.unparsed("tps", String.format(Locale.ROOT, "%.1f", Math.min(20.0, server.getTPS()[0]))),
+                Placeholder.unparsed("mspt", String.format(Locale.ROOT, "%.0f", server.getAverageTickTime())),
+                Placeholder.unparsed("used", String.format(Locale.ROOT, "%.1f", (rt.totalMemory() - rt.freeMemory()) / 1073741824.0)),
+                Placeholder.unparsed("memory", String.format(Locale.ROOT, "%.1f", rt.maxMemory() / 1073741824.0)),
+                Placeholder.unparsed("version", plugin.getPluginMeta().getVersion())));
+        if (network) {
+            java.util.Set<String> others = new java.util.LinkedHashSet<>(List.of(ns.lobby(), ns.games()));
+            others.addAll(ns.names().keySet());
+            others.remove(ns.thisServer());
+            for (String other : others) {
+                var st = net.status(other);
+                if (st == null || !st.online()) {
+                    sender.sendMessage(Text.parse("<red>✖ <white><name></white><gray>: not answering (off, restarting, or not on the network yet)",
+                            Placeholder.unparsed("name", ns.display(other))));
+                    continue;
+                }
+                var d = st.data();
+                sender.sendMessage(Text.parse("<green>● <white><name></white><gray>: <white><online>/<max></white> players, TPS <white><tps></white>,"
+                                + " <white><mspt></white> ms a tick, v<version>",
+                        Placeholder.unparsed("name", ns.display(other)), Placeholder.unparsed("online", String.valueOf(st.players().size())),
+                        Placeholder.unparsed("max", d.getOrDefault("server.max", "?")), Placeholder.unparsed("tps", d.getOrDefault("server.tps", "?")),
+                        Placeholder.unparsed("mspt", d.getOrDefault("server.mspt", "?")), Placeholder.unparsed("version", d.getOrDefault("server.version", "?"))));
+                String theirs = d.get("server.version");
+                if (theirs != null && !theirs.equals(plugin.getPluginMeta().getVersion())) {
+                    sender.sendMessage(Text.parse("   <yellow>→ It runs a different version of the plugin. Put the same jar on every server."));
+                }
+            }
+        }
+        if (sender instanceof org.bukkit.entity.Player p) {
+            sender.sendMessage(Text.parse(plugin.placeholders().apply("<gray>Nano Games: <white>%minigame_party_status%</white>, <white>%minigame_party_players%</white> playing,"
+                    + " <white>%minigame_party_waiting%</white> waiting", p)));
+        }
+        int problems = 0, todo = 0;
+        for (var f : com.phuwmc.core.core.Checkup.run(plugin)) {
+            problems += f.level() == com.phuwmc.core.core.Checkup.Level.PROBLEM ? 1 : 0;
+            todo += f.level() == com.phuwmc.core.core.Checkup.Level.TODO ? 1 : 0;
+        }
+        sender.sendMessage(Text.parse(problems == 0 && todo == 0 ? "<green>✔ <gray>Setup: nothing to fix."
+                : "<gray>Setup: " + (problems > 0 ? "<red>" + problems + " to fix</red>" : "<green>nothing broken</green>")
+                + (todo > 0 ? ", <yellow>" + todo + " still to set up</yellow>" : "") + " <gray>→ <white>/phuwmc check"));
+    }
+
     /** /phuwmc check: what is wrong, what is still to set up, and what is fine. */
     private void check(CommandSender sender) {
         List<com.phuwmc.core.core.Checkup.Finding> found = com.phuwmc.core.core.Checkup.run(plugin);
@@ -494,6 +554,7 @@ final class PhuwmcCommand extends CoreCommand {
             }
             if (sender.hasPermission(INFO)) {
                 options.add("info");
+                options.add("status");
                 options.add("parse");
                 options.add("integrations");
                 options.add("economy");

@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.37.0 (2026-12-21)
+
+### Added
+- `/phuwmc status`: one screen for the whole network. Each server with its players, TPS, milliseconds per tick and plugin version (and a warning when a server runs a different version, or isn't answering), this server's memory, the Nano Games session, and how many things `/phuwmc check` would list.
+
 ## 3.36.0 (2026-12-21)
 
 ### Added
