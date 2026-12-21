@@ -11,7 +11,7 @@ public final class BundledConfigs {
     public static final List<String> FILES = List.of(
             "config.yml", "messages.yml", "ranks.yml", "chat.yml", "tab.yml",
             "motd.yml", "holograms.yml", "spawn.yml", "nametags.yml", "afk.yml",
-            "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "branding.yml",
+            "commands.yml", "economy.yml", "playtime.yml", "moderation.yml", "branding.yml", "calm.yml",
             "levels.yml", "level-rewards.yml", "antispam.yml", "community-rewards.yml", "first-join.yml",
             "moderation-gui.yml", "announcements.yml", "challenges.yml", "teams.yml", "ambient-sounds.yml",
             "hud.yml",

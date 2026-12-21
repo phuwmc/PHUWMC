@@ -15,7 +15,12 @@ enabled: true
 hide:
   - minigames.countdown
   - minigames.countdown-full
-  - minigames.*.starting
+  - minigames.round.starting
+  - minigames.sumo.starting
+  - minigames.pillars.starting
+  - minigames.turfwars.starting
+  - minigames.ctw.starting
+  - minigames.buildbattle.starting
   - minigames.party.next
   - minigames.party.bets-open
   - minigames.party.star
