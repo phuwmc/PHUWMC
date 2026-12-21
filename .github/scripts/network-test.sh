@@ -115,7 +115,8 @@ t = open(p).read()
 t = re.sub(r'(?ms)^storage:\n.*?(?=^\S)', 'storage:\n  type: mysql\n  host: "127.0.0.1"\n  port: 3306\n  database: "phuwmc_net"\n'
            '  user: "phuwmc"\n  password: "phuwmc"\n\n', t)
 t = re.sub(r'(?ms)^network:\n.*?(?=^\S|\Z)', 'network:\n  enabled: true\n  this-server: %s\n  lobby: nano1\n  games: nano2\n'
-           '  return-after-session: true\n  shared-chat: true\n  chat-tag: "[<server>] "\n  names:\n    nano1: "Lobby"\n    nano2: "Games"\n\n' % me, t)
+           '  return-after-session: true\n  shared-chat: true\n  chat-tag: "[<server>] "\n  names:\n    nano1: "Lobby"\n    nano2: "Games"\n'
+           '  shared-settings:\n    enabled: true\n    per-server: [spawn.yml, worlds.yml, weather-time.yml, inventories.yml, portals.yml, holograms.yml, boards.yml, particle-areas.yml]\n\n' % me, t)
 open(p, "w").write(t)
 PY
   grep -n "^storage:" -A3 "$NET/$name/plugins/PHUWMC/config.yml"; grep -n "^network:" -A3 "$NET/$name/plugins/PHUWMC/config.yml"
@@ -220,6 +221,41 @@ check "ok hatsComingSoon && ok winEffectsOpen && ok arrowTrailsOpen" "/cosmetics
 check "ok kickAcross" "a kick from the lobby removes a player who is on the game server"
 check "ok rankAtLogin" "a rank that changed in the database while a server was not told is read when the player logs in"
 check "ok backToLobby" "/hub on nano2 brings the player back to the lobby"
+
+echo "::group::Shared settings: one edit, both servers"
+P1="$NET/nano1/plugins/PHUWMC"; P2="$NET/nano2/plugins/PHUWMC"
+grep -a "\[Shared settings\]" "$L1" "$L2" | cut -c1-400
+check "grep -aq '\[Shared settings\] Shared with the network: ' '$L1' && grep -aq '\[Shared settings\] Took .* file(s) from the network' '$L2'" \
+  "shared settings: the lobby's files are the starting point, and the game server takes them at its first start"
+# 1. Lobby to games: a file read by several modules (everything reloads there).
+sed -i 's|^  link: .*|  link: "https://discord.gg/fromlobby"|' "$P1/commands.yml"
+r1 "phuwmc reload commands" > /dev/null; sleep 9
+r2 "phuwmc parse link=%discord_link%" | tee "$NET/ss1.txt"
+check "grep -q fromlobby '$P2/commands.yml' && grep -q 'link=.*fromlobby' '$NET/ss1.txt'" "an edit on the lobby, reloaded there, is in the game server's file and in use there seconds later"
+check "ls '$P2/backups/settings/' | grep -q '^commands.yml\.'" "the game server keeps what it had before in backups/settings/"
+# 2. Games to lobby: a file with its own module.
+sed -i 's|^percentage: .*|percentage: 40|' "$P2/sleep.yml"
+r2 "phuwmc reload sleep" > /dev/null; sleep 9
+check "grep -q '^percentage: 40' '$P1/sleep.yml' && grep -aq '\[Sleep\] 40% of players' '$L1'" "an edit on the game server reaches the lobby the same way, and its module reloads"
+# 3. A file with a mistake stays home.
+printf 'percentage: 55\nworlds: [unclosed\n' > "$P1/sleep.yml"
+r1 "phuwmc reload sleep" > /dev/null; sleep 9
+check "grep -q '^percentage: 40' '$P2/sleep.yml' && grep -aq '\[Shared settings\] sleep.yml was not shared' '$L1'" "a file with a YAML mistake is not shared: the other server keeps the last working version"
+sed -i 's|^percentage: .*|percentage: 40|; s|^worlds: .*|worlds: []|' "$P1/sleep.yml"
+r1 "phuwmc reload sleep" > /dev/null; sleep 4
+# 4. A per-server file is left alone.
+sed -i 's|per-world-spawns: false|per-world-spawns: true|' "$P1/spawn.yml"
+r1 "phuwmc reload spawn" > /dev/null; sleep 9
+check "grep -q 'per-world-spawns: false' '$P2/spawn.yml'" "spawn.yml is per server: an edit on the lobby does not reach the game server"
+# 5. Both edited the same file: the one reloaded is used, the other edit is kept.
+sed -i 's|^percentage: .*|percentage: 61|' "$P2/sleep.yml"
+sed -i 's|^percentage: .*|percentage: 72|' "$P1/sleep.yml"
+r1 "phuwmc reload sleep" > /dev/null; sleep 9
+check "grep -q '^percentage: 72' '$P2/sleep.yml' && grep -lq '^percentage: 61' '$P2'/backups/settings/sleep.yml.* && grep -aq 'sleep.yml was changed on Lobby while it had edits here' '$L2'" \
+  "both servers edited one file: the reloaded one is used everywhere, and the other edit is kept in backups/settings/"
+r1 "phuwmc shared" | tee "$NET/ss-status.txt"
+check "grep -q 'the same on every server' '$NET/ss-status.txt' && grep -q 'This server only: .*spawn.yml' '$NET/ss-status.txt'" "/phuwmc shared says what is in step and what stays on this server"
+echo "::endgroup::"
 
 echo "::group::Logs"
 grep -a "PHUWMC\|Exception\|ERROR" "$NET/nano1/console-2.log" | tail -60

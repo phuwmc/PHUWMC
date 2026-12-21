@@ -15,10 +15,11 @@ import java.util.Map;
  * @param games      the server that runs Nano Games
  */
 public record NetworkSettings(boolean enabled, String thisServer, String lobby, String games, boolean returnAfterSession,
-                              boolean sharedChat, String chatTag, Map<String, String> names) {
+                              boolean sharedChat, String chatTag, Map<String, String> names,
+                              boolean sharedSettings, java.util.Set<String> perServer) {
 
     public static NetworkSettings off() {
-        return new NetworkSettings(false, "", "", "", false, false, "", Map.of());
+        return new NetworkSettings(false, "", "", "", false, false, "", Map.of(), false, java.util.Set.of());
     }
 
     public static NetworkSettings from(Cfg cfg) {
@@ -38,7 +39,21 @@ public record NetworkSettings(boolean enabled, String thisServer, String lobby, 
             }
         }
         return new NetworkSettings(on, self, lobby, games, cfg.bool("network.return-after-session"),
-                cfg.bool("network.shared-chat"), cfg.string("network.chat-tag"), Map.copyOf(names));
+                cfg.bool("network.shared-chat"), cfg.string("network.chat-tag"), Map.copyOf(names),
+                cfg.bool("network.shared-settings.enabled"), perServer(cfg));
+    }
+
+    /** network.shared-settings.per-server: the files that are never shared. config.yml never is, whatever the list says. */
+    private static java.util.Set<String> perServer(Cfg cfg) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        out.add("config.yml");
+        for (String file : cfg.lines("network.shared-settings.per-server")) {
+            String f = file.trim().toLowerCase(Locale.ROOT).replace('\\', '/');
+            if (!f.isEmpty()) {
+                out.add(f.endsWith(".yml") ? f : f + ".yml");
+            }
+        }
+        return java.util.Collections.unmodifiableSet(out);
     }
 
     private static String name(String s) {

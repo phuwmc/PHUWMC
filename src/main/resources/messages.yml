@@ -618,6 +618,11 @@ rewards:
 network:
   sending: "<gray>Sending you to <white><server></white>..."
   games-offline: "<red><server> is restarting. Try again in a moment!"
+  settings-shared: "<green>Shared with the network: <white><files></white>"
+  settings-not-shared: "<red><file> was not shared: <white><reason></white><red>. Every server keeps the last working version."
+  settings-applied: "<gray><server>: <green>applied</green> <white><files></white>"
+  settings-taken: "<gray>Settings from <white><server></white> are now in use here: <white><files></white>"
+  settings-conflict: "<red><file> was changed on <server> while it had edits here that were not reloaded. Theirs is in use; yours is kept in <white><backup></white>"
   returning: "<gray>Back to the <white><server></white> in <white><seconds></white> seconds. <click:run_command:'/game'><highlight>[Play again]</highlight></click>"
 
 economy:

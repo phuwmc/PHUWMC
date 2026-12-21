@@ -55,6 +55,11 @@ final class PhuwmcCommand extends CoreCommand {
             case "resetdata" -> resetData(sender, args);
             case "economy", "coins" -> economy(sender);
             case "backup" -> backup(sender);
+            case "shared" -> {
+                if (require(sender, RELOAD)) {
+                    plugin.sharedSettings().status(sender);
+                }
+            }
             default -> messages().sendList(sender, "phuwmc.help");
         }
     }
@@ -225,6 +230,7 @@ final class PhuwmcCommand extends CoreCommand {
             String result = plugin.reloadModule(id);
             messages().send(sender, "phuwmc.reload-line",
                     Placeholder.unparsed("module", id), Placeholder.unparsed("result", result));
+            plugin.sharedSettings().send(sender, result.startsWith("FAILED") ? java.util.Set.of(id) : java.util.Set.of());
             return;
         }
         long start = System.nanoTime();
@@ -233,6 +239,13 @@ final class PhuwmcCommand extends CoreCommand {
                 Placeholder.unparsed("ms", String.valueOf((System.nanoTime() - start) / 1_000_000)));
         report.forEach((module, result) -> sender.sendMessage(Text.parse(messages().raw("phuwmc.reload-line"),
                 Placeholder.unparsed("module", module), Placeholder.unparsed("result", result))));
+        java.util.Set<String> failed = new java.util.HashSet<>();
+        report.forEach((module, result) -> {
+            if (result.startsWith("FAILED")) {
+                failed.add(module);
+            }
+        });
+        plugin.sharedSettings().send(sender, failed);
     }
 
     /** /phuwmc parse <text>: shows text with placeholders filled in (for the sender), to try them out. */
@@ -431,6 +444,7 @@ final class PhuwmcCommand extends CoreCommand {
             if (sender.hasPermission(RELOAD)) {
                 options.add("reload");
                 options.add("backup");
+                options.add("shared");
             }
             if (sender.hasPermission(INFO)) {
                 options.add("info");

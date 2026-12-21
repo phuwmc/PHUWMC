@@ -188,6 +188,13 @@ public final class PHUWMCCore extends JavaPlugin {
             }
         }
         network = new com.phuwmc.core.network.Network(this, coreSettings.network());
+        // Settings files changed on another server while this one was off: taken now, before any module reads them.
+        sharedSettings = new com.phuwmc.core.network.SharedSettings(this);
+        sharedSettings.startup();
+        if (sharedSettings.on()) {
+            // config.yml is never shared, but messages.yml and branding.yml are, and they were read above.
+            loadCoreFiles();
+        }
         startBackups();
         // A reset of player data set up with /phuwmc resetdata: done now, before any module reads the data.
         com.phuwmc.core.core.DataReset.applyPending(getLogger(), database, getDataFolder().toPath().resolve("data"));
@@ -259,6 +266,7 @@ public final class PHUWMCCore extends JavaPlugin {
         }
         // Servers sharing one database talk to each other (config.yml network).
         network.start();
+        sharedSettings.started();
         // Next to Multiverse-Core: its game mode and flight enforcement is switched off, once.
         com.phuwmc.core.integrations.MultiverseBridge.settle(this);
         // Top-10 placeholders (with player heads) for leaderboard holograms.
@@ -273,6 +281,13 @@ public final class PHUWMCCore extends JavaPlugin {
     /** Servers sharing one database (never null after start; check {@code active()}). */
     public com.phuwmc.core.network.Network network() {
         return network;
+    }
+
+    private com.phuwmc.core.network.SharedSettings sharedSettings;
+
+    /** The settings files kept the same on every server of a network (config.yml network.shared-settings). */
+    public com.phuwmc.core.network.SharedSettings sharedSettings() {
+        return sharedSettings;
     }
     private com.phuwmc.core.coinparty.CoinPartyModule coinParty;
     private com.phuwmc.core.boards.BoardsModule boards;

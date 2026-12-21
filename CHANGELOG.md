@@ -3,6 +3,16 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.29.0 (2026-12-21)
+
+### Added
+- Shared settings: one edit, every server. On a network, the settings files are kept the same on all servers. Edit a file on any server and run `/phuwmc reload` there: the other servers get it within seconds and reload it. Switch it on in `config.yml` on every server: `network:` → `shared-settings:` → `enabled: true`.
+- Shared: every `.yml` in the PHUWMC folder and in `games/`. Per server (never shared): `config.yml`, and the files listed under `per-server` (`spawn.yml`, `worlds.yml`, `weather-time.yml`, `inventories.yml`, `portals.yml`, `holograms.yml`, `boards.yml`, `particle-areas.yml`), plus arenas, holograms and all player data.
+- A file with a YAML mistake, or whose module did not load, is not sent: every server keeps the last working version, and you are told why.
+- Whatever a server had before a file is replaced is kept in `backups/settings/`. If two servers edited the same file, the one that was reloaded is used and the other edit is kept there.
+- `/phuwmc shared`: which files are the same everywhere, which wait for a reload, and which stay on this server.
+- The first time, the lobby's files are the starting point for every server.
+
 ## 3.28.0 (2026-12-21)
 
 ### Changed

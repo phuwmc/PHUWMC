@@ -152,6 +152,16 @@ network:
   names:
     lobby: "Lobby"
     games: "Games"
+  # One edit, every server: with enabled: true (on every server), the settings files are kept the same
+  # across the network. Edit a file on any server and run /phuwmc reload there: the others get it within
+  # seconds and reload it. A file with a mistake is not sent. What a server had before is kept in
+  # backups/settings/. /phuwmc shared shows what is in step.
+  #   Shared: every .yml in this folder and in games/, except the per-server ones below.
+  #   per-server: files that describe this server's own worlds and places. config.yml is always per server.
+  # The first time, the lobby's files are the starting point for every server.
+  shared-settings:
+    enabled: false
+    per-server: [spawn.yml, worlds.yml, weather-time.yml, inventories.yml, portals.yml, holograms.yml, boards.yml, particle-areas.yml]
 
 # Animations can be used in the tab list, MOTD, holograms and messages
 # by writing %animation:<name>%. Each frame is shown for interval-ticks

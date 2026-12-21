@@ -179,6 +179,11 @@ public final class Database {
                     "CREATE TABLE server_status (server TEXT PRIMARY KEY, updated INTEGER NOT NULL, data TEXT)",
                     "CREATE TABLE join_notes (uuid TEXT PRIMARY KEY, target TEXT NOT NULL, kind TEXT NOT NULL, data TEXT,"
                             + " created INTEGER NOT NULL)"
+            },
+            // 18: the settings files every server of a network keeps the same (network.shared-settings).
+            new String[]{
+                    "CREATE TABLE shared_files (path TEXT PRIMARY KEY, hash TEXT NOT NULL, content BLOB NOT NULL, origin TEXT NOT NULL,"
+                            + " updated INTEGER NOT NULL)"
             }
     );
 
