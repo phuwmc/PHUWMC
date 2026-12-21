@@ -320,6 +320,27 @@ mg "minigames reload" "minigames validate Sky" "minigames enable Sky" "minigames
 mg "minigames arenas"
 mg "minigames"
 sed 's/§.//g' "$OUTMG" > rcon-minigames-plain.txt; cat rcon-minigames-plain.txt
+# Arena packs: a small arena with a gold block is saved and packed; the block is taken away; unpacking the
+# pack under another name builds it again, with its point.
+cat > plugins/PHUWMC/minigames/arenas/Packme.yml <<'EOF2'
+game: pillars
+enabled: false
+corner1: {world: world, x: 40.0, y: 60.0, z: 40.0, yaw: 0.0, pitch: 0.0}
+corner2: {world: world, x: 44.0, y: 64.0, z: 44.0, yaw: 0.0, pitch: 0.0}
+points:
+  pillar:
+    '1': {world: world, x: 41.5, y: 62.0, z: 41.5, yaw: 0.0, pitch: 0.0}
+EOF2
+RC "minigames reload" "forceload add 40 40 44 44" "setblock 42 62 42 minecraft:gold_block" "minigames save Packme" > pack.txt
+sleep 6
+RC "minigames pack Packme" "setblock 42 62 42 minecraft:air" "minigames packs" "minigames unpack Packme" "minigames unpack Packme as PackCopy" >> pack.txt
+sleep 8
+RC "execute if block 42 62 42 minecraft:gold_block" >> pack.txt
+ls -la plugins/PHUWMC/arena-packs/ >> pack.txt 2>&1
+cp plugins/PHUWMC/minigames/arenas/PackCopy.yml packcopy.yml 2>/dev/null
+RC "minigames deletearena Packme" "minigames deletearena PackCopy" "forceload remove 40 40 44 44" "setblock 42 62 42 minecraft:air" > /dev/null
+rm -f plugins/PHUWMC/minigames/arenas/Packme.blocks plugins/PHUWMC/minigames/arenas/PackCopy.blocks
+cat pack.txt
 OUTRM="$PWD/rcon-removed.txt"; : > "$OUTRM"
 for c in "moderation" "modmenu" "staffmenu" "history Tester" "modlog Tester" "whisper Nobody hi"; do
   echo "== $c" >> "$OUTRM"; python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$c" >> "$OUTRM" 2>&1
@@ -699,9 +720,11 @@ PY
 cat db-levels.txt
 check "grep -q \"flags \\['level:10', 'level:5'\\]\" db-levels.txt && grep -q 'level 2700 10' db-levels.txt" "milestone flags and XP are saved"
 check "grep -q 'milestone coins (2, 75)' db-levels.txt" "milestone coins are in the coin history"
+check "grep -q 'Packed Packme into plugins/PHUWMC/arena-packs/Packme.zip' pack.txt && [ -s plugins/PHUWMC/arena-packs/Packme.zip ] && grep -q 'Arena packs: Packme' pack.txt" "arena packs: /minigames pack writes the arena's blocks and points into one file, and /minigames packs lists it"
+check "grep -q 'There is already an arena called Packme' pack.txt && grep -q 'Test passed' pack.txt && grep -q 'x: 41.5' packcopy.yml && grep -q 'game: pillars' packcopy.yml" "arena packs: unpacking under another name builds the arena's blocks again and keeps its points; an existing arena is never overwritten"
 check "grep -q 'Test passed' flags-off.txt && grep -q 'off: falling-blocks' flags-off.txt && [ -f worlds-with-flag.yml ]" "world flags: with falling blocks off in a world, sand in mid-air stays, and worlds.yml has the flag"
 check "grep -q 'Test failed' flags-on.txt && grep -q 'everything on' flags-on.txt && ! grep -q 'falling-blocks\\]\\|- falling-blocks' <(sed -n '/^  worlds:/,/^[a-z#]/p' plugins/PHUWMC/worlds.yml)" "world flags: switched on again, sand falls, and the world's line is gone from worlds.yml"
-check "grep -q 'schema 18' db-levels.txt" "database schema 18 (shared settings, network tables, Nano Games real-coin bets, coin parties, wool captured, minigame killstreak, bow hit and kill coins, top-3 and best score, reports, verification, levels, reward flags, community, moderation 'via', votes, teams, homes, graves, minigames)"
+check "grep -q 'schema 19' db-levels.txt" "database schema 19 (arena packs, shared settings, network tables, Nano Games real-coin bets, coin parties, wool captured, minigame killstreak, bow hit and kill coins, top-3 and best score, reports, verification, levels, reward flags, community, moderation 'via', votes, teams, homes, graves, minigames)"
 check "grep -q '3.0-verification-levels' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.verify.check' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the verification and level permissions once"
 check "grep -q '<verified><level><prefix>' plugins/PHUWMC/chat.yml" "chat format shows the check mark and level"
 check "[ -f plugins/PHUWMC/antispam.yml ] && [ -f plugins/PHUWMC/community-rewards.yml ]" "antispam.yml and community-rewards.yml are created"

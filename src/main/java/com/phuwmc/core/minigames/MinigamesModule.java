@@ -430,6 +430,8 @@ public final class MinigamesModule extends Module implements Listener {
         return folder;
     }
 
+    final ArenaPacks packs = new ArenaPacks(plugin);
+
     /** The game a player is playing right now (in a match, still in it), or null. For other modules. */
     /** minigames.yml sounds (countdown ticks, the whoosh back to the hub). */
     private volatile GameSounds sounds = GameSounds.NONE;
@@ -1497,6 +1499,68 @@ public final class MinigamesModule extends Module implements Listener {
             return s.replace("\\", "\\\\").replace("<", "\\<");
         }
 
+        /**
+         * /minigames unpack <pack> [here] [as <name>]: the pack's arena on this server, where it was (same world
+         * and place) or, with "here", with its lowest corner at the block the admin stands in.
+         */
+        private void unpack(CommandSender sender, String[] args) {
+            if (args.length < 2) {
+                say(sender, "error", "Usage: <white>/minigames unpack <pack> [here] [as <new name>]</white>. <white>here</white>: its lowest corner goes where you stand."
+                        + " See <white>/minigames packs</white>.");
+                return;
+            }
+            boolean here = false;
+            String as = null;
+            for (int i = 2; i < args.length; i++) {
+                if (args[i].equalsIgnoreCase("here")) {
+                    here = true;
+                } else if (args[i].equalsIgnoreCase("as") && i + 1 < args.length) {
+                    as = args[++i];
+                }
+            }
+            if (here && !(sender instanceof Player)) {
+                say(sender, "error", "Only a player can unpack <white>here</white>: stand where the arena's lowest corner should be.");
+                return;
+            }
+            org.bukkit.Location at = here ? ((Player) sender).getLocation() : null;
+            String wanted = as;
+            m.packs.find(args[1]).whenComplete((zip, error) -> plugin.sync(() -> {
+                if (error != null || zip == null) {
+                    say(sender, "error", "There is no arena pack called <white>" + esc(args[1]) + "</white> here"
+                            + (error != null ? " (" + esc(String.valueOf(error.getMessage())) + ")" : "") + ". See <white>/minigames packs</white>.");
+                    return;
+                }
+                try {
+                    ArenaPacks.Pack p = ArenaPacks.unzip(zip);
+                    String name = wanted != null ? wanted : p.name();
+                    if (m.arenas.get(name) != null) {
+                        say(sender, "error", "There is already an arena called <white>" + esc(name) + "</white>. Delete it first (/minigames deletearena "
+                                + esc(name) + "), or unpack under another name: <white>/minigames unpack " + esc(args[1]) + " as <new name></white>");
+                        return;
+                    }
+                    String world = at != null ? at.getWorld().getName() : p.world();
+                    if (Bukkit.getWorld(world) == null) {
+                        say(sender, "error", "The pack was made in the world <white>" + esc(world) + "</white>, which this server doesn't have. Stand where the arena's"
+                                + " lowest corner should be and use <white>/minigames unpack " + esc(args[1]) + " here</white>.");
+                        return;
+                    }
+                    int dx = at == null ? 0 : at.getBlockX() - p.minX(), dy = at == null ? 0 : at.getBlockY() - p.minY(), dz = at == null ? 0 : at.getBlockZ() - p.minZ();
+                    m.packs.install(m, p, name, world, dx, dy, dz);
+                    m.arenas.load();
+                    Arena a = m.arenas.get(name);
+                    if (a == null) {
+                        say(sender, "error", "The pack was unpacked, but its arena could not be read (see the console).");
+                        return;
+                    }
+                    say(sender, "info", "Building <white>" + esc(a.name()) + "</white> (" + esc(p.game()) + ") in <white>" + esc(world) + "</white>...");
+                    m.runtime.reset(a, () -> say(sender, "success", "<white>" + esc(a.name()) + "</white> is here, with every point it had"
+                            + (a.enabled() ? ", and ready to play." : ". Switch it on with /minigames enable " + esc(a.name()) + ".")));
+                } catch (java.io.IOException e) {
+                    say(sender, "error", "<white>" + esc(args[1]) + "</white> could not be unpacked: " + esc(String.valueOf(e.getMessage())));
+                }
+            }));
+        }
+
         private Arena arena(CommandSender sender, String name) {
             Arena a = m.arenas.get(name);
             if (a == null) {
@@ -1593,7 +1657,7 @@ public final class MinigamesModule extends Module implements Listener {
                 }
                 case "sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpoint", "setpillar", "setcage",
                      "setplot", "delpoint", "validate", "enable", "disable", "info", "world", "reload", "session", "save", "reset", "stop",
-                     "forcestart", "debug", "previewpodium" -> {
+                     "forcestart", "debug", "previewpodium", "pack", "unpack", "packs" -> {
                     if (require(sender, ADMIN)) {
                         admin(sender, sub, args);
                     }
@@ -1963,6 +2027,22 @@ public final class MinigamesModule extends Module implements Listener {
                             : "Hit debug is off.");
                 }
                 case "session" -> session(sender, args);
+                case "pack" -> {
+                    Arena a = args.length < 2 ? null : arena(sender, args[1]);
+                    if (args.length < 2) {
+                        say(sender, "error", "Usage: <white>/minigames pack <arena></white>");
+                    } else if (a != null) {
+                        try {
+                            say(sender, "success", esc(m.packs.pack(m, a)));
+                        } catch (java.io.IOException e) {
+                            say(sender, "error", "<white>" + a.name() + "</white> was not packed. " + esc(String.valueOf(e.getMessage())));
+                        }
+                    }
+                }
+                case "packs" -> m.packs.list().whenComplete((names, error) -> plugin.sync(() -> say(sender, "info", error != null || names.isEmpty()
+                        ? "No arena packs here. Make one with <white>/minigames pack <arena></white> on the server that has the arena."
+                        : "Arena packs: <white>" + esc(String.join(", ", names)) + "</white>. <white>/minigames unpack <pack></white> puts one here.")));
+                case "unpack" -> unpack(sender, args);
                 case "save", "reset", "stop" -> {
                     Arena a = args.length < 2 ? null : arena(sender, args[1]);
                     if (args.length < 2) {
@@ -2299,7 +2379,7 @@ public final class MinigamesModule extends Module implements Listener {
                 if (admin) {
                     out.addAll(List.of("top", "quickjoin", "queue", "sethub", "setwaiting", "setresults", "setpodium", "previewpodium", "delresults", "createarena", "deletearena", "setarena", "setpillar", "setcage",
                             "setpoint", "delpoint", "validate", "info", "enable", "disable", "world", "reload", "save", "reset",
-                            "stop", "forcestart", "debug"));
+                            "stop", "forcestart", "debug", "pack", "unpack", "packs"));
                 }
                 return out;
             }

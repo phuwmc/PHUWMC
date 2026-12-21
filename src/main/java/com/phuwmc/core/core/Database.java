@@ -184,6 +184,11 @@ public final class Database {
             new String[]{
                     "CREATE TABLE shared_files (path TEXT PRIMARY KEY, hash TEXT NOT NULL, content BLOB NOT NULL, origin TEXT NOT NULL,"
                             + " updated INTEGER NOT NULL)"
+            },
+            // 19: arena packs shared between the servers of a network (/minigames pack, unpack).
+            new String[]{
+                    "CREATE TABLE arena_packs (name TEXT PRIMARY KEY, game TEXT NOT NULL, content BLOB NOT NULL, origin TEXT NOT NULL,"
+                            + " updated INTEGER NOT NULL)"
             }
     );
 

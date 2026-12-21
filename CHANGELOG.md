@@ -3,6 +3,13 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.34.0 (2026-12-21)
+
+### Added
+- Arena packs: build an arena on one server and put it on another. `/minigames pack <arena>` puts the arena's saved blocks and every point into one file, `plugins/PHUWMC/arena-packs/<arena>.zip`. On a network the pack is also shared through the database, so there is no file to copy.
+- `/minigames unpack <pack>` builds the arena on this server, in the same world and place. `/minigames unpack <pack> here` builds it with its lowest corner at the block you stand in (for a server with different worlds). Add `as <name>` to give it another name. An arena that already exists is never overwritten.
+- `/minigames packs` lists the packs this server can unpack.
+
 ## 3.33.0 (2026-12-21)
 
 ### Added

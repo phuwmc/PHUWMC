@@ -97,6 +97,11 @@ public final class ArenaSnapshot {
         return blocks.length;
     }
 
+    /** The same blocks in another place (an arena pack unpacked somewhere else). */
+    public ArenaSnapshot movedTo(String world, int minX, int minY, int minZ) {
+        return new ArenaSnapshot(world, minX, minY, minZ, sizeX, sizeY, sizeZ, palette, blocks);
+    }
+
     public List<String> palette() {
         return palette;
     }
