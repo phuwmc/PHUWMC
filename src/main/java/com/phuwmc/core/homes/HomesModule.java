@@ -95,7 +95,7 @@ public final class HomesModule extends Module implements Listener {
     @Override
     protected ReloadResult onEnable() {
         if (!plugin.database().isOpen()) {
-            plugin.getLogger().severe("Homes need the database (data/phuwmc.db), which isn't available. The homes module is OFF.");
+            plugin.getLogger().severe("Homes need the database, which isn't available (" + plugin.databaseProblem() + "). The homes module is OFF.");
             return ReloadResult.FAILED;
         }
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);

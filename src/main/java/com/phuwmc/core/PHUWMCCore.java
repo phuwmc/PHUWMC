@@ -186,6 +186,8 @@ public final class PHUWMCCore extends JavaPlugin {
                             + " database: " + e.getMessage() + ". Nothing was deleted; fix the problem and restart to try again.", e);
                 }
             }
+        } else {
+            getLogger().severe("Storage: " + databaseProblem() + ". Fix it and restart; /phuwmc check shows the setup at any time.");
         }
         network = new com.phuwmc.core.network.Network(this, coreSettings.network());
         // Settings files changed on another server while this one was off: taken now, before any module reads them.
@@ -290,6 +292,11 @@ public final class PHUWMCCore extends JavaPlugin {
     /** Servers sharing one database (never null after start; check {@code active()}). */
     public com.phuwmc.core.network.Network network() {
         return network;
+    }
+
+    /** Why the database isn't open, in words the owner can act on (for the "module is OFF" lines). */
+    public String databaseProblem() {
+        return com.phuwmc.core.core.Checkup.explain(database == null ? null : database.failure(), coreSettings.storage().mysql());
     }
 
     private com.phuwmc.core.network.SharedSettings sharedSettings;

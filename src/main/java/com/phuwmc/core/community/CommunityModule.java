@@ -66,7 +66,7 @@ public final class CommunityModule extends Module implements Listener {
     @Override
     protected ReloadResult onEnable() {
         if (!plugin.database().isOpen()) {
-            plugin.getLogger().severe("Community rewards need the database (data/phuwmc.db), which isn't available. The community module is OFF.");
+            plugin.getLogger().severe("Community rewards need the database, which isn't available (" + plugin.databaseProblem() + "). The community module is OFF.");
             return ReloadResult.FAILED;
         }
         ConfigFile.Loaded<Settings> loaded = file.load(CommunityModule::parse);

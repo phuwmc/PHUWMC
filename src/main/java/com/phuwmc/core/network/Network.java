@@ -88,6 +88,13 @@ public final class Network implements Listener {
         return started;
     }
 
+    private volatile String velocityName;
+
+    /** What Velocity calls this server, once a player has joined through it (null before). */
+    public String velocityName() {
+        return velocityName;
+    }
+
     /** Nano Games runs on another server: joining it here sends players there. */
     public boolean routesGames() {
         return started && !settings.runsGames();
@@ -122,6 +129,24 @@ public final class Network implements Listener {
         }
         started = true;
         plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, CHANNEL);
+        plugin.getServer().getMessenger().registerIncomingPluginChannel(plugin, CHANNEL, (channel, player, message) -> {
+            // Velocity's answer to GetServer: what it calls this server.
+            try {
+                var in = ByteStreams.newDataInput(message);
+                if (in.readUTF().equals("GetServer")) {
+                    String name = in.readUTF();
+                    boolean first = velocityName == null;
+                    velocityName = name;
+                    if (first && !name.equalsIgnoreCase(settings.thisServer())) {
+                        plugin.getLogger().severe("[Network] Velocity calls this server \"" + name + "\", but config.yml network: this-server says \""
+                                + settings.thisServer() + "\". Set this-server: " + name.toLowerCase(java.util.Locale.ROOT)
+                                + " and restart: /hub and /game can't move players until the names match.");
+                    }
+                }
+            } catch (RuntimeException ignored) {
+                // another plugin's message on the same channel
+            }
+        });
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         on("chat", this::showChat);
         placeholders();
@@ -158,6 +183,7 @@ public final class Network implements Listener {
         }
         try {
             plugin.getServer().getMessenger().unregisterOutgoingPluginChannel(plugin, CHANNEL);
+            plugin.getServer().getMessenger().unregisterIncomingPluginChannel(plugin, CHANNEL);
         } catch (IllegalArgumentException ignored) {
             // not registered
         }
@@ -461,6 +487,16 @@ public final class Network implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player p = event.getPlayer();
         UUID id = p.getUniqueId();
+        if (velocityName == null) {
+            // Ask Velocity what it calls this server (the answer needs a player to travel through).
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (p.isOnline() && started) {
+                    ByteArrayDataOutput ask = ByteStreams.newDataOutput();
+                    ask.writeUTF("GetServer");
+                    p.sendPluginMessage(plugin, CHANNEL, ask.toByteArray());
+                }
+            }, 40L);
+        }
         long now = System.currentTimeMillis();
         String self = settings.thisServer();
         plugin.database().query(c -> {

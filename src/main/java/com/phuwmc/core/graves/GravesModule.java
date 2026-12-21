@@ -155,7 +155,7 @@ public final class GravesModule extends Module implements Listener {
     @Override
     protected ReloadResult onEnable() {
         if (!plugin.database().isOpen()) {
-            plugin.getLogger().severe("Graves need the database (data/phuwmc.db), which isn't available. The graves module is OFF.");
+            plugin.getLogger().severe("Graves need the database, which isn't available (" + plugin.databaseProblem() + "). The graves module is OFF.");
             return ReloadResult.FAILED;
         }
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);

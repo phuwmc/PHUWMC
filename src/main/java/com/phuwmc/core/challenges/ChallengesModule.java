@@ -113,7 +113,7 @@ public final class ChallengesModule extends Module {
     @Override
     protected ReloadResult onEnable() {
         if (!plugin.database().isOpen()) {
-            plugin.getLogger().severe("Random challenges need the database (data/phuwmc.db), which isn't available."
+            plugin.getLogger().severe("Random challenges need the database, which isn't available (" + plugin.databaseProblem() + ")."
                     + " The challenges module is OFF.");
             return ReloadResult.FAILED;
         }

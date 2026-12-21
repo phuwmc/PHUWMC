@@ -176,7 +176,7 @@ public final class VerificationModule extends Module implements Listener {
     @Override
     protected ReloadResult onEnable() {
         if (!plugin.database().isOpen()) {
-            plugin.getLogger().severe("Verification needs the database (data/phuwmc.db), which isn't available. The verification module is OFF.");
+            plugin.getLogger().severe("Verification needs the database, which isn't available (" + plugin.databaseProblem() + "). The verification module is OFF.");
             return ReloadResult.FAILED;
         }
         migrateRules(plugin);

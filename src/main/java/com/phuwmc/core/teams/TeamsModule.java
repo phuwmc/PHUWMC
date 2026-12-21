@@ -114,7 +114,7 @@ public final class TeamsModule extends Module implements Listener {
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
         if (!plugin.database().isOpen()) {
-            plugin.getLogger().severe("Teams need the database (data/phuwmc.db), which isn't available. The teams module is OFF.");
+            plugin.getLogger().severe("Teams need the database, which isn't available (" + plugin.databaseProblem() + "). The teams module is OFF.");
             return ReloadResult.FAILED;
         }
         try {

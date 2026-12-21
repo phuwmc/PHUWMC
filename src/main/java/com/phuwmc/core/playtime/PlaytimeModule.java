@@ -70,7 +70,7 @@ public final class PlaytimeModule extends Module implements Listener {
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
         if (!plugin.database().isOpen()) {
-            plugin.getLogger().severe("Playtime needs the database (data/phuwmc.db), which isn't available. The playtime module is OFF.");
+            plugin.getLogger().severe("Playtime needs the database, which isn't available (" + plugin.databaseProblem() + "). The playtime module is OFF.");
             return ReloadResult.FAILED;
         }
         listen(this);

@@ -154,7 +154,7 @@ public final class ModerationModule extends Module implements Listener {
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
         loadReports();
         if (!plugin.database().isOpen()) {
-            plugin.getLogger().severe("Moderation needs the database (data/phuwmc.db), which isn't available."
+            plugin.getLogger().severe("Moderation needs the database, which isn't available (" + plugin.databaseProblem() + ")."
                     + " The moderation module is OFF, so bans and mutes are NOT enforced.");
             return ReloadResult.FAILED;
         }

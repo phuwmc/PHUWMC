@@ -79,7 +79,7 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
         applyCurrency();
         if (!plugin.database().isOpen()) {
-            plugin.getLogger().severe("Coins need the database (data/phuwmc.db), which isn't available. The economy module is OFF.");
+            plugin.getLogger().severe("Coins need the database, which isn't available (" + plugin.databaseProblem() + "). The economy module is OFF.");
             return ReloadResult.FAILED;
         }
         listen(this);

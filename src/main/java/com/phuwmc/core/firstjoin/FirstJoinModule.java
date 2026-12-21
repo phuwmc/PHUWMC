@@ -55,7 +55,7 @@ public final class FirstJoinModule extends Module implements Listener {
     @Override
     protected ReloadResult onEnable() {
         if (!plugin.database().isOpen()) {
-            plugin.getLogger().severe("First-join rewards need the database (data/phuwmc.db), which isn't available. The firstjoin module is OFF.");
+            plugin.getLogger().severe("First-join rewards need the database, which isn't available (" + plugin.databaseProblem() + "). The firstjoin module is OFF.");
             return ReloadResult.FAILED;
         }
         ConfigFile.Loaded<Settings> loaded = file.load(FirstJoinModule::parse);

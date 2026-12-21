@@ -3,6 +3,15 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.33.0 (2026-12-21)
+
+### Added
+- `/phuwmc check`: reads the whole setup and says in plain words what is wrong and how to fix it, what is still to set up, and what is fine. It covers every settings file (with the line of a mistake), the database, modules that are switched on but not running, the network, the spawn point and the arenas. It changes nothing.
+- On a network, each server asks Velocity what it is called and compares that with `network: this-server` in `config.yml`. If they differ, the console says so at once, with the name to use.
+
+### Changed
+- When the database can't be opened, the console says why in words you can act on. For example: the MySQL user may not use that database, and `database` must be the full name your host's panel shows. Before, every module said "data/phuwmc.db isn't available", even on MySQL.
+
 ## 3.32.0 (2026-12-21)
 
 ### Changed

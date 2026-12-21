@@ -55,6 +55,11 @@ final class PhuwmcCommand extends CoreCommand {
             case "resetdata" -> resetData(sender, args);
             case "economy", "coins" -> economy(sender);
             case "backup" -> backup(sender);
+            case "check" -> {
+                if (require(sender, RELOAD)) {
+                    check(sender);
+                }
+            }
             case "shared" -> {
                 if (require(sender, RELOAD)) {
                     plugin.sharedSettings().status(sender);
@@ -437,6 +442,33 @@ final class PhuwmcCommand extends CoreCommand {
         }
     }
 
+    /** /phuwmc check: what is wrong, what is still to set up, and what is fine. */
+    private void check(CommandSender sender) {
+        List<com.phuwmc.core.core.Checkup.Finding> found = com.phuwmc.core.core.Checkup.run(plugin);
+        int problems = 0, todo = 0;
+        for (var level : com.phuwmc.core.core.Checkup.Level.values()) {
+            for (var f : found) {
+                if (f.level() != level) {
+                    continue;
+                }
+                String mark = switch (level) {
+                    case PROBLEM -> "<red>✖ ";
+                    case TODO -> "<yellow>● ";
+                    case FINE -> "<green>✔ <gray>";
+                };
+                sender.sendMessage(Text.parse(mark + "<what>", Placeholder.unparsed("what", f.what())));
+                if (!f.fix().isEmpty()) {
+                    sender.sendMessage(Text.parse("   <gray>→ <fix>", Placeholder.unparsed("fix", f.fix())));
+                }
+                problems += level == com.phuwmc.core.core.Checkup.Level.PROBLEM ? 1 : 0;
+                todo += level == com.phuwmc.core.core.Checkup.Level.TODO ? 1 : 0;
+            }
+        }
+        sender.sendMessage(Text.parse(problems == 0 && todo == 0 ? "<green>Everything checked is fine."
+                : "<gray>" + (problems > 0 ? "<red>" + problems + " to fix</red>" : "<green>Nothing broken</green>")
+                + (todo > 0 ? ", <yellow>" + todo + " still to set up</yellow>." : ".")));
+    }
+
     @Override
     protected List<String> complete(CommandSender sender, String[] args) {
         if (args.length == 1) {
@@ -445,6 +477,7 @@ final class PhuwmcCommand extends CoreCommand {
                 options.add("reload");
                 options.add("backup");
                 options.add("shared");
+                options.add("check");
             }
             if (sender.hasPermission(INFO)) {
                 options.add("info");

@@ -211,7 +211,7 @@ public final class LevelsModule extends Module implements Listener {
     @Override
     protected ReloadResult onEnable() {
         if (!plugin.database().isOpen()) {
-            plugin.getLogger().severe("Levels need the database (data/phuwmc.db), which isn't available. The levels module is OFF.");
+            plugin.getLogger().severe("Levels need the database, which isn't available (" + plugin.databaseProblem() + "). The levels module is OFF.");
             return ReloadResult.FAILED;
         }
         ReloadResult result = load();
