@@ -480,7 +480,7 @@ check "grep -q 'Loaded 7 animated holograms (1 files with errors' '$LOG'" "anima
 check "! grep -q 'holograms/tpl-' '$LOG'" "editor templates load in the plugin without warnings"
 
 # Stage 1: storage, permissions upgrade, general commands.
-check "grep -q 'Storage: data/phuwmc.db ready (SQLite' '$LOG'" "SQLite database opens (driver loaded by Paper)"
+check "grep -q 'Storage: SQLite data/phuwmc.db ready' '$LOG'" "SQLite database opens (driver loaded by Paper)"
 check "python3 -c \"import sqlite3,sys; c=sqlite3.connect('plugins/PHUWMC/data/phuwmc.db'); v=c.execute('PRAGMA user_version').fetchone()[0]; c.execute('select count(*) from players'); sys.exit(0 if v>=1 else 1)\"" "database file has the PHUWMC schema"
 check "grep -q \"gave rank 'mod' the new permissions\" '$LOG' && grep -q '2.0-staff-commands' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.ban' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the new staff permissions once"
 check "grep -q 'Module ranks: ok' '$LOG' && grep -q 'phuwmc.spawn.others' plugins/PHUWMC/ranks.yml" "upgraded ranks.yml keeps its existing permissions and loads"
@@ -683,7 +683,7 @@ PY
 cat db-levels.txt
 check "grep -q \"flags \\['level:10', 'level:5'\\]\" db-levels.txt && grep -q 'level 2700 10' db-levels.txt" "milestone flags and XP are saved"
 check "grep -q 'milestone coins (2, 75)' db-levels.txt" "milestone coins are in the coin history"
-check "grep -q 'schema 16' db-levels.txt" "database schema 16 (Nano Games real-coin bets, coin parties, wool captured, minigame killstreak, bow hit and kill coins, top-3 and best score, reports, verification, levels, reward flags, community, moderation 'via', votes, teams, homes, graves, minigames)"
+check "grep -q 'schema 17' db-levels.txt" "database schema 17 (network tables, Nano Games real-coin bets, coin parties, wool captured, minigame killstreak, bow hit and kill coins, top-3 and best score, reports, verification, levels, reward flags, community, moderation 'via', votes, teams, homes, graves, minigames)"
 check "grep -q '3.0-verification-levels' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.verify.check' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the verification and level permissions once"
 check "grep -q '<verified><level><prefix>' plugins/PHUWMC/chat.yml" "chat format shows the check mark and level"
 check "[ -f plugins/PHUWMC/antispam.yml ] && [ -f plugins/PHUWMC/community-rewards.yml ]" "antispam.yml and community-rewards.yml are created"

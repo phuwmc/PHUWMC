@@ -385,6 +385,12 @@ final class PhuwmcCommand extends CoreCommand {
                 Placeholder.unparsed("version", plugin.getPluginMeta().getVersion()),
                 Placeholder.parsed("modules", String.join("<gray>, ", parts)),
                 Placeholder.unparsed("server", plugin.getServer().getVersion()));
+        sender.sendMessage(com.phuwmc.core.core.Text.parse("<gray>Storage: <white><storage></white>",
+                Placeholder.unparsed("storage", plugin.coreSettings().storage().toString())));
+        if (plugin.network() != null) {
+            sender.sendMessage(com.phuwmc.core.core.Text.parse("<gray>Network: <white><network></white>",
+                    Placeholder.unparsed("network", plugin.network().describe())));
+        }
     }
 
     @Override

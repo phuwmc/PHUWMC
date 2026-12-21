@@ -71,6 +71,7 @@ backend() {
   echo "eula=true" > eula.txt
   cat > server.properties <<EOF2
 online-mode=false
+white-list=false
 server-port=$port
 level-type=minecraft\:flat
 spawn-protection=0
