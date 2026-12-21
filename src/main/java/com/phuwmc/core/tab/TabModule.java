@@ -156,8 +156,8 @@ public final class TabModule extends Module implements Listener {
      * and every ten seconds anyway). Without the add-on on Velocity nothing listens, and nothing happens.
      */
     private void tellProxy() {
-        var net = plugin.network();
-        if (net == null || !net.active()) {
+        var network = plugin.network();
+        if (network == null || !network.active()) {
             return;
         }
         Player carrier = null;
