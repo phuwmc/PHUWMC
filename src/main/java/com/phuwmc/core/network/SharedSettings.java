@@ -278,6 +278,7 @@ public final class SharedSettings {
                     refused.put(path, mistake);
                     continue;
                 }
+                remember(c, path);
                 try (PreparedStatement st = c.prepareStatement("INSERT INTO shared_files (path, hash, content, origin, updated) VALUES (?, ?, ?, ?, ?)"
                         + " ON CONFLICT(path) DO UPDATE SET hash = excluded.hash, content = excluded.content, origin = excluded.origin,"
                         + " updated = excluded.updated")) {
@@ -429,6 +430,114 @@ public final class SharedSettings {
         }
         Files.write(file, content);
         return "backups/settings/" + file.getFileName();
+    }
+
+    // ---- Undo -------------------------------------------------------------------------------
+
+    /** How many earlier versions of each file are kept. */
+    static final int KEPT = 10;
+
+    /** Before a file's shared version is replaced: the one being replaced goes into the history. */
+    private void remember(Connection c, String path) throws SQLException {
+        try (PreparedStatement st = c.prepareStatement("INSERT INTO shared_file_history (path, hash, content, origin, updated)"
+                + " SELECT path, hash, content, origin, updated FROM shared_files WHERE path = ?")) {
+            st.setString(1, path);
+            st.executeUpdate();
+        }
+        List<Long> ids = new ArrayList<>();
+        try (PreparedStatement st = c.prepareStatement("SELECT id FROM shared_file_history WHERE path = ? ORDER BY id DESC")) {
+            st.setString(1, path);
+            try (ResultSet rs = st.executeQuery()) {
+                while (rs.next()) {
+                    ids.add(rs.getLong(1));
+                }
+            }
+        }
+        for (int i = KEPT; i < ids.size(); i++) {
+            try (PreparedStatement st = c.prepareStatement("DELETE FROM shared_file_history WHERE id = ?")) {
+                st.setLong(1, ids.get(i));
+                st.executeUpdate();
+            }
+        }
+    }
+
+    /** "ranks", "ranks.yml" or "games/sumo" as a shared file's path, or null when it isn't one. */
+    public String pathOf(String typed) {
+        String p = typed.trim().replace('\\', '/');
+        p = p.toLowerCase(Locale.ROOT).endsWith(".yml") ? p : p + ".yml";
+        for (String file : localFiles()) {
+            if (file.equalsIgnoreCase(p)) {
+                return file;
+            }
+        }
+        return isShared(p, settings().perServer()) && !p.contains("..") ? p : null;
+    }
+
+    /**
+     * /phuwmc shared undo <file>: the version the network had before the current one is put back, here
+     * and on every server. Undoing again brings the undone version back.
+     */
+    public void undo(CommandSender sender, String typed) {
+        if (!on) {
+            sender.sendMessage(Text.parse("<red>Shared settings are off on this server, so there is nothing to undo."));
+            return;
+        }
+        String path = pathOf(typed);
+        if (path == null) {
+            sender.sendMessage(Text.parse("<red><file> is not a shared settings file. <gray>/phuwmc shared lists what is and isn't.",
+                    Placeholder.unparsed("file", typed)));
+            return;
+        }
+        plugin.database().query(c -> {
+            String current = null;
+            try (PreparedStatement st = c.prepareStatement("SELECT hash FROM shared_files WHERE path = ?")) {
+                st.setString(1, path);
+                try (ResultSet rs = st.executeQuery()) {
+                    if (rs.next()) {
+                        current = rs.getString(1);
+                    }
+                }
+            }
+            try (PreparedStatement st = c.prepareStatement("SELECT hash, content, origin, updated FROM shared_file_history WHERE path = ? ORDER BY id DESC")) {
+                st.setString(1, path);
+                try (ResultSet rs = st.executeQuery()) {
+                    while (rs.next()) {
+                        if (rs.getString(1).equals(current)) {
+                            continue;
+                        }
+                        byte[] content = rs.getBytes(2);
+                        byte[] here = read(path);
+                        String backup = here == null ? null : backUp(path, here);
+                        Path file = folder.resolve(path);
+                        Files.createDirectories(file.getParent());
+                        AsyncWriter.atomicWrite(file, new String(content, StandardCharsets.UTF_8));
+                        return new String[]{rs.getString(3), String.valueOf(rs.getLong(4)), backup};
+                    }
+                }
+            } catch (IOException e) {
+                throw new SQLException("the file could not be written: " + e.getMessage());
+            }
+            return null;
+        }).whenComplete((found, error) -> plugin.sync(() -> {
+            if (error != null) {
+                sender.sendMessage(Text.parse("<red>Could not undo: <white><why>", Placeholder.unparsed("why", String.valueOf(error.getMessage()))));
+                return;
+            }
+            if (found == null) {
+                sender.sendMessage(Text.parse("<red>There is no earlier version of <white><file></white> to go back to.", Placeholder.unparsed("file", path)));
+                return;
+            }
+            String module = moduleOf(path);
+            String result = module == null ? String.join(", ", plugin.reloadAll().values()) : plugin.reloadModule(module);
+            String when = java.time.Instant.ofEpochMilli(Long.parseLong(found[1])).atZone(java.time.ZoneId.systemDefault())
+                    .format(DateTimeFormatter.ofPattern("d MMM HH:mm"));
+            sender.sendMessage(Text.parse("<green>Put back <white><file></white> as it was before the last change <gray>(that version is from <server>, <when>)."
+                            + " What was here is kept in <white><backup></white>.",
+                    Placeholder.unparsed("file", path), Placeholder.unparsed("server", settings().display(found[0])),
+                    Placeholder.unparsed("when", when), Placeholder.unparsed("backup", String.valueOf(found[2]))));
+            plugin.getLogger().info("[Shared settings] " + sender.getName() + " undid the last change to " + path + ".");
+            send(sender, result.contains("FAILED") ? (module == null ? Set.of("config") : Set.of(module)) : Set.of());
+        }));
     }
 
     // ---- /phuwmc shared ---------------------------------------------------------------------

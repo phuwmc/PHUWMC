@@ -189,6 +189,12 @@ public final class Database {
             new String[]{
                     "CREATE TABLE arena_packs (name TEXT PRIMARY KEY, game TEXT NOT NULL, content BLOB NOT NULL, origin TEXT NOT NULL,"
                             + " updated INTEGER NOT NULL)"
+            },
+            // 20: earlier versions of the shared settings files (/phuwmc shared undo).
+            new String[]{
+                    "CREATE TABLE shared_file_history (id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL, hash TEXT NOT NULL,"
+                            + " content BLOB NOT NULL, origin TEXT NOT NULL, updated INTEGER NOT NULL)",
+                    "CREATE INDEX shared_file_history_path ON shared_file_history(path)"
             }
     );
 

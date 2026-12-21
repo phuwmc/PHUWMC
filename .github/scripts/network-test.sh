@@ -242,6 +242,11 @@ check "ls '$P2/backups/settings/' | grep -q '^commands.yml\.'" "the game server 
 sed -i 's|^percentage: .*|percentage: 40|' "$P2/sleep.yml"
 r2 "phuwmc reload sleep" > /dev/null; sleep 9
 check "grep -q '^percentage: 40' '$P1/sleep.yml' && grep -aq '\[Sleep\] 40% of players' '$L1'" "an edit on the game server reaches the lobby the same way, and its module reloads"
+# Undo: the version before the last change comes back on both servers; undoing again brings the change back.
+r1 "phuwmc shared undo sleep" > /dev/null; sleep 9
+check "grep -q '^percentage: 25' '$P1/sleep.yml' && grep -q '^percentage: 25' '$P2/sleep.yml' && grep -aq 'undid the last change to sleep.yml' '$L1'" "/phuwmc shared undo puts a file back as it was before its last change, on both servers"
+r2 "phuwmc shared undo sleep.yml" > /dev/null; sleep 9
+check "grep -q '^percentage: 40' '$P1/sleep.yml' && grep -q '^percentage: 40' '$P2/sleep.yml'" "undoing again (from the other server) brings the change back"
 # 3. A file with a mistake stays home.
 printf 'percentage: 55\nworlds: [unclosed\n' > "$P1/sleep.yml"
 r1 "phuwmc reload sleep" > /dev/null; sleep 9

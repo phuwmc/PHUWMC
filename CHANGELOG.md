@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.36.0 (2026-12-21)
+
+### Added
+- Undo for shared settings: `/phuwmc shared undo <file>` (for example `/phuwmc shared undo ranks`) puts a shared settings file back as it was before its last change, on every server, and reloads it. Running it again brings the change back. The last 10 versions of each file are kept.
+
 ## 3.35.0 (2026-12-21)
 
 ### Added

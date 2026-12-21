@@ -61,7 +61,17 @@ final class PhuwmcCommand extends CoreCommand {
                 }
             }
             case "shared" -> {
-                if (require(sender, RELOAD)) {
+                if (!require(sender, RELOAD)) {
+                    return;
+                }
+                if (args.length >= 2 && args[1].equalsIgnoreCase("undo")) {
+                    if (args.length < 3) {
+                        sender.sendMessage(Text.parse("<gray>/phuwmc shared undo <file>: puts a shared settings file back as it was before its last change,"
+                                + " on every server. For example <white>/phuwmc shared undo ranks</white>."));
+                    } else {
+                        plugin.sharedSettings().undo(sender, args[2]);
+                    }
+                } else {
                     plugin.sharedSettings().status(sender);
                 }
             }
