@@ -145,6 +145,8 @@ echo "::group::Both servers on the shared database, and Velocity"
 phuwmc_config nano1
 backend nano2 30002 25576
 phuwmc_config nano2
+# The game server had its own announcements.yml before shared settings: the lobby's replaces it, and it is kept.
+printf '# the game server own old file\nenabled: false\n' > "$NET/nano2/plugins/PHUWMC/announcements.yml"
 start nano1 2
 start nano2 1
 cd "$NET/velocity"
@@ -225,8 +227,8 @@ check "ok backToLobby" "/hub on nano2 brings the player back to the lobby"
 echo "::group::Shared settings: one edit, both servers"
 P1="$NET/nano1/plugins/PHUWMC"; P2="$NET/nano2/plugins/PHUWMC"
 grep -a "\[Shared settings\]" "$L1" "$L2" | cut -c1-400
-check "grep -aq '\[Shared settings\] Shared with the network: ' '$L1' && grep -aq '\[Shared settings\] Took .* file(s) from the network' '$L2'" \
-  "shared settings: the lobby's files are the starting point, and the game server takes them at its first start"
+check "grep -aq '\[Shared settings\] Shared with the network: ' '$L1' && grep -aq '\[Shared settings\] Took 1 file(s) from the network: announcements.yml' '$L2' && cmp -s '$P1/announcements.yml' '$P2/announcements.yml' && grep -lq 'game server own old file' '$P2'/backups/settings/announcements.yml.*" \
+  "shared settings: the lobby's files are the starting point; a game server's different file is replaced at its first start and kept in backups/settings/"
 # 1. Lobby to games: a file read by several modules (everything reloads there).
 sed -i 's|^  link: .*|  link: "https://discord.gg/fromlobby"|' "$P1/commands.yml"
 r1 "phuwmc reload commands" > /dev/null; sleep 9
