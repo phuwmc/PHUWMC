@@ -65,6 +65,7 @@ public final class WorldsModule extends Module implements Listener {
     }
 
     private final ConfigFile file;
+    private final WorldFlags flags = new WorldFlags();
     private volatile Settings settings;
     private final Map<UUID, PermissionAttachment> plotPerms = new HashMap<>();
 
@@ -78,6 +79,7 @@ public final class WorldsModule extends Module implements Listener {
         file.saveDefault();
         ReloadResult r = load();
         listen(this);
+        listen(flags);
         Bukkit.getOnlinePlayers().forEach(this::applyPlotPerms);
         // After every module has started (weather-time.yml sets every world's time and weather when it starts).
         plugin.getServer().getScheduler().runTask(plugin, () -> Bukkit.getWorlds().forEach(this::reapply));
@@ -105,6 +107,14 @@ public final class WorldsModule extends Module implements Listener {
     private ReloadResult load() {
         ConfigFile.Loaded<Settings> loaded = file.load(WorldsModule::from);
         settings = loaded.value() != null ? loaded.value() : settings != null ? settings : file.loadBundled(WorldsModule::from);
+        if (loaded.value() != null) {
+            WorldFlags.Loaded f = WorldFlags.read(YamlConfiguration.loadConfiguration(file.file()));
+            flags.use(f);
+            if (!f.unknown().isEmpty()) {
+                plugin.getLogger().warning("[Worlds] worlds.yml flags: not a flag: " + String.join(", ", f.unknown()) + ". The flags are: "
+                        + String.join(", ", java.util.Arrays.stream(WorldFlags.Flag.values()).map(x -> x.id).toList()) + ".");
+            }
+        }
         return loaded.result();
     }
 
@@ -357,6 +367,52 @@ public final class WorldsModule extends Module implements Listener {
         load();
         Bukkit.getOnlinePlayers().forEach(this::applyPlotPerms);
         return true;
+    }
+
+    // ---- Flags --------------------------------------------------------------------------------
+
+    public WorldFlags flags() {
+        return flags;
+    }
+
+    /**
+     * Switches flags on (allowed, as in normal Minecraft) or off for a world, and saves worlds.yml.
+     * A world with every flag on has no line there.
+     */
+    boolean setFlags(String world, java.util.Collection<WorldFlags.Flag> which, boolean allowed) {
+        String key = world.toLowerCase(Locale.ROOT);
+        if (key.contains(".")) {
+            return false;
+        }
+        Set<WorldFlags.Flag> off = java.util.EnumSet.noneOf(WorldFlags.Flag.class);
+        off.addAll(flags.off(key));
+        if (allowed) {
+            off.removeAll(which);
+        } else {
+            off.addAll(which);
+        }
+        return edit(y -> {
+            // One spelling of the world's name in the file.
+            var section = y.getConfigurationSection("flags.worlds");
+            if (section != null) {
+                for (String k : section.getKeys(false)) {
+                    if (k.equalsIgnoreCase(key)) {
+                        section.set(k, null);
+                    }
+                }
+            }
+            y.set("flags.worlds." + key, off.isEmpty() ? null : off.stream().map(f -> f.id).toList());
+            if (!y.isSet("flags.new-worlds")) {
+                y.set("flags.new-worlds", flags.newWorlds().stream().map(f -> f.id).toList());
+            }
+        });
+    }
+
+    /** A world just made from the menu starts with the new-world flags off. */
+    void applyNewWorldFlags(String world) {
+        if (!flags.newWorlds().isEmpty()) {
+            setFlags(world, flags.newWorlds(), false);
+        }
     }
 
     // ---- Multiverse and the worlds themselves --------------------------------------------------

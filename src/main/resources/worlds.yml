@@ -41,6 +41,25 @@ worlds:
     access: ["*"]
     show: true
 
+# World flags: what a world's blocks may do by themselves. Every flag is ON (as in normal Minecraft)
+# unless the world is listed here with it switched OFF. Set them in /worlds: right-click a world,
+# then Flags. "Build map" there switches everything off, so a map stays exactly as you place it.
+#   falling-blocks   sand, gravel, anvils and concrete powder fall
+#   leaf-decay       leaves away from a log disappear
+#   block-updates    torches, plants, doors and rails pop off when their support goes
+#   liquid-flow      water and lava spread
+#   fire             fire spreads and burns blocks
+#   plant-growth     crops, saplings, vines and bamboo grow; grass and mushrooms spread
+#   natural-changes  ice and snow form and melt, coral dies, concrete powder hardens, farmland dries
+#   explosions       TNT, creepers and beds break blocks
+#   mob-griefing     endermen take blocks, zombies break doors, sheep eat grass
+#   trampling        jumping on farmland and turtle eggs breaks them
+# new-worlds: the flags that start OFF in a world made with "+ New world".
+# worlds: each world's flags that are OFF, e.g.  mymap: [falling-blocks, leaf-decay]
+flags:
+  new-worlds: [falling-blocks, leaf-decay]
+  worlds: {}
+
 # Plot worlds (PlotSquared): what each rank may do, as PlotSquared permissions given by Nano Games.
 #   plots   how many plots a player of that rank may own (-1 = no limit)
 #   claim   may claim plots (/plot claim, /plot auto) and use the basic plot commands

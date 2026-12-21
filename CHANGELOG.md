@@ -3,6 +3,14 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.31.0 (2026-12-21)
+
+### Added
+- World flags: what a world's blocks may do by themselves. In `/worlds`, right-click a world, then **Flags**: falling blocks, leaf decay, block updates (torches and plants popping off), water and lava flow, fire spread, plant growth, natural changes (ice, snow, coral, concrete powder), explosion damage, mob griefing and trampling. Click one to switch it.
+- "Build map: everything off" on that page: a map stays exactly as you place it. "Normal: everything on" puts it back.
+- A world made with "+ New world" starts with falling blocks and leaf decay off (`worlds.yml` → `flags:` → `new-worlds`). Existing worlds and arena worlds are unchanged until you set a flag.
+- Also as commands: `/worlds flags <world>` and `/worlds flag <world> <flag|all> <on|off>`.
+
 ## 3.30.0 (2026-12-21)
 
 ### Added

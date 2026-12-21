@@ -273,6 +273,18 @@ rc4 "givecoins Tester 100" "givecoins Tester 1,000" "coins Tester" "givecoins Te
     "playtime Tester" "topplaytime" "topplaytime 2" "phuwmc reload economy" "phuwmc reload playtime"
 # A long reply: its own connection (it comes in several RCON packets).
 rc4 "phuwmc economy"
+
+# World flags: with falling blocks off, sand placed in mid-air stays; switched on again, it falls.
+RC() { python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" 2>&1 | sed 's/§.//g'; }
+RC "forceload add 30 30 34 34" "worlds flag world falling-blocks off" "setblock 30 150 30 minecraft:sand" > flags-set.txt
+sleep 4
+RC "execute if block 30 150 30 minecraft:sand" "worlds flags world" > flags-off.txt
+grep -q "falling-blocks" plugins/PHUWMC/worlds.yml && cp plugins/PHUWMC/worlds.yml worlds-with-flag.yml
+RC "worlds flag world falling-blocks on" "setblock 33 150 33 minecraft:sand" >> flags-set.txt
+sleep 4
+RC "execute if block 33 150 33 minecraft:sand" "worlds flags world" > flags-on.txt
+RC "setblock 30 150 30 minecraft:air" "forceload remove 30 30 34 34" > /dev/null
+cat flags-set.txt flags-off.txt flags-on.txt
 rc4 "phuwmc backup"
 sleep 2
 # Stage 3: moderation from the console (Tester is a Guest, Helper a Mod; both offline).
@@ -687,6 +699,8 @@ PY
 cat db-levels.txt
 check "grep -q \"flags \\['level:10', 'level:5'\\]\" db-levels.txt && grep -q 'level 2700 10' db-levels.txt" "milestone flags and XP are saved"
 check "grep -q 'milestone coins (2, 75)' db-levels.txt" "milestone coins are in the coin history"
+check "grep -q 'Test passed' flags-off.txt && grep -q 'off: falling-blocks' flags-off.txt && [ -f worlds-with-flag.yml ]" "world flags: with falling blocks off in a world, sand in mid-air stays, and worlds.yml has the flag"
+check "grep -q 'Test failed' flags-on.txt && grep -q 'everything on' flags-on.txt && ! grep -q 'falling-blocks\\]\\|- falling-blocks' <(sed -n '/^  worlds:/,/^[a-z#]/p' plugins/PHUWMC/worlds.yml)" "world flags: switched on again, sand falls, and the world's line is gone from worlds.yml"
 check "grep -q 'schema 18' db-levels.txt" "database schema 18 (shared settings, network tables, Nano Games real-coin bets, coin parties, wool captured, minigame killstreak, bow hit and kill coins, top-3 and best score, reports, verification, levels, reward flags, community, moderation 'via', votes, teams, homes, graves, minigames)"
 check "grep -q '3.0-verification-levels' plugins/PHUWMC/ranks.yml && grep -q 'phuwmc.verify.check' plugins/PHUWMC/ranks.yml" "an old ranks.yml gets the verification and level permissions once"
 check "grep -q '<verified><level><prefix>' plugins/PHUWMC/chat.yml" "chat format shows the check mark and level"

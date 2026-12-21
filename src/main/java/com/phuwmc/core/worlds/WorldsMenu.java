@@ -252,6 +252,10 @@ final class WorldsMenu {
             m.setLoaded(id, w == null);
             settings(pl, id);
         });
+        int offNow = m.flags().off(id).size();
+        menu.set(23, item(Material.REPEATER, "<aqua>Flags", "<gray>What this world's blocks may do by",
+                "<gray>themselves: falling, leaf decay, fire...", offNow == 0 ? "<gray>Now: <white>everything on (normal)" : "<gray>Now: <red>" + offNow + " switched off"),
+                (pl, c) -> flags(pl, id));
         menu.set(36, item(Material.ARROW, "<gray>Back"), (pl, c) -> open(pl));
         if (m.deletable(id)) {
             menu.set(43, item(Material.TNT, "<red>Delete world", "<gray>Asks you to type its name first.", "<red>This can't be undone."), (pl, c) -> delete(pl, id));
@@ -619,8 +623,52 @@ final class WorldsMenu {
             return;
         }
         drafts.remove(p.getUniqueId());
+        m.applyNewWorldFlags(d.name);
         plugin.messages().sendText(p, "success", "Made <white>" + Text.escape(d.name) + "</white>. It's in /worlds; right-click it there for its settings.");
+        if (!m.flags().newWorlds().isEmpty()) {
+            plugin.messages().sendText(p, "info", "Switched off there, so a map stays as you place it: <white>"
+                    + String.join(", ", m.flags().newWorlds().stream().map(f -> f.title.toLowerCase(java.util.Locale.ROOT)).toList())
+                    + "</white>. Change it under Flags in the world's settings.");
+        }
         settings(p, d.name);
+    }
+
+    // ---- Flags ---------------------------------------------------------------------------------
+
+    /** A world's flags: click one to switch it; "Build map" switches everything off, "Normal" everything on. */
+    void flags(Player p, String id) {
+        if (!admin(p)) {
+            return;
+        }
+        WorldsModule.Entry e = m.entry(id);
+        Menu menu = frame(p, 4, "Flags: " + plainOf(e == null ? id : e.name()));
+        java.util.Set<WorldFlags.Flag> off = m.flags().off(id);
+        int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21};
+        WorldFlags.Flag[] all = WorldFlags.Flag.values();
+        for (int i = 0; i < all.length && i < slots.length; i++) {
+            WorldFlags.Flag f = all[i];
+            boolean allowed = !off.contains(f);
+            List<String> lore = new ArrayList<>();
+            f.about.forEach(line -> lore.add("<gray>" + line));
+            lore.add("");
+            lore.add(allowed ? "<gray>Click to switch <red>off" : "<gray>Click to switch <green>on");
+            menu.set(slots[i], item(f.icon, "<gold>" + f.title + ": " + on(allowed), lore.toArray(String[]::new)), (pl, c) -> {
+                m.setFlags(id, List.of(f), !allowed);
+                flags(pl, id);
+            });
+        }
+        menu.set(30, item(Material.BRICKS, "<red>Build map: everything off", "<gray>Nothing changes by itself here:",
+                "<gray>a map stays exactly as you place it."), (pl, c) -> {
+            m.setFlags(id, List.of(all), false);
+            flags(pl, id);
+        });
+        menu.set(32, item(Material.GRASS_BLOCK, "<green>Normal: everything on", "<gray>As in ordinary Minecraft."), (pl, c) -> {
+            m.setFlags(id, List.of(all), true);
+            flags(pl, id);
+        });
+        menu.set(27, item(Material.ARROW, "<gray>Back"), (pl, c) -> settings(pl, id));
+        menu.set(35, item(Material.BARRIER, "<red>Close"), (pl, c) -> pl.closeInventory());
+        menu.open(p);
     }
 
     // ---- Plot rules ----------------------------------------------------------------------------
