@@ -359,13 +359,19 @@ public final class Network implements Listener {
     }
 
     /** Players on every online server, this one counted live. */
-    public int onlineEverywhere() {
+    /** Players on the other servers of the network (safe from any thread). */
+    public int onlineElsewhere() {
         int n = 0;
         for (Status s : statuses.values()) {
             if (s.online() && !s.server().equals(settings.thisServer())) {
                 n += s.players().size();
             }
         }
+        return n;
+    }
+
+    public int onlineEverywhere() {
+        int n = onlineElsewhere();
         return n + (int) plugin.getServer().getOnlinePlayers().stream().filter(p -> !plugin.isVanished(p)).count();
     }
 

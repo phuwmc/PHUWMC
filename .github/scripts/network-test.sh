@@ -214,6 +214,7 @@ check "ok waitingOnLobby" "the lobby shows 1 waiting for Nano Games (from nano2'
 check "ok rankOn2" "a rank set on nano1 is on nano2 a moment later"
 check "ok coinsOn1" "coins given on nano2 show on nano1"
 check "ok benKicked" "a ban made on nano2 kicks the player from nano1"
+check "ok pingCountsNetwork" "the lobby's server list count is everyone on the network (1 on the lobby + 1 in a game = 2)"
 check "ok rankAtLogin" "a rank that changed in the database while a server was not told is read when the player logs in"
 check "ok backToLobby" "/hub on nano2 brings the player back to the lobby"
 

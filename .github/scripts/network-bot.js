@@ -88,6 +88,13 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     c.sentToGames = c.sending && arrived && /1<\/white> waiting|1 waiting/.test(s.gameStatus);
     c.noLeftMessage = !result.chat.Ben.slice(benHeardBefore).some((m) => /Ana left/.test(m));
     await sleep(5000);
+    // The lobby's server list count: Ben here + Ana on the game server.
+    try {
+      s.ping = execFileSync("python3", ["-c", "import sys; sys.path.insert(0, sys.argv[1]); import ping, json; print(json.dumps(ping.ping('127.0.0.1', 30001).get('players', {})))", __dirname], { timeout: 15000 }).toString().trim();
+    } catch (e) {
+      s.ping = "ping error: " + e.message;
+    }
+    c.pingCountsNetwork = /"online": 2\b/.test(s.ping);
     s.waitingOnLobby = r1("phuwmc parse waiting=%minigame_party_waiting% status=%minigame_party_status%");
     c.waitingOnLobby = /waiting=1/.test(s.waitingOnLobby);
 

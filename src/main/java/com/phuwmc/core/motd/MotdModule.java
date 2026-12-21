@@ -228,6 +228,11 @@ public final class MotdModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.NORMAL)
     public void onPing(PaperServerListPingEvent event) {
         Settings s = settings;
+        var net = plugin.network();
+        if (net != null && net.active()) {
+            // The server list shows everyone on the network, not only this server's players.
+            event.setNumPlayers(event.getNumPlayers() + net.onlineElsewhere());
+        }
         Motd motd = current(event.getNumPlayers(), event.getMaxPlayers());
         event.motd(render(motd));
 
