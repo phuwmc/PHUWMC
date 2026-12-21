@@ -112,7 +112,7 @@ class SettingsUpdaterTest {
         assertNull(SettingsUpdater.update("names: [unclosed\n", NEW, OLD).text(), "a file with a mistake is left for its owner");
         SettingsUpdater.Result flow = SettingsUpdater.update("names: {one: \"One\"}\ncount: 1\nlimits: {each: 1}\nlist: []\n", NEW, OLD);
         assertNull(flow.text(), "nothing can be added inside {...} on one line");
-        assertEquals(List.of("names.three"), flow.skipped());
+        assertEquals(List.of("limits.all", "names.three"), flow.skipped());
     }
 
     /** Every file the plugin ships: take a setting out the way Bukkit would save it, and it comes back with its default. */

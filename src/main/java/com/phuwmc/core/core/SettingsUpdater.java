@@ -69,7 +69,7 @@ public final class SettingsUpdater {
             }
         }
         List<String> lines = new ArrayList<>(Arrays.asList(user.replace("\r\n", "\n").split("\n", -1)));
-        List<String> source = Arrays.asList(bundled.replace("\r\n", "\n").split("\n", -1));
+        List<String> source = new ArrayList<>(Arrays.asList(bundled.replace("\r\n", "\n").split("\n", -1)));
         for (String path : bundledY.getKeys(true)) {
             int cut = path.lastIndexOf(SEP);
             String parent = cut < 0 ? "" : path.substring(0, cut);
@@ -240,8 +240,12 @@ public final class SettingsUpdater {
             if (key < 0) {
                 return null;
             }
-            String rest = lines.get(key).substring(lines.get(key).indexOf(':') + 1).trim();
-            if (!rest.isEmpty() && !rest.startsWith("#") && !valueless(lines.get(key))) {
+            if (lines.get(key).trim().endsWith(": {}")) {
+                // An empty section, as Bukkit writes one: it becomes a plain "name:" that lines can go under.
+                String line = lines.get(key);
+                lines.set(key, line.substring(0, line.lastIndexOf(": {}") + 1));
+            }
+            if (!valueless(lines.get(key))) {
                 return null; // {a: 1} on one line: there is no line to add to
             }
             int to = end(lines, key, block.to());
@@ -271,6 +275,8 @@ public final class SettingsUpdater {
     }
 
     private static Block top(List<String> lines) {
+        // A file with no settings at all, as Bukkit writes one.
+        lines.removeIf(line -> line.trim().equals("{}"));
         for (String line : lines) {
             if (!line.isBlank() && !comment(line)) {
                 return indent(line) == 0 ? new Block(0, lines.size(), 0) : null;
