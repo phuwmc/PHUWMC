@@ -114,7 +114,8 @@ public final class Checkup {
                     "Coins, levels, ranks and moderation are off until it opens. Fix it, then restart the server."));
             return;
         }
-        out.add(new Finding(Level.FINE, "Storage: " + wanted, ""));
+        out.add(new Finding(Level.FINE, "Storage: " + wanted + (plugin.coreSettings().testServer()
+                ? " (a TEST server: its data stays here and never reaches the network)" : ""), ""));
     }
 
     private static void modules(PHUWMCCore plugin, List<Finding> out) {

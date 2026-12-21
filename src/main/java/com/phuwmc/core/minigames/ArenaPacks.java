@@ -48,9 +48,13 @@ public final class ArenaPacks {
         this.folder = new File(plugin.getDataFolder(), "arena-packs");
     }
 
+    /** The network's database (also reachable from a test server), or null on a single server. */
+    private Database network() {
+        return plugin.networkDatabase();
+    }
+
     private boolean shared() {
-        Database db = plugin.database();
-        return db != null && db.isOpen() && db.kind() == Database.Kind.MYSQL;
+        return network() != null;
     }
 
     // ---- The file ---------------------------------------------------------------------------
@@ -151,8 +155,8 @@ public final class ArenaPacks {
         if (!shared()) {
             return "Packed " + a.name() + " into " + where + ". Copy that file to the other server's arena-packs folder, then /minigames unpack " + a.name() + " there.";
         }
-        String server = plugin.coreSettings().network().thisServer();
-        plugin.database().query(c -> {
+        String server = plugin.coreSettings().testServer() ? "test" : plugin.coreSettings().network().thisServer();
+        network().query(c -> {
             try (PreparedStatement st = c.prepareStatement("INSERT INTO arena_packs (name, game, content, origin, updated) VALUES (?, ?, ?, ?, ?)"
                     + " ON CONFLICT(name) DO UPDATE SET game = excluded.game, content = excluded.content, origin = excluded.origin, updated = excluded.updated")) {
                 st.setString(1, a.name().toLowerCase(Locale.ROOT));
@@ -184,7 +188,7 @@ public final class ArenaPacks {
         if (!shared()) {
             return CompletableFuture.completedFuture(new ArrayList<>(out));
         }
-        return plugin.database().query(c -> {
+        return network().query(c -> {
             try (PreparedStatement st = c.prepareStatement("SELECT name FROM arena_packs ORDER BY name"); ResultSet rs = st.executeQuery()) {
                 while (rs.next()) {
                     out.add(rs.getString(1));
@@ -211,7 +215,7 @@ public final class ArenaPacks {
         if (!shared()) {
             return CompletableFuture.completedFuture(null);
         }
-        return plugin.database().query(c -> {
+        return network().query(c -> {
             try (PreparedStatement st = c.prepareStatement("SELECT content FROM arena_packs WHERE name = ?")) {
                 st.setString(1, name.toLowerCase(Locale.ROOT));
                 try (ResultSet rs = st.executeQuery()) {

@@ -3,6 +3,13 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.35.0 (2026-12-21)
+
+### Added
+- A test-server switch: `test-server: true` in `config.yml`. That server keeps coins, levels, ranks and stats in its own `data/phuwmc.db` and stays out of the network (no shared chat, settings or player data), whatever its `storage:` and `network:` blocks say. Nothing done there reaches real player data.
+- A test server says **TEST SERVER** in the tab list, in `/phuwmc info` and in `/phuwmc check`. `%test_server%` is "TEST" there and empty elsewhere.
+- Arena packs made on a test server still reach the network when its `storage:` block has the network's MySQL details: build and `/minigames pack` on the test server, `/minigames unpack` on the game server.
+
 ## 3.34.0 (2026-12-21)
 
 ### Added

@@ -16,7 +16,9 @@ public record CoreSettings(
         double backupEveryHours,
         int backupKeep,
         Storage storage,
-        com.phuwmc.core.network.NetworkSettings network
+        com.phuwmc.core.network.NetworkSettings network,
+        boolean testServer,
+        Storage networkStorage
 ) {
 
     /** config.yml storage: SQLite (one server) or a MySQL/MariaDB database shared by a network. */
@@ -124,9 +126,15 @@ public record CoreSettings(
                 animations.put(name.toLowerCase(Locale.ROOT), new Animation(interval, frames));
             }
         }
+        // A test server keeps its own data in data/phuwmc.db and stays out of the network, whatever storage and
+        // network say; the network's database is only used to send arena packs.
+        boolean test = cfg.bool("test-server");
+        Storage configured = storage(cfg);
+        Storage used = test ? new Storage(false, configured.host(), configured.port(), configured.database(), configured.user(), configured.password())
+                : configured;
         return new CoreSettings(Map.copyOf(modules), cfg.string("server-name"), Map.copyOf(animations),
-                cfg.decimal("backups.every-hours", 0, 24 * 365), cfg.integer("backups.keep", 1, 1000), storage(cfg),
-                com.phuwmc.core.network.NetworkSettings.from(cfg));
+                cfg.decimal("backups.every-hours", 0, 24 * 365), cfg.integer("backups.keep", 1, 1000), used,
+                test ? com.phuwmc.core.network.NetworkSettings.off() : com.phuwmc.core.network.NetworkSettings.from(cfg), test, configured);
     }
 
     static Storage storage(Cfg cfg) {

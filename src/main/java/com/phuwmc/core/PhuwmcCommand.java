@@ -403,6 +403,9 @@ final class PhuwmcCommand extends CoreCommand {
                 Placeholder.unparsed("version", plugin.getPluginMeta().getVersion()),
                 Placeholder.parsed("modules", String.join("<gray>, ", parts)),
                 Placeholder.unparsed("server", plugin.getServer().getVersion()));
+        if (plugin.coreSettings().testServer()) {
+            sender.sendMessage(com.phuwmc.core.core.Text.parse("<red><bold>TEST SERVER</bold></red> <gray>(config.yml test-server: true): its data stays here, and it is not part of the network."));
+        }
         sender.sendMessage(com.phuwmc.core.core.Text.parse("<gray>Storage: <white><storage></white>",
                 Placeholder.unparsed("storage", plugin.coreSettings().storage().toString())));
         if (plugin.network() != null) {

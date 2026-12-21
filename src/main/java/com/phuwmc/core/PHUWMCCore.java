@@ -173,6 +173,11 @@ public final class PHUWMCCore extends JavaPlugin {
         database = storage.mysql()
                 ? Database.mysql(getLogger(), localDb, storage.host(), storage.port(), storage.database(), storage.user(), storage.password())
                 : new Database(getLogger(), localDb);
+        if (coreSettings.testServer()) {
+            getLogger().warning("This is a TEST server (config.yml test-server: true): coins, levels, ranks and stats stay in its own data/phuwmc.db"
+                    + " and never reach the network; it does not join the network. Arena packs can still be sent to it.");
+        }
+        placeholders.register("test_server", p -> coreSettings.testServer() ? "TEST" : "");
         if (database.open()) {
             getLogger().info("Storage: " + storage + " ready (schema " + database.schemaVersion() + ").");
             if (storage.mysql() && coreSettings.network().isLobby()) {
@@ -299,6 +304,31 @@ public final class PHUWMCCore extends JavaPlugin {
         return com.phuwmc.core.core.Checkup.explain(database == null ? null : database.failure(), coreSettings.storage().mysql());
     }
 
+    private Database networkDatabase;
+
+    /**
+     * The network's database, for the one thing a test server shares: arena packs. On an ordinary network
+     * server it is the database itself; on a test server a second connection, opened when first needed;
+     * null when there is no MySQL database to reach.
+     */
+    public synchronized Database networkDatabase() {
+        if (database != null && database.isOpen() && database.kind() == Database.Kind.MYSQL) {
+            return database;
+        }
+        CoreSettings.Storage s = coreSettings.networkStorage();
+        if (!coreSettings.testServer() || s == null || !s.mysql()) {
+            return null;
+        }
+        if (networkDatabase == null || !networkDatabase.isOpen()) {
+            networkDatabase = Database.mysql(getLogger(), getDataFolder().toPath().resolve("data").resolve("phuwmc.db"),
+                    s.host(), s.port(), s.database(), s.user(), s.password());
+            if (!networkDatabase.open()) {
+                networkDatabase = null;
+            }
+        }
+        return networkDatabase;
+    }
+
     private com.phuwmc.core.network.SharedSettings sharedSettings;
 
     /** The settings files kept the same on every server of a network (config.yml network.shared-settings). */
@@ -371,6 +401,9 @@ public final class PHUWMCCore extends JavaPlugin {
         reversed.forEach(Module::disable);
         if (network != null) {
             network.stop();
+        }
+        if (networkDatabase != null) {
+            networkDatabase.close();
         }
         if (database != null) {
             database.close();

@@ -118,6 +118,13 @@ backups:
   every-hours: 24
   keep: 7
 
+# A test server, for building arenas and trying things without touching real player data.
+# With true, this server keeps coins, levels, ranks and stats in its own data/phuwmc.db and stays out
+# of the network (no shared chat, settings or player data), whatever storage: and network: below say.
+# The tab list says TEST SERVER. Arena packs made here (/minigames pack) still reach the network when
+# storage: below has the network's MySQL details, so /minigames unpack works on the game server.
+test-server: false
+
 # Where coins, levels, ranks, cosmetics, stats and moderation are stored.
 #   type: sqlite  one server: the file data/phuwmc.db (the default)
 #   type: mysql   a MySQL or MariaDB database, shared by every server of a network (see network:)

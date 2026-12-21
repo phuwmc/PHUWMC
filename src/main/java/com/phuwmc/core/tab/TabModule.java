@@ -146,6 +146,10 @@ public final class TabModule extends Module implements Listener {
         Shown before = shown.get(player.getUniqueId());
         Component header = render(settings.header(), player);
         Component footer = render(settings.footer(), player);
+        if (plugin.coreSettings().testServer()) {
+            // Nobody should mistake a test server for the real one.
+            footer = footer.appendNewline().append(Text.parse("<red><bold>TEST SERVER</bold></red> <gray>nothing here counts on the network"));
+        }
         Component name = null;
 
         if (settings.header().enabled() || settings.footer().enabled()) {
