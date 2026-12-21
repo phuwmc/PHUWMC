@@ -186,7 +186,7 @@ public final class Restarts {
             for (Player p : new ArrayList<>(plugin.getServer().getOnlinePlayers())) {
                 p.kick(Text.parse(s.kickMessage()));
             }
-            plugin.getServer().spigot().restart();
+            plugin.getServer().restart();
         }, toLobby ? 60L : 20L);
     }
 }

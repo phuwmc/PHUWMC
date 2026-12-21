@@ -4,7 +4,8 @@ import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.connection.PluginMessageEvent;
-import com.velocitypowered.api.event.player.ServerConnectedEvent;
+import com.velocitypowered.api.event.PostOrder;
+import com.velocitypowered.api.event.player.ServerPreConnectEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.proxy.Player;
@@ -80,21 +81,34 @@ public final class PhuwmcVelocity {
     @Subscribe
     public void onLeave(DisconnectEvent event) {
         UUID gone = event.getPlayer().getUniqueId();
+        moving.remove(gone);
         data.forget(gone);
         added.remove(gone);
         remove(gone, null);
     }
 
-    /** A player is about to arrive on a server: their own server lists them there, so this add-on's line for them goes first. */
-    @Subscribe
-    public void onConnected(ServerConnectedEvent event) {
-        remove(event.getPlayer().getUniqueId(), event.getServer().getServerInfo().getName());
+    /** player -> the server they are on their way to, and since when: nobody there is given this add-on's line for them meanwhile. */
+    private final Map<UUID, Object[]> moving = new ConcurrentHashMap<>();
+
+    /**
+     * A player is about to go to a server. That server will list them itself, so this add-on's line for
+     * them is taken out of its players' lists now, before the server adds its own: taking it out
+     * afterwards would remove the server's line.
+     */
+    @Subscribe(order = PostOrder.LAST)
+    public void onPreConnect(ServerPreConnectEvent event) {
+        event.getResult().getServer().ifPresent(target -> {
+            String name = target.getServerInfo().getName();
+            moving.put(event.getPlayer().getUniqueId(), new Object[]{name, System.currentTimeMillis()});
+            remove(event.getPlayer().getUniqueId(), name);
+        });
     }
 
     /** A player has arrived on a server: their list started again there, so nothing in it is this add-on's any more. */
     @Subscribe
     public void onArrived(ServerPostConnectEvent event) {
         added.remove(event.getPlayer().getUniqueId());
+        moving.remove(event.getPlayer().getUniqueId());
         sync();
     }
 
@@ -141,8 +155,13 @@ public final class PhuwmcVelocity {
                 for (Map.Entry<UUID, TabData.Line> e : wanted.entrySet()) {
                     Player shown = players.get(e.getKey());
                     TabData.Line line = e.getValue();
-                    if (shown == null) {
-                        continue;
+                    Object[] going = moving.get(e.getKey());
+                    if (going != null && System.currentTimeMillis() - (long) going[1] > 15_000) {
+                        moving.remove(e.getKey());
+                        going = null;
+                    }
+                    if (shown == null || going != null && server.equals(going[0])) {
+                        continue; // on their way here: this server lists them itself
                     }
                     Component display = display(line);
                     int ping = (int) Math.max(0, Math.min(Integer.MAX_VALUE, shown.getPing()));
