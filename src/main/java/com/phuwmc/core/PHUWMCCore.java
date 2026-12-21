@@ -622,6 +622,10 @@ public final class PHUWMCCore extends JavaPlugin {
         ConfigFile.Loaded<CoreSettings> core = coreFile.load(CoreSettings::from);
         if (core.value() != null) {
             coreSettings = core.value();
+            if (network != null) {
+                // The one network setting that changes without a restart: where players go after a session.
+                network.returnAfterSession(coreSettings.network().returnAfterSession());
+            }
         } else if (coreSettings == null) {
             getLogger().warning("Using built-in config.yml settings until the file is fixed.");
             coreSettings = coreFile.loadBundled(CoreSettings::from);

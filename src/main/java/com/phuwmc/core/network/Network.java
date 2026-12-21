@@ -76,9 +76,26 @@ public final class Network implements Listener {
     private volatile boolean polling;
     private boolean started;
 
+    /** network.return-after-session, as it is now: /phuwmc reload and the settings menu change it without a restart. */
+    private volatile boolean returnAfterSession;
+
+    public void returnAfterSession(boolean on) {
+        returnAfterSession = on;
+    }
+
+    public boolean returnAfterSession() {
+        return returnAfterSession;
+    }
+
+    /** Whether "after a session" is a choice on this server: the game server of a network, not its lobby. */
+    public boolean choosesReturn() {
+        return started && settings.runsGames() && !settings.isLobby();
+    }
+
     public Network(PHUWMCCore plugin, NetworkSettings settings) {
         this.plugin = plugin;
         this.settings = settings;
+        this.returnAfterSession = settings.returnAfterSession();
     }
 
     public NetworkSettings settings() {
@@ -104,7 +121,7 @@ public final class Network implements Listener {
 
     /** This is the game server of a network, with a lobby elsewhere to send players back to. */
     public boolean returnsToLobby() {
-        return started && settings.runsGames() && !settings.isLobby() && settings.returnAfterSession();
+        return started && settings.runsGames() && !settings.isLobby() && returnAfterSession;
     }
 
     // ---- Start and stop ----------------------------------------------------------------------

@@ -3,6 +3,14 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.45.0 (2026-12-22)
+
+### Added
+- `/phuwmc settings` on the game server has a new button, **After a session**: players go back to the main lobby, or stay on the game server (at `/minigames sethub`). One click changes it and it applies straight away.
+
+### Changed
+- `network: return-after-session` in `config.yml` now applies on `/phuwmc reload`. It needed a full restart before.
+
 ## 3.44.0 (2026-12-22)
 
 ### Added

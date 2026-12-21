@@ -47,4 +47,14 @@ class SettingsMenuTest {
         assertTrue(about.get("casino").toLowerCase().contains("slot machine"));
         assertFalse(about.containsKey("server-name"));
     }
+
+    @org.junit.jupiter.api.Test
+    void aNetworkSwitchChangesOnlyItsOwnLine() {
+        String config = "modules:\n  chat: true\n\nnetwork:\n  enabled: true\n  return-after-session: true # mine\n  shared-chat: true\n\nother:\n  return-after-session: true\n";
+        String after = SettingsMenu.switched(config, "network", "return-after-session", false);
+        org.junit.jupiter.api.Assertions.assertEquals(config.replace("return-after-session: true # mine", "return-after-session: false # mine"), after);
+        org.junit.jupiter.api.Assertions.assertEquals(config, SettingsMenu.switched(after, "network", "return-after-session", true));
+        org.junit.jupiter.api.Assertions.assertNull(SettingsMenu.switched(config, "network", "no-such-key", true));
+        org.junit.jupiter.api.Assertions.assertNull(SettingsMenu.switched("modules:\n  chat: true\n", "network", "return-after-session", true));
+    }
 }

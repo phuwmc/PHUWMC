@@ -184,7 +184,8 @@ storage:
 #   this-server:  this server's name in velocity.toml [servers]
 #   lobby:        where players arrive, /hub goes, and players return to after a session
 #   games:        the server that runs Nano Games: joining Nano Games anywhere else sends players there
-#   return-after-session: after the podium, players go back to the lobby (/game on the podium stays)
+#   return-after-session: after the podium, players go back to the lobby (/game on the podium stays).
+#                 false = they stay on the game server, at /minigames sethub. Also a button in /phuwmc settings.
 #   shared-chat:  chat outside games reaches every server, with chat-tag in front (<server> = its name below)
 #   names:        how each server is named in chat and placeholders
 network:

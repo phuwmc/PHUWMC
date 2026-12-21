@@ -85,6 +85,34 @@ public final class SettingsMenu {
         return null;
     }
 
+    private static final Pattern SWITCH = Pattern.compile("^  ([a-z-]+): *(true|false)\\s*(#.*)?$");
+
+    /**
+     * config.yml with one true/false setting of a top-level section switched (network: return-after-session):
+     * only that line changes. Returns null when the line isn't in the file.
+     */
+    public static String switched(String config, String section, String key, boolean on) {
+        String[] lines = config.split("\n", -1);
+        boolean inside = false;
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i].endsWith("\r") ? lines[i].substring(0, lines[i].length() - 1) : lines[i];
+            if (!inside) {
+                inside = line.startsWith(section + ":");
+                continue;
+            }
+            if (!line.isBlank() && !line.startsWith(" ") && !line.startsWith("#")) {
+                break;
+            }
+            Matcher m = SWITCH.matcher(line);
+            if (m.matches() && m.group(1).equals(key)) {
+                String end = lines[i].endsWith("\r") ? "\r" : "";
+                lines[i] = "  " + key + ": " + on + (m.group(3) == null ? "" : " " + m.group(3)) + end;
+                return String.join("\n", lines);
+            }
+        }
+        return null;
+    }
+
     private static List<String> wrap(String text, int width) {
         List<String> out = new ArrayList<>();
         StringBuilder line = new StringBuilder();
@@ -143,6 +171,30 @@ public final class SettingsMenu {
             who.closeInventory();
             plugin.maintenance().set(who, !maintenance, "");
         });
+        var network = plugin.network();
+        if (network != null && network.choosesReturn()) {
+            boolean back = network.returnAfterSession();
+            menu.set(46, Items.item(back ? Material.ENDER_PEARL : Material.RED_BED, "<gold>After a session: " + (back ? "<white>back to the main lobby" : "<white>stay on this server"),
+                    List.of("<gray>Where players go when a Nano Games", "<gray>session is over (after the podium).", "",
+                            back ? "<gray>Click: they <white>stay here</white>, at the games hub" : "<gray>Click: they go <white>back to the main lobby"), NONE), (who, click) -> {
+                Path file = plugin.getDataFolder().toPath().resolve("config.yml");
+                try {
+                    String after = switched(Files.readString(file, StandardCharsets.UTF_8), "network", "return-after-session", !back);
+                    if (after == null) {
+                        plugin.messages().sendText(who, "error", "config.yml has no <white>return-after-session</white> line under network:. Add \"  return-after-session: "
+                                + !back + "\" there, then /phuwmc reload.");
+                        return;
+                    }
+                    AsyncWriter.atomicWrite(file, after);
+                } catch (IOException e) {
+                    plugin.messages().sendText(who, "error", "config.yml could not be changed: " + Text.escape(String.valueOf(e.getMessage())));
+                    return;
+                }
+                network.returnAfterSession(!back);
+                plugin.messages().sendText(who, "success", "After a session, players now " + (!back ? "go back to the main lobby." : "stay on this server (at /minigames sethub)."));
+                open(plugin, who);
+            });
+        }
         menu.set(47, Items.item(Material.SPYGLASS, "<aqua>Check the setup", List.of("<gray>What is wrong, what is still to set up,", "<gray>and what is fine (/phuwmc check)."), NONE), (who, click) -> {
             who.closeInventory();
             who.performCommand("phuwmc check");
