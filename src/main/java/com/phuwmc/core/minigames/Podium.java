@@ -137,6 +137,10 @@ final class Podium implements Listener {
         if (seconds <= 0) {
             return; // they stay until they walk off or join something
         }
+        var net = plugin.network();
+        if (net != null && net.returnsToLobby()) {
+            return; // the network sends them back to the lobby server instead
+        }
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             for (UUID id : ids) {
                 org.bukkit.entity.Player p = plugin.getServer().getPlayer(id);

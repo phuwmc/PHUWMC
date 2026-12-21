@@ -340,6 +340,11 @@ final class PhuwmcCommand extends CoreCommand {
             messages().sendText(sender, "error", "The database is not open, so there is nothing to copy.");
             return;
         }
+        if (plugin.database().kind() == com.phuwmc.core.core.Database.Kind.MYSQL) {
+            messages().sendText(sender, "info", "This server stores its data in the MySQL database (config.yml storage), which"
+                    + " belongs to the whole network: back it up with your host's database backups (mchosts' panel has them).");
+            return;
+        }
         messages().sendText(sender, "info", "Copying the database...");
         com.phuwmc.core.core.Backups.make(plugin.database(), plugin.backupsFolder(), plugin.backupsToKeep())
                 .whenComplete((file, error) -> plugin.sync(() -> {

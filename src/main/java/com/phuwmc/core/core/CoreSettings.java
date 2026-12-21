@@ -14,8 +14,18 @@ public record CoreSettings(
         String serverName,
         Map<String, Animation> animations,
         double backupEveryHours,
-        int backupKeep
+        int backupKeep,
+        Storage storage,
+        com.phuwmc.core.network.NetworkSettings network
 ) {
+
+    /** config.yml storage: SQLite (one server) or a MySQL/MariaDB database shared by a network. */
+    public record Storage(boolean mysql, String host, int port, String database, String user, String password) {
+        @Override
+        public String toString() {
+            return mysql ? "MySQL " + user + "@" + host + ":" + port + "/" + database : "SQLite data/phuwmc.db";
+        }
+    }
 
     /** Modules that were removed, and what replaced them (an old config.yml line is explained, not an error). */
     public static final Map<String, String> RETIRED = Map.of("votes",
@@ -115,6 +125,23 @@ public record CoreSettings(
             }
         }
         return new CoreSettings(Map.copyOf(modules), cfg.string("server-name"), Map.copyOf(animations),
-                cfg.decimal("backups.every-hours", 0, 24 * 365), cfg.integer("backups.keep", 1, 1000));
+                cfg.decimal("backups.every-hours", 0, 24 * 365), cfg.integer("backups.keep", 1, 1000), storage(cfg),
+                com.phuwmc.core.network.NetworkSettings.from(cfg));
+    }
+
+    static Storage storage(Cfg cfg) {
+        String type = cfg.string("storage.type").trim().toLowerCase(Locale.ROOT);
+        boolean mysql = type.equals("mysql") || type.equals("mariadb");
+        if (!mysql && !type.equals("sqlite")) {
+            cfg.warn("storage.type should be sqlite or mysql. Using sqlite.");
+        }
+        String host = cfg.string("storage.host").trim();
+        String database = cfg.string("storage.database").trim();
+        if (mysql && (host.isEmpty() || database.isEmpty())) {
+            cfg.warn("storage.type is mysql, but storage.host or storage.database is empty. Using sqlite until they are filled in.");
+            mysql = false;
+        }
+        return new Storage(mysql, host, cfg.integer("storage.port", 1, 65535), database, cfg.string("storage.user"),
+                cfg.string("storage.password"));
     }
 }

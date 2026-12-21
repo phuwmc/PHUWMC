@@ -308,6 +308,12 @@ final class PartyGames {
 
     /** Puts a player in the Nano Games queue (or back in the session they left). */
     boolean join(Player p) {
+        // A network whose Nano Games runs on another server: go there and join it.
+        var net = plugin.network();
+        if (net != null && net.routesGames()) {
+            net.sendToGames(p, "party");
+            return true;
+        }
         PartySettings s = settings;
         UUID id = p.getUniqueId();
         Session se = session;
@@ -1360,6 +1366,7 @@ final class PartyGames {
                 rt.unhold(p.getUniqueId(), lobby);
                 rt.sendHome(p);
             }
+            backToLobbyLater(here.stream().map(Player::getUniqueId).toList(), 3);
             plugin.getLogger().info("[Minigames] Nano Games session ended before a game was played.");
             return;
         }
@@ -1407,6 +1414,7 @@ final class PartyGames {
         }
         List<UUID> celebrating = new ArrayList<>(winners);
         celebrating.retainAll(brought);
+        backToLobbyLater(brought, results != null ? Math.max(3, m.settings().results().returnSeconds()) : 6);
         if (results != null) {
             m.podium().returnLater(brought, results);
             m.podium().celebrateLater(celebrating, results);
@@ -1452,6 +1460,54 @@ final class PartyGames {
         }
         plugin.getLogger().info("[Minigames] Nano Games session ended after " + se.scored.size() + " game(s): "
                 + String.join(", ", winnerNames) + " won with " + score(se, winners.get(0)) + ".");
+    }
+
+    /**
+     * On the game server of a network (network.return-after-session): players go back to the lobby
+     * server after the podium, unless they joined again (/game) meanwhile.
+     */
+    private void backToLobbyLater(List<UUID> players, int seconds) {
+        var net = plugin.network();
+        if (net == null || !net.returnsToLobby() || players.isEmpty()) {
+            return;
+        }
+        List<UUID> ids = List.copyOf(players);
+        for (UUID id : ids) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                plugin.messages().send(p, "network.returning", Placeholder.unparsed("seconds", String.valueOf(seconds)),
+                        Placeholder.unparsed("server", net.settings().display(net.settings().lobby())));
+            }
+        }
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            for (UUID id : ids) {
+                Player p = Bukkit.getPlayer(id);
+                if (p != null && !m.inAnyGame(id) && queue().stream().noneMatch(id::equals)) {
+                    net.sendToLobby(p);
+                }
+            }
+        }, seconds * 20L);
+    }
+
+    /** For the lobby server of a network: this session's state, in the game server's status. */
+    java.util.Map<String, String> networkStatus() {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        Session se = session;
+        PartySettings s = settings;
+        out.put("name", s == null ? "Nano Games" : s.name());
+        out.put("status", s == null || !s.enabled() ? "Closed" : games().isEmpty() ? "No arena" : se != null ? "Playing"
+                : lobby.countdown >= 0 ? "Starting" : "Open");
+        out.put("waiting", String.valueOf(queue().size()));
+        out.put("players", String.valueOf(rt.inGame(ID) + (se == null ? 0 : (int) se.names.keySet().stream().filter(id -> rt.matchOf(id) != null).count())));
+        out.put("games", String.valueOf(games().size()));
+        out.put("starts-in", String.valueOf(lobby.countdown));
+        if (se != null) {
+            out.put("round", String.valueOf(Math.max(1, Math.min(se.order.size(), se.index + 1))));
+            out.put("rounds", String.valueOf(se.order.size()));
+            out.put("game", se.index >= 0 && se.index < se.order.size() ? gameName(se.order.get(se.index)) : "");
+            out.put("next", se.index + 1 < se.order.size() ? gameName(se.order.get(se.index + 1)) : "Final results");
+        }
+        return out;
     }
 
     private void endCancelled(Session se) {

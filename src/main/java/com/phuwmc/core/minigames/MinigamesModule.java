@@ -206,6 +206,42 @@ public final class MinigamesModule extends Module implements Listener {
     private Podium podium;
     private final StatBoard board = new StatBoard(plugin, this);
 
+    private int partyPlayers() {
+        String id = PartyGames.ID;
+        return runtime.inGame(id) + (party.session() == null ? 0
+                : (int) party.session().names.keySet().stream().filter(x -> runtime.matchOf(x) != null).count());
+    }
+
+    private static int number(String s) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /**
+     * A Nano Games value: this server's own, or on the lobby server of a network the game server's
+     * (Offline / 0 when it isn't running).
+     */
+    private String party(String key, java.util.function.Supplier<String> here) {
+        var net = plugin.network();
+        if (net == null || !net.routesGames()) {
+            return here.get();
+        }
+        var status = net.status(net.settings().games());
+        if (status == null || !status.online()) {
+            return switch (key) {
+                case "status" -> "Offline";
+                case "players", "waiting", "games" -> "0";
+                case "starts-in" -> "-1";
+                case "name" -> party.settings().name();
+                default -> "";
+            };
+        }
+        return status.data().getOrDefault("party." + key, key.equals("name") ? party.settings().name() : "");
+    }
+
     /** "participant" for 1, "participants" for any other number. */
     String participants(int n) {
         Settings s = settings;
@@ -566,6 +602,13 @@ public final class MinigamesModule extends Module implements Listener {
         betMenu = new BetMenu(plugin, this);
         listen(betMenu);
         repeat(runtime::tick, 20, 20);
+        // A network: players sent here to play Nano Games join it when they arrive, and the lobby
+        // server is told how the session is going.
+        var net = plugin.network();
+        if (net != null) {
+            net.onArrival("party", p -> party.join(p));
+            net.statusPart("party", party::networkStatus);
+        }
         repeat(board::refreshTops, 60, 1200);
         registerPlaceholders();
         runtime.restoreInterrupted();
@@ -713,17 +756,23 @@ public final class MinigamesModule extends Module implements Listener {
         // Nano Games as a whole, for NPC holograms and menus: %phuwmc_minigame_party_players% (waiting and playing),
         // _waiting, _status, and a player's own sessions played, sessions won and best Total Score.
         String partyId = PartyGames.ID;
-        plugin.placeholders().register("minigame_" + partyId + "_players", p -> String.valueOf(runtime.inGame(partyId)
-                + (party.session() == null ? 0 : (int) party.session().names.keySet().stream().filter(id -> runtime.matchOf(id) != null).count())));
-        plugin.placeholders().register("minigame_" + partyId + "_waiting", p -> String.valueOf(party.queue().size()));
+        // On the lobby server of a network these show the session on the game server (from its status).
+        plugin.placeholders().register("minigame_" + partyId + "_players", p -> party("players", () -> String.valueOf(partyPlayers())));
+        plugin.placeholders().register("minigame_" + partyId + "_waiting", p -> party("waiting", () -> String.valueOf(party.queue().size())));
         // "participant" or "participants" to go after those numbers (1 = participant, anything else = participants).
-        plugin.placeholders().register("minigame_" + partyId + "_waiting_word", p -> participants(party.queue().size()));
-        plugin.placeholders().register("minigame_" + partyId + "_players_word", p -> participants(runtime.inGame(partyId)
-                + (party.session() == null ? 0 : (int) party.session().names.keySet().stream().filter(id -> runtime.matchOf(id) != null).count())));
-        plugin.placeholders().register("minigame_" + partyId + "_name", p -> party.settings().name());
-        plugin.placeholders().register("minigame_" + partyId + "_games", p -> String.valueOf(party.games().size()));
-        plugin.placeholders().register("minigame_" + partyId + "_status", p -> !party.settings().enabled() ? "Closed"
-                : party.games().isEmpty() ? "No arena" : party.session() != null ? "Playing" : party.lobby.countdown >= 0 ? "Starting" : "Open");
+        plugin.placeholders().register("minigame_" + partyId + "_waiting_word", p -> participants(number(party("waiting",
+                () -> String.valueOf(party.queue().size())))));
+        plugin.placeholders().register("minigame_" + partyId + "_players_word", p -> participants(number(party("players",
+                () -> String.valueOf(partyPlayers())))));
+        plugin.placeholders().register("minigame_" + partyId + "_name", p -> party("name", () -> party.settings().name()));
+        plugin.placeholders().register("minigame_" + partyId + "_games", p -> party("games", () -> String.valueOf(party.games().size())));
+        plugin.placeholders().register("minigame_" + partyId + "_status", p -> party("status", () -> !party.settings().enabled() ? "Closed"
+                : party.games().isEmpty() ? "No arena" : party.session() != null ? "Playing" : party.lobby.countdown >= 0 ? "Starting" : "Open"));
+        // The game being played in the session, its number, how many there are, and the countdown (-1: none).
+        plugin.placeholders().register("minigame_" + partyId + "_now", p -> party("game", () -> party.networkStatus().getOrDefault("game", "")));
+        plugin.placeholders().register("minigame_" + partyId + "_now_round", p -> party("round", () -> party.networkStatus().getOrDefault("round", "")));
+        plugin.placeholders().register("minigame_" + partyId + "_now_rounds", p -> party("rounds", () -> party.networkStatus().getOrDefault("rounds", "")));
+        plugin.placeholders().register("minigame_" + partyId + "_starts_in", p -> party("starts-in", () -> String.valueOf(party.lobby.countdown)));
         plugin.placeholders().register("minigame_" + partyId + "_played", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), partyId).played()));
         plugin.placeholders().register("minigame_" + partyId + "_wins", p -> p == null ? "" : String.valueOf(board.of(p.getUniqueId(), partyId).wins()));
         plugin.placeholders().register("minigame_" + partyId + "_best_score", p -> p == null ? ""

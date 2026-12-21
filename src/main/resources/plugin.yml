@@ -18,9 +18,11 @@ authors: [Phuw]
 softdepend: [PlaceholderAPI, WorldGuard, nightcore, FancyNpcs, DiscordSRV, Multiverse-Core, WorldEdit, FastAsyncWorldEdit, PlotSquared]
 # Start before NightExpress's shop/crate plugins, so the PHUWMC coins currency is there when they load.
 loadbefore: [ExcellentShop, ExcellentCrates, ExcellentJobs, ExcellentQuests, ExcellentClaims, SunLight]
-# SQLite for data/phuwmc.db. Paper downloads it once (from Maven Central) and caches it in libraries/.
+# SQLite for data/phuwmc.db, and MariaDB's driver for a shared MySQL/MariaDB database (config.yml storage).
+# Paper downloads them once (from Maven Central) and caches them in libraries/.
 libraries:
   - org.xerial:sqlite-jdbc:3.47.1.0
+  - org.mariadb.jdbc:mariadb-java-client:3.4.1
 
 # Commands are registered in code with Paper's command API, so they are not listed here.
 

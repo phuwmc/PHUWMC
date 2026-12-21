@@ -3,6 +3,24 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.27.0 (2026-12-21)
+
+### Added
+- A network of servers behind Velocity: a lobby and a game server sharing one MySQL/MariaDB database. In `config.yml`, `storage:` (`type: mysql`, host, port, database, user, password) and `network:` (`enabled`, `this-server`, `lobby`, `games`). Without them, nothing changes: one server on SQLite.
+- Shared across the network: ranks and tags (moved from `data/players.yml` into the database), coins, levels, cosmetics, stats and leaderboards, bans, mutes and the rest of moderation.
+- The first time the lobby starts with an empty MySQL database, it brings its `data/phuwmc.db` and `data/players.yml` across. Both files are kept as a backup.
+- Joining Nano Games on the lobby (the NPC, the menus, `/game`) sends players to the game server and straight into the session. If the game server is down, players are told and stay.
+- After a session, players go back to the lobby (`network.return-after-session`); `/game` (or Play again in chat) keeps them for the next session.
+- `/hub` and `/lobby`: back to the lobby server (or to spawn on the lobby).
+- A rank change, ban, mute, freeze or kick on one server reaches the other within about a second.
+- Shared chat: chat outside games reaches every server, with the server's name in front (`network.shared-chat`, `network.chat-tag`, `network.names`).
+- Placeholders: `%network_online%` (everyone on the network), `%network_server%`, `%network_in_games%`, `%network_in_games_list%`, `%network_<server>_online%`.
+- On the lobby, the Nano Games placeholders (`%minigame_party_status%`, `_waiting`, `_players`...) show the session on the game server ("Offline" when it's down). New: `%minigame_party_now%`, `_now_round`, `_now_rounds`, `_starts_in`.
+
+### Changed
+- "Joined" and "left" messages show once, on the lobby, not each time a player moves between servers.
+- `/phuwmc backup` and the daily backups are for SQLite only: with MySQL, use your host's database backups.
+
 ## 3.26.0 (2026-12-21)
 
 ### Added

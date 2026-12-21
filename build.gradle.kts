@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.phuwmc"
-version = "3.26.0"
+version = "3.27.0"
 
 repositories {
     mavenCentral()
@@ -43,6 +43,7 @@ dependencies {
     testImplementation("io.papermc.paper:paper-api:$paperApi")
     // The plugin gets SQLite from Paper's library loader (plugin.yml "libraries"); tests use it directly.
     testImplementation("org.xerial:sqlite-jdbc:3.47.1.0")
+    testImplementation("org.mariadb.jdbc:mariadb-java-client:3.4.1")
 }
 
 tasks.test {

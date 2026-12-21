@@ -613,6 +613,12 @@ rewards:
   bad-amount: "<red>Use whole numbers of 0 or more for coins and XP (not both 0): /phuwmc reward \\<player> \\<coins> \\<xp> [reason]"
 
 # ---- Coins ----
+# Servers behind Velocity sharing one database (config.yml network). <server> is a name from network.names.
+network:
+  sending: "<gray>Sending you to <white><server></white>..."
+  games-offline: "<red><server> is restarting. Try again in a moment!"
+  returning: "<gray>Back to the <white><server></white> in <white><seconds></white> seconds. <click:run_command:'/game'><highlight>[Play again]</highlight></click>"
+
 economy:
   balance: "<gray>Your balance: <accent><balance></accent>"
   balance-other: "<gray><white><player></white>'s balance: <accent><balance></accent>"

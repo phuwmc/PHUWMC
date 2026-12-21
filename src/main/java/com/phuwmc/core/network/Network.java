@@ -1,0 +1,588 @@
+package com.phuwmc.core.network;
+
+import com.google.common.io.ByteArrayDataOutput;
+import com.google.common.io.ByteStreams;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.Database;
+import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+/**
+ * Servers behind Velocity that share one MySQL database (config.yml network). They talk through the
+ * database, so it works even when nobody is online on one side (Velocity's own messaging needs a player):
+ * <ul>
+ *   <li><b>events</b>: rows in network_events, read by every server about once a second (rank changed,
+ *       player banned, a chat line...). Handlers are registered with {@link #on}.</li>
+ *   <li><b>status</b>: each server writes its state to server_status every few seconds (who is on it, and
+ *       on the game server the Nano Games session), so the lobby can show it.</li>
+ *   <li><b>join notes</b>: before sending a player to the game server, the lobby writes what they want
+ *       ("party": join Nano Games); the game server reads it when they arrive.</li>
+ * </ul>
+ * Players are moved with Velocity's standard BungeeCord-channel "Connect" message.
+ */
+public final class Network implements Listener {
+
+    /** A message from another server. */
+    public record Event(long id, String origin, String kind, UUID uuid, String data) {
+    }
+
+    /** What a server last said about itself. */
+    public record Status(String server, long updated, List<String> players, Map<String, String> data) {
+        public boolean online() {
+            return System.currentTimeMillis() - updated < OFFLINE_AFTER_MS;
+        }
+    }
+
+    static final long OFFLINE_AFTER_MS = 15_000;
+    private static final String CHANNEL = "BungeeCord";
+    private static final Gson GSON = new Gson();
+
+    private final PHUWMCCore plugin;
+    private final NetworkSettings settings;
+    private final Map<String, Consumer<Event>> handlers = new ConcurrentHashMap<>();
+    private final Map<String, Supplier<Map<String, String>>> statusParts = new ConcurrentHashMap<>();
+    private final Map<String, Consumer<Player>> arrivals = new ConcurrentHashMap<>();
+    private volatile Map<String, Status> statuses = Map.of();
+    /** Players this server sent elsewhere a moment ago: their quit message is left out. */
+    private final Map<UUID, Long> sentAway = new ConcurrentHashMap<>();
+    private final List<BukkitTask> tasks = new ArrayList<>();
+    private volatile long lastEvent = -1;
+    private volatile boolean polling;
+    private boolean started;
+
+    public Network(PHUWMCCore plugin, NetworkSettings settings) {
+        this.plugin = plugin;
+        this.settings = settings;
+    }
+
+    public NetworkSettings settings() {
+        return settings;
+    }
+
+    /** The network is on and this server talks to the others. */
+    public boolean active() {
+        return started;
+    }
+
+    /** Nano Games runs on another server: joining it here sends players there. */
+    public boolean routesGames() {
+        return started && !settings.runsGames();
+    }
+
+    /** This is the game server of a network, with a lobby elsewhere to send players back to. */
+    public boolean returnsToLobby() {
+        return started && settings.runsGames() && !settings.isLobby() && settings.returnAfterSession();
+    }
+
+    // ---- Start and stop ----------------------------------------------------------------------
+
+    public void start() {
+        if (!settings.enabled()) {
+            return;
+        }
+        Database db = plugin.database();
+        if (db == null || !db.isOpen() || db.kind() != Database.Kind.MYSQL) {
+            plugin.getLogger().warning("[Network] network.enabled is true, but storage is not a MySQL database"
+                    + " (config.yml storage: type: mysql). The servers can't talk to each other; the network is off.");
+            return;
+        }
+        try {
+            lastEvent = db.query(c -> {
+                try (var st = c.createStatement(); var rs = st.executeQuery("SELECT MAX(id) FROM network_events")) {
+                    return rs.next() ? rs.getLong(1) : 0L;
+                }
+            }).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            plugin.getLogger().warning("[Network] Could not read the network events: " + e.getMessage() + ". The network is off.");
+            return;
+        }
+        started = true;
+        plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, CHANNEL);
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        on("chat", this::showChat);
+        placeholders();
+        tasks.add(plugin.getServer().getScheduler().runTaskTimer(plugin, this::poll, 20L, 20L));
+        tasks.add(plugin.getServer().getScheduler().runTaskTimer(plugin, this::status, 5L, 60L));
+        if (settings.isLobby()) {
+            tasks.add(plugin.getServer().getScheduler().runTaskTimer(plugin, this::cleanUp, 200L, 1200L));
+        }
+        plugin.getLogger().info("[Network] This is " + settings.thisServer() + (settings.isLobby() ? " (the lobby)" : "")
+                + (settings.runsGames() ? " (runs Nano Games)" : "") + ". Lobby: " + settings.lobby() + ", games: " + settings.games() + ".");
+    }
+
+    public void stop() {
+        if (!started) {
+            return;
+        }
+        started = false;
+        tasks.forEach(BukkitTask::cancel);
+        tasks.clear();
+        HandlerList.unregisterAll(this);
+        Database db = plugin.database();
+        if (db != null && db.isOpen()) {
+            try {
+                db.query(c -> {
+                    try (PreparedStatement st = c.prepareStatement("DELETE FROM server_status WHERE server = ?")) {
+                        st.setString(1, settings.thisServer());
+                        st.executeUpdate();
+                    }
+                    return null;
+                }).get(3, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (Exception ignored) {
+                // the others see it go offline a few seconds later anyway
+            }
+        }
+        try {
+            plugin.getServer().getMessenger().unregisterOutgoingPluginChannel(plugin, CHANNEL);
+        } catch (IllegalArgumentException ignored) {
+            // not registered
+        }
+    }
+
+    // ---- Events ------------------------------------------------------------------------------
+
+    /**
+     * Runs {@code handler} (on the main thread) for every event of this kind from another server. One
+     * handler per kind: registering again (a module reloading) replaces it.
+     */
+    public void on(String kind, Consumer<Event> handler) {
+        handlers.put(kind, handler);
+    }
+
+    /** Tells another server ({@code target}), or every other server ("*"). Any thread. */
+    public void publish(String target, String kind, UUID uuid, String data) {
+        if (!started) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        plugin.database().query(c -> {
+            try (PreparedStatement st = c.prepareStatement(
+                    "INSERT INTO network_events (time, origin, target, kind, uuid, data) VALUES (?, ?, ?, ?, ?, ?)")) {
+                st.setLong(1, now);
+                st.setString(2, settings.thisServer());
+                st.setString(3, target);
+                st.setString(4, kind);
+                st.setString(5, uuid == null ? null : uuid.toString());
+                st.setString(6, data);
+                st.executeUpdate();
+            }
+            return null;
+        }).exceptionally(e -> {
+            plugin.getLogger().warning("[Network] Could not tell the other servers (" + kind + "): " + e.getMessage());
+            return null;
+        });
+    }
+
+    /** Tells every other server. */
+    public void publish(String kind, UUID uuid, String data) {
+        publish("*", kind, uuid, data);
+    }
+
+    private void poll() {
+        if (polling || !started) {
+            return;
+        }
+        polling = true;
+        long after = lastEvent;
+        String self = settings.thisServer();
+        plugin.database().query(c -> {
+            List<Event> out = new ArrayList<>();
+            try (PreparedStatement st = c.prepareStatement("SELECT id, origin, kind, uuid, data FROM network_events"
+                    + " WHERE id > ? AND origin <> ? AND (target = '*' OR target = ?) ORDER BY id LIMIT 500")) {
+                st.setLong(1, after);
+                st.setString(2, self);
+                st.setString(3, self);
+                try (ResultSet rs = st.executeQuery()) {
+                    while (rs.next()) {
+                        String u = rs.getString(4);
+                        out.add(new Event(rs.getLong(1), rs.getString(2), rs.getString(3), u == null ? null : UUID.fromString(u), rs.getString(5)));
+                    }
+                }
+            }
+            // Our own events are skipped too, but they still move the bookmark on.
+            long max = after;
+            try (PreparedStatement st = c.prepareStatement("SELECT MAX(id) FROM network_events WHERE id > ?")) {
+                st.setLong(1, after);
+                try (ResultSet rs = st.executeQuery()) {
+                    if (rs.next() && rs.getLong(1) > max) {
+                        max = Math.min(rs.getLong(1), out.size() == 500 ? out.get(out.size() - 1).id() : rs.getLong(1));
+                    }
+                }
+            }
+            return Map.entry(max, out);
+        }).whenComplete((result, error) -> plugin.sync(() -> {
+            polling = false;
+            if (error != null || result == null) {
+                return;
+            }
+            lastEvent = Math.max(lastEvent, result.getKey());
+            for (Event e : result.getValue()) {
+                Consumer<Event> h = handlers.get(e.kind());
+                if (h == null) {
+                    continue;
+                }
+                try {
+                    h.accept(e);
+                } catch (RuntimeException ex) {
+                    plugin.getLogger().warning("[Network] Handling " + e.kind() + " from " + e.origin() + " failed: " + ex);
+                }
+            }
+        }));
+    }
+
+    /** The lobby clears out old events and notes now and then. */
+    private void cleanUp() {
+        long now = System.currentTimeMillis();
+        plugin.database().query(c -> {
+            try (PreparedStatement st = c.prepareStatement("DELETE FROM network_events WHERE time < ?")) {
+                st.setLong(1, now - 10 * 60_000L);
+                st.executeUpdate();
+            }
+            try (PreparedStatement st = c.prepareStatement("DELETE FROM join_notes WHERE created < ?")) {
+                st.setLong(1, now - 5 * 60_000L);
+                st.executeUpdate();
+            }
+            return null;
+        });
+        sentAway.values().removeIf(t -> now - t > 60_000);
+    }
+
+    // ---- Status ------------------------------------------------------------------------------
+
+    /** Adds to this server's status: {@code part} is called on the main thread every few seconds. */
+    public void statusPart(String name, Supplier<Map<String, String>> part) {
+        statusParts.put(name, part);
+    }
+
+    private void status() {
+        if (!started) {
+            return;
+        }
+        List<String> names = new ArrayList<>();
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            if (!plugin.isVanished(p)) {
+                names.add(p.getName());
+            }
+        }
+        Map<String, String> data = new HashMap<>();
+        statusParts.forEach((name, part) -> {
+            try {
+                Map<String, String> got = part.get();
+                if (got != null) {
+                    got.forEach((k, v) -> data.put(name + "." + k, v));
+                }
+            } catch (RuntimeException e) {
+                plugin.getLogger().fine("[Network] Status part " + name + " failed: " + e);
+            }
+        });
+        Map<String, Object> json = new HashMap<>();
+        json.put("players", names);
+        json.put("data", data);
+        String body = GSON.toJson(json);
+        long now = System.currentTimeMillis();
+        String self = settings.thisServer();
+        plugin.database().query(c -> {
+            try (PreparedStatement st = c.prepareStatement("INSERT INTO server_status (server, updated, data) VALUES (?, ?, ?)"
+                    + " ON CONFLICT(server) DO UPDATE SET updated = excluded.updated, data = excluded.data")) {
+                st.setString(1, self);
+                st.setLong(2, now);
+                st.setString(3, body);
+                st.executeUpdate();
+            }
+            Map<String, Status> all = new HashMap<>();
+            try (var st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT server, updated, data FROM server_status")) {
+                while (rs.next()) {
+                    all.put(rs.getString(1), parse(rs.getString(1), rs.getLong(2), rs.getString(3)));
+                }
+            }
+            return all;
+        }).whenComplete((all, error) -> {
+            if (all != null) {
+                statuses = Map.copyOf(all);
+            }
+        });
+    }
+
+    static Status parse(String server, long updated, String body) {
+        List<String> players = List.of();
+        Map<String, String> data = Map.of();
+        try {
+            Map<String, Object> json = GSON.fromJson(body, new TypeToken<Map<String, Object>>() { }.getType());
+            if (json != null) {
+                if (json.get("players") instanceof List<?> list) {
+                    players = list.stream().map(String::valueOf).toList();
+                }
+                if (json.get("data") instanceof Map<?, ?> map) {
+                    Map<String, String> d = new HashMap<>();
+                    map.forEach((k, v) -> d.put(String.valueOf(k), String.valueOf(v)));
+                    data = d;
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // a status we can't read counts as empty
+        }
+        return new Status(server, updated, players, data);
+    }
+
+    /** What a server last said about itself (null if it never has); check {@link Status#online()}. */
+    public Status status(String server) {
+        return statuses.get(server);
+    }
+
+    /** Everyone on every server that is online (this one included), by server. */
+    public Map<String, Status> statuses() {
+        return statuses;
+    }
+
+    /** Players on every online server, this one counted live. */
+    public int onlineEverywhere() {
+        int n = 0;
+        for (Status s : statuses.values()) {
+            if (s.online() && !s.server().equals(settings.thisServer())) {
+                n += s.players().size();
+            }
+        }
+        return n + (int) plugin.getServer().getOnlinePlayers().stream().filter(p -> !plugin.isVanished(p)).count();
+    }
+
+    /** Whether this player was just seen on another server (they are moving across, not new to the network). */
+    public boolean seenElsewhere(String name) {
+        for (Status s : statuses.values()) {
+            if (s.online() && !s.server().equals(settings.thisServer()) && s.players().contains(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ---- Moving players ----------------------------------------------------------------------
+
+    /** Sends a player to another server through Velocity. */
+    public void send(Player p, String server) {
+        if (!started || server.equals(settings.thisServer())) {
+            return;
+        }
+        ByteArrayDataOutput out = ByteStreams.newDataOutput();
+        out.writeUTF("Connect");
+        out.writeUTF(server);
+        sentAway.put(p.getUniqueId(), System.currentTimeMillis());
+        p.sendPluginMessage(plugin, CHANNEL, out.toByteArray());
+    }
+
+    /** Back to the lobby (/hub). */
+    public void sendToLobby(Player p) {
+        send(p, settings.lobby());
+    }
+
+    /** What to do with a player who arrives with a note of this kind ("party": join Nano Games). */
+    public void onArrival(String kind, Consumer<Player> action) {
+        arrivals.put(kind, action);
+    }
+
+    /**
+     * Sends a player to the game server to do something there ({@code kind}, see {@link #onArrival}).
+     * If the game server is offline they stay, and are told.
+     */
+    public void sendToGames(Player p, String kind) {
+        Status games = status(settings.games());
+        if (games == null || !games.online()) {
+            plugin.messages().send(p, "network.games-offline", Placeholder.unparsed("server", settings.display(settings.games())));
+            return;
+        }
+        UUID id = p.getUniqueId();
+        String target = settings.games();
+        long now = System.currentTimeMillis();
+        plugin.messages().send(p, "network.sending", Placeholder.unparsed("server", settings.display(target)));
+        plugin.database().query(c -> {
+            try (PreparedStatement st = c.prepareStatement("INSERT INTO join_notes (uuid, target, kind, data, created) VALUES (?, ?, ?, ?, ?)"
+                    + " ON CONFLICT(uuid) DO UPDATE SET target = excluded.target, kind = excluded.kind, data = excluded.data,"
+                    + " created = excluded.created")) {
+                st.setString(1, id.toString());
+                st.setString(2, target);
+                st.setString(3, kind);
+                st.setString(4, null);
+                st.setLong(5, now);
+                st.executeUpdate();
+            }
+            return null;
+        }).whenComplete((ok, error) -> plugin.sync(() -> {
+            Player still = plugin.getServer().getPlayer(id);
+            if (error != null) {
+                plugin.getLogger().warning("[Network] Could not save where " + p.getName() + " is going: " + error.getMessage());
+            }
+            if (still != null) {
+                send(still, target);
+            }
+        }));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        Player p = event.getPlayer();
+        UUID id = p.getUniqueId();
+        long now = System.currentTimeMillis();
+        String self = settings.thisServer();
+        plugin.database().query(c -> {
+            String kind = null;
+            try (PreparedStatement st = c.prepareStatement("SELECT kind, created FROM join_notes WHERE uuid = ? AND target = ?")) {
+                st.setString(1, id.toString());
+                st.setString(2, self);
+                try (ResultSet rs = st.executeQuery()) {
+                    if (rs.next() && now - rs.getLong(2) < 2 * 60_000L) {
+                        kind = rs.getString(1);
+                    }
+                }
+            }
+            try (PreparedStatement st = c.prepareStatement("DELETE FROM join_notes WHERE uuid = ? AND target = ?")) {
+                st.setString(1, id.toString());
+                st.setString(2, self);
+                st.executeUpdate();
+            }
+            return kind;
+        }).whenComplete((kind, error) -> {
+            if (kind == null) {
+                return;
+            }
+            Consumer<Player> action = arrivals.get(kind);
+            if (action == null) {
+                return;
+            }
+            // A moment after joining, once spawn and the join messages are done.
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                Player still = plugin.getServer().getPlayer(id);
+                if (still != null) {
+                    action.accept(still);
+                }
+            }, 10L);
+        });
+    }
+
+    /** This player is leaving for another server of the network (sent from here a moment ago). */
+    public boolean leavingForNetwork(UUID id) {
+        Long t = sentAway.get(id);
+        return t != null && System.currentTimeMillis() - t < 15_000;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        // Kept a little while: the quit message reads it first (it runs before this).
+        UUID id = event.getPlayer().getUniqueId();
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> sentAway.remove(id), 20L);
+    }
+
+    // ---- Shared chat -------------------------------------------------------------------------
+
+    /** Chat outside games goes to the other servers too (network.shared-chat). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onChat(AsyncChatEvent event) {
+        if (!settings.sharedChat()) {
+            return;
+        }
+        Player p = event.getPlayer();
+        var minigames = plugin.minigames();
+        if (minigames != null && minigames.inSession(p.getUniqueId())) {
+            return; // chat in a game stays in that game
+        }
+        Component line = event.renderer().render(p, p.displayName(), event.message(), plugin.getServer().getConsoleSender());
+        publish("chat", p.getUniqueId(), GsonComponentSerializer.gson().serialize(line));
+    }
+
+    /** A chat line from another server: shown to everyone here who isn't in a game. */
+    public void showChat(Event e) {
+        if (!settings.sharedChat() || e.data() == null) {
+            return;
+        }
+        Component line;
+        try {
+            line = GsonComponentSerializer.gson().deserialize(e.data());
+        } catch (RuntimeException ex) {
+            return;
+        }
+        Component tag = settings.chatTag().isBlank() ? Component.empty()
+                : com.phuwmc.core.core.Text.parse(settings.chatTag(), Placeholder.unparsed("server", settings.display(e.origin())));
+        Component full = tag.append(line);
+        var minigames = plugin.minigames();
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            if (minigames == null || !minigames.inSession(p.getUniqueId())) {
+                p.sendMessage(full);
+            }
+        }
+        plugin.getServer().getConsoleSender().sendMessage(full);
+    }
+
+    /** For tests and /phuwmc info: the state in one line. */
+    public String describe() {
+        if (!started) {
+            return settings.enabled() ? "on in config.yml, but not running (see the console)" : "off";
+        }
+        StringBuilder sb = new StringBuilder("this is " + settings.thisServer());
+        for (Status s : statuses.values()) {
+            if (!s.server().equals(settings.thisServer())) {
+                sb.append("; ").append(s.server()).append(": ").append(s.online() ? s.players().size() + " online" : "offline");
+            }
+        }
+        return sb.toString();
+    }
+
+    /**
+     * %network_online% (everyone on every server), %network_server% (this one's name), %network_in_games%
+     * and %network_in_games_list% (players on the game server, for the tab list), %network_<server>_online%.
+     */
+    private void placeholders() {
+        var ph = plugin.placeholders();
+        ph.register("network_online", p -> String.valueOf(onlineEverywhere()));
+        ph.register("network_server", p -> settings.display(settings.thisServer()));
+        ph.register("network_in_games", p -> {
+            Status s = status(settings.games());
+            return settings.runsGames() ? String.valueOf(plugin.getServer().getOnlinePlayers().size())
+                    : s == null || !s.online() ? "0" : String.valueOf(s.players().size());
+        });
+        ph.register("network_in_games_list", p -> {
+            if (settings.runsGames()) {
+                return "";
+            }
+            Status s = status(settings.games());
+            if (s == null || !s.online() || s.players().isEmpty()) {
+                return "";
+            }
+            List<String> names = s.players();
+            String shown = String.join(", ", names.subList(0, Math.min(20, names.size())));
+            return com.phuwmc.core.core.Text.escape(names.size() > 20 ? shown + " and " + (names.size() - 20) + " more" : shown);
+        });
+        java.util.Set<String> servers = new java.util.LinkedHashSet<>(List.of(settings.lobby(), settings.games()));
+        servers.addAll(settings.names().keySet());
+        for (String server : servers) {
+            ph.register("network_" + server + "_online", p -> {
+                if (server.equals(settings.thisServer())) {
+                    return String.valueOf(plugin.getServer().getOnlinePlayers().size());
+                }
+                Status s = status(server);
+                return s == null || !s.online() ? "0" : String.valueOf(s.players().size());
+            });
+        }
+    }
+}

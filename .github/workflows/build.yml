@@ -10,6 +10,30 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    # Real MariaDB and MySQL servers for the shared-database tests (storage.type: mysql).
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: phuwmc_test
+          MARIADB_USER: phuwmc
+          MARIADB_PASSWORD: phuwmc
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: phuwmc_test
+          MYSQL_USER: phuwmc
+          MYSQL_PASSWORD: phuwmc
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=30
     steps:
       - uses: actions/checkout@v5
 
@@ -30,6 +54,10 @@ jobs:
           test -z "$(git status --porcelain studio/spec/)"
 
       - name: Build (compile + unit tests)
+        env:
+          PHUWMC_TEST_MYSQL: "127.0.0.1:3306/phuwmc_test,127.0.0.1:3307/phuwmc_test"
+          PHUWMC_TEST_MYSQL_USER: phuwmc
+          PHUWMC_TEST_MYSQL_PASSWORD: phuwmc
         run: |
           chmod +x gradlew
           ./gradlew build --no-daemon --stacktrace

@@ -106,8 +106,10 @@ public final class Results {
                             + " VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                             + " ON CONFLICT(uuid, game) DO UPDATE SET played = played + 1, wins = wins + excluded.wins,"
                             + " losses = losses + excluded.losses, kills = kills + excluded.kills, deaths = deaths + excluded.deaths,"
-                            + " streak = CASE WHEN excluded.wins = 1 THEN streak + 1 ELSE 0 END,"
+                            // best_streak before streak: MySQL applies these one after another, and it must
+                            // read the streak as it was.
                             + " best_streak = MAX(best_streak, CASE WHEN excluded.wins = 1 THEN streak + 1 ELSE 0 END),"
+                            + " streak = CASE WHEN excluded.wins = 1 THEN streak + 1 ELSE 0 END,"
                             + " play_ms = play_ms + excluded.play_ms, top3 = top3 + excluded.top3,"
                             + " best_score = MAX(best_score, excluded.best_score),"
                             + " best_killstreak = MAX(best_killstreak, excluded.best_killstreak),"

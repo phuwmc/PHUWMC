@@ -16,7 +16,9 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * PHUWMC's SQLite database (plugins/PHUWMC/data/phuwmc.db).
+ * PHUWMC's database: SQLite (plugins/PHUWMC/data/phuwmc.db) for one server, or MySQL/MariaDB
+ * (config.yml storage.type: mysql) shared by every server of a network. The SQL is written for
+ * SQLite; with MySQL every statement passes through {@link Sql#toMySql} first.
  *
  * Every query runs on one dedicated thread with one connection. That makes every
  * task atomic with respect to every other task: two coin transfers can never run at
@@ -164,18 +166,56 @@ public final class Database {
             // 16: Nano Games bets placed with real coins, until the game they are on is settled.
             new String[]{
                     "CREATE TABLE party_bets (uuid TEXT PRIMARY KEY, stake INTEGER NOT NULL CHECK (stake > 0))"
+            },
+            // 17: a network of servers sharing this database. Ranks (players.yml before), messages between
+            // the servers (read by the server named in target, or by every server when it is '*'), each
+            // server's latest state, and where a player is going next ("join Nano Games" on the game server).
+            new String[]{
+                    "CREATE TABLE player_ranks (uuid TEXT PRIMARY KEY, name TEXT NOT NULL, rank_id TEXT, tags TEXT,"
+                            + " updated INTEGER NOT NULL)",
+                    "CREATE TABLE network_events (id INTEGER PRIMARY KEY AUTOINCREMENT, time INTEGER NOT NULL, origin TEXT NOT NULL,"
+                            + " target TEXT NOT NULL, kind TEXT NOT NULL, uuid TEXT, data TEXT)",
+                    "CREATE INDEX network_events_time ON network_events(time)",
+                    "CREATE TABLE server_status (server TEXT PRIMARY KEY, updated INTEGER NOT NULL, data TEXT)",
+                    "CREATE TABLE join_notes (uuid TEXT PRIMARY KEY, target TEXT NOT NULL, kind TEXT NOT NULL, data TEXT,"
+                            + " created INTEGER NOT NULL)"
             }
     );
 
+    /** Which database this is. */
+    public enum Kind { SQLITE, MYSQL }
+
     private final Logger logger;
     private final Path file;
+    private final Kind kind;
+    private final String url;
+    private final String user;
+    private final String password;
     private final ExecutorService executor;
     private volatile Connection connection;
     private volatile String failure;
 
     public Database(Logger logger, Path file) {
+        this(logger, file, Kind.SQLITE, null, null, null);
+    }
+
+    /**
+     * A MySQL or MariaDB database. {@code file} is the local data/phuwmc.db, read once to bring an
+     * existing server's data across ({@link #importFrom}).
+     */
+    public static Database mysql(Logger logger, Path file, String host, int port, String database, String user, String password) {
+        String url = "jdbc:mariadb://" + host + ":" + port + "/" + database
+                + "?useUnicode=true&characterEncoding=utf8&connectTimeout=10000&socketTimeout=60000";
+        return new Database(logger, file, Kind.MYSQL, url, user, password);
+    }
+
+    private Database(Logger logger, Path file, Kind kind, String url, String user, String password) {
         this.logger = logger;
         this.file = file;
+        this.kind = kind;
+        this.url = url;
+        this.user = user;
+        this.password = password;
         this.executor = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "PHUWMC-Database");
             t.setDaemon(true);
@@ -187,6 +227,11 @@ public final class Database {
     public boolean open() {
         try {
             return executor.submit(() -> {
+                if (kind == Kind.MYSQL) {
+                    connection = connectMySql();
+                    migrateMySql(connection);
+                    return true;
+                }
                 Files.createDirectories(file.getParent());
                 connection = connect("jdbc:sqlite:" + file.toAbsolutePath());
                 try (Statement s = connection.createStatement()) {
@@ -201,19 +246,41 @@ public final class Database {
         } catch (Exception e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             failure = cause.toString();
-            logger.log(Level.SEVERE, "Could not open data/phuwmc.db. Features that store data (flight, and later"
-                    + " playtime, coins and moderation) won't save until this is fixed.", cause);
+            logger.log(Level.SEVERE, (kind == Kind.MYSQL ? "Could not connect to the MySQL database (config.yml storage)."
+                    : "Could not open data/phuwmc.db.") + " Coins, levels, ranks, stats and moderation won't load or save"
+                    + " until this is fixed.", cause);
             closeQuietly();
             return false;
         }
     }
 
-    /** Loads SQLite's driver directly, so it works whichever class loader provided it. */
-    /** The database file (data/phuwmc.db). */
+    /** The local database file (data/phuwmc.db); with MySQL, the one data is brought across from. */
     public Path file() {
         return file;
     }
 
+    public Kind kind() {
+        return kind;
+    }
+
+    /** Opens a MySQL/MariaDB connection whose statements are translated from SQLite's SQL. */
+    private Connection connectMySql() throws SQLException {
+        try {
+            Driver driver = (Driver) Class.forName("org.mariadb.jdbc.Driver").getDeclaredConstructor().newInstance();
+            Properties props = new Properties();
+            props.setProperty("user", user == null ? "" : user);
+            props.setProperty("password", password == null ? "" : password);
+            Connection c = driver.connect(url, props);
+            if (c == null) {
+                throw new SQLException("The MariaDB driver refused the address in config.yml storage");
+            }
+            return Sql.translating(c);
+        } catch (ReflectiveOperationException e) {
+            throw new SQLException("The MariaDB driver (org.mariadb.jdbc) is not available", e);
+        }
+    }
+
+    /** Loads SQLite's driver directly, so it works whichever class loader provided it. */
     static Connection connect(String url) throws SQLException {
         try {
             Driver driver = (Driver) Class.forName("org.sqlite.JDBC").getDeclaredConstructor().newInstance();
@@ -254,6 +321,58 @@ public final class Database {
         }
     }
 
+    /**
+     * The MySQL schema: the same tables, in MySQL's types, versioned in phuwmc_schema. MySQL can't
+     * undo a half-made table change, so a step that fails is reported and the server stops using
+     * the database until it is fixed.
+     */
+    static void migrateMySql(Connection c) throws SQLException {
+        try (Statement s = c.createStatement()) {
+            s.execute("CREATE TABLE IF NOT EXISTS phuwmc_schema (version INT NOT NULL) DEFAULT CHARSET=utf8mb4");
+        }
+        int version = 0;
+        try (Statement s = c.createStatement(); var rs = s.executeQuery("SELECT version FROM phuwmc_schema")) {
+            if (rs.next()) {
+                version = rs.getInt(1);
+            } else {
+                try (Statement ins = c.createStatement()) {
+                    ins.execute("INSERT INTO phuwmc_schema (version) VALUES (0)");
+                }
+            }
+        }
+        if (version > MIGRATIONS.size()) {
+            throw new SQLException("The MySQL database was set up by a newer PHUWMC (schema " + version
+                    + ", this version knows " + MIGRATIONS.size() + "). Update the plugin on every server.");
+        }
+        java.util.Set<String> keys = Sql.keyColumns(MIGRATIONS);
+        for (int v = version; v < MIGRATIONS.size(); v++) {
+            try (Statement s = c.createStatement()) {
+                for (String sql : MIGRATIONS.get(v)) {
+                    s.execute(Sql.toMySqlSchema(sql, keys));
+                }
+                s.execute("UPDATE phuwmc_schema SET version = " + (v + 1));
+            } catch (SQLException e) {
+                throw new SQLException("MySQL database upgrade to schema " + (v + 1) + " failed: " + e.getMessage(), e);
+            }
+        }
+    }
+
+    /** With MySQL: a lost connection (idle timeout, database restart) is opened again before the next task. */
+    private Connection live() throws SQLException {
+        Connection c = connection;
+        if (kind == Kind.MYSQL && c != null && !c.isValid(3)) {
+            logger.info("[Storage] The MySQL connection was closed; connecting again.");
+            try {
+                c.close();
+            } catch (SQLException ignored) {
+                // it's gone anyway
+            }
+            c = connectMySql();
+            connection = c;
+        }
+        return c;
+    }
+
     public boolean isOpen() {
         return connection != null;
     }
@@ -284,7 +403,13 @@ public final class Database {
             return future;
         }
         executor.execute(() -> {
-            Connection c = connection;
+            Connection c;
+            try {
+                c = live();
+            } catch (SQLException e) {
+                future.completeExceptionally(e);
+                return;
+            }
             if (c == null) {
                 future.completeExceptionally(new SQLException("The database is not available"
                         + (failure != null ? ": " + failure : "")));

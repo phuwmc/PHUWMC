@@ -118,6 +118,41 @@ backups:
   every-hours: 24
   keep: 7
 
+# Where coins, levels, ranks, cosmetics, stats and moderation are stored.
+#   type: sqlite  one server: the file data/phuwmc.db (the default)
+#   type: mysql   a MySQL or MariaDB database, shared by every server of a network (see network:)
+# With mysql, the lobby server brings its current data/phuwmc.db and data/players.yml across the first
+# time it starts with an empty database (both files are kept). Type the password here yourself and
+# never share this file: it's the key to your players' data.
+storage:
+  type: sqlite
+  host: ""
+  port: 3306
+  database: ""
+  user: ""
+  password: ""
+
+# Two or more servers behind Velocity, sharing one MySQL database (storage: type: mysql on each):
+# a lobby server, and a game server that runs Nano Games. The same block goes on every server;
+# only this-server differs (it must be the server's name in velocity.toml).
+#   this-server:  this server's name in velocity.toml [servers]
+#   lobby:        where players arrive, /hub goes, and players return to after a session
+#   games:        the server that runs Nano Games: joining Nano Games anywhere else sends players there
+#   return-after-session: after the podium, players go back to the lobby (/game on the podium stays)
+#   shared-chat:  chat outside games reaches every server, with chat-tag in front (<server> = its name below)
+#   names:        how each server is named in chat and placeholders
+network:
+  enabled: false
+  this-server: lobby
+  lobby: lobby
+  games: games
+  return-after-session: true
+  shared-chat: true
+  chat-tag: "<dark_gray>[<gray><server></gray>]</dark_gray> "
+  names:
+    lobby: "Lobby"
+    games: "Games"
+
 # Animations can be used in the tab list, MOTD, holograms and messages
 # by writing %animation:<name>%. Each frame is shown for interval-ticks
 # (20 ticks = 1 second), then the next one, in a loop.

@@ -61,6 +61,30 @@ public final class RankModule extends Module implements Listener {
         Path data = plugin.getDataFolder().toPath().resolve("data").resolve("players.yml");
         migrateFromSimpleChat(data);
         store = new PlayerRankStore(data, plugin.writer());
+        if (plugin.database() != null && plugin.database().isOpen()
+                && plugin.database().kind() == com.phuwmc.core.core.Database.Kind.MYSQL) {
+            // A network: ranks are shared through the database, and the other servers are told of each change.
+            store.useDatabase(plugin.database(), id -> {
+                var net = plugin.network();
+                if (net != null) {
+                    net.publish("rank", id, null);
+                }
+            });
+            var net = plugin.network();
+            if (net != null) {
+                net.on("rank", e -> {
+                    if (e.uuid() == null || store == null) {
+                        return;
+                    }
+                    Rank old = rankOf(e.uuid());
+                    store.refresh(e.uuid()).whenComplete((ok, error) -> plugin.sync(() -> {
+                        if (error == null && store != null) {
+                            changed(new Target(e.uuid(), store.get(e.uuid()).map(PlayerRankStore.Entry::name).orElse("")), old);
+                        }
+                    }));
+                });
+            }
+        }
         try {
             store.load();
         } catch (IOException | InvalidConfigurationException e) {

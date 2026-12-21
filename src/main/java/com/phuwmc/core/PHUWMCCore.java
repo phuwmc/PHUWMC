@@ -168,10 +168,26 @@ public final class PHUWMCCore extends JavaPlugin {
         loadCoreFiles();
         hookPlaceholderApi();
         hookWorldGuard();
-        database = new Database(getLogger(), getDataFolder().toPath().resolve("data").resolve("phuwmc.db"));
+        java.nio.file.Path localDb = getDataFolder().toPath().resolve("data").resolve("phuwmc.db");
+        CoreSettings.Storage storage = coreSettings.storage();
+        database = storage.mysql()
+                ? Database.mysql(getLogger(), localDb, storage.host(), storage.port(), storage.database(), storage.user(), storage.password())
+                : new Database(getLogger(), localDb);
         if (database.open()) {
-            getLogger().info("Storage: data/phuwmc.db ready (SQLite, schema " + database.schemaVersion() + ").");
+            getLogger().info("Storage: " + storage + " ready (schema " + database.schemaVersion() + ").");
+            if (storage.mysql() && coreSettings.network().isLobby()) {
+                try {
+                    String moved = com.phuwmc.core.core.StorageImport.run(getLogger(), database, getDataFolder().toPath().resolve("data"));
+                    if (moved != null) {
+                        getLogger().info("[Storage] " + moved);
+                    }
+                } catch (Exception e) {
+                    getLogger().log(java.util.logging.Level.SEVERE, "[Storage] This server's data could not be brought into the MySQL"
+                            + " database: " + e.getMessage() + ". Nothing was deleted; fix the problem and restart to try again.", e);
+                }
+            }
         }
+        network = new com.phuwmc.core.network.Network(this, coreSettings.network());
         startBackups();
         // A reset of player data set up with /phuwmc resetdata: done now, before any module reads the data.
         com.phuwmc.core.core.DataReset.applyPending(getLogger(), database, getDataFolder().toPath().resolve("data"));
@@ -241,6 +257,8 @@ public final class PHUWMCCore extends JavaPlugin {
                 getLogger().info("Module " + module.id() + ": disabled in config.yml");
             }
         }
+        // Servers sharing one database talk to each other (config.yml network).
+        network.start();
         // Next to Multiverse-Core: its game mode and flight enforcement is switched off, once.
         com.phuwmc.core.integrations.MultiverseBridge.settle(this);
         // Top-10 placeholders (with player heads) for leaderboard holograms.
@@ -250,6 +268,12 @@ public final class PHUWMCCore extends JavaPlugin {
     }
 
     private com.phuwmc.core.core.MatchTops matchTops;
+    private com.phuwmc.core.network.Network network;
+
+    /** Servers sharing one database (never null after start; check {@code active()}). */
+    public com.phuwmc.core.network.Network network() {
+        return network;
+    }
     private com.phuwmc.core.coinparty.CoinPartyModule coinParty;
     private com.phuwmc.core.boards.BoardsModule boards;
     private com.phuwmc.core.particleareas.ParticleAreasModule particleAreas;
@@ -314,6 +338,9 @@ public final class PHUWMCCore extends JavaPlugin {
         List<Module> reversed = new ArrayList<>(modules.values());
         java.util.Collections.reverse(reversed);
         reversed.forEach(Module::disable);
+        if (network != null) {
+            network.stop();
+        }
         if (database != null) {
             database.close();
         }
@@ -330,6 +357,7 @@ public final class PHUWMCCore extends JavaPlugin {
     private void registerCommands() {
         List<CoreCommand> commands = new ArrayList<>();
         commands.add(new PhuwmcCommand(this));
+        commands.add(new com.phuwmc.core.network.HubCommand(this));
         commands.add(new RankCommand(this, ranks));
         commands.add(new TabCommand(this, tab));
         commands.add(new MotdCommand(this, motd));
@@ -906,7 +934,7 @@ public final class PHUWMCCore extends JavaPlugin {
     private void startBackups() {
         getServer().getScheduler().runTaskTimer(this, () -> {
             double every = coreSettings == null ? 24 : coreSettings.backupEveryHours();
-            if (every <= 0 || database == null || !database.isOpen()) {
+            if (every <= 0 || database == null || !database.isOpen() || database.kind() != Database.Kind.SQLITE) {
                 return;
             }
             double age = com.phuwmc.core.core.Backups.hoursSinceLast(backupsFolder());

@@ -270,6 +270,11 @@ public final class SpawnModule extends Module implements Listener {
             default -> {
             }
         }
+        // A network: "joined" once, when someone comes to the lobby; not when they move between servers.
+        var net = plugin.network();
+        if (net != null && net.active() && (!net.settings().isLobby() || net.seenElsewhere(player.getName()))) {
+            event.joinMessage(null);
+        }
 
         // The first-time spawn (/setspawnfirsttime) is where a brand-new player arrives, once.
         SpawnStore.Point intro = firstJoin ? store.get(SpawnStore.FIRST) : null;
@@ -361,6 +366,11 @@ public final class SpawnModule extends Module implements Listener {
                     : Text.parse(plugin.placeholders().apply(settings.quitMessage(), player)));
             default -> {
             }
+        }
+        // A network: no "left" when they're only moving to another server (or leaving the game server).
+        var net = plugin.network();
+        if (net != null && net.active() && (!net.settings().isLobby() || net.leavingForNetwork(player.getUniqueId()))) {
+            event.quitMessage(null);
         }
     }
 

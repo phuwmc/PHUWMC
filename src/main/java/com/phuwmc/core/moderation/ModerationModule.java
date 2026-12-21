@@ -175,6 +175,9 @@ public final class ModerationModule extends Module implements Listener {
         }
         listen(this);
         listen(vanish);
+        if (plugin.network() != null) {
+            plugin.network().on("moderation", this::fromNetwork);
+        }
         vanish.enable();
         repeat(this::checkExpiry, 200, 200);
         plugin.setModerationHooks(vanish::isVanished, this::muteMessage);
@@ -328,6 +331,62 @@ public final class ModerationModule extends Module implements Listener {
 
     /** Called on the main thread after a punishment is saved. */
     void applied(Entry e) {
+        tellNetwork("apply", e);
+        appliedHere(e, true);
+    }
+
+    /** The other servers of a network do the same for their players (no announcement: the server it came from made it). */
+    private void tellNetwork(String what, Entry e) {
+        var net = plugin.network();
+        if (net != null && net.active()) {
+            net.publish("moderation", e.uuid(), what + ":" + e.type().name());
+        }
+    }
+
+    /** A punishment given or lifted on another server of the network. */
+    private void fromNetwork(com.phuwmc.core.network.Network.Event ev) {
+        if (ev.uuid() == null || ev.data() == null || !ev.data().contains(":")) {
+            return;
+        }
+        String[] parts = ev.data().split(":", 2);
+        Type type;
+        try {
+            type = Type.valueOf(parts[1]);
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        UUID id = ev.uuid();
+        if (parts[0].equals("lift")) {
+            if (type != Type.BAN && type != Type.MUTE && type != Type.FREEZE) {
+                return;
+            }
+            Entry was = mapFor(type).get(id);
+            if (was != null) {
+                liftedHere(was, false);
+            }
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (type == Type.KICK || type == Type.WARN) {
+            // Not kept as active: show the newest one of that kind.
+            plugin.database().query(c -> {
+                List<Entry> h = Punishments.history(c, id, 0, 5);
+                return h.stream().filter(x -> x.type() == type).findFirst().orElse(null);
+            }).whenComplete((e, error) -> plugin.sync(() -> {
+                if (e != null) {
+                    appliedHere(e, false);
+                }
+            }));
+            return;
+        }
+        plugin.database().query(c -> Punishments.active(c, id, type, now)).whenComplete((e, error) -> plugin.sync(() -> {
+            if (e != null) {
+                appliedHere(e, false);
+            }
+        }));
+    }
+
+    private void appliedHere(Entry e, boolean announce) {
         Player online = plugin.getServer().getPlayer(e.uuid());
         switch (e.type()) {
             case BAN -> {
@@ -335,7 +394,7 @@ public final class ModerationModule extends Module implements Listener {
                 if (online != null) {
                     online.kick(screen(settings.banScreen(), e));
                 }
-                if (settings.announceBans()) {
+                if (announce && settings.announceBans()) {
                     announce("moderation.announce-ban", e);
                 }
             }
@@ -355,7 +414,7 @@ public final class ModerationModule extends Module implements Listener {
                 if (online != null) {
                     online.kick(screen(settings.kickScreen(), e));
                 }
-                if (settings.announceKicks()) {
+                if (announce && settings.announceKicks()) {
                     announce("moderation.announce-kick", e);
                 }
             }
@@ -371,6 +430,13 @@ public final class ModerationModule extends Module implements Listener {
 
     /** Called on the main thread after a punishment was lifted or ran out. */
     void lifted(Entry e, boolean expired) {
+        if (!expired) {
+            tellNetwork("lift", e);
+        }
+        liftedHere(e, expired);
+    }
+
+    private void liftedHere(Entry e, boolean expired) {
         mapFor(e.type()).remove(e.uuid());
         Player online = plugin.getServer().getPlayer(e.uuid());
         if (online == null) {
