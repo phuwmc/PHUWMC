@@ -55,6 +55,15 @@ final class PhuwmcCommand extends CoreCommand {
             case "resetdata" -> resetData(sender, args);
             case "economy", "coins" -> economy(sender);
             case "backup" -> backup(sender);
+            case "settings" -> {
+                if (require(sender, RELOAD)) {
+                    if (sender instanceof org.bukkit.entity.Player viewer) {
+                        com.phuwmc.core.core.SettingsMenu.open(plugin, viewer);
+                    } else {
+                        sender.sendMessage(Text.parse("<gray>/phuwmc settings is a menu: open it in game."));
+                    }
+                }
+            }
             case "discord" -> {
                 if (require(sender, RELOAD)) {
                     if (!plugin.coreSettings().discord().on()) {
@@ -578,6 +587,7 @@ final class PhuwmcCommand extends CoreCommand {
                 options.add("check");
                 options.add("discord");
                 options.add("restart");
+                options.add("settings");
             }
             if (sender.hasPermission(INFO)) {
                 options.add("info");

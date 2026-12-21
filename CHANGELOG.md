@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.40.0 (2026-12-21)
+
+### Added
+- `/phuwmc settings`: a menu for the everyday switches. Every feature (module) is there with what it does: click one to switch it on or off. That changes its line in `config.yml` (and nothing else in the file) and starts or stops the feature at once. An orange one is switched on but did not start.
+- The bottom row of that menu: maintenance mode on and off, the setup check, the status screen, shared settings and a reload.
+
 ## 3.39.0 (2026-12-21)
 
 ### Added
