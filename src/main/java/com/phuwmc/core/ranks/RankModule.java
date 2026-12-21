@@ -228,8 +228,9 @@ public final class RankModule extends Module implements Listener {
         if (cached != null && (cached.hasPlayedBefore() || store.get(cached.getUniqueId()).isPresent())) {
             return Optional.of(new Target(cached.getUniqueId(), cached.getName() != null ? cached.getName() : input));
         }
-        return store.findByName(input).map(uuid ->
+        Optional<Target> stored = store.findByName(input).map(uuid ->
                 new Target(uuid, store.get(uuid).map(PlayerRankStore.Entry::name).orElse(input)));
+        return stored.isPresent() ? stored : Optional.ofNullable(plugin.sharedPlayer(input));
     }
 
     public java.util.List<String> knownNames() {

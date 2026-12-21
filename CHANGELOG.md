@@ -21,7 +21,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - "Joined" and "left" messages show once, on the lobby, not each time a player moves between servers.
 - `/phuwmc backup` and the daily backups are for SQLite only: with MySQL, use your host's database backups.
 - `/phuwmc info` shows the storage in use and, on a network, the other servers.
-- Commands that take a player name (`/ban`, `/rank`, `/coins`...) find players who have only ever played on the other server.
+- Commands that take a player name (`/ban`, `/rank`, `/givecoins`...) find players who have only ever played on the other server.
 
 ## 3.26.0 (2026-12-21)
 
