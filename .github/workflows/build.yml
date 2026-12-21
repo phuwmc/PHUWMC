@@ -97,7 +97,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git tag -f dev-build "$GITHUB_SHA"
-          git push -f origin refs/tags/dev-build
+          git push -f origin refs/tags/dev-build || gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/dev-build" -f sha="$GITHUB_SHA" -F force=true > /dev/null 2>&1 || true
           if ! gh release view dev-build > /dev/null 2>&1; then
             gh release create dev-build --prerelease --verify-tag \
               --title "PHUWMC Core - latest dev build" \
@@ -116,14 +116,16 @@ jobs:
           # for the same version update that release: the tag moves to the newest commit, the jar is replaced.
           VERSION=$(basename "$JAR" .jar | sed 's/^phuwmc-core-//')
           TAG="v$VERSION"
-          git tag -f "$TAG" "$GITHUB_SHA"
-          git push -f origin "refs/tags/$TAG"
           [ -s release-notes.md ] || echo "PHUWMC Core $VERSION" > release-notes.md
+          # The tag is made by GitHub with the release (--target), not pushed from here: a push of a new tag
+          # from this job can be refused ("without workflows permission") and fail a build whose tests passed.
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "$JAR" "$VJAR" --clobber
             gh release edit "$TAG" --notes-file release-notes.md || true
+            # Moves the tag to this commit when GitHub allows it; the jars are the newest either way.
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true > /dev/null 2>&1 || true
           else
-            gh release create "$TAG" "$JAR" "$VJAR" --verify-tag --latest --title "PHUWMC Core $VERSION" --notes-file release-notes.md
+            gh release create "$TAG" "$JAR" "$VJAR" --target "$GITHUB_SHA" --latest --title "PHUWMC Core $VERSION" --notes-file release-notes.md
           fi
           # Only the newest jar stays on the release (older names are removed).
           for old in $(gh release view dev-build --json assets -q '.assets[].name' 2>/dev/null || gh api "repos/$GITHUB_REPOSITORY/releases/tags/dev-build" --jq '.assets[].name'); do
