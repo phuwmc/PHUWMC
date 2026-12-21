@@ -165,14 +165,6 @@ public final class PHUWMCCore extends JavaPlugin {
         com.phuwmc.core.core.DefaultsUpgrade.apply(this);
         com.phuwmc.core.menus.MenusUpgrade.apply(this);
         com.phuwmc.core.core.ConfigCleanup.run(getDataFolder().toPath(), getLogger());
-        // Settings that are new in this version are written into the server's own files, with their defaults.
-        com.phuwmc.core.core.SettingsUpdater.run(getDataFolder().toPath(), path -> {
-            try (java.io.InputStream in = getResource(path)) {
-                return in == null ? null : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-            } catch (java.io.IOException e) {
-                return null;
-            }
-        }, getLogger());
         loadCoreFiles();
         hookPlaceholderApi();
         hookWorldGuard();
@@ -272,6 +264,15 @@ public final class PHUWMCCore extends JavaPlugin {
                 getLogger().info("Module " + module.id() + ": disabled in config.yml");
             }
         }
+        // Settings that are new in this version are written into the server's own files, with their defaults.
+        // After every module started: each one first brings its own old file up to date (ranks.yml, afk.yml...).
+        com.phuwmc.core.core.SettingsUpdater.run(getDataFolder().toPath(), path -> {
+            try (java.io.InputStream in = getResource(path)) {
+                return in == null ? null : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (java.io.IOException e) {
+                return null;
+            }
+        }, getLogger());
         // Servers sharing one database talk to each other (config.yml network).
         network.start();
         sharedSettings.started();

@@ -79,6 +79,9 @@ public final class SettingsUpdater {
             if (fresh == null ? cut >= 0 : !fresh.contains(path)) {
                 continue;
             }
+            if (path.equals("applied-upgrades")) {
+                continue; // the file's own record of what was done to it: never a default
+            }
             if (insert(lines, source, bundledY, path)) {
                 added.add(path);
             } else {
