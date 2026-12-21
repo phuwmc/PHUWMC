@@ -18,8 +18,8 @@ import java.util.stream.Stream;
  * <p>The database keeps its newest changes in a second file (phuwmc.db-wal) until they are folded
  * in, so copying phuwmc.db by itself while the server runs can miss them. A backup made here is one
  * complete file with everything in it, written by SQLite itself ({@code VACUUM INTO}) on the
- * database's own thread, so it never clashes with a save. Backups go to data/backups/ as
- * phuwmc-YYYY-MM-DD_HH-MM.db; only the newest {@code keep} are kept.
+ * database's own thread through a connection of its own, so it never clashes with a save.
+ * Backups go to data/backups/ as phuwmc-YYYY-MM-DD_HH-MM-SS.db; only the newest {@code keep} are kept.
  */
 public final class Backups {
 
@@ -84,7 +84,11 @@ public final class Backups {
             try {
                 Files.createDirectories(dir);
                 Path out = dir.resolve(nameFor(LocalDateTime.now())).toAbsolutePath();
-                try (Statement st = c.createStatement()) {
+                // Its own short connection: the shared one may have a query still open, and SQLite
+                // refuses VACUUM then. Run on the database thread, so no save happens at the same time.
+                try (java.sql.Connection own = Database.connect("jdbc:sqlite:" + db.file().toAbsolutePath());
+                     Statement st = own.createStatement()) {
+                    st.execute("PRAGMA busy_timeout=5000");
                     st.execute("VACUUM INTO '" + out.toString().replace("'", "''") + "'");
                 }
                 prune(dir, keep);

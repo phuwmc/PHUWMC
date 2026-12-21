@@ -209,6 +209,11 @@ public final class Database {
     }
 
     /** Loads SQLite's driver directly, so it works whichever class loader provided it. */
+    /** The database file (data/phuwmc.db). */
+    public Path file() {
+        return file;
+    }
+
     static Connection connect(String url) throws SQLException {
         try {
             Driver driver = (Driver) Class.forName("org.sqlite.JDBC").getDeclaredConstructor().newInstance();
