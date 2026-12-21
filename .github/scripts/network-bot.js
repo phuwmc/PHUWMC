@@ -143,6 +143,21 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     s.ban = r2("ban Ben 1d network test");
     c.benKicked = await waitFor(() => !!ben.kickedWith || !!ben.ended, 10000);
     s.benKickReason = ben.kickedWith || ben.ended || "";
+    // /game test: one game alone, started after a few seconds, counting for nothing.
+    const tess = await join("Tess");
+    bots.push(tess);
+    await sleep(2000);
+    tess.chat("/server nano2");
+    await waitFor(() => /Tess/.test(r2("list")), 15000);
+    r2("op Tess");
+    await sleep(1500);
+    tess.chat("/game test pillars");
+    c.testLobby = await waitFor(() => heard("Tess", /Test game: it starts in/), 8000);
+    await sleep(16000);
+    s.testStatus = r2("minigames list");
+    r2("kill Tess");
+    c.testEnded = await waitFor(() => heard("Tess", /That was a test game: nothing was counted/), 15000);
+    r2("deop Tess");
   } catch (e) {
     result.errors.push("script: " + (e.stack || e));
   }

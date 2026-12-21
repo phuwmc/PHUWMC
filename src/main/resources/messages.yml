@@ -942,6 +942,8 @@ minigames:
   you-left:
     style: info
     text: "You left the game. Everything you had before it is back."
+  test-lobby: "<gray>Test game: it starts in <white><seconds></white> seconds with whoever is here. <white>Nothing is counted</white><gray>: no coins, stats or stars."
+  test-ended: "<gray>That was a test game: nothing was counted."
   countdown-started:
     style: info
     text: "Enough players! The game starts in <white><seconds></white> seconds."

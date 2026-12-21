@@ -48,6 +48,8 @@ final class Runtime {
         int countdown = -1;
         /** True while the only thing missing is a free arena. */
         boolean waitingForArena;
+        /** A test (/game test): starts with one player after a short countdown, and its match counts for nothing. */
+        boolean test;
 
         Lobby(String game, String arena) {
             this.game = game;
@@ -521,6 +523,29 @@ final class Runtime {
         return joinSingle(p, gameId, arenaName, quick, queue);
     }
 
+    /** Matches started with /game test: no statistics, coins or rewards are recorded for them. */
+    private final Set<Match> testing = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * /game test: one game in one arena, started after a few seconds with whoever is in its lobby (one
+     * player is enough), and nothing it does is recorded: no coins, statistics, stars or bets.
+     */
+    boolean joinTest(Player p, String gameId, String arenaName) {
+        if (!joinSingle(p, gameId, arenaName, true, false)) {
+            return false;
+        }
+        testing.retainAll(matches.values());
+        Lobby lobby = inLobby.get(p.getUniqueId());
+        if (lobby != null) {
+            lobby.test = true;
+            plugin.messages().send(p, "minigames.test-lobby", Placeholder.unparsed("seconds", String.valueOf(TEST_COUNTDOWN)));
+        }
+        return true;
+    }
+
+    /** Long enough for an alt to run /game test too and land in the same lobby. */
+    private static final int TEST_COUNTDOWN = 10;
+
     /** One game on its own, in its own lobby: only for an admin trying an arena (/game test), and the automated tests. */
     boolean joinSingle(Player p, String gameId, String arenaName, boolean quick, boolean queue) {
         GameInfo info = m.settings().games().get(gameId.toLowerCase(Locale.ROOT));
@@ -869,7 +894,7 @@ final class Runtime {
         }
         int capacity = capacity(arena, type);
         int n = lobby.players.size();
-        int min = info == null ? type.defaultMinPlayers() : info.minPlayers();
+        int min = lobby.test ? 1 : info == null ? type.defaultMinPlayers() : info.minPlayers();
         if (n < min) {
             if (lobby.countdown >= 0) {
                 lobby.countdown = -1;
@@ -879,7 +904,7 @@ final class Runtime {
             return;
         }
         if (lobby.countdown < 0) {
-            lobby.countdown = m.settings().lobbyCountdown();
+            lobby.countdown = lobby.test ? Math.min(TEST_COUNTDOWN, m.settings().lobbyCountdown()) : m.settings().lobbyCountdown();
             tell(lobby, "minigames.countdown-started", Placeholder.unparsed("seconds", String.valueOf(lobby.countdown)));
             tick(lobby, lobby.countdown);
         }
@@ -949,7 +974,12 @@ final class Runtime {
         if (players.isEmpty()) {
             return;
         }
-        startMatch(type, arena, players);
+        boolean test = lobby.test;
+        lobby.test = false;
+        Match match = startMatch(type, arena, players);
+        if (test && match != null) {
+            testing.add(match);
+        }
     }
 
     /** A match of this game in this arena (ready and not in use) with these players, who are in no lobby or match. */
@@ -984,6 +1014,13 @@ final class Runtime {
         PartyGames party = m.party();
         if (party.discards(match)) {
             return; // an admin skipped or stopped a session's game: it never counted
+        }
+        if (testing.remove(match)) {
+            // A test: played like the real thing, recorded nowhere.
+            for (Player p : match.online()) {
+                plugin.messages().send(p, "minigames.test-ended");
+            }
+            return;
         }
         // A session pays once, at its end; its games still count in everyone's statistics.
         m.results().record(match, !party.owns(match) || party.paysPerGame());

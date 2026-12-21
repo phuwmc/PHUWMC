@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.32.0 (2026-12-21)
+
+### Changed
+- `/game test <game> [arena]` is now a real test game: it starts after 10 seconds with whoever is in its lobby (one player is enough, or you and an alt who runs the same command), and nothing is counted for it: no coins, statistics, stars or rewards. Before, it waited for the game's usual number of players and counted like a normal game.
+
 ## 3.31.0 (2026-12-21)
 
 ### Added
