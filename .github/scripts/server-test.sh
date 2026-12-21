@@ -70,6 +70,10 @@ echo "::endgroup::"
 mkdir -p plugins/PHUWMC
 cp "$ROOT/.github/fixtures/ranks-1.0.yml" plugins/PHUWMC/ranks.yml
 
+# Every kind of cosmetic switched on, with hat designs: the plugin's own file has trails, arrow trails,
+# hats and pets as "Coming soon.." (network-test.sh checks that), and these tests use all of them.
+cp "$ROOT/.github/fixtures/cosmetics-all-on.yml" plugins/PHUWMC/cosmetics.yml
+
 # An existing server's messages.yml and icon from before the red PHUWMC branding: untouched
 # defaults must turn red, edited text must be kept.
 sed 's|^no-permission: .*|no-permission: "<red>Custom no-permission text"|' \

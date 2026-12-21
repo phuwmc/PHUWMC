@@ -154,19 +154,15 @@ class CosmeticsSettingsTest {
     }
 
     @Test
-    void theBundledFileHasFifteenHatsAndFifteenPets() {
+    void theBundledFileHasNoHatDesignsAndFifteenPets() {
         List<String> warnings = new ArrayList<>();
         CosmeticsSettings s = CosmeticsSettings.parse(bundled(), bundled(), warnings);
         assertTrue(warnings.isEmpty(), warnings.toString());
-        assertEquals(16, s.hats().size());
-        assertEquals("none", s.first(Kind.HAT).key());
+        assertEquals(List.of("none"), List.copyOf(s.hats().keySet()), "hat designs come later, as custom models");
+        assertTrue(s.hatParts().values().stream().allMatch(List::isEmpty));
         assertEquals(16, s.pets().size());
         assertEquals("none", s.first(Kind.PET).key());
         assertEquals(15, s.petSpecs().size(), "every pet but none has a mob");
-        for (String key : s.hats().keySet()) {
-            assertEquals(!key.equals("none"), !s.hatParts().getOrDefault(key, List.of()).isEmpty(), key + " has pieces");
-        }
-        assertEquals(Material.GOLD_BLOCK, s.hatParts().get("crown").get(0).material());
         assertTrue(s.petSpecs().get("sheep").baby());
         assertEquals(org.bukkit.entity.EntityType.SHEEP, s.petSpecs().get("sheep").type());
         assertFalse(s.wear().hatsInGames(), "hats would give hiders and the Murderer away");
@@ -174,6 +170,27 @@ class CosmeticsSettingsTest {
         assertFalse(s.wear().seeOwnHat());
         assertEquals(3.0, s.wear().petFollow());
         assertEquals(12.0, s.wear().petTeleport());
+    }
+
+    @Test
+    void trailsArrowTrailsHatsAndPetsAreComingSoonUnlessTheFileSaysOtherwise() {
+        List<String> warnings = new ArrayList<>();
+        // The bundled file, and a server's own file from before the setting existed (it has no coming-soon line).
+        CosmeticsSettings s = CosmeticsSettings.parse(bundled(), bundled(), warnings);
+        YamlConfiguration old = bundled();
+        old.set("coming-soon", null);
+        for (CosmeticsSettings each : List.of(s, CosmeticsSettings.parse(old, bundled(), warnings))) {
+            assertEquals(java.util.EnumSet.of(Kind.TRAIL, Kind.ARROW, Kind.HAT, Kind.PET), each.comingSoon());
+            assertFalse(each.soon(Kind.WIN) || each.soon(Kind.KILL) || each.soon(Kind.CAGE) || each.soon(Kind.CHAT));
+        }
+        YamlConfiguration all = bundled();
+        all.set("coming-soon", List.of());
+        assertTrue(CosmeticsSettings.parse(all, bundled(), warnings).comingSoon().isEmpty(), "[] switches everything on");
+        YamlConfiguration some = bundled();
+        some.set("coming-soon", List.of("Chat-Colours", "pets", "capes"));
+        CosmeticsSettings mixed = CosmeticsSettings.parse(some, bundled(), warnings);
+        assertEquals(java.util.EnumSet.of(Kind.CHAT, Kind.PET), mixed.comingSoon());
+        assertTrue(warnings.stream().anyMatch(w -> w.contains("capes") && w.contains("not a kind of cosmetic")), warnings.toString());
     }
 
     @Test

@@ -172,6 +172,9 @@ public final class CosmeticsModule extends Module implements Listener {
 
     /** The trail a player shows now: a preview they asked for, else their own (null or "none" = no trail). */
     String trailOf(UUID id) {
+        if (settings == null || settings.soon(Kind.TRAIL)) {
+            return null;
+        }
         Object[] pv = previews.get(id);
         if (pv != null) {
             if (System.currentTimeMillis() < (long) pv[1]) {
@@ -375,7 +378,9 @@ public final class CosmeticsModule extends Module implements Listener {
                 (float) cfg.decimal("wardrobe.spin", 0.0, 30.0), cfg.decimal("wardrobe.pet-side", 0.0, 5.0),
                 cfg.string("wardrobe.action-bar"), Set.copyOf(allowed));
         plugin.getLogger().info("[Cosmetics] " + settings.winEffects().size() + " win effects, " + settings.killEffects().size() + " kill effects, "
-                + settings.cages().size() + " cages, " + Math.max(0, settings.hats().size() - 1) + " hats, " + settings.petSpecs().size() + " pets.");
+                + settings.cages().size() + " cages, " + Math.max(0, settings.hats().size() - 1) + " hats, " + settings.petSpecs().size() + " pets."
+                + (settings.comingSoon().isEmpty() ? "" : " Coming soon (off for now): " + String.join(", ",
+                        settings.comingSoon().stream().map(k -> k.section).toList()) + "."));
         return warned[0] ? ReloadResult.WARNINGS : ReloadResult.SUCCESS;
     }
 
@@ -387,7 +392,7 @@ public final class CosmeticsModule extends Module implements Listener {
 
     /** The cosmetic a player uses of a kind: their pick if they still may use it, else the first in the list. */
     public Cosmetic current(UUID id, Kind kind) {
-        if (settings == null) {
+        if (settings == null || settings.soon(kind)) {
             return null;
         }
         Map<Kind, String> picks = chosen.get(id);
@@ -403,6 +408,9 @@ public final class CosmeticsModule extends Module implements Listener {
             return out;
         }
         for (Kind k : Kind.values()) {
+            if (settings.soon(k)) {
+                continue;
+            }
             for (Cosmetic c : settings.of(k).values()) {
                 if (c.price() > 0) {
                     out.add(c);
@@ -718,6 +726,21 @@ public final class CosmeticsModule extends Module implements Listener {
         com.phuwmc.core.core.Sounds.play(p, openSound);
     }
 
+    /** A kind that is switched off for now (cosmetics.yml coming-soon): says so, and returns true. */
+    private boolean comingSoon(Player p, Kind kind) {
+        if (settings == null || !settings.soon(kind)) {
+            return false;
+        }
+        plugin.messages().send(p, "cosmetics.coming-soon");
+        return true;
+    }
+
+    /** The button of a kind that is switched off for now: greyed out, and a click only says so. */
+    private void soonButton(Menu menu, int slot, Material icon, String title, Kind kind) {
+        menu.set(slot, Items.item(icon, "<gray><bold>" + title, List.of("<red>Coming soon.."), TagResolver.empty()),
+                (who, click) -> comingSoon(who, kind));
+    }
+
     public void openMain(Player p) {
         Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle()));
         Cosmetic win = current(p.getUniqueId(), Kind.WIN), kill = current(p.getUniqueId(), Kind.KILL), cage = current(p.getUniqueId(), Kind.CAGE);
@@ -731,21 +754,29 @@ public final class CosmeticsModule extends Module implements Listener {
                 List.of("<gray>Your cage in Pillars of Fortune.", "", "<gray>Yours: <white>" + (cage == null ? "none" : cage.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openPage(who, Kind.CAGE));
         Cosmetic trail = current(p.getUniqueId(), Kind.TRAIL);
-        menu.set(15, Items.item(mainIcon("trails", trail, Material.BLAZE_POWDER), "<light_purple><bold>Trails",
+        if (settings.soon(Kind.TRAIL)) {
+            soonButton(menu, 15, Material.BLAZE_POWDER, "Trails", Kind.TRAIL);
+        } else menu.set(15, Items.item(mainIcon("trails", trail, Material.BLAZE_POWDER), "<light_purple><bold>Trails",
                 List.of("<gray>Particles that follow you as you walk.", "", "<gray>Yours: <white>" + (trail == null ? "none" : trail.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.TRAIL, 0));
         Cosmetic arrow = current(p.getUniqueId(), Kind.ARROW);
-        menu.set(17, Items.item(mainIcon("arrow-trails", arrow, Material.SPECTRAL_ARROW), "<gold><bold>Arrow Trails",
+        if (settings.soon(Kind.ARROW)) {
+            soonButton(menu, 17, Material.SPECTRAL_ARROW, "Arrow Trails", Kind.ARROW);
+        } else menu.set(17, Items.item(mainIcon("arrow-trails", arrow, Material.SPECTRAL_ARROW), "<gold><bold>Arrow Trails",
                 List.of("<gray>Particles behind the arrows you shoot.", "", "<gray>Yours: <white>" + (arrow == null ? "none" : arrow.name()), "",
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.ARROW, 0));
         Cosmetic hat = current(p.getUniqueId(), Kind.HAT);
-        if (settings.hats().size() > 1) {
+        if (settings.soon(Kind.HAT)) {
+            soonButton(menu, 21, Material.LEATHER_HELMET, "Hats", Kind.HAT);
+        } else if (settings.hats().size() > 1) {
             menu.set(21, Items.item(mainIcon("hats", hat == null || hat.key().equals("none") ? null : hat, Material.LEATHER_HELMET), "<yellow><bold>Hats",
                     List.of("<gray>Something on top of your head.", "", "<gray>Yours: <white>" + (hat == null ? "none" : hat.name()), "",
                             "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.HAT, 0));
         }
         Cosmetic pet = current(p.getUniqueId(), Kind.PET);
-        if (!settings.petSpecs().isEmpty()) {
+        if (settings.soon(Kind.PET)) {
+            soonButton(menu, 23, Material.LEAD, "Pets", Kind.PET);
+        } else if (!settings.petSpecs().isEmpty()) {
             menu.set(23, Items.item(mainIcon("pets", pet == null || pet.key().equals("none") ? null : pet, Material.LEAD), "<green><bold>Pets",
                     List.of("<gray>A little friend that follows you.", "", "<gray>Yours: <white>" + (pet == null ? "none" : pet.name()), "",
                             "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.PET, 0));
@@ -762,6 +793,9 @@ public final class CosmeticsModule extends Module implements Listener {
     }
 
     void openPage(Player p, Kind kind) {
+        if (comingSoon(p, kind)) {
+            return;
+        }
         if (kind == Kind.TRAIL || kind == Kind.ARROW || kind == Kind.HAT || kind == Kind.PET) {
             openTrails(p, kind, 0);
             return;
@@ -906,6 +940,9 @@ public final class CosmeticsModule extends Module implements Listener {
 
     /** The Trails or Arrow Trails page: 28 a page, left click to use or buy, right click to try it. */
     void openTrails(Player p, Kind kind, int page) {
+        if (comingSoon(p, kind)) {
+            return;
+        }
         UUID id = p.getUniqueId();
         boolean arrowsPage = kind == Kind.ARROW, wearPage = kind == Kind.HAT || kind == Kind.PET;
         String word = switch (kind) {
@@ -1022,6 +1059,9 @@ public final class CosmeticsModule extends Module implements Listener {
 
     /** The hat or pet a player shows now: one they are trying on, else their own; null for none. */
     String shownKey(UUID id, Kind kind) {
+        if (settings == null || settings.soon(kind)) {
+            return null;
+        }
         Map<Kind, Object[]> mine = tries.get(id);
         Object[] t = mine == null ? null : mine.get(kind);
         if (t != null) {
@@ -1098,6 +1138,11 @@ public final class CosmeticsModule extends Module implements Listener {
     /** /wardrobe: in, with the reason when it can't. */
     public void openWardrobe(Player p) {
         if (!isEnabled() || wardrobe == null) {
+            return;
+        }
+        if (settings != null && settings.soon(Kind.HAT) && settings.soon(Kind.PET) && settings.soon(Kind.TRAIL) && settings.soon(Kind.ARROW)) {
+            // Everything the wardrobe shows is switched off for now.
+            plugin.messages().send(p, "cosmetics.coming-soon");
             return;
         }
         switch (wardrobe.enter(p)) {

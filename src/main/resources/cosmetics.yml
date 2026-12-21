@@ -12,6 +12,12 @@
 
 menu-title: "Cosmetics"
 
+# Kinds of cosmetics that are not ready yet. Each one stays on the /cosmetics page as "Coming soon..",
+# can't be opened, bought or won, and nothing of that kind is worn or shown in game (what players
+# already own is kept for when it comes back). The wardrobe is closed while everything it shows is listed.
+# Names: win-effects, kill-effects, cages, trails, arrow-trails, chat-colors, hats, pets.  [] = everything on.
+coming-soon: [trails, arrow-trails, hats, pets]
+
 # The icons of the buttons on the main /cosmetics page. Any Minecraft item (e.g. NETHER_STAR).
 # equipped = show the cosmetic the player has on (or a default icon if they have none).
 main-menu-icons:
@@ -557,151 +563,7 @@ hats:
     icon: BARRIER
     price: 0
     description: ["Nothing on your head."]
-  top-hat:
-    name: "Top Hat"
-    icon: BLACK_WOOL
-    price: 300
-    description: ["Dapper."]
-    parts:
-      - {block: black_wool, offset: [0, 0, 0], scale: [0.78, 0.05, 0.78]}
-      - {block: black_wool, offset: [0, 0.05, 0], scale: [0.46, 0.42, 0.46]}
-      - {block: red_concrete, offset: [0, 0.05, 0], scale: [0.48, 0.07, 0.48]}
-  party-hat:
-    name: "Party Hat"
-    icon: FIREWORK_STAR
-    price: 300
-    description: ["Every day is a party."]
-    parts:
-      - {block: lime_concrete, offset: [0, 0, 0], scale: [0.42, 0.12, 0.42]}
-      - {block: yellow_concrete, offset: [0, 0.12, 0], scale: [0.32, 0.12, 0.32]}
-      - {block: magenta_concrete, offset: [0, 0.24, 0], scale: [0.22, 0.12, 0.22]}
-      - {block: white_wool, offset: [0, 0.36, 0], scale: [0.12, 0.1, 0.12]}
-  chef:
-    name: "Chef Hat"
-    icon: WHITE_WOOL
-    price: 300
-    description: ["Cooking up wins."]
-    parts:
-      - {block: white_concrete, offset: [0, 0, 0], scale: [0.52, 0.1, 0.52]}
-      - {block: white_wool, offset: [0, 0.1, 0], scale: [0.62, 0.26, 0.62]}
-  cowboy:
-    name: "Cowboy Hat"
-    icon: BROWN_TERRACOTTA
-    price: 500
-    description: ["Yeehaw."]
-    parts:
-      - {block: brown_terracotta, offset: [0, 0, 0], scale: [0.85, 0.05, 0.85]}
-      - {block: brown_terracotta, offset: [0, 0.05, 0], scale: [0.46, 0.26, 0.46]}
-      - {block: dark_oak_planks, offset: [0, 0.05, 0], scale: [0.48, 0.05, 0.48]}
-  miner:
-    name: "Miner Helmet"
-    icon: YELLOW_CONCRETE
-    price: 500
-    description: ["Lights the way."]
-    parts:
-      - {block: yellow_concrete, offset: [0, -0.02, 0], scale: [0.56, 0.22, 0.56]}
-      - {block: glowstone, offset: [0, 0.04, 0.28], scale: [0.14, 0.14, 0.06]}
-  santa:
-    name: "Santa Hat"
-    icon: RED_WOOL
-    price: 500
-    description: ["Ho ho ho."]
-    parts:
-      - {block: white_wool, offset: [0, 0, 0], scale: [0.56, 0.08, 0.56]}
-      - {block: red_wool, offset: [0, 0.08, 0], scale: [0.46, 0.14, 0.46]}
-      - {block: red_wool, offset: [0.04, 0.22, 0], scale: [0.34, 0.12, 0.34]}
-      - {block: red_wool, offset: [0.1, 0.34, 0], scale: [0.2, 0.1, 0.2]}
-      - {block: white_wool, offset: [0.18, 0.42, 0], scale: [0.12, 0.12, 0.12]}
-  pumpkin:
-    name: "Pumpkin Head"
-    icon: JACK_O_LANTERN
-    price: 800
-    description: ["Spooky all year."]
-    parts:
-      - {block: jack_o_lantern, offset: [0, 0, 0], scale: [0.42, 0.42, 0.42]}
-  wizard:
-    name: "Wizard Hat"
-    icon: PURPLE_WOOL
-    price: 800
-    description: ["Magic in the air."]
-    parts:
-      - {block: purple_wool, offset: [0, 0, 0], scale: [0.7, 0.05, 0.7]}
-      - {block: purple_wool, offset: [0, 0.05, 0], scale: [0.42, 0.16, 0.42]}
-      - {block: yellow_wool, offset: [0, 0.05, 0], scale: [0.44, 0.05, 0.44]}
-      - {block: purple_wool, offset: [0, 0.21, -0.03], scale: [0.3, 0.16, 0.3]}
-      - {block: purple_wool, offset: [0, 0.37, -0.08], scale: [0.18, 0.14, 0.18]}
-  pirate:
-    name: "Pirate Hat"
-    icon: BLACK_CONCRETE
-    price: 800
-    description: ["Arr."]
-    parts:
-      - {block: black_concrete, offset: [0, 0, 0], scale: [0.72, 0.06, 0.5]}
-      - {block: black_concrete, offset: [0, 0.06, 0], scale: [0.46, 0.2, 0.46]}
-      - {item: skeleton_skull, offset: [0, 0.15, 0.24], scale: [0.18, 0.18, 0.18]}
-  viking:
-    name: "Viking Helmet"
-    icon: IRON_BLOCK
-    price: 1000
-    description: ["For Valhalla."]
-    parts:
-      - {block: iron_block, offset: [0, -0.02, 0], scale: [0.56, 0.16, 0.56]}
-      - {block: white_concrete, offset: [0.33, 0.1, 0], scale: [0.08, 0.26, 0.08], rotation: [0, 0, -25]}
-      - {block: white_concrete, offset: [-0.33, 0.1, 0], scale: [0.08, 0.26, 0.08], rotation: [0, 0, 25]}
-  flower-crown:
-    name: "Flower Crown"
-    icon: POPPY
-    price: 1000
-    description: ["Fresh from the meadow."]
-    parts:
-      - {item: poppy, offset: [0.2, 0.08, 0.2], scale: [0.3, 0.3, 0.3]}
-      - {item: dandelion, offset: [-0.2, 0.08, 0.2], scale: [0.3, 0.3, 0.3]}
-      - {item: cornflower, offset: [0.2, 0.08, -0.2], scale: [0.3, 0.3, 0.3]}
-      - {item: allium, offset: [-0.2, 0.08, -0.2], scale: [0.3, 0.3, 0.3]}
-  bee:
-    name: "Bee Antennae"
-    icon: HONEYCOMB
-    price: 1000
-    description: ["Buzz buzz."]
-    parts:
-      - {block: yellow_concrete, offset: [0, 0, 0], scale: [0.5, 0.06, 0.5]}
-      - {block: black_concrete, offset: [0.12, 0.06, 0.05], scale: [0.04, 0.24, 0.04]}
-      - {block: black_concrete, offset: [-0.12, 0.06, 0.05], scale: [0.04, 0.24, 0.04]}
-      - {block: yellow_concrete, offset: [0.12, 0.28, 0.05], scale: [0.08, 0.08, 0.08]}
-      - {block: yellow_concrete, offset: [-0.12, 0.28, 0.05], scale: [0.08, 0.08, 0.08]}
-  frog:
-    name: "Frog Hat"
-    icon: LIME_CONCRETE
-    price: 1500
-    description: ["Ribbit."]
-    parts:
-      - {block: lime_concrete, offset: [0, 0, 0], scale: [0.5, 0.14, 0.5]}
-      - {block: white_concrete, offset: [0.13, 0.14, 0.13], scale: [0.12, 0.12, 0.12]}
-      - {block: white_concrete, offset: [-0.13, 0.14, 0.13], scale: [0.12, 0.12, 0.12]}
-      - {block: black_concrete, offset: [0.13, 0.17, 0.19], scale: [0.06, 0.06, 0.02]}
-      - {block: black_concrete, offset: [-0.13, 0.17, 0.19], scale: [0.06, 0.06, 0.02]}
-  halo:
-    name: "Halo"
-    icon: GOLD_INGOT
-    price: 1500
-    description: ["Angelic."]
-    parts:
-      - {block: gold_block, offset: [0, 0.32, 0.21], scale: [0.5, 0.04, 0.06]}
-      - {block: gold_block, offset: [0, 0.32, -0.21], scale: [0.5, 0.04, 0.06]}
-      - {block: gold_block, offset: [0.21, 0.32, 0], scale: [0.06, 0.04, 0.36]}
-      - {block: gold_block, offset: [-0.21, 0.32, 0], scale: [0.06, 0.04, 0.36]}
-  crown:
-    name: "Crown"
-    icon: GOLD_BLOCK
-    price: 2500
-    description: ["Fit for a king."]
-    parts:
-      - {block: gold_block, offset: [0, 0, 0], scale: [0.54, 0.12, 0.54]}
-      - {block: gold_block, offset: [0.2, 0.12, 0.2], scale: [0.1, 0.1, 0.1]}
-      - {block: gold_block, offset: [-0.2, 0.12, 0.2], scale: [0.1, 0.1, 0.1]}
-      - {block: gold_block, offset: [0.2, 0.12, -0.2], scale: [0.1, 0.1, 0.1]}
-      - {block: gold_block, offset: [-0.2, 0.12, -0.2], scale: [0.1, 0.1, 0.1]}
-      - {block: redstone_block, offset: [0, 0.04, 0.27], scale: [0.08, 0.06, 0.02]}
+  # No hat designs for now: custom models will be added here later.
 
 # Pets: a little mob that follows you in the hub, lobbies and waiting areas. It can't be hurt, pushed,
 # ridden or sheared, and it goes away during a match and when you log off. "none" is no pet.

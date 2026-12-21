@@ -172,6 +172,7 @@ cosmetics:
   try-on: "<gray>Trying on <primary><name></primary> for 10 seconds."
   wardrobe-not-set: "<red>The wardrobe isn't open yet."
   wardrobe-not-set-admin: "<red>The wardrobe has no stand yet. Stand where players should stand, face the way their copy should be, and run <white>/wardrobe setstand</white>."
+  coming-soon: "<red>Coming soon.."
   wardrobe-off: "<red>The wardrobe is closed (cosmetics.yml wardrobe.enabled)."
   wardrobe-busy: "<red>You can't open the wardrobe in a game."
   wardrobe-failed: "<red>The wardrobe couldn't open: your items could not be saved, so nothing was changed."

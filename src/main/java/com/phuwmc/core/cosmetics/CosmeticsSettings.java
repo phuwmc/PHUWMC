@@ -17,7 +17,8 @@ import java.util.Set;
 public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffects, Map<String, Cosmetic> killEffects, Map<String, Cosmetic> cages,
                                 Map<String, Cosmetic> trails, Map<String, Cosmetic> arrowTrails, Map<String, Cosmetic> chatColors,
                                 TrailOptions trailOptions, ChatRental chatRental, Map<String, Cosmetic> hats, Map<String, Cosmetic> pets,
-                                Map<String, List<HatPart>> hatParts, Map<String, PetSpec> petSpecs, WearOptions wear) {
+                                Map<String, List<HatPart>> hatParts, Map<String, PetSpec> petSpecs, WearOptions wear,
+                                Set<Kind> comingSoon) {
 
     /**
      * One piece of a hat: a block or item, shown above the wearer's head. offset is in blocks from the top
@@ -114,7 +115,34 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
                 read(c, Kind.HAT, isBlock, isItem), read(c, Kind.PET, isBlock, isItem), hatParts(c, isBlock, isItem), petSpecs(c),
                 new WearOptions(c.bool("wear-options.hats-in-games"), c.bool("wear-options.pets-in-games"),
                         c.decimal("wear-options.pet-follow-distance", 1.0, 16.0), c.decimal("wear-options.pet-teleport-distance", 4.0, 64.0),
-                        c.bool("wear-options.see-own-hat")));
+                        c.bool("wear-options.see-own-hat")),
+                comingSoon(c));
+    }
+
+    /** coming-soon: the kinds that are switched off for now, by their section name (chat-colours is accepted too). */
+    private static Set<Kind> comingSoon(Cfg c) {
+        Set<Kind> out = java.util.EnumSet.noneOf(Kind.class);
+        for (String name : c.lines("coming-soon")) {
+            String wanted = name.trim().toLowerCase(java.util.Locale.ROOT).replace("colours", "colors").replace(' ', '-').replace('_', '-');
+            Kind found = null;
+            for (Kind k : Kind.values()) {
+                if (k.section.equals(wanted)) {
+                    found = k;
+                }
+            }
+            if (found == null) {
+                c.warn("coming-soon: " + name + " is not a kind of cosmetic (win-effects, kill-effects, cages, trails, arrow-trails,"
+                        + " chat-colors, hats, pets). Skipped.");
+            } else {
+                out.add(found);
+            }
+        }
+        return java.util.Collections.unmodifiableSet(out);
+    }
+
+    /** Whether this kind is switched off for now (cosmetics.yml coming-soon). */
+    public boolean soon(Kind kind) {
+        return comingSoon.contains(kind);
     }
 
     /** hats: <key>: parts: each hat's pieces. "none" has none. A hat with no valid piece is left out (with a warning). */

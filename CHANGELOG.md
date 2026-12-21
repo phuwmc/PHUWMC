@@ -3,6 +3,14 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.28.0 (2026-12-21)
+
+### Changed
+- Trails, arrow trails, hats and pets are off for now. On `/cosmetics` they show as "Coming soon..", can't be opened, bought or won, and none are worn or shown in game. Win effects, kill effects, cages and chat colours work as before. What players already own is kept.
+- `/wardrobe` says "Coming soon.." while everything it shows is off.
+- The built-in hat designs are gone: custom models will replace them later.
+- New in `cosmetics.yml`: `coming-soon: [trails, arrow-trails, hats, pets]` lists the kinds that are off. A file without the line gets this list; `coming-soon: []` switches everything back on.
+
 ## 3.27.2 (2026-12-21)
 
 ### Fixed

@@ -1,0 +1,842 @@
+# Cosmetics (/cosmetics, also from your profile and each game's page).
+#
+# Win effects play where you stand when you win a game. Kill effects play where a player you
+# knock out (or kill) was, in every minigame. Cages are what you start in, in Pillars of
+# Fortune. Each one is bought once with coins and kept for good; what a player picked is saved.
+# price: 0 is free for everyone. The first entry of each list is what players have until they pick.
+# Taking an entry out removes it from the menu; players who bought it keep it if it comes back.
+#
+# Win and kill effects and trails are built in, so their keys can't change (win: fireworks, lightning,
+# firework-show, totem, helix, dragon; kill: none, blood, hearts, flames, souls, confetti, lightning,
+# explosion, ender); their names, icons, prices and descriptions can. Cages can be any block.
+
+menu-title: "Cosmetics"
+
+# The tests use every kind of cosmetic, with the hat designs that the plugin no longer ships.
+coming-soon: []
+
+# The icons of the buttons on the main /cosmetics page. Any Minecraft item (e.g. NETHER_STAR).
+# equipped = show the cosmetic the player has on (or a default icon if they have none).
+main-menu-icons:
+  win-effects: equipped
+  kill-effects: equipped
+  cages: equipped
+  trails: equipped
+  arrow-trails: equipped
+  chat-colours: equipped
+  hats: equipped
+  pets: equipped
+
+# Played to a player when they use /cosmetics (only they hear it). [] = no sound.
+# Any Minecraft sound; volume 0 to 1, pitch 0.5 to 2.
+open-sound:
+  - sound: minecraft:block.ender_chest.open
+    volume: 0.6
+    pitch: 1.2
+
+win-effects:
+  fireworks:
+    name: "Fireworks"
+    icon: FIREWORK_ROCKET
+    price: 0
+    description: ["A few fireworks go up around you."]
+  lightning:
+    name: "Lightning"
+    icon: LIGHTNING_ROD
+    price: 500
+    description: ["Three bolts of lightning strike", "around you (harmless)."]
+  firework-show:
+    name: "Firework show"
+    icon: FIREWORK_STAR
+    price: 800
+    description: ["A ring of fireworks goes up,", "one after another."]
+  totem:
+    name: "Totem burst"
+    icon: TOTEM_OF_UNDYING
+    price: 1000
+    description: ["A burst of totem sparkles", "and the totem sound."]
+  helix:
+    name: "Rainbow helix"
+    icon: AMETHYST_SHARD
+    price: 1500
+    description: ["Two rainbow spirals rise around you,", "then burst into stars."]
+  dragon:
+    name: "Dragon roar"
+    icon: DRAGON_HEAD
+    price: 2500
+    description: ["The Ender Dragon roars and its", "breath swirls around you."]
+
+kill-effects:
+  none:
+    name: "None"
+    icon: GRAY_DYE
+    price: 0
+    description: ["No effect."]
+  blood:
+    name: "Blood"
+    icon: REDSTONE
+    price: 300
+    description: ["A splash of red where they fell."]
+  hearts:
+    name: "Hearts"
+    icon: RED_DYE
+    price: 400
+    description: ["A burst of hearts. No hard feelings."]
+  flames:
+    name: "Flames"
+    icon: BLAZE_POWDER
+    price: 500
+    description: ["A puff of flames and a sizzle."]
+  souls:
+    name: "Souls"
+    icon: SOUL_LANTERN
+    price: 800
+    description: ["Blue soul flames drift up."]
+  confetti:
+    name: "Confetti"
+    icon: CAKE
+    price: 1000
+    description: ["Colourful confetti and a little cheer."]
+  lightning:
+    name: "Lightning"
+    icon: LIGHTNING_ROD
+    price: 1200
+    description: ["A bolt of lightning strikes (harmless)."]
+  explosion:
+    name: "Explosion"
+    icon: TNT
+    price: 1500
+    description: ["A big bang that breaks nothing."]
+  ender:
+    name: "Ender"
+    icon: ENDER_PEARL
+    price: 2000
+    description: ["A swirl of ender particles", "and the enderman's teleport sound."]
+
+cages:
+  glass:
+    name: "Glass"
+    block: GLASS
+    price: 0
+    description: ["The classic glass cage."]
+  tinted:
+    name: "Tinted"
+    block: TINTED_GLASS
+    price: 250
+    description: ["Dark tinted glass."]
+  ice:
+    name: "Ice"
+    block: PACKED_ICE
+    price: 400
+    description: ["Made of packed ice."]
+  honey:
+    name: "Honey"
+    block: HONEY_BLOCK
+    price: 600
+    description: ["Sticky honey blocks."]
+  slime:
+    name: "Slime"
+    block: SLIME_BLOCK
+    price: 600
+    description: ["Bouncy slime blocks."]
+  amethyst:
+    name: "Amethyst"
+    block: AMETHYST_BLOCK
+    price: 900
+    description: ["Shining amethyst."]
+  gold:
+    name: "Gold"
+    block: GOLD_BLOCK
+    price: 1500
+    description: ["Solid gold. Show it off."]
+
+# Particle trails: particles that follow you while you move (not while standing still). The keys
+# are built in (none, flame, hearts, notes, snow, emerald, crit, clouds, bubbles, soul, cherry, runes,
+# magic, ender, smoke, water, spores, steps, rainbow, stardust, electric, lava, sculk, witch, helix,
+# halo, totem, dragon, galaxy, firework, gold); names, icons, prices and descriptions can change.
+# Rarity prices: Common 300, Rare 800, Epic 1,500, Legendary 2,500.
+trails:
+  none:
+    name: "None"
+    icon: GRAY_DYE
+    price: 0
+    description: ["No trail."]
+  flame:
+    name: "Flame"
+    icon: BLAZE_POWDER
+    price: 300
+    description: ["Little flames flicker up", "behind you."]
+  hearts:
+    name: "Hearts"
+    icon: POPPY
+    price: 300
+    description: ["Hearts float up as you walk."]
+  notes:
+    name: "Music notes"
+    icon: NOTE_BLOCK
+    price: 300
+    description: ["Notes in every colour pop up", "as you go."]
+  snow:
+    name: "Snowfall"
+    icon: SNOWBALL
+    price: 300
+    description: ["Snowflakes drift down around you."]
+  emerald:
+    name: "Emerald"
+    icon: EMERALD
+    price: 300
+    description: ["Green sparkles at your feet."]
+  crit:
+    name: "Sparks"
+    icon: IRON_SWORD
+    price: 300
+    description: ["Sparks fly off your heels."]
+  clouds:
+    name: "Clouds"
+    icon: WHITE_WOOL
+    price: 300
+    description: ["Walk on little puffs of cloud."]
+  bubbles:
+    name: "Bubbles"
+    icon: PRISMARINE_CRYSTALS
+    price: 300
+    description: ["Bubbles rise and pop behind you."]
+  soul:
+    name: "Soul fire"
+    icon: SOUL_TORCH
+    price: 800
+    description: ["Blue soul flames follow you."]
+  cherry:
+    name: "Cherry blossom"
+    icon: CHERRY_SAPLING
+    price: 800
+    description: ["Pink petals drift down around you."]
+  runes:
+    name: "Enchant runes"
+    icon: ENCHANTED_BOOK
+    price: 800
+    description: ["Enchanting runes rise behind you."]
+  magic:
+    name: "Magic crit"
+    icon: AMETHYST_SHARD
+    price: 800
+    description: ["Purple magic sparks at your heels."]
+  ender:
+    name: "Ender"
+    icon: ENDER_PEARL
+    price: 800
+    description: ["Ender particles swirl around you."]
+  smoke:
+    name: "Campfire smoke"
+    icon: CAMPFIRE
+    price: 800
+    description: ["Soft smoke rises where you walk."]
+  water:
+    name: "Rain drops"
+    icon: WATER_BUCKET
+    price: 800
+    description: ["A little rain falls around you."]
+  spores:
+    name: "Spore blossom"
+    icon: SPORE_BLOSSOM
+    price: 800
+    description: ["Green spores drift around you."]
+  steps:
+    name: "Golden steps"
+    icon: GOLDEN_BOOTS
+    price: 800
+    description: ["Leave golden footprints."]
+  rainbow:
+    name: "Rainbow"
+    icon: FIREWORK_STAR
+    price: 1500
+    description: ["Every colour of the rainbow,", "one after another."]
+  stardust:
+    name: "Stardust"
+    icon: END_ROD
+    price: 1500
+    description: ["Glowing stardust floats behind you."]
+  electric:
+    name: "Electric"
+    icon: LIGHTNING_ROD
+    price: 1500
+    description: ["Electric sparks crackle at your feet."]
+  lava:
+    name: "Lava drips"
+    icon: LAVA_BUCKET
+    price: 1500
+    description: ["Drips of lava fall around you."]
+  sculk:
+    name: "Sculk souls"
+    icon: SCULK_SENSOR
+    price: 1500
+    description: ["Sculk souls rise behind you."]
+  witch:
+    name: "Witch's brew"
+    icon: BREWING_STAND
+    price: 1500
+    description: ["Purple witch magic bubbles up."]
+  helix:
+    name: "Fire helix"
+    icon: FIRE_CHARGE
+    price: 1500
+    description: ["Two flames spiral around you."]
+  halo:
+    name: "Angel halo"
+    icon: GLOWSTONE_DUST
+    price: 1500
+    description: ["A glowing ring over your head."]
+  totem:
+    name: "Totem"
+    icon: TOTEM_OF_UNDYING
+    price: 2500
+    description: ["Totem sparkles burst behind you."]
+  dragon:
+    name: "Dragon breath"
+    icon: DRAGON_BREATH
+    price: 2500
+    description: ["The Ender Dragon's breath", "trails behind you."]
+  galaxy:
+    name: "Galaxy"
+    icon: NETHER_STAR
+    price: 2500
+    description: ["Stars and ender particles", "orbit around you."]
+  firework:
+    name: "Fireworks"
+    icon: FIREWORK_ROCKET
+    price: 2500
+    description: ["Firework sparks in every colour."]
+  gold:
+    name: "Midas"
+    icon: GOLD_BLOCK
+    price: 2500
+    description: ["Gold dust falls wherever you go."]
+
+# Arrow Trails: particles behind the arrows a player shoots, until they land. PHUWMC knows these:
+# none, flame, soul, hearts, notes, crit, snow, bubbles, emerald, smoke, redstone, sky, magic, runes, witch, cherry, electric, glow, lava, ender, stardust, sculk, firework, gold, totem, dragon, rainbow, galaxy.
+# Names, icons, prices and descriptions can change. Right-click one in the menu to shoot a test arrow.
+arrow-trails:
+  none:
+    name: "None"
+    icon: GRAY_DYE
+    price: 0
+    description: ["No arrow trail."]
+  flame:
+    name: "Flame"
+    icon: BLAZE_POWDER
+    price: 300
+    description: ["Your arrows trail fire."]
+  soul:
+    name: "Soul flame"
+    icon: SOUL_TORCH
+    price: 300
+    description: ["Blue soul fire behind your arrows."]
+  hearts:
+    name: "Cupid"
+    icon: POPPY
+    price: 300
+    description: ["Every arrow trails hearts."]
+  notes:
+    name: "Melody"
+    icon: NOTE_BLOCK
+    price: 300
+    description: ["Music notes follow your arrows."]
+  crit:
+    name: "Critical"
+    icon: IRON_SWORD
+    price: 300
+    description: ["The sparks of a critical hit."]
+  snow:
+    name: "Frost"
+    icon: SNOWBALL
+    price: 300
+    description: ["Snowflakes behind your arrows."]
+  bubbles:
+    name: "Bubbles"
+    icon: PRISMARINE_CRYSTALS
+    price: 300
+    description: ["A string of popping bubbles."]
+  emerald:
+    name: "Emerald"
+    icon: EMERALD
+    price: 300
+    description: ["Green sparkles along the way."]
+  smoke:
+    name: "Smoke"
+    icon: CAMPFIRE
+    price: 300
+    description: ["A thick line of smoke."]
+  redstone:
+    name: "Redstone"
+    icon: REDSTONE
+    price: 300
+    description: ["A bright red dust line."]
+  sky:
+    name: "Sky"
+    icon: LIGHT_BLUE_DYE
+    price: 300
+    description: ["A light blue dust line."]
+  magic:
+    name: "Magic"
+    icon: ENCHANTED_BOOK
+    price: 800
+    description: ["Blue enchanted sparks."]
+  runes:
+    name: "Runes"
+    icon: ENCHANTING_TABLE
+    price: 800
+    description: ["Enchanting runes swirl round", "each arrow."]
+  witch:
+    name: "Witch"
+    icon: CAULDRON
+    price: 800
+    description: ["Purple witch magic."]
+  cherry:
+    name: "Cherry blossom"
+    icon: CHERRY_SAPLING
+    price: 800
+    description: ["Pink petals fall behind", "your arrows."]
+  electric:
+    name: "Electric"
+    icon: LIGHTNING_ROD
+    price: 800
+    description: ["Crackling sparks."]
+  glow:
+    name: "Glow"
+    icon: GLOW_INK_SAC
+    price: 800
+    description: ["A glowing green-blue streak."]
+  lava:
+    name: "Lava"
+    icon: LAVA_BUCKET
+    price: 800
+    description: ["Popping lava embers."]
+  ender:
+    name: "Ender"
+    icon: ENDER_PEARL
+    price: 1500
+    description: ["A purple portal haze."]
+  stardust:
+    name: "Stardust"
+    icon: END_ROD
+    price: 1500
+    description: ["Shining white stars."]
+  sculk:
+    name: "Sculk"
+    icon: SCULK
+    price: 1500
+    description: ["Souls of the deep dark."]
+  firework:
+    name: "Firework"
+    icon: FIREWORK_ROCKET
+    price: 1500
+    description: ["Firework sparks all the way."]
+  gold:
+    name: "Gold"
+    icon: GOLD_INGOT
+    price: 1500
+    description: ["A shimmering golden line."]
+  totem:
+    name: "Totem"
+    icon: TOTEM_OF_UNDYING
+    price: 2500
+    description: ["The burst of a totem of undying."]
+  dragon:
+    name: "Dragon"
+    icon: DRAGON_BREATH
+    price: 2500
+    description: ["Dragon's breath behind every shot."]
+  rainbow:
+    name: "Rainbow"
+    icon: AMETHYST_SHARD
+    price: 2500
+    description: ["Every colour of the rainbow."]
+  galaxy:
+    name: "Galaxy"
+    icon: ENDER_EYE
+    price: 2500
+    description: ["Stars, portals and magic", "all at once."]
+
+
+# Where and how trails are drawn.
+#   in-games:    false = trails show in the hub, lobbies and waiting areas, but not inside a match
+#                (so a trail never gives away a Hider or the Murderer)
+#   range:       how far away (blocks) other players see a trail
+#   every-ticks: how often a trail is drawn while moving (2 = ten times a second)
+# Players can hide everyone else's trails on the Trails page of /cosmetics.
+trail-options:
+  in-games: false
+  range: 48
+  every-ticks: 2
+
+# Chat Colours (/cosmetics chat-colors): the colour of a player's chat messages. Left-click a colour
+# to have it for chat-color-rental days (renting again adds the days on), right-click to buy it for
+# good at its price. A chat colour wins over the rank's chat-color. When a rental runs out, messages
+# go back to the normal colour.
+# Each key is a Minecraft colour: black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold,
+# gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white. "none" (free) is the normal colour.
+# name: what the shop shows (in that colour), icon: its item, price: coins to keep it forever. The shop fits 17 colours.
+chat-color-rental:
+  # Coins for a few days of one colour. days: 0 = no renting, colours are only bought for good.
+  price: 100
+  days: 2
+chat-colors:
+  none:
+    name: "No colour"
+    icon: BARRIER
+    price: 0
+  dark_green:
+    name: "DARK GREEN"
+    icon: GREEN_DYE
+    price: 950
+  dark_aqua:
+    name: "DARK AQUA"
+    icon: CYAN_DYE
+    price: 950
+  dark_purple:
+    name: "DARK PURPLE"
+    icon: PURPLE_DYE
+    price: 950
+  gold:
+    name: "GOLD"
+    icon: ORANGE_DYE
+    price: 950
+  dark_red:
+    name: "DARK RED"
+    icon: REDSTONE_BLOCK
+    price: 950
+  red:
+    name: "RED"
+    icon: RED_DYE
+    price: 950
+  green:
+    name: "GREEN"
+    icon: LIME_DYE
+    price: 950
+  aqua:
+    name: "AQUA"
+    icon: LIGHT_BLUE_DYE
+    price: 950
+  light_purple:
+    name: "LIGHT PURPLE"
+    icon: PINK_DYE
+    price: 950
+  yellow:
+    name: "YELLOW"
+    icon: YELLOW_DYE
+    price: 950
+  white:
+    name: "WHITE"
+    icon: WHITE_DYE
+    price: 950
+  blue:
+    name: "BLUE"
+    icon: BLUE_DYE
+    price: 950
+  gray:
+    name: "GRAY"
+    icon: LIGHT_GRAY_DYE
+    price: 950
+  dark_gray:
+    name: "DARK GRAY"
+    icon: GRAY_DYE
+    price: 950
+  dark_blue:
+    name: "DARK BLUE"
+    icon: LAPIS_LAZULI
+    price: 950
+
+# Hats: built from normal Minecraft blocks and items, so no resource pack is needed. Bought with coins
+# on the Hats page of /cosmetics (or in the wardrobe, /wardrobe); "none" is no hat.
+#   name, icon, price, description: like the other cosmetics
+#   parts: the pieces, each a block (or an item: item: poppy) with
+#     offset:   [x, y, z] in blocks from the top of the head: x to the side, y up, z forward
+#     scale:    [x, y, z] its size (1 = a whole block); a block's bottom sits at the offset's height
+#     rotation: [x, y, z] in degrees (optional)
+# Hats show in the hub, lobbies and waiting areas, and follow where the wearer looks (wear-options).
+hats:
+  none:
+    name: "No hat"
+    icon: BARRIER
+    price: 0
+    description: ["Nothing on your head."]
+  top-hat:
+    name: "Top Hat"
+    icon: BLACK_WOOL
+    price: 300
+    description: ["Dapper."]
+    parts:
+      - {block: black_wool, offset: [0, 0, 0], scale: [0.78, 0.05, 0.78]}
+      - {block: black_wool, offset: [0, 0.05, 0], scale: [0.46, 0.42, 0.46]}
+      - {block: red_concrete, offset: [0, 0.05, 0], scale: [0.48, 0.07, 0.48]}
+  party-hat:
+    name: "Party Hat"
+    icon: FIREWORK_STAR
+    price: 300
+    description: ["Every day is a party."]
+    parts:
+      - {block: lime_concrete, offset: [0, 0, 0], scale: [0.42, 0.12, 0.42]}
+      - {block: yellow_concrete, offset: [0, 0.12, 0], scale: [0.32, 0.12, 0.32]}
+      - {block: magenta_concrete, offset: [0, 0.24, 0], scale: [0.22, 0.12, 0.22]}
+      - {block: white_wool, offset: [0, 0.36, 0], scale: [0.12, 0.1, 0.12]}
+  chef:
+    name: "Chef Hat"
+    icon: WHITE_WOOL
+    price: 300
+    description: ["Cooking up wins."]
+    parts:
+      - {block: white_concrete, offset: [0, 0, 0], scale: [0.52, 0.1, 0.52]}
+      - {block: white_wool, offset: [0, 0.1, 0], scale: [0.62, 0.26, 0.62]}
+  cowboy:
+    name: "Cowboy Hat"
+    icon: BROWN_TERRACOTTA
+    price: 500
+    description: ["Yeehaw."]
+    parts:
+      - {block: brown_terracotta, offset: [0, 0, 0], scale: [0.85, 0.05, 0.85]}
+      - {block: brown_terracotta, offset: [0, 0.05, 0], scale: [0.46, 0.26, 0.46]}
+      - {block: dark_oak_planks, offset: [0, 0.05, 0], scale: [0.48, 0.05, 0.48]}
+  miner:
+    name: "Miner Helmet"
+    icon: YELLOW_CONCRETE
+    price: 500
+    description: ["Lights the way."]
+    parts:
+      - {block: yellow_concrete, offset: [0, -0.02, 0], scale: [0.56, 0.22, 0.56]}
+      - {block: glowstone, offset: [0, 0.04, 0.28], scale: [0.14, 0.14, 0.06]}
+  santa:
+    name: "Santa Hat"
+    icon: RED_WOOL
+    price: 500
+    description: ["Ho ho ho."]
+    parts:
+      - {block: white_wool, offset: [0, 0, 0], scale: [0.56, 0.08, 0.56]}
+      - {block: red_wool, offset: [0, 0.08, 0], scale: [0.46, 0.14, 0.46]}
+      - {block: red_wool, offset: [0.04, 0.22, 0], scale: [0.34, 0.12, 0.34]}
+      - {block: red_wool, offset: [0.1, 0.34, 0], scale: [0.2, 0.1, 0.2]}
+      - {block: white_wool, offset: [0.18, 0.42, 0], scale: [0.12, 0.12, 0.12]}
+  pumpkin:
+    name: "Pumpkin Head"
+    icon: JACK_O_LANTERN
+    price: 800
+    description: ["Spooky all year."]
+    parts:
+      - {block: jack_o_lantern, offset: [0, 0, 0], scale: [0.42, 0.42, 0.42]}
+  wizard:
+    name: "Wizard Hat"
+    icon: PURPLE_WOOL
+    price: 800
+    description: ["Magic in the air."]
+    parts:
+      - {block: purple_wool, offset: [0, 0, 0], scale: [0.7, 0.05, 0.7]}
+      - {block: purple_wool, offset: [0, 0.05, 0], scale: [0.42, 0.16, 0.42]}
+      - {block: yellow_wool, offset: [0, 0.05, 0], scale: [0.44, 0.05, 0.44]}
+      - {block: purple_wool, offset: [0, 0.21, -0.03], scale: [0.3, 0.16, 0.3]}
+      - {block: purple_wool, offset: [0, 0.37, -0.08], scale: [0.18, 0.14, 0.18]}
+  pirate:
+    name: "Pirate Hat"
+    icon: BLACK_CONCRETE
+    price: 800
+    description: ["Arr."]
+    parts:
+      - {block: black_concrete, offset: [0, 0, 0], scale: [0.72, 0.06, 0.5]}
+      - {block: black_concrete, offset: [0, 0.06, 0], scale: [0.46, 0.2, 0.46]}
+      - {item: skeleton_skull, offset: [0, 0.15, 0.24], scale: [0.18, 0.18, 0.18]}
+  viking:
+    name: "Viking Helmet"
+    icon: IRON_BLOCK
+    price: 1000
+    description: ["For Valhalla."]
+    parts:
+      - {block: iron_block, offset: [0, -0.02, 0], scale: [0.56, 0.16, 0.56]}
+      - {block: white_concrete, offset: [0.33, 0.1, 0], scale: [0.08, 0.26, 0.08], rotation: [0, 0, -25]}
+      - {block: white_concrete, offset: [-0.33, 0.1, 0], scale: [0.08, 0.26, 0.08], rotation: [0, 0, 25]}
+  flower-crown:
+    name: "Flower Crown"
+    icon: POPPY
+    price: 1000
+    description: ["Fresh from the meadow."]
+    parts:
+      - {item: poppy, offset: [0.2, 0.08, 0.2], scale: [0.3, 0.3, 0.3]}
+      - {item: dandelion, offset: [-0.2, 0.08, 0.2], scale: [0.3, 0.3, 0.3]}
+      - {item: cornflower, offset: [0.2, 0.08, -0.2], scale: [0.3, 0.3, 0.3]}
+      - {item: allium, offset: [-0.2, 0.08, -0.2], scale: [0.3, 0.3, 0.3]}
+  bee:
+    name: "Bee Antennae"
+    icon: HONEYCOMB
+    price: 1000
+    description: ["Buzz buzz."]
+    parts:
+      - {block: yellow_concrete, offset: [0, 0, 0], scale: [0.5, 0.06, 0.5]}
+      - {block: black_concrete, offset: [0.12, 0.06, 0.05], scale: [0.04, 0.24, 0.04]}
+      - {block: black_concrete, offset: [-0.12, 0.06, 0.05], scale: [0.04, 0.24, 0.04]}
+      - {block: yellow_concrete, offset: [0.12, 0.28, 0.05], scale: [0.08, 0.08, 0.08]}
+      - {block: yellow_concrete, offset: [-0.12, 0.28, 0.05], scale: [0.08, 0.08, 0.08]}
+  frog:
+    name: "Frog Hat"
+    icon: LIME_CONCRETE
+    price: 1500
+    description: ["Ribbit."]
+    parts:
+      - {block: lime_concrete, offset: [0, 0, 0], scale: [0.5, 0.14, 0.5]}
+      - {block: white_concrete, offset: [0.13, 0.14, 0.13], scale: [0.12, 0.12, 0.12]}
+      - {block: white_concrete, offset: [-0.13, 0.14, 0.13], scale: [0.12, 0.12, 0.12]}
+      - {block: black_concrete, offset: [0.13, 0.17, 0.19], scale: [0.06, 0.06, 0.02]}
+      - {block: black_concrete, offset: [-0.13, 0.17, 0.19], scale: [0.06, 0.06, 0.02]}
+  halo:
+    name: "Halo"
+    icon: GOLD_INGOT
+    price: 1500
+    description: ["Angelic."]
+    parts:
+      - {block: gold_block, offset: [0, 0.32, 0.21], scale: [0.5, 0.04, 0.06]}
+      - {block: gold_block, offset: [0, 0.32, -0.21], scale: [0.5, 0.04, 0.06]}
+      - {block: gold_block, offset: [0.21, 0.32, 0], scale: [0.06, 0.04, 0.36]}
+      - {block: gold_block, offset: [-0.21, 0.32, 0], scale: [0.06, 0.04, 0.36]}
+  crown:
+    name: "Crown"
+    icon: GOLD_BLOCK
+    price: 2500
+    description: ["Fit for a king."]
+    parts:
+      - {block: gold_block, offset: [0, 0, 0], scale: [0.54, 0.12, 0.54]}
+      - {block: gold_block, offset: [0.2, 0.12, 0.2], scale: [0.1, 0.1, 0.1]}
+      - {block: gold_block, offset: [-0.2, 0.12, 0.2], scale: [0.1, 0.1, 0.1]}
+      - {block: gold_block, offset: [0.2, 0.12, -0.2], scale: [0.1, 0.1, 0.1]}
+      - {block: gold_block, offset: [-0.2, 0.12, -0.2], scale: [0.1, 0.1, 0.1]}
+      - {block: redstone_block, offset: [0, 0.04, 0.27], scale: [0.08, 0.06, 0.02]}
+
+# Pets: a little mob that follows you in the hub, lobbies and waiting areas. It can't be hurt, pushed,
+# ridden or sheared, and it goes away during a match and when you log off. "none" is no pet.
+#   mob:  the Minecraft mob (SHEEP, FOX, CAT, BEE...)   baby: true for the baby version
+pets:
+  none:
+    name: "No pet"
+    icon: BARRIER
+    price: 0
+    description: ["No pet following you."]
+  sheep:
+    name: "Woolly"
+    icon: WHITE_WOOL
+    price: 300
+    description: ["A fluffy lamb."]
+    mob: SHEEP
+    baby: true
+  chicken:
+    name: "Chick"
+    icon: EGG
+    price: 300
+    description: ["Peep peep."]
+    mob: CHICKEN
+    baby: true
+  rabbit:
+    name: "Bunny"
+    icon: RABBIT_FOOT
+    price: 300
+    description: ["Hop hop."]
+    mob: RABBIT
+  cat:
+    name: "Cat"
+    icon: STRING
+    price: 500
+    description: ["Purrs a lot."]
+    mob: CAT
+    baby: true
+  fox:
+    name: "Fox"
+    icon: SWEET_BERRIES
+    price: 500
+    description: ["A sleepy fox kit."]
+    mob: FOX
+    baby: true
+  wolf:
+    name: "Pup"
+    icon: BONE
+    price: 500
+    description: ["A loyal pup."]
+    mob: WOLF
+    baby: true
+  turtle:
+    name: "Turtle"
+    icon: TURTLE_SCUTE
+    price: 800
+    description: ["Slow and steady."]
+    mob: TURTLE
+    baby: true
+  frog:
+    name: "Frog"
+    icon: LILY_PAD
+    price: 800
+    description: ["Ribbit."]
+    mob: FROG
+  panda:
+    name: "Panda"
+    icon: BAMBOO
+    price: 800
+    description: ["A baby panda."]
+    mob: PANDA
+    baby: true
+  axolotl:
+    name: "Axolotl"
+    icon: AXOLOTL_BUCKET
+    price: 1000
+    description: ["Smiles all the time."]
+    mob: AXOLOTL
+  bee:
+    name: "Bee"
+    icon: HONEYCOMB
+    price: 1000
+    description: ["Buzzes after you."]
+    mob: BEE
+  parrot:
+    name: "Parrot"
+    icon: FEATHER
+    price: 1000
+    description: ["Flies along."]
+    mob: PARROT
+  allay:
+    name: "Allay"
+    icon: AMETHYST_SHARD
+    price: 1500
+    description: ["Hums a little tune."]
+    mob: ALLAY
+  camel:
+    name: "Camel"
+    icon: SAND
+    price: 1500
+    description: ["A baby camel."]
+    mob: CAMEL
+    baby: true
+  goat:
+    name: "Goat"
+    icon: GOAT_HORN
+    price: 1500
+    description: ["A little kid."]
+    mob: GOAT
+    baby: true
+
+# Where hats and pets show. Never inside a match by default (a hat or pet would give away a Hider or the
+# Murderer). A pet walks to stay within pet-follow-distance blocks and is brought over past pet-teleport-distance.
+# see-own-hat: false hides your own hat from you (it would sit at the top of your screen); others still see it,
+# and you see it in F5 only when this is true. You always see it in the wardrobe.
+wear-options:
+  hats-in-games: false
+  pets-in-games: false
+  pet-follow-distance: 3
+  pet-teleport-distance: 12
+  see-own-hat: false
+
+# The wardrobe (/wardrobe): try on and buy cosmetics in front of a copy of yourself that turns slowly.
+# Set where players stand with /wardrobe setstand (stand there facing the way the copy should be).
+#   distance:  how far in front of the player the copy stands
+#   spin:      degrees the copy turns each tick (0 = still)
+#   pet-side:  how far to the copy's side the pet stands
+#   action-bar: shown to the player the whole time they are in the wardrobe
+#   allowed-commands: commands that still work inside (everything else is blocked)
+wardrobe:
+  enabled: true
+  distance: 3.0
+  spin: 2.0
+  pet-side: 1.3
+  action-bar: "<gold><bold>SHIFT</bold></gold> <white>to leave the wardrobe"
+  allowed-commands: [wardrobe, cosmetics, msg, r, tell]
