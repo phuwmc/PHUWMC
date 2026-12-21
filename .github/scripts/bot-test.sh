@@ -9,6 +9,9 @@ ROOT="$(pwd)"
 SERVER="$ROOT/bot-server"
 LOG="$SERVER/console.log"
 mkdir -p "$SERVER/plugins/PHUWMC"
+# Every kind of cosmetic on, with hat designs: these tests use trails, hats, pets and the wardrobe,
+# which the plugin's own file has as "Coming soon.." (network-test.sh checks that).
+cp "$ROOT/.github/fixtures/cosmetics-all-on.yml" "$SERVER/plugins/PHUWMC/cosmetics.yml"
 cp build/libs/phuwmc-core-*.jar "$SERVER/plugins/"
 cp "$ROOT/test-server/paper.jar" "$SERVER/paper.jar"
 cd "$SERVER"
