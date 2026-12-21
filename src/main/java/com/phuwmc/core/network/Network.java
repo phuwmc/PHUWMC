@@ -552,7 +552,9 @@ public final class Network implements Listener {
         }
         plugin.getServer().getConsoleSender().sendMessage(line);
         for (Player p : plugin.getServer().getOnlinePlayers()) {
-            p.sendMessage(line);
+            if (!com.phuwmc.core.core.Calm.quiet(p)) {
+                p.sendMessage(line);
+            }
         }
     }
 

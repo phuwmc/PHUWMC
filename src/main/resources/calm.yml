@@ -1,0 +1,82 @@
+# ==============================================================
+#  PHUWMC Core - less going on (calm.yml)
+# ==============================================================
+# Apply changes with /phuwmc reload. No restart needed.
+#
+# One place per message: a moment goes in the middle of the screen (GO!, who won), something that
+# only matters for a second goes above the hotbar, and chat keeps what a player may want to read back.
+# The texts themselves stay in messages.yml; this file only says where each one is shown.
+# A line is named by its key in messages.yml; * stands for any one part of a key.
+
+# false = everything is shown in chat again, as before 3.47.
+enabled: true
+
+# Never shown: the same thing is already on the scoreboard, or the next line says it.
+hide:
+  - minigames.countdown
+  - minigames.countdown-full
+  - minigames.*.starting
+  - minigames.party.next
+  - minigames.party.bets-open
+  - minigames.party.star
+  - minigames.buildbattle.time-left
+
+# Shown above the hotbar for a moment, not in chat.
+actionbar:
+  - minigames.countdown-started
+  - minigames.*.out
+  - minigames.*.out-*
+  - minigames.*.you-are-out
+  - minigames.*.left
+  - minigames.*.died
+  - minigames.*.fell
+  - minigames.*.kill
+  - minigames.*.kill-bow
+  - minigames.*.kill-coins
+  - minigames.*.killed
+  - minigames.*.down
+  - minigames.*.caught
+  - minigames.*.locked
+  - minigames.*.done
+  - minigames.party.bet-placed
+  - minigames.party.bet-lost
+  - minigames.buildbattle.theme-voted
+  - minigames.buildbattle.rated
+  - minigames.buildbattle.was-by
+  - minigames.buildbattle.your-plot
+
+# Shown as a title in the middle of the screen, not in chat. The first sentence is the big line
+# ("FIGHT!"), the rest the small line under it.
+title:
+  - minigames.party.game
+  - minigames.*.started
+  - minigames.*.build
+  - minigames.*.combat
+  - minigames.*.head-start
+  - minigames.*.released
+  - minigames.*.hiding
+  - minigames.*.seek
+  - minigames.*.round
+  - minigames.*.final-round
+  - minigames.*.time-up
+  - minigames.*.sudden-death
+  - minigames.*.winner
+  - minigames.*.winner-eliminated
+  - minigames.*.team-winner
+  - minigames.*.draw
+  - minigames.*.innocents-win
+  - minigames.*.murderer-wins
+  - minigames.*.runners-win
+  - minigames.*.hunter-wins
+  - minigames.*.hiders-win
+  - minigames.*.seekers-win
+
+# A game's rule ("Bare hands only. Push everyone else off the platform.") is the small line under
+# GO! the first time a player sees it. After that they only get the big line.
+explain-once:
+  - minigames.*.started
+  - minigames.*.combat
+
+# While a player is waiting for, playing or watching a game, they are not sent: announcements,
+# join, leave and welcome lines, and chat from the other servers of a network.
+quiet-in-games: true

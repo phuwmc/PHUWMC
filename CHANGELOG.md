@@ -3,6 +3,22 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.47.0 (2026-12-22)
+
+Less going on for players. Everything here is on by itself after the update; each part has a switch, named with it.
+
+### Added
+- New file `calm.yml`: one place per message. A moment (GO!, who won, which game is next) is a title in the middle of the screen. Something that matters for a second (who is out, a kill, a bet placed) shows above the hotbar. Chat keeps what a player may want to read back: their points for each game and the final results. The texts stay in `messages.yml`; `calm.yml` only lists which line goes where, and `enabled: false` puts everything back in chat.
+- Lines that only repeated the scoreboard are no longer sent: the "Starting in 3... 2... 1...", the arena line before each game, "Next game", "Place your bets" (the gold ingot and the menu say it), the star line after a win, and Build Battle's second-by-second countdown. (`calm.yml` `hide`)
+- A game's rule is explained once. The first time a player sees "FIGHT! Bare hands only. Push everyone else off the platform." they get the rule under the big line; after that only "FIGHT!". (`calm.yml` `explain-once`)
+- Quiet while in a game: a player who is waiting for, playing or watching a game is not sent announcements, join, leave and welcome lines, or the other server's join lines. (`calm.yml` `quiet-in-games`)
+- A Play item: on the game server (or a server on its own), players at the hub who aren't in a game hold an emerald in the middle of their hotbar; a right click puts them in the queue. It is the same slot the gold bet ingot uses. While they wait for a session to start, a red bed in the last slot leaves the queue. Not given in Creative, and a slot that holds something is left alone. (`party.yml` `play-item`)
+
+### Changed
+- Guests are shown a short list when they type `/` and press Tab: game, hub, leave, bet, spectate, rules, coins, cosmetics, msg, r, discord and vote. Every other command their rank may use still works when typed. Ranked players and staff see what they saw before. (`commands.yml` `command-visibility: guests-see`; `[]` shows guests everything again)
+- First join: the new player gets the welcome title and no welcome lines in chat. (`first-join.yml` `welcome: lines-in-chat`)
+- The sidebar during a game has at most 8 lines (it was 15), so only the top of a game's own lines shows. (`party.yml` `scoreboard: max-lines`)
+
 ## 3.46.0 (2026-12-22)
 
 ### Added

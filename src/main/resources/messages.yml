@@ -1120,6 +1120,10 @@ minigames:
     results-you: "<gray>You finished <white><position></white> of <players> with <white><score></white>."
     star: "<yellow><bold>★ +1 star</bold></yellow> <gray>for winning <game><reset><gray>. You have <yellow>★ <stars></yellow> this session."
     # Bets (party.yml: betting; off unless the owner switches it on).
+    play-item: "<green><bold>Play Nano Games</bold> <gray>(right click)"
+    play-item-lore: "<gray>Puts you in the queue for the next session."
+    leave-item: "<red><bold>Leave</bold> <gray>(right click)"
+    leave-item-lore: "<gray>Takes you out of the queue."
     bet-item: "<gold><bold>Place a bet</bold> <gray>(right click)"
     bet-item-lore: "<gray>Opens the BET menu to place or change your bet."
     bets-open: "<highlight><bold>Place your bets!</bold></highlight> <gray>Who wins <game><reset><gray>? You have <white><coins></white> coins."

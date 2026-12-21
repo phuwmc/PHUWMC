@@ -519,7 +519,36 @@ final class PartyGames {
 
     void tick() {
         tickSession();
+        syncPlayItems(); // first: it clears the slot the bet item goes in
         m.betMenu().syncItems(betItemHolders());
+    }
+
+    /**
+     * The Play item for everyone at the hub who isn't in a game, and the Leave item for everyone waiting
+     * for a session to start (party.yml play-item). Not on the lobby server of a network, which has its own
+     * hub items, and never for someone in Creative or Spectator.
+     */
+    private void syncPlayItems() {
+        PartySettings s = settings;
+        var network = plugin.network();
+        boolean here = s != null && s.enabled() && s.stars().playItem()
+                && (network == null || !network.active() || network.settings().runsGames() && !network.settings().isLobby());
+        List<Player> idle = new ArrayList<>(), waiting = new ArrayList<>();
+        if (here) {
+            Session se = session;
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                if (p.getGameMode() == org.bukkit.GameMode.CREATIVE || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
+                    continue;
+                }
+                UUID id = p.getUniqueId();
+                if (lobby.players.contains(id) && (se == null || !se.names.containsKey(id))) {
+                    waiting.add(p);
+                } else if (!m.inSession(id)) {
+                    idle.add(p);
+                }
+            }
+        }
+        m.betMenu().syncPlay(idle, waiting);
     }
 
     /** Who should be holding the bet item right now: everyone who can place a bet, while bets are open. */
@@ -1816,7 +1845,7 @@ final class PartyGames {
                 }
             }
         }
-        return fit(out, 15);
+        return fit(out, s.stars().boardLines());
     }
 
     /** At most this many lines: blank lines go first (from the bottom up, never the top one), then the end is cut. */

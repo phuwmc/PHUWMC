@@ -57,76 +57,103 @@ final class BetMenu implements Listener {
         this.m = m;
     }
 
-    // ---- The bet item: a gold ingot in the hotbar while bets are open -----------------------------
+    // ---- One slot, the next thing to do: Play at the hub, the bet ingot while bets are open; Leave while waiting ----
 
-    /** The middle of the hotbar. */
-    private static final int BET_SLOT = 4;
-    private final Set<UUID> holding = new java.util.HashSet<>();
+    /** The middle of the hotbar, and its last slot (Leave). */
+    private static final int MAIN_SLOT = 4, LEAVE_SLOT = 8;
+    private static final List<String> KINDS = List.of("bet", "play", "leave");
+    private final Map<String, Set<UUID>> holding = new HashMap<>();
 
-    private org.bukkit.NamespacedKey betKey() {
+    private org.bukkit.NamespacedKey slotKey() {
         return new org.bukkit.NamespacedKey(plugin, "bet_item");
     }
 
-    private boolean isBetItem(ItemStack stack) {
-        return stack != null && stack.getType() == Material.GOLD_INGOT && stack.hasItemMeta()
-                && stack.getItemMeta().getPersistentDataContainer().has(betKey(), org.bukkit.persistence.PersistentDataType.BYTE);
+    /** Which of our items this is ("bet", "play", "leave"), or null. */
+    private String kindOf(ItemStack stack) {
+        if (stack == null || !stack.hasItemMeta()) {
+            return null;
+        }
+        var data = stack.getItemMeta().getPersistentDataContainer();
+        if (data.has(slotKey(), org.bukkit.persistence.PersistentDataType.STRING)) {
+            return data.get(slotKey(), org.bukkit.persistence.PersistentDataType.STRING);
+        }
+        // 3.42 to 3.46 marked the bet ingot with a byte.
+        return data.has(slotKey(), org.bukkit.persistence.PersistentDataType.BYTE) ? "bet" : null;
     }
 
-    private ItemStack betItem() {
-        ItemStack stack = item(Material.GOLD_INGOT, plugin.messages().raw("minigames.party.bet-item"),
-                List.of(plugin.messages().raw("minigames.party.bet-item-lore")));
+    private ItemStack slotItem(String kind) {
+        Material material = switch (kind) {
+            case "play" -> Material.EMERALD;
+            case "leave" -> Material.RED_BED;
+            default -> Material.GOLD_INGOT;
+        };
+        ItemStack stack = item(material, plugin.messages().raw("minigames.party." + kind + "-item"),
+                List.of(plugin.messages().raw("minigames.party." + kind + "-item-lore")));
         ItemMeta meta = stack.getItemMeta();
-        meta.getPersistentDataContainer().set(betKey(), org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+        meta.getPersistentDataContainer().set(slotKey(), org.bukkit.persistence.PersistentDataType.STRING, kind);
         stack.setItemMeta(meta);
         return stack;
     }
 
-    private void strip(Player p) {
+    private void strip(Player p, String kind) {
         var inv = p.getInventory();
         for (int i = 0; i < inv.getSize(); i++) {
-            if (isBetItem(inv.getItem(i))) {
+            String is = kindOf(inv.getItem(i));
+            if (is != null && (kind == null || kind.equals(is))) {
                 inv.setItem(i, null);
             }
         }
-        if (isBetItem(p.getItemOnCursor())) {
+        String cursor = kindOf(p.getItemOnCursor());
+        if (cursor != null && (kind == null || kind.equals(cursor))) {
             p.setItemOnCursor(null);
         }
     }
 
     /** Called once a second: exactly these players hold the bet item; everyone else who had it loses it. */
     void syncItems(java.util.Collection<Player> shouldHold) {
+        sync("bet", shouldHold, MAIN_SLOT, true);
+    }
+
+    /** The Play item (at the hub, not in a game) and the Leave item (waiting for a session to start). */
+    void syncPlay(java.util.Collection<Player> idle, java.util.Collection<Player> waiting) {
+        sync("play", idle, MAIN_SLOT, false);
+        sync("leave", waiting, LEAVE_SLOT, false);
+    }
+
+    private void sync(String kind, java.util.Collection<Player> shouldHold, int preferred, boolean toHand) {
+        Set<UUID> has = holding.computeIfAbsent(kind, k -> new java.util.HashSet<>());
         Set<UUID> want = new java.util.HashSet<>();
         for (Player p : shouldHold) {
             want.add(p.getUniqueId());
         }
-        for (UUID id : new ArrayList<>(holding)) {
+        for (UUID id : new ArrayList<>(has)) {
             if (!want.contains(id)) {
                 Player p = Bukkit.getPlayer(id);
                 if (p != null) {
-                    strip(p);
+                    strip(p, kind);
                 }
-                holding.remove(id);
+                has.remove(id);
             }
         }
         for (Player p : shouldHold) {
             var inv = p.getInventory();
-            boolean has = false;
-            for (int i = 0; i < 9 && !has; i++) {
-                has = isBetItem(inv.getItem(i));
+            boolean there = false;
+            for (int i = 0; i < 9 && !there; i++) {
+                there = kind.equals(kindOf(inv.getItem(i)));
             }
-            if (!has) {
-                int slot = empty(inv.getItem(BET_SLOT)) ? BET_SLOT : -1;
-                for (int i = 0; i < 9 && slot < 0; i++) {
+            if (!there) {
+                int slot = empty(inv.getItem(preferred)) ? preferred : -1;
+                for (int i = 0; i < 9 && slot < 0 && toHand; i++) {
                     slot = empty(inv.getItem(i)) ? i : -1;
                 }
                 if (slot >= 0) {
-                    inv.setItem(slot, betItem());
-                    if (holding.add(p.getUniqueId())) {
+                    inv.setItem(slot, slotItem(kind));
+                    if (toHand && has.add(p.getUniqueId())) {
                         inv.setHeldItemSlot(slot); // in hand straight away, the first time
                     }
                 }
             }
-            holding.add(p.getUniqueId());
+            has.add(p.getUniqueId());
         }
     }
 
@@ -136,35 +163,40 @@ final class BetMenu implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     public void onUse(org.bukkit.event.player.PlayerInteractEvent event) {
-        if (event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND || !isBetItem(event.getItem())) {
+        String kind = event.getHand() == org.bukkit.inventory.EquipmentSlot.HAND ? kindOf(event.getItem()) : null;
+        if (kind == null) {
             return;
         }
         event.setCancelled(true);
         if (event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_AIR
                 || event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) {
-            open(event.getPlayer());
+            switch (kind) {
+                case "play" -> event.getPlayer().performCommand("game");
+                case "leave" -> event.getPlayer().performCommand("leave");
+                default -> open(event.getPlayer());
+            }
         }
     }
 
     @EventHandler(priority = EventPriority.LOW)
     public void onDrop(org.bukkit.event.player.PlayerDropItemEvent event) {
-        if (isBetItem(event.getItemDrop().getItemStack())) {
+        if (kindOf(event.getItemDrop().getItemStack()) != null) {
             event.setCancelled(true);
         }
     }
 
-    /** The bet item stays where it is: it can't be moved, stored or swapped to the other hand. */
+    /** These items stay where they are: they can't be moved, stored or swapped to the other hand. */
     @EventHandler(priority = EventPriority.LOW)
     public void onMove(InventoryClickEvent event) {
         ItemStack hotbar = event.getHotbarButton() >= 0 ? event.getWhoClicked().getInventory().getItem(event.getHotbarButton()) : null;
-        if (isBetItem(event.getCurrentItem()) || isBetItem(event.getCursor()) || isBetItem(hotbar)) {
+        if (kindOf(event.getCurrentItem()) != null || kindOf(event.getCursor()) != null || kindOf(hotbar) != null) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.LOW)
     public void onSwap(org.bukkit.event.player.PlayerSwapHandItemsEvent event) {
-        if (isBetItem(event.getMainHandItem()) || isBetItem(event.getOffHandItem())) {
+        if (kindOf(event.getMainHandItem()) != null || kindOf(event.getOffHandItem()) != null) {
             event.setCancelled(true);
         }
     }
@@ -172,8 +204,10 @@ final class BetMenu implements Listener {
     /** One left over from a crash or a restart mid-session never stays. */
     @EventHandler
     public void onJoin(org.bukkit.event.player.PlayerJoinEvent event) {
-        strip(event.getPlayer());
-        holding.remove(event.getPlayer().getUniqueId());
+        strip(event.getPlayer(), null);
+        for (Set<UUID> each : holding.values()) {
+            each.remove(event.getPlayer().getUniqueId());
+        }
     }
 
     private static ItemStack item(Material material, String name, List<String> lore) {

@@ -622,6 +622,13 @@ public final class PHUWMCCore extends JavaPlugin {
         if (brand.value() != null) {
             com.phuwmc.core.core.Branding.update(brand.value().colors(), brand.value().gradients());
         }
+        ConfigFile.Loaded<com.phuwmc.core.core.Calm.Settings> calm = new ConfigFile(this, "calm.yml").load(com.phuwmc.core.core.Calm.Settings::from);
+        if (calm.value() != null) {
+            com.phuwmc.core.core.Calm.update(this, calm.value(), p -> {
+                var games = minigames();
+                return games != null && games.inSession(p.getUniqueId());
+            });
+        }
         ConfigFile.Loaded<CoreSettings> core = coreFile.load(CoreSettings::from);
         if (core.value() != null) {
             coreSettings = core.value();

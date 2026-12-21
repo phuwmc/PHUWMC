@@ -12,6 +12,9 @@ mkdir -p "$SERVER/plugins/PHUWMC"
 # Every kind of cosmetic on, with hat designs: these tests use trails, hats, pets and the wardrobe,
 # which the plugin's own file has as "Coming soon.." (network-test.sh checks that).
 cp "$ROOT/.github/fixtures/cosmetics-all-on.yml" "$SERVER/plugins/PHUWMC/cosmetics.yml"
+# Everything in chat, as before 3.47 (calm.yml off, the full command list and welcome lines for guests): the
+# bots read what happens from chat. party-bot.js switches calm.yml on for its last session and checks it.
+python3 "$ROOT/.github/scripts/classic-settings.py" "$ROOT/src/main/resources" "$SERVER/plugins/PHUWMC"
 cp build/libs/phuwmc-core-*.jar "$SERVER/plugins/"
 cp "$ROOT/test-server/paper.jar" "$SERVER/paper.jar"
 cd "$SERVER"
@@ -1095,6 +1098,10 @@ check(pg.get("disabledLine") == "disabled: [ctw]", "party: /game disable <game> 
 check(pg.get("stopped") is True and "no session" in (pg.get("statusStopped") or ""), "party: /game stop ends the session and sends everyone back: " + str(pg.get("whereStopped")) + " " + str(pg.get("stop"))[:120])
 check(pg.get("session3") is True and pg.get("fight3") is True and pg.get("aloneResults") is True and "no session" in (pg.get("aloneStatus") or ""),
       "party: with one player left mid-game the session ends at once and they get the results: " + str(pg.get("aloneStatus"))[:80] + " won " + str(pg.get("aloneWon")))
+check(pg.get("calmFight") is True and pg.get("calmRule") is True, "calm: GO and a game's rule are a title in the middle of the screen: " + str(pg.get("calmTitles"))[:200])
+check(pg.get("calmChatClean") is True, "calm: the countdown, the arena line and the game's start line are not in chat: " + str(pg.get("calmChat"))[:300])
+check(pg.get("calmResults") is True, "calm: the points for the game and the final results are still in chat")
+check(pg.get("playItem") == "emerald", "after a session, a player at the hub holds the Play item in the middle of the hotbar: " + str(pg.get("playItem")))
 af = pg.get("arenasFinal") or ""
 check("resetting" not in af and "running" not in af and af.count("ready") >= 5, "party: after a stopped session the arenas are ready again: " + af[:400])
 try:

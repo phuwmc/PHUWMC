@@ -72,6 +72,22 @@ command-visibility:
     - vote
     - votes
     - votetop
+  # What players on the default rank (guests) are shown when they type "/" and press Tab: a short
+  # list in place of every command they may use. The others still work when typed in full.
+  # [] = guests are shown everything their rank may use, like everyone else.
+  guests-see:
+    - game
+    - hub
+    - leave
+    - bet
+    - spectate
+    - rules
+    - coins
+    - cosmetics
+    - msg
+    - r
+    - discord
+    - vote
   # Block "namespace:command" forms such as /minecraft:me, /bukkit:plugins or /phuwmc:pay,
   # which would otherwise get around the list (and /me around mutes and anti-spam).
   hide-namespaced: true

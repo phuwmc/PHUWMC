@@ -47,7 +47,8 @@ public final class FirstJoinModule extends Module implements Listener {
     }
 
     static Settings parse(Cfg c) {
-        return new Settings(c.lines("broadcast"), c.integer("welcome.delay-seconds", 0, 600), c.lines("welcome.lines"),
+        return new Settings(c.lines("broadcast"), c.integer("welcome.delay-seconds", 0, 600),
+                c.bool("welcome.lines-in-chat") ? c.lines("welcome.lines") : List.of(),
                 c.bool("welcome.title.enabled"), c.string("welcome.title.title"), c.string("welcome.title.subtitle"),
                 c.integer("reward.coins", 0, 1_000_000), c.string("reward.message"), Sounds.parse(c, "reward.sound"));
     }
@@ -115,7 +116,9 @@ public final class FirstJoinModule extends Module implements Listener {
                     network.say(Text.parse(text, false)); // the other servers of the network welcome them too
                 }
                 for (Player online : plugin.getServer().getOnlinePlayers()) {
-                    online.sendMessage(Text.parse(text, plugin.packLoaded(online)));
+                    if (!com.phuwmc.core.core.Calm.quiet(online) || online == player) {
+                        online.sendMessage(Text.parse(text, plugin.packLoaded(online)));
+                    }
                 }
             }
         }

@@ -306,6 +306,23 @@ public final class Messages {
         if (message.isEmpty()) {
             return;
         }
+        // calm.yml: where this line is shown to a player (the console always gets it as chat).
+        Calm.How how = to instanceof Player ? Calm.settings().how(key) : Calm.How.CHAT;
+        if (how == Calm.How.HIDE) {
+            return;
+        }
+        if (how != Calm.How.CHAT && to instanceof Player p) {
+            Component bare = render("plain", message, packLoaded(to), resolvers);
+            if (how == Calm.How.TITLE) {
+                Calm.title(p, key, bare);
+            } else {
+                ActionBars.send(p, bare);
+            }
+            if (spec != null && !spec.sounds().isEmpty()) {
+                Sounds.play(p, spec.sounds());
+            }
+            return;
+        }
         Component out = render(spec != null ? spec.style() : DEFAULT_STYLE, message, packLoaded(to), resolvers);
         if (spec != null && spec.channel() == Channel.ACTIONBAR && to instanceof Player p) {
             ActionBars.send(p, out);

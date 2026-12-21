@@ -223,7 +223,7 @@ public final class AnnouncementsModule extends Module {
         }
         int sent = 0;
         for (Player p : plugin.getServer().getOnlinePlayers()) {
-            if (canSee(p, a)) {
+            if (canSee(p, a) && !com.phuwmc.core.core.Calm.quiet(p)) {
                 p.sendMessage(render(a, index, p));
                 Sounds.play(p, s.sound());
                 sent++;

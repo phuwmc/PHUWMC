@@ -109,6 +109,7 @@ stop() {
 phuwmc_config() {
   local name=$1
   mkdir -p "$NET/$name/plugins/PHUWMC"
+  python3 "$ROOT/.github/scripts/classic-settings.py" "$ROOT/src/main/resources" "$NET/$name/plugins/PHUWMC" calm-only
   unzip -p "$ROOT"/build/libs/phuwmc-core-*.jar config.yml > "$NET/$name/plugins/PHUWMC/config.yml"
   python3 - "$NET/$name/plugins/PHUWMC/config.yml" "$name" <<'PY'
 import re, sys

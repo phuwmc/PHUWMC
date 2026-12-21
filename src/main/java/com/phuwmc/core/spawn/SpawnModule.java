@@ -246,6 +246,30 @@ public final class SpawnModule extends Module implements Listener {
 
     // ---- Join and quit ----------------------------------------------------------------
 
+    /**
+     * When someone online is in a game (calm.yml quiet-in-games), a join or leave line is sent by hand
+     * to everyone who isn't, in place of Minecraft's own broadcast to all.
+     */
+    private void quietly(Component line, Runnable drop) {
+        if (line == null) {
+            return;
+        }
+        boolean anyQuiet = false;
+        for (Player online : plugin.getServer().getOnlinePlayers()) {
+            anyQuiet |= com.phuwmc.core.core.Calm.quiet(online);
+        }
+        if (!anyQuiet) {
+            return;
+        }
+        drop.run();
+        plugin.getServer().getConsoleSender().sendMessage(line);
+        for (Player online : plugin.getServer().getOnlinePlayers()) {
+            if (!com.phuwmc.core.core.Calm.quiet(online)) {
+                online.sendMessage(line);
+            }
+        }
+    }
+
     /** Players who are joining now and have been on another server of the network before. */
     private final java.util.Set<java.util.UUID> knownOnNetwork = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -310,6 +334,8 @@ public final class SpawnModule extends Module implements Listener {
                 net.say(event.joinMessage()); // the other servers show it too
             }
         }
+        // calm.yml quiet-in-games: players in a game aren't sent the join line.
+        quietly(event.joinMessage(), () -> event.joinMessage(null));
 
         // The first-time spawn (/setspawnfirsttime) is where a brand-new player arrives, once.
         SpawnStore.Point intro = firstJoin ? store.get(SpawnStore.FIRST) : null;
@@ -405,6 +431,9 @@ public final class SpawnModule extends Module implements Listener {
         }
         // A network: no "left" when they're only moving to another server (or leaving the game server).
         var net = plugin.network();
+        if (net == null || !net.active()) {
+            quietly(event.quitMessage(), () -> event.quitMessage(null));
+        }
         if (net != null && net.active()) {
             // "left" once, on every server, when they leave the network; nothing when they only change server.
             // Whether they turned up on another server is known a moment later, so the line is shown then.
@@ -421,7 +450,9 @@ public final class SpawnModule extends Module implements Listener {
                 }
                 plugin.getServer().getConsoleSender().sendMessage(line);
                 for (Player online : plugin.getServer().getOnlinePlayers()) {
-                    online.sendMessage(line);
+                    if (!com.phuwmc.core.core.Calm.quiet(online)) {
+                        online.sendMessage(line);
+                    }
                 }
                 network.say(line);
                 network.publish("left", id, null);

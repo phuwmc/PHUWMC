@@ -157,7 +157,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     fs.writeFileSync(dir + "ctw.yml", "start-countdown-seconds: 2\nmax-seconds: 60\nrespawn-protection-seconds: 0\ntime-up-tie: draw\n");
     fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars, turfwars, ctw, buildbattle]\n  disabled: []\n"
       + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 12\n"
-      + "leaving:\n  wait-seconds: 40\n  end-when-one-left: false\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: true\n  seconds-before-first-game: 16\n  coins: session\n");
+      + "leaving:\n  wait-seconds: 40\n  end-when-one-left: false\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: true\n  seconds-before-first-game: 16\n  coins: session\nscoreboard:\n  max-lines: 15\n");
     // The Nano Games lobby and its results area with three pedestals, in the main world.
     const R = (x, z, pad) => `${pad}world: ${MAIN}\n${pad}x: ${x}\n${pad}y: -60.0\n${pad}z: ${z}\n${pad}yaw: 180.0\n${pad}pitch: 0.0\n`;
     const locFile = dir + "minigames/locations.yml";
@@ -365,20 +365,41 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars]\n  disabled: []\n"
       + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 12\n"
       + "leaving:\n  wait-seconds: 40\n  end-when-one-left: true\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: false\n");
+    // calm.yml on for this session (as players have it): moments are titles, chat keeps the results.
+    const calmFile = dir + "calm.yml";
+    fs.writeFileSync(calmFile, fs.readFileSync(calmFile, "utf8").replace("\nenabled: false", "\nenabled: true"));
+    s.reloadCalm = plain(await rcon("phuwmc reload")).slice(0, 200);
     s.reload3 = plain(await rcon("minigames reload"));
+    const titles = [];
+    const noteTitle = (p) => { try { titles.push(JSON.stringify(p).slice(0, 400)); } catch (e) { /* not text */ } };
+    pia._client.on("set_title_text", noteTitle);
+    pia._client.on("set_title_subtitle", noteTitle);
     mark("Pia"); mark("Pol");
+    const calmFrom = result.chat.Pia.length;
     pia.chat("/game");
     await sleep(500);
     pol.chat("/game");
     s.session3 = await waitNew("Pia", /Nano Games is starting/, 25000);
-    s.fight3 = await waitNew("Pia", /Bare hands only/, 40000);
-    await sleep(1500);
+    const until3 = Date.now() + 40000;
+    while (Date.now() < until3 && !titles.some((t) => /FIGHT/.test(t))) await sleep(200);
+    s.fight3 = titles.some((t) => /FIGHT/.test(t));
+    s.calmFight = s.fight3;
+    await sleep(800);
+    s.calmRule = titles.some((t) => /Bare hands only/.test(t));
+    s.calmTitles = titles.slice(-6);
+    s.calmChat = result.chat.Pia.slice(calmFrom).filter((m) => m.trim()).slice(0, 14);
+    s.calmChatClean = !result.chat.Pia.slice(calmFrom).some((m) => /Starting in \d|The fight starts in|Bare hands only|Game 1\/\d/.test(m));
+    await sleep(700);
     mark("Pia");
     try { pol.quit(); } catch (e) { /* already gone */ }
     s.aloneResults = await waitNew("Pia", /Nano Games FINAL RESULTS/, 8000);
     s.aloneWon = await waitNew("Pia", /Sumo: 1st place/, 1000) || heard("Pia", /Sumo: 1st place/).length > 0;
-    await sleep(1500);
+    s.calmResults = s.aloneResults && heard("Pia", /Sumo: 1st place/).length > 0;
+    await sleep(2500);
     s.aloneStatus = plain(await rcon("game status"));
+    s.playItem = (pia.inventory.slots[36 + 4] || {}).name || null;
+    fs.writeFileSync(calmFile, fs.readFileSync(calmFile, "utf8").replace("\nenabled: true", "\nenabled: false"));
+    await rcon("phuwmc reload");
     await sleep(8000);
     // Back as it was for the bots that follow (the tests' own switch for playing one game at a time).
     fs.writeFileSync(dir + "party.yml", "enabled: false\ntesting:\n  single-games: true\n");

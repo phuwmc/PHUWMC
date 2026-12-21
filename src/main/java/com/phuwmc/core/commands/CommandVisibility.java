@@ -75,8 +75,25 @@ public final class CommandVisibility implements Listener {
     }
 
     public record Settings(boolean enabled, boolean allowlist, Set<String> allowed, boolean hideNamespaced,
-                           String unknownCommand, boolean privateMessages) {
+                           String unknownCommand, boolean privateMessages, Set<String> guestSuggestions) {
+
+        /** As before 3.47: no shorter list for guests. */
+        public Settings(boolean enabled, boolean allowlist, Set<String> allowed, boolean hideNamespaced,
+                        String unknownCommand, boolean privateMessages) {
+            this(enabled, allowlist, allowed, hideNamespaced, unknownCommand, privateMessages, Set.of());
+        }
+
         static Settings from(Cfg c) {
+            Set<String> guests = new HashSet<>();
+            for (String s : c.lines("command-visibility.guests-see")) {
+                String label = s.trim().toLowerCase(Locale.ROOT);
+                if (label.startsWith("/")) {
+                    label = label.substring(1);
+                }
+                if (!label.isEmpty()) {
+                    guests.add(label);
+                }
+            }
             Set<String> allowed = new HashSet<>();
             for (String s : c.lines("command-visibility.allowed")) {
                 String label = s.trim().toLowerCase(Locale.ROOT);
@@ -90,7 +107,7 @@ public final class CommandVisibility implements Listener {
             return new Settings(c.bool("command-visibility.enabled"),
                     c.choice("command-visibility.mode", "allowlist", "hide-vanilla").equals("allowlist"),
                     Set.copyOf(allowed), c.bool("command-visibility.hide-namespaced"),
-                    c.string("command-visibility.unknown-command"), c.bool("private-messages.enabled"));
+                    c.string("command-visibility.unknown-command"), c.bool("private-messages.enabled"), Set.copyOf(guests));
         }
     }
 
@@ -178,6 +195,21 @@ public final class CommandVisibility implements Listener {
         }
         Player p = event.getPlayer();
         event.getCommands().removeIf(label -> !visible(p, label));
+        // Players on the default rank are shown a short list when they type "/" (commands.yml guests-see).
+        // The other commands their rank may use still work when typed.
+        Set<String> few = settings.guestSuggestions();
+        if (!few.isEmpty() && onDefaultRank(p)) {
+            event.getCommands().removeIf(label -> !few.contains(label.toLowerCase(Locale.ROOT)));
+        }
+    }
+
+    private boolean onDefaultRank(Player p) {
+        var ranks = plugin.ranks();
+        if (ranks == null || !ranks.isEnabled()) {
+            return false;
+        }
+        var rank = ranks.rankOf(p.getUniqueId());
+        return rank == null || rank == ranks.registry().defaultRank();
     }
 
     /** Before anything else handles the command (moderation's freeze check is LOWEST too, and harmless). */

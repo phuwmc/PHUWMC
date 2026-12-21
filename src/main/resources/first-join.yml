@@ -19,6 +19,8 @@ broadcast:
 # Sent only to the new player (instead of spawn.yml's welcome lines).
 welcome:
   delay-seconds: 1
+  # false: the new player gets the title below and nothing in chat. true: the lines are sent too.
+  lines-in-chat: false
   lines:
     - ""
     - " <brand><bold>Welcome to Nano Games, %player_name%!</bold></brand>"

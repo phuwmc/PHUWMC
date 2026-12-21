@@ -133,6 +133,12 @@ coins:
 stars:
   enabled: true
 
+# One slot, the next thing to do. At the hub, players who aren't in a game hold a Play item in the
+# middle of their hotbar: a right click puts them in the queue (/game). While they wait for the session
+# to start, a Leave item sits in the last slot. Not given on the lobby server of a network (it has its
+# own hub items), nor to anyone in Creative. A slot that already holds something is left alone.
+play-item: true
+
 # Betting: off by default. With it on, bets are placed in the pause between two games, and
 # for the first game in the lobby just after the session starts.
 betting:
@@ -179,6 +185,9 @@ rewards:
   per-game: false
 
 scoreboard:
+  # The most lines the sidebar has during a game (3 to 15). Blank lines go first, then the end is cut,
+  # so put what matters most at the top of a game's own lines.
+  max-lines: 8
   # The sidebar in the Nano Games lobby. lines: [] = the normal sidebar stays.
   # %mg_game% %mg_waiting% %mg_max% %mg_min% %mg_needed% %mg_countdown% %mg_state%
   lobby:

@@ -57,7 +57,7 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
      */
     record Stars(boolean enabled, int startCoins, boolean betting, int betSeconds, double payout, double teamPayout, boolean betOnSelf,
                  boolean openMenu, boolean realCoins, int maxBet, List<Integer> amounts, int brokeCoins, int rejoinCoins,
-                 double payOutRate, boolean betItem) {
+                 double payOutRate, boolean betItem, boolean playItem, int boardLines) {
 
         /** The real coins a session's coins are worth when paid into a balance (coins.pay-out-rate). */
         long paid(int sessionCoins) {
@@ -109,7 +109,7 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                         c.decimal("betting.team-game-payout", 1.0, 20.0), c.bool("betting.bet-on-yourself"), c.bool("betting.open-menu"),
                         "balance".equalsIgnoreCase(c.string("betting.coins")), c.integer("betting.max-bet", 0, 1_000_000),
                         amounts(c), c.integer("betting.broke-coins", 0, 100_000), c.integer("betting.rejoin-coins", 0, 100_000),
-                        c.decimal("coins.pay-out-rate", 0.0, 1.0), c.bool("betting.bet-item")),
+                        c.decimal("coins.pay-out-rate", 0.0, 1.0), c.bool("betting.bet-item"), c.bool("play-item"), c.integer("scoreboard.max-lines", 3, 15)),
                 c.integer("games.per-session", 0, 100), c.bool("games.every-arena"), c.bool("leaving.end-when-one-left"));
     }
 
