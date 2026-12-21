@@ -259,10 +259,17 @@ final class ArenaSetup implements Listener {
                 if (a.game().equals("buildbattle") && step.group().equals("plot")) {
                     // The plot is the WorldEdit selection: the same as /minigames setplot, with its own messages.
                     p.performCommand("minigames setplot " + a.name() + " " + step.number());
-                    Arena now = m.arenas().get(s.arena); // as the command left it
-                    if (now == null || !now.points("plot").containsKey(step.number())) {
-                        return;
-                    }
+                    // A moment later, once the command has done its work: on to the next plot if this one is set.
+                    int number = step.number();
+                    plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                        Arena now = m.arenas().get(s.arena);
+                        if (p.isOnline() && sessions.get(p.getUniqueId()) == s && now != null && now.points("plot").containsKey(number)
+                                && !s.done.contains("point:plot:" + number)) {
+                            s.done.push("point:plot:" + number);
+                            show(p, s);
+                        }
+                    }, 5L);
+                    return;
                 } else {
                     Location l = p.getLocation();
                     Pos here = new Pos(l.getWorld().getName(), l.getBlockX() + 0.5, l.getBlockY(), l.getBlockZ() + 0.5,
@@ -351,11 +358,15 @@ final class ArenaSetup implements Listener {
         } else {
             p.performCommand("minigames save " + a.name());
         }
-        Arena now = m.arenas().get(a.name()); // as the command left it
-        if (now != null && now.enabled()) {
-            say(p, "success", "<white>" + esc(a.name()) + "</white> is ready to play. Try it now: <click:run_command:'/game test " + a.game() + " " + a.name()
-                    + "'><highlight>[Test it]</highlight></click>");
-        }
+        // A moment later, once the command has done its work and said its own lines.
+        String name = a.name(), game = a.game();
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            Arena now = m.arenas().get(name);
+            if (p.isOnline() && now != null && now.enabled()) {
+                say(p, "success", "<white>" + esc(name) + "</white> is ready to play. Try it now: <click:run_command:'/game test " + game + " " + name
+                        + "'><highlight>[Test it]</highlight></click>");
+            }
+        }, 5L);
     }
 
     // ---- Ending, and what shows while it runs -------------------------------------------------
