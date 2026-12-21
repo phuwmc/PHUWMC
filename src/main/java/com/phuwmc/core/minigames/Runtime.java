@@ -865,6 +865,15 @@ final class Runtime {
                 match.tick();
             }
         }
+        // Staff who are watching stay in spectator mode too (a world change on the way in can reset it).
+        for (UUID id : watching.keySet()) {
+            Player staff = Bukkit.getPlayer(id);
+            Match match = watched(id);
+            if (staff != null && match != null && match.state() != MatchState.RESETTING
+                    && staff.getGameMode() != org.bukkit.GameMode.SPECTATOR) {
+                staff.setGameMode(org.bukkit.GameMode.SPECTATOR);
+            }
+        }
         m.party().tick();
     }
 

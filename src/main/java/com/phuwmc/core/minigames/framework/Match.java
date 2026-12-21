@@ -245,7 +245,15 @@ public abstract class Match {
             // Spectators stay near the arena.
             for (UUID id : spectators) {
                 Player p = Bukkit.getPlayer(id);
-                if (p != null && !near(p.getLocation(), 12)) {
+                if (p == null) {
+                    continue;
+                }
+                // A world's own game mode (Multiverse, another plugin) may have been put on them when they
+                // arrived from another world: a spectator is always in spectator mode.
+                if (p.getGameMode() != GameMode.SPECTATOR) {
+                    p.setGameMode(GameMode.SPECTATOR);
+                }
+                if (!near(p.getLocation(), 12)) {
                     minigames.move(p, watchPlace());
                 }
             }
@@ -298,7 +306,18 @@ public abstract class Match {
         Sessions.clean(p);
         p.setGameMode(GameMode.SPECTATOR);
         if (!near(p.getLocation(), 0)) {
-            minigames.move(p, watchPlace());
+            UUID id = p.getUniqueId();
+            // Again once they have arrived: coming from another world, that world change can reset the game mode.
+            minigames.move(p, watchPlace()).thenRun(() -> spectatorMode(id));
+            Bukkit.getScheduler().runTaskLater(minigames.plugin(), () -> spectatorMode(id), 5L);
+        }
+    }
+
+    private void spectatorMode(UUID id) {
+        Player p = Bukkit.getPlayer(id);
+        if (p != null && spectators.contains(id) && p.getGameMode() != GameMode.SPECTATOR
+                && (state == MatchState.STARTING || state == MatchState.RUNNING)) {
+            p.setGameMode(GameMode.SPECTATOR);
         }
     }
 
