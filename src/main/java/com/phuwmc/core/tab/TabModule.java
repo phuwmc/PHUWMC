@@ -105,6 +105,9 @@ public final class TabModule extends Module implements Listener {
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
         listen(this);
         start();
+        // The Velocity add-on (phuwmc-velocity.jar) shows this server's players in the other servers' tab lists.
+        plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, PROXY_CHANNEL);
+        repeat(this::tellProxy, 40, 40);
         return loaded.result();
     }
 
@@ -126,6 +129,60 @@ public final class TabModule extends Module implements Listener {
     protected void onDisable() {
         plugin.getServer().getOnlinePlayers().forEach(this::reset);
         shown.clear();
+    }
+
+    static final String PROXY_CHANNEL = "phuwmc:tab";
+    private String toldProxy = "";
+    private int sinceTold;
+
+    /** The lines of this server's players, as JSON for the Velocity add-on. Vanished players are left out. */
+    static String proxyMessage(List<String[]> players) {
+        com.google.gson.JsonArray array = new com.google.gson.JsonArray();
+        for (String[] p : players) {
+            com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+            o.addProperty("u", p[0]);
+            o.addProperty("n", p[1]);
+            o.addProperty("d", p[2]);
+            o.addProperty("o", Integer.parseInt(p[3]));
+            array.add(o);
+        }
+        com.google.gson.JsonObject root = new com.google.gson.JsonObject();
+        root.add("players", array);
+        return root.toString();
+    }
+
+    /**
+     * On a network, every two seconds: tells the proxy how each player's line looks here (when it changed,
+     * and every ten seconds anyway). Without the add-on on Velocity nothing listens, and nothing happens.
+     */
+    private void tellProxy() {
+        var net = plugin.network();
+        if (net == null || !net.active()) {
+            return;
+        }
+        Player carrier = null;
+        List<String[]> players = new ArrayList<>();
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            carrier = carrier == null ? p : carrier;
+            if (plugin.isVanished(p)) {
+                continue;
+            }
+            Component line = p.playerListName();
+            players.add(new String[]{p.getUniqueId().toString(), p.getName(),
+                    net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(line == null ? Component.text(p.getName()) : line),
+                    String.valueOf(p.getPlayerListOrder())});
+        }
+        if (carrier == null) {
+            toldProxy = "";
+            return; // nobody here: the proxy knows that by itself
+        }
+        String message = proxyMessage(players);
+        if (message.equals(toldProxy) && ++sinceTold < 5) {
+            return;
+        }
+        toldProxy = message;
+        sinceTold = 0;
+        carrier.sendPluginMessage(plugin, PROXY_CHANNEL, message.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     private void start() {

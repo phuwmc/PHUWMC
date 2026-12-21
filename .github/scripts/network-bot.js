@@ -94,7 +94,9 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     ana.chat("/hub");
     c.backToLobby = await waitFor(() => /Ana/.test(r1("list")), 15000);
     s.listBack = r1("list");
-    await sleep(2000);
+    await sleep(5000);
+    // Ana was in Ben's list through the add-on while she was away; back on his server she is still there (the lobby's own line now).
+    c.tabOnce = !!ben.players.Ana && !!ana.players.Ben;
 
     // /game on the lobby: off to nano2 and into the Nano Games queue; no "left the game" on the lobby.
     const benHeardBefore = result.chat.Ben.length;
@@ -106,6 +108,11 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     s.gameStatus = r2("game status");
     c.sentToGames = c.sending && arrived && /1<\/white> waiting|1 waiting/.test(s.gameStatus);
     c.noLeftMessage = !result.chat.Ben.slice(benHeardBefore).some((m) => /Ana left/.test(m));
+    // One tab list (the Velocity add-on): Ben on the lobby has Ana, who is on the game server, in his list, and she has him.
+    c.tabAcross = await waitFor(() => !!ben.players.Ana && !!ana.players.Ben, 15000);
+    s.tabOfBen = Object.keys(ben.players).join(",");
+    s.tabOfAna = Object.keys(ana.players).join(",");
+    s.tabLineOfAna = ben.players.Ana && ben.players.Ana.displayName ? ben.players.Ana.displayName.toString() : "";
     await sleep(5000);
     // The lobby's server list count: Ben here + Ana on the game server.
     try {

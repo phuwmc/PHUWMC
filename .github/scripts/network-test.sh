@@ -38,6 +38,8 @@ echo "::endgroup::"
 
 echo "::group::Velocity: first start (makes velocity.toml and forwarding.secret)"
 cd "$NET/velocity"
+# The tab-list add-on, built with the plugin.
+cp "$ROOT"/velocity/build/libs/phuwmc-velocity-*.jar plugins/
 cp ../dl/velocity.jar .
 mkfifo vin 2>/dev/null || true
 ( sleep 600 > vin ) &
@@ -224,6 +226,9 @@ MATCHES=$(mysql -N -h 127.0.0.1 -P 3306 -uphuwmc -pphuwmc phuwmc_net -e "SELECT 
 echo "matches recorded: $MATCHES"
 check "ok testLobby && grep -aq 'pillars match started in .* with 1 player(s)' '$L2' && grep -aq 'That was a test game (/game test): nothing was recorded' '$L2' && [ \"$MATCHES\" = 0 ]" "/game test starts a game with one player after a few seconds, and nothing is recorded for it"
 check "ok maintenanceShared && ok maintenanceKicks" "/maintenance on from one server holds on both (with its message), a player who joins is sent off with it, and /maintenance off from the other server opens both"
+check "grep -aq 'The network tab list is on' '$NET/velocity/console-2.log' && grep -aq 'Hearing from PHUWMC Core on' '$NET/velocity/console-2.log'" "the Velocity add-on loads, and hears from PHUWMC Core on the servers"
+check "ok tabAcross" "one tab list: a player on the lobby has the player who is in a game in their list, and the other way round"
+check "ok tabOnce" "back on the same server, each player is in the list once, as that server shows them"
 check "ok kickAcross" "a kick from the lobby removes a player who is on the game server"
 check "ok rankAtLogin" "a rank that changed in the database while a server was not told is read when the player logs in"
 check "ok backToLobby" "/hub on nano2 brings the player back to the lobby"

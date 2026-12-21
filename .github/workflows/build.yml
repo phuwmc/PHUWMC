@@ -85,7 +85,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PHUWMC-Core
-          path: build/libs/*.jar
+          path: |
+            build/libs/*.jar
+            velocity/build/libs/*.jar
 
       # Keeps one pre-release called "dev-build" holding the newest jar that passed
       # the server test, so it can be downloaded without signing in.
@@ -102,7 +104,9 @@ jobs:
               --notes "Built and tested automatically on a real Paper 26.4.1 server from the newest commit. Download the phuwmc-core jar below and put it in your server's plugins folder."
           fi
           JAR=$(ls build/libs/phuwmc-core-*.jar | grep -v -- '-sources\|-javadoc' | head -1)
-          gh release upload dev-build "$JAR" --clobber
+          # The Velocity add-on (the network tab list), built from the same commit.
+          VJAR=$(ls velocity/build/libs/phuwmc-velocity-*.jar | grep -v -- '-sources\|-javadoc' | head -1)
+          gh release upload dev-build "$JAR" "$VJAR" --clobber
           # The release text is the newest version's patch notes from CHANGELOG.md.
           awk '/^## /{n++} n==1' CHANGELOG.md > release-notes.md
           if [ -s release-notes.md ]; then
@@ -116,12 +120,12 @@ jobs:
           git push -f origin "refs/tags/$TAG"
           [ -s release-notes.md ] || echo "PHUWMC Core $VERSION" > release-notes.md
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "$JAR" --clobber
+            gh release upload "$TAG" "$JAR" "$VJAR" --clobber
             gh release edit "$TAG" --notes-file release-notes.md || true
           else
-            gh release create "$TAG" "$JAR" --verify-tag --latest --title "PHUWMC Core $VERSION" --notes-file release-notes.md
+            gh release create "$TAG" "$JAR" "$VJAR" --verify-tag --latest --title "PHUWMC Core $VERSION" --notes-file release-notes.md
           fi
           # Only the newest jar stays on the release (older names are removed).
           for old in $(gh release view dev-build --json assets -q '.assets[].name' 2>/dev/null || gh api "repos/$GITHUB_REPOSITORY/releases/tags/dev-build" --jq '.assets[].name'); do
-            [ "$old" = "$(basename "$JAR")" ] || gh release delete-asset dev-build "$old" -y || true
+            [ "$old" = "$(basename "$JAR")" ] || [ "$old" = "$(basename "$VJAR")" ] || gh release delete-asset dev-build "$old" -y || true
           done

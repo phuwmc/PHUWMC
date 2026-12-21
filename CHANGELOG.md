@@ -3,6 +3,13 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.41.0 (2026-12-21)
+
+### Added
+- One tab list for the whole network. Everyone on every server shows in the list you see when you hold Tab, with their head and rank tag, sorted as your tab list sorts today. A player in the lobby and a player in a game sit in the same list.
+- It needs a second, small jar on the proxy: put `phuwmc-velocity-3.41.0.jar` in **Velocity's** `plugins/` folder and restart Velocity. It has no settings: the look comes from `tab.yml` as before. Keep it the same version as `phuwmc-core` on the servers.
+- Vanished staff are in nobody's list, on any server.
+
 ## 3.40.0 (2026-12-21)
 
 ### Added

@@ -1,0 +1,9 @@
+{
+  "id": "phuwmc",
+  "name": "PHUWMC Velocity",
+  "version": "${version}",
+  "description": "The network tab list for PHUWMC Core: players on every server in one list.",
+  "authors": ["PHUWMC"],
+  "dependencies": [],
+  "main": "com.phuwmc.velocity.PhuwmcVelocity"
+}
