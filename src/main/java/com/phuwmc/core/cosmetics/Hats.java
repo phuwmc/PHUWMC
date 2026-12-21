@@ -34,6 +34,8 @@ final class Hats {
     static final class Worn {
         final String key;
         final List<Display> parts;
+        /** Where the pieces were last put; they are only moved again when this changes. */
+        Location last;
 
         Worn(String key, List<Display> parts) {
             this.key = key;
@@ -184,6 +186,11 @@ final class Hats {
     /** Moves a hat's pieces to the top of this entity's head, turned to yaw. */
     void follow(Worn w, LivingEntity on, float yaw) {
         Location at = top(on, yaw);
+        if (w.last != null && w.last.getWorld() == at.getWorld() && w.last.distanceSquared(at) < 1.0E-6
+                && Math.abs(w.last.getYaw() - at.getYaw()) < 0.01f) {
+            return; // standing still: nothing to send
+        }
+        w.last = at;
         for (Display d : w.parts) {
             d.teleport(at);
         }

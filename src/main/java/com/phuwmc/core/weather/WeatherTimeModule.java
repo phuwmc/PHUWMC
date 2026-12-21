@@ -184,7 +184,7 @@ public final class WeatherTimeModule extends Module implements Listener {
         }
         y.set("weather", settings.weather());
         y.set("time", settings.time() < 0 ? "cycle" : (Object) settings.time());
-        y.save(file.file());
+        com.phuwmc.core.core.AsyncWriter.atomicWrite(file.file().toPath(), y.saveToString());
     }
 
     private void applyAll() {

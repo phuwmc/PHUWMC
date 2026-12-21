@@ -349,7 +349,7 @@ public final class WorldsModule extends Module implements Listener {
             y.options().parseComments(true);
             y.load(f);
             change.accept(y);
-            y.save(f);
+            com.phuwmc.core.core.AsyncWriter.atomicWrite(f.toPath(), y.saveToString());
         } catch (Exception e) {
             plugin.getLogger().warning("[Worlds] Couldn't save worlds.yml: " + e.getMessage());
             return false;

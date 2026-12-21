@@ -54,6 +54,7 @@ final class PhuwmcCommand extends CoreCommand {
             case "reward" -> reward(sender, args);
             case "resetdata" -> resetData(sender, args);
             case "economy", "coins" -> economy(sender);
+            case "backup" -> backup(sender);
             default -> messages().sendList(sender, "phuwmc.help");
         }
     }
@@ -330,6 +331,28 @@ final class PhuwmcCommand extends CoreCommand {
     }
 
     /** /phuwmc economy: every way coins are earned and spent, with this server's numbers (also written to economy-overview.txt). */
+    /** /phuwmc backup: a complete copy of the player database now, in data/backups/. */
+    private void backup(CommandSender sender) {
+        if (!require(sender, RELOAD)) {
+            return;
+        }
+        if (plugin.database() == null || !plugin.database().isOpen()) {
+            messages().sendText(sender, "error", "The database is not open, so there is nothing to copy.");
+            return;
+        }
+        messages().sendText(sender, "info", "Copying the database...");
+        com.phuwmc.core.core.Backups.make(plugin.database(), plugin.backupsFolder(), plugin.backupsToKeep())
+                .whenComplete((file, error) -> plugin.sync(() -> {
+                    if (error != null) {
+                        messages().sendText(sender, "error", "The copy failed: " + error.getMessage());
+                        plugin.getLogger().warning("[Backups] " + sender.getName() + "'s backup failed: " + error);
+                    } else {
+                        messages().sendText(sender, "success", "Saved <white>plugins/PHUWMC/data/backups/" + file.getFileName()
+                                + "</white>. The newest " + plugin.backupsToKeep() + " are kept (config.yml backups.keep).");
+                    }
+                }));
+    }
+
     private void economy(CommandSender sender) {
         if (!require(sender, INFO)) {
             return;
@@ -365,6 +388,7 @@ final class PhuwmcCommand extends CoreCommand {
             List<String> options = new ArrayList<>(List.of("help"));
             if (sender.hasPermission(RELOAD)) {
                 options.add("reload");
+                options.add("backup");
             }
             if (sender.hasPermission(INFO)) {
                 options.add("info");

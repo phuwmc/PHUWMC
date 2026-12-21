@@ -120,7 +120,7 @@ final class RanksUpgrade {
             yaml.setComments("applied-upgrades", List.of(
                     "Permission updates PHUWMC has already added to this file. Don't edit."));
             try {
-                yaml.save(file);
+                com.phuwmc.core.core.AsyncWriter.atomicWrite(file.toPath(), yaml.saveToString());
             } catch (Exception e) {
                 logger.warning("Could not add new permissions to ranks.yml: " + e.getMessage());
             }

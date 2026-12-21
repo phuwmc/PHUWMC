@@ -147,7 +147,7 @@ public final class VerificationModule extends Module implements Listener {
             rules.load(rulesYml);
             rules.set("header", List.of());
             rules.set("rules", lines);
-            rules.save(rulesYml);
+            com.phuwmc.core.core.AsyncWriter.atomicWrite(rulesYml.toPath(), rules.saveToString());
             plugin.getLogger().info("rules.yml: copied your rules from spawn.yml (rules now live in rules.yml).");
         } catch (Exception e) {
             plugin.getLogger().warning("Could not copy the rules from spawn.yml into rules.yml: " + e.getMessage());

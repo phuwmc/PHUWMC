@@ -70,7 +70,7 @@ public final class MenusUpgrade {
             done.add(ID);
             applied.set("applied", done);
             record.getParentFile().mkdirs();
-            applied.save(record);
+            com.phuwmc.core.core.AsyncWriter.atomicWrite(record.toPath(), applied.saveToString());
         } catch (Exception e) {
             plugin.getLogger().warning("Could not update menus.yml to this version's menus (" + e.getMessage() + "). It is used as it is.");
         }

@@ -109,6 +109,15 @@ modules:
 # Used by the %server_name% placeholder.
 server-name: "Nano Games"
 
+# Copies of the player database (coins, levels, cosmetics, stats) in data/backups/.
+# Each copy is one complete file, safe to take while the server runs (copying data/phuwmc.db
+# by itself can miss the newest changes, which wait in phuwmc.db-wal). /phuwmc backup makes one now.
+#   every-hours: a new copy once the newest one is this old (checked every hour; 0 = only by command)
+#   keep:        how many copies to keep; the oldest go first
+backups:
+  every-hours: 24
+  keep: 7
+
 # Animations can be used in the tab list, MOTD, holograms and messages
 # by writing %animation:<name>%. Each frame is shown for interval-ticks
 # (20 ticks = 1 second), then the next one, in a loop.

@@ -242,7 +242,7 @@ public final class ParticleAreasModule extends Module {
             file.saveDefault();
             YamlConfiguration y = file.loadUser();
             change.accept(y);
-            y.save(file.file());
+            com.phuwmc.core.core.AsyncWriter.atomicWrite(file.file().toPath(), y.saveToString());
         } catch (IOException | InvalidConfigurationException e) {
             return "particle-areas.yml could not be changed: " + e.getMessage();
         }

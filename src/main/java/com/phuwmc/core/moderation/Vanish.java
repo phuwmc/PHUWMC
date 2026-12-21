@@ -138,8 +138,11 @@ public final class Vanish implements Listener {
         p.setSleepingIgnored(plugin.isAfk(p.getUniqueId()));
         p.setAffectsSpawning(true);
         p.setCollidable(true);
+        var cosmetics = plugin.cosmetics();
+        boolean inWardrobe = cosmetics != null && cosmetics.inWardrobe(p.getUniqueId());
         for (Player other : plugin.getServer().getOnlinePlayers()) {
-            if (other != p) {
+            // Someone in the wardrobe sees nobody, and is seen by nobody, until they leave it.
+            if (other != p && !inWardrobe && (cosmetics == null || !cosmetics.inWardrobe(other.getUniqueId()))) {
                 other.showPlayer(plugin, p);
             }
         }

@@ -245,7 +245,7 @@ public final class BlockCommands implements Listener {
         }
         try {
             file.getParentFile().mkdirs();
-            y.save(file);
+            com.phuwmc.core.core.AsyncWriter.atomicWrite(file.toPath(), y.saveToString());
         } catch (Exception e) {
             plugin.getLogger().warning("Could not save " + file.getName() + ": " + e.getMessage());
         }

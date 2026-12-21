@@ -930,7 +930,7 @@ public final class MinigamesModule extends Module implements Listener {
                 "Managed by /minigames world create|remove."));
         y.set("worlds", worlds);
         folder.mkdirs();
-        y.save(worldsFile());
+        com.phuwmc.core.core.AsyncWriter.atomicWrite(worldsFile().toPath(), y.saveToString());
     }
 
     /** Creates or loads an empty world for arenas: no terrain, no mobs, always day, no weather. */
@@ -1031,7 +1031,7 @@ public final class MinigamesModule extends Module implements Listener {
             e.getValue().write(y.createSection("results." + k[0] + "." + Podium.placeName(Integer.parseInt(k[1]))));
         }
         folder.mkdirs();
-        y.save(placesFile());
+        com.phuwmc.core.core.AsyncWriter.atomicWrite(placesFile().toPath(), y.saveToString());
     }
 
     /** Where players go after a game: the hub from /minigames sethub, else the server's spawn. */

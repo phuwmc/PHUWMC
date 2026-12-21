@@ -97,7 +97,7 @@ public final class MatchTops {
         tops = Map.copyOf(next);
         try {
             file.getParentFile().mkdirs();
-            yaml.save(file);
+            com.phuwmc.core.core.AsyncWriter.atomicWrite(file.toPath(), yaml.saveToString());
         } catch (IOException e) {
             plugin.getLogger().warning("Could not save data/last-match.yml: " + e.getMessage());
         }

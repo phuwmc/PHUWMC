@@ -12,7 +12,9 @@ import java.util.Map;
 public record CoreSettings(
         Map<String, Boolean> modules,
         String serverName,
-        Map<String, Animation> animations
+        Map<String, Animation> animations,
+        double backupEveryHours,
+        int backupKeep
 ) {
 
     /** Modules that were removed, and what replaced them (an old config.yml line is explained, not an error). */
@@ -112,6 +114,7 @@ public record CoreSettings(
                 animations.put(name.toLowerCase(Locale.ROOT), new Animation(interval, frames));
             }
         }
-        return new CoreSettings(Map.copyOf(modules), cfg.string("server-name"), Map.copyOf(animations));
+        return new CoreSettings(Map.copyOf(modules), cfg.string("server-name"), Map.copyOf(animations),
+                cfg.decimal("backups.every-hours", 0, 24 * 365), cfg.integer("backups.keep", 1, 1000));
     }
 }

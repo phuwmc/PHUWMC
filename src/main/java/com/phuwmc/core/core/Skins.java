@@ -170,7 +170,7 @@ public final class Skins implements Listener {
         }
         try {
             file.getParentFile().mkdirs();
-            yml.save(file);
+            com.phuwmc.core.core.AsyncWriter.atomicWrite(file.toPath(), yml.saveToString());
         } catch (java.io.IOException e) {
             plugin.getLogger().warning("[Skins] Could not save data/skins.yml: " + e.getMessage());
         }

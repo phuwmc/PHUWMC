@@ -326,4 +326,10 @@ public final class CoinPartyModule extends Module implements Listener {
             event.setCancelled(true);
         }
     }
+
+    /** The count is read again when they come back (onJoin). */
+    @EventHandler
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+        held.remove(event.getPlayer().getUniqueId());
+    }
 }

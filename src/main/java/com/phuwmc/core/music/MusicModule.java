@@ -545,7 +545,7 @@ public final class MusicModule extends Module implements Listener {
             if (!y.isString(path + ".order")) {
                 y.set(path + ".order", pl.shuffle() ? "shuffle" : "in-order");
             }
-            y.save(f);
+            com.phuwmc.core.core.AsyncWriter.atomicWrite(f.toPath(), y.saveToString());
         } catch (IOException | org.bukkit.configuration.InvalidConfigurationException e) {
             return "music.yml could not be changed: " + e.getMessage();
         }

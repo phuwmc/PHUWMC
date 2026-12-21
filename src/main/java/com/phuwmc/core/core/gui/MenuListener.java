@@ -108,4 +108,10 @@ public final class MenuListener implements Listener {
             }
         });
     }
+
+    /** Their click timer is only needed while they are online. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+        lastClick.remove(event.getPlayer().getUniqueId());
+    }
 }

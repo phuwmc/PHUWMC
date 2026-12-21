@@ -269,6 +269,8 @@ rc4 "givecoins Tester 100" "givecoins Tester 1,000" "coins Tester" "givecoins Te
     "playtime Tester" "topplaytime" "topplaytime 2" "phuwmc reload economy" "phuwmc reload playtime"
 # A long reply: its own connection (it comes in several RCON packets).
 rc4 "phuwmc economy"
+rc4 "phuwmc backup"
+sleep 2
 # Stage 3: moderation from the console (Tester is a Guest, Helper a Mod; both offline).
 rc4 "ban Tester 2d griefing" "mute Tester 1h spamming chat" "warn Tester be nice" "kick Tester bye" \
     "freeze Tester 30min checking" "ban Tester 1w2d griefing again" "unban Tester appeal accepted" "unban Tester" \
@@ -582,6 +584,14 @@ print("gifts", *c.execute("select count(*), sum(amount) from coin_log where kind
 print("balance", c.execute("select coins from balances where uuid=?", (t,)).fetchone()[0])
 PY
 cat db-check.txt
+BK=$(ls plugins/PHUWMC/data/backups/phuwmc-*.db 2>/dev/null | tail -n 1)
+python3 - "$BK" > backup-check.txt 2>&1 <<'PY'
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1])
+print("backup-balance", c.execute("select coins from balances where uuid=?", ("11111111-1111-4111-8111-111111111111",)).fetchone()[0])
+PY
+cat backup-check.txt
+check "[ -n '$BK' ] && grep -q 'backup-balance 1[0-9][0-9][0-9]' backup-check.txt" "/phuwmc backup writes a complete copy of the database to data/backups (with the newest coins)"
 check "grep -q 'gifts 2 1100' db-check.txt && grep -q 'balance 1175' db-check.txt" "coin gifts are recorded in coin_log and the balance matches (1,100 given + 75 from level milestones)"
 check "grep -q \"Tester's playtime: 0m\" '$OUT4'" "/playtime <player> works for an offline player"
 check "grep -q 'Top playtime' '$OUT4'" "/topplaytime works"

@@ -3,6 +3,18 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.26.0 (2026-12-21)
+
+### Added
+- `/phuwmc backup`: a safe copy of the player database (coins, levels, cosmetics, stats) in `plugins/PHUWMC/data/backups/`. It's one complete file, safe to take while the server runs. Copying `data/phuwmc.db` by itself can miss the newest changes, which wait in `phuwmc.db-wal`.
+- Automatic database backups: a new copy once the newest is a day old, keeping the last 7. Change it in `config.yml` under `backups:` (`every-hours`, `keep`; `every-hours: 0` = only by command).
+
+### Fixed
+- Data files are now saved safely: written to a temporary file first, then swapped in, so a crash or full disk mid-save can no longer leave them empty or cut off. This covers `data/boards.yml` (leaderboard boards), the blockcmd blocks, `worlds.yml`, `music.yml`, particle areas, world time and weather, the wardrobe stand, match tops, the skin cache and the config upgrade records. Player ranks, sessions and arenas were already saved this way.
+- A staff member who unvanished became visible to players in the wardrobe.
+- Hats no longer resend their position every tick while the wearer stands still (less network traffic).
+- Menu click timers and coin party counts are forgotten when a player leaves, instead of being kept for every player who ever joined.
+
 ## 3.25.0 (2026-12-21)
 
 ### Added

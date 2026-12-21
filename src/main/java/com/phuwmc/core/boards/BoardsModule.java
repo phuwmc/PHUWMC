@@ -203,7 +203,7 @@ public final class BoardsModule extends Module implements Listener {
         }
         try {
             dataFile().getParentFile().mkdirs();
-            y.save(dataFile());
+            com.phuwmc.core.core.AsyncWriter.atomicWrite(dataFile().toPath(), y.saveToString());
         } catch (IOException e) {
             plugin.getLogger().warning("[Boards] Could not save data/boards.yml: " + e.getMessage());
         }

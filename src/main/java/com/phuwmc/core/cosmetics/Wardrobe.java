@@ -156,7 +156,7 @@ final class Wardrobe implements Listener {
             stand.write(y.createSection("stand"));
         }
         standFile.getParentFile().mkdirs();
-        y.save(standFile);
+        com.phuwmc.core.core.AsyncWriter.atomicWrite(standFile.toPath(), y.saveToString());
     }
 
     // ---- In and out -------------------------------------------------------------------------

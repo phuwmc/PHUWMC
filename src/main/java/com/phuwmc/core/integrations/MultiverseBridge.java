@@ -142,7 +142,7 @@ public final class MultiverseBridge {
         y.set("enforcement-switched-off", true);
         try {
             record.getParentFile().mkdirs();
-            y.save(record);
+            com.phuwmc.core.core.AsyncWriter.atomicWrite(record.toPath(), y.saveToString());
         } catch (java.io.IOException e) {
             plugin.getLogger().warning("Could not save data/multiverse.yml: " + e.getMessage());
         }

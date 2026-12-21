@@ -149,7 +149,7 @@ public final class DefaultsUpgrade {
                     user.load(hud);
                     int n = insertStarsLine(user);
                     if (n > 0) {
-                        user.save(hud);
+                        com.phuwmc.core.core.AsyncWriter.atomicWrite(hud.toPath(), user.saveToString());
                         plugin.getLogger().info("hud.yml: added the stars line (⭐) under the coins line of " + n + " sidebar(s).");
                     }
                 } catch (Exception e) {
@@ -164,7 +164,7 @@ public final class DefaultsUpgrade {
             applied.setComments("applied", List.of("Default-text updates PHUWMC has already applied. Don't edit."));
             try {
                 record.getParentFile().mkdirs();
-                applied.save(record);
+                com.phuwmc.core.core.AsyncWriter.atomicWrite(record.toPath(), applied.saveToString());
             } catch (Exception e) {
                 plugin.getLogger().warning("Could not save data/applied-upgrades.yml: " + e.getMessage());
             }
@@ -220,7 +220,7 @@ public final class DefaultsUpgrade {
         int replaced = upgrade(user, oldDefaults, newDefaults);
         if (replaced > 0) {
             try {
-                user.save(file);
+                com.phuwmc.core.core.AsyncWriter.atomicWrite(file.toPath(), user.saveToString());
             } catch (Exception e) {
                 plugin.getLogger().warning("Could not update " + file.getName() + ": " + e.getMessage());
                 return 0;

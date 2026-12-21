@@ -172,6 +172,7 @@ public final class PHUWMCCore extends JavaPlugin {
         if (database.open()) {
             getLogger().info("Storage: data/phuwmc.db ready (SQLite, schema " + database.schemaVersion() + ").");
         }
+        startBackups();
         // A reset of player data set up with /phuwmc resetdata: done now, before any module reads the data.
         com.phuwmc.core.core.DataReset.applyPending(getLogger(), database, getDataFolder().toPath().resolve("data"));
         // Keeps every inventory menu (/moderation, editors) safe from item taking.
@@ -889,5 +890,36 @@ public final class PHUWMCCore extends JavaPlugin {
             return chatModule.settings().plainNameColor();
         }
         return rank == null ? ColorSpec.of(WHITE) : rank.nameColor();
+    }
+
+    /** Where /phuwmc backup and the timed backups put their copies of the database. */
+    public java.nio.file.Path backupsFolder() {
+        return getDataFolder().toPath().resolve("data").resolve("backups");
+    }
+
+    /** How many database copies to keep (config.yml backups.keep). */
+    public int backupsToKeep() {
+        return coreSettings == null ? 7 : Math.max(1, coreSettings.backupKeep());
+    }
+
+    /** Every hour: a new copy of the database once the newest is backups.every-hours old. */
+    private void startBackups() {
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            double every = coreSettings == null ? 24 : coreSettings.backupEveryHours();
+            if (every <= 0 || database == null || !database.isOpen()) {
+                return;
+            }
+            double age = com.phuwmc.core.core.Backups.hoursSinceLast(backupsFolder());
+            if (age >= 0 && age < every) {
+                return;
+            }
+            com.phuwmc.core.core.Backups.make(database, backupsFolder(), backupsToKeep()).whenComplete((file, error) -> {
+                if (error != null) {
+                    getLogger().warning("[Backups] The database could not be copied: " + error.getMessage());
+                } else {
+                    getLogger().info("[Backups] Saved a copy of the database: data/backups/" + file.getFileName());
+                }
+            });
+        }, 20L * 60 * 5, 20L * 60 * 60);
     }
 }
