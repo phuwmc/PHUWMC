@@ -102,6 +102,9 @@ leaving:
   wait-seconds: 30
 
 scoring:
+  # How many places the final results list in chat (1 to 10). Each player's own line ("You finished
+  # 4th of 9") always follows, so nobody misses where they came.
+  results-shown: 3
   # Who wins a session and stands on the podium:
   #   stars   the most stars (games won outright); coins break a tie
   #   coins   the most coins; stars break a tie

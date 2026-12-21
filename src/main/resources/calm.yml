@@ -15,6 +15,9 @@ enabled: true
 hide:
   - minigames.countdown
   - minigames.countdown-full
+  - minigames.joined
+  - minigames.left
+  - minigames.waiting-for-arena
   - minigames.round.starting
   - minigames.sumo.starting
   - minigames.pillars.starting
@@ -29,6 +32,7 @@ hide:
 # Shown above the hotbar for a moment, not in chat.
 actionbar:
   - minigames.countdown-started
+  - minigames.countdown-cancelled
   - minigames.*.out
   - minigames.*.out-*
   - minigames.*.you-are-out
@@ -81,6 +85,10 @@ title:
 explain-once:
   - minigames.*.started
   - minigames.*.combat
+
+# A game's own lines have no "[Nano Games]" prefix for a player who is in a game: there, everything is
+# from the game.
+no-prefix-in-games: true
 
 # While a player is waiting for, playing or watching a game, they are not sent: announcements,
 # join, leave and welcome lines, and chat from the other servers of a network.

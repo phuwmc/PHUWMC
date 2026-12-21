@@ -643,7 +643,7 @@ final class WorldsMenu {
         WorldsModule.Entry e = m.entry(id);
         Menu menu = frame(p, 4, "Flags: " + plainOf(e == null ? id : e.name()));
         java.util.Set<WorldFlags.Flag> off = m.flags().off(id);
-        int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21};
+        int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22};
         WorldFlags.Flag[] all = WorldFlags.Flag.values();
         for (int i = 0; i < all.length && i < slots.length; i++) {
             WorldFlags.Flag f = all[i];

@@ -20,7 +20,7 @@ class CalmTest {
             assertNotNull(in, "calm.yml is in the jar");
             YamlConfiguration y = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
             return new Calm.Settings(y.getBoolean("enabled"), Calm.globs(y.getStringList("hide")), Calm.globs(y.getStringList("actionbar")),
-                    Calm.globs(y.getStringList("title")), Calm.globs(y.getStringList("explain-once")), y.getBoolean("quiet-in-games"));
+                    Calm.globs(y.getStringList("title")), Calm.globs(y.getStringList("explain-once")), y.getBoolean("quiet-in-games"), y.getBoolean("no-prefix-in-games"));
         }
     }
 
@@ -51,10 +51,14 @@ class CalmTest {
         // What a player reads back, or has to act on, stays in chat.
         for (String key : List.of("minigames.party.points", "minigames.party.results", "minigames.party.results-line", "minigames.party.results-you",
                 "minigames.party.reward", "minigames.party.bet-won", "minigames.party.bet-self", "minigames.murder.you-murderer",
-                "minigames.turfwars.your-team", "minigames.trivia.question", "minigames.you-left", "minigames.joined", "no-permission",
+                "minigames.turfwars.your-team", "minigames.trivia.question", "minigames.you-left", "no-permission",
                 "minigames.buildbattle.theme-vote", "minigames.buildbattle.rate", "minigames.party.starting")) {
             assertEquals(Calm.How.CHAT, s.how(key), key);
         }
+        // The waiting lobby: who is here and the countdown are on the scoreboard.
+        assertEquals(Calm.How.HIDE, s.how("minigames.joined"));
+        assertEquals(Calm.How.HIDE, s.how("minigames.left"));
+        assertTrue(s.noPrefixInGames());
         assertTrue(s.explainedOnce("minigames.sumo.started"));
         assertFalse(s.explainedOnce("minigames.buildbattle.build"), "the theme is new every time");
         assertTrue(s.quietInGames());

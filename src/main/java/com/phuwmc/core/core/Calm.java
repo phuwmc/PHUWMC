@@ -27,11 +27,17 @@ public final class Calm {
 
     /** What calm.yml says. */
     public record Settings(boolean enabled, List<Pattern> hide, List<Pattern> actionbar, List<Pattern> title, List<Pattern> explainOnce,
-                           boolean quietInGames) {
+                           boolean quietInGames, boolean noPrefixInGames) {
+
+        public Settings(boolean enabled, List<Pattern> hide, List<Pattern> actionbar, List<Pattern> title, List<Pattern> explainOnce,
+                        boolean quietInGames) {
+            this(enabled, hide, actionbar, title, explainOnce, quietInGames, false);
+        }
+
 
         public static Settings from(Cfg c) {
             return new Settings(c.bool("enabled"), globs(c.lines("hide")), globs(c.lines("actionbar")), globs(c.lines("title")),
-                    globs(c.lines("explain-once")), c.bool("quiet-in-games"));
+                    globs(c.lines("explain-once")), c.bool("quiet-in-games"), c.bool("no-prefix-in-games"));
         }
 
         /** Where a message with this key goes. */
@@ -69,6 +75,17 @@ public final class Calm {
 
     public static Settings settings() {
         return settings;
+    }
+
+    /** Whether this player is waiting for, playing or watching a minigame (whatever calm.yml says). */
+    public static boolean playing(Player p) {
+        return inGame.test(p);
+    }
+
+    /** Whether a line with this key goes to this player without the prefix: a game's own line, to someone in a game. */
+    public static boolean bare(Player p, String key) {
+        Settings s = settings;
+        return s.enabled() && s.noPrefixInGames() && key != null && key.startsWith("minigames.") && inGame.test(p);
     }
 
     /** Whether this player is left alone right now: in a game, with calm.yml quiet-in-games on. */

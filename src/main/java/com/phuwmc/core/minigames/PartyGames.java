@@ -1479,7 +1479,7 @@ final class PartyGames {
         for (Player p : here) {
             UUID id = p.getUniqueId();
             plugin.messages().send(p, "minigames.party.results", Placeholder.parsed("party", name()));
-            for (int i = 0; i < ranking.size() && i < 10; i++) {
+            for (int i = 0; i < ranking.size() && i < s.stars().resultLines(); i++) {
                 UUID each = ranking.get(i);
                 plugin.messages().send(p, "minigames.party.results-line", Placeholder.unparsed("position", String.valueOf(positions.get(each))),
                         Placeholder.unparsed("player", se.names.get(each)),

@@ -53,7 +53,8 @@ public final class WorldFlags implements Listener {
         NATURAL_CHANGES("natural-changes", Material.ICE, "Natural changes", "Ice and snow form and melt, coral dies,", "concrete powder hardens, farmland dries."),
         EXPLOSIONS("explosions", Material.TNT, "Explosion damage", "TNT, creepers and beds", "break blocks."),
         MOB_GRIEFING("mob-griefing", Material.ENDER_PEARL, "Mob griefing", "Endermen take blocks, zombies break", "doors, sheep eat grass."),
-        TRAMPLING("trampling", Material.FARMLAND, "Trampling", "Jumping on farmland and", "turtle eggs breaks them.");
+        TRAMPLING("trampling", Material.FARMLAND, "Trampling", "Jumping on farmland and", "turtle eggs breaks them."),
+        ADVANCEMENT_MESSAGES("advancement-messages", Material.KNOWLEDGE_BOOK, "Advancement messages", "The \"has made the advancement\"", "lines in chat.");
 
         public final String id;
         public final Material icon;
@@ -156,6 +157,15 @@ public final class WorldFlags implements Listener {
             if (stopped(w, type == Material.FARMLAND || type == Material.TURTLE_EGG ? Flag.TRAMPLING : Flag.MOB_GRIEFING)) {
                 e.setCancelled(true);
             }
+        }
+    }
+
+    /** No "has made the advancement" line from a world with the flag off, or from anyone in a minigame. */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onAdvancement(org.bukkit.event.player.PlayerAdvancementDoneEvent e) {
+        if (e.message() != null && (stopped(e.getPlayer().getWorld(), Flag.ADVANCEMENT_MESSAGES)
+                || com.phuwmc.core.core.Calm.playing(e.getPlayer()))) {
+            e.message(null);
         }
     }
 

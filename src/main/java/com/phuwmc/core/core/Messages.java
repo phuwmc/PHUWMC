@@ -226,11 +226,21 @@ public final class Messages {
      * A player without the resource pack does not receive a private-use pack character.
      */
     public Component render(String style, String text, boolean packLoaded, TagResolver... resolvers) {
+        return render(style, text, packLoaded, true, resolvers);
+    }
+
+    private static final java.util.regex.Pattern PREFIX_TAG = java.util.regex.Pattern.compile("<prefix(:[^>]*)?>");
+
+    /** As above; with {@code prefixed} false the style's own prefix is left out (calm.yml no-prefix-in-games). */
+    private Component render(String style, String text, boolean packLoaded, boolean prefixed, TagResolver... resolvers) {
         text = fillClickValues(text, resolvers);
         TagResolver tags = TagResolver.resolver(TagResolver.resolver(resolvers), prefixTag);
         Component body = Text.parse(text, packLoaded, tags);
         String template = styles.getOrDefault(style == null ? DEFAULT_STYLE : style.toLowerCase(Locale.ROOT),
                 styles.get(DEFAULT_STYLE));
+        if (!prefixed) {
+            template = PREFIX_TAG.matcher(template).replaceAll("");
+        }
         // Only <message> and <prefix> in the template: a caller's own placeholder called "message"
         // (e.g. a private message's text) must never replace the slot the text goes into.
         return Text.parse(template, packLoaded, TagResolver.resolver(Placeholder.component("message", body), prefixTag));
@@ -323,7 +333,8 @@ public final class Messages {
             }
             return;
         }
-        Component out = render(spec != null ? spec.style() : DEFAULT_STYLE, message, packLoaded(to), resolvers);
+        boolean bare = to instanceof Player player && Calm.bare(player, key);
+        Component out = render(spec != null ? spec.style() : DEFAULT_STYLE, message, packLoaded(to), !bare, resolvers);
         if (spec != null && spec.channel() == Channel.ACTIONBAR && to instanceof Player p) {
             ActionBars.send(p, out);
         } else {

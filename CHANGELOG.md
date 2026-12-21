@@ -3,6 +3,19 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.48.0 (2026-12-22)
+
+### Added
+- World flag **Advancement messages** in `/worlds` → Flags (and `/worlds flag <world> advancement-messages off`): no "has made the advancement" lines from that world.
+
+### Changed
+- A player who is waiting for, playing or watching a minigame never causes a "has made the advancement" line, whatever the world's flag says.
+- No `[Nano Games]` prefix on a game's own lines for a player who is in a game: there, everything is from the game. (`calm.yml` `no-prefix-in-games`)
+- The waiting lobby is quiet: "joined the game", "left the game" and "every arena is in use" are no longer chat lines (who is here, how many are needed and the countdown are on the scoreboard), and "countdown stopped" shows above the hotbar. (`calm.yml` `hide` and `actionbar`)
+- The final results list the first 3 places in chat (it was 10), then your own line and what you were paid. (`party.yml` `scoring: results-shown`)
+
+Already the case, so nothing changed: other players' hats, pets and trails are not shown inside a match (`cosmetics.yml` `in-games`, `hats-in-games`, `pets-in-games`).
+
 ## 3.47.0 (2026-12-22)
 
 Less going on for players. Everything here is on by itself after the update; each part has a switch, named with it.

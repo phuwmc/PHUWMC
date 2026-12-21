@@ -54,6 +54,7 @@ worlds:
 #   explosions       TNT, creepers and beds break blocks
 #   mob-griefing     endermen take blocks, zombies break doors, sheep eat grass
 #   trampling        jumping on farmland and turtle eggs breaks them
+#   advancement-messages   the "has made the advancement" lines in chat (never shown for a player in a minigame)
 # new-worlds: the flags that start OFF in a world made with "+ New world".
 # worlds: each world's flags that are OFF, e.g.  mymap: [falling-blocks, leaf-decay]
 flags:
