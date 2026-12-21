@@ -126,7 +126,7 @@ public final class Network implements Listener {
         on("chat", this::showChat);
         placeholders();
         tasks.add(plugin.getServer().getScheduler().runTaskTimer(plugin, this::poll, 20L, 20L));
-        tasks.add(plugin.getServer().getScheduler().runTaskTimer(plugin, this::status, 5L, 60L));
+        tasks.add(plugin.getServer().getScheduler().runTaskTimer(plugin, this::writeStatus, 5L, 60L));
         if (settings.isLobby()) {
             tasks.add(plugin.getServer().getScheduler().runTaskTimer(plugin, this::cleanUp, 200L, 1200L));
         }
@@ -278,7 +278,7 @@ public final class Network implements Listener {
         statusParts.put(name, part);
     }
 
-    private void status() {
+    private void writeStatus() {
         if (!started) {
             return;
         }
