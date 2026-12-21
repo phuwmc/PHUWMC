@@ -55,6 +55,31 @@ final class PhuwmcCommand extends CoreCommand {
             case "resetdata" -> resetData(sender, args);
             case "economy", "coins" -> economy(sender);
             case "backup" -> backup(sender);
+            case "discord" -> {
+                if (require(sender, RELOAD)) {
+                    if (!plugin.coreSettings().discord().on()) {
+                        sender.sendMessage(Text.parse("<gray>Discord alerts are off: no webhook is set. In Discord, open the channel's settings, Integrations, Webhooks,"
+                                + " make one and copy its URL into <white>config.yml</white> under <white>discord: webhook</white>, then <white>/phuwmc reload</white>."
+                                + " <red>Keep the URL to yourself: anyone who has it can post in that channel."));
+                    } else {
+                        plugin.discord().post(":bell: test message from " + sender.getName() + ". Discord alerts work.");
+                        sender.sendMessage(Text.parse("<green>Sent a test message to your Discord channel. <gray>If nothing arrives, the console says why."));
+                    }
+                }
+            }
+            case "restart" -> {
+                if (require(sender, RELOAD)) {
+                    var when = plugin.restarts().target();
+                    if (args.length >= 2 && args[1].equalsIgnoreCase("now")) {
+                        sender.sendMessage(Text.parse("<red>Restarting now."));
+                        plugin.restarts().restart(plugin.coreSettings().restarts());
+                    } else {
+                        sender.sendMessage(Text.parse(when == null ? "<gray>No restart is scheduled (config.yml <white>restarts: enabled</white>). <white>/phuwmc restart now</white> restarts at once."
+                                : "<gray>Next scheduled restart: <white>" + when.toLocalDate() + " " + when.toLocalTime().withSecond(0).withNano(0)
+                                + "</white> (" + when.getZone() + "). <white>/phuwmc restart now</white> restarts at once."));
+                    }
+                }
+            }
             case "status" -> {
                 if (require(sender, INFO)) {
                     status(sender);
@@ -551,6 +576,8 @@ final class PhuwmcCommand extends CoreCommand {
                 options.add("backup");
                 options.add("shared");
                 options.add("check");
+                options.add("discord");
+                options.add("restart");
             }
             if (sender.hasPermission(INFO)) {
                 options.add("info");

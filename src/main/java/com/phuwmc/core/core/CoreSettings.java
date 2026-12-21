@@ -18,7 +18,9 @@ public record CoreSettings(
         Storage storage,
         com.phuwmc.core.network.NetworkSettings network,
         boolean testServer,
-        Storage networkStorage
+        Storage networkStorage,
+        DiscordAlerts.Settings discord,
+        Restarts.Settings restarts
 ) {
 
     /** config.yml storage: SQLite (one server) or a MySQL/MariaDB database shared by a network. */
@@ -134,7 +136,8 @@ public record CoreSettings(
                 : configured;
         return new CoreSettings(Map.copyOf(modules), cfg.string("server-name"), Map.copyOf(animations),
                 cfg.decimal("backups.every-hours", 0, 24 * 365), cfg.integer("backups.keep", 1, 1000), used,
-                test ? com.phuwmc.core.network.NetworkSettings.off() : com.phuwmc.core.network.NetworkSettings.from(cfg), test, configured);
+                test ? com.phuwmc.core.network.NetworkSettings.off() : com.phuwmc.core.network.NetworkSettings.from(cfg), test, configured,
+                DiscordAlerts.Settings.from(cfg), Restarts.Settings.from(cfg));
     }
 
     static Storage storage(Cfg cfg) {

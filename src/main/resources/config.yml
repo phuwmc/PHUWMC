@@ -118,6 +118,45 @@ backups:
   every-hours: 24
   keep: 7
 
+# Alerts to a Discord channel, through a webhook (no bot needed). In Discord: the channel's settings,
+# Integrations, Webhooks, New Webhook, Copy Webhook URL, and paste it between the quotes below.
+# KEEP IT SECRET: anyone who has the URL can post in that channel. Never share this file with it in.
+# /phuwmc discord sends a test message. Each server has its own line (config.yml is never shared).
+discord:
+  webhook: ""
+  # The name the messages are posted under.
+  name: "Nano Games"
+  alerts:
+    # The server is up, and that it is stopping.
+    server-start-stop: true
+    # What /phuwmc check would call a problem, when the server starts with one.
+    problems: true
+    # Scheduled restarts (below): the first warning, and the restart itself.
+    restarts: true
+    # Maintenance mode switched on or off, and by whom.
+    maintenance: true
+    # On a network: another server stopped answering, and when it is back.
+    server-offline: true
+
+# Scheduled restarts. At each time the server warns everyone, waits for a Nano Games session that is
+# being played to end, sends the game server's players to the lobby, and restarts.
+# The server must come back by itself: most hosts restart a server that stops; if yours doesn't, set
+# a restart script (spigot.yml settings: restart-script) or ask your host.
+#   times:            times of day, 24-hour, e.g. ["05:00"] or ["05:00", "17:00"]
+#   timezone:         e.g. "Australia/Darwin". "" = the time zone of the machine the server runs on
+#   warn-minutes:     everyone is warned this many minutes before
+#   wait-for-session: a session being played is finished first, for at most wait-max-minutes
+# /phuwmc restart shows the next one; /phuwmc restart now restarts at once.
+restarts:
+  enabled: false
+  times: ["05:00"]
+  timezone: ""
+  warn-minutes: [15, 5, 1]
+  message: "<red><bold>Restart</bold></red> <gray>The server restarts in <white><time></white>."
+  wait-for-session: true
+  wait-max-minutes: 20
+  kick-message: "<gray>The server is restarting. Back in a minute!"
+
 # A test server, for building arenas and trying things without touching real player data.
 # With true, this server keeps coins, levels, ranks and stats in its own data/phuwmc.db and stays out
 # of the network (no shared chat, settings or player data), whatever storage: and network: below say.

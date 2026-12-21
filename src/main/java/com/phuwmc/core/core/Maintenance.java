@@ -135,6 +135,10 @@ public final class Maintenance implements Listener {
                 net.publish("maintenance", null, wanted ? "on" : "off");
             }
             plugin.getLogger().warning("[Maintenance] " + sender.getName() + " switched maintenance mode " + (wanted ? "ON" : "off") + ".");
+            if (plugin.coreSettings().discord().maintenance()) {
+                plugin.discord().post(wanted ? ":construction: maintenance mode was switched **on** by " + sender.getName() + ": only staff can join."
+                        : ":unlock: maintenance mode was switched **off** by " + sender.getName() + ".");
+            }
             if (wanted) {
                 int sent = clear();
                 plugin.messages().sendText(sender, "success", "Maintenance mode is <red>ON</red>" + (network ? " on every server" : "") + ": only staff can join."

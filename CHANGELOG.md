@@ -3,6 +3,14 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.39.0 (2026-12-21)
+
+### Added
+- Discord alerts, through a webhook (no bot). Paste your channel's webhook URL into `config.yml` under `discord:` → `webhook`, then `/phuwmc reload`; `/phuwmc discord` sends a test message. Keep the URL secret. Each alert can be switched off under `discord:` → `alerts`:
+  the server is up or stopping; problems the server started with (what `/phuwmc check` calls a problem); scheduled restarts; maintenance mode on and off, and by whom; on a network, another server that stops answering, and when it is back.
+- Scheduled restarts: `config.yml` → `restarts:` (`enabled`, `times` such as `["05:00"]`, `timezone`, `warn-minutes`). Everyone is warned, a Nano Games session being played is finished first (for at most `wait-max-minutes`), the game server's players are sent to the lobby, and the server restarts. `/phuwmc restart` shows the next one; `/phuwmc restart now` restarts at once. Your host has to start the server again after it stops (most do).
+- An alert never pings anyone, and the webhook URL is never written to the console.
+
 ## 3.38.0 (2026-12-21)
 
 ### Added

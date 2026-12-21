@@ -290,6 +290,8 @@ public final class PHUWMCCore extends JavaPlugin {
                 "version", getPluginMeta().getVersion()));
         sharedSettings.started();
         maintenance.start();
+        restarts.start();
+        startAlerts();
         // Next to Multiverse-Core: its game mode and flight enforcement is switched off, once.
         com.phuwmc.core.integrations.MultiverseBridge.settle(this);
         // Top-10 placeholders (with player heads) for leaderboard holograms.
@@ -318,6 +320,19 @@ public final class PHUWMCCore extends JavaPlugin {
         return maintenance;
     }
 
+    private final com.phuwmc.core.core.DiscordAlerts discord = new com.phuwmc.core.core.DiscordAlerts(this);
+    private final com.phuwmc.core.core.Restarts restarts = new com.phuwmc.core.core.Restarts(this);
+
+    /** Alerts to a Discord channel (config.yml discord: webhook). */
+    public com.phuwmc.core.core.DiscordAlerts discord() {
+        return discord;
+    }
+
+    /** Scheduled restarts (config.yml restarts). */
+    public com.phuwmc.core.core.Restarts restarts() {
+        return restarts;
+    }
+
     private Database networkDatabase;
 
     /**
@@ -341,6 +356,51 @@ public final class PHUWMCCore extends JavaPlugin {
             }
         }
         return networkDatabase;
+    }
+
+    /** Discord: that the server is up, what is wrong with its setup, and when another server of the network stops answering. */
+    private void startAlerts() {
+        getServer().getScheduler().runTaskLater(this, () -> {
+            var d = coreSettings.discord();
+            if (!d.on()) {
+                return;
+            }
+            if (d.startStop()) {
+                discord.post(":white_check_mark: is up (PHUWMC Core " + getPluginMeta().getVersion() + ")" + (coreSettings.testServer() ? " as a **test server**." : "."));
+            }
+            if (d.problems()) {
+                List<String> problems = new ArrayList<>();
+                for (var f : com.phuwmc.core.core.Checkup.run(this)) {
+                    if (f.level() == com.phuwmc.core.core.Checkup.Level.PROBLEM) {
+                        problems.add("- " + f.what() + (f.fix().isEmpty() ? "" : "\n  " + f.fix()));
+                    }
+                }
+                if (!problems.isEmpty()) {
+                    discord.post(":warning: started with " + problems.size() + " problem(s). `/phuwmc check` shows them in game.\n" + String.join("\n", problems));
+                }
+            }
+        }, 100L);
+        java.util.Set<String> down = new java.util.HashSet<>();
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            var d = coreSettings.discord();
+            var ns = coreSettings.network();
+            if (!d.on() || !d.serverOffline() || network == null || !network.active()) {
+                return;
+            }
+            for (String other : new java.util.LinkedHashSet<>(List.of(ns.lobby(), ns.games()))) {
+                if (other.equals(ns.thisServer())) {
+                    continue;
+                }
+                var st = network.status(other);
+                boolean online = st != null && st.online();
+                // Only a server that was seen before can go missing; one that never started is not news.
+                if (!online && st != null && down.add(other)) {
+                    discord.post(":red_circle: **" + ns.display(other) + "** stopped answering.");
+                } else if (online && down.remove(other)) {
+                    discord.post(":green_circle: **" + ns.display(other) + "** is answering again.");
+                }
+            }
+        }, 20L * 60, 20L * 30);
     }
 
     private com.phuwmc.core.network.SharedSettings sharedSettings;
@@ -409,6 +469,9 @@ public final class PHUWMCCore extends JavaPlugin {
         if (papiHook != null) {
             papiHook.unregister();
             papiHook = null;
+        }
+        if (coreSettings != null && coreSettings.discord().on() && coreSettings.discord().startStop()) {
+            discord.postNow(":octagonal_sign: is stopping.");
         }
         List<Module> reversed = new ArrayList<>(modules.values());
         java.util.Collections.reverse(reversed);
