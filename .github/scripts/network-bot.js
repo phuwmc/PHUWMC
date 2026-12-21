@@ -1,0 +1,114 @@
+// Bots on a Velocity network: nano1 (lobby, RCON 25575) and nano2 (games, RCON 25576).
+// Ana and Ben join through Velocity (port 25565). Writes what happened to the file in argv[2].
+const mineflayer = require("mineflayer");
+const fs = require("fs");
+const { execFileSync } = require("child_process");
+
+const OUT = process.argv[2];
+const result = { steps: {}, checks: {}, chat: {}, errors: [] };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const plain = (t) => (t || "").replace(/§./g, "");
+function rcon(port, ...cmds) {
+  try {
+    return plain(execFileSync("python3", [__dirname + "/rcon.py", "ci-test", ...cmds], { env: { ...process.env, RCON_PORT: String(port) }, timeout: 30000 }).toString());
+  } catch (e) {
+    return "rcon error: " + e.message;
+  }
+}
+const r1 = (...c) => rcon(25575, ...c);
+const r2 = (...c) => rcon(25576, ...c);
+
+function join(name) {
+  result.chat[name] = [];
+  return new Promise((resolve) => {
+    const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline",
+      version: process.env.BOT_VERSION || "1.21.4", hideErrors: false });
+    bot.on("messagestr", (m) => result.chat[name].push(m));
+    bot.on("error", (e) => result.errors.push(name + ": " + e.message));
+    bot.on("kicked", (r) => { result.errors.push(name + " kicked " + (typeof r === "string" ? r : JSON.stringify(r))); bot.kickedWith = typeof r === "string" ? r : JSON.stringify(r); });
+    bot.on("end", (why) => { bot.ended = why || "ended"; });
+    bot.once("login", () => { bot.physicsEnabled = false; });
+    const loaded = () => setTimeout(() => { try { bot._client.write("player_loaded", {}); } catch (e) { /* older protocol */ } }, 400);
+    bot.on("respawn", loaded);
+    bot.on("spawn", loaded);
+    bot.once("spawn", () => resolve(bot));
+    setTimeout(() => resolve(bot), 25000);
+  });
+}
+async function waitFor(fn, ms) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    if (await fn()) return true;
+    await sleep(500);
+  }
+  return false;
+}
+const heard = (name, re) => result.chat[name].some((m) => re.test(m));
+
+(async () => {
+  const bots = [];
+  const s = result.steps;
+  const c = result.checks;
+  try {
+    const ana = await join("Ana");
+    bots.push(ana);
+    await sleep(3000);
+    s.list1 = r1("list");
+    c.lobbyArrive = /Ana/.test(s.list1);
+    // nano2 says how its session is going every 3 s; the lobby shows it.
+    await sleep(5000);
+    s.statusBefore = r1("phuwmc parse status=%minigame_party_status% waiting=%minigame_party_waiting% online=%network_online% games=%network_nano2_online%");
+    c.statusFromGames = /status=Open/.test(s.statusBefore) && /waiting=0/.test(s.statusBefore);
+
+    const ben = await join("Ben");
+    bots.push(ben);
+    await sleep(2000);
+    // Shared chat: Ana goes to nano2 by Velocity's own /server (not into a game), then each says something.
+    ana.chat("/server nano2");
+    c.anaOnTwo = await waitFor(() => /Ana/.test(r2("list")), 15000);
+    await sleep(2000);
+    ben.chat("hello-from-lobby");
+    c.chatToGames = await waitFor(() => heard("Ana", /\[Lobby\].*hello-from-lobby/), 8000);
+    ana.chat("hello-from-games");
+    c.chatToLobby = await waitFor(() => heard("Ben", /\[Games\].*hello-from-games/), 8000);
+    // /hub on nano2: back to the lobby.
+    ana.chat("/hub");
+    c.backToLobby = await waitFor(() => /Ana/.test(r1("list")), 15000);
+    s.listBack = r1("list");
+    await sleep(2000);
+
+    // /game on the lobby: off to nano2 and into the Nano Games queue; no "left the game" on the lobby.
+    const benHeardBefore = result.chat.Ben.length;
+    ana.chat("/game");
+    c.sending = await waitFor(() => heard("Ana", /Sending you to/), 8000);
+    const arrived = await waitFor(() => /Ana/.test(r2("list")), 15000);
+    await sleep(3000);
+    s.list2 = r2("list");
+    s.gameStatus = r2("game status");
+    c.sentToGames = c.sending && arrived && /1<\/white> waiting|1 waiting/.test(s.gameStatus);
+    c.noLeftMessage = !result.chat.Ben.slice(benHeardBefore).some((m) => /Ana left/.test(m));
+    await sleep(5000);
+    s.waitingOnLobby = r1("phuwmc parse waiting=%minigame_party_waiting% status=%minigame_party_status%");
+    c.waitingOnLobby = /waiting=1/.test(s.waitingOnLobby);
+
+    // A rank set on the lobby reaches the game server; coins given on the game server show on the lobby.
+    r1("rank set Ana patron");
+    await sleep(4000);
+    s.rankOn2 = r2("rank view Ana");
+    c.rankOn2 = /atron/.test(s.rankOn2);
+    r2("givecoins Ana 30");
+    await sleep(1500);
+    s.coinsOn1 = r1("coins Ana");
+    c.coinsOn1 = /\b30\b|\b4[0-9]\b/.test(s.coinsOn1);
+
+    // A ban from the game server's console kicks Ben off the lobby.
+    r2("ban Ben 1d network test");
+    c.benKicked = await waitFor(() => !!ben.kickedWith || !!ben.ended, 10000);
+    s.benKickReason = ben.kickedWith || ben.ended || "";
+  } catch (e) {
+    result.errors.push("script: " + (e.stack || e));
+  }
+  try { fs.writeFileSync(OUT, JSON.stringify(result, null, 2)); } catch (e) { /* the shell reports it */ }
+  for (const b of bots) { try { b.quit(); } catch (e) { /* gone */ } }
+  setTimeout(() => process.exit(0), 500);
+})();

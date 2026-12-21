@@ -1,0 +1,56 @@
+name: Network
+
+# Velocity in front of nano1 (lobby) and nano2 (games) sharing one MariaDB database (network-test.sh).
+on:
+  push:
+    branches: [phuwmc-core, 'debug/**']
+  workflow_dispatch:
+
+jobs:
+  network:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: phuwmc_net
+          MARIADB_USER: phuwmc
+          MARIADB_PASSWORD: phuwmc
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the jar (the Build workflow runs the tests)
+        run: |
+          chmod +x gradlew
+          ./gradlew assemble --no-daemon
+
+      - name: Velocity + nano1 + nano2 on one database
+        run: bash .github/scripts/network-test.sh
+
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: network-logs
+          path: |
+            net/*/console-*.log
+            net/*.txt
+            net/bot.json

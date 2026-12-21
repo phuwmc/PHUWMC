@@ -205,7 +205,7 @@ public final class Database {
      */
     public static Database mysql(Logger logger, Path file, String host, int port, String database, String user, String password) {
         String url = "jdbc:mariadb://" + host + ":" + port + "/" + database
-                + "?useUnicode=true&characterEncoding=utf8&connectTimeout=10000&socketTimeout=60000";
+                + "?useUnicode=true&characterEncoding=utf8&connectTimeout=10000&socketTimeout=60000&allowPublicKeyRetrieval=true";
         return new Database(logger, file, Kind.MYSQL, url, user, password);
     }
 

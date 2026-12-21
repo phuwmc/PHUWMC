@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# A real network: Velocity in front of two Paper 26.4.1 servers (nano1 the lobby, nano2 the games)
+# that share one MariaDB database (the CI service). nano1 starts first as an ordinary SQLite server
+# with a player's coins, level and rank, then both switch to the shared database: nano1 brings its
+# data across, and bots (network-bot.js) move between the servers.
+set -uo pipefail
+
+ROOT="$(pwd)"
+NET="$ROOT/net"
+PASS_RCON="ci-test"
+mkdir -p "$NET/velocity/plugins" "$NET/nano1/plugins" "$NET/nano2/plugins" "$NET/dl"
+FAILS=0
+PASSES=0
+check() { if eval "$1"; then echo "PASS: $2"; PASSES=$((PASSES + 1)); else echo "::error::FAIL: $2"; FAILS=$((FAILS + 1)); fi; }
+r1() { RCON_PORT=25575 python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" 2>&1 | sed 's/§.//g'; }
+r2() { RCON_PORT=25576 python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" 2>&1 | sed 's/§.//g'; }
+
+echo "::group::Download Paper 26.4.1, Velocity, ViaVersion and ViaBackwards"
+cd "$NET/dl"
+URL=$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/latest | jq -r '.downloads."server:default".url')
+curl -fsSL -o paper.jar "$URL"
+VJSON=$(curl -fsSL https://fill.papermc.io/v3/projects/velocity)
+VVER=$(echo "$VJSON" | jq -r '[.versions | to_entries[] | .value[]] | .[0]')
+echo "Velocity version: $VVER"
+VURL=$(curl -fsSL "https://fill.papermc.io/v3/projects/velocity/versions/$VVER/builds/latest" | jq -r '.downloads."server:default".url')
+echo "Velocity: $VURL"
+curl -fsSL -o velocity.jar "$VURL" || { echo "could not download Velocity"; echo "$VJSON" | head -c 2000; exit 1; }
+for p in ViaVersion ViaBackwards; do
+  V=$(curl -fsSL "https://hangar.papermc.io/api/v1/projects/ViaVersion/$p/latestrelease" || true)
+  if ! { [ -n "$V" ] && curl -fsSL -o "$p.jar" "https://hangar.papermc.io/api/v1/projects/ViaVersion/$p/versions/$V/PAPER/download"; }; then
+    mr=$(echo "$p" | tr 'A-Z' 'a-z')
+    U=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "https://api.modrinth.com/v2/project/$mr/version?loaders=%5B%22paper%22%5D" \
+      | jq -r '([.[] | select(.version_type=="release")] + .)[0].files | (map(select(.primary)) + .)[0].url')
+    curl -fsSL -o "$p.jar" "$U"
+  fi
+done
+echo "::endgroup::"
+
+echo "::group::Velocity: first start (makes velocity.toml and forwarding.secret)"
+cd "$NET/velocity"
+cp ../dl/velocity.jar .
+mkfifo vin 2>/dev/null || true
+( sleep 600 > vin ) &
+java -Xmx512M -jar velocity.jar < vin > console-1.log 2>&1 &
+VPID=$!
+for i in $(seq 1 90); do grep -q 'Done (' console-1.log && break; sleep 1; done
+kill -TERM "$VPID" 2>/dev/null; sleep 4; kill -9 "$VPID" 2>/dev/null || true
+ls -la
+python3 - <<'PY'
+import re
+t = open("velocity.toml").read()
+t = re.sub(r'(?m)^online-mode = .*$', 'online-mode = false', t)
+t = re.sub(r'(?m)^player-info-forwarding-mode = .*$', 'player-info-forwarding-mode = "modern"', t)
+t = re.sub(r'(?m)^bind = .*$', 'bind = "0.0.0.0:25565"', t)
+t = re.sub(r'(?ms)^\[servers\].*?(?=^\[forced-hosts\])',
+           '[servers]\nnano1 = "127.0.0.1:30001"\nnano2 = "127.0.0.1:30002"\ntry = ["nano1"]\n\n', t)
+t = re.sub(r'(?ms)^\[forced-hosts\].*?(?=^\[advanced\])', '[forced-hosts]\n\n', t)
+open("velocity.toml", "w").write(t)
+PY
+SECRET=$(cat forwarding.secret)
+grep -n "online-mode\|forwarding-mode\|nano1\|nano2\|try" velocity.toml
+echo "::endgroup::"
+
+# A backend: Paper behind Velocity (modern forwarding), PHUWMC, Via for the 1.21.4 bots.
+backend() {
+  local name=$1 port=$2 rport=$3
+  cd "$NET/$name"
+  cp ../dl/paper.jar .
+  cp "$ROOT"/build/libs/phuwmc-core-*.jar plugins/
+  cp ../dl/ViaVersion.jar ../dl/ViaBackwards.jar plugins/
+  echo "eula=true" > eula.txt
+  cat > server.properties <<EOF2
+online-mode=false
+server-port=$port
+level-type=minecraft\:flat
+spawn-protection=0
+enable-rcon=true
+rcon.port=$rport
+rcon.password=$PASS_RCON
+EOF2
+  mkdir -p config
+  cat > config/paper-global.yml <<EOF2
+proxies:
+  velocity:
+    enabled: true
+    online-mode: false
+    secret: '$SECRET'
+EOF2
+}
+start() {
+  local name=$1 n=$2
+  cd "$NET/$name"
+  java -Xmx1500M -jar paper.jar --nogui < /dev/null > "console-$n.log" 2>&1 &
+  eval "PID_$name=$!"
+  for i in $(seq 1 240); do grep -q 'Done (' "console-$n.log" && break; sleep 1; done
+  grep -q 'Done (' "console-$n.log" || { echo "$name did not start"; tail -80 "console-$n.log"; exit 1; }
+}
+stop() {
+  local name=$1 rcon=$2
+  $rcon stop > /dev/null
+  local pid; eval "pid=\$PID_$name"
+  for i in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  kill -9 "$pid" 2>/dev/null || true
+}
+# PHUWMC's config.yml with the shared database and network blocks filled in.
+phuwmc_config() {
+  local name=$1
+  mkdir -p "$NET/$name/plugins/PHUWMC"
+  unzip -p "$ROOT"/build/libs/phuwmc-core-*.jar config.yml > "$NET/$name/plugins/PHUWMC/config.yml"
+  python3 - "$NET/$name/plugins/PHUWMC/config.yml" "$name" <<'PY'
+import re, sys
+p, me = sys.argv[1], sys.argv[2]
+t = open(p).read()
+t = re.sub(r'(?ms)^storage:\n.*?(?=^\S)', 'storage:\n  type: mysql\n  host: "127.0.0.1"\n  port: 3306\n  database: "phuwmc_net"\n'
+           '  user: "phuwmc"\n  password: "phuwmc"\n\n', t)
+t = re.sub(r'(?ms)^network:\n.*?(?=^\S|\Z)', 'network:\n  enabled: true\n  this-server: %s\n  lobby: nano1\n  games: nano2\n'
+           '  return-after-session: true\n  shared-chat: true\n  chat-tag: "[<server>] "\n  names:\n    nano1: "Lobby"\n    nano2: "Games"\n\n' % me, t)
+open(p, "w").write(t)
+PY
+  grep -n "^storage:" -A3 "$NET/$name/plugins/PHUWMC/config.yml"; grep -n "^network:" -A3 "$NET/$name/plugins/PHUWMC/config.yml"
+}
+
+echo "::group::nano1, start 1: an ordinary server on SQLite, with a player who has coins, a level and a rank"
+backend nano1 30001 25575
+start nano1 1
+stop nano1 r1
+cd "$NET/nano1"
+IMPORTER=$(python3 -c "import hashlib,uuid; h=bytearray(hashlib.md5(b'OfflinePlayer:Importer').digest()); h[6]=h[6]&0x0f|0x30; h[8]=h[8]&0x3f|0x80; print(uuid.UUID(bytes=bytes(h)))")
+echo "Importer: $IMPORTER"
+python3 - "$IMPORTER" <<'PY'
+import sqlite3, sys
+u = sys.argv[1]
+c = sqlite3.connect("plugins/PHUWMC/data/phuwmc.db")
+c.execute("INSERT INTO players (uuid, name, name_lower, last_seen) VALUES (?, 'Importer', 'importer', 1)", (u,))
+c.execute("INSERT INTO balances (uuid, coins) VALUES (?, 4321)", (u,))
+c.execute("INSERT INTO levels (uuid, xp, level) VALUES (?, 2700, 5)", (u,))
+c.commit()
+PY
+printf 'players:\n  %s:\n    name: Importer\n    rank: patron\n' "$IMPORTER" > plugins/PHUWMC/data/players.yml
+echo "::endgroup::"
+
+echo "::group::Both servers on the shared database, and Velocity"
+phuwmc_config nano1
+backend nano2 30002 25576
+phuwmc_config nano2
+start nano1 2
+start nano2 1
+cd "$NET/velocity"
+( sleep 900 > vin ) &
+java -Xmx512M -jar velocity.jar < vin > console-2.log 2>&1 &
+VPID=$!
+for i in $(seq 1 90); do grep -q 'Done (' console-2.log && break; sleep 1; done
+grep -q 'Done (' console-2.log || { echo "Velocity did not start"; tail -60 console-2.log; }
+sleep 5
+echo "::endgroup::"
+
+L1="$NET/nano1/console-2.log"; L2="$NET/nano2/console-1.log"
+grep -a "Storage\|\[Network\]" "$L1" "$L2"
+check "grep -aq 'Storage: MySQL phuwmc@127.0.0.1:3306/phuwmc_net ready' '$L1' && grep -aq 'Storage: MySQL' '$L2'" "both servers use the shared MySQL/MariaDB database"
+check "grep -aq \"Brought this server's data into the MySQL database: .*1 balances.*player_ranks\" '$L1' && [ -f '$NET/nano1/plugins/PHUWMC/data/moved-to-mysql.txt' ] && [ -f '$NET/nano1/plugins/PHUWMC/data/phuwmc.db' ]" \
+  "nano1 (the lobby) brings its SQLite data and players.yml into the empty database, and keeps both files"
+check "! grep -aq \"Brought this server's data\" '$L2'" "nano2 (not the lobby) never brings its own data across"
+check "grep -aq '\[Network\] This is nano1 (the lobby)' '$L1' && grep -aq '\[Network\] This is nano2 (runs Nano Games)' '$L2'" "both servers join the network"
+r2 "coins Importer" "rank view Importer" "level Importer" | tee "$NET/imported.txt"
+check "grep -q '4,321' '$NET/imported.txt' && grep -qi 'patron' '$NET/imported.txt'" "nano2 sees the coins and rank that came from nano1's old files"
+
+echo "::group::nano2: an arena for Nano Games"
+cd "$NET/nano2"
+r2 "minigames world create mgtest" > /dev/null
+mkdir -p plugins/PHUWMC/minigames/arenas
+python3 - <<'PY'
+pts = [(8,0),(6,6),(0,8),(-6,6),(-8,0),(-6,-6),(0,-8),(6,-6)]
+def pos(x, y, z): return "    world: mgtest\n    x: %s\n    y: %s\n    z: %s\n    yaw: 0.0\n    pitch: 0.0\n" % (x, y, z)
+out = "game: pillars\nenabled: false\ncorner1:\n" + pos(-20.0, 40.0, -20.0).replace("    ", "  ") + "corner2:\n" + pos(20.0, 100.0, 20.0).replace("    ", "  ")
+out += "points:\n  pillar:\n"
+for i, (x, z) in enumerate(pts, 1):
+    out += "    '%d':\n" % i + pos(x + 0.5, 70.0, z + 0.5).replace("    ", "      ")
+open("plugins/PHUWMC/minigames/arenas/Sky.yml", "w").write(out)
+open("plugins/PHUWMC/party.yml", "w").write(
+    "enabled: true\ngames:\n  order: [pillars]\n  disabled: []\nplayers:\n  min: 4\n  countdown-seconds: 30\n")
+PY
+r2 "minigames reload" "minigames enable Sky" "game status" | tee "$NET/arena.txt"
+echo "::endgroup::"
+
+echo "::group::Bots across the network (network-bot.js)"
+cd "$ROOT"
+[ -d .bot/node_modules/mineflayer ] || { mkdir -p .bot && cd .bot && npm install --no-audit --no-fund --silent mineflayer > npm.log 2>&1 || cat npm.log; cd "$ROOT"; }
+NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node .github/scripts/network-bot.js "$NET/bot.json" || echo "network bot exited with $?"
+echo "::endgroup::"
+python3 - "$NET/bot.json" <<'PY'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+    for k, v in d.get("steps", {}).items():
+        print(k, "=", str(v)[:400])
+    print("errors:", d.get("errors"))
+except Exception as e:
+    print("no bot.json:", e)
+PY
+B="$NET/bot.json"
+ok() { jq -e ".checks.$1 == true" "$B" > /dev/null 2>&1; }
+check "ok lobbyArrive" "a player joining through Velocity arrives on nano1, the lobby"
+check "ok statusFromGames" "the lobby's Nano Games placeholders show the game server's session"
+check "ok chatToGames && ok chatToLobby" "shared chat: a line said on one server reaches the other, with the server's name in front"
+check "ok sentToGames" "/game on the lobby sends the player to nano2 and straight into the Nano Games queue"
+check "ok noLeftMessage" "moving to nano2 shows no 'left the game' on the lobby"
+check "ok waitingOnLobby" "the lobby shows 1 waiting for Nano Games (from nano2's status)"
+check "ok rankOn2" "a rank set on nano1 is on nano2 a moment later"
+check "ok coinsOn1" "coins given on nano2 show on nano1"
+check "ok benKicked" "a ban made on nano2 kicks the player from nano1"
+check "ok backToLobby" "/hub on nano2 brings the player back to the lobby"
+
+echo "::group::Logs"
+grep -a "PHUWMC\|Exception\|ERROR" "$NET/nano1/console-2.log" | tail -60
+grep -a "PHUWMC\|Exception\|ERROR" "$NET/nano2/console-1.log" | tail -60
+tail -40 "$NET/velocity/console-2.log"
+echo "::endgroup::"
+r1 stop > /dev/null; r2 stop > /dev/null; kill -TERM "$VPID" 2>/dev/null
+sleep 5
+echo "PASS $PASSES FAIL $FAILS"
+[ "$FAILS" -eq 0 ]

@@ -103,12 +103,20 @@ class MySqlStorageTest {
             }).get();
             assertEquals("3 2 0 2", stats[0] + " " + stats[1] + " " + stats[2] + " " + stats[3], s[0] + ":" + s[1] + " streaks");
             for (int n : new int[]{5, -9, 3}) {
+                // The same two statements as CoinPartyModule.add.
                 db.query(c -> {
                     try (PreparedStatement ps = c.prepareStatement("INSERT INTO coin_parties (uuid, count) VALUES (?, MAX(0, ?))"
                             + " ON CONFLICT(uuid) DO UPDATE SET count = MAX(0, count + excluded.count)")) {
                         ps.setString(1, u);
                         ps.setInt(2, n);
                         ps.executeUpdate();
+                    }
+                    if (n < 0) {
+                        try (PreparedStatement ps = c.prepareStatement("UPDATE coin_parties SET count = MAX(0, count + ?) WHERE uuid = ?")) {
+                            ps.setInt(1, n);
+                            ps.setString(2, u);
+                            ps.executeUpdate();
+                        }
                     }
                     return null;
                 }).get();
