@@ -198,7 +198,7 @@ public final class MotdModule extends Module implements Listener {
     public Motd current(int online, int max) {
         Settings s = settings;
         String set = "default";
-        if (s.maintenanceEnabled() && Bukkit.hasWhitelist() && !s.sets().get("maintenance").isEmpty()) {
+        if ((plugin.maintenance().on() || s.maintenanceEnabled() && Bukkit.hasWhitelist()) && !s.sets().get("maintenance").isEmpty()) {
             set = "maintenance";
         } else if (s.fullEnabled() && online >= max && !s.sets().get("full").isEmpty()) {
             set = "full";

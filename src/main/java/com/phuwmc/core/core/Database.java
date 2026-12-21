@@ -195,6 +195,10 @@ public final class Database {
                     "CREATE TABLE shared_file_history (id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL, hash TEXT NOT NULL,"
                             + " content BLOB NOT NULL, origin TEXT NOT NULL, updated INTEGER NOT NULL)",
                     "CREATE INDEX shared_file_history_path ON shared_file_history(path)"
+            },
+            // 21: switches that hold for the whole network and survive a restart (maintenance mode).
+            new String[]{
+                    "CREATE TABLE network_flags (name TEXT PRIMARY KEY, value TEXT, updated INTEGER NOT NULL)"
             }
     );
 

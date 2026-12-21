@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.38.0 (2026-12-21)
+
+### Added
+- Maintenance mode: `/maintenance on [message]` and `/maintenance off`. While it is on, only staff can be on the server: everyone else is sent off with your message (or "Down for maintenance"), and the server list shows the `maintenance` MOTD from `motd.yml`. On a network one command covers every server, and it stays on through restarts until you switch it off.
+- Who counts as staff: operators, and ranks with the permission `phuwmc.maintenance.join`. `/maintenance` itself needs `phuwmc.maintenance` (operators have both).
+
 ## 3.37.0 (2026-12-21)
 
 ### Added

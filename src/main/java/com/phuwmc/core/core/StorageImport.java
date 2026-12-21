@@ -46,7 +46,7 @@ public final class StorageImport {
     }
 
     /** Tables that belong to a running network, not to one server's history. */
-    private static final List<String> SKIP = List.of("network_events", "server_status", "join_notes", "shared_files", "arena_packs", "shared_file_history");
+    private static final List<String> SKIP = List.of("network_events", "server_status", "join_notes", "shared_files", "arena_packs", "shared_file_history", "network_flags");
 
     /** Whether the MySQL database has no players, coins or levels yet. */
     static boolean empty(Connection mysql) throws SQLException {

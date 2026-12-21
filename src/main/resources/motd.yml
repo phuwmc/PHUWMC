@@ -45,6 +45,7 @@ motds:
 scheduled: []
 
 conditions:
+  # The 'maintenance' MOTDs above are always used while /maintenance is on.
   # Use the 'maintenance' MOTDs while the whitelist is turned on.
   # Off by default: since Minecraft 26.3, new servers have the whitelist ON by default,
   # so only turn this on if you use the whitelist purely for maintenance.

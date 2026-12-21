@@ -159,6 +159,18 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     r2("kill Tess");
     c.testEnded = await waitFor(() => heard("Tess", /That was a test game: nothing was counted/), 15000);
     r2("deop Tess");
+    // Maintenance mode, switched on from the lobby: the game server knows, and a player who joins is told why and sent off.
+    r1("maintenance on Back at six");
+    await sleep(3500);
+    s.maintenanceOnGames = r2("maintenance");
+    const mona = await join("Mona");
+    bots.push(mona);
+    c.maintenanceKicks = await waitFor(() => /Back at six/.test(mona.kickedWith || ""), 12000);
+    s.monaKick = mona.kickedWith || mona.ended || "";
+    r2("maintenance off");
+    await sleep(3500);
+    s.maintenanceOffLobby = r1("maintenance");
+    c.maintenanceShared = /ON/.test(s.maintenanceOnGames) && /Back at six/.test(s.maintenanceOnGames) && /off/.test(s.maintenanceOffLobby);
   } catch (e) {
     result.errors.push("script: " + (e.stack || e));
   }

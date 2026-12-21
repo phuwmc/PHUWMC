@@ -289,6 +289,7 @@ public final class PHUWMCCore extends JavaPlugin {
                 "max", String.valueOf(getServer().getMaxPlayers()),
                 "version", getPluginMeta().getVersion()));
         sharedSettings.started();
+        maintenance.start();
         // Next to Multiverse-Core: its game mode and flight enforcement is switched off, once.
         com.phuwmc.core.integrations.MultiverseBridge.settle(this);
         // Top-10 placeholders (with player heads) for leaderboard holograms.
@@ -308,6 +309,13 @@ public final class PHUWMCCore extends JavaPlugin {
     /** Why the database isn't open, in words the owner can act on (for the "module is OFF" lines). */
     public String databaseProblem() {
         return com.phuwmc.core.core.Checkup.explain(database == null ? null : database.failure(), coreSettings.storage().mysql());
+    }
+
+    private final com.phuwmc.core.core.Maintenance maintenance = new com.phuwmc.core.core.Maintenance(this);
+
+    /** Maintenance mode: only staff can join (/maintenance). */
+    public com.phuwmc.core.core.Maintenance maintenance() {
+        return maintenance;
     }
 
     private Database networkDatabase;
@@ -428,6 +436,7 @@ public final class PHUWMCCore extends JavaPlugin {
         List<CoreCommand> commands = new ArrayList<>();
         commands.add(new PhuwmcCommand(this));
         commands.add(new com.phuwmc.core.network.HubCommand(this));
+        commands.add(new com.phuwmc.core.core.Maintenance.Command(this));
         commands.add(new RankCommand(this, ranks));
         commands.add(new TabCommand(this, tab));
         commands.add(new MotdCommand(this, motd));

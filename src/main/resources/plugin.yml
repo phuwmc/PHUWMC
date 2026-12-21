@@ -69,6 +69,12 @@ permissions:
   phuwmc.reload:
     description: /phuwmc reload
     default: op
+  phuwmc.maintenance:
+    description: /maintenance on and off (only staff can join while it is on)
+    default: op
+  phuwmc.maintenance.join:
+    description: Can join and stay while maintenance mode is on
+    default: op
   phuwmc.info:
     description: /phuwmc info
     default: op
