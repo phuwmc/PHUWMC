@@ -289,6 +289,11 @@ NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/chal
 cat challenge-bot.json 2>/dev/null
 echo "::endgroup::"
 
+echo "::group::The arena guide (setup-bot.js)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 130 node "$ROOT/.github/scripts/setup-bot.js" "$SERVER/setup-bot.json" || echo "setup bot exited with $?"
+cat setup-bot.json 2>/dev/null
+echo "::endgroup::"
+
 echo "::group::Menus (menu-bot.js)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node "$ROOT/.github/scripts/menu-bot.js" "$SERVER/menu-bot.json" || echo "menu bot exited with $?"
 python3 -c "import json; d = json.load(open('menu-bot.json')); [v.pop('rawBars', None) for v in d.get('players', {}).values()]; print(json.dumps(d, ensure_ascii=False)[:200000])" 2>/dev/null || cat menu-bot.json 2>/dev/null | head -c 20000
@@ -580,6 +585,25 @@ check(bool(re.search(r"\[Portals\] Walker lit a 6-block custom Nether portal", l
 check(bool(re.search(r"\[Challenges\] Jumper won 'whale' \(What is the largest animal on Earth\?\): 15 XP and 7 Coins", log2)), "the first correct answer in chat wins the challenge and pays 15 XP and 7 coins")
 check(len(re.findall(r"\[Challenges\] Jumper won 'whale'", log2)) == 1, "one question pays one winner once")
 check(bool(re.search(r"\[Announcements\] 'challenge'", log2)), "the question and the winner are announced through the announcements module")
+try:
+    su = json.load(open("setup-bot.json"))
+except Exception as e:
+    su = {"error": str(e)}
+check(su.get("guestRefused") is True, "arena guide: /minigames setup is refused for a player who isn't an admin")
+check(su.get("started") is True and su.get("step1") is True and su.get("stickGiven") is True and su.get("heldStick") is True,
+      "arena guide: /minigames setup sumo <name> creates the arena, gives the setup stick and asks for the first corner")
+check(su.get("nextNeedsCorners") is True and su.get("nextNeedsPoints") is True, "arena guide: it does not go on without the corners, or without the points the game needs")
+check(su.get("corner1") is True and su.get("step2") is True and su.get("box") is True and su.get("step3") is True,
+      "arena guide: two corners make the box (11 x 7 x 11 here) and the next step asks for where player 1 starts")
+check(su.get("stickSetsPoint") is True, "arena guide: a right click with the setup stick sets the point where the admin stands")
+check(su.get("point2") is True and su.get("offersNext") is True, "arena guide: with the points the game needs set, it offers the next step and still takes more")
+check(su.get("undone") is True and "spawn points: 1" in (su.get("afterUndo") or "") and su.get("point2Again") is True,
+      "arena guide: back undoes the last point: " + str(su.get("afterUndo"))[:160])
+check(su.get("saved") is True and su.get("ready") is True and "open for matches" in (su.get("info") or ""),
+      "arena guide: the last step saves the blocks and opens the arena: " + str(su.get("info"))[-200:])
+check(su.get("stickGone") is True and su.get("stickGoneAfterCancel") is True, "arena guide: the setup stick is taken back when the guide ends or is cancelled")
+check(su.get("cancelled") is True and "guide2" in (su.get("info2") or ""), "arena guide: cancel keeps what was set")
+print("setup bot errors:", su.get("errors"), su.get("error"))
 try:
     ch = json.load(open("challenge-bot.json"))
 except Exception as e:

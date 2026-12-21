@@ -406,6 +406,11 @@ public final class MinigamesModule extends Module implements Listener {
     }
 
     private BetMenu betMenu;
+    private ArenaSetup setup;
+
+    ArenaSetup setup() {
+        return setup;
+    }
 
     /** Nano Games' BET menu: the players' heads, then how much to stake. */
     BetMenu betMenu() {
@@ -603,6 +608,9 @@ public final class MinigamesModule extends Module implements Listener {
         listen(podium);
         betMenu = new BetMenu(plugin, this);
         listen(betMenu);
+        setup = new ArenaSetup(plugin, this);
+        listen(setup);
+        repeat(setup::tick, 10, 10);
         repeat(runtime::tick, 20, 20);
         // A network: players sent here to play Nano Games join it when they arrive, and the lobby
         // server is told how the session is going.
@@ -642,6 +650,9 @@ public final class MinigamesModule extends Module implements Listener {
     protected void onDisable() {
         if (podium != null) {
             podium.clearAll();
+        }
+        if (setup != null) {
+            setup.endAll();
         }
         runtime.shutdown();
         party.shutdown();
@@ -1657,14 +1668,14 @@ public final class MinigamesModule extends Module implements Listener {
                 }
                 case "sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpoint", "setpillar", "setcage",
                      "setplot", "delpoint", "validate", "enable", "disable", "info", "world", "reload", "session", "save", "reset", "stop",
-                     "forcestart", "debug", "previewpodium", "pack", "unpack", "packs" -> {
+                     "forcestart", "debug", "previewpodium", "pack", "unpack", "packs", "setup" -> {
                     if (require(sender, ADMIN)) {
                         admin(sender, sub, args);
                     }
                 }
                 default -> say(sender, "info", "Usage: <white>/minigames [quickjoin <game> | queue <game> <arena> | top [wins|kills|played|winrate] [game]]</white>. To join a game: <white>/join <game></white>"
                         + (sender.hasPermission(MOD) ? " <white>| status</white>" : "")
-                        + (sender.hasPermission(ADMIN) ? " <white>| arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting | setresults | setpodium <1|2|3> | previewpodium | delresults | createarena <game> <name> | deletearena <arena>"
+                        + (sender.hasPermission(ADMIN) ? " <white>| setup <game> <name> (the arena guide) | arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting | setresults | setpodium <1|2|3> | previewpodium | delresults | createarena <game> <name> | deletearena <arena>"
                         + " | setarena <arena> <1|2> | setpillar <arena> <n> | setcage <arena> <n> | setpoint <arena> <group> <n> | setplot <arena> <n>"
                         + " | delpoint <arena> <group> <n> | validate <arena> | info <arena> | enable <arena> | disable <arena>"
                         + " | world <create|remove|tp|list> [name] | reload</white>" : ""));
@@ -1933,7 +1944,7 @@ public final class MinigamesModule extends Module implements Listener {
                     try {
                         Arena a = m.arenas.create(args[2], args[1]);
                         say(sender, "success", "Created the arena <white>" + a.name() + "</white> for " + a.game()
-                                + ". Next: <white>/minigames setarena " + a.name() + " 1</white> and <white>2</white> at two opposite corners,"
+                                + ". The guide takes you through the rest: <white>/minigames setup " + a.name() + "</white>. Or by hand: <white>/minigames setarena " + a.name() + " 1</white> and <white>2</white> at two opposite corners,"
                                 + " then the points (<white>/minigames validate " + a.name() + "</white> lists what's missing).");
                     } catch (IOException e) {
                         say(sender, "error", "Could not save the arena: " + esc(String.valueOf(e.getMessage())));
@@ -1980,6 +1991,12 @@ public final class MinigamesModule extends Module implements Listener {
                             say(sender, "info", "<yellow>The saved blocks of <white>" + a.name() + "</white> are for the old box. Run <white>/minigames save "
                                     + a.name() + "</white> when both corners are set, or it can't be put back after a match.");
                         }
+                    }
+                }
+                case "setup" -> {
+                    Player p = requirePlayer(sender);
+                    if (p != null) {
+                        m.setup.command(p, args);
                     }
                 }
                 case "setpillar", "setcage", "setpoint", "delpoint" -> point(sender, sub, args);
@@ -2379,7 +2396,7 @@ public final class MinigamesModule extends Module implements Listener {
                 if (admin) {
                     out.addAll(List.of("top", "quickjoin", "queue", "sethub", "setwaiting", "setresults", "setpodium", "previewpodium", "delresults", "createarena", "deletearena", "setarena", "setpillar", "setcage",
                             "setpoint", "delpoint", "validate", "info", "enable", "disable", "world", "reload", "save", "reset",
-                            "stop", "forcestart", "debug", "pack", "unpack", "packs"));
+                            "stop", "forcestart", "debug", "pack", "unpack", "packs", "setup"));
                 }
                 return out;
             }
@@ -2419,6 +2436,19 @@ public final class MinigamesModule extends Module implements Listener {
                     }
                     case "world" -> {
                         return List.of("create", "remove", "tp", "list");
+                    }
+                    case "setup" -> {
+                        List<String> out = new ArrayList<>();
+                        if (sender instanceof Player sp && m.setup != null && m.setup.active(sp.getUniqueId())) {
+                            out.addAll(ArenaSetup.WORDS);
+                        }
+                        for (GameType g : m.registry.all()) {
+                            out.add(g.id());
+                        }
+                        for (Arena a : m.arenas.all()) {
+                            out.add(a.name());
+                        }
+                        return out;
                     }
                     case "deletearena", "setarena", "setpillar", "setcage", "setpoint", "setplot", "delpoint", "validate", "info", "enable", "disable",
                          "save", "reset", "stop" -> {

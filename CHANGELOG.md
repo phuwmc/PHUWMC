@@ -3,6 +3,17 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.44.0 (2026-12-22)
+
+### Added
+- The arena guide: `/minigames setup <game> <name>` sets up an arena one step at a time. You get a setup stick, and a bar at the top of the screen says what the current step is. Left-click a block for each of the two corners, then stand in each spot the game needs and right-click. It asks only for what that game needs, in order, and says how many are set and how many are needed.
+- When the points a game needs are set, the guide offers **[Next step]** and still takes more (more spawn points, for example). Kinds a game can do without show **[Skip]**.
+- The last step saves the arena's blocks and opens it for matches, then offers **[Test it]**, which starts a test game in the new arena.
+- `/minigames setup back` undoes the last thing you set, `/minigames setup cancel` stops and keeps what is set, and `/minigames setup <arena>` carries on with an unfinished arena. `/minigames setup here` does the current step where you stand, without the stick.
+- While you set an arena up, its corners and points glow for you, so you can see what is placed.
+- Build Battle plots are still chosen with the WorldEdit wand; the guide asks for each plot in turn and a right click with the setup stick takes the selection.
+- The single commands (`setarena`, `setpoint`, `setplot` ...) all still work, and the guide stores everything exactly as they do.
+
 ## 3.43.0 (2026-12-22)
 
 ### Changed
