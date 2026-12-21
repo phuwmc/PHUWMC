@@ -151,6 +151,7 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     await waitFor(() => /Tess/.test(r2("list")), 15000);
     r2("op Tess");
     await sleep(1500);
+    tess.physicsEnabled = true; // she has to stand in the arena, or the server kicks her for flying
     tess.chat("/game test pillars");
     c.testLobby = await waitFor(() => heard("Tess", /Test game: it starts in/), 8000);
     await sleep(16000);

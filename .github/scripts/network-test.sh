@@ -222,7 +222,7 @@ check "grep -aq '\[Cosmetics\] .* 0 hats, 15 pets. Coming soon (off for now): ha
 check "ok hatsComingSoon && ok winEffectsOpen && ok arrowTrailsOpen && ok trailsOpen" "/cosmetics hats says Coming soon.., and win effects, trails and arrow trails still open"
 MATCHES=$(mysql -N -h 127.0.0.1 -P 3306 -uphuwmc -pphuwmc phuwmc_net -e "SELECT COUNT(*) FROM minigame_matches" 2>/dev/null)
 echo "matches recorded: $MATCHES"
-check "ok testLobby && ok testEnded && grep -aq 'pillars match started in .* with 1 player(s)' '$L2' && [ \"$MATCHES\" = 0 ]" "/game test starts a game with one player after a few seconds, and nothing is recorded for it"
+check "ok testLobby && grep -aq 'pillars match started in .* with 1 player(s)' '$L2' && grep -aq 'That was a test game (/game test): nothing was recorded' '$L2' && [ \"$MATCHES\" = 0 ]" "/game test starts a game with one player after a few seconds, and nothing is recorded for it"
 check "ok kickAcross" "a kick from the lobby removes a player who is on the game server"
 check "ok rankAtLogin" "a rank that changed in the database while a server was not told is read when the player logs in"
 check "ok backToLobby" "/hub on nano2 brings the player back to the lobby"

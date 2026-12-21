@@ -1017,6 +1017,7 @@ final class Runtime {
         }
         if (testing.remove(match)) {
             // A test: played like the real thing, recorded nowhere.
+            plugin.getLogger().info("[Minigames] That was a test game (/game test): nothing was recorded.");
             for (Player p : match.online()) {
                 plugin.messages().send(p, "minigames.test-ended");
             }

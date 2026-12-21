@@ -133,6 +133,9 @@ class SettingsUpdaterTest {
                 }
             }
             for (String key : keys) {
+                if (key.equals("applied-upgrades")) {
+                    continue; // a file's own record of what was done to it is never added
+                }
                 boolean top = !key.contains(SEP);
                 if (!top && !whole.isConfigurationSection(key.substring(0, key.indexOf(SEP)))) {
                     continue;
