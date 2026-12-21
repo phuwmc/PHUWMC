@@ -69,6 +69,11 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     c.arrowTrailsOpen = await waitFor(() => windows > before, 6000);
     try { if (ana.currentWindow) ana.closeWindow(ana.currentWindow); } catch (e) { /* closed */ }
     await sleep(500);
+    const before2 = windows;
+    ana.chat("/cosmetics trails");
+    c.trailsOpen = await waitFor(() => windows > before2, 6000);
+    try { if (ana.currentWindow) ana.closeWindow(ana.currentWindow); } catch (e) { /* closed */ }
+    await sleep(500);
     // nano2 says how its session is going every 3 s; the lobby shows it.
     await sleep(5000);
     s.statusBefore = r1("phuwmc parse status=%minigame_party_status% waiting=%minigame_party_waiting% online=%network_online% games=%network_nano2_online%");

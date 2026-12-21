@@ -1140,7 +1140,7 @@ public final class CosmeticsModule extends Module implements Listener {
         if (!isEnabled() || wardrobe == null) {
             return;
         }
-        if (settings != null && settings.soon(Kind.HAT) && settings.soon(Kind.PET) && settings.soon(Kind.TRAIL)) {
+        if (settings != null && settings.soon(Kind.HAT) && settings.soon(Kind.PET)) {
             // What the wardrobe is for (what you wear) is switched off for now.
             plugin.messages().send(p, "cosmetics.coming-soon");
             return;

@@ -173,15 +173,15 @@ class CosmeticsSettingsTest {
     }
 
     @Test
-    void trailsHatsAndPetsAreComingSoonUnlessTheFileSaysOtherwise() {
+    void hatsAndPetsAreComingSoonUnlessTheFileSaysOtherwise() {
         List<String> warnings = new ArrayList<>();
         // The bundled file, and a server's own file from before the setting existed (it has no coming-soon line).
         CosmeticsSettings s = CosmeticsSettings.parse(bundled(), bundled(), warnings);
         YamlConfiguration old = bundled();
         old.set("coming-soon", null);
         for (CosmeticsSettings each : List.of(s, CosmeticsSettings.parse(old, bundled(), warnings))) {
-            assertEquals(java.util.EnumSet.of(Kind.TRAIL, Kind.HAT, Kind.PET), each.comingSoon());
-            assertFalse(each.soon(Kind.WIN) || each.soon(Kind.KILL) || each.soon(Kind.CAGE) || each.soon(Kind.CHAT) || each.soon(Kind.ARROW));
+            assertEquals(java.util.EnumSet.of(Kind.HAT, Kind.PET), each.comingSoon());
+            assertFalse(each.soon(Kind.WIN) || each.soon(Kind.KILL) || each.soon(Kind.CAGE) || each.soon(Kind.CHAT) || each.soon(Kind.ARROW) || each.soon(Kind.TRAIL));
         }
         YamlConfiguration all = bundled();
         all.set("coming-soon", List.of());

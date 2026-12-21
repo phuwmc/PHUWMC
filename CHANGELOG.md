@@ -3,6 +3,16 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.30.0 (2026-12-21)
+
+### Added
+- New settings arrive in your files by themselves. When an update adds a setting, the plugin writes it into your own file at startup, with its comments, next to its neighbours and at its default. No more pasting blocks. Your own lines are never changed, and the file as it was is kept in `backups/settings/`.
+- Only settings that are new in the update are added, so an entry you took out (a rank, a hub item) doesn't come back. The first time, whole top-level settings that your files are missing are added (for example `coming-soon` in `cosmetics.yml`).
+- The console says what was added: `[Settings] worlds.yml: added 1 new setting(s) ...`.
+
+### Changed
+- Trails are back on. Hats and pets stay "Coming soon..". In `cosmetics.yml`: `coming-soon: [hats, pets]`. The wardrobe stays closed while hats and pets are both off.
+
 ## 3.29.0 (2026-12-21)
 
 ### Added
