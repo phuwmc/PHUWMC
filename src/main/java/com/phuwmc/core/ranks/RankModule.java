@@ -422,6 +422,19 @@ public final class RankModule extends Module implements Listener {
     // ---- Permissions ------------------------------------------------------------------
 
     /** Early priority, so other plugins' join handlers already see the permissions. */
+    /** On a shared database, a login reads that player's rank again: another server may have changed it while this one wasn't told. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPreLogin(org.bukkit.event.player.AsyncPlayerPreLoginEvent event) {
+        if (store == null || !store.isShared()) {
+            return;
+        }
+        try {
+            store.refresh(event.getUniqueId()).get(5, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            plugin.getLogger().warning("[Ranks] Could not read " + event.getName() + "'s rank from the shared database: " + e.getMessage());
+        }
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();

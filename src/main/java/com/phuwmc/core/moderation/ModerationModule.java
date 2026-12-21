@@ -485,6 +485,26 @@ public final class ModerationModule extends Module implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPreLogin(AsyncPlayerPreLoginEvent event) {
+        if (plugin.database().kind() == com.phuwmc.core.core.Database.Kind.MYSQL) {
+            // A shared database: read this player's ban, mute and freeze again (another server may have given or lifted one).
+            UUID id = event.getUniqueId();
+            long now = System.currentTimeMillis();
+            try {
+                Entry[] found = plugin.database().query(c -> new Entry[]{Punishments.active(c, id, Type.BAN, now),
+                        Punishments.active(c, id, Type.MUTE, now), Punishments.active(c, id, Type.FREEZE, now)})
+                        .get(5, java.util.concurrent.TimeUnit.SECONDS);
+                Type[] types = {Type.BAN, Type.MUTE, Type.FREEZE};
+                for (int i = 0; i < types.length; i++) {
+                    if (found[i] != null) {
+                        mapFor(types[i]).put(id, found[i]);
+                    } else {
+                        mapFor(types[i]).remove(id);
+                    }
+                }
+            } catch (Exception e) {
+                plugin.getLogger().warning("[Moderation] Could not read " + event.getName() + " from the shared database: " + e.getMessage());
+            }
+        }
         Entry ban = active(Type.BAN, event.getUniqueId());
         if (ban != null) {
             event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_BANNED, screen(settings.banScreen(), ban));

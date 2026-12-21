@@ -105,6 +105,11 @@ public final class PlayerRankStore {
         this.changed = changed == null ? id -> { } : changed;
     }
 
+    /** Whether ranks live in the shared database. */
+    public boolean isShared() {
+        return shared != null;
+    }
+
     private void loadShared() throws IOException {
         try {
             Map<UUID, Entry> all = shared.query(c -> {

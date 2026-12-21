@@ -410,6 +410,32 @@ public final class VerificationModule extends Module implements Listener {
 
     // ---- Events -----------------------------------------------------------------------
 
+    /** On a shared database, a login reads again whether that player accepted the rules (maybe on another server). */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPreLogin(org.bukkit.event.player.AsyncPlayerPreLoginEvent event) {
+        if (!loaded || plugin.database().kind() != com.phuwmc.core.core.Database.Kind.MYSQL) {
+            return;
+        }
+        UUID id = event.getUniqueId();
+        try {
+            Long at = plugin.database().query(c -> {
+                try (PreparedStatement st = c.prepareStatement("SELECT verified_at FROM verification WHERE uuid = ?")) {
+                    st.setString(1, id.toString());
+                    try (ResultSet rs = st.executeQuery()) {
+                        return rs.next() ? rs.getLong(1) : null;
+                    }
+                }
+            }).get(5, java.util.concurrent.TimeUnit.SECONDS);
+            if (at != null) {
+                verified.put(id, at);
+            } else {
+                verified.remove(id);
+            }
+        } catch (Exception e) {
+            plugin.getLogger().warning("[Verification] Could not read " + event.getName() + " from the shared database: " + e.getMessage());
+        }
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         Player p = event.getPlayer();

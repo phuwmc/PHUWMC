@@ -101,6 +101,13 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     s.coinsOn1 = r1("coins Ana");
     c.coinsOn1 = /\b30\b|\b4[0-9]\b/.test(s.coinsOn1);
 
+    // Cara's rank was put straight into the database after both servers started: her login reads it.
+    const cara = await join("Cara");
+    bots.push(cara);
+    await sleep(3000);
+    s.rankAtLogin = r1("rank view Cara");
+    c.rankAtLogin = /atron/.test(s.rankAtLogin);
+
     // A ban from the game server's console kicks Ben off the lobby.
     s.ban = r2("ban Ben 1d network test");
     c.benKicked = await waitFor(() => !!ben.kickedWith || !!ben.ended, 10000);

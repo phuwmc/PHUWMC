@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.27.1 (2026-12-21)
+
+### Fixed
+- Network: a server that started before the lobby had moved its data into the database kept showing players with no rank, and asked them to accept the rules again, until it was restarted. Each login now reads that player's rank, rules tick, ban, mute and freeze from the shared database.
+
 ## 3.27.0 (2026-12-21)
 
 ### Added

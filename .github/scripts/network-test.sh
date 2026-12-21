@@ -183,6 +183,11 @@ PY
 r2 "minigames reload" "minigames enable Sky" "game status" | tee "$NET/arena.txt"
 echo "::endgroup::"
 
+# A rank put straight into the database, behind both servers' backs (as when a server was started
+# before the data arrived): a login must read it.
+CARA=$(python3 -c "import hashlib,uuid; h=bytearray(hashlib.md5(b'OfflinePlayer:Cara').digest()); h[6]=h[6]&0x0f|0x30; h[8]=h[8]&0x3f|0x80; print(uuid.UUID(bytes=bytes(h)))")
+mysql -h 127.0.0.1 -P 3306 -uphuwmc -pphuwmc phuwmc_net -e "INSERT INTO player_ranks (uuid, name, rank_id, tags, updated) VALUES ('$CARA', 'Cara', 'patron', NULL, 1)" || echo "mysql client failed"
+
 echo "::group::Bots across the network (network-bot.js)"
 cd "$ROOT"
 [ -d .bot/node_modules/mineflayer ] || { mkdir -p .bot && cd .bot && npm install --no-audit --no-fund --silent mineflayer > npm.log 2>&1 || cat npm.log; cd "$ROOT"; }
@@ -209,6 +214,7 @@ check "ok waitingOnLobby" "the lobby shows 1 waiting for Nano Games (from nano2'
 check "ok rankOn2" "a rank set on nano1 is on nano2 a moment later"
 check "ok coinsOn1" "coins given on nano2 show on nano1"
 check "ok benKicked" "a ban made on nano2 kicks the player from nano1"
+check "ok rankAtLogin" "a rank that changed in the database while a server was not told is read when the player logs in"
 check "ok backToLobby" "/hub on nano2 brings the player back to the lobby"
 
 echo "::group::Logs"
