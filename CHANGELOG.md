@@ -3,6 +3,15 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.46.0 (2026-12-22)
+
+### Added
+- The placement wand: `/wand` gives it (and `/wand` again puts it away). Right-click a block and pick what goes there: a **hologram** (you are asked for its text), a **leaderboard** (it faces you), a **launch pad**, or a **particle area** (the block is one corner; right-click the opposite corner next).
+- Lining things up by hand: a hologram or leaderboard you just placed is "held" by the wand. Left-click another block to move it there, sneak and scroll to nudge it a tenth of a block the way you are looking (look up to nudge it up), and sneak and right-click to turn it 15°.
+- Right-click a block next to a hologram or leaderboard that is already there to pick it up again, or shift + right-click it in the menu to remove it.
+- Everything the wand places is an ordinary hologram, board, pad or area: the usual commands (`/hologram`, `/board`, `/particlearea`) still change them. New ones are named `holo1`, `board1`, `area1` and so on.
+- Permission `phuwmc.wand` (operators, and anyone with `phuwmc.admin`). NPC spots are not on the wand: they belong to FancyNpcs.
+
 ## 3.45.0 (2026-12-22)
 
 ### Added

@@ -161,10 +161,52 @@ bot.once("spawn", async () => {
     await rcon("minigames disable guide1");
     await rcon("minigames deletearena guide1 confirm");
     await rcon("minigames deletearena guide2 confirm");
+    // ---- The placement wand: a leaderboard and a launch pad placed by clicking blocks, and the board moved ----
+    await rcon("tp Sue 303 -60 303");
+    await sleep(1500);
+    mark();
+    bot.chat("/wand");
+    result.wandGiven = await heard(/You have the placement wand/, 4000);
+    await sleep(600);
+    const wandSlot = bot.inventory.slots.findIndex((it) => it && it.name === "breeze_rod");
+    result.wandSlot = wandSlot;
+    if (wandSlot >= 36) bot.setQuickBarSlot(wandSlot - 36);
+    await sleep(500);
+    let opened = 0;
+    bot.on("windowOpen", () => { opened++; });
+    const rightClick = (x, y, z) => bot._client.write("block_place", { hand: 0, location: { x, y, z }, direction: 1,
+      cursorX: 0.5, cursorY: 1.0, cursorZ: 0.5, insideBlock: false, worldBorderHit: false, sequence: 0 });
+    const leftClick = (x, y, z) => bot._client.write("block_dig", { status: 0, location: { x, y, z }, face: 1, sequence: 0 });
+    try {
+      rightClick(304, -61, 304);
+      await sleep(1500);
+      result.wandMenu = opened > 0 && !!bot.currentWindow;
+      if (bot.currentWindow) await Promise.race([bot.clickWindow(3, 0, 0), sleep(4000)]);
+      result.boardPlaced = await heard(/Holding the board board1/, 5000);
+      result.boards1 = await rcon("board list");
+      await sleep(600);
+      mark();
+      leftClick(302, -61, 303);
+      await sleep(1500);
+      result.boards2 = await rcon("board list");
+      const before = opened;
+      rightClick(303, -61, 301);
+      await sleep(1500);
+      if (opened > before && bot.currentWindow) await Promise.race([bot.clickWindow(5, 0, 0), sleep(4000)]);
+      result.padPlaced = await heard(/Launch pad placed/, 5000);
+      result.padBlock = await rcon("execute if block 303 -60 301 minecraft:light_weighted_pressure_plate");
+    } catch (e) { result.errors.push("wand: " + (e && e.message || e)); }
+    mark();
+    bot.chat("/wand");
+    result.wandAway = await heard(/placement wand is put away/, 4000);
+    await sleep(500);
+    result.wandGone = !bot.inventory.slots.some((it) => it && it.name === "breeze_rod");
+    await rcon("board remove board1");
+    await rcon("setblock 303 -60 301 minecraft:air");
     await rcon("deop Sue");
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
   finish(bot);
 });
-setTimeout(() => { result.errors.push("timed out"); finish(bot); }, 110000);
+setTimeout(() => { result.errors.push("timed out"); finish(bot); }, 150000);

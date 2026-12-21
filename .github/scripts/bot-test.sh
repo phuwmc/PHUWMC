@@ -290,7 +290,7 @@ cat challenge-bot.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::The arena guide (setup-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 130 node "$ROOT/.github/scripts/setup-bot.js" "$SERVER/setup-bot.json" || echo "setup bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 170 node "$ROOT/.github/scripts/setup-bot.js" "$SERVER/setup-bot.json" || echo "setup bot exited with $?"
 cat setup-bot.json 2>/dev/null
 echo "::endgroup::"
 
@@ -603,6 +603,12 @@ check(su.get("saved") is True and su.get("ready") is True and "open for matches"
       "arena guide: the last step saves the blocks and opens the arena: " + str(su.get("info"))[-200:])
 check(su.get("stickGone") is True and su.get("stickGoneAfterCancel") is True, "arena guide: the setup stick is taken back when the guide ends or is cancelled")
 check(su.get("cancelled") is True and "guide2" in (su.get("info2") or ""), "arena guide: cancel keeps what was set")
+check(su.get("wandGiven") is True and su.get("wandMenu") is True, "placement wand: /wand gives it, and a right click on a block opens the menu of what to place: slot " + str(su.get("wandSlot")))
+check(su.get("boardPlaced") is True and "board1" in (su.get("boards1") or "") and "305 -60 305" in (su.get("boards1") or ""),
+      "placement wand: picking Leaderboard places a board on the clicked block: " + str(su.get("boards1"))[-120:])
+check("303 -60 304" in (su.get("boards2") or ""), "placement wand: a left click on another block moves the board there: " + str(su.get("boards2"))[-120:])
+check(su.get("padPlaced") is True and "Test passed" in (su.get("padBlock") or ""), "placement wand: picking Launch pad puts the plate on the clicked block")
+check(su.get("wandAway") is True and su.get("wandGone") is True, "placement wand: /wand again puts it away")
 print("setup bot errors:", su.get("errors"), su.get("error"))
 try:
     ch = json.load(open("challenge-bot.json"))

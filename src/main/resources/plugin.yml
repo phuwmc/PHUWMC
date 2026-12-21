@@ -32,6 +32,7 @@ permissions:
     default: op
     children:
       phuwmc.reload: true
+      phuwmc.wand: true
       phuwmc.info: true
       phuwmc.rank.list: true
       phuwmc.rank.view: true
@@ -68,6 +69,9 @@ permissions:
 
   phuwmc.reload:
     description: /phuwmc reload
+    default: op
+  phuwmc.wand:
+    description: /wand, the placement wand for holograms, leaderboards, launch pads and particle areas
     default: op
   phuwmc.maintenance:
     description: /maintenance on and off (only staff can join while it is on)

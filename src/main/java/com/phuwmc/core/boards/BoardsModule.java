@@ -57,7 +57,7 @@ import java.util.UUID;
 public final class BoardsModule extends Module implements Listener {
 
     /** The statistics a board can show. Only Nano Games wins for now. */
-    static final List<String> STATS = List.of("wins");
+    public static final List<String> STATS = List.of("wins");
 
     record Settings(int updateMinutes, int viewDistance, int rowWidth, float scale, int backgroundAlpha,
                     Map<String, String> titles, String row, String rowYou, String value, String emptyRow, String footer,
@@ -86,7 +86,7 @@ public final class BoardsModule extends Module implements Listener {
     }
 
     /** A placed board. */
-    record Board(String id, String stat, String world, double x, double y, double z, float yaw) {
+    public record Board(String id, String stat, String world, double x, double y, double z, float yaw) {
         Location base(World w) {
             return new Location(w, x, y, z);
         }
@@ -210,7 +210,7 @@ public final class BoardsModule extends Module implements Listener {
     }
 
     /** Places a board where the player stands, facing the way they look. False if the name is taken. */
-    boolean create(String id, String stat, Location at) {
+    public boolean create(String id, String stat, Location at) {
         if (boards.containsKey(id)) {
             return false;
         }
@@ -221,7 +221,7 @@ public final class BoardsModule extends Module implements Listener {
         return true;
     }
 
-    boolean remove(String id) {
+    public boolean remove(String id) {
         Board b = boards.remove(id);
         if (b == null) {
             return false;
@@ -232,7 +232,7 @@ public final class BoardsModule extends Module implements Listener {
     }
 
     /** Changes a board's place or facing (/board move, nudge, up, down, rotate) and draws it again. Null if no such board. */
-    Board change(String id, java.util.function.UnaryOperator<Board> how) {
+    public Board change(String id, java.util.function.UnaryOperator<Board> how) {
         Board b = boards.get(id);
         if (b == null) {
             return null;
@@ -244,7 +244,7 @@ public final class BoardsModule extends Module implements Listener {
         return moved;
     }
 
-    Map<String, Board> boards() {
+    public Map<String, Board> boards() {
         return boards;
     }
 

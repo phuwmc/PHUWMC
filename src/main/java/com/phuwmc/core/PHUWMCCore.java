@@ -208,6 +208,7 @@ public final class PHUWMCCore extends JavaPlugin {
         // Keeps every inventory menu (/moderation, editors) safe from item taking.
         getServer().getPluginManager().registerEvents(new com.phuwmc.core.core.gui.MenuListener(this), this);
         getServer().getPluginManager().registerEvents(new com.phuwmc.core.core.LocatorCleanup(this), this);
+        getServer().getPluginManager().registerEvents(placementWand, this);
         PlayerDirectory directory = new PlayerDirectory(this);
         getServer().getPluginManager().registerEvents(directory, this);
         getServer().getOnlinePlayers().forEach(directory::seen);
@@ -324,6 +325,7 @@ public final class PHUWMCCore extends JavaPlugin {
     }
 
     private final com.phuwmc.core.core.Maintenance maintenance = new com.phuwmc.core.core.Maintenance(this);
+    private final com.phuwmc.core.tools.PlacementWand placementWand = new com.phuwmc.core.tools.PlacementWand(this);
 
     /** Maintenance mode: only staff can join (/maintenance). */
     public com.phuwmc.core.core.Maintenance maintenance() {
@@ -510,6 +512,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new PhuwmcCommand(this));
         commands.add(new com.phuwmc.core.network.HubCommand(this));
         commands.add(new com.phuwmc.core.core.Maintenance.Command(this));
+        commands.add(new com.phuwmc.core.tools.PlacementWand.Command(this, placementWand));
         commands.add(new RankCommand(this, ranks));
         commands.add(new TabCommand(this, tab));
         commands.add(new MotdCommand(this, motd));
