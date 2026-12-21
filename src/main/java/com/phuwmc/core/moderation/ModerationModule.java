@@ -335,6 +335,20 @@ public final class ModerationModule extends Module implements Listener {
         appliedHere(e, true);
     }
 
+    /** Whether a player of this name is online on another server of the network right now. */
+    boolean onAnotherServer(String name) {
+        var net = plugin.network();
+        if (net == null || !net.active() || name == null) {
+            return false;
+        }
+        for (String other : net.namesElsewhere()) {
+            if (other.equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The other servers of a network do the same for their players (no announcement: the server it came from made it). */
     private void tellNetwork(String what, Entry e) {
         var net = plugin.network();

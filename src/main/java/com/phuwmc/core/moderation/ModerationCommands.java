@@ -64,11 +64,16 @@ public final class ModerationCommands {
             RankModule.Target target;
             if (type == Type.KICK) {
                 Player p = plugin.findVisiblePlayer(sender, args[0]);
-                if (p == null) {
-                    messages().send(sender, "player-not-online", Placeholder.unparsed("input", args[0]));
-                    return;
+                if (p != null) {
+                    target = new RankModule.Target(p.getUniqueId(), p.getName());
+                } else {
+                    // On a network: a player on another server can be kicked from here.
+                    target = m.onAnotherServer(args[0]) ? plugin.resolveKnown(args[0]) : null;
+                    if (target == null) {
+                        messages().send(sender, "player-not-online", Placeholder.unparsed("input", args[0]));
+                        return;
+                    }
                 }
-                target = new RankModule.Target(p.getUniqueId(), p.getName());
             } else {
                 target = plugin.resolveKnown(args[0]);
                 if (target == null) {

@@ -375,6 +375,17 @@ public final class Network implements Listener {
         return n + (int) plugin.getServer().getOnlinePlayers().stream().filter(p -> !plugin.isVanished(p)).count();
     }
 
+    /** The names of the players on the other servers of the network. */
+    public List<String> namesElsewhere() {
+        List<String> out = new ArrayList<>();
+        for (Status s : statuses.values()) {
+            if (s.online() && !s.server().equals(settings.thisServer())) {
+                out.addAll(s.players());
+            }
+        }
+        return out;
+    }
+
     /** Whether this player was just seen on another server (they are moving across, not new to the network). */
     public boolean seenElsewhere(String name) {
         for (Status s : statuses.values()) {

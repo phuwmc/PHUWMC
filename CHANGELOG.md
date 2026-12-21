@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.27.2 (2026-12-21)
+
+### Fixed
+- Network: `/kick` now works on a player who is on the other server. Before, only `/ban`, `/mute`, `/freeze` and `/warn` reached across.
+- Network: a warning given to a player on the other server is no longer shown to them a second time when they next join.
+
 ## 3.27.1 (2026-12-21)
 
 ### Changed

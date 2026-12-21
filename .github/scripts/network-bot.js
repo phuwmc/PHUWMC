@@ -108,6 +108,11 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     s.coinsOn1 = r1("coins Ana");
     c.coinsOn1 = /\b30\b|\b4[0-9]\b/.test(s.coinsOn1);
 
+    // A kick from the lobby's console reaches Ana, who is on the game server.
+    s.kick = r1("kick Ana network test");
+    c.kickAcross = await waitFor(() => !/Ana/.test(r2("list")), 10000);
+    s.listAfterKick = r2("list");
+
     // Cara's rank was put straight into the database after both servers started: her login reads it.
     const cara = await join("Cara");
     bots.push(cara);

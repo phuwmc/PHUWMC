@@ -103,7 +103,7 @@ public final class ModerationService {
         if (type == Type.BANISH) {
             throw new IllegalArgumentException("use banish()");
         }
-        if (type == Type.KICK && plugin.getServer().getPlayer(target.uuid()) == null) {
+        if (type == Type.KICK && plugin.getServer().getPlayer(target.uuid()) == null && !m.onAnotherServer(target.name())) {
             messages().send(sender, "player-not-online", Placeholder.unparsed("input", target.name()));
             return none();
         }
@@ -137,7 +137,7 @@ public final class ModerationService {
         Long expires = duration == null ? null : now + duration;
         UUID actorId = ModerationModule.actorId(sender);
         String actor = ModerationModule.actorName(sender);
-        boolean online = plugin.getServer().getPlayer(target.uuid()) != null;
+        boolean online = plugin.getServer().getPlayer(target.uuid()) != null || m.onAnotherServer(target.name());
         CompletableFuture<Entry> saved = plugin.settle(sender, plugin.database().transaction(c -> {
             Entry e = Punishments.add(c, target.uuid(), target.name(), type, why, actorId, actor, now, expires);
             Punishments.setVia(c, e.id(), via);
