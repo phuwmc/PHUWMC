@@ -14,9 +14,9 @@ menu-title: "Cosmetics"
 
 # Kinds of cosmetics that are not ready yet. Each one stays on the /cosmetics page as "Coming soon..",
 # can't be opened, bought or won, and nothing of that kind is worn or shown in game (what players
-# already own is kept for when it comes back). The wardrobe is closed while everything it shows is listed.
+# already own is kept for when it comes back). The wardrobe is closed while trails, hats and pets are all listed.
 # Names: win-effects, kill-effects, cages, trails, arrow-trails, chat-colors, hats, pets.  [] = everything on.
-coming-soon: [trails, arrow-trails, hats, pets]
+coming-soon: [trails, hats, pets]
 
 # The icons of the buttons on the main /cosmetics page. Any Minecraft item (e.g. NETHER_STAR).
 # equipped = show the cosmetic the player has on (or a default icon if they have none).
