@@ -122,8 +122,8 @@ public final class Sessions {
     /** Undoes ghost spectating, if this player was a ghost. A vanished staff member stays unseen. */
     public static void unghost(Player p) {
         if (Ghosts.is(p)) {
-            org.bukkit.plugin.Plugin plugin = org.bukkit.Bukkit.getPluginManager().getPlugin("PHUWMC");
-            boolean vanished = plugin instanceof com.phuwmc.core.PHUWMCCore core && core.isVanished(p);
+            com.phuwmc.core.PHUWMCCore plugin = org.bukkit.plugin.java.JavaPlugin.getPlugin(com.phuwmc.core.PHUWMCCore.class);
+            boolean vanished = plugin.isVanished(p);
             Ghosts.restore(plugin, p, vanished);
         }
     }
