@@ -952,7 +952,7 @@ async function ghosts(s, bots) {
   s.seesBefore = sees(A, c);
 
   // 1. Ghc falls out of the ring: out, and now a ghost.
-  await rcon(W + "tp " + c + " 1280.5 50 0.5");
+  await rcon("damage " + c + " 1000 minecraft:out_of_world");
   await sleep(3500);
   s.outState = await state(c);
   s.out = { mode: await nbt(c, "playerGameType"), mayfly: await nbt(c, "abilities.mayfly"), invulnerable: await nbt(c, "Invulnerable"),
@@ -1004,7 +1004,7 @@ async function ghosts(s, bots) {
     effects: plain(await rcon("data get entity " + d + " active_effects")).slice(-80) };
 
   // 5. The match ends (Ghb falls too): the ghost is themselves again, seen by the others, with nothing left on them.
-  await rcon(W + "tp " + b + " 1280.5 50 0.5");
+  await rcon("damage " + b + " 1000 minecraft:out_of_world");
   s.won = await waitNew(a, /wins Sumo/, 10000);
   await sleep(14000);
   s.after = { state: await state(c), mode: await nbt(c, "playerGameType"), invulnerable: await nbt(c, "Invulnerable"),

@@ -182,7 +182,6 @@ final class GhostListener implements Listener {
         for (Player other : Bukkit.getOnlinePlayers()) {
             if (other != joined && Ghosts.is(other)) {
                 joined.hidePlayer(plugin, other);
-                joined.listPlayer(other);
             }
         }
         if (Ghosts.is(joined)) {

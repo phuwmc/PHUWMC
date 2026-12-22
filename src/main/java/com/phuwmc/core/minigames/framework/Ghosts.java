@@ -68,11 +68,9 @@ public final class Ghosts {
             p.setFoodLevel(20);
         }
         // Nobody sees a ghost, other ghosts included (an unseen player's held item would float in the air).
-        // They stay in the tab list.
         for (Player other : Bukkit.getOnlinePlayers()) {
             if (other != p && other.canSee(p)) {
                 other.hidePlayer(plugin, p);
-                other.listPlayer(p);
             }
         }
     }

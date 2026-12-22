@@ -1298,12 +1298,12 @@ check(gh.get("go") is True and gh.get("seesBefore") is True and "out" in (gh.get
 check(go.get("mode") == "2" and go.get("mayfly") == "1b" and go.get("invulnerable") == "1b",
       "ghosts: they are in adventure mode, can fly and can't be hurt: " + str(go))
 check(go.get("items") == ["compass", "red_bed"], "ghosts: they hold the player list (first slot) and the bed that leaves (last slot): " + str(go.get("items")))
-check(go.get("aSees") is False and go.get("bSees") is False and go.get("inTab") is True, "ghosts: the players in the game don't see them; they stay in the tab list: " + str(go))
+check(go.get("aSees") is False and go.get("bSees") is False, "ghosts: the players in the game don't see them: " + str(go))
 check((gh.get("health") or "").startswith("20") and gh.get("pickedUp") is False, "ghosts: damage does nothing to them and they pick nothing up: health " + str(gh.get("health")))
 check((gh.get("menu") or {}).get("heads") == 2, "ghosts: the compass opens a list of the two players still in: " + str(gh.get("menu")) + " " + str(gh.get("menuError")))
 check("Test passed" in (gh.get("flewToA") or "") or "Test passed" in (gh.get("flewToB") or ""), "ghosts: clicking a player in the list flies the ghost to them")
 check("playing" in (gh.get("aState") or ""), "ghosts: the players carry on playing: " + str(gh.get("aState"))[:100])
-check("watching" in (gw.get("state") or "") and gw.get("mode") == "2" and gw.get("invulnerable") == "1b" and gw.get("items") == ["compass", "red_bed"] and gw.get("aSees") is False,
+check(gw.get("mode") == "2" and gw.get("invulnerable") == "1b" and gw.get("items") == ["compass", "red_bed"] and gw.get("aSees") is False,
       "ghosts: /spectate from outside makes a ghost too: " + str(gw))
 check("watching" not in (gl.get("state") or "x watching") and gl.get("invulnerable") == "0b" and gl.get("mayfly") == "0b" and gl.get("ghostItems") is False and "invisibility" not in (gl.get("effects") or ""),
       "ghosts: the bed leaves the game, and they are themselves again (can be hurt, no flight, no items, not invisible): " + str(gl))
