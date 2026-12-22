@@ -3,8 +3,8 @@
 # ==============================================================
 # Apply changes with /minigames reload. No restart needed.
 #
-# Hunters vs Runners: 2 to 16 players start in the middle of a maze, and every one of them is a
-# Runner. After a 10-second head start the Stalker wakes: a mob the plugin controls that walks
+# Hunters vs Runners: 2 to 16 players start together on one side of a maze, and every one of them
+# is a Runner. After a 10-second head start the Stalker wakes on the far side: a mob the plugin controls that walks
 # the maze and chases whoever it hears or sees. A hit takes a lot of health and throws the Runner
 # back, but does not kill outright; a second hit too soon does. The Runners win together by
 # finding 3 gold blocks hidden in the maze. Where gold can be is marked by yellow concrete in the
@@ -20,9 +20,11 @@
 # An arena (see minigames.yml for the commands):
 #   /minigames createarena hunters <name>
 #   /minigames setarena <name> 1 and 2     two opposite corners of a box around the maze
-#   /minigames setpoint <name> spawn <n>   where the Runners start, in the middle (one or more)
-#   /minigames setpoint <name> hunter <n>  where the Stalker appears (or the Hunters start), e.g. at
-#                                           the edge (one or more). None = at spawn too.
+#   /minigames setpoint <name> spawn <n>   where the Runners start, all together on one side of the
+#                                           maze (one point is enough)
+#   /minigames setpoint <name> hunter <n>  where the Stalker appears (or the Hunters start): the far
+#                                           side of the maze (one or more). None = the Stalker starts
+#                                           at the gold place furthest from the Runners.
 #   /minigames setpoint <name> wall <n>    moving walls, two corner blocks each (see moving-walls below)
 #   Build a yellow concrete block (9 of them, say) where gold could be, with air on top of
 #   each, and save the arena like that: /minigames save <name>.

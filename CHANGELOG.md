@@ -10,6 +10,9 @@ Hunters vs Runners: the gold glows.
 ### Added
 - **The gold glows.** Every 15 seconds the gold blocks still to be found show a gold outline through the walls for 3 seconds, so the Runners know which way to go. `games/hunters.yml`: `gold-glow: every-seconds` and `seconds` (`every-seconds: 0` = never). The bar above the hotbar counts down to it.
 
+### Changed
+- **The two sides of the maze.** The Runners start together at the arena's `spawn` point and the Stalker on the far side, at its `hunter` point: set them with the arena guide (`/minigames setup <arena>`), which now says so. An arena with no `hunter` point no longer puts the Stalker among the Runners: it starts at the gold place furthest from them.
+
 ## 3.53.0 (2026-12-22)
 
 Hunters vs Runners: walls that move.

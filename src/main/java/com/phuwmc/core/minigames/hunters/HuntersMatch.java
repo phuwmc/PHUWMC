@@ -865,6 +865,18 @@ public final class HuntersMatch extends SimpleMatch {
             return;
         }
         Location at = starts.get(index % starts.size());
+        if (arena.points("hunter").isEmpty()) {
+            // No hunter point: never among the Runners. It starts at the gold place furthest from where they start.
+            Location runners = starts.get(0);
+            double far = 16.0;
+            for (Location h : haunts) {
+                double d = h.getWorld() == runners.getWorld() ? h.distanceSquared(runners) : 0.0;
+                if (d > far) {
+                    far = d;
+                    at = h.clone().add(0.0, 1.0, 0.0); // on top of the block that stands there
+                }
+            }
+        }
         c.target = null;
         c.goal = null;
         c.mob = own(() -> w.spawn(at, org.bukkit.entity.Zombie.class, z -> {
