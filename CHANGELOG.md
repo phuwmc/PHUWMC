@@ -13,6 +13,7 @@ Sabotage, part six: rooms.
 - **Each job in a player's list says its room**, so "why were you in Oxygen Control?" is a fair question.
 - `%mg_room%` for the sidebar: the room you are standing in (nothing in a corridor).
 - A map with no rooms marked plays exactly as before.
+- **A Sabotage page in the Creator Studio** (`studio/sabotage`): every setting of `games/sabotage.yml` in boxes, with a plain summary of how a match will go and warnings for values that can't work together. It opens your own file, keeps anything in it that has no box (the sidebar), and gives you the file back to download.
 
 ## 3.65.0 (2026-12-23)
 

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sabotage · PHUWMC Creator Studio</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../shared/studio.css">
+<style>
+  .topbar { display: flex; align-items: center; gap: 10px 16px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-2); flex-wrap: wrap; }
+  .title h1 { font-size: 17px; white-space: nowrap; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .workspace { overflow: auto; }
+  .sb-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; padding: 14px; align-items: start; }
+  @media (max-width: 980px) { .sb-body { grid-template-columns: 1fr; } }
+  .sb-col { display: grid; gap: 14px; min-width: 0; }
+  .sb-grid { display: grid; gap: 12px; }
+  .sb-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .sb-out { margin: 0; padding: 12px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink-2); white-space: pre; overflow: auto; max-height: 560px; }
+  .sb-steps { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; color: var(--ink-2); font-size: 13px; }
+  .sb-steps b { color: var(--ink); }
+  .sb-warn { color: #f0b35a; font-size: 12px; }
+  .sb-rooms textarea { width: 100%; min-height: 150px; font: inherit; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="studio-nav"></aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="title"><h1>Sabotage</h1></div>
+      <div class="top-actions">
+        <button type="button" class="btn" id="reset" title="Start again from the plugin's default sabotage.yml">New</button>
+        <button type="button" class="btn" id="importFile" title="Open your sabotage.yml (you can also drop it on the page)">Import file</button>
+        <button type="button" class="btn" id="pasteYaml">Paste YAML</button>
+        <button type="button" class="btn" id="copyYaml">Copy YAML</button>
+        <button type="button" class="btn primary" id="download">Download sabotage.yml</button>
+        <input type="file" id="file" accept=".yml,.yaml,text/yaml" hidden>
+      </div>
+    </header>
+    <div class="sb-body">
+      <div class="sb-col" id="panels"></div>
+      <div class="sb-col">
+        <section class="panel">
+          <div class="panel-head"><h3>How a match goes</h3></div>
+          <div class="panel-body"><ol class="sb-steps" id="steps"></ol><p class="sb-warn" id="warn"></p></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h3>sabotage.yml</h3><span class="hint">Goes in plugins/PHUWMC/games</span></div>
+          <pre class="sb-out" id="out" tabindex="0"></pre>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../tools.js"></script>
+<script src="../shared/studio.js"></script>
+<script src="../vendor/js-yaml-4.2.0/js-yaml.min.js"></script>
+<script src="defaults.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

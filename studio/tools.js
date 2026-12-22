@@ -103,6 +103,19 @@ window.PHUWMC_TOOLS = [
     description: "Choose which games a Nano Games session plays and in what order, how many players it takes, the coins each place pays, betting, stars and the rewards at the end, then export a party.yml ready to reload.",
     tags: ["Game order", "Coins and bets", "Stars", "YAML import/export"],
   },
+  {
+    id: "sabotage",
+    category: "server",
+    num: "11",
+    name: "Sabotage",
+    icon: "spark",
+    href: "sabotage/index.html",
+    status: "ready",
+    summary: "The Sabotage game (games/sabotage.yml)",
+    start: "Edit Sabotage",
+    description: "Set how a Sabotage match plays: how many Saboteurs, the Shiv, the jobs, bodies and meetings, the three sabotages, the room names, the coins and the sound of each event, then export a sabotage.yml ready to reload.",
+    tags: ["Roles and timing", "Sabotages", "Rooms", "YAML import/export"],
+  },
 ];
 
 /* Links that are not tools but belong in the Studio. */
