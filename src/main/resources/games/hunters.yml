@@ -121,6 +121,16 @@ sounds:
   stalker-twitch: entity.skeleton.ambient
   stalker-creak: block.chest.open
 
+# The sound of being alone (mode stalker). It plays to each Runner while no Stalker is near, starts
+# again each time it ends, and stops the moment a Stalker comes within quiet-within-blocks: silence
+# means it is close. sound: "" = none. With the Stalker sound pack: nanogames:stalker.pad, length 32.
+far-away-sound:
+  sound: ambient.soul_sand_valley.loop
+  # How long the sound is, in seconds (it is started again when this has passed).
+  length-seconds: 45
+  quiet-within-blocks: 18
+  volume: 0.7
+
 # Moving walls: sections of the maze's walls that open for a few seconds and close again, each on
 # its own timer, so routes appear and disappear. A section is marked once with two wall points, its
 # two opposite corner blocks (wall 1 and 2 are the first section, 3 and 4 the second, ...): in the

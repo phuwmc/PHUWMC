@@ -3,6 +3,13 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.56.0 (2026-12-22)
+
+Hunters vs Runners: the sound of being alone.
+
+### Added
+- **A sound while the Stalker is far away.** Each Runner hears a low drone while no Stalker is within 18 blocks. It starts again each time it ends and stops the moment a Stalker comes close, so sudden silence means it is near (the heartbeat takes over from there). `games/hunters.yml`: `far-away-sound:` with `sound`, `length-seconds`, `quiet-within-blocks` and `volume`. The default is one of Minecraft's own; with the Stalker sound pack set `sound: nanogames:stalker.pad` and `length-seconds: 32`. `sound: ""` turns it off.
+
 ## 3.55.0 (2026-12-22)
 
 Hunters vs Runners: you hear it coming.

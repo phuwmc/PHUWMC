@@ -35,7 +35,7 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                            int hunterSpeed, double damage, int playersPerHunter, long goldCoins,
                            org.bukkit.Material marker, org.bukkit.Material cover, int nightTime,
                            com.phuwmc.core.minigames.framework.Dread.Settings dread, boolean locatorBar,
-                           Stalker stalker, Walls walls, int goldGlowEvery, int goldGlowFor) {
+                           Stalker stalker, Walls walls, int goldGlowEvery, int goldGlowFor, Pad pad) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 60, 3600),
@@ -47,7 +47,9 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                     Stalker.from(c), new Walls(c.bool("moving-walls.enabled"), c.integer("moving-walls.open-seconds.min", 1, 600),
                     c.integer("moving-walls.open-seconds.max", 1, 600), c.integer("moving-walls.closed-seconds.min", 1, 3600),
                     c.integer("moving-walls.closed-seconds.max", 1, 3600), c.integer("moving-walls.warning-seconds", 0, 30)),
-                    c.integer("gold-glow.every-seconds", 0, 600), c.integer("gold-glow.seconds", 1, 60));
+                    c.integer("gold-glow.every-seconds", 0, 600), c.integer("gold-glow.seconds", 1, 60),
+                    new Pad(c.string("far-away-sound.sound").trim().toLowerCase(java.util.Locale.ROOT), c.integer("far-away-sound.length-seconds", 1, 600),
+                            c.decimal("far-away-sound.quiet-within-blocks", 0.0, 128.0), c.decimal("far-away-sound.volume", 0.0, 4.0)));
         }
 
         private static org.bukkit.Material block(Cfg c, String path, org.bukkit.Material fallback) {
@@ -57,6 +59,20 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                 return fallback;
             }
             return m;
+        }
+    }
+
+    /**
+     * The sound that plays to a Runner while no Stalker is near, over and over, and stops when one comes close.
+     *
+     * @param sound  a Minecraft sound name or one from a resource pack ("" = none)
+     * @param length how long the sound is, in seconds: it is started again when that has passed
+     * @param quiet  it stops for a Runner with a Stalker within this many blocks
+     */
+    public record Pad(String sound, int length, double quiet, double volume) {
+
+        public String key() {
+            return sound.contains(":") ? sound : "minecraft:" + sound;
         }
     }
 
