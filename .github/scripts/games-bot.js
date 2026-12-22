@@ -713,7 +713,7 @@ async function hunters(s, bots) {
   s.covered = covered;
   // Every 4 seconds (test setting) the two gold blocks glow: an outline on each.
   s.goldGlow = "";
-  for (let i = 0; i < 28 && !s.goldGlow.includes("count: 2"); i++) { s.goldGlow = plain(await rcon(W + "execute if entity @e[tag=phuwmc_gold_glow]")); await sleep(250); }
+  for (let i = 0; i < 28 && !s.goldGlow.includes("count: 2"); i++) { s.goldGlow = plain(await rcon("execute in minecraft:pofarena if entity @e[tag=phuwmc_gold_glow]")); await sleep(250); }
   // The moving wall opens (both blocks gone), then shuts again as it was built.
   const wallIs = async (what) => (await rcon(IF + "1120 65 -5 minecraft:" + what)).includes("passed") && (await rcon(IF + "1120 66 -5 minecraft:" + what)).includes("passed");
   const until = async (what, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (await wallIs(what)) return true; await sleep(250); } return false; };
@@ -744,7 +744,7 @@ async function hunters(s, bots) {
   s.arena = plain(await rcon("minigames arenas"));
   s.goldBack = placed[0] ? await rcon(IF + `${placed[0][0]} 65 ${placed[0][2]} minecraft:air`) : "";
   s.wallBack = await wallIs("stone");
-  s.glowGone = plain(await rcon(W + "execute if entity @e[tag=phuwmc_gold_glow]"));
+  s.glowGone = plain(await rcon("execute in minecraft:pofarena if entity @e[tag=phuwmc_gold_glow]"));
 }
 
 // ---- Hunters vs Runners with the Stalker: both players run, a mob hunts them ----
@@ -765,11 +765,11 @@ async function stalker(s, bots) {
   for (const bot of bots) { bot.chat("/join hunters"); await sleep(500); }
   s.told = (await everyone(names, /Everyone is a Runner/, 30000)).every(Boolean);
   s.go = await waitNew(names[0], /GO! Find the gold blocks in the maze together/, 30000);
-  s.early = plain(await rcon(W + "execute if entity " + SEL));
+  s.early = plain(await rcon("execute in minecraft:pofarena if entity " + SEL));
   s.awake = await waitNew(names[0], /The Stalker is awake/, 9000);
   await sleep(400);
-  s.count = plain(await rcon(W + "execute if entity " + SEL));
-  s.kit = plain(await rcon(W + "data get entity " + ONE + " equipment"));
+  s.count = plain(await rcon("execute in minecraft:pofarena if entity " + SEL));
+  s.kit = plain(await rcon(W + "data get entity @e[tag=phuwmc_stalker_body,limit=1] equipment"));
   const pos = async () => (plain(await rcon(W + "data get entity " + ONE + " Pos")).match(/-?\d+\.\d+/g) || []).map(Number);
   const p1 = await pos(), t1 = Date.now();
   await sleep(1200);
@@ -790,10 +790,11 @@ async function stalker(s, bots) {
   s.last = (await Promise.all(names.map((n) => waitNew(n, /You are the last Runner/, 3000)))).filter(Boolean).length;
   await sleep(300);
   s.playsOn = plain(await rcon("minigames arenas"));
-  s.countMid = plain(await rcon(W + "execute if entity " + SEL));
+  s.countMid = plain(await rcon("execute in minecraft:pofarena if entity " + SEL));
   s.wins = await waitNew(names[0], /★ The Stalker wins!/, 40000);
   await sleep(12000);
-  s.gone = plain(await rcon(W + "execute if entity " + SEL));
+  s.gone = plain(await rcon("execute in minecraft:pofarena if entity " + SEL));
+  s.bodyGone = plain(await rcon("execute in minecraft:pofarena if entity @e[tag=phuwmc_stalker_body]"));
   s.arena = plain(await rcon("minigames arenas"));
 }
 

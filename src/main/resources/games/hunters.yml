@@ -69,7 +69,8 @@ reveal:
   every-seconds: 30
   seconds: 3
 
-# The Stalker (mode: stalker). It needs a world whose difficulty is not Peaceful.
+# The Stalker (mode: stalker): a suit of dark armour with a skull that walks the maze. It works
+# in any world, Peaceful too.
 stalker:
   # One Stalker for every so many players (always at least one): 8 = two of them from 16 players.
   one-per-players: 8

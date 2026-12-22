@@ -41,6 +41,7 @@ public final class HuntersMatch extends SimpleMatch {
     private final List<Location> haunts = new ArrayList<>();
     private final Map<UUID, Location> lastAt = new HashMap<>();
     private org.bukkit.scheduler.BukkitTask thinking;
+    private org.bukkit.scheduler.BukkitTask posing;
     private org.bukkit.event.Listener healing;
     private boolean stalkerWon;
     private boolean lastTold;
@@ -66,6 +67,11 @@ public final class HuntersMatch extends SimpleMatch {
     /** One Stalker: the mob, who it is after, and when it last knew where they were. */
     private static final class Chaser {
         org.bukkit.entity.Mob mob;
+        /** What the players see of it. */
+        org.bukkit.entity.ArmorStand body;
+        Location was;
+        double stride;
+        long struckAt;
         UUID target;
         long noticedAt;
         long pausedUntil;
@@ -565,6 +571,10 @@ public final class HuntersMatch extends SimpleMatch {
             thinking.cancel();
             thinking = null;
         }
+        if (posing != null) {
+            posing.cancel();
+            posing = null;
+        }
         if (healing != null) {
             org.bukkit.event.HandlerList.unregisterAll(healing);
             healing = null;
@@ -572,6 +582,9 @@ public final class HuntersMatch extends SimpleMatch {
         for (Chaser c : chasers) {
             if (c.mob != null && c.mob.isValid()) {
                 c.mob.remove();
+            }
+            if (c.body != null && c.body.isValid()) {
+                c.body.remove();
             }
         }
         chasers.clear();
@@ -813,6 +826,7 @@ public final class HuntersMatch extends SimpleMatch {
             }
             ambienceAt = t + 20 + random.nextInt(20);
             thinking = Bukkit.getScheduler().runTaskTimer(minigames.plugin(), this::think, 5L, 5L);
+            posing = Bukkit.getScheduler().runTaskTimer(minigames.plugin(), this::pose, 1L, 1L);
         }
         if (!released) {
             return;
@@ -828,11 +842,8 @@ public final class HuntersMatch extends SimpleMatch {
                 spawn(c, i);
             } else if (respawns == 3) {
                 respawns++;
-                org.bukkit.World w = world();
                 minigames.plugin().getLogger().warning("[Hunters vs Runners] The Stalker keeps disappearing in " + arena.name()
-                        + (w != null && w.getDifficulty() == org.bukkit.Difficulty.PEACEFUL
-                        ? ": the world " + w.getName() + " is on Peaceful, where it can't exist. Set its difficulty to Easy or higher."
-                        : ": another plugin or a region rule is removing it."));
+                        + ": another plugin or a region rule is removing it (a mob-spawning rule, a mob limiter).");
             }
         }
         com.phuwmc.core.minigames.framework.Dread.tickAt(minigames.plugin(), settings.dread(), at, alivePlayers(), random);
@@ -880,34 +891,71 @@ public final class HuntersMatch extends SimpleMatch {
         c.target = null;
         c.goal = null;
         Location where = at;
-        c.mob = own(() -> w.spawn(where, org.bukkit.entity.Zombie.class, z -> {
-            z.setAdult();
-            z.setShouldBurnInDay(false);
-            z.setCanPickupItems(false);
-            z.setCanBreakDoors(false);
-            z.setSilent(true);
-            z.setInvulnerable(true);
-            z.setPersistent(false);
-            z.setRemoveWhenFarAway(false);
-            z.setCustomNameVisible(false);
-            z.addScoreboardTag("phuwmc_stalker");
-            org.bukkit.inventory.EntityEquipment kit = z.getEquipment();
+        // What walks is an unseen mob that a Peaceful world leaves alone; what the players see is the
+        // suit of dark armour that follows it (see pose()).
+        c.mob = own(() -> w.spawn(where, org.bukkit.entity.WanderingTrader.class, m -> {
+            m.setInvisible(true);
+            m.setSilent(true);
+            m.setInvulnerable(true);
+            m.setPersistent(false);
+            m.setRemoveWhenFarAway(false);
+            m.setCanPickupItems(false);
+            m.setDespawnDelay(0);
+            m.setRecipes(List.of());
+            m.setCustomNameVisible(false);
+            m.addScoreboardTag("phuwmc_stalker");
+            set(m, org.bukkit.attribute.Attribute.MOVEMENT_SPEED, StalkerBrain.attribute(stalker.speed()));
+            set(m, org.bukkit.attribute.Attribute.FOLLOW_RANGE, 96.0);
+            set(m, org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE, 1.0);
+        }));
+        if (c.mob == null || !c.mob.isValid()) {
+            return;
+        }
+        Bukkit.getMobGoals().removeAllGoals(c.mob); // it does only what the game tells it
+        if (c.body != null && c.body.isValid()) {
+            c.body.remove();
+        }
+        c.body = own(() -> w.spawn(where, org.bukkit.entity.ArmorStand.class, a -> {
+            a.setInvisible(true);
+            a.setMarker(true);
+            a.setGravity(false);
+            a.setBasePlate(false);
+            a.setArms(true);
+            a.setSilent(true);
+            a.setInvulnerable(true);
+            a.setPersistent(false);
+            a.addScoreboardTag("phuwmc_stalker_body");
+            org.bukkit.inventory.EntityEquipment kit = a.getEquipment();
             kit.setHelmet(new ItemStack(Material.WITHER_SKELETON_SKULL));
             kit.setChestplate(dark(Material.LEATHER_CHESTPLATE));
             kit.setLeggings(dark(Material.LEATHER_LEGGINGS));
             kit.setBoots(dark(Material.LEATHER_BOOTS));
-            kit.setItemInMainHand(null);
-            kit.setItemInOffHand(null);
-            for (org.bukkit.inventory.EquipmentSlot slot : List.of(org.bukkit.inventory.EquipmentSlot.HEAD, org.bukkit.inventory.EquipmentSlot.CHEST,
-                    org.bukkit.inventory.EquipmentSlot.LEGS, org.bukkit.inventory.EquipmentSlot.FEET)) {
-                kit.setDropChance(slot, 0f);
-            }
-            set(z, org.bukkit.attribute.Attribute.MOVEMENT_SPEED, StalkerBrain.attribute(stalker.speed()));
-            set(z, org.bukkit.attribute.Attribute.FOLLOW_RANGE, 96.0);
-            set(z, org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE, 1.0);
         }));
-        if (c.mob != null && c.mob.isValid()) {
-            Bukkit.getMobGoals().removeAllGoals(c.mob); // it does only what the game tells it
+        c.stride = 0.0;
+        c.was = null;
+    }
+
+    /** Every tick: the suit of armour is where the unseen mob is, its legs walking and its arms out when it hunts. */
+    private void pose() {
+        long now = System.currentTimeMillis();
+        for (Chaser c : chasers) {
+            if (c.mob == null || !c.mob.isValid() || c.body == null || !c.body.isValid()) {
+                continue;
+            }
+            Location at = c.mob.getLocation();
+            at.setPitch(0f);
+            double moved = c.was != null && c.was.getWorld() == at.getWorld() ? Math.hypot(at.getX() - c.was.getX(), at.getZ() - c.was.getZ()) : 0.0;
+            c.was = at.clone();
+            c.stride += moved * 2.6;
+            double swing = moved > 0.005 ? Math.sin(c.stride) * 0.75 : 0.0;
+            c.body.teleport(at);
+            c.body.setLeftLegPose(new org.bukkit.util.EulerAngle(swing, 0, 0));
+            c.body.setRightLegPose(new org.bukkit.util.EulerAngle(-swing, 0, 0));
+            boolean striking = now < c.struckAt + 350L;
+            double reach = striking ? -2.4 : c.target != null ? -1.45 : 0.0; // arms out in front while it hunts
+            c.body.setLeftArmPose(new org.bukkit.util.EulerAngle(reach - swing * (c.target != null ? 0.12 : 0.6), 0, -0.08));
+            c.body.setRightArmPose(new org.bukkit.util.EulerAngle(reach + swing * (c.target != null ? 0.12 : 0.6), 0, 0.08));
+            c.body.setHeadPose(new org.bukkit.util.EulerAngle(c.target != null ? 0.18 : 0.0, 0, Math.sin(now / 900.0) * 0.06));
         }
     }
 
@@ -1014,7 +1062,7 @@ public final class HuntersMatch extends SimpleMatch {
         c.pausedUntil = now + stalker.pause() * 1000L;
         mob.getPathfinder().stopPathfinding();
         mob.lookAt(p);
-        mob.swingMainHand();
+        c.struckAt = now;
         Location at = p.getLocation();
         p.damage(stalker.damage(), mob);
         for (Player o : online()) {

@@ -1255,7 +1255,7 @@ fh = sv.get("firstHit") or {}
 check(0 < (fh.get("health") or 0) <= 7.5, "stalker: its first hit takes a lot of health and leaves the Runner alive: " + str(fh))
 check(sv.get("out") is True and sv.get("last") == 1 and "(1 alive)" in (sv.get("playsOn") or "") and "count: 1" in (sv.get("countMid") or ""),
       "stalker: a second hit puts that Runner out, and the last Runner is told and plays on alone: " + str(sv.get("last")) + " / " + str(sv.get("playsOn"))[-120:])
-check(sv.get("wins") is True and "Test failed" in (sv.get("gone") or "") and _ready(sv, "Maze", "hunters"),
+check(sv.get("wins") is True and "Test failed" in (sv.get("gone") or "") and "Test failed" in (sv.get("bodyGone") or "") and _ready(sv, "Maze", "hunters"),
       "stalker: when the last Runner is caught the Stalker wins, it is taken away and the arena is free: " + str(sv.get("gone")))
 hv = gs.get("hunters", {})
 print("hunters:", hv)

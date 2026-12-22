@@ -3,7 +3,7 @@ package com.phuwmc.core.minigames.hunters;
 /** The Stalker's rules that need no server: how many there are, what it notices, how hard it hits. */
 public final class StalkerBrain {
 
-    /** A Minecraft movement-speed value for "1.0 = about a sprinting player" (a zombie's own is 0.23). */
+    /** A Minecraft movement-speed value for "1.0 = about a sprinting player" (to be measured). */
     static final double ATTRIBUTE_PER_SPEED = 0.34;
 
     private StalkerBrain() {
