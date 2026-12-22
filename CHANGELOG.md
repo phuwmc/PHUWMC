@@ -15,6 +15,9 @@ Sabotage, part six: rooms.
 - A map with no rooms marked plays exactly as before.
 - **A Sabotage page in the Creator Studio** (`studio/sabotage`): every setting of `games/sabotage.yml` in boxes, with a plain summary of how a match will go and warnings for values that can't work together. It opens your own file, keeps anything in it that has no box (the sidebar), and gives you the file back to download.
 
+### Fixed
+- **Changing server with Velocity's own `/server` no longer shows a "left" line now and then.** The lobby waited 2.5 seconds to hear that the player had turned up on the other server; a slow join took longer. It now waits 6. Someone who really leaves is announced 6 seconds after they go.
+
 ## 3.65.0 (2026-12-23)
 
 Sabotage, part five: coins for what you did, your own sounds, and the sabotage on the sidebar.
