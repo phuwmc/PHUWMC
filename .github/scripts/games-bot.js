@@ -913,8 +913,11 @@ async function sabotage(s, bots) {
             win = await opened;
           }
           if (!win) throw new Error("the wiring menu did not open");
+          // (on a slow runner the menu's items can arrive after the window: wait for all eight before pairing them)
+          for (let w = 0; w < 30 && ![1, 10, 19, 28, 7, 16, 25, 34].every((x) => win.slots[x]); w++) await sleep(100);
           for (const l of [1, 10, 19, 28]) {
             const r = [7, 16, 25, 34].find((x) => win.slots[x] && win.slots[l] && win.slots[x].name === win.slots[l].name);
+            if (r === undefined) throw new Error("no other end for the wire in slot " + l);
             await bot.clickWindow(l, 0, 0); await sleep(150);
             await bot.clickWindow(r, 0, 0); await sleep(250);
           }
