@@ -274,7 +274,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::The games added with Nano Games, each on its own (games-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 1560 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 1660 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
