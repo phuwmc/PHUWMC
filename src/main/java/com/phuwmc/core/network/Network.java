@@ -62,7 +62,7 @@ public final class Network implements Listener {
     private static final Gson GSON = new Gson();
 
     private final PHUWMCCore plugin;
-    private final NetworkSettings settings;
+    private volatile NetworkSettings settings;
     private final Map<String, Consumer<Event>> handlers = new ConcurrentHashMap<>();
     private final Map<String, Supplier<Map<String, String>>> statusParts = new ConcurrentHashMap<>();
     private final Map<String, java.util.function.BiConsumer<Player, String>> arrivals = new ConcurrentHashMap<>();
@@ -94,8 +94,52 @@ public final class Network implements Listener {
 
     public Network(PHUWMCCore plugin, NetworkSettings settings) {
         this.plugin = plugin;
-        this.settings = settings;
         this.returnAfterSession = settings.returnAfterSession();
+        // What Velocity called this server last time wins over config.yml's this-server, so that never needs setting.
+        String learned = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(nameFile()).getString("name", "");
+        String name = NetworkSettings.effectiveName(settings.thisServer(), learned);
+        if (settings.enabled() && !name.equals(settings.thisServer())) {
+            plugin.getLogger().info("[Network] This server is \"" + name + "\" (what Velocity calls it), not \"" + settings.thisServer()
+                    + "\" as config.yml network: this-server says. Velocity's name is used.");
+        }
+        this.settings = name.equals(settings.thisServer()) ? settings : settings.withThisServer(name);
+    }
+
+    private java.io.File nameFile() {
+        return new java.io.File(plugin.getDataFolder(), "data/proxy-name.yml");
+    }
+
+    /**
+     * Velocity has said what it calls this server. It is remembered for the next start, and if it is not the
+     * name in use, it is used from now on.
+     */
+    public void learned(String name) {
+        if (name == null || name.isBlank()) {
+            return;
+        }
+        String n = name.trim().toLowerCase(java.util.Locale.ROOT);
+        velocityName = name;
+        java.io.File file = nameFile();
+        if (!n.equals(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file).getString("name", ""))) {
+            var y = new org.bukkit.configuration.file.YamlConfiguration();
+            y.set("name", n);
+            y.setComments("name", java.util.List.of("What the proxy calls this server. PHUWMC writes this; it wins over config.yml network: this-server."));
+            try {
+                file.getParentFile().mkdirs();
+                com.phuwmc.core.core.AsyncWriter.atomicWrite(file.toPath(), y.saveToString());
+            } catch (Exception e) {
+                plugin.getLogger().warning("[Network] Could not save data/proxy-name.yml: " + e.getMessage());
+            }
+        }
+        if (!n.equals(settings.thisServer())) {
+            String was = settings.thisServer();
+            settings = settings.withThisServer(n);
+            if (settings.enabled()) {
+                plugin.getLogger().warning("[Network] Velocity calls this server \"" + n + "\"; config.yml said \"" + was + "\". It is \"" + n
+                        + "\" from now on (" + (settings.isLobby() ? "the lobby" : settings.runsGames() ? "runs Nano Games" : "neither the lobby nor the game server")
+                        + "). Restart once so every part of the plugin starts with it.");
+            }
+        }
     }
 
     public NetworkSettings settings() {
@@ -153,14 +197,7 @@ public final class Network implements Listener {
             try {
                 var in = ByteStreams.newDataInput(message);
                 if (in.readUTF().equals("GetServer")) {
-                    String name = in.readUTF();
-                    boolean first = velocityName == null;
-                    velocityName = name;
-                    if (first && !name.equalsIgnoreCase(settings.thisServer())) {
-                        plugin.getLogger().severe("[Network] Velocity calls this server \"" + name + "\", but config.yml network: this-server says \""
-                                + settings.thisServer() + "\". Set this-server: " + name.toLowerCase(java.util.Locale.ROOT)
-                                + " and restart: /lobby and /game can't move players until the names match.");
-                    }
+                    learned(in.readUTF());
                 }
             } catch (RuntimeException ignored) {
                 // another plugin's message on the same channel

@@ -181,7 +181,9 @@ storage:
 # Two or more servers behind Velocity, sharing one MySQL database (storage: type: mysql on each):
 # a lobby server, and a game server that runs Nano Games. The same block goes on every server;
 # only this-server differs (it must be the server's name in velocity.toml).
-#   this-server:  this server's name in velocity.toml [servers]
+#   this-server:  this server's name in velocity.toml [servers]. You don't need to set it: once a player has
+#                 joined through Velocity, the plugin asks Velocity for the name and uses that (it is kept
+#                 in data/proxy-name.yml, and the console says so). This line is only used before then.
 #   lobby:        where players arrive, /lobby goes, and players return to after a session
 #   games:        the server that runs Nano Games: joining Nano Games anywhere else sends players there
 #   return-after-session: after the podium, players go back to the lobby (/game on the podium stays).

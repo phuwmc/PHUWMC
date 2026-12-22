@@ -411,7 +411,7 @@ public final class PHUWMCCore extends JavaPlugin {
         java.util.Set<String> down = new java.util.HashSet<>();
         getServer().getScheduler().runTaskTimer(this, () -> {
             var d = coreSettings.discord();
-            var ns = coreSettings.network();
+            var ns = network == null ? coreSettings.network() : network.settings();
             if (!d.on() || !d.serverOffline() || network == null || !network.active()) {
                 return;
             }

@@ -25,6 +25,9 @@ public final class ProxyName implements Listener {
             var in = ByteStreams.newDataInput(message);
             if (in.readUTF().equals("GetServer")) {
                 name = in.readUTF();
+                if (plugin.network() != null) {
+                    plugin.network().learned(name); // also when the network is off: it is right the day it is switched on
+                }
             }
         } catch (RuntimeException ignored) {
             // another message on the same channel

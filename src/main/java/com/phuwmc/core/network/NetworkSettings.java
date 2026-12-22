@@ -56,6 +56,20 @@ public record NetworkSettings(boolean enabled, String thisServer, String lobby, 
         return java.util.Collections.unmodifiableSet(out);
     }
 
+    /** The same settings under the name the proxy has for this server. */
+    public NetworkSettings withThisServer(String name) {
+        return new NetworkSettings(enabled, name(name), lobby, games, returnAfterSession, sharedChat, chatTag, names, sharedSettings, perServer);
+    }
+
+    /**
+     * The name to go by: what the proxy last said (kept in data/proxy-name.yml), or config.yml's this-server
+     * until it has said anything. Visible for tests.
+     */
+    public static String effectiveName(String configured, String learned) {
+        String l = name(learned);
+        return l.isEmpty() ? name(configured) : l;
+    }
+
     private static String name(String s) {
         return s == null ? "" : s.trim().toLowerCase(Locale.ROOT);
     }

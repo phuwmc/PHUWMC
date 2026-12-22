@@ -3,6 +3,16 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.63.0 (2026-12-23)
+
+The plugin learns this server's name from Velocity, so `this-server` never needs setting.
+
+### Changed
+- **`network: this-server` in `config.yml` sets itself.** When a player joins through Velocity, the plugin asks Velocity what it calls this server and uses that name from then on. It is kept in `plugins/PHUWMC/data/proxy-name.yml` and used at every start after that, whatever `config.yml` says.
+- The console says so when the name differs from `config.yml` (it used to be an error asking you to edit the file). Restart once after that line, so every part of the plugin starts with the right name.
+- It is learned even while `network: enabled` is false, so it is already right the day you switch the network on.
+- Still yours to set: `network: enabled: true` and the database under `storage:`, on each server. Those can't be worked out.
+
 ## 3.62.0 (2026-12-23)
 
 A simpler hotbar, parties in place of teams, gray menus, and nobody waits on a player who is away.
