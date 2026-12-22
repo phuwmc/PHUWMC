@@ -138,7 +138,9 @@ far-away-sounds:
     min: 20
     max: 45
   quiet-within-blocks: 18
-  volume: 0.8
+  # How loud, next to everything else (1.0 = as loud as the Stalker's own sounds). Kept low: it is a
+  # background, not an event.
+  volume: 0.3
 
 # Moving walls: sections of the maze's walls that open for a few seconds and close again, each on
 # its own timer, so routes appear and disappear. A section is marked once with two wall points, its

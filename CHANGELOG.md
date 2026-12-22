@@ -8,7 +8,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 Hunters vs Runners: sounds for being far away and for the gold.
 
 ### Added
-- **Far-away sounds.** Now and then a Runner with no Stalker within 18 blocks hears one of a list of sounds, picked at random, after a random wait of 20 to 45 seconds. When a Stalker comes close the one that is playing stops and none starts (the heartbeat takes over from there). `games/hunters.yml`: `far-away-sounds:` with `sounds` (a list), `every-seconds` `min` and `max`, `quiet-within-blocks` and `volume`. `sounds: []` turns it off.
+- **Far-away sounds.** Now and then a Runner with no Stalker within 18 blocks hears one of a list of sounds, picked at random, after a random wait of 20 to 45 seconds. When a Stalker comes close the one that is playing stops and none starts (the heartbeat takes over from there). `games/hunters.yml`: `far-away-sounds:` with `sounds` (a list), `every-seconds` `min` and `max`, `quiet-within-blocks` and `volume`. `sounds: []` turns it off. They are quiet next to the Stalker's own sounds (`volume: 0.3`).
 - **A sound near the gold.** A Runner who comes within 5 blocks of a gold block for the first time hears the `near-gold` sound, for them alone. `gold-places: scare-within-blocks` sets the distance (0 = never).
 - With the Stalker sound pack in your resource pack: `far-away-sounds: sounds: [nanogames:stalker.far]`, and under `sounds:` `near-gold: nanogames:stalker.gold`, `stalker-step: nanogames:stalker.step`, `stalker-twitch: nanogames:stalker.twitch`, `stalker-creak: nanogames:stalker.creak`.
 
