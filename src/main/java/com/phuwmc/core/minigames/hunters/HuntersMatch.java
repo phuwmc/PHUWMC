@@ -879,7 +879,8 @@ public final class HuntersMatch extends SimpleMatch {
         }
         c.target = null;
         c.goal = null;
-        c.mob = own(() -> w.spawn(at, org.bukkit.entity.Zombie.class, z -> {
+        Location where = at;
+        c.mob = own(() -> w.spawn(where, org.bukkit.entity.Zombie.class, z -> {
             z.setAdult();
             z.setShouldBurnInDay(false);
             z.setCanPickupItems(false);
