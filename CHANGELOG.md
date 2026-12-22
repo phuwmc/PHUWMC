@@ -3,6 +3,20 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.53.0 (2026-12-22)
+
+Hunters vs Runners: walls that move.
+
+### Added
+- **Moving walls.** Sections of the maze's walls open for a few seconds and close again, each on its own random timer, so routes appear and disappear. The Stalker uses an open wall too.
+- **Marking one.** In the arena guide (`/minigames setup <arena>`) Hunters vs Runners has a new step, "wall": right-click one corner block of a wall section with the setup stick, then the opposite corner block. Every two clicks make one wall; `/minigames setup back` takes the last click away. A section can be up to 5 by 5 blocks and 2 thick.
+- `/minigames show <arena>` outlines every marked wall.
+- A wall rumbles and drops dust 2 seconds before it closes, and never closes on a player or the Stalker (it waits). After the match every wall is back exactly as it was built.
+- Settings in `games/hunters.yml` under `moving-walls:` (how long open, how long shut, the warning), and three more sounds under `sounds:` (`wall-warning`, `wall-opens`, `wall-closes`).
+
+### Changed
+- The arena guide's "hunter" step now says it is where the Stalker appears.
+
 ## 3.52.0 (2026-12-22)
 
 Hunters vs Runners: everyone runs, the Stalker hunts.

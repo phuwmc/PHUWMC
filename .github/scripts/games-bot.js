@@ -688,8 +688,11 @@ async function hunters(s, bots) {
   // Four yellow concrete blocks in the floor mark where gold can be.
   const golds = [[1112.5, 65.0, -6.5], [1138.5, 65.0, -6.5], [1112.5, 65.0, 6.5], [1138.5, 65.0, 6.5]];
   for (const [x, , z] of golds) await rcon(W + `setblock ${Math.floor(x)} 64 ${Math.floor(z)} minecraft:yellow_concrete`);
-  arenaFile("Maze", "hunters", [1106.0, 58.0, -12.0], [1144.0, 80.0, 12.0], { spawn: [[1125.5, 65.0, 0.5]] });
-  fs.writeFileSync(dir + "hunters.yml", "mode: players\nstart-countdown-seconds: 3\nhead-start-seconds: 3\ngold-blocks: 2\nreveal:\n  every-seconds: 5\n  seconds: 3\n");
+  // A two-block piece of wall that moves: its two corner blocks are wall points 1 and 2.
+  await rcon(W + "fill 1120 65 -5 1120 66 -5 minecraft:stone");
+  arenaFile("Maze", "hunters", [1106.0, 58.0, -12.0], [1144.0, 80.0, 12.0], { spawn: [[1125.5, 65.0, 0.5]], wall: [[1120.5, 65.0, -4.5], [1120.5, 66.0, -4.5]] });
+  fs.writeFileSync(dir + "hunters.yml", "mode: players\nstart-countdown-seconds: 3\nhead-start-seconds: 3\ngold-blocks: 2\nreveal:\n  every-seconds: 5\n  seconds: 3\n"
+    + "moving-walls:\n  open-seconds:\n    min: 3\n    max: 3\n  closed-seconds:\n    min: 2\n    max: 2\n  warning-seconds: 1\n");
   s.reload = plain(await rcon("minigames reload"));
   s.enable = plain(await rcon("minigames enable Maze"));
   for (const n of names) { mark(n); }
@@ -708,6 +711,11 @@ async function hunters(s, bots) {
   }
   s.placed = placed;
   s.covered = covered;
+  // The moving wall opens (both blocks gone), then shuts again as it was built.
+  const wallIs = async (what) => (await rcon(IF + "1120 65 -5 minecraft:" + what)).includes("passed") && (await rcon(IF + "1120 66 -5 minecraft:" + what)).includes("passed");
+  const until = async (what, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (await wallIs(what)) return true; await sleep(250); } return false; };
+  s.wallOpen = await until("air", 9000);
+  s.wallShut = await until("stone", 9000);
   // The Runner can't hurt the Hunter.
   await rcon("damage " + h + " 6 minecraft:player_attack by " + r);
   await sleep(300);
@@ -722,6 +730,7 @@ async function hunters(s, bots) {
   s.found = await waitNew(r, /found a gold block! \(1\/2\)/, 4000);
   s.goneBlock = placed[0] ? await rcon(IF + `${placed[0][0]} 65 ${placed[0][2]} minecraft:stone`) : "";
   // The Runners glow every so often.
+  mark(r);
   s.glow = await waitNew(r, /The Runners are glowing/, 9000);
   await sleep(300);
   s.glowEffect = await effects(r);
@@ -731,6 +740,7 @@ async function hunters(s, bots) {
   await sleep(12000);
   s.arena = plain(await rcon("minigames arenas"));
   s.goldBack = placed[0] ? await rcon(IF + `${placed[0][0]} 65 ${placed[0][2]} minecraft:air`) : "";
+  s.wallBack = await wallIs("stone");
 }
 
 // ---- Hunters vs Runners with the Stalker: both players run, a mob hunts them ----

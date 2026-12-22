@@ -71,7 +71,9 @@ final class ArenaSetupPlan {
             Map.entry("hide.spawn", new Hint("stand where the Hiders start", 0)),
             Map.entry("hide.seeker", new Hint("stand where the Seekers start and are held", 0)),
             Map.entry("hunters.spawn", new Hint("stand where the Runners start, in the middle", 0)),
-            Map.entry("hunters.hunter", new Hint("stand where the Hunters start (a cage at the edge, for example)", 0)),
+            Map.entry("hunters.hunter", new Hint("stand where the Stalker appears (or the Hunters start), at the edge of the maze for example", 0)),
+            Map.entry("hunters.wall", new Hint("moving walls: right-click one corner block of a wall section that should open and close, then the"
+                    + " opposite corner block. Every two clicks make one wall (this is click <n>); /minigames setup next when you have enough", 0)),
             Map.entry("hunters.gold", new Hint("stand where a gold block can be (only needed if the arena has no yellow concrete markers)", 0)),
             Map.entry("murder.spawn", new Hint("stand where a player starts (several, spread over the map)", 0)),
             Map.entry("murder.gold", new Hint("stand where gold can appear (as many places as you like)", 0)),

@@ -35,7 +35,7 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                            int hunterSpeed, double damage, int playersPerHunter, long goldCoins,
                            org.bukkit.Material marker, org.bukkit.Material cover, int nightTime,
                            com.phuwmc.core.minigames.framework.Dread.Settings dread, boolean locatorBar,
-                           Stalker stalker) {
+                           Stalker stalker, Walls walls) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 60, 3600),
@@ -44,7 +44,9 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                     c.integer("hunter.one-per-players", 2, 100), c.integer("bonus-coins.per-gold-block", 0, 10_000),
                     block(c, "gold-places.marker", org.bukkit.Material.YELLOW_CONCRETE), block(c, "gold-places.others-get", org.bukkit.Material.STONE),
                     c.integer("night-time", -1, 23_999), com.phuwmc.core.minigames.framework.Dread.Settings.from(c, "creepy-sounds"), c.bool("locator-bar"),
-                    Stalker.from(c));
+                    Stalker.from(c), new Walls(c.bool("moving-walls.enabled"), c.integer("moving-walls.open-seconds.min", 1, 600),
+                    c.integer("moving-walls.open-seconds.max", 1, 600), c.integer("moving-walls.closed-seconds.min", 1, 3600),
+                    c.integer("moving-walls.closed-seconds.max", 1, 3600), c.integer("moving-walls.warning-seconds", 0, 30)));
         }
 
         private static org.bukkit.Material block(Cfg c, String path, org.bukkit.Material fallback) {
@@ -55,6 +57,10 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
             }
             return m;
         }
+    }
+
+    /** The moving walls: how long a section stays open and closed (a random time between the two), and the warning before it closes. */
+    public record Walls(boolean enabled, int openMin, int openMax, int closedMin, int closedMax, int warning) {
     }
 
     /**
@@ -77,7 +83,7 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
 
         /** The events that have a sound, in the order of hunters.yml. */
         public static final List<String> EVENTS = List.of("stalker-released", "stalker-spots-you", "stalker-hits", "runner-caught",
-                "stalker-gives-up", "gold-found", "last-runner", "ambience");
+                "stalker-gives-up", "gold-found", "last-runner", "ambience", "wall-warning", "wall-opens", "wall-closes");
 
         static Stalker from(Cfg c) {
             java.util.Map<String, String> sounds = new java.util.LinkedHashMap<>();
@@ -106,7 +112,8 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
     @Override
     public ArenaRequirements requirements() {
         return new ArenaRequirements(List.of(new ArenaRequirements.Group("spawn", 1, false, false),
-                new ArenaRequirements.Group("gold", 0, false, true), new ArenaRequirements.Group("hunter", 0, false, true)), true);
+                new ArenaRequirements.Group("gold", 0, false, true), new ArenaRequirements.Group("hunter", 0, false, true),
+                new ArenaRequirements.Group("wall", 0, false, true)), true);
     }
 
     @Override

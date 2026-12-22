@@ -436,6 +436,41 @@ final class ArenaTools implements Listener {
      */
     static void drawPoints(Player p, Arena a) {
         Location eye = p.getLocation();
+        // The moving walls of a maze: the edges of each section.
+        if (a.points("wall").size() > 1) {
+            Map<Integer, int[]> corners = new java.util.HashMap<>();
+            for (Map.Entry<Integer, Pos> e : a.points("wall").entrySet()) {
+                Pos at = e.getValue();
+                if (p.getWorld().getName().equals(at.world())) {
+                    corners.put(e.getKey(), new int[]{(int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())});
+                }
+            }
+            for (com.phuwmc.core.minigames.hunters.MovingWalls.Box b : com.phuwmc.core.minigames.hunters.MovingWalls.boxes(corners)) {
+                if (eye.distanceSquared(new Location(p.getWorld(), b.minX(), b.minY(), b.minZ())) > 64 * 64) {
+                    continue;
+                }
+                double[] xs = {b.minX(), b.maxX() + 1.0}, ys = {b.minY(), b.maxY() + 1.0}, zs = {b.minZ(), b.maxZ() + 1.0};
+                for (double y : ys) {
+                    for (double z : zs) {
+                        for (double x = xs[0]; x <= xs[1]; x += 0.5) {
+                            p.spawnParticle(Particle.WAX_ON, x, y, z, 1, 0, 0, 0, 0);
+                        }
+                    }
+                    for (double x : xs) {
+                        for (double z = zs[0]; z <= zs[1]; z += 0.5) {
+                            p.spawnParticle(Particle.WAX_ON, x, y, z, 1, 0, 0, 0, 0);
+                        }
+                    }
+                }
+                for (double x : xs) {
+                    for (double z : zs) {
+                        for (double y = ys[0]; y <= ys[1]; y += 0.5) {
+                            p.spawnParticle(Particle.WAX_ON, x, y, z, 1, 0, 0, 0, 0);
+                        }
+                    }
+                }
+            }
+        }
         for (Map<Integer, Pos> group : a.allPoints().values()) {
             for (Pos at : group.values()) {
                 if (!p.getWorld().getName().equals(at.world())) {

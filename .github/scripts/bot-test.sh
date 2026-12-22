@@ -1264,6 +1264,8 @@ check((hv.get("held") or "").count("entity data") == 2 and (hv.get("kit") or "")
       "hunters: the Hunter has a sword and iron armour and is held, unable to see, for the head start")
 check(len(hv.get("placed") or []) == 2 and len(hv.get("covered") or []) == 2,
       "hunters: of the four yellow concrete blocks, two get gold on top and two get stone: " + str(hv.get("placed")) + " / " + str(hv.get("covered")))
+check(hv.get("wallOpen") is True and hv.get("wallShut") is True and hv.get("wallBack") is True,
+      "hunters: a marked piece of wall opens, shuts again, and is as it was built after the match: " + str([hv.get("wallOpen"), hv.get("wallShut"), hv.get("wallBack")]))
 check("20.0f" in (hv.get("runnerHit") or ""), "hunters: a Runner can't hurt the Hunter: " + str(hv.get("runnerHit")))
 check(hv.get("found") is True and "passed" in (hv.get("goneBlock") or ""), "hunters: a Runner finds a gold block, and it turns to stone")
 check(hv.get("glow") is True and "glowing" in (hv.get("glowEffect") or ""), "hunters: every so often the Runners glow: " + str(hv.get("glowEffect"))[-200:])

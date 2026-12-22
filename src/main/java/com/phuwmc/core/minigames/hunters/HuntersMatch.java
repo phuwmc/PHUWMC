@@ -48,6 +48,18 @@ public final class HuntersMatch extends SimpleMatch {
     private int respawns;
     private int ambienceAt;
 
+    /** One moving wall: its blocks as they were built, and when it next opens or closes. */
+    private static final class Wall {
+        MovingWalls.Box box;
+        final List<Block> blocks = new ArrayList<>();
+        final List<org.bukkit.block.data.BlockData> built = new ArrayList<>();
+        boolean open;
+        boolean warned;
+        int at;
+    }
+
+    private final List<Wall> walls = new ArrayList<>();
+
     /** One Stalker: the mob, who it is after, and when it last knew where they were. */
     private static final class Chaser {
         org.bukkit.entity.Mob mob;
@@ -167,6 +179,7 @@ public final class HuntersMatch extends SimpleMatch {
                 b.setType(Material.AIR, false);
             }
         }
+        prepareWalls();
         if (stalker.on()) {
             for (Block b : places) {
                 haunts.add(b.getLocation().add(0.5, 0.0, 0.5));
@@ -284,6 +297,7 @@ public final class HuntersMatch extends SimpleMatch {
         if (stalker.on()) {
             runningStalker(t);
         }
+        moveWalls(t);
         // ">=" and a flag: a busy server can skip a second, and the Hunter must still be let go.
         if (!stalker.on() && !released && t >= settings.headStart() && settings.headStart() > 0) {
             released = true;
@@ -550,6 +564,12 @@ public final class HuntersMatch extends SimpleMatch {
             }
         }
         chasers.clear();
+        for (Wall wall : walls) {
+            if (wall.open) {
+                close(wall); // every wall is left as it was built
+            }
+        }
+        walls.clear();
         for (Player p : online()) {
             p.removePotionEffect(PotionEffectType.GLOWING);
             p.removePotionEffect(PotionEffectType.SPEED);
@@ -566,6 +586,117 @@ public final class HuntersMatch extends SimpleMatch {
             title(p, won ? "<gold><bold>VICTORY" : "<red><bold>GAME OVER", runnersWon ? "<green>The Runners win"
                     : stalker.on() ? "<red>The Stalker wins" : "<red>The Hunter wins", 60);
             p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1f);
+        }
+    }
+
+    // ---- Moving walls ------------------------------------------------------------------------
+
+    /** Reads the arena's wall points (two corner blocks each) and remembers every section as it is built. */
+    private void prepareWalls() {
+        org.bukkit.World w = world();
+        HuntersGame.Walls cfg = settings.walls();
+        if (w == null || !cfg.enabled() || arena.points("wall").isEmpty()) {
+            return;
+        }
+        Map<Integer, int[]> corners = new HashMap<>();
+        for (Map.Entry<Integer, Pos> e : arena.points("wall").entrySet()) {
+            Pos at = e.getValue();
+            corners.put(e.getKey(), new int[]{(int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())});
+        }
+        String problem = MovingWalls.problem(corners);
+        if (!problem.isEmpty()) {
+            minigames.plugin().getLogger().warning("[Hunters vs Runners] " + arena.name() + ": " + problem + ". That wall stays shut.");
+        }
+        for (MovingWalls.Box box : MovingWalls.boxes(corners)) {
+            Wall wall = new Wall();
+            wall.box = box;
+            for (int x = box.minX(); x <= box.maxX(); x++) {
+                for (int y = box.minY(); y <= box.maxY(); y++) {
+                    for (int z = box.minZ(); z <= box.maxZ(); z++) {
+                        Block b = w.getBlockAt(x, y, z);
+                        if (!b.getType().isAir() && !gold.contains(b)) {
+                            wall.blocks.add(b);
+                            wall.built.add(b.getBlockData());
+                        }
+                    }
+                }
+            }
+            if (!wall.blocks.isEmpty()) {
+                wall.at = between(cfg.closedMin(), cfg.closedMax()) / 2 + random.nextInt(4); // the first ones open early
+                walls.add(wall);
+            }
+        }
+    }
+
+    private int between(int min, int max) {
+        return Math.min(min, max) + random.nextInt(Math.abs(max - min) + 1);
+    }
+
+    /** Once a second: a shut wall opens when its time comes; an open one warns, then shuts when nobody stands in it. */
+    private void moveWalls(int t) {
+        HuntersGame.Walls cfg = settings.walls();
+        for (Wall wall : walls) {
+            Location middle = middle(wall);
+            if (!wall.open && t >= wall.at) {
+                for (Block b : wall.blocks) {
+                    b.setType(Material.AIR, false);
+                }
+                wall.open = true;
+                wall.warned = false;
+                wall.at = t + between(cfg.openMin(), cfg.openMax());
+                soundAt(middle, "wall-opens", 1f, 0.8f);
+            } else if (wall.open && !wall.warned && t >= wall.at - cfg.warning()) {
+                wall.warned = true;
+                if (cfg.warning() > 0) {
+                    soundAt(middle, "wall-warning", 1f, 0.6f);
+                    middle.getWorld().spawnParticle(org.bukkit.Particle.BLOCK, middle.clone().add(0, (wall.box.maxY() - wall.box.minY() + 1) / 2.0, 0), 40,
+                            (wall.box.maxX() - wall.box.minX() + 1) / 2.5, 0.1, (wall.box.maxZ() - wall.box.minZ() + 1) / 2.5, 0.0, wall.built.get(0));
+                }
+            } else if (wall.open && t >= wall.at) {
+                if (occupied(wall)) {
+                    continue; // never on top of anyone: it tries again next second
+                }
+                close(wall);
+                wall.at = t + between(cfg.closedMin(), cfg.closedMax());
+                soundAt(middle, "wall-closes", 1f, 0.8f);
+            }
+        }
+    }
+
+    private void close(Wall wall) {
+        for (int i = 0; i < wall.blocks.size(); i++) {
+            wall.blocks.get(i).setBlockData(wall.built.get(i), false);
+        }
+        wall.open = false;
+    }
+
+    private Location middle(Wall wall) {
+        MovingWalls.Box b = wall.box;
+        return new Location(world(), (b.minX() + b.maxX() + 1) / 2.0, (b.minY() + b.maxY() + 1) / 2.0, (b.minZ() + b.maxZ() + 1) / 2.0);
+    }
+
+    /** Whether a living player of the match or a Stalker stands in the wall's space. */
+    private boolean occupied(Wall wall) {
+        MovingWalls.Box b = wall.box;
+        org.bukkit.util.BoundingBox space = new org.bukkit.util.BoundingBox(b.minX(), b.minY(), b.minZ(), b.maxX() + 1.0, b.maxY() + 1.0, b.maxZ() + 1.0);
+        for (org.bukkit.entity.Entity e : world().getNearbyEntities(space)) {
+            if (e instanceof Player p ? isAlive(p.getUniqueId()) : isStalker(e)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A sound of hunters.yml at a place, for everyone of the match within 24 blocks. */
+    private void soundAt(Location at, String event, float volume, float pitch) {
+        String s = stalker.sound(event);
+        if (s.isEmpty()) {
+            return;
+        }
+        for (Player o : online()) {
+            if (o.getWorld() == at.getWorld() && o.getLocation().distanceSquared(at) <= 24 * 24) {
+                o.playSound(at, s.contains(":") ? s : "minecraft:" + s, org.bukkit.SoundCategory.BLOCKS, volume, pitch);
+            }
         }
     }
 

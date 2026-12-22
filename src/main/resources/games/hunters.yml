@@ -22,6 +22,7 @@
 #   /minigames setpoint <name> spawn <n>   where the Runners start, in the middle (one or more)
 #   /minigames setpoint <name> hunter <n>  where the Stalker appears (or the Hunters start), e.g. at
 #                                           the edge (one or more). None = at spawn too.
+#   /minigames setpoint <name> wall <n>    moving walls, two corner blocks each (see moving-walls below)
 #   Build a yellow concrete block (9 of them, say) where gold could be, with air on top of
 #   each, and save the arena like that: /minigames save <name>.
 #   /minigames validate <name>, /minigames enable <name>
@@ -89,6 +90,7 @@ runners:
 #   stalker-hits       it hits a Runner (everyone nearby)    runner-caught      a Runner is out (everyone)
 #   stalker-gives-up   it stops chasing you (only you)       gold-found         a gold block is found (everyone)
 #   last-runner        you are the last one left (only you)  ambience           now and then (everyone, quietly)
+#   wall-warning       a moving wall is about to close       wall-opens / wall-closes   (everyone nearby)
 sounds:
   stalker-released: entity.warden.emerge
   stalker-spots-you: entity.warden.listening_angry
@@ -98,6 +100,27 @@ sounds:
   gold-found: block.amethyst_block.chime
   last-runner: entity.elder_guardian.curse
   ambience: ambient.cave
+  wall-warning: block.grindstone.use
+  wall-opens: block.piston.contract
+  wall-closes: block.piston.extend
+
+# Moving walls: sections of the maze's walls that open for a few seconds and close again, each on
+# its own timer, so routes appear and disappear. A section is marked once with two wall points, its
+# two opposite corner blocks (wall 1 and 2 are the first section, 3 and 4 the second, ...): in the
+# arena guide, /minigames setup <arena>, the step "wall" takes a right-click on each corner block.
+# A section can be up to 5 by 5 blocks and 2 thick. A wall never closes on a player or the Stalker
+# (it waits), and after the match every wall is back as it was built.
+moving-walls:
+  enabled: true
+  # How long a wall stays open, and how long shut: a random number of seconds between the two.
+  open-seconds:
+    min: 6
+    max: 10
+  closed-seconds:
+    min: 20
+    max: 40
+  # Seconds before it closes that it rumbles and drops dust (0 = no warning).
+  warning-seconds: 2
 
 # The Hunter (mode: players).
 hunter:

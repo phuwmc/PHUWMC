@@ -283,15 +283,19 @@ final class ArenaSetup implements Listener {
                     // admin stands. Either way the point faces the way the admin is looking.
                     Location l = p.getLocation();
                     float facing = Math.round(l.getYaw() / 45f) * 45f;
+                    // (A moving wall's corner is the clicked block itself, not the space on top of it.)
+                    boolean itself = clicked != null && step.group().equals("wall");
                     Pos here = clicked != null
-                            ? new Pos(clicked.getWorld().getName(), clicked.getX() + 0.5, clicked.getY() + 1.0, clicked.getZ() + 0.5, facing, 0f)
+                            ? new Pos(clicked.getWorld().getName(), clicked.getX() + 0.5, clicked.getY() + (itself ? 0.0 : 1.0), clicked.getZ() + 0.5, facing, 0f)
                             : new Pos(l.getWorld().getName(), l.getBlockX() + 0.5, l.getBlockY(), l.getBlockZ() + 0.5, facing, 0f);
                     a.point(step.group(), step.number(), here);
                     if (!save(p, a)) {
                         return;
                     }
                     String warn = a.hasBounds() && !a.contains(here) ? " <yellow>It is outside the arena's box.</yellow>" : "";
-                    say(p, "success", step.group() + " " + step.number() + " set" + (clicked != null ? " on that block" : "") + ", facing the way you look." + warn);
+                    say(p, "success", itself ? "Wall corner " + step.number() + " is that block."
+                            + (step.number() % 2 == 0 ? " That makes wall " + step.number() / 2 + "." : " Now right-click the opposite corner block.") + warn
+                            : step.group() + " " + step.number() + " set" + (clicked != null ? " on that block" : "") + ", facing the way you look." + warn);
                 }
                 s.done.push("point:" + step.group() + ":" + step.number());
             }
