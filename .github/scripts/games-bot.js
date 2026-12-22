@@ -1031,6 +1031,14 @@ async function sabotage2(s, bots) {
   s.were = await waitNew(names[0], new RegExp("The Saboteurs were " + sab), 4000);
   await sleep(12000);
   s.arena = plain(await rcon("minigames arenas"));
+  // Someone waiting for a game who goes AFK is taken out of the queue.
+  mark(names[0]);
+  bots[0].chat("/join sabotage"); await sleep(1500);
+  s.queued = plain(await rcon("minigames arenas"));
+  bots[0].chat("/afk");
+  s.afkOut = await waitNew(names[0], /You were away, so you were taken out of the game/, 5000);
+  await sleep(800);
+  s.afterAfk = plain(await rcon("minigames arenas"));
 }
 
 // ---- Hide and Seek: one Seeker, one Hider who becomes a crafting table, stands still, and is found ----

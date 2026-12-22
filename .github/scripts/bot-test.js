@@ -290,6 +290,10 @@ async function say(bot, text, wait = 2600) {
     await say(bot, "team chat check");
     await say(bot, "/party tp Staffer", 5500); // 3-second countdown; the bot stands still
     await say(bot, "/coins");
+    // A party goes into Nano Games together: the leader joins, and the member is put in too and told why.
+    await say(staff.bot, "/game", 2500);
+    await say(staff.bot, "/leave", 1200);
+    await say(bot, "/leave", 1200);
     await say(staff.bot, "/topparties 1", 3000); // with a page number it is still the text list; alone it opens the menu
     await say(bot, "/party leave");
     await say(staff.bot, "/party disband");
