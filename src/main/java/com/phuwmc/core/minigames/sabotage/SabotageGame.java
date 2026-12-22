@@ -46,7 +46,7 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
                             c.integer("sabotages.power-failure.lasts-seconds", 3, 600), c.integer("sabotages.reactor-meltdown.seconds-to-fix", 5, 600),
                             c.integer("sabotages.reactor-meltdown.hold-seconds", 1, 30), c.integer("sabotages.door-lockdown.lasts-seconds", 1, 120),
                             c.integer("sabotages.door-lockdown.within-blocks", 1, 200), doorBlock(c), c.integer("vents.seconds-between-uses", 0, 120)),
-                    sounds(c), c.integer("coins.per-task", 0, 100_000), c.integer("coins.per-right-vote", 0, 100_000), c.integer("coins.per-elimination", 0, 100_000));
+                    readSounds(c), c.integer("coins.per-task", 0, 100_000), c.integer("coins.per-right-vote", 0, 100_000), c.integer("coins.per-elimination", 0, 100_000));
         }
     }
 
@@ -79,7 +79,7 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
     /** The events that have a sound of their own (sounds: in sabotage.yml). */
     public static final List<String> SOUND_EVENTS = List.of("eliminated", "meeting", "task-done", "power-failure", "power-back", "meltdown-alarm", "reactor-safe", "doors-shut", "doors-open", "vent");
 
-    private static java.util.Map<String, String> sounds(Cfg c) {
+    private static java.util.Map<String, String> readSounds(Cfg c) {
         java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
         for (String event : SOUND_EVENTS) {
             out.put(event, c.string("sounds." + event).trim().toLowerCase(java.util.Locale.ROOT));
