@@ -319,6 +319,11 @@ public abstract class Match {
         }
     }
 
+    /** Someone who is out of this match clicked a block. True = the game used the click (Sabotage: they still do their work). */
+    public boolean ghostClicked(Player p, org.bukkit.block.Block block) {
+        return false;
+    }
+
     /** True = what is said in this match stays in it, whatever the server's separate-chat setting. */
     public boolean ownChat() {
         return false;

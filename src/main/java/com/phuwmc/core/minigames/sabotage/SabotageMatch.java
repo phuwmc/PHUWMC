@@ -27,10 +27,27 @@ public final class SabotageMatch extends SimpleMatch {
     /** Everyone who started, so the result can count both sides even after people are out. */
     private final Set<UUID> started = new HashSet<>();
     private Roles.Side won;
+    private final Tasks tasks;
+    /** When each Saboteur's Shiv is ready again (ms). */
+    private final java.util.Map<UUID, Long> shivReady = new java.util.HashMap<>();
+    private static final org.bukkit.Material SHIV = org.bukkit.Material.IRON_SWORD;
 
     SabotageMatch(MinigamesModule minigames, SabotageGame game, Arena arena) {
         super(minigames, game, arena);
         this.settings = game.settings();
+        this.tasks = new Tasks(this, minigames);
+    }
+
+    /** Meetings come in a later version; work stops during one. */
+    boolean inMeeting() {
+        return false;
+    }
+
+    /** Some work was finished (or is no longer waited for): the Personnel may have won. */
+    void workChanged() {
+        if (state() == MatchState.RUNNING) {
+            check(false);
+        }
     }
 
     @Override
@@ -92,6 +109,55 @@ public final class SabotageMatch extends SimpleMatch {
                 title(p, "<white><bold>PERSONNEL", "<gray>" + saboteurs.size() + (saboteurs.size() == 1 ? " Saboteur is" : " Saboteurs are") + " among you", 80);
             }
         }
+        // The work: everyone is given some. A Saboteur's looks the same and counts for nothing.
+        tasks.load(arena, world());
+        tasks.deal(ids, saboteurs, settings.tasksEach());
+        tasks.refresh();
+        for (Player p : alivePlayers()) {
+            List<Tasks.Work> mine = tasks.of(p.getUniqueId());
+            if (!mine.isEmpty()) {
+                minigames.plugin().messages().send(p, "minigames.sabotage.work", Placeholder.unparsed("work",
+                        mine.stream().map(w -> TaskBoard.describe(w.job)).collect(Collectors.joining("; "))));
+            }
+        }
+    }
+
+    /** A Saboteur starts with the Shiv, which is not ready straight away. */
+    @Override
+    protected void begun() {
+        long now = System.currentTimeMillis();
+        for (Player p : alivePlayers()) {
+            tasks.show(p);
+            if (saboteur(p.getUniqueId())) {
+                shivReady.put(p.getUniqueId(), now + settings.shivFirst() * 1000L);
+                p.setCooldown(SHIV, settings.shivFirst() * 20);
+            }
+        }
+    }
+
+    /** A click on a marked block does that place's work, for the living and for those who are out alike. */
+    @Override
+    public boolean clicked(Player p, org.bukkit.block.Block block, boolean left) {
+        return tasks.clicked(p, block);
+    }
+
+    @Override
+    public boolean ghostClicked(Player p, org.bukkit.block.Block block) {
+        return started.contains(p.getUniqueId()) && !left(p.getUniqueId()) && tasks.clicked(p, block);
+    }
+
+    /** Nothing is said to the match when someone is out: nobody knows until a body is found. */
+    @Override
+    protected void out(Player p, Player killer, String reason) {
+        gone(p, reason);
+    }
+
+    @Override
+    protected void cleanup() {
+        tasks.close(online());
+        for (Player p : online()) {
+            p.setCooldown(SHIV, 0);
+        }
     }
 
     @Override
@@ -102,6 +168,13 @@ public final class SabotageMatch extends SimpleMatch {
         if (settings.nightTime() >= 0) {
             p.setPlayerTime(settings.nightTime(), false);
         }
+        if (saboteur(p.getUniqueId())) {
+            org.bukkit.inventory.ItemStack shiv = com.phuwmc.core.core.gui.Items.item(SHIV, "<#FFAA00>Shiv",
+                    List.of("<gray>Hit one of the Personnel to eliminate them.", "<gray>Nobody is told. It takes a while to be ready again."),
+                    net.kyori.adventure.text.minimessage.tag.resolver.TagResolver.empty());
+            shiv.editMeta(meta -> meta.setUnbreakable(true));
+            p.getInventory().setItem(0, shiv);
+        }
     }
 
     @Override
@@ -110,6 +183,8 @@ public final class SabotageMatch extends SimpleMatch {
             case "role" -> viewer == null ? "-" : saboteur(viewer.getUniqueId()) ? "Saboteur" : "Personnel";
             case "personnel" -> String.valueOf(count(false));
             case "alive" -> String.valueOf(alive().size());
+            case "tasks" -> tasks.done() + "/" + tasks.total();
+            case "progress" -> Math.round(TaskBoard.progress(tasks.done(), tasks.total()) * 100) + "%";
             default -> super.value(key, viewer);
         };
     }
@@ -124,26 +199,48 @@ public final class SabotageMatch extends SimpleMatch {
         return n;
     }
 
-    /** Nobody is hurt by anything here (eliminations are the game's own, in a later version); only the void counts. */
+    /** Only a Saboteur's hit on one of the Personnel reaches the game; everything else is refused before it. */
     @Override
     public boolean mayHurt(Player victim, Player attacker) {
-        return false;
+        return saboteur(attacker.getUniqueId()) && !saboteur(victim.getUniqueId());
     }
 
+    /** Nothing takes health here. A Saboteur's hit with a ready Shiv eliminates, quietly. */
     @Override
     public void damaged(Player victim, Player attacker, EntityDamageEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.VOID) {
-            event.setCancelled(true);
+        if (event.getCause() == EntityDamageEvent.DamageCause.VOID) {
+            return;
         }
+        event.setCancelled(true);
+        if (attacker == null || state() != MatchState.RUNNING || inMeeting() || !saboteur(attacker.getUniqueId()) || saboteur(victim.getUniqueId())
+                || !(event instanceof org.bukkit.event.entity.EntityDamageByEntityEvent by) || by.getDamager() != attacker
+                || attacker.getInventory().getItemInMainHand().getType() != SHIV) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now < shivReady.getOrDefault(attacker.getUniqueId(), 0L)) {
+            return;
+        }
+        shivReady.put(attacker.getUniqueId(), now + settings.shivCooldown() * 1000L);
+        attacker.setCooldown(SHIV, settings.shivCooldown() * 20);
+        tasks.dropped(victim.getUniqueId());
+        victim.closeInventory();
+        minigames.plugin().messages().send(victim, "minigames.sabotage.eliminated");
+        victim.playSound(victim.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.8f, 0.7f);
+        eliminate(victim, null, "killed");
     }
 
     @Override
     protected void running() {
+        tasks.tick(online());
         check(false);
     }
 
     @Override
     protected void gone(Player p, String reason) {
+        if (reason.equals("left")) {
+            tasks.forget(p.getUniqueId()); // nobody waits for the work of someone who has gone
+        }
         if (state() == MatchState.RUNNING) {
             check(false);
         }
@@ -159,7 +256,7 @@ public final class SabotageMatch extends SimpleMatch {
         if (won != null) {
             return;
         }
-        Roles.Side side = Roles.winner(count(false), count(true), false, false, timeUp);
+        Roles.Side side = Roles.winner(count(false), count(true), TaskBoard.allDone(tasks.done(), tasks.total()), false, timeUp);
         if (side == null) {
             return;
         }

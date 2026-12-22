@@ -1056,6 +1056,9 @@ minigames:
     personnel-win: "<white><bold>★ The Personnel win.</bold></white> <gray>The facility is safe."
     saboteurs-win: "<#FFAA00><bold>★ The Saboteurs win.</bold></#FFAA00> <gray>The facility is lost."
     saboteurs-were: "<gray>The Saboteurs were <white><names></white>."
+    work: "<gray>Your work: <white><work></white>. <gray>A light marks where each one is."
+    task-done: "<gray>Done: <white><task></white>. <gray>The facility's work: <white><done></white>/<total>."
+    eliminated: "<#FF5555>A Saboteur got you.</#FF5555> <gray>Nobody has been told. You can still finish your work, and the living can't hear you."
   snowdown:
     most-hits: "<white>❄ <white><player></white> <gray>hit the most players: <white><hits></white> hits!"
   # Nano Games (party.yml): one session of every game, back to back.

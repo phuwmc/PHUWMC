@@ -75,6 +75,13 @@ final class ArenaSetupPlan {
             Map.entry("hunters.wall", new Hint("moving walls: right-click one corner block of a wall section that should open and close, then the"
                     + " opposite corner block. Every two clicks make one wall (this is click <n>); /minigames setup next when you have enough", 0)),
             Map.entry("hunters.gold", new Hint("stand where a gold block can be (only needed if the arena has no yellow concrete markers)", 0)),
+            Map.entry("sabotage.spawn", new Hint("stand where the players start, in the Central Hub", 0)),
+            Map.entry("sabotage.task-power", new Hint("Restore Power: right-click generator <n> (a block players will click). Three or more, in different rooms", 0)),
+            Map.entry("sabotage.task-reactor", new Hint("Reactor Calibration: right-click console <n>, the block players click to start it", 0)),
+            Map.entry("sabotage.task-data", new Hint("Data Transfer: right-click terminal <n>. Two or more, in different rooms: a drive is carried from one to another", 0)),
+            Map.entry("sabotage.task-wiring", new Hint("Electrical Repair: right-click panel <n>", 0)),
+            Map.entry("sabotage.task-code", new Hint("Security Verification: right-click keypad <n>", 0)),
+            Map.entry("sabotage.task-valve", new Hint("Oxygen Regulation: right-click valve console <n>", 0)),
             Map.entry("murder.spawn", new Hint("stand where a player starts (several, spread over the map)", 0)),
             Map.entry("murder.gold", new Hint("stand where gold can appear (as many places as you like)", 0)),
             Map.entry("trytodeath.anvil", new Hint("stand high up over the spot where anvils fall from", 0)),

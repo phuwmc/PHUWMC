@@ -3,6 +3,24 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.59.0 (2026-12-22)
+
+Sabotage, part two: the work and the Shiv.
+
+### Added
+- **Work for everyone.** Each player is given 5 jobs (`tasks: per-player` in `games/sabotage.yml`), told in chat at the start and shown above the hotbar, with a light over each place. The bar at the top is how far the Personnel's work is. All of it done = the Personnel win.
+- **Six kinds of work**, each done at a block you mark:
+  - Restore Power: click three generators, in different places, in the order given. A wrong one starts the route again.
+  - Data Transfer: take a drive from one terminal and carry it, in your hand, to another.
+  - Reactor Calibration: four panels flash in an order that grows each round; repeat it, three rounds.
+  - Electrical Repair: join four coloured wires to their other ends.
+  - Security Verification: four digits are shown for a moment; type them on the keypad.
+  - Oxygen Regulation: turn three valves until each gauge reads what it should.
+- **Saboteurs are given work too.** Every console answers them the same, but none of it counts, so standing at one gives nothing away.
+- **The Shiv.** A Saboteur's hit with it eliminates one of the Personnel. Nobody is told. It is ready again after 30 seconds, and not for the first 15 of a match (`shiv:` in `games/sabotage.yml`). Nothing else hurts anyone.
+- **Out, but still working.** Someone who is out watches as a ghost and can still finish their work at the same places.
+- **Marking the places.** The arena guide (`/minigames setup sabotage <name>`) has a step for each kind: right-click the block players will click. The groups are `task-power`, `task-data`, `task-reactor`, `task-wiring`, `task-code` and `task-valve`. A kind with no place marked is not given.
+
 ## 3.58.0 (2026-12-22)
 
 Sabotage, part one: the match and the roles.

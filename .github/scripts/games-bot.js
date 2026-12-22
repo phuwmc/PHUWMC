@@ -803,14 +803,19 @@ async function stalker(s, bots) {
   s.arena = plain(await rcon("minigames arenas"));
 }
 
-// ---- Sabotage: five players, one of them the Saboteur; the talk stays in the match; time up ends it ----
+// ---- Sabotage: five players, one of them the Saboteur; work, the Shiv, a ghost who keeps working, a win by work ----
 async function sabotage(s, bots) {
   const names = ["Sba", "Sbb", "Sbc", "Sbd", "Sbe"];
   await rcon(W + "forceload add 1840 -16 1887 15");
   await sleep(1500);
   await rcon(W + "fill 1846 64 -8 1880 64 8 minecraft:stone");
-  arenaFile("Lab", "sabotage", [1842.0, 58.0, -12.0], [1884.0, 80.0, 12.0], { spawn: [[1863.5, 65.0, 0.5]] });
-  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 22\n");
+  // Three generators, two terminals and one wiring panel: each player is given one job of each kind.
+  const place = { power: { 1: [1850, 65, -6], 2: [1856, 65, -6], 3: [1862, 65, -6] }, data: { 1: [1850, 65, 6], 2: [1856, 65, 6] }, wiring: { 1: [1870, 65, 6] } };
+  for (const kind of Object.values(place)) for (const [x, y, z] of Object.values(kind)) await rcon(W + `setblock ${x} ${y} ${z} minecraft:iron_block`);
+  const pts = (k) => Object.values(place[k]).map(([x, y, z]) => [x + 0.5, y, z + 0.5]);
+  arenaFile("Lab", "sabotage", [1842.0, 58.0, -12.0], [1884.0, 80.0, 12.0],
+    { spawn: [[1863.5, 65.0, 0.5]], "task-power": pts("power"), "task-data": pts("data"), "task-wiring": pts("wiring") });
+  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 170\ntasks:\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 1\n");
   s.reload = plain(await rcon("minigames reload"));
   s.enable = plain(await rcon("minigames enable Lab"));
   for (const n of names) { mark(n); }
@@ -819,21 +824,68 @@ async function sabotage(s, bots) {
   s.saboteurs = names.filter((n) => heard(n, /You are the Saboteur\. You work alone/).length > 0);
   s.personnel = names.filter((n) => heard(n, /You are Personnel\. 1 of the people around you/).length > 0).length;
   const sab = s.saboteurs[0], crew = names.filter((n) => n !== sab);
+  const workOf = (n) => { const l = heard(n, /Your work: /)[0] || ""; return (l.match(/Your work: (.*)\. A light marks/) || [, ""])[1].split("; "); };
+  s.work = workOf(crew[0]);
+  s.sabWork = workOf(sab).length;
+  s.kit = plain(await rcon("clear " + sab + " minecraft:iron_sword 0")) + " / " + plain(await rcon("clear " + crew[0] + " minecraft:iron_sword 0"));
   // The living talk and everyone in the match hears it.
   bots[names.indexOf(crew[0])].chat("anyone seen the reactor");
   s.heard = (await everyone(names.filter((n) => n !== crew[0]), /anyone seen the reactor/, 4000)).filter(Boolean).length;
-  // One of the Personnel is out. The match goes on (three Personnel against one), and the living no longer hear them.
-  await rcon("damage " + crew[1] + " 1000 minecraft:out_of_world");
-  await sleep(1200);
+  // One of the Personnel can't hurt another. Then the Saboteur's Shiv: that player is out, and nobody is told.
+  await rcon("damage " + crew[2] + " 4 minecraft:player_attack by " + crew[3]);
+  await sleep(400);
+  s.crewHit = plain(await rcon("minigames arenas"));
+  for (const n of names) { mark(n); }
+  await rcon("damage " + crew[1] + " 1 minecraft:player_attack by " + sab);
+  s.gotYou = await waitNew(crew[1], /A Saboteur got you/, 4000);
+  await sleep(800);
   s.arenaMid = plain(await rcon("minigames arenas"));
+  s.toldOthers = names.filter((n) => n !== crew[1] && result.chat[n].slice(marks[n] || 0).some((m) => /is out|knocked out|A Saboteur got/.test(m))).length;
+  // Straight away again: the Shiv is not ready, so nothing happens.
+  await rcon("damage " + crew[2] + " 1 minecraft:player_attack by " + sab);
+  await sleep(600);
+  s.cooldown = plain(await rcon("minigames arenas"));
   for (const n of names) { mark(n); }
   bots[names.indexOf(crew[1])].chat("it was not me");
-  await sleep(1800);
+  await sleep(1500);
   s.livingHeardGhost = names.filter((n) => n !== crew[1] && heard(n, /it was not me/).length > 0).length;
   bots[names.indexOf(crew[2])].chat("who is left");
   s.ghostHears = await waitNew(crew[1], /who is left/, 4000);
-  // Time runs out: the Saboteur wins, and everyone is told who it was.
-  s.win = await waitNew(names[0], /★ The Saboteurs win/, 30000);
+  // Everyone's work, the ghost's too: generators in the order given, a drive carried between terminals, four wires joined.
+  s.jobs = {}; s.drive = ""; s.errors = [];
+  const at = async (n, [x, y, z]) => { await rcon(W + `tp ${n} ${x + 0.5} ${y} ${z + 1.6} 180 20`); await sleep(450); };
+  for (const n of crew) {
+    const bot = bots[names.indexOf(n)]; let did = 0;
+    for (const job of workOf(n)) {
+      try {
+        if (job.startsWith("Restore Power")) {
+          for (const g of job.match(/generators ([\d, ]+),/)[1].split(", ")) { await at(n, place.power[g]); useOn(bot, ...place.power[g]); await sleep(350); }
+        } else if (job.startsWith("Data Transfer")) {
+          const [, from, to] = job.match(/terminal (\d+) to terminal (\d+)/);
+          await at(n, place.data[from]); useOn(bot, ...place.data[from]); await sleep(400);
+          if (n !== crew[1] && !s.drive) s.drive = plain(await rcon("clear " + n + " minecraft:echo_shard 0"));
+          await at(n, place.data[to]); useOn(bot, ...place.data[to]); await sleep(350);
+        } else if (job.startsWith("Electrical Repair")) {
+          await at(n, place.wiring[1]);
+          const opened = nextWindow(bot, 5000);
+          useOn(bot, ...place.wiring[1]);
+          const win = await opened;
+          if (!win) throw new Error("the wiring menu did not open");
+          for (const l of [1, 10, 19, 28]) {
+            const r = [7, 16, 25, 34].find((x) => win.slots[x] && win.slots[l] && win.slots[x].name === win.slots[l].name);
+            await bot.clickWindow(l, 0, 0); await sleep(150);
+            await bot.clickWindow(r, 0, 0); await sleep(250);
+          }
+        }
+        did++;
+      } catch (e) { s.errors.push(n + ": " + job + ": " + e); }
+    }
+    s.jobs[n] = did;
+  }
+  s.win = await waitNew(sab, /★ The Personnel win/, 12000);
+  s.count = heard(crew[0], /The facility's work: 12\/12/).length + heard(crew[2], /The facility's work: 12\/12/).length + heard(crew[3], /The facility's work: 12\/12/).length
+    + heard(crew[1], /The facility's work: 12\/12/).length;
+  s.ghostDone = heard(crew[1], /Done: /).length;
   s.were = await waitNew(names[0], new RegExp("The Saboteurs were " + sab), 4000);
   await sleep(12000);
   s.arena = plain(await rcon("minigames arenas"));

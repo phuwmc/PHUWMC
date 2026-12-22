@@ -8,17 +8,31 @@
 # Saboteur is also told who the others are. Name tags are hidden. What is said in a match stays
 # in it: players outside don't hear it, and the living don't hear those who are out.
 #
-# The Personnel win when no Saboteur is left. The Saboteurs win when they are level with the
-# Personnel in number, or when the time runs out.
+# Everyone is given work to do around the facility, shown above the hotbar, with a light over each
+# place it is done. A Saboteur is given work too: every console answers them the same, but none
+# of it counts. The bar at the top is how far the Personnel's work is.
 #
-# This is the first part of the game: the match, the roles and how it is won. Tasks, eliminations,
-# meetings with a vote, and sabotages are added in the versions that follow, each with its own
-# settings in this file.
+# A Saboteur carries the Shiv: a hit with it eliminates one of the Personnel, and nobody is told.
+# Someone who is out watches as a ghost and can still finish their work.
+#
+# The Personnel win when all their work is done, or when no Saboteur is left. The Saboteurs win
+# when they are level with the Personnel in number, or when the time runs out.
+#
+# Still to come, each with its own settings in this file: bodies and reporting, meetings with a
+# vote, and sabotages.
 #
 # An arena (see minigames.yml for the commands, or use the guide: /minigames setup sabotage <name>):
 #   /minigames createarena sabotage <name>
 #   /minigames setarena <name> 1 and 2     two opposite corners of a box around the facility
 #   /minigames setpoint <name> spawn <n>   where the players start (one or more)
+#   The work: in the guide, right-click the block players will click for each one. A kind with no
+#   place marked is simply not given.
+#     task-power    generators (2 or more; 3 make a full route): clicked in the order given
+#     task-data     terminals (2 or more): a drive is taken from one and carried to another
+#     task-reactor  a console: repeat the order four panels flash in
+#     task-wiring   a panel: join four coloured wires to their other ends
+#     task-code     a keypad: type the four digits shown for a moment
+#     task-valve    a console: turn three valves until each gauge reads what it should
 #   /minigames validate <name>, /minigames enable <name>
 
 # Seconds everyone is held before the start, reading their role.
@@ -35,18 +49,30 @@ saboteurs:
   one-up-to-players: 6
   two-up-to-players: 10
 
+tasks:
+  # How many jobs each player is given (fewer when the map has fewer kinds of work marked). 0 = no work.
+  per-player: 5
+
+shiv:
+  # Seconds before a Saboteur's Shiv is ready again after it is used.
+  cooldown-seconds: 30
+  # Seconds from the start of the match before it can be used at all.
+  first-after-seconds: 15
+
 result:
   # When the match is over, everyone is told who the Saboteurs were.
   names-the-saboteurs: true
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
-# %mg_role% (Personnel or Saboteur) %mg_alive% (players still in) %mg_time_left%
+# %mg_role% (Personnel or Saboteur) %mg_alive% (players still in) %mg_tasks% (the Personnel's work, e.g. 7/20)
+# %mg_progress% (the same as a percentage) %mg_time_left%
 scoreboard:
   title: "<#FFAA00><bold>SABOTAGE"
   lines:
     - ""
     - "<gray>You are <white>%mg_role%"
     - "<gray>Still in <white>%mg_alive%"
+    - "<gray>Work done <white>%mg_tasks%"
     - ""
     - "<gray>Time left <white>%mg_time_left%"
 

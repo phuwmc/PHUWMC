@@ -1245,15 +1245,24 @@ check(mm.get("dropped") is True and mm.get("taken") is True and "Found 1" in (mm
 check(mm.get("killed") is True and mm.get("secret") == 0, "murder: the Murderer's sword kills in one hit, and the message doesn't say who did it")
 check(mm.get("murdererDown") is True and mm.get("win") is True and _ready(mm, "Manor", "murder"), "murder: the bow's arrow kills the Murderer and the Innocents win; the arena is free afterwards")
 sb = gs.get("sabotage", {})
-print("sabotage:", {k: v for k, v in sb.items() if k not in ("arena", "arenaMid")})
+print("sabotage:", {k: v for k, v in sb.items() if k not in ("arena", "arenaMid", "crewHit", "cooldown")})
 check("Lab is now open" in (sb.get("enable") or "") and sb.get("go") is True and len(sb.get("saboteurs") or []) == 1 and sb.get("personnel") == 4,
       "sabotage: five players start, one is told alone that they are the Saboteur and four that they are Personnel: " + str(sb.get("saboteurs")) + " / " + str(sb.get("personnel")))
+check(len(sb.get("work") or []) == 3 and sb.get("sabWork") == 3 and all(any(k in j for j in sb.get("work")) for k in ("Restore Power", "Data Transfer", "Electrical Repair")),
+      "sabotage: everyone is given a job of each kind the map has, the Saboteur too: " + str(sb.get("work")))
+check((sb.get("kit") or "").startswith("Found 1") and "Found 1" not in (sb.get("kit") or "").split(" / ")[-1], "sabotage: only the Saboteur carries the Shiv: " + str(sb.get("kit")))
 check(sb.get("heard") == 4, "sabotage: what a living player says is heard by the whole match: " + str(sb.get("heard")))
-check("(4 alive)" in (sb.get("arenaMid") or ""), "sabotage: with one of the Personnel out the match goes on")
+check("(5 alive)" in (sb.get("crewHit") or ""), "sabotage: one of the Personnel can't hurt another")
+check(sb.get("gotYou") is True and "(4 alive)" in (sb.get("arenaMid") or "") and sb.get("toldOthers") == 0,
+      "sabotage: the Saboteur's Shiv eliminates one of the Personnel, and nobody else is told: " + str(sb.get("toldOthers")))
+check("(4 alive)" in (sb.get("cooldown") or ""), "sabotage: the Shiv does nothing until it is ready again")
 check(sb.get("livingHeardGhost") == 0 and sb.get("ghostHears") is True,
       "sabotage: the living don't hear a player who is out, and that player still hears them: " + str(sb.get("livingHeardGhost")) + " / " + str(sb.get("ghostHears")))
-check(sb.get("win") is True and sb.get("were") is True and _ready(sb, "Lab", "sabotage"),
-      "sabotage: when the time runs out the Saboteurs win, everyone is told who they were, and the arena is free")
+check("Found 1" in (sb.get("drive") or ""), "sabotage: a data drive taken from a terminal is carried in the hand: " + str(sb.get("drive")))
+check(sb.get("errors") == [] and sorted((sb.get("jobs") or {}).values()) == [3, 3, 3, 3] and sb.get("ghostDone") == 3,
+      "sabotage: all four Personnel do their three jobs (generators in order, a drive carried, wires joined), the one who is out too: " + str(sb.get("jobs")) + " " + str(sb.get("errors")))
+check(sb.get("count", 0) >= 1 and sb.get("win") is True and sb.get("were") is True and _ready(sb, "Lab", "sabotage"),
+      "sabotage: when all the work is done the Personnel win, everyone is told who the Saboteur was, and the arena is free")
 sv = gs.get("stalker", {})
 print("stalker:", sv)
 check(sv.get("told") is True and sv.get("go") is True, "stalker: nobody is the Hunter: every player is told they are a Runner")

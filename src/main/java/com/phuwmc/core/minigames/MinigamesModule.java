@@ -708,7 +708,7 @@ public final class MinigamesModule extends Module implements Listener {
                 // Snowdown's own.
                 "hits", "leader", "most_hits", "rank",
                 // Sabotage's own (it also uses role): Personnel still in, and everyone still in.
-                "personnel", "alive",
+                "personnel", "alive", "tasks", "progress",
                 // Tag's own: who is IT and how long they have.
                 "it", "tag_time",
                 // Block Party's own: the round's block and how long is left to stand on it.
