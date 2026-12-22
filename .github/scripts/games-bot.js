@@ -837,6 +837,7 @@ async function sabotage(s, bots) {
   await sleep(400);
   s.crewHit = plain(await rcon("minigames arenas"));
   for (const n of names) { mark(n); }
+  await sleep(1600); // (the Shiv is not ready for the first second of a match)
   s.held = plain(await rcon("data get entity " + sab + " SelectedItem.id"));
   await rcon("damage " + crew[1] + " 1 minecraft:player_attack by " + sab);
   s.gotYou = await waitNew(crew[1], /A Saboteur got you/, 4000);

@@ -105,8 +105,9 @@ final class GhostListener implements Listener {
             // ...except to a game that lets those who are out go on with something (Sabotage: their work).
             if (event.getClickedBlock() != null && event.getHand() == org.bukkit.inventory.EquipmentSlot.HAND) {
                 com.phuwmc.core.minigames.framework.Match match = m.runtime().matchOf(event.getPlayer().getUniqueId());
-                if (match != null && match.state() == com.phuwmc.core.minigames.framework.MatchState.RUNNING) {
-                    match.ghostClicked(event.getPlayer(), event.getClickedBlock());
+                if (match != null && match.state() == com.phuwmc.core.minigames.framework.MatchState.RUNNING
+                        && match.ghostClicked(event.getPlayer(), event.getClickedBlock())) {
+                    m.clickUsed(event.getPlayer().getUniqueId()); // not also the compass or the bed in their hand
                 }
             }
         }

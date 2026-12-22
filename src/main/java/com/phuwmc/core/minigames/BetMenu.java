@@ -173,6 +173,9 @@ final class BetMenu implements Listener {
             return;
         }
         event.setCancelled(true);
+        if (m.wasClickUsed(event.getPlayer().getUniqueId())) {
+            return; // the game used this click (someone who is out, working at a console)
+        }
         if (event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_AIR
                 || event.getAction() == org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) {
             switch (kind) {
