@@ -49,9 +49,11 @@ public final class HuntersMatch extends SimpleMatch {
     private boolean lastTold;
     private int players;
     private int respawns;
-    private int ambienceAt;
     /** When the far-away sound of each Runner ends (0 = it is not playing). */
     private final Map<UUID, Long> padUntil = new HashMap<>();
+    private final Map<UUID, String> padPlaying = new HashMap<>();
+    /** The gold blocks each Runner has already come close to (the scare plays once for each). */
+    private final Map<UUID, Set<Block>> scared = new HashMap<>();
 
     /** One moving wall: its blocks as they were built, and when it next opens or closes. */
     private static final class Wall {
@@ -373,8 +375,17 @@ public final class HuntersMatch extends SimpleMatch {
         if (hunter(p.getUniqueId()) || gold.isEmpty()) {
             return;
         }
+        double scare = settings.goldScare() * settings.goldScare();
         for (Block b : new ArrayList<>(gold)) {
-            if (b.getWorld().equals(to.getWorld()) && b.getLocation().add(0.5, 0.5, 0.5).distanceSquared(to) <= 2.6) {
+            if (!b.getWorld().equals(to.getWorld())) {
+                continue;
+            }
+            double d = b.getLocation().add(0.5, 0.5, 0.5).distanceSquared(to);
+            // Coming close to a gold block for the first time: a sound, for that Runner alone.
+            if (d <= scare && scared.computeIfAbsent(p.getUniqueId(), k -> new HashSet<>()).add(b)) {
+                sound(p, "near-gold", 1f, 1f);
+            }
+            if (d <= 2.6) {
                 collect(p, b);
             }
         }
@@ -599,6 +610,8 @@ public final class HuntersMatch extends SimpleMatch {
             quiet(p);
         }
         padUntil.clear();
+        padPlaying.clear();
+        scared.clear();
         for (Wall wall : walls) {
             if (wall.open) {
                 close(wall); // every wall is left as it was built
@@ -821,7 +834,7 @@ public final class HuntersMatch extends SimpleMatch {
         }
     }
 
-    /** Once a second in mode stalker: the release, the heartbeat, slow healing, the ambience, a lost Stalker replaced. */
+    /** Once a second in mode stalker: the release, the heartbeat, slow healing, the far-away sounds, a lost Stalker replaced. */
     private void runningStalker(int t) {
         farAway();
         if (!released && t >= settings.headStart()) {
@@ -836,7 +849,6 @@ public final class HuntersMatch extends SimpleMatch {
             for (Player p : online()) {
                 sound(p, "stalker-released", 0.9f, 1f);
             }
-            ambienceAt = t + 20 + random.nextInt(20);
             thinking = Bukkit.getScheduler().runTaskTimer(minigames.plugin(), this::think, 5L, 5L);
             posing = Bukkit.getScheduler().runTaskTimer(minigames.plugin(), this::pose, 1L, 1L);
         }
@@ -880,21 +892,15 @@ public final class HuntersMatch extends SimpleMatch {
                 }
             }
         }
-        if (t >= ambienceAt) {
-            ambienceAt = t + 25 + random.nextInt(20);
-            for (Player p : online()) {
-                sound(p, "ambience", 0.5f, 0.7f + random.nextFloat() * 0.3f);
-            }
-        }
     }
 
     /**
-     * The sound of being alone: it plays to every Runner with no Stalker near (the head start too), is started
-     * again each time it ends, and stops at once when a Stalker comes close, so silence means it is near.
+     * Far from the Stalker: now and then a Runner with no Stalker near hears one of the far-away sounds (the
+     * head start too). When a Stalker comes close the one that is playing stops, and none starts.
      */
     private void farAway() {
         HuntersGame.Pad pad = settings.pad();
-        if (pad.sound().isEmpty()) {
+        if (pad.sounds().isEmpty()) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -905,21 +911,28 @@ public final class HuntersMatch extends SimpleMatch {
                     near = Math.min(near, c.mob.getLocation().distance(p.getLocation()));
                 }
             }
-            long until = padUntil.getOrDefault(p.getUniqueId(), 0L);
+            UUID id = p.getUniqueId();
             if (near <= pad.quiet()) {
-                if (until > 0L) {
-                    quiet(p);
-                }
-            } else if (now >= until) {
-                p.playSound(p.getLocation(), pad.key(), org.bukkit.SoundCategory.AMBIENT, (float) pad.volume(), 1f);
-                padUntil.put(p.getUniqueId(), now + pad.length() * 1000L);
+                quiet(p);
+                padUntil.put(id, now + between(pad.everyMin(), pad.everyMax()) * 500L);   // and not straight after it has gone
+                continue;
+            }
+            Long next = padUntil.get(id);
+            if (next == null) {
+                padUntil.put(id, now + between(pad.everyMin(), pad.everyMax()) * 500L);   // the first one comes a little sooner
+            } else if (now >= next) {
+                String sound = HuntersGame.Pad.key(pad.sounds().get(random.nextInt(pad.sounds().size())));
+                p.playSound(p.getLocation(), sound, org.bukkit.SoundCategory.AMBIENT, (float) pad.volume(), 1f);
+                padPlaying.put(id, sound);
+                padUntil.put(id, now + between(pad.everyMin(), pad.everyMax()) * 1000L);
             }
         }
     }
 
     private void quiet(Player p) {
-        if (padUntil.remove(p.getUniqueId()) != null && !settings.pad().sound().isEmpty()) {
-            p.stopSound(settings.pad().key(), org.bukkit.SoundCategory.AMBIENT);
+        String playing = padPlaying.remove(p.getUniqueId());
+        if (playing != null) {
+            p.stopSound(playing, org.bukkit.SoundCategory.AMBIENT);
         }
     }
 

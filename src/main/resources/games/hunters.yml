@@ -57,6 +57,9 @@ gold-places:
   # What goes on top of the marker blocks that get no gold this match, and what a gold block
   # turns into once it is found.
   others-get: STONE
+  # A Runner who comes within this many blocks of a gold block for the first time hears the near-gold
+  # sound (see sounds below). 0 = never.
+  scare-within-blocks: 5
 
 # The gold blocks still to be found glow through the walls every so many seconds, for so many
 # seconds, so the Runners know which way to go. every-seconds: 0 = they never glow.
@@ -99,12 +102,13 @@ runners:
 #   stalker-released   the Stalker appears (everyone)        stalker-spots-you  it starts chasing you (only you)
 #   stalker-hits       it hits a Runner (everyone nearby)    runner-caught      a Runner is out (everyone)
 #   stalker-gives-up   it stops chasing you (only you)       gold-found         a gold block is found (everyone)
-#   last-runner        you are the last one left (only you)  ambience           now and then (everyone, quietly)
+#   last-runner        you are the last one left (only you)  near-gold          you come close to a gold block for the
+#                                                                               first time (only you)
 #   wall-warning       a moving wall is about to close       wall-opens / wall-closes   (everyone nearby)
 #   stalker-step       each of its footsteps                 stalker-twitch / stalker-creak   its joints cracking and
 #                      (everyone within 24 blocks)           creaking now and then (everyone within 24 blocks)
-# With the Stalker sound pack: nanogames:stalker.step, nanogames:stalker.twitch, nanogames:stalker.creak,
-# and nanogames:stalker.thud for stalker-hits.
+# With the Stalker sound pack: stalker-step: nanogames:stalker.step, stalker-twitch: nanogames:stalker.twitch,
+# stalker-creak: nanogames:stalker.creak, near-gold: nanogames:stalker.gold
 sounds:
   stalker-released: entity.warden.emerge
   stalker-spots-you: entity.warden.listening_angry
@@ -113,7 +117,7 @@ sounds:
   stalker-gives-up: entity.warden.nearby_close
   gold-found: block.amethyst_block.chime
   last-runner: entity.elder_guardian.curse
-  ambience: ambient.cave
+  near-gold: entity.enderman.stare
   wall-warning: block.grindstone.use
   wall-opens: block.piston.contract
   wall-closes: block.piston.extend
@@ -121,15 +125,20 @@ sounds:
   stalker-twitch: entity.skeleton.ambient
   stalker-creak: block.chest.open
 
-# The sound of being alone (mode stalker). It plays to each Runner while no Stalker is near, starts
-# again each time it ends, and stops the moment a Stalker comes within quiet-within-blocks: silence
-# means it is close. sound: "" = none. With the Stalker sound pack: nanogames:stalker.pad, length 32.
-far-away-sound:
-  sound: ambient.soul_sand_valley.loop
-  # How long the sound is, in seconds (it is started again when this has passed).
-  length-seconds: 45
+# Far from the Stalker (mode stalker): now and then a Runner with no Stalker near hears one of these,
+# picked at random, after a random wait between min and max seconds. With a Stalker within
+# quiet-within-blocks nothing plays, and one that is playing stops. sounds: [] = none.
+# With the Stalker sound pack: sounds: [nanogames:stalker.far]
+far-away-sounds:
+  sounds:
+    - ambient.cave
+    - ambient.soul_sand_valley.mood
+    - ambient.basalt_deltas.mood
+  every-seconds:
+    min: 20
+    max: 45
   quiet-within-blocks: 18
-  volume: 0.7
+  volume: 0.8
 
 # Moving walls: sections of the maze's walls that open for a few seconds and close again, each on
 # its own timer, so routes appear and disappear. A section is marked once with two wall points, its

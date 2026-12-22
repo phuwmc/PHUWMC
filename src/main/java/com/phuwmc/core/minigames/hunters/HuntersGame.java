@@ -35,7 +35,7 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                            int hunterSpeed, double damage, int playersPerHunter, long goldCoins,
                            org.bukkit.Material marker, org.bukkit.Material cover, int nightTime,
                            com.phuwmc.core.minigames.framework.Dread.Settings dread, boolean locatorBar,
-                           Stalker stalker, Walls walls, int goldGlowEvery, int goldGlowFor, Pad pad) {
+                           Stalker stalker, Walls walls, int goldGlowEvery, int goldGlowFor, Pad pad, double goldScare) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 60, 3600),
@@ -48,8 +48,10 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                     c.integer("moving-walls.open-seconds.max", 1, 600), c.integer("moving-walls.closed-seconds.min", 1, 3600),
                     c.integer("moving-walls.closed-seconds.max", 1, 3600), c.integer("moving-walls.warning-seconds", 0, 30)),
                     c.integer("gold-glow.every-seconds", 0, 600), c.integer("gold-glow.seconds", 1, 60),
-                    new Pad(c.string("far-away-sound.sound").trim().toLowerCase(java.util.Locale.ROOT), c.integer("far-away-sound.length-seconds", 1, 600),
-                            c.decimal("far-away-sound.quiet-within-blocks", 0.0, 128.0), c.decimal("far-away-sound.volume", 0.0, 4.0)));
+                    new Pad(c.lines("far-away-sounds.sounds").stream().map(l -> l.trim().toLowerCase(java.util.Locale.ROOT)).filter(l -> !l.isEmpty()).toList(),
+                            c.integer("far-away-sounds.every-seconds.min", 1, 3600), c.integer("far-away-sounds.every-seconds.max", 1, 3600),
+                            c.decimal("far-away-sounds.quiet-within-blocks", 0.0, 128.0), c.decimal("far-away-sounds.volume", 0.0, 4.0)),
+                    c.decimal("gold-places.scare-within-blocks", 0.0, 32.0));
         }
 
         private static org.bukkit.Material block(Cfg c, String path, org.bukkit.Material fallback) {
@@ -63,15 +65,15 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
     }
 
     /**
-     * The sound that plays to a Runner while no Stalker is near, over and over, and stops when one comes close.
+     * The sounds a Runner hears now and then while no Stalker is near.
      *
-     * @param sound  a Minecraft sound name or one from a resource pack ("" = none)
-     * @param length how long the sound is, in seconds: it is started again when that has passed
-     * @param quiet  it stops for a Runner with a Stalker within this many blocks
+     * @param sounds   Minecraft sound names or ones from a resource pack; one is picked each time (none = off)
+     * @param everyMin the shortest and longest wait between two of them, in seconds
+     * @param quiet    nothing plays for a Runner with a Stalker within this many blocks, and one that is playing stops
      */
-    public record Pad(String sound, int length, double quiet, double volume) {
+    public record Pad(List<String> sounds, int everyMin, int everyMax, double quiet, double volume) {
 
-        public String key() {
+        public static String key(String sound) {
             return sound.contains(":") ? sound : "minecraft:" + sound;
         }
     }
@@ -100,7 +102,7 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
 
         /** The events that have a sound, in the order of hunters.yml. */
         public static final List<String> EVENTS = List.of("stalker-released", "stalker-spots-you", "stalker-hits", "runner-caught",
-                "stalker-gives-up", "gold-found", "last-runner", "ambience", "wall-warning", "wall-opens", "wall-closes",
+                "stalker-gives-up", "gold-found", "last-runner", "near-gold", "wall-warning", "wall-opens", "wall-closes",
                 "stalker-step", "stalker-twitch", "stalker-creak");
 
         static Stalker from(Cfg c) {
