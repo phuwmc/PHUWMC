@@ -49,7 +49,7 @@ public final class MenuListener implements Listener {
         }
         long now = System.currentTimeMillis();
         Long last = lastClick.put(player.getUniqueId(), now);
-        if (last != null && now - last < CLICK_GAP_MS) {
+        if (!menu.isQuick() && last != null && now - last < CLICK_GAP_MS) {
             return;
         }
         Menu.Action action = menu.action(event.getRawSlot());

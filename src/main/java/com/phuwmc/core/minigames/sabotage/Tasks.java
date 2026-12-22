@@ -318,7 +318,7 @@ final class Tasks {
     /** Electrical Repair: four coloured wires on the left, the same four shuffled on the right. Join each pair. */
     private void wiring(Player p, Work w) {
         int number = opening(p);
-        Menu menu = new Menu(p, 4, Text.parse("<dark_gray>Electrical Repair"));
+        Menu menu = new Menu(p, 4, Text.parse("<dark_gray>Electrical Repair")).quick();
         int[] left = {1, 10, 19, 28}, right = {7, 16, 25, 34};
         List<Integer> order = new ArrayList<>(List.of(0, 1, 2, 3));
         Collections.shuffle(order, random);
@@ -365,7 +365,7 @@ final class Tasks {
             if (!current(p, number)) {
                 return;
             }
-            Menu menu = new Menu(p, 5, Text.parse("<dark_gray>Security Verification"));
+            Menu menu = new Menu(p, 5, Text.parse("<dark_gray>Security Verification")).quick();
             int[] typed = {0};
             int[] keys = {12, 13, 14, 21, 22, 23, 30, 31, 32};
             for (int d = 1; d <= 9; d++) {
@@ -396,7 +396,7 @@ final class Tasks {
     /** Oxygen Regulation: three valves, each turned a notch a click until its gauge reads what it should. */
     private void valves(Player p, Work w) {
         int number = opening(p);
-        Menu menu = new Menu(p, 3, Text.parse("<dark_gray>Oxygen Regulation"));
+        Menu menu = new Menu(p, 3, Text.parse("<dark_gray>Oxygen Regulation")).quick();
         int[] slots = {11, 13, 15}, at = new int[3], want = new int[3];
         for (int i = 0; i < 3; i++) {
             at[i] = 1 + random.nextInt(4);
@@ -432,7 +432,7 @@ final class Tasks {
     /** Reactor Calibration: four panels flash in an order that grows by one each round; repeat it, three rounds. */
     private void reactor(Player p, Work w) {
         int number = opening(p);
-        Menu menu = new Menu(p, 3, Text.parse("<dark_gray>Reactor Calibration"));
+        Menu menu = new Menu(p, 3, Text.parse("<dark_gray>Reactor Calibration")).quick();
         int[] slots = {10, 12, 14, 16};
         List<Integer> sequence = new ArrayList<>();
         for (int i = 0; i < 5; i++) {

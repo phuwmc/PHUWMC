@@ -20,6 +20,9 @@ A simpler hotbar, parties in place of teams, gray menus, and nobody waits on a p
 - **Menus are filled with gray glass**, not black (`theme: filler` in `menus.yml`; the casino and moderation menus too).
 - Your own files are brought in line once at the first start: `hub-items.yml` gets the new layout (names and lore you wrote are kept, and an item of your own in a slot that is needed moves to a free one), `menus.yml` gets the gray filler, and texts that still read as the old default say party. Text you had changed is left as it is.
 
+### Fixed
+- **Sabotage: fast clicks in a task menu are no longer lost.** Menus ignore a click that comes within 150 ms of the last one, which is right for browsing but swallowed quick presses on the keypad, the wires, the valves and the reactor panels. Those four menus now count every click.
+
 ## 3.61.0 (2026-12-22)
 
 /hub is now /lobby, and it reaches the lobby server on any setup behind Velocity.

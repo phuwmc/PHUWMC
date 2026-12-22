@@ -84,6 +84,21 @@ public final class Menu implements InventoryHolder {
         return themed;
     }
 
+    private boolean quick;
+
+    /**
+     * For a menu that is played, not browsed (a keypad, wires to join): every click counts, however fast.
+     * Other menus ignore a click that comes straight after another, so a double click doesn't press twice.
+     */
+    public Menu quick() {
+        quick = true;
+        return this;
+    }
+
+    public boolean isQuick() {
+        return quick;
+    }
+
     /** True when the viewer's own items are not shown under this menu. */
     public boolean hidesItems() {
         return hidesItems;
