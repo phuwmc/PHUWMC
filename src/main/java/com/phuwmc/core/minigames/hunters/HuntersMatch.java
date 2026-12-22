@@ -74,6 +74,7 @@ public final class HuntersMatch extends SimpleMatch {
         Location was;
         double stride;
         long struckAt;
+        long steppedAt;
         UUID target;
         long noticedAt;
         long pausedUntil;
@@ -760,7 +761,8 @@ public final class HuntersMatch extends SimpleMatch {
         }
         for (Player o : online()) {
             if (o.getWorld() == at.getWorld() && o.getLocation().distanceSquared(at) <= 24 * 24) {
-                o.playSound(at, s.contains(":") ? s : "minecraft:" + s, org.bukkit.SoundCategory.BLOCKS, volume, pitch);
+                o.playSound(at, s.contains(":") ? s : "minecraft:" + s,
+                        event.startsWith("wall") ? org.bukkit.SoundCategory.BLOCKS : org.bukkit.SoundCategory.HOSTILE, volume, pitch);
             }
         }
     }
@@ -849,6 +851,19 @@ public final class HuntersMatch extends SimpleMatch {
             }
         }
         com.phuwmc.core.minigames.framework.Dread.tickAt(minigames.plugin(), settings.dread(), at, alivePlayers(), random);
+        // Now and then it creaks or its joints crack, more often while it stands still after a hit.
+        long nowMs = System.currentTimeMillis();
+        for (Chaser c : chasers) {
+            if (c.mob == null || !c.mob.isValid()) {
+                continue;
+            }
+            boolean paused = nowMs < c.pausedUntil;
+            if (random.nextInt(100) < (paused ? 45 : 9)) {
+                soundAt(c.mob.getLocation(), "stalker-twitch", 0.9f, 0.9f + random.nextFloat() * 0.25f);
+            } else if (random.nextInt(100) < 8) {
+                soundAt(c.mob.getLocation(), "stalker-creak", 0.8f, 0.55f + random.nextFloat() * 0.2f);
+            }
+        }
         if (stalker.regenEvery() > 0 && t % stalker.regenEvery() == 0) {
             for (Player p : alivePlayers()) {
                 org.bukkit.attribute.AttributeInstance max = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
@@ -948,7 +963,13 @@ public final class HuntersMatch extends SimpleMatch {
             at.setPitch(0f);
             double moved = c.was != null && c.was.getWorld() == at.getWorld() ? Math.hypot(at.getX() - c.was.getX(), at.getZ() - c.was.getZ()) : 0.0;
             c.was = at.clone();
+            double before = c.stride;
             c.stride += moved * 2.6;
+            // Each time a foot comes down: a heavy step, heard by everyone within 24 blocks.
+            if (Math.floor(c.stride / Math.PI) != Math.floor(before / Math.PI) && now - c.steppedAt > 220L) {
+                c.steppedAt = now;
+                soundAt(at, "stalker-step", c.target != null ? 1.0f : 0.75f, 0.85f + random.nextFloat() * 0.2f);
+            }
             double swing = moved > 0.005 ? Math.sin(c.stride) * 0.75 : 0.0;
             c.body.teleport(at);
             c.body.setLeftLegPose(new org.bukkit.util.EulerAngle(swing, 0, 0));

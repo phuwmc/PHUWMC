@@ -84,7 +84,8 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
 
         /** The events that have a sound, in the order of hunters.yml. */
         public static final List<String> EVENTS = List.of("stalker-released", "stalker-spots-you", "stalker-hits", "runner-caught",
-                "stalker-gives-up", "gold-found", "last-runner", "ambience", "wall-warning", "wall-opens", "wall-closes");
+                "stalker-gives-up", "gold-found", "last-runner", "ambience", "wall-warning", "wall-opens", "wall-closes",
+                "stalker-step", "stalker-twitch", "stalker-creak");
 
         static Stalker from(Cfg c) {
             java.util.Map<String, String> sounds = new java.util.LinkedHashMap<>();

@@ -101,6 +101,10 @@ runners:
 #   stalker-gives-up   it stops chasing you (only you)       gold-found         a gold block is found (everyone)
 #   last-runner        you are the last one left (only you)  ambience           now and then (everyone, quietly)
 #   wall-warning       a moving wall is about to close       wall-opens / wall-closes   (everyone nearby)
+#   stalker-step       each of its footsteps                 stalker-twitch / stalker-creak   its joints cracking and
+#                      (everyone within 24 blocks)           creaking now and then (everyone within 24 blocks)
+# With the Stalker sound pack: nanogames:stalker.step, nanogames:stalker.twitch, nanogames:stalker.creak,
+# and nanogames:stalker.thud for stalker-hits.
 sounds:
   stalker-released: entity.warden.emerge
   stalker-spots-you: entity.warden.listening_angry
@@ -113,6 +117,9 @@ sounds:
   wall-warning: block.grindstone.use
   wall-opens: block.piston.contract
   wall-closes: block.piston.extend
+  stalker-step: entity.warden.step
+  stalker-twitch: entity.skeleton.ambient
+  stalker-creak: block.chest.open
 
 # Moving walls: sections of the maze's walls that open for a few seconds and close again, each on
 # its own timer, so routes appear and disappear. A section is marked once with two wall points, its

@@ -3,6 +3,15 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.55.0 (2026-12-22)
+
+Hunters vs Runners: you hear it coming.
+
+### Added
+- **Footsteps.** Each of the Stalker's steps is heard by everyone within 24 blocks, louder while it hunts.
+- **Twitches and creaks.** Now and then its joints crack or it creaks, and more often while it stands still after a hit.
+- Three more lines under `sounds:` in `games/hunters.yml`: `stalker-step`, `stalker-twitch` and `stalker-creak`. The defaults are Minecraft's own sounds. With the Stalker sound pack in your resource pack, set them to `nanogames:stalker.step`, `nanogames:stalker.twitch` and `nanogames:stalker.creak` (and `stalker-hits` to `nanogames:stalker.thud`).
+
 ## 3.54.0 (2026-12-22)
 
 Hunters vs Runners: the gold glows.
