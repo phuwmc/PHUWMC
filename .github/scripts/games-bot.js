@@ -907,8 +907,6 @@ async function sabotage(s, bots) {
         } else if (job.startsWith("Electrical Repair")) {
           await at(n, place.wiring[1]);
           let win = null;
-          const seen = []; s.wiringSeen = s.wiringSeen || {}; s.wiringSeen[n] = seen;
-          for (const k of ["open_window", "close_window", "action_bar", "system_chat"]) bot._client.on(k, (d) => { if (k !== "action_bar" && seen.length < 8) seen.push(k + ":" + JSON.stringify(d).slice(0, 60)); });
           for (let tries = 0; tries < 3 && !win; tries++) {   // (a click sent before the server has the bot's new position is out of reach)
             const opened = nextWindow(bot, 3000);
             useOn(bot, ...place.wiring[1]);

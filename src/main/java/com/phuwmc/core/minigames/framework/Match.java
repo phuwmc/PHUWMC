@@ -353,11 +353,19 @@ public abstract class Match {
     }
 
     /**
+     * True = those who are out of this game are ghosts whatever minigames.yml says, because they still have
+     * something to do in it (Sabotage: their work), and Minecraft's spectator mode can't click a menu.
+     */
+    protected boolean alwaysGhosts() {
+        return false;
+    }
+
+    /**
      * How someone watches (minigames.yml rejoin: ghosts): as a ghost, flying as themselves with a hotbar
      * of real items, or in Minecraft's spectator mode.
      */
     private void watchMode(Player p) {
-        if (minigames.settings().rejoin().ghosts()) {
+        if (alwaysGhosts() || minigames.settings().rejoin().ghosts()) {
             Ghosts.apply(minigames.plugin(), p);
         } else if (p.getGameMode() != GameMode.SPECTATOR) {
             p.setGameMode(GameMode.SPECTATOR);

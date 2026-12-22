@@ -203,6 +203,12 @@ public final class SabotageMatch extends SimpleMatch {
         return started.contains(p.getUniqueId()) && !left(p.getUniqueId()) && tasks.clicked(p, block);
     }
 
+    /** Those who are out still have their work to do, so they are always ghosts (spectator mode can't use a console). */
+    @Override
+    protected boolean alwaysGhosts() {
+        return true;
+    }
+
     /** Nothing is said to the match when someone is out: nobody knows until a body is found. */
     @Override
     protected void out(Player p, Player killer, String reason) {

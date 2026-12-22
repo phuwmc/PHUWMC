@@ -15,6 +15,10 @@ Sabotage, part three: bodies, the emergency button and meetings.
 - **The vote.** A menu of the heads of everyone alive, and Skip. One vote each; the paper in your hand opens it again if you close it. It ends early when everyone has voted. The player with the most votes is ejected; a tie, or as many skips as the most votes, ejects nobody.
 - Whether the result lists who voted for whom, and whether it says which side the ejected player was on, are settings (`meeting: votes-are-shown`, `ejection-shows-the-role`). Both are off.
 
+### Fixed
+- In Sabotage, a player who is out can now do their work on a server with `rejoin: ghosts: false` in `minigames.yml`: they are always a ghost in this game, because Minecraft's spectator mode can't use a console's menu.
+- A player who is out and clicks a console gets the console, not also the player list or the bed in their hand.
+
 ## 3.59.0 (2026-12-22)
 
 Sabotage, part two: the work and the Shiv.

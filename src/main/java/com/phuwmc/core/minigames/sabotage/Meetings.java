@@ -112,25 +112,6 @@ final class Meetings implements Listener {
         bodies.clear();
     }
 
-    // TEMPORARY (finding a test failure): what the server is told of clicks in a Sabotage match.
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void debugBlock(org.bukkit.event.player.PlayerInteractEvent event) {
-        if (match.names().containsKey(event.getPlayer().getUniqueId())) {
-            minigames.plugin().getLogger().info("[sabdebug] block " + event.getPlayer().getName() + " " + event.getAction() + " " + event.getHand()
-                    + " " + (event.getClickedBlock() == null ? null : event.getClickedBlock().getLocation().toVector()) + " item=" + event.getItem()
-                    + " ghost=" + com.phuwmc.core.minigames.framework.Ghosts.is(event.getPlayer()) + " alive=" + match.isAlive(event.getPlayer().getUniqueId())
-                    + " state=" + match.state());
-        }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void debugEntity(PlayerInteractEntityEvent event) {
-        if (match.names().containsKey(event.getPlayer().getUniqueId())) {
-            minigames.plugin().getLogger().info("[sabdebug] entity " + event.getPlayer().getName() + " " + event.getHand() + " " + event.getRightClicked().getType()
-                    + " bodies=" + bodies.size() + " alive=" + match.isAlive(event.getPlayer().getUniqueId()) + " state=" + match.state() + " on=" + on());
-        }
-    }
-
     @EventHandler(priority = EventPriority.HIGH)
     public void onTouch(PlayerInteractEntityEvent event) {
         if (event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) {
