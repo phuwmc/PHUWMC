@@ -53,10 +53,10 @@ conditions:
   # Use the 'full' MOTDs when online players reach the maximum.
   full-when-full: true
 
-# A picture for the server list, from plugins/PHUWMC/icons/ (any size is scaled down to 64x64).
-# "" = the server's own server-icon.png, in the server's main folder. PHUWMC puts no picture of its
-# own there or here; a PHUWMC logo left in icons/ by an earlier version is ignored.
-icon: ""
+# The picture for the server list, from plugins/PHUWMC/icons/ (any size is scaled down to 64x64).
+# It comes as the Nano Games cube; put your own file there to change it. An old PHUWMC logo left in
+# icons/ by an earlier version is swapped for the cube. "" = the server's own server-icon.png.
+icon: "server-icon.png"
 
 players:
   # Hide the player count completely (shows "???").

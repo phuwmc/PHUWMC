@@ -470,7 +470,7 @@ check() { if eval "$1"; then echo "PASS: $2"; NAMED=$((NAMED+1)); else echo "::e
 check "grep -q 'Enabling PHUWMC' '$LOG'" "plugin enabled"
 check "grep -q 'messages.yml: updated' '$LOG' && grep -q '<brand>Nano Games</brand>' plugins/PHUWMC/messages.yml" "branding upgrade recolours untouched default messages"
 check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "branding upgrade keeps edited messages"
-check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/upgrades/branding/server-icon.png' && grep -q 'is the PHUWMC logo an earlier version put there' '$LOG'" "the plugin leaves the icons folder alone, and says an old PHUWMC logo in it is no longer shown"
+check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png' && grep -q 'was the old PHUWMC logo: the Nano Games cube is there now' '$LOG'" "an old PHUWMC logo in the icons folder is replaced with the Nano Games cube"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
 check "grep -q '§6' '$OUT' && ! grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the Nano Games yellow (#FFAA00, which is Minecraft's gold, §6) from branding.yml, not the old red"
 for m in ranks chat afk tab nametags motd holograms spawn commands economy playtime moderation levels antispam community firstjoin announcements teams ambient hud challenges deathmessages menus minigames inventories; do
@@ -480,7 +480,7 @@ check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* 
 check "! grep -qE 'at com\\.phuwmc' '$LOG'" "no stack traces from PHUWMC code"
 check "grep -qE 'Welcome to|Community [sS]erver|players online right now' ping.json" "server list shows the default MOTD"
 check "! grep -q '%mc_version%' ping.json" "the MOTD fills in %mc_version%"
-check "grep -q 'favicon' ping.json" "server list has the server's own icon (the old PHUWMC logo in icons/ is not used)"
+check "grep -q 'favicon' ping.json" "server list has an icon"
 check "grep -q 'Nobody online' ping.json && grep -q '0 online' ping.json" "hovering over the player count shows the online list (empty)"
 check "grep -q 'Admin' '$OUT' && grep -q 'Guest' '$OUT'" "/rank list works from the console"
 check "grep -q 'Unknown player' '$OUT'" "/rank view gives a clear error for an unknown player"

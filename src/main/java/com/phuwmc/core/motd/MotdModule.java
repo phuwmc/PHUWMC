@@ -335,16 +335,17 @@ public final class MotdModule extends Module implements Listener {
         return new File(plugin.getDataFolder(), "icons");
     }
 
-    /** The icons folder is made empty: PHUWMC puts no picture of its own on a server (owner, 22 Dec 2026). */
+    /** A new server gets the Nano Games cube as its icon (the owner's own picture, 22 Dec 2026). */
     private void saveDefaultIcon() {
         File folder = iconFolder();
-        if (!folder.exists() && !folder.mkdirs()) {
-            plugin.getLogger().warning("[motd.yml] Could not make the folder plugins/PHUWMC/icons/.");
+        if (!folder.exists()) {
+            plugin.saveResource("icons/server-icon.png", false);
         }
     }
 
-    /** The PHUWMC logos that earlier versions wrote into the icons folder. They are never shown any more. */
-    private static final List<String> OWN_LOGOS = List.of("icons/server-icon.png", "upgrades/branding/server-icon.png", "upgrades/round-logo/server-icon.png");
+    /** The PHUWMC logos that earlier versions wrote into the icons folder. Wherever one still is, the cube takes its place. */
+    private static final List<String> OWN_LOGOS = List.of("upgrades/phuwmc-logo/server-icon.png", "upgrades/branding/server-icon.png",
+            "upgrades/round-logo/server-icon.png");
     private boolean toldOwnLogo;
 
     private boolean ownLogo(File iconFile) {
@@ -391,13 +392,18 @@ public final class MotdModule extends Module implements Listener {
                 continue; // no picture of that name: the server's own server-icon.png is shown
             }
             if (ownLogo(iconFile)) {
-                // A PHUWMC logo left by an earlier version: not used. The server's own icon is shown instead.
-                if (!toldOwnLogo) {
-                    toldOwnLogo = true;
-                    plugin.getLogger().info("[motd.yml] icons/" + name + " is the PHUWMC logo an earlier version put there. It is no longer shown:"
-                            + " the server list uses your server's own server-icon.png. To use a picture from here, put your own in plugins/PHUWMC/icons/.");
+                // An old PHUWMC logo: the Nano Games cube goes where it was. A picture the owner put there is never touched.
+                try (InputStream cube = plugin.getResource("icons/server-icon.png")) {
+                    if (cube != null) {
+                        Files.write(iconFile.toPath(), cube.readAllBytes());
+                        if (!toldOwnLogo) {
+                            toldOwnLogo = true;
+                            plugin.getLogger().info("[motd.yml] icons/" + name + " was the old PHUWMC logo: the Nano Games cube is there now.");
+                        }
+                    }
+                } catch (IOException e) {
+                    plugin.getLogger().warning("[motd.yml] Could not replace the old logo icons/" + name + ": " + e.getMessage());
                 }
-                continue;
             }
             try (InputStream in = Files.newInputStream(iconFile.toPath())) {
                 BufferedImage image = ImageIO.read(in);

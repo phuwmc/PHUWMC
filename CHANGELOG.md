@@ -5,12 +5,12 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ## 3.57.0 (2026-12-22)
 
-No PHUWMC logo on your server.
+The Nano Games cube is the server icon. No PHUWMC logo any more.
 
 ### Changed
-- **The plugin no longer puts its logo anywhere.** A new server gets an empty `plugins/PHUWMC/icons/` folder, updates no longer write a logo into it, and `motd.yml` now ships with `icon: ""`, which means the server list shows your server's own `server-icon.png`.
-- **A PHUWMC logo left by an earlier version is ignored.** If `plugins/PHUWMC/icons/` still holds one and `motd.yml` still names it, it is not shown: the server list uses your own `server-icon.png` instead, and the console says so once. Nothing of yours is deleted or changed.
-- To use a picture from the plugin's folder, put your own file in `plugins/PHUWMC/icons/` and name it in `motd.yml` under `icon:`, as before.
+- **The server icon is the Nano Games cube** (your own picture, on a clear background). A new server gets it in `plugins/PHUWMC/icons/server-icon.png`.
+- **Wherever an earlier version put the PHUWMC logo, the cube takes its place.** If `plugins/PHUWMC/icons/` still holds one of the old logos, it is swapped for the cube at startup and the console says so once. A picture of your own in that folder is never touched.
+- To use a different picture, put your own file in `plugins/PHUWMC/icons/` and name it in `motd.yml` under `icon:`. `icon: ""` shows the server's own `server-icon.png`.
 
 ## 3.56.0 (2026-12-22)
 

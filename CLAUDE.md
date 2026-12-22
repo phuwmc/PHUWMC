@@ -17,6 +17,7 @@ Every push that changes the plugin bumps its version and adds patch notes.
 `ChangelogTest` fails the build when the newest heading of `CHANGELOG.md` is not the version in `build.gradle.kts`.
 The jar's name follows the version, so tell the owner to delete the old `phuwmc-core-*.jar` when updating.
 
-## No PHUWMC logo on a server (owner's rule, 22 Dec 2026)
-Never write a PHUWMC or Nano Games logo into a server's files: no default `server-icon.png`, nothing saved into
-`plugins/PHUWMC/icons/`, and no update that replaces an icon. `motd.yml` ships with `icon: ""` (the server's own icon).
+## The server icon (owner's rule, 22 Dec 2026)
+The default server icon is the owner's Nano Games cube (`src/main/resources/icons/server-icon.png`, clear background).
+Never ship or write a PHUWMC logo into a server's files. An old PHUWMC logo found in `plugins/PHUWMC/icons/` is replaced
+with the cube; a picture the owner put there is never touched.

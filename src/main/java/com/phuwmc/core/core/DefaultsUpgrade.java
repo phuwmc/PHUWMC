@@ -135,7 +135,7 @@ public final class DefaultsUpgrade {
                     }
                 }
             }
-            // (The server icon is no longer touched: PHUWMC puts no picture of its own on a server.)
+            // (The server icon is looked after by the MOTD module: an old PHUWMC logo becomes the Nano Games cube.)
             done.add(upgrade.id());
             changed = true;
         }
