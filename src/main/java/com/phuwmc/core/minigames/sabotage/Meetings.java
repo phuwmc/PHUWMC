@@ -308,7 +308,7 @@ final class Meetings implements Listener {
         for (Player p : match.alivePlayers()) {
             match.thaw(p);
         }
-        quietUntil = match.second() + cfg.cooldown();
+        quietUntil = match.secondsPlayed() + cfg.cooldown();
         UUID out = ejecting;
         ejecting = null;
         match.meetingEnded();

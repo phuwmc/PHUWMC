@@ -47,7 +47,7 @@ public final class SabotageMatch extends SimpleMatch {
         return meetings.on();
     }
 
-    int second() {
+    int secondsPlayed() {
         return played();
     }
 
