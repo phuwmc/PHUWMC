@@ -1258,6 +1258,12 @@ check(sb.get("gotYou") is True and "(4 alive)" in (sb.get("arenaMid") or "") and
 check("(4 alive)" in (sb.get("cooldown") or ""), "sabotage: the Shiv does nothing until it is ready again")
 check(sb.get("livingHeardGhost") == 0 and sb.get("ghostHears") is True,
       "sabotage: the living don't hear a player who is out, and that player still hears them: " + str(sb.get("livingHeardGhost")) + " / " + str(sb.get("ghostHears")))
+check("count: 2" in (sb.get("bodyThere") or "").lower() and sb.get("sawBody") is True and sb.get("reported") is True and "Test failed" in (sb.get("bodyGone") or ""),
+      "sabotage: a body lies where the player fell; a living player who clicks it reports it, the meeting says who and how long ago, and the body is cleared: "
+      + str([sb.get("bodyThere"), sb.get("sawBody"), sb.get("reported"), sb.get("reportError")]))
+check(sb.get("ballots") == 4 and sb.get("votesIn") is True and sb.get("nobody") is True and "(4 alive)" in (sb.get("afterMeeting") or ""),
+      "sabotage: every living player gets the vote; two skips against one vote each ejects nobody, and the match goes on: "
+      + str([sb.get("ballots"), sb.get("votesIn"), sb.get("nobody"), sb.get("voteError")]))
 check("Found 1" in (sb.get("drive") or ""), "sabotage: a data drive taken from a terminal is carried in the hand: " + str(sb.get("drive")))
 check(sb.get("errors") == [] and sorted((sb.get("jobs") or {}).values()) == [3, 3, 3, 3] and sb.get("ghostDone") == 3,
       "sabotage: all four Personnel do their three jobs (generators in order, a drive carried, wires joined), the one who is out too: " + str(sb.get("jobs")) + " " + str(sb.get("errors")))

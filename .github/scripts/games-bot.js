@@ -815,7 +815,8 @@ async function sabotage(s, bots) {
   const pts = (k) => Object.values(place[k]).map(([x, y, z]) => [x + 0.5, y, z + 0.5]);
   arenaFile("Lab", "sabotage", [1842.0, 58.0, -12.0], [1884.0, 80.0, 12.0],
     { spawn: [[1863.5, 65.0, 0.5]], "task-power": pts("power"), "task-data": pts("data"), "task-wiring": pts("wiring") });
-  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 170\ntasks:\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 1\n");
+  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 220\ntasks:\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 1\n"
+    + "meeting:\n  intro-seconds: 2\n  discussion-seconds: 3\n  voting-seconds: 14\n  result-seconds: 2\n");
   s.reload = plain(await rcon("minigames reload"));
   s.enable = plain(await rcon("minigames enable Lab"));
   for (const n of names) { mark(n); }
@@ -851,6 +852,34 @@ async function sabotage(s, bots) {
   s.livingHeardGhost = names.filter((n) => n !== crew[1] && heard(n, /it was not me/).length > 0).length;
   bots[names.indexOf(crew[2])].chat("who is left");
   s.ghostHears = await waitNew(crew[1], /who is left/, 4000);
+  const at0 = async (n) => { useOn(bots[names.indexOf(n)], ...place.wiring[1]); await sleep(300); };
+  // A living player finds the body (its head on the floor, where that player fell) and reports it: a meeting.
+  const living = names.filter((n) => n !== crew[1]);
+  const reporter = bots[names.indexOf(crew[0])];
+  s.bodyThere = plain(await rcon("execute in minecraft:pofarena if entity @e[tag=phuwmc_sabotage_body]"));
+  const ballots = living.map((n) => nextWindow(bots[names.indexOf(n)], 25000));
+  for (const n of names) { mark(n); }
+  const touch = Object.values(reporter.entities).find((e) => e.name === "interaction");
+  s.sawBody = !!touch;
+  try { if (touch) reporter.activateEntity(touch); } catch (e) { s.reportError = String(e); }
+  s.reported = await waitNew(sab, new RegExp("A body\\. " + crew[0] + " found " + crew[1] + ": still warm"), 6000);
+  await sleep(600);
+  s.bodyGone = plain(await rcon("execute in minecraft:pofarena if entity @e[tag=phuwmc_sabotage_body]"));
+  // During the meeting nothing can be worked on.
+  await at0(crew[2]);
+  // The vote: two skip, one names the Saboteur, the Saboteur names someone else. Two skips against one vote each: nobody goes.
+  const opened = await Promise.all(ballots);
+  s.ballots = opened.filter(Boolean).length;
+  const order = living.slice().sort();
+  const pick = async (n, slot) => { const w = opened[living.indexOf(n)]; if (w) { try { await bots[names.indexOf(n)].clickWindow(slot, 0, 0); } catch (e) { s.voteError = String(e); } } await sleep(300); };
+  await pick(crew[0], 17);
+  await pick(crew[2], 17);
+  await pick(crew[3], order.indexOf(sab));
+  await pick(sab, order.indexOf(crew[0]));
+  s.votesIn = await waitNew(sab, /Votes in: 4\/4/, 16000);
+  s.nobody = await waitNew(sab, /Nobody was ejected/, 8000);
+  await sleep(3500);
+  s.afterMeeting = plain(await rcon("minigames arenas"));
   // Everyone's work, the ghost's too: generators in the order given, a drive carried between terminals, four wires joined.
   s.jobs = {}; s.drive = ""; s.errors = [];
   const at = async (n, [x, y, z]) => { await rcon(W + `tp ${n} ${x + 0.5} ${y} ${z + 1.6} 180 20`); await sleep(450); };

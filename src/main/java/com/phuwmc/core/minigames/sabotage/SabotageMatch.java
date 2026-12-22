@@ -6,6 +6,7 @@ import com.phuwmc.core.minigames.framework.MatchState;
 import com.phuwmc.core.minigames.framework.SimpleMatch;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -28,6 +29,8 @@ public final class SabotageMatch extends SimpleMatch {
     private final Set<UUID> started = new HashSet<>();
     private Roles.Side won;
     private final Tasks tasks;
+    private final Meetings meetings;
+    private org.bukkit.block.Block button;
     /** When each Saboteur's Shiv is ready again (ms). */
     private final java.util.Map<UUID, Long> shivReady = new java.util.HashMap<>();
     private static final org.bukkit.Material SHIV = org.bukkit.Material.IRON_SWORD;
@@ -36,11 +39,53 @@ public final class SabotageMatch extends SimpleMatch {
         super(minigames, game, arena);
         this.settings = game.settings();
         this.tasks = new Tasks(this, minigames);
+        this.meetings = new Meetings(this, minigames, settings.meeting());
     }
 
-    /** Meetings come in a later version; work stops during one. */
+    /** Work and the Shiv stop during a meeting. */
     boolean inMeeting() {
-        return false;
+        return meetings.on();
+    }
+
+    int second() {
+        return played();
+    }
+
+    /** Where the nth living player stands in a meeting: the meeting points, or the spawn when the map has none. */
+    Location seat(int n) {
+        Location l = point("meeting", n);
+        return l != null ? l : point("spawn", n);
+    }
+
+    void freeze(Player p, int seconds) {
+        hold(p, seconds);
+    }
+
+    void thaw(Player p) {
+        release(p);
+    }
+
+    void meetingBegan() {
+        for (Player p : online()) {
+            tasks.interrupt(p);
+        }
+    }
+
+    /** After a meeting every Shiv takes its full time to be ready again. */
+    void meetingEnded() {
+        long now = System.currentTimeMillis();
+        for (Player p : alivePlayers()) {
+            if (saboteur(p.getUniqueId())) {
+                shivReady.put(p.getUniqueId(), now + settings.shivCooldown() * 1000L);
+                p.setCooldown(SHIV, settings.shivCooldown() * 20);
+            }
+        }
+    }
+
+    /** The meeting voted this player out. */
+    void eject(Player p) {
+        tasks.dropped(p.getUniqueId());
+        eliminate(p, null, "ejected");
     }
 
     /** Some work was finished (or is no longer waited for): the Personnel may have won. */
@@ -110,6 +155,8 @@ public final class SabotageMatch extends SimpleMatch {
             }
         }
         // The work: everyone is given some. A Saboteur's looks the same and counts for nothing.
+        Location b = point("button", 1);
+        button = b == null ? null : b.getBlock();
         tasks.load(arena, world());
         tasks.deal(ids, saboteurs, settings.tasksEach());
         tasks.refresh();
@@ -126,6 +173,7 @@ public final class SabotageMatch extends SimpleMatch {
     @Override
     protected void begun() {
         long now = System.currentTimeMillis();
+        meetings.start();
         for (Player p : alivePlayers()) {
             tasks.show(p);
             if (saboteur(p.getUniqueId())) {
@@ -138,7 +186,16 @@ public final class SabotageMatch extends SimpleMatch {
     /** A click on a marked block does that place's work, for the living and for those who are out alike. */
     @Override
     public boolean clicked(Player p, org.bukkit.block.Block block, boolean left) {
+        if (block.equals(button)) {
+            return meetings.button(p, played());
+        }
         return tasks.clicked(p, block);
+    }
+
+    /** The ballot item reopens the vote. */
+    @Override
+    public boolean use(Player p, int slot) {
+        return meetings.used(p);
     }
 
     @Override
@@ -155,6 +212,7 @@ public final class SabotageMatch extends SimpleMatch {
     @Override
     protected void cleanup() {
         tasks.close(online());
+        meetings.close();
         for (Player p : online()) {
             p.setCooldown(SHIV, 0);
         }
@@ -224,6 +282,7 @@ public final class SabotageMatch extends SimpleMatch {
         shivReady.put(attacker.getUniqueId(), now + settings.shivCooldown() * 1000L);
         attacker.setCooldown(SHIV, settings.shivCooldown() * 20);
         tasks.dropped(victim.getUniqueId());
+        meetings.fell(victim);
         victim.closeInventory();
         minigames.plugin().messages().send(victim, "minigames.sabotage.eliminated");
         victim.playSound(victim.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.8f, 0.7f);
@@ -232,7 +291,12 @@ public final class SabotageMatch extends SimpleMatch {
 
     @Override
     protected void running() {
+        if (meetings.on()) {
+            meetings.tick();
+            return;
+        }
         tasks.tick(online());
+        meetings.dust();
         check(false);
     }
 
@@ -253,8 +317,8 @@ public final class SabotageMatch extends SimpleMatch {
 
     /** Ends the match when a side has won. */
     private void check(boolean timeUp) {
-        if (won != null) {
-            return;
+        if (won != null || meetings.on()) {
+            return; // nothing is decided in the middle of a meeting
         }
         Roles.Side side = Roles.winner(count(false), count(true), TaskBoard.allDone(tasks.done(), tasks.total()), false, timeUp);
         if (side == null) {

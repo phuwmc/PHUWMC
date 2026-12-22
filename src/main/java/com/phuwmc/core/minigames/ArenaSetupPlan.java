@@ -76,6 +76,9 @@ final class ArenaSetupPlan {
                     + " opposite corner block. Every two clicks make one wall (this is click <n>); /minigames setup next when you have enough", 0)),
             Map.entry("hunters.gold", new Hint("stand where a gold block can be (only needed if the arena has no yellow concrete markers)", 0)),
             Map.entry("sabotage.spawn", new Hint("stand where the players start, in the Central Hub", 0)),
+            Map.entry("sabotage.meeting", new Hint("stand where player <n> stands in a meeting, round the table. /minigames setup next when you have enough"
+                    + " (with none, meetings are held at the spawn)", 0)),
+            Map.entry("sabotage.button", new Hint("right-click the emergency button: the block players click to call a meeting", 1)),
             Map.entry("sabotage.task-power", new Hint("Restore Power: right-click generator <n> (a block players will click). Three or more, in different rooms", 0)),
             Map.entry("sabotage.task-reactor", new Hint("Reactor Calibration: right-click console <n>, the block players click to start it", 0)),
             Map.entry("sabotage.task-data", new Hint("Data Transfer: right-click terminal <n>. Two or more, in different rooms: a drive is carried from one to another", 0)),

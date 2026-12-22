@@ -18,8 +18,13 @@
 # The Personnel win when all their work is done, or when no Saboteur is left. The Saboteurs win
 # when they are level with the Personnel in number, or when the time runs out.
 #
-# Still to come, each with its own settings in this file: bodies and reporting, meetings with a
-# vote, and sabotages.
+# Where someone was eliminated their head lies on the floor. Anyone alive who right-clicks it
+# reports the body, which calls a meeting and says how long ago it happened (less the longer it
+# has lain there). The emergency button calls one too. In a meeting everyone alive is brought
+# together and held, talks in chat, then votes in a menu: the player with the most votes is
+# ejected. A tie, or as many skips as the most votes, ejects nobody.
+#
+# Still to come, with their own settings in this file: sabotages, vents and doors.
 #
 # An arena (see minigames.yml for the commands, or use the guide: /minigames setup sabotage <name>):
 #   /minigames createarena sabotage <name>
@@ -33,6 +38,8 @@
 #     task-wiring   a panel: join four coloured wires to their other ends
 #     task-code     a keypad: type the four digits shown for a moment
 #     task-valve    a console: turn three valves until each gauge reads what it should
+#   meeting   where each player stands in a meeting (as many as you like; none = the spawn)
+#   button    the emergency button: right-click the block players will click
 #   /minigames validate <name>, /minigames enable <name>
 
 # Seconds everyone is held before the start, reading their role.
@@ -58,6 +65,30 @@ shiv:
   cooldown-seconds: 30
   # Seconds from the start of the match before it can be used at all.
   first-after-seconds: 15
+
+bodies:
+  # A body reported within this many seconds is "still warm".
+  fresh-for-seconds: 15
+  # ...within this many, "a little while ago". After that it tells nothing.
+  recent-for-seconds: 40
+
+button:
+  # How often each player may press the emergency button in a match. 0 = the button does nothing.
+  uses-per-player: 1
+  # Seconds from the start of the match before it works.
+  first-after-seconds: 20
+  # Seconds after a meeting before it works again.
+  seconds-between-meetings: 20
+
+meeting:
+  intro-seconds: 5
+  discussion-seconds: 45
+  voting-seconds: 20
+  result-seconds: 5
+  # true = the result lists who voted for whom. false = only the outcome.
+  votes-are-shown: false
+  # true = the result says whether the ejected player was a Saboteur.
+  ejection-shows-the-role: false
 
 result:
   # When the match is over, everyone is told who the Saboteurs were.

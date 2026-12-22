@@ -3,6 +3,18 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.60.0 (2026-12-22)
+
+Sabotage, part three: bodies, the emergency button and meetings.
+
+### Added
+- **Bodies.** Where a Saboteur's Shiv got someone, their head is left lying on the floor. Anyone alive who right-clicks it reports the body.
+- **A body tells less with time.** A report says how long ago it happened: "still warm" within 15 seconds, "a little while ago" within 40, and nothing after that (`bodies:` in `games/sabotage.yml`).
+- **The emergency button.** Mark a block as `button` in the arena guide; a living player who clicks it calls a meeting. Once per player, not in the first 20 seconds, and not for 20 seconds after a meeting (`button:`).
+- **Meetings.** Everyone alive is brought to the `meeting` points (or the spawn) and held. 5 seconds to take it in, 45 to talk in chat, 20 to vote, 5 for the result (`meeting:`). Work and the Shiv stop while it lasts, and every Shiv takes its full time again afterwards.
+- **The vote.** A menu of the heads of everyone alive, and Skip. One vote each; the paper in your hand opens it again if you close it. It ends early when everyone has voted. The player with the most votes is ejected; a tie, or as many skips as the most votes, ejects nobody.
+- Whether the result lists who voted for whom, and whether it says which side the ejected player was on, are settings (`meeting: votes-are-shown`, `ejection-shows-the-role`). Both are off.
+
 ## 3.59.0 (2026-12-22)
 
 Sabotage, part two: the work and the Shiv.

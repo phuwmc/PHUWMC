@@ -143,6 +143,11 @@ final class Tasks {
         refresh();
     }
 
+    /** A meeting began: whatever menu a player had open is shut and has to be started again. */
+    void interrupt(Player p) {
+        turn.merge(p.getUniqueId(), 1, Integer::sum);
+    }
+
     /** A player was eliminated: what they carried is gone, so a drive has to be fetched again. */
     void dropped(UUID id) {
         for (Work w : of(id)) {
