@@ -284,6 +284,7 @@ check "grep -q 'settings files read without mistakes' '$NET/check1.txt' && grep 
 check "grep -q 'No spawn point is set on this server' '$NET/check2.txt' && grep -q '1 of 1 arenas are ready to play' '$NET/check2.txt'" "/phuwmc check on the game server: says the spawn is not set, and counts the arenas that are ready"
 check "! grep -aq 'Velocity calls this server' '$L1' '$L2' && ! grep -q 'has not been checked yet' '$NET/check1.txt'" "the servers asked Velocity for their names, and they match config.yml"
 printf 'percentage: 55\nworlds: [unclosed\n' > "$P2/tpa.yml"
+check "grep -q 'No games hub is set' '$NET/check2.txt' && grep -q 'No results area is set' '$NET/check2.txt' && grep -q 'has no arena ready' '$NET/check2.txt'" "/phuwmc check on the game server lists what is still to set up: the hub, the results area, games with no arena"
 r2 "phuwmc check" | tee "$NET/check3.txt"
 check "grep -q \"tpa.yml can't be read\" '$NET/check3.txt' && grep -q 'line 2' '$NET/check3.txt'" "/phuwmc check names a file with a mistake, and the line"
 r1 "phuwmc status" | tee "$NET/status1.txt"

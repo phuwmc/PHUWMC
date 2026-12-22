@@ -22,7 +22,12 @@ public final class Checkup {
     public enum Level { PROBLEM, TODO, FINE }
 
     /** One thing found. fix: what to do about it ("" for a line that needs nothing). */
-    public record Finding(Level level, String what, String fix) {
+    public record Finding(Level level, String what, String fix, String command) {
+
+        /** A finding with nothing to click. */
+        public Finding(Level level, String what, String fix) {
+            this(level, what, fix, "");
+        }
     }
 
     private Checkup() {
@@ -175,7 +180,7 @@ public final class Checkup {
         }
         var main = spawn.store().get(com.phuwmc.core.spawn.SpawnStore.MAIN);
         if (main == null) {
-            out.add(new Finding(Level.TODO, "No spawn point is set on this server", "Stand where players should arrive and use /setspawn."));
+            out.add(new Finding(Level.TODO, "No spawn point is set on this server", "Stand where players should arrive and use /setspawn.", "/setspawn"));
         } else if (main.toLocation() == null) {
             out.add(new Finding(Level.PROBLEM, "The spawn point is in a world that isn't loaded here (" + main.world() + ")",
                     "Stand where players should arrive on this server and use /setspawn again."));
@@ -188,17 +193,23 @@ public final class Checkup {
         if (games == null || !games.isEnabled() || !s.runsGames()) {
             return;
         }
+        // What a new game server still needs: the hub, the waiting lobby, the podium, an arena for every game.
+        for (String[] todo : games.setupTodo()) {
+            out.add(new Finding(Level.TODO, todo[0], todo[1], todo[2]));
+        }
         int ready = 0;
         List<String[]> unfinished = new ArrayList<>();
         for (var arena : games.arenas().all()) {
             List<String> problems = games.problemsOf(arena);
             if (!arena.enabled()) {
-                unfinished.add(new String[]{arena.name() + " (" + arena.game() + ") is switched off", "/minigames enable " + arena.name()});
+                unfinished.add(new String[]{arena.name() + " (" + arena.game() + ") is switched off", "/minigames enable " + arena.name(),
+                        "/minigames enable " + arena.name()});
             } else if (problems.isEmpty()) {
                 ready++;
             } else {
                 unfinished.add(new String[]{arena.name() + " (" + arena.game() + ") isn't finished: " + problems.get(0)
-                        + (problems.size() > 1 ? " (and " + (problems.size() - 1) + " more: /minigames validate " + arena.name() + ")" : ""), ""});
+                        + (problems.size() > 1 ? " (and " + (problems.size() - 1) + " more: /minigames validate " + arena.name() + ")" : ""),
+                        "Carry on with the arena guide: /minigames setup " + arena.name(), "/minigames setup " + arena.name()});
             }
         }
         int total = ready + unfinished.size();
@@ -207,7 +218,7 @@ public final class Checkup {
             return;
         }
         for (int i = 0; i < Math.min(8, unfinished.size()); i++) {
-            out.add(new Finding(Level.TODO, "Arena " + unfinished.get(i)[0], unfinished.get(i)[1]));
+            out.add(new Finding(Level.TODO, "Arena " + unfinished.get(i)[0], unfinished.get(i)[1], unfinished.get(i)[2]));
         }
         if (unfinished.size() > 8) {
             out.add(new Finding(Level.TODO, (unfinished.size() - 8) + " more arenas aren't ready", "/minigames arenas shows them all."));

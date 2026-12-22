@@ -1117,6 +1117,55 @@ public final class MinigamesModule extends Module implements Listener {
         return l != null ? l : plugin.getServer().getWorlds().get(0).getSpawnLocation();
     }
 
+    /**
+     * What is still to be set up for the games on this server, for /phuwmc check: each entry is what is
+     * missing, what to do, and the command to offer. Empty when there is nothing left.
+     */
+    public List<String[]> setupTodo() {
+        List<String[]> out = new ArrayList<>();
+        if (hub == null || hub.location() == null) {
+            out.add(new String[]{"No games hub is set: after a game, players go to the server's spawn",
+                    "Stand where they should go and use /minigames sethub.", "/minigames sethub"});
+        }
+        PartySettings s = party == null ? null : party.settings();
+        if (s != null && s.enabled()) {
+            if (waiting.get(PartyGames.ID) == null) {
+                out.add(new String[]{"No waiting lobby is set for Nano Games: players wait wherever they are",
+                        "Stand where they should wait and use /minigames setwaiting.", "/minigames setwaiting"});
+            }
+            if (results.get(PartyGames.ID) == null) {
+                out.add(new String[]{"No results area is set: a session ends at the hub, with no podium",
+                        "Stand where players should arrive when a session ends and use /minigames setresults.", "/minigames setresults"});
+            } else {
+                List<String> missing = new ArrayList<>();
+                for (int place = 1; place <= 3; place++) {
+                    if (pedestals.get(Podium.key(PartyGames.ID, place)) == null) {
+                        missing.add(String.valueOf(place));
+                    }
+                }
+                if (!missing.isEmpty()) {
+                    out.add(new String[]{"The podium has no pedestal for place " + String.join(", ", missing),
+                            "Stand on each pedestal, facing the way the figure should look, and use /minigames setpodium <place>.",
+                            "/minigames setpodium " + missing.get(0)});
+                }
+            }
+            for (String id : s.order()) {
+                if (!s.disabled().contains(id) && registry.get(id) != null && !runtime.anyReady(id)) {
+                    GameInfo info = settings == null ? null : settings.games().get(id);
+                    out.add(new String[]{(info == null ? id : PartyGames.plain(info.name())) + " is in the rotation but has no arena ready, so it is skipped",
+                            "Set one up with the arena guide: /minigames setup " + id + " <name>.", "/minigames setup " + id + " "});
+                }
+            }
+        }
+        for (Arena a : arenas.all()) {
+            if (tools != null && tools.unsaved(a)) {
+                out.add(new String[]{"Arena " + a.name() + " was changed and not saved, so it is out of the games",
+                        "/minigames save " + a.name() + " keeps the change; /minigames reset " + a.name() + " drops it.", "/minigames save " + a.name()});
+            }
+        }
+        return out;
+    }
+
     public Pos waitingPlace(String game) {
         return waiting.get(game.toLowerCase(Locale.ROOT));
     }

@@ -19,6 +19,7 @@ Map building.
 
 ### Changed
 - The arena guide's step for points says that a block can be clicked and that a ring does the whole step.
+- `/phuwmc check` is also the list of what a game server still needs: a games hub, a waiting lobby, a results area, the three podium pedestals, an arena for every game in the rotation, and arenas that were changed and not saved. In the game, each line with a command has **[Do it]**, which puts that command in the chat box ready to send.
 
 ## 3.49.0 (2026-12-22)
 

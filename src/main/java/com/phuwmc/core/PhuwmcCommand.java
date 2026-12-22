@@ -565,7 +565,12 @@ final class PhuwmcCommand extends CoreCommand {
                 };
                 sender.sendMessage(Text.parse(mark + "<what>", Placeholder.unparsed("what", f.what())));
                 if (!f.fix().isEmpty()) {
-                    sender.sendMessage(Text.parse("   <gray>→ <fix>", Placeholder.unparsed("fix", f.fix())));
+                    // In the game, a fix that is a command can be clicked: it is put in the chat box, ready to send.
+                    boolean click = sender instanceof org.bukkit.entity.Player && !f.command().isEmpty();
+                    var cmd = Placeholder.unparsed("cmd", f.command());
+                    sender.sendMessage(Text.parse(com.phuwmc.core.core.Messages.fillClickValues("   <gray>→ <fix>"
+                                    + (click ? " <click:suggest_command:'<cmd>'><yellow>[Do it]</yellow></click>" : ""), cmd),
+                            Placeholder.unparsed("fix", f.fix()), cmd));
                 }
                 problems += level == com.phuwmc.core.core.Checkup.Level.PROBLEM ? 1 : 0;
                 todo += level == com.phuwmc.core.core.Checkup.Level.TODO ? 1 : 0;
