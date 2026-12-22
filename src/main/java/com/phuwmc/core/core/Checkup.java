@@ -150,7 +150,7 @@ public final class Checkup {
         String seen = net.velocityName();
         if (seen != null && !seen.equalsIgnoreCase(s.thisServer())) {
             out.add(new Finding(Level.PROBLEM, "Velocity calls this server \"" + seen + "\", but config.yml network: this-server says \"" + s.thisServer() + "\"",
-                    "Set this-server: " + seen.toLowerCase(Locale.ROOT) + " in config.yml and restart. /hub and /game can't move players until the names match."));
+                    "Set this-server: " + seen.toLowerCase(Locale.ROOT) + " in config.yml and restart. /lobby and /game can't move players until the names match."));
         } else if (seen == null) {
             out.add(new Finding(Level.TODO, "This server's name in Velocity has not been checked yet (it is read when a player joins through Velocity)", ""));
         }

@@ -159,7 +159,7 @@ public final class Network implements Listener {
                     if (first && !name.equalsIgnoreCase(settings.thisServer())) {
                         plugin.getLogger().severe("[Network] Velocity calls this server \"" + name + "\", but config.yml network: this-server says \""
                                 + settings.thisServer() + "\". Set this-server: " + name.toLowerCase(java.util.Locale.ROOT)
-                                + " and restart: /hub and /game can't move players until the names match.");
+                                + " and restart: /lobby and /game can't move players until the names match.");
                     }
                 }
             } catch (RuntimeException ignored) {
@@ -582,7 +582,7 @@ public final class Network implements Listener {
         p.sendPluginMessage(plugin, CHANNEL, out.toByteArray());
     }
 
-    /** Back to the lobby (/hub). */
+    /** Back to the lobby (/lobby). */
     public void sendToLobby(Player p) {
         send(p, settings.lobby());
     }

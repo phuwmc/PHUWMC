@@ -94,8 +94,8 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     // She only changed server (by Velocity's own command, which the plugin isn't told about): no "left" line.
     await sleep(3500);
     c.noLeftOnServerCommand = !result.chat.Ben.some((m) => /\[-\].*Ana/.test(m));
-    // /hub on nano2: back to the lobby.
-    ana.chat("/hub");
+    // /lobby on nano2: back to the lobby.
+    ana.chat("/lobby");
     c.backToLobby = await waitFor(() => /Ana/.test(r1("list")), 15000);
     s.listBack = r1("list");
     await sleep(5000);
@@ -175,7 +175,7 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     await sleep(4000);
     s.tpNear = r2("execute at Ana if entity @a[name=Ben,distance=..3]");
     c.tpNear = /Test passed/.test(s.tpNear);
-    ben.chat("/hub");
+    ben.chat("/lobby");
     await waitFor(() => /Ben/.test(r1("list")), 15000);
     await sleep(4500);
 

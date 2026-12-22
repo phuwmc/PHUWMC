@@ -182,7 +182,7 @@ storage:
 # a lobby server, and a game server that runs Nano Games. The same block goes on every server;
 # only this-server differs (it must be the server's name in velocity.toml).
 #   this-server:  this server's name in velocity.toml [servers]
-#   lobby:        where players arrive, /hub goes, and players return to after a session
+#   lobby:        where players arrive, /lobby goes, and players return to after a session
 #   games:        the server that runs Nano Games: joining Nano Games anywhere else sends players there
 #   return-after-session: after the podium, players go back to the lobby (/game on the podium stays).
 #                 false = they stay on the game server, at /minigames sethub. Also a button in /phuwmc settings.

@@ -240,7 +240,7 @@ check "ok tpGoing && ok tpArrived && ok tpNear" "/tp <player> takes staff to a p
 check "ok modMenuNetwork" "the moderation menu's Online list has the players of the other server too"
 check "ok kickDisconnects" "a kicked player is off the network, not dropped onto the lobby"
 check "ok banishAcross && ok banishRank" "banish from the other server removes the player and resets their rank"
-check "ok backToLobby" "/hub on nano2 brings the player back to the lobby"
+check "ok backToLobby" "/lobby on nano2 brings the player back to the lobby"
 
 echo "::group::Shared settings: one edit, both servers"
 P1="$NET/nano1/plugins/PHUWMC"; P2="$NET/nano2/plugins/PHUWMC"

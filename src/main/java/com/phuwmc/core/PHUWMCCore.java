@@ -510,7 +510,7 @@ public final class PHUWMCCore extends JavaPlugin {
     private void registerCommands() {
         List<CoreCommand> commands = new ArrayList<>();
         commands.add(new PhuwmcCommand(this));
-        commands.add(new com.phuwmc.core.network.HubCommand(this));
+        commands.add(new com.phuwmc.core.network.LobbyCommand(this));
         commands.add(new com.phuwmc.core.core.Maintenance.Command(this));
         commands.add(new com.phuwmc.core.tools.PlacementWand.Command(this, placementWand));
         commands.add(new RankCommand(this, ranks));

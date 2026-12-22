@@ -11,7 +11,7 @@ import java.util.Map;
  * config.yml network: servers behind Velocity that share one MySQL database.
  *
  * @param thisServer this server's name in velocity.toml
- * @param lobby      where players arrive, /hub goes, and players return to after a session
+ * @param lobby      where players arrive, /lobby goes, and players return to after a session
  * @param games      the server that runs Nano Games
  */
 public record NetworkSettings(boolean enabled, String thisServer, String lobby, String games, boolean returnAfterSession,

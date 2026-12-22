@@ -90,6 +90,9 @@ public final class CommandVisibility implements Listener {
                 if (label.startsWith("/")) {
                     label = label.substring(1);
                 }
+                if (label.equals("hub")) {
+                    label = "lobby"; // /hub became /lobby in 3.61.0; a list written before that still means it
+                }
                 if (!label.isEmpty()) {
                     guests.add(label);
                 }

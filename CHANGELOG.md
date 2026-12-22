@@ -3,6 +3,17 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.61.0 (2026-12-22)
+
+/hub is now /lobby, and it reaches the lobby server on any setup behind Velocity.
+
+### Changed
+- **/hub is gone; the command is /lobby.** On the lobby server (or a server on its own) it takes you to spawn, as before.
+- A `hub` entry in `guests-see` in your `commands.yml` is read as `lobby`, so guests still see it without you editing the file.
+
+### Fixed
+- **/lobby sends the player to the lobby server even when `network:` in `config.yml` is off or names this server wrongly.** The proxy is asked what it calls this server; anywhere but the lobby, the player is sent to the server named in `network: lobby` (default `lobby`). Before, such a server treated itself as the lobby and only went to its own spawn.
+
 ## 3.60.0 (2026-12-22)
 
 Sabotage, part three: bodies, the emergency button and meetings.
