@@ -504,6 +504,23 @@ games:
       third: {coins: 10, xp: 40}
       min-seconds: 10
       max-kills-paid: 0
+  # Sabotage (sabotage.yml): needs five players, so a smaller Nano Games session leaves it out.
+  sabotage:
+    name: "<#FFAA00><bold>Sabotage</bold>"
+    material: REDSTONE_TORCH
+    description:
+      - "Some of you are Saboteurs."
+      - "Do your work. Trust nobody."
+    enabled: true
+    min-players: 5
+    rewards:
+      play: {coins: 5, xp: 20}
+      kill: {coins: 0, xp: 0}
+      win: {coins: 25, xp: 100}
+      second: {coins: 10, xp: 40}
+      third: {coins: 0, xp: 0}
+      min-seconds: 10
+      max-kills-paid: 0
   # Snowdown (snowdown.yml)
   snowdown:
     name: "<#FFAA00><bold>Snowdown</bold>"

@@ -24,7 +24,7 @@ public final class EconomyOverview {
 
     /** The game files, in the order the games were added. */
     static final List<String> GAME_FILES = List.of("pillars", "sumo", "turfwars", "buildbattle", "ctw", "tag", "blockparty", "ladder",
-            "sniper", "murder", "hunters", "hide", "colourrun", "territory", "trivia", "trytodeath", "slimewalls", "snowdown");
+            "sniper", "murder", "hunters", "hide", "colourrun", "territory", "trivia", "trytodeath", "slimewalls", "snowdown", "sabotage");
 
     private final PHUWMCCore plugin;
 

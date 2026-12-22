@@ -319,6 +319,16 @@ public abstract class Match {
         }
     }
 
+    /** True = what is said in this match stays in it, whatever the server's separate-chat setting. */
+    public boolean ownChat() {
+        return false;
+    }
+
+    /** With {@link #ownChat}: whether this listener of the match hears this speaker of it (the living may not hear those who are out). */
+    public boolean hears(UUID listener, UUID speaker) {
+        return true;
+    }
+
     /** Whether the game itself is spawning something right now (see {@link #own}). */
     public final boolean spawningOwn() {
         return spawningOwn;

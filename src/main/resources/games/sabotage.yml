@@ -1,0 +1,58 @@
+# ==============================================================
+#  Nano Games - Sabotage
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Sabotage: 5 to 16 players are the Personnel of a facility, and some of them are secretly
+# Saboteurs. Each player is told their role alone while everyone is held for the countdown; a
+# Saboteur is also told who the others are. Name tags are hidden. What is said in a match stays
+# in it: players outside don't hear it, and the living don't hear those who are out.
+#
+# The Personnel win when no Saboteur is left. The Saboteurs win when they are level with the
+# Personnel in number, or when the time runs out.
+#
+# This is the first part of the game: the match, the roles and how it is won. Tasks, eliminations,
+# meetings with a vote, and sabotages are added in the versions that follow, each with its own
+# settings in this file.
+#
+# An arena (see minigames.yml for the commands, or use the guide: /minigames setup sabotage <name>):
+#   /minigames createarena sabotage <name>
+#   /minigames setarena <name> 1 and 2     two opposite corners of a box around the facility
+#   /minigames setpoint <name> spawn <n>   where the players start (one or more)
+#   /minigames validate <name>, /minigames enable <name>
+
+# Seconds everyone is held before the start, reading their role.
+start-countdown-seconds: 8
+
+# The longest a match lasts. When time is up the Saboteurs win.
+max-seconds: 600
+
+# Most players in a match. (The fewest is min-players in minigames.yml: 5.)
+max-players: 16
+
+# How many Saboteurs: one up to so many players, two up to so many, three above that.
+saboteurs:
+  one-up-to-players: 6
+  two-up-to-players: 10
+
+result:
+  # When the match is over, everyone is told who the Saboteurs were.
+  names-the-saboteurs: true
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_role% (Personnel or Saboteur) %mg_alive% (players still in) %mg_time_left%
+scoreboard:
+  title: "<#FFAA00><bold>SABOTAGE"
+  lines:
+    - ""
+    - "<gray>You are <white>%mg_role%"
+    - "<gray>Still in <white>%mg_alive%"
+    - ""
+    - "<gray>Time left <white>%mg_time_left%"
+
+# The time of day the players of this game see, for them alone. -1 = the world's own time.
+night-time: -1
+
+# The locator bar (the dots above the hotbar that point at other players). false = the players of
+# this game are on nobody's bar while they play.
+locator-bar: false

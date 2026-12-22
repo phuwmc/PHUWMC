@@ -3,6 +3,18 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.58.0 (2026-12-22)
+
+Sabotage, part one: the match and the roles.
+
+### Added
+- **A new game, Sabotage**, for 5 to 16 players. The players are the Personnel of a facility and some of them are secretly Saboteurs: one up to 6 players, two up to 10, three above that. This first part is the match itself: joining, the countdown, the roles, how it is won, and the reset. Tasks, eliminations, meetings with a vote and sabotages follow in the next versions.
+- **Roles told alone.** While everyone is held for the countdown each player sees their role as a title and a line of chat. A Saboteur is also told who the others are. Name tags are hidden for the whole match.
+- **How it is won, so far.** The Personnel win when no Saboteur is left. The Saboteurs win when they are level with the Personnel in number, or when the time runs out (10 minutes). The result names the Saboteurs (`result: names-the-saboteurs` in `games/sabotage.yml`).
+- **Its talk stays in the match.** Players outside a Sabotage match don't hear it and aren't heard in it, and the living don't hear players who are out (those who are out hear everyone). This is for Sabotage only; the other games are unchanged.
+- Settings in `games/sabotage.yml`; the game's entry (name, icon, rewards, `min-players: 5`) is in `minigames.yml`. An arena needs its box and one `spawn` point: `/minigames setup sabotage <name>`.
+- It is in the Nano Games order for new installs. On a server with its own `party.yml`, add `sabotage` to `games: order` to have it in a session; a session with fewer than five players leaves it out.
+
 ## 3.57.0 (2026-12-22)
 
 The Nano Games cube is the server icon. No PHUWMC logo any more.

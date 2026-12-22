@@ -28,7 +28,8 @@ class NewGamesTest {
             assertTrue(party.getStringList("games.order").contains(id), id + " is in party.yml's order");
             assertTrue(own.isList("scoreboard.lines"), id + ".yml has a sidebar");
         }
-        assertEquals(18, party.getStringList("games.order").size(), "all eighteen games are in a session by default");
+        assertEquals(19, party.getStringList("games.order").size(), "all nineteen games are in a session by default");
+        assertEquals(5, games.getInt("games.sabotage.min-players"), "Sabotage needs five players");
     }
 
     @Test

@@ -1049,6 +1049,13 @@ minigames:
     caught: "<gray>☠ <white><player></white> was caught by <red><seeker></red> and is a Seeker now. <dark_gray>(<white><left></white> Hiders left)"
     hiders-win: "<green><bold>★ The Hiders win!</bold></green> <gray>(<white><left></white> still hidden)"
     seekers-win: "<red><bold>★ The Seekers win!</bold></red> <gray>Every Hider was caught."
+  sabotage:
+    you-personnel: "<white><bold>You are Personnel.</bold></white> <gray><white><saboteurs></white> of the people around you are Saboteurs. Do your work and work out who."
+    you-saboteur: "<#FFAA00><bold>You are a Saboteur.</bold></#FFAA00> <gray>With you: <white><others></white>. Nobody else knows."
+    you-saboteur-alone: "<#FFAA00><bold>You are the Saboteur.</bold></#FFAA00> <gray>You work alone. Nobody else knows."
+    personnel-win: "<white><bold>★ The Personnel win.</bold></white> <gray>The facility is safe."
+    saboteurs-win: "<#FFAA00><bold>★ The Saboteurs win.</bold></#FFAA00> <gray>The facility is lost."
+    saboteurs-were: "<gray>The Saboteurs were <white><names></white>."
   snowdown:
     most-hits: "<white>❄ <white><player></white> <gray>hit the most players: <white><hits></white> hits!"
   # Nano Games (party.yml): one session of every game, back to back.

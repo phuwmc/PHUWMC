@@ -803,6 +803,42 @@ async function stalker(s, bots) {
   s.arena = plain(await rcon("minigames arenas"));
 }
 
+// ---- Sabotage: five players, one of them the Saboteur; the talk stays in the match; time up ends it ----
+async function sabotage(s, bots) {
+  const names = ["Sba", "Sbb", "Sbc", "Sbd", "Sbe"];
+  await rcon(W + "forceload add 1840 -16 1887 15");
+  await sleep(1500);
+  await rcon(W + "fill 1846 64 -8 1880 64 8 minecraft:stone");
+  arenaFile("Lab", "sabotage", [1842.0, 58.0, -12.0], [1884.0, 80.0, 12.0], { spawn: [[1863.5, 65.0, 0.5]] });
+  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 22\n");
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Lab"));
+  for (const n of names) { mark(n); }
+  for (const bot of bots) { bot.chat("/join sabotage"); await sleep(500); }
+  s.go = await waitNew(names[0], /GO! Do your work/, 45000);
+  s.saboteurs = names.filter((n) => heard(n, /You are the Saboteur\. You work alone/).length > 0);
+  s.personnel = names.filter((n) => heard(n, /You are Personnel\. 1 of the people around you/).length > 0).length;
+  const sab = s.saboteurs[0], crew = names.filter((n) => n !== sab);
+  // The living talk and everyone in the match hears it.
+  bots[names.indexOf(crew[0])].chat("anyone seen the reactor");
+  s.heard = (await everyone(names.filter((n) => n !== crew[0]), /anyone seen the reactor/, 4000)).filter(Boolean).length;
+  // One of the Personnel is out. The match goes on (three Personnel against one), and the living no longer hear them.
+  await rcon("damage " + crew[1] + " 1000 minecraft:out_of_world");
+  await sleep(1200);
+  s.arenaMid = plain(await rcon("minigames arenas"));
+  for (const n of names) { mark(n); }
+  bots[names.indexOf(crew[1])].chat("it was not me");
+  await sleep(1800);
+  s.livingHeardGhost = names.filter((n) => n !== crew[1] && heard(n, /it was not me/).length > 0).length;
+  bots[names.indexOf(crew[2])].chat("who is left");
+  s.ghostHears = await waitNew(crew[1], /who is left/, 4000);
+  // Time runs out: the Saboteur wins, and everyone is told who it was.
+  s.win = await waitNew(names[0], /★ The Saboteurs win/, 30000);
+  s.were = await waitNew(names[0], new RegExp("The Saboteurs were " + sab), 4000);
+  await sleep(12000);
+  s.arena = plain(await rcon("minigames arenas"));
+}
+
 // ---- Hide and Seek: one Seeker, one Hider who becomes a crafting table, stands still, and is found ----
 async function hide(s, bots) {
   const names = ["Hyd", "Sek"];
@@ -1504,6 +1540,7 @@ async function casino(s, bots) {
     await run("murder", ["Mia", "Moe", "Max", "Mel"], murder);
     await run("hunters", ["Hal", "Ray"], hunters);
     await run("stalker", ["Stk", "Stl"], stalker);
+    await run("sabotage", ["Sba", "Sbb", "Sbc", "Sbd", "Sbe"], sabotage);
     await run("hide", ["Hyd", "Sek"], hide);
     await run("casino", ["Cas", "Cbr"], casino);
     await run("coinparty", ["Gol", "Gil"], coinparty);

@@ -274,7 +274,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::The games added with Nano Games, each on its own (games-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 1480 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 1560 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -1244,6 +1244,16 @@ check(mm.get("misfire") is True and "20.0f" in (mm.get("jHealth") or ""), "murde
 check(mm.get("dropped") is True and mm.get("taken") is True and "Found 1" in (mm.get("ibow") or ""), "murder: the dead Detective's bow drops and an Innocent picks it up")
 check(mm.get("killed") is True and mm.get("secret") == 0, "murder: the Murderer's sword kills in one hit, and the message doesn't say who did it")
 check(mm.get("murdererDown") is True and mm.get("win") is True and _ready(mm, "Manor", "murder"), "murder: the bow's arrow kills the Murderer and the Innocents win; the arena is free afterwards")
+sb = gs.get("sabotage", {})
+print("sabotage:", {k: v for k, v in sb.items() if k not in ("arena", "arenaMid")})
+check("Lab is now open" in (sb.get("enable") or "") and sb.get("go") is True and len(sb.get("saboteurs") or []) == 1 and sb.get("personnel") == 4,
+      "sabotage: five players start, one is told alone that they are the Saboteur and four that they are Personnel: " + str(sb.get("saboteurs")) + " / " + str(sb.get("personnel")))
+check(sb.get("heard") == 4, "sabotage: what a living player says is heard by the whole match: " + str(sb.get("heard")))
+check("(4 alive)" in (sb.get("arenaMid") or ""), "sabotage: with one of the Personnel out the match goes on")
+check(sb.get("livingHeardGhost") == 0 and sb.get("ghostHears") is True,
+      "sabotage: the living don't hear a player who is out, and that player still hears them: " + str(sb.get("livingHeardGhost")) + " / " + str(sb.get("ghostHears")))
+check(sb.get("win") is True and sb.get("were") is True and _ready(sb, "Lab", "sabotage"),
+      "sabotage: when the time runs out the Saboteurs win, everyone is told who they were, and the arena is free")
 sv = gs.get("stalker", {})
 print("stalker:", sv)
 check(sv.get("told") is True and sv.get("go") is True, "stalker: nobody is the Hunter: every player is told they are a Runner")

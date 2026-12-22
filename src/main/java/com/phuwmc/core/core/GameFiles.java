@@ -20,7 +20,7 @@ public final class GameFiles {
 
     public static final List<String> NAMES = List.of("pillars.yml", "sumo.yml", "turfwars.yml", "buildbattle.yml", "ctw.yml", "tag.yml",
             "blockparty.yml", "ladder.yml", "sniper.yml", "murder.yml", "hunters.yml", "hide.yml", "colourrun.yml", "territory.yml",
-            "trivia.yml", "trytodeath.yml", "slimewalls.yml", "snowdown.yml");
+            "trivia.yml", "trytodeath.yml", "slimewalls.yml", "snowdown.yml", "sabotage.yml");
 
     private static final Set<String> SET = Set.copyOf(NAMES);
 

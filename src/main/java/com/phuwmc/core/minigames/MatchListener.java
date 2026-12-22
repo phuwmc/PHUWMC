@@ -585,10 +585,24 @@ final class MatchListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onChat(io.papermc.paper.event.player.AsyncChatEvent event) {
-        if (!m.settings().separateChat()) {
+        java.util.UUID sender = event.getPlayer().getUniqueId();
+        // A game that keeps its own talk (Sabotage): only its own players hear its players, the living
+        // don't hear those who are out, and nobody in it hears the rest of the server.
+        Match own = rt.matchOf(sender);
+        boolean keeps = own != null && own.ownChat();
+        event.viewers().removeIf(viewer -> {
+            if (!(viewer instanceof Player p)) {
+                return false;
+            }
+            Match theirs = rt.matchOf(p.getUniqueId());
+            if (keeps) {
+                return theirs != own ? rt.watched(p.getUniqueId()) != own : !own.hears(p.getUniqueId(), sender);
+            }
+            return theirs != null && theirs.ownChat() && theirs != own;
+        });
+        if (keeps || !m.settings().separateChat()) {
             return;
         }
-        java.util.UUID sender = event.getPlayer().getUniqueId();
         Object group = rt.lobbyOf(sender) != null ? rt.lobbyOf(sender) : rt.matchOf(sender);
         Match in = rt.matchOf(sender);
         String prefix = m.settings().chatFormat();
