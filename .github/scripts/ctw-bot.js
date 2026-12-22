@@ -323,11 +323,11 @@ async function placeOn(bot, x, y, z) {
     s.arenasEnd = plain(await rcon("minigames arenas"));
     s.itemsAfter = [plain(await rcon("clear Kai minecraft:iron_sword 0")), plain(await rcon("clear Kai minecraft:blue_wool 0"))].join(" | ");
 
-    // Hub hotbar items (hub-items.yml, off for the other tests): back in the hub, Kai gets Vote, Join a game
-    // and Cosmetics in slots 3, 5 and 7; using the middle one opens the minigames menu; they can't be dropped;
+    // Hub hotbar items (hub-items.yml, off for the other tests): back in the hub, Kai gets Cosmetics far left
+    // and the compass in the middle (the Lobby bed, far right, is only for a server away from the lobby); using the compass opens /menu; they can't be dropped;
     // switched off again, they are taken away.
     const hubFile = SERVER + "/plugins/PHUWMC/hub-items.yml";
-    const hubSlots = () => [2, 4, 6].map((i) => { const it = kai.inventory.slots[36 + i]; return it ? it.name : null; });
+    const hubSlots = () => [0, 4, 8].map((i) => { const it = kai.inventory.slots[36 + i]; return it ? it.name : null; });
     fs.writeFileSync(hubFile, fs.readFileSync(hubFile, "utf8").replace(/^enabled: false/m, "enabled: true"));
     s.hubReload = plain(await rcon("phuwmc reload hubitems"));
     await sleep(2500);

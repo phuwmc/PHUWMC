@@ -227,7 +227,7 @@ function finish(bots) {
     plain.chat("/party create Clickers"); await sleep(1500);
     P.inviteCan = await openWith(plain, "/menu profile Artist");
     const beforeInvite = result.players.Plain.messages.length;
-    await click(plain, "Invite to your team", false);
+    await click(plain, "Invite to your party", false);
     await sleep(2600);
     P.inviteSent = plain.currentWindow ? snapshot(plain.currentWindow) : { closed: true };
     close(plain); await sleep(500);

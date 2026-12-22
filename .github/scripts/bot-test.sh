@@ -1033,9 +1033,9 @@ check(all(tp(v) for v in (cs.get("back") or [None])) and "passed" not in (cs.get
       and "1. Kai - 1" in (cs.get("stats") or ""),
       "ctw: afterwards the monument is empty, the dug block is back, nothing is left lying around, the arena is free and the win is counted: "
       + str(cs.get("back")) + " " + str(cs.get("itemsLeft"))[:50] + " / " + (cs.get("stats") or "")[:120])
-check(cs.get("hubItems") == ["diamond", "compass", "slime_ball"], "hub items: in the hub a player has Vote, Join a game and Cosmetics in slots 3, 5 and 7: " + str(cs.get("hubItems")) + " " + str(cs.get("hubReload"))[:80])
-check(cs.get("hubMenu") is not None and (cs.get("hubMenuItems") or 0) >= 4, "hub items: using Join a game opens the minigames menu: " + str(cs.get("hubMenu"))[:120] + " " + str(cs.get("hubMenuItems")))
-check(cs.get("hubAfterDrop") == ["diamond", "compass", "slime_ball"] and "passed" not in (cs.get("hubDropped") or "passed"), "hub items: they can't be dropped: " + str(cs.get("hubAfterDrop")) + " " + str(cs.get("hubDropped"))[:60])
+check(cs.get("hubItems") == ["slime_ball", "compass", None], "hub items: in the hub a player has Cosmetics far left and the compass in the middle, and no Lobby bed on a server on its own: " + str(cs.get("hubItems")) + " " + str(cs.get("hubReload"))[:80])
+check(cs.get("hubMenu") is not None and (cs.get("hubMenuItems") or 0) >= 4, "hub items: using the compass opens the menu: " + str(cs.get("hubMenu"))[:120] + " " + str(cs.get("hubMenuItems")))
+check(cs.get("hubAfterDrop") == ["slime_ball", "compass", None] and "passed" not in (cs.get("hubDropped") or "passed"), "hub items: they can't be dropped: " + str(cs.get("hubAfterDrop")) + " " + str(cs.get("hubDropped"))[:60])
 check(cs.get("hubGone") == [None, None, None], "hub items: switched off, they are taken away: " + str(cs.get("hubGone")))
 try:
     pf = json.load(open("party-bot.json"))

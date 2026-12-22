@@ -87,6 +87,11 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     ana.chat("/server nano2");
     c.anaOnTwo = await waitFor(() => /Ana/.test(r2("list")), 15000);
     await sleep(2000);
+    // The Lobby bed (far right of the hotbar) is held on the game server and not on the lobby itself.
+    const far = (b) => { const it = b.inventory.slots[44]; return it ? it.name : null; };
+    c.bedOnGames = await waitFor(() => far(ana) === "red_bed", 8000);
+    s.farRight = { games: far(ana), lobby: far(ben), gamesLeft: (ana.inventory.slots[36] || {}).name || null };
+    c.noBedOnLobby = far(ben) !== "red_bed";
     ben.chat("hello-from-lobby");
     c.chatToGames = await waitFor(() => heard("Ana", /\[Lobby\].*hello-from-lobby/), 8000);
     ana.chat("hello-from-games");
