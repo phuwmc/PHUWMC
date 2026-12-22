@@ -274,7 +274,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::The games added with Nano Games, each on its own (games-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 1410 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 1480 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -1244,6 +1244,19 @@ check(mm.get("misfire") is True and "20.0f" in (mm.get("jHealth") or ""), "murde
 check(mm.get("dropped") is True and mm.get("taken") is True and "Found 1" in (mm.get("ibow") or ""), "murder: the dead Detective's bow drops and an Innocent picks it up")
 check(mm.get("killed") is True and mm.get("secret") == 0, "murder: the Murderer's sword kills in one hit, and the message doesn't say who did it")
 check(mm.get("murdererDown") is True and mm.get("win") is True and _ready(mm, "Manor", "murder"), "murder: the bow's arrow kills the Murderer and the Innocents win; the arena is free afterwards")
+sv = gs.get("stalker", {})
+print("stalker:", sv)
+check(sv.get("told") is True and sv.get("go") is True, "stalker: nobody is the Hunter: every player is told they are a Runner")
+check("Test failed" in (sv.get("early") or "") and sv.get("awake") is True and "count: 1" in (sv.get("count") or ""),
+      "stalker: the Stalker is not there during the head start, then one appears: " + str(sv.get("early")) + " / " + str(sv.get("count")))
+check("wither_skeleton_skull" in (sv.get("kit") or "") and "leather_chestplate" in (sv.get("kit") or ""), "stalker: it wears the skull and dark leather: " + str(sv.get("kit"))[-160:])
+check((sv.get("speed") or 0) > 1.5, "stalker: it walks towards a Runner it can see, at " + str(sv.get("speed")) + " blocks a second")
+fh = sv.get("firstHit") or {}
+check(0 < (fh.get("health") or 0) <= 7.5, "stalker: its first hit takes a lot of health and leaves the Runner alive: " + str(fh))
+check(sv.get("out") is True and sv.get("last") == 1 and "(1 alive)" in (sv.get("playsOn") or "") and "count: 1" in (sv.get("countMid") or ""),
+      "stalker: a second hit puts that Runner out, and the last Runner is told and plays on alone: " + str(sv.get("last")) + " / " + str(sv.get("playsOn"))[-120:])
+check(sv.get("wins") is True and "Test failed" in (sv.get("gone") or "") and _ready(sv, "Maze", "hunters"),
+      "stalker: when the last Runner is caught the Stalker wins, it is taken away and the arena is free: " + str(sv.get("gone")))
 hv = gs.get("hunters", {})
 print("hunters:", hv)
 check("Maze is now open" in (hv.get("enable") or "") and hv.get("go") is True and (hv.get("roles") or {}).get("h"), "hunters: one Hunter and one Runner: " + str(hv.get("roles")))

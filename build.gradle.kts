@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.phuwmc"
-version = "3.51.0"
+version = "3.52.0"
 
 repositories {
     mavenCentral()

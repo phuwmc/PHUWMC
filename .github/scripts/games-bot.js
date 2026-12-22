@@ -689,7 +689,7 @@ async function hunters(s, bots) {
   const golds = [[1112.5, 65.0, -6.5], [1138.5, 65.0, -6.5], [1112.5, 65.0, 6.5], [1138.5, 65.0, 6.5]];
   for (const [x, , z] of golds) await rcon(W + `setblock ${Math.floor(x)} 64 ${Math.floor(z)} minecraft:yellow_concrete`);
   arenaFile("Maze", "hunters", [1106.0, 58.0, -12.0], [1144.0, 80.0, 12.0], { spawn: [[1125.5, 65.0, 0.5]] });
-  fs.writeFileSync(dir + "hunters.yml", "start-countdown-seconds: 3\nhead-start-seconds: 3\ngold-blocks: 2\nreveal:\n  every-seconds: 5\n  seconds: 3\n");
+  fs.writeFileSync(dir + "hunters.yml", "mode: players\nstart-countdown-seconds: 3\nhead-start-seconds: 3\ngold-blocks: 2\nreveal:\n  every-seconds: 5\n  seconds: 3\n");
   s.reload = plain(await rcon("minigames reload"));
   s.enable = plain(await rcon("minigames enable Maze"));
   for (const n of names) { mark(n); }
@@ -731,6 +731,56 @@ async function hunters(s, bots) {
   await sleep(12000);
   s.arena = plain(await rcon("minigames arenas"));
   s.goldBack = placed[0] ? await rcon(IF + `${placed[0][0]} 65 ${placed[0][2]} minecraft:air`) : "";
+}
+
+// ---- Hunters vs Runners with the Stalker: both players run, a mob hunts them ----
+async function stalker(s, bots) {
+  const names = ["Stk", "Stl"];
+  const SEL = "@e[tag=phuwmc_stalker]", ONE = "@e[tag=phuwmc_stalker,limit=1]";
+  await rcon(W + "forceload add 1104 -16 1151 15");
+  await sleep(1500);
+  await rcon(W + "fill 1110 64 -8 1140 64 8 minecraft:stone");
+  await rcon(W + "fill 1110 65 -8 1140 68 8 minecraft:air");
+  for (const [x, z] of [[1112, -6], [1138, -6], [1112, 6], [1138, 6]]) await rcon(W + `setblock ${x} 64 ${z} minecraft:yellow_concrete`);
+  arenaFile("Maze", "hunters", [1106.0, 58.0, -12.0], [1144.0, 80.0, 12.0], { spawn: [[1125.5, 65.0, 0.5]], hunter: [[1138.5, 65.0, 0.5]] });
+  fs.writeFileSync(dir + "hunters.yml", "mode: stalker\nstart-countdown-seconds: 3\nhead-start-seconds: 3\ngold-blocks: 2\nreveal:\n  every-seconds: 120\n  seconds: 3\n"
+    + "stalker:\n  pause-after-hit-seconds: 2\n");
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Maze"));
+  for (const n of names) { mark(n); }
+  for (const bot of bots) { bot.chat("/join hunters"); await sleep(500); }
+  s.told = (await everyone(names, /Everyone is a Runner/, 30000)).every(Boolean);
+  s.go = await waitNew(names[0], /GO! Find the gold blocks in the maze together/, 30000);
+  s.early = plain(await rcon(W + "execute if entity " + SEL));
+  s.awake = await waitNew(names[0], /The Stalker is awake/, 9000);
+  await sleep(400);
+  s.count = plain(await rcon(W + "execute if entity " + SEL));
+  s.kit = plain(await rcon(W + "data get entity " + ONE + " equipment"));
+  const pos = async () => (plain(await rcon(W + "data get entity " + ONE + " Pos")).match(/-?\d+\.\d+/g) || []).map(Number);
+  const p1 = await pos(), t1 = Date.now();
+  await sleep(1200);
+  const p2 = await pos();
+  s.speed = p1.length === 3 && p2.length === 3 ? Math.hypot(p2[0] - p1[0], p2[2] - p1[2]) / ((Date.now() - t1) / 1000) : null;
+  // It walks up to the two Runners (in plain view) and hits one: a lot of health, but not all of it.
+  const health = async (n) => parseFloat((plain(await rcon("data get entity " + n + " Health")).match(/(-?\d+\.?\d*)f/) || [])[1]);
+  s.firstHit = null;
+  for (let i = 0; i < 80 && !s.firstHit; i++) {
+    for (const n of names) {
+      const h = await health(n);
+      if (h < 20) { s.firstHit = { name: n, health: h }; break; }
+    }
+    await sleep(150);
+  }
+  // The second hit soon after puts that Runner out; the other one plays on alone.
+  s.out = await waitNew(names[0], /is out\. \(1 left\)/, 25000);
+  s.last = (await Promise.all(names.map((n) => waitNew(n, /You are the last Runner/, 3000)))).filter(Boolean).length;
+  await sleep(300);
+  s.playsOn = plain(await rcon("minigames arenas"));
+  s.countMid = plain(await rcon(W + "execute if entity " + SEL));
+  s.wins = await waitNew(names[0], /★ The Stalker wins!/, 40000);
+  await sleep(12000);
+  s.gone = plain(await rcon(W + "execute if entity " + SEL));
+  s.arena = plain(await rcon("minigames arenas"));
 }
 
 // ---- Hide and Seek: one Seeker, one Hider who becomes a crafting table, stands still, and is found ----
@@ -1433,6 +1483,7 @@ async function casino(s, bots) {
     await run("sniper", ["Sid", "Sam"], sniper);
     await run("murder", ["Mia", "Moe", "Max", "Mel"], murder);
     await run("hunters", ["Hal", "Ray"], hunters);
+    await run("stalker", ["Stk", "Stl"], stalker);
     await run("hide", ["Hyd", "Sek"], hide);
     await run("casino", ["Cas", "Cbr"], casino);
     await run("coinparty", ["Gol", "Gil"], coinparty);

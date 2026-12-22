@@ -328,11 +328,11 @@ public final class TryToDeathMatch extends SimpleMatch {
         }
         for (Pos pos : arena.points("bee").values()) {
             for (int i = 0; i < settings.beesPerPoint(); i++) {
-                Bee bee = w.spawn(pos.location(), Bee.class, b -> {
+                Bee bee = own(() -> w.spawn(pos.location(), Bee.class, b -> {
                     b.setAnger(Integer.MAX_VALUE);
                     b.setRemoveWhenFarAway(false);
                     b.setPersistent(false);
-                });
+                }));
                 Player target = nearest(pos.location());
                 if (target != null) {
                     bee.setTarget(target);

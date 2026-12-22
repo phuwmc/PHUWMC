@@ -1033,6 +1033,11 @@ minigames:
     found: "<gold><bold>⬛ <player> found a gold block!</bold></gold> <gray>(<white><found></white>/<needed>)"
     runners-win: "<green><bold>★ The Runners win!</bold></green> <gray>They found all <white><needed></white> gold blocks."
     hunter-wins: "<red><bold>★ The Hunter wins!</bold></red> <gray>(<white><found></white>/<needed> gold found)"
+    all-runners: "<green><bold>Everyone is a Runner.</bold></green> <gray>Find <white><gold></white> gold blocks in the maze together. Something wakes in <white><seconds></white> seconds: a hit from it hurts a lot, and a second one too soon is the end."
+    stalker-head-start: "<green><bold>RUN!</bold></green> <gray>The Stalker wakes in <white><seconds></white> seconds."
+    stalker-released: "<red><bold>The Stalker is awake.</bold></red> <gray>It hears running from far away. Sneaking is quiet."
+    last-runner: "<red><bold>You are the last Runner.</bold></red> <gray>Find the gold or hide."
+    stalker-wins: "<red><bold>★ The Stalker wins!</bold></red> <gray>(<white><found></white>/<needed> gold found)"
   hide:
     you-hider: "<green><bold>You are a Hider.</bold></green> <gray>Right-click a block in your hotbar to become it, then hide: you have <white><seconds></white> seconds. Stand still (or sneak) to become a solid block."
     you-seeker: "<red><bold>You are the Seeker.</bold></red> <gray>You're let go in <white><seconds></white> seconds. Find every Hider: hit them, or the block they are."

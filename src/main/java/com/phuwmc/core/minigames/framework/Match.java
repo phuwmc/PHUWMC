@@ -293,9 +293,35 @@ public abstract class Match {
             spectate(p);
         }
         out(p, killer, reason);
-        if (alive.size() <= 1) {
+        if (alive.size() <= (lastOneWins() ? 1 : 0)) {
             finish(alive.isEmpty() ? null : alive.iterator().next());
         }
+    }
+
+    /**
+     * True (every last-one-standing game) = the match ends when one player is left, and that player wins.
+     * False = the players are on one side against the game itself, so the last one plays on alone and the
+     * match ends when nobody is left.
+     */
+    protected boolean lastOneWins() {
+        return true;
+    }
+
+    private boolean spawningOwn;
+
+    /** Spawns something of the game's own inside the arena, where mobs otherwise can't appear. */
+    protected final <T> T own(java.util.function.Supplier<T> spawn) {
+        spawningOwn = true;
+        try {
+            return spawn.get();
+        } finally {
+            spawningOwn = false;
+        }
+    }
+
+    /** Whether the game itself is spawning something right now (see {@link #own}). */
+    public final boolean spawningOwn() {
+        return spawningOwn;
     }
 
     /** Makes a player a spectator of this match: flying, unseen by the living, unable to touch anything. */

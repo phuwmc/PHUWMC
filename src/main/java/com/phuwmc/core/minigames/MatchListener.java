@@ -363,7 +363,7 @@ final class MatchListener implements Listener {
             return;
         }
         Match match = matchAt(event.getLocation());
-        if (match != null && !match.wild()) {
+        if (match != null && !match.wild() && !match.spawningOwn()) {
             event.setCancelled(true);
         }
     }

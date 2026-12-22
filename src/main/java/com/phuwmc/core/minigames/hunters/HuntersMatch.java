@@ -34,6 +34,30 @@ import java.util.UUID;
 public final class HuntersMatch extends SimpleMatch {
 
     private final HuntersGame.Settings settings;
+    /** The Stalker's settings; {@code on()} = nobody hunts, a mob does. */
+    private final HuntersGame.Stalker stalker;
+    private final List<Chaser> chasers = new ArrayList<>();
+    /** Where the Stalker walks to when it chases nobody: the gold places and the start points. */
+    private final List<Location> haunts = new ArrayList<>();
+    private final Map<UUID, Location> lastAt = new HashMap<>();
+    private org.bukkit.scheduler.BukkitTask thinking;
+    private org.bukkit.event.Listener healing;
+    private boolean stalkerWon;
+    private boolean lastTold;
+    private int players;
+    private int respawns;
+    private int ambienceAt;
+
+    /** One Stalker: the mob, who it is after, and when it last knew where they were. */
+    private static final class Chaser {
+        org.bukkit.entity.Mob mob;
+        UUID target;
+        long noticedAt;
+        long pausedUntil;
+        Location goal;
+        long goalSince;
+        int thoughts;
+    }
     private final Random random = new Random();
     private final Set<UUID> hunters = new HashSet<>();
     /** The gold blocks of this match that are still to be found. */
@@ -49,6 +73,13 @@ public final class HuntersMatch extends SimpleMatch {
     HuntersMatch(MinigamesModule minigames, HuntersGame game, Arena arena) {
         super(minigames, game, arena);
         this.settings = game.settings();
+        this.stalker = settings.stalker();
+    }
+
+    /** With a Stalker the Runners are one side against the game: the last one plays on alone. */
+    @Override
+    protected boolean lastOneWins() {
+        return !stalker.on();
     }
 
     @Override
@@ -63,7 +94,8 @@ public final class HuntersMatch extends SimpleMatch {
 
     @Override
     protected String rule() {
-        return "Runners: find the gold blocks in the maze. Hunter: catch every Runner first.";
+        return stalker.on() ? "Find the gold blocks in the maze together. Don't let the Stalker catch you."
+                : "Runners: find the gold blocks in the maze. Hunter: catch every Runner first.";
     }
 
     @Override
@@ -78,6 +110,9 @@ public final class HuntersMatch extends SimpleMatch {
     /** The Hunters are picked before anyone is placed, so they can start at the arena's hunter points. */
     @Override
     protected void arrange(List<Player> players) {
+        if (stalker.on()) {
+            return; // nobody hunts
+        }
         List<UUID> ids = new ArrayList<>();
         for (Player p : players) {
             ids.add(p.getUniqueId());
@@ -95,7 +130,8 @@ public final class HuntersMatch extends SimpleMatch {
 
     @Override
     protected void setup() {
-        if (hunters.isEmpty()) {
+        players = alive().size();
+        if (hunters.isEmpty() && !stalker.on()) {
             List<UUID> ids = new ArrayList<>(alive());
             Collections.shuffle(ids, random);
             int count = Math.max(1, Math.min(ids.size() - 1, ids.size() / settings.playersPerHunter()));
@@ -130,6 +166,24 @@ public final class HuntersMatch extends SimpleMatch {
             } else if (b.getType() == Material.GOLD_BLOCK) {
                 b.setType(Material.AIR, false);
             }
+        }
+        if (stalker.on()) {
+            for (Block b : places) {
+                haunts.add(b.getLocation().add(0.5, 0.0, 0.5));
+            }
+            for (String group : List.of("spawn", "hunter")) {
+                for (Pos p : arena.points(group).values()) {
+                    if (p.location() != null) {
+                        haunts.add(p.location());
+                    }
+                }
+            }
+            for (Player p : alivePlayers()) {
+                minigames.plugin().messages().send(p, "minigames.hunters.all-runners", Placeholder.unparsed("gold", String.valueOf(needed)),
+                        Placeholder.unparsed("seconds", String.valueOf(settings.headStart())));
+                title(p, "<green><bold>RUNNER", "<gray>Find " + needed + " gold blocks. Don't get caught.", 60);
+            }
+            return;
         }
         for (Player p : alivePlayers()) {
             boolean h = hunter(p.getUniqueId());
@@ -205,6 +259,14 @@ public final class HuntersMatch extends SimpleMatch {
     /** The Runners go; the Hunter is held for the head start, unable to see. */
     @Override
     protected void begun() {
+        if (stalker.on()) {
+            healing = new Healing();
+            Bukkit.getPluginManager().registerEvents(healing, minigames.plugin());
+            if (settings.headStart() > 0) {
+                tell("minigames.hunters.stalker-head-start", Placeholder.unparsed("seconds", String.valueOf(settings.headStart())));
+            }
+            return;
+        }
         for (Player p : alivePlayers()) {
             if (hunter(p.getUniqueId()) && settings.headStart() > 0) {
                 hold(p, settings.headStart());
@@ -219,8 +281,11 @@ public final class HuntersMatch extends SimpleMatch {
     @Override
     protected void running() {
         int t = played();
+        if (stalker.on()) {
+            runningStalker(t);
+        }
         // ">=" and a flag: a busy server can skip a second, and the Hunter must still be let go.
-        if (!released && t >= settings.headStart() && settings.headStart() > 0) {
+        if (!stalker.on() && !released && t >= settings.headStart() && settings.headStart() > 0) {
             released = true;
             for (Player p : alivePlayers()) {
                 if (hunter(p.getUniqueId())) {
@@ -233,7 +298,7 @@ public final class HuntersMatch extends SimpleMatch {
             }
         }
         // Creepy sounds for Runners near a Hunter, once the Hunters are let go (hunters.yml creepy-sounds).
-        if (released || settings.headStart() <= 0) {
+        if (!stalker.on() && (released || settings.headStart() <= 0)) {
             List<Player> chasers = new ArrayList<>(), chased = new ArrayList<>();
             for (Player p : alivePlayers()) {
                 (hunter(p.getUniqueId()) ? chasers : chased).add(p);
@@ -291,7 +356,11 @@ public final class HuntersMatch extends SimpleMatch {
         tell("minigames.hunters.found", Placeholder.unparsed("player", p.getName()), Placeholder.unparsed("found", String.valueOf(collected)),
                 Placeholder.unparsed("needed", String.valueOf(needed)));
         for (Player o : online()) {
-            o.playSound(o.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, hunter(o.getUniqueId()) ? 0.6f : 1.4f);
+            if (stalker.on() && !stalker.sound("gold-found").isEmpty()) {
+                sound(o, "gold-found", 0.9f, 1.2f);
+            } else {
+                o.playSound(o.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, hunter(o.getUniqueId()) ? 0.6f : 1.4f);
+            }
         }
         if (collected >= needed) {
             runnersWon = true;
@@ -310,6 +379,16 @@ public final class HuntersMatch extends SimpleMatch {
         if (event.getCause() == EntityDamageEvent.DamageCause.VOID) {
             return;
         }
+        if (stalker.on()) {
+            // Only the Stalker hurts, and never the whole of a full health bar in one hit.
+            if (released && event instanceof EntityDamageByEntityEvent by && isStalker(by.getDamager())) {
+                org.bukkit.attribute.AttributeInstance max = victim.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+                event.setDamage(StalkerBrain.hit(stalker.damage(), max == null ? 20.0 : max.getValue()));
+            } else {
+                event.setCancelled(true);
+            }
+            return;
+        }
         // The Hunter can't catch anyone during the Runners' head start (they may start side by side).
         if (attacker != null && hunter(attacker.getUniqueId()) && event instanceof EntityDamageByEntityEvent by && by.getDamager() == attacker
                 && played() >= settings.headStart()) {
@@ -323,6 +402,25 @@ public final class HuntersMatch extends SimpleMatch {
     protected void gone(Player p, String reason) {
         p.removePotionEffect(PotionEffectType.GLOWING);
         if (state() != MatchState.RUNNING) {
+            return;
+        }
+        if (stalker.on()) {
+            lastAt.remove(p.getUniqueId());
+            if (!reason.equals("left")) {
+                for (Player o : online()) {
+                    sound(o, "runner-caught", 0.7f, 1f);
+                }
+            }
+            if (alive().isEmpty()) {
+                stalkerWon = true; // the framework ends the match
+            } else if (alive().size() == 1 && players > 1 && !lastTold) {
+                lastTold = true;
+                Player last = Bukkit.getPlayer(alive().iterator().next());
+                if (last != null) {
+                    minigames.plugin().messages().send(last, "minigames.hunters.last-runner");
+                    sound(last, "last-runner", 0.8f, 1f);
+                }
+            }
             return;
         }
         // Every Hunter gone: the Runners win.
@@ -339,6 +437,11 @@ public final class HuntersMatch extends SimpleMatch {
     /** The time is up and the gold wasn't all found: the Hunter wins. */
     @Override
     protected void timeUp() {
+        if (stalker.on()) {
+            stalkerWon = true;
+            finish(null);
+            return;
+        }
         UUID h = alive().stream().filter(this::hunter).findFirst().orElse(null);
         finish(h);
     }
@@ -346,11 +449,17 @@ public final class HuntersMatch extends SimpleMatch {
     /** Nano Games bets: the Runners or the Hunters. */
     @Override
     public String betWinner() {
+        if (stalker.on()) {
+            return runnersWon ? "runners" : stalkerWon ? "hunters" : null;
+        }
         return runnersWon ? "runners" : winner() != null ? "hunters" : null;
     }
 
     @Override
     public boolean won(UUID id) {
+        if (stalker.on()) {
+            return runnersWon && isAlive(id);
+        }
         return runnersWon ? !hunter(id) && isAlive(id) : hunter(id) && winner() != null;
     }
 
@@ -362,6 +471,29 @@ public final class HuntersMatch extends SimpleMatch {
     @Override
     public List<List<UUID>> standings() {
         List<List<UUID>> out = new ArrayList<>();
+        if (stalker.on()) {
+            // By gold found; with the same gold, those still in share a place ahead of those caught,
+            // and of the caught the one who lasted longest is first.
+            List<UUID> gone = eliminatedInOrder();
+            List<UUID> all = new ArrayList<>();
+            for (UUID id : names().keySet()) {
+                if (!left(id)) {
+                    all.add(id);
+                }
+            }
+            all.sort(java.util.Comparator.<UUID>comparingInt(id -> -found.getOrDefault(id, 0))
+                    .thenComparingInt(id -> isAlive(id) ? 0 : 1).thenComparingInt(id -> -gone.indexOf(id)));
+            for (UUID id : all) {
+                List<UUID> lastPlace = out.isEmpty() ? null : out.get(out.size() - 1);
+                if (lastPlace != null && isAlive(id) && isAlive(lastPlace.get(0))
+                        && found.getOrDefault(id, 0).equals(found.getOrDefault(lastPlace.get(0), 0))) {
+                    lastPlace.add(id);
+                } else {
+                    out.add(new ArrayList<>(List.of(id)));
+                }
+            }
+            return out;
+        }
         List<UUID> hunting = new ArrayList<>(), running = new ArrayList<>();
         for (UUID id : names().keySet()) {
             if (left(id)) {
@@ -394,7 +526,7 @@ public final class HuntersMatch extends SimpleMatch {
 
     @Override
     public boolean teamGame() {
-        return runnersWon || hunters.size() > 1;
+        return stalker.on() || runnersWon || hunters.size() > 1;
     }
 
     @Override
@@ -404,6 +536,20 @@ public final class HuntersMatch extends SimpleMatch {
 
     @Override
     protected void cleanup() {
+        if (thinking != null) {
+            thinking.cancel();
+            thinking = null;
+        }
+        if (healing != null) {
+            org.bukkit.event.HandlerList.unregisterAll(healing);
+            healing = null;
+        }
+        for (Chaser c : chasers) {
+            if (c.mob != null && c.mob.isValid()) {
+                c.mob.remove();
+            }
+        }
+        chasers.clear();
         for (Player p : online()) {
             p.removePotionEffect(PotionEffectType.GLOWING);
             p.removePotionEffect(PotionEffectType.SPEED);
@@ -413,12 +559,286 @@ public final class HuntersMatch extends SimpleMatch {
 
     @Override
     protected void announce() {
-        tell(runnersWon ? "minigames.hunters.runners-win" : "minigames.hunters.hunter-wins",
+        tell(runnersWon ? "minigames.hunters.runners-win" : stalker.on() ? "minigames.hunters.stalker-wins" : "minigames.hunters.hunter-wins",
                 Placeholder.unparsed("found", String.valueOf(collected)), Placeholder.unparsed("needed", String.valueOf(needed)));
         for (Player p : online()) {
             boolean won = won(p.getUniqueId());
-            title(p, won ? "<gold><bold>VICTORY" : "<red><bold>GAME OVER", runnersWon ? "<green>The Runners win" : "<red>The Hunter wins", 60);
+            title(p, won ? "<gold><bold>VICTORY" : "<red><bold>GAME OVER", runnersWon ? "<green>The Runners win"
+                    : stalker.on() ? "<red>The Stalker wins" : "<red>The Hunter wins", 60);
             p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1f);
+        }
+    }
+
+    // ---- The Stalker (mode: stalker) ---------------------------------------------------------
+
+    /** Natural healing and hunger are off for the Runners: health only comes back at the game's own slow pace. */
+    private final class Healing implements org.bukkit.event.Listener {
+
+        @org.bukkit.event.EventHandler(ignoreCancelled = true)
+        public void onRegain(org.bukkit.event.entity.EntityRegainHealthEvent event) {
+            if (event.getEntity() instanceof Player p && isAlive(p.getUniqueId())) {
+                event.setCancelled(true);
+            }
+        }
+
+        @org.bukkit.event.EventHandler(ignoreCancelled = true)
+        public void onHunger(org.bukkit.event.entity.FoodLevelChangeEvent event) {
+            if (event.getEntity() instanceof Player p && isAlive(p.getUniqueId())) {
+                event.setCancelled(true);
+            }
+        }
+    }
+
+    boolean isStalker(org.bukkit.entity.Entity e) {
+        for (Chaser c : chasers) {
+            if (c.mob == e) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** How many Stalkers are in the maze right now. */
+    int stalkers() {
+        int n = 0;
+        for (Chaser c : chasers) {
+            if (c.mob != null && c.mob.isValid()) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private void sound(Player p, String event, float volume, float pitch) {
+        String s = stalker.sound(event);
+        if (!s.isEmpty()) {
+            p.playSound(p.getLocation(), s.contains(":") ? s : "minecraft:" + s, org.bukkit.SoundCategory.HOSTILE, volume, pitch);
+        }
+    }
+
+    /** Once a second in mode stalker: the release, the heartbeat, slow healing, the ambience, a lost Stalker replaced. */
+    private void runningStalker(int t) {
+        if (!released && t >= settings.headStart()) {
+            released = true;
+            int count = StalkerBrain.count(players, stalker.onePer());
+            for (int i = 0; i < count; i++) {
+                Chaser c = new Chaser();
+                chasers.add(c);
+                spawn(c, i);
+            }
+            tell("minigames.hunters.stalker-released");
+            for (Player p : online()) {
+                sound(p, "stalker-released", 0.9f, 1f);
+            }
+            ambienceAt = t + 20 + random.nextInt(20);
+            thinking = Bukkit.getScheduler().runTaskTimer(minigames.plugin(), this::think, 5L, 5L);
+        }
+        if (!released) {
+            return;
+        }
+        List<Location> at = new ArrayList<>();
+        for (int i = 0; i < chasers.size(); i++) {
+            Chaser c = chasers.get(i);
+            if (c.mob != null && c.mob.isValid()) {
+                at.add(c.mob.getLocation());
+            } else if (respawns < 3) {
+                // Something took it away (a Peaceful world, another plugin): it comes back, a few times.
+                respawns++;
+                spawn(c, i);
+            } else if (respawns == 3) {
+                respawns++;
+                org.bukkit.World w = world();
+                minigames.plugin().getLogger().warning("[Hunters vs Runners] The Stalker keeps disappearing in " + arena.name()
+                        + (w != null && w.getDifficulty() == org.bukkit.Difficulty.PEACEFUL
+                        ? ": the world " + w.getName() + " is on Peaceful, where it can't exist. Set its difficulty to Easy or higher."
+                        : ": another plugin or a region rule is removing it."));
+            }
+        }
+        com.phuwmc.core.minigames.framework.Dread.tickAt(minigames.plugin(), settings.dread(), at, alivePlayers(), random);
+        if (stalker.regenEvery() > 0 && t % stalker.regenEvery() == 0) {
+            for (Player p : alivePlayers()) {
+                org.bukkit.attribute.AttributeInstance max = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+                if (!p.isDead() && p.getHealth() > 0) {
+                    p.setHealth(Math.min(max == null ? 20.0 : max.getValue(), p.getHealth() + 1.0));
+                }
+            }
+        }
+        if (t >= ambienceAt) {
+            ambienceAt = t + 25 + random.nextInt(20);
+            for (Player p : online()) {
+                sound(p, "ambience", 0.5f, 0.7f + random.nextFloat() * 0.3f);
+            }
+        }
+    }
+
+    /** Puts a Stalker in the maze, at one of the hunter points (or the spawn points when there are none). */
+    private void spawn(Chaser c, int index) {
+        org.bukkit.World w = world();
+        List<Location> starts = new ArrayList<>();
+        for (Pos p : new TreeMap<>(arena.points(arena.points("hunter").isEmpty() ? "spawn" : "hunter")).values()) {
+            if (p.location() != null) {
+                starts.add(p.location());
+            }
+        }
+        if (w == null || starts.isEmpty()) {
+            return;
+        }
+        Location at = starts.get(index % starts.size());
+        c.target = null;
+        c.goal = null;
+        c.mob = own(() -> w.spawn(at, org.bukkit.entity.Zombie.class, z -> {
+            z.setAdult();
+            z.setShouldBurnInDay(false);
+            z.setCanPickupItems(false);
+            z.setCanBreakDoors(false);
+            z.setSilent(true);
+            z.setInvulnerable(true);
+            z.setPersistent(false);
+            z.setRemoveWhenFarAway(false);
+            z.setCustomNameVisible(false);
+            z.addScoreboardTag("phuwmc_stalker");
+            org.bukkit.inventory.EntityEquipment kit = z.getEquipment();
+            kit.setHelmet(new ItemStack(Material.WITHER_SKELETON_SKULL));
+            kit.setChestplate(dark(Material.LEATHER_CHESTPLATE));
+            kit.setLeggings(dark(Material.LEATHER_LEGGINGS));
+            kit.setBoots(dark(Material.LEATHER_BOOTS));
+            kit.setItemInMainHand(null);
+            kit.setItemInOffHand(null);
+            for (org.bukkit.inventory.EquipmentSlot slot : List.of(org.bukkit.inventory.EquipmentSlot.HEAD, org.bukkit.inventory.EquipmentSlot.CHEST,
+                    org.bukkit.inventory.EquipmentSlot.LEGS, org.bukkit.inventory.EquipmentSlot.FEET)) {
+                kit.setDropChance(slot, 0f);
+            }
+            set(z, org.bukkit.attribute.Attribute.MOVEMENT_SPEED, StalkerBrain.attribute(stalker.speed()));
+            set(z, org.bukkit.attribute.Attribute.FOLLOW_RANGE, 96.0);
+            set(z, org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE, 1.0);
+        }));
+        if (c.mob != null && c.mob.isValid()) {
+            Bukkit.getMobGoals().removeAllGoals(c.mob); // it does only what the game tells it
+        }
+    }
+
+    private static void set(org.bukkit.entity.LivingEntity e, org.bukkit.attribute.Attribute attribute, double value) {
+        org.bukkit.attribute.AttributeInstance a = e.getAttribute(attribute);
+        if (a != null) {
+            a.setBaseValue(value);
+        }
+    }
+
+    private static ItemStack dark(Material m) {
+        ItemStack i = new ItemStack(m);
+        i.editMeta(org.bukkit.inventory.meta.LeatherArmorMeta.class, meta -> meta.setColor(org.bukkit.Color.fromRGB(0x15, 0x12, 0x12)));
+        return i;
+    }
+
+    /** Four times a second: each Stalker decides who it is after, walks, and hits when it is close enough. */
+    private void think() {
+        if (state() != MatchState.RUNNING) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        List<Player> runners = alivePlayers();
+        Map<UUID, Boolean> still = new HashMap<>();
+        for (Player p : runners) {
+            Location was = lastAt.put(p.getUniqueId(), p.getLocation());
+            still.put(p.getUniqueId(), was != null && was.getWorld() == p.getWorld() && was.distanceSquared(p.getLocation()) < 0.01);
+        }
+        for (Chaser c : chasers) {
+            org.bukkit.entity.Mob mob = c.mob;
+            if (mob == null || !mob.isValid()) {
+                continue;
+            }
+            c.thoughts++;
+            if (now < c.pausedUntil) {
+                mob.getPathfinder().stopPathfinding();
+                continue;
+            }
+            Location here = mob.getLocation();
+            Player target = c.target == null ? null : Bukkit.getPlayer(c.target);
+            if (target != null && (!isAlive(target.getUniqueId()) || target.getWorld() != here.getWorld())) {
+                target = null;
+            }
+            boolean targetNoticed = false;
+            Player other = null;
+            double otherAt = Double.MAX_VALUE;
+            for (Player p : runners) {
+                if (p.getWorld() != here.getWorld()) {
+                    continue;
+                }
+                double d = p.getLocation().distance(here);
+                double hears = StalkerBrain.hearing(stalker, p.isSprinting(), p.isSneaking(), still.getOrDefault(p.getUniqueId(), false));
+                boolean inView = d <= stalker.sees() && mob.hasLineOfSight(p);
+                if (!StalkerBrain.notices(d, hears, stalker.sees(), inView, p.hasPotionEffect(PotionEffectType.GLOWING))) {
+                    continue;
+                }
+                if (p == target) {
+                    targetNoticed = true;
+                } else if (d < otherAt) {
+                    otherAt = d;
+                    other = p;
+                }
+            }
+            if (targetNoticed) {
+                c.noticedAt = now;
+            }
+            if (other != null && (target == null || StalkerBrain.switches(targetNoticed, now - c.noticedAt, stalker.givesUp(),
+                    target.getLocation().distance(here), otherAt))) {
+                target = other;
+                c.target = other.getUniqueId();
+                c.noticedAt = now;
+                sound(other, "stalker-spots-you", 0.9f, 1f);
+            } else if (target != null && !targetNoticed && now - c.noticedAt > stalker.givesUp() * 1000L) {
+                sound(target, "stalker-gives-up", 0.7f, 1f);
+                target = null;
+                c.target = null;
+            }
+            if (target != null) {
+                Location to = target.getLocation();
+                if (to.distanceSquared(here) <= 1.8 * 1.8 && Math.abs(to.getY() - here.getY()) < 2.0) {
+                    strike(c, target, now);
+                } else if (c.thoughts % 2 == 0 || !mob.getPathfinder().hasPath()) {
+                    mob.getPathfinder().moveTo(target, 1.0);
+                }
+                c.goal = null;
+                continue;
+            }
+            // Nobody to chase: it walks from one place of the maze to another.
+            if (c.goal == null || c.goal.getWorld() != here.getWorld() || c.goal.distanceSquared(here) < 4.0 || now - c.goalSince > 20_000L
+                    || !mob.getPathfinder().hasPath() && c.thoughts % 8 == 0) {
+                if (haunts.isEmpty()) {
+                    continue;
+                }
+                c.goal = haunts.get(random.nextInt(haunts.size()));
+                c.goalSince = now;
+                mob.getPathfinder().moveTo(c.goal, 0.75);
+            }
+        }
+    }
+
+    /** The hit: a lot of health, a throw backwards, and then it stands still for a moment. */
+    private void strike(Chaser c, Player p, long now) {
+        org.bukkit.entity.Mob mob = c.mob;
+        c.pausedUntil = now + stalker.pause() * 1000L;
+        mob.getPathfinder().stopPathfinding();
+        mob.lookAt(p);
+        mob.swingMainHand();
+        Location at = p.getLocation();
+        p.damage(stalker.damage(), mob);
+        for (Player o : online()) {
+            if (o.getWorld() == at.getWorld() && o.getLocation().distanceSquared(at) <= 24 * 24) {
+                String s = stalker.sound("stalker-hits");
+                if (!s.isEmpty()) {
+                    o.playSound(at, s.contains(":") ? s : "minecraft:" + s, org.bukkit.SoundCategory.HOSTILE, 1f, 0.9f);
+                }
+            }
+        }
+        if (isAlive(p.getUniqueId()) && p.isOnline()) {
+            org.bukkit.util.Vector away = at.toVector().subtract(mob.getLocation().toVector()).setY(0);
+            if (away.lengthSquared() < 1.0E-4) {
+                away = mob.getLocation().getDirection().setY(0);
+            }
+            if (away.lengthSquared() > 1.0E-4) {
+                p.setVelocity(away.normalize().multiply(0.9).setY(0.38));
+            }
         }
     }
 

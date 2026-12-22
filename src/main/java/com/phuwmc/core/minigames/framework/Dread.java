@@ -70,6 +70,40 @@ public final class Dread {
         }
     }
 
+    /** The same for dangers that are not players (a mob the game controls): where each one is. */
+    public static void tickAt(Plugin plugin, Settings s, Collection<Location> dangers, Collection<Player> listeners, Random random) {
+        if (s == null || !s.enabled() || dangers.isEmpty()) {
+            return;
+        }
+        for (Player p : listeners) {
+            Location at = p.getLocation();
+            double closest = Double.MAX_VALUE;
+            for (Location d : dangers) {
+                if (d.getWorld() != null && d.getWorld().equals(at.getWorld())) {
+                    closest = Math.min(closest, d.distance(at));
+                }
+            }
+            if (closest > s.radius()) {
+                continue;
+            }
+            double near = 1.0 - closest / s.radius();
+            float volume = (float) (0.35 + 0.65 * near), pitch = (float) (0.7 + 0.6 * near);
+            if (!s.heartbeat().isEmpty()) {
+                play(p, s.heartbeat(), volume, pitch);
+                if (near > 0.66) {
+                    plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                        if (p.isOnline()) {
+                            play(p, s.heartbeat(), volume, pitch);
+                        }
+                    }, 10L);
+                }
+            }
+            if (!s.scare().isEmpty() && near >= 0.5 && random.nextInt(100) < s.scareChance()) {
+                play(p, s.scare(), 0.7f, 0.6f + random.nextFloat() * 0.3f);
+            }
+        }
+    }
+
     static double closest(Player p, Collection<Player> dangers) {
         Location at = p.getLocation();
         double best = Double.MAX_VALUE;

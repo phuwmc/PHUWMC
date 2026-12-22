@@ -34,7 +34,8 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
     public record Settings(int startCountdown, int maxSeconds, int headStart, int goldNeeded, int revealEvery, int revealFor,
                            int hunterSpeed, double damage, int playersPerHunter, long goldCoins,
                            org.bukkit.Material marker, org.bukkit.Material cover, int nightTime,
-                           com.phuwmc.core.minigames.framework.Dread.Settings dread, boolean locatorBar) {
+                           com.phuwmc.core.minigames.framework.Dread.Settings dread, boolean locatorBar,
+                           Stalker stalker) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 60, 3600),
@@ -42,7 +43,8 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                     c.integer("reveal.seconds", 1, 60), c.integer("hunter.speed", 0, 5), c.decimal("hunter.damage", 1.0, 1000.0),
                     c.integer("hunter.one-per-players", 2, 100), c.integer("bonus-coins.per-gold-block", 0, 10_000),
                     block(c, "gold-places.marker", org.bukkit.Material.YELLOW_CONCRETE), block(c, "gold-places.others-get", org.bukkit.Material.STONE),
-                    c.integer("night-time", -1, 23_999), com.phuwmc.core.minigames.framework.Dread.Settings.from(c, "creepy-sounds"), c.bool("locator-bar"));
+                    c.integer("night-time", -1, 23_999), com.phuwmc.core.minigames.framework.Dread.Settings.from(c, "creepy-sounds"), c.bool("locator-bar"),
+                    Stalker.from(c));
         }
 
         private static org.bukkit.Material block(Cfg c, String path, org.bukkit.Material fallback) {
@@ -52,6 +54,48 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                 return fallback;
             }
             return m;
+        }
+    }
+
+    /**
+     * The Stalker: a mob the plugin controls that chases the Runners (mode: stalker). No player hunts then.
+     *
+     * @param on          mode is stalker (false = a player is the Hunter, as before)
+     * @param onePer      one Stalker for every so many players (at least one)
+     * @param speed       how fast it runs: 1.0 = about a sprinting player
+     * @param damage      a hit, in half hearts; never the whole of a full health bar
+     * @param pause       seconds it stands still after a hit
+     * @param hearSprint  blocks from which it hears a sprinting Runner (then a walking one, a sneaking or still one)
+     * @param sees        blocks from which it sees a Runner in plain view
+     * @param givesUp     seconds without hearing or seeing its target before it wanders again
+     * @param regenEvery  seconds between each half heart a Runner gets back (0 = never)
+     * @param sounds      the sound of each event (a Minecraft sound name or one from a resource pack; "" = none)
+     */
+    public record Stalker(boolean on, int onePer, double speed, double damage, int pause, double hearSprint, double hearWalk,
+                          double hearSneak, double sees, int givesUp, int regenEvery,
+                          java.util.Map<String, String> sounds) {
+
+        /** The events that have a sound, in the order of hunters.yml. */
+        public static final List<String> EVENTS = List.of("stalker-released", "stalker-spots-you", "stalker-hits", "runner-caught",
+                "stalker-gives-up", "gold-found", "last-runner", "ambience");
+
+        static Stalker from(Cfg c) {
+            java.util.Map<String, String> sounds = new java.util.LinkedHashMap<>();
+            for (String event : EVENTS) {
+                String raw = c.string("sounds." + event).trim().toLowerCase(java.util.Locale.ROOT);
+                sounds.put(event, raw);
+            }
+            return new Stalker(c.choice("mode", "stalker", "players").equals("stalker"), c.integer("stalker.one-per-players", 1, 100),
+                    c.decimal("stalker.speed", 0.3, 2.5), c.decimal("stalker.damage", 1.0, 1000.0),
+                    c.integer("stalker.pause-after-hit-seconds", 0, 60), c.decimal("stalker.hears.sprinting", 0.0, 64.0),
+                    c.decimal("stalker.hears.walking", 0.0, 64.0), c.decimal("stalker.hears.sneaking", 0.0, 64.0),
+                    c.decimal("stalker.sees-blocks", 0.0, 64.0), c.integer("stalker.gives-up-after-seconds", 1, 120),
+                    c.integer("runners.regen-half-heart-every-seconds", 0, 600), java.util.Map.copyOf(sounds));
+        }
+
+        /** The sound of an event ("" = none). */
+        public String sound(String event) {
+            return sounds.getOrDefault(event, "");
         }
     }
 
@@ -68,7 +112,8 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
     @Override
     public java.util.List<com.phuwmc.core.minigames.framework.BetSide> betSides() {
         return java.util.List.of(
-                new com.phuwmc.core.minigames.framework.BetSide("hunters", "<#FF5555>Hunters", org.bukkit.Material.IRON_SWORD),
+                new com.phuwmc.core.minigames.framework.BetSide("hunters", settings() != null && settings().stalker().on()
+                        ? "<#FF5555>The Stalker" : "<#FF5555>Hunters", org.bukkit.Material.IRON_SWORD),
                 new com.phuwmc.core.minigames.framework.BetSide("runners", "<#55FF55>Runners", org.bukkit.Material.FEATHER));
     }
 

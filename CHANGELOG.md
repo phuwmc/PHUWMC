@@ -3,6 +3,21 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.52.0 (2026-12-22)
+
+Hunters vs Runners: everyone runs, the Stalker hunts.
+
+### Added
+- **The Stalker.** In Hunters vs Runners no player is the Hunter any more: every player is a Runner, and a mob the plugin controls hunts them. It appears at the arena's `hunter` points after the head start, walks the maze, and chases whoever it hears or sees. Sprinting is heard from 14 blocks, walking from 8, sneaking or standing still from 2; in plain view it sees you from 20. It gives up after 6 seconds without hearing or seeing you.
+- **A hit hurts a lot but does not kill outright.** One hit takes 7 hearts and throws the Runner back, then the Stalker stands still for 3 seconds. A second hit too soon puts the Runner out (they watch as a ghost). Health comes back slowly: half a heart every 4 seconds.
+- One Stalker for every 8 players (two of them from 16). The last Runner left plays on alone and is told so.
+- **A sound for each event**, all in `games/hunters.yml` under `sounds:`: the Stalker appears, it starts chasing you, it hits, a Runner is caught, it gives up, gold is found, you are the last one, and an ambience now and then. The defaults are Minecraft's own sounds; a sound from your resource pack works too (for example `nanogames:stalker.scream`), and `""` is silence.
+- `/phuwmc check` says so when a Hunters vs Runners arena is in a world on Peaceful, where the Stalker can't exist.
+
+### Changed
+- The Runners win together by finding all the gold; the Stalker wins by catching everyone or when the time runs out. Runners are ranked by gold found, then by who was still in, then by who lasted longest. Bets are on "Runners" or "The Stalker".
+- All of it is in `games/hunters.yml` (`mode`, `stalker:`, `runners:`, `sounds:`). `mode: players` gives the game as it was, with a player as the Hunter. Your own file keeps working: settings it doesn't have yet use the defaults.
+
 ## 3.51.0 (2026-12-22)
 
 Back to Minecraft 26.3.

@@ -1157,6 +1157,20 @@ public final class MinigamesModule extends Module implements Listener {
                 }
             }
         }
+        // The Stalker of Hunters vs Runners is a mob, and a Peaceful world removes it at once.
+        if (registry.get(com.phuwmc.core.minigames.hunters.HuntersGame.ID) instanceof com.phuwmc.core.minigames.hunters.HuntersGame hg
+                && hg.settings() != null && hg.settings().stalker().on()) {
+            java.util.Set<String> told = new java.util.HashSet<>();
+            for (Arena a : arenas.all()) {
+                org.bukkit.World w = a.world() == null ? null : plugin.getServer().getWorld(a.world());
+                if (a.game().equals(com.phuwmc.core.minigames.hunters.HuntersGame.ID) && w != null
+                        && w.getDifficulty() == org.bukkit.Difficulty.PEACEFUL && told.add(w.getName())) {
+                    out.add(new String[]{"The world " + w.getName() + " is on Peaceful, so the Stalker of Hunters vs Runners can't exist there",
+                            "Set the world's difficulty to Easy or higher (with Multiverse: /mv modify " + w.getName()
+                                    + " set difficulty easy), or set mode: players in games/hunters.yml.", "/difficulty easy"});
+                }
+            }
+        }
         for (Arena a : arenas.all()) {
             if (tools != null && tools.unsaved(a)) {
                 out.add(new String[]{"Arena " + a.name() + " was changed and not saved, so it is out of the games",
