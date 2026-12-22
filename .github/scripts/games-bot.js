@@ -814,9 +814,15 @@ async function sabotage(s, bots) {
   for (const kind of Object.values(place)) for (const [x, y, z] of Object.values(kind)) await rcon(W + `setblock ${x} ${y} ${z} minecraft:iron_block`);
   const pts = (k) => Object.values(place[k]).map(([x, y, z]) => [x + 0.5, y, z + 0.5]);
   arenaFile("Lab", "sabotage", [1842.0, 58.0, -12.0], [1884.0, 80.0, 12.0],
-    { spawn: [[1863.5, 65.0, 0.5]], "task-power": pts("power"), "task-data": pts("data"), "task-wiring": pts("wiring") });
+    { spawn: [[1863.5, 65.0, 0.5]], "task-power": pts("power"), "task-data": pts("data"), "task-wiring": pts("wiring"),
+      // The Electrical panel, two reactor panels, a doorway (two corners of the empty space) and a pair of vents in the floor.
+      "fix-power": [[1866.5, 65.0, -5.5]], "fix-reactor": [[1874.5, 65.0, -5.5], [1878.5, 65.0, -5.5]],
+      door: [[1868.5, 65.0, 2.5], [1868.5, 66.0, 4.5]], vent: [[1848.5, 64.0, 0.5], [1878.5, 64.0, 0.5]] });
+  for (const [x, y, z] of [[1866, 65, -6], [1874, 65, -6], [1878, 65, -6]]) await rcon(W + `setblock ${x} ${y} ${z} minecraft:gold_block`);
   fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 220\ntasks:\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 1\n"
-    + "meeting:\n  intro-seconds: 2\n  discussion-seconds: 3\n  voting-seconds: 14\n  result-seconds: 2\n");
+    + "meeting:\n  intro-seconds: 2\n  discussion-seconds: 3\n  voting-seconds: 14\n  result-seconds: 2\n"
+    + "sabotages:\n  first-after-seconds: 0\n  seconds-between: 1\n  power-failure:\n    lasts-seconds: 30\n  reactor-meltdown:\n    seconds-to-fix: 40\n    hold-seconds: 4\n"
+    + "  door-lockdown:\n    lasts-seconds: 4\n    within-blocks: 16\nvents:\n  seconds-between-uses: 1\n");
   s.reload = plain(await rcon("minigames reload"));
   s.enable = plain(await rcon("minigames enable Lab"));
   for (const n of names) { mark(n); }
@@ -890,9 +896,45 @@ async function sabotage(s, bots) {
   s.nobody = await waitNew(sab, /Nobody was ejected/, 8000);
   await sleep(3500);
   s.afterMeeting = plain(await rcon("minigames arenas"));
+  const at = async (n, [x, y, z]) => { await rcon(W + `tp ${n} ${x + 0.5} ${y} ${z + 1.6} 180 20`); await sleep(800); };
+  // The Saboteur's panel (the torch in the last slot): a power failure that one of the Personnel resets, a door
+  // lockdown that ends by itself, a vent, and a meltdown that two players stop by holding both panels.
+  const sb = bots[names.indexOf(sab)];
+  const effects = async (n) => plain(await rcon("data get entity " + n + " active_effects"));
+  const panel = async (slot) => {
+    sb.setQuickBarSlot(8); await sleep(300);
+    const opened = nextWindow(sb, 4000); sb.activateItem();
+    const w = await opened;
+    if (w) { try { await sb.clickWindow(slot, 0, 0); } catch (e) { s.panelError = String(e); } }
+    await sleep(1200);
+    return w ? JSON.stringify(w.title).slice(0, 200) : null;
+  };
+  try {
+    s.panel = await panel(11);
+    s.dark = await effects(crew[0]); s.sabDark = await effects(sab);
+    await at(crew[0], [1866, 65, -6]); useOn(bots[names.indexOf(crew[0])], 1866, 65, -6);
+    s.powerBack = await waitNew(sab, /The power is back/, 5000);
+    await sleep(400);
+    s.light = await effects(crew[0]);
+    await sleep(1500);
+    await rcon(W + `tp ${sab} 1866.5 65 3.5`); await sleep(600);
+    await panel(15);
+    s.doorShut = plain(await rcon("execute in minecraft:pofarena if block 1868 65 3 minecraft:iron_bars"));
+    await sleep(5000);
+    s.doorOpen = plain(await rcon("execute in minecraft:pofarena if block 1868 65 3 minecraft:iron_bars"));
+    await at(sab, [1848, 64, 0]); useOn(sb, 1848, 64, 0); await sleep(1200);
+    s.vented = plain(await rcon("execute in minecraft:pofarena positioned 1878.5 65 0.5 if entity @a[name=" + sab + ",distance=..2]"));
+    await at(crew[0], [1848, 64, 0]); useOn(bots[names.indexOf(crew[0])], 1848, 64, 0); await sleep(1000);
+    s.crewVented = plain(await rcon("execute in minecraft:pofarena positioned 1878.5 65 0.5 if entity @a[name=" + crew[0] + ",distance=..2]"));
+    await panel(13);
+    await at(crew[2], [1874, 65, -6]); useOn(bots[names.indexOf(crew[2])], 1874, 65, -6);
+    s.oneHand = await waitNew(sab, /reactor is stable again/, 1200);
+    await at(crew[3], [1878, 65, -6]); useOn(bots[names.indexOf(crew[2])], 1874, 65, -6); await sleep(200); useOn(bots[names.indexOf(crew[3])], 1878, 65, -6);
+    s.safe = await waitNew(sab, /reactor is stable again/, 5000);
+    s.afterSabotage = plain(await rcon("minigames arenas"));
+  } catch (e) { s.sabotageError = String(e); }
   // Everyone's work, the ghost's too: generators in the order given, a drive carried between terminals, four wires joined.
   s.jobs = {}; s.drive = ""; s.errors = [];
-  const at = async (n, [x, y, z]) => { await rcon(W + `tp ${n} ${x + 0.5} ${y} ${z + 1.6} 180 20`); await sleep(800); };
   for (const n of crew) {
     const bot = bots[names.indexOf(n)]; let did = 0;
     for (const job of workOf(n)) {

@@ -24,7 +24,14 @@
 # together and held, talks in chat, then votes in a menu: the player with the most votes is
 # ejected. A tie, or as many skips as the most votes, ejects nobody.
 #
-# Still to come, with their own settings in this file: sabotages, vents and doors.
+# A Saboteur also carries the Sabotage panel (the redstone torch): a right click opens three things
+# to turn against the Personnel, one at a time.
+#   Power Failure     the Personnel can't see far until someone resets the Electrical panel, or it ends
+#   Reactor Meltdown  a countdown for everyone: two players must hold the two reactor panels at once,
+#                     or the Saboteurs win
+#   Door Lockdown     the doors near that Saboteur shut for a few seconds
+# Only a Saboteur can use a vent: a right click on one comes out at the vent it is paired with.
+# A meeting stops whatever is running, and the emergency button can't be pressed during a meltdown.
 #
 # An arena (see minigames.yml for the commands, or use the guide: /minigames setup sabotage <name>):
 #   /minigames createarena sabotage <name>
@@ -40,6 +47,10 @@
 #     task-valve    a console: turn three valves until each gauge reads what it should
 #   meeting   where each player stands in a meeting (as many as you like; none = the spawn)
 #   button    the emergency button: right-click the block players will click
+#   fix-power     the Electrical panel that ends a power failure (none = it only ends by itself)
+#   fix-reactor   the reactor panels: mark two, a few blocks apart (none = no meltdown on this map)
+#   door          two opposite corner blocks per doorway, up to 5 by 5 and 2 thick (none = no lockdown)
+#   vent          pairs of blocks: 1 leads to 2 and back, 3 to 4...
 #   /minigames validate <name>, /minigames enable <name>
 
 # Seconds everyone is held before the start, reading their role.
@@ -89,6 +100,31 @@ meeting:
   votes-are-shown: false
   # true = the result says whether the ejected player was a Saboteur.
   ejection-shows-the-role: false
+
+# The sabotages, started from the panel a Saboteur carries. One runs at a time.
+sabotages:
+  enabled: true
+  # Seconds from the start before the first one, and after one has ended before the next.
+  first-after-seconds: 25
+  seconds-between: 30
+  power-failure:
+    # How long the Personnel are in the dark when nobody resets the Electrical panel.
+    lasts-seconds: 40
+  reactor-meltdown:
+    # The countdown. When it runs out the Saboteurs win.
+    seconds-to-fix: 45
+    # How close together the two panels must be pressed to count as held at the same time.
+    hold-seconds: 3
+  door-lockdown:
+    lasts-seconds: 12
+    # The doors within this many blocks of the Saboteur shut (the nearest one, if none is that close).
+    within-blocks: 16
+    # What a shut door is made of.
+    block: IRON_BARS
+
+# The vents. Seconds a Saboteur waits between two uses.
+vents:
+  seconds-between-uses: 3
 
 result:
   # When the match is over, everyone is told who the Saboteurs were.

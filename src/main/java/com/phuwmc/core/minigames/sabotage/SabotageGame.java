@@ -16,7 +16,7 @@ import java.util.List;
  * Saboteurs. The Personnel win by finishing their work or by voting every Saboteur out; the
  * Saboteurs win by getting level with them, by a sabotage nobody stops, or when the time runs out.
  * Settings are in games/sabotage.yml. (So far: the match, the roles, the work, the Saboteurs' Shiv,
- * bodies, the emergency button and meetings with a vote. Sabotages come in the next versions.)
+ * bodies, the emergency button, meetings with a vote, three sabotages and the vents.)
  */
 public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
 
@@ -29,7 +29,7 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
      * @param revealOnEnd    the result names the Saboteurs
      */
     public record Settings(int startCountdown, int maxSeconds, int oneUpTo, int twoUpTo, boolean revealOnEnd, int nightTime, boolean locatorBar,
-                           int tasksEach, int shivCooldown, int shivFirst, Meeting meeting) {
+                           int tasksEach, int shivCooldown, int shivFirst, Meeting meeting, Facility facility) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 10, 7200),
@@ -40,7 +40,11 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
                             c.integer("meeting.voting-seconds", 3, 600), c.integer("meeting.result-seconds", 1, 60), c.bool("meeting.votes-are-shown"),
                             c.bool("meeting.ejection-shows-the-role"), c.integer("button.uses-per-player", 0, 20),
                             c.integer("button.first-after-seconds", 0, 600), c.integer("button.seconds-between-meetings", 0, 600),
-                            c.integer("bodies.fresh-for-seconds", 0, 600), c.integer("bodies.recent-for-seconds", 0, 3600)));
+                            c.integer("bodies.fresh-for-seconds", 0, 600), c.integer("bodies.recent-for-seconds", 0, 3600)),
+                    new Facility(c.bool("sabotages.enabled"), c.integer("sabotages.first-after-seconds", 0, 3600), c.integer("sabotages.seconds-between", 0, 3600),
+                            c.integer("sabotages.power-failure.lasts-seconds", 3, 600), c.integer("sabotages.reactor-meltdown.seconds-to-fix", 5, 600),
+                            c.integer("sabotages.reactor-meltdown.hold-seconds", 1, 30), c.integer("sabotages.door-lockdown.lasts-seconds", 1, 120),
+                            c.integer("sabotages.door-lockdown.within-blocks", 1, 200), doorBlock(c), c.integer("vents.seconds-between-uses", 0, 120)));
         }
     }
 
@@ -56,6 +60,27 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
      */
     public record Meeting(int intro, int discussion, int voting, int result, boolean votesPublic, boolean revealsRole, int callsEach, int firstAfter,
                           int cooldown, int fresh, int recent) {
+    }
+
+    /**
+     * The sabotages and the vents.
+     *
+     * @param firstAfter seconds from the start before the first sabotage
+     * @param pause      seconds after one ends before the next
+     * @param holdSeconds how close together the reactor panels must be pressed to count as held at once
+     * @param doorRadius the doors within this many blocks of the Saboteur shut (the nearest one, if none is that close)
+     */
+    public record Facility(boolean enabled, int firstAfter, int pause, int powerSeconds, int meltdownSeconds, int holdSeconds, int doorSeconds,
+                           int doorRadius, Material doorBlock, int ventSeconds) {
+    }
+
+    private static Material doorBlock(Cfg c) {
+        Material m = Material.matchMaterial(c.string("sabotages.door-lockdown.block").trim());
+        if (m == null || !m.isBlock() || m.isAir()) {
+            c.warn("sabotages.door-lockdown.block: \"" + c.string("sabotages.door-lockdown.block") + "\" is not a block. Using IRON_BARS.");
+            return Material.IRON_BARS;
+        }
+        return m;
     }
 
     public SabotageGame() {
@@ -77,6 +102,10 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
         }
         groups.add(new ArenaRequirements.Group("meeting", 0, false, true)); // where everyone is brought for a meeting (else the spawn)
         groups.add(new ArenaRequirements.Group("button", 0, false, true));  // the emergency button
+        groups.add(new ArenaRequirements.Group("fix-power", 0, false, true));   // the Electrical panel that ends a power failure
+        groups.add(new ArenaRequirements.Group("fix-reactor", 0, false, true)); // the reactor panels (two: held by two players at once)
+        groups.add(new ArenaRequirements.Group("door", 0, false, true));        // two corner blocks per doorway
+        groups.add(new ArenaRequirements.Group("vent", 0, false, true));        // pairs: 1 leads to 2, 3 to 4...
         return new ArenaRequirements(groups, true);
     }
 

@@ -3,6 +3,23 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.64.0 (2026-12-23)
+
+Sabotage, part four: the sabotages and the vents.
+
+### Added
+- **The Sabotage panel.** Each Saboteur carries a redstone torch in the last hotbar slot. A right click opens three sabotages, one at a time, with a pause between them (`sabotages:` in `games/sabotage.yml`). The other Saboteurs are told which one was started; nobody else is.
+- **Power Failure.** The Personnel can't see far (the Saboteurs can) for 40 seconds, or until anyone resets the Electrical panel (arena point `fix-power`).
+- **Reactor Meltdown.** A red countdown for everyone, 45 seconds. Two players must press the two reactor panels within 3 seconds of each other (`fix-reactor`, mark two). If nobody does, the Saboteurs win. The emergency button doesn't work while it runs.
+- **Door Lockdown.** The doorways within 16 blocks of that Saboteur fill with iron bars for 12 seconds (`door`: two corner blocks per doorway). If none is that close, the nearest one shuts.
+- **Vents.** A Saboteur who right-clicks a vent comes out at the one it is paired with (`vent`: 1 leads to 2, 3 to 4). For anyone else it does nothing.
+- A meeting stops whatever is running, and the pause before the next sabotage starts when the meeting ends.
+- The arena guide (`/minigames setup sabotage <name>`) has a step for each of the four new kinds of place. A map with none marked for a sabotage simply doesn't offer it.
+- `%mg_sabotage%` for the sidebar: the sabotage that is running, or nothing.
+
+### Changed
+- The comment over `team-balance:` in `minigames.yml` now says party. (Members of the same party were already put on the same side in Turf Wars, Capture the Wool and Sniper Rifles: `keep-parties-together: true`.)
+
 ## 3.63.0 (2026-12-23)
 
 The plugin learns this server's name from Velocity, so `this-server` never needs setting.

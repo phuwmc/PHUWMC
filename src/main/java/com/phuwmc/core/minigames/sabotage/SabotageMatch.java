@@ -30,6 +30,7 @@ public final class SabotageMatch extends SimpleMatch {
     private Roles.Side won;
     private final Tasks tasks;
     private final Meetings meetings;
+    private final Systems systems;
     private org.bukkit.block.Block button;
     /** When each Saboteur's Shiv is ready again (ms). */
     private final java.util.Map<UUID, Long> shivReady = new java.util.HashMap<>();
@@ -40,6 +41,7 @@ public final class SabotageMatch extends SimpleMatch {
         this.settings = game.settings();
         this.tasks = new Tasks(this, minigames);
         this.meetings = new Meetings(this, minigames, settings.meeting());
+        this.systems = new Systems(this, minigames, settings.facility());
     }
 
     /** Work and the Shiv stop during a meeting. */
@@ -69,10 +71,12 @@ public final class SabotageMatch extends SimpleMatch {
         for (Player p : online()) {
             tasks.interrupt(p);
         }
+        systems.meetingBegan(); // whatever was sabotaged is put right for the meeting
     }
 
     /** After a meeting every Shiv takes its full time to be ready again. */
     void meetingEnded() {
+        systems.meetingEnded();
         long now = System.currentTimeMillis();
         for (Player p : alivePlayers()) {
             if (saboteur(p.getUniqueId())) {
@@ -158,6 +162,7 @@ public final class SabotageMatch extends SimpleMatch {
         Location b = point("button", 1);
         button = b == null ? null : b.getBlock();
         tasks.load(arena, world());
+        systems.load(arena, world());
         tasks.deal(ids, saboteurs, settings.tasksEach());
         tasks.refresh();
         for (Player p : alivePlayers()) {
@@ -187,15 +192,19 @@ public final class SabotageMatch extends SimpleMatch {
     @Override
     public boolean clicked(Player p, org.bukkit.block.Block block, boolean left) {
         if (block.equals(button)) {
+            if (systems.critical() && isAlive(p.getUniqueId())) {
+                p.sendActionBar(com.phuwmc.core.core.Text.parse("<#FF5555>Not now: the reactor comes first."));
+                return true;
+            }
             return meetings.button(p, played());
         }
-        return tasks.clicked(p, block);
+        return systems.clicked(p, block) || tasks.clicked(p, block);
     }
 
-    /** The ballot item reopens the vote. */
+    /** The ballot item reopens the vote; a Saboteur's panel opens the sabotages. */
     @Override
     public boolean use(Player p, int slot) {
-        return meetings.used(p);
+        return meetings.used(p) || systems.used(p);
     }
 
     @Override
@@ -219,6 +228,7 @@ public final class SabotageMatch extends SimpleMatch {
     protected void cleanup() {
         tasks.close(online());
         meetings.close();
+        systems.close();
         for (Player p : online()) {
             p.setCooldown(SHIV, 0);
         }
@@ -238,6 +248,9 @@ public final class SabotageMatch extends SimpleMatch {
                     net.kyori.adventure.text.minimessage.tag.resolver.TagResolver.empty());
             shiv.editMeta(meta -> meta.setUnbreakable(true));
             p.getInventory().setItem(0, shiv);
+            if (settings.facility().enabled()) {
+                p.getInventory().setItem(Systems.PANEL_SLOT, Systems.panelItem());
+            }
             p.getInventory().setHeldItemSlot(0); // in the hand from the start, whatever slot they had picked in the lobby
         }
     }
@@ -249,6 +262,7 @@ public final class SabotageMatch extends SimpleMatch {
             case "personnel" -> String.valueOf(count(false));
             case "alive" -> String.valueOf(alive().size());
             case "tasks" -> tasks.done() + "/" + tasks.total();
+            case "sabotage" -> systems.running();
             case "progress" -> Math.round(TaskBoard.progress(tasks.done(), tasks.total()) * 100) + "%";
             default -> super.value(key, viewer);
         };
@@ -304,6 +318,7 @@ public final class SabotageMatch extends SimpleMatch {
         }
         tasks.tick(online());
         meetings.dust();
+        systems.tick();
         check(false);
     }
 
@@ -327,7 +342,7 @@ public final class SabotageMatch extends SimpleMatch {
         if (won != null || meetings.on()) {
             return; // nothing is decided in the middle of a meeting
         }
-        Roles.Side side = Roles.winner(count(false), count(true), TaskBoard.allDone(tasks.done(), tasks.total()), false, timeUp);
+        Roles.Side side = Roles.winner(count(false), count(true), TaskBoard.allDone(tasks.done(), tasks.total()), systems.failed(), timeUp);
         if (side == null) {
             return;
         }
@@ -381,7 +396,7 @@ public final class SabotageMatch extends SimpleMatch {
     protected void announce() {
         boolean personnel = won == Roles.Side.PERSONNEL;
         if (won != null) {
-            tell(personnel ? "minigames.sabotage.personnel-win" : "minigames.sabotage.saboteurs-win");
+            tell(personnel ? "minigames.sabotage.personnel-win" : systems.failed() ? "minigames.sabotage.meltdown-win" : "minigames.sabotage.saboteurs-win");
         }
         if (settings.revealOnEnd() && !saboteurs.isEmpty()) {
             tell("minigames.sabotage.saboteurs-were", Placeholder.unparsed("names",

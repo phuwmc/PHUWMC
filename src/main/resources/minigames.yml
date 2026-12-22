@@ -77,8 +77,8 @@ chat:
 # Seconds the result stays on screen before everyone goes back to the hub.
 end-seconds: 8
 
-# Teams, for every team game (Turf Wars now, others later). Players who are in the same PHUWMC
-# team (/team) when the match starts count as a party and are put on the same side, as long as
+# Sides, for every team game (Turf Wars, Capture the Wool, Sniper Rifles). Players who are in the same
+# party (/party) when the match starts are put on the same side, as long as
 # the sides stay even. A party too big for that is split as evenly as it can be (4 friends in a
 # game of 6 go 2 and 2), so one party never fills a whole side.
 #   keep-parties-together  false = parties are ignored; players just take turns, red, blue, red...

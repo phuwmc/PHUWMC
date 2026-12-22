@@ -85,6 +85,12 @@ final class ArenaSetupPlan {
             Map.entry("sabotage.task-wiring", new Hint("Electrical Repair: right-click panel <n>", 0)),
             Map.entry("sabotage.task-code", new Hint("Security Verification: right-click keypad <n>", 0)),
             Map.entry("sabotage.task-valve", new Hint("Oxygen Regulation: right-click valve console <n>", 0)),
+            Map.entry("sabotage.fix-power", new Hint("Power Failure: right-click the Electrical panel that brings the lights back (with none, a power failure only ends by itself)", 0)),
+            Map.entry("sabotage.fix-reactor", new Hint("Reactor Meltdown: right-click reactor panel <n>. Mark two, a few blocks apart: two players must hold them at once."
+                    + " With none, there is no meltdown", 0)),
+            Map.entry("sabotage.door", new Hint("Door Lockdown: right-click one corner block of a doorway, then the opposite corner (this is click <n>; up to 5 by 5, 2 thick)."
+                    + " The empty space between them fills while a door is shut", 0)),
+            Map.entry("sabotage.vent", new Hint("Vents, for Saboteurs only: right-click a vent block, then the one it leads to (this is click <n>; 1 and 2 are a pair, 3 and 4...)", 0)),
             Map.entry("murder.spawn", new Hint("stand where a player starts (several, spread over the map)", 0)),
             Map.entry("murder.gold", new Hint("stand where gold can appear (as many places as you like)", 0)),
             Map.entry("trytodeath.anvil", new Hint("stand high up over the spot where anvils fall from", 0)),

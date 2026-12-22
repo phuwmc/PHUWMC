@@ -274,7 +274,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::The games added with Nano Games, each on its own (games-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 1660 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 1720 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -1265,6 +1265,17 @@ check(sb.get("ballots") == 4 and sb.get("votesIn") is True and sb.get("nobody") 
       "sabotage: every living player gets the vote; two skips against one vote each ejects nobody, and the match goes on: "
       + str([sb.get("ballots"), sb.get("votesIn"), sb.get("nobody"), sb.get("voteError")]))
 check("Found 1" in (sb.get("drive") or ""), "sabotage: a data drive taken from a terminal is carried in the hand: " + str(sb.get("drive")))
+check("Sabotage" in (sb.get("panel") or "") and "blindness" in (sb.get("dark") or "") and "blindness" not in (sb.get("sabDark") or "")
+      and sb.get("powerBack") is True and "blindness" not in (sb.get("light") or ""),
+      "sabotage: the Saboteur's panel starts a power failure: the Personnel can't see, the Saboteur can, and resetting the Electrical panel ends it: "
+      + str([sb.get("panel"), (sb.get("dark") or "")[:60], (sb.get("sabDark") or "")[:60], sb.get("powerBack"), sb.get("sabotageError"), sb.get("panelError")]))
+check("passed" in (sb.get("doorShut") or "") and "failed" in (sb.get("doorOpen") or ""),
+      "sabotage: a door lockdown fills the doorway near the Saboteur and opens it again by itself: " + str([sb.get("doorShut"), sb.get("doorOpen")]))
+check("passed" in (sb.get("vented") or "") and "failed" in (sb.get("crewVented") or ""),
+      "sabotage: a vent takes a Saboteur to the vent it is paired with, and nobody else: " + str([sb.get("vented"), sb.get("crewVented")]))
+check(sb.get("oneHand") is False and sb.get("safe") is True and "(4 alive)" in (sb.get("afterSabotage") or ""),
+      "sabotage: a meltdown is not stopped by one player at one panel; two holding both panels stop it, and the match goes on: "
+      + str([sb.get("oneHand"), sb.get("safe")]))
 check(sb.get("errors") == [] and sorted((sb.get("jobs") or {}).values()) == [3, 3, 3, 3] and sb.get("ghostDone") == 3,
       "sabotage: all four Personnel do their three jobs (generators in order, a drive carried, wires joined), the one who is out too: " + str(sb.get("jobs")) + " " + str(sb.get("errors")))
 check(sb.get("count", 0) >= 1 and sb.get("win") is True and sb.get("were") is True and _ready(sb, "Lab", "sabotage"),

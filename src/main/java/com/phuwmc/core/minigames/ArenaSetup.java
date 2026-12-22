@@ -284,7 +284,8 @@ final class ArenaSetup implements Listener {
                     Location l = p.getLocation();
                     float facing = Math.round(l.getYaw() / 45f) * 45f;
                     // (A moving wall's corner is the clicked block itself, not the space on top of it.)
-                    boolean itself = clicked != null && (step.group().equals("wall") || step.group().startsWith("task-") || step.group().equals("button"));
+                    boolean itself = clicked != null && (step.group().equals("wall") || step.group().startsWith("task-") || step.group().equals("button")
+                            || step.group().startsWith("fix-") || step.group().equals("vent") || step.group().equals("door"));
                     Pos here = clicked != null
                             ? new Pos(clicked.getWorld().getName(), clicked.getX() + 0.5, clicked.getY() + (itself ? 0.0 : 1.0), clicked.getZ() + 0.5, facing, 0f)
                             : new Pos(l.getWorld().getName(), l.getBlockX() + 0.5, l.getBlockY(), l.getBlockZ() + 0.5, facing, 0f);
