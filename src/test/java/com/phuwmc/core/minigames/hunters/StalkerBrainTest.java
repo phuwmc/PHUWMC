@@ -18,7 +18,7 @@ class StalkerBrainTest {
         assertEquals(1, StalkerBrain.count(7, 8));
         assertEquals(1, StalkerBrain.count(15, 8));
         assertEquals(2, StalkerBrain.count(16, 8));
-        assertEquals(1, StalkerBrain.count(4, 0));
+        assertEquals(4, StalkerBrain.count(4, 0)); // a nonsense setting counts as one each
     }
 
     @Test
