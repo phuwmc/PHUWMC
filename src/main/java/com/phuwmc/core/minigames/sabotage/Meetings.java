@@ -119,7 +119,7 @@ final class Meetings implements Listener {
             minigames.plugin().getLogger().info("[sabdebug] block " + event.getPlayer().getName() + " " + event.getAction() + " " + event.getHand()
                     + " " + (event.getClickedBlock() == null ? null : event.getClickedBlock().getLocation().toVector()) + " item=" + event.getItem()
                     + " ghost=" + com.phuwmc.core.minigames.framework.Ghosts.is(event.getPlayer()) + " alive=" + match.isAlive(event.getPlayer().getUniqueId())
-                    + " state=" + match.state() + " used=" + minigames.wasClickUsed(event.getPlayer().getUniqueId()));
+                    + " state=" + match.state());
         }
     }
 
