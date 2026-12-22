@@ -837,6 +837,7 @@ async function sabotage(s, bots) {
   await sleep(400);
   s.crewHit = plain(await rcon("minigames arenas"));
   for (const n of names) { mark(n); }
+  s.held = plain(await rcon("data get entity " + sab + " SelectedItem.id"));
   await rcon("damage " + crew[1] + " 1 minecraft:player_attack by " + sab);
   s.gotYou = await waitNew(crew[1], /A Saboteur got you/, 4000);
   await sleep(800);
@@ -882,7 +883,7 @@ async function sabotage(s, bots) {
   s.afterMeeting = plain(await rcon("minigames arenas"));
   // Everyone's work, the ghost's too: generators in the order given, a drive carried between terminals, four wires joined.
   s.jobs = {}; s.drive = ""; s.errors = [];
-  const at = async (n, [x, y, z]) => { await rcon(W + `tp ${n} ${x + 0.5} ${y} ${z + 1.6} 180 20`); await sleep(450); };
+  const at = async (n, [x, y, z]) => { await rcon(W + `tp ${n} ${x + 0.5} ${y} ${z + 1.6} 180 20`); await sleep(800); };
   for (const n of crew) {
     const bot = bots[names.indexOf(n)]; let did = 0;
     for (const job of workOf(n)) {
@@ -896,9 +897,12 @@ async function sabotage(s, bots) {
           await at(n, place.data[to]); useOn(bot, ...place.data[to]); await sleep(350);
         } else if (job.startsWith("Electrical Repair")) {
           await at(n, place.wiring[1]);
-          const opened = nextWindow(bot, 5000);
-          useOn(bot, ...place.wiring[1]);
-          const win = await opened;
+          let win = null;
+          for (let tries = 0; tries < 3 && !win; tries++) {   // (a click sent before the server has the bot's new position is out of reach)
+            const opened = nextWindow(bot, 3000);
+            useOn(bot, ...place.wiring[1]);
+            win = await opened;
+          }
           if (!win) throw new Error("the wiring menu did not open");
           for (const l of [1, 10, 19, 28]) {
             const r = [7, 16, 25, 34].find((x) => win.slots[x] && win.slots[l] && win.slots[x].name === win.slots[l].name);

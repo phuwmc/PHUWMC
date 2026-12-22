@@ -232,6 +232,7 @@ public final class SabotageMatch extends SimpleMatch {
                     net.kyori.adventure.text.minimessage.tag.resolver.TagResolver.empty());
             shiv.editMeta(meta -> meta.setUnbreakable(true));
             p.getInventory().setItem(0, shiv);
+            p.getInventory().setHeldItemSlot(0); // in the hand from the start, whatever slot they had picked in the lobby
         }
     }
 
