@@ -861,6 +861,9 @@ async function sabotage(s, bots) {
   s.bodyThere = plain(await rcon("execute in minecraft:pofarena if entity @e[tag=phuwmc_sabotage_body]"));
   const ballots = living.map((n) => nextWindow(bots[names.indexOf(n)], 25000));
   for (const n of names) { mark(n); }
+  // (a click on something more than a few blocks away is dropped by the server, so the reporter walks up to it first)
+  await rcon("execute in minecraft:pofarena at @e[type=minecraft:interaction,tag=phuwmc_sabotage_body,limit=1] run tp " + crew[0] + " ~ ~ ~1.2 180 20");
+  await sleep(1000);
   const touch = Object.values(reporter.entities).find((e) => e.name === "interaction");
   s.sawBody = !!touch;
   try { if (touch) reporter.activateEntity(touch); } catch (e) { s.reportError = String(e); }
@@ -899,6 +902,8 @@ async function sabotage(s, bots) {
         } else if (job.startsWith("Electrical Repair")) {
           await at(n, place.wiring[1]);
           let win = null;
+          const seen = []; s.wiringSeen = s.wiringSeen || {}; s.wiringSeen[n] = seen;
+          for (const k of ["open_window", "close_window", "action_bar", "system_chat"]) bot._client.on(k, (d) => { if (seen.length < 14) seen.push(k + ":" + JSON.stringify(d).slice(0, 160)); });
           for (let tries = 0; tries < 3 && !win; tries++) {   // (a click sent before the server has the bot's new position is out of reach)
             const opened = nextWindow(bot, 3000);
             useOn(bot, ...place.wiring[1]);
