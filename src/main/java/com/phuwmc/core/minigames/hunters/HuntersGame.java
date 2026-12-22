@@ -35,7 +35,7 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                            int hunterSpeed, double damage, int playersPerHunter, long goldCoins,
                            org.bukkit.Material marker, org.bukkit.Material cover, int nightTime,
                            com.phuwmc.core.minigames.framework.Dread.Settings dread, boolean locatorBar,
-                           Stalker stalker, Walls walls) {
+                           Stalker stalker, Walls walls, int goldGlowEvery, int goldGlowFor) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 60, 3600),
@@ -46,7 +46,8 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                     c.integer("night-time", -1, 23_999), com.phuwmc.core.minigames.framework.Dread.Settings.from(c, "creepy-sounds"), c.bool("locator-bar"),
                     Stalker.from(c), new Walls(c.bool("moving-walls.enabled"), c.integer("moving-walls.open-seconds.min", 1, 600),
                     c.integer("moving-walls.open-seconds.max", 1, 600), c.integer("moving-walls.closed-seconds.min", 1, 3600),
-                    c.integer("moving-walls.closed-seconds.max", 1, 3600), c.integer("moving-walls.warning-seconds", 0, 30)));
+                    c.integer("moving-walls.closed-seconds.max", 1, 3600), c.integer("moving-walls.warning-seconds", 0, 30)),
+                    c.integer("gold-glow.every-seconds", 0, 600), c.integer("gold-glow.seconds", 1, 60));
         }
 
         private static org.bukkit.Material block(Cfg c, String path, org.bukkit.Material fallback) {

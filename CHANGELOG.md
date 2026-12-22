@@ -3,6 +3,13 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.54.0 (2026-12-22)
+
+Hunters vs Runners: the gold glows.
+
+### Added
+- **The gold glows.** Every 15 seconds the gold blocks still to be found show a gold outline through the walls for 3 seconds, so the Runners know which way to go. `games/hunters.yml`: `gold-glow: every-seconds` and `seconds` (`every-seconds: 0` = never). The bar above the hotbar counts down to it.
+
 ## 3.53.0 (2026-12-22)
 
 Hunters vs Runners: walls that move.

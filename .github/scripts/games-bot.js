@@ -692,7 +692,7 @@ async function hunters(s, bots) {
   await rcon(W + "fill 1120 65 -5 1120 66 -5 minecraft:stone");
   arenaFile("Maze", "hunters", [1106.0, 58.0, -12.0], [1144.0, 80.0, 12.0], { spawn: [[1125.5, 65.0, 0.5]], wall: [[1120.5, 65.0, -4.5], [1120.5, 66.0, -4.5]] });
   fs.writeFileSync(dir + "hunters.yml", "mode: players\nstart-countdown-seconds: 3\nhead-start-seconds: 3\ngold-blocks: 2\nreveal:\n  every-seconds: 5\n  seconds: 3\n"
-    + "moving-walls:\n  open-seconds:\n    min: 3\n    max: 3\n  closed-seconds:\n    min: 2\n    max: 2\n  warning-seconds: 1\n");
+    + "moving-walls:\n  open-seconds:\n    min: 3\n    max: 3\n  closed-seconds:\n    min: 2\n    max: 2\n  warning-seconds: 1\ngold-glow:\n  every-seconds: 4\n  seconds: 3\n");
   s.reload = plain(await rcon("minigames reload"));
   s.enable = plain(await rcon("minigames enable Maze"));
   for (const n of names) { mark(n); }
@@ -711,6 +711,9 @@ async function hunters(s, bots) {
   }
   s.placed = placed;
   s.covered = covered;
+  // Every 4 seconds (test setting) the two gold blocks glow: an outline on each.
+  s.goldGlow = "";
+  for (let i = 0; i < 28 && !s.goldGlow.includes("count: 2"); i++) { s.goldGlow = plain(await rcon(W + "execute if entity @e[tag=phuwmc_gold_glow]")); await sleep(250); }
   // The moving wall opens (both blocks gone), then shuts again as it was built.
   const wallIs = async (what) => (await rcon(IF + "1120 65 -5 minecraft:" + what)).includes("passed") && (await rcon(IF + "1120 66 -5 minecraft:" + what)).includes("passed");
   const until = async (what, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (await wallIs(what)) return true; await sleep(250); } return false; };
@@ -741,6 +744,7 @@ async function hunters(s, bots) {
   s.arena = plain(await rcon("minigames arenas"));
   s.goldBack = placed[0] ? await rcon(IF + `${placed[0][0]} 65 ${placed[0][2]} minecraft:air`) : "";
   s.wallBack = await wallIs("stone");
+  s.glowGone = plain(await rcon(W + "execute if entity @e[tag=phuwmc_gold_glow]"));
 }
 
 // ---- Hunters vs Runners with the Stalker: both players run, a mob hunts them ----

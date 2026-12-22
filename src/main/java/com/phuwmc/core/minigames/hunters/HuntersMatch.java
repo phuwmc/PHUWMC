@@ -59,6 +59,9 @@ public final class HuntersMatch extends SimpleMatch {
     }
 
     private final List<Wall> walls = new ArrayList<>();
+    /** The outlines shown on the gold blocks while they glow. */
+    private final List<org.bukkit.entity.Entity> glows = new ArrayList<>();
+    private int goldGlows;
 
     /** One Stalker: the mob, who it is after, and when it last knew where they were. */
     private static final class Chaser {
@@ -298,6 +301,11 @@ public final class HuntersMatch extends SimpleMatch {
             runningStalker(t);
         }
         moveWalls(t);
+        // Every so often the gold blocks still to be found glow through the walls for a moment.
+        if (settings.goldGlowEvery() > 0 && t / settings.goldGlowEvery() > goldGlows) {
+            goldGlows = t / settings.goldGlowEvery();
+            glowGold();
+        }
         // ">=" and a flag: a busy server can skip a second, and the Hunter must still be let go.
         if (!stalker.on() && !released && t >= settings.headStart() && settings.headStart() > 0) {
             released = true;
@@ -331,7 +339,9 @@ public final class HuntersMatch extends SimpleMatch {
             tell("minigames.hunters.reveal", Placeholder.unparsed("seconds", String.valueOf(settings.revealFor())));
         }
         for (Player p : online()) {
-            p.sendActionBar(Text.parse("<gold>Gold <white>" + collected + "/" + needed + "</white> <dark_gray>·</dark_gray> <gray>next glow in <white>"
+            p.sendActionBar(Text.parse("<gold>Gold <white>" + collected + "/" + needed + "</white>"
+                    + (settings.goldGlowEvery() > 0 ? " <dark_gray>·</dark_gray> <gray>gold glows in <white>" + (settings.goldGlowEvery() - t % settings.goldGlowEvery()) + "s</white>" : "")
+                    + " <dark_gray>·</dark_gray> <gray>" + (stalker.on() ? "you glow in" : "next glow in") + " <white>"
                     + (settings.revealEvery() - Math.max(0, t - settings.headStart()) % settings.revealEvery()) + "s"));
         }
     }
@@ -363,6 +373,7 @@ public final class HuntersMatch extends SimpleMatch {
         if (hunter(p.getUniqueId()) || !isAlive(p.getUniqueId()) || state() != MatchState.RUNNING || !gold.remove(b)) {
             return;
         }
+        unglow();
         // A found gold block turns into the cover block (stone), like the places that never had gold.
         b.setType(settings.cover(), false);
         collected++;
@@ -564,6 +575,7 @@ public final class HuntersMatch extends SimpleMatch {
             }
         }
         chasers.clear();
+        unglow();
         for (Wall wall : walls) {
             if (wall.open) {
                 close(wall); // every wall is left as it was built
@@ -587,6 +599,44 @@ public final class HuntersMatch extends SimpleMatch {
                     : stalker.on() ? "<red>The Stalker wins" : "<red>The Hunter wins", 60);
             p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1f);
         }
+    }
+
+    // ---- The gold glows ----------------------------------------------------------------------
+
+    /** An outline on every gold block still to be found, seen through the walls, for a few seconds. */
+    private void glowGold() {
+        org.bukkit.World w = world();
+        if (w == null || gold.isEmpty()) {
+            return;
+        }
+        unglow();
+        for (Block b : gold) {
+            // A hair larger than the block, so the two don't flicker into each other.
+            org.bukkit.entity.BlockDisplay d = w.spawn(b.getLocation().add(-0.005, -0.005, -0.005), org.bukkit.entity.BlockDisplay.class, e -> {
+                e.setBlock(Material.GOLD_BLOCK.createBlockData());
+                e.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(),
+                        new org.joml.Vector3f(1.01f, 1.01f, 1.01f), new org.joml.Quaternionf()));
+                e.setGlowing(true);
+                e.setGlowColorOverride(org.bukkit.Color.fromRGB(0xFF, 0xAA, 0x00));
+                e.setPersistent(false);
+                e.addScoreboardTag("phuwmc_gold_glow");
+            });
+            glows.add(d);
+        }
+        List<org.bukkit.entity.Entity> these = new ArrayList<>(glows);
+        Bukkit.getScheduler().runTaskLater(minigames.plugin(), () -> {
+            for (org.bukkit.entity.Entity e : these) {
+                e.remove();
+            }
+            glows.removeAll(these);
+        }, settings.goldGlowFor() * 20L);
+    }
+
+    private void unglow() {
+        for (org.bukkit.entity.Entity e : glows) {
+            e.remove();
+        }
+        glows.clear();
     }
 
     // ---- Moving walls ------------------------------------------------------------------------

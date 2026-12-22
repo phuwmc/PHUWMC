@@ -10,8 +10,9 @@
 # finding 3 gold blocks hidden in the maze. Where gold can be is marked by yellow concrete in the
 # maze: each match puts a gold block on top of 3 of them, picked at random, and stone on top
 # of all the others, so the yellow concrete doesn't give anything away. Walk up to a gold
-# block (or click it) to find it: it turns to stone. Every 30 seconds the Runners glow for a
-# moment, and the Stalker turns towards them. Name tags are hidden. The Stalker wins by catching
+# block (or click it) to find it: it turns to stone. Every 15 seconds the gold still to be found
+# glows through the walls for a moment. Every 30 seconds the Runners glow for a moment too, and
+# the Stalker turns towards them. Name tags are hidden. The Stalker wins by catching
 # every Runner, or when the time runs out.
 # (mode: players gives the game as it was: one player is the Hunter, fast, in iron armour, with
 # a diamond sword, and the others run.)
@@ -54,6 +55,12 @@ gold-places:
   # What goes on top of the marker blocks that get no gold this match, and what a gold block
   # turns into once it is found.
   others-get: STONE
+
+# The gold blocks still to be found glow through the walls every so many seconds, for so many
+# seconds, so the Runners know which way to go. every-seconds: 0 = they never glow.
+gold-glow:
+  every-seconds: 15
+  seconds: 3
 
 # The Runners glow every so many seconds, for so many seconds.
 reveal:
