@@ -44,6 +44,8 @@ public final class HuntersMatch extends SimpleMatch {
     private org.bukkit.scheduler.BukkitTask posing;
     private org.bukkit.event.Listener healing;
     private boolean stalkerWon;
+    /** The Runner the Stalker is hitting at this very moment (the only damage that counts). */
+    private UUID struck;
     private boolean lastTold;
     private int players;
     private int respawns;
@@ -412,7 +414,7 @@ public final class HuntersMatch extends SimpleMatch {
         }
         if (stalker.on()) {
             // Only the Stalker hurts, and never the whole of a full health bar in one hit.
-            if (released && event instanceof EntityDamageByEntityEvent by && isStalker(by.getDamager())) {
+            if (released && victim.getUniqueId().equals(struck)) {
                 org.bukkit.attribute.AttributeInstance max = victim.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
                 event.setDamage(StalkerBrain.hit(stalker.damage(), max == null ? 20.0 : max.getValue()));
             } else {
@@ -1064,7 +1066,13 @@ public final class HuntersMatch extends SimpleMatch {
         mob.lookAt(p);
         c.struckAt = now;
         Location at = p.getLocation();
-        p.damage(stalker.damage(), mob);
+        // Not as a mob's attack: a Peaceful world takes all the damage out of those.
+        struck = p.getUniqueId();
+        try {
+            p.damage(stalker.damage());
+        } finally {
+            struck = null;
+        }
         for (Player o : online()) {
             if (o.getWorld() == at.getWorld() && o.getLocation().distanceSquared(at) <= 24 * 24) {
                 String s = stalker.sound("stalker-hits");

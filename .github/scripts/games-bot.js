@@ -713,7 +713,12 @@ async function hunters(s, bots) {
   s.covered = covered;
   // Every 4 seconds (test setting) the two gold blocks glow: an outline on each.
   s.goldGlow = "";
-  for (let i = 0; i < 28 && !s.goldGlow.includes("count: 2"); i++) { s.goldGlow = plain(await rcon("execute in minecraft:pofarena if entity @e[tag=phuwmc_gold_glow]")); await sleep(250); }
+  s.glowSeen = [];
+  for (let i = 0; i < 28 && !/count: 2/i.test(s.goldGlow); i++) {
+    s.goldGlow = plain(await rcon("execute in minecraft:pofarena if entity @e[tag=phuwmc_gold_glow]"));
+    s.glowSeen.push((s.goldGlow.match(/count: (\d+)/i) || [0, 0])[1]);
+    await sleep(250);
+  }
   // The moving wall opens (both blocks gone), then shuts again as it was built.
   const wallIs = async (what) => (await rcon(IF + "1120 65 -5 minecraft:" + what)).includes("passed") && (await rcon(IF + "1120 66 -5 minecraft:" + what)).includes("passed");
   const until = async (what, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (await wallIs(what)) return true; await sleep(250); } return false; };

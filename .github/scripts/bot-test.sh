@@ -1247,13 +1247,13 @@ check(mm.get("murdererDown") is True and mm.get("win") is True and _ready(mm, "M
 sv = gs.get("stalker", {})
 print("stalker:", sv)
 check(sv.get("told") is True and sv.get("go") is True, "stalker: nobody is the Hunter: every player is told they are a Runner")
-check("Test failed" in (sv.get("early") or "") and sv.get("awake") is True and "count: 1" in (sv.get("count") or ""),
+check("Test failed" in (sv.get("early") or "") and sv.get("awake") is True and "count: 1" in (sv.get("count") or "").lower(),
       "stalker: the Stalker is not there during the head start, then one appears: " + str(sv.get("early")) + " / " + str(sv.get("count")))
-check("wither_skeleton_skull" in (sv.get("kit") or "") and "leather_chestplate" in (sv.get("kit") or ""), "stalker: it wears the skull and dark leather: " + str(sv.get("kit"))[-160:])
+check("leather_leggings" in (sv.get("kit") or "") and "dyed_color" in (sv.get("kit") or ""), "stalker: what the players see is a suit of dark leather armour: " + str(sv.get("kit"))[-160:])
 check((sv.get("speed") or 0) > 1.5, "stalker: it walks towards a Runner it can see, at " + str(sv.get("speed")) + " blocks a second")
 fh = sv.get("firstHit") or {}
 check(0 < (fh.get("health") or 0) <= 7.5, "stalker: its first hit takes a lot of health and leaves the Runner alive: " + str(fh))
-check(sv.get("out") is True and sv.get("last") == 1 and "(1 alive)" in (sv.get("playsOn") or "") and "count: 1" in (sv.get("countMid") or ""),
+check(sv.get("out") is True and sv.get("last") == 1 and "(1 alive)" in (sv.get("playsOn") or "") and "count: 1" in (sv.get("countMid") or "").lower(),
       "stalker: a second hit puts that Runner out, and the last Runner is told and plays on alone: " + str(sv.get("last")) + " / " + str(sv.get("playsOn"))[-120:])
 check(sv.get("wins") is True and "Test failed" in (sv.get("gone") or "") and "Test failed" in (sv.get("bodyGone") or "") and _ready(sv, "Maze", "hunters"),
       "stalker: when the last Runner is caught the Stalker wins, it is taken away and the arena is free: " + str(sv.get("gone")))
@@ -1264,8 +1264,8 @@ check((hv.get("held") or "").count("entity data") == 2 and (hv.get("kit") or "")
       "hunters: the Hunter has a sword and iron armour and is held, unable to see, for the head start")
 check(len(hv.get("placed") or []) == 2 and len(hv.get("covered") or []) == 2,
       "hunters: of the four yellow concrete blocks, two get gold on top and two get stone: " + str(hv.get("placed")) + " / " + str(hv.get("covered")))
-check("count: 2" in (hv.get("goldGlow") or "") and "Test failed" in (hv.get("glowGone") or ""),
-      "hunters: every so often the gold blocks still to be found glow, and no outline is left after the match: " + str(hv.get("goldGlow")) + " / " + str(hv.get("glowGone")))
+check("count: 2" in (hv.get("goldGlow") or "").lower() and "Test failed" in (hv.get("glowGone") or ""),
+      "hunters: every so often the gold blocks still to be found glow, and no outline is left after the match: " + str(hv.get("goldGlow")) + " / " + str(hv.get("glowGone")) + " / seen " + str(hv.get("glowSeen")))
 check(hv.get("wallOpen") is True and hv.get("wallShut") is True and hv.get("wallBack") is True,
       "hunters: a marked piece of wall opens, shuts again, and is as it was built after the match: " + str([hv.get("wallOpen"), hv.get("wallShut"), hv.get("wallBack")]))
 check("20.0f" in (hv.get("runnerHit") or ""), "hunters: a Runner can't hurt the Hunter: " + str(hv.get("runnerHit")))
