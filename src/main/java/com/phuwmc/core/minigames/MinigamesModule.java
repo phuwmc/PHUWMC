@@ -489,13 +489,13 @@ public final class MinigamesModule extends Module implements Listener {
     }
 
     /** A click a game has just used for something of its own (this tick): the hotbar items leave it alone. */
-    private final java.util.Map<UUID, Integer> usedClicks = new java.util.HashMap<>();
+    private final java.util.Map<java.util.UUID, Integer> usedClicks = new java.util.HashMap<>();
 
-    void clickUsed(UUID id) {
+    void clickUsed(java.util.UUID id) {
         usedClicks.put(id, plugin.getServer().getCurrentTick());
     }
 
-    boolean wasClickUsed(UUID id) {
+    boolean wasClickUsed(java.util.UUID id) {
         Integer tick = usedClicks.get(id);
         return tick != null && tick == plugin.getServer().getCurrentTick();
     }
