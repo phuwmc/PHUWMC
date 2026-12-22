@@ -3,6 +3,23 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.50.0 (2026-12-22)
+
+Map building.
+
+### Added
+- **Rings.** `/minigames ring <arena> <kind> <count> <radius>` places that many points evenly in a circle round where you stand: spawns, pillars, cages, any kind of point. They face you (the middle); add `out` and they face away. The first one goes the way you are looking. In the arena guide it is `/minigames setup ring <count> <radius>` for the step you are on. `/minigames setup back` (or `/minigames ring <arena> <kind> undo`) takes the whole ring away again.
+- **A point on a clicked block.** With the setup stick, right-click a block and the point goes on top of that block, facing the way you are looking, like placing something there (nothing is placed). Right-click the air and it goes where you stand, as before.
+- **Which way a point looks.** Every point shows a short line of particles going out the way a player there will look, in the arena guide, in edit mode and with `/minigames show`.
+- **The arena's box.** Its edges are drawn while you set it up or edit it, and for five minutes with `/minigames show <arena>`.
+- **Changed and not saved.** After every match an arena is put back to its saved blocks, so a change made since the last save used to disappear without a word. Now, when someone breaks or places a block in a saved arena outside a match (or uses a WorldEdit `//` command while standing in it), they are told, with **[Save]** and **[Put it back]**, and the arena is out of the games until one of the two is done. Admins who join are told which arenas are waiting. `/minigames arenas` shows it too.
+- **Edit mode.** `/minigames edit <arena>` takes you to the arena in Creative, out of the games, with its box drawn. `/minigames done` saves the blocks and puts it back in the games.
+- **Undo a save.** The last 5 saves of each arena are kept. `/minigames undo <arena>` goes back to the save before the last one, in the world too.
+- **Arenas as a menu.** `/minigames arenas` in the game opens every arena with its state by colour (ready, not saved, something missing, switched off, being played). Click to edit, right-click to test, shift + click to show its box, shift + right-click to switch it on or off. `/minigames arenas list` is the list in chat.
+
+### Changed
+- The arena guide's step for points says that a block can be clicked and that a ring does the whole step.
+
 ## 3.49.0 (2026-12-22)
 
 ### Added

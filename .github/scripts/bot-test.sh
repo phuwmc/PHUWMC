@@ -293,7 +293,7 @@ cat challenge-bot.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::The arena guide (setup-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 170 node "$ROOT/.github/scripts/setup-bot.js" "$SERVER/setup-bot.json" || echo "setup bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 250 node "$ROOT/.github/scripts/setup-bot.js" "$SERVER/setup-bot.json" || echo "setup bot exited with $?"
 cat setup-bot.json 2>/dev/null
 echo "::endgroup::"
 
@@ -606,6 +606,19 @@ check(su.get("saved") is True and su.get("ready") is True and "open for matches"
       "arena guide: the last step saves the blocks and opens the arena: " + str(su.get("info"))[-200:])
 check(su.get("stickGone") is True and su.get("stickGoneAfterCancel") is True, "arena guide: the setup stick is taken back when the guide ends or is cancelled")
 check(su.get("cancelled") is True and "guide2" in (su.get("info2") or ""), "arena guide: cancel keeps what was set")
+check(su.get("ringBox") is True and su.get("clickPoint") is True and "spawn points: 1" in (su.get("clickInfo") or ""),
+      "map tools: a right click on a block with the setup stick puts the point on that block: " + str(su.get("clickInfo"))[-160:])
+check(su.get("ring") is True and "spawn points: 4" in (su.get("ringInfo") or "") and su.get("ringTooTight") is True,
+      "map tools: /minigames setup ring 4 4 places four spawn points; a radius under one block is refused: " + str(su.get("ringInfo"))[-160:])
+check(su.get("ringUndone") is True and "spawn points: 1" in (su.get("ringUndoInfo") or "") and su.get("ringReady") is True,
+      "map tools: back undoes the whole ring (the point that was there before is back), and the arena finishes: " + str(su.get("ringUndoInfo"))[-160:])
+check(su.get("changedTold") is True and "not saved" in (su.get("arenasUnsaved") or "") and "Test passed" in (su.get("blockGone") or ""),
+      "map tools: breaking a block in a saved arena tells the builder and takes the arena out of the games: " + str(su.get("arenasUnsaved"))[-200:])
+check(su.get("putBack") is True and "Test passed" in (su.get("blockBack") or "") and "not saved" not in (su.get("arenasSavedAgain") or "not saved"),
+      "map tools: /minigames reset puts the saved blocks back and the arena is in the games again")
+check(su.get("editing") is True and "not saved" in (su.get("arenasEditing") or "") and su.get("done") is True,
+      "map tools: /minigames edit takes the arena out of the games, /minigames done saves it and puts it back")
+check(su.get("undo") is True and "Test passed" in (su.get("undoBlock") or ""), "map tools: /minigames undo goes back to the save before the last one, in the world too")
 check(su.get("wandGiven") is True and su.get("wandMenu") is True, "placement wand: /wand gives it, and a right click on a block opens the menu of what to place: slot " + str(su.get("wandSlot")))
 check(su.get("boardPlaced") is True and "board1" in (su.get("boards1") or "") and "305 -60 305" in (su.get("boards1") or ""),
       "placement wand: picking Leaderboard places a board on the clicked block: " + str(su.get("boards1"))[-120:])

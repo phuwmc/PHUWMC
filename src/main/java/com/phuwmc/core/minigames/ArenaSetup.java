@@ -75,7 +75,7 @@ final class ArenaSetup implements Listener {
 
     // ---- The command ------------------------------------------------------------------------
 
-    static final List<String> WORDS = List.of("here", "next", "skip", "back", "cancel");
+    static final List<String> WORDS = List.of("here", "next", "skip", "back", "cancel", "ring");
 
     /** /minigames setup ... (args[0] is "setup"). */
     void command(Player p, String[] args) {
@@ -90,6 +90,10 @@ final class ArenaSetup implements Listener {
             return;
         }
         String word = args[1].toLowerCase(Locale.ROOT);
+        if (word.equals("ring") && s != null) {
+            ring(p, s, args);
+            return;
+        }
         if (args.length == 2 && WORDS.contains(word)) {
             if (s == null) {
                 say(p, "error", "You aren't setting up an arena. Start with <white>/minigames setup <game> <name></white>.");
@@ -98,6 +102,8 @@ final class ArenaSetup implements Listener {
             switch (word) {
                 case "here" -> act(p, s, null, true);
                 case "next", "skip" -> next(p, s);
+                case "ring" -> say(p, "info", "A ring of points round where you stand: <white>/minigames setup ring <count> <radius> [out]</white>."
+                        + " They face you; with <white>out</white> they face away.");
                 case "back" -> back(p, s);
                 default -> {
                     end(p);
@@ -192,7 +198,9 @@ final class ArenaSetup implements Listener {
             boolean plot = a.game().equals("buildbattle") && step.group().equals("plot");
             String count = "<dark_gray>(" + step.have() + " set" + (step.need() > step.have() ? ", needs " + step.need() : "")
                     + (step.most() < 64 ? ", up to " + step.most() : "") + ")";
-            line = step.text() + (plot ? ", then right-click with the setup stick. " : ", then right-click with the stick. ") + count;
+            line = step.text() + (plot ? ", then right-click with the setup stick. "
+                    : ", then right-click with the stick. <gray>Or right-click a block: the point goes on it, facing the way you look. A whole ring:"
+                    + " <white>/minigames setup ring <count> <radius></white>.</gray> ") + count;
             if (step.mayGoOn()) {
                 line += " <click:run_command:'/minigames setup next'><highlight>[" + (step.have() == 0 ? "Skip" : "Next step") + "]</highlight></click>";
             }
@@ -271,21 +279,61 @@ final class ArenaSetup implements Listener {
                     }, 5L);
                     return;
                 } else {
+                    // On a clicked block: on top of that block, like placing something there. Otherwise where the
+                    // admin stands. Either way the point faces the way the admin is looking.
                     Location l = p.getLocation();
-                    Pos here = new Pos(l.getWorld().getName(), l.getBlockX() + 0.5, l.getBlockY(), l.getBlockZ() + 0.5,
-                            Math.round(l.getYaw() / 45f) * 45f, 0f);
+                    float facing = Math.round(l.getYaw() / 45f) * 45f;
+                    Pos here = clicked != null
+                            ? new Pos(clicked.getWorld().getName(), clicked.getX() + 0.5, clicked.getY() + 1.0, clicked.getZ() + 0.5, facing, 0f)
+                            : new Pos(l.getWorld().getName(), l.getBlockX() + 0.5, l.getBlockY(), l.getBlockZ() + 0.5, facing, 0f);
                     a.point(step.group(), step.number(), here);
                     if (!save(p, a)) {
                         return;
                     }
                     String warn = a.hasBounds() && !a.contains(here) ? " <yellow>It is outside the arena's box.</yellow>" : "";
-                    say(p, "success", step.group() + " " + step.number() + " set." + warn);
+                    say(p, "success", step.group() + " " + step.number() + " set" + (clicked != null ? " on that block" : "") + ", facing the way you look." + warn);
                 }
                 s.done.push("point:" + step.group() + ":" + step.number());
             }
             default -> {
             }
         }
+        show(p, s);
+    }
+
+    /** /minigames setup ring <count> <radius> [out]: the whole of the current step in one go. */
+    private void ring(Player p, Session s, String[] args) {
+        Arena a = m.arenas().get(s.arena);
+        ArenaSetupPlan.Step step = a == null ? null : step(a, s);
+        if (step == null || step.kind() != ArenaSetupPlan.Kind.POINT || (a.game().equals("buildbattle") && step.group().equals("plot"))) {
+            say(p, "error", "A ring is for a step that asks for points (spawns, pillars, cages), not this one.");
+            return;
+        }
+        int count;
+        double radius;
+        try {
+            count = Integer.parseInt(args[2]);
+            radius = Double.parseDouble(args[3]);
+        } catch (RuntimeException e) {
+            say(p, "error", "Usage: <white>/minigames setup ring <count> <radius> [out]</white>, standing in the middle. For example: /minigames setup ring 8 6");
+            return;
+        }
+        if (count > step.most()) {
+            say(p, "error", "This game takes " + step.most() + " " + step.group() + " point(s) at most.");
+            return;
+        }
+        boolean inward = args.length < 5 || !args[4].equalsIgnoreCase("out");
+        String problem = m.tools().placeRing(p, a, step.group(), count, radius, inward);
+        if (problem != null) {
+            say(p, "error", esc(problem));
+            return;
+        }
+        if (!save(p, a)) {
+            return;
+        }
+        s.done.push("ring:" + step.group());
+        say(p, "success", count + " " + step.group() + " points placed in a ring of radius " + ArenaTools.trim(radius) + ", facing "
+                + (inward ? "you" : "away from you") + ". <gray>The short lines show which way each one looks. Wrong? <white>/minigames setup back</white>.");
         show(p, s);
     }
 
@@ -319,7 +367,11 @@ final class ArenaSetup implements Listener {
             say(p, "error", "Nothing was set in this go. To change an older point, set it again: <white>/minigames setpoint " + esc(a.name()) + " <kind> <number></white>.");
             return;
         }
-        if (last.equals("corner1")) {
+        if (last.startsWith("ring:")) {
+            String group = last.substring(5);
+            m.tools().undoRing(a, group);
+            s.group = Math.max(0, ArenaSetupPlan.indexOf(m.registry().get(a.game()).requirements(), group));
+        } else if (last.equals("corner1")) {
             a.corner1(null);
         } else if (last.equals("corner2")) {
             a.corner2(null);
@@ -334,7 +386,8 @@ final class ArenaSetup implements Listener {
             s.group = Math.max(0, ArenaSetupPlan.indexOf(m.registry().get(a.game()).requirements(), parts[1]));
         }
         if (save(p, a)) {
-            say(p, "info", "Undone: " + (last.startsWith("point:") ? last.substring(6).replace(':', ' ') : last.replace("corner", "corner ")) + ".");
+            say(p, "info", "Undone: " + (last.startsWith("point:") ? last.substring(6).replace(':', ' ')
+                    : last.startsWith("ring:") ? "the ring of " + last.substring(5) + " points" : last.replace("corner", "corner ")) + ".");
             show(p, s);
         }
     }
@@ -401,10 +454,9 @@ final class ArenaSetup implements Listener {
             for (Pos corner : new Pos[]{a.corner1(), a.corner2()}) {
                 mark(p, corner, Particle.HAPPY_VILLAGER, 0.5);
             }
-            for (Map<Integer, Pos> group : a.allPoints().values()) {
-                for (Pos point : group.values()) {
-                    mark(p, point, Particle.END_ROD, 0.0);
-                }
+            ArenaTools.drawPoints(p, a); // each point, and the way a player there looks
+            if (m.tools() != null) {
+                m.tools().drawBox(p, a);
             }
         }
     }
@@ -435,7 +487,8 @@ final class ArenaSetup implements Listener {
         ItemMeta meta = stick.getItemMeta();
         meta.displayName(Text.parse("<gold><bold>Arena setup stick").decoration(TextDecoration.ITALIC, false));
         meta.lore(List.of(Text.parse("<gray>Left-click a block: a corner of the arena").decoration(TextDecoration.ITALIC, false),
-                Text.parse("<gray>Right-click: set the point where you stand").decoration(TextDecoration.ITALIC, false)));
+                Text.parse("<gray>Right-click a block: a point on it, facing your way").decoration(TextDecoration.ITALIC, false),
+                Text.parse("<gray>Right-click the air: a point where you stand").decoration(TextDecoration.ITALIC, false)));
         meta.getPersistentDataContainer().set(key(), PersistentDataType.BYTE, (byte) 1);
         stick.setItemMeta(meta);
         var inv = p.getInventory();
@@ -496,8 +549,9 @@ final class ArenaSetup implements Listener {
         }
         Arena a = m.arenas().get(s.arena);
         boolean corners = a != null && (a.corner1() == null || a.corner2() == null);
-        // Corners take the clicked block (either button); points take where the admin stands (right click).
-        act(p, s, corners ? event.getClickedBlock() : null, right);
+        // Corners take the clicked block (either button). A point goes on top of a right-clicked block, or
+        // where the admin stands when they click the air.
+        act(p, s, corners || event.getAction() == Action.RIGHT_CLICK_BLOCK ? event.getClickedBlock() : null, right);
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)

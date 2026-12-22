@@ -147,6 +147,80 @@ bot.once("spawn", async () => {
     await sleep(800);
     result.stickGone = !hasStick();
     result.info = (await rcon("minigames info guide1")).slice(0, 900);
+    // ---- A point on a clicked block, a ring, and its undo ----
+    let seq = 500;
+    const rightClick = (x, y, z) => bot._client.write("block_place", { hand: 0, location: { x, y, z }, direction: 1,
+      cursorX: 0.5, cursorY: 1.0, cursorZ: 0.5, insideBlock: false, worldBorderHit: false, sequence: ++seq });
+    const leftClick = (x, y, z) => bot._client.write("block_dig", { status: 0, location: { x, y, z }, face: 1, sequence: ++seq });
+    mark();
+    bot.chat("/minigames setup sumo ring1");
+    await heard(/Step 1 of 4/, 4000);
+    await rcon("tp Sue 300 -60 320");
+    await sleep(1200);
+    bot.chat("/minigames setup here");
+    await heard(/Corner 1 set/, 4000);
+    await rcon("tp Sue 312 -52 332");
+    await sleep(1200);
+    mark();
+    bot.chat("/minigames setup here");
+    result.ringBox = await heard(/Box set: 13 x 9 x 13 blocks/, 4000);
+    await rcon("tp Sue 306 -60 326");
+    await sleep(1500);
+    mark();
+    rightClick(307, -61, 327);
+    result.clickPoint = await heard(/spawn 1 set on that block, facing the way you look/, 5000);
+    result.clickInfo = (await rcon("minigames info ring1")).slice(0, 500);
+    mark();
+    bot.chat("/minigames setup ring 4 4");
+    result.ring = await heard(/4 spawn points placed in a ring of radius 4, facing you/, 5000);
+    result.ringInfo = (await rcon("minigames info ring1")).slice(0, 500);
+    mark();
+    bot.chat("/minigames setup ring 4 0.5");
+    result.ringTooTight = await heard(/The radius is 1 to 96 blocks/, 4000);
+    mark();
+    bot.chat("/minigames setup back");
+    result.ringUndone = await heard(/Undone: the ring of spawn points/, 4000);
+    result.ringUndoInfo = (await rcon("minigames info ring1")).slice(0, 500);
+    bot.chat("/minigames setup ring 4 4");
+    await heard(/4 spawn points placed/, 4000);
+    // A block inside the box, so the saved copy has something that can be broken and put back.
+    await rcon("setblock 307 -60 324 minecraft:stone");
+    mark();
+    bot.chat("/minigames setup next");
+    result.ringReady = await heard(/ring1 is ready to play/, 9000);
+
+    // ---- Changed and not saved: out of the games, with a way back; edit mode; undoing a save ----
+    await sleep(800);
+    mark();
+    leftClick(307, -60, 324);
+    result.changedTold = await heard(/You changed ring1/, 5000);
+    result.arenasUnsaved = await rcon("minigames arenas");
+    result.blockGone = await rcon("execute if block 307 -60 324 minecraft:air");
+    mark();
+    bot.chat("/minigames reset ring1");
+    result.putBack = await heard(/ring1 is back to its saved blocks/, 9000);
+    await sleep(800);
+    result.blockBack = await rcon("execute unless block 307 -60 324 minecraft:air");
+    result.arenasSavedAgain = await rcon("minigames arenas");
+    mark();
+    bot.chat("/minigames edit ring1");
+    result.editing = await heard(/Editing ring1/, 5000);
+    result.arenasEditing = await rcon("minigames arenas");
+    await rcon("setblock 306 -60 326 minecraft:gold_block");
+    mark();
+    bot.chat("/minigames done");
+    result.done = await heard(/ring1 is saved and back in the games/, 9000);
+    await rcon("setblock 306 -60 326 minecraft:air");
+    mark();
+    bot.chat("/minigames undo ring1");
+    result.undo = await heard(/ring1 is back to that save/, 9000);
+    await sleep(800);
+    // The save before "done" had no gold block there; the one made by "done" did.
+    result.undoBlock = await rcon("execute if block 306 -60 326 minecraft:air");
+    await rcon("minigames disable ring1");
+    await rcon("minigames deletearena ring1 confirm");
+    await rcon("setblock 307 -60 324 minecraft:air");
+
     // Cancel in the middle of another one keeps what was set.
     mark();
     bot.chat("/minigames setup sumo guide2");
@@ -176,10 +250,6 @@ bot.once("spawn", async () => {
     await sleep(500);
     let opened = 0;
     bot.on("windowOpen", () => { opened++; });
-    let seq = 500;
-    const rightClick = (x, y, z) => bot._client.write("block_place", { hand: 0, location: { x, y, z }, direction: 1,
-      cursorX: 0.5, cursorY: 1.0, cursorZ: 0.5, insideBlock: false, worldBorderHit: false, sequence: ++seq });
-    const leftClick = (x, y, z) => bot._client.write("block_dig", { status: 0, location: { x, y, z }, face: 1, sequence: ++seq });
     try {
       rightClick(304, -61, 304);
       await sleep(1500);
@@ -212,4 +282,4 @@ bot.once("spawn", async () => {
   }
   finish(bot);
 });
-setTimeout(() => { result.errors.push("timed out"); finish(bot); }, 150000);
+setTimeout(() => { result.errors.push("timed out"); finish(bot); }, 230000);

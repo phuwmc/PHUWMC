@@ -457,7 +457,8 @@ final class Runtime {
     }
 
     boolean ready(Arena a) {
-        return a.enabled() && m.problemsOf(a).isEmpty() && snapshotFits(a);
+        // An arena that was changed and not saved is not played in: the match would put the old blocks back.
+        return a.enabled() && m.problemsOf(a).isEmpty() && snapshotFits(a) && (m.tools() == null || !m.tools().unsaved(a));
     }
 
     boolean anyReady(String game) {
@@ -1165,6 +1166,9 @@ final class Runtime {
      * differs from the snapshot is set back (without block updates, so water and sand stay put).
      */
     void reset(Arena arena, Runnable whenDone) {
+        if (m.tools() != null) {
+            m.tools().saved(arena); // the world is about to be the saved blocks again
+        }
         String key = arena.name().toLowerCase(Locale.ROOT);
         if (resets.containsKey(key)) {
             return;

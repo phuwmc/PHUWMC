@@ -407,6 +407,11 @@ public final class MinigamesModule extends Module implements Listener {
 
     private BetMenu betMenu;
     private ArenaSetup setup;
+    private ArenaTools tools;
+
+    ArenaTools tools() {
+        return tools;
+    }
 
     ArenaSetup setup() {
         return setup;
@@ -609,6 +614,9 @@ public final class MinigamesModule extends Module implements Listener {
         betMenu = new BetMenu(plugin, this);
         listen(betMenu);
         listen(new GhostListener(plugin, this));
+        tools = new ArenaTools(plugin, this);
+        listen(tools);
+        repeat(tools::tick, 10, 10);
         setup = new ArenaSetup(plugin, this);
         listen(setup);
         repeat(setup::tick, 10, 10);
@@ -654,6 +662,9 @@ public final class MinigamesModule extends Module implements Listener {
         }
         if (setup != null) {
             setup.endAll();
+        }
+        if (tools != null) {
+            tools.endAll();
         }
         runtime.shutdown();
         party.shutdown();
@@ -1605,7 +1616,13 @@ public final class MinigamesModule extends Module implements Listener {
             switch (sub) {
                 case "arenas" -> {
                     if (require(sender, MOD)) {
-                        arenas(sender);
+                        // A menu for an admin in the game; the list in chat for the console and for Mods.
+                        if (sender instanceof Player viewer && sender.hasPermission(ADMIN) && !m.arenas.all().isEmpty()
+                                && !(args.length > 1 && args[1].equalsIgnoreCase("list"))) {
+                            m.tools.openArenas(viewer);
+                        } else {
+                            arenas(sender);
+                        }
                     }
                 }
                 case "quickjoin", "queue" -> {
@@ -1669,14 +1686,14 @@ public final class MinigamesModule extends Module implements Listener {
                 }
                 case "sethub", "setwaiting", "setresults", "setpodium", "delresults", "createarena", "deletearena", "setarena", "setpoint", "setpillar", "setcage",
                      "setplot", "delpoint", "validate", "enable", "disable", "info", "world", "reload", "session", "save", "reset", "stop",
-                     "forcestart", "debug", "previewpodium", "pack", "unpack", "packs", "setup" -> {
+                     "forcestart", "debug", "previewpodium", "pack", "unpack", "packs", "setup", "ring", "edit", "done", "undo", "show" -> {
                     if (require(sender, ADMIN)) {
                         admin(sender, sub, args);
                     }
                 }
                 default -> say(sender, "info", "Usage: <white>/minigames [quickjoin <game> | queue <game> <arena> | top [wins|kills|played|winrate] [game]]</white>. To join a game: <white>/join <game></white>"
                         + (sender.hasPermission(MOD) ? " <white>| status</white>" : "")
-                        + (sender.hasPermission(ADMIN) ? " <white>| setup <game> <name> (the arena guide) | arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting | setresults | setpodium <1|2|3> | previewpodium | delresults | createarena <game> <name> | deletearena <arena>"
+                        + (sender.hasPermission(ADMIN) ? " <white>| setup <game> <name> (the arena guide) | edit <arena> | done | ring <arena> <kind> <count> <radius> | show <arena> | undo <arena> | arenas | save <arena> | reset <arena> | stop <arena> | forcestart <game> | sethub | setwaiting | setresults | setpodium <1|2|3> | previewpodium | delresults | createarena <game> <name> | deletearena <arena>"
                         + " | setarena <arena> <1|2> | setpillar <arena> <n> | setcage <arena> <n> | setpoint <arena> <group> <n> | setplot <arena> <n>"
                         + " | delpoint <arena> <group> <n> | validate <arena> | info <arena> | enable <arena> | disable <arena>"
                         + " | world <create|remove|tp|list> [name] | reload</white>" : ""));
@@ -1783,6 +1800,125 @@ public final class MinigamesModule extends Module implements Listener {
                     }));
         }
 
+        /** /minigames ring | edit | done | undo | show: the map-building tools. */
+        private void tools(CommandSender sender, String sub, String[] args) {
+            Player p = requirePlayer(sender);
+            if (p == null) {
+                return;
+            }
+            if (sub.equals("done")) {
+                String name = args.length > 1 ? args[1] : m.tools.editing(p.getUniqueId());
+                Arena a = name == null ? null : m.arenas.get(name);
+                if (a == null) {
+                    say(sender, "error", "You aren't editing an arena. <white>/minigames edit <arena></white> starts; <white>/minigames done</white> saves it.");
+                    return;
+                }
+                if (m.runtime.busy(a)) {
+                    say(sender, "error", "<white>" + a.name() + "</white> has a match or is being restored.");
+                    return;
+                }
+                if (capture(sender, a)) {
+                    m.tools.stopEditing(p, true);
+                    say(sender, "success", "<white>" + a.name() + "</white> is saved" + (m.runtime.ready(a) ? " and back in the games."
+                            : a.enabled() ? ", but not ready: /minigames validate " + a.name() : ". It is switched off: /minigames enable " + a.name()));
+                }
+                return;
+            }
+            Arena a = args.length < 2 ? null : arena(sender, args[1]);
+            if (args.length < 2) {
+                say(sender, "error", switch (sub) {
+                    case "ring" -> "Usage: <white>/minigames ring <arena> <kind> <count> <radius> [out]</white>, standing in the middle. For example: /minigames ring sumo1 spawn 8 6";
+                    case "edit" -> "Usage: <white>/minigames edit <arena></white>: takes you there in Creative, out of the games until <white>/minigames done</white>.";
+                    case "undo" -> "Usage: <white>/minigames undo <arena></white>: goes back to the save before the last one.";
+                    default -> "Usage: <white>/minigames show <arena></white>: draws its box and points for five minutes.";
+                });
+                return;
+            }
+            if (a == null) {
+                return;
+            }
+            switch (sub) {
+                case "show" -> say(sender, "info", m.tools.toggleShow(p, a) ? "Showing the box and points of <white>" + a.name()
+                        + "</white> for five minutes. The short lines are the way a player looks." : "No longer showing <white>" + a.name() + "</white>.");
+                case "edit" -> {
+                    if (m.runtime.busy(a)) {
+                        say(sender, "error", "<white>" + a.name() + "</white> has a match or is being restored. Stop it first: /minigames stop " + a.name());
+                        return;
+                    }
+                    m.tools.edit(p, a);
+                    say(sender, "success", "Editing <white>" + a.name() + "</white>. It is out of the games while you build; its box is drawn for you."
+                            + " <click:run_command:'/minigames done'><highlight>[Done: save it]</highlight></click>"
+                            + " <click:run_command:'/minigames reset " + a.name() + "'><highlight>[Put it back as it was]</highlight></click>");
+                }
+                case "undo" -> {
+                    if (m.runtime.busy(a)) {
+                        say(sender, "error", "<white>" + a.name() + "</white> has a match or is being restored.");
+                        return;
+                    }
+                    try {
+                        long when = m.tools.stepBack(a);
+                        if (when == 0) {
+                            say(sender, "error", "There is no earlier save of <white>" + a.name() + "</white> to go back to.");
+                            return;
+                        }
+                        long minutes = Math.max(0, (System.currentTimeMillis() - when) / 60_000);
+                        say(sender, "info", "Going back to the save from " + (minutes < 90 ? minutes + " minute(s)" : (minutes / 60) + " hour(s)") + " ago...");
+                        m.runtime.reset(a, () -> say(sender, "success", "<white>" + a.name() + "</white> is back to that save. "
+                                + m.tools.earlier(a) + " earlier save(s) left."));
+                    } catch (IOException e) {
+                        say(sender, "error", "Could not go back: " + esc(String.valueOf(e.getMessage())));
+                    }
+                }
+                default -> {
+                    // ring <arena> <kind> <count> <radius> [out] | ring <arena> <kind> undo
+                    GameType game = m.registry.get(a.game());
+                    String kind = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : "";
+                    boolean known = false;
+                    List<String> kinds = new ArrayList<>();
+                    if (game != null) {
+                        for (var g : game.requirements().groups()) {
+                            kinds.add(g.name());
+                            known |= g.name().equals(kind);
+                        }
+                    }
+                    if (!known) {
+                        say(sender, "error", "Which kind of point? For " + a.game() + ": <white>" + String.join(", ", kinds) + "</white>."
+                                + " Usage: /minigames ring " + a.name() + " <kind> <count> <radius> [out]");
+                        return;
+                    }
+                    if (args.length == 4 && args[3].equalsIgnoreCase("undo")) {
+                        if (m.tools.undoRing(a, kind) && save(sender, a)) {
+                            say(sender, "success", "The " + kind + " points of <white>" + a.name() + "</white> are as they were before the ring.");
+                        } else {
+                            say(sender, "error", "There is no ring to undo for those points.");
+                        }
+                        return;
+                    }
+                    int count;
+                    double radius;
+                    try {
+                        count = Integer.parseInt(args[3]);
+                        radius = Double.parseDouble(args[4]);
+                    } catch (RuntimeException e) {
+                        say(sender, "error", "Usage: <white>/minigames ring " + a.name() + " " + kind + " <count> <radius> [out]</white>");
+                        return;
+                    }
+                    boolean inward = args.length < 6 || !args[5].equalsIgnoreCase("out");
+                    String problem = m.tools.placeRing(p, a, kind, count, radius, inward);
+                    if (problem != null) {
+                        say(sender, "error", esc(problem));
+                        return;
+                    }
+                    if (save(sender, a)) {
+                        m.tools.toggleShowOn(p, a);
+                        say(sender, "success", count + " " + kind + " points placed in a ring of radius " + ArenaTools.trim(radius) + " round you, facing "
+                                + (inward ? "you" : "away from you") + ". <gray>The short lines show which way each one looks. Wrong? <white>/minigames ring "
+                                + a.name() + " " + kind + " undo</white>.");
+                    }
+                }
+            }
+        }
+
         private void arenas(CommandSender sender) {
             if (m.arenas.all().isEmpty()) {
                 say(sender, "info", "No arenas yet. Make one with <white>/minigames createarena <game> <name></white>.");
@@ -1794,6 +1930,7 @@ public final class MinigamesModule extends Module implements Listener {
                 com.phuwmc.core.minigames.framework.Match running = m.runtime.matchIn(a);
                 String state = running != null ? "<aqua>" + running.state().name().toLowerCase(Locale.ROOT) + "</aqua> <gray>(" + running.alive().size() + " alive)"
                         : !problems.isEmpty() ? "<red>" + problems.size() + " problem(s)</red> <gray>(/minigames validate " + a.name() + ")"
+                        : m.tools.unsaved(a) ? "<yellow>changed, not saved: out of the games</yellow> <gray>(/minigames save " + a.name() + " or reset)"
                         : a.enabled() ? "<green>ready" : "<yellow>complete, switched off</yellow> <gray>(/minigames enable " + a.name() + ")";
                 say(sender, "plain", "<gray> • <white>" + a.name() + "</white> <dark_gray>(" + a.game() + ", "
                         + (a.world() == null ? "no world yet" : esc(a.world())) + ")</dark_gray> " + state);
@@ -2000,6 +2137,7 @@ public final class MinigamesModule extends Module implements Listener {
                         m.setup.command(p, args);
                     }
                 }
+                case "ring", "edit", "done", "undo", "show" -> tools(sender, sub, args);
                 case "setpillar", "setcage", "setpoint", "delpoint" -> point(sender, sub, args);
                 case "setplot" -> setPlot(sender, args);
                 case "validate", "info" -> {
@@ -2121,7 +2259,9 @@ public final class MinigamesModule extends Module implements Listener {
             }
             try {
                 long began = System.currentTimeMillis();
+                m.tools.keep(a); // the save that is there now can be gone back to (/minigames undo)
                 var snapshot = m.runtime.capture(a);
+                m.tools.saved(a);
                 say(sender, "success", "Saved the blocks of <white>" + a.name() + "</white> (" + snapshot.volume() + " blocks, "
                         + snapshot.palette().size() + " kinds, " + (System.currentTimeMillis() - began) + " ms). This is what it is put back to after every match."
                         + (problems.isEmpty() ? "" : " <yellow>It still has " + problems.size() + " problem(s): /minigames validate " + a.name()));
@@ -2397,7 +2537,7 @@ public final class MinigamesModule extends Module implements Listener {
                 if (admin) {
                     out.addAll(List.of("top", "quickjoin", "queue", "sethub", "setwaiting", "setresults", "setpodium", "previewpodium", "delresults", "createarena", "deletearena", "setarena", "setpillar", "setcage",
                             "setpoint", "delpoint", "validate", "info", "enable", "disable", "world", "reload", "save", "reset",
-                            "stop", "forcestart", "debug", "pack", "unpack", "packs", "setup"));
+                            "stop", "forcestart", "debug", "pack", "unpack", "packs", "setup", "ring", "edit", "done", "undo", "show"));
                 }
                 return out;
             }
