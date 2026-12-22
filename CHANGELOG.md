@@ -3,6 +3,14 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.51.0 (2026-12-22)
+
+Back to Minecraft 26.3.
+
+### Changed
+- **Built and tested for Paper 26.3.** The plugin is now compiled against Paper 26.3 and every automatic test (the test server, the bot players, the Velocity network, Multiverse) runs on a Paper 26.3 server instead of 26.4.1. Nothing changes in your settings files.
+- A world that was opened on 26.4 cannot be opened on 26.3: start the 26.3 servers with new worlds (or a copy from before the upgrade). Coins, ranks and everything else in the database are not affected.
+
 ## 3.50.0 (2026-12-22)
 
 Map building.

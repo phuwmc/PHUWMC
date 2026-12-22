@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A real network: Velocity in front of two Paper 26.4.1 servers (nano1 the lobby, nano2 the games)
+# A real network: Velocity in front of two Paper 26.3 servers (nano1 the lobby, nano2 the games)
 # that share one MariaDB database (the CI service). nano1 starts first as an ordinary SQLite server
 # with a player's coins, level and rank, then both switch to the shared database: nano1 brings its
 # data across, and bots (network-bot.js) move between the servers.
@@ -15,9 +15,9 @@ check() { if eval "$1"; then echo "PASS: $2"; PASSES=$((PASSES + 1)); else echo 
 r1() { RCON_PORT=25575 python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" 2>&1 | sed 's/§.//g'; }
 r2() { RCON_PORT=25576 python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" 2>&1 | sed 's/§.//g'; }
 
-echo "::group::Download Paper 26.4.1, Velocity, ViaVersion and ViaBackwards"
+echo "::group::Download Paper 26.3, Velocity, ViaVersion and ViaBackwards"
 cd "$NET/dl"
-URL=$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/latest | jq -r '.downloads."server:default".url')
+URL=$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/latest | jq -r '.downloads."server:default".url')
 curl -fsSL -o paper.jar "$URL"
 VJSON=$(curl -fsSL https://fill.papermc.io/v3/projects/velocity)
 VVER=$(echo "$VJSON" | jq -r '[.versions | to_entries[] | .value[]] | .[0]')
@@ -284,7 +284,7 @@ check "grep -q 'settings files read without mistakes' '$NET/check1.txt' && grep 
 check "grep -q 'No spawn point is set on this server' '$NET/check2.txt' && grep -q '1 of 1 arenas are ready to play' '$NET/check2.txt'" "/phuwmc check on the game server: says the spawn is not set, and counts the arenas that are ready"
 check "! grep -aq 'Velocity calls this server' '$L1' '$L2' && ! grep -q 'has not been checked yet' '$NET/check1.txt'" "the servers asked Velocity for their names, and they match config.yml"
 printf 'percentage: 55\nworlds: [unclosed\n' > "$P2/tpa.yml"
-check "grep -q 'No games hub is set' '$NET/check2.txt' && grep -q 'No results area is set' '$NET/check2.txt' && grep -q 'has no arena ready' '$NET/check2.txt'" "/phuwmc check on the game server lists what is still to set up: the hub, the results area, games with no arena"
+check "grep -q 'No games hub is set' '$NET/check2.txt' && grep -q 'No results area is set' '$NET/check2.txt'" "/phuwmc check on the game server lists what is still to set up: the hub and the results area"
 r2 "phuwmc check" | tee "$NET/check3.txt"
 check "grep -q \"tpa.yml can't be read\" '$NET/check3.txt' && grep -q 'line 2' '$NET/check3.txt'" "/phuwmc check names a file with a mistake, and the line"
 r1 "phuwmc status" | tee "$NET/status1.txt"

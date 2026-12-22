@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PHUWMC next to Multiverse-Core on a real Paper 26.4.1 server.
+# PHUWMC next to Multiverse-Core on a real Paper 26.3 server.
 #   Start 1, without Multiverse: /minigames world create oldarena (a server from before Multiverse).
 #   Start 2, with Multiverse:    oldarena is made known to Multiverse; a new arena world and a
 #                                Multiverse world of its own are created.
@@ -14,11 +14,11 @@ mkdir -p "$SERVER/plugins" "$SERVER/held"
 cp build/libs/phuwmc-core-*.jar "$SERVER/plugins/"
 cd "$SERVER"
 
-echo "::group::Download Paper 26.4.1 and Multiverse-Core"
-URL=$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/latest | jq -r '.downloads."server:default".url')
+echo "::group::Download Paper 26.3 and Multiverse-Core"
+URL=$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/latest | jq -r '.downloads."server:default".url')
 echo "Paper build: $URL"
 curl -fsSL -o paper.jar "$URL"
-J=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "https://api.modrinth.com/v2/project/multiverse-core/version?loaders=%5B%22paper%22%5D&game_versions=%5B%2226.4.1%22,%2226.4%22,%2226.3%22%5D")
+J=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "https://api.modrinth.com/v2/project/multiverse-core/version?loaders=%5B%22paper%22%5D&game_versions=%5B%2226.3%22%5D")
 MVURL=$(echo "$J" | jq -r '([.[] | select(.version_type=="release")] + .)[0].files | (map(select(.primary)) + .)[0].url')
 echo "Multiverse-Core: $(echo "$J" | jq -r '([.[] | select(.version_type=="release")] + .)[0].version_number') $MVURL"
 curl -fsSL -o held/multiverse-core.jar "$MVURL" || { echo "could not download Multiverse-Core"; exit 1; }
@@ -117,7 +117,7 @@ check "! grep -q 'had been loaded without PHUWMC' $L3" "Multiverse did not load 
 check "! grep -q 'Exception' $L3" "no errors in the log with Multiverse (start 3)"
 
 echo "::group::Start 4: with the vote plugins (azuvotifier, the maintained NuVotifier, and CustomVoting)"
-# Whether they load on Paper 26.4.1 next to PHUWMC. Votifier listens on 8192 (the port Minehut forwards).
+# Whether they load on Paper 26.3 next to PHUWMC. Votifier listens on 8192 (the port Minehut forwards).
 VJ=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "https://api.modrinth.com/v2/project/YbRigZrU/version" || true)
 VURL=$(echo "$VJ" | jq -r '[.[] | select(.loaders | index("paper") or index("bukkit") or index("spigot"))][0].files | (map(select(.primary)) + .)[0].url' 2>/dev/null || true)
 echo "Votifier: $(echo "$VJ" | jq -r '[.[] | select(.loaders | index("paper") or index("bukkit") or index("spigot"))][0] | .version_number + " " + (.game_versions | last)' 2>/dev/null) $VURL"
@@ -134,13 +134,13 @@ stop
 echo "::endgroup::"
 L4="$SERVER/console-4.log"
 if [ "$HAVE_VOTIFIER" = 1 ]; then
-  check "grep -qi 'Enabling .*Votifier' $L4 && grep -qi 'votifier' s4-plugins.txt" "a Votifier (azuvotifier) loads on Paper 26.4.1 next to PHUWMC"
+  check "grep -qi 'Enabling .*Votifier' $L4 && grep -qi 'votifier' s4-plugins.txt" "a Votifier (azuvotifier) loads on Paper 26.3 next to PHUWMC"
   check "[ -s s4-port.txt ]" "Votifier listens on port 8192"
 else
   echo "::warning::Votifier could not be downloaded: not checked"
 fi
 if [ "$HAVE_CV" = 1 ]; then
-  check "grep -qi 'Enabling CustomVoting' $L4 && grep -qi 'customvoting' s4-plugins.txt" "CustomVoting loads on Paper 26.4.1 next to PHUWMC"
+  check "grep -qi 'Enabling CustomVoting' $L4 && grep -qi 'customvoting' s4-plugins.txt" "CustomVoting loads on Paper 26.3 next to PHUWMC"
 else
   echo "::warning::CustomVoting could not be downloaded from Spigot: not checked"
 fi

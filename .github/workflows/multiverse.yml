@@ -26,7 +26,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assemble --no-daemon
 
-      - name: PHUWMC with Multiverse-Core on a real Paper 26.4.1 server
+      - name: PHUWMC with Multiverse-Core on a real Paper 26.3 server
         run: bash .github/scripts/multiverse-test.sh
 
       - name: Upload the server logs

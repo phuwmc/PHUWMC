@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.phuwmc"
-version = "3.50.0"
+version = "3.51.0"
 
 repositories {
     mavenCentral()
@@ -13,8 +13,8 @@ repositories {
 }
 
 // The exact Paper API build to compile against. Pin it so every build is repeatable.
-// Pass -PpaperApi=26.4.1.build.<n>-<channel> to try another build.
-val paperApi: String = (findProperty("paperApi") as String?) ?: "26.4.1.build.79-alpha"
+// Pass -PpaperApi=26.3.build.<n>-<channel> to try another build.
+val paperApi: String = (findProperty("paperApi") as String?) ?: "26.3.build.277-stable"
 
 // Stand-ins for the few classes PHUWMC calls in WorldGuard/WorldEdit, nightcore and PlaceholderAPI (src/stubs/java).
 // They are only compiled against, never put in the jar: when those plugins are installed their real

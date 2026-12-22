@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts a real Paper 26.4.1 server with the freshly built plugin, runs commands
+# Starts a real Paper 26.3 server with the freshly built plugin, runs commands
 # through RCON, pings the server list, and checks the results and the log.
 # Fails the CI run if the plugin misbehaves.
 set -uo pipefail
@@ -28,7 +28,7 @@ done
 # The owner also runs WorldGuard (with WorldEdit), WorldGuard Extra Flags Plus and nightcore, from Modrinth.
 for slug in worldedit worldguard worldguard-extraflags-plus nightcore; do
   API="https://api.modrinth.com/v2/project/$slug/version"
-  Q='loaders=%5B%22paper%22%5D&game_versions=%5B%2226.4.1%22,%2226.4%22,%2226.3%22%5D'
+  Q='loaders=%5B%22paper%22%5D&game_versions=%5B%2226.3%22%5D'
   J=$(curl -fsSL -A "phuwmc/PHUWMC-ci" "$API?$Q" || true)
   URL=$(echo "$J" | jq -r '([.[] | select(.version_type=="release")] + .)[0].files | (map(select(.primary)) + .)[0].url' 2>/dev/null || true)
   echo "$slug: $(echo "$J" | jq -r '([.[] | select(.version_type=="release")] + .)[0].version_number' 2>/dev/null) $URL"
@@ -59,8 +59,8 @@ ls -la "$SERVER/plugins/"
 echo "::endgroup::"
 cd "$SERVER"
 
-echo "::group::Download Paper 26.4.1"
-URL=$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/latest \
+echo "::group::Download Paper 26.3"
+URL=$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/latest \
   | jq -r '.downloads."server:default".url')
 echo "Paper build: $URL"
 curl -fsSL -o paper.jar "$URL"
