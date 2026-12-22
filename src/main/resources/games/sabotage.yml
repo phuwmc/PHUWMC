@@ -51,6 +51,8 @@
 #   fix-reactor   the reactor panels: mark two, a few blocks apart (none = no meltdown on this map)
 #   door          two opposite corner blocks per doorway, up to 5 by 5 and 2 thick (none = no lockdown)
 #   vent          pairs of blocks: 1 leads to 2 and back, 3 to 4...
+#   room          two opposite corner blocks per room (bottom corner, then the opposite top corner).
+#                 The first pair is the first name in rooms: names below, the second pair the second...
 #   /minigames validate <name>, /minigames enable <name>
 
 # Seconds everyone is held before the start, reading their role.
@@ -130,6 +132,25 @@ result:
   # When the match is over, everyone is told who the Saboteurs were.
   names-the-saboteurs: true
 
+# The rooms of the facility, in the order their corners were marked (arena point "room"). With rooms
+# marked, each job in a player's list says which room it is in, a body report says which room the body
+# is in, and a report made while the body is still warm says which room someone went towards.
+# %mg_room% on the sidebar is the room you are standing in.
+rooms:
+  names:
+    - Central Hub
+    - Reactor
+    - Security
+    - Electrical
+    - Laboratory
+    - Oxygen Control
+    - Storage
+    - Medical
+    - Communications
+    - Maintenance
+  # How long after a Shiv hit the plugin notes which room that Saboteur is in ("went towards").
+  trail-seconds: 4
+
 # Coins on top of the game's own rewards (minigames.yml), paid with them at the end.
 coins:
   # To one of the Personnel for each job they finish.
@@ -155,7 +176,7 @@ sounds:
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_role% (Personnel or Saboteur) %mg_alive% (players still in) %mg_tasks% (the Personnel's work, e.g. 7/20)
-# %mg_progress% (the same as a percentage) %mg_sabotage% (the sabotage that is running, or nothing) %mg_time_left%
+# %mg_progress% (the same as a percentage) %mg_sabotage% (the sabotage that is running, or nothing) %mg_room% (the room you are in) %mg_time_left%
 scoreboard:
   title: "<#FFAA00><bold>SABOTAGE"
   lines:

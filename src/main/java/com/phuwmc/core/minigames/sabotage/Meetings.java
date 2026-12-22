@@ -39,7 +39,7 @@ final class Meetings implements Listener {
     private enum Phase { INTRO, DISCUSSION, VOTING, RESULT }
 
     /** Where someone fell: what marks it, what is clicked to report it, who it was and when. */
-    private record Body(UUID victim, String name, ItemDisplay marker, Interaction touch, long at) {
+    private record Body(UUID victim, String name, ItemDisplay marker, Interaction touch, long at, String here, String[] towards) {
     }
 
     private static final Material BALLOT = Material.PAPER;
@@ -79,7 +79,7 @@ final class Meetings implements Listener {
     // ---- Bodies ---------------------------------------------------------------------------
 
     /** Someone was eliminated here: their head lies on the floor, and a click on it reports them. */
-    void fell(Player victim) {
+    void fell(Player victim, Player attacker) {
         Location at = victim.getLocation().clone();
         at.setPitch(0f);
         if (at.getWorld() == null) {
@@ -101,7 +101,18 @@ final class Meetings implements Listener {
             i.setPersistent(false);
             i.addScoreboardTag("phuwmc_sabotage_body");
         });
-        bodies.add(new Body(victim.getUniqueId(), name, marker, touch, System.currentTimeMillis()));
+        // Where it lies, and where whoever did it is a few seconds from now: what a quick report can tell.
+        String[] towards = {""};
+        bodies.add(new Body(victim.getUniqueId(), name, marker, touch, System.currentTimeMillis(), match.roomAt(at), towards));
+        if (attacker != null) {
+            UUID who = attacker.getUniqueId();
+            Bukkit.getScheduler().runTaskLater(minigames.plugin(), () -> {
+                Player a = Bukkit.getPlayer(who);
+                if (a != null && match.state() == MatchState.RUNNING && match.isAlive(who)) {
+                    towards[0] = match.roomAt(a.getLocation());
+                }
+            }, Math.max(1, cfg.trail()) * 20L);
+        }
     }
 
     private void clearBodies() {
@@ -124,7 +135,8 @@ final class Meetings implements Listener {
                 Player p = event.getPlayer();
                 if (match.isAlive(p.getUniqueId()) && match.state() == MatchState.RUNNING && !on()) {
                     long ago = (System.currentTimeMillis() - b.at()) / 1000L;
-                    call(p, b.name(), Votes.evidence(ago, cfg.fresh(), cfg.recent()));
+                    Votes.Evidence evidence = Votes.evidence(ago, cfg.fresh(), cfg.recent());
+                    call(p, b.name(), Rooms.report(evidence.words, evidence == Votes.Evidence.FRESH, b.here(), b.towards()[0]));
                 }
                 return;
             }
@@ -151,7 +163,7 @@ final class Meetings implements Listener {
 
     // ---- The meeting ----------------------------------------------------------------------
 
-    private void call(Player by, String body, Votes.Evidence evidence) {
+    private void call(Player by, String body, String evidence) {
         votes.clear();
         clearBodies();
         for (Player p : match.online()) {
@@ -165,7 +177,7 @@ final class Meetings implements Listener {
             match.tell("minigames.sabotage.meeting-called", Placeholder.unparsed("player", by.getName()));
         } else {
             match.tell("minigames.sabotage.body-reported", Placeholder.unparsed("player", by.getName()), Placeholder.unparsed("body", body),
-                    Placeholder.unparsed("evidence", evidence.words));
+                    Placeholder.unparsed("evidence", evidence));
         }
         int seat = 0;
         for (Player p : match.alivePlayers()) {

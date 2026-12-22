@@ -30,7 +30,8 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
      */
     public record Settings(int startCountdown, int maxSeconds, int oneUpTo, int twoUpTo, boolean revealOnEnd, int nightTime, boolean locatorBar,
                            int tasksEach, int shivCooldown, int shivFirst, Meeting meeting, Facility facility,
-                           java.util.Map<String, String> sounds, int coinsPerTask, int coinsPerRightVote, int coinsPerElimination) {
+                           java.util.Map<String, String> sounds, int coinsPerTask, int coinsPerRightVote, int coinsPerElimination,
+                           List<String> roomNames) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 10, 7200),
@@ -41,12 +42,14 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
                             c.integer("meeting.voting-seconds", 3, 600), c.integer("meeting.result-seconds", 1, 60), c.bool("meeting.votes-are-shown"),
                             c.bool("meeting.ejection-shows-the-role"), c.integer("button.uses-per-player", 0, 20),
                             c.integer("button.first-after-seconds", 0, 600), c.integer("button.seconds-between-meetings", 0, 600),
-                            c.integer("bodies.fresh-for-seconds", 0, 600), c.integer("bodies.recent-for-seconds", 0, 3600)),
+                            c.integer("bodies.fresh-for-seconds", 0, 600), c.integer("bodies.recent-for-seconds", 0, 3600),
+                            c.integer("rooms.trail-seconds", 1, 60)),
                     new Facility(c.bool("sabotages.enabled"), c.integer("sabotages.first-after-seconds", 0, 3600), c.integer("sabotages.seconds-between", 0, 3600),
                             c.integer("sabotages.power-failure.lasts-seconds", 3, 600), c.integer("sabotages.reactor-meltdown.seconds-to-fix", 5, 600),
                             c.integer("sabotages.reactor-meltdown.hold-seconds", 1, 30), c.integer("sabotages.door-lockdown.lasts-seconds", 1, 120),
                             c.integer("sabotages.door-lockdown.within-blocks", 1, 200), doorBlock(c), c.integer("vents.seconds-between-uses", 0, 120)),
-                    readSounds(c), c.integer("coins.per-task", 0, 100_000), c.integer("coins.per-right-vote", 0, 100_000), c.integer("coins.per-elimination", 0, 100_000));
+                    readSounds(c), c.integer("coins.per-task", 0, 100_000), c.integer("coins.per-right-vote", 0, 100_000), c.integer("coins.per-elimination", 0, 100_000),
+                    c.lines("rooms.names").stream().map(String::trim).toList());
         }
     }
 
@@ -61,7 +64,7 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
      * @param fresh       a body reported within this many seconds is "still warm"; within {@code recent}, "a little while ago"
      */
     public record Meeting(int intro, int discussion, int voting, int result, boolean votesPublic, boolean revealsRole, int callsEach, int firstAfter,
-                          int cooldown, int fresh, int recent) {
+                          int cooldown, int fresh, int recent, int trail) {
     }
 
     /**
@@ -119,6 +122,7 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
         groups.add(new ArenaRequirements.Group("fix-reactor", 0, false, true)); // the reactor panels (two: held by two players at once)
         groups.add(new ArenaRequirements.Group("door", 0, false, true));        // two corner blocks per doorway
         groups.add(new ArenaRequirements.Group("vent", 0, false, true));        // pairs: 1 leads to 2, 3 to 4...
+        groups.add(new ArenaRequirements.Group("room", 0, false, true));        // two corners per room, named in order by rooms: names
         return new ArenaRequirements(groups, true);
     }
 

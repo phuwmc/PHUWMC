@@ -90,6 +90,13 @@ final class Tasks {
         }
     }
 
+    /** Where a job starts (its first place), or null. */
+    org.bukkit.Location place(TaskBoard.Job job) {
+        Map<Integer, Block> of = blocks.get(job.kind());
+        Block b = of == null || job.places().isEmpty() ? null : of.get(job.places().get(0));
+        return b == null ? null : b.getLocation().add(0.5, 0.5, 0.5);
+    }
+
     /** Whether this map has any work at all (without it the match is decided by numbers and time alone). */
     boolean any() {
         return !work.isEmpty() && work.values().stream().anyMatch(l -> !l.isEmpty());

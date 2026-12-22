@@ -274,7 +274,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::The games added with Nano Games, each on its own (games-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 1720 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 1800 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -1280,6 +1280,19 @@ check(sb.get("errors") == [] and sorted((sb.get("jobs") or {}).values()) == [3, 
       "sabotage: all four Personnel do their three jobs (generators in order, a drive carried, wires joined), the one who is out too: " + str(sb.get("jobs")) + " " + str(sb.get("errors")))
 check(sb.get("count", 0) >= 1 and sb.get("win") is True and sb.get("were") is True and _ready(sb, "Lab", "sabotage"),
       "sabotage: when all the work is done the Personnel win, everyone is told who the Saboteur was, and the arena is free")
+check(" Wing" in (sb.get("reportLine") or "") and ", in " in (sb.get("reportLine") or "") and " in " in (sb.get("workLine") or "") and "Wing" in (sb.get("workLine") or ""),
+      "sabotage: with rooms marked, a body report says which room the body is in, and each job in a player's list says its room: "
+      + str([sb.get("reportLine"), (sb.get("workLine") or "")[:200]]))
+s2 = gs.get("sabotage2", {})
+print("sabotage2:", s2)
+check(s2.get("go") is True and s2.get("called") is True and s2.get("ballots") == 5,
+      "sabotage: the emergency button calls a meeting, named for who pressed it, and all five get the vote: " + str([s2.get("sab"), s2.get("called"), s2.get("ballots")]))
+check(s2.get("ejected") is True and "(4 alive)" in (s2.get("afterVote") or ""),
+      "sabotage: four votes for one player eject them, and the match goes on with four: " + str([s2.get("ejected"), s2.get("voteError")]))
+check(s2.get("secondCall") is False and s2.get("callInMeltdown") is False,
+      "sabotage: the button works once per player, and not at all during a meltdown: " + str([s2.get("secondCall"), s2.get("callInMeltdown")]))
+check(s2.get("gone") is True and s2.get("were") is True and _ready(s2, "Lab", "sabotage"),
+      "sabotage: a meltdown nobody stops gives the Saboteurs the win, the result names them, and the arena is free: " + str([s2.get("gone"), s2.get("panelError")]))
 sv = gs.get("stalker", {})
 print("stalker:", sv)
 check(sv.get("told") is True and sv.get("go") is True, "stalker: nobody is the Hunter: every player is told they are a Runner")

@@ -3,6 +3,17 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.66.0 (2026-12-23)
+
+Sabotage, part six: rooms.
+
+### Added
+- **Rooms.** Mark each room of the facility with two corner blocks (arena point `room`; the guide has a step for it) and name them in order under `rooms: names` in `games/sabotage.yml`. The names there start as the ten rooms of the layout: Central Hub, Reactor, Security, Electrical, Laboratory, Oxygen Control, Storage, Medical, Communications, Maintenance.
+- **A body report says which room the body is in.** While the body is still warm it also says which room someone went towards: the room that Saboteur was in 4 seconds after the hit (`rooms: trail-seconds`), if it is a different one.
+- **Each job in a player's list says its room**, so "why were you in Oxygen Control?" is a fair question.
+- `%mg_room%` for the sidebar: the room you are standing in (nothing in a corridor).
+- A map with no rooms marked plays exactly as before.
+
 ## 3.65.0 (2026-12-23)
 
 Sabotage, part five: coins for what you did, your own sounds, and the sabotage on the sidebar.

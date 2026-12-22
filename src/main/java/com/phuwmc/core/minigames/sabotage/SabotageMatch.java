@@ -31,6 +31,12 @@ public final class SabotageMatch extends SimpleMatch {
     private final Tasks tasks;
     private final Meetings meetings;
     private final Systems systems;
+    private Rooms rooms = new Rooms(java.util.Map.of(), List.of());
+
+    /** The room a place is in ("" = a corridor, or the map has no rooms marked). */
+    String roomAt(Location at) {
+        return at == null ? "" : rooms.at(at.getX(), at.getY(), at.getZ());
+    }
     private org.bukkit.block.Block button;
     /** When each Saboteur's Shiv is ready again (ms). */
     private final java.util.Map<UUID, Long> shivReady = new java.util.HashMap<>();
@@ -200,13 +206,19 @@ public final class SabotageMatch extends SimpleMatch {
         button = b == null ? null : b.getBlock();
         tasks.load(arena, world());
         systems.load(arena, world());
+        java.util.Map<Integer, int[]> corners = new java.util.HashMap<>();
+        arena.points("room").forEach((n, at) -> corners.put(n, new int[]{(int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())}));
+        rooms = new Rooms(corners, settings.roomNames());
         tasks.deal(ids, saboteurs, settings.tasksEach());
         tasks.refresh();
         for (Player p : alivePlayers()) {
             List<Tasks.Work> mine = tasks.of(p.getUniqueId());
             if (!mine.isEmpty()) {
                 minigames.plugin().messages().send(p, "minigames.sabotage.work", Placeholder.unparsed("work",
-                        mine.stream().map(w -> TaskBoard.describe(w.job)).collect(Collectors.joining("; "))));
+                        mine.stream().map(w -> {
+                            String room = roomAt(tasks.place(w.job));
+                            return TaskBoard.describe(w.job) + (room.isEmpty() ? "" : " in " + room);
+                        }).collect(Collectors.joining("; "))));
             }
         }
     }
@@ -300,6 +312,7 @@ public final class SabotageMatch extends SimpleMatch {
             case "alive" -> String.valueOf(alive().size());
             case "tasks" -> tasks.done() + "/" + tasks.total();
             case "sabotage" -> systems.running();
+            case "room" -> viewer == null ? "" : roomAt(viewer.getLocation());
             case "progress" -> Math.round(TaskBoard.progress(tasks.done(), tasks.total()) * 100) + "%";
             default -> super.value(key, viewer);
         };
@@ -342,7 +355,7 @@ public final class SabotageMatch extends SimpleMatch {
         shivs.merge(attacker.getUniqueId(), 1, Integer::sum);
         addKill(attacker.getUniqueId());
         tasks.dropped(victim.getUniqueId());
-        meetings.fell(victim);
+        meetings.fell(victim, attacker);
         victim.closeInventory();
         minigames.plugin().messages().send(victim, "minigames.sabotage.eliminated");
         sound(victim, "eliminated", 0.8f, 0.7f);

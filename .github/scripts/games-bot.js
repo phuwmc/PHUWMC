@@ -817,12 +817,15 @@ async function sabotage(s, bots) {
     { spawn: [[1863.5, 65.0, 0.5]], "task-power": pts("power"), "task-data": pts("data"), "task-wiring": pts("wiring"),
       // The Electrical panel, two reactor panels, a doorway (two corners of the empty space) and a pair of vents in the floor.
       "fix-power": [[1866.5, 65.0, -5.5]], "fix-reactor": [[1874.5, 65.0, -5.5], [1878.5, 65.0, -5.5]],
-      door: [[1868.5, 65.0, 2.5], [1868.5, 66.0, 4.5]], vent: [[1848.5, 64.0, 0.5], [1878.5, 64.0, 0.5]] });
+      door: [[1868.5, 65.0, 2.5], [1868.5, 66.0, 4.5]], vent: [[1848.5, 64.0, 0.5], [1878.5, 64.0, 0.5]],
+      // The emergency button, and two rooms: the west half and the east half of the floor.
+      button: [[1863.5, 65.0, -7.5]], room: [[1846.5, 64.0, -8.5], [1864.5, 70.0, 8.5], [1865.5, 64.0, -8.5], [1880.5, 70.0, 8.5]] });
+  await rcon(W + "setblock 1863 65 -8 minecraft:redstone_block");
   for (const [x, y, z] of [[1866, 65, -6], [1874, 65, -6], [1878, 65, -6]]) await rcon(W + `setblock ${x} ${y} ${z} minecraft:gold_block`);
   fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 220\ntasks:\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 1\n"
     + "meeting:\n  intro-seconds: 2\n  discussion-seconds: 3\n  voting-seconds: 14\n  result-seconds: 2\n"
     + "sabotages:\n  first-after-seconds: 0\n  seconds-between: 1\n  power-failure:\n    lasts-seconds: 30\n  reactor-meltdown:\n    seconds-to-fix: 40\n    hold-seconds: 4\n"
-    + "  door-lockdown:\n    lasts-seconds: 4\n    within-blocks: 16\nvents:\n  seconds-between-uses: 1\n");
+    + "  door-lockdown:\n    lasts-seconds: 4\n    within-blocks: 16\nvents:\n  seconds-between-uses: 1\nrooms:\n  names: [West Wing, East Wing]\n  trail-seconds: 1\n");
   s.reload = plain(await rcon("minigames reload"));
   s.enable = plain(await rcon("minigames enable Lab"));
   for (const n of names) { mark(n); }
@@ -879,6 +882,8 @@ async function sabotage(s, bots) {
     }
   } catch (e) { s.reportError = String(e); }
   s.reported = await waitNew(sab, new RegExp("A body\\. " + crew[0] + " found " + crew[1] + ": still warm"), 6000);
+  s.reportLine = (heard(sab, /A body\. /).slice(-1)[0] || "").slice(0, 200);
+  s.workLine = (heard(crew[0], /Your work: /)[0] || "").slice(0, 300);
   await sleep(600);
   s.bodyGone = plain(await rcon("execute in minecraft:pofarena if entity @e[tag=phuwmc_sabotage_body]"));
   // During the meeting nothing can be worked on.
@@ -973,6 +978,56 @@ async function sabotage(s, bots) {
   s.count = heard(crew[0], /The facility's work: 12\/12/).length + heard(crew[2], /The facility's work: 12\/12/).length + heard(crew[3], /The facility's work: 12\/12/).length
     + heard(crew[1], /The facility's work: 12\/12/).length;
   s.ghostDone = heard(crew[1], /Done: /).length;
+  s.were = await waitNew(names[0], new RegExp("The Saboteurs were " + sab), 4000);
+  await sleep(12000);
+  s.arena = plain(await rcon("minigames arenas"));
+}
+
+// ---- Sabotage again: the emergency button, a player voted out, and a meltdown nobody stops ----
+async function sabotage2(s, bots) {
+  const names = ["Sca", "Scb", "Scc", "Scd", "Sce"];
+  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 150\ntasks:\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 1\n"
+    + "meeting:\n  intro-seconds: 1\n  discussion-seconds: 1\n  voting-seconds: 12\n  result-seconds: 2\nbutton:\n  first-after-seconds: 0\n  uses-per-player: 1\n"
+    + "sabotages:\n  first-after-seconds: 0\n  seconds-between: 1\n  reactor-meltdown:\n    seconds-to-fix: 7\n    hold-seconds: 3\nrooms:\n  names: [West Wing, East Wing]\n");
+  s.reload = plain(await rcon("minigames reload"));
+  for (const n of names) { mark(n); }
+  for (const bot of bots) { bot.chat("/join sabotage"); await sleep(500); }
+  s.go = await waitNew(names[0], /GO! Do your work/, 45000);
+  const sab = names.find((n) => heard(n, /You are the Saboteur/).length > 0), crew = names.filter((n) => n !== sab);
+  s.sab = sab || null;
+  if (!sab) return;
+  const at = async (n, [x, y, z]) => { await rcon(W + `tp ${n} ${x + 0.5} ${y} ${z + 1.6} 180 20`); await sleep(800); };
+  await sleep(1200);
+  // The button calls a meeting; everyone but the one named votes for the same player, who is out.
+  const ballots = names.map((n) => nextWindow(bots[names.indexOf(n)], 15000));
+  for (const n of names) { mark(n); }
+  await at(crew[0], [1863, 65, -8]); useOn(bots[names.indexOf(crew[0])], 1863, 65, -8);
+  s.called = await waitNew(sab, new RegExp("Emergency meeting\\. Called by " + crew[0]), 6000);
+  const opened = await Promise.all(ballots);
+  s.ballots = opened.filter(Boolean).length;
+  const order = names.slice().sort();
+  for (const n of names) {
+    const w = opened[names.indexOf(n)];
+    if (w) { try { await bots[names.indexOf(n)].clickWindow(n === crew[1] ? 17 : order.indexOf(crew[1]), 0, 0); } catch (e) { s.voteError = String(e); } }
+    await sleep(250);
+  }
+  s.ejected = await waitNew(sab, new RegExp(crew[1] + " was ejected\\. \\(4 votes\\)"), 16000);
+  await sleep(3500);
+  s.afterVote = plain(await rcon("minigames arenas"));
+  // The same player presses it again: once each.
+  for (const n of names) { mark(n); }
+  useOn(bots[names.indexOf(crew[0])], 1863, 65, -8);
+  s.secondCall = await waitNew(sab, /Emergency meeting/, 1500);
+  // A meltdown: the button is refused while it runs, nobody holds the panels, and the Saboteurs win.
+  const sb = bots[names.indexOf(sab)];
+  sb.setQuickBarSlot(8); await sleep(300);
+  const panel = nextWindow(sb, 4000); sb.activateItem();
+  const pw = await panel;
+  if (pw) { try { await sb.clickWindow(13, 0, 0); } catch (e) { s.panelError = String(e); } }
+  await sleep(1000);
+  await at(crew[2], [1863, 65, -8]); useOn(bots[names.indexOf(crew[2])], 1863, 65, -8);
+  s.callInMeltdown = await waitNew(sab, /Emergency meeting/, 1500);
+  s.gone = await waitNew(sab, /The reactor is gone\. The Saboteurs win/, 14000);
   s.were = await waitNew(names[0], new RegExp("The Saboteurs were " + sab), 4000);
   await sleep(12000);
   s.arena = plain(await rcon("minigames arenas"));
@@ -1680,6 +1735,7 @@ async function casino(s, bots) {
     await run("hunters", ["Hal", "Ray"], hunters);
     await run("stalker", ["Stk", "Stl"], stalker);
     await run("sabotage", ["Sba", "Sbb", "Sbc", "Sbd", "Sbe"], sabotage);
+    await run("sabotage2", ["Sca", "Scb", "Scc", "Scd", "Sce"], sabotage2);
     await run("hide", ["Hyd", "Sek"], hide);
     await run("casino", ["Cas", "Cbr"], casino);
     await run("coinparty", ["Gol", "Gil"], coinparty);

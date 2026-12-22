@@ -91,6 +91,8 @@ final class ArenaSetupPlan {
             Map.entry("sabotage.door", new Hint("Door Lockdown: right-click one corner block of a doorway, then the opposite corner (this is click <n>; up to 5 by 5, 2 thick)."
                     + " The empty space between them fills while a door is shut", 0)),
             Map.entry("sabotage.vent", new Hint("Vents, for Saboteurs only: right-click a vent block, then the one it leads to (this is click <n>; 1 and 2 are a pair, 3 and 4...)", 0)),
+            Map.entry("sabotage.room", new Hint("Rooms: right-click a block in one bottom corner of a room, then one in the opposite top corner (this is click <n>)."
+                    + " Clicks 1 and 2 are the first name in rooms: names (games/sabotage.yml), 3 and 4 the second, and so on", 0)),
             Map.entry("murder.spawn", new Hint("stand where a player starts (several, spread over the map)", 0)),
             Map.entry("murder.gold", new Hint("stand where gold can appear (as many places as you like)", 0)),
             Map.entry("trytodeath.anvil", new Hint("stand high up over the spot where anvils fall from", 0)),
