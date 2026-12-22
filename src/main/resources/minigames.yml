@@ -130,6 +130,10 @@ rejoin:
   # Staff watching with /spectate as staff are always in spectator mode.
   ghosts: true
 
+# A player the server marks AFK (afk.yml auto-afk-minutes: no moving, clicking or typing for that long)
+# is taken out of their game or queue, as if they had typed /leave, so nobody waits on them.
+remove-afk-players: true
+
 # A player who joins the server while a game is being played is told about it in chat, with how
 # to watch (/spectate). The text is in messages.yml: minigames.join-live-one (one game; <player>
 # <game> <arena>) and minigames.join-live-many (several; <player> <games> <count>).

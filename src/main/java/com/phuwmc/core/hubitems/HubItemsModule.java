@@ -53,7 +53,7 @@ import java.util.stream.Collectors;
 public final class HubItemsModule extends Module implements Listener {
 
     /** One item. slot is 0-8 here (1-9 in the file). */
-    public record Entry(String id, int slot, String icon, Material material, String name, List<String> lore, String command) {
+    public record Entry(String id, int slot, String icon, Material material, String name, List<String> lore, String command, boolean awayOnly) {
     }
 
     /** The settings, see hub-items.yml. */
@@ -126,7 +126,7 @@ public final class HubItemsModule extends Module implements Listener {
                 }
                 String command = c.getString("command", "").trim();
                 items.add(new Entry(id.toLowerCase(Locale.ROOT), slot - 1, c.getString("icon", "").trim(), m, c.getString("name", id),
-                        c.getStringList("lore"), command.startsWith("/") ? command.substring(1) : command));
+                        c.getStringList("lore"), command.startsWith("/") ? command.substring(1) : command, c.getBoolean("only-away-from-lobby", false)));
             }
         }
         return new Settings(y.getBoolean("enabled", true),
@@ -156,6 +156,11 @@ public final class HubItemsModule extends Module implements Listener {
             hub = plugin.getServer().getWorlds().get(0).getName();
         }
         return hub.equalsIgnoreCase(world);
+    }
+
+    /** Whether this player holds the hub items right now (so Nano Games leaves its own Play item out). */
+    public boolean has(Player p) {
+        return isEnabled() && shouldHave(p);
     }
 
     boolean shouldHave(Player p) {
@@ -200,8 +205,11 @@ public final class HubItemsModule extends Module implements Listener {
             return;
         }
         PlayerInventory inv = p.getInventory();
+        // (An item marked only-away-from-lobby is left out on the lobby itself, where it would go nowhere.)
+        boolean away = plugin.awayFromLobby();
+        List<Entry> mine = settings.items().stream().filter(e -> away || !e.awayOnly()).toList();
         Map<Integer, Entry> bySlot = new HashMap<>();
-        for (Entry e : settings.items()) {
+        for (Entry e : mine) {
             bySlot.put(e.slot(), e);
         }
         // Ours anywhere they don't belong (another slot, an item that was removed from the file) go.
@@ -214,7 +222,7 @@ public final class HubItemsModule extends Module implements Listener {
         if (idOf(p.getItemOnCursor()) != null) {
             p.setItemOnCursor(null);
         }
-        for (Entry e : settings.items()) {
+        for (Entry e : mine) {
             ItemStack want = build(e, p);
             ItemStack there = inv.getItem(e.slot());
             if (want.equals(there)) {

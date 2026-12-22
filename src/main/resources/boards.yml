@@ -35,13 +35,13 @@ empty-row: "<gray><place></gray> <dark_gray>-/-</dark_gray><dots><dark_gray>-/-<
 # Under the rows: the viewer's own place (only when they have one).
 footer-place: "<gray>You are <primary>#<place></primary>"
 # Team view for a player with no team.
-no-team: "<gray>Join a team (<white>/team</white>) to see your team here."
+no-team: "<gray>Join a party (<white>/party</white>) to see your party here."
 # The last line. <time> = until the numbers are worked out again.
 footer: "<gray>Leaderboard will update in <white><time>"
 
 buttons:
   global: "<yellow><bold>Global"
-  team: "<yellow><bold>Team"
+  team: "<yellow><bold>Party"
   # The second line of every button.
   hint: "<gray>Click to Toggle"
 

@@ -4,7 +4,7 @@
 # Apply changes with /phuwmc reload back
 #
 # /back takes a player back to where they last teleported from: before /home, /spawn,
-# /tp, /team tp or /back itself. Ender pearls, portals and PHUWMC's own teleports (joining
+# /tp, /party tp or /back itself. Ender pearls, portals and PHUWMC's own teleports (joining
 # at spawn, the void rescue, being frozen) don't count. The place is saved on the player, so
 # it survives a restart.
 #

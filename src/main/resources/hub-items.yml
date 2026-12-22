@@ -20,22 +20,24 @@ in-creative: false
 #   name      MiniMessage; placeholders work
 #   lore      lines under the name
 #   command   run as the player, without the slash
+#   only-away-from-lobby   true = not given on the lobby server of a network, or on a server on its own
 items:
-  vote:
-    slot: 3
-    material: DIAMOND
-    name: "<primary><bold>Vote"
-    lore: ["<gray>Vote for the server", "<gray>and earn rewards.", "", "<highlight>» Click to vote"]
-    command: "vote"
-  games:
-    slot: 5
-    material: COMPASS
-    name: "<primary><bold>Join a game"
-    lore: ["<gray>Pick a minigame to play.", "", "<highlight>» Click to open"]
-    command: "menu minigames"
   cosmetics:
-    slot: 7
+    slot: 1
     material: SLIME_BALL
     name: "<primary><bold>Cosmetics"
     lore: ["<gray>Kill effects, win effects", "<gray>and cages.", "", "<highlight>» Click to open"]
     command: "cosmetics"
+  games:
+    slot: 5
+    material: COMPASS
+    name: "<primary><bold>Menu"
+    lore: ["<gray>Games, your profile", "<gray>and everything else.", "", "<highlight>» Click to open"]
+    command: "menu"
+  lobby:
+    slot: 9
+    material: RED_BED
+    name: "<primary><bold>Lobby"
+    lore: ["<gray>Back to the lobby.", "", "<highlight>» Click to leave"]
+    command: "lobby"
+    only-away-from-lobby: true

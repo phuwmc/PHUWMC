@@ -12,15 +12,47 @@ import static org.junit.jupiter.api.Assertions.*;
 class HubItemsTest {
 
     @Test
-    void theBundledItemsAreVoteGamesAndCosmeticsInSlots3And5And7() {
+    void theBundledItemsAreCosmeticsTheMenuCompassAndTheLobbyBed() {
         List<String> warnings = new ArrayList<>();
         HubItemsModule.Settings s = HubItemsModule.parse(YamlConfiguration.loadConfiguration(new File("src/main/resources/hub-items.yml")), warnings);
         assertTrue(warnings.isEmpty(), warnings.toString());
         assertTrue(s.enabled());
-        assertEquals(List.of("vote", "games", "cosmetics"), s.items().stream().map(HubItemsModule.Entry::id).toList());
-        assertEquals(List.of(2, 4, 6), s.items().stream().map(HubItemsModule.Entry::slot).toList(), "slots 3, 5 and 7, counted from 0");
-        assertEquals(List.of("vote", "menu minigames", "cosmetics"), s.items().stream().map(HubItemsModule.Entry::command).toList());
+        assertEquals(List.of("cosmetics", "games", "lobby"), s.items().stream().map(HubItemsModule.Entry::id).toList());
+        assertEquals(List.of(0, 4, 8), s.items().stream().map(HubItemsModule.Entry::slot).toList(), "far left, middle, far right");
+        assertEquals(List.of("cosmetics", "menu", "lobby"), s.items().stream().map(HubItemsModule.Entry::command).toList());
+        assertEquals(List.of(false, false, true), s.items().stream().map(HubItemsModule.Entry::awayOnly).toList(), "the bed is not given on the lobby");
         assertEquals(List.of("", "", ""), s.items().stream().map(HubItemsModule.Entry::icon).toList(), "no resource pack icons since 3.0");
+    }
+
+    @Test
+    void anOlderFileIsPutInTheNewLayoutOnceAndItsOwnTextsAreKept() {
+        YamlConfiguration y = new YamlConfiguration();
+        y.set("items.vote.slot", 3);
+        y.set("items.vote.material", "DIAMOND");
+        y.set("items.vote.command", "vote");
+        y.set("items.games.slot", 5);
+        y.set("items.games.material", "COMPASS");
+        y.set("items.games.name", "<gold>My games");
+        y.set("items.games.command", "mg");
+        y.set("items.cosmetics.slot", 7);
+        y.set("items.cosmetics.material", "SLIME_BALL");
+        y.set("items.cosmetics.command", "cosmetics");
+        y.set("items.mine.slot", 9);
+        y.set("items.mine.material", "BOOK");
+        y.set("items.mine.command", "rules");
+        assertTrue(com.phuwmc.core.core.DefaultsUpgrade.hotbar(y) > 0);
+        assertFalse(y.contains("items.vote"), "the diamond is gone");
+        assertEquals("menu", y.getString("items.games.command"));
+        assertEquals("<gold>My games", y.getString("items.games.name"), "a name someone wrote stays");
+        assertEquals(5, y.getInt("items.games.slot"));
+        assertEquals(1, y.getInt("items.cosmetics.slot"));
+        assertEquals(9, y.getInt("items.lobby.slot"));
+        assertTrue(y.getBoolean("items.lobby.only-away-from-lobby"));
+        assertEquals(2, y.getInt("items.mine.slot"), "an item of the owner's own in the bed's slot moves to a free one");
+        List<String> warnings = new ArrayList<>();
+        assertEquals(4, HubItemsModule.parse(y, warnings).items().size());
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(0, com.phuwmc.core.core.DefaultsUpgrade.hotbar(y), "a second time changes nothing");
     }
 
     @Test

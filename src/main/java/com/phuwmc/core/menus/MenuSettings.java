@@ -63,9 +63,9 @@ public record MenuSettings(Theme theme, Map<String, MenuDef> menus, ProfileClick
 
     static MenuSettings from(Cfg c) {
         Material filler = c.string("theme.filler").equalsIgnoreCase("AIR") ? Material.AIR
-                : Items.material(c.string("theme.filler"), Material.BLACK_STAINED_GLASS_PANE);
+                : Items.material(c.string("theme.filler"), Material.GRAY_STAINED_GLASS_PANE);
         if (filler != Material.AIR && Material.matchMaterial(c.string("theme.filler").trim()) == null) {
-            c.warn("theme.filler: \"" + c.string("theme.filler") + "\" is not an item. Using BLACK_STAINED_GLASS_PANE.");
+            c.warn("theme.filler: \"" + c.string("theme.filler") + "\" is not an item. Using GRAY_STAINED_GLASS_PANE.");
         }
         Theme theme = new Theme(c.bool("theme.background"), hideMode(c), filler, c.string("theme.title"),
                 (int) Math.round(c.decimal("theme.refresh-seconds", 0, 60) * 20),

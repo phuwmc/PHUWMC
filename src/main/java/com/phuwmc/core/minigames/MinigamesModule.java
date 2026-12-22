@@ -101,7 +101,8 @@ public final class MinigamesModule extends Module implements Listener {
          * away, how recent a hit makes leaving count as running from a fight, and whether new players can join
          * a match that has started.
          */
-        public record Rejoin(boolean enabled, int keepSeconds, int combatSeconds, boolean lateJoin, boolean lateJoinPlaysNow, boolean ghosts) {
+        public record Rejoin(boolean enabled, int keepSeconds, int combatSeconds, boolean lateJoin, boolean lateJoinPlaysNow, boolean ghosts,
+                             boolean afkOut) {
         }
         /** Second and third place pay came later: a minigames.yml without them uses the built-in amounts. */
         private static long placeAmount(ConfigurationSection rewards, ConfigurationSection bundledGames, String game, String path) {
@@ -180,7 +181,8 @@ public final class MinigamesModule extends Module implements Listener {
                     c.bool("join-notice.enabled"), c.integer("join-notice.delay-seconds", 0, 120),
                     c.integer("join-notice.cooldown-seconds", 0, 86_400),
                     new Rejoin(c.bool("rejoin.enabled"), c.integer("rejoin.keep-seconds", 0, 86_400),
-                            c.integer("rejoin.combat-seconds", 0, 600), c.bool("rejoin.late-join"), c.bool("rejoin.late-join-plays-now"), c.bool("rejoin.ghosts")),
+                            c.integer("rejoin.combat-seconds", 0, 600), c.bool("rejoin.late-join"), c.bool("rejoin.late-join-plays-now"), c.bool("rejoin.ghosts"),
+                            c.bool("remove-afk-players")),
                     c.string("participant-words.one"), c.string("participant-words.many"), java.util.Set.copyOf(inLobby),
                     new NowPlaying(c.string("now-playing.none"), c.string("now-playing.time"), c.string("now-playing.waiting")));
         }
@@ -1294,6 +1296,26 @@ public final class MinigamesModule extends Module implements Listener {
     private final Map<java.util.UUID, Long> joinNoticed = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** A player who joins while a game is being played is told about it, with how to watch. */
+    /**
+     * Someone the server has just marked AFK (afk.yml auto-afk-minutes without moving, clicking or typing) is
+     * taken out of their game or queue, so a match never waits on a player who has walked away
+     * (minigames.yml remove-afk-players).
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onAfk(com.phuwmc.core.afk.PlayerAfkChangeEvent event) {
+        Settings s = settings;
+        Player p = event.getPlayer();
+        if (s == null || !s.rejoin().afkOut() || !event.isAfk() || !p.isOnline() || !inSession(p.getUniqueId())) {
+            return;
+        }
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (p.isOnline() && inSession(p.getUniqueId())) {
+                p.performCommand("leave");
+                plugin.messages().send(p, "minigames.afk-removed");
+            }
+        });
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoinNotice(PlayerJoinEvent event) {
         Settings s = settings;

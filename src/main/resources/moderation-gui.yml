@@ -118,7 +118,7 @@ player-info:
   - "<gray>Playtime: <white><playtime>"
   - "<gray>Coins: <accent><coins_amount>"
   - "<gray>Status: <status>"
-  - "<gray>Team: <white><team>"
+  - "<gray>Party: <white><team>"
   - "<gray>Joined: <white><joined>"
   - "<gray>Warnings: <white><warnings></white> <dark_gray>|</dark_gray> <gray>All actions: <white><punishments>"
   - "<gray>Last seen: <white><seen>"

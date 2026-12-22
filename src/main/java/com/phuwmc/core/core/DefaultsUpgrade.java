@@ -107,7 +107,9 @@ public final class DefaultsUpgrade {
             // /profile, /stats and /options are in /menu: a click on a name in chat opens /menu profile <player>.
             new Upgrade("menu-only", List.of("chat.yml", "menus.yml", "config.yml", "messages.yml")),
             // Build Battle: 2 minutes to build, 10 seconds a plot. Capture the Wool: 5 minutes, one capture wins.
-            new Upgrade("quick-games", List.of("buildbattle.yml", "ctw.yml", "messages.yml")));
+            new Upgrade("quick-games", List.of("buildbattle.yml", "ctw.yml", "messages.yml")),
+            // Teams are called parties: /party, /topparties, and every text that said "team" for them.
+            new Upgrade("party-rename", List.of("messages.yml", "menus.yml", "boards.yml", "chat.yml", "moderation-gui.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }
@@ -159,6 +161,35 @@ public final class DefaultsUpgrade {
             done.add("hud-stars-line");
             changed = true;
         }
+        // 3.62.0, asked for by the owner: the hotbar is Cosmetics (left), the compass opening /menu (middle) and a
+        // Lobby bed (right); Vote is gone; menus are filled with gray glass, not black. Once; later edits stick.
+        if (!done.contains("hotbar-3")) {
+            File hub = new File(plugin.getDataFolder(), "hub-items.yml");
+            File menus = new File(plugin.getDataFolder(), "menus.yml");
+            try {
+                if (hub.exists()) {
+                    YamlConfiguration user = new YamlConfiguration();
+                    user.load(hub);
+                    if (hotbar(user) > 0) {
+                        com.phuwmc.core.core.AsyncWriter.atomicWrite(hub.toPath(), user.saveToString());
+                        plugin.getLogger().info("hub-items.yml: the hotbar is now Cosmetics, the menu compass and the Lobby bed.");
+                    }
+                }
+                if (menus.exists()) {
+                    YamlConfiguration user = new YamlConfiguration();
+                    user.load(menus);
+                    if ("BLACK_STAINED_GLASS_PANE".equalsIgnoreCase(user.getString("theme.filler"))) {
+                        user.set("theme.filler", "GRAY_STAINED_GLASS_PANE");
+                        com.phuwmc.core.core.AsyncWriter.atomicWrite(menus.toPath(), user.saveToString());
+                        plugin.getLogger().info("menus.yml: menus are filled with gray glass (theme: filler).");
+                    }
+                }
+            } catch (Exception e) {
+                plugin.getLogger().warning("Could not update the hotbar and menu filler: " + e.getMessage());
+            }
+            done.add("hotbar-3");
+            changed = true;
+        }
         if (changed) {
             applied.set("applied", done);
             applied.setComments("applied", List.of("Default-text updates PHUWMC has already applied. Don't edit."));
@@ -169,6 +200,88 @@ public final class DefaultsUpgrade {
                 plugin.getLogger().warning("Could not save data/applied-upgrades.yml: " + e.getMessage());
             }
         }
+    }
+
+    /**
+     * hub-items.yml as the owner asked for it on 22 Dec 2026. Names, lore and materials someone wrote are kept.
+     * Visible for tests. @return how many things changed
+     */
+    public static int hotbar(YamlConfiguration hub) {
+        var items = hub.getConfigurationSection("items");
+        if (items == null) {
+            return 0;
+        }
+        int changed = 0;
+        String compass = null, slime = null;
+        for (String id : new ArrayList<>(items.getKeys(false))) {
+            var item = items.getConfigurationSection(id);
+            if (item == null) {
+                continue;
+            }
+            String material = item.getString("material", "").toUpperCase(java.util.Locale.ROOT);
+            String command = item.getString("command", "").trim().toLowerCase(java.util.Locale.ROOT);
+            if (command.startsWith("/")) {
+                command = command.substring(1);
+            }
+            if (material.equals("DIAMOND") || material.equals("EMERALD")) {
+                items.set(id, null);
+                changed++;
+            } else if (material.equals("COMPASS") && compass == null) {
+                compass = id;
+                if (List.of("mg", "minigames", "menu minigames", "minigames menu", "mg menu", "game").contains(command)) {
+                    item.set("command", "menu");
+                    changed++;
+                }
+            } else if (material.equals("SLIME_BALL") && slime == null) {
+                slime = id;
+            }
+        }
+        // Slots: free 1, 5 and 9 of anything else first, then put the three in them.
+        java.util.Map<String, Integer> want = new java.util.LinkedHashMap<>();
+        if (slime != null) {
+            want.put(slime, 1);
+        }
+        if (compass != null) {
+            want.put(compass, 5);
+        }
+        boolean bed = items.getKeys(false).stream().anyMatch(id -> "lobby".equalsIgnoreCase(items.getString(id + ".command", "").replace("/", "").trim()));
+        java.util.Set<Integer> taken = new java.util.HashSet<>(want.values());
+        if (!bed) {
+            taken.add(9);
+        }
+        for (String id : items.getKeys(false)) {
+            if (want.containsKey(id) || !items.isConfigurationSection(id)) {
+                continue;
+            }
+            int slot = items.getInt(id + ".slot", 0);
+            if (taken.contains(slot)) {
+                for (int free = 2; free <= 8; free++) {
+                    int f = free;
+                    if (!taken.contains(f) && items.getKeys(false).stream().noneMatch(o -> !o.equals(id) && items.getInt(o + ".slot", 0) == f)) {
+                        items.set(id + ".slot", f);
+                        changed++;
+                        break;
+                    }
+                }
+            }
+            taken.add(items.getInt(id + ".slot", 0));
+        }
+        for (var e : want.entrySet()) {
+            if (items.getInt(e.getKey() + ".slot", 0) != e.getValue()) {
+                items.set(e.getKey() + ".slot", e.getValue());
+                changed++;
+            }
+        }
+        if (!bed) {
+            items.set("lobby.slot", 9);
+            items.set("lobby.material", "RED_BED");
+            items.set("lobby.name", "<primary><bold>Lobby");
+            items.set("lobby.lore", List.of("<gray>Back to the lobby.", "", "<highlight>» Click to leave"));
+            items.set("lobby.command", "lobby");
+            items.set("lobby.only-away-from-lobby", true);
+            changed++;
+        }
+        return changed;
     }
 
     static final String STARS_LINE = "<gold>⭐</gold> <accent>%minigame_party_stars%";

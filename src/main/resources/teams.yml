@@ -1,24 +1,28 @@
 # ==============================================================
-#  PHUWMC Core - teams
+#  PHUWMC Core - parties
 # ==============================================================
-# Apply changes with /phuwmc reload teams
+# Apply changes with /phuwmc reload parties
 #
 # Commands (permissions in ranks.yml / plugin.yml, everyone by default):
-#   /team create <name>        start a team (you become the leader)
-#   /team invite <player>      leader: invite an online player
-#   /team accept | deny        answer an invite
-#   /team leave                leave your team (the leader transfers or disbands first)
-#   /team kick <player>        leader: remove a member
-#   /team transfer <player>    leader: make someone else the leader
-#   /team disband              leader: delete the team (asks to confirm)
-#   /team info [team]          members, leader, score and place
-#   /team list                 every team
-#   /team tp <player>          teleport to a teammate (phuwmc.team.tp)
-#   /topteams [page]           the leaderboard (phuwmc.team.top)
+#   /party create <name>        start a party (you become the leader)
+#   /party invite <player>      leader: invite an online player
+#   /party accept | deny        answer an invite
+#   /party leave                leave your party (the leader transfers or disbands first)
+#   /party kick <player>        leader: remove a member
+#   /party transfer <player>    leader: make someone else the leader
+#   /party disband              leader: delete the party (asks to confirm)
+#   /party info [party]          members, leader, score and place
+#   /party list                 every party
+#   /party tp <player>          teleport to a party member (phuwmc.team.tp)
+#   /topparties [page]           the leaderboard (phuwmc.team.top)
 # Placeholders: %team%, %team_members%, %team_leader%, %team_rank%, and for holograms
 # %topteam_1_name%, %topteam_1_score%, %topteam_1_members%, %topteam_1_level% (1 to 10).
 
 max-members: 10
+
+# true = when a party's leader joins Nano Games (/game, or the menu), the members who are on the same
+# server and not already in a game are put in with them. They can /leave as usual.
+follow-leader-into-games: true
 
 name:
   # Letters, numbers, - and _.
@@ -37,14 +41,14 @@ teleport:
   # Moving more than this many blocks cancels it (looking around is fine).
   max-move: 0.5
 
-# /topteams and the %topteam_...% placeholders.
-# A team's score adds up all its members (bigger, active teams rank higher):
+# /topparties and the %topparty_...% placeholders.
+# A party's score adds up all its members (bigger, active parties rank higher):
 #   score = total levels x level-weight + total coins x coin-weight
 # With 100 and 1, one level counts as much as 100 coins.
 top:
   level-weight: 100
   coin-weight: 1
-  # Teams with fewer members than this aren't ranked.
+  # Parties with fewer members than this aren't ranked.
   min-members: 1
-  # How often the leaderboard is worked out again (it also updates on every team change).
+  # How often the leaderboard is worked out again (it also updates on every party change).
   refresh: 1m

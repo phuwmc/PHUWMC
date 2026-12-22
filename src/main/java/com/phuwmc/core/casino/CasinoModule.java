@@ -243,7 +243,7 @@ public final class CasinoModule extends Module {
                     (who, click) -> spin(who, b.id()));
         }
         menu.set(22, icon(p, "close", Material.BARRIER, false, "<red>Close", List.of(), TagResolver.empty()), (who, click) -> who.closeInventory());
-        menu.fill(Items.filler(Material.BLACK_STAINED_GLASS_PANE));
+        menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
         menu.open(p);
         p.playSound(p.getLocation(), "minecraft:ui.loom.select_pattern", 1f, 1f);
     }
@@ -379,7 +379,7 @@ public final class CasinoModule extends Module {
             }
         }
         if (s.tick == 0) {
-            s.menu.fill(Items.filler(Material.BLACK_STAINED_GLASS_PANE));
+            s.menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
         }
     }
 

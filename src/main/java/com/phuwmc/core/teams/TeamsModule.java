@@ -49,7 +49,7 @@ public final class TeamsModule extends Module implements Listener {
 
     public record Settings(int maxMembers, int nameMin, int nameMax, long inviteMs, boolean tpEnabled, long tpCost,
                            int tpSeconds, double tpMaxMove, double levelWeight, double coinWeight, int topMinMembers,
-                           long refreshMs) {
+                           long refreshMs, boolean followLeader) {
         static Settings from(Cfg c) {
             Long invite = Durations.parseInterval(c.string("invite-expiry"));
             if (invite == null) {
@@ -69,7 +69,8 @@ public final class TeamsModule extends Module implements Listener {
             return new Settings(c.integer("max-members", 2, 100), min, max, invite, c.bool("teleport.enabled"),
                     c.integer("teleport.cost", 0, 1_000_000), c.integer("teleport.countdown-seconds", 0, 60),
                     c.decimal("teleport.max-move", 0.1, 10.0), c.decimal("top.level-weight", 0, 1_000_000),
-                    c.decimal("top.coin-weight", 0, 1_000_000), c.integer("top.min-members", 1, 100), refresh);
+                    c.decimal("top.coin-weight", 0, 1_000_000), c.integer("top.min-members", 1, 100), refresh,
+                    c.bool("follow-leader-into-games"));
         }
     }
 
@@ -144,6 +145,7 @@ public final class TeamsModule extends Module implements Listener {
     protected void onDisable() {
         for (String k : placeholderKeys()) {
             plugin.placeholders().unregister(k);
+            plugin.placeholders().unregister(partyKey(k));
         }
         invites.clear();
     }
@@ -257,6 +259,24 @@ public final class TeamsModule extends Module implements Listener {
     }
 
     /** The team name of a player, or "" (for placeholders and other modules). */
+    /**
+     * The members who go where this player goes: everyone else in the party when this player leads it
+     * (teams.yml follow-leader-into-games). Empty for a member, for someone in no party, and when it is off.
+     */
+    public List<UUID> followers(UUID leader) {
+        Team t = teamOf(leader);
+        if (t == null || !settings.followLeader() || !leader.equals(t.leader)) {
+            return List.of();
+        }
+        List<UUID> out = new ArrayList<>();
+        for (Map.Entry<UUID, Integer> e : memberOf.entrySet()) {
+            if (e.getValue() == t.id && !e.getKey().equals(leader)) {
+                out.add(e.getKey());
+            }
+        }
+        return out;
+    }
+
     public String teamName(UUID player) {
         Team t = teamOf(player);
         return t == null ? "" : t.name;
@@ -287,32 +307,42 @@ public final class TeamsModule extends Module implements Listener {
         return keys;
     }
 
+    /** %team...% under its new name too: %party%, %party_members%, %topparty_1_name%... Both work. */
+    static String partyKey(String teamKey) {
+        return teamKey.startsWith("topteam") ? "topparty" + teamKey.substring(7) : teamKey.startsWith("team") ? "party" + teamKey.substring(4) : teamKey;
+    }
+
+    private static void both(com.phuwmc.core.core.Placeholders ph, String key, java.util.function.Function<org.bukkit.entity.Player, String> value) {
+        ph.register(key, value);
+        ph.register(partyKey(key), value);
+    }
+
     private void registerPlaceholders() {
         var ph = plugin.placeholders();
-        ph.register("team", p -> p == null ? "" : Text.escape(teamName(p.getUniqueId())));
-        ph.register("team_members", p -> {
+        both(ph, "team", p -> p == null ? "" : Text.escape(teamName(p.getUniqueId())));
+        both(ph, "team_members", p -> {
             Team t = p == null ? null : teamOf(p.getUniqueId());
             return t == null ? "" : String.valueOf(t.members.size());
         });
-        ph.register("team_leader", p -> {
+        both(ph, "team_leader", p -> {
             Team t = p == null ? null : teamOf(p.getUniqueId());
             return t == null ? "" : plugin.resolveName(t.leader);
         });
         // For the teams menu: "yes" for the leader of a team, and the team that has invited this player.
-        ph.register("team_is_leader", p -> {
+        both(ph, "team_is_leader", p -> {
             Team t = p == null ? null : teamOf(p.getUniqueId());
             return t != null && t.leader.equals(p.getUniqueId()) ? "yes" : "";
         });
-        ph.register("team_invite", p -> {
+        both(ph, "team_invite", p -> {
             Team t = p == null ? null : invitedTo(p.getUniqueId());
             return t == null ? "" : Text.escape(t.name);
         });
-        ph.register("team_invite_from", p -> {
+        both(ph, "team_invite_from", p -> {
             Invite inv = p == null ? null : invites.get(p.getUniqueId());
             return inv == null || invitedTo(p.getUniqueId()) == null ? "" : plugin.resolveName(inv.from());
         });
-        ph.register("team_max", p -> String.valueOf(settings.maxMembers()));
-        ph.register("team_rank", p -> {
+        both(ph, "team_max", p -> String.valueOf(settings.maxMembers()));
+        both(ph, "team_rank", p -> {
             Team t = p == null ? null : teamOf(p.getUniqueId());
             if (t == null) {
                 return "";
@@ -327,23 +357,23 @@ public final class TeamsModule extends Module implements Listener {
         });
         for (int i = 1; i <= TOP_PLACEHOLDERS; i++) {
             int place = i - 1;
-            ph.register("topteam_" + i + "_name", p -> {
+            both(ph, "topteam_" + i + "_name", p -> {
                 List<Ranked> r = ranking;
                 return place < r.size() ? Text.escape(r.get(place).name()) : "-";
             });
-            ph.register("topteam_" + i + "_score", p -> {
+            both(ph, "topteam_" + i + "_score", p -> {
                 List<Ranked> r = ranking;
                 return place < r.size() ? com.phuwmc.core.core.Currency.number(r.get(place).score()) : "";
             });
-            ph.register("topteam_" + i + "_members", p -> {
+            both(ph, "topteam_" + i + "_members", p -> {
                 List<Ranked> r = ranking;
                 return place < r.size() ? String.valueOf(r.get(place).members()) : "";
             });
-            ph.register("topteam_" + i + "_level", p -> {
+            both(ph, "topteam_" + i + "_level", p -> {
                 List<Ranked> r = ranking;
                 return place < r.size() ? String.valueOf(r.get(place).totalLevels()) : "";
             });
-            ph.register("topteam_" + i + "_coins", p -> {
+            both(ph, "topteam_" + i + "_coins", p -> {
                 List<Ranked> r = ranking;
                 return place < r.size() ? com.phuwmc.core.core.Currency.number(r.get(place).totalCoins()) : "";
             });
@@ -477,7 +507,7 @@ public final class TeamsModule extends Module implements Listener {
         plugin.teleports().paidTeleport(p, () -> {
             Player target = plugin.getServer().getPlayer(targetId);
             return target == null ? null : target.getLocation();
-        }, cost, "team-tp", "/team tp " + name, (result, balance) -> {
+        }, cost, "team-tp", "/party tp " + name, (result, balance) -> {
             if (!p.isOnline()) {
                 return;
             }
@@ -514,7 +544,7 @@ public final class TeamsModule extends Module implements Listener {
         private final Map<UUID, Long> disbandConfirm = new ConcurrentHashMap<>();
 
         TeamCommand(PHUWMCCore plugin, TeamsModule module) {
-            super(plugin, "team", "Create and manage your team", List.of(), "teams", USE);
+            super(plugin, "party", "Create and manage your party", List.of("team"), "teams", USE);
             this.m = module;
         }
 
@@ -949,7 +979,7 @@ public final class TeamsModule extends Module implements Listener {
         private final TeamsModule m;
 
         TopTeamsCommand(PHUWMCCore plugin, TeamsModule module) {
-            super(plugin, "topteams", "The best teams", List.of("teamtop"), "teams", TOP);
+            super(plugin, "topparties", "The best parties", List.of("partytop", "topteams", "teamtop"), "teams", TOP);
             this.m = module;
         }
 

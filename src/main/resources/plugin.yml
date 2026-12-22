@@ -315,7 +315,7 @@ permissions:
     description: /rank tag add|remove - give or take extra tags such as Build Team
     default: op
   phuwmc.team:
-    description: /team - create, join and manage teams
+    description: /party - create, join and manage parties
     default: true
   phuwmc.homes:
     description: /home - set and go to your homes (how many comes from homes.yml)
@@ -407,10 +407,10 @@ permissions:
     description: /graves list, inspect, recover and tp for any grave
     default: op
   phuwmc.team.tp:
-    description: /team tp - teleport to a teammate (costs coins)
+    description: /party tp - teleport to a party member (costs coins)
     default: true
   phuwmc.team.top:
-    description: /topteams - the team leaderboard
+    description: /topparties - the party leaderboard
     default: true
   phuwmc.reward:
     description: /phuwmc reward - pay coins and XP (for other plugins' reward commands, e.g. CustomVoting)

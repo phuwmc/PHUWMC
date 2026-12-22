@@ -10,7 +10,7 @@
 # /tpacancel          take back the requests you sent
 # /tptoggle           stop (or allow again) requests to you
 #
-# The player who moves stands still for the countdown (the same as /team tp and /back), and
+# The player who moves stands still for the countdown (the same as /party tp and /back), and
 # /back can take them back afterwards. Staff with phuwmc.tpa.bypass reach players who
 # turned requests off. Staff teleporting without asking use /tp (Mods and Admins).
 

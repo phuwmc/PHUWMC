@@ -195,6 +195,7 @@ public final class PHUWMCCore extends JavaPlugin {
             getLogger().severe("Storage: " + databaseProblem() + ". Fix it and restart; /phuwmc check shows the setup at any time.");
         }
         network = new com.phuwmc.core.network.Network(this, coreSettings.network());
+        proxyName = new com.phuwmc.core.network.ProxyName(this);
         // Settings files changed on another server while this one was off: taken now, before any module reads them.
         sharedSettings = new com.phuwmc.core.network.SharedSettings(this);
         sharedSettings.startup();
@@ -254,7 +255,8 @@ public final class PHUWMCCore extends JavaPlugin {
         casino = add(new com.phuwmc.core.casino.CasinoModule(this));
         weatherTime = add(new com.phuwmc.core.weather.WeatherTimeModule(this));
         add(new com.phuwmc.core.arrows.ArrowsModule(this));
-        add(new com.phuwmc.core.hubitems.HubItemsModule(this));
+        hubItems = new com.phuwmc.core.hubitems.HubItemsModule(this);
+        add(hubItems);
         coinParty = new com.phuwmc.core.coinparty.CoinPartyModule(this);
         add(coinParty);
         boards = add(new com.phuwmc.core.boards.BoardsModule(this));
@@ -312,6 +314,20 @@ public final class PHUWMCCore extends JavaPlugin {
     /** /tp across the servers of a network (null without one). */
     public com.phuwmc.core.network.NetworkTeleport networkTeleport() {
         return networkTeleport;
+    }
+
+    private com.phuwmc.core.network.ProxyName proxyName;
+    private com.phuwmc.core.hubitems.HubItemsModule hubItems;
+
+    /** The hub items module (check what it says, it may be off), or null before start. */
+    public com.phuwmc.core.hubitems.HubItemsModule hubItems() {
+        return hubItems;
+    }
+
+
+    /** True when this server is known not to be the network's lobby (so "back to the lobby" means another server). */
+    public boolean awayFromLobby() {
+        return proxyName != null && proxyName.awayFromLobby();
     }
 
     /** Servers sharing one database (never null after start; check {@code active()}). */

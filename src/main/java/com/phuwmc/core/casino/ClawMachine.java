@@ -177,7 +177,7 @@ final class ClawMachine {
         if (pg < pages - 1) {
             menu.set(53, Items.item(Material.ARROW, "<gray>Next page", List.of(), TagResolver.empty()), (who, click) -> prizes(who, pg + 1));
         }
-        menu.fill(Items.filler(Material.BLACK_STAINED_GLASS_PANE));
+        menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
         menu.open(p);
     }
 
@@ -194,7 +194,7 @@ final class ClawMachine {
         }
         decorate(p, menu, stars);
         menu.set(PULL, pullButton(p, stars), (who, click) -> pull(who, menu));
-        menu.fill(Items.filler(Material.BLACK_STAINED_GLASS_PANE));
+        menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
         return menu;
     }
 

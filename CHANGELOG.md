@@ -3,6 +3,23 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.62.0 (2026-12-23)
+
+A simpler hotbar, parties in place of teams, gray menus, and nobody waits on a player who is away.
+
+### Added
+- **A Lobby bed in the hotbar**, far right: it does `/lobby`. It is not given on the lobby server itself, or on a server that is on its own (`only-away-from-lobby: true` in `hub-items.yml`).
+- **A party goes into Nano Games together.** When a party's leader joins (`/game`), the members on the same server who aren't in a game are put in too, and told why. They can `/leave` as usual (`follow-leader-into-games` in `teams.yml`).
+- **A player who goes AFK is taken out of their game or queue**, after the usual AFK time (`auto-afk-minutes` in `afk.yml`, 5 minutes), so a match never waits on them (`remove-afk-players` in `minigames.yml`).
+- `%party%`, `%party_members%`, `%party_leader%`, `%party_rank%` and `%topparty_1_name%` and the rest: the team placeholders under their new name. The old `%team...%` ones still work.
+
+### Changed
+- **The hotbar is three items:** Cosmetics (the slimeball) far left, the compass in the middle, the Lobby bed far right. The Vote diamond is gone, and so is the emerald Play item wherever the hotbar items are held (the compass does that job).
+- **The compass opens `/menu`.**
+- **Teams are called parties.** `/party` and `/topparties` are the commands; every text and menu says party. `/team` and `/topteams` still work, so buttons in a menu you have edited don't break. Nothing is lost: the parties are the same ones, with the same members, leaders and scores. The settings file is still `teams.yml` (`party.yml` is Nano Games' own).
+- **Menus are filled with gray glass**, not black (`theme: filler` in `menus.yml`; the casino and moderation menus too).
+- Your own files are brought in line once at the first start: `hub-items.yml` gets the new layout (names and lore you wrote are kept, and an item of your own in a slot that is needed moves to a free one), `menus.yml` gets the gray filler, and texts that still read as the old default say party. Text you had changed is left as it is.
+
 ## 3.61.0 (2026-12-22)
 
 /hub is now /lobby, and it reaches the lobby server on any setup behind Velocity.

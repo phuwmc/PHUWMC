@@ -279,22 +279,22 @@ async function say(bot, text, wait = 2600) {
     await sleep(800);
 
     // ---- Teams: Staffer creates one, invites Newbie, Newbie teleports to Staffer for a coin ----
-    await say(staff.bot, "/team create Phuwers");
-    await say(staff.bot, "/team invite Newbie");
-    await say(bot, "/team accept");
-    await say(bot, "/team info", 3000);
+    await say(staff.bot, "/party create Phuwers");
+    await say(staff.bot, "/party invite Newbie");
+    await say(bot, "/party accept");
+    await say(bot, "/party info", 3000);
     // Build Team tag (an extra tag on top of the rank), for a Guest and for a Mod.
     result.tagGive = [await rcon("rank tag add Newbie bt"), await rcon("rank tag add Staffer bt")];
     await sleep(1000);
     await say(staff.bot, "build team hello");
     await say(bot, "team chat check");
-    await say(bot, "/team tp Staffer", 5500); // 3-second countdown; the bot stands still
+    await say(bot, "/party tp Staffer", 5500); // 3-second countdown; the bot stands still
     await say(bot, "/coins");
-    await say(staff.bot, "/topteams 1", 3000); // with a page number it is still the text list; alone it opens the menu
-    await say(bot, "/team leave");
-    await say(staff.bot, "/team disband");
-    await say(staff.bot, "/team disband confirm");
-    await say(staff.bot, "/team info");
+    await say(staff.bot, "/topparties 1", 3000); // with a page number it is still the text list; alone it opens the menu
+    await say(bot, "/party leave");
+    await say(staff.bot, "/party disband");
+    await say(staff.bot, "/party disband confirm");
+    await say(staff.bot, "/party info");
 
     // ---- /fly in Survival: on, after a teleport, after dying, after a game mode change, after rejoining ----
     const fly = (result.fly = {});

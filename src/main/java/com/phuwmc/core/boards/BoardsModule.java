@@ -491,7 +491,7 @@ public final class BoardsModule extends Module implements Listener {
             Integer team = teamOf.get(viewer);
             if (team == null) {
                 all = List.of();
-                scope = "Team";
+                scope = "Party";
                 note = s.noTeam();
             } else {
                 List<BoardLayout.Entry> mine = new ArrayList<>();
@@ -501,7 +501,7 @@ public final class BoardsModule extends Module implements Listener {
                     }
                 }
                 all = mine;
-                scope = "Team " + teamNames.getOrDefault(team, "");
+                scope = "Party " + teamNames.getOrDefault(team, "");
             }
         }
         StringBuilder out = new StringBuilder();

@@ -988,7 +988,7 @@ public final class ModerationGui {
             int target = Math.round(j * (n - 1) / 8f);
             long to = presets.get(target);
             boolean lit = j < filled;
-            Material mat = !lit ? Material.BLACK_STAINED_GLASS_PANE : perm ? Material.RED_STAINED_GLASS_PANE
+            Material mat = !lit ? Material.GRAY_STAINED_GLASS_PANE : perm ? Material.RED_STAINED_GLASS_PANE
                     : Material.LIME_STAINED_GLASS_PANE;
             boolean ok = withinLimit(to, limit);
             menu.set(9 + j, Items.item(mat, "<white>" + durationLabel(current),

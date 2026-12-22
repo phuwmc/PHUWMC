@@ -69,7 +69,7 @@ theme:
   # They are only hidden on your screen while the menu is open. Nothing is taken or moved.
   hide-inventory: window
   # The frame around the buttons. AIR = none.
-  filler: BLACK_STAINED_GLASS_PANE
+  filler: GRAY_STAINED_GLASS_PANE
   # Menu titles. <title> = the menu's title.
   title: "<title>"
   # true = each row's buttons are centred: a row with fewer buttons (a hidden one, a short
@@ -132,7 +132,7 @@ menus:
           - "<gray>Level <white>%level%</white> <dark_gray>·</dark_gray> %level_bar%"
           - "<gray>Coins <accent>%coins%</accent>"
           - "<gray>Playtime <white>%playtime%</white>"
-          - "<gray>Team <white>%team%</white>"
+          - "<gray>Party <white>%team%</white>"
           - ""
           - "<highlight>» Click for your profile"
         click: ["menu profile"]
@@ -154,14 +154,14 @@ menus:
         slot: 21
         material: WHITE_BANNER
         module: teams
-        name: "<primary><bold>Teams"
-        lore: ["<gray>Your team <white>%team%</white>", "<gray>Play together and climb /topteams.", "", "<highlight>» Click to open"]
+        name: "<primary><bold>Parties"
+        lore: ["<gray>Your party <white>%team%</white>", "<gray>Play together and climb /topparties.", "", "<highlight>» Click to open"]
         click: ["menu teams"]
       leaderboards:
         slot: 22
         material: GOLD_BLOCK
         name: "<primary><bold>Leaderboards"
-        lore: ["<gray>The richest, the highest levels,", "<gray>the longest played, the top teams", "<gray>and the minigame records.", "", "<highlight>» Click to open"]
+        lore: ["<gray>The richest, the highest levels,", "<gray>the longest played, the top parties", "<gray>and the minigame records.", "", "<highlight>» Click to open"]
         click: ["menu leaderboards"]
       challenges:
         slot: 23
@@ -1359,7 +1359,7 @@ menus:
         name: "%rank_prefix%%player_name_colored%"
         lore:
           - "<gray>Rank %rank%"
-          - "<gray>Team <white>%team%</white>"
+          - "<gray>Party <white>%team%</white>"
           - "<gray>First joined <white>%first_join%</white>"
           - "<gray>Status %afk%"
       level:
@@ -1408,15 +1408,15 @@ menus:
         material: WHITE_BANNER
         module: teams
         show-if: "%team%"
-        name: "<primary><bold>Team %team%"
+        name: "<primary><bold>Party %team%"
         lore: ["<gray>Leader <white>%team_leader%</white>", "<gray>Members <white>%team_members%</white>", "<gray>Rank <white>#%team_rank%</white>"]
       no-team:
         slot: 25
         material: GRAY_BANNER
         module: teams
         hide-if: "%team%"
-        name: "<primary><bold>No team"
-        lore: ["<gray>Not in a team yet."]
+        name: "<primary><bold>No party"
+        lore: ["<gray>Not in a party yet."]
       stats:
         slot: 40
         material: BOOK
@@ -1458,7 +1458,7 @@ menus:
         module: teams
         show-if: "%invite_can%"
         glow: true
-        name: "<success><bold>Invite to your team"
+        name: "<success><bold>Invite to your party"
         lore: ["<gray>Invite <player> to join", "<gray><white>%viewer_team%</white>.", "", "<highlight>» Click to invite"]
         click: ["run team invite <player>"]
       invite-sent:
@@ -1475,7 +1475,7 @@ menus:
         who: other
         module: teams
         show-if: "%invite_same_team%"
-        name: "<success><bold>In your team"
+        name: "<success><bold>In your party"
         lore: ["<gray><player> is in <white>%team%</white> with you."]
       invite-taken:
         slot: 42
@@ -1483,7 +1483,7 @@ menus:
         who: other
         module: teams
         show-if: "%invite_in_team%"
-        name: "<gray><bold>Already in a team"
+        name: "<gray><bold>Already in a party"
         lore: ["<gray><player> is in <white>%team%</white>."]
       invite-full:
         slot: 42
@@ -1491,7 +1491,7 @@ menus:
         who: other
         module: teams
         show-if: "%invite_full%"
-        name: "<gray><bold>Your team is full"
+        name: "<gray><bold>Your party is full"
         lore: ["<gray><white>%viewer_team_members%</white> of <white>%team_max%</white> members."]
       invite-not-leader:
         slot: 42
@@ -1507,8 +1507,8 @@ menus:
         who: other
         module: teams
         show-if: "%invite_no_team%"
-        name: "<primary><bold>Create a team first"
-        lore: ["<gray>You need a team of your own", "<gray>to invite <player>.", "", "<highlight>» Click to open Teams"]
+        name: "<primary><bold>Create a party first"
+        lore: ["<gray>You need a party of your own", "<gray>to invite <player>.", "", "<highlight>» Click to open Parties"]
         click: ["menu teams"]
 
   # ---- Statistics --------------------------------------------------------------------------
@@ -1669,7 +1669,7 @@ menus:
 
   # ---- Teams -------------------------------------------------------------------------------
   teams:
-    title: "Teams"
+    title: "Parties"
     rows: 6
     module: teams
     # Your team's members. Tags: <name>, <role> (Leader or Member), <status> (Online or Offline),
@@ -1694,14 +1694,14 @@ menus:
         slot: 4
         material: GRAY_BANNER
         hide-if: "%team%"
-        name: "<primary><bold>No team yet"
+        name: "<primary><bold>No party yet"
         lore: ["<gray>Create one, or accept an invite", "<gray>from another player."]
       create:
         slot: 22
         material: LIME_DYE
         hide-if: "%team%"
-        name: "<success><bold>Create a team"
-        lore: ["<gray>Pick a name for your team.", "", "<highlight>» Click to type the name"]
+        name: "<success><bold>Create a party"
+        lore: ["<gray>Pick a name for your party.", "", "<highlight>» Click to type the name"]
         click: ["ask Name your team | team create {input}"]
       invited:
         slot: 13
@@ -1729,23 +1729,23 @@ menus:
       top:
         slot: 50
         material: GOLD_INGOT
-        name: "<primary><bold>All teams"
-        lore: ["<gray>Every team, by score.", "", "<highlight>» Click to open"]
+        name: "<primary><bold>All parties"
+        lore: ["<gray>Every party, by score.", "", "<highlight>» Click to open"]
         click: ["menu top-teams"]
       leave:
         slot: 51
         material: RED_DYE
         show-if: "%team%"
         hide-if: "%team_is_leader%"
-        name: "<error><bold>Leave your team"
+        name: "<error><bold>Leave your party"
         lore: ["<highlight>» Click to leave"]
         click: ["confirm Leave %team%? | team leave"]
       disband:
         slot: 51
         material: TNT
         show-if: "%team_is_leader%"
-        name: "<error><bold>Disband the team"
-        lore: ["<gray>Removes the team for everyone.", "<gray>This can't be undone.", "", "<highlight>» Click to disband"]
+        name: "<error><bold>Disband the party"
+        lore: ["<gray>Removes the party for everyone.", "<gray>This can't be undone.", "", "<highlight>» Click to disband"]
         click: ["confirm Disband %team% for good? | team disband now"]
 
   # ---- Leaderboards ------------------------------------------------------------------------
@@ -1778,7 +1778,7 @@ menus:
         slot: 16
         material: WHITE_BANNER
         module: teams
-        name: "<primary><bold>Top teams"
+        name: "<primary><bold>Top parties"
         lore: ["<highlight>» Click to open"]
         click: ["menu top-teams"]
       afk:
@@ -1888,7 +1888,7 @@ menus:
         name: "<gray>Nobody yet"
   # List tags: <place>, <name> (the team), <value> (its score), <members>, <leader>. The entry is the leader's head.
   top-teams:
-    title: "Top teams"
+    title: "Top parties"
     rows: 4
     module: teams
     content:
@@ -1899,7 +1899,7 @@ menus:
         lore: ["<gray>Score <white><value>", "<gray>Members <white><members>", "<gray>Leader <white><leader>"]
       empty:
         material: BARRIER
-        name: "<gray>No teams yet"
+        name: "<gray>No parties yet"
 
   # ---- Travel ------------------------------------------------------------------------------
   travel:
@@ -1943,8 +1943,8 @@ menus:
         module: teams
         show-if: "%team%"
         permission: phuwmc.team.tp
-        name: "<primary><bold>Teleport to a teammate"
-        lore: ["<gray>Pick a member of your team.", "", "<highlight>» Click to open your team"]
+        name: "<primary><bold>Teleport to a party member"
+        lore: ["<gray>Pick a member of your party.", "", "<highlight>» Click to open your party"]
         click: ["menu teams"]
       afk:
         slot: 15
@@ -2214,8 +2214,8 @@ menus:
         slot: 12
         material: WHITE_BANNER
         module: teams
-        name: "<primary><bold>Teams"
-        lore: ["<white>/team create <name>", "<white>/team invite <player>", "<white>/team tp <player>", "<white>/topteams", "", "<highlight>» Click to open Teams"]
+        name: "<primary><bold>Parties"
+        lore: ["<white>/party create <name>", "<white>/party invite <player>", "<white>/party tp <player>", "<white>/topparties", "", "<highlight>» Click to open Parties"]
         click: ["menu teams"]
       progress:
         slot: 13

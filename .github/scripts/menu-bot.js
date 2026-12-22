@@ -189,17 +189,17 @@ function finish(bots) {
     close(plain); await sleep(500);
     P.cmdTopTime = await openWith(plain, "/topplaytime");
     close(plain); await sleep(500);
-    P.cmdTopTeams = await openWith(plain, "/topteams");
+    P.cmdTopTeams = await openWith(plain, "/topparties");
     close(plain); await sleep(500);
     P.cmdOptions = await openWith(plain, "/options");
     close(plain); await sleep(500);
     // /team and /teams are the teams menu: before a team, as its leader, and after disbanding.
-    P.teamNone = await openWith(plain, "/team");
+    P.teamNone = await openWith(plain, "/party");
     close(plain); await sleep(500);
-    plain.chat("/team create Menuers"); await sleep(1500);
+    plain.chat("/party create Menuers"); await sleep(1500);
     P.teamMine = await openWith(plain, "/team");
     close(plain); await sleep(500);
-    plain.chat("/team disband now"); await sleep(1500);
+    plain.chat("/party disband now"); await sleep(1500);
     P.teamGone = await openWith(plain, "/team");
     close(plain); await sleep(500);
     // ---- Right-clicking a player opens their profile; a left click is still just a hit ----
@@ -224,19 +224,19 @@ function finish(bots) {
     P.clickHit = await clickPlayer(false);
     close(plain); await sleep(900);
     // The invite button follows how things stand: no team, leader, invite sent, same team.
-    plain.chat("/team create Clickers"); await sleep(1500);
+    plain.chat("/party create Clickers"); await sleep(1500);
     P.inviteCan = await openWith(plain, "/menu profile Artist");
     const beforeInvite = result.players.Plain.messages.length;
     await click(plain, "Invite to your team", false);
     await sleep(2600);
     P.inviteSent = plain.currentWindow ? snapshot(plain.currentWindow) : { closed: true };
     close(plain); await sleep(500);
-    plain.chat("/team invite Artist"); await sleep(1200);
+    plain.chat("/party invite Artist"); await sleep(1200);
     P.inviteChat = result.players.Plain.messages.slice(beforeInvite);
-    artist.chat("/team accept"); await sleep(1500);
+    artist.chat("/party accept"); await sleep(1500);
     P.inviteSame = await openWith(plain, "/menu profile Artist");
     close(plain); await sleep(500);
-    plain.chat("/team disband now"); await sleep(1200);
+    plain.chat("/party disband now"); await sleep(1200);
     close(plain); await sleep(500);
     // /report: the list of other players, a report with the text typed (the pop-up can't be answered by a bot),
     // staff are told, and it waits in /mod until it is marked handled.

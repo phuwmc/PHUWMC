@@ -534,6 +534,7 @@ final class PartyGames {
         boolean here = s != null && s.enabled() && s.stars().playItem()
                 && (network == null || !network.active() || network.settings().runsGames() && !network.settings().isLobby());
         List<Player> idle = new ArrayList<>(), waiting = new ArrayList<>();
+        var hubItems = plugin.hubItems();
         if (here) {
             Session se = session;
             for (Player p : Bukkit.getOnlinePlayers()) {
@@ -543,8 +544,8 @@ final class PartyGames {
                 UUID id = p.getUniqueId();
                 if (lobby.players.contains(id) && (se == null || !se.names.containsKey(id))) {
                     waiting.add(p);
-                } else if (!m.inSession(id)) {
-                    idle.add(p);
+                } else if (!m.inSession(id) && (hubItems == null || !hubItems.has(p))) {
+                    idle.add(p); // (someone holding the hub items has the compass for this already)
                 }
             }
         }

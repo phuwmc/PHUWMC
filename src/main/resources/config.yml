@@ -55,7 +55,7 @@ modules:
   firstjoin: true
   # Timed broadcasts (announcements.yml)
   announcements: true
-  # /team, /team tp, /topteams and %team% (teams.yml)
+  # /party, /party tp, /topparties and %team% (parties.yml)
   teams: true
   # Sounds near spots or across a world (ambient-sounds.yml)
   ambient: true

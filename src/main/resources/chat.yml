@@ -31,7 +31,7 @@ name-hover:
     - "<gray>Level: <white>%level%"
     - "<gray>Playtime: <white>%playtime%"
     - "<gray>Joined: <white><joined>"
-    - "<gray>Team: <white>%team%"
+    - "<gray>Party: <white>%team%"
     - ""
     - "<dark_gray>Click for their profile"
   # Date style for <joined>: d = day, MMM = month (Dec), yyyy = year.
