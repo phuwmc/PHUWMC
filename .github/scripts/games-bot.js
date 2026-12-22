@@ -866,7 +866,12 @@ async function sabotage(s, bots) {
   await sleep(1000);
   const touch = Object.values(reporter.entities).find((e) => e.name === "interaction");
   s.sawBody = !!touch;
-  try { if (touch) reporter.activateEntity(touch); } catch (e) { s.reportError = String(e); }
+  try {
+    if (touch) {   // (as a real client clicks: at a point on it, then the click itself)
+      reporter._client.write("use_entity", { target: touch.id, mouse: 2, x: 0, y: 0.4, z: 0, hand: 0, sneaking: false });
+      reporter._client.write("use_entity", { target: touch.id, mouse: 0, hand: 0, sneaking: false });
+    }
+  } catch (e) { s.reportError = String(e); }
   s.reported = await waitNew(sab, new RegExp("A body\\. " + crew[0] + " found " + crew[1] + ": still warm"), 6000);
   await sleep(600);
   s.bodyGone = plain(await rcon("execute in minecraft:pofarena if entity @e[tag=phuwmc_sabotage_body]"));
@@ -903,7 +908,7 @@ async function sabotage(s, bots) {
           await at(n, place.wiring[1]);
           let win = null;
           const seen = []; s.wiringSeen = s.wiringSeen || {}; s.wiringSeen[n] = seen;
-          for (const k of ["open_window", "close_window", "action_bar", "system_chat"]) bot._client.on(k, (d) => { if (seen.length < 14) seen.push(k + ":" + JSON.stringify(d).slice(0, 160)); });
+          for (const k of ["open_window", "close_window", "action_bar", "system_chat"]) bot._client.on(k, (d) => { if (k !== "action_bar" && seen.length < 8) seen.push(k + ":" + JSON.stringify(d).slice(0, 60)); });
           for (let tries = 0; tries < 3 && !win; tries++) {   // (a click sent before the server has the bot's new position is out of reach)
             const opened = nextWindow(bot, 3000);
             useOn(bot, ...place.wiring[1]);
