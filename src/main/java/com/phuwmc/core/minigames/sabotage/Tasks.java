@@ -282,9 +282,10 @@ final class Tasks {
             return;
         }
         w.done = true;
-        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.9f, 1.3f);
+        match.sound(p, "task-done", 0.9f, 1.3f);
         refresh();
         if (counted.contains(p.getUniqueId())) {
+            match.didTask(p.getUniqueId());
             minigames.plugin().messages().send(p, "minigames.sabotage.task-done", Placeholder.unparsed("task", w.job.kind().title),
                     Placeholder.unparsed("done", String.valueOf(done())), Placeholder.unparsed("total", String.valueOf(total())));
         } else {

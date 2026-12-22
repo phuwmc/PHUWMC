@@ -130,9 +130,32 @@ result:
   # When the match is over, everyone is told who the Saboteurs were.
   names-the-saboteurs: true
 
+# Coins on top of the game's own rewards (minigames.yml), paid with them at the end.
+coins:
+  # To one of the Personnel for each job they finish.
+  per-task: 2
+  # To one of the Personnel for each vote they gave a player who was a Saboteur.
+  per-right-vote: 5
+  # To a Saboteur for each player their Shiv put out.
+  per-elimination: 5
+
+# The sound of each event: a Minecraft sound name, or one from your resource pack (with its
+# namespace, e.g. nanogames:sabotage.alarm). "" = no sound.
+sounds:
+  eliminated: entity.player.attack.crit
+  meeting: block.bell.use
+  task-done: entity.experience_orb.pickup
+  power-failure: block.beacon.deactivate
+  power-back: block.beacon.activate
+  meltdown-alarm: block.note_block.bit
+  reactor-safe: block.beacon.activate
+  doors-shut: block.iron_door.close
+  doors-open: block.iron_door.open
+  vent: block.iron_trapdoor.close
+
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_role% (Personnel or Saboteur) %mg_alive% (players still in) %mg_tasks% (the Personnel's work, e.g. 7/20)
-# %mg_progress% (the same as a percentage) %mg_time_left%
+# %mg_progress% (the same as a percentage) %mg_sabotage% (the sabotage that is running, or nothing) %mg_time_left%
 scoreboard:
   title: "<#FFAA00><bold>SABOTAGE"
   lines:
@@ -140,6 +163,7 @@ scoreboard:
     - "<gray>You are <white>%mg_role%"
     - "<gray>Still in <white>%mg_alive%"
     - "<gray>Work done <white>%mg_tasks%"
+    - "<#FF5555>%mg_sabotage%"
     - ""
     - "<gray>Time left <white>%mg_time_left%"
 

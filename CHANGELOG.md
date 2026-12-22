@@ -3,6 +3,15 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.65.0 (2026-12-23)
+
+Sabotage, part five: coins for what you did, your own sounds, and the sabotage on the sidebar.
+
+### Added
+- **Coins for what each player did**, on top of the game's own rewards and paid with them at the end: 2 to one of the Personnel for each job finished, 5 for each vote given to a player who was a Saboteur, and 5 to a Saboteur for each player their Shiv put out (`coins:` in `games/sabotage.yml`). A Shiv elimination also counts as a kill in the player's statistics.
+- **A sound for each event is a setting** (`sounds:` in `games/sabotage.yml`): eliminated, meeting, task done, power failure, power back, the meltdown alarm, reactor safe, doors shutting and opening, and a vent. Each takes a Minecraft sound name or one from your resource pack; `""` is no sound. They start as the sounds the game already made.
+- **The sidebar names the sabotage that is running** (a red line under the work, empty when nothing is). On a server with its own `games/sabotage.yml`, add `%mg_sabotage%` to `scoreboard: lines` to have it.
+
 ## 3.64.0 (2026-12-23)
 
 Sabotage, part four: the sabotages and the vents.

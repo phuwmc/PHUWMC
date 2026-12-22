@@ -29,7 +29,8 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
      * @param revealOnEnd    the result names the Saboteurs
      */
     public record Settings(int startCountdown, int maxSeconds, int oneUpTo, int twoUpTo, boolean revealOnEnd, int nightTime, boolean locatorBar,
-                           int tasksEach, int shivCooldown, int shivFirst, Meeting meeting, Facility facility) {
+                           int tasksEach, int shivCooldown, int shivFirst, Meeting meeting, Facility facility,
+                           java.util.Map<String, String> sounds, int coinsPerTask, int coinsPerRightVote, int coinsPerElimination) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 10, 7200),
@@ -44,7 +45,8 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
                     new Facility(c.bool("sabotages.enabled"), c.integer("sabotages.first-after-seconds", 0, 3600), c.integer("sabotages.seconds-between", 0, 3600),
                             c.integer("sabotages.power-failure.lasts-seconds", 3, 600), c.integer("sabotages.reactor-meltdown.seconds-to-fix", 5, 600),
                             c.integer("sabotages.reactor-meltdown.hold-seconds", 1, 30), c.integer("sabotages.door-lockdown.lasts-seconds", 1, 120),
-                            c.integer("sabotages.door-lockdown.within-blocks", 1, 200), doorBlock(c), c.integer("vents.seconds-between-uses", 0, 120)));
+                            c.integer("sabotages.door-lockdown.within-blocks", 1, 200), doorBlock(c), c.integer("vents.seconds-between-uses", 0, 120)),
+                    sounds(c), c.integer("coins.per-task", 0, 100_000), c.integer("coins.per-right-vote", 0, 100_000), c.integer("coins.per-elimination", 0, 100_000));
         }
     }
 
@@ -72,6 +74,17 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
      */
     public record Facility(boolean enabled, int firstAfter, int pause, int powerSeconds, int meltdownSeconds, int holdSeconds, int doorSeconds,
                            int doorRadius, Material doorBlock, int ventSeconds) {
+    }
+
+    /** The events that have a sound of their own (sounds: in sabotage.yml). */
+    public static final List<String> SOUND_EVENTS = List.of("eliminated", "meeting", "task-done", "power-failure", "power-back", "meltdown-alarm", "reactor-safe", "doors-shut", "doors-open", "vent");
+
+    private static java.util.Map<String, String> sounds(Cfg c) {
+        java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+        for (String event : SOUND_EVENTS) {
+            out.put(event, c.string("sounds." + event).trim().toLowerCase(java.util.Locale.ROOT));
+        }
+        return java.util.Collections.unmodifiableMap(out);
     }
 
     private static Material doorBlock(Cfg c) {

@@ -178,7 +178,7 @@ final class Systems {
                     if (!match.saboteur(p.getUniqueId())) {
                         match.title(p, "<#FF5555><bold>POWER FAILURE", fixPower.isEmpty() ? "<gray>The lights are out" : "<gray>Reset the Electrical panel", 50);
                     }
-                    p.playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.9f, 0.7f);
+                    match.sound(p, "power-failure", 0.9f, 0.7f);
                 }
             }
             case MELTDOWN -> {
@@ -220,8 +220,7 @@ final class Systems {
                             }
                         }
                     }
-                    world.playSound(new Location(world, (b.minX() + b.maxX()) / 2.0 + 0.5, b.minY(), (b.minZ() + b.maxZ()) / 2.0 + 0.5),
-                            Sound.BLOCK_IRON_DOOR_CLOSE, 1.2f, 0.6f);
+                    match.soundAt(new Location(world, (b.minX() + b.maxX()) / 2.0 + 0.5, b.minY(), (b.minZ() + b.maxZ()) / 2.0 + 0.5), "doors-shut", 1.2f, 0.6f);
                 }
             }
         }
@@ -275,7 +274,7 @@ final class Systems {
         } else if (was == SabotageDeck.Kind.MELTDOWN) {
             bar(now);
             for (Player p : match.online()) {
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 0.8f, deck.left(now) <= 10 ? 1.6f : 0.9f);
+                match.sound(p, "meltdown-alarm", 0.8f, deck.left(now) <= 10 ? 1.6f : 0.9f);
             }
         }
     }
@@ -301,7 +300,7 @@ final class Systems {
                     }
                 }
                 if (!shut.isEmpty()) {
-                    world.playSound(shut.get(0).getLocation(), Sound.BLOCK_IRON_DOOR_OPEN, 1.2f, 0.6f);
+                    match.soundAt(shut.get(0).getLocation(), "doors-open", 1.2f, 0.6f);
                 }
                 shut.clear();
             }
@@ -319,7 +318,7 @@ final class Systems {
                 deck.stop(now);
                 clear(SabotageDeck.Kind.POWER);
                 match.tell("minigames.sabotage.power-back");
-                block.getWorld().playSound(block.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.1f);
+                match.soundAt(block.getLocation(), "power-back", 1f, 1.1f);
             } else if (alive) {
                 p.sendActionBar(Text.parse("<gray>The power is fine."));
             }
@@ -334,7 +333,7 @@ final class Systems {
                     clear(SabotageDeck.Kind.MELTDOWN);
                     match.tell("minigames.sabotage.reactor-safe");
                     for (Player o : match.online()) {
-                        o.playSound(o.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.8f, 1.2f);
+                        match.sound(o, "reactor-safe", 0.8f, 1.2f);
                     }
                 } else {
                     p.sendActionBar(Text.parse("<#FFAA00>Holding. <white>Someone else must hold the other panel, now!"));
@@ -356,7 +355,7 @@ final class Systems {
                     l.setYaw(p.getLocation().getYaw());
                     l.setPitch(p.getLocation().getPitch());
                     minigames.move(p, l);
-                    p.playSound(l, Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.6f, 0.8f);
+                    match.sound(p, "vent", 0.6f, 0.8f);
                 }
             }
             return true;

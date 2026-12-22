@@ -159,7 +159,7 @@ final class Meetings implements Listener {
             p.showBossBar(bar);
             match.title(p, body == null ? "<#FF5555><bold>EMERGENCY MEETING" : "<#FF5555><bold>BODY REPORTED",
                     "<gray>" + (body == null ? "Called by " + by.getName() : by.getName() + " found " + body), 60);
-            p.playSound(p.getLocation(), Sound.BLOCK_BELL_USE, 1f, 0.6f);
+            match.sound(p, "meeting", 1f, 0.6f);
         }
         if (body == null) {
             match.tell("minigames.sabotage.meeting-called", Placeholder.unparsed("player", by.getName()));
@@ -277,6 +277,11 @@ final class Meetings implements Listener {
             p.getInventory().remove(BALLOT);
         }
         UUID out = Votes.ejected(votes);
+        for (Map.Entry<UUID, UUID> v : votes.entrySet()) {
+            if (v.getValue() != null && match.saboteur(v.getValue()) && !match.saboteur(v.getKey())) {
+                match.votedRight(v.getKey()); // paid at the end, so it gives nothing away now
+            }
+        }
         if (cfg.votesPublic()) {
             for (Map.Entry<UUID, UUID> v : votes.entrySet()) {
                 match.tell("minigames.sabotage.vote-shown", Placeholder.unparsed("voter", match.names().getOrDefault(v.getKey(), "?")),

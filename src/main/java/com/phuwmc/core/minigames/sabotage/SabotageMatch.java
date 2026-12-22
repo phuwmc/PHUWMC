@@ -44,6 +44,43 @@ public final class SabotageMatch extends SimpleMatch {
         this.systems = new Systems(this, minigames, settings.facility());
     }
 
+    /** An event's sound from sabotage.yml (a Minecraft sound name, or one from a resource pack; "" = none), for one player. */
+    void sound(Player p, String event, float volume, float pitch) {
+        String s = settings.sounds().getOrDefault(event, "");
+        if (!s.isEmpty()) {
+            p.playSound(p.getLocation(), s.contains(":") ? s : "minecraft:" + s, org.bukkit.SoundCategory.PLAYERS, volume, pitch);
+        }
+    }
+
+    /** The same, at a place, for whoever is near. */
+    void soundAt(Location at, String event, float volume, float pitch) {
+        String s = settings.sounds().getOrDefault(event, "");
+        if (!s.isEmpty() && at.getWorld() != null) {
+            at.getWorld().playSound(at, s.contains(":") ? s : "minecraft:" + s, org.bukkit.SoundCategory.PLAYERS, volume, pitch);
+        }
+    }
+
+    // ---- What each player did, for their coins --------------------------------------------------
+    private final java.util.Map<UUID, Integer> tasksDone = new java.util.HashMap<>(), rightVotes = new java.util.HashMap<>(), shivs = new java.util.HashMap<>();
+
+    /** One of the Personnel finished a job (a Saboteur's doesn't count). */
+    void didTask(UUID id) {
+        if (!saboteur(id)) {
+            tasksDone.merge(id, 1, Integer::sum);
+        }
+    }
+
+    /** One of the Personnel voted for someone who was a Saboteur. */
+    void votedRight(UUID id) {
+        rightVotes.merge(id, 1, Integer::sum);
+    }
+
+    @Override
+    public long bonusCoins(UUID id) {
+        return (long) tasksDone.getOrDefault(id, 0) * settings.coinsPerTask() + (long) rightVotes.getOrDefault(id, 0) * settings.coinsPerRightVote()
+                + (long) shivs.getOrDefault(id, 0) * settings.coinsPerElimination();
+    }
+
     /** Work and the Shiv stop during a meeting. */
     boolean inMeeting() {
         return meetings.on();
@@ -302,11 +339,13 @@ public final class SabotageMatch extends SimpleMatch {
         }
         shivReady.put(attacker.getUniqueId(), now + settings.shivCooldown() * 1000L);
         attacker.setCooldown(SHIV, settings.shivCooldown() * 20);
+        shivs.merge(attacker.getUniqueId(), 1, Integer::sum);
+        addKill(attacker.getUniqueId());
         tasks.dropped(victim.getUniqueId());
         meetings.fell(victim);
         victim.closeInventory();
         minigames.plugin().messages().send(victim, "minigames.sabotage.eliminated");
-        victim.playSound(victim.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.8f, 0.7f);
+        sound(victim, "eliminated", 0.8f, 0.7f);
         eliminate(victim, null, "killed");
     }
 
