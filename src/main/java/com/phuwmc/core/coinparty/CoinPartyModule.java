@@ -141,6 +141,31 @@ public final class CoinPartyModule extends Module implements Listener {
     /** How many times each player's count has been changed: a read that started before a change is thrown away. */
     private final Map<UUID, Integer> writes = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Uses one of a player's coin parties if they have any: completes with how many are left, or -1 when they had none. */
+    private CompletableFuture<Integer> take(UUID id) {
+        if (plugin.database() == null) {
+            return CompletableFuture.completedFuture(-1);
+        }
+        writes.merge(id, 1, Integer::sum);
+        return plugin.database().transaction(c -> {
+            int have = count(c, id);
+            if (have <= 0) {
+                return -1;
+            }
+            try (var st = c.prepareStatement("UPDATE coin_parties SET count = ? WHERE uuid = ?")) {
+                st.setInt(1, have - 1);
+                st.setString(2, id.toString());
+                st.executeUpdate();
+            }
+            return have - 1;
+        }).whenComplete((v, e) -> plugin.sync(() -> {
+            writes.merge(id, 1, Integer::sum);
+            if (v != null) {
+                held.put(id, Math.max(0, v));
+            }
+        }));
+    }
+
     private static int count(java.sql.Connection c, UUID id) throws java.sql.SQLException {
         try (var st = c.prepareStatement("SELECT count FROM coin_parties WHERE uuid = ?")) {
             st.setString(1, id.toString());
@@ -211,12 +236,13 @@ public final class CoinPartyModule extends Module implements Listener {
             plugin.messages().send(p, "coinparty.already");
             return;
         }
-        if (held.getOrDefault(id, 0) <= 0) {
-            plugin.messages().send(p, "coinparty.none");
-            return;
-        }
-        add(id, -1).whenComplete((left, e) -> plugin.sync(() -> {
-            if (e != null || left == null || left < 0 || !p.isOnline()) {
+        // The database says whether they have one (what is remembered here can be a moment behind it).
+        take(id).whenComplete((left, e) -> plugin.sync(() -> {
+            if (e != null || left == null || !p.isOnline()) {
+                return;
+            }
+            if (left < 0) {
+                plugin.messages().send(p, "coinparty.none");
                 return;
             }
             start(p, p.getLocation());

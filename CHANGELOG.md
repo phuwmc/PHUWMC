@@ -17,6 +17,7 @@ Sabotage, part six: rooms.
 
 ### Fixed
 - **Changing server with Velocity's own `/server` no longer shows a "left" line now and then.** The lobby waited 2.5 seconds to hear that the player had turned up on the other server; a slow join took longer. It now waits 6. Someone who really leaves is announced 6 seconds after they go.
+- **`/coinparty` could say "You don't have a coin party" to a player who had just been given one.** It went by a number the plugin remembered, which could be a moment behind. It now asks the database each time, so a coin party that exists is always used.
 
 ## 3.65.0 (2026-12-23)
 
