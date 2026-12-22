@@ -548,7 +548,17 @@ final class PartyGames {
                 }
             }
         }
-        m.betMenu().syncPlay(idle, waiting);
+        // Whatever the settings above say, a ghost always has their two items.
+        List<Player> ghosts = new ArrayList<>();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            Match in = com.phuwmc.core.minigames.framework.Ghosts.is(p) ? rt.matchOf(p.getUniqueId()) : null;
+            if (in != null && in.isSpectator(p.getUniqueId())) {
+                ghosts.add(p);
+                idle.remove(p);
+                waiting.remove(p);
+            }
+        }
+        m.betMenu().syncPlay(idle, waiting, ghosts);
     }
 
     /** Who should be holding the bet item right now: everyone who can place a bet, while bets are open. */

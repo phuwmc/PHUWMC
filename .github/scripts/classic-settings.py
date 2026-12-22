@@ -15,6 +15,9 @@ if not only_calm:
     commands, n = re.subn(r"\n  guests-see:\n(?:    - .*\n)+", "\n  guests-see: []\n", commands, count=1)
     assert n == 1, "guests-see not found in commands.yml"
     open(out + "/commands.yml", "w", encoding="utf-8").write(commands)
+    games = open(res + "/minigames.yml", encoding="utf-8").read()
+    assert "\n  ghosts: true" in games
+    open(out + "/minigames.yml", "w", encoding="utf-8").write(games.replace("\n  ghosts: true", "\n  ghosts: false", 1))
     first = open(res + "/first-join.yml", encoding="utf-8").read()
     assert "lines-in-chat: false" in first
     open(out + "/first-join.yml", "w", encoding="utf-8").write(first.replace("lines-in-chat: false", "lines-in-chat: true", 1))

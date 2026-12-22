@@ -119,7 +119,17 @@ public final class Sessions {
     }
 
     /** An empty, healthy player: what every game starts from, and what a spectator or a lobby player is. */
+    /** Undoes ghost spectating, if this player was a ghost. A vanished staff member stays unseen. */
+    public static void unghost(Player p) {
+        if (Ghosts.is(p)) {
+            org.bukkit.plugin.Plugin plugin = org.bukkit.Bukkit.getPluginManager().getPlugin("PHUWMC");
+            boolean vanished = plugin instanceof com.phuwmc.core.PHUWMCCore core && core.isVanished(p);
+            Ghosts.restore(plugin, p, vanished);
+        }
+    }
+
     public static void clean(Player p) {
+        unghost(p); // someone who was watching as a ghost is themselves again
         p.closeInventory();
         p.getInventory().clear();
         p.setItemOnCursor(null);

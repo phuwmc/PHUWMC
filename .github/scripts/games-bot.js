@@ -919,6 +919,106 @@ async function rejoin(s, bots) {
   await sleep(1500);
 }
 
+// ---- Ghosts: watching a match as yourself, with real items (minigames.yml rejoin: ghosts) ----
+function ghostSwitch(on) {
+  const f = dir + "minigames.yml";
+  let y = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "";
+  y = y.replace(/\n  ghosts: (true|false)/, "");
+  y = /\nrejoin:\n/.test(y) ? y.replace(/\nrejoin:\n/, "\nrejoin:\n  ghosts: " + on + "\n") : y + "\nrejoin:\n  ghosts: " + on + "\n";
+  fs.writeFileSync(f, y);
+}
+
+async function ghosts(s, bots) {
+  const [a, b, c, d] = ["Gha", "Ghb", "Ghc", "Ghd"];
+  const [A, B, C, D] = bots;
+  const nbt = async (name, path) => plain(await rcon("data get entity " + name + " " + path)).trim().split(" ").pop();
+  const hot = (bot, i) => (bot.inventory.slots[36 + i] || {}).name || null;
+  const sees = (bot, name) => !!(bot.players[name] && bot.players[name].entity);
+  await rcon(W + "forceload add 1264 -16 1311 15");
+  await sleep(1000);
+  await rcon(W + "fill 1270 64 -8 1290 64 8 minecraft:stone");
+  arenaFile("Dojo", "sumo", [1266.0, 58.0, -12.0], [1294.0, 80.0, 12.0],
+    { spawn: [[1274.5, 65.0, 0.5], [1280.5, 65.0, 0.5], [1286.5, 65.0, 0.5], [1280.5, 65.0, 6.5]] });
+  ghostSwitch(true);
+  lateJoinPlaysNow(false);
+  s.reload = plain(await rcon("minigames reload"));
+  s.enable = plain(await rcon("minigames enable Dojo"));
+  for (const n of [a, b, c, d]) { mark(n); }
+  for (const n of [a, b, c]) { await rcon("join sumo Dojo " + n); await sleep(600); }
+  await sleep(1000);
+  s.force = plain(await rcon("minigames forcestart sumo"));
+  s.go = await waitNew(a, /FIGHT!/, 20000);
+  await sleep(1000);
+  s.seesBefore = sees(A, c);
+
+  // 1. Ghc falls out of the ring: out, and now a ghost.
+  await rcon(W + "tp " + c + " 1280.5 50 0.5");
+  await sleep(3500);
+  s.outState = await state(c);
+  s.out = { mode: await nbt(c, "playerGameType"), mayfly: await nbt(c, "abilities.mayfly"), invulnerable: await nbt(c, "Invulnerable"),
+    items: [hot(C, 0), hot(C, 8)], aSees: sees(A, c), bSees: sees(B, c), inTab: !!A.players[c] };
+  // 2. Nothing touches a ghost: no damage, and an item dropped on them stays on the floor.
+  await rcon("damage " + c + " 6");
+  await sleep(600);
+  s.health = await nbt(c, "Health");
+  await rcon("execute at " + c + " run summon minecraft:item ~ ~ ~ {Item:{id:\"minecraft:diamond\",count:1},PickupDelay:0}");
+  await sleep(2000);
+  s.pickedUp = C.inventory.slots.some((it) => it && it.name === "diamond");
+  await rcon("execute at " + c + " run kill @e[type=minecraft:item,distance=..6]");
+  // 3. The compass lists the two players still in; a click flies the ghost to that player.
+  try {
+    C.setQuickBarSlot(0);
+    await sleep(400);
+    const opening = nextWindow(C, 5000);
+    C.activateItem();
+    const w = await opening;
+    s.menu = w ? { title: JSON.stringify(w.title).slice(0, 160),
+      heads: w.slots.filter((it, i) => it && it.name === "player_head" && i < w.inventoryStart).length } : null;
+    if (w) {
+      const first = w.slots.findIndex((it, i) => it && it.name === "player_head" && i < w.inventoryStart);
+      await Promise.race([C.clickWindow(first, 0, 0), sleep(4000)]);
+      await sleep(1500);
+      s.flewToA = plain(await rcon("execute at " + a + " if entity @a[name=" + c + ",distance=..2]"));
+      s.flewToB = plain(await rcon("execute at " + b + " if entity @a[name=" + c + ",distance=..2]"));
+    }
+    try { C.deactivateItem(); } catch (e) { /* nothing held */ }
+  } catch (e) { s.menuError = String(e && e.message || e); }
+  // The players are not moved or hurt by any of that.
+  s.aState = await state(a);
+
+  // 4. Someone from outside watches with /spectate: a ghost too. The bed takes them out again, as themselves.
+  D.chat("/spectate Dojo");
+  await sleep(3000);
+  s.watch = { state: await state(d), mode: await nbt(d, "playerGameType"), invulnerable: await nbt(d, "Invulnerable"),
+    items: [hot(D, 0), hot(D, 8)], aSees: sees(A, d) };
+  try {
+    D.setQuickBarSlot(8);
+    await sleep(400);
+    mark(d);
+    D.activateItem();
+    await sleep(3000);
+    try { D.deactivateItem(); } catch (e) { /* nothing held */ }
+  } catch (e) { s.bedError = String(e && e.message || e); }
+  s.left = { state: await state(d), invulnerable: await nbt(d, "Invulnerable"), mayfly: await nbt(d, "abilities.mayfly"),
+    ghostItems: D.inventory.slots.some((it) => it && (it.name === "compass" || it.name === "red_bed")),
+    effects: plain(await rcon("data get entity " + d + " active_effects")).slice(-80) };
+
+  // 5. The match ends (Ghb falls too): the ghost is themselves again, seen by the others, with nothing left on them.
+  await rcon(W + "tp " + b + " 1280.5 50 0.5");
+  s.won = await waitNew(a, /wins Sumo/, 10000);
+  await sleep(14000);
+  s.after = { state: await state(c), mode: await nbt(c, "playerGameType"), invulnerable: await nbt(c, "Invulnerable"),
+    mayfly: await nbt(c, "abilities.mayfly"), ghostItems: C.inventory.slots.some((it) => it && (it.name === "compass" || it.name === "red_bed")),
+    effects: plain(await rcon("data get entity " + c + " active_effects")).slice(-80) };
+  // Side by side at the same spot, to see who sees whom.
+  await rcon("tp " + c + " " + a);
+  await sleep(2500);
+  s.after.aSees = sees(A, c);
+  ghostSwitch(false);
+  lateJoinPlaysNow(true);
+  s.reloadBack = plain(await rcon("minigames reload"));
+}
+
 // 8. Teams: a player who leaves and comes back is on the same team; a late player goes on the smaller side.
 async function rejoinTeams(s, bots) {
   const names = ["Cra", "Crb", "Crc", "Crd"];
@@ -1337,6 +1437,7 @@ async function casino(s, bots) {
     await run("casino", ["Cas", "Cbr"], casino);
     await run("coinparty", ["Gol", "Gil"], coinparty);
     await run("rejoin", ["Rua", "Rob", "Rex", "Ryn"], rejoin);
+    await run("ghosts", ["Gha", "Ghb", "Ghc", "Ghd"], ghosts);
     await run("rejoinTeams", ["Cra", "Crb", "Crc", "Crd"], rejoinTeams);
     await run("trails", ["Tra", "Trb"], trails);
     await run("blockcmd", ["Blk"], blockcmd);
@@ -1346,4 +1447,4 @@ async function casino(s, bots) {
   }
   finish(bots);
 })();
-setTimeout(() => { result.errors.push("timed out"); finish([]); }, 1260000);
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 1350000);

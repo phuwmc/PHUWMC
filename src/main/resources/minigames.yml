@@ -122,6 +122,13 @@ rejoin:
   combat-seconds: 12
   late-join: true
   late-join-plays-now: false
+  # How players watch a match (out of the game, joined late, or /spectate).
+  # true:  as a ghost. They fly as themselves, unseen and untouchable, and hold real items: a compass
+  #        that lists the players still in (click one to fly to them) and a bed that leaves. The gold
+  #        bet ingot shows in the middle slot while bets are open, as for everyone else.
+  # false: in Minecraft's spectator mode (through walls, no items).
+  # Staff watching with /spectate as staff are always in spectator mode.
+  ghosts: true
 
 # A player who joins the server while a game is being played is told about it in chat, with how
 # to watch (/spectate). The text is in messages.yml: minigames.join-live-one (one game; <player>

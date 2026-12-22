@@ -3,6 +3,17 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.49.0 (2026-12-22)
+
+### Added
+- Ghost spectating. A player who is out of a game, joined late, or uses `/spectate` now watches as a ghost: they fly as themselves, nobody sees or hears them, nothing can hit them and they can touch nothing. Because they are not in Minecraft's spectator mode, they hold real items:
+  - a **compass** in the first slot: a right click lists the players still in the game as heads, and a click on one flies you to them;
+  - a **red bed** in the last slot: a right click leaves the game;
+  - the **gold bet ingot** in the middle slot while bets are open, exactly as for the players who are still in.
+- When the next game of a session starts, a player who was a ghost plays again as normal. Being a ghost is always undone: when they play again, leave, the match ends, or they next join after a crash or restart.
+- Arrows, snowballs and other shots fly through a ghost, a ghost standing where a block goes does not stop it being placed, mobs ignore them, and they can't pick anything up, press anything or open anything.
+- Switch: `minigames.yml` `rejoin: ghosts` (`false` = Minecraft's spectator mode as before: through walls, no items). Staff who watch a game as staff are still in spectator mode.
+
 ## 3.48.0 (2026-12-22)
 
 ### Added

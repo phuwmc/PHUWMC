@@ -188,7 +188,7 @@ public final class CosmeticsModule extends Module implements Listener {
 
     /** Whether a trail can be drawn for this player now: moving, seen, not AFK, not watching, not in a game (unless allowed). */
     private boolean showsTrail(Player p) {
-        if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR || plugin.isVanished(p) || plugin.isAfk(p.getUniqueId()) || p.isDead()) {
+        if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR || com.phuwmc.core.minigames.framework.Ghosts.is(p) || plugin.isVanished(p) || plugin.isAfk(p.getUniqueId()) || p.isDead()) {
             return false;
         }
         var minigames = plugin.minigames();
@@ -1076,7 +1076,7 @@ public final class CosmeticsModule extends Module implements Listener {
 
     /** Whether a player shows their hat and pet now: seen, alive, not in the wardrobe, and not in a game (unless allowed). */
     private boolean wears(Player p, boolean inGames) {
-        if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR || plugin.isVanished(p) || p.isDead() || wardrobe.isInside(p.getUniqueId())) {
+        if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR || com.phuwmc.core.minigames.framework.Ghosts.is(p) || plugin.isVanished(p) || p.isDead() || wardrobe.isInside(p.getUniqueId())) {
             return false;
         }
         var minigames = plugin.minigames();

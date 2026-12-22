@@ -230,6 +230,42 @@ final class Runtime {
         return n;
     }
 
+    /** The ghost's compass: the players still in the match, as heads. A click flies the ghost to that player. */
+    void openWatchMenu(Player p) {
+        Match match = matchOf(p.getUniqueId());
+        if (match == null || !match.isSpectator(p.getUniqueId())) {
+            return;
+        }
+        List<Player> playing = new ArrayList<>();
+        for (UUID id : match.alive()) {
+            Player each = Bukkit.getPlayer(id);
+            if (each != null) {
+                playing.add(each);
+            }
+        }
+        playing.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        int rows = Math.max(1, Math.min(6, (playing.size() + 8) / 9));
+        com.phuwmc.core.core.gui.Menu menu = new com.phuwmc.core.core.gui.Menu(p, rows,
+                com.phuwmc.core.core.Text.parse("<dark_gray>Players in the game (" + playing.size() + ")"));
+        int slot = 0;
+        for (Player each : playing) {
+            if (slot >= rows * 9) {
+                break;
+            }
+            UUID id = each.getUniqueId();
+            menu.set(slot++, com.phuwmc.core.core.gui.Items.head(id, each.getName(), "<white>" + com.phuwmc.core.core.Text.escape(each.getName()),
+                    List.of("<gray>Click to fly to them"), net.kyori.adventure.text.minimessage.tag.resolver.TagResolver.empty()), (who, click) -> {
+                who.closeInventory();
+                Player to = Bukkit.getPlayer(id);
+                Match now = matchOf(who.getUniqueId());
+                if (to != null && now == match && match.isAlive(id) && match.isSpectator(who.getUniqueId())) {
+                    who.teleportAsync(to.getLocation());
+                }
+            });
+        }
+        menu.open(p);
+    }
+
     Match watched(UUID id) {
         Object[] w = watching.get(id);
         return w == null ? null : (Match) w[0];
@@ -846,6 +882,7 @@ final class Runtime {
         }
         p.resetPlayerTime(); // back to the world's time of day after a night game
         com.phuwmc.core.minigames.framework.Locator.show(p);
+        com.phuwmc.core.minigames.framework.Sessions.unghost(p); // no longer watching as a ghost
         p.setFallDistance(0f);
         m.moveBack(p, to != null ? to : m.hubFor(p)).thenRun(() -> {
             if (p.isOnline() && plugin.inventories() != null && plugin.inventories().isEnabled()) {
@@ -1094,6 +1131,7 @@ final class Runtime {
         for (Player p : match.online()) {
             inMatch.remove(p.getUniqueId());
             if (m.party().member(p.getUniqueId())) {
+                com.phuwmc.core.minigames.framework.Sessions.unghost(p); // out in this game: themselves again for the next
                 carried.add(p);
             } else {
                 sendHome(p);

@@ -302,7 +302,7 @@ public final class CoinPartyModule extends Module implements Listener {
     }
 
     private void collect(Player p, Item item) {
-        if (item.isDead() || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
+        if (item.isDead() || p.getGameMode() == org.bukkit.GameMode.SPECTATOR || com.phuwmc.core.minigames.framework.Ghosts.is(p)) {
             return;
         }
         item.remove();

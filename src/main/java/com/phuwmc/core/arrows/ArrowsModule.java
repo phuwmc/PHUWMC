@@ -155,7 +155,7 @@ public final class ArrowsModule extends Module implements Listener {
         org.bukkit.entity.Projectile projectile = event.getEntity();
         if (s == null || !s.hits() || !(projectile instanceof org.bukkit.entity.Snowball || projectile instanceof org.bukkit.entity.Egg)
                 || !(event.getHitEntity() instanceof Player victim) || !(projectile.getShooter() instanceof Player thrower)
-                || victim.equals(thrower) || victim.getGameMode() == org.bukkit.GameMode.SPECTATOR
+                || victim.equals(thrower) || victim.getGameMode() == org.bukkit.GameMode.SPECTATOR || com.phuwmc.core.minigames.framework.Ghosts.is(victim)
                 || victim.getGameMode() == org.bukkit.GameMode.CREATIVE) {
             return;
         }

@@ -249,10 +249,8 @@ public abstract class Match {
                     continue;
                 }
                 // A world's own game mode (Multiverse, another plugin) may have been put on them when they
-                // arrived from another world: a spectator is always in spectator mode.
-                if (p.getGameMode() != GameMode.SPECTATOR) {
-                    p.setGameMode(GameMode.SPECTATOR);
-                }
+                // arrived from another world: a spectator is always a ghost, or in spectator mode.
+                watchMode(p);
                 if (!near(p.getLocation(), 12)) {
                     minigames.move(p, watchPlace());
                 }
@@ -304,7 +302,7 @@ public abstract class Match {
     public final void spectate(Player p) {
         spectators.add(p.getUniqueId());
         Sessions.clean(p);
-        p.setGameMode(GameMode.SPECTATOR);
+        watchMode(p);
         if (!near(p.getLocation(), 0)) {
             UUID id = p.getUniqueId();
             // Again once they have arrived: coming from another world, that world change can reset the game mode.
@@ -313,11 +311,22 @@ public abstract class Match {
         }
     }
 
+    /**
+     * How someone watches (minigames.yml rejoin: ghosts): as a ghost, flying as themselves with a hotbar
+     * of real items, or in Minecraft's spectator mode.
+     */
+    private void watchMode(Player p) {
+        if (minigames.settings().rejoin().ghosts()) {
+            Ghosts.apply(minigames.plugin(), p);
+        } else if (p.getGameMode() != GameMode.SPECTATOR) {
+            p.setGameMode(GameMode.SPECTATOR);
+        }
+    }
+
     private void spectatorMode(UUID id) {
         Player p = Bukkit.getPlayer(id);
-        if (p != null && spectators.contains(id) && p.getGameMode() != GameMode.SPECTATOR
-                && (state == MatchState.STARTING || state == MatchState.RUNNING)) {
-            p.setGameMode(GameMode.SPECTATOR);
+        if (p != null && spectators.contains(id) && (state == MatchState.STARTING || state == MatchState.RUNNING)) {
+            watchMode(p);
         }
     }
 

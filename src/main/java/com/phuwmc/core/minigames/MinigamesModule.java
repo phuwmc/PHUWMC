@@ -101,7 +101,7 @@ public final class MinigamesModule extends Module implements Listener {
          * away, how recent a hit makes leaving count as running from a fight, and whether new players can join
          * a match that has started.
          */
-        public record Rejoin(boolean enabled, int keepSeconds, int combatSeconds, boolean lateJoin, boolean lateJoinPlaysNow) {
+        public record Rejoin(boolean enabled, int keepSeconds, int combatSeconds, boolean lateJoin, boolean lateJoinPlaysNow, boolean ghosts) {
         }
         /** Second and third place pay came later: a minigames.yml without them uses the built-in amounts. */
         private static long placeAmount(ConfigurationSection rewards, ConfigurationSection bundledGames, String game, String path) {
@@ -180,7 +180,7 @@ public final class MinigamesModule extends Module implements Listener {
                     c.bool("join-notice.enabled"), c.integer("join-notice.delay-seconds", 0, 120),
                     c.integer("join-notice.cooldown-seconds", 0, 86_400),
                     new Rejoin(c.bool("rejoin.enabled"), c.integer("rejoin.keep-seconds", 0, 86_400),
-                            c.integer("rejoin.combat-seconds", 0, 600), c.bool("rejoin.late-join"), c.bool("rejoin.late-join-plays-now")),
+                            c.integer("rejoin.combat-seconds", 0, 600), c.bool("rejoin.late-join"), c.bool("rejoin.late-join-plays-now"), c.bool("rejoin.ghosts")),
                     c.string("participant-words.one"), c.string("participant-words.many"), java.util.Set.copyOf(inLobby),
                     new NowPlaying(c.string("now-playing.none"), c.string("now-playing.time"), c.string("now-playing.waiting")));
         }
@@ -608,6 +608,7 @@ public final class MinigamesModule extends Module implements Listener {
         listen(podium);
         betMenu = new BetMenu(plugin, this);
         listen(betMenu);
+        listen(new GhostListener(plugin, this));
         setup = new ArenaSetup(plugin, this);
         listen(setup);
         repeat(setup::tick, 10, 10);

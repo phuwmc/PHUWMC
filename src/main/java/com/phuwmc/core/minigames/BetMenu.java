@@ -61,7 +61,7 @@ final class BetMenu implements Listener {
 
     /** The middle of the hotbar, and its last slot (Leave). */
     private static final int MAIN_SLOT = 4, LEAVE_SLOT = 8;
-    private static final List<String> KINDS = List.of("bet", "play", "leave");
+    private static final List<String> KINDS = List.of("bet", "play", "leave", "watch");
     private final Map<String, Set<UUID>> holding = new HashMap<>();
 
     private org.bukkit.NamespacedKey slotKey() {
@@ -84,6 +84,7 @@ final class BetMenu implements Listener {
     private ItemStack slotItem(String kind) {
         Material material = switch (kind) {
             case "play" -> Material.EMERALD;
+            case "watch" -> Material.COMPASS;
             case "leave" -> Material.RED_BED;
             default -> Material.GOLD_INGOT;
         };
@@ -115,9 +116,13 @@ final class BetMenu implements Listener {
     }
 
     /** The Play item (at the hub, not in a game) and the Leave item (waiting for a session to start). */
-    void syncPlay(java.util.Collection<Player> idle, java.util.Collection<Player> waiting) {
+    void syncPlay(java.util.Collection<Player> idle, java.util.Collection<Player> waiting, java.util.Collection<Player> ghosts) {
         sync("play", idle, MAIN_SLOT, false);
-        sync("leave", waiting, LEAVE_SLOT, false);
+        List<Player> leave = new ArrayList<>(waiting);
+        leave.addAll(ghosts);
+        sync("leave", leave, LEAVE_SLOT, false);
+        // Ghosts (watching a match as themselves): the list of players to fly to, in the first slot.
+        sync("watch", ghosts, 0, false);
     }
 
     private void sync(String kind, java.util.Collection<Player> shouldHold, int preferred, boolean toHand) {
@@ -173,6 +178,7 @@ final class BetMenu implements Listener {
             switch (kind) {
                 case "play" -> event.getPlayer().performCommand("game");
                 case "leave" -> event.getPlayer().performCommand("leave");
+                case "watch" -> m.runtime().openWatchMenu(event.getPlayer());
                 default -> open(event.getPlayer());
             }
         }

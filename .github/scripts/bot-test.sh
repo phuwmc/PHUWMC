@@ -274,7 +274,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::The games added with Nano Games, each on its own (games-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 1320 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 1410 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -1102,6 +1102,11 @@ check(pg.get("calmFight") is True and pg.get("calmRule") is True, "calm: GO and 
 check(pg.get("calmChatClean") is True, "calm: the countdown, the arena line and the game's start line are not in chat: " + str(pg.get("calmChat"))[:300])
 check(pg.get("calmResults") is True, "calm: the points for the game and the final results are still in chat")
 check(pg.get("playItem") == "emerald", "after a session, a player at the hub holds the Play item in the middle of the hotbar: " + str(pg.get("playItem")))
+pgh, pgb = pg.get("paxGhost") or {}, pg.get("paxBack") or {}
+check(pgh.get("items") == ["compass", "gold_ingot", "red_bed"] and pgh.get("invulnerable") == "1b" and pgh.get("piaSeesPax") is False,
+      "party: the player who is out watches as a ghost, and holds the bet ingot in the middle slot for the next round: " + str(pgh))
+check(pgb.get("invulnerable") == "0b" and pgb.get("ghostItems") is False and pgb.get("piaSeesPax") is True,
+      "party: in the next game that player plays again, no longer a ghost: " + str(pgb))
 af = pg.get("arenasFinal") or ""
 check("resetting" not in af and "running" not in af and af.count("ready") >= 5, "party: after a stopped session the arenas are ready again: " + af[:400])
 try:
@@ -1274,6 +1279,23 @@ check(cas.get("rulesFirst") is True and cas.get("rulesFirstClaw") is True and ca
 check(cas.get("poorLost") is True and cas.get("waitRefused") is True, "casino: after a gamble the next one waits (cooldown-seconds 300)")
 def near_xz(p, x, z):
     return isinstance(p, dict) and abs(p.get("x", 1e9) - x) < 1.2 and abs(p.get("z", 1e9) - z) < 1.2
+gh = gs.get("ghosts", {})
+go, gw, gl, ga = gh.get("out") or {}, gh.get("watch") or {}, gh.get("left") or {}, gh.get("after") or {}
+check(gh.get("go") is True and gh.get("seesBefore") is True and "out" in (gh.get("outState") or ""), "ghosts: a player knocked out of a game is out and watching: " + str(gh.get("outState"))[:120] + " " + str(gh.get("error"))[:200])
+check(go.get("mode") == "2" and go.get("mayfly") == "1b" and go.get("invulnerable") == "1b",
+      "ghosts: they are in adventure mode, can fly and can't be hurt: " + str(go))
+check(go.get("items") == ["compass", "red_bed"], "ghosts: they hold the player list (first slot) and the bed that leaves (last slot): " + str(go.get("items")))
+check(go.get("aSees") is False and go.get("bSees") is False and go.get("inTab") is True, "ghosts: the players in the game don't see them; they stay in the tab list: " + str(go))
+check((gh.get("health") or "").startswith("20") and gh.get("pickedUp") is False, "ghosts: damage does nothing to them and they pick nothing up: health " + str(gh.get("health")))
+check((gh.get("menu") or {}).get("heads") == 2, "ghosts: the compass opens a list of the two players still in: " + str(gh.get("menu")) + " " + str(gh.get("menuError")))
+check("Test passed" in (gh.get("flewToA") or "") or "Test passed" in (gh.get("flewToB") or ""), "ghosts: clicking a player in the list flies the ghost to them")
+check("playing" in (gh.get("aState") or ""), "ghosts: the players carry on playing: " + str(gh.get("aState"))[:100])
+check("watching" in (gw.get("state") or "") and gw.get("mode") == "2" and gw.get("invulnerable") == "1b" and gw.get("items") == ["compass", "red_bed"] and gw.get("aSees") is False,
+      "ghosts: /spectate from outside makes a ghost too: " + str(gw))
+check("watching" not in (gl.get("state") or "x watching") and gl.get("invulnerable") == "0b" and gl.get("mayfly") == "0b" and gl.get("ghostItems") is False and "invisibility" not in (gl.get("effects") or ""),
+      "ghosts: the bed leaves the game, and they are themselves again (can be hurt, no flight, no items, not invisible): " + str(gl))
+check(gh.get("won") is True and ga.get("invulnerable") == "0b" and ga.get("mayfly") == "0b" and ga.get("ghostItems") is False and "invisibility" not in (ga.get("effects") or "") and ga.get("aSees") is True,
+      "ghosts: when the match ends the ghost is themselves again and the others see them: " + str(ga))
 rj = gs.get("rejoin", {})
 print("rejoin:", rj)
 _rp = lambda k: rj.get(k) or {}

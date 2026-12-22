@@ -258,7 +258,7 @@ public final class LaunchPadsModule extends Module implements Listener {
         }
         Player p = event.getPlayer();
         Block below = to.clone().subtract(0, 0.15, 0).getBlock();
-        if (below.getType() != sl.block() || p.getGameMode() == GameMode.SPECTATOR || p.isFlying() || p.isGliding() || p.isInsideVehicle()
+        if (below.getType() != sl.block() || p.getGameMode() == GameMode.SPECTATOR || com.phuwmc.core.minigames.framework.Ghosts.is(p) || p.isFlying() || p.isGliding() || p.isInsideVehicle()
                 || sl.sneakStands() && p.isSneaking()) {
             return;
         }
@@ -389,7 +389,7 @@ public final class LaunchPadsModule extends Module implements Listener {
         if (!s.worlds().isEmpty() && !s.worlds().contains(p.getWorld().getName().toLowerCase(Locale.ROOT))) {
             return;
         }
-        if (p.getGameMode() == GameMode.SPECTATOR || !s.permission().isEmpty() && !p.hasPermission(s.permission())) {
+        if (p.getGameMode() == GameMode.SPECTATOR || com.phuwmc.core.minigames.framework.Ghosts.is(p) || !s.permission().isEmpty() && !p.hasPermission(s.permission())) {
             return;
         }
         if (s.skipMinigames() && plugin.minigames() != null && plugin.minigames().isEnabled() && plugin.minigames().owns(p)) {

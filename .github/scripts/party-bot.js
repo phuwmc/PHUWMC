@@ -155,6 +155,13 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     // Short games: Turf Wars with one life (one kill ends it), Capture the Wool for its shortest time (60 s).
     fs.writeFileSync(dir + "turfwars.yml", "start-countdown-seconds: 2\nbuild:\n  first-seconds: 5\n  later-seconds: 5\ncombat-seconds: 60\nlives: 1\n");
     fs.writeFileSync(dir + "ctw.yml", "start-countdown-seconds: 2\nmax-seconds: 60\nrespawn-protection-seconds: 0\ntime-up-tie: draw\n");
+    // This whole session is watched as players have it: out of a game, a player is a ghost with real items
+    // (the test server has that off, so the older scenes can read spectator mode).
+    const ghostSwitch = (on) => {
+      const f = dir + "minigames.yml";
+      fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/\n  ghosts: (true|false)/, "\n  ghosts: " + on));
+    };
+    ghostSwitch(true);
     fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars, turfwars, ctw, buildbattle]\n  disabled: []\n"
       + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 12\n"
       + "leaving:\n  wait-seconds: 40\n  end-when-one-left: false\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: true\n  seconds-before-first-game: 16\n  coins: session\nscoreboard:\n  max-lines: 15\n");
@@ -264,6 +271,12 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     await sleep(4000);
     s.betWindow2 = { Pia: (windows.Pia.slice(before.Pia).slice(-1)[0] || {}).title || null, Pax: (windows.Pax.slice(before.Pax).slice(-1)[0] || {}).title || null };
     s.paxMode = await rcon("data get entity Pax playerGameType");
+    // Pax was knocked out: he is a ghost, with the player list, the bet ingot (bets are open) and the bed.
+    const slotName = (bot, i) => (bot.inventory.slots[36 + i] || {}).name || null;
+    s.paxGhost = { items: [slotName(pax, 0), slotName(pax, 4), slotName(pax, 8)],
+      invulnerable: plain(await rcon("data get entity Pax Invulnerable")).trim().slice(-2),
+      mayfly: plain(await rcon("data get entity Pax abilities.mayfly")).trim().slice(-2),
+      piaSeesPax: !!(pia.players.Pax && pia.players.Pax.entity), inTab: !!pia.players.Pax };
     try {
       const w = pia.currentWindow;
       const headSlot = w ? w.slots.findIndex((it, i) => it && it.name === "player_head" && i < w.inventoryStart) : -1;
@@ -284,6 +297,11 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
 
     // ---- Game 2: Pillars of Fortune, straight from the Sumo ring. Pax disconnects in it and comes back. ----
     s.game2 = await waitNew("Pia", /Game 2\/5: Pillars of Fortune/, 15000);
+    await sleep(2500);
+    // In the next game Pax plays again: no longer a ghost.
+    s.paxBack = { invulnerable: plain(await rcon("data get entity Pax Invulnerable")).trim().slice(-2),
+      ghostItems: pax.inventory.slots.some((it) => it && (it.name === "compass" || it.name === "red_bed")),
+      piaSeesPax: !!(pia.players.Pax && pia.players.Pax.entity) };
     await sleep(1500);
     s.where2 = await where("Pia");
     s.neverHome = heard("Pia", /Back to the lobby|You left the game/).length;
@@ -402,6 +420,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     fs.writeFileSync(calmFile, fs.readFileSync(calmFile, "utf8").replace("\nenabled: true", "\nenabled: false"));
     await rcon("phuwmc reload");
     await sleep(8000);
+    ghostSwitch(false);
     // Back as it was for the bots that follow (the tests' own switch for playing one game at a time).
     fs.writeFileSync(dir + "party.yml", "enabled: false\ntesting:\n  single-games: true\n");
     s.off = plain(await rcon("minigames reload"));

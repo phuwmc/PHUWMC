@@ -163,7 +163,7 @@ public final class HubItemsModule extends Module implements Listener {
         if (!s.enabled() || s.items().isEmpty() || p.isDead() || !hubWorld(p)) {
             return false;
         }
-        if (p.getGameMode() == GameMode.SPECTATOR || (p.getGameMode() == GameMode.CREATIVE && !s.inCreative())) {
+        if (p.getGameMode() == GameMode.SPECTATOR || com.phuwmc.core.minigames.framework.Ghosts.is(p) || (p.getGameMode() == GameMode.CREATIVE && !s.inCreative())) {
             return false;
         }
         if (plugin.cosmetics() != null && plugin.cosmetics().inWardrobe(p.getUniqueId())) {
