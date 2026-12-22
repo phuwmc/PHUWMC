@@ -463,7 +463,7 @@ check() { if eval "$1"; then echo "PASS: $2"; NAMED=$((NAMED+1)); else echo "::e
 check "grep -q 'Enabling PHUWMC' '$LOG'" "plugin enabled"
 check "grep -q 'messages.yml: updated' '$LOG' && grep -q '<brand>Nano Games</brand>' plugins/PHUWMC/messages.yml" "branding upgrade recolours untouched default messages"
 check "grep -q 'Custom no-permission text' plugins/PHUWMC/messages.yml" "branding upgrade keeps edited messages"
-check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/icons/server-icon.png'" "the old default server icon is replaced with the PHUWMC one"
+check "cmp -s plugins/PHUWMC/icons/server-icon.png '$ROOT/src/main/resources/upgrades/branding/server-icon.png' && grep -q 'is the PHUWMC logo an earlier version put there' '$LOG'" "the plugin leaves the icons folder alone, and says an old PHUWMC logo in it is no longer shown"
 check "grep -q 'branding' plugins/PHUWMC/data/applied-upgrades.yml" "the branding upgrade is recorded (runs once)"
 check "grep -q '§6' '$OUT' && ! grep -q '§x§e§d§1§c§4§3' '$OUT'" "messages use the Nano Games yellow (#FFAA00, which is Minecraft's gold, §6) from branding.yml, not the old red"
 for m in ranks chat afk tab nametags motd holograms spawn commands economy playtime moderation levels antispam community firstjoin announcements teams ambient hud challenges deathmessages menus minigames inventories; do

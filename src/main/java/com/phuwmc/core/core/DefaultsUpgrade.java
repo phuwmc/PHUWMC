@@ -135,7 +135,7 @@ public final class DefaultsUpgrade {
                     }
                 }
             }
-            upgradeBinary(plugin, "icons/server-icon.png", "icons/server-icon.png", "upgrades/" + upgrade.id() + "/server-icon.png");
+            // (The server icon is no longer touched: PHUWMC puts no picture of its own on a server.)
             done.add(upgrade.id());
             changed = true;
         }

@@ -335,11 +335,32 @@ public final class MotdModule extends Module implements Listener {
         return new File(plugin.getDataFolder(), "icons");
     }
 
+    /** The icons folder is made empty: PHUWMC puts no picture of its own on a server (owner, 22 Dec 2026). */
     private void saveDefaultIcon() {
         File folder = iconFolder();
-        if (!folder.exists()) {
-            plugin.saveResource("icons/server-icon.png", false);
+        if (!folder.exists() && !folder.mkdirs()) {
+            plugin.getLogger().warning("[motd.yml] Could not make the folder plugins/PHUWMC/icons/.");
         }
+    }
+
+    /** The PHUWMC logos that earlier versions wrote into the icons folder. They are never shown any more. */
+    private static final List<String> OWN_LOGOS = List.of("icons/server-icon.png", "upgrades/branding/server-icon.png", "upgrades/round-logo/server-icon.png");
+    private boolean toldOwnLogo;
+
+    private boolean ownLogo(File iconFile) {
+        try {
+            byte[] have = Files.readAllBytes(iconFile.toPath());
+            for (String name : OWN_LOGOS) {
+                try (InputStream in = plugin.getResource(name)) {
+                    if (in != null && java.util.Arrays.equals(have, in.readAllBytes())) {
+                        return true;
+                    }
+                }
+            }
+        } catch (IOException e) {
+            return false;
+        }
+        return false;
     }
 
     /** Loads every icon the settings mention. Images of any size are scaled to 64x64. */
@@ -364,6 +385,18 @@ public final class MotdModule extends Module implements Listener {
             if (!iconFile.toPath().normalize().startsWith(iconFolder().toPath().normalize())) {
                 plugin.getLogger().warning("[motd.yml] Icon '" + name + "' must be inside plugins/PHUWMC/icons/.");
                 ok = false;
+                continue;
+            }
+            if (!iconFile.exists()) {
+                continue; // no picture of that name: the server's own server-icon.png is shown
+            }
+            if (ownLogo(iconFile)) {
+                // A PHUWMC logo left by an earlier version: not used. The server's own icon is shown instead.
+                if (!toldOwnLogo) {
+                    toldOwnLogo = true;
+                    plugin.getLogger().info("[motd.yml] icons/" + name + " is the PHUWMC logo an earlier version put there. It is no longer shown:"
+                            + " the server list uses your server's own server-icon.png. To use a picture from here, put your own in plugins/PHUWMC/icons/.");
+                }
                 continue;
             }
             try (InputStream in = Files.newInputStream(iconFile.toPath())) {

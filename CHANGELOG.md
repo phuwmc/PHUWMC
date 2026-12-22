@@ -3,6 +3,15 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.57.0 (2026-12-22)
+
+No PHUWMC logo on your server.
+
+### Changed
+- **The plugin no longer puts its logo anywhere.** A new server gets an empty `plugins/PHUWMC/icons/` folder, updates no longer write a logo into it, and `motd.yml` now ships with `icon: ""`, which means the server list shows your server's own `server-icon.png`.
+- **A PHUWMC logo left by an earlier version is ignored.** If `plugins/PHUWMC/icons/` still holds one and `motd.yml` still names it, it is not shown: the server list uses your own `server-icon.png` instead, and the console says so once. Nothing of yours is deleted or changed.
+- To use a picture from the plugin's folder, put your own file in `plugins/PHUWMC/icons/` and name it in `motd.yml` under `icon:`, as before.
+
 ## 3.56.0 (2026-12-22)
 
 Hunters vs Runners: sounds for being far away and for the gold.
