@@ -114,6 +114,7 @@ public final class CoinPartyModule extends Module implements Listener {
         if (plugin.database() == null) {
             return CompletableFuture.completedFuture(-1);
         }
+        writes.merge(id, 1, Integer::sum); // a count being read right now is out of date (see refresh)
         return plugin.database().transaction(c -> {
             try (var st = c.prepareStatement("INSERT INTO coin_parties (uuid, count) VALUES (?, MAX(0, ?))"
                     + " ON CONFLICT(uuid) DO UPDATE SET count = MAX(0, count + excluded.count)")) {
@@ -130,11 +131,15 @@ public final class CoinPartyModule extends Module implements Listener {
             }
             return count(c, id);
         }).whenComplete((v, e) -> plugin.sync(() -> {
+            writes.merge(id, 1, Integer::sum);
             if (v != null && v >= 0) {
                 held.put(id, v);
             }
         }));
     }
+
+    /** How many times each player's count has been changed: a read that started before a change is thrown away. */
+    private final Map<UUID, Integer> writes = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static int count(java.sql.Connection c, UUID id) throws java.sql.SQLException {
         try (var st = c.prepareStatement("SELECT count FROM coin_parties WHERE uuid = ?")) {
@@ -150,9 +155,10 @@ public final class CoinPartyModule extends Module implements Listener {
         if (plugin.database() == null) {
             return;
         }
+        int seen = writes.getOrDefault(id, 0);
         plugin.database().query(c -> count(c, id)).whenComplete((v, e) -> plugin.sync(() -> {
-            if (v == null) {
-                return;
+            if (v == null || writes.getOrDefault(id, 0) != seen) {
+                return; // the count changed while this was being read: the change's own number stands
             }
             held.put(id, v);
             Player p = Bukkit.getPlayer(id);

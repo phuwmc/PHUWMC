@@ -22,6 +22,7 @@ A simpler hotbar, parties in place of teams, gray menus, and nobody waits on a p
 
 ### Fixed
 - **Sabotage: fast clicks in a task menu are no longer lost.** Menus ignore a click that comes within 150 ms of the last one, which is right for browsing but swallowed quick presses on the keypad, the wires, the valves and the reactor panels. Those four menus now count every click.
+- A coin party given at the very moment a player's count was being read (just after they joined, or after `/phuwmc reload coinparty`) could show as none until the next reload. The newer number now always stands.
 
 ## 3.61.0 (2026-12-22)
 
