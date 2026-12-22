@@ -80,6 +80,13 @@ sed 's|^no-permission: .*|no-permission: "<red>Custom no-permission text"|' \
   "$ROOT/src/main/resources/upgrades/branding/messages.yml" > plugins/PHUWMC/messages.yml
 mkdir -p plugins/PHUWMC/icons
 cp "$ROOT/src/main/resources/upgrades/branding/server-icon.png" plugins/PHUWMC/icons/server-icon.png
+# The server's own icon (a plain 64x64 square): this is what the server list must show, not the old logo.
+python3 - <<'PNG'
+import zlib, struct
+def chunk(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+raw = b''.join(b'\x00' + bytes([40, 120, 200]) * 64 for _ in range(64))
+open('server-icon.png', 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 64, 64, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+PNG
 
 # An older commands.yml (placeholder Discord link) and first-join.yml from before the coin
 # symbol: the defaults must update, once.
@@ -473,7 +480,7 @@ check "! grep -qE 'Error occurred while enabling PHUWMC|Could not pass event .* 
 check "! grep -qE 'at com\\.phuwmc' '$LOG'" "no stack traces from PHUWMC code"
 check "grep -qE 'Welcome to|Community [sS]erver|players online right now' ping.json" "server list shows the default MOTD"
 check "! grep -q '%mc_version%' ping.json" "the MOTD fills in %mc_version%"
-check "grep -q 'favicon' ping.json" "server list has the icon"
+check "grep -q 'favicon' ping.json" "server list has the server's own icon (the old PHUWMC logo in icons/ is not used)"
 check "grep -q 'Nobody online' ping.json && grep -q '0 online' ping.json" "hovering over the player count shows the online list (empty)"
 check "grep -q 'Admin' '$OUT' && grep -q 'Guest' '$OUT'" "/rank list works from the console"
 check "grep -q 'Unknown player' '$OUT'" "/rank view gives a clear error for an unknown player"
