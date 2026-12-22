@@ -20,22 +20,23 @@ public final class ProxyName implements Listener {
 
     private final PHUWMCCore plugin;
     private volatile String name;
-    private final PluginMessageListener listener = (channel, player, message) -> {
-        try {
-            var in = ByteStreams.newDataInput(message);
-            if (in.readUTF().equals("GetServer")) {
-                name = in.readUTF();
-                if (this.plugin.network() != null) {
-                    this.plugin.network().learned(name); // also when the network is off: it is right the day it is switched on
-                }
-            }
-        } catch (RuntimeException ignored) {
-            // another message on the same channel
-        }
-    };
+    private final PluginMessageListener listener;
 
     public ProxyName(PHUWMCCore plugin) {
         this.plugin = plugin;
+        this.listener = (channel, player, message) -> {
+            try {
+                var in = ByteStreams.newDataInput(message);
+                if (in.readUTF().equals("GetServer")) {
+                    name = in.readUTF();
+                    if (plugin.network() != null) {
+                        plugin.network().learned(name); // also when the network is off: it is right the day it is switched on
+                    }
+                }
+            } catch (RuntimeException ignored) {
+                // another message on the same channel
+            }
+        };
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
