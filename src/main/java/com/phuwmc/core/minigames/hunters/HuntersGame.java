@@ -98,12 +98,12 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
      */
     public record Stalker(boolean on, int onePer, double speed, double damage, int pause, double hearSprint, double hearWalk,
                           double hearSneak, double sees, int givesUp, int regenEvery,
-                          java.util.Map<String, String> sounds) {
+                          java.util.Map<String, String> sounds, String model) {
 
         /** The events that have a sound, in the order of hunters.yml. */
         public static final List<String> EVENTS = List.of("stalker-released", "stalker-spots-you", "stalker-hits", "runner-caught",
                 "stalker-gives-up", "gold-found", "last-runner", "near-gold", "wall-warning", "wall-opens", "wall-closes",
-                "stalker-step", "stalker-twitch", "stalker-creak");
+                "stalker-step", "stalker-twitch", "stalker-creak", "stalker-growl");
 
         static Stalker from(Cfg c) {
             java.util.Map<String, String> sounds = new java.util.LinkedHashMap<>();
@@ -116,7 +116,7 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                     c.integer("stalker.pause-after-hit-seconds", 0, 60), c.decimal("stalker.hears.sprinting", 0.0, 64.0),
                     c.decimal("stalker.hears.walking", 0.0, 64.0), c.decimal("stalker.hears.sneaking", 0.0, 64.0),
                     c.decimal("stalker.sees-blocks", 0.0, 64.0), c.integer("stalker.gives-up-after-seconds", 1, 120),
-                    c.integer("runners.regen-half-heart-every-seconds", 0, 600), java.util.Map.copyOf(sounds));
+                    c.integer("runners.regen-half-heart-every-seconds", 0, 600), java.util.Map.copyOf(sounds), c.string("stalker.model").trim());
         }
 
         /** The sound of an event ("" = none). */

@@ -75,6 +75,10 @@ public final class HuntersMatch extends SimpleMatch {
         org.bukkit.entity.Mob mob;
         /** What the players see of it. */
         org.bukkit.entity.ArmorStand body;
+        /** Its own model, when the server has BetterModel and the model (else the suit of armour above). */
+        StalkerModel model;
+        boolean moving;
+        long busyUntil, lostAt, growlAt;
         Location was;
         double stride;
         long struckAt;
@@ -603,6 +607,10 @@ public final class HuntersMatch extends SimpleMatch {
             if (c.body != null && c.body.isValid()) {
                 c.body.remove();
             }
+            if (c.model != null) {
+                c.model.close();
+                c.model = null;
+            }
         }
         chasers.clear();
         unglow();
@@ -988,6 +996,23 @@ public final class HuntersMatch extends SimpleMatch {
         if (c.body != null && c.body.isValid()) {
             c.body.remove();
         }
+        if (c.model != null) {
+            c.model.close();
+            c.model = null;
+        }
+        if (!stalker.model().isEmpty()) {
+            c.model = StalkerModel.attach(c.mob, stalker.model(), minigames.plugin().getLogger());
+        }
+        if (c.model != null) {
+            // Its own model rides the unseen mob: no suit of armour. It unfolds from a crouch as it appears.
+            c.body = null;
+            c.stride = 0.0;
+            c.was = null;
+            c.model.loop("idle");
+            c.model.once("rise");
+            c.busyUntil = System.currentTimeMillis() + 2200L;
+            return;
+        }
         c.body = own(() -> w.spawn(where, org.bukkit.entity.ArmorStand.class, a -> {
             a.setInvisible(true);
             a.setMarker(true);
@@ -1012,7 +1037,7 @@ public final class HuntersMatch extends SimpleMatch {
     private void pose() {
         long now = System.currentTimeMillis();
         for (Chaser c : chasers) {
-            if (c.mob == null || !c.mob.isValid() || c.body == null || !c.body.isValid()) {
+            if (c.mob == null || !c.mob.isValid() || (c.model == null && (c.body == null || !c.body.isValid()))) {
                 continue;
             }
             Location at = c.mob.getLocation();
@@ -1026,6 +1051,22 @@ public final class HuntersMatch extends SimpleMatch {
                 c.steppedAt = now;
                 soundAt(at, "stalker-step", c.target != null ? 1.0f : 0.75f, 0.85f + random.nextFloat() * 0.2f);
             }
+            c.moving = moved > 0.02;
+            // With nobody in its sights it growls now and then, for whoever is near.
+            if (c.target == null && now >= c.growlAt) {
+                if (c.growlAt != 0L) {
+                    soundAt(at, "stalker-growl", 0.8f, 0.9f + random.nextFloat() * 0.15f);
+                }
+                c.growlAt = now + 7000L + random.nextInt(8000);
+            }
+            if (c.model != null) {
+                // Its legs are never still while it moves: a moving Stalker only plays the moving animations.
+                if (now >= c.busyUntil) {
+                    boolean searching = c.target == null && now - c.lostAt < 8000L;
+                    c.model.loop(c.moving ? (c.target != null ? "run" : searching ? "walk_search" : "walk") : searching ? "search" : "idle");
+                }
+                continue;
+            }
             double swing = moved > 0.005 ? Math.sin(c.stride) * 0.75 : 0.0;
             c.body.teleport(at);
             c.body.setLeftLegPose(new org.bukkit.util.EulerAngle(swing, 0, 0));
@@ -1035,6 +1076,14 @@ public final class HuntersMatch extends SimpleMatch {
             c.body.setLeftArmPose(new org.bukkit.util.EulerAngle(reach - swing * (c.target != null ? 0.12 : 0.6), 0, -0.08));
             c.body.setRightArmPose(new org.bukkit.util.EulerAngle(reach + swing * (c.target != null ? 0.12 : 0.6), 0, 0.08));
             c.body.setHeadPose(new org.bukkit.util.EulerAngle(c.target != null ? 0.18 : 0.0, 0, Math.sin(now / 900.0) * 0.06));
+        }
+    }
+
+    /** Plays one of the model's event animations once, and holds off changing its loop until it is over. */
+    private void act(Chaser c, String animation, long ms) {
+        if (c.model != null) {
+            c.model.once(animation);
+            c.busyUntil = System.currentTimeMillis() + ms;
         }
     }
 
@@ -1107,8 +1156,10 @@ public final class HuntersMatch extends SimpleMatch {
                 c.target = other.getUniqueId();
                 c.noticedAt = now;
                 sound(other, "stalker-spots-you", 0.9f, 1f);
+                act(c, c.moving ? "run_spot" : "spot", c.moving ? 1200L : 1300L);
             } else if (target != null && !targetNoticed && now - c.noticedAt > stalker.givesUp() * 1000L) {
                 sound(target, "stalker-gives-up", 0.7f, 1f);
+                c.lostAt = now;
                 target = null;
                 c.target = null;
             }
@@ -1142,6 +1193,17 @@ public final class HuntersMatch extends SimpleMatch {
         mob.getPathfinder().stopPathfinding();
         mob.lookAt(p);
         c.struckAt = now;
+        if (c.model != null) {
+            // The swipe, then it hunches over where the Runner was until it moves on.
+            act(c, c.moving ? "run_attack" : "attack", 700L);
+            if (stalker.pause() > 0) {
+                Bukkit.getScheduler().runTaskLater(minigames.plugin(), () -> {
+                    if (c.model != null && c.mob != null && c.mob.isValid() && state() == MatchState.RUNNING) {
+                        act(c, "gloat", Math.min(2000L, stalker.pause() * 1000L));
+                    }
+                }, 14L);
+            }
+        }
         Location at = p.getLocation();
         // Not as a mob's attack: a Peaceful world takes all the damage out of those.
         struck = p.getUniqueId();

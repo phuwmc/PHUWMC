@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StalkerBrainTest {
 
-    private static final HuntersGame.Stalker S = new HuntersGame.Stalker(true, 8, 1.15, 14.0, 3, 14.0, 8.0, 2.0, 20.0, 6, 4, Map.of());
+    private static final HuntersGame.Stalker S = new HuntersGame.Stalker(true, 8, 1.15, 14.0, 3, 14.0, 8.0, 2.0, 20.0, 6, 4, Map.of(), "");
 
     @Test
     void oneStalkerForEveryEightPlayersAndAlwaysOne() {

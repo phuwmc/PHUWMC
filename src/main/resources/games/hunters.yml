@@ -75,6 +75,14 @@ reveal:
 # The Stalker (mode: stalker): a suit of dark armour with a skull that walks the maze. It works
 # in any world, Peaceful too.
 stalker:
+  # Its own model, shown by the BetterModel plugin: the name of a model in plugins/BetterModel/models
+  # (hunter = hunter.bbmodel, which comes with PHUWMC's releases). "" = the suit of dark armour.
+  # Needs BetterModel on the server and its resource pack on the players (it merges into Nexo's).
+  # Without either, or if the model is missing, the Stalker keeps the suit of armour and the console says why.
+  # The model's animations are used by name: idle, walk, run, search, walk_search while it moves about;
+  # rise as it appears; spot or run_spot when it notices someone; attack or run_attack for a hit, then gloat.
+  # While it is moving it only ever plays the moving ones, so it never slides along the floor.
+  model: ""
   # One Stalker for every so many players (always at least one): 8 = two of them from 16 players.
   one-per-players: 8
   # How fast it runs. 1.0 = about as fast as a sprinting player, so above 1 it catches up in the open.
@@ -107,8 +115,10 @@ runners:
 #   wall-warning       a moving wall is about to close       wall-opens / wall-closes   (everyone nearby)
 #   stalker-step       each of its footsteps                 stalker-twitch / stalker-creak   its joints cracking and
 #                      (everyone within 24 blocks)           creaking now and then (everyone within 24 blocks)
+#   stalker-growl      now and then while it has nobody in its sights (everyone within 24 blocks)
 # With the Stalker sound pack: stalker-step: nanogames:stalker.step, stalker-twitch: nanogames:stalker.twitch,
-# stalker-creak: nanogames:stalker.creak, near-gold: nanogames:stalker.gold
+# stalker-creak: nanogames:stalker.creak, near-gold: nanogames:stalker.gold,
+# stalker-spots-you: nanogames:stalker.scream, stalker-growl: nanogames:stalker.growl
 sounds:
   stalker-released: entity.warden.emerge
   stalker-spots-you: entity.warden.listening_angry
@@ -124,6 +134,7 @@ sounds:
   stalker-step: entity.warden.step
   stalker-twitch: entity.skeleton.ambient
   stalker-creak: block.chest.open
+  stalker-growl: entity.ravager.ambient
 
 # Far from the Stalker (mode stalker): now and then a Runner with no Stalker near hears one of these,
 # picked at random, after a random wait between min and max seconds. With a Stalker within

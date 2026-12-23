@@ -3,6 +3,19 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.68.0 (2026-12-23)
+
+Hunters vs Runners: the Stalker can wear its own model, and it growls.
+
+### Added
+- **The Stalker's own model**, through the BetterModel plugin. Put `hunter.bbmodel` (in the repository under `models/`) in `plugins/BetterModel/models`, run `/bettermodel reload`, and set `stalker: model: hunter` in `games/hunters.yml`. It then uses the model's animations by name: it rises from a crouch as it appears, walks and runs, looks about when it has lost someone, points when it notices a Runner, swipes for a hit and hunches over afterwards.
+- **A moving Stalker only plays the moving animations** (`run_spot`, `run_attack`, `walk_search`), so its legs never stop while it travels.
+- **It growls** now and then while it has nobody in its sights, for everyone within 24 blocks (`sounds: stalker-growl`; with the sound pack, `nanogames:stalker.growl`).
+- PHUWMC is not built against BetterModel and does not need it. With `model: ""`, without the plugin, or if the model is missing, the Stalker keeps its suit of dark armour and the console says why, once.
+
+### Not tested
+- The model has not been seen in a game by anyone: the automated servers have no BetterModel and no resource pack. What is tested is that everything else in Hunters vs Runners still works with the new code in place.
+
 ## 3.67.0 (2026-12-23)
 
 Sabotage: a post for every player, and work done with real buttons and wheels.
