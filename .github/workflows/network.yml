@@ -54,3 +54,4 @@ jobs:
             net/*/console-*.log
             net/*.txt
             net/bot.json
+            net/*.png

@@ -117,6 +117,10 @@ function Shell({ signedOut }: { signedOut: () => void }) {
     return () => { live = false; window.clearInterval(timer); };
   }, [signedOut]);
 
+  // Only say "signed out" when the backend has ended the session (or says there is none).
+  const signOut = () => api.logout().then(signedOut).catch((e) => {
+    if (e instanceof ApiError && e.status === 401) signedOut(); else setLost(true);
+  });
   const TODO = { id: "todo", label: "To-do and future projects", group: "Overview", icon: null as ReactNode, built: false };
   const current = route === "todo" ? TODO : ALL.find((i) => i.id === route) ?? ALL[0];
   const online = servers?.filter((s) => s.online).length ?? 0;
@@ -170,7 +174,7 @@ function Shell({ signedOut }: { signedOut: () => void }) {
         <header className="flex flex-wrap items-center gap-3 border-b border-surface px-6 py-2.5">
           <div className="min-w-40 flex-1 text-soft">{current.group} <span className="text-faint">/</span> <span className="text-ink">{current.label}</span></div>
           <div className="flex h-8 items-center rounded-md border border-line px-3"><Status tone={tone}>{link}</Status></div>
-          <Button variant="quiet" onClick={() => api.logout().finally(signedOut)}><LogOut size={14} />Sign out</Button>
+          <Button variant="quiet" onClick={signOut}><LogOut size={14} />Sign out</Button>
         </header>
         <main className="flex w-full max-w-6xl flex-col gap-5 p-6">
           {current.id === "dashboard" ? <DashboardPage servers={servers} lost={lost} />

@@ -375,6 +375,23 @@ sapi -d @"$NET/studio-publish.txt" $S/publish > "$NET/studio-published-stale.txt
 check "grep -q 'changed on the network' '$NET/studio-published-stale.txt'" "publishing over a version that has moved on is refused"
 sapi $S/audit > "$NET/studio-audit.txt"
 check "jq -e '[.entries[].action] | (index(\"published\") != null and index(\"signed-in\") != null and index(\"sign-in-refused\") != null)' '$NET/studio-audit.txt' > /dev/null" "the audit log has the sign-ins and the publish"
+# The same thing through the pages, in a real browser.
+[ -d .bot/node_modules/playwright ] || { cd .bot && npm install --no-audit --no-fund --silent playwright > npm-pw.log 2>&1 || cat npm-pw.log; npx playwright install --with-deps chromium > pw-install.log 2>&1 || tail -20 pw-install.log; cd "$ROOT"; }
+NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node .github/scripts/studio-browser.js http://127.0.0.1:8099 "$NET/studio-browser.txt" "$NET" || echo "the Studio browser test exited with $?"
+cat "$NET/studio-browser.txt"
+sb() { jq -e ".checks.$1 == true" "$NET/studio-browser.txt" > /dev/null 2>&1; }
+check "sb signInPageShown" "in a browser: the Studio shows its sign-in page"
+check "sb wrongPasswordRefused" "in a browser: a wrong password is refused with a message"
+check "sb signedIn" "in a browser: the owner signs in and lands on the dashboard"
+check "sb bothServersOnline" "in a browser: the dashboard shows nano1 and nano2 online"
+check "sb rankEditorOpens" "in a browser: the rank editor opens on Patron"
+check "sb publishDisabledUntilChanged" "in a browser: Publish is off until something is changed"
+check "sb changeMarkedUnpublished" "in a browser: a change is marked as unpublished"
+check "sb publishedAndAppliedOnBoth" "in a browser: after Publish, nano1 and nano2 both show Applied"
+check "grep -q '7AD9FF' '$NET/nano1/plugins/PHUWMC/ranks.yml' && grep -q '7AD9FF' '$NET/nano2/plugins/PHUWMC/ranks.yml'" "and both servers' ranks.yml have the colour picked on the page"
+check "grep -q '^# ' '$NET/nano2/plugins/PHUWMC/ranks.yml'" "the file's comments survive an edit made on the page"
+check "sb auditLogShowsThePublish" "in a browser: the audit log shows the publish"
+check "sb signOutReturnsToSignIn" "in a browser: Sign out returns to the sign-in page"
 sapi -X POST -d '{}' $S/logout > /dev/null
 check "[ \"\$(code -b '$JAR_C' $S/servers)\" = 401 ]" "signing out ends the session"
 kill -TERM "$SPID" 2>/dev/null
