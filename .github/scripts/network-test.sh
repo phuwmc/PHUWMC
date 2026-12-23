@@ -319,6 +319,12 @@ sapi() { curl -s -b "$JAR_C" -c "$JAR_C" -H 'X-Studio: 1' -H 'Content-Type: appl
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 check "[ \"\$(code $S/health)\" = 200 ]" "the Studio starts and reaches the database"
 check "[ \"\$(code $S/servers)\" = 401 ]" "the Studio refuses a visitor who is not signed in"
+curl -s -D "$NET/studio-page-headers.txt" http://127.0.0.1:8099/ > "$NET/studio-page.txt"
+check "grep -q '<title>Network Studio</title>' '$NET/studio-page.txt'" "the Studio serves its pages"
+check "grep -qi \"content-security-policy: default-src 'self'\" '$NET/studio-page-headers.txt'" "the pages are sent with a content security policy"
+ASSET=$(grep -o '/assets/[A-Za-z0-9._-]*\.js' "$NET/studio-page.txt" | head -1)
+check "[ -n \"$ASSET\" ] && [ \"\$(code http://127.0.0.1:8099$ASSET)\" = 200 ]" "and the script the page needs"
+check "[ \"\$(code --path-as-is http://127.0.0.1:8099/assets/../../etc/passwd)\" != 200 ]" "a path outside the pages is not served"
 check "[ \"\$(code -X POST -H 'Content-Type: application/json' -d '{}' $S/login)\" = 403 ]" "a request that does not come from the Studio's pages is refused"
 sapi -d '{"code":"wrong","username":"owner","password":"quiet-river-lamp-42"}' $S/setup > "$NET/studio-setup-wrong.txt"
 check "grep -q 'setup code is not right' '$NET/studio-setup-wrong.txt'" "the owner account cannot be made without the setup code"

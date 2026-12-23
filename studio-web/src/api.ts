@@ -1,0 +1,67 @@
+// Every call to the Studio's backend goes through here. The session lives in a cookie the page cannot read.
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+async function call<T>(path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch("/api/" + path, {
+      method: body === undefined ? "GET" : "POST",
+      credentials: "same-origin",
+      headers: body === undefined ? {} : { "Content-Type": "application/json", "X-Studio": "1" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "The Studio could not be reached. Check your connection.");
+  }
+  let data: any = null;
+  try {
+    data = await response.json();
+  } catch {
+    /* an answer without a body */
+  }
+  if (!response.ok) {
+    throw new ApiError(response.status, data?.error ?? "Something went wrong.");
+  }
+  return data as T;
+}
+
+export type ServerRow = {
+  server: string;
+  online: boolean;
+  lastSeenAgoMs: number;
+  status: { players?: string[]; data?: Record<string, string> } | null;
+};
+export type FileRow = { path: string; hash: string; content: string; origin: string; updated: number };
+export type PublishState = {
+  id: number;
+  path: string;
+  hash: string;
+  appliedEverywhere: boolean;
+  servers: { server: string; state: "applied" | "waiting" | "pending-offline"; appliedAt: number | null }[];
+};
+export type AuditRow = { time: number; username: string; action: string; detail: string | null };
+
+export const api = {
+  state: () => call<{ setupNeeded: boolean; signedIn: boolean }>("state"),
+  setup: (code: string, username: string, password: string) => call<{ ok: true }>("setup", { code, username, password }),
+  login: (username: string, password: string) => call<{ ok: true; username: string }>("login", { username, password }),
+  logout: () => call<{ ok: true }>("logout", {}),
+  servers: () => call<{ servers: ServerRow[] }>("servers"),
+  file: (path: string) => call<FileRow>("file?path=" + encodeURIComponent(path)),
+  publish: (path: string, content: string, baseHash: string) => call<{ id: number; hash: string }>("publish", { path, content, baseHash }),
+  published: (id: number) => call<PublishState>("publish?id=" + id),
+  audit: () => call<{ entries: AuditRow[] }>("audit"),
+};
+
+export function ago(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return s + " s ago";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " d ago";
+}

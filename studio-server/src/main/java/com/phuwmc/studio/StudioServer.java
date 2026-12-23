@@ -79,9 +79,55 @@ public final class StudioServer {
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
         HttpServer http = HttpServer.create(new InetSocketAddress(port), 64);
         http.createContext("/api/", studio::handle);
+        http.createContext("/", StudioServer::page);
         http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         http.start();
         System.out.println("[Studio] Listening on port " + port + ".");
+    }
+
+    private static final Map<String, String> TYPES = Map.of("html", "text/html; charset=utf-8", "js", "text/javascript; charset=utf-8",
+            "css", "text/css; charset=utf-8", "woff2", "font/woff2", "svg", "image/svg+xml", "png", "image/png", "ico", "image/x-icon");
+
+    /** The Studio's pages, packed into this jar under web/. Any address that is not a file is the app itself. */
+    private static void page(HttpExchange ex) throws IOException {
+        String path = ex.getRequestURI().getPath();
+        boolean asset = path.startsWith("/assets/");
+        byte[] body = null;
+        if (asset && !path.contains("..")) {
+            body = resource("/web" + path);
+        }
+        String type = asset && body != null ? TYPES.getOrDefault(path.substring(path.lastIndexOf('.') + 1), "application/octet-stream") : TYPES.get("html");
+        if (body == null) {
+            body = asset ? null : resource("/web/index.html");
+        }
+        var headers = ex.getResponseHeaders();
+        headers.set("X-Content-Type-Options", "nosniff");
+        headers.set("X-Frame-Options", "DENY");
+        headers.set("Referrer-Policy", "no-referrer");
+        headers.set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+                + " object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+        if (body == null || !ex.getRequestMethod().equals("GET")) {
+            byte[] none = "Not found".getBytes(StandardCharsets.UTF_8);
+            headers.set("Content-Type", "text/plain; charset=utf-8");
+            ex.sendResponseHeaders(404, none.length);
+            try (var os = ex.getResponseBody()) {
+                os.write(none);
+            }
+            return;
+        }
+        headers.set("Content-Type", type);
+        // Built files carry a fingerprint in their name, so they may be kept; the page itself is always fetched fresh.
+        headers.set("Cache-Control", asset ? "public, max-age=31536000, immutable" : "no-store");
+        ex.sendResponseHeaders(200, body.length);
+        try (var os = ex.getResponseBody()) {
+            os.write(body);
+        }
+    }
+
+    private static byte[] resource(String name) throws IOException {
+        try (InputStream in = StudioServer.class.getResourceAsStream(name)) {
+            return in == null ? null : in.readAllBytes();
+        }
     }
 
     private Connection open() throws SQLException {

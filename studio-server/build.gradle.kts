@@ -43,3 +43,16 @@ tasks.jar {
         exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "module-info.class")
     }
 }
+
+// The Studio's pages (studio-web, React) are built with npm and packed into the jar under web/, so the one
+// program serves both the pages and /api.
+val web = rootProject.file("studio-web")
+val webBuild by tasks.registering(Exec::class) {
+    workingDir = web
+    commandLine("sh", "-c", "npm ci --no-audit --no-fund && npm run build")
+    inputs.files(fileTree(web) { exclude("node_modules", "dist") })
+    outputs.dir(web.resolve("dist"))
+}
+tasks.processResources {
+    from(webBuild) { into("web") }
+}

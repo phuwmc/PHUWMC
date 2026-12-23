@@ -1,0 +1,27 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* The Studio's design tokens. Every page uses these names, never a raw colour. */
+@theme {
+  --font-sans: "Inter Variable", system-ui, "Segoe UI", sans-serif;
+  --color-bg: #11151d;
+  --color-side: #191f2a;
+  --color-surface: #252d3b;
+  --color-line: #2f394a;
+  --color-ink: #e6e9ef;
+  --color-soft: #9aa4b5;
+  --color-faint: #7d8798;
+  --color-accent: #6475f5;
+  --color-accent-strong: #5261e6;
+  --color-accent-soft: #a9b3ff;
+  --color-good: #3fb97a;
+  --color-good-soft: #6fd3a0;
+  --color-warn: #e0a93a;
+  --color-bad: #f0716b;
+  --color-brand: #ffaa00;
+}
+
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); font-size: 13px; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

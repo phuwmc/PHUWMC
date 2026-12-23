@@ -9,6 +9,7 @@ The first working part of the Network Studio: a private website that will manage
 
 ### Added
 - **The Studio's backend** (a separate program, `phuwmc-studio-<version>.jar`, not a plugin). It signs in one owner account, lists the servers that are online, and publishes a settings file to every server. It only talks to the database the servers share; it never connects to a server and cannot run commands.
+- **The Studio's first pages** (built into the same program): sign-in, a dashboard of the servers that are online, a rank editor that publishes a rank's name, prefix and colours to every server and shows each server confirming, and the audit log. Sections that are not built yet are marked "Planned".
 - **Servers say which version of a settings file they run.** After taking a shared settings file, a server reports that file's version to the network, so the Studio shows a change as applied on a server only when that server has said so.
 
 ## 3.69.0 (2026-12-23)
