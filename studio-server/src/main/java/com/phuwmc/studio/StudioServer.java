@@ -250,6 +250,12 @@ public final class StudioServer {
                 return Map.of("files", files(c));
             case "/api/file":
                 return file(c, param(query, "path"));
+            case "/api/history":
+                return Map.of("versions", history(c, param(query, "path")));
+            case "/api/history/version":
+                return version(c, param(query, "path"), param(query, "id"));
+            case "/api/server":
+                return Map.of("files", serverFiles(c, param(query, "name")));
             case "/api/publish":
                 return post ? publish(c, now, user, json(ex)) : published(c, now, param(query, "id"));
             case "/api/security":
@@ -639,6 +645,7 @@ public final class StudioServer {
             }
             update(c, "INSERT INTO shared_file_history (path, hash, content, origin, updated)"
                     + " SELECT path, hash, content, origin, updated FROM shared_files WHERE path = ?", path);
+            forgetOldVersions(c, path);
             try (PreparedStatement st = c.prepareStatement("UPDATE shared_files SET hash = ?, content = ?, origin = ?, updated = ? WHERE path = ?")) {
                 st.setString(1, hash);
                 st.setBytes(2, bytes);
@@ -683,6 +690,80 @@ public final class StudioServer {
         } finally {
             c.setAutoCommit(true);
         }
+    }
+
+    /** As many earlier versions of a file as the Core keeps (SharedSettings.KEPT). */
+    static final int KEPT = 10;
+
+    private void forgetOldVersions(Connection c, String path) throws SQLException {
+        List<Long> ids = new ArrayList<>();
+        try (PreparedStatement st = c.prepareStatement("SELECT id FROM shared_file_history WHERE path = ? ORDER BY id DESC")) {
+            st.setString(1, path);
+            try (ResultSet rs = st.executeQuery()) {
+                while (rs.next()) {
+                    ids.add(rs.getLong(1));
+                }
+            }
+        }
+        for (int i = KEPT; i < ids.size(); i++) {
+            update(c, "DELETE FROM shared_file_history WHERE id = ?", ids.get(i));
+        }
+    }
+
+    /** The versions of a file that were replaced, newest first. */
+    private List<Map<String, Object>> history(Connection c, String path) throws SQLException {
+        if (!Publishing.validPath(path)) {
+            throw new Refused(400, "That is not a settings file.");
+        }
+        List<Map<String, Object>> out = new ArrayList<>();
+        try (PreparedStatement st = c.prepareStatement("SELECT id, hash, origin, updated FROM shared_file_history WHERE path = ? ORDER BY id DESC LIMIT 10")) {
+            st.setString(1, path);
+            try (ResultSet rs = st.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("id", rs.getLong(1));
+                    row.put("hash", rs.getString(2));
+                    row.put("origin", rs.getString(3));
+                    row.put("updated", rs.getLong(4));
+                    out.add(row);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** An earlier version's text. Restoring one is an ordinary publish of it, with the same checks and the same record. */
+    private Object version(Connection c, String path, String id) throws SQLException {
+        try (PreparedStatement st = c.prepareStatement("SELECT content FROM shared_file_history WHERE path = ? AND id = ?")) {
+            st.setString(1, path);
+            st.setLong(2, id.matches("[0-9]{1,18}") ? Long.parseLong(id) : -1);
+            try (ResultSet rs = st.executeQuery()) {
+                if (!rs.next()) {
+                    throw new Refused(404, "That version is no longer kept.");
+                }
+                return Map.of("content", new String(rs.getBytes(1), StandardCharsets.UTF_8));
+            }
+        }
+    }
+
+    /** Every shared file, and whether this server says it runs the network's version of it. */
+    private List<Map<String, Object>> serverFiles(Connection c, String server) throws SQLException {
+        List<Map<String, Object>> out = new ArrayList<>();
+        try (PreparedStatement st = c.prepareStatement("SELECT s.path, s.hash, f.hash, f.updated FROM shared_files s"
+                + " LEFT JOIN server_files f ON f.path = s.path AND f.server = ? ORDER BY s.path")) {
+            st.setString(1, server);
+            try (ResultSet rs = st.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("path", rs.getString(1));
+                    row.put("inStep", rs.getString(2).equals(rs.getString(3)));
+                    row.put("reported", rs.getString(3) != null);
+                    row.put("updated", rs.getLong(4));
+                    out.add(row);
+                }
+            }
+        }
+        return out;
     }
 
     /** Where a publish stands on each server. A server is "applied" only once it has said it runs that version. */

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { parseDocument } from "yaml";
-import { toast } from "sonner";
-import { Confirm } from "@/components/ui/alert-dialog";
-import { api, ago, ApiError, type AuditRow, type FileRow, type PublishState, type ServerRow } from "./api";
-import { Button, Empty, Field, Notice, Panel, Status } from "./ui";
+import { setValue } from "./lib/settings";
+import { useSharedFile } from "./lib/shared-file";
+import { PublishButtons, PublishStatus } from "./publishing";
+import { api, ago, ApiError, type AuditRow, type ServerRow } from "./api";
+import { Empty, Field, Notice, Panel, Status } from "./ui";
 
 const ACTIONS: Record<string, string> = {
   "published": "Settings published",
@@ -72,7 +73,7 @@ export function DashboardPage({ servers, lost }: { servers: ServerRow[] | null; 
                       const d = s.status?.data ?? {};
                       return (
                         <tr key={s.server} className="border-t border-border">
-                          <td className="px-4 py-3 font-medium">{s.server}</td>
+                          <td className="px-4 py-3 font-medium"><a href={`#/servers/${s.server}`} className="text-foreground hover:underline">{s.server}</a></td>
                           <td className="px-4 py-3"><Status tone={s.online ? "good" : "bad"}>{s.online ? "Online" : "Offline"}</Status></td>
                           <td className="px-4 py-3">{s.online ? (s.status?.players?.length ?? 0) : "–"}{s.online && d["server.max"] && <span className="text-faint"> / {d["server.max"]}</span>}</td>
                           <td className="px-4 py-3 text-muted-foreground">{s.online ? d["party.status"] ?? "–" : "–"}</td>
@@ -118,53 +119,19 @@ function Figure({ label, value, of, note, last }: { label: string; value: string
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export function RanksPage({ picked }: { picked?: string }) {
-  const [discarding, setDiscarding] = useState(false);
-  const told = useRef(0);
-  const [file, setFile] = useState<FileRow | null>(null);
-  const [text, setText] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<PublishState | null>(null);
-  const poll = useRef<number | undefined>(undefined);
-
-  const load = () => api.file("ranks.yml").then((f) => { setFile(f); setText(f.content); setError(""); })
-    .catch((e) => setError(e instanceof ApiError ? e.message : "Could not load the ranks."));
-  useEffect(() => { load(); return () => window.clearInterval(poll.current); }, []);
+  const f = useSharedFile("ranks.yml");
+  const { file, text, setText, error } = f;
 
   const doc = useMemo(() => parseDocument(text), [text]);
   const ranks = useMemo(() => {
-    const map = doc.toJS()?.ranks;
+    const map = doc.errors.length ? null : doc.toJS()?.ranks;
     return map && typeof map === "object" ? Object.keys(map).map((id) => ({ id, ...(map[id] ?? {}) })) : [];
   }, [doc]);
   const rank = ranks.find((r) => r.id === picked) ?? ranks[0];
   const original = useMemo(() => (file ? parseDocument(file.content).toJS()?.ranks ?? {} : {}), [file]);
-  const dirty = file !== null && text !== file.content;
-
   // The file is edited in place, so every comment and every setting this page does not show stays as it was.
   const set = (key: string, value: unknown) => {
-    const next = parseDocument(text);
-    next.setIn(["ranks", rank.id, key], value);
-    setText(next.toString({ lineWidth: 0 }));
-    setResult(null);
-  };
-
-  const publish = async () => {
-    if (!file) return;
-    setBusy(true);
-    setError("");
-    try {
-      const sent = await api.publish("ranks.yml", text, file.hash);
-      window.clearInterval(poll.current);
-      const check = () => api.published(sent.id).then((s) => { setResult(s); if (s.appliedEverywhere || s.replaced) window.clearInterval(poll.current);
-        if (s.appliedEverywhere && told.current !== s.id) { told.current = s.id; toast.success("Applied on every server"); } }).catch(() => {});
-      await check();
-      poll.current = window.setInterval(check, 1500);
-      await load();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "The change was not published.");
-    } finally {
-      setBusy(false);
-    }
+    setText(setValue(text, ["ranks", rank.id, key], value));
   };
 
   if (!file) return <><h1 className="m-0 text-xl font-semibold">Ranks</h1>{error ? <Notice>{error}</Notice> : <p className="text-muted-foreground">Loading…</p>}</>;
@@ -174,13 +141,10 @@ export function RanksPage({ picked }: { picked?: string }) {
     <>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="m-0 min-w-40 flex-1 text-xl font-semibold">Ranks</h1>
-        {dirty && <span className="rounded-full border border-warn/40 px-3 py-1 text-warn">Unpublished changes</span>}
-        <Button variant="outline" disabled={!dirty || busy} onClick={() => setDiscarding(true)}>Discard</Button>
-        <Button disabled={!dirty || busy} onClick={publish}>{busy ? "Publishing…" : "Publish to network"}</Button>
+        <PublishButtons f={f} />
       </div>
-      <Confirm open={discarding} onOpenChange={setDiscarding} title="Discard your changes?" action="Discard changes" destructive
-        onConfirm={() => { setText(file.content); setResult(null); }}>The ranks go back to what the servers run now. This cannot be undone.</Confirm>
       {error && <Notice>{error}</Notice>}
+      {doc.errors.length > 0 && <Notice>ranks.yml has a mistake in it. <a href="#/configuration/ranks.yml" className="underline">Open it as text</a> to put it right.</Notice>}
       <div className="grid items-start gap-5 lg:grid-cols-[220px_1fr_300px]">
         <Panel>
           <div className="flex flex-col p-1.5">
@@ -214,19 +178,7 @@ export function RanksPage({ picked }: { picked?: string }) {
             </div>
           </Panel>
         )}
-        <Panel title="Publish status">
-          {!result ? <Empty>{dirty ? "Publish to send this change to every server." : "Nothing waiting. The servers run this version."}</Empty> : (
-            <>
-              {result.servers.map((s, i) => (
-                <div key={s.server} className={`flex items-center gap-3 px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}>
-                  <span className="flex-1">{s.server}</span>
-                  {s.state === "applied" ? <Status tone="good">Applied</Status> : s.state === "waiting" ? <Status tone="warn" busy>Waiting for the server</Status> : s.state === "replaced" ? <Status tone="idle">Replaced by a newer version</Status> : <Status tone="idle">Offline, applies on start</Status>}
-                </div>
-              ))}
-              <p className="m-0 border-t border-border px-4 py-3 text-faint">A server shows Applied only after it has reported this exact version.</p>
-            </>
-          )}
-        </Panel>
+        <PublishStatus dirty={f.dirty} result={f.result} />
       </div>
     </>
   );

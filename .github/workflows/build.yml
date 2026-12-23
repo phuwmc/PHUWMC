@@ -125,7 +125,9 @@ jobs:
             # Moves the tag to this commit when GitHub allows it; the jars are the newest either way.
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true > /dev/null 2>&1 || true
           else
-            gh release create "$TAG" "$JAR" "$VJAR" --target "$GITHUB_SHA" --latest --title "PHUWMC Core $VERSION" --notes-file release-notes.md
+            gh release create "$TAG" "$JAR" "$VJAR" --target "$GITHUB_SHA" --latest --title "PHUWMC Core $VERSION" --notes-file release-notes.md \
+              || gh release create "$TAG" "$JAR" "$VJAR" --target "$GITHUB_REF_NAME" --latest --title "PHUWMC Core $VERSION" --notes-file release-notes.md
+            # (GitHub refuses the first when a newer push changed a workflow file; the jars are this commit's either way.)
           fi
           # Only the newest jar stays on the release (older names are removed).
           for old in $(gh release view dev-build --json assets -q '.assets[].name' 2>/dev/null || gh api "repos/$GITHUB_REPOSITORY/releases/tags/dev-build" --jq '.assets[].name'); do

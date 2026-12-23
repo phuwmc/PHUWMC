@@ -12,7 +12,7 @@ export function CommandMenu({ open, onOpenChange, entries }: { open: boolean; on
       contentClassName="fixed top-[15vh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-hidden rounded-lg border border-input bg-popover shadow-2xl">
       <div className="flex items-center gap-2.5 border-b border-border px-4">
         <Search size={16} aria-hidden="true" className="shrink-0 text-faint" />
-        <Command.Input style={{ outline: "none" }} placeholder="Go to a page or a rank" className="h-11 w-full border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-faint" />
+        <Command.Input style={{ outline: "none" }} placeholder="Go to a page, a rank or a settings file" className="h-11 w-full border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-faint" />
       </div>
       <Command.List className="max-h-80 overflow-y-auto p-1.5">
         <Command.Empty className="px-3 py-6 text-center text-muted-foreground">Nothing found.</Command.Empty>

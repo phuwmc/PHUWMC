@@ -54,6 +54,9 @@ export type PublishState = {
 };
 export type AuditRow = { time: number; username: string; action: string; detail: string | null };
 
+export type Version = { id: number; hash: string; origin: string; updated: number };
+export type FileInfo = { path: string; hash: string; origin: string; updated: number };
+export type ServerFile = { path: string; inStep: boolean; reported: boolean; updated: number };
 export type TodoStatus = "idea" | "todo" | "doing" | "done";
 export type Todo = { id: number; title: string; note: string | null; status: TodoStatus; updated: number };
 export type SecurityState = { username: string; twoStep: boolean; recoveryLeft: number };
@@ -74,6 +77,10 @@ export const api = {
   file: (path: string) => call<FileRow>("file?path=" + encodeURIComponent(path)),
   publish: (path: string, content: string, baseHash: string) => call<{ id: number; hash: string }>("publish", { path, content, baseHash }),
   published: (id: number) => call<PublishState>("publish?id=" + id),
+  files: () => call<{ files: FileInfo[] }>("files"),
+  history: (path: string) => call<{ versions: Version[] }>("history?path=" + encodeURIComponent(path)),
+  version: (path: string, id: number) => call<{ content: string }>(`history/version?path=${encodeURIComponent(path)}&id=${id}`),
+  server: (name: string) => call<{ files: ServerFile[] }>("server?name=" + encodeURIComponent(name)),
   audit: () => call<{ entries: AuditRow[] }>("audit"),
 };
 

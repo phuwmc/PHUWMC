@@ -3,6 +3,17 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.71.0 (2026-12-23)
+
+Nearly every setting can now be changed from the Network Studio, without opening a file. The plugin itself is the same as 3.70.0.
+
+### Added
+- **Configuration centre** in the Studio: every settings file the servers share, as a form. Each setting has the description from the file, a fitting control (switch, number, colour, text or list) and its default value. Search finds a setting in any file.
+- **Edit as text** for anything the form does not show. A file with a mistake cannot be published.
+- **Earlier versions:** the last ten versions of each file can be brought back into the editor and published again.
+- **Server pages** in the Studio: players, ticks per second, version, and which settings files a server has not taken yet.
+- **Unpublished changes are kept** while you move around the Studio, and shown at the top of every page.
+
 ## 3.70.0 (2026-12-23)
 
 The first working part of the Network Studio: a private website that will manage the whole network. It is not ready to use yet; this version proves the foundation.

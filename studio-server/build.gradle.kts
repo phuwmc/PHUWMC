@@ -51,6 +51,8 @@ val webBuild by tasks.registering(Exec::class) {
     workingDir = web
     commandLine("sh", "-c", "npm ci --no-audit --no-fund && npm run build")
     inputs.files(fileTree(web) { exclude("node_modules", "dist") })
+    // The settings files give the Configuration centre its descriptions and default values.
+    inputs.files(fileTree(rootProject.file("src/main/resources")) { include("*.yml", "games/*.yml") })
     outputs.dir(web.resolve("dist"))
 }
 tasks.processResources {

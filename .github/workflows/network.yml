@@ -42,6 +42,9 @@ jobs:
           chmod +x gradlew
           ./gradlew assemble --no-daemon
 
+      - name: The Studio edits every settings file without touching the rest of it
+        run: npm --prefix studio-web test
+
       - name: The Studio's container (what the host builds) starts and reaches the database
         run: |
           docker build -q -f Dockerfile.studio -t studio .

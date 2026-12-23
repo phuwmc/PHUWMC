@@ -59,9 +59,38 @@ const fs = require("fs");
       }
     });
     await page.screenshot({ path: shots + "/studio-ranks.png" });
+    // Any settings file through the Configuration centre: a number and a switch, published to both servers.
+    await step("configurationPublishes", async () => {
+      await page.getByRole("link", { name: "Configuration centre" }).first().click();
+      await page.locator("#search-settings").fill("afk minutes");
+      await page.getByRole("link", { name: /Auto AFK minutes/ }).first().click();
+      await page.locator("#filter-settings").fill("");
+      await page.locator('[id="s-auto-afk-minutes"]').fill("17");
+      await page.keyboard.press("Enter");
+      await page.locator('[id="s-skip-sleep-vote"]').click();
+      await page.getByRole("button", { name: "Publish to network" }).click();
+      const status = page.locator("section", { hasText: "Publish status" });
+      for (const name of ["nano1", "nano2"]) {
+        await status.locator("div", { hasText: name }).filter({ hasText: "Applied" }).first().waitFor({ timeout: 45000 });
+      }
+    });
+    await page.screenshot({ path: shots + "/studio-configuration.png" });
+    await step("earlierVersionComesBack", async () => {
+      await page.getByRole("button", { name: "Bring back" }).first().click();
+      await page.waitForFunction(() => document.getElementById("s-auto-afk-minutes")?.value !== "17", null, { timeout: 10000 });
+      await page.getByRole("button", { name: "Discard" }).click();
+      await page.getByRole("button", { name: "Discard changes" }).click();
+      await page.waitForFunction(() => document.getElementById("s-auto-afk-minutes")?.value === "17", null, { timeout: 10000 });
+    });
+    await step("serverPageInStep", async () => {
+      await page.getByRole("link", { name: "Servers", exact: true }).first().click();
+      await page.getByRole("link", { name: /nano2/ }).click();
+      await page.getByText(/All \d+ settings files are the network's version/).waitFor({ timeout: 25000 });
+    });
+    await page.screenshot({ path: shots + "/studio-server.png" });
     await step("searchOpensARank", async () => {
       await page.keyboard.press("Control+k");
-      await page.getByPlaceholder("Go to a page or a rank").fill("guest");
+      await page.getByPlaceholder("Go to a page, a rank or a settings file").fill("guest");
       await page.getByRole("option", { name: "Guest" }).waitFor({ timeout: 15000 });
       await page.keyboard.press("Enter");
       await page.getByRole("heading", { name: "Guest" }).waitFor({ timeout: 5000 });

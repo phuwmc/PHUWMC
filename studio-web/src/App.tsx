@@ -11,6 +11,9 @@ import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import { api, ApiError, type ServerRow } from "./api";
 import cube from "./cube.png";
 import { Button, Field, Notice, Status } from "./ui";
+import { ConfigurationPage, fileName } from "./configuration";
+import { ServersPage } from "./servers";
+import { useDrafts } from "./lib/shared-file";
 import { SecurityPage } from "./security";
 import { TodoPage } from "./todo";
 import { AuditPage, DashboardPage, PlannedPage, RanksPage } from "./pages";
@@ -22,7 +25,7 @@ type Group = { label: string; items: Item[] };
 const GROUPS: Group[] = [
   { label: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: <LayoutDashboard size={16} />, built: true }] },
   { label: "Network", items: [
-    { id: "servers", label: "Servers", icon: <Server size={16} /> },
+    { id: "servers", label: "Servers", icon: <Server size={16} />, built: true },
     { id: "players", label: "Players", icon: <Users size={16} /> },
     { id: "ranks", label: "Ranks and permissions", icon: <Shield size={16} />, built: true },
     { id: "economy", label: "Economy", icon: <Coins size={16} /> },
@@ -31,7 +34,7 @@ const GROUPS: Group[] = [
   ] },
   { label: "Gameplay", items: [{ id: "minigames", label: "Minigames", icon: <Gamepad2 size={16} /> }] },
   { label: "Appearance", items: [{ id: "appearance", label: "Appearance", icon: <Palette size={16} /> }, { id: "resource-pack", label: "Resource pack", icon: <Boxes size={16} /> }] },
-  { label: "Configuration", items: [{ id: "configuration", label: "Configuration centre", icon: <SlidersHorizontal size={16} /> }] },
+  { label: "Configuration", items: [{ id: "configuration", label: "Configuration centre", icon: <SlidersHorizontal size={16} />, built: true }] },
   { label: "Administration", items: [
     { id: "audit", label: "Audit log", icon: <ScrollText size={16} />, built: true },
     { id: "security", label: "Security", icon: <Settings size={16} />, built: true },
@@ -137,10 +140,14 @@ function Shell({ signedOut }: { signedOut: () => void }) {
       setRanks(Object.keys(map).map((id) => ({ id, name: String(map[id]?.["display-name"] ?? id) })));
     }).catch(() => {});
   }, [searching]);
+  const drafts = useDrafts();
+  const [files, setFiles] = useState<string[]>([]);
+  useEffect(() => { if (searching) api.files().then((r) => setFiles(r.files.map((f) => f.path))).catch(() => {}); }, [searching]);
   const go = (to: string) => { window.location.hash = "/" + to; };
   const entries: CommandEntry[] = [
     ...ALL.filter((i) => i.built).map((i) => ({ id: i.id, label: i.label, group: "Pages", words: i.group, icon: i.icon, run: () => go(i.id) })),
     { id: "todo", label: "To-do and future projects", group: "Pages", icon: <ListChecks size={16} />, run: () => go("todo") },
+    ...files.map((p) => ({ id: "file:" + p, label: fileName(p), group: "Settings", words: p, icon: <SlidersHorizontal size={16} />, run: () => go("configuration/" + p) })),
     ...ranks.map((r) => ({ id: "rank:" + r.id, label: r.name, group: "Ranks", words: "rank colour prefix " + r.id, icon: <Shield size={16} />, run: () => go("ranks/" + r.id) })),
   ];
   const [closed, setClosed] = useState<Record<string, boolean>>({});
@@ -162,7 +169,8 @@ function Shell({ signedOut }: { signedOut: () => void }) {
     if (e instanceof ApiError && e.status === 401) signedOut(); else setLost(true);
   });
   const TODO = { id: "todo", label: "To-do and future projects", group: "Overview", icon: null as ReactNode, built: true };
-  const [section, detail] = route.split("/");
+  const [section] = route.split(/[/?]/);
+  const detail = route.slice(section.length + 1);
   const current = section === "todo" ? TODO : ALL.find((i) => i.id === section) ?? ALL[0];
   const online = servers?.filter((s) => s.online).length ?? 0;
   const total = servers?.length ?? 0;
@@ -218,12 +226,19 @@ function Shell({ signedOut }: { signedOut: () => void }) {
           <button onClick={() => setSearching(true)} className="flex h-8 cursor-pointer items-center gap-2 rounded-md border border-input bg-card px-2.5 text-faint transition-colors hover:text-foreground md:w-64">
             <Search size={14} aria-hidden="true" /><span className="flex-1 text-left">Search</span><kbd className="hidden rounded border border-input px-1.5 font-sans text-[11px] md:inline">Ctrl K</kbd>
           </button>
+          {drafts.length > 0 && (
+            <a href={`#/${drafts[0] === "ranks.yml" ? "ranks" : "configuration/" + drafts[0]}`} className="flex h-8 items-center rounded-md border border-warn/40 px-3 text-warn no-underline hover:bg-warn/10">
+              {drafts.length === 1 ? "1 file not published" : `${drafts.length} files not published`}
+            </a>
+          )}
           <div className="flex h-8 items-center rounded-md border border-input px-3"><Status tone={tone}>{link}</Status></div>
           <Button variant="outline" onClick={signOut}><LogOut size={14} />Sign out</Button>
         </header>
         <main key={current.id} className="flex w-full max-w-6xl animate-enter flex-col gap-5 p-6">
           {current.id === "dashboard" ? <DashboardPage servers={servers} lost={lost} />
             : current.id === "ranks" ? <RanksPage picked={detail} />
+            : current.id === "servers" ? <ServersPage servers={servers} name={detail} />
+            : current.id === "configuration" ? <ConfigurationPage path={detail} />
             : current.id === "audit" ? <AuditPage />
             : current.id === "security" ? <SecurityPage />
             : current.id === "todo" ? <TodoPage />
