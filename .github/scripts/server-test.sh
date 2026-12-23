@@ -129,6 +129,7 @@ cat > server.properties <<EOF
 online-mode=false
 white-list=false
 level-type=minecraft\:flat
+generate-structures=false
 spawn-protection=0
 enable-rcon=true
 rcon.port=25575

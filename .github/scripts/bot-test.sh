@@ -153,6 +153,7 @@ cat > server.properties <<EOF
 online-mode=false
 white-list=false
 level-type=minecraft\:flat
+generate-structures=false
 spawn-protection=0
 enforce-secure-profile=false
 difficulty=peaceful

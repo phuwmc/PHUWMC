@@ -28,6 +28,7 @@ echo "eula=true" > eula.txt
 cat > server.properties <<EOF2
 online-mode=false
 level-type=minecraft\:flat
+generate-structures=false
 spawn-protection=0
 enable-rcon=true
 rcon.port=25575

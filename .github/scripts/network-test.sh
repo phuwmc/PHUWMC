@@ -76,6 +76,7 @@ online-mode=false
 white-list=false
 server-port=$port
 level-type=minecraft\:flat
+generate-structures=false
 spawn-protection=0
 enable-rcon=true
 rcon.port=$rport
