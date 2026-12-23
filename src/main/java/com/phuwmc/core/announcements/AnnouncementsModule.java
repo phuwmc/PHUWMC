@@ -155,7 +155,7 @@ public final class AnnouncementsModule extends Module {
 
     /**
      * An announcement written in the Network Studio: "id|all or calm|text". Shown like the announcements here
-     * (header, footer, sound); "calm" leaves out players in the middle of a game, as the timed ones do. The Studio
+     * (header, footer, sound); "calm" leaves out everyone in a game, whatever calm.yml says: it was chosen for this one. The Studio
      * is told how many players saw it.
      */
     private void fromStudio(String data) {
@@ -164,7 +164,7 @@ public final class AnnouncementsModule extends Module {
             return;
         }
         boolean everyone = parts[1].equals("all");
-        int sent = broadcastBody("studio " + parts[0], parts[2], p -> everyone || !com.phuwmc.core.core.Calm.quiet(p));
+        int sent = broadcastBody("studio " + parts[0], parts[2], p -> everyone || !com.phuwmc.core.core.Calm.playing(p));
         plugin.network().publish("announced", null, parts[0] + ":" + sent);
     }
 

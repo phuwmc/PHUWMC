@@ -11,6 +11,9 @@ Minigames and the economy in the Network Studio.
 - **Minigames page** in the Studio: the Nano Games session as it happens, with Start now, Skip game, Restart game, Restart session and Stop. Below it, which games a session plays and in what order (`party.yml`), which ones have no arena ready, and the latest matches.
 - **Economy page** in the Studio: coins in circulation, who has the most, where coins came from and went this week, and the latest movements.
 
+### Fixed
+- An announcement sent from the Studio without "Also to players in the middle of a game" still reached them when `calm.yml` was switched off.
+
 ## 3.74.0 (2026-12-23)
 
 Chat and reports work as one network.

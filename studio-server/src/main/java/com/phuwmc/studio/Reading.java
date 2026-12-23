@@ -34,10 +34,10 @@ final class Reading {
         out.put("richest", rows(c, "SELECT b.uuid AS uuid, COALESCE(p.name, 'Unknown') AS name, b.coins AS coins FROM balances b"
                 + " LEFT JOIN players p ON p.uuid = b.uuid WHERE b.coins > 0 ORDER BY b.coins DESC LIMIT 10"));
         // Only one side filled in = coins that were made or went away. "set" writes the new balance, not a change, so it is not counted.
-        out.put("week", rows(c, "SELECT kind AS kind, COUNT(*) AS times, COALESCE(SUM(CASE WHEN from_uuid IS NULL THEN amount END), 0) AS made,"
+        out.put("week", rows(c, "SELECT * FROM (SELECT kind AS kind, COUNT(*) AS times, COALESCE(SUM(CASE WHEN from_uuid IS NULL THEN amount END), 0) AS made,"
                 + " COALESCE(SUM(CASE WHEN to_uuid IS NULL THEN amount END), 0) AS gone,"
                 + " COALESCE(SUM(CASE WHEN from_uuid IS NOT NULL AND to_uuid IS NOT NULL THEN amount END), 0) AS moved"
-                + " FROM (SELECT * FROM coin_log ORDER BY id DESC LIMIT " + LOG_LINES + ") l WHERE time >= ? AND kind <> 'set' GROUP BY kind ORDER BY made + gone + moved DESC", now - 7 * DAY));
+                + " FROM (SELECT * FROM coin_log ORDER BY id DESC LIMIT " + LOG_LINES + ") l WHERE time >= ? AND kind <> 'set' GROUP BY kind) w ORDER BY made + gone + moved DESC", now - 7 * DAY));
         List<Map<String, Object>> edge = rows(c, "SELECT time AS time FROM coin_log ORDER BY id DESC LIMIT 1 OFFSET " + (LOG_LINES - 1));
         out.put("weekCut", !edge.isEmpty() && ((Number) edge.get(0).get("time")).longValue() > now - 7 * DAY);
         out.put("latest", rows(c, "SELECT l.id AS id, l.time AS time, l.kind AS kind, l.amount AS amount, l.actor AS actor, l.note AS note,"
