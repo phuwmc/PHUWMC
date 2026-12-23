@@ -146,6 +146,10 @@ public final class StudioServer {
                     + " username VARCHAR(64) NOT NULL, path VARCHAR(255) NOT NULL, hash CHAR(64) NOT NULL, event_id BIGINT NOT NULL)");
             st.execute("CREATE TABLE IF NOT EXISTS studio_applied (publish_id BIGINT NOT NULL, server VARCHAR(64) NOT NULL,"
                     + " time BIGINT NOT NULL, PRIMARY KEY (publish_id, server))");
+            st.execute("CREATE TABLE IF NOT EXISTS studio_two_step (username VARCHAR(64) PRIMARY KEY, secret VARCHAR(64) NOT NULL,"
+                    + " active TINYINT NOT NULL, last_step BIGINT NOT NULL)");
+            st.execute("CREATE TABLE IF NOT EXISTS studio_recovery (username VARCHAR(64) NOT NULL, code_hash CHAR(64) NOT NULL,"
+                    + " PRIMARY KEY (username, code_hash))");
         }
     }
 
@@ -194,6 +198,9 @@ public final class StudioServer {
         }
     }
 
+    private static final java.util.Set<String> POST_ONLY = java.util.Set.of("/api/setup", "/api/login", "/api/logout",
+            "/api/two-step/start", "/api/two-step/confirm", "/api/two-step/off");
+
     private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
         String path = ex.getRequestURI().getPath();
         String method = ex.getRequestMethod();
@@ -204,6 +211,9 @@ public final class StudioServer {
         // A page on another site cannot set this header on a request it makes a browser send here.
         if (post && !"1".equals(ex.getRequestHeaders().getFirst("X-Studio"))) {
             throw new Refused(403, "That request did not come from the Studio.");
+        }
+        if (!post && POST_ONLY.contains(path)) {
+            throw new Refused(405, "That request is not supported.");
         }
         long now = System.currentTimeMillis();
         switch (path) {
@@ -238,6 +248,14 @@ public final class StudioServer {
                 return file(c, param(query, "path"));
             case "/api/publish":
                 return post ? publish(c, now, user, json(ex)) : published(c, now, param(query, "id"));
+            case "/api/security":
+                return Map.of("username", user, "twoStep", twoStep(c, user) != null, "recoveryLeft", recoveryLeft(c, user));
+            case "/api/two-step/start":
+                return startTwoStep(ex, c, now, user, json(ex));
+            case "/api/two-step/confirm":
+                return confirmTwoStep(ex, c, now, user, json(ex));
+            case "/api/two-step/off":
+                return stopTwoStep(ex, c, now, user, json(ex));
             case "/api/audit":
                 return Map.of("entries", audit(c));
             default:
@@ -277,21 +295,22 @@ public final class StudioServer {
         checkLimit(ip, now);
         String username = text(in, "username").trim();
         String password = text(in, "password");
-        String stored = null;
-        try (PreparedStatement st = c.prepareStatement("SELECT password FROM studio_users WHERE username = ?")) {
-            st.setString(1, username);
-            try (ResultSet rs = st.executeQuery()) {
-                if (rs.next()) {
-                    stored = rs.getString(1);
-                }
-            }
-        }
+        String stored = passwordOf(c, username);
         // An unknown username costs the same time as a wrong password, so the answer does not reveal which it was.
         boolean ok = Passwords.matches(password, stored == null ? DUMMY : stored) && stored != null;
         if (!ok) {
             limiter.failed(ip, now);
             log(c, now, username.length() > 64 ? username.substring(0, 64) : username, "sign-in-refused", "From " + ip);
             throw new Refused(401, "That username or password is not right.");
+        }
+        TwoStep second = twoStep(c, username);
+        if (second != null) {
+            String code = in.has("code") ? text(in, "code") : "";
+            if (code.isBlank()) {
+                // The right password alone does not sign in: the page now asks for the code.
+                return Map.of("ok", false, "codeNeeded", true);
+            }
+            checkCode(ex, c, now, username, second, code);
         }
         limiter.succeeded(ip);
         String token = Passwords.token(32);
@@ -301,6 +320,141 @@ public final class StudioServer {
         setCookie(ex, token, MAX_SESSION_MS / 1000);
         log(c, now, username, "signed-in", "From " + ip);
         return Map.of("ok", true, "username", username);
+    }
+
+    private String passwordOf(Connection c, String username) throws SQLException {
+        try (PreparedStatement st = c.prepareStatement("SELECT password FROM studio_users WHERE username = ?")) {
+            st.setString(1, username);
+            try (ResultSet rs = st.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        }
+    }
+
+    // ---- Two-step login ---------------------------------------------------------------------
+
+    private record TwoStep(String secret, long lastStep) {
+    }
+
+    /** The account's authenticator, or null while two-step login is off. */
+    private TwoStep twoStep(Connection c, String username) throws SQLException {
+        return twoStep(c, username, true);
+    }
+
+    private TwoStep twoStep(Connection c, String username, boolean active) throws SQLException {
+        try (PreparedStatement st = c.prepareStatement("SELECT secret, last_step FROM studio_two_step WHERE username = ? AND active = ?")) {
+            st.setString(1, username);
+            st.setInt(2, active ? 1 : 0);
+            try (ResultSet rs = st.executeQuery()) {
+                return rs.next() ? new TwoStep(rs.getString(1), rs.getLong(2)) : null;
+            }
+        }
+    }
+
+    private int recoveryLeft(Connection c, String username) throws SQLException {
+        try (PreparedStatement st = c.prepareStatement("SELECT COUNT(*) FROM studio_recovery WHERE username = ?")) {
+            st.setString(1, username);
+            try (ResultSet rs = st.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    /**
+     * Refuses unless this is the app's current code or an unused recovery code; either works once. Wrong codes are
+     * counted for the account as well as the address: only someone with the password gets this far, so it cannot be
+     * used to lock the owner out, and changing address does not give more guesses.
+     */
+    private void checkCode(HttpExchange ex, Connection c, long now, String username, TwoStep second, String code) throws SQLException {
+        String account = "code:" + username;
+        checkLimit(account, now);
+        long step = Totp.match(second.secret(), code, now, second.lastStep());
+        // The database decides who was first, so two requests with one code cannot both get in.
+        boolean ok = step >= 0
+                ? update(c, "UPDATE studio_two_step SET last_step = ? WHERE username = ? AND active = 1 AND last_step < ?", step, username, step) == 1
+                : update(c, "DELETE FROM studio_recovery WHERE username = ? AND code_hash = ?", username, Totp.recoveryHash(code)) == 1;
+        if (!ok) {
+            limiter.failed(account, now);
+            limiter.failed(address(ex), now);
+            log(c, now, username, "code-refused", "From " + address(ex));
+            throw new Refused(401, "That code is not right. Use the newest one from your app.");
+        }
+        limiter.succeeded(account);
+        if (step < 0) {
+            log(c, now, username, "recovery-code-used", recoveryLeft(c, username) + " left");
+        }
+    }
+
+    /** Changing how the account signs in needs the password again, not just an open page. */
+    private void confirmPassword(HttpExchange ex, Connection c, long now, String user, JsonObject in) throws SQLException {
+        String ip = address(ex);
+        checkLimit(ip, now);
+        if (!Passwords.matches(text(in, "password"), passwordOf(c, user))) {
+            limiter.failed(ip, now);
+            throw new Refused(403, "That password is not right.");
+        }
+    }
+
+    private Object startTwoStep(HttpExchange ex, Connection c, long now, String user, JsonObject in) throws SQLException {
+        confirmPassword(ex, c, now, user, in);
+        if (twoStep(c, user) != null) {
+            throw new Refused(409, "Two-step login is already on.");
+        }
+        String secret = Totp.newSecret();
+        update(c, "DELETE FROM studio_two_step WHERE username = ? AND active = 0", user);
+        update(c, "INSERT INTO studio_two_step (username, secret, active, last_step) VALUES (?, ?, 0, -1)", user, secret);
+        return Map.of("secret", secret, "link", Totp.link(secret, user));
+    }
+
+    /** Turned on only once the app has shown a right code, so a failed scan cannot lock the owner out. */
+    private Object confirmTwoStep(HttpExchange ex, Connection c, long now, String user, JsonObject in) throws SQLException {
+        TwoStep waiting = twoStep(c, user, false);
+        if (waiting == null) {
+            throw new Refused(409, "Start again: there is no authenticator waiting to be confirmed.");
+        }
+        checkLimit("code:" + user, now);
+        long step = Totp.match(waiting.secret(), text(in, "code"), now, waiting.lastStep());
+        if (step < 0) {
+            limiter.failed("code:" + user, now);
+            throw new Refused(400, "That code is not right. Check that your phone's clock is set automatically.");
+        }
+        List<String> codes = Totp.recoveryCodes();
+        c.setAutoCommit(false);
+        try {
+            if (update(c, "UPDATE studio_two_step SET active = 1, last_step = ? WHERE username = ? AND active = 0 AND secret = ?",
+                    step, user, waiting.secret()) != 1) {
+                throw new Refused(409, "Start again: the authenticator was changed in another window.");
+            }
+            update(c, "DELETE FROM studio_recovery WHERE username = ?", user);
+            for (String code : codes) {
+                update(c, "INSERT INTO studio_recovery (username, code_hash) VALUES (?, ?)", user, Totp.recoveryHash(code));
+            }
+            // Anyone signed in elsewhere with only the password has to sign in again, with a code.
+            update(c, "DELETE FROM studio_sessions WHERE username = ? AND token_hash <> ?", user,
+                    Publishing.hash(cookie(ex).getBytes(StandardCharsets.UTF_8)));
+            log(c, now, user, "two-step-on", null);
+            c.commit();
+        } catch (RuntimeException | SQLException e) {
+            c.rollback();
+            throw e;
+        } finally {
+            c.setAutoCommit(true);
+        }
+        limiter.succeeded("code:" + user);
+        return Map.of("ok", true, "recoveryCodes", codes);
+    }
+
+    private Object stopTwoStep(HttpExchange ex, Connection c, long now, String user, JsonObject in) throws SQLException {
+        confirmPassword(ex, c, now, user, in);
+        TwoStep second = twoStep(c, user);
+        if (second == null) {
+            throw new Refused(409, "Two-step login is already off.");
+        }
+        checkCode(ex, c, now, user, second, text(in, "code"));
+        update(c, "DELETE FROM studio_two_step WHERE username = ?", user);
+        update(c, "DELETE FROM studio_recovery WHERE username = ?", user);
+        log(c, now, user, "two-step-off", null);
+        return Map.of("ok", true);
     }
 
     private static final String DUMMY = Passwords.hash("no account has this password");
@@ -595,12 +749,12 @@ public final class StudioServer {
 
     // ---- Small helpers ----------------------------------------------------------------------
 
-    private static void update(Connection c, String sql, Object... values) throws SQLException {
+    private static int update(Connection c, String sql, Object... values) throws SQLException {
         try (PreparedStatement st = c.prepareStatement(sql)) {
             for (int i = 0; i < values.length; i++) {
                 st.setObject(i + 1, values[i]);
             }
-            st.executeUpdate();
+            return st.executeUpdate();
         }
     }
 

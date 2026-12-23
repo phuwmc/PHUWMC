@@ -46,10 +46,16 @@ export type PublishState = {
 };
 export type AuditRow = { time: number; username: string; action: string; detail: string | null };
 
+export type SecurityState = { username: string; twoStep: boolean; recoveryLeft: number };
+
 export const api = {
   state: () => call<{ setupNeeded: boolean; signedIn: boolean }>("state"),
   setup: (code: string, username: string, password: string) => call<{ ok: true }>("setup", { code, username, password }),
-  login: (username: string, password: string) => call<{ ok: true; username: string }>("login", { username, password }),
+  login: (username: string, password: string, code: string) => call<{ ok: boolean; codeNeeded?: boolean }>("login", { username, password, code }),
+  security: () => call<SecurityState>("security"),
+  twoStepStart: (password: string) => call<{ secret: string; link: string }>("two-step/start", { password }),
+  twoStepConfirm: (code: string) => call<{ recoveryCodes: string[] }>("two-step/confirm", { code }),
+  twoStepOff: (password: string, code: string) => call<{ ok: true }>("two-step/off", { password, code }),
   logout: () => call<{ ok: true }>("logout", {}),
   servers: () => call<{ servers: ServerRow[] }>("servers"),
   file: (path: string) => call<FileRow>("file?path=" + encodeURIComponent(path)),

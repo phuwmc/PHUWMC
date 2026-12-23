@@ -392,6 +392,37 @@ check "grep -q '7AD9FF' '$NET/nano1/plugins/PHUWMC/ranks.yml' && grep -q '7AD9FF
 check "grep -q '^# ' '$NET/nano2/plugins/PHUWMC/ranks.yml'" "the file's comments survive an edit made on the page"
 check "sb auditLogShowsThePublish" "in a browser: the audit log shows the publish"
 check "sb signOutReturnsToSignIn" "in a browser: Sign out returns to the sign-in page"
+# Two-step login, with the codes an authenticator app would show.
+totp() { python3 - "$1" "$2" <<'PY'
+import base64, hashlib, hmac, struct, sys, time
+h = hmac.new(base64.b32decode(sys.argv[1]), struct.pack(">Q", int(time.time()) // 30 + int(sys.argv[2])), hashlib.sha1).digest()
+o = h[-1] & 15
+print("%06d" % ((struct.unpack(">I", h[o:o + 4])[0] & 0x7FFFFFFF) % 1000000))
+PY
+}
+PW=quiet-river-lamp-42
+sapi -d "{\"password\":\"wrong-password-1\"}" $S/two-step/start > "$NET/studio-2fa-wrongpw.txt"
+check "grep -q 'password is not right' '$NET/studio-2fa-wrongpw.txt'" "two-step login cannot be set up without the password"
+sapi -d "{\"password\":\"$PW\"}" $S/two-step/start > "$NET/studio-2fa.txt"
+SECRET=$(jq -r '.secret // empty' "$NET/studio-2fa.txt")
+sapi $S/security > "$NET/studio-2fa-state.txt"
+check "jq -e '.twoStep == false' '$NET/studio-2fa-state.txt' > /dev/null" "two-step login stays off until a code was right"
+CODE=$(totp "$SECRET" 0)
+sapi -d "{\"code\":\"$CODE\"}" $S/two-step/confirm > "$NET/studio-2fa-on.txt"
+check "jq -e '.recoveryCodes | length == 8' '$NET/studio-2fa-on.txt' > /dev/null" "a code from the app turns it on and gives eight recovery codes"
+R1=$(jq -r '.recoveryCodes[0]' "$NET/studio-2fa-on.txt"); R2=$(jq -r '.recoveryCodes[1]' "$NET/studio-2fa-on.txt")
+new_login() { curl -s -c "$NET/studio-cookies-2fa" -H 'X-Studio: 1' -d "{\"username\":\"owner\",\"password\":\"$PW\",\"code\":\"$1\"}" $S/login; }
+new_login "" > "$NET/studio-2fa-login.txt"
+check "jq -e '.codeNeeded == true' '$NET/studio-2fa-login.txt' > /dev/null && [ \"\$(code -b '$NET/studio-cookies-2fa' $S/servers)\" = 401 ]" "the password alone no longer signs in"
+new_login "$CODE" > "$NET/studio-2fa-reuse.txt"
+check "grep -q 'code is not right' '$NET/studio-2fa-reuse.txt'" "a code that was already used is refused"
+new_login "$(totp "$SECRET" 1)" > "$NET/studio-2fa-ok.txt"
+check "jq -e '.ok == true' '$NET/studio-2fa-ok.txt' > /dev/null && [ \"\$(code -b '$NET/studio-cookies-2fa' $S/servers)\" = 200 ]" "the password and a fresh code sign in"
+new_login "$R1" > "$NET/studio-2fa-r1.txt"; new_login "$R1" > "$NET/studio-2fa-r1b.txt"
+check "jq -e '.ok == true' '$NET/studio-2fa-r1.txt' > /dev/null && grep -q 'code is not right' '$NET/studio-2fa-r1b.txt'" "a recovery code signs in once and only once"
+sapi -d "{\"password\":\"$PW\",\"code\":\"$R2\"}" $S/two-step/off > "$NET/studio-2fa-off.txt"
+new_login "" > "$NET/studio-2fa-after.txt"
+check "jq -e '.ok == true' '$NET/studio-2fa-off.txt' > /dev/null && jq -e '.ok == true' '$NET/studio-2fa-after.txt' > /dev/null" "two-step login turns off with the password and a code"
 sapi -X POST -d '{}' $S/logout > /dev/null
 check "[ \"\$(code -b '$JAR_C' $S/servers)\" = 401 ]" "signing out ends the session"
 kill -TERM "$SPID" 2>/dev/null

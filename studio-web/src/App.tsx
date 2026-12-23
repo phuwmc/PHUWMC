@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { api, ApiError, type ServerRow } from "./api";
 import { Button, Field, Notice, Status } from "./ui";
+import { SecurityPage } from "./security";
 import { AuditPage, DashboardPage, PlannedPage, RanksPage } from "./pages";
 
 type Item = { id: string; label: string; icon: ReactNode; built?: boolean };
@@ -26,7 +27,7 @@ const GROUPS: Group[] = [
   { label: "Configuration", items: [{ id: "configuration", label: "Configuration centre", icon: <SlidersHorizontal size={16} /> }] },
   { label: "Administration", items: [
     { id: "audit", label: "Audit log", icon: <ScrollText size={16} />, built: true },
-    { id: "security", label: "Security", icon: <Settings size={16} /> },
+    { id: "security", label: "Security", icon: <Settings size={16} />, built: true },
   ] },
 ];
 const ALL = GROUPS.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })));
@@ -63,6 +64,8 @@ function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
   const [code, setCode] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [asked, setAsked] = useState(false);
+  const [second, setSecond] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
@@ -71,8 +74,8 @@ function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
     setError("");
     try {
       if (setup) await api.setup(code, username, password);
-      await api.login(username, password);
-      done();
+      const r = await api.login(username, password, second);
+      if (r.codeNeeded) setAsked(true); else done();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong.");
     } finally {
@@ -91,6 +94,8 @@ function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
         <Field id="username" label="Username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
         <Field id="password" label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
           autoComplete={setup ? "new-password" : "current-password"} hint={setup ? "At least 12 characters." : undefined} required />
+        {asked && <Field id="second" label="Code from your authenticator app" value={second} onChange={(e) => setSecond(e.target.value)}
+          autoComplete="one-time-code" hint="Lost your phone? Type a recovery code instead." autoFocus required />}
         {error && <Notice>{error}</Notice>}
         <Button type="submit" disabled={busy} className="h-9">{busy ? "One moment…" : setup ? "Create account and sign in" : "Sign in"}</Button>
       </form>
@@ -180,6 +185,7 @@ function Shell({ signedOut }: { signedOut: () => void }) {
           {current.id === "dashboard" ? <DashboardPage servers={servers} lost={lost} />
             : current.id === "ranks" ? <RanksPage servers={servers} />
             : current.id === "audit" ? <AuditPage />
+            : current.id === "security" ? <SecurityPage />
             : <PlannedPage label={current.label} />}
         </main>
       </div>

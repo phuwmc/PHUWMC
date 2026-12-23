@@ -8,6 +8,10 @@ const ACTIONS: Record<string, string> = {
   "signed-in": "Signed in",
   "sign-in-refused": "Sign-in refused",
   "account-created": "Owner account created",
+  "code-refused": "Sign-in code refused",
+  "recovery-code-used": "Recovery code used",
+  "two-step-on": "Two-step login turned on",
+  "two-step-off": "Two-step login turned off",
 };
 
 function useAudit() {
