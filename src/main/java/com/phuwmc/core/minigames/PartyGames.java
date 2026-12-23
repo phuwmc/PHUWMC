@@ -600,6 +600,10 @@ final class PartyGames {
             lobby.countdown = -1;
             return;
         }
+        if (plugin.restarts().holding()) {
+            lobby.countdown = -1; // starts again by itself if the restart is called off
+            return;
+        }
         if (n < s.minPlayers() || !s.enabled()) {
             if (lobby.countdown >= 0) {
                 lobby.countdown = -1;
@@ -645,6 +649,9 @@ final class PartyGames {
         PartySettings s = settings;
         if (session != null) {
             return "A session is already being played.";
+        }
+        if (plugin.restarts().holding()) {
+            return "The server is about to restart, so no new session starts.";
         }
         List<String> order = games();
         lobby.countdown = -1;

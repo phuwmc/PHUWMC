@@ -102,7 +102,7 @@ final class Reading {
         if (!ask.matches("[0-9]{1,18}")) {
             throw new Refused(400, "That is not a request.");
         }
-        List<Map<String, Object>> found = rows(c, "SELECT data AS data FROM network_events WHERE kind = 'session-done' AND data LIKE ? ORDER BY id DESC LIMIT 1", ask + ":%");
+        List<Map<String, Object>> found = rows(c, "SELECT data AS data FROM network_events WHERE kind IN ('session-done', 'plugin-shelf-done') AND data LIKE ? ORDER BY id DESC LIMIT 1", ask + ":%");
         if (found.isEmpty()) {
             return Map.of("answered", false);
         }

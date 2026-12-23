@@ -114,6 +114,9 @@ jobs:
           fi
           # Each version also gets its own release (v1.2.0, ...) with its patch notes and jar. More pushes
           # for the same version update that release: the tag moves to the newest commit, the jar is replaced.
+          # It is a pre-release until every check of the Build and Network runs was read and passed; then it is approved with
+          #   gh release edit v<version> --prerelease=false --latest
+          # The Network Studio only offers approved versions to the servers.
           VERSION=$(basename "$JAR" .jar | sed 's/^phuwmc-core-//')
           TAG="v$VERSION"
           [ -s release-notes.md ] || echo "PHUWMC Core $VERSION" > release-notes.md
@@ -121,12 +124,12 @@ jobs:
           # from this job can be refused ("without workflows permission") and fail a build whose tests passed.
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "$JAR" "$VJAR" --clobber
-            gh release edit "$TAG" --notes-file release-notes.md || true
+            gh release edit "$TAG" --prerelease --notes-file release-notes.md || true
             # Moves the tag to this commit when GitHub allows it; the jars are the newest either way.
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true > /dev/null 2>&1 || true
           else
-            gh release create "$TAG" "$JAR" "$VJAR" --target "$GITHUB_SHA" --latest --title "PHUWMC Core $VERSION" --notes-file release-notes.md \
-              || gh release create "$TAG" "$JAR" "$VJAR" --target "$GITHUB_REF_NAME" --latest --title "PHUWMC Core $VERSION" --notes-file release-notes.md
+            gh release create "$TAG" "$JAR" "$VJAR" --target "$GITHUB_SHA" --prerelease --title "PHUWMC Core $VERSION" --notes-file release-notes.md \
+              || gh release create "$TAG" "$JAR" "$VJAR" --target "$GITHUB_REF_NAME" --prerelease --title "PHUWMC Core $VERSION" --notes-file release-notes.md
             # (GitHub refuses the first when a newer push changed a workflow file; the jars are this commit's either way.)
           fi
           # Only the newest jar stays on the release (older names are removed).

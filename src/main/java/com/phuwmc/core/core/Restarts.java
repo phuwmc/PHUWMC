@@ -107,6 +107,99 @@ public final class Restarts {
         return !s.enabled() ? null : target != null ? target : next(s.times(), ZonedDateTime.now(s.zone()));
     }
 
+    // ---- Getting ready for a restart someone presses themselves (the Network Studio) -------------
+
+    /** How long a server that is ready waits for its restart before it goes back to normal. */
+    static final long READY_FOR_MS = 20 * 60_000L;
+
+    /** When the countdown ends (0: nobody asked), and since when everything is ready (0: not yet). */
+    private long prepareAt, readySince;
+    private final Set<Integer> told = new HashSet<>();
+
+    /** Asked in the Network Studio: "minutes", or "cancel". This never stops the server itself: on most hosts it would stay off. */
+    public void listen(com.phuwmc.core.network.Network network) {
+        network.on("restart-prepare", e -> {
+            if (e.data() == null) {
+                return;
+            }
+            if (e.data().equals("cancel")) {
+                if (prepareAt != 0) {
+                    endPreparing("The restart is cancelled. Carry on!");
+                }
+            } else if (e.data().matches("\\d{1,3}")) {
+                int minutes = Math.min(120, Integer.parseInt(e.data()));
+                prepareAt = System.currentTimeMillis() + minutes * 60_000L;
+                readySince = 0;
+                told.clear();
+                plugin.getLogger().info("[Restarts] The Network Studio asked this server to get ready for a restart in " + words(minutes) + ".");
+                if (minutes > 0) {
+                    told.add(minutes);
+                    announce(plugin.coreSettings().restarts(), words(minutes));
+                }
+            }
+        });
+        network.statusPart("restart", () -> java.util.Map.of("state", preparing(), "in", String.valueOf(Math.max(0, (prepareAt - System.currentTimeMillis()) / 1000))));
+        plugin.getServer().getScheduler().runTaskTimer(plugin, this::prepareTick, 20L, 20L);
+    }
+
+    /** "", counting, waiting (for the session being played) or ready. */
+    public String preparing() {
+        return prepareAt == 0 ? "" : readySince != 0 ? "ready" : System.currentTimeMillis() < prepareAt ? "counting" : "waiting";
+    }
+
+    /** Whether no new Nano Games session may start, because this server is about to be restarted. */
+    public boolean holding() {
+        return prepareAt != 0 && System.currentTimeMillis() >= prepareAt - 60_000;
+    }
+
+    private void prepareTick() {
+        if (prepareAt == 0) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        Settings s = plugin.coreSettings().restarts();
+        if (now < prepareAt) {
+            int minutes = (int) ((prepareAt - now + 59_999) / 60_000);
+            if ((minutes == 1 || minutes == 5 || minutes == 15) && prepareAt - now <= minutes * 60_000L && told.add(minutes)) {
+                announce(s, words(minutes));
+            }
+            return;
+        }
+        if (readySince == 0) {
+            if (sessionRunning()) {
+                if (told.add(-1)) {
+                    for (Player p : plugin.getServer().getOnlinePlayers()) {
+                        plugin.messages().sendText(p, "info", "The server restarts as soon as this Nano Games session ends.");
+                    }
+                }
+                return;
+            }
+            readySince = now;
+            var net = plugin.network();
+            if (net != null && net.active() && !net.settings().isLobby()) {
+                for (Player p : new ArrayList<>(plugin.getServer().getOnlinePlayers())) {
+                    p.sendMessage(Text.parse(s.kickMessage()));
+                    net.sendToLobby(p);
+                }
+            }
+            plugin.getServer().savePlayers();
+            plugin.getServer().getWorlds().forEach(org.bukkit.World::save);
+            plugin.getLogger().info("[Restarts] Ready: no game is being played and the worlds are saved. Press Restart in the host's panel.");
+        } else if (now - readySince > READY_FOR_MS) {
+            endPreparing("The restart is put off. Carry on!");
+        }
+    }
+
+    private void endPreparing(String text) {
+        prepareAt = 0;
+        readySince = 0;
+        told.clear();
+        plugin.getLogger().info("[Restarts] " + text);
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            plugin.messages().sendText(p, "info", text);
+        }
+    }
+
     private boolean sessionRunning() {
         try {
             return "Playing".equalsIgnoreCase(plugin.placeholders().apply("%minigame_party_status%", null).trim())

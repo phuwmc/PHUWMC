@@ -3,6 +3,15 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.76.0 (2026-12-24)
+
+Updates, restarts and plugins from the Network Studio. Put this version in by hand one last time; the next ones can come from the Studio.
+
+### Added
+- **PHUWMC updates** (Servers): one button, and every server downloads the new version from PHUWMC's own releases, checks it and keeps it ready. It is installed the next time you restart. Needs a code from your authenticator app.
+- **Get ready for a restart** (Servers): players are warned, a Nano Games session is played to its end, no new one starts, and the worlds are saved. Then press Restart in your host's panel. It can be cancelled.
+- **Plugins** (on a server's page): see what is installed, take a plugin off, or put it back. Its jar moves to `plugins/removed`; nothing is deleted. A plugin that another one needs is not removed.
+
 ## 3.75.0 (2026-12-23)
 
 Minigames and the economy in the Network Studio.

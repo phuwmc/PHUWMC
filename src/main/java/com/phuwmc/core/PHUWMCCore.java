@@ -323,6 +323,9 @@ public final class PHUWMCCore extends JavaPlugin {
                 "mspt", String.format(java.util.Locale.ROOT, "%.0f", getServer().getAverageTickTime()),
                 "max", String.valueOf(getServer().getMaxPlayers()),
                 "version", getPluginMeta().getVersion()));
+        new com.phuwmc.core.core.Updates(this).start(network);
+        new com.phuwmc.core.core.PluginShelf(this).start(network);
+        restarts.listen(network);
         sharedSettings.started();
         maintenance.start();
         restarts.start();

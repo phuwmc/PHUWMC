@@ -74,6 +74,7 @@ export type Games = {
   played: { game: string; matches: number; players: number; last: number; week: number }[];
   matches: { id: number; game: string; arena: string; started: number; ended?: number; players: number; winner?: string; winnerName?: string }[];
 };
+export type Release = { version: string; size: number; notes: string; published: string };
 export type SessionAction = "start" | "skip" | "restart-game" | "restart" | "stop";
 type Changed = { ok: true; what: string };
 export type Version = { id: number; hash: string; origin: string; updated: number };
@@ -108,6 +109,12 @@ export const api = {
   broadcasts: () => call<{ broadcasts: Broadcast[] }>("broadcasts"),
   broadcastAdd: (b: { body: string; target: string; inGames: string; at?: number; everyMinutes?: number }) => call<Changed>("broadcasts/add", b),
   broadcastCancel: (id: number) => call<Changed>("broadcasts/cancel", { id }),
+  releases: () => call<{ releases: Release[] }>("releases"),
+  update: (version: string, code: string) => call<Changed>("update", { version, code }),
+  restart: (server: string, minutes: number) => call<Changed>("restart", { server, minutes }),
+  restartCancel: (server: string) => call<Changed>("restart", { server, cancel: "yes" }),
+  plugin: (server: string, action: "remove" | "back", plugin: string, code: string, ask: number) => call<Changed>("plugin", { server, action, plugin, code, ask }),
+  answer: (ask: number) => call<{ answered: boolean; done?: boolean; text?: string }>("answer?ask=" + ask),
   economy: () => call<Economy>("economy"),
   games: () => call<Games>("games"),
   session: (action: SessionAction, ask: number) => call<Changed>("session", { action, ask }),

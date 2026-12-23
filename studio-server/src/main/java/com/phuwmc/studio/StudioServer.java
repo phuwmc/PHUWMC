@@ -47,6 +47,7 @@ public final class StudioServer {
     private final String dbPassword;
     private final boolean secureCookies;
     private final String setupCode;
+    private final Upkeep upkeep;
     private final String addressHeader;
     private final Limiter limiter = new Limiter(5, 15 * 60_000L);
 
@@ -58,6 +59,7 @@ public final class StudioServer {
         this.addressHeader = env.getOrDefault("STUDIO_ADDRESS_HEADER", "").strip();
         String code = env.get("STUDIO_SETUP_CODE");
         this.setupCode = code == null || code.isBlank() ? Passwords.token(18) : code;
+        this.upkeep = new Upkeep(env.get("STUDIO_RELEASES_URL"));
     }
 
     private static String need(Map<String, String> env, String key) {
@@ -224,7 +226,8 @@ public final class StudioServer {
     private static final java.util.Set<String> POST_ONLY = java.util.Set.of("/api/setup", "/api/login", "/api/logout",
             "/api/two-step/start", "/api/two-step/confirm", "/api/two-step/off", "/api/todo/save", "/api/todo/delete",
             "/api/player/rank", "/api/player/coins", "/api/player/punish", "/api/player/lift",
-            "/api/broadcasts/add", "/api/broadcasts/cancel", "/api/reports/handle");
+            "/api/broadcasts/add", "/api/broadcasts/cancel", "/api/reports/handle",
+            "/api/update", "/api/restart", "/api/plugin");
 
     private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
         String path = ex.getRequestURI().getPath();
@@ -295,6 +298,20 @@ public final class StudioServer {
                 return Players.moderation(c, now);
             case "/api/reports/handle":
                 return change(c, now, user, "report-handled", json(ex), Players::handleReport);
+            case "/api/releases":
+                return Map.of("releases", upkeep.releases(now).stream().map(Upkeep::row).toList());
+            case "/api/update":
+                JsonObject wanted = json(ex);
+                sure(ex, c, now, user, wanted);
+                return change(c, now, user, "update-asked", wanted, upkeep::update);
+            case "/api/restart":
+                return change(c, now, user, "restart-prepared", json(ex), Upkeep::prepare);
+            case "/api/plugin":
+                JsonObject shelf = json(ex);
+                sure(ex, c, now, user, shelf);
+                return change(c, now, user, "plugin-changed", shelf, Upkeep::plugin);
+            case "/api/answer":
+                return Reading.answer(c, param(query, "ask"));
             case "/api/economy":
                 return Reading.economy(c, now);
             case "/api/games":
@@ -439,6 +456,15 @@ public final class StudioServer {
                 return rs.next() ? new TwoStep(rs.getString(1), rs.getLong(2)) : null;
             }
         }
+    }
+
+    /** What changes the programs a server runs needs a fresh code from the authenticator, not only a signed-in page. */
+    private void sure(HttpExchange ex, Connection c, long now, String user, JsonObject in) throws SQLException {
+        TwoStep second = twoStep(c, user);
+        if (second == null) {
+            throw new Refused(403, "Turn on two-step login under Security first. This needs a code from your app.");
+        }
+        checkCode(ex, c, now, user, second, text(in, "code"));
     }
 
     private int recoveryLeft(Connection c, String username) throws SQLException {

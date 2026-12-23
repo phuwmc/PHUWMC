@@ -94,7 +94,7 @@ EOF2
 start() {
   local name=$1 n=$2
   cd "$NET/$name"
-  java -Xmx1500M -jar paper.jar --nogui < /dev/null > "console-$n.log" 2>&1 &
+  java -Xmx1500M -Dphuwmc.releases=http://127.0.0.1:8098/ -jar paper.jar --nogui < /dev/null > "console-$n.log" 2>&1 &
   eval "PID_$name=$!"
   for i in $(seq 1 240); do grep -q 'Done (' "console-$n.log" && break; sleep 1; done
   grep -q 'Done (' "console-$n.log" || { echo "$name did not start"; tail -80 "console-$n.log"; exit 1; }
@@ -314,7 +314,7 @@ echo "::group::Network Studio"
 # publishes a new Patron colour; both servers must take it and say which version they now run.
 STUDIO_JAR=$(ls "$ROOT"/studio-server/build/libs/phuwmc-studio-*.jar | head -1)
 STUDIO_DB_URL=127.0.0.1:3306/phuwmc_net STUDIO_DB_USER=phuwmc STUDIO_DB_PASSWORD=phuwmc STUDIO_SETUP_CODE=ci-setup-code \
-  STUDIO_INSECURE_COOKIES=true PORT=8099 java -jar "$STUDIO_JAR" > "$NET/studio-log.txt" 2>&1 &
+  STUDIO_RELEASES_URL=http://127.0.0.1:8098/releases.json STUDIO_INSECURE_COOKIES=true PORT=8099 java -jar "$STUDIO_JAR" > "$NET/studio-log.txt" 2>&1 &
 SPID=$!
 for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8099/api/health > /dev/null && break; sleep 1; done
 S=http://127.0.0.1:8099/api
@@ -507,8 +507,66 @@ check "jq -e '.appliedEverywhere == true' '$NET/studio-on-status.txt' > /dev/nul
 sleep 3
 BETS_GAMES=$(db "SELECT COUNT(*) FROM party_bets")
 db "INSERT INTO party_bets (uuid, stake) VALUES ('$CARA', 7)"
+# An update from the Studio: a "release" 99.0.0 on this machine (this build's jar, calling itself 99.0.0), a newer one
+# that is not approved, and one whose file is not what its fingerprint says.
+mkdir -p "$NET/releases/v99.0.0" "$NET/releases/v98.0.0"
+python3 - "$(ls "$ROOT"/build/libs/phuwmc-core-*.jar | head -1)" "$NET/releases" <<'PY'
+import hashlib, json, re, sys, zipfile
+src, out = sys.argv[1], sys.argv[2]
+new = out + "/v99.0.0/phuwmc-core-99.0.0.jar"
+with zipfile.ZipFile(src) as a, zipfile.ZipFile(new, "w", zipfile.ZIP_DEFLATED) as b:
+    for i in a.infolist():
+        d = a.read(i)
+        if i.filename == "plugin.yml":
+            d = re.sub(rb"(?m)^version:.*$", b"version: '99.0.0'", d)
+        b.writestr(i, d)
+open(out + "/v98.0.0/phuwmc-core-98.0.0.jar", "wb").write(b"something else")
+h = hashlib.sha256(open(new, "rb").read()).hexdigest()
+def rel(v, pre, digest):
+    return {"tag_name": "v" + v, "prerelease": pre, "draft": False, "published_at": "2026-12-24T00:00:00Z", "body": "### Added\n- A test",
+            "assets": [{"name": "phuwmc-core-" + v + ".jar", "size": 1, "digest": "sha256:" + digest}]}
+json.dump([rel("99.1.0", True, h), rel("99.0.0", False, h), rel("98.0.0", False, "0" * 64)], open(out + "/releases.json", "w"))
+PY
+(cd "$NET/releases" && python3 -m http.server 8098 --bind 127.0.0.1 > /dev/null 2>&1) &
+sleep 2
+status_of() { sapi $S/servers | jq -r ".servers[] | select(.server == \"$1\") | .status.data[\"$2\"]"; }
+until_is() { for _ in $(seq 1 "$4"); do [ "$(status_of "$1" "$2")" = "$3" ] && return 0; sleep 1; done; echo "$1 $2 is $(status_of "$1" "$2"), not $3"; return 1; }
+check "[ \"\$(sapi $S/releases | jq -c '[.releases[].version]')\" = '[\"99.0.0\",\"98.0.0\"]' ]" "Studio updates: only approved versions are offered, newest first"
+sapi -d '{"version":"99.0.0","code":"123456"}' $S/update > "$NET/up1.txt"
+check "grep -q 'Turn on two-step login' '$NET/up1.txt'" "Studio updates: refused without two-step login"
+sapi -d "{\"password\":\"$PW\"}" $S/two-step/start > "$NET/up-2fa.txt"
+USECRET=$(jq -r '.secret' "$NET/up-2fa.txt")
+sapi -d "{\"code\":\"$(totp "$USECRET" 0)\"}" $S/two-step/confirm > "$NET/up-codes.txt"
+rc() { jq -r ".recoveryCodes[$1]" "$NET/up-codes.txt"; }
+sapi -d '{"version":"99.0.0","code":"000000"}' $S/update > "$NET/up2.txt"
+check "grep -q 'code is not right' '$NET/up2.txt' && [ -z \"\$(status_of nano1 update.state)\" ]" "Studio updates: a wrong code changes nothing"
+sapi -d "{\"version\":\"99.1.0\",\"code\":\"$(rc 0)\"}" $S/update > "$NET/up3.txt"
+check "grep -q 'not a released version' '$NET/up3.txt'" "Studio updates: a version that is not approved cannot be asked for"
+sapi -d "{\"version\":\"98.0.0\",\"code\":\"$(rc 1)\"}" $S/update > /dev/null
+check "until_is nano1 update.state failed 20 && status_of nano1 update.detail | grep -q 'fingerprint' && [ -z \"\$(ls "$NET"/nano1/plugins/update/*.jar 2>/dev/null)\" ]" "Studio updates: a file that is not the released one is thrown away"
+sapi -d "{\"version\":\"99.0.0\",\"code\":\"$(rc 2)\"}" $S/update > "$NET/up4.txt"; cat "$NET/up4.txt"
+check "until_is nano1 update.state ready 30 && until_is nano2 update.state ready 30 && [ \"\$(status_of nano1 update.detail)\" = 99.0.0 ]" "Studio updates: both servers download the version and have it ready"
+# Another plugin taken off the lobby; one that something needs is refused.
+status_of nano1 plugins.list
+sapi -d "{\"server\":\"nano1\",\"action\":\"remove\",\"plugin\":\"ViaVersion\",\"code\":\"$(rc 3)\",\"ask\":7001}" $S/plugin > /dev/null; sleep 4
+sapi "$S/answer?ask=7001" > "$NET/pl1.txt"; cat "$NET/pl1.txt"
+check "jq -e '.answered and (.done | not)' '$NET/pl1.txt' > /dev/null && grep -q 'needed by ViaBackwards' '$NET/pl1.txt'" "Studio plugins: one that another plugin needs is not removed"
+sapi -d "{\"server\":\"nano1\",\"action\":\"remove\",\"plugin\":\"ViaBackwards\",\"code\":\"$(rc 4)\",\"ask\":7002}" $S/plugin > /dev/null; sleep 4
+sapi "$S/answer?ask=7002" > "$NET/pl2.txt"; cat "$NET/pl2.txt"
+check "jq -e '.answered and .done' '$NET/pl2.txt' > /dev/null && [ -f '$NET/nano1/plugins/removed/ViaBackwards.jar' ] && [ ! -f '$NET/nano1/plugins/ViaBackwards.jar' ]" "Studio plugins: a removed plugin's jar is kept in plugins/removed"
+sapi -d '{"server":"nano1","action":"remove","plugin":"PHUWMC","code":"x","ask":7003}' $S/plugin > "$NET/pl3.txt"
+check "! grep -q '\"ok\":true' '$NET/pl3.txt'" "Studio plugins: PHUWMC itself cannot be removed"
+# Getting ready for a restart: told, saved, ready, and called off.
+sapi -d '{"server":"nano2","minutes":0}' $S/restart > /dev/null
+check "until_is nano2 restart.state ready 15 && [ -z \"\$(status_of nano1 restart.state)\" ]" "Studio restart: the asked server gets ready, the other carries on"
+sapi -d '{"server":"nano2","cancel":"yes"}' $S/restart > /dev/null
+check "until_is nano2 restart.state '' 15" "Studio restart: it can be cancelled"
 stop nano1 r1
 start nano1 3
+sleep 4
+ls "$NET/nano1/plugins"
+check "[ \"\$(status_of nano1 server.version)\" = 99.0.0 ] && [ \"\$(ls "$NET"/nano1/plugins/phuwmc-core-*.jar | wc -l)\" = 1 ] && [ -z \"\$(status_of nano1 update.state)\" ]" "Studio updates: after its restart the server runs the new version, with one PHUWMC jar"
+check "! status_of nano1 plugins.list | grep -q ViaBackwards && status_of nano1 plugins.off | grep -q ViaBackwards" "Studio plugins: after the restart the removed plugin is gone, and can be put back"
 cd "$ROOT"
 sleep 5
 BETS_LOBBY=$(db "SELECT COUNT(*) FROM party_bets")

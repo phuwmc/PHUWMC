@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ago, ApiError, type ServerFile, type ServerRow } from "./api";
 import { fileName } from "./configuration";
+import { Plugins, RestartPanel, UpdatePanel } from "./upkeep";
 import { Empty, Notice, Panel, Status } from "./ui";
 
 export function ServersPage({ servers, name }: { servers: ServerRow[] | null; name?: string }) {
@@ -20,6 +21,8 @@ export function ServersPage({ servers, name }: { servers: ServerRow[] | null; na
           </a>
         ))}
       </Panel>
+      <UpdatePanel servers={servers} />
+      <RestartPanel servers={servers} />
       <p className="m-0 text-faint">A new server appears here by itself once PHUWMC Core on it uses the same database.</p>
     </>
   );
@@ -75,6 +78,7 @@ function ServerPage({ s }: { s: ServerRow }) {
             : <ul className="m-0 flex list-none flex-wrap gap-2 p-4">{[...players].sort((a, b) => a.localeCompare(b)).map((p) => <li key={p} className="rounded-md bg-secondary px-2.5 py-1">{p}</li>)}</ul>}
         </Panel>
       </div>
+      <Plugins s={s} />
     </>
   );
 }
