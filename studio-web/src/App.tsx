@@ -1,7 +1,7 @@
 import { parse } from "yaml";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
-  Boxes, ChevronDown, ChevronRight, Gamepad2, LayoutDashboard, ListChecks, LogOut, MessageSquare, Palette,
+  Boxes, CalendarClock, ChartColumn, ChevronDown, ChevronRight, Gamepad2, LayoutDashboard, ListChecks, LogOut, MessageSquare, Palette,
   PanelLeft, ScrollText, Server, Settings, Shield, SlidersHorizontal, Users, Gavel, Coins,
 } from "lucide-react";
 import { Search } from "lucide-react";
@@ -13,6 +13,8 @@ import cube from "./cube.png";
 import { Button, Field, Notice, Status } from "./ui";
 import { ConfigurationPage, fileName } from "./configuration";
 import { CommunicationPage } from "./communication";
+import { AnalyticsPage } from "./analytics";
+import { EventsPage } from "./events";
 import { EconomyPage } from "./economy";
 import { MinigamesPage } from "./minigames";
 import { ModerationPage } from "./moderation";
@@ -28,7 +30,8 @@ type Group = { label: string; items: Item[] };
 
 // Only sections that do something are links. The rest are shown as planned, so nothing on screen is a dead control.
 const GROUPS: Group[] = [
-  { label: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: <LayoutDashboard size={16} />, built: true }] },
+  { label: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: <LayoutDashboard size={16} />, built: true },
+    { id: "analytics", label: "Analytics", icon: <ChartColumn size={16} />, built: true }] },
   { label: "Network", items: [
     { id: "servers", label: "Servers", icon: <Server size={16} />, built: true },
     { id: "players", label: "Players", icon: <Users size={16} />, built: true },
@@ -37,7 +40,8 @@ const GROUPS: Group[] = [
     { id: "communication", label: "Communication", icon: <MessageSquare size={16} />, built: true },
     { id: "moderation", label: "Moderation", icon: <Gavel size={16} />, built: true },
   ] },
-  { label: "Gameplay", items: [{ id: "minigames", label: "Minigames", icon: <Gamepad2 size={16} />, built: true }] },
+  { label: "Gameplay", items: [{ id: "minigames", label: "Minigames", icon: <Gamepad2 size={16} />, built: true },
+    { id: "events", label: "Events", icon: <CalendarClock size={16} />, built: true }] },
   { label: "Appearance", items: [{ id: "appearance", label: "Appearance", icon: <Palette size={16} /> }, { id: "resource-pack", label: "Resource pack", icon: <Boxes size={16} /> }] },
   { label: "Configuration", items: [{ id: "configuration", label: "Configuration centre", icon: <SlidersHorizontal size={16} />, built: true }] },
   { label: "Administration", items: [
@@ -245,6 +249,8 @@ function Shell({ signedOut }: { signedOut: () => void }) {
             : current.id === "servers" ? <ServersPage servers={servers} name={detail} />
             : current.id === "players" ? <PlayersPage uuid={detail} />
             : current.id === "communication" ? <CommunicationPage tab={detail} servers={servers} />
+            : current.id === "analytics" ? <AnalyticsPage />
+            : current.id === "events" ? <EventsPage />
             : current.id === "economy" ? <EconomyPage />
             : current.id === "minigames" ? <MinigamesPage servers={servers} />
             : current.id === "moderation" ? <ModerationPage />

@@ -114,7 +114,16 @@ rank:
   tag-added-notify: "<gray>You're now part of <display> <white><tag></white>!"
   tag-removed-notify: "<gray>You're no longer part of <white><tag></white>."
 
+# Events planned in the Network Studio (more coins or XP for a while).
+boosts:
+  soon: "<gold><bold>EVENT</bold></gold> <event> <gray>starts in <white><time></white>!"
+  started: "<gold><bold>EVENT</bold></gold> <event> <gray>has started! It lasts <white><time></white>."
+  active: "<gold><bold>EVENT</bold></gold> <event> <gray>is on! <white><time></white> left."
+  ended: "<gold><bold>EVENT</bold></gold> <event> <gray>is over. Thanks for playing!"
+
 chat:
+  # What the owner writes on the Network Studio's chat page, shown on every server.
+  from-studio: "<gold><bold>OWNER</bold></gold> <dark_gray>»</dark_gray> <white><message>"
   no-permission: "<red>You don't have permission to chat."
 
 tab:
@@ -160,6 +169,7 @@ claw:
   announce: "<light_purple><bold>CLAW</bold></light_purple> <white><player></white> <gray>just won <gold><prize></gold> on the claw!"
 
 cosmetics:
+  gift: "<gold><bold>GIFT</bold></gold> <gray>You received <cosmetic><gray>! Put it on in <white>/cosmetics</white>."
   picked: "<gray>You picked <primary><name></primary>."
   bought: "<gray>Bought <primary><name></primary>! It's yours for good, and now in use."
   rented: "<gray>The <primary><name></primary> chat colour is yours for <white><days></white> days, and now in use."

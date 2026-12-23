@@ -130,6 +130,17 @@ const fs = require("fs");
       if (!(await page.getByRole("button", { name: "Stop session" }).isDisabled())) throw new Error("Stop is offered with no session");
     });
     await page.screenshot({ path: shots + "/studio-minigames.png" });
+    await step("newPagesOpen", async () => {
+      for (const [link, text] of [["Analytics", "Busiest hour"], ["Events", "Plan an event"], ["Servers", "PHUWMC updates"]]) {
+        await page.getByRole("link", { name: link, exact: true }).first().click();
+        await page.getByText(text).first().waitFor({ timeout: 15000 });
+      }
+      await page.getByRole("link", { name: "Communication" }).first().click();
+      await page.getByRole("link", { name: "Live chat" }).click();
+      await page.getByRole("log").waitFor({ timeout: 10000 });
+      await page.waitForTimeout(1500);
+      if (await page.getByRole("alert").count()) throw new Error("an error is shown: " + (await page.getByRole("alert").first().textContent()));
+    });
     await step("auditLogShowsThePublish", async () => {
       await page.getByRole("link", { name: "Audit log", exact: true }).first().click();
       await page.getByText("Settings published").first().waitFor({ timeout: 15000 });

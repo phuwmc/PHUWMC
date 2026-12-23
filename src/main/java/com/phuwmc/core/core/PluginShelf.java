@@ -59,7 +59,7 @@ public final class PluginShelf {
         TreeSet<String> jars = new TreeSet<>(names(folder()));
         List<String> out = new ArrayList<>();
         for (Plugin p : plugin.getServer().getPluginManager().getPlugins()) {
-            out.add(clean(p.getName()) + "|" + clean(p.getPluginMeta().getVersion()) + "|" + (jars.contains(p.getName()) ? "on" : "off") + "|" + String.join(",", neededBy(p.getName())));
+            out.add(clean(p.getName()) + "|" + clean(p.getPluginMeta().getVersion()) + "|" + (jars.contains(p.getName()) ? "on" : "off") + "|" + String.join(",", neededBy(p.getName(), jars)));
         }
         out.sort(String.CASE_INSENSITIVE_ORDER);
         list = String.join(";", out);
@@ -70,10 +70,11 @@ public final class PluginShelf {
         return s == null ? "" : s.replaceAll("[|;,]", " ");
     }
 
-    private List<String> neededBy(String name) {
+    /** Plugins that need this one and are staying: one whose own jar was taken off doesn't count. */
+    private List<String> neededBy(String name, java.util.Set<String> jars) {
         List<String> out = new ArrayList<>();
         for (Plugin p : plugin.getServer().getPluginManager().getPlugins()) {
-            if (p.getPluginMeta().getPluginDependencies().contains(name)) {
+            if (jars.contains(p.getName()) && p.getPluginMeta().getPluginDependencies().contains(name)) {
                 out.add(p.getName());
             }
         }
@@ -118,7 +119,7 @@ public final class PluginShelf {
         if (name.equals(plugin.getName())) {
             return "PHUWMC can't remove itself.";
         }
-        List<String> needed = neededBy(name);
+        List<String> needed = neededBy(name, new TreeSet<>(names(folder())));
         if (!needed.isEmpty()) {
             return name + " is needed by " + String.join(", ", needed) + ".";
         }

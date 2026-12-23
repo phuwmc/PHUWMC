@@ -1,3 +1,4 @@
+import { GiftsTab, TimelineTab } from "./player-extras";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { parse } from "yaml";
 import { toast } from "sonner";
@@ -60,7 +61,7 @@ function Search({ ranks }: { ranks: ReturnType<typeof useRanks> }) {
   );
 }
 
-const TABS = ["Overview", "Punishments", "Coins", "Games"] as const;
+const TABS = ["Overview", "Timeline and notes", "Punishments", "Coins", "XP and gifts", "Games"] as const;
 const number = (n: unknown) => Number(n ?? 0).toLocaleString("en-AU");
 const hours = (ms?: number) => { const m = Math.floor((ms ?? 0) / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60).toLocaleString("en-AU")} h ${m % 60} min`; };
 const day = (t: number) => new Date(t).toLocaleString("en-AU", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
@@ -89,6 +90,8 @@ function ProfilePage({ uuid, ranks }: { uuid: string; ranks: ReturnType<typeof u
       </div>
       {tab === "Overview" && <Overview p={p} ranks={ranks} done={load} />}
       {tab === "Punishments" && <Punishments p={p} active={active} done={load} />}
+      {tab === "Timeline and notes" && <TimelineTab uuid={p.uuid} name={p.name} />}
+      {tab === "XP and gifts" && <GiftsTab p={p} done={load} />}
       {tab === "Coins" && <Coins p={p} done={load} />}
       {tab === "Games" && (
         <Panel>

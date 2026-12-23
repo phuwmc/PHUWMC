@@ -326,6 +326,8 @@ public final class PHUWMCCore extends JavaPlugin {
         new com.phuwmc.core.core.Updates(this).start(network);
         new com.phuwmc.core.core.PluginShelf(this).start(network);
         restarts.listen(network);
+        boosts.start(network);
+        new com.phuwmc.core.network.StudioDesk(this, network).start();
         sharedSettings.started();
         maintenance.start();
         restarts.start();
@@ -844,17 +846,19 @@ public final class PHUWMCCore extends JavaPlugin {
                 false, com.phuwmc.core.levels.LevelCurve.defaults(), 0, 0, false, Map.of(), earnBoost());
     }
 
-    /** Each player's rank coin-multiplier and xp-multiplier (ranks.yml). Any thread. */
+    private final com.phuwmc.core.core.Boosts boosts = new com.phuwmc.core.core.Boosts(this);
+
+    /** Each player's rank coin-multiplier and xp-multiplier (ranks.yml), times an event that is on. Any thread. */
     public com.phuwmc.core.levels.Progression.Boost earnBoost() {
         return new com.phuwmc.core.levels.Progression.Boost() {
             public double coins(UUID id) {
                 Rank rank = rankOf(id);
-                return rank == null ? 1.0 : rank.coinMultiplier();
+                return (rank == null ? 1.0 : rank.coinMultiplier()) * boosts.coins(System.currentTimeMillis());
             }
 
             public double xp(UUID id) {
                 Rank rank = rankOf(id);
-                return rank == null ? 1.0 : rank.xpMultiplier();
+                return (rank == null ? 1.0 : rank.xpMultiplier()) * boosts.xp(System.currentTimeMillis());
             }
         };
     }

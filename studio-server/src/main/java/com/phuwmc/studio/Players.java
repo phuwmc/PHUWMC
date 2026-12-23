@@ -87,7 +87,7 @@ final class Players {
     }
 
     /** Who is on which server, by name in small letters, from servers that are online now. */
-    private static Map<String, String> online(Connection c, long now) throws SQLException {
+    static Map<String, String> online(Connection c, long now) throws SQLException {
         Map<String, String> out = new LinkedHashMap<>();
         try (PreparedStatement st = c.prepareStatement("SELECT server, data FROM server_status WHERE updated >= ?")) {
             st.setLong(1, now - Publishing.ONLINE_WITHIN_MS);
@@ -251,7 +251,7 @@ final class Players {
                 now, StudioServer.ORIGIN, kind, uuid, data);
     }
 
-    private static String uuid(String text) {
+    static String uuid(String text) {
         try {
             return UUID.fromString(text).toString();
         } catch (IllegalArgumentException e) {
@@ -259,7 +259,7 @@ final class Players {
         }
     }
 
-    private static String name(Connection c, String id) throws SQLException {
+    static String name(Connection c, String id) throws SQLException {
         if (value(c, "SELECT name FROM players WHERE uuid = ?", id) instanceof String s) {
             return s;
         }

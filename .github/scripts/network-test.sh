@@ -404,6 +404,7 @@ check "sb automaticMessagePublishes" "in a browser: an automatic message is swit
 check "sb moderationPageOpens" "in a browser: the Moderation page shows the real punishments"
 check "sb economyPageOpens" "in a browser: the Economy page shows the real balances"
 check "sb minigamesPageOpens" "in a browser: the Minigames page shows the session and the games, and does not offer Stop without one"
+check "sb newPagesOpen" "in a browser: Analytics, Events, Servers and Live chat open with real data"
 check "sb auditLogShowsThePublish" "in a browser: the audit log shows the publish"
 check "sb signOutReturnsToSignIn" "in a browser: Sign out returns to the sign-in page"
 sapi -d '{"title":"Build the Sabotage map 🗺","note":"","status":"todo"}' $S/todo/save > /dev/null
@@ -416,7 +417,7 @@ check "[ \"\$(sapi $S/todo | jq '.items | length')\" = 0 ]" "and removed"
 # A finished match for the Minigames page to list (no whole match is played in this test). Cara won it.
 mysql -h 127.0.0.1 -P 3306 -uphuwmc -pphuwmc phuwmc_net -e "INSERT INTO minigame_matches (game, arena, started, ended, players, winner, result) VALUES ('pillars', 'Sky', UNIX_TIMESTAMP() * 1000 - 300000, UNIX_TIMESTAMP() * 1000 - 60000, 4, '$CARA', 'win')" || echo "no match written"
 # The Players page's changes, on a player who is on the lobby at that moment.
-NODE_PATH="$ROOT/.bot/node_modules" timeout 520 node .github/scripts/studio-players.js $S "$JAR_C" "$NET/studio-players.txt" || echo "the Studio players test exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 700 node .github/scripts/studio-players.js $S "$JAR_C" "$NET/studio-players.txt" || echo "the Studio players test exited with $?"
 cat "$NET/studio-players.txt"
 sp() { jq -e ".checks.$1 == true" "$NET/studio-players.txt" > /dev/null 2>&1; }
 check "sp found" "Studio players: a player is found by part of their name, with the server they are on"
@@ -441,6 +442,15 @@ check "sp sessionStarts" "Studio session: Start now starts it with the players w
 check "sp announceCalm" "Studio announcements: one that is not for players in a game does not reach them"
 check "sp sessionStops" "Studio session: Stop ends it"
 check "sp economy && sp games" "Studio economy and games: totals, richest, this week, latest movements and matches are the real ones"
+check "sp chatShown" "Studio live chat: what a player says appears"
+check "sp chatAnswered" "Studio live chat: the answer reaches players, once, and is kept in the list"
+check "sp eventStarts" "Studio events: one starts at its time, is announced, and shows as a placeholder"
+check "sp eventChecked" "Studio events: too much, and one longer than its own repeat, are refused"
+check "sp eventEnds" "Studio events: taking it off the plan ends it"
+check "sp giftXp" "Studio gifts: XP is added"
+check "sp giftCosmetic" "Studio gifts: a cosmetic is given once and told, and one that does not exist is refused"
+check "sp timeline" "Studio players: the timeline has visits, coins, punishments and reports, and notes are kept"
+check "sp analytics" "Studio analytics: days, new players, hours and games are counted"
 check "sp banRemoves" "Studio players: a ban removes the player at once"
 check "sp banHolds" "Studio players: and keeps them out, with the reason"
 check "sp unbanLetsIn" "Studio players: lifting it lets them back in"

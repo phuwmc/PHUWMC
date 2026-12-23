@@ -3,6 +3,20 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.77.0 (2026-12-24)
+
+Chat, events, gifts and numbers in the Network Studio.
+
+### Added
+- **Live chat** (Communication): public chat from every server in one list, and you can answer. Players see your line with OWNER in front (`chat.from-studio` in `messages.yml`).
+- **Events**: plan double coins or XP for a time, once or every day or week. Players are told before it starts, when it starts and when it ends, and when they join during one. The servers keep to the plan by themselves. `%event%` shows the name of the one that is on.
+- **A player's timeline**: visits, games, coins, punishments and reports in one list, with private notes.
+- **XP and gifts**: add or take XP, or give a cosmetic, also to someone who is offline.
+- **Analytics**: players per day, new players and how many come back, the busiest hours, and which games are played.
+
+### Fixed
+- In the Studio's plugin list, a plugin no longer counts as needed by one that was taken off already.
+
 ## 3.76.0 (2026-12-24)
 
 Updates, restarts and plugins from the Network Studio. Put this version in by hand one last time; the next ones can come from the Studio.

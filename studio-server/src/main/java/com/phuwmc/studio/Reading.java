@@ -102,7 +102,7 @@ final class Reading {
         if (!ask.matches("[0-9]{1,18}")) {
             throw new Refused(400, "That is not a request.");
         }
-        List<Map<String, Object>> found = rows(c, "SELECT data AS data FROM network_events WHERE kind IN ('session-done', 'plugin-shelf-done') AND data LIKE ? ORDER BY id DESC LIMIT 1", ask + ":%");
+        List<Map<String, Object>> found = rows(c, "SELECT data AS data FROM network_events WHERE kind IN ('session-done', 'plugin-shelf-done', 'studio-did') AND data LIKE ? ORDER BY id DESC LIMIT 1", ask + ":%");
         if (found.isEmpty()) {
             return Map.of("answered", false);
         }
@@ -110,7 +110,7 @@ final class Reading {
         return Map.of("answered", true, "done", parts.length > 1 && parts[1].equals("yes"), "text", parts.length > 2 ? parts[2] : "");
     }
 
-    private static List<Map<String, Object>> rows(Connection c, String sql, Object... values) throws SQLException {
+    static List<Map<String, Object>> rows(Connection c, String sql, Object... values) throws SQLException {
         List<Map<String, Object>> out = new ArrayList<>();
         try (PreparedStatement st = c.prepareStatement(sql)) {
             for (int i = 0; i < values.length; i++) {

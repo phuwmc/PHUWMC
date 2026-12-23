@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Confirm } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import { api, ago, ApiError, type Broadcast, type ServerRow } from "./api";
+import { LiveChat } from "./chat";
 import { ChatPreview, MiniMessage } from "./lib/minimessage";
 import { setValue } from "./lib/settings";
 import { useSharedFile } from "./lib/shared-file";
@@ -18,17 +19,17 @@ const REPEATS: [string, number][] = [["Once", 0], ["Every 30 minutes", 30], ["Ev
 const repeatName = (m: number) => REPEATS.find(([, n]) => n === m)?.[0].toLowerCase() ?? `every ${m} minutes`;
 
 export function CommunicationPage({ tab, servers }: { tab?: string; servers: ServerRow[] | null }) {
-  const automatic = tab === "automatic";
+  const at = tab === "automatic" || tab === "chat" ? tab : "";
   return (
     <>
       <h1 className="m-0 text-xl font-semibold">Communication</h1>
       <nav aria-label="Communication" className="flex gap-1 border-b border-border">
-        {([["", "Announcements"], ["automatic", "Automatic messages"]] as const).map(([id, label]) => (
-          <a key={id} href={`#/communication${id && "/" + id}`} aria-current={(id === "automatic") === automatic ? "page" : undefined}
-            className={`-mb-px border-b-2 px-3 py-2 no-underline ${(id === "automatic") === automatic ? "border-ring font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{label}</a>
+        {([["", "Announcements"], ["chat", "Live chat"], ["automatic", "Automatic messages"]] as const).map(([id, label]) => (
+          <a key={id} href={`#/communication${id && "/" + id}`} aria-current={id === at ? "page" : undefined}
+            className={`-mb-px border-b-2 px-3 py-2 no-underline ${id === at ? "border-ring font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{label}</a>
         ))}
       </nav>
-      {automatic ? <Automatic /> : <Announcements servers={servers} />}
+      {at === "automatic" ? <Automatic /> : at === "chat" ? <LiveChat /> : <Announcements servers={servers} />}
     </>
   );
 }

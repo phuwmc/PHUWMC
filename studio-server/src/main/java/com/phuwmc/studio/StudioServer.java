@@ -97,10 +97,11 @@ public final class StudioServer {
         clock.scheduleWithFixedDelay(() -> {
             try (Connection c = open()) {
                 Broadcasts.tick(c, System.currentTimeMillis());
+                Watch.tick(c, System.currentTimeMillis());
                 failing[0] = false;
             } catch (SQLException | RuntimeException e) {
                 if (!failing[0]) {
-                    System.out.println("[Studio] Announcements could not be checked: " + e.getMessage());
+                    System.out.println("[Studio] The database could not be read by the clock: " + e.getMessage());
                 }
                 failing[0] = true;
             }
@@ -171,6 +172,7 @@ public final class StudioServer {
             st.execute("CREATE TABLE IF NOT EXISTS studio_two_step (username VARCHAR(64) PRIMARY KEY, secret VARCHAR(64) NOT NULL,"
                     + " active TINYINT NOT NULL, last_step BIGINT NOT NULL)");
             Broadcasts.createTables(st);
+            Watch.createTables(st);
             st.execute("CREATE TABLE IF NOT EXISTS studio_todo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200) NOT NULL,"
                     + " note TEXT, status VARCHAR(16) NOT NULL, updated BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
             st.execute("CREATE TABLE IF NOT EXISTS studio_recovery (username VARCHAR(64) NOT NULL, code_hash CHAR(64) NOT NULL,"
@@ -227,7 +229,8 @@ public final class StudioServer {
             "/api/two-step/start", "/api/two-step/confirm", "/api/two-step/off", "/api/todo/save", "/api/todo/delete",
             "/api/player/rank", "/api/player/coins", "/api/player/punish", "/api/player/lift",
             "/api/broadcasts/add", "/api/broadcasts/cancel", "/api/reports/handle",
-            "/api/update", "/api/restart", "/api/plugin");
+            "/api/update", "/api/restart", "/api/plugin",
+            "/api/chat/say", "/api/events/add", "/api/events/cancel", "/api/player/note", "/api/player/note/delete", "/api/player/gift");
 
     private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
         String path = ex.getRequestURI().getPath();
@@ -298,6 +301,27 @@ public final class StudioServer {
                 return Players.moderation(c, now);
             case "/api/reports/handle":
                 return change(c, now, user, "report-handled", json(ex), Players::handleReport);
+            case "/api/chat":
+                Watch.tick(c, now);
+                return Map.of("lines", Watch.chat(c, Long.parseLong(param(query, "after").replaceAll("\\D", "0"))));
+            case "/api/chat/say":
+                return change(c, now, user, "chat-said", json(ex), Watch::say);
+            case "/api/events":
+                return Map.of("events", Watch.events(c));
+            case "/api/events/add":
+                return change(c, now, user, "event-planned", json(ex), Watch::addEvent);
+            case "/api/events/cancel":
+                return change(c, now, user, "event-cancelled", json(ex), Watch::cancelEvent);
+            case "/api/player/timeline":
+                return Watch.timeline(c, param(query, "uuid"));
+            case "/api/player/note":
+                return change(c, now, user, "note-added", json(ex), Watch::addNote);
+            case "/api/player/note/delete":
+                return change(c, now, user, "note-deleted", json(ex), Watch::deleteNote);
+            case "/api/player/gift":
+                return change(c, now, user, "gift", json(ex), Watch::gift);
+            case "/api/analytics":
+                return Watch.analytics(c, now, param(query, "offset"));
             case "/api/releases":
                 return Map.of("releases", upkeep.releases(now).stream().map(Upkeep::row).toList());
             case "/api/update":

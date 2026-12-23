@@ -123,6 +123,45 @@ const join = (name) => new Promise((resolve) => {
     s.economy = eco.totals; s.week = eco.week; s.games = games;
     c.economy = eco.totals?.coins > 0 && eco.richest?.length > 0 && eco.latest?.some((x) => x.actor === "Studio" && x.toName === "Nora" && x.amount === 7654321) && eco.week?.some((w) => w.kind === "give" && w.made >= 7654321);
     c.games = games.played?.some((g) => g.game === "pillars" && Number(g.matches) === 1 && Number(g.week) === 1) && games.matches?.[0]?.winnerName === "Cara" && games.matches[0].arena === "Sky";
+    // Live chat, both ways, and what never belongs in it.
+    bot.chat("hello from the lobby");
+    let chat;
+    c.chatShown = await waitFor(async () => (chat = (await api("chat?after=0")).lines)?.some((l) => l.name === "Nora" && l.body === "hello from the lobby"), 10000);
+    await api("chat/say", { body: "<gold>hello players</gold>" });
+    c.chatAnswered = await waitFor(() => bot.chatLines.some((l) => /OWNER.*hello players/.test(l)), 8000)
+      && (await api("chat?after=0")).lines.filter((l) => l.body.includes("hello players") && !l.uuid).length === 1;
+    // An event: starts in a moment, triples what is earned, is told, and ends when it is taken off the plan.
+    const planned = await api("events/add", { name: "Studio party", coins: 30, xp: 10, from: Date.now() + 4000, to: Date.now() + 600000, repeatDays: 0 });
+    c.eventStarts = planned.status === 200 && await waitFor(() => bot.chatLines.some((l) => /EVENT.*Studio party.*has started/.test(l)), 15000)
+      && r1("phuwmc parse Nora <%event%>").includes("Studio party");
+    c.eventChecked = (await api("events/add", { name: "x", coins: 500, xp: 10, from: Date.now(), to: Date.now() + 60000, repeatDays: 0 })).status === 400
+      && (await api("events/add", { name: "x", coins: 20, xp: 10, from: Date.now(), to: Date.now() + 3 * 86400000, repeatDays: 1 })).status === 400;
+    const theEvent = (await api("events")).events?.[0];
+    await api("events/cancel", { id: theEvent?.id });
+    c.eventEnds = (await api("events")).events?.length === 0 && await waitFor(() => !r1("phuwmc parse Nora <%event%>").includes("Studio party"), 10000);
+    // XP and a cosmetic, given by a server; notes and the timeline.
+    const gift = async (what, value) => {
+      const id = ++ask;
+      const sent = await api("player/gift", { uuid, what, value, ask: id });
+      let a = {};
+      if (sent.status === 200) await waitFor(async () => (a = await api("answer?ask=" + id)).answered, 8000);
+      (s.gifts ||= []).push([what, value, sent.status, a.done, a.text || sent.error]);
+      return a;
+    };
+    const xpBefore = Number((await api("player?uuid=" + uuid)).levels?.xp ?? 0);
+    const more = await gift("xp", "250");
+    c.giftXp = more.done === true && Number((await api("player?uuid=" + uuid)).levels.xp) >= xpBefore + 250;
+    const cos = await gift("cosmetic", "win:lightning"), twice = await gift("cosmetic", "win:lightning"), none = await gift("cosmetic", "win:nothing");
+    c.giftCosmetic = cos.done === true && twice.done === false && none.done === false && bot.chatLines.some((l) => /GIFT.*Lightning/.test(l));
+    await api("player/note", { uuid, note: "A test note" });
+    let line;
+    c.timeline = await waitFor(async () => { line = await api("player/timeline?uuid=" + uuid); return line.entries?.some((x) => x.kind === "visit"); }, 40000)
+      && line.notes?.[0]?.note === "A test note" && ["coins", "punishment", "reported"].every((k) => line.entries.some((x) => x.kind === k));
+    if (!c.timeline) s.timeline = [line.error, line.notes, (line.entries || []).map((x) => x.kind).join()];
+    await api("player/note/delete", { id: line.notes?.[0]?.id });
+    const numbers = await api("analytics?offset=600");
+    s.analytics = numbers;
+    c.analytics = numbers.days?.length > 0 && numbers.newPlayers?.length > 0 && numbers.hours?.some((h) => Number(h.most) >= 1) && numbers.games?.some((g) => g.game === "pillars");
     omar.end();
     s.kick = await api("player/punish", { uuid, type: "kick", reason: "Studio test kick" });
     c.kicked = await waitFor(() => /Studio test kick/.test(bot.kickedWith || ""), 12000);

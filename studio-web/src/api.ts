@@ -75,6 +75,14 @@ export type Games = {
   matches: { id: number; game: string; arena: string; started: number; ended?: number; players: number; winner?: string; winnerName?: string }[];
 };
 export type Release = { version: string; size: number; notes: string; published: string };
+export type ChatLine = { id: number; time: number; uuid?: string; name: string; body: string; inGame: number };
+export type PlannedEvent = { id: string; name: string; coins: number; xp: number; from: number; to: number; repeatDays: number };
+export type TimelineEntry = { kind: string; time: number; until?: number; what?: string; detail?: string; amount?: number };
+export type Timeline = { entries: TimelineEntry[]; notes: { id: number; note: string; author: string; time: number }[] };
+export type Analytics = {
+  today: number; since?: number; days: { day: number; players: number; ms: number }[]; newPlayers: { day: number; players: number }[];
+  hours: { hour: number; players: number; most: number }[]; games: { game: string; matches: number; players: number }[]; back: { fresh: number; came: number };
+};
 export type SessionAction = "start" | "skip" | "restart-game" | "restart" | "stop";
 type Changed = { ok: true; what: string };
 export type Version = { id: number; hash: string; origin: string; updated: number };
@@ -109,6 +117,16 @@ export const api = {
   broadcasts: () => call<{ broadcasts: Broadcast[] }>("broadcasts"),
   broadcastAdd: (b: { body: string; target: string; inGames: string; at?: number; everyMinutes?: number }) => call<Changed>("broadcasts/add", b),
   broadcastCancel: (id: number) => call<Changed>("broadcasts/cancel", { id }),
+  chat: (after: number) => call<{ lines: ChatLine[] }>("chat?after=" + after),
+  chatSay: (body: string) => call<Changed>("chat/say", { body }),
+  events: () => call<{ events: PlannedEvent[] }>("events"),
+  eventAdd: (e: { name: string; coins: number; xp: number; from: number; to: number; repeatDays: number }) => call<Changed>("events/add", e),
+  eventCancel: (id: string) => call<Changed>("events/cancel", { id }),
+  timeline: (uuid: string) => call<Timeline>("player/timeline?uuid=" + encodeURIComponent(uuid)),
+  noteAdd: (uuid: string, note: string) => call<Changed>("player/note", { uuid, note }),
+  noteDelete: (id: number) => call<Changed>("player/note/delete", { id }),
+  gift: (uuid: string, what: "xp" | "cosmetic", value: string, ask: number) => call<Changed>("player/gift", { uuid, what, value, ask }),
+  analytics: () => call<Analytics>("analytics?offset=" + -new Date().getTimezoneOffset()),
   releases: () => call<{ releases: Release[] }>("releases"),
   update: (version: string, code: string) => call<Changed>("update", { version, code }),
   restart: (server: string, minutes: number) => call<Changed>("restart", { server, minutes }),
