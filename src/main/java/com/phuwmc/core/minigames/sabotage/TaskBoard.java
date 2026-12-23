@@ -94,6 +94,26 @@ public final class TaskBoard {
         return out;
     }
 
+    /**
+     * The whole sets among numbered points that come in sets: with 9 to a set, points 1 to 9 are set 1,
+     * 10 to 18 set 2... A set with a point missing is left out (that console keeps its menu).
+     */
+    public static java.util.Set<Integer> wholeSets(java.util.Collection<Integer> points, int perSet) {
+        java.util.Set<Integer> out = new java.util.TreeSet<>();
+        java.util.Set<Integer> have = new java.util.HashSet<>(points);
+        for (int n : points) {
+            int set = (n - 1) / perSet + 1;
+            boolean whole = true;
+            for (int i = (set - 1) * perSet + 1; i <= set * perSet; i++) {
+                whole &= have.contains(i);
+            }
+            if (whole) {
+                out.add(set);
+            }
+        }
+        return out;
+    }
+
     /** How far the work is, from 0 to 1 (1 when there is none to do, so nothing waits on it). */
     public static float progress(int done, int total) {
         return total <= 0 ? 0f : Math.max(0f, Math.min(1f, done / (float) total));

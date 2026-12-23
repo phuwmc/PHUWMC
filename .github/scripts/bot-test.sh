@@ -274,7 +274,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::The games added with Nano Games, each on its own (games-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 1900 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 2000 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -1295,6 +1295,12 @@ check(s2.get("secondCall") is False and s2.get("callInMeltdown") is False,
 check(s2.get("gone") is True and s2.get("were") is True and _ready(s2, "Lab", "sabotage"),
       "sabotage: a meltdown nobody stops gives the Saboteurs the win, the result names them, and the arena is free: " + str([s2.get("gone"), s2.get("panelError")]))
 check(s2.get("afkOut") is True, "a player waiting for a game who goes AFK is taken out of it and told why: " + str([s2.get("afkOut"), (s2.get("afkReload") or "")[:80]]))
+s3 = gs.get("sabotage3", {})
+print("sabotage3:", s3)
+check(s3.get("go") is True and s3.get("errors") == [] and sorted((s3.get("done") or {}).values()) == [2, 2, 2, 2],
+      "sabotage: work in the world: each of the Personnel reads a code at the console and presses it on nine real buttons (a wrong press starts it again),"
+      + " then turns three valve wheels until the gauges read right: " + str(s3.get("done")) + " " + str(s3.get("errors")) + " " + str(s3.get("work")))
+check(s3.get("win") is True and _ready(s3, "Vault", "sabotage"), "sabotage: with all of it done in the world the Personnel win, and the arena is free")
 sv = gs.get("stalker", {})
 print("stalker:", sv)
 check(sv.get("told") is True and sv.get("go") is True, "stalker: nobody is the Hunter: every player is told they are a Runner")

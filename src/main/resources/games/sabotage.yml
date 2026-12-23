@@ -45,6 +45,12 @@
 #     task-wiring   a panel: join four coloured wires to their other ends
 #     task-code     a keypad: type the four digits shown for a moment
 #     task-valve    a console: turn three valves until each gauge reads what it should
+#   Work done in the world, where other players can watch (optional; without it that work is a menu):
+#     code-key      the nine buttons of a real keypad, marked in order 1 to 9. They belong to keypad 1
+#                   (task-code 1); buttons 10 to 18 to keypad 2. The console shows the code, then the
+#                   player presses it on the buttons. Anyone's press clicks, so a Saboteur can pretend.
+#     valve-wheel   the three wheels of valve console 1 (task-valve 1); wheels 4 to 6 are console 2's.
+#                   The console sets the gauges, then the player turns each wheel a notch a click.
 #   meeting   where each player stands in a meeting (as many as you like; none = the spawn)
 #   button    the emergency button: right-click the block players will click
 #   fix-power     the Electrical panel that ends a power failure (none = it only ends by itself)

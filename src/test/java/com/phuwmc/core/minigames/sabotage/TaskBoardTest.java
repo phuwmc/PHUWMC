@@ -99,4 +99,20 @@ class TaskBoardTest {
             }
         }
     }
+
+    @Test
+    void aKeypadCountsOnlyWithAllNineButtonsMarked() {
+        java.util.List<Integer> points = new java.util.ArrayList<>();
+        for (int n = 1; n <= 9; n++) {
+            points.add(n);            // keypad 1, whole
+        }
+        for (int n = 10; n <= 17; n++) {
+            points.add(n);            // keypad 2, one button short
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of(1), TaskBoard.wholeSets(points, 9));
+        points.add(18);
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of(1, 2), TaskBoard.wholeSets(points, 9));
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of(2), TaskBoard.wholeSets(java.util.List.of(4, 5, 6, 1), 3), "valve wheels: 4 to 6 are console 2's");
+        org.junit.jupiter.api.Assertions.assertTrue(TaskBoard.wholeSets(java.util.List.of(), 9).isEmpty());
+    }
 }

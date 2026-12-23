@@ -1047,6 +1047,69 @@ async function sabotage2(s, bots) {
   }
 }
 
+// ---- Sabotage, work done in the world: a keypad of nine real buttons and three valve wheels ----
+async function sabotage3(s, bots) {
+  const names = ["Sda", "Sdb", "Sdc", "Sdd", "Sde"];
+  await rcon(W + "forceload add 1904 -16 1951 15");
+  await sleep(1500);
+  await rcon(W + "fill 1910 64 -8 1940 64 8 minecraft:stone");
+  // A code console with its nine buttons in a row, and a valve console with its three wheels.
+  const key = (d) => [1911 + d, 65, -6], wheel = (i) => [1928 + 2 * i, 65, -6];
+  await rcon(W + "setblock 1910 65 -6 minecraft:iron_block");
+  await rcon(W + "setblock 1926 65 -6 minecraft:iron_block");
+  for (let d = 1; d <= 9; d++) await rcon(W + `setblock ${key(d).join(" ")} minecraft:smooth_stone`);
+  for (let i = 0; i < 3; i++) await rcon(W + `setblock ${wheel(i).join(" ")} minecraft:copper_block`);
+  const mid = ([x, y, z]) => [x + 0.5, y, z + 0.5];
+  arenaFile("Vault", "sabotage", [1906.0, 58.0, -12.0], [1944.0, 80.0, 12.0],
+    { spawn: [[1925.5, 65.0, 0.5]], "task-code": [mid([1910, 65, -6])], "task-valve": [mid([1926, 65, -6])],
+      "code-key": [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => mid(key(d))), "valve-wheel": [0, 1, 2].map((i) => mid(wheel(i))) });
+  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 200\ntasks:\n  per-player: 2\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 60\n"
+    + "sabotages:\n  enabled: false\n");
+  s.reload = plain(await rcon("minigames reload"));
+  await rcon("minigames disable Lab");
+  s.enable = plain(await rcon("minigames enable Vault"));
+  for (const n of names) { mark(n); }
+  for (const bot of bots) { bot.chat("/join sabotage"); await sleep(500); }
+  s.go = await waitNew(names[0], /GO! Do your work/, 45000);
+  const sab = names.find((n) => heard(n, /You are the Saboteur/).length > 0), crew = names.filter((n) => n !== sab);
+  s.sab = sab || null;
+  s.work = (heard(crew[0], /Your work: /)[0] || "").slice(0, 200);
+  const at = async (n, [x, y, z]) => { await rcon(W + `tp ${n} ${x + 0.5} ${y} ${z + 1.6} 180 20`); await sleep(800); };
+  const words = (d) => (JSON.stringify(d).match(/"(?:text|value)":"([^"]*)"/g) || []).map((m) => m.replace(/^"(?:text|value)":"|"$/g, "")).join("");
+  s.done = {}; s.errors = [];
+  const until = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(100); } return false; };
+  for (const n of crew) {
+    const bot = bots[names.indexOf(n)];
+    let title = "", bar = "";
+    const onTitle = (d) => { const t = words(d); if (/\d \d \d \d/.test(t)) title = t; };
+    const onBar = (d) => { const t = words(d); if (/Valve 1/.test(t)) bar = t; };
+    bot._client.on("set_title_text", onTitle); bot._client.on("action_bar", onBar);
+    try {
+      // The keypad: the console shows four digits, which are pressed on the real buttons. A wrong one first, to start again.
+      await at(n, [1910, 65, -6]); useOn(bot, 1910, 65, -6);
+      if (!(await until(() => !!title, 4000))) throw new Error("no code was shown");
+      const digits = title.match(/(\d) (\d) (\d) (\d)/).slice(1).map(Number);
+      if (n === crew[0]) { const wrong = digits[0] % 9 + 1; await at(n, key(wrong)); useOn(bot, ...key(wrong)); await sleep(400); }
+      for (const d of digits) { await at(n, key(d)); useOn(bot, ...key(d)); await sleep(350); }
+      // The valves: each wheel is turned until its gauge reads what the console asked for.
+      await at(n, [1926, 65, -6]); useOn(bot, 1926, 65, -6);
+      if (!(await until(() => !!bar, 4000))) throw new Error("no gauges were shown");
+      const want = [...bar.matchAll(/Valve (\d) (■*)□* → (■*)/g)].map((m) => [m[2].length, m[3].length]);
+      if (want.length !== 3) throw new Error("gauges not read: " + bar);
+      for (let i = 0; i < 3; i++) {
+        await at(n, wheel(i));
+        for (let turns = (want[i][1] - want[i][0] + 4) % 4; turns > 0; turns--) { useOn(bot, ...wheel(i)); await sleep(300); }
+      }
+      await sleep(500);
+    } catch (e) { s.errors.push(n + ": " + e); }
+    bot._client.removeListener("set_title_text", onTitle); bot._client.removeListener("action_bar", onBar);
+    s.done[n] = heard(n, /Done: /).length;
+  }
+  s.win = await waitNew(names[0], /★ The Personnel win/, 12000);
+  await sleep(12000);
+  s.arena = plain(await rcon("minigames arenas"));
+}
+
 // ---- Hide and Seek: one Seeker, one Hider who becomes a crafting table, stands still, and is found ----
 async function hide(s, bots) {
   const names = ["Hyd", "Sek"];
@@ -1750,6 +1813,7 @@ async function casino(s, bots) {
     await run("stalker", ["Stk", "Stl"], stalker);
     await run("sabotage", ["Sba", "Sbb", "Sbc", "Sbd", "Sbe"], sabotage);
     await run("sabotage2", ["Sca", "Scb", "Scc", "Scd", "Sce"], sabotage2);
+    await run("sabotage3", ["Sda", "Sdb", "Sdc", "Sdd", "Sde"], sabotage3);
     await run("hide", ["Hyd", "Sek"], hide);
     await run("casino", ["Cas", "Cbr"], casino);
     await run("coinparty", ["Gol", "Gil"], coinparty);

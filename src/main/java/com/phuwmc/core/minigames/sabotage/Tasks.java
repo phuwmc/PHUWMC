@@ -60,6 +60,20 @@ final class Tasks {
 
     private final SabotageMatch match;
     private final MinigamesModule minigames;
+
+    // ---- Work done in the world, where others can watch: a keypad of real buttons, three valve wheels ----
+    static final int KEYS = 9, WHEELS = 3;
+    /** A key block -> {which keypad, its digit}; a wheel block -> {which valve console, which wheel (0 to 2)}. */
+    private final Map<Block, int[]> keys = new HashMap<>(), wheels = new HashMap<>();
+    private java.util.Set<Integer> keypads = java.util.Set.of(), wheelSets = java.util.Set.of();
+    /** What a player has in hand at a keypad or the valves. */
+    private static final class Hands {
+        Work work;
+        TaskBoard.Kind kind;
+        int number, station, typed;
+        int[] digits, at, want;
+    }
+    private final Map<UUID, Hands> hands = new HashMap<>();
     private final Random random = new Random();
     private final Map<Block, Station> stations = new HashMap<>();
     private final Map<TaskBoard.Kind, Map<Integer, Block>> blocks = new EnumMap<>(TaskBoard.Kind.class);
@@ -88,6 +102,20 @@ final class Tasks {
                 blocks.computeIfAbsent(kind, k -> new HashMap<>()).put(e.getKey(), b);
             }
         }
+        // A keypad is nine marked buttons (1 to 9 belong to keypad 1, 10 to 18 to keypad 2...); the valves are
+        // three wheels a console. A console with its whole set is worked in the world; without, in its menu.
+        keypads = TaskBoard.wholeSets(arena.points("code-key").keySet(), KEYS);
+        wheelSets = TaskBoard.wholeSets(arena.points("valve-wheel").keySet(), WHEELS);
+        arena.points("code-key").forEach((n, at) -> {
+            if (keypads.contains((n - 1) / KEYS + 1)) {
+                keys.put(world.getBlockAt((int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())), new int[]{(n - 1) / KEYS + 1, (n - 1) % KEYS + 1});
+            }
+        });
+        arena.points("valve-wheel").forEach((n, at) -> {
+            if (wheelSets.contains((n - 1) / WHEELS + 1)) {
+                wheels.put(world.getBlockAt((int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())), new int[]{(n - 1) / WHEELS + 1, (n - 1) % WHEELS});
+            }
+        });
     }
 
     /** The rooms that have somewhere to work in them, for giving players their posts. */
@@ -208,6 +236,7 @@ final class Tasks {
             }
         }
         turn.clear();
+        hands.clear();
     }
 
     /** Once a second: each player is shown where their next places are, and what is left. */
@@ -224,7 +253,10 @@ final class Tasks {
                     p.spawnParticle(Particle.END_ROD, next.getLocation().add(0.5, 1.3, 0.5), 4, 0.15, 0.25, 0.15, 0.0);
                 }
             }
-            if (!of(p.getUniqueId()).isEmpty()) {
+            Hands h = hands.get(p.getUniqueId());
+            if (h != null && !h.work.done && current(p, h.number)) {
+                p.sendActionBar(Text.parse(status(h))); // their hands are on a keypad or the valves: that, not the list
+            } else if (!of(p.getUniqueId()).isEmpty()) {
                 p.sendActionBar(Text.parse(left.isEmpty() ? "<gray>Your work is done" : "<gray>To do: <white>" + String.join("<gray>, <white>", left)));
             }
         }
@@ -242,6 +274,16 @@ final class Tasks {
 
     /** A click on a block. True = it was one of the marked places (the click does nothing else). */
     boolean clicked(Player p, Block block) {
+        int[] key = keys.get(block);
+        if (key != null) {
+            pressKey(p, key, block);
+            return true;
+        }
+        int[] wheel = wheels.get(block);
+        if (wheel != null) {
+            turnWheel(p, wheel, block);
+            return true;
+        }
         Station st = stations.get(block);
         if (st == null) {
             return false;
@@ -299,8 +341,20 @@ final class Tasks {
                 }
             }
             case WIRING -> wiring(p, w);
-            case CODE -> code(p, w);
-            case VALVE -> valves(p, w);
+            case CODE -> {
+                if (keypads.contains(st.number())) {
+                    codeInWorld(p, w, st.number());
+                } else {
+                    code(p, w);
+                }
+            }
+            case VALVE -> {
+                if (wheelSets.contains(st.number())) {
+                    valvesInWorld(p, w, st.number());
+                } else {
+                    valves(p, w);
+                }
+            }
             case REACTOR -> reactor(p, w);
         }
         return true;
@@ -384,6 +438,105 @@ final class Tasks {
             });
         }
         menu.open(p);
+    }
+
+    // ---- In the world ---------------------------------------------------------------------------
+
+    private Hands live(Player p, TaskBoard.Kind kind, int station) {
+        Hands h = hands.get(p.getUniqueId());
+        return h != null && h.kind == kind && h.station == station && !h.work.done && current(p, h.number) ? h : null;
+    }
+
+    /** The console shows the code; the player then presses it on the real buttons, where anyone can watch. */
+    private void codeInWorld(Player p, Work w, int station) {
+        Hands h = new Hands();
+        h.work = w;
+        h.kind = TaskBoard.Kind.CODE;
+        h.number = opening(p);
+        h.station = station;
+        h.digits = new int[]{1 + random.nextInt(9), 1 + random.nextInt(9), 1 + random.nextInt(9), 1 + random.nextInt(9)};
+        hands.put(p.getUniqueId(), h);
+        match.title(p, "<white>" + h.digits[0] + " " + h.digits[1] + " " + h.digits[2] + " " + h.digits[3], "<gray>Remember it, then press it on the keypad", 50);
+        p.sendActionBar(Text.parse(status(h)));
+    }
+
+    /** A press of one of a keypad's buttons. Anyone's press clicks; only the right one in the right order counts. */
+    private void pressKey(Player p, int[] key, Block block) {
+        if (match.state() != MatchState.RUNNING || match.inMeeting()) {
+            return;
+        }
+        block.getWorld().playSound(block.getLocation().add(0.5, 0.5, 0.5), Sound.BLOCK_STONE_BUTTON_CLICK_ON, 0.6f, 1.3f);
+        Hands h = live(p, TaskBoard.Kind.CODE, key[0]);
+        if (h == null) {
+            p.sendActionBar(Text.parse("<gray>Read the code at the console first."));
+            return;
+        }
+        if (h.digits[h.typed] != key[1]) {
+            h.typed = 0;
+            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.6f);
+            p.sendActionBar(Text.parse("<#FF5555>Wrong. Press the whole code again."));
+            return;
+        }
+        h.typed++;
+        if (h.typed >= h.digits.length) {
+            hands.remove(p.getUniqueId());
+            done(p, h.work, h.number);
+        } else {
+            p.sendActionBar(Text.parse(status(h)));
+        }
+    }
+
+    /** The console sets three gauges wrong; the player turns the three wheels until each reads what it should. */
+    private void valvesInWorld(Player p, Work w, int station) {
+        Hands h = new Hands();
+        h.work = w;
+        h.kind = TaskBoard.Kind.VALVE;
+        h.number = opening(p);
+        h.station = station;
+        h.at = new int[WHEELS];
+        h.want = new int[WHEELS];
+        for (int i = 0; i < WHEELS; i++) {
+            h.at[i] = 1 + random.nextInt(4);
+            do {
+                h.want[i] = 1 + random.nextInt(4);
+            } while (h.want[i] == h.at[i]);
+        }
+        hands.put(p.getUniqueId(), h);
+        match.title(p, "<white>Turn the valves", "<gray>Each wheel a notch a click, until its gauge reads right", 50);
+        p.sendActionBar(Text.parse(status(h)));
+    }
+
+    private void turnWheel(Player p, int[] wheel, Block block) {
+        if (match.state() != MatchState.RUNNING || match.inMeeting()) {
+            return;
+        }
+        block.getWorld().playSound(block.getLocation().add(0.5, 0.5, 0.5), Sound.BLOCK_IRON_TRAPDOOR_OPEN, 0.7f, 0.9f);
+        block.getWorld().spawnParticle(Particle.CLOUD, block.getLocation().add(0.5, 0.6, 0.5), 3, 0.15, 0.15, 0.15, 0.01);
+        Hands h = live(p, TaskBoard.Kind.VALVE, wheel[0]);
+        if (h == null) {
+            p.sendActionBar(Text.parse("<gray>Read the gauges at the console first."));
+            return;
+        }
+        h.at[wheel[1]] = h.at[wheel[1]] % 4 + 1;
+        if (java.util.Arrays.equals(h.at, h.want)) {
+            hands.remove(p.getUniqueId());
+            done(p, h.work, h.number);
+        } else {
+            p.sendActionBar(Text.parse(status(h)));
+        }
+    }
+
+    /** What the player sees above their hotbar while their hands are on it (one plain line). */
+    private static String status(Hands h) {
+        if (h.kind == TaskBoard.Kind.CODE) {
+            return "<white>Keypad " + "●".repeat(h.typed) + "○".repeat(h.digits.length - h.typed);
+        }
+        StringBuilder out = new StringBuilder("<white>");
+        for (int i = 0; i < WHEELS; i++) {
+            out.append(i == 0 ? "" : "   ").append("Valve ").append(i + 1).append(' ').append("■".repeat(h.at[i])).append("□".repeat(4 - h.at[i]))
+                    .append(" → ").append("■".repeat(h.want[i])).append("□".repeat(4 - h.want[i]));
+        }
+        return out.toString();
     }
 
     /** Security Verification: a four-digit code is shown for a moment, then typed on a keypad from memory. */

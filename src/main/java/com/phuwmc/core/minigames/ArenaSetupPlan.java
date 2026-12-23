@@ -85,6 +85,10 @@ final class ArenaSetupPlan {
             Map.entry("sabotage.task-wiring", new Hint("Electrical Repair: right-click panel <n>", 0)),
             Map.entry("sabotage.task-code", new Hint("Security Verification: right-click keypad <n>", 0)),
             Map.entry("sabotage.task-valve", new Hint("Oxygen Regulation: right-click valve console <n>", 0)),
+            Map.entry("sabotage.code-key", new Hint("A real keypad (optional): right-click its nine buttons in order, 1 to 9 (this is click <n>). They belong to keypad 1;"
+                    + " clicks 10 to 18 are keypad 2's. With all nine marked, players press the real buttons instead of a menu", 0)),
+            Map.entry("sabotage.valve-wheel", new Hint("Real valve wheels (optional): right-click the three wheels of valve console 1 (this is click <n>); clicks 4 to 6 are console 2's."
+                    + " With all three marked, players turn the real wheels instead of a menu", 0)),
             Map.entry("sabotage.fix-power", new Hint("Power Failure: right-click the Electrical panel that brings the lights back (with none, a power failure only ends by itself)", 0)),
             Map.entry("sabotage.fix-reactor", new Hint("Reactor Meltdown: right-click reactor panel <n>. Mark two, a few blocks apart: two players must hold them at once."
                     + " With none, there is no meltdown", 0)),

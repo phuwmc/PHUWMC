@@ -5,12 +5,15 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ## 3.67.0 (2026-12-23)
 
-Sabotage: a post for every player.
+Sabotage: a post for every player, and work done with real buttons and wheels.
 
 ### Added
 - **Posts.** With rooms marked, each player is given one of the rooms that has work in it, spread evenly, and told: "Your post: Electrical. Most of your work is there." Where their post has a place for a kind of work, that is the one they are given; a power route and a data drive start there and go on elsewhere. Seeing someone far from their post now means something (`rooms: posts` in `games/sabotage.yml`; `false` deals work across the whole map as before).
 - `%mg_post%` for the sidebar: your own room.
 - The Studio's Sabotage page has the switch for it.
+- **A real keypad.** Mark the nine buttons of a keypad (arena point `code-key`, in order 1 to 9) and Security Verification is done in the world: the console shows the four digits, then the player presses them on the real buttons. A wrong press starts the code again. Anyone's press clicks, so a Saboteur can stand there pressing buttons too.
+- **Real valve wheels.** Mark the three wheels of a valve console (`valve-wheel`) and Oxygen Regulation is done in the world: the console sets the gauges, shown above your hotbar, and each click turns a wheel one notch until all three read right. Each turn hisses and puffs where everyone near can see it.
+- A console with its buttons or wheels not all marked keeps its menu, so nothing changes on a map until you mark them. The arena guide has a step for each.
 
 ## 3.66.0 (2026-12-23)
 
