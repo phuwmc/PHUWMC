@@ -412,6 +412,8 @@ sapi $S/todo > "$NET/studio-todo.txt"
 check "jq -e '(.items | length) == 1 and .items[0].status == \"doing\" and .items[0].note == \"rooms first\" and (.items[0].title | endswith(\"🗺\"))' '$NET/studio-todo.txt' > /dev/null" "a to-do item is added and changed"
 sapi -d "{\"id\":\"$TID\"}" $S/todo/delete > /dev/null
 check "[ \"\$(sapi $S/todo | jq '.items | length')\" = 0 ]" "and removed"
+# A finished match for the Minigames page to list (no whole match is played in this test). Cara won it.
+mysql -h 127.0.0.1 -P 3306 -uphuwmc -pphuwmc phuwmc_net -e "INSERT INTO minigame_matches (game, arena, started, ended, players, winner, result) VALUES ('pillars', 'Sky', UNIX_TIMESTAMP() * 1000 - 300000, UNIX_TIMESTAMP() * 1000 - 60000, 4, '$CARA', 'win')" || echo "no match written"
 # The Players page's changes, on a player who is on the lobby at that moment.
 NODE_PATH="$ROOT/.bot/node_modules" timeout 520 node .github/scripts/studio-players.js $S "$JAR_C" "$NET/studio-players.txt" || echo "the Studio players test exited with $?"
 cat "$NET/studio-players.txt"

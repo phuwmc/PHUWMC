@@ -120,9 +120,9 @@ const join = (name) => new Promise((resolve) => {
     const stopped = await session("stop");
     c.sessionStops = stopped.done === true && await waitFor(async () => (s.party = await party())["party.status"] !== "Playing", 10000);
     const eco = await api("economy"), games = await api("games");
-    s.economy = eco.totals; s.week = eco.week; s.games = games.played;
+    s.economy = eco.totals; s.week = eco.week; s.games = games;
     c.economy = eco.totals?.coins > 0 && eco.richest?.length > 0 && eco.latest?.some((x) => x.actor === "Studio" && x.toName === "Nora" && x.amount === 7654321) && eco.week?.some((w) => w.kind === "give" && w.made >= 7654321);
-    c.games = games.played?.some((g) => g.game === "pillars" && g.matches > 0) && games.matches?.length > 0;
+    c.games = games.played?.some((g) => g.game === "pillars" && Number(g.matches) === 1 && Number(g.week) === 1) && games.matches?.[0]?.winnerName === "Cara" && games.matches[0].arena === "Sky";
     omar.end();
     s.kick = await api("player/punish", { uuid, type: "kick", reason: "Studio test kick" });
     c.kicked = await waitFor(() => /Studio test kick/.test(bot.kickedWith || ""), 12000);
