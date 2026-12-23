@@ -405,6 +405,19 @@ sapi $S/todo > "$NET/studio-todo.txt"
 check "jq -e '(.items | length) == 1 and .items[0].status == \"doing\" and .items[0].note == \"rooms first\" and (.items[0].title | endswith(\"🗺\"))' '$NET/studio-todo.txt' > /dev/null" "a to-do item is added and changed"
 sapi -d "{\"id\":\"$TID\"}" $S/todo/delete > /dev/null
 check "[ \"\$(sapi $S/todo | jq '.items | length')\" = 0 ]" "and removed"
+# The Players page's changes, on a player who is on the lobby at that moment.
+NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node .github/scripts/studio-players.js $S "$JAR_C" "$NET/studio-players.txt" || echo "the Studio players test exited with $?"
+cat "$NET/studio-players.txt"
+sp() { jq -e ".checks.$1 == true" "$NET/studio-players.txt" > /dev/null 2>&1; }
+check "sp found" "Studio players: a player is found by part of their name, with the server they are on"
+check "sp coinsRight && sp cannotOverspend" "Studio players: coins are added and taken, with a note, and never below zero"
+check "sp coinsShown" "Studio players: the server shows the new balance"
+check "sp rankShown && sp unknownRankRefused" "Studio players: a rank applies on the server, and an unknown one is refused"
+check "sp muteTold && sp reasonNeeded" "Studio players: a mute reaches the player with its reason, and a reason is required"
+check "sp liftTold" "Studio players: a mute is lifted, once"
+check "sp banRemoves" "Studio players: a ban removes the player at once"
+check "sp banHolds" "Studio players: and keeps them out, with the reason"
+check "sp unbanLetsIn" "Studio players: lifting it lets them back in"
 # Two-step login, with the codes an authenticator app would show.
 totp() { python3 - "$1" "$2" <<'PY'
 import base64, hashlib, hmac, struct, sys, time

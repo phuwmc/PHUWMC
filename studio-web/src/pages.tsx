@@ -13,6 +13,10 @@ const ACTIONS: Record<string, string> = {
   "account-created": "Owner account created",
   "code-refused": "Sign-in code refused",
   "recovery-code-used": "Recovery code used",
+  "rank-changed": "Rank changed",
+  "coins-changed": "Coins changed",
+  "punished": "Punishment given",
+  "punishment-lifted": "Punishment lifted",
   "two-step-on": "Two-step login turned on",
   "two-step-off": "Two-step login turned off",
 };

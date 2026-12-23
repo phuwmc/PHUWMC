@@ -12,6 +12,7 @@ import { api, ApiError, type ServerRow } from "./api";
 import cube from "./cube.png";
 import { Button, Field, Notice, Status } from "./ui";
 import { ConfigurationPage, fileName } from "./configuration";
+import { PlayersPage } from "./players";
 import { ServersPage } from "./servers";
 import { useDrafts } from "./lib/shared-file";
 import { SecurityPage } from "./security";
@@ -26,7 +27,7 @@ const GROUPS: Group[] = [
   { label: "Overview", items: [{ id: "dashboard", label: "Dashboard", icon: <LayoutDashboard size={16} />, built: true }] },
   { label: "Network", items: [
     { id: "servers", label: "Servers", icon: <Server size={16} />, built: true },
-    { id: "players", label: "Players", icon: <Users size={16} /> },
+    { id: "players", label: "Players", icon: <Users size={16} />, built: true },
     { id: "ranks", label: "Ranks and permissions", icon: <Shield size={16} />, built: true },
     { id: "economy", label: "Economy", icon: <Coins size={16} /> },
     { id: "communication", label: "Communication", icon: <MessageSquare size={16} /> },
@@ -238,6 +239,7 @@ function Shell({ signedOut }: { signedOut: () => void }) {
           {current.id === "dashboard" ? <DashboardPage servers={servers} lost={lost} />
             : current.id === "ranks" ? <RanksPage picked={detail} />
             : current.id === "servers" ? <ServersPage servers={servers} name={detail} />
+            : current.id === "players" ? <PlayersPage uuid={detail} />
             : current.id === "configuration" ? <ConfigurationPage path={detail} />
             : current.id === "audit" ? <AuditPage />
             : current.id === "security" ? <SecurityPage />

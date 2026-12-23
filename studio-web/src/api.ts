@@ -54,6 +54,14 @@ export type PublishState = {
 };
 export type AuditRow = { time: number; username: string; action: string; detail: string | null };
 
+export type PlayerRow = { uuid: string; name: string; lastSeen: number; rank?: string | null; server?: string };
+export type Punishment = { id: number; type: string; reason: string; actor: string; created: number; expires?: number; ended?: number; endedBy?: string; endNote?: string };
+export type Profile = PlayerRow & {
+  coins?: number; levels: { xp?: number; level?: number }; playtime: { total?: number; afk?: number }; verifiedAt?: number; punishments: Punishment[];
+  coinLog: { time: number; kind: string; amount: number; actor: string; note?: string; spent: number }[];
+  games: { game: string; played: number; wins: number; losses: number; kills: number; deaths: number; playMs: number }[];
+};
+type Changed = { ok: true; what: string };
 export type Version = { id: number; hash: string; origin: string; updated: number };
 export type FileInfo = { path: string; hash: string; origin: string; updated: number };
 export type ServerFile = { path: string; inStep: boolean; reported: boolean; updated: number };
@@ -77,6 +85,12 @@ export const api = {
   file: (path: string) => call<FileRow>("file?path=" + encodeURIComponent(path)),
   publish: (path: string, content: string, baseHash: string) => call<{ id: number; hash: string }>("publish", { path, content, baseHash }),
   published: (id: number) => call<PublishState>("publish?id=" + id),
+  players: (q: string) => call<{ players: PlayerRow[] }>("players?q=" + encodeURIComponent(q)),
+  player: (uuid: string) => call<Profile>("player?uuid=" + encodeURIComponent(uuid)),
+  playerRank: (uuid: string, rank: string) => call<Changed>("player/rank", { uuid, rank }),
+  playerCoins: (uuid: string, amount: number, reason: string) => call<Changed>("player/coins", { uuid, amount, reason }),
+  playerPunish: (uuid: string, type: string, reason: string, minutes?: number) => call<Changed>("player/punish", { uuid, type, reason, minutes }),
+  playerLift: (uuid: string, type: string) => call<Changed>("player/lift", { uuid, type }),
   files: () => call<{ files: FileInfo[] }>("files"),
   history: (path: string) => call<{ versions: Version[] }>("history?path=" + encodeURIComponent(path)),
   version: (path: string, id: number) => call<{ content: string }>(`history/version?path=${encodeURIComponent(path)}&id=${id}`),

@@ -203,7 +203,8 @@ public final class StudioServer {
     }
 
     private static final java.util.Set<String> POST_ONLY = java.util.Set.of("/api/setup", "/api/login", "/api/logout",
-            "/api/two-step/start", "/api/two-step/confirm", "/api/two-step/off", "/api/todo/save", "/api/todo/delete");
+            "/api/two-step/start", "/api/two-step/confirm", "/api/two-step/off", "/api/todo/save", "/api/todo/delete",
+            "/api/player/rank", "/api/player/coins", "/api/player/punish", "/api/player/lift");
 
     private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
         String path = ex.getRequestURI().getPath();
@@ -250,6 +251,18 @@ public final class StudioServer {
                 return Map.of("files", files(c));
             case "/api/file":
                 return file(c, param(query, "path"));
+            case "/api/players":
+                return Map.of("players", Players.search(c, query != null && query.startsWith("q=") ? param(query, "q") : "", now));
+            case "/api/player":
+                return Players.profile(c, param(query, "uuid"), now);
+            case "/api/player/rank":
+                return change(c, now, user, "rank-changed", json(ex), Players::rank);
+            case "/api/player/coins":
+                return change(c, now, user, "coins-changed", json(ex), Players::coins);
+            case "/api/player/punish":
+                return change(c, now, user, "punished", json(ex), Players::punish);
+            case "/api/player/lift":
+                return change(c, now, user, "punishment-lifted", json(ex), Players::lift);
             case "/api/history":
                 return Map.of("versions", history(c, param(query, "path")));
             case "/api/history/version":
@@ -279,6 +292,26 @@ public final class StudioServer {
                 return Map.of("entries", audit(c));
             default:
                 throw new Refused(404, "There is nothing at that address.");
+        }
+    }
+
+    /** One change to a player: all of it is saved, with its line in the audit log, or none of it. */
+    private interface Change {
+        String make(Connection c, JsonObject in, long now) throws SQLException;
+    }
+
+    private Object change(Connection c, long now, String user, String action, JsonObject in, Change change) throws SQLException {
+        c.setAutoCommit(false);
+        try {
+            String what = change.make(c, in, now);
+            log(c, now, user, action, what);
+            c.commit();
+            return Map.of("ok", true, "what", what);
+        } catch (RuntimeException | SQLException e) {
+            c.rollback();
+            throw e;
+        } finally {
+            c.setAutoCommit(true);
         }
     }
 
@@ -900,7 +933,7 @@ public final class StudioServer {
 
     // ---- Small helpers ----------------------------------------------------------------------
 
-    private static int update(Connection c, String sql, Object... values) throws SQLException {
+    static int update(Connection c, String sql, Object... values) throws SQLException {
         try (PreparedStatement st = c.prepareStatement(sql)) {
             for (int i = 0; i < values.length; i++) {
                 st.setObject(i + 1, values[i]);
@@ -924,14 +957,14 @@ public final class StudioServer {
         }
     }
 
-    private static String text(JsonObject in, String key) {
+    static String text(JsonObject in, String key) {
         if (in == null || !in.has(key) || !in.get(key).isJsonPrimitive()) {
             throw new Refused(400, "The request is missing \"" + key + "\".");
         }
         return in.get(key).getAsString();
     }
 
-    private static long number(JsonObject in, String key) {
+    static long number(JsonObject in, String key) {
         try {
             return Long.parseLong(text(in, key));
         } catch (NumberFormatException e) {

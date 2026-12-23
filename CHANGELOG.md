@@ -3,6 +3,15 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.72.0 (2026-12-23)
+
+Players in the Network Studio.
+
+### Added
+- **Players page** in the Studio: search by name or UUID, and a profile with rank, coins, level, time played, punishments, coin history and game statistics.
+- **From a profile:** change a rank, give or take coins, warn, mute, freeze, kick or ban, and lift a punishment. It takes effect on every server within a second or two, is written in the Studio's audit log, and shows as "Studio" in the servers' own history.
+- **Coins changed in the Studio show at once** to a player who is online.
+
 ## 3.71.1 (2026-12-23)
 
 Only the Network Studio changed; the plugin is the same as 3.71.0.

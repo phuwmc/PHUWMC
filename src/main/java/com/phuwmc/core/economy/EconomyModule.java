@@ -84,6 +84,15 @@ public final class EconomyModule extends Module implements Listener, com.phuwmc.
         }
         listen(this);
         plugin.getServer().getOnlinePlayers().forEach(this::load);
+        if (plugin.network() != null) {
+            // Coins given or taken in the Network Studio: the balance shown here is read again.
+            plugin.network().on("coins", e -> {
+                Player p = e.uuid() == null ? null : plugin.getServer().getPlayer(e.uuid());
+                if (p != null) {
+                    load(p);
+                }
+            });
+        }
         plugin.placeholders().register("coins", p -> p == null ? "" : number(cache.getOrDefault(p.getUniqueId(), 0L)));
         plugin.placeholders().register("coins_name", p -> p == null ? settings.plural() : name(cache.getOrDefault(p.getUniqueId(), 0L)));
         startNightcore();
