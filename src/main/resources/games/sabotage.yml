@@ -148,6 +148,10 @@ rooms:
     - Medical
     - Communications
     - Maintenance
+  # true: each player is given a post, one of the rooms that has work in it (spread evenly), and told
+  # it. Where their post has a place for a kind of work, that is the one they are given, so most of
+  # their work is in or starts from their own room. false: work is dealt across the whole map.
+  posts: true
   # How long after a Shiv hit the plugin notes which room that Saboteur is in ("went towards").
   trail-seconds: 4
 
@@ -176,7 +180,7 @@ sounds:
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_role% (Personnel or Saboteur) %mg_alive% (players still in) %mg_tasks% (the Personnel's work, e.g. 7/20)
-# %mg_progress% (the same as a percentage) %mg_sabotage% (the sabotage that is running, or nothing) %mg_room% (the room you are in) %mg_time_left%
+# %mg_progress% (the same as a percentage) %mg_sabotage% (the sabotage that is running, or nothing) %mg_room% (the room you are in) %mg_post% (your own room) %mg_time_left%
 scoreboard:
   title: "<#FFAA00><bold>SABOTAGE"
   lines:

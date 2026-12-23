@@ -78,4 +78,25 @@ class TaskBoardTest {
         assertEquals("Data Transfer (terminal 2 to terminal 1)", TaskBoard.describe(new TaskBoard.Job(TaskBoard.Kind.DATA, List.of(2, 1))));
         assertEquals("Electrical Repair (console 1)", TaskBoard.describe(new TaskBoard.Job(TaskBoard.Kind.WIRING, List.of(1))));
     }
+
+    @Test
+    void aPlayerWithAPostIsGivenThePlacesInTheirOwnRoom() {
+        java.util.Map<TaskBoard.Kind, java.util.List<Integer>> places = new java.util.EnumMap<>(TaskBoard.Kind.class);
+        places.put(TaskBoard.Kind.WIRING, java.util.List.of(1, 2, 3, 4));
+        places.put(TaskBoard.Kind.CODE, java.util.List.of(1, 2, 3));
+        places.put(TaskBoard.Kind.POWER, java.util.List.of(1, 2, 3, 4, 5));
+        java.util.Map<TaskBoard.Kind, java.util.List<Integer>> post = java.util.Map.of(TaskBoard.Kind.WIRING, java.util.List.of(3), TaskBoard.Kind.POWER, java.util.List.of(5));
+        for (long seed = 0; seed < 40; seed++) {
+            for (TaskBoard.Job job : TaskBoard.deal(places, 3, new java.util.Random(seed), post)) {
+                switch (job.kind()) {
+                    case WIRING -> org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of(3), job.places(), "the panel in their room");
+                    case POWER -> {
+                        org.junit.jupiter.api.Assertions.assertEquals(5, job.places().get(0), "the route starts at the generator in their room");
+                        org.junit.jupiter.api.Assertions.assertEquals(3, job.places().size());
+                    }
+                    default -> org.junit.jupiter.api.Assertions.assertEquals(1, job.places().size(), "no keypad in their room: any of them");
+                }
+            }
+        }
+    }
 }

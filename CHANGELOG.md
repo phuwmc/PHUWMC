@@ -3,6 +3,15 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.67.0 (2026-12-23)
+
+Sabotage: a post for every player.
+
+### Added
+- **Posts.** With rooms marked, each player is given one of the rooms that has work in it, spread evenly, and told: "Your post: Electrical. Most of your work is there." Where their post has a place for a kind of work, that is the one they are given; a power route and a data drive start there and go on elsewhere. Seeing someone far from their post now means something (`rooms: posts` in `games/sabotage.yml`; `false` deals work across the whole map as before).
+- `%mg_post%` for the sidebar: your own room.
+- The Studio's Sabotage page has the switch for it.
+
 ## 3.66.0 (2026-12-23)
 
 Sabotage, part six: rooms.

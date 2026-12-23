@@ -52,6 +52,16 @@ public final class TaskBoard {
      * @param places the numbered places of each kind the map has
      */
     public static List<Job> deal(Map<Kind, List<Integer>> places, int count, Random random) {
+        return deal(places, count, random, Map.of());
+    }
+
+    /**
+     * The same, for a player with a post: where their post has a place for a kind of work, that place is the
+     * one they are given (a power route and a data drive start there and go on elsewhere).
+     *
+     * @param post the places of each kind that are in the player's own room
+     */
+    public static List<Job> deal(Map<Kind, List<Integer>> places, int count, Random random, Map<Kind, ? extends java.util.Collection<Integer>> post) {
         List<Kind> kinds = new ArrayList<>();
         for (Kind k : Kind.values()) {
             if (places.getOrDefault(k, List.of()).size() >= k.needs) {
@@ -71,6 +81,10 @@ public final class TaskBoard {
             Kind kind = round.remove(0);
             List<Integer> at = new ArrayList<>(places.get(kind));
             Collections.shuffle(at, random);
+            java.util.Collection<Integer> mine = post.get(kind);
+            if (mine != null && !mine.isEmpty()) {
+                at.sort(java.util.Comparator.comparing(n -> !mine.contains(n))); // (stable: the post's places first, the rest still shuffled)
+            }
             out.add(new Job(kind, List.copyOf(switch (kind) {
                 case POWER -> at.subList(0, Math.min(ROUTE, at.size()));
                 case DATA -> at.subList(0, 2);

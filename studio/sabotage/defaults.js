@@ -67,6 +67,7 @@ window.SABOTAGE_DEFAULTS = {
    "Communications",
    "Maintenance"
   ],
+  "posts": true,
   "trail-seconds": 4
  },
  "coins": {

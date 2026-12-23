@@ -1058,6 +1058,7 @@ minigames:
     personnel-win: "<white><bold>★ The Personnel win.</bold></white> <gray>The facility is safe."
     saboteurs-win: "<#FFAA00><bold>★ The Saboteurs win.</bold></#FFAA00> <gray>The facility is lost."
     saboteurs-were: "<gray>The Saboteurs were <white><names></white>."
+    post: "<gray>Your post: <white><room></white>. <gray>Most of your work is there."
     work: "<gray>Your work: <white><work></white>. <gray>A light marks where each one is."
     task-done: "<gray>Done: <white><task></white>. <gray>The facility's work: <white><done></white>/<total>."
     sabotage-started: "<#FFAA00>Sabotage:</#FFAA00> <white><sabotage></white> <gray>(started by <white><player></white>). Only Saboteurs see this."

@@ -90,6 +90,18 @@ final class Tasks {
         }
     }
 
+    /** The rooms that have somewhere to work in them, for giving players their posts. */
+    List<String> roomsWithWork(java.util.function.Function<org.bukkit.Location, String> roomAt) {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        blocks.values().forEach(map -> map.values().forEach(b -> {
+            String room = roomAt.apply(b.getLocation().add(0.5, 0.5, 0.5));
+            if (!room.isEmpty()) {
+                out.add(room);
+            }
+        }));
+        return new ArrayList<>(out);
+    }
+
     /** Where a job starts (its first place), or null. */
     org.bukkit.Location place(TaskBoard.Job job) {
         Map<Integer, Block> of = blocks.get(job.kind());
@@ -103,12 +115,22 @@ final class Tasks {
     }
 
     /** Gives every player their work. */
-    void deal(Collection<UUID> players, Set<UUID> saboteurs, int perPlayer) {
+    void deal(Collection<UUID> players, Set<UUID> saboteurs, int perPlayer, Map<UUID, String> posts, java.util.function.Function<org.bukkit.Location, String> roomAt) {
         Map<TaskBoard.Kind, List<Integer>> places = new EnumMap<>(TaskBoard.Kind.class);
         blocks.forEach((kind, map) -> places.put(kind, new ArrayList<>(map.keySet())));
         for (UUID id : players) {
+            // The places of each kind that are in this player's post.
+            Map<TaskBoard.Kind, List<Integer>> near = new EnumMap<>(TaskBoard.Kind.class);
+            String post = posts.getOrDefault(id, "");
+            if (!post.isEmpty()) {
+                blocks.forEach((kind, map) -> map.forEach((n, b) -> {
+                    if (post.equals(roomAt.apply(b.getLocation().add(0.5, 0.5, 0.5)))) {
+                        near.computeIfAbsent(kind, k -> new ArrayList<>()).add(n);
+                    }
+                }));
+            }
             List<Work> list = new ArrayList<>();
-            for (TaskBoard.Job job : TaskBoard.deal(places, perPlayer, random)) {
+            for (TaskBoard.Job job : TaskBoard.deal(places, perPlayer, random, near)) {
                 list.add(new Work(job));
             }
             work.put(id, list);

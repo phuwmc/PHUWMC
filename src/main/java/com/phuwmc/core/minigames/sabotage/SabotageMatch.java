@@ -32,6 +32,8 @@ public final class SabotageMatch extends SimpleMatch {
     private final Meetings meetings;
     private final Systems systems;
     private Rooms rooms = new Rooms(java.util.Map.of(), List.of());
+    /** Each player's post: the room most of their work is in. */
+    private final java.util.Map<UUID, String> posts = new java.util.HashMap<>();
 
     /** The room a place is in ("" = a corridor, or the map has no rooms marked). */
     String roomAt(Location at) {
@@ -209,10 +211,23 @@ public final class SabotageMatch extends SimpleMatch {
         java.util.Map<Integer, int[]> corners = new java.util.HashMap<>();
         arena.points("room").forEach((n, at) -> corners.put(n, new int[]{(int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())}));
         rooms = new Rooms(corners, settings.roomNames());
-        tasks.deal(ids, saboteurs, settings.tasksEach());
+        // Posts: each player is given one of the rooms that has work in it, spread evenly, and their work starts there.
+        List<String> withWork = settings.posts() ? tasks.roomsWithWork(this::roomAt) : List.of();
+        if (!withWork.isEmpty()) {
+            java.util.Collections.shuffle(withWork, random);
+            List<UUID> order = new ArrayList<>(ids);
+            java.util.Collections.shuffle(order, random);
+            for (int i = 0; i < order.size(); i++) {
+                posts.put(order.get(i), withWork.get(i % withWork.size()));
+            }
+        }
+        tasks.deal(ids, saboteurs, settings.tasksEach(), posts, this::roomAt);
         tasks.refresh();
         for (Player p : alivePlayers()) {
             List<Tasks.Work> mine = tasks.of(p.getUniqueId());
+            if (posts.containsKey(p.getUniqueId()) && !mine.isEmpty()) {
+                minigames.plugin().messages().send(p, "minigames.sabotage.post", Placeholder.unparsed("room", posts.get(p.getUniqueId())));
+            }
             if (!mine.isEmpty()) {
                 minigames.plugin().messages().send(p, "minigames.sabotage.work", Placeholder.unparsed("work",
                         mine.stream().map(w -> {
@@ -312,6 +327,7 @@ public final class SabotageMatch extends SimpleMatch {
             case "alive" -> String.valueOf(alive().size());
             case "tasks" -> tasks.done() + "/" + tasks.total();
             case "sabotage" -> systems.running();
+            case "post" -> viewer == null ? "" : posts.getOrDefault(viewer.getUniqueId(), "");
             case "room" -> viewer == null ? "" : roomAt(viewer.getLocation());
             case "progress" -> Math.round(TaskBoard.progress(tasks.done(), tasks.total()) * 100) + "%";
             default -> super.value(key, viewer);

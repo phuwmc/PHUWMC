@@ -28,6 +28,7 @@
       ["bodies.fresh-for-seconds", "A body is \"still warm\" for (s)", "n", 0, 600],
       ["bodies.recent-for-seconds", "\"A little while ago\" up to (s)", "n", 0, 3600],
       ["rooms.trail-seconds", "\"Went towards\" is noted after (s)", "n", 1, 60],
+      ["rooms.posts", "Each player is given a post: a room most of their work is in", "b"],
       ["button.uses-per-player", "Button presses per player", "n", 0, 20],
       ["button.first-after-seconds", "Button works after (s)", "n", 0, 600],
       ["button.seconds-between-meetings", "Button rests after a meeting (s)", "n", 0, 600]]],
