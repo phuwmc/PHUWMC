@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parseDocument } from "yaml";
+import { toast } from "sonner";
+import { Confirm } from "@/components/ui/alert-dialog";
 import { api, ago, ApiError, type AuditRow, type FileRow, type PublishState, type ServerRow } from "./api";
 import { Button, Empty, Field, Notice, Panel, Status } from "./ui";
 
@@ -28,10 +30,10 @@ function AuditRows({ entries }: { entries: AuditRow[] }) {
   return (
     <>
       {entries.map((e, i) => (
-        <div key={i} className={`flex gap-3 px-4 py-2.5 ${i > 0 ? "border-t border-surface" : ""}`}>
+        <div key={i} className={`flex gap-3 px-4 py-2.5 ${i > 0 ? "border-t border-border" : ""}`}>
           <span className="w-20 shrink-0 text-faint">{ago(now - e.time)}</span>
-          <span className="min-w-0 flex-1 break-words">{ACTIONS[e.action] ?? e.action}{e.detail && <span className="text-soft"> · {e.detail}</span>}</span>
-          <span className="text-soft">{e.username}</span>
+          <span className="min-w-0 flex-1 break-words">{ACTIONS[e.action] ?? e.action}{e.detail && <span className="text-muted-foreground"> · {e.detail}</span>}</span>
+          <span className="text-muted-foreground">{e.username}</span>
         </div>
       ))}
     </>
@@ -50,7 +52,7 @@ export function DashboardPage({ servers, lost }: { servers: ServerRow[] | null; 
     <>
       <h1 className="m-0 text-xl font-semibold">Dashboard</h1>
       {lost && <Notice>The Studio lost its connection to the backend. The figures below may be out of date.</Notice>}
-      <div className="grid grid-cols-2 rounded-lg border border-surface bg-side lg:grid-cols-4">
+      <div className="grid grid-cols-2 rounded-lg border border-border bg-card lg:grid-cols-4">
         <Figure label="Players online" value={servers ? String(players) : "–"} note="Across every server" />
         <Figure label="Servers online" value={servers ? String(online.length) : "–"} of={servers ? String(servers.length) : undefined}
           note={!servers ? "Waiting for the first report" : offline.length ? `${offline.length} not reporting` : "All reporting"} />
@@ -69,13 +71,13 @@ export function DashboardPage({ servers, lost }: { servers: ServerRow[] | null; 
                     {servers.map((s) => {
                       const d = s.status?.data ?? {};
                       return (
-                        <tr key={s.server} className="border-t border-surface">
+                        <tr key={s.server} className="border-t border-border">
                           <td className="px-4 py-3 font-medium">{s.server}</td>
                           <td className="px-4 py-3"><Status tone={s.online ? "good" : "bad"}>{s.online ? "Online" : "Offline"}</Status></td>
                           <td className="px-4 py-3">{s.online ? (s.status?.players?.length ?? 0) : "–"}{s.online && d["server.max"] && <span className="text-faint"> / {d["server.max"]}</span>}</td>
-                          <td className="px-4 py-3 text-soft">{s.online ? d["party.status"] ?? "–" : "–"}</td>
-                          <td className="px-4 py-3 text-soft">{ago(s.lastSeenAgoMs)}</td>
-                          <td className="px-4 py-3 text-soft">{d["server.version"] ?? "–"}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{s.online ? d["party.status"] ?? "–" : "–"}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{ago(s.lastSeenAgoMs)}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{d["server.version"] ?? "–"}</td>
                         </tr>
                       );
                     })}
@@ -84,15 +86,15 @@ export function DashboardPage({ servers, lost }: { servers: ServerRow[] | null; 
               </div>
             )}
           </Panel>
-          <Panel title="Recent activity" action={<a href="#/audit" className="text-soft hover:text-ink">Audit log</a>}>
+          <Panel title="Recent activity" action={<a href="#/audit" className="text-muted-foreground hover:text-foreground">Audit log</a>}>
             {!entries ? <Empty>Loading…</Empty> : entries.length === 0 ? <Empty>Changes made in the Studio will appear here.</Empty> : <AuditRows entries={entries.slice(0, 8)} />}
           </Panel>
         </div>
         <Panel title="Needs attention">
           {offline.length === 0 ? <Empty>{servers ? "No servers offline." : "Loading…"}</Empty> : offline.map((s, i) => (
-            <div key={s.server} className={`flex gap-2.5 px-4 py-3 ${i > 0 ? "border-t border-surface" : ""}`}>
-              <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-bad" />
-              <div><div>{s.server} is not reporting</div><div className="text-soft">Last report {ago(s.lastSeenAgoMs)}. Published changes wait for it.</div></div>
+            <div key={s.server} className={`flex gap-2.5 px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}>
+              <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive" />
+              <div><div>{s.server} is not reporting</div><div className="text-muted-foreground">Last report {ago(s.lastSeenAgoMs)}. Published changes wait for it.</div></div>
             </div>
           ))}
         </Panel>
@@ -103,8 +105,8 @@ export function DashboardPage({ servers, lost }: { servers: ServerRow[] | null; 
 
 function Figure({ label, value, of, note, last }: { label: string; value: string; of?: string; note: string; last?: boolean }) {
   return (
-    <div className={`px-5 py-4 ${last ? "" : "border-surface lg:border-r"}`}>
-      <div className="text-soft">{label}</div>
+    <div className={`px-5 py-4 ${last ? "" : "border-border lg:border-r"}`}>
+      <div className="text-muted-foreground">{label}</div>
       <div className="mt-1.5 text-[28px] font-semibold leading-none">{value}{of && <span className="text-base font-medium text-faint"> of {of}</span>}</div>
       <div className="mt-1.5 text-faint">{note}</div>
     </div>
@@ -115,10 +117,11 @@ function Figure({ label, value, of, note, last }: { label: string; value: string
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
-export function RanksPage() {
+export function RanksPage({ picked }: { picked?: string }) {
+  const [discarding, setDiscarding] = useState(false);
+  const told = useRef(0);
   const [file, setFile] = useState<FileRow | null>(null);
   const [text, setText] = useState("");
-  const [picked, setPicked] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PublishState | null>(null);
@@ -152,7 +155,8 @@ export function RanksPage() {
     try {
       const sent = await api.publish("ranks.yml", text, file.hash);
       window.clearInterval(poll.current);
-      const check = () => api.published(sent.id).then((s) => { setResult(s); if (s.appliedEverywhere || s.replaced) window.clearInterval(poll.current); }).catch(() => {});
+      const check = () => api.published(sent.id).then((s) => { setResult(s); if (s.appliedEverywhere || s.replaced) window.clearInterval(poll.current);
+        if (s.appliedEverywhere && told.current !== s.id) { told.current = s.id; toast.success("Applied on every server"); } }).catch(() => {});
       await check();
       poll.current = window.setInterval(check, 1500);
       await load();
@@ -163,7 +167,7 @@ export function RanksPage() {
     }
   };
 
-  if (!file) return <><h1 className="m-0 text-xl font-semibold">Ranks</h1>{error ? <Notice>{error}</Notice> : <p className="text-soft">Loading…</p>}</>;
+  if (!file) return <><h1 className="m-0 text-xl font-semibold">Ranks</h1>{error ? <Notice>{error}</Notice> : <p className="text-muted-foreground">Loading…</p>}</>;
   const changed = (key: string) => JSON.stringify(original[rank?.id]?.[key]) !== JSON.stringify((rank as any)?.[key]);
 
   return (
@@ -171,17 +175,19 @@ export function RanksPage() {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="m-0 min-w-40 flex-1 text-xl font-semibold">Ranks</h1>
         {dirty && <span className="rounded-full border border-warn/40 px-3 py-1 text-warn">Unpublished changes</span>}
-        <Button variant="quiet" disabled={!dirty || busy} onClick={() => { setText(file.content); setResult(null); }}>Discard</Button>
+        <Button variant="outline" disabled={!dirty || busy} onClick={() => setDiscarding(true)}>Discard</Button>
         <Button disabled={!dirty || busy} onClick={publish}>{busy ? "Publishing…" : "Publish to network"}</Button>
       </div>
+      <Confirm open={discarding} onOpenChange={setDiscarding} title="Discard your changes?" action="Discard changes" destructive
+        onConfirm={() => { setText(file.content); setResult(null); }}>The ranks go back to what the servers run now. This cannot be undone.</Confirm>
       {error && <Notice>{error}</Notice>}
       <div className="grid items-start gap-5 lg:grid-cols-[220px_1fr_300px]">
         <Panel>
           <div className="flex flex-col p-1.5">
             {ranks.map((r) => (
-              <button key={r.id} onClick={() => setPicked(r.id)} aria-pressed={r.id === rank?.id}
-                className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left ${r.id === rank?.id ? "bg-surface text-white" : "text-soft hover:bg-surface/60"}`}>
-                <span aria-hidden="true" className="size-3 shrink-0 rounded-sm border border-line" style={{ background: HEX.test(r["prefix-color"] ?? "") ? r["prefix-color"] : "transparent" }} />
+              <button key={r.id} onClick={() => { window.location.hash = "/ranks/" + r.id; }} aria-pressed={r.id === rank?.id}
+                className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left ${r.id === rank?.id ? "bg-accent text-white" : "text-muted-foreground hover:bg-accent/60"}`}>
+                <span aria-hidden="true" className="size-3 shrink-0 rounded-sm border border-input" style={{ background: HEX.test(r["prefix-color"] ?? "") ? r["prefix-color"] : "transparent" }} />
                 <span className="flex-1">{r["display-name"] ?? r.id}</span>
                 {JSON.stringify(original[r.id]) !== JSON.stringify({ ...r, id: undefined }) && <span className="text-[11px] text-warn">Edited</span>}
               </button>
@@ -196,11 +202,11 @@ export function RanksPage() {
               <Colour id="prefix-color" label="Prefix colour" value={rank["prefix-color"] ?? ""} was={changed("prefix-color") ? original[rank.id]?.["prefix-color"] : undefined} onChange={(v) => set("prefix-color", v)} />
               <Colour id="name-color" label="Name colour" value={rank["name-color"] ?? ""} was={changed("name-color") ? original[rank.id]?.["name-color"] : undefined} onChange={(v) => set("name-color", v)} />
               <div className="flex flex-col gap-1.5">
-                <span className="text-soft">Preview</span>
-                <div className="rounded-md border border-line bg-bg px-3 py-3 text-[15px]">
+                <span className="text-muted-foreground">Preview</span>
+                <div className="rounded-md border border-input bg-background px-3 py-3 text-[15px]">
                   {rank["show-prefix"] !== false && rank.prefix && <span style={{ color: HEX.test(rank["prefix-color"] ?? "") ? rank["prefix-color"] : undefined, fontWeight: rank["prefix-bold"] ? 700 : 400 }}>{rank.prefix} </span>}
                   <span style={{ color: HEX.test(rank["name-color"] ?? "") ? rank["name-color"] : undefined }}>PlayerName</span>
-                  <span className="text-soft">: hello everyone</span>
+                  <span className="text-muted-foreground">: hello everyone</span>
                 </div>
                 <p className="m-0 text-faint">An approximation: gradients and texture prefixes are not drawn here.</p>
               </div>
@@ -212,12 +218,12 @@ export function RanksPage() {
           {!result ? <Empty>{dirty ? "Publish to send this change to every server." : "Nothing waiting. The servers run this version."}</Empty> : (
             <>
               {result.servers.map((s, i) => (
-                <div key={s.server} className={`flex items-center gap-3 px-4 py-3 ${i > 0 ? "border-t border-surface" : ""}`}>
+                <div key={s.server} className={`flex items-center gap-3 px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}>
                   <span className="flex-1">{s.server}</span>
-                  {s.state === "applied" ? <Status tone="good">Applied</Status> : s.state === "waiting" ? <Status tone="warn">Waiting for the server</Status> : s.state === "replaced" ? <Status tone="idle">Replaced by a newer version</Status> : <Status tone="idle">Offline, applies on start</Status>}
+                  {s.state === "applied" ? <Status tone="good">Applied</Status> : s.state === "waiting" ? <Status tone="warn" busy>Waiting for the server</Status> : s.state === "replaced" ? <Status tone="idle">Replaced by a newer version</Status> : <Status tone="idle">Offline, applies on start</Status>}
                 </div>
               ))}
-              <p className="m-0 border-t border-surface px-4 py-3 text-faint">A server shows Applied only after it has reported this exact version.</p>
+              <p className="m-0 border-t border-border px-4 py-3 text-faint">A server shows Applied only after it has reported this exact version.</p>
             </>
           )}
         </Panel>
@@ -230,11 +236,11 @@ function Colour({ id, label, value, was, onChange }: { id: string; label: string
   const hex = HEX.test(value);
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-soft">{label}</label>
+      <label htmlFor={id} className="text-muted-foreground">{label}</label>
       <div className="flex gap-2">
         <input type="color" aria-label={`${label} picker`} value={hex ? value : "#ffffff"} onChange={(e) => onChange(e.target.value.toUpperCase())}
-          className="h-9 w-11 shrink-0 cursor-pointer rounded-md border border-line bg-bg p-1" />
-        <input id={id} value={value} onChange={(e) => onChange(e.target.value)} className="h-9 min-w-0 flex-1 rounded-md border border-line bg-bg px-3 text-ink" />
+          className="h-9 w-11 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1" />
+        <input id={id} value={value} onChange={(e) => onChange(e.target.value)} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-foreground" />
       </div>
       <p className="m-0 text-faint">{was !== undefined ? `Was ${was || "empty"}. ` : ""}{hex || !value ? "" : "Not a plain colour (a name or a gradient), so the picker does not show it."}</p>
     </div>

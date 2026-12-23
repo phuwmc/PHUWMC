@@ -10,6 +10,7 @@ The first working part of the Network Studio: a private website that will manage
 ### Added
 - **The Studio's backend** (a separate program, `phuwmc-studio-<version>.jar`, not a plugin). It signs in one owner account, lists the servers that are online, and publishes a settings file to every server. It only talks to the database the servers share; it never connects to a server and cannot run commands.
 - **The Studio's first pages** (built into the same program): sign-in, a dashboard of the servers that are online, a rank editor that publishes a rank's name, prefix and colours to every server and shows each server confirming, and the audit log. Sections that are not built yet are marked "Planned".
+- **Search in the Studio** (Ctrl K): type a few letters to open a page or a rank.
 - **To-do and future projects** in the Studio: your own list of jobs and ideas, each with a status and a note.
 - **Files to host the Studio** (`Dockerfile.studio`, `render.yaml`). Passwords are typed in on the host and are not in the files.
 - **Two-step login for the Studio** (Administration, Security): a code from an authenticator app on top of the password, with eight single-use recovery codes. Each code works once, and wrong codes pause sign-in.

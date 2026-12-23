@@ -52,13 +52,13 @@ export function SecurityPage() {
             <div className="flex flex-col gap-4 p-4">
               {step === "idle" && (state.twoStep ? (
                 <>
-                  <p className="m-0 text-soft">Signing in needs your password and a code from your authenticator app. {state.recoveryLeft} of 8 recovery codes left.</p>
+                  <p className="m-0 text-muted-foreground">Signing in needs your password and a code from your authenticator app. {state.recoveryLeft} of 8 recovery codes left.</p>
                   {state.recoveryLeft <= 2 && <Notice tone="warn">You are running out of recovery codes. Turn two-step login off and on again to get new ones.</Notice>}
-                  <div><Button variant="quiet" onClick={() => go("off")}>Turn off</Button></div>
+                  <div><Button variant="outline" onClick={() => go("off")}>Turn off</Button></div>
                 </>
               ) : (
                 <>
-                  <p className="m-0 text-soft">This account can change everything on the network. With two-step login on, a stolen password is not enough to get in. You need an authenticator app on your phone.</p>
+                  <p className="m-0 text-muted-foreground">This account can change everything on the network. With two-step login on, a stolen password is not enough to get in. You need an authenticator app on your phone.</p>
                   <div><Button onClick={() => go("password")}>Turn on</Button></div>
                 </>
               ))}
@@ -66,24 +66,24 @@ export function SecurityPage() {
                 <form onSubmit={start} className="flex flex-col gap-4">
                   <Field id="confirm-password" label="Your password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
                   {error && <Notice>{error}</Notice>}
-                  <div className="flex gap-2"><Button type="submit" disabled={busy}>Continue</Button><Button type="button" variant="quiet" onClick={() => go("idle")}>Cancel</Button></div>
+                  <div className="flex gap-2"><Button type="submit" disabled={busy}>Continue</Button><Button type="button" variant="outline" onClick={() => go("idle")}>Cancel</Button></div>
                 </form>
               )}
               {step === "scan" && (
                 <form onSubmit={confirm} className="flex flex-col gap-4">
-                  <p className="m-0 text-soft">Scan this with your authenticator app, then type the code it shows.</p>
+                  <p className="m-0 text-muted-foreground">Scan this with your authenticator app, then type the code it shows.</p>
                   <img src={qr} width={200} height={200} alt="QR code for your authenticator app" className="rounded-md" />
-                  <p className="m-0 text-faint">On this phone already? Type this key into the app instead:<br /><code id="two-step-key" className="break-all text-ink">{secret.match(/.{1,4}/g)?.join(" ")}</code></p>
+                  <p className="m-0 text-faint">On this phone already? Type this key into the app instead:<br /><code id="two-step-key" className="break-all text-foreground">{secret.match(/.{1,4}/g)?.join(" ")}</code></p>
                   <Field id="two-step-code" label="Code from the app" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required />
                   {error && <Notice>{error}</Notice>}
-                  <div className="flex gap-2"><Button type="submit" disabled={busy}>Turn on</Button><Button type="button" variant="quiet" onClick={() => go("idle")}>Cancel</Button></div>
+                  <div className="flex gap-2"><Button type="submit" disabled={busy}>Turn on</Button><Button type="button" variant="outline" onClick={() => go("idle")}>Cancel</Button></div>
                 </form>
               )}
               {step === "codes" && (
                 <>
                   <Notice tone="good">Two-step login is on.</Notice>
-                  <p className="m-0 text-soft">Save these recovery codes somewhere other than your phone. Each one signs you in once if you lose it. They are not shown again.</p>
-                  <ul className="m-0 grid list-none grid-cols-1 gap-2 rounded-md border border-line bg-bg p-3 font-mono text-sm sm:grid-cols-2">{codes.map((c) => <li key={c}>{c}</li>)}</ul>
+                  <p className="m-0 text-muted-foreground">Save these recovery codes somewhere other than your phone. Each one signs you in once if you lose it. They are not shown again.</p>
+                  <ul className="m-0 grid list-none grid-cols-1 gap-2 rounded-md border border-input bg-background p-3 font-mono text-sm sm:grid-cols-2">{codes.map((c) => <li key={c}>{c}</li>)}</ul>
                   <div><Button onClick={() => { setCodes([]); go("idle"); }}>I have saved them</Button></div>
                 </>
               )}
@@ -92,7 +92,7 @@ export function SecurityPage() {
                   <Field id="off-password" label="Your password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
                   <Field id="off-code" label="Code from the app, or a recovery code" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required />
                   {error && <Notice>{error}</Notice>}
-                  <div className="flex gap-2"><Button type="submit" disabled={busy}>Turn off two-step login</Button><Button type="button" variant="quiet" onClick={() => go("idle")}>Cancel</Button></div>
+                  <div className="flex gap-2"><Button type="submit" disabled={busy}>Turn off two-step login</Button><Button type="button" variant="outline" onClick={() => go("idle")}>Cancel</Button></div>
                 </form>
               )}
             </div>

@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, type Todo, type TodoStatus } from "./api";
+import { Confirm } from "@/components/ui/alert-dialog";
 import { Button, Empty, Field, Notice, Panel } from "./ui";
 
 const STATUS: Record<TodoStatus, string> = { doing: "In progress", todo: "To do", idea: "Idea", done: "Done" };
-const LOOK: Record<TodoStatus, string> = { doing: "text-accent-soft", todo: "text-ink", idea: "text-soft", done: "text-faint" };
+const LOOK: Record<TodoStatus, string> = { doing: "text-sidebar-primary", todo: "text-foreground", idea: "text-muted-foreground", done: "text-faint" };
 const SECTIONS: { title: string; holds: TodoStatus[]; empty: string }[] = [
   { title: "Now", holds: ["doing", "todo"], empty: "Nothing to do right now." },
   { title: "Future projects", holds: ["idea"], empty: "No ideas saved yet." },
@@ -15,6 +16,7 @@ export function TodoPage() {
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState<TodoStatus>("todo");
   const [open, setOpen] = useState<Todo | null>(null);
+  const [deleting, setDeleting] = useState<Todo | null>(null);
   const [error, setError] = useState("");
 
   const load = () => api.todo().then((r) => setItems(r.items));
@@ -36,28 +38,30 @@ export function TodoPage() {
         <Button type="submit" className="h-9">Add</Button>
       </form>
       {error && <Notice>{error}</Notice>}
-      {!items ? !error && <p className="text-soft">Loading…</p> : SECTIONS.map((s) => {
+      <Confirm open={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)} title="Delete this item?" action="Delete" destructive
+        onConfirm={() => { const d = deleting; if (d) act(() => api.todoDelete(d.id)).then((ok) => ok && setOpen(null)); }}>“{deleting?.title}” is removed from the list for good.</Confirm>
+      {!items ? !error && <p className="text-muted-foreground">Loading…</p> : SECTIONS.map((s) => {
         const rows = items.filter((i) => s.holds.includes(i.status)).sort((a, b) => s.holds.indexOf(a.status) - s.holds.indexOf(b.status));
         return (
           <Panel key={s.title} title={s.title}>
             {rows.length === 0 ? <Empty>{s.empty}</Empty> : rows.map((i, n) => (
-              <div key={i.id} className={n > 0 ? "border-t border-surface" : ""}>
+              <div key={i.id} className={n > 0 ? "border-t border-border" : ""}>
                 {open?.id === i.id ? (
                   <form onSubmit={save} className="flex flex-col gap-3 p-4">
                     <Field id="edit-title" label="Title" value={open.title} onChange={(e) => setOpen({ ...open, title: e.target.value })} maxLength={200} required />
                     <div className="flex flex-col gap-1.5">
-                      <label htmlFor="edit-note" className="text-soft">Note</label>
-                      <textarea id="edit-note" rows={3} maxLength={5000} value={open.note ?? ""} onChange={(e) => setOpen({ ...open, note: e.target.value })} className="rounded-md border border-line bg-bg px-3 py-2 text-ink" />
+                      <label htmlFor="edit-note" className="text-muted-foreground">Note</label>
+                      <textarea id="edit-note" rows={3} maxLength={5000} value={open.note ?? ""} onChange={(e) => setOpen({ ...open, note: e.target.value })} className="rounded-md border border-input bg-background px-3 py-2 text-foreground" />
                     </div>
                     <Choose id="edit-status" value={open.status} onChange={(v) => setOpen({ ...open, status: v })} />
                     <div className="flex gap-2">
-                      <Button type="submit">Save</Button><Button type="button" variant="quiet" onClick={() => setOpen(null)}>Cancel</Button>
-                      <Button type="button" variant="quiet" className="ml-auto" onClick={() => act(() => api.todoDelete(i.id)).then((ok) => ok && setOpen(null))}>Delete</Button>
+                      <Button type="submit">Save</Button><Button type="button" variant="outline" onClick={() => setOpen(null)}>Cancel</Button>
+                      <Button type="button" variant="destructive" className="ml-auto" onClick={() => setDeleting(i)}>Delete</Button>
                     </div>
                   </form>
                 ) : (
-                  <button onClick={() => setOpen(i)} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-surface/40">
-                    <span className="min-w-0 flex-1 break-words">{i.title}{i.note && <span className="mt-0.5 block whitespace-pre-line text-soft">{i.note}</span>}</span>
+                  <button onClick={() => setOpen(i)} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-accent/40">
+                    <span className="min-w-0 flex-1 break-words">{i.title}{i.note && <span className="mt-0.5 block whitespace-pre-line text-muted-foreground">{i.note}</span>}</span>
                     <span className={LOOK[i.status]}>{STATUS[i.status]}</span>
                   </button>
                 )}
@@ -73,8 +77,8 @@ export function TodoPage() {
 function Choose({ id, value, onChange }: { id: string; value: TodoStatus; onChange: (v: TodoStatus) => void }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-soft">Status</label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value as TodoStatus)} className="h-9 rounded-md border border-line bg-bg px-2 text-ink">
+      <label htmlFor={id} className="text-muted-foreground">Status</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value as TodoStatus)} className="h-9 rounded-md border border-input bg-background px-2 text-foreground">
         {(Object.keys(STATUS) as TodoStatus[]).map((s) => <option key={s} value={s}>{STATUS[s]}</option>)}
       </select>
     </div>

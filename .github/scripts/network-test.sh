@@ -390,6 +390,7 @@ check "sb changeMarkedUnpublished" "in a browser: a change is marked as unpublis
 check "sb publishedAndAppliedOnBoth" "in a browser: after Publish, nano1 and nano2 both show Applied"
 check "grep -q '7AD9FF' '$NET/nano1/plugins/PHUWMC/ranks.yml' && grep -q '7AD9FF' '$NET/nano2/plugins/PHUWMC/ranks.yml'" "and both servers' ranks.yml have the colour picked on the page"
 check "grep -q '^# ' '$NET/nano2/plugins/PHUWMC/ranks.yml'" "the file's comments survive an edit made on the page"
+check "sb searchOpensARank" "in a browser: Ctrl K finds a rank and opens it"
 check "sb auditLogShowsThePublish" "in a browser: the audit log shows the publish"
 check "sb signOutReturnsToSignIn" "in a browser: Sign out returns to the sign-in page"
 sapi -d '{"title":"Build the Sabotage map 🗺","note":"","status":"todo"}' $S/todo/save > /dev/null

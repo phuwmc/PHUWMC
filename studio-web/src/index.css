@@ -1,27 +1,84 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 
-/* The Studio's design tokens. Every page uses these names, never a raw colour. */
-@theme {
+/*
+ * The Studio's theme, under shadcn/ui's own names. A theme from tweakcn.com (or any shadcn theme) works by
+ * replacing the values in this block with its dark values. Pages only ever use the names, never a raw colour.
+ */
+:root {
+  --radius: 0.5rem;
+  --background: #11151d;
+  --foreground: #e6e9ef;
+  --card: #191f2a;
+  --card-foreground: #e6e9ef;
+  --popover: #1d2431;
+  --popover-foreground: #e6e9ef;
+  --primary: #5261e6;
+  --primary-foreground: #ffffff;
+  --secondary: #252d3b;
+  --secondary-foreground: #e6e9ef;
+  --muted: #252d3b;
+  --muted-foreground: #9aa4b5;
+  --accent: #252d3b;
+  --accent-foreground: #ffffff;
+  --destructive: #f0716b;
+  --border: #252d3b;
+  --input: #2f394a;
+  --ring: #6475f5;
+  --sidebar: #191f2a;
+  --sidebar-foreground: #9aa4b5;
+  --sidebar-primary: #a9b3ff;
+  --sidebar-accent: #252d3b;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #252d3b;
+  /* The Studio's own: quieter text, and the three states. They mean applied, waiting and failed, nothing else. */
+  --faint: #7d8798;
+  --good: #3fb97a;
+  --warn: #e0a93a;
+  --brand: #ffaa00;
+}
+
+@theme inline {
   --font-sans: "Inter Variable", system-ui, "Segoe UI", sans-serif;
-  --color-bg: #11151d;
-  --color-side: #191f2a;
-  --color-surface: #252d3b;
-  --color-line: #2f394a;
-  --color-ink: #e6e9ef;
-  --color-soft: #9aa4b5;
-  --color-faint: #7d8798;
-  --color-accent: #6475f5;
-  --color-accent-strong: #5261e6;
-  --color-accent-soft: #a9b3ff;
-  --color-good: #3fb97a;
-  --color-good-soft: #6fd3a0;
-  --color-warn: #e0a93a;
-  --color-bad: #f0716b;
-  --color-brand: #ffaa00;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-faint: var(--faint);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-brand: var(--brand);
+  --animate-enter: enter 140ms ease-out;
+  --animate-pulse-dot: pulse-dot 1.4s ease-in-out infinite;
+  @keyframes enter { from { opacity: 0; transform: translateY(4px); } }
+  @keyframes pulse-dot { 50% { opacity: 0.35; } }
 }
 
 html, body, #root { height: 100%; }
-body { margin: 0; background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); font-size: 13px; }
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 13px; color-scheme: dark; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

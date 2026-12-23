@@ -1,9 +1,15 @@
+import { parse } from "yaml";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   Boxes, ChevronDown, ChevronRight, Gamepad2, LayoutDashboard, ListChecks, LogOut, MessageSquare, Palette,
   PanelLeft, ScrollText, Server, Settings, Shield, SlidersHorizontal, Users, Gavel, Coins,
 } from "lucide-react";
+import { Search } from "lucide-react";
+import { Toaster } from "sonner";
+import { CommandMenu, type CommandEntry } from "@/components/ui/command";
+import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import { api, ApiError, type ServerRow } from "./api";
+import cube from "./cube.png";
 import { Button, Field, Notice, Status } from "./ui";
 import { SecurityPage } from "./security";
 import { TodoPage } from "./todo";
@@ -50,11 +56,17 @@ export function App() {
     api.state().then((s) => setState(s.setupNeeded ? "setup" : s.signedIn ? "in" : "login")).catch(() => setState("down"));
   }, []);
   useEffect(refresh, [refresh]);
+  const toLogin = useCallback(() => setState("login"), []);
 
-  if (state === "loading") return <Centered><p className="text-soft">Loading the Studio…</p></Centered>;
-  if (state === "down") return <Centered><Notice>The Studio's backend could not be reached.</Notice><Button variant="quiet" onClick={refresh}>Try again</Button></Centered>;
+  if (state === "loading") return <Centered><p className="text-muted-foreground">Loading the Studio…</p></Centered>;
+  if (state === "down") return <Centered><Notice>The Studio's backend could not be reached.</Notice><Button variant="outline" onClick={refresh}>Try again</Button></Centered>;
   if (state === "setup" || state === "login") return <SignIn setup={state === "setup"} done={refresh} />;
-  return <Shell signedOut={() => setState("login")} />;
+  return (
+    <TooltipProvider delayDuration={200}>
+      <Shell signedOut={toLogin} />
+      <Toaster theme="dark" position="bottom-right" toastOptions={{ style: { background: "var(--popover)", border: "1px solid var(--input)", color: "var(--popover-foreground)", fontFamily: "var(--font-sans)" } }} />
+    </TooltipProvider>
+  );
 }
 
 function Centered({ children }: { children: ReactNode }) {
@@ -86,10 +98,10 @@ function SignIn({ setup, done }: { setup: boolean; done: () => void }) {
   return (
     <Centered>
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="size-8 rounded-lg bg-brand" />
+        <img src={cube} alt="" className="size-9" style={{ imageRendering: "pixelated" }} />
         <h1 className="m-0 text-lg font-semibold">Network Studio</h1>
       </div>
-      <p className="m-0 text-soft">{setup ? "Create the owner account. You need the one-time setup code from the Studio's log." : "Sign in to manage the network."}</p>
+      <p className="m-0 text-muted-foreground">{setup ? "Create the owner account. You need the one-time setup code from the Studio's log." : "Sign in to manage the network."}</p>
       <form onSubmit={submit} className="flex flex-col gap-4">
         {setup && <Field id="code" label="Setup code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" required />}
         <Field id="username" label="Username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
@@ -109,6 +121,28 @@ function Shell({ signedOut }: { signedOut: () => void }) {
   const route = useRoute();
   const [collapsed, setCollapsed] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [ranks, setRanks] = useState<{ id: string; name: string }[]>([]);
+
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearching((s) => !s); } };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, []);
+  // The ranks are only fetched once someone searches.
+  useEffect(() => {
+    if (!searching) return;
+    api.file("ranks.yml").then((f) => {
+      const map = parse(f.content)?.ranks ?? {};
+      setRanks(Object.keys(map).map((id) => ({ id, name: String(map[id]?.["display-name"] ?? id) })));
+    }).catch(() => {});
+  }, [searching]);
+  const go = (to: string) => { window.location.hash = "/" + to; };
+  const entries: CommandEntry[] = [
+    ...ALL.filter((i) => i.built).map((i) => ({ id: i.id, label: i.label, group: "Pages", words: i.group, icon: i.icon, run: () => go(i.id) })),
+    { id: "todo", label: "To-do and future projects", group: "Pages", icon: <ListChecks size={16} />, run: () => go("todo") },
+    ...ranks.map((r) => ({ id: "rank:" + r.id, label: r.name, group: "Ranks", words: "rank colour prefix " + r.id, icon: <Shield size={16} />, run: () => go("ranks/" + r.id) })),
+  ];
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const [servers, setServers] = useState<ServerRow[] | null>(null);
   const [lost, setLost] = useState(false);
@@ -128,7 +162,8 @@ function Shell({ signedOut }: { signedOut: () => void }) {
     if (e instanceof ApiError && e.status === 401) signedOut(); else setLost(true);
   });
   const TODO = { id: "todo", label: "To-do and future projects", group: "Overview", icon: null as ReactNode, built: true };
-  const current = route === "todo" ? TODO : ALL.find((i) => i.id === route) ?? ALL[0];
+  const [section, detail] = route.split("/");
+  const current = section === "todo" ? TODO : ALL.find((i) => i.id === section) ?? ALL[0];
   const online = servers?.filter((s) => s.online).length ?? 0;
   const total = servers?.length ?? 0;
   const tone = lost ? "bad" : servers === null ? "idle" : total > 0 && online === total ? "good" : online > 0 ? "warn" : "bad";
@@ -136,14 +171,14 @@ function Shell({ signedOut }: { signedOut: () => void }) {
 
   return (
     <div className="flex min-h-full flex-col md:flex-row">
-      <nav aria-label="Sections" className={`flex shrink-0 flex-col gap-0.5 border-b border-surface bg-side p-2.5 md:min-h-screen md:border-b-0 md:border-r ${collapsed ? "md:w-14" : "md:w-60"}`}>
-        <div className="flex items-center gap-2.5 px-2 pb-3 pt-1">
-          <span aria-hidden="true" className="size-6 shrink-0 rounded-md bg-brand" />
+      <nav aria-label="Sections" className={`flex shrink-0 flex-col gap-0.5 border-b border-border bg-card p-2.5 md:min-h-screen md:border-b-0 md:border-r ${collapsed ? "md:w-14" : "md:w-60"}`}>
+        <div className={`flex items-center gap-2.5 pb-3 pt-1 ${collapsed ? "px-2 md:flex-col md:px-0" : "px-2"}`}>
+          <img src={cube} alt="" className="size-7 shrink-0" style={{ imageRendering: "pixelated" }} />
           <span className={`flex-1 text-sm font-semibold ${collapsed ? "md:hidden" : ""}`}>Network Studio</span>
           <button aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"} onClick={() => setCollapsed(!collapsed)}
-            className="hidden rounded p-1 text-faint hover:bg-surface hover:text-ink md:block"><PanelLeft size={16} /></button>
+            className="hidden rounded p-1 text-faint hover:bg-accent hover:text-foreground md:block"><PanelLeft size={16} /></button>
           <button aria-label={menu ? "Close the menu" : "Open the menu"} aria-expanded={menu} onClick={() => setMenu(!menu)}
-            className="rounded border border-line px-2.5 py-1.5 text-soft md:hidden">Menu</button>
+            className="rounded border border-input px-2.5 py-1.5 text-muted-foreground md:hidden">Menu</button>
         </div>
         <div className={`flex-1 flex-col gap-0.5 md:flex ${menu ? "flex" : "hidden"}`} onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setMenu(false); }}>
         {GROUPS.map((group) => {
@@ -152,39 +187,43 @@ function Shell({ signedOut }: { signedOut: () => void }) {
             <div key={group.label}>
               {!collapsed && (
                 <button onClick={() => setClosed({ ...closed, [group.label]: !closed[group.label] })} aria-expanded={!shut}
-                  className="flex w-full items-center px-2 pb-1 pt-3 text-left text-[11px] font-semibold uppercase tracking-wide text-faint hover:text-soft">
+                  className="flex w-full items-center px-2 pb-1 pt-3 text-left text-[11px] font-semibold text-faint hover:text-muted-foreground">
                   <span className="flex-1">{group.label}</span>{shut ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
                 </button>
               )}
               {!shut && group.items.map((item) => item.built ? (
-                <a key={item.id} href={`#/${item.id}`} title={collapsed ? item.label : undefined} aria-current={item.id === current.id ? "page" : undefined}
-                  className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 no-underline ${item.id === current.id ? "bg-surface font-medium text-white" : "text-soft hover:bg-surface/60 hover:text-ink"}`}>
-                  <span className={item.id === current.id ? "text-accent-soft" : ""}>{item.icon}</span>{!collapsed && item.label}
-                </a>
+                <Tooltip key={item.id} label={collapsed ? item.label : undefined}><a href={`#/${item.id}`} aria-label={item.label} aria-current={item.id === current.id ? "page" : undefined}
+                  className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 no-underline ${item.id === current.id ? "bg-accent font-medium text-white" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"}`}>
+                  <span className={item.id === current.id ? "text-sidebar-primary" : ""}>{item.icon}</span>{!collapsed && item.label}
+                </a></Tooltip>
               ) : (
-                <a key={item.id} href={`#/${item.id}`} title={collapsed ? `${item.label} (planned)` : undefined}
-                  className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 text-faint no-underline hover:bg-surface/60 ${item.id === current.id ? "bg-surface" : ""}`}>
+                <Tooltip key={item.id} label={collapsed ? `${item.label} (planned)` : undefined}><a href={`#/${item.id}`} aria-label={`${item.label}, planned`}
+                  className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 text-faint no-underline hover:bg-accent/60 ${item.id === current.id ? "bg-accent" : ""}`}>
                   {item.icon}{!collapsed && <><span className="flex-1">{item.label}</span><span className="text-[11px]">Planned</span></>}
-                </a>
+                </a></Tooltip>
               ))}
             </div>
           );
         })}
-        <a href="#/todo" title={collapsed ? "To-do and future projects" : undefined} aria-current={current.id === "todo" ? "page" : undefined}
-          className={`mt-auto flex items-center gap-2.5 rounded-md px-2 py-1.5 no-underline ${current.id === "todo" ? "bg-surface font-medium text-white" : "text-soft hover:bg-surface/60 hover:text-ink"}`}>
+        <Tooltip label={collapsed ? "To-do and future projects" : undefined}><a href="#/todo" aria-label="To-do and future projects" aria-current={current.id === "todo" ? "page" : undefined}
+          className={`mt-auto flex items-center gap-2.5 rounded-md px-2 py-1.5 no-underline ${current.id === "todo" ? "bg-accent font-medium text-white" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"}`}>
           <ListChecks size={16} />{!collapsed && "To-do and future projects"}
-        </a>
+        </a></Tooltip>
+        <CommandMenu open={searching} onOpenChange={setSearching} entries={entries} />
         </div>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center gap-3 border-b border-surface px-6 py-2.5">
-          <div className="min-w-40 flex-1 text-soft">{current.group} <span className="text-faint">/</span> <span className="text-ink">{current.label}</span></div>
-          <div className="flex h-8 items-center rounded-md border border-line px-3"><Status tone={tone}>{link}</Status></div>
-          <Button variant="quiet" onClick={signOut}><LogOut size={14} />Sign out</Button>
+        <header className="flex flex-wrap items-center gap-3 border-b border-border px-6 py-2.5">
+          <div className="min-w-40 flex-1 text-muted-foreground">{current.group} <span className="text-faint">/</span> <span className="text-foreground">{current.label}</span></div>
+          <button onClick={() => setSearching(true)} className="flex h-8 cursor-pointer items-center gap-2 rounded-md border border-input bg-card px-2.5 text-faint transition-colors hover:text-foreground md:w-64">
+            <Search size={14} aria-hidden="true" /><span className="flex-1 text-left">Search</span><kbd className="hidden rounded border border-input px-1.5 font-sans text-[11px] md:inline">Ctrl K</kbd>
+          </button>
+          <div className="flex h-8 items-center rounded-md border border-input px-3"><Status tone={tone}>{link}</Status></div>
+          <Button variant="outline" onClick={signOut}><LogOut size={14} />Sign out</Button>
         </header>
-        <main className="flex w-full max-w-6xl flex-col gap-5 p-6">
+        <main key={current.id} className="flex w-full max-w-6xl animate-enter flex-col gap-5 p-6">
           {current.id === "dashboard" ? <DashboardPage servers={servers} lost={lost} />
-            : current.id === "ranks" ? <RanksPage />
+            : current.id === "ranks" ? <RanksPage picked={detail} />
             : current.id === "audit" ? <AuditPage />
             : current.id === "security" ? <SecurityPage />
             : current.id === "todo" ? <TodoPage />

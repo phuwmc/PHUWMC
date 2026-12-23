@@ -59,6 +59,13 @@ const fs = require("fs");
       }
     });
     await page.screenshot({ path: shots + "/studio-ranks.png" });
+    await step("searchOpensARank", async () => {
+      await page.keyboard.press("Control+k");
+      await page.getByPlaceholder("Go to a page or a rank").fill("guest");
+      await page.getByRole("option", { name: "Guest" }).waitFor({ timeout: 15000 });
+      await page.keyboard.press("Enter");
+      await page.getByRole("heading", { name: "Guest" }).waitFor({ timeout: 5000 });
+    });
     await step("auditLogShowsThePublish", async () => {
       await page.getByRole("link", { name: "Audit log", exact: true }).first().click();
       await page.getByText("Settings published").first().waitFor({ timeout: 15000 });
