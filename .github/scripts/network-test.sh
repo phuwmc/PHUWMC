@@ -297,7 +297,7 @@ echo "::endgroup::"
 
 echo "::group::Reload everywhere"
 # /phuwmc reload on the lobby reloads the same module on the game server.
-r1 phuwmc reload afk > "$NET/reload-everywhere.txt"
+r1 "phuwmc reload afk" > "$NET/reload-everywhere.txt"
 sleep 5
 cat "$NET/reload-everywhere.txt"
 check "grep -q 'other servers are reloading' '$NET/reload-everywhere.txt'" "/phuwmc reload says the other servers are reloading too"
