@@ -196,6 +196,34 @@ public final class PHUWMCCore extends JavaPlugin {
         }
         network = new com.phuwmc.core.network.Network(this, coreSettings.network());
         proxyName = new com.phuwmc.core.network.ProxyName(this);
+        new com.phuwmc.core.network.Clipboards(this, network);
+        // An arena saved on another server is offered to this one's staff (network: share-arenas).
+        network.on("arena-saved", e -> {
+            String[] parts = (e.data() == null ? "" : e.data()).split("\\|", 2);
+            if (!network.settings().shareArenas() || parts[0].isBlank()) {
+                return;
+            }
+            var tags = new net.kyori.adventure.text.minimessage.tag.resolver.TagResolver[]{
+                    net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("server", network.settings().display(e.origin())),
+                    net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("arena", parts[0]),
+                    net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("game", parts.length > 1 ? parts[1] : "")};
+            messages().send(getServer().getConsoleSender(), "network.arena-offered", tags);
+            for (org.bukkit.entity.Player p : getServer().getOnlinePlayers()) {
+                if (p.hasPermission(com.phuwmc.core.minigames.MinigamesModule.ADMIN)) {
+                    messages().send(p, "network.arena-offered", tags);
+                }
+            }
+        });
+        // /phuwmc reload on one server reloads the others too (network: reload-everywhere).
+        network.on("reload", e -> {
+            if (!network.settings().reloadEverywhere()) {
+                return;
+            }
+            String module = e.data() == null ? "" : e.data();
+            String result = module.isEmpty() ? reloadAll().values().stream().anyMatch(r -> r.startsWith("FAILED")) ? "with problems (see /phuwmc reload here)" : "ok"
+                    : reloadModule(module);
+            getLogger().info("[Network] Reloaded " + (module.isEmpty() ? "everything" : module) + " because " + e.origin() + " was reloaded: " + result);
+        });
         // Settings files changed on another server while this one was off: taken now, before any module reads them.
         sharedSettings = new com.phuwmc.core.network.SharedSettings(this);
         sharedSettings.startup();

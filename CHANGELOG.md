@@ -3,6 +3,22 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.69.0 (2026-12-23)
+
+Less to do twice on a network: reloads, arenas and WorldEdit clipboards cross servers by themselves.
+
+### Added
+- **`/phuwmc reload` reloads the other servers too** (`network: reload-everywhere` in `config.yml`). The other server's console says what it reloaded and why.
+- **A saved arena is offered to the other servers.** After `/minigames save <arena>` (or the guide's save), staff on the other servers get a line with a **[Bring it here]** button; `/minigames unpack <arena>` does the same. Nothing is replaced on a server until someone there asks for it (`network: share-arenas`).
+- **WorldEdit clipboards follow you.** `//copy` on one server, change server, `//paste` on the other. The clipboard is carried for 30 minutes after you leave the server you copied on, and you are told when it has arrived (`network: share-clipboards`). Works with WorldEdit and FastAsyncWorldEdit; a clipboard over 24 MB is not carried, and the console says so.
+
+### Kept apart, on purpose
+- Spawns, worlds, holograms and leaderboard boards stay each server's own, as before.
+
+### To know
+- All three are on by default once `network: enabled` is true. Both servers need this version: the database gains a table for the clipboards, and an older jar will refuse a database it doesn't know.
+- The clipboard carry has not been run against a real WorldEdit by anyone: the automated servers don't have it. If it can't read or write a clipboard, the console says why and you are told to use `//schem save` instead.
+
 ## 3.68.0 (2026-12-23)
 
 Hunters vs Runners: the Stalker can wear its own model, and it growls.

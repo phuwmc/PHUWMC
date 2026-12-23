@@ -196,6 +196,14 @@ network:
   lobby: lobby
   games: games
   return-after-session: true
+  # /phuwmc reload on one server reloads the same thing on the others.
+  reload-everywhere: true
+  # Saving an arena (/minigames save, or the guide) offers it to the other servers: staff there get a
+  # line with a button, and /minigames unpack <arena> brings it over. Nothing is replaced until they do.
+  share-arenas: true
+  # A WorldEdit clipboard follows its builder: copy on one server, change server, //paste on the other.
+  # Kept for 30 minutes. Works with WorldEdit and FastAsyncWorldEdit; needs the same one on both servers.
+  share-clipboards: true
   shared-chat: true
   chat-tag: "<dark_gray>[<gray><server></gray>]</dark_gray> "
   names:

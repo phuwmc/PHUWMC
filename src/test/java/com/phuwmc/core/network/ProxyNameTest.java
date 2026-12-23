@@ -17,7 +17,7 @@ class ProxyNameTest {
 
     @Test
     void aGameServerLeftOnTheDefaultNameStopsBeingTheLobbyOnceItIsNamed() {
-        NetworkSettings wrong = new NetworkSettings(true, "lobby", "lobby", "games", true, true, "", java.util.Map.of(), false, java.util.Set.of());
+        NetworkSettings wrong = new NetworkSettings(true, "lobby", "lobby", "games", true, true, "", java.util.Map.of(), false, java.util.Set.of(), true, true, true);
         assertTrue(wrong.isLobby());
         assertFalse(wrong.runsGames());
         NetworkSettings right = wrong.withThisServer("Games");

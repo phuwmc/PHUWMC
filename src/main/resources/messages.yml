@@ -618,6 +618,9 @@ rewards:
 network:
   sending: "<gray>Sending you to <white><server></white>..."
   games-offline: "<red><server> is restarting. Try again in a moment!"
+  reloaded-everywhere: "<gray>The other servers are reloading the same."
+  arena-offered: "<gray><white><server></white> saved the arena <white><arena></white> (<game>). <click:run_command:'/minigames unpack <arena>'><hover:show_text:'<gray>Bring it to this server'><green><bold>[Bring it here]</bold></green></hover></click>"
+  clipboard-came: "<gray>Your WorldEdit clipboard came with you from <white><server></white>. <white>//paste</white> <gray>when you are ready."
   settings-shared: "<green>Shared with the network: <white><files></white>"
   settings-not-shared: "<red><file> was not shared: <white><reason></white><red>. Every server keeps the last working version."
   settings-applied: "<gray><server>: <green>applied</green> <white><files></white>"

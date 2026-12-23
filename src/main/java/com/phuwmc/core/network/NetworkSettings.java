@@ -16,10 +16,11 @@ import java.util.Map;
  */
 public record NetworkSettings(boolean enabled, String thisServer, String lobby, String games, boolean returnAfterSession,
                               boolean sharedChat, String chatTag, Map<String, String> names,
-                              boolean sharedSettings, java.util.Set<String> perServer) {
+                              boolean sharedSettings, java.util.Set<String> perServer,
+                              boolean reloadEverywhere, boolean shareArenas, boolean shareClipboards) {
 
     public static NetworkSettings off() {
-        return new NetworkSettings(false, "", "", "", false, false, "", Map.of(), false, java.util.Set.of());
+        return new NetworkSettings(false, "", "", "", false, false, "", Map.of(), false, java.util.Set.of(), false, false, false);
     }
 
     public static NetworkSettings from(Cfg cfg) {
@@ -40,7 +41,8 @@ public record NetworkSettings(boolean enabled, String thisServer, String lobby, 
         }
         return new NetworkSettings(on, self, lobby, games, cfg.bool("network.return-after-session"),
                 cfg.bool("network.shared-chat"), cfg.string("network.chat-tag"), Map.copyOf(names),
-                cfg.bool("network.shared-settings.enabled"), perServer(cfg));
+                cfg.bool("network.shared-settings.enabled"), perServer(cfg),
+                cfg.bool("network.reload-everywhere"), cfg.bool("network.share-arenas"), cfg.bool("network.share-clipboards"));
     }
 
     /** network.shared-settings.per-server: the files that are never shared. config.yml never is, whatever the list says. */
@@ -58,7 +60,8 @@ public record NetworkSettings(boolean enabled, String thisServer, String lobby, 
 
     /** The same settings under the name the proxy has for this server. */
     public NetworkSettings withThisServer(String name) {
-        return new NetworkSettings(enabled, name(name), lobby, games, returnAfterSession, sharedChat, chatTag, names, sharedSettings, perServer);
+        return new NetworkSettings(enabled, name(name), lobby, games, returnAfterSession, sharedChat, chatTag, names, sharedSettings, perServer,
+                reloadEverywhere, shareArenas, shareClipboards);
     }
 
     /**

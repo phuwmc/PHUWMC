@@ -53,6 +53,10 @@ public final class ArenaPacks {
         return plugin.networkDatabase();
     }
 
+    boolean isShared() {
+        return shared();
+    }
+
     private boolean shared() {
         return network() != null;
     }

@@ -2351,6 +2351,17 @@ public final class MinigamesModule extends Module implements Listener {
                 say(sender, "success", "Saved the blocks of <white>" + a.name() + "</white> (" + snapshot.volume() + " blocks, "
                         + snapshot.palette().size() + " kinds, " + (System.currentTimeMillis() - began) + " ms). This is what it is put back to after every match."
                         + (problems.isEmpty() ? "" : " <yellow>It still has " + problems.size() + " problem(s): /minigames validate " + a.name()));
+                // On a network the saved arena is offered to the other servers straight away (network: share-arenas).
+                var net = plugin.network();
+                if (net != null && net.active() && net.settings().shareArenas() && m.packs.isShared()) {
+                    try {
+                        m.packs.pack(m, a);
+                        net.publish("arena-saved", null, a.name() + "|" + a.game());
+                        say(sender, "info", "The other servers have been offered it: <white>/minigames unpack " + a.name() + "</white> there brings it over.");
+                    } catch (IOException e) {
+                        say(sender, "info", "It was not offered to the other servers: " + esc(String.valueOf(e.getMessage())));
+                    }
+                }
                 return true;
             } catch (IOException | RuntimeException e) {
                 say(sender, "error", "Could not save the arena's blocks: " + esc(String.valueOf(e.getMessage())));

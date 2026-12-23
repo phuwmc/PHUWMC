@@ -199,6 +199,11 @@ public final class Database {
             // 21: switches that hold for the whole network and survive a restart (maintenance mode).
             new String[]{
                     "CREATE TABLE network_flags (name TEXT PRIMARY KEY, value TEXT, updated INTEGER NOT NULL)"
+            },
+            // 22: WorldEdit clipboards that follow their builder from server to server (network: share-clipboards).
+            new String[]{
+                    "CREATE TABLE clipboards (uuid TEXT PRIMARY KEY, format TEXT NOT NULL, content BLOB NOT NULL, origin TEXT NOT NULL,"
+                            + " updated INTEGER NOT NULL)"
             }
     );
 

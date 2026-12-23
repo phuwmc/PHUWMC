@@ -285,6 +285,7 @@ final class PhuwmcCommand extends CoreCommand {
             messages().send(sender, "phuwmc.reload-line",
                     Placeholder.unparsed("module", id), Placeholder.unparsed("result", result));
             plugin.sharedSettings().send(sender, result.startsWith("FAILED") ? java.util.Set.of(id) : java.util.Set.of());
+            everywhere(sender, id);
             return;
         }
         long start = System.nanoTime();
@@ -300,6 +301,16 @@ final class PhuwmcCommand extends CoreCommand {
             }
         });
         plugin.sharedSettings().send(sender, failed);
+        everywhere(sender, "");
+    }
+
+    /** The other servers of the network reload the same thing (config.yml network: reload-everywhere). */
+    private void everywhere(CommandSender sender, String module) {
+        var net = plugin.network();
+        if (net != null && net.active() && net.settings().reloadEverywhere()) {
+            net.publish("reload", null, module);
+            messages().send(sender, "network.reloaded-everywhere");
+        }
     }
 
     /** /phuwmc parse <text>: shows text with placeholders filled in (for the sender), to try them out. */

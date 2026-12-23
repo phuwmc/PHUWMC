@@ -295,6 +295,16 @@ r1 "phuwmc shared" | tee "$NET/ss-status.txt"
 check "grep -q 'the same on every server' '$NET/ss-status.txt' && grep -q 'This server only: .*spawn.yml' '$NET/ss-status.txt'" "/phuwmc shared says what is in step and what stays on this server"
 echo "::endgroup::"
 
+echo "::group::Reload everywhere"
+# /phuwmc reload on the lobby reloads the same module on the game server.
+r1 phuwmc reload afk > "$NET/reload-everywhere.txt"
+sleep 5
+cat "$NET/reload-everywhere.txt"
+check "grep -q 'other servers are reloading' '$NET/reload-everywhere.txt'" "/phuwmc reload says the other servers are reloading too"
+check "grep -aq '\[Network\] Reloaded afk because nano1 was reloaded: ' '$NET/nano2/console-1.log'" "the game server reloads the module the lobby reloaded"
+check "! grep -aq '\[Network\] Reloaded afk because' '$NET/nano1/console-2.log'" "the lobby does not reload again because of its own reload"
+echo "::endgroup::"
+
 echo "::group::Logs"
 grep -a "PHUWMC\|Exception\|ERROR" "$NET/nano1/console-2.log" | tail -60
 grep -a "PHUWMC\|Exception\|ERROR" "$NET/nano2/console-1.log" | tail -60
