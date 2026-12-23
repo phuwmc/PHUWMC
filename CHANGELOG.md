@@ -3,6 +3,13 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.71.1 (2026-12-23)
+
+Only the Network Studio changed; the plugin is the same as 3.71.0.
+
+### Fixed
+- Search in the Studio (Ctrl K) could open a settings file when you typed a rank's name and pressed Enter. It now only lists what contains the words you typed, best match first.
+
 ## 3.71.0 (2026-12-23)
 
 Nearly every setting can now be changed from the Network Studio, without opening a file. The plugin itself is the same as 3.70.0.

@@ -4,11 +4,20 @@ import { Search } from "lucide-react";
 
 export type CommandEntry = { id: string; label: string; group: string; words?: string; icon?: ReactNode; run: () => void };
 
+/** Every typed word has to be in the name or its keywords. Loose matching put half the settings files under "guest". */
+function score(_id: string, search: string, keywords: string[] = []): number {
+  const name = (keywords[0] ?? "").toLowerCase();
+  const all = keywords.join(" ").toLowerCase();
+  const typed = search.trim().toLowerCase();
+  if (!typed.split(/\s+/).every((w) => all.includes(w))) return 0;
+  return name === typed ? 1 : name.startsWith(typed) ? 0.8 : name.includes(typed) ? 0.6 : 0.3;
+}
+
 /** The Ctrl K search: type a few letters, press Enter. */
 export function CommandMenu({ open, onOpenChange, entries }: { open: boolean; onOpenChange: (open: boolean) => void; entries: CommandEntry[] }) {
   const groups = [...new Set(entries.map((e) => e.group))];
   return (
-    <Command.Dialog open={open} onOpenChange={onOpenChange} label="Search the Studio" overlayClassName="fixed inset-0 z-50 bg-black/60"
+    <Command.Dialog filter={score} open={open} onOpenChange={onOpenChange} label="Search the Studio" overlayClassName="fixed inset-0 z-50 bg-black/60"
       contentClassName="fixed top-[15vh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-hidden rounded-lg border border-input bg-popover shadow-2xl">
       <div className="flex items-center gap-2.5 border-b border-border px-4">
         <Search size={16} aria-hidden="true" className="shrink-0 text-faint" />
