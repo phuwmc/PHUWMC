@@ -1112,7 +1112,11 @@ public final class HuntersMatch extends SimpleMatch {
             Location was = lastAt.put(p.getUniqueId(), p.getLocation());
             still.put(p.getUniqueId(), was != null && was.getWorld() == p.getWorld() && was.distanceSquared(p.getLocation()) < 0.01);
         }
-        for (Chaser c : chasers) {
+        // (A copy: a hit that ends the match clears the Stalkers while this loop is still going.)
+        for (Chaser c : new ArrayList<>(chasers)) {
+            if (state() != MatchState.RUNNING) {
+                return;
+            }
             org.bukkit.entity.Mob mob = c.mob;
             if (mob == null || !mob.isValid()) {
                 continue;

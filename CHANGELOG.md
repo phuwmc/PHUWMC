@@ -13,6 +13,9 @@ Hunters vs Runners: the Stalker can wear its own model, and it growls.
 - **It growls** now and then while it has nobody in its sights, for everyone within 24 blocks (`sounds: stalker-growl`; with the sound pack, `nanogames:stalker.growl`).
 - PHUWMC is not built against BetterModel and does not need it. With `model: ""`, without the plugin, or if the model is missing, the Stalker keeps its suit of dark armour and the console says why, once.
 
+### Fixed
+- **An error in the console when a Stalker's hit ended the match.** The match still ended correctly, but the Stalkers' thinking for that moment stopped with a `ConcurrentModificationException`. It no longer does.
+
 ### Not tested
 - The model has not been seen in a game by anyone: the automated servers have no BetterModel and no resource pack. What is tested is that everything else in Hunters vs Runners still works with the new code in place.
 
