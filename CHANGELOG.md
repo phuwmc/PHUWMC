@@ -14,6 +14,9 @@ Chat and reports work as one network.
 - Chat from another server no longer has the server's name in front. If you wrote your own `network.chat-tag` in `config.yml`, it stays; set it to `""` for none.
 - A new `/report` is told to staff on every server, not only the one it was made on.
 
+### Fixed
+- With betting on real coins switched on (it is off by default), restarting the lobby gave back the bets of a session still being played on the game server, and the winners were then not paid. Only the game server gives bets back now.
+
 ## 3.73.0 (2026-12-23)
 
 Announcements and moderation in the Network Studio.

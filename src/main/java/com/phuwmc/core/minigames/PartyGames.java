@@ -141,8 +141,9 @@ final class PartyGames {
         }
         if (!leftoversChecked && session == null && plugin.database() != null) {
             leftoversChecked = true;
-            // Real-coin bets of a session the server stopped in the middle of go back.
-            plugin.database().transaction(PartyBets::refundAll).whenComplete((n, e) -> {
+            // Real-coin bets of a session the server stopped in the middle of go back. Only on the server that runs
+            // the sessions: the others share the table, and starting one must not refund a session being played.
+            if (plugin.coreSettings().network().runsGames()) plugin.database().transaction(PartyBets::refundAll).whenComplete((n, e) -> {
                 if (e != null) {
                     plugin.getLogger().warning("[Minigames] Could not refund unfinished Nano Games bets: " + e.getMessage());
                 } else if (n > 0) {

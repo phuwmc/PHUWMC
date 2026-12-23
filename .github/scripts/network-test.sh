@@ -473,6 +473,7 @@ sapi -X POST -d '{}' $S/logout > /dev/null
 check "[ \"\$(code -b '$JAR_C' $S/servers)\" = 401 ]" "signing out ends the session"
 # A server that is off misses nothing: it takes the change when it starts, and the Studio then says so.
 new_login "" > /dev/null; cp "$NET/studio-cookies-2fa" "$JAR_C"
+db "INSERT INTO party_bets (uuid, stake) VALUES ('$CARA', 7)"
 stop nano2 r2
 sleep 2
 sapi $S/servers > "$NET/studio-off.txt"
@@ -488,6 +489,17 @@ cd "$ROOT"
 for _ in $(seq 1 30); do sapi "$S/publish?id=$PUB" > "$NET/studio-on-status.txt"; jq -e '.appliedEverywhere == true' "$NET/studio-on-status.txt" > /dev/null 2>&1 && break; sleep 1; done
 cat "$NET/studio-on-status.txt"
 check "jq -e '.appliedEverywhere == true' '$NET/studio-on-status.txt' > /dev/null && grep -q '9CFF7A' '$NET/nano2/plugins/PHUWMC/ranks.yml'" "it takes the change when it starts, and the Studio shows it as applied"
+# Bets left from a session that never finished: the game server gives them back when it starts, the lobby leaves them alone.
+sleep 3
+BETS_GAMES=$(db "SELECT COUNT(*) FROM party_bets")
+db "INSERT INTO party_bets (uuid, stake) VALUES ('$CARA', 7)"
+stop nano1 r1
+start nano1 3
+cd "$ROOT"
+sleep 5
+BETS_LOBBY=$(db "SELECT COUNT(*) FROM party_bets")
+echo "bets left after the game server's start: $BETS_GAMES, after the lobby's: $BETS_LOBBY"
+check "[ '$BETS_GAMES' = 0 ] && [ '$BETS_LOBBY' = 1 ]" "starting the game server refunds unfinished bets, and starting the lobby does not touch them"
 kill -TERM "$SPID" 2>/dev/null
 tail -20 "$NET/studio-log.txt"
 echo "::endgroup::"
