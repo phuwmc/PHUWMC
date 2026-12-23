@@ -237,6 +237,7 @@ check "ok welcomeOnce && ok noLeftOnServerCommand" "changing server shows no sec
 check "ok leftAcross && ok leftOnce" "leaving the network from the game server shows one 'left' line on both servers"
 check "ok guestNoRank && ok rankedMayRank" "/rank is refused for a player on the default rank and works for a ranked player"
 check "ok tpGoing && ok tpArrived && ok tpNear" "/tp <player> takes staff to a player on the other server, next to them"
+ok modMenuNetwork || jq -c '.. | objects | select(has("modHeadsWith")) | {modHeadsWith, modHeadsWithout, listAfterKick}' "$B"
 check "ok modMenuNetwork" "the moderation menu's Online list has the players of the other server too"
 check "ok kickDisconnects" "a kicked player is off the network, not dropped onto the lobby"
 check "ok banishAcross && ok banishRank" "banish from the other server removes the player and resets their rank"

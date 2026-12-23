@@ -188,13 +188,22 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     const heads = async () => {
       try {
         ben.chat("/mod");
-        await sleep(1500);
-        if (!ben.currentWindow) return -1;
+        await waitFor(() => !!ben.currentWindow, 10000);
+        const main = ben.currentWindow;
+        if (!main) return -1;
         await Promise.race([ben.clickWindow(12, 0, 0), sleep(4000)]);
-        await sleep(1500);
+        // The list is another window than the menu it was opened from; count it once its items have stopped arriving.
+        await waitFor(() => ben.currentWindow && ben.currentWindow.id !== main.id, 10000);
         const w = ben.currentWindow;
-        if (!w) return -2;
-        const n = w.slots.filter((it, i) => it && it.name === "player_head" && i < w.inventoryStart).length;
+        if (!w || w.id === main.id) return -2;
+        const count = () => w.slots.filter((it, i) => it && it.name === "player_head" && i < w.inventoryStart).length;
+        let n = -1;
+        for (let same = 0, i = 0; same < 3 && i < 20; i++) {
+          await sleep(500);
+          const now = count();
+          same = now === n && now > 0 ? same + 1 : 0;
+          n = now;
+        }
         ben.closeWindow(w);
         await sleep(500);
         return n;
