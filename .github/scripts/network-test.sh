@@ -392,6 +392,13 @@ check "grep -q '7AD9FF' '$NET/nano1/plugins/PHUWMC/ranks.yml' && grep -q '7AD9FF
 check "grep -q '^# ' '$NET/nano2/plugins/PHUWMC/ranks.yml'" "the file's comments survive an edit made on the page"
 check "sb auditLogShowsThePublish" "in a browser: the audit log shows the publish"
 check "sb signOutReturnsToSignIn" "in a browser: Sign out returns to the sign-in page"
+sapi -d '{"title":"Build the Sabotage map 🗺","note":"","status":"todo"}' $S/todo/save > /dev/null
+TID=$(sapi $S/todo | jq -r '.items[0].id // empty')
+sapi -d "{\"id\":\"$TID\",\"title\":\"Build the Sabotage map 🗺\",\"note\":\"rooms first\",\"status\":\"doing\"}" $S/todo/save > /dev/null
+sapi $S/todo > "$NET/studio-todo.txt"
+check "jq -e '(.items | length) == 1 and .items[0].status == \"doing\" and .items[0].note == \"rooms first\" and (.items[0].title | endswith(\"🗺\"))' '$NET/studio-todo.txt' > /dev/null" "a to-do item is added and changed"
+sapi -d "{\"id\":\"$TID\"}" $S/todo/delete > /dev/null
+check "[ \"\$(sapi $S/todo | jq '.items | length')\" = 0 ]" "and removed"
 # Two-step login, with the codes an authenticator app would show.
 totp() { python3 - "$1" "$2" <<'PY'
 import base64, hashlib, hmac, struct, sys, time

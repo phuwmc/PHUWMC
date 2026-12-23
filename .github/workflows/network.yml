@@ -42,6 +42,16 @@ jobs:
           chmod +x gradlew
           ./gradlew assemble --no-daemon
 
+      - name: The Studio's container (what the host builds) starts and reaches the database
+        run: |
+          docker build -q -f Dockerfile.studio -t studio .
+          docker run -d --name studio --network host -e PORT=8111 -e STUDIO_DB_URL=127.0.0.1:3306/phuwmc_net \
+            -e STUDIO_DB_USER=phuwmc -e STUDIO_DB_PASSWORD=phuwmc studio
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8111/api/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:8111/api/health
+          curl -sf http://127.0.0.1:8111/ | grep '<title>Network Studio</title>'
+          docker rm -f studio
+
       - name: Velocity + nano1 + nano2 on one database
         run: bash .github/scripts/network-test.sh
 

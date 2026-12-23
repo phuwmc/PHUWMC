@@ -1,0 +1,20 @@
+# Hosting the Network Studio on Render: New > Blueprint, pick this repository, then type in the three database values.
+services:
+  - type: web
+    name: network-studio
+    runtime: docker
+    dockerfilePath: ./Dockerfile.studio
+    region: singapore
+    plan: starter
+    branch: phuwmc-core
+    autoDeploy: false
+    healthCheckPath: /api/health
+    envVars:
+      - key: STUDIO_DB_URL # address:3306/database name
+        sync: false
+      - key: STUDIO_DB_USER
+        sync: false
+      - key: STUDIO_DB_PASSWORD
+        sync: false
+      - key: STUDIO_ADDRESS_HEADER
+        value: CF-Connecting-IP

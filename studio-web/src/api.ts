@@ -46,12 +46,17 @@ export type PublishState = {
 };
 export type AuditRow = { time: number; username: string; action: string; detail: string | null };
 
+export type TodoStatus = "idea" | "todo" | "doing" | "done";
+export type Todo = { id: number; title: string; note: string | null; status: TodoStatus; updated: number };
 export type SecurityState = { username: string; twoStep: boolean; recoveryLeft: number };
 
 export const api = {
   state: () => call<{ setupNeeded: boolean; signedIn: boolean }>("state"),
   setup: (code: string, username: string, password: string) => call<{ ok: true }>("setup", { code, username, password }),
   login: (username: string, password: string, code: string) => call<{ ok: boolean; codeNeeded?: boolean }>("login", { username, password, code }),
+  todo: () => call<{ items: Todo[] }>("todo"),
+  todoSave: (item: { id?: number; title: string; note: string; status: TodoStatus }) => call<{ ok: true }>("todo/save", item),
+  todoDelete: (id: number) => call<{ ok: true }>("todo/delete", { id }),
   security: () => call<SecurityState>("security"),
   twoStepStart: (password: string) => call<{ secret: string; link: string }>("two-step/start", { password }),
   twoStepConfirm: (code: string) => call<{ recoveryCodes: string[] }>("two-step/confirm", { code }),

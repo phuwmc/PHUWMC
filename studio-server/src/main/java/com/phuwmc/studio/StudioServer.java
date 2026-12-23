@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
  * <p>Settings come from the environment, typed in by the owner on the host, never from a file in the repository:
  * STUDIO_DB_URL (host:port/database), STUDIO_DB_USER, STUDIO_DB_PASSWORD, PORT (default 8080),
  * STUDIO_SETUP_CODE (optional: otherwise a one-time code is printed in this program's log on first start),
- * STUDIO_TRUST_PROXY=true when the host puts its own proxy in front (it then passes on the visitor's address),
+ * STUDIO_ADDRESS_HEADER: the header in which the host's own proxy passes on the visitor's address (Render: CF-Connecting-IP),
  * STUDIO_INSECURE_COOKIES=true only for tests over plain http.</p>
  */
 public final class StudioServer {
@@ -45,7 +45,7 @@ public final class StudioServer {
     private final String dbPassword;
     private final boolean secureCookies;
     private final String setupCode;
-    private final boolean trustProxy;
+    private final String addressHeader;
     private final Limiter limiter = new Limiter(5, 15 * 60_000L);
 
     private StudioServer(Map<String, String> env) {
@@ -53,7 +53,7 @@ public final class StudioServer {
         this.dbUser = need(env, "STUDIO_DB_USER");
         this.dbPassword = need(env, "STUDIO_DB_PASSWORD");
         this.secureCookies = !"true".equalsIgnoreCase(env.get("STUDIO_INSECURE_COOKIES"));
-        this.trustProxy = "true".equalsIgnoreCase(env.get("STUDIO_TRUST_PROXY"));
+        this.addressHeader = env.getOrDefault("STUDIO_ADDRESS_HEADER", "").strip();
         String code = env.get("STUDIO_SETUP_CODE");
         this.setupCode = code == null || code.isBlank() ? Passwords.token(18) : code;
     }
@@ -148,6 +148,8 @@ public final class StudioServer {
                     + " time BIGINT NOT NULL, PRIMARY KEY (publish_id, server))");
             st.execute("CREATE TABLE IF NOT EXISTS studio_two_step (username VARCHAR(64) PRIMARY KEY, secret VARCHAR(64) NOT NULL,"
                     + " active TINYINT NOT NULL, last_step BIGINT NOT NULL)");
+            st.execute("CREATE TABLE IF NOT EXISTS studio_todo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200) NOT NULL,"
+                    + " note TEXT, status VARCHAR(16) NOT NULL, updated BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
             st.execute("CREATE TABLE IF NOT EXISTS studio_recovery (username VARCHAR(64) NOT NULL, code_hash CHAR(64) NOT NULL,"
                     + " PRIMARY KEY (username, code_hash))");
         }
@@ -199,7 +201,7 @@ public final class StudioServer {
     }
 
     private static final java.util.Set<String> POST_ONLY = java.util.Set.of("/api/setup", "/api/login", "/api/logout",
-            "/api/two-step/start", "/api/two-step/confirm", "/api/two-step/off");
+            "/api/two-step/start", "/api/two-step/confirm", "/api/two-step/off", "/api/todo/save", "/api/todo/delete");
 
     private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
         String path = ex.getRequestURI().getPath();
@@ -256,6 +258,15 @@ public final class StudioServer {
                 return confirmTwoStep(ex, c, now, user, json(ex));
             case "/api/two-step/off":
                 return stopTwoStep(ex, c, now, user, json(ex));
+            case "/api/todo":
+                return Map.of("items", todo(c));
+            case "/api/todo/save":
+                return saveTodo(c, now, json(ex));
+            case "/api/todo/delete":
+                if (update(c, "DELETE FROM studio_todo WHERE id = ?", number(json(ex), "id")) == 0) {
+                    throw new Refused(404, "That item is no longer on the list.");
+                }
+                return Map.of("ok", true);
             case "/api/audit":
                 return Map.of("entries", audit(c));
             default:
@@ -487,15 +498,16 @@ public final class StudioServer {
     }
 
     /**
-     * Who is asking. Behind a host's own proxy (STUDIO_TRUST_PROXY=true) every request arrives from that proxy,
-     * so the address it passes on is used; without that setting the header is ignored, because anyone can send it.
+     * Who is asking. Behind a host's own proxy every request arrives from that proxy, so the header that proxy sets
+     * (STUDIO_ADDRESS_HEADER) is used; without that setting no header is believed, because anyone can send one.
+     * In a list, only the last entry was added by the proxy.
      */
     private String address(HttpExchange ex) {
-        if (trustProxy) {
-            String forwarded = ex.getRequestHeaders().getFirst("X-Forwarded-For");
-            if (forwarded != null && !forwarded.isBlank()) {
-                String[] parts = forwarded.split(",");
-                return parts[parts.length - 1].trim();
+        String passed = addressHeader.isEmpty() ? null : ex.getRequestHeaders().getFirst(addressHeader);
+        if (passed != null) {
+            String last = passed.substring(passed.lastIndexOf(',') + 1).trim();
+            if (last.matches("[0-9a-fA-F.:]{3,45}")) {
+                return last;
             }
         }
         return ex.getRemoteAddress().getAddress().getHostAddress();
@@ -725,6 +737,48 @@ public final class StudioServer {
         return out;
     }
 
+    // ---- To-do and future projects ----------------------------------------------------------
+
+    private List<Map<String, Object>> todo(Connection c) throws SQLException {
+        List<Map<String, Object>> out = new ArrayList<>();
+        try (Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT id, title, note, status, updated FROM studio_todo ORDER BY id DESC LIMIT 500")) {
+            while (rs.next()) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("id", rs.getLong(1));
+                row.put("title", rs.getString(2));
+                row.put("note", rs.getString(3));
+                row.put("status", rs.getString(4));
+                row.put("updated", rs.getLong(5));
+                out.add(row);
+            }
+        }
+        return out;
+    }
+
+    /** With an id: changes that item. Without: adds one. */
+    private Object saveTodo(Connection c, long now, JsonObject in) throws SQLException {
+        String title = text(in, "title").strip();
+        String note = text(in, "note").strip();
+        String status = text(in, "status");
+        if (title.isEmpty() || title.length() > 200) {
+            throw new Refused(400, "Give it a title of up to 200 characters.");
+        }
+        if (note.length() > 5000) {
+            throw new Refused(400, "The note is longer than 5000 characters.");
+        }
+        if (!java.util.Set.of("idea", "todo", "doing", "done").contains(status)) {
+            throw new Refused(400, "That status does not exist.");
+        }
+        if (!in.has("id")) {
+            update(c, "INSERT INTO studio_todo (title, note, status, updated) VALUES (?, ?, ?, ?)", title, note, status, now);
+        } else if (update(c, "UPDATE studio_todo SET title = ?, note = ?, status = ?, updated = ? WHERE id = ?",
+                title, note, status, now, number(in, "id")) == 0) {
+            throw new Refused(404, "That item is no longer on the list.");
+        }
+        return Map.of("ok", true);
+    }
+
     // ---- Audit log --------------------------------------------------------------------------
 
     private void log(Connection c, long now, String user, String action, String detail) throws SQLException {
@@ -778,6 +832,14 @@ public final class StudioServer {
             throw new Refused(400, "The request is missing \"" + key + "\".");
         }
         return in.get(key).getAsString();
+    }
+
+    private static long number(JsonObject in, String key) {
+        try {
+            return Long.parseLong(text(in, key));
+        } catch (NumberFormatException e) {
+            throw new Refused(400, "\"" + key + "\" must be a whole number.");
+        }
     }
 
     private static String param(String query, String key) {

@@ -6,6 +6,7 @@ import {
 import { api, ApiError, type ServerRow } from "./api";
 import { Button, Field, Notice, Status } from "./ui";
 import { SecurityPage } from "./security";
+import { TodoPage } from "./todo";
 import { AuditPage, DashboardPage, PlannedPage, RanksPage } from "./pages";
 
 type Item = { id: string; label: string; icon: ReactNode; built?: boolean };
@@ -126,7 +127,7 @@ function Shell({ signedOut }: { signedOut: () => void }) {
   const signOut = () => api.logout().then(signedOut).catch((e) => {
     if (e instanceof ApiError && e.status === 401) signedOut(); else setLost(true);
   });
-  const TODO = { id: "todo", label: "To-do and future projects", group: "Overview", icon: null as ReactNode, built: false };
+  const TODO = { id: "todo", label: "To-do and future projects", group: "Overview", icon: null as ReactNode, built: true };
   const current = route === "todo" ? TODO : ALL.find((i) => i.id === route) ?? ALL[0];
   const online = servers?.filter((s) => s.online).length ?? 0;
   const total = servers?.length ?? 0;
@@ -169,9 +170,9 @@ function Shell({ signedOut }: { signedOut: () => void }) {
             </div>
           );
         })}
-        <a href="#/todo" title={collapsed ? "To-do and future projects (planned)" : undefined}
-          className="mt-auto flex items-center gap-2.5 rounded-md px-2 py-1.5 text-faint no-underline hover:bg-surface/60">
-          <ListChecks size={16} />{!collapsed && <><span className="flex-1">To-do and future projects</span><span className="text-[11px]">Planned</span></>}
+        <a href="#/todo" title={collapsed ? "To-do and future projects" : undefined} aria-current={current.id === "todo" ? "page" : undefined}
+          className={`mt-auto flex items-center gap-2.5 rounded-md px-2 py-1.5 no-underline ${current.id === "todo" ? "bg-surface font-medium text-white" : "text-soft hover:bg-surface/60 hover:text-ink"}`}>
+          <ListChecks size={16} />{!collapsed && "To-do and future projects"}
         </a>
         </div>
       </nav>
@@ -186,6 +187,7 @@ function Shell({ signedOut }: { signedOut: () => void }) {
             : current.id === "ranks" ? <RanksPage servers={servers} />
             : current.id === "audit" ? <AuditPage />
             : current.id === "security" ? <SecurityPage />
+            : current.id === "todo" ? <TodoPage />
             : <PlannedPage label={current.label} />}
         </main>
       </div>
