@@ -1,0 +1,594 @@
+package com.phuwmc.studio;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executors;
+
+/**
+ * The Network Studio's backend. It never connects to a Minecraft server: it reads and writes the database the
+ * servers already share, and they apply what it publishes and report back (the Core's network events and
+ * shared settings). Everything except /api/health, /api/state, /api/setup and /api/login needs a signed-in session.
+ *
+ * <p>Settings come from the environment, typed in by the owner on the host, never from a file in the repository:
+ * STUDIO_DB_URL (host:port/database), STUDIO_DB_USER, STUDIO_DB_PASSWORD, PORT (default 8080),
+ * STUDIO_SETUP_CODE (optional: otherwise a one-time code is printed in this program's log on first start),
+ * STUDIO_TRUST_PROXY=true when the host puts its own proxy in front (it then passes on the visitor's address),
+ * STUDIO_INSECURE_COOKIES=true only for tests over plain http.</p>
+ */
+public final class StudioServer {
+
+    static final String ORIGIN = "studio";
+    static final long IDLE_MS = 30 * 60_000L;
+    static final long MAX_SESSION_MS = 12 * 60 * 60_000L;
+    private static final Gson GSON = new Gson();
+
+    private final String dbUrl;
+    private final String dbUser;
+    private final String dbPassword;
+    private final boolean secureCookies;
+    private final String setupCode;
+    private final boolean trustProxy;
+    private final Limiter limiter = new Limiter(5, 15 * 60_000L);
+
+    private StudioServer(Map<String, String> env) {
+        this.dbUrl = "jdbc:mariadb://" + need(env, "STUDIO_DB_URL") + "?useUnicode=true&characterEncoding=utf8";
+        this.dbUser = need(env, "STUDIO_DB_USER");
+        this.dbPassword = need(env, "STUDIO_DB_PASSWORD");
+        this.secureCookies = !"true".equalsIgnoreCase(env.get("STUDIO_INSECURE_COOKIES"));
+        this.trustProxy = "true".equalsIgnoreCase(env.get("STUDIO_TRUST_PROXY"));
+        String code = env.get("STUDIO_SETUP_CODE");
+        this.setupCode = code == null || code.isBlank() ? Passwords.token(18) : code;
+    }
+
+    private static String need(Map<String, String> env, String key) {
+        String v = env.get(key);
+        if (v == null || v.isBlank()) {
+            throw new IllegalStateException("The setting " + key + " is missing. Set it in the host's environment.");
+        }
+        return v;
+    }
+
+    public static void main(String[] args) throws Exception {
+        StudioServer studio = new StudioServer(System.getenv());
+        Class.forName("org.mariadb.jdbc.Driver");
+        try (Connection c = studio.open()) {
+            studio.createTables(c);
+            System.out.println("[Studio] Connected to the database.");
+            if (!studio.hasUsers(c)) {
+                System.out.println("[Studio] No account exists yet. One-time setup code: " + studio.setupCode);
+            }
+        }
+        int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
+        HttpServer http = HttpServer.create(new InetSocketAddress(port), 64);
+        http.createContext("/api/", studio::handle);
+        http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        http.start();
+        System.out.println("[Studio] Listening on port " + port + ".");
+    }
+
+    private Connection open() throws SQLException {
+        return DriverManager.getConnection(dbUrl, dbUser, dbPassword);
+    }
+
+    private void createTables(Connection c) throws SQLException {
+        try (Statement st = c.createStatement()) {
+            st.execute("CREATE TABLE IF NOT EXISTS studio_users (id BIGINT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64) NOT NULL UNIQUE,"
+                    + " password VARCHAR(255) NOT NULL, created BIGINT NOT NULL)");
+            st.execute("CREATE TABLE IF NOT EXISTS studio_sessions (token_hash CHAR(64) PRIMARY KEY, username VARCHAR(64) NOT NULL,"
+                    + " created BIGINT NOT NULL, seen BIGINT NOT NULL)");
+            st.execute("CREATE TABLE IF NOT EXISTS studio_audit (id BIGINT AUTO_INCREMENT PRIMARY KEY, time BIGINT NOT NULL,"
+                    + " username VARCHAR(64) NOT NULL, action VARCHAR(64) NOT NULL, detail TEXT)");
+            st.execute("CREATE TABLE IF NOT EXISTS studio_publishes (id BIGINT AUTO_INCREMENT PRIMARY KEY, time BIGINT NOT NULL,"
+                    + " username VARCHAR(64) NOT NULL, path VARCHAR(255) NOT NULL, hash CHAR(64) NOT NULL, event_id BIGINT NOT NULL)");
+            st.execute("CREATE TABLE IF NOT EXISTS studio_applied (publish_id BIGINT NOT NULL, server VARCHAR(64) NOT NULL,"
+                    + " time BIGINT NOT NULL, PRIMARY KEY (publish_id, server))");
+        }
+    }
+
+    private boolean hasUsers(Connection c) throws SQLException {
+        try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM studio_users")) {
+            return rs.next() && rs.getInt(1) > 0;
+        }
+    }
+
+    // ---- Requests ---------------------------------------------------------------------------
+
+    /** An answer that is not 200: the status and a plain sentence for the page to show. */
+    static final class Refused extends RuntimeException {
+        final int status;
+
+        Refused(int status, String message) {
+            super(message);
+            this.status = status;
+        }
+    }
+
+    private void handle(HttpExchange ex) throws IOException {
+        int status = 200;
+        Object body;
+        try (Connection c = open()) {
+            body = route(ex, c);
+        } catch (Refused r) {
+            status = r.status;
+            body = Map.of("error", r.getMessage());
+        } catch (SQLException e) {
+            System.out.println("[Studio] Database error: " + e.getMessage());
+            status = 503;
+            body = Map.of("error", "The database could not be reached.");
+        } catch (RuntimeException e) {
+            System.out.println("[Studio] Error on " + ex.getRequestURI().getPath() + ": " + e);
+            status = 500;
+            body = Map.of("error", "Something went wrong on the Studio's side.");
+        }
+        byte[] out = GSON.toJson(body).getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
+        ex.getResponseHeaders().set("Cache-Control", "no-store");
+        ex.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+        ex.sendResponseHeaders(status, out.length);
+        try (var os = ex.getResponseBody()) {
+            os.write(out);
+        }
+    }
+
+    private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
+        String path = ex.getRequestURI().getPath();
+        String method = ex.getRequestMethod();
+        boolean post = method.equals("POST");
+        if (!post && !method.equals("GET")) {
+            throw new Refused(405, "That request is not supported.");
+        }
+        // A page on another site cannot set this header on a request it makes a browser send here.
+        if (post && !"1".equals(ex.getRequestHeaders().getFirst("X-Studio"))) {
+            throw new Refused(403, "That request did not come from the Studio.");
+        }
+        long now = System.currentTimeMillis();
+        switch (path) {
+            case "/api/health":
+                return Map.of("ok", true);
+            case "/api/state":
+                return Map.of("setupNeeded", !hasUsers(c), "signedIn", session(ex, c, now) != null);
+            case "/api/setup":
+                return setup(ex, c, now, json(ex));
+            case "/api/login":
+                return login(ex, c, now, json(ex));
+            default:
+        }
+        String user = session(ex, c, now);
+        if (user == null) {
+            throw new Refused(401, "Sign in first.");
+        }
+        String query = ex.getRequestURI().getQuery();
+        switch (path) {
+            case "/api/logout":
+                String token = cookie(ex);
+                if (token != null) {
+                    update(c, "DELETE FROM studio_sessions WHERE token_hash = ?", Publishing.hash(token.getBytes(StandardCharsets.UTF_8)));
+                }
+                setCookie(ex, "", 0);
+                return Map.of("ok", true);
+            case "/api/servers":
+                return Map.of("servers", servers(c, now));
+            case "/api/files":
+                return Map.of("files", files(c));
+            case "/api/file":
+                return file(c, param(query, "path"));
+            case "/api/publish":
+                return post ? publish(c, now, user, json(ex)) : published(c, now, param(query, "id"));
+            case "/api/audit":
+                return Map.of("entries", audit(c));
+            default:
+                throw new Refused(404, "There is nothing at that address.");
+        }
+    }
+
+    // ---- Accounts ---------------------------------------------------------------------------
+
+    private Object setup(HttpExchange ex, Connection c, long now, JsonObject in) throws SQLException {
+        if (hasUsers(c)) {
+            throw new Refused(409, "The Studio is already set up.");
+        }
+        String ip = address(ex);
+        checkLimit(ip, now);
+        String code = text(in, "code");
+        if (!java.security.MessageDigest.isEqual(code.getBytes(StandardCharsets.UTF_8), setupCode.getBytes(StandardCharsets.UTF_8))) {
+            limiter.failed(ip, now);
+            throw new Refused(403, "That setup code is not right. It is printed in the Studio's log.");
+        }
+        String username = text(in, "username").trim();
+        String password = text(in, "password");
+        if (!username.matches("[A-Za-z0-9_.-]{3,32}")) {
+            throw new Refused(400, "The username must be 3 to 32 letters, digits, dots, dashes or underscores.");
+        }
+        String weak = Passwords.weak(password, username);
+        if (weak != null) {
+            throw new Refused(400, "Choose another password: " + weak + ".");
+        }
+        update(c, "INSERT INTO studio_users (username, password, created) VALUES (?, ?, ?)", username, Passwords.hash(password), now);
+        log(c, now, username, "account-created", "The owner account was created.");
+        return Map.of("ok", true);
+    }
+
+    private Object login(HttpExchange ex, Connection c, long now, JsonObject in) throws SQLException {
+        String ip = address(ex);
+        checkLimit(ip, now);
+        String username = text(in, "username").trim();
+        String password = text(in, "password");
+        String stored = null;
+        try (PreparedStatement st = c.prepareStatement("SELECT password FROM studio_users WHERE username = ?")) {
+            st.setString(1, username);
+            try (ResultSet rs = st.executeQuery()) {
+                if (rs.next()) {
+                    stored = rs.getString(1);
+                }
+            }
+        }
+        // An unknown username costs the same time as a wrong password, so the answer does not reveal which it was.
+        boolean ok = Passwords.matches(password, stored == null ? DUMMY : stored) && stored != null;
+        if (!ok) {
+            limiter.failed(ip, now);
+            log(c, now, username.length() > 64 ? username.substring(0, 64) : username, "sign-in-refused", "From " + ip);
+            throw new Refused(401, "That username or password is not right.");
+        }
+        limiter.succeeded(ip);
+        String token = Passwords.token(32);
+        update(c, "DELETE FROM studio_sessions WHERE seen < ? OR created < ?", now - IDLE_MS, now - MAX_SESSION_MS);
+        update(c, "INSERT INTO studio_sessions (token_hash, username, created, seen) VALUES (?, ?, ?, ?)",
+                Publishing.hash(token.getBytes(StandardCharsets.UTF_8)), username, now, now);
+        setCookie(ex, token, MAX_SESSION_MS / 1000);
+        log(c, now, username, "signed-in", "From " + ip);
+        return Map.of("ok", true, "username", username);
+    }
+
+    private static final String DUMMY = Passwords.hash("no account has this password");
+
+    private void checkLimit(String ip, long now) {
+        long wait = limiter.blockedFor(ip, now);
+        if (wait > 0) {
+            throw new Refused(429, "Too many wrong tries. Try again in " + Math.max(1, wait / 60_000L) + " minutes.");
+        }
+    }
+
+    /** The signed-in username, or null. A session ends after 30 minutes idle and after 12 hours whatever happens. */
+    private String session(HttpExchange ex, Connection c, long now) throws SQLException {
+        String token = cookie(ex);
+        if (token == null) {
+            return null;
+        }
+        String hash = Publishing.hash(token.getBytes(StandardCharsets.UTF_8));
+        try (PreparedStatement st = c.prepareStatement("SELECT username, created, seen FROM studio_sessions WHERE token_hash = ?")) {
+            st.setString(1, hash);
+            try (ResultSet rs = st.executeQuery()) {
+                if (!rs.next() || now - rs.getLong(3) > IDLE_MS || now - rs.getLong(2) > MAX_SESSION_MS) {
+                    return null;
+                }
+                String user = rs.getString(1);
+                update(c, "UPDATE studio_sessions SET seen = ? WHERE token_hash = ?", now, hash);
+                return user;
+            }
+        }
+    }
+
+    /**
+     * Who is asking. Behind a host's own proxy (STUDIO_TRUST_PROXY=true) every request arrives from that proxy,
+     * so the address it passes on is used; without that setting the header is ignored, because anyone can send it.
+     */
+    private String address(HttpExchange ex) {
+        if (trustProxy) {
+            String forwarded = ex.getRequestHeaders().getFirst("X-Forwarded-For");
+            if (forwarded != null && !forwarded.isBlank()) {
+                String[] parts = forwarded.split(",");
+                return parts[parts.length - 1].trim();
+            }
+        }
+        return ex.getRemoteAddress().getAddress().getHostAddress();
+    }
+
+    private static String cookie(HttpExchange ex) {
+        for (String header : ex.getRequestHeaders().getOrDefault("Cookie", List.of())) {
+            for (String part : header.split(";")) {
+                String p = part.trim();
+                if (p.startsWith("studio_session=") && p.length() > 15) {
+                    return p.substring(15);
+                }
+            }
+        }
+        return null;
+    }
+
+    private void setCookie(HttpExchange ex, String token, long maxAgeSeconds) {
+        ex.getResponseHeaders().add("Set-Cookie", "studio_session=" + token + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=" + maxAgeSeconds
+                + (secureCookies ? "; Secure" : ""));
+    }
+
+    // ---- Servers ----------------------------------------------------------------------------
+
+    private List<Map<String, Object>> servers(Connection c, long now) throws SQLException {
+        List<Map<String, Object>> out = new ArrayList<>();
+        try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT server, updated, data FROM server_status ORDER BY server")) {
+            while (rs.next()) {
+                long ago = now - rs.getLong(2);
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("server", rs.getString(1));
+                row.put("online", ago <= Publishing.ONLINE_WITHIN_MS);
+                row.put("lastSeenAgoMs", ago);
+                String data = rs.getString(3);
+                try {
+                    row.put("status", data == null ? null : JsonParser.parseString(data));
+                } catch (RuntimeException e) {
+                    row.put("status", null);
+                }
+                out.add(row);
+            }
+        }
+        return out;
+    }
+
+    // ---- Settings files ---------------------------------------------------------------------
+
+    private List<Map<String, Object>> files(Connection c) throws SQLException {
+        List<Map<String, Object>> out = new ArrayList<>();
+        try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT path, hash, origin, updated FROM shared_files ORDER BY path")) {
+            while (rs.next()) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("path", rs.getString(1));
+                row.put("hash", rs.getString(2));
+                row.put("origin", rs.getString(3));
+                row.put("updated", rs.getLong(4));
+                out.add(row);
+            }
+        }
+        return out;
+    }
+
+    private Object file(Connection c, String path) throws SQLException {
+        if (!Publishing.validPath(path)) {
+            throw new Refused(400, "That is not a settings file.");
+        }
+        try (PreparedStatement st = c.prepareStatement("SELECT hash, content, origin, updated FROM shared_files WHERE path = ?")) {
+            st.setString(1, path);
+            try (ResultSet rs = st.executeQuery()) {
+                if (!rs.next()) {
+                    throw new Refused(404, "No server has shared " + path + " yet.");
+                }
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("path", path);
+                row.put("hash", rs.getString(1));
+                row.put("content", new String(rs.getBytes(2), StandardCharsets.UTF_8));
+                row.put("origin", rs.getString(3));
+                row.put("updated", rs.getLong(4));
+                return row;
+            }
+        }
+    }
+
+    /**
+     * A new version of a settings file for every server: checked, stored with the one it replaces kept in the
+     * history, and announced. The servers fetch it, apply it and report the version they then run.
+     */
+    private Object publish(Connection c, long now, String user, JsonObject in) throws SQLException {
+        String path = text(in, "path");
+        String content = text(in, "content");
+        String baseHash = text(in, "baseHash");
+        if (!Publishing.validPath(path)) {
+            throw new Refused(400, "That is not a settings file.");
+        }
+        String mistake = Publishing.mistake(content);
+        if (mistake != null) {
+            throw new Refused(422, "Not published, the file has a mistake: " + mistake);
+        }
+        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+        String hash = Publishing.hash(bytes);
+        c.setAutoCommit(false);
+        try {
+            String current;
+            try (PreparedStatement st = c.prepareStatement("SELECT hash FROM shared_files WHERE path = ? FOR UPDATE")) {
+                st.setString(1, path);
+                try (ResultSet rs = st.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new Refused(404, "No server has shared " + path + " yet, so there is nothing to change.");
+                    }
+                    current = rs.getString(1);
+                }
+            }
+            if (!current.equals(baseHash)) {
+                throw new Refused(409, "This file changed on the network while you were editing it. Reload it and make the change again.");
+            }
+            if (current.equals(hash)) {
+                throw new Refused(400, "Nothing was changed.");
+            }
+            update(c, "INSERT INTO shared_file_history (path, hash, content, origin, updated)"
+                    + " SELECT path, hash, content, origin, updated FROM shared_files WHERE path = ?", path);
+            try (PreparedStatement st = c.prepareStatement("UPDATE shared_files SET hash = ?, content = ?, origin = ?, updated = ? WHERE path = ?")) {
+                st.setString(1, hash);
+                st.setBytes(2, bytes);
+                st.setString(3, ORIGIN);
+                st.setLong(4, now);
+                st.setString(5, path);
+                st.executeUpdate();
+            }
+            long eventId;
+            try (PreparedStatement st = c.prepareStatement(
+                    "INSERT INTO network_events (time, origin, target, kind, uuid, data) VALUES (?, ?, '*', 'settings', NULL, ?)",
+                    Statement.RETURN_GENERATED_KEYS)) {
+                st.setLong(1, now);
+                st.setString(2, ORIGIN);
+                st.setString(3, path);
+                st.executeUpdate();
+                try (ResultSet keys = st.getGeneratedKeys()) {
+                    keys.next();
+                    eventId = keys.getLong(1);
+                }
+            }
+            long id;
+            try (PreparedStatement st = c.prepareStatement(
+                    "INSERT INTO studio_publishes (time, username, path, hash, event_id) VALUES (?, ?, ?, ?, ?)", Statement.RETURN_GENERATED_KEYS)) {
+                st.setLong(1, now);
+                st.setString(2, user);
+                st.setString(3, path);
+                st.setString(4, hash);
+                st.setLong(5, eventId);
+                st.executeUpdate();
+                try (ResultSet keys = st.getGeneratedKeys()) {
+                    keys.next();
+                    id = keys.getLong(1);
+                }
+            }
+            log(c, now, user, "published", path + " (was " + current.substring(0, 12) + ", now " + hash.substring(0, 12) + ")");
+            c.commit();
+            return Map.of("id", id, "path", path, "hash", hash);
+        } catch (RuntimeException | SQLException e) {
+            c.rollback();
+            throw e;
+        } finally {
+            c.setAutoCommit(true);
+        }
+    }
+
+    /** Where a publish stands on each server. A server is "applied" only once it has said it runs that version. */
+    private Object published(Connection c, long now, String idText) throws SQLException {
+        long id;
+        try {
+            id = Long.parseLong(idText);
+        } catch (NumberFormatException e) {
+            throw new Refused(400, "That publish does not exist.");
+        }
+        String path;
+        String hash;
+        long eventId;
+        try (PreparedStatement st = c.prepareStatement("SELECT path, hash, event_id FROM studio_publishes WHERE id = ?")) {
+            st.setLong(1, id);
+            try (ResultSet rs = st.executeQuery()) {
+                if (!rs.next()) {
+                    throw new Refused(404, "That publish does not exist.");
+                }
+                path = rs.getString(1);
+                hash = rs.getString(2);
+                eventId = rs.getLong(3);
+            }
+        }
+        // Events are cleared after a few minutes, so what the servers said is copied into the Studio's own table.
+        try (PreparedStatement st = c.prepareStatement("SELECT origin, time, data FROM network_events WHERE id > ? AND kind = 'settings-hash'")) {
+            st.setLong(1, eventId);
+            try (ResultSet rs = st.executeQuery()) {
+                while (rs.next()) {
+                    if (Publishing.reports(rs.getString(3), path, hash)) {
+                        update(c, "INSERT IGNORE INTO studio_applied (publish_id, server, time) VALUES (?, ?, ?)", id, rs.getString(1), rs.getLong(2));
+                    }
+                }
+            }
+        }
+        Map<String, Long> applied = new LinkedHashMap<>();
+        try (PreparedStatement st = c.prepareStatement("SELECT server, time FROM studio_applied WHERE publish_id = ?")) {
+            st.setLong(1, id);
+            try (ResultSet rs = st.executeQuery()) {
+                while (rs.next()) {
+                    applied.put(rs.getString(1), rs.getLong(2));
+                }
+            }
+        }
+        List<Map<String, Object>> rows = new ArrayList<>();
+        boolean all = true;
+        for (Map<String, Object> server : servers(c, now)) {
+            String name = (String) server.get("server");
+            boolean done = applied.containsKey(name);
+            all &= done;
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("server", name);
+            row.put("state", Publishing.state(done, (Long) server.get("lastSeenAgoMs")));
+            row.put("appliedAt", applied.get(name));
+            rows.add(row);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", id);
+        out.put("path", path);
+        out.put("hash", hash);
+        out.put("appliedEverywhere", all && !rows.isEmpty());
+        out.put("servers", rows);
+        return out;
+    }
+
+    // ---- Audit log --------------------------------------------------------------------------
+
+    private void log(Connection c, long now, String user, String action, String detail) throws SQLException {
+        update(c, "INSERT INTO studio_audit (time, username, action, detail) VALUES (?, ?, ?, ?)", now, user, action, detail);
+    }
+
+    private List<Map<String, Object>> audit(Connection c) throws SQLException {
+        List<Map<String, Object>> out = new ArrayList<>();
+        try (Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT time, username, action, detail FROM studio_audit ORDER BY id DESC LIMIT 200")) {
+            while (rs.next()) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("time", rs.getLong(1));
+                row.put("username", rs.getString(2));
+                row.put("action", rs.getString(3));
+                row.put("detail", rs.getString(4));
+                out.add(row);
+            }
+        }
+        return out;
+    }
+
+    // ---- Small helpers ----------------------------------------------------------------------
+
+    private static void update(Connection c, String sql, Object... values) throws SQLException {
+        try (PreparedStatement st = c.prepareStatement(sql)) {
+            for (int i = 0; i < values.length; i++) {
+                st.setObject(i + 1, values[i]);
+            }
+            st.executeUpdate();
+        }
+    }
+
+    private static JsonObject json(HttpExchange ex) throws IOException {
+        try (InputStream in = ex.getRequestBody()) {
+            byte[] raw = in.readNBytes(2 * Publishing.MAX_BYTES + 1);
+            if (raw.length > 2 * Publishing.MAX_BYTES) {
+                throw new Refused(413, "That request is too large.");
+            }
+            return JsonParser.parseString(new String(raw, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (RuntimeException e) {
+            if (e instanceof Refused r) {
+                throw r;
+            }
+            throw new Refused(400, "That request could not be read.");
+        }
+    }
+
+    private static String text(JsonObject in, String key) {
+        if (in == null || !in.has(key) || !in.get(key).isJsonPrimitive()) {
+            throw new Refused(400, "The request is missing \"" + key + "\".");
+        }
+        return in.get(key).getAsString();
+    }
+
+    private static String param(String query, String key) {
+        if (query != null) {
+            for (String part : query.split("&")) {
+                int eq = part.indexOf('=');
+                if (eq > 0 && part.substring(0, eq).equals(key)) {
+                    return java.net.URLDecoder.decode(part.substring(eq + 1), StandardCharsets.UTF_8);
+                }
+            }
+        }
+        throw new Refused(400, "The request is missing \"" + key + "\".");
+    }
+}

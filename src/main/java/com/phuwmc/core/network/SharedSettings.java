@@ -370,6 +370,18 @@ public final class SharedSettings {
         byOrigin.forEach((origin, files) -> tellStaff("network.settings-taken",
                 Placeholder.unparsed("server", settings().display(origin)), Placeholder.unparsed("files", shorten(files))));
         plugin.network().publish("settings-applied", null, shorten(taken.stream().map(Taken::path).toList()));
+        // For the Network Studio: exactly which version of each file this server now runs, so a publish is only
+        // shown as applied on a server once that server says it has that version.
+        StringBuilder state = new StringBuilder();
+        for (Taken t : taken) {
+            String version = synced.get(t.path());
+            if (version != null) {
+                state.append(state.isEmpty() ? "" : ";").append(t.path()).append('=').append(version);
+            }
+        }
+        if (!state.isEmpty()) {
+            plugin.network().publish("settings-hash", null, state.toString());
+        }
     }
 
     /** On the database thread: replaces every file the network has a newer version of. */

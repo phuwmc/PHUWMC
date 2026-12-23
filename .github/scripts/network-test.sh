@@ -305,6 +305,76 @@ check "grep -aq '\[Network\] Reloaded afk because nano1 was reloaded: ' '$NET/na
 check "! grep -aq '\[Network\] Reloaded afk because' '$NET/nano1/console-2.log'" "the lobby does not reload again because of its own reload"
 echo "::endgroup::"
 
+echo "::group::Network Studio"
+# The Studio's backend is a separate program that only talks to the database. Signed in as the owner, it
+# publishes a new Patron colour; both servers must take it and say which version they now run.
+STUDIO_JAR=$(ls "$ROOT"/studio-server/build/libs/phuwmc-studio-*.jar | head -1)
+STUDIO_DB_URL=127.0.0.1:3306/phuwmc_net STUDIO_DB_USER=phuwmc STUDIO_DB_PASSWORD=phuwmc STUDIO_SETUP_CODE=ci-setup-code \
+  STUDIO_INSECURE_COOKIES=true PORT=8099 java -jar "$STUDIO_JAR" > "$NET/studio-log.txt" 2>&1 &
+SPID=$!
+for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8099/api/health > /dev/null && break; sleep 1; done
+S=http://127.0.0.1:8099/api
+JAR_C="$NET/studio-cookies"
+sapi() { curl -s -b "$JAR_C" -c "$JAR_C" -H 'X-Studio: 1' -H 'Content-Type: application/json' "$@"; }
+code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+check "[ \"\$(code $S/health)\" = 200 ]" "the Studio starts and reaches the database"
+check "[ \"\$(code $S/servers)\" = 401 ]" "the Studio refuses a visitor who is not signed in"
+check "[ \"\$(code -X POST -H 'Content-Type: application/json' -d '{}' $S/login)\" = 403 ]" "a request that does not come from the Studio's pages is refused"
+sapi -d '{"code":"wrong","username":"owner","password":"quiet-river-lamp-42"}' $S/setup > "$NET/studio-setup-wrong.txt"
+check "grep -q 'setup code is not right' '$NET/studio-setup-wrong.txt'" "the owner account cannot be made without the setup code"
+sapi -d '{"code":"ci-setup-code","username":"owner","password":"short"}' $S/setup > "$NET/studio-setup-weak.txt"
+check "grep -q 'Choose another password' '$NET/studio-setup-weak.txt'" "a short password is refused"
+sapi -d '{"code":"ci-setup-code","username":"owner","password":"quiet-river-lamp-42"}' $S/setup > "$NET/studio-setup.txt"
+check "jq -e '.ok == true' '$NET/studio-setup.txt' > /dev/null" "the owner account is made with the setup code"
+sapi -d '{"code":"ci-setup-code","username":"second","password":"quiet-river-lamp-43"}' $S/setup > "$NET/studio-setup-again.txt"
+check "grep -q 'already set up' '$NET/studio-setup-again.txt'" "a second account cannot be made with the setup code"
+sapi -d '{"username":"owner","password":"wrong-wrong-wrong"}' $S/login > "$NET/studio-login-wrong.txt"
+check "grep -q 'not right' '$NET/studio-login-wrong.txt'" "a wrong password does not sign in"
+check "[ \"\$(code -b '$JAR_C' $S/servers)\" = 401 ]" "and leaves the visitor signed out"
+sapi -d '{"username":"owner","password":"quiet-river-lamp-42"}' $S/login > "$NET/studio-login.txt"
+check "jq -e '.ok == true' '$NET/studio-login.txt' > /dev/null" "the owner signs in"
+sapi $S/servers > "$NET/studio-servers.txt"
+cat "$NET/studio-servers.txt" | cut -c1-600
+check "jq -e '[.servers[] | select(.online) | .server] | (index(\"nano1\") != null and index(\"nano2\") != null)' '$NET/studio-servers.txt' > /dev/null" "the Studio lists nano1 and nano2 as online"
+sapi "$S/file?path=ranks.yml" > "$NET/studio-ranks.txt"
+python3 - "$NET/studio-ranks.txt" "$NET/studio-publish.txt" "$NET/studio-broken.txt" <<'PY'
+import json, sys
+f = json.load(open(sys.argv[1]))
+c = f["content"]
+i = c.index("\n  patron:")
+j = c.index("prefix-color:", i)
+k = c.index("\n", j)
+changed = c[:j] + 'prefix-color: "#FF7AD9"' + c[k:]
+json.dump({"path": "ranks.yml", "content": changed, "baseHash": f["hash"]}, open(sys.argv[2], "w"))
+json.dump({"path": "ranks.yml", "content": changed + "\nbroken: [unclosed\n", "baseHash": f["hash"]}, open(sys.argv[3], "w"))
+PY
+check "[ -s '$NET/studio-publish.txt' ]" "the Studio reads ranks.yml as the network has it"
+sapi -d @"$NET/studio-broken.txt" $S/publish > "$NET/studio-published-broken.txt"
+check "grep -q 'the file has a mistake' '$NET/studio-published-broken.txt'" "a file with a mistake is not published"
+check "! grep -q 'FF7AD9' '$NET/nano1/plugins/PHUWMC/ranks.yml'" "and nothing reached a server"
+sapi -d @"$NET/studio-publish.txt" $S/publish > "$NET/studio-published.txt"
+cat "$NET/studio-published.txt"
+PUB=$(jq -r '.id // empty' "$NET/studio-published.txt")
+check "[ -n '$PUB' ]" "the new Patron colour is published"
+for _ in $(seq 1 40); do
+  sapi "$S/publish?id=$PUB" > "$NET/studio-status.txt"
+  jq -e '.appliedEverywhere == true' "$NET/studio-status.txt" > /dev/null 2>&1 && break
+  sleep 1
+done
+cat "$NET/studio-status.txt"
+check "jq -e '[.servers[] | select(.server == \"nano1\" or .server == \"nano2\") | .state] == [\"applied\", \"applied\"]' '$NET/studio-status.txt' > /dev/null" "nano1 and nano2 both report the published version as applied"
+check "grep -q 'FF7AD9' '$NET/nano1/plugins/PHUWMC/ranks.yml'" "the lobby's ranks.yml has the new colour"
+check "grep -q 'FF7AD9' '$NET/nano2/plugins/PHUWMC/ranks.yml'" "the game server's ranks.yml has the new colour"
+sapi -d @"$NET/studio-publish.txt" $S/publish > "$NET/studio-published-stale.txt"
+check "grep -q 'changed on the network' '$NET/studio-published-stale.txt'" "publishing over a version that has moved on is refused"
+sapi $S/audit > "$NET/studio-audit.txt"
+check "jq -e '[.entries[].action] | (index(\"published\") != null and index(\"signed-in\") != null and index(\"sign-in-refused\") != null)' '$NET/studio-audit.txt' > /dev/null" "the audit log has the sign-ins and the publish"
+sapi -X POST -d '{}' $S/logout > /dev/null
+check "[ \"\$(code -b '$JAR_C' $S/servers)\" = 401 ]" "signing out ends the session"
+kill -TERM "$SPID" 2>/dev/null
+tail -20 "$NET/studio-log.txt"
+echo "::endgroup::"
+
 echo "::group::Logs"
 grep -a "PHUWMC\|Exception\|ERROR" "$NET/nano1/console-2.log" | tail -60
 grep -a "PHUWMC\|Exception\|ERROR" "$NET/nano2/console-1.log" | tail -60

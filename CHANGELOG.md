@@ -3,6 +3,14 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.70.0 (2026-12-23)
+
+The first working part of the Network Studio: a private website that will manage the whole network. It is not ready to use yet; this version proves the foundation.
+
+### Added
+- **The Studio's backend** (a separate program, `phuwmc-studio-<version>.jar`, not a plugin). It signs in one owner account, lists the servers that are online, and publishes a settings file to every server. It only talks to the database the servers share; it never connects to a server and cannot run commands.
+- **Servers say which version of a settings file they run.** After taking a shared settings file, a server reports that file's version to the network, so the Studio shows a change as applied on a server only when that server has said so.
+
 ## 3.69.0 (2026-12-23)
 
 Less to do twice on a network: reloads, arenas and WorldEdit clipboards cross servers by themselves.
