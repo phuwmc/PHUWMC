@@ -3,6 +3,7 @@ import { parseDocument } from "yaml";
 import { toast } from "sonner";
 import { api, ApiError, type Profile, type Timeline, type TimelineEntry } from "./api";
 import { MiniMessage } from "./lib/minimessage";
+import { RestorePlayer } from "./outside";
 import { Button, Empty, Field, Notice, Panel } from "./ui";
 
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
@@ -119,6 +120,7 @@ export function GiftsTab({ p, done }: { p: Profile; done: () => Promise<void> })
           </form>
         </Panel>
       </div>
+      <RestorePlayer uuid={p.uuid} name={p.name} online={!!p.server} done={done} />
       <p className="m-0 text-faint">To give coins, use the Coins tab. That also works while they are offline.</p>
     </>
   );

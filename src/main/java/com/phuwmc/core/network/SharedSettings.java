@@ -165,7 +165,29 @@ public final class SharedSettings {
     public record Taken(String path, String origin, String backup, boolean overEdit) {
     }
 
-    private record Row(String hash, String origin) {
+    /** own: this server's own version of the file (made in the Network Studio), stored as "@server/path". */
+    record Row(String hash, String origin, boolean own, String server) {
+        String stored(String path) {
+            return own ? "@" + server + "/" + path : path;
+        }
+    }
+
+    /** The files as this server should have them: its own version of a file goes before the shared one; other servers' versions are left out. */
+    static Map<String, Row> mine(Map<String, Row> all, String server) {
+        Map<String, Row> out = new LinkedHashMap<>();
+        String start = "@" + server + "/";
+        all.forEach((path, row) -> {
+            if (!path.startsWith("@")) {
+                out.putIfAbsent(path, row);
+            }
+        });
+        all.forEach((path, row) -> {
+            // A version of a file nobody shares any more has nothing to stand in for.
+            if (path.startsWith(start) && out.containsKey(path.substring(start.length()))) {
+                out.put(path.substring(start.length()), new Row(row.hash(), row.origin(), true, server));
+            }
+        });
+        return out;
     }
 
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
@@ -258,7 +280,7 @@ public final class SharedSettings {
             Map<String, String> refused = new LinkedHashMap<>();
             // Someone else's change first: an edit here must not overwrite one this server has not seen yet.
             List<Taken> taken = take(c);
-            Map<String, Row> rows = rows(c);
+            Map<String, Row> rows = mine(rows(c), settings().thisServer());
             for (String path : localFiles()) {
                 byte[] content = read(path);
                 if (content == null) {
@@ -278,11 +300,12 @@ public final class SharedSettings {
                     refused.put(path, mistake);
                     continue;
                 }
-                remember(c, path);
+                String stored = row == null ? path : row.stored(path);
+                remember(c, stored);
                 try (PreparedStatement st = c.prepareStatement("INSERT INTO shared_files (path, hash, content, origin, updated) VALUES (?, ?, ?, ?, ?)"
                         + " ON CONFLICT(path) DO UPDATE SET hash = excluded.hash, content = excluded.content, origin = excluded.origin,"
                         + " updated = excluded.updated")) {
-                    st.setString(1, path);
+                    st.setString(1, stored);
                     st.setString(2, local);
                     st.setBytes(3, content);
                     st.setString(4, settings().thisServer());
@@ -418,7 +441,7 @@ public final class SharedSettings {
     /** On the database thread: replaces every file the network has a newer version of. */
     private List<Taken> take(Connection c) throws SQLException {
         List<Taken> out = new ArrayList<>();
-        Map<String, Row> rows = rows(c);
+        Map<String, Row> rows = mine(rows(c), settings().thisServer());
         boolean changed = false;
         for (Map.Entry<String, Row> e : rows.entrySet()) {
             String path = e.getKey();
@@ -433,7 +456,7 @@ public final class SharedSettings {
             if (action != Action.MARK) {
                 byte[] content = null;
                 try (PreparedStatement st = c.prepareStatement("SELECT content FROM shared_files WHERE path = ?")) {
-                    st.setString(1, path);
+                    st.setString(1, e.getValue().stored(path));
                     try (ResultSet rs = st.executeQuery()) {
                         if (rs.next()) {
                             content = rs.getBytes(1);
@@ -533,8 +556,11 @@ public final class SharedSettings {
         }
         plugin.database().query(c -> {
             String current = null;
+            // This server's own version has its own history.
+            Row row = mine(rows(c), settings().thisServer()).get(path);
+            String stored = row == null ? path : row.stored(path);
             try (PreparedStatement st = c.prepareStatement("SELECT hash FROM shared_files WHERE path = ?")) {
-                st.setString(1, path);
+                st.setString(1, stored);
                 try (ResultSet rs = st.executeQuery()) {
                     if (rs.next()) {
                         current = rs.getString(1);
@@ -542,7 +568,7 @@ public final class SharedSettings {
                 }
             }
             try (PreparedStatement st = c.prepareStatement("SELECT hash, content, origin, updated FROM shared_file_history WHERE path = ? ORDER BY id DESC")) {
-                st.setString(1, path);
+                st.setString(1, stored);
                 try (ResultSet rs = st.executeQuery()) {
                     while (rs.next()) {
                         if (rs.getString(1).equals(current)) {
@@ -593,7 +619,7 @@ public final class SharedSettings {
             return;
         }
         java.util.concurrent.CompletableFuture<List<String>> asked = plugin.database().query(c -> {
-            Map<String, Row> rows = rows(c);
+            Map<String, Row> rows = mine(rows(c), settings().thisServer());
             List<String> lines = new ArrayList<>();
             int same = 0, waiting = 0;
             Set<String> all = new TreeSet<>(localFiles());
@@ -648,7 +674,7 @@ public final class SharedSettings {
         Map<String, Row> out = new LinkedHashMap<>();
         try (PreparedStatement st = c.prepareStatement("SELECT path, hash, origin FROM shared_files ORDER BY path"); ResultSet rs = st.executeQuery()) {
             while (rs.next()) {
-                out.put(rs.getString(1), new Row(rs.getString(2), rs.getString(3)));
+                out.put(rs.getString(1), new Row(rs.getString(2), rs.getString(3), false, null));
             }
         }
         return out;

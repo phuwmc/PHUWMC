@@ -310,6 +310,11 @@ public final class Database {
         }
     }
 
+    /** A MySQL connection of its own, for something long that must not hold up the server's other work. The caller closes it. */
+    Connection apart() throws SQLException {
+        return connectMySql();
+    }
+
     /** Loads SQLite's driver directly, so it works whichever class loader provided it. */
     static Connection connect(String url) throws SQLException {
         try {

@@ -128,6 +128,22 @@ final class Upkeep {
         return target + ": " + (action.equals("remove") ? "remove " : "put back ") + name;
     }
 
+    static String backup(Connection c, JsonObject in, long now) throws SQLException {
+        event(c, now, "*", "backup", "");
+        return "Backup asked for";
+    }
+
+    /** One player back to how they were in a backup. The lobby, which keeps the backups, does it. */
+    static String restore(Connection c, JsonObject in, long now) throws SQLException {
+        String id = Players.uuid(StudioServer.text(in, "uuid")), name = Players.name(c, id), file = StudioServer.text(in, "file");
+        if (!file.matches("network-[0-9_-]{19}\\.jsonl\\.gz")) {
+            throw new Refused(400, "That is not a backup.");
+        }
+        StudioServer.update(c, "INSERT INTO network_events (time, origin, target, kind, uuid, data) VALUES (?, ?, '*', 'backup-restore', ?, ?)",
+                now, StudioServer.ORIGIN, id, StudioServer.number(in, "ask") + ":" + file);
+        return name + ": put back to " + file.substring(8, 27).replace('_', ' ');
+    }
+
     private static String target(Connection c, JsonObject in) throws SQLException {
         String target = StudioServer.text(in, "server");
         if (!target.equals("*")) {

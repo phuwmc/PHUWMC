@@ -162,6 +162,28 @@ const join = (name) => new Promise((resolve) => {
     const numbers = await api("analytics?offset=600");
     s.analytics = numbers;
     c.analytics = numbers.days?.length > 0 && numbers.newPlayers?.length > 0 && numbers.hours?.some((h) => Number(h.most) >= 1) && numbers.games?.some((g) => g.game === "pillars");
+    // The resource pack: uploaded, switched on, offered to the player, loaded, and switched off.
+    const zip = (names) => { execFileSync("python3", ["-c", "import zipfile,sys\nz=zipfile.ZipFile(sys.argv[1],'w')\n[z.writestr(n,'{\"pack\":{\"description\":\"Test\",\"pack_format\":46}}') for n in sys.argv[2:]]\nz.close()", OUT + ".zip", ...names]); return fs.readFileSync(OUT + ".zip"); };
+    const upload = async (body) => { const r = await fetch(API + "/pack/upload?name=test.zip", { method: "POST", headers: { Cookie: cookie, "X-Studio": "1" }, body }); return { status: r.status, ...(await r.json()) }; };
+    s.packBad = [await upload(zip(["folder/pack.mcmeta"])), await upload(Buffer.from("not a zip"))];
+    c.packRefused = s.packBad[0].status === 422 && /inside a folder/.test(s.packBad[0].error) && s.packBad[1].status === 422;
+    const packFile = zip(["pack.mcmeta"]), stored = await upload(packFile);
+    const packSite = API.replace(/\/api$/, ""), hash = require("crypto").createHash("sha1").update(packFile).digest("hex");
+    const unserved = (await fetch(packSite + "/pack/" + hash + ".zip")).status;
+    const offers = [], taken = [];
+    bot._client.on("packet", (data, meta) => { if (meta.name === "add_resource_pack") offers.push(data); if (meta.name === "remove_resource_pack") taken.push(data); });
+    const setPack = (on) => api("pack", { on: String(on), required: "false", sha1: hash, url: "", prompt: "<gold>Load it?", site: packSite });
+    s.pack = [stored, await setPack(true), unserved];
+    await waitFor(() => offers.length > 0, 12000);
+    s.packOffer = offers[0];
+    const got = offers[0] ? await fetch(offers[0].url).then(async (r) => Buffer.from(await r.arrayBuffer())) : Buffer.alloc(0);
+    c.packOffered = stored.sha1 === hash && unserved === 404 && offers[0]?.hash === hash && got.equals(packFile);
+    if (offers[0]) for (const result of [3, 0]) { bot._client.write("resource_pack_receive", { uuid: offers[0].uuid, result }); await sleep(300); }
+    const packPart = async (k) => (await api("servers")).servers?.find((x) => x.server === "nano1")?.status?.data?.["pack." + k];
+    c.packCounted = await waitFor(async () => (await packPart("loaded")) === "1" && (await packPart("sha1")) === hash, 15000);
+    if (!c.packCounted) s.packPart = [await packPart("loaded"), await packPart("declined"), await packPart("failed"), await packPart("sha1")];
+    await setPack(false);
+    c.packOff = await waitFor(() => taken.length > 0, 12000) && (await fetch(packSite + "/pack/" + hash + ".zip")).status === 404;
     omar.end();
     s.kick = await api("player/punish", { uuid, type: "kick", reason: "Studio test kick" });
     c.kicked = await waitFor(() => /Studio test kick/.test(bot.kickedWith || ""), 12000);

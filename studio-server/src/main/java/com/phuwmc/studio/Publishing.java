@@ -35,8 +35,19 @@ public final class Publishing {
 
     /** A settings file's path inside plugins/PHUWMC, as the Core stores it: forward slashes, .yml, nothing clever. */
     public static boolean validPath(String path) {
+        path = plain(path);
         return path != null && path.length() <= 200 && path.matches("[a-z0-9][a-z0-9._-]*(/[a-z0-9][a-z0-9._-]*)*\\.yml")
                 && !path.contains("..") && !path.equals("config.yml");
+    }
+
+    /** The server whose own version this is ("@games/afk.yml"), or null for the version every server shares. */
+    public static String owner(String path) {
+        return path != null && path.matches("@[A-Za-z0-9_-]{1,64}/.+") ? path.substring(1, path.indexOf('/')) : null;
+    }
+
+    /** The file itself, without the server whose version it is. */
+    public static String plain(String path) {
+        return owner(path) == null ? path : path.substring(path.indexOf('/') + 1);
     }
 
     /** What is wrong with the file, in one line, or null when it can be published. */

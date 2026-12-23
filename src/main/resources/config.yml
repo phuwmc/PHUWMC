@@ -114,6 +114,7 @@ server-name: "Nano Games"
 # by itself can miss the newest changes, which wait in phuwmc.db-wal). /phuwmc backup makes one now.
 #   every-hours: a new copy once the newest one is this old (checked every hour; 0 = only by command)
 #   keep:        how many copies to keep; the oldest go first
+# On a network (storage: type: mysql) the lobby does this for the shared database.
 backups:
   every-hours: 24
   keep: 7

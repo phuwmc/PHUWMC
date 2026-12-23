@@ -55,6 +55,15 @@ jobs:
           curl -sf http://127.0.0.1:8111/ | grep '<title>Network Studio</title>'
           docker rm -f studio
 
+      - name: The public leaderboard's container starts, and refuses figures without the key
+        run: |
+          docker build -q -f Dockerfile.leaderboard -t board .
+          docker run -d --name board -p 8112:8112 -e PORT=8112 -e BOARD_KEY=ci-key board
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8112/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:8112/ | grep '<title>Nano Games leaderboard</title>'
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -d x http://127.0.0.1:8112/push)" = 403 ]
+          docker rm -f board
+
       - name: Velocity + nano1 + nano2 on one database
         run: bash .github/scripts/network-test.sh
 

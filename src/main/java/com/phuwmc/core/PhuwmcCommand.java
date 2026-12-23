@@ -419,8 +419,13 @@ final class PhuwmcCommand extends CoreCommand {
             return;
         }
         if (plugin.database().kind() == com.phuwmc.core.core.Database.Kind.MYSQL) {
-            messages().sendText(sender, "info", "This server stores its data in the MySQL database (config.yml storage), which"
-                    + " belongs to the whole network: back it up with your host's database backups (mchosts' panel has them).");
+            if (!plugin.coreSettings().network().isLobby()) {
+                messages().sendText(sender, "info", "The network's database is backed up by the lobby: run <white>/phuwmc backup</white> there.");
+                return;
+            }
+            messages().sendText(sender, "info", "Copying the network's database...");
+            plugin.networkBackup().run(problem -> plugin.sync(() -> messages().sendText(sender, problem == null ? "success" : "error",
+                    problem == null ? "Saved in <white>plugins/PHUWMC/data/backups/</white>. The newest " + plugin.backupsToKeep() + " are kept (config.yml backups.keep)." : problem)));
             return;
         }
         messages().sendText(sender, "info", "Copying the database...");

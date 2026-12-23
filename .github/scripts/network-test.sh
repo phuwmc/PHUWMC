@@ -405,6 +405,8 @@ check "sb moderationPageOpens" "in a browser: the Moderation page shows the real
 check "sb economyPageOpens" "in a browser: the Economy page shows the real balances"
 check "sb minigamesPageOpens" "in a browser: the Minigames page shows the session and the games, and does not offer Stop without one"
 check "sb newPagesOpen" "in a browser: Analytics, Events, Servers and Live chat open with real data"
+check "sb appearancePublishes" "in a browser: a line of the tab list is changed on the Appearance page and applied on both servers"
+check "grep -q 'From the Studio' '$NET/nano1/plugins/PHUWMC/tab.yml' && grep -q 'From the Studio' '$NET/nano2/plugins/PHUWMC/tab.yml'" "and both servers' tab.yml have the line"
 check "sb auditLogShowsThePublish" "in a browser: the audit log shows the publish"
 check "sb signOutReturnsToSignIn" "in a browser: Sign out returns to the sign-in page"
 sapi -d '{"title":"Build the Sabotage map 🗺","note":"","status":"todo"}' $S/todo/save > /dev/null
@@ -421,6 +423,10 @@ NODE_PATH="$ROOT/.bot/node_modules" timeout 700 node .github/scripts/studio-play
 cat "$NET/studio-players.txt"
 sp() { jq -e ".checks.$1 == true" "$NET/studio-players.txt" > /dev/null 2>&1; }
 check "sp found" "Studio players: a player is found by part of their name, with the server they are on"
+check "sp packRefused" "Resource pack: a .zip that is not a pack is refused with why"
+check "sp packOffered" "Resource pack: once switched on, a player is offered it with its fingerprint, and what they download is the pack"
+check "sp packCounted" "Resource pack: the Studio sees that a player loaded it"
+check "sp packOff" "Resource pack: switched off, it is taken away and no longer served"
 check "sp coinsRight && sp cannotOverspend" "Studio players: coins are added and taken, with a note, and never below zero"
 check "sp coinsShown" "Studio players: the server shows the new balance"
 check "sp rankShown && sp unknownRankRefused" "Studio players: a rank applies on the server, and an unknown one is refused"
@@ -582,6 +588,65 @@ sleep 5
 BETS_LOBBY=$(db "SELECT COUNT(*) FROM party_bets")
 echo "bets left after the game server's start: $BETS_GAMES, after the lobby's: $BETS_LOBBY"
 check "[ '$BETS_GAMES' = 0 ] && [ '$BETS_LOBBY' = 1 ]" "starting the game server refunds unfinished bets, and starting the lobby does not touch them"
+# Backups: the lobby copies the whole database, and one player goes back to how they were in it.
+db "REPLACE INTO balances (uuid, coins) VALUES ('$CARA', 4321)"
+DORA=00000000-0000-3000-8000-00000000d07a
+db "REPLACE INTO balances (uuid, coins) VALUES ('$DORA', 55)"
+sapi -d '{}' $S/backup > /dev/null
+check "until_is nano1 backup.state done 30 && [ -n \"\$(status_of nano1 backup.list)\" ]" "Backups: the lobby copies the network's database when the Studio asks"
+BFILE=$(status_of nano1 backup.list | cut -d'|' -f1)
+echo "backups: $(status_of nano1 backup.list)"
+check "gzip -dc '$NET/nano1/plugins/PHUWMC/data/backups/$BFILE' | tail -1 | grep -q '\"end\":true' && gzip -dc '$NET/nano1/plugins/PHUWMC/data/backups/$BFILE' | grep -q '$CARA'" "Backups: the file is whole and has the players in it"
+db "UPDATE balances SET coins = 1 WHERE uuid IN ('$CARA', '$DORA')"
+db "DELETE FROM player_ranks WHERE uuid = '$CARA'"
+sapi -d "{\"uuid\":\"$CARA\",\"file\":\"$BFILE\",\"code\":\"000000\",\"ask\":7101}" $S/backup/restore > "$NET/bk1.txt"
+check "grep -q 'code is not right' '$NET/bk1.txt' && [ \"\$(db \"SELECT coins FROM balances WHERE uuid = '$CARA'\")\" = 1 ]" "Backups: a player is not put back without a right code"
+sleep 1
+sapi -d "{\"uuid\":\"$CARA\",\"file\":\"$BFILE\",\"code\":\"$(rc 5)\",\"ask\":7102}" $S/backup/restore > "$NET/bk2.txt"; cat "$NET/bk2.txt"
+for _ in $(seq 1 20); do sapi "$S/answer?ask=7102" > "$NET/bk3.txt"; jq -e '.answered' "$NET/bk3.txt" > /dev/null && break; sleep 1; done; cat "$NET/bk3.txt"
+check "jq -e '.done' '$NET/bk3.txt' > /dev/null && [ \"\$(db \"SELECT coins FROM balances WHERE uuid = '$CARA'\")\" = 4321 ] && [ -n \"\$(db \"SELECT rank_id FROM player_ranks WHERE uuid = '$CARA'\")\" ]" "Backups: the player's coins and rank are back"
+check "[ \"\$(db \"SELECT coins FROM balances WHERE uuid = '$DORA'\")\" = 1 ]" "Backups: and nobody else's changed"
+sleep 6
+check "[ \"\$(ls '$NET'/nano1/plugins/PHUWMC/data/backups/network-*.jsonl.gz | wc -l)\" -ge 2 ]" "Backups: a copy of how things were is made before a player is put back"
+check "[ -z \"\$(ls '$NET'/nano2/plugins/PHUWMC/data/backups/network-* 2> /dev/null)\" ]" "Backups: only the lobby makes them"
+
+# One server with its own version of a settings file.
+minutes() { grep -m1 '^auto-afk-minutes:' "$NET/$1/plugins/PHUWMC/afk.yml" | tr -dc 0-9; }
+until_minutes() { for _ in $(seq 1 25); do [ "$(minutes "$1")" = "$2" ] && return 0; sleep 1; done; echo "$1 has $(minutes "$1"), not $2"; return 1; }
+publish_minutes() {
+  sapi "$S/file?path=$1" > "$NET/own-file.txt"
+  jq --arg p "$1" --arg m "$2" '{path: $p, baseHash: .hash, content: (.content | sub("(?m)^auto-afk-minutes: *[0-9]+"; "auto-afk-minutes: " + $m))}' "$NET/own-file.txt" > "$NET/own-publish.txt"
+  sapi -d @"$NET/own-publish.txt" $S/publish; echo
+}
+sapi -d '{"server":"nano2","path":"afk.yml","action":"make"}' $S/own; echo
+publish_minutes "@nano2/afk.yml" 23
+check "until_minutes nano2 23 && [ \"\$(minutes nano1)\" != 23 ]" "Own settings: a change to nano2's own version reaches nano2 only"
+publish_minutes afk.yml 19
+check "until_minutes nano1 19 && sleep 4 && [ \"\$(minutes nano2)\" = 23 ]" "Own settings: a change for every server leaves nano2's own version alone"
+check "[ \"\$(sapi $S/files | jq -c .own)\" = '[{\"server\":\"nano2\",\"path\":\"afk.yml\"}]' ] || [ \"\$(sapi $S/files | jq -r '.own[] | .server + .path')\" = nano2afk.yml ]" "Own settings: the Studio lists which server has its own version"
+sapi -d '{"server":"nano2","path":"afk.yml","action":"drop"}' $S/own; echo
+check "until_minutes nano2 19" "Own settings: without its own version nano2 takes the shared one again"
+
+# The public leaderboard: its own program, which only takes figures signed with the key.
+javac -d "$NET/board" "$ROOT/public-site/Leaderboard.java"
+BKEY=$(sapi -d '{}' $S/board/key | jq -r .key)
+BOARD_KEY="$BKEY" PORT=8097 java -cp "$NET/board" Leaderboard > "$NET/board-log.txt" 2>&1 &
+BPID=$!
+sleep 2
+BADU=00000000-0000-3000-8000-0000000bad00
+db "INSERT IGNORE INTO players (uuid, name, name_lower) VALUES ('$BADU', 'BannedBob', 'bannedbob'), ('$CARA', 'Cara', 'cara')"
+db "REPLACE INTO minigame_stats (uuid, game, played, wins) VALUES ('$CARA', 'pillars', 9, 6), ('$BADU', 'pillars', 99, 98)"
+db "INSERT INTO punishments (uuid, name, type, reason, actor_name, created) VALUES ('$BADU', 'BannedBob', 'ban', 'test', 'test', 1)"
+check "[ \"\$(db \"SELECT COUNT(*) FROM punishments p JOIN players x ON x.uuid = p.uuid JOIN minigame_stats m ON m.uuid = p.uuid WHERE x.name = 'BannedBob'\")\" = 1 ]" "Leaderboard: (the test's banned player is in the database)"
+sapi -d '{"url":"http://127.0.0.1:8097","on":"true"}' $S/board; echo
+for _ in $(seq 1 75); do curl -s http://127.0.0.1:8097/ > "$NET/board.html"; grep -q Cara "$NET/board.html" && break; sleep 1; done
+check "grep -q '<span>Cara</span><b>6</b>' '$NET/board.html' && grep -q 'Pillars of Fortune' '$NET/board.html'" "Leaderboard: the public page shows who has the most wins"
+check "! grep -q BannedBob '$NET/board.html' && ! grep -qi '$CARA' '$NET/board.html'" "Leaderboard: a banned player is left out, and it holds no account ids"
+check "[ \"\$(sapi $S/board | jq -r .result)\" = ok ]" "Leaderboard: the Studio says it is up to date"
+check "[ \"\$(code -X POST -H 'X-Time: 1766500000000' -H 'X-Sign: 00' -d 'top:Most wins	Hacker	999' http://127.0.0.1:8097/push)\" = 403 ] && ! curl -s http://127.0.0.1:8097/ | grep -q Hacker" "Leaderboard: figures without the key are refused"
+check "[ \"\$(code http://127.0.0.1:8097/api/servers)\" = 404 ]" "Leaderboard: nothing of the Studio is reachable there"
+kill -TERM "$BPID" 2> /dev/null
+
 kill -TERM "$SPID" 2>/dev/null
 tail -20 "$NET/studio-log.txt"
 echo "::endgroup::"

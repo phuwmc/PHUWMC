@@ -83,6 +83,7 @@ public final class StudioServer {
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
         HttpServer http = HttpServer.create(new InetSocketAddress(port), 64);
         http.createContext("/api/", studio::handle);
+        http.createContext("/pack/", studio::pack);
         http.createContext("/", StudioServer::page);
         http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         http.start();
@@ -98,6 +99,7 @@ public final class StudioServer {
             try (Connection c = open()) {
                 Broadcasts.tick(c, System.currentTimeMillis());
                 Watch.tick(c, System.currentTimeMillis());
+                Outside.push(c, System.currentTimeMillis());
                 failing[0] = false;
             } catch (SQLException | RuntimeException e) {
                 if (!failing[0]) {
@@ -147,6 +149,27 @@ public final class StudioServer {
         }
     }
 
+    /** The resource pack, for players' games: the one file here that needs no sign-in. */
+    private void pack(HttpExchange ex) throws IOException {
+        String path = ex.getRequestURI().getPath();
+        byte[] body = null;
+        if (ex.getRequestMethod().equals("GET") && path.matches("/pack/[0-9a-f]{40}\\.zip")) {
+            try (Connection c = open()) {
+                body = Outside.download(c, path.substring(6, 46));
+            } catch (SQLException | RuntimeException e) {
+                System.out.println("[Studio] The pack could not be read: " + e.getMessage());
+            }
+        }
+        ex.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+        ex.getResponseHeaders().set("Content-Type", body == null ? "text/plain" : "application/zip");
+        ex.getResponseHeaders().set("Cache-Control", body == null ? "no-store" : "public, max-age=31536000, immutable");
+        byte[] out = body == null ? "Not found".getBytes(StandardCharsets.UTF_8) : body;
+        ex.sendResponseHeaders(body == null ? 404 : 200, out.length);
+        try (var os = ex.getResponseBody()) {
+            os.write(out);
+        }
+    }
+
     private static byte[] resource(String name) throws IOException {
         try (InputStream in = StudioServer.class.getResourceAsStream(name)) {
             return in == null ? null : in.readAllBytes();
@@ -173,6 +196,7 @@ public final class StudioServer {
                     + " active TINYINT NOT NULL, last_step BIGINT NOT NULL)");
             Broadcasts.createTables(st);
             Watch.createTables(st);
+            Outside.createTables(st);
             st.execute("CREATE TABLE IF NOT EXISTS studio_todo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200) NOT NULL,"
                     + " note TEXT, status VARCHAR(16) NOT NULL, updated BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
             st.execute("CREATE TABLE IF NOT EXISTS studio_recovery (username VARCHAR(64) NOT NULL, code_hash CHAR(64) NOT NULL,"
@@ -229,7 +253,8 @@ public final class StudioServer {
             "/api/two-step/start", "/api/two-step/confirm", "/api/two-step/off", "/api/todo/save", "/api/todo/delete",
             "/api/player/rank", "/api/player/coins", "/api/player/punish", "/api/player/lift",
             "/api/broadcasts/add", "/api/broadcasts/cancel", "/api/reports/handle",
-            "/api/update", "/api/restart", "/api/plugin",
+            "/api/update", "/api/restart", "/api/plugin", "/api/own", "/api/backup", "/api/backup/restore",
+            "/api/pack/upload", "/api/board/key",
             "/api/chat/say", "/api/events/add", "/api/events/cancel", "/api/player/note", "/api/player/note/delete", "/api/player/gift");
 
     private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
@@ -274,7 +299,31 @@ public final class StudioServer {
             case "/api/servers":
                 return Map.of("servers", servers(c, now));
             case "/api/files":
-                return Map.of("files", files(c));
+                List<Map<String, Object>> every = files(c);
+                return Map.of("files", every.stream().filter(f -> Publishing.owner((String) f.get("path")) == null).toList(),
+                        "own", every.stream().filter(f -> Publishing.owner((String) f.get("path")) != null)
+                                .map(f -> Map.of("server", Publishing.owner((String) f.get("path")), "path", Publishing.plain((String) f.get("path")))).toList());
+            case "/api/pack":
+                return post ? change(c, now, user, "resource-pack", json(ex), Outside::usePack) : Outside.pack(c);
+            case "/api/pack/upload":
+                String packName = param(query, "name").replaceAll("[^A-Za-z0-9 ._()-]", "");
+                Map<String, Object> uploaded = Outside.upload(c, packName.length() > 120 ? packName.substring(0, 120) : packName,
+                        ex.getRequestBody().readNBytes(Outside.MOST_PACK_BYTES + 1), now);
+                log(c, now, user, "pack-uploaded", packName);
+                return uploaded;
+            case "/api/board":
+                return post ? change(c, now, user, "leaderboard", json(ex), Outside::saveBoard) : Outside.board(c, now);
+            case "/api/board/key":
+                log(c, now, user, "leaderboard", "New key");
+                return Map.of("key", Outside.newKey(c));
+            case "/api/own":
+                return change(c, now, user, "own-version", json(ex), StudioServer::ownVersion);
+            case "/api/backup":
+                return change(c, now, user, "backup-asked", json(ex), Upkeep::backup);
+            case "/api/backup/restore":
+                JsonObject restore = json(ex);
+                sure(ex, c, now, user, restore);
+                return change(c, now, user, "player-restored", restore, Upkeep::restore);
             case "/api/file":
                 return file(c, param(query, "path"));
             case "/api/players":
@@ -813,6 +862,26 @@ public final class StudioServer {
         }
     }
 
+    /** Gives one server its own version of a file (a copy of the shared one, to change from there), or takes it away again. */
+    private static String ownVersion(Connection c, JsonObject in, long now) throws SQLException {
+        String server = text(in, "server"), path = text(in, "path"), own = "@" + server + "/" + path;
+        if (Publishing.owner(own) == null || Publishing.owner(path) != null || !Publishing.validPath(path)) {
+            throw new Refused(400, "That is not a settings file.");
+        }
+        if (Reading.rows(c, "SELECT 1 AS x FROM server_status WHERE server = ?", server).isEmpty()) {
+            throw new Refused(400, "There is no server called " + server + ".");
+        }
+        boolean make = text(in, "action").equals("make");
+        update(c, "INSERT INTO shared_file_history (path, hash, content, origin, updated) SELECT path, hash, content, origin, updated FROM shared_files WHERE path = ?", own);
+        int n = make ? update(c, "INSERT IGNORE INTO shared_files (path, hash, content, origin, updated) SELECT ?, hash, content, 'studio', ? FROM shared_files WHERE path = ?", own, now, path)
+                : update(c, "DELETE FROM shared_files WHERE path = ?", own);
+        if (n == 0) {
+            throw new Refused(409, make ? server + " has its own version already, or no server has shared this file." : server + " has no version of its own.");
+        }
+        Upkeep.event(c, now, "*", "settings", path);
+        return server + (make ? " has its own " : " uses the shared ") + path;
+    }
+
     /** As many earlier versions of a file as the Core keeps (SharedSettings.KEPT). */
     static final int KEPT = 10;
 
@@ -870,15 +939,18 @@ public final class StudioServer {
     /** Every shared file, and whether this server says it runs the network's version of it. */
     private List<Map<String, Object>> serverFiles(Connection c, String server) throws SQLException {
         List<Map<String, Object>> out = new ArrayList<>();
-        try (PreparedStatement st = c.prepareStatement("SELECT s.path, s.hash, f.hash, f.updated FROM shared_files s"
-                + " LEFT JOIN server_files f ON f.path = s.path AND f.server = ? ORDER BY s.path")) {
+        try (PreparedStatement st = c.prepareStatement("SELECT s.path, COALESCE(o.hash, s.hash), f.hash, f.updated, o.hash IS NOT NULL FROM shared_files s"
+                + " LEFT JOIN shared_files o ON o.path = CONCAT('@', ?, '/', s.path)"
+                + " LEFT JOIN server_files f ON f.path = s.path AND f.server = ? WHERE s.path NOT LIKE '@%' ORDER BY s.path")) {
             st.setString(1, server);
+            st.setString(2, server);
             try (ResultSet rs = st.executeQuery()) {
                 while (rs.next()) {
                     Map<String, Object> row = new LinkedHashMap<>();
                     row.put("path", rs.getString(1));
                     row.put("inStep", rs.getString(2).equals(rs.getString(3)));
                     row.put("reported", rs.getString(3) != null);
+                    row.put("own", rs.getBoolean(5));
                     row.put("updated", rs.getLong(4));
                     out.add(row);
                 }
@@ -909,7 +981,7 @@ public final class StudioServer {
         }
         // What each server says it runs. Copied into the Studio's own table, so an older publish still shows who had it.
         try (PreparedStatement st = c.prepareStatement("SELECT server, updated FROM server_files WHERE path = ? AND hash = ?")) {
-            st.setString(1, path);
+            st.setString(1, Publishing.plain(path));
             st.setString(2, hash);
             try (ResultSet rs = st.executeQuery()) {
                 while (rs.next()) {
@@ -937,6 +1009,11 @@ public final class StudioServer {
         boolean all = true;
         for (Map<String, Object> server : servers(c, now)) {
             String name = (String) server.get("server");
+            // One server's own version is only for that server, and a server with its own is not waited for on the shared one.
+            if (Publishing.owner(path) != null ? !Publishing.owner(path).equals(name)
+                    : !Reading.rows(c, "SELECT 1 AS x FROM shared_files WHERE path = ?", "@" + name + "/" + path).isEmpty()) {
+                continue;
+            }
             boolean done = applied.containsKey(name);
             all &= done;
             Map<String, Object> row = new LinkedHashMap<>();

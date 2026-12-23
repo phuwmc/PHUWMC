@@ -1,0 +1,8 @@
+# The public leaderboard, as a host runs it. It is built from one file and has no part of the Studio in it.
+FROM eclipse-temurin:25-jdk AS build
+COPY public-site/Leaderboard.java /src/Leaderboard.java
+RUN javac -d /out /src/Leaderboard.java
+FROM eclipse-temurin:25-jre
+COPY --from=build /out /app
+USER 1000
+CMD ["java", "-XX:MaxRAMPercentage=60", "-cp", "/app", "Leaderboard"]

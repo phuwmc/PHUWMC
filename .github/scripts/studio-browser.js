@@ -131,7 +131,7 @@ const fs = require("fs");
     });
     await page.screenshot({ path: shots + "/studio-minigames.png" });
     await step("newPagesOpen", async () => {
-      for (const [link, text] of [["Analytics", "Busiest hour"], ["Events", "Plan an event"], ["Servers", "PHUWMC updates"]]) {
+      for (const [link, text] of [["Analytics", "Busiest hour"], ["Events", "Plan an event"], ["Servers", "PHUWMC updates"], ["Resource pack", "For players"], ["Public leaderboard", "What everyone can see"], ["Backups", "Copies of the network's database"]]) {
         await page.getByRole("link", { name: link, exact: true }).first().click();
         await page.getByText(text).first().waitFor({ timeout: 15000 });
       }
@@ -140,6 +140,18 @@ const fs = require("fs");
       await page.getByRole("log").waitFor({ timeout: 10000 });
       await page.waitForTimeout(1500);
       if (await page.getByRole("alert").count()) throw new Error("an error is shown: " + (await page.getByRole("alert").first().textContent()));
+    });
+    await step("appearancePublishes", async () => {
+      await page.getByRole("link", { name: "Appearance", exact: true }).first().click();
+      const footer = page.locator("#t-footer");
+      await footer.waitFor({ timeout: 15000 });
+      await footer.fill((await footer.inputValue()) + "\n<gray>From the Studio");
+      await page.getByLabel("Tab list preview").getByText("From the Studio").waitFor({ timeout: 5000 });
+      await page.screenshot({ path: shots + "/studio-appearance.png" });
+      await page.getByRole("button", { name: "Publish to network" }).click();
+      for (const name of ["nano1", "nano2"]) await page.locator("div", { hasText: name }).filter({ hasText: "Applied" }).last().waitFor({ timeout: 45000 });
+      for (const tab of ["Sidebar", "Server list", "Menus"]) { await page.getByRole("navigation", { name: "Appearance" }).getByRole("link", { name: tab }).click(); await page.waitForTimeout(1200); if (await page.getByRole("alert").count()) throw new Error(tab + ": " + (await page.getByRole("alert").first().textContent())); }
+      await page.getByLabel("Menu preview").waitFor({ timeout: 5000 });
     });
     await step("auditLogShowsThePublish", async () => {
       await page.getByRole("link", { name: "Audit log", exact: true }).first().click();

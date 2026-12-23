@@ -1,10 +1,10 @@
 import { parse } from "yaml";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
-  Boxes, CalendarClock, ChartColumn, ChevronDown, ChevronRight, Gamepad2, LayoutDashboard, ListChecks, LogOut, MessageSquare, Palette,
+  Archive, Boxes, CalendarClock, ChartColumn, ChevronDown, ChevronRight, Gamepad2, LayoutDashboard, ListChecks, LogOut, MessageSquare, Palette,
   PanelLeft, ScrollText, Server, Settings, Shield, SlidersHorizontal, Users, Gavel, Coins,
 } from "lucide-react";
-import { Search } from "lucide-react";
+import { Search, Trophy } from "lucide-react";
 import { Toaster } from "sonner";
 import { CommandMenu, type CommandEntry } from "@/components/ui/command";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
@@ -13,6 +13,8 @@ import cube from "./cube.png";
 import { Button, Field, Notice, Status } from "./ui";
 import { ConfigurationPage, fileName } from "./configuration";
 import { CommunicationPage } from "./communication";
+import { AppearancePage } from "./appearance";
+import { BackupsPage, LeaderboardPage, PackPage } from "./outside";
 import { AnalyticsPage } from "./analytics";
 import { EventsPage } from "./events";
 import { EconomyPage } from "./economy";
@@ -42,10 +44,11 @@ const GROUPS: Group[] = [
   ] },
   { label: "Gameplay", items: [{ id: "minigames", label: "Minigames", icon: <Gamepad2 size={16} />, built: true },
     { id: "events", label: "Events", icon: <CalendarClock size={16} />, built: true }] },
-  { label: "Appearance", items: [{ id: "appearance", label: "Appearance", icon: <Palette size={16} /> }, { id: "resource-pack", label: "Resource pack", icon: <Boxes size={16} /> }] },
+  { label: "Appearance", items: [{ id: "appearance", label: "Appearance", icon: <Palette size={16} />, built: true }, { id: "resource-pack", label: "Resource pack", icon: <Boxes size={16} />, built: true }, { id: "leaderboard", label: "Public leaderboard", icon: <Trophy size={16} />, built: true }] },
   { label: "Configuration", items: [{ id: "configuration", label: "Configuration centre", icon: <SlidersHorizontal size={16} />, built: true }] },
   { label: "Administration", items: [
     { id: "audit", label: "Audit log", icon: <ScrollText size={16} />, built: true },
+    { id: "backups", label: "Backups", icon: <Archive size={16} />, built: true },
     { id: "security", label: "Security", icon: <Settings size={16} />, built: true },
   ] },
 ];
@@ -249,6 +252,10 @@ function Shell({ signedOut }: { signedOut: () => void }) {
             : current.id === "servers" ? <ServersPage servers={servers} name={detail} />
             : current.id === "players" ? <PlayersPage uuid={detail} />
             : current.id === "communication" ? <CommunicationPage tab={detail} servers={servers} />
+            : current.id === "appearance" ? <AppearancePage tab={detail} />
+            : current.id === "resource-pack" ? <PackPage servers={servers} />
+            : current.id === "leaderboard" ? <LeaderboardPage />
+            : current.id === "backups" ? <BackupsPage servers={servers} />
             : current.id === "analytics" ? <AnalyticsPage />
             : current.id === "events" ? <EventsPage />
             : current.id === "economy" ? <EconomyPage />

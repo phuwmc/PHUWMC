@@ -83,6 +83,9 @@ export type Analytics = {
   today: number; since?: number; days: { day: number; players: number; ms: number }[]; newPlayers: { day: number; players: number }[];
   hours: { hour: number; players: number; most: number }[]; games: { game: string; matches: number; players: number }[]; back: { fresh: number; came: number };
 };
+export type PackState = { on: boolean; url: string; sha1: string; required: boolean; prompt: string; packs: { sha1: string; name: string; size: number; time: number }[] };
+export type BoardState = { url: string; on: boolean; hasKey: boolean; result: string; pushed: number; figures: string };
+export type OwnFile = { server: string; path: string };
 export type SessionAction = "start" | "skip" | "restart-game" | "restart" | "stop";
 type Changed = { ok: true; what: string };
 export type Version = { id: number; hash: string; origin: string; updated: number };
@@ -139,7 +142,21 @@ export const api = {
   sessionAnswer: (ask: number) => call<{ answered: boolean; done?: boolean; text?: string }>("session?ask=" + ask),
   moderation: () => call<ModerationState>("moderation"),
   reportHandle: (id: number) => call<Changed>("reports/handle", { id }),
-  files: () => call<{ files: FileInfo[] }>("files"),
+  files: () => call<{ files: FileInfo[]; own: OwnFile[] }>("files"),
+  own: (server: string, path: string, action: "make" | "drop") => call<Changed>("own", { server, path, action }),
+  backup: () => call<Changed>("backup", {}),
+  restore: (uuid: string, file: string, code: string, ask: number) => call<Changed>("backup/restore", { uuid, file, code, ask }),
+  pack: () => call<PackState>("pack"),
+  packUse: (p: { on: string; required: string; sha1: string; url: string; prompt: string; site: string }) => call<Changed>("pack", p),
+  packUpload: async (file: File) => {
+    const r = await fetch("/api/pack/upload?name=" + encodeURIComponent(file.name), { method: "POST", headers: { "X-Studio": "1" }, body: file });
+    const out = await r.json().catch(() => ({ error: "The upload was cut off." }));
+    if (!r.ok) throw new ApiError(r.status, out.error ?? "The upload did not work.");
+    return out as { sha1: string; size: number };
+  },
+  board: () => call<BoardState>("board"),
+  boardSave: (url: string, on: boolean) => call<Changed>("board", { url, on: String(on) }),
+  boardKey: () => call<{ key: string }>("board/key", {}),
   history: (path: string) => call<{ versions: Version[] }>("history?path=" + encodeURIComponent(path)),
   version: (path: string, id: number) => call<{ content: string }>(`history/version?path=${encodeURIComponent(path)}&id=${id}`),
   server: (name: string) => call<{ files: ServerFile[] }>("server?name=" + encodeURIComponent(name)),

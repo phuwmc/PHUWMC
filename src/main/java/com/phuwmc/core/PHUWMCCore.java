@@ -327,6 +327,8 @@ public final class PHUWMCCore extends JavaPlugin {
         new com.phuwmc.core.core.PluginShelf(this).start(network);
         restarts.listen(network);
         boosts.start(network);
+        networkBackup.start(network);
+        new com.phuwmc.core.core.PackSender(this).start(network);
         new com.phuwmc.core.network.StudioDesk(this, network).start();
         sharedSettings.started();
         maintenance.start();
@@ -844,6 +846,12 @@ public final class PHUWMCCore extends JavaPlugin {
         EconomyModule eco = economy();
         return new com.phuwmc.core.levels.Progression.Context(eco != null, eco != null ? eco.settings().maxBalance() : Long.MAX_VALUE,
                 false, com.phuwmc.core.levels.LevelCurve.defaults(), 0, 0, false, Map.of(), earnBoost());
+    }
+
+    private final com.phuwmc.core.core.NetworkBackup networkBackup = new com.phuwmc.core.core.NetworkBackup(this);
+
+    public com.phuwmc.core.core.NetworkBackup networkBackup() {
+        return networkBackup;
     }
 
     private final com.phuwmc.core.core.Boosts boosts = new com.phuwmc.core.core.Boosts(this);

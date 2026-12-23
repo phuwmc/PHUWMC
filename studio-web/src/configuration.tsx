@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
 import { parseDocument } from "yaml";
 import { Switch } from "@/components/ui/switch";
-import { api, ago, ApiError, type FileInfo, type Version } from "./api";
+import { api, ago, ApiError, type FileInfo, type OwnFile, type ServerRow, type Version } from "./api";
+import { toast } from "sonner";
+import { Confirm } from "@/components/ui/alert-dialog";
 import { flatten, nameOf, readComment, readSettings, setValue, type Path, type Setting } from "./lib/settings";
 import { useDrafts, useSharedFile, type SharedFile } from "./lib/shared-file";
 import { PublishButtons, PublishStatus } from "./publishing";
@@ -26,7 +28,10 @@ const NAMES: Record<string, string> = {
   "moderation-gui": "Moderation menu", trytodeath: "Try to Death", slimewalls: "Slime Walls", snowdown: "Snowdown", buildbattle: "Build Battle",
   blockparty: "Block Party", colourrun: "Colour Run", turfwars: "Turf Wars", hunters: "Hunters vs Runners", hide: "Hide and Seek", murder: "Murder Mystery",
 };
-const base = (path: string) => path.replace(/^games\//, "").replace(/\.yml$/, "");
+/** "@games/afk.yml" is the games server's own version of afk.yml. */
+export const ownerOf = (path: string) => /^@([^/]+)\//.exec(path)?.[1] ?? "";
+export const plain = (path: string) => path.replace(/^@[^/]+\//, "");
+const base = (path: string) => plain(path).replace(/^games\//, "").replace(/\.yml$/, "");
 export const fileName = (path: string) => NAMES[base(path)] ?? nameOf(base(path));
 const groupOf = (path: string) => (path.startsWith("games/") ? "Each game" : GROUPS.find(([, l]) => l.includes(base(path)))?.[0] ?? "Everything else");
 const ORDER = [...GROUPS.map(([g]) => g), "Each game", "Everything else"];
@@ -109,7 +114,7 @@ function FilePage({ path: address }: { path: string }) {
   const [ship, setShip] = useState("");
   const [filter, setFilter] = useState(wanted ? decodeURIComponent(wanted) : "");
   const [raw, setRaw] = useState(false);
-  useEffect(() => { shipped(path).then(setShip); }, [path]);
+  useEffect(() => { shipped(plain(path)).then(setShip); }, [path]);
   const problem = useMemo(() => parseDocument(f.text).errors[0]?.message.split("\n")[0], [f.text]);
   const settings = useMemo(() => (problem ? [] : readSettings(f.text, ship)), [f.text, ship, problem]);
   const defaults = useMemo(() => new Map(flatten(ship ? readSettings(ship) : []).map((s) => [JSON.stringify(s.path), s.value])), [ship]);
@@ -129,9 +134,10 @@ function FilePage({ path: address }: { path: string }) {
     <>
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-48 flex-1"><a href="#/configuration" className="text-muted-foreground hover:text-foreground">Configuration centre</a>
-          <h1 className="m-0 mt-0.5 text-xl font-semibold">{fileName(path)}</h1></div>
+          <h1 className="m-0 mt-0.5 text-xl font-semibold">{fileName(path)}{ownerOf(path) && <span className="text-muted-foreground"> on {ownerOf(path)} only</span>}</h1></div>
         <PublishButtons f={f} />
       </div>
+      <Versions path={path} dirty={f.dirty} />
       {f.error && <Notice>{f.error}</Notice>}
       {!f.file ? !f.error && <p className="text-muted-foreground">Loading…</p> : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -160,6 +166,40 @@ function FilePage({ path: address }: { path: string }) {
         </div>
       )}
     </>
+  );
+}
+
+/** Which servers this version of the file is for, and giving one server its own. */
+function Versions({ path, dirty }: { path: string; dirty: boolean }) {
+  const file = plain(path), owner = ownerOf(path);
+  const [own, setOwn] = useState<OwnFile[]>([]);
+  const [servers, setServers] = useState<ServerRow[]>([]);
+  const [asking, setAsking] = useState<{ server: string; action: "make" | "drop" } | null>(null);
+  const [error, setError] = useState("");
+  const load = () => { api.files().then((r) => setOwn(r.own.filter((o) => o.path === file))).catch(() => {}); api.servers().then((r) => setServers(r.servers)).catch(() => {}); };
+  useEffect(load, [file]);
+  const has = (s: string) => own.some((o) => o.server === s);
+  const go = async () => {
+    if (!asking) return;
+    try {
+      toast.success((await api.own(asking.server, file, asking.action)).what);
+      window.location.hash = asking.action === "make" ? `#/configuration/@${asking.server}/${file}` : `#/configuration/${file}`;
+      load();
+    } catch (e) { setError(e instanceof ApiError ? e.message : "Something went wrong."); }
+  };
+  if (servers.length < 2) return null;
+  const tab = (on: boolean) => `rounded-md px-3 py-1.5 no-underline ${on ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <a href={`#/configuration/${file}`} aria-current={!owner ? "page" : undefined} className={tab(!owner)}>{own.length ? "Every other server" : "Every server"}</a>
+      {servers.map((s) => (has(s.server) || owner === s.server ? <a key={s.server} href={`#/configuration/@${s.server}/${file}`} aria-current={owner === s.server ? "page" : undefined} className={tab(owner === s.server)}>{s.server} only</a>
+        : <Button key={s.server} variant="ghost" disabled={dirty} onClick={() => setAsking({ server: s.server, action: "make" })}>Different on {s.server}…</Button>))}
+      {owner && <Button variant="outline" className="ml-auto" disabled={dirty} onClick={() => setAsking({ server: owner, action: "drop" })}>Use the shared version again</Button>}
+      {error && <Notice>{error}</Notice>}
+      <Confirm open={!!asking} onOpenChange={(o) => !o && setAsking(null)} title={asking?.action === "make" ? `Give ${asking.server} its own ${fileName(file)}?` : `Use the shared version on ${asking?.server}?`} action={asking?.action === "make" ? "Give it its own" : "Use the shared version"} onConfirm={go}>
+        {asking?.action === "make" ? `It starts as a copy. From then on, changes for every server no longer reach ${asking.server} in this file; you change it there separately.` : `${asking?.server}'s own version is dropped, and it takes the one the other servers use.`}
+      </Confirm>
+    </div>
   );
 }
 

@@ -3,6 +3,18 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.78.0 (2026-12-24)
+
+Backups, looks, a resource pack and a public leaderboard from the Network Studio.
+
+### Added
+- Backups of the network's shared MySQL database. The lobby makes one every day by itself and keeps the newest seven in `plugins/PHUWMC/data/backups` (`backups` in `config.yml`). `/phuwmc backup` or the Studio's Backups page makes one now.
+- One player can be put back to how they were in a backup (coins, level, rank, cosmetics, playtime, game statistics) from their page in the Studio. It needs a two-step code, works once they are offline, and makes a fresh backup first.
+- Studio: an Appearance page for the tab list, the sidebar, the server list text and the menus, each with a preview.
+- Studio: one server can have its own version of a settings file, while the others keep sharing one.
+- Studio: a Resource pack page. Upload a .zip (or give a link), choose whether it is required and what players are asked, and both servers offer it.
+- Studio: a public leaderboard, as a separate site with no login and no way into the Studio or the database. Banned players are left out.
+
 ## 3.77.0 (2026-12-24)
 
 Chat, events, gifts and numbers in the Network Studio.

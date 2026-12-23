@@ -22,7 +22,7 @@ export function PublishButtons({ f }: { f: SharedFile }) {
 export function PublishStatus({ dirty, result }: { dirty: boolean; result: PublishState | null }) {
   return (
     <Panel title="Publish status">
-      {!result ? <Empty>{dirty ? "Publish to send this change to every server." : "Nothing waiting to be published."}</Empty> : (
+      {!result ? <Empty>{dirty ? "Publish to send this change to the servers." : "Nothing waiting to be published."}</Empty> : (
         <>
           {result.servers.map((s, i) => (
             <div key={s.server} className={`flex items-center gap-3 px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}>

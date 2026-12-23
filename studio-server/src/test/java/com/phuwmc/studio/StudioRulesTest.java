@@ -84,4 +84,15 @@ class StudioRulesTest {
         limiter.succeeded("9.9.9.9");
         assertEquals(0, limiter.blockedFor("9.9.9.9", 2));
     }
+
+    @Test
+    void aServersOwnVersionIsNamedByItsServer() {
+        assertEquals("games", Publishing.owner("@games/games/sumo.yml"));
+        assertEquals("games/sumo.yml", Publishing.plain("@games/games/sumo.yml"));
+        assertEquals(null, Publishing.owner("games/sumo.yml"));
+        assertTrue(Publishing.validPath("@games/afk.yml"));
+        assertFalse(Publishing.validPath("@games/../afk.yml"));
+        assertFalse(Publishing.validPath("@games/config.yml"));
+        assertFalse(Publishing.validPath("@a/@b/afk.yml"));
+    }
 }
