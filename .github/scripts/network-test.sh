@@ -430,6 +430,14 @@ check "jq -e '.ok == true' '$NET/studio-2fa-r1.txt' > /dev/null && grep -q 'code
 sapi -d "{\"password\":\"$PW\",\"code\":\"$R2\"}" $S/two-step/off > "$NET/studio-2fa-off.txt"
 new_login "" > "$NET/studio-2fa-after.txt"
 check "jq -e '.ok == true' '$NET/studio-2fa-off.txt' > /dev/null && jq -e '.ok == true' '$NET/studio-2fa-after.txt' > /dev/null" "two-step login turns off with the password and a code"
+# An open page must not keep a session alive for ever: half an hour without anyone at it signs it out.
+db() { mysql -N -h 127.0.0.1 -P 3306 -uphuwmc -pphuwmc phuwmc_net -e "$1" 2> /dev/null; }
+db "UPDATE studio_sessions SET seen = seen - 1700000"
+sapi -H 'X-Studio-Unattended: 1' $S/servers > "$NET/studio-idle1.txt"
+db "UPDATE studio_sessions SET seen = seen - 200000"
+sapi -H 'X-Studio-Unattended: 1' $S/servers > "$NET/studio-idle2.txt"
+check "grep -q nano1 '$NET/studio-idle1.txt' && grep -q 'Sign in first' '$NET/studio-idle2.txt'" "a page left open is signed out after half an hour"
+new_login "" > /dev/null; cp "$NET/studio-cookies-2fa" "$JAR_C"
 sapi -X POST -d '{}' $S/logout > /dev/null
 check "[ \"\$(code -b '$JAR_C' $S/servers)\" = 401 ]" "signing out ends the session"
 kill -TERM "$SPID" 2>/dev/null

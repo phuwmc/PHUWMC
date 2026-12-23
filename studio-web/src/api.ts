@@ -6,13 +6,20 @@ export class ApiError extends Error {
   }
 }
 
+// When someone last touched the page. Requests a page makes by itself after that do not keep the session alive.
+let touched = Date.now();
+for (const kind of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+  window.addEventListener(kind, () => { touched = Date.now(); }, { passive: true, capture: true });
+}
+const unattended = (): Record<string, string> => (Date.now() - touched > 60_000 ? { "X-Studio-Unattended": "1" } : {});
+
 async function call<T>(path: string, body?: unknown): Promise<T> {
   let response: Response;
   try {
     response = await fetch("/api/" + path, {
       method: body === undefined ? "GET" : "POST",
       credentials: "same-origin",
-      headers: body === undefined ? {} : { "Content-Type": "application/json", "X-Studio": "1" },
+      headers: body === undefined ? unattended() : { "Content-Type": "application/json", "X-Studio": "1" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

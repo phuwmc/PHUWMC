@@ -491,7 +491,10 @@ public final class StudioServer {
                     return null;
                 }
                 String user = rs.getString(1);
-                update(c, "UPDATE studio_sessions SET seen = ? WHERE token_hash = ?", now, hash);
+                // A page left open keeps asking for the servers' status; that is not the owner using the Studio.
+                if (!"1".equals(ex.getRequestHeaders().getFirst("X-Studio-Unattended"))) {
+                    update(c, "UPDATE studio_sessions SET seen = ? WHERE token_hash = ?", now, hash);
+                }
                 return user;
             }
         }
