@@ -147,7 +147,25 @@ public final class AnnouncementsModule extends Module {
         ReloadResult r = load();
         // One task for every announcement; nothing else is scheduled.
         repeat(this::tick, 20, 20);
+        if (plugin.network() != null) {
+            plugin.network().on("announce", e -> fromStudio(e.data()));
+        }
         return r;
+    }
+
+    /**
+     * An announcement written in the Network Studio: "id|all or calm|text". Shown like the announcements here
+     * (header, footer, sound); "calm" leaves out players in the middle of a game, as the timed ones do. The Studio
+     * is told how many players saw it.
+     */
+    private void fromStudio(String data) {
+        String[] parts = data == null ? new String[0] : data.split("\\|", 3);
+        if (parts.length < 3 || !isEnabled()) {
+            return;
+        }
+        boolean everyone = parts[1].equals("all");
+        int sent = broadcastBody("studio " + parts[0], parts[2], p -> everyone || !com.phuwmc.core.core.Calm.quiet(p));
+        plugin.network().publish("announced", null, parts[0] + ":" + sent);
     }
 
     @Override

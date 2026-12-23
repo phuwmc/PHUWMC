@@ -61,6 +61,10 @@ export type Profile = PlayerRow & {
   coinLog: { time: number; kind: string; amount: number; actor: string; note?: string; spent: number }[];
   games: { game: string; played: number; wins: number; losses: number; kills: number; deaths: number; playMs: number }[];
 };
+export type Broadcast = { id: number; body: string; target: string; inGames: boolean; nextAt?: number; everyMinutes: number; state: "waiting" | "sent" | "missed" | "cancelled"; lastSent?: number; seen: { server: string; players: number }[] };
+export type Named = Punishment & { uuid: string; name: string };
+export type Report = { id: number; reporter: string; reporterName: string; target: string; targetName: string; reason: string; created: number; handledBy?: string; handledAt?: number };
+export type ModerationState = { active: Named[]; recent: Named[]; reports: Report[]; handled: Report[] };
 type Changed = { ok: true; what: string };
 export type Version = { id: number; hash: string; origin: string; updated: number };
 export type FileInfo = { path: string; hash: string; origin: string; updated: number };
@@ -91,6 +95,11 @@ export const api = {
   playerCoins: (uuid: string, amount: number, reason: string) => call<Changed>("player/coins", { uuid, amount, reason }),
   playerPunish: (uuid: string, type: string, reason: string, minutes?: number) => call<Changed>("player/punish", { uuid, type, reason, minutes }),
   playerLift: (uuid: string, type: string) => call<Changed>("player/lift", { uuid, type }),
+  broadcasts: () => call<{ broadcasts: Broadcast[] }>("broadcasts"),
+  broadcastAdd: (b: { body: string; target: string; inGames: string; at?: number; everyMinutes?: number }) => call<Changed>("broadcasts/add", b),
+  broadcastCancel: (id: number) => call<Changed>("broadcasts/cancel", { id }),
+  moderation: () => call<ModerationState>("moderation"),
+  reportHandle: (id: number) => call<Changed>("reports/handle", { id }),
   files: () => call<{ files: FileInfo[] }>("files"),
   history: (path: string) => call<{ versions: Version[] }>("history?path=" + encodeURIComponent(path)),
   version: (path: string, id: number) => call<{ content: string }>(`history/version?path=${encodeURIComponent(path)}&id=${id}`),

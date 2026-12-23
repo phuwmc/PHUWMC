@@ -20,6 +20,11 @@ const join = (name) => new Promise((resolve) => {
   bot.chatLines = [];
   bot.on("messagestr", (m) => bot.chatLines.push(plain(m)));
   bot.on("error", () => {});
+  // The numbers on this player's own scoreboard, as the server sends them.
+  bot.board = "";
+  bot.on("login", () => bot._client.on("packet", (data, meta) => {
+    if (/scoreboard|teams|score/.test(meta.name)) bot.board = (bot.board + JSON.stringify(data, (k, v) => (typeof v === "bigint" ? String(v) : v)).replace(/[,.](?=\d{3})/g, "")).slice(-60000);
+  }));
   bot.on("kicked", (r) => { bot.kickedWith = typeof r === "string" ? r : JSON.stringify(r); });
   bot.on("end", () => { bot.ended = true; });
   bot.once("login", () => { bot.physicsEnabled = false; });
@@ -29,12 +34,18 @@ const join = (name) => new Promise((resolve) => {
 (async () => {
   const c = out.checks, s = out.seen;
   try {
-    const bot = await join("Nora");
+    let bot = await join("Nora");
     await sleep(5000);
     const found = (await api("players?q=nor")).players?.find((p) => p.name === "Nora");
     c.found = !!found && found.server === "nano1";
     const uuid = found?.uuid;
-    s.before = r1("phuwmc parse Nora %coins% %rank_name%");
+    const balance = async () => (await api("player?uuid=" + uuid)).coins;
+    bot.board = "";
+    s.big = await api("player/coins", { uuid, amount: 7654321 });
+    const want = String(await balance());
+    c.coinsOnScreen = await waitFor(() => bot.board.includes(want), 10000);
+    if (!c.coinsOnScreen) s.board = [want, bot.board.slice(-1500)];
+    await api("player/coins", { uuid, amount: -7654321 });
     s.coins = [await api("player/coins", { uuid, amount: 750, reason: "event prize" }), await api("player/coins", { uuid, amount: -250 })];
     s.tooMany = await api("player/coins", { uuid, amount: -99999999 });
     c.coinsShown = await waitFor(async () => { s.coinsNow = r1("coins Nora"); return s.coinsNow.replace(/,/g, "").includes(String((await api("player?uuid=" + uuid)).coins)); }, 10000);
@@ -49,6 +60,46 @@ const join = (name) => new Promise((resolve) => {
     c.reasonNeeded = (await api("player/punish", { uuid, type: "ban", reason: " " })).status === 400;
     s.lift = await api("player/lift", { uuid, type: "mute" });
     c.liftTold = s.lift.status === 200 && (await api("player/lift", { uuid, type: "mute" })).status === 409;
+    // Warn, freeze and an announcement while they play; a report by someone else; then a kick.
+    s.warn = await api("player/punish", { uuid, type: "warn", reason: "Studio test warning" });
+    c.warnTold = await waitFor(() => bot.chatLines.some((l) => /Studio test warning/.test(l)), 10000);
+    s.freeze = await api("player/punish", { uuid, type: "freeze", minutes: 5, reason: "Studio test freeze" });
+    c.freezeHolds = await waitFor(async () => (await api("moderation")).active?.some((a) => a.name === "Nora" && a.type === "freeze"), 5000);
+    c.freezeTold = await waitFor(() => bot.chatLines.some((l) => /You have been frozen.*Studio test freeze/.test(l)), 8000);
+    const asksCoins = async () => { const from = bot.chatLines.length; bot.chat("/coins"); return waitFor(() => bot.chatLines.slice(from).some((l) => /balance|Coins/i.test(l)), 4000); };
+    c.freezeHolds = c.freezeHolds && !(await asksCoins());
+    s.unfreeze = await api("player/lift", { uuid, type: "freeze" });
+    c.freezeLifted = !(await api("moderation")).active?.some((a) => a.name === "Nora" && a.type === "freeze") && await (async () => { await sleep(2500); return asksCoins(); })();
+    const sent = await api("broadcasts/add", { body: "<gold>Studio says</gold> <white>hello | %player_name%", target: "*", inGames: "true" });
+    c.announced = sent.status === 200 && await waitFor(() => bot.chatLines.some((l) => /Studio says hello \| Nora/.test(l)), 10000);
+    c.announceCounted = await waitFor(async () => { const b = (await api("broadcasts")).broadcasts?.[0]; s.broadcast = b; return b?.state === "sent" && b.seen.some((x) => x.server === "nano1" && x.players >= 1) && b.seen.some((x) => x.server === "nano2" && x.players === 0); }, 12000);
+    // One for in ten seconds arrives by itself, one for nano2 stays there, one that is cancelled never comes.
+    await api("broadcasts/add", { body: "Studio timed message", target: "nano1", inGames: "true", at: Date.now() + 10000 });
+    await api("broadcasts/add", { body: "Studio elsewhere message", target: "nano2", inGames: "true" });
+    await api("broadcasts/add", { body: "Studio cancelled message", target: "*", inGames: "true", at: Date.now() + 9000, everyMinutes: 60 });
+    const doomed = (await api("broadcasts")).broadcasts.find((b) => b.body === "Studio cancelled message");
+    s.cancel = await api("broadcasts/cancel", { id: doomed.id });
+    const early = bot.chatLines.some((l) => /Studio timed message/.test(l));
+    c.announceTimed = !early && await waitFor(() => bot.chatLines.some((l) => /Studio timed message/.test(l)), 25000);
+    c.announceOnlyThere = !bot.chatLines.some((l) => /Studio elsewhere message|Studio cancelled message/.test(l));
+    c.announceChecked = (await api("broadcasts/add", { body: " ", target: "*" })).status === 400 && (await api("broadcasts/add", { body: "x", target: "nano9" })).status === 400
+      && (await api("broadcasts/add", { body: "x", target: "*", everyMinutes: 1 })).status === 400;
+    const omar = await join("Omar");
+    await sleep(5000);
+    omar.chat("/report Nora Studio test report");
+    let report;
+    c.reportListed = await waitFor(async () => { report = (await api("moderation")).reports?.find((x) => x.targetName === "Nora" && x.reporterName === "Omar" && /Studio test report/.test(x.reason)); return !!report; }, 12000);
+    if (!report) s.omar = omar.chatLines.slice(-10);
+    c.reportHandled = !!report && (await api("reports/handle", { id: report.id })).status === 200 && (await api("reports/handle", { id: report.id })).status === 409
+      && (await api("moderation")).handled.some((x) => x.id === report.id && x.handledBy === "Studio");
+    omar.end();
+    s.kick = await api("player/punish", { uuid, type: "kick", reason: "Studio test kick" });
+    c.kicked = await waitFor(() => /Studio test kick/.test(bot.kickedWith || ""), 12000);
+    await sleep(8000);
+    c.offlineKickRefused = (await api("player/punish", { uuid, type: "kick", reason: "again" })).status === 400;
+    const chatOfBot = bot.chatLines.slice(-40);
+    bot = await join("Nora");
+    await sleep(5000);
     s.ban = await api("player/punish", { uuid, type: "ban", minutes: 60, reason: "Studio test ban" });
     c.banRemoves = await waitFor(() => bot.ended || bot.kickedWith, 12000);
     const again = await join("Nora");
@@ -61,7 +112,7 @@ const join = (name) => new Promise((resolve) => {
     const back = await join("Nora");
     await sleep(3000);
     c.unbanLetsIn = !back.kickedWith && !back.ended;
-    s.chat = bot.chatLines.slice(-15);
+    s.chat = chatOfBot;
     back.end();
   } catch (e) { out.error = String(e.stack || e); }
   fs.writeFileSync(OUT, JSON.stringify(out, null, 2));

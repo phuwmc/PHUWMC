@@ -85,6 +85,24 @@ public final class StudioServer {
         http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         http.start();
         System.out.println("[Studio] Listening on port " + port + ".");
+        studio.keepTime();
+    }
+
+    /** Sends announcements when they are due. A database that is away for a moment is tried again, and said once. */
+    private void keepTime() {
+        var clock = Executors.newSingleThreadScheduledExecutor();
+        boolean[] failing = {false};
+        clock.scheduleWithFixedDelay(() -> {
+            try (Connection c = open()) {
+                Broadcasts.tick(c, System.currentTimeMillis());
+                failing[0] = false;
+            } catch (SQLException | RuntimeException e) {
+                if (!failing[0]) {
+                    System.out.println("[Studio] Announcements could not be checked: " + e.getMessage());
+                }
+                failing[0] = true;
+            }
+        }, 2, 5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     private static final Map<String, String> TYPES = Map.of("html", "text/html; charset=utf-8", "js", "text/javascript; charset=utf-8",
@@ -150,6 +168,7 @@ public final class StudioServer {
                     + " time BIGINT NOT NULL, PRIMARY KEY (publish_id, server))");
             st.execute("CREATE TABLE IF NOT EXISTS studio_two_step (username VARCHAR(64) PRIMARY KEY, secret VARCHAR(64) NOT NULL,"
                     + " active TINYINT NOT NULL, last_step BIGINT NOT NULL)");
+            Broadcasts.createTables(st);
             st.execute("CREATE TABLE IF NOT EXISTS studio_todo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200) NOT NULL,"
                     + " note TEXT, status VARCHAR(16) NOT NULL, updated BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
             st.execute("CREATE TABLE IF NOT EXISTS studio_recovery (username VARCHAR(64) NOT NULL, code_hash CHAR(64) NOT NULL,"
@@ -204,7 +223,8 @@ public final class StudioServer {
 
     private static final java.util.Set<String> POST_ONLY = java.util.Set.of("/api/setup", "/api/login", "/api/logout",
             "/api/two-step/start", "/api/two-step/confirm", "/api/two-step/off", "/api/todo/save", "/api/todo/delete",
-            "/api/player/rank", "/api/player/coins", "/api/player/punish", "/api/player/lift");
+            "/api/player/rank", "/api/player/coins", "/api/player/punish", "/api/player/lift",
+            "/api/broadcasts/add", "/api/broadcasts/cancel", "/api/reports/handle");
 
     private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
         String path = ex.getRequestURI().getPath();
@@ -263,6 +283,18 @@ public final class StudioServer {
                 return change(c, now, user, "punished", json(ex), Players::punish);
             case "/api/player/lift":
                 return change(c, now, user, "punishment-lifted", json(ex), Players::lift);
+            case "/api/broadcasts":
+                return Map.of("broadcasts", Broadcasts.list(c));
+            case "/api/broadcasts/add":
+                Object added = change(c, now, user, "announcement-added", json(ex), Broadcasts::add);
+                Broadcasts.tick(c, System.currentTimeMillis());
+                return added;
+            case "/api/broadcasts/cancel":
+                return change(c, now, user, "announcement-cancelled", json(ex), Broadcasts::cancel);
+            case "/api/moderation":
+                return Players.moderation(c, now);
+            case "/api/reports/handle":
+                return change(c, now, user, "report-handled", json(ex), Players::handleReport);
             case "/api/history":
                 return Map.of("versions", history(c, param(query, "path")));
             case "/api/history/version":

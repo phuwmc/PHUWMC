@@ -3,6 +3,15 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.73.0 (2026-12-23)
+
+Announcements and moderation in the Network Studio.
+
+### Added
+- **Announcements from the Studio** (Communication): write one with a live preview and send it now, at a set time, or again every hour, day or week, to every server or one. Each server reports how many players saw it. You choose whether players in the middle of a game see it too.
+- **Automatic messages** (`announcements.yml`) can be switched, edited, added and deleted in the Studio, with a preview.
+- **Moderation page** in the Studio: open player reports, every active ban, mute and freeze with a button to lift it, and the latest punishments.
+
 ## 3.72.0 (2026-12-23)
 
 Players in the Network Studio.

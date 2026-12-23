@@ -106,6 +106,20 @@ final class Players {
         return out;
     }
 
+    /** Everything the Moderation page shows: what is active, what players reported, and what staff did lately. */
+    static Map<String, Object> moderation(Connection c, long now) throws SQLException {
+        String columns = "SELECT id, uuid, name, type, reason, actor_name AS actor, created, expires, ended, ended_by AS endedBy, end_note AS endNote FROM punishments";
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("active", rows(c, columns + " WHERE type IN ('ban', 'mute', 'freeze') AND ended IS NULL AND (expires IS NULL OR expires > ?)"
+                + " ORDER BY created DESC LIMIT 500", String.valueOf(now)));
+        out.put("recent", rows(c, columns + " ORDER BY created DESC, id DESC LIMIT 100"));
+        String report = "SELECT id, reporter, reporter_name AS reporterName, target, target_name AS targetName, reason, created,"
+                + " handled_by AS handledBy, handled_at AS handledAt FROM reports";
+        out.put("reports", rows(c, report + " WHERE handled_at IS NULL ORDER BY created DESC, id DESC LIMIT 500"));
+        out.put("handled", rows(c, report + " WHERE handled_at IS NOT NULL ORDER BY handled_at DESC LIMIT 30"));
+        return out;
+    }
+
     // ---- Changing ---------------------------------------------------------------------------
 
     /** Gives a rank; an empty rank is the default one. */
@@ -215,6 +229,14 @@ final class Players {
         }
         event(c, now, "moderation", id, "lift:" + type.toUpperCase(Locale.ROOT));
         return name + ": " + type + " lifted";
+    }
+
+    static String handleReport(Connection c, JsonObject in, long now) throws SQLException {
+        long id = StudioServer.number(in, "id");
+        if (StudioServer.update(c, "UPDATE reports SET handled_by = ?, handled_at = ? WHERE id = ? AND handled_at IS NULL", ACTOR, now, id) != 1) {
+            throw new Refused(409, "Someone already handled that report.");
+        }
+        return "Report " + id;
     }
 
     private static int end(Connection c, String id, String type, String note, long now) throws SQLException {

@@ -1,0 +1,88 @@
+// A close drawing of MiniMessage text (the plugin's text format) for previews. Tags it does not know are shown as
+// typed, as the game does with a misspelt tag.
+import { Fragment, type CSSProperties, type ReactNode } from "react";
+
+const COLOURS: Record<string, string> = {
+  black: "#000000", dark_blue: "#0000AA", dark_green: "#00AA00", dark_aqua: "#00AAAA", dark_red: "#AA0000", dark_purple: "#AA00AA", gold: "#FFAA00",
+  gray: "#AAAAAA", grey: "#AAAAAA", dark_gray: "#555555", dark_grey: "#555555", blue: "#5555FF", green: "#55FF55", aqua: "#55FFFF", red: "#FF5555",
+  light_purple: "#FF55FF", yellow: "#FFFF55", white: "#FFFFFF",
+  // The plugin's own names, with the colours branding.yml ships with.
+  primary: "#FFAA00", brand: "#FFAA00", highlight: "#FFE3A3", accent: "#F5B841", success: "#3DDC84", info: "#4FC3F7", error: "#FF5555", muted: "#9AA0AE", text: "#E8E8E8",
+};
+const STYLES: Record<string, CSSProperties> = {
+  bold: { fontWeight: 700 }, b: { fontWeight: 700 }, italic: { fontStyle: "italic" }, i: { fontStyle: "italic" }, em: { fontStyle: "italic" },
+  underlined: { textDecoration: "underline" }, u: { textDecoration: "underline" }, strikethrough: { textDecoration: "line-through" }, st: { textDecoration: "line-through" },
+};
+const SILENT = new Set(["click", "hover", "insert", "insertion", "font", "key", "obfuscated", "obf", "rainbow", "transition"]);
+
+type Open = { name: string; style?: CSSProperties; gradient?: string[] };
+
+function colour(name: string): string | undefined {
+  const n = name.toLowerCase();
+  return /^#[0-9a-f]{6}$/.test(n) ? n : COLOURS[n];
+}
+
+/** Splits "a:'b:c':d" at the colons that are not inside quotes. */
+function args(tag: string): string[] {
+  return (tag.match(/(?:'(?:\\.|[^'])*'|"(?:\\.|[^"])*"|[^:])+/g) ?? []).map((a) => a.replace(/^(['"])(.*)\1$/s, "$2"));
+}
+
+function mix(stops: string[], at: number): string {
+  const x = at * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x)), f = x - i;
+  const part = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "rgb(" + [0, 1, 2].map((k) => Math.round(part(stops[i], k) * (1 - f) + part(stops[i + 1], k) * f)).join(",") + ")";
+}
+
+export function MiniMessage({ text }: { text: string }) {
+  const out: ReactNode[] = [];
+  const open: Open[] = [];
+  // Characters under a gradient are coloured once it is known how many there are.
+  let gradient: { stops: string[]; depth: number; pieces: { text: string; style: CSSProperties }[] } | null = null;
+  const style = () => open.reduce<CSSProperties>((s, o) => ({ ...s, ...o.style, ...(s.textDecoration && o.style?.textDecoration ? { textDecoration: `${s.textDecoration} ${o.style.textDecoration}` } : {}) }), {});
+  const flush = () => {
+    if (!gradient) return;
+    const total = gradient.pieces.reduce((n, p) => n + [...p.text].length, 0);
+    let i = 0;
+    for (const p of gradient.pieces) out.push(...[...p.text].map((ch) => <span key={out.length + "-" + i} style={{ ...p.style, color: mix(gradient!.stops, total > 1 ? i++ / (total - 1) : 0) }}>{ch}</span>));
+    gradient = null;
+  };
+  const say = (t: string) => {
+    if (!t) return;
+    if (gradient) gradient.pieces.push({ text: t, style: style() });
+    else out.push(<span key={out.length} style={style()}>{t}</span>);
+  };
+  const close = (to: number) => { open.length = to; if (gradient && gradient.depth > to) flush(); };
+
+  for (const m of text.matchAll(/<(\/?)((?:'(?:\\.|[^'])*'|"(?:\\.|[^"])*"|[^<>'"])+)>|[^<]+|</g)) {
+    if (m[2] === undefined) { say(m[0]); continue; }
+    const [first = "", ...rest] = args(m[2].trim());
+    const name = first.toLowerCase();
+    const isColour = name === "color" || name === "colour" || name === "c" ? colour(rest[0] ?? "") : colour(name);
+    const known = !!isColour || name in STYLES || SILENT.has(name) || name === "gradient" || name === "color" || name === "colour" || name === "c";
+    if (name === "newline" || name === "br") say("\n");
+    else if (name === "reset") close(0);
+    else if (!known) say(m[0]);
+    else if (m[1]) {
+      for (let i = open.length - 1; i >= 0; i--) if (open[i].name === name) { close(i); break; }
+    } else if (name === "gradient") {
+      const stops = rest.map(colour).filter((c): c is string => !!c);
+      if (gradient) flush();
+      open.push({ name });
+      gradient = { stops: stops.length > 1 ? stops : ["#ffffff", "#000000"], depth: open.length, pieces: [] };
+    } else {
+      if (isColour && gradient) flush();
+      open.push({ name, style: isColour ? { color: isColour } : STYLES[name] });
+    }
+  }
+  flush();
+  return <Fragment>{out}</Fragment>;
+}
+
+/** The message as a line of chat. */
+export function ChatPreview({ text, empty }: { text: string; empty: string }) {
+  return (
+    <div aria-label="Preview" className="min-h-12 rounded-md border border-input bg-[#0b0d12] px-3 py-2.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap text-white">
+      {text.trim() ? <MiniMessage text={text.trim()} /> : <span className="text-faint">{empty}</span>}
+    </div>
+  );
+}
