@@ -179,7 +179,8 @@ const join = (name) => new Promise((resolve) => {
     const got = offers[0] ? await fetch(offers[0].url).then(async (r) => Buffer.from(await r.arrayBuffer())) : Buffer.alloc(0);
     c.packOffered = stored.sha1 === hash && unserved === 404 && offers[0]?.hash === hash && got.equals(packFile);
     if (offers[0]) for (const result of [3, 0]) { bot._client.write("resource_pack_receive", { uuid: offers[0].uuid, result }); await sleep(300); }
-    const packPart = async (k) => (await api("servers")).servers?.find((x) => x.server === "nano1")?.status?.data?.["pack." + k];
+    // By now the session above has taken the player to the game server.
+    const packPart = async (k) => (await api("servers")).servers?.find((x) => x.server === "nano2")?.status?.data?.["pack." + k];
     c.packCounted = await waitFor(async () => (await packPart("loaded")) === "1" && (await packPart("sha1")) === hash, 15000);
     if (!c.packCounted) s.packPart = [await packPart("loaded"), await packPart("declined"), await packPart("failed"), await packPart("sha1")];
     await setPack(false);
