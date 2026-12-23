@@ -295,6 +295,12 @@ public final class StudioServer {
                 return Players.moderation(c, now);
             case "/api/reports/handle":
                 return change(c, now, user, "report-handled", json(ex), Players::handleReport);
+            case "/api/economy":
+                return Reading.economy(c, now);
+            case "/api/games":
+                return Reading.games(c, now);
+            case "/api/session":
+                return post ? change(c, now, user, "session-control", json(ex), Reading::control) : Reading.answer(c, param(query, "ask"));
             case "/api/history":
                 return Map.of("versions", history(c, param(query, "path")));
             case "/api/history/version":

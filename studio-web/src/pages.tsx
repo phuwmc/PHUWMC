@@ -19,6 +19,7 @@ const ACTIONS: Record<string, string> = {
   "punishment-lifted": "Punishment lifted",
   "announcement-added": "Announcement",
   "announcement-cancelled": "Announcement cancelled",
+  "session-control": "Nano Games session",
   "report-handled": "Report handled",
   "two-step-on": "Two-step login turned on",
   "two-step-off": "Two-step login turned off",

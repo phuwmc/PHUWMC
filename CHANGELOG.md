@@ -3,6 +3,14 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.75.0 (2026-12-23)
+
+Minigames and the economy in the Network Studio.
+
+### Added
+- **Minigames page** in the Studio: the Nano Games session as it happens, with Start now, Skip game, Restart game, Restart session and Stop. Below it, which games a session plays and in what order (`party.yml`), which ones have no arena ready, and the latest matches.
+- **Economy page** in the Studio: coins in circulation, who has the most, where coins came from and went this week, and the latest movements.
+
 ## 3.74.0 (2026-12-23)
 
 Chat and reports work as one network.

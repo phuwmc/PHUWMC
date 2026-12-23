@@ -380,7 +380,7 @@ sapi $S/audit > "$NET/studio-audit.txt"
 check "jq -e '[.entries[].action] | (index(\"published\") != null and index(\"signed-in\") != null and index(\"sign-in-refused\") != null)' '$NET/studio-audit.txt' > /dev/null" "the audit log has the sign-ins and the publish"
 # The same thing through the pages, in a real browser.
 [ -d .bot/node_modules/playwright ] || { cd .bot && npm install --no-audit --no-fund --silent playwright > npm-pw.log 2>&1 || cat npm-pw.log; npx playwright install --with-deps chromium > pw-install.log 2>&1 || tail -20 pw-install.log; cd "$ROOT"; }
-NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node .github/scripts/studio-browser.js http://127.0.0.1:8099 "$NET/studio-browser.txt" "$NET" || echo "the Studio browser test exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 360 node .github/scripts/studio-browser.js http://127.0.0.1:8099 "$NET/studio-browser.txt" "$NET" || echo "the Studio browser test exited with $?"
 cat "$NET/studio-browser.txt"
 sb() { jq -e ".checks.$1 == true" "$NET/studio-browser.txt" > /dev/null 2>&1; }
 check "sb signInPageShown" "in a browser: the Studio shows its sign-in page"
@@ -398,6 +398,11 @@ check "grep -q '^auto-afk-minutes: 17' '$NET/nano1/plugins/PHUWMC/afk.yml' && gr
 check "sb earlierVersionComesBack" "in a browser: an earlier version can be brought back into the editor, and discarded"
 check "sb serverPageInStep" "in a browser: the server page says nano2 runs the network's settings"
 check "sb searchOpensARank" "in a browser: Ctrl K finds a rank and opens it"
+check "sb announcementSentFromThePage" "in a browser: an announcement is written and sent, and both servers' answers appear"
+check "sb automaticMessagePublishes" "in a browser: an automatic message is switched and applied on both servers"
+check "sb moderationPageOpens" "in a browser: the Moderation page shows the real punishments"
+check "sb economyPageOpens" "in a browser: the Economy page shows the real balances"
+check "sb minigamesPageOpens" "in a browser: the Minigames page shows the session and the games, and does not offer Stop without one"
 check "sb auditLogShowsThePublish" "in a browser: the audit log shows the publish"
 check "sb signOutReturnsToSignIn" "in a browser: Sign out returns to the sign-in page"
 sapi -d '{"title":"Build the Sabotage map 🗺","note":"","status":"todo"}' $S/todo/save > /dev/null
@@ -408,7 +413,7 @@ check "jq -e '(.items | length) == 1 and .items[0].status == \"doing\" and .item
 sapi -d "{\"id\":\"$TID\"}" $S/todo/delete > /dev/null
 check "[ \"\$(sapi $S/todo | jq '.items | length')\" = 0 ]" "and removed"
 # The Players page's changes, on a player who is on the lobby at that moment.
-NODE_PATH="$ROOT/.bot/node_modules" timeout 400 node .github/scripts/studio-players.js $S "$JAR_C" "$NET/studio-players.txt" || echo "the Studio players test exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 520 node .github/scripts/studio-players.js $S "$JAR_C" "$NET/studio-players.txt" || echo "the Studio players test exited with $?"
 cat "$NET/studio-players.txt"
 sp() { jq -e ".checks.$1 == true" "$NET/studio-players.txt" > /dev/null 2>&1; }
 check "sp found" "Studio players: a player is found by part of their name, with the server they are on"
@@ -427,6 +432,12 @@ check "sp announceTimed" "Studio announcements: one set for later arrives by its
 check "sp announceOnlyThere" "Studio announcements: one for another server, and a cancelled one, do not arrive"
 check "sp announceChecked" "Studio announcements: an empty one, an unknown server and too much repeating are refused"
 check "sp reportListed && sp reportHandled" "Studio moderation: a player's report is listed, and handled once"
+check "sp sessionRefuses" "Studio session: skipping without a session is answered with why, and an unknown action is refused"
+check "sp sessionWaiting && sp sessionListsGames" "Studio session: the players waiting and the games that are ready are shown"
+check "sp sessionStarts" "Studio session: Start now starts it with the players waiting"
+check "sp announceCalm" "Studio announcements: one that is not for players in a game does not reach them"
+check "sp sessionStops" "Studio session: Stop ends it"
+check "sp economy && sp games" "Studio economy and games: totals, richest, this week, latest movements and matches are the real ones"
 check "sp banRemoves" "Studio players: a ban removes the player at once"
 check "sp banHolds" "Studio players: and keeps them out, with the reason"
 check "sp unbanLetsIn" "Studio players: lifting it lets them back in"

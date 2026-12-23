@@ -9,6 +9,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const plain = (t) => (t || "").replace(/§./g, "");
 const rcon = (port, cmd) => { try { return plain(execFileSync("python3", [__dirname + "/rcon.py", "ci-test", cmd], { env: { ...process.env, RCON_PORT: String(port) }, timeout: 30000 }).toString()); } catch (e) { return "rcon error: " + e.message; } };
 const r1 = (cmd) => rcon(25575, cmd);
+const r2 = (cmd) => rcon(25576, cmd);
 async function api(path, body) {
   const r = await fetch(API + "/" + path, { method: body ? "POST" : "GET", headers: { Cookie: cookie, "X-Studio": "1" }, body: body && JSON.stringify(body) });
   return { status: r.status, ...(await r.json()) };
@@ -92,6 +93,36 @@ const join = (name) => new Promise((resolve) => {
     if (!report) s.omar = omar.chatLines.slice(-10);
     c.reportHandled = !!report && (await api("reports/handle", { id: report.id })).status === 200 && (await api("reports/handle", { id: report.id })).status === 409
       && (await api("moderation")).handled.some((x) => x.id === report.id && x.handledBy === "Studio");
+    // A Nano Games session from the Studio: both click into it from the lobby, the Studio starts and stops it.
+    let ask = Date.now();
+    const session = async (action) => {
+      const id = ++ask;
+      const sent = await api("session", { action, ask: id });
+      let a = {};
+      if (sent.status === 200) await waitFor(async () => (a = await api("session?ask=" + id)).answered, 8000);
+      (s.session ||= []).push([action, sent.status, a.done, a.text || sent.error]);
+      return { status: sent.status, ...a, status2: a.status };
+    };
+    const party = async () => (await api("servers")).servers?.find((x) => x.server === "nano2")?.status?.data || {};
+    const nothing = await session("skip");
+    c.sessionRefuses = nothing.answered === true && nothing.done === false && (await session("op Omar")).status === 400;
+    bot.chat("/game");
+    omar.chat("/game");
+    c.sessionWaiting = await waitFor(async () => (s.party = await party())["party.waiting"] === "2", 30000);
+    c.sessionListsGames = /(^|,)pillars:ready/.test(s.party["party.list"] || "") && s.party["party.runs"] === "true";
+    const started = await session("start");
+    c.sessionStarts = started.done === true && await waitFor(async () => (s.party = await party())["party.status"] === "Playing" && Number(s.party["party.players"]) >= 2, 20000);
+    await sleep(3000);
+    await api("broadcasts/add", { body: "Studio calm message", target: "*", inGames: "false" });
+    await sleep(1500);
+    await api("broadcasts/add", { body: "Studio loud message", target: "*", inGames: "true" });
+    c.announceCalm = await waitFor(() => bot.chatLines.some((l) => /Studio loud message/.test(l)), 10000) && !bot.chatLines.some((l) => /Studio calm message/.test(l));
+    const stopped = await session("stop");
+    c.sessionStops = stopped.done === true && await waitFor(async () => (s.party = await party())["party.status"] !== "Playing", 10000);
+    const eco = await api("economy"), games = await api("games");
+    s.economy = eco.totals; s.week = eco.week; s.games = games.played;
+    c.economy = eco.totals?.coins > 0 && eco.richest?.length > 0 && eco.latest?.some((x) => x.actor === "Studio" && x.toName === "Nora" && x.amount === 7654321) && eco.week?.some((w) => w.kind === "give" && w.made >= 7654321);
+    c.games = games.played?.some((g) => g.game === "pillars" && g.matches > 0) && games.matches?.length > 0;
     omar.end();
     s.kick = await api("player/punish", { uuid, type: "kick", reason: "Studio test kick" });
     c.kicked = await waitFor(() => /Studio test kick/.test(bot.kickedWith || ""), 12000);

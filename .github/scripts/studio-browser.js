@@ -95,6 +95,41 @@ const fs = require("fs");
       await page.keyboard.press("Enter");
       await page.getByRole("heading", { name: "Guest" }).waitFor({ timeout: 5000 });
     });
+    // Announcements: written, confirmed, sent, and counted by both servers. Then an automatic message switched off for the network.
+    await step("announcementSentFromThePage", async () => {
+      await page.getByRole("link", { name: "Communication" }).first().click();
+      await page.locator("#b-body").fill("<gold>From the page</gold>");
+      await page.getByRole("button", { name: "Send", exact: true }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Send" }).click();
+      for (const name of ["nano1", "nano2"]) await page.getByText(new RegExp(name + ": \\d+ players?")).first().waitFor({ timeout: 20000 });
+    });
+    await page.screenshot({ path: shots + "/studio-communication.png" });
+    await step("automaticMessagePublishes", async () => {
+      await page.getByRole("link", { name: "Automatic messages" }).click();
+      await page.getByRole("switch").first().click();
+      await page.getByRole("button", { name: "Publish to network" }).click();
+      const status = page.locator("section", { hasText: "Publish status" });
+      for (const name of ["nano1", "nano2"]) await status.locator("div", { hasText: name }).filter({ hasText: "Applied" }).first().waitFor({ timeout: 45000 });
+    });
+    await step("moderationPageOpens", async () => {
+      await page.getByRole("link", { name: "Moderation" }).first().click();
+      await page.getByText(/Open reports \(\d+\)/).waitFor({ timeout: 15000 });
+      await page.getByText("Cara").first().waitFor({ timeout: 5000 });
+    });
+    await page.screenshot({ path: shots + "/studio-moderation.png" });
+    await step("economyPageOpens", async () => {
+      await page.getByRole("link", { name: "Economy" }).first().click();
+      await page.getByText("Coins in circulation").waitFor({ timeout: 15000 });
+      await page.getByText("Ana").first().waitFor({ timeout: 5000 });
+    });
+    await page.screenshot({ path: shots + "/studio-economy.png" });
+    await step("minigamesPageOpens", async () => {
+      await page.getByRole("link", { name: "Minigames" }).first().click();
+      await page.getByText("Waiting for players").waitFor({ timeout: 15000 });
+      await page.getByRole("switch", { name: "Play pillars" }).waitFor({ timeout: 10000 });
+      if (!(await page.getByRole("button", { name: "Stop session" }).isDisabled())) throw new Error("Stop is offered with no session");
+    });
+    await page.screenshot({ path: shots + "/studio-minigames.png" });
     await step("auditLogShowsThePublish", async () => {
       await page.getByRole("link", { name: "Audit log", exact: true }).first().click();
       await page.getByText("Settings published").first().waitFor({ timeout: 15000 });

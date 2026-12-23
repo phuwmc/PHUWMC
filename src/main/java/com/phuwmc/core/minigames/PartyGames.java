@@ -1600,6 +1600,9 @@ final class PartyGames {
         out.put("players", String.valueOf(rt.inGame(ID) + (se == null ? 0 : (int) se.names.keySet().stream().filter(id -> rt.matchOf(id) != null).count())));
         out.put("games", String.valueOf(games().size()));
         out.put("starts-in", String.valueOf(lobby.countdown));
+        out.put("runs", String.valueOf(plugin.coreSettings().network().runsGames()));
+        out.put("list", m.settings().games().keySet().stream().filter(id -> m.registry().get(id) != null)
+                .map(id -> id + ":" + readiness(id)).collect(java.util.stream.Collectors.joining(",")));
         if (se != null) {
             out.put("round", String.valueOf(Math.max(1, Math.min(se.order.size(), se.index + 1))));
             out.put("rounds", String.valueOf(se.order.size()));
@@ -1607,6 +1610,49 @@ final class PartyGames {
             out.put("next", se.index + 1 < se.order.size() ? gameName(se.order.get(se.index + 1)) : "Final results");
         }
         return out;
+    }
+
+    /** Why a game can or can't be played, in one word (for the Network Studio): see {@link #problem}. */
+    private String readiness(String id) {
+        if (problem(id) == null) {
+            return "ready";
+        }
+        return settings.disabled().contains(id) ? "left-out" : !m.settings().games().get(id).enabled() ? "off" : "no-arena";
+    }
+
+    /** The Network Studio asks for something ("number:action"); the answer is "number:yes or no:what happened". */
+    void fromStudio(com.phuwmc.core.network.Network.Event e) {
+        String[] parts = e.data() == null ? new String[0] : e.data().split(":", 2);
+        if (parts.length != 2 || !plugin.coreSettings().network().runsGames()) {
+            return;
+        }
+        String no = null, yes = "";
+        switch (parts[1]) {
+            case "start" -> {
+                no = begin();
+                yes = "The session started with the players who were waiting.";
+            }
+            case "stop" -> {
+                no = stop(false) ? null : "There is no session to stop.";
+                yes = "The session stopped. Everyone is back at the hub, with no results or rewards.";
+            }
+            case "restart" -> {
+                no = stop(true) ? null : "There is no session to restart.";
+                yes = "The session starts again from the first game, with the scores wiped.";
+            }
+            case "skip" -> {
+                String game = skip();
+                no = game == null ? "There is no session being played." : game.isEmpty() ? "There is no game left to skip." : null;
+                yes = "Skipped " + (game == null || game.isEmpty() ? "" : com.phuwmc.core.core.Text.plain(com.phuwmc.core.core.Text.parse(gameName(game)))) + ". Nobody gets coins for it.";
+            }
+            case "restart-game" -> {
+                no = replay() ? null : "No game is being played right now.";
+                yes = "The game being played starts again. Nobody gets coins for the first try.";
+            }
+            default -> no = "This server does not know how to do that.";
+        }
+        plugin.getLogger().info("[Minigames] The Network Studio asked for: " + parts[1] + ". " + (no == null ? yes : no));
+        plugin.network().publish("session-done", null, parts[0] + ":" + (no == null ? "yes:" + yes : "no:" + no));
     }
 
     private void endCancelled(Session se) {

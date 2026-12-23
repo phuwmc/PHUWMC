@@ -65,6 +65,16 @@ export type Broadcast = { id: number; body: string; target: string; inGames: boo
 export type Named = Punishment & { uuid: string; name: string };
 export type Report = { id: number; reporter: string; reporterName: string; target: string; targetName: string; reason: string; created: number; handledBy?: string; handledAt?: number };
 export type ModerationState = { active: Named[]; recent: Named[]; reports: Report[]; handled: Report[] };
+export type Economy = {
+  totals: { coins: number; players: number; most: number }; richest: { uuid: string; name: string; coins: number }[]; weekCut: boolean;
+  week: { kind: string; times: number; made: number; gone: number; moved: number }[];
+  latest: { id: number; time: number; kind: string; amount: number; actor: string; note?: string; fromId?: string; toId?: string; fromName?: string; toName?: string }[];
+};
+export type Games = {
+  played: { game: string; matches: number; players: number; last: number; week: number }[];
+  matches: { id: number; game: string; arena: string; started: number; ended?: number; players: number; winner?: string; winnerName?: string }[];
+};
+export type SessionAction = "start" | "skip" | "restart-game" | "restart" | "stop";
 type Changed = { ok: true; what: string };
 export type Version = { id: number; hash: string; origin: string; updated: number };
 export type FileInfo = { path: string; hash: string; origin: string; updated: number };
@@ -98,6 +108,10 @@ export const api = {
   broadcasts: () => call<{ broadcasts: Broadcast[] }>("broadcasts"),
   broadcastAdd: (b: { body: string; target: string; inGames: string; at?: number; everyMinutes?: number }) => call<Changed>("broadcasts/add", b),
   broadcastCancel: (id: number) => call<Changed>("broadcasts/cancel", { id }),
+  economy: () => call<Economy>("economy"),
+  games: () => call<Games>("games"),
+  session: (action: SessionAction, ask: number) => call<Changed>("session", { action, ask }),
+  sessionAnswer: (ask: number) => call<{ answered: boolean; done?: boolean; text?: string }>("session?ask=" + ask),
   moderation: () => call<ModerationState>("moderation"),
   reportHandle: (id: number) => call<Changed>("reports/handle", { id }),
   files: () => call<{ files: FileInfo[] }>("files"),

@@ -13,6 +13,8 @@ import cube from "./cube.png";
 import { Button, Field, Notice, Status } from "./ui";
 import { ConfigurationPage, fileName } from "./configuration";
 import { CommunicationPage } from "./communication";
+import { EconomyPage } from "./economy";
+import { MinigamesPage } from "./minigames";
 import { ModerationPage } from "./moderation";
 import { PlayersPage } from "./players";
 import { ServersPage } from "./servers";
@@ -31,11 +33,11 @@ const GROUPS: Group[] = [
     { id: "servers", label: "Servers", icon: <Server size={16} />, built: true },
     { id: "players", label: "Players", icon: <Users size={16} />, built: true },
     { id: "ranks", label: "Ranks and permissions", icon: <Shield size={16} />, built: true },
-    { id: "economy", label: "Economy", icon: <Coins size={16} /> },
+    { id: "economy", label: "Economy", icon: <Coins size={16} />, built: true },
     { id: "communication", label: "Communication", icon: <MessageSquare size={16} />, built: true },
     { id: "moderation", label: "Moderation", icon: <Gavel size={16} />, built: true },
   ] },
-  { label: "Gameplay", items: [{ id: "minigames", label: "Minigames", icon: <Gamepad2 size={16} /> }] },
+  { label: "Gameplay", items: [{ id: "minigames", label: "Minigames", icon: <Gamepad2 size={16} />, built: true }] },
   { label: "Appearance", items: [{ id: "appearance", label: "Appearance", icon: <Palette size={16} /> }, { id: "resource-pack", label: "Resource pack", icon: <Boxes size={16} /> }] },
   { label: "Configuration", items: [{ id: "configuration", label: "Configuration centre", icon: <SlidersHorizontal size={16} />, built: true }] },
   { label: "Administration", items: [
@@ -243,6 +245,8 @@ function Shell({ signedOut }: { signedOut: () => void }) {
             : current.id === "servers" ? <ServersPage servers={servers} name={detail} />
             : current.id === "players" ? <PlayersPage uuid={detail} />
             : current.id === "communication" ? <CommunicationPage tab={detail} servers={servers} />
+            : current.id === "economy" ? <EconomyPage />
+            : current.id === "minigames" ? <MinigamesPage servers={servers} />
             : current.id === "moderation" ? <ModerationPage />
             : current.id === "configuration" ? <ConfigurationPage path={detail} />
             : current.id === "audit" ? <AuditPage />

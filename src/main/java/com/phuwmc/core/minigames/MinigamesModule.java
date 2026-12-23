@@ -642,6 +642,7 @@ public final class MinigamesModule extends Module implements Listener {
         if (net != null) {
             net.onArrival("party", p -> party.join(p));
             net.statusPart("party", party::networkStatus);
+            net.on("session", party::fromStudio);
         }
         repeat(board::refreshTops, 60, 1200);
         registerPlaceholders();
