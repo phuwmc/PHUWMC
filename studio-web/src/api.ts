@@ -49,7 +49,8 @@ export type PublishState = {
   path: string;
   hash: string;
   appliedEverywhere: boolean;
-  servers: { server: string; state: "applied" | "waiting" | "pending-offline"; appliedAt: number | null }[];
+  replaced: boolean;
+  servers: { server: string; state: "applied" | "waiting" | "pending-offline" | "replaced"; appliedAt: number | null }[];
 };
 export type AuditRow = { time: number; username: string; action: string; detail: string | null };
 

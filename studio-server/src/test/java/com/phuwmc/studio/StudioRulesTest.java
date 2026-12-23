@@ -43,20 +43,11 @@ class StudioRulesTest {
     }
 
     @Test
-    void aServerCountsAsAppliedOnlyWhenItNamesThatVersion() {
-        String data = "ranks.yml=aaa;games/sabotage.yml=bbb";
-        assertTrue(Publishing.reports(data, "ranks.yml", "aaa"));
-        assertTrue(Publishing.reports(data, "games/sabotage.yml", "bbb"));
-        assertFalse(Publishing.reports(data, "ranks.yml", "bbb"), "an older or other version is not this publish");
-        assertFalse(Publishing.reports(data, "chat.yml", "aaa"));
-        assertFalse(Publishing.reports(null, "ranks.yml", "aaa"));
-    }
-
-    @Test
     void theStateIsNeverAppliedOnTheStudiosOwnSay() {
-        assertEquals("applied", Publishing.state(true, 999_999));
-        assertEquals("waiting", Publishing.state(false, 2_000));
-        assertEquals("pending-offline", Publishing.state(false, Publishing.ONLINE_WITHIN_MS + 1));
+        assertEquals("applied", Publishing.state(true, true, false), "it had it, whatever happened since");
+        assertEquals("waiting", Publishing.state(false, false, true));
+        assertEquals("pending-offline", Publishing.state(false, false, false));
+        assertEquals("replaced", Publishing.state(false, true, true), "it will never get this version: a newer one is out");
     }
 
     @Test

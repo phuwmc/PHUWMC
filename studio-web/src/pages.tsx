@@ -115,7 +115,7 @@ function Figure({ label, value, of, note, last }: { label: string; value: string
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
-export function RanksPage({ servers }: { servers: ServerRow[] | null }) {
+export function RanksPage() {
   const [file, setFile] = useState<FileRow | null>(null);
   const [text, setText] = useState("");
   const [picked, setPicked] = useState("");
@@ -152,7 +152,7 @@ export function RanksPage({ servers }: { servers: ServerRow[] | null }) {
     try {
       const sent = await api.publish("ranks.yml", text, file.hash);
       window.clearInterval(poll.current);
-      const check = () => api.published(sent.id).then((s) => { setResult(s); if (s.appliedEverywhere) window.clearInterval(poll.current); }).catch(() => {});
+      const check = () => api.published(sent.id).then((s) => { setResult(s); if (s.appliedEverywhere || s.replaced) window.clearInterval(poll.current); }).catch(() => {});
       await check();
       poll.current = window.setInterval(check, 1500);
       await load();
@@ -211,10 +211,10 @@ export function RanksPage({ servers }: { servers: ServerRow[] | null }) {
         <Panel title="Publish status">
           {!result ? <Empty>{dirty ? "Publish to send this change to every server." : "Nothing waiting. The servers run this version."}</Empty> : (
             <>
-              {(servers ? result.servers : result.servers).map((s, i) => (
+              {result.servers.map((s, i) => (
                 <div key={s.server} className={`flex items-center gap-3 px-4 py-3 ${i > 0 ? "border-t border-surface" : ""}`}>
                   <span className="flex-1">{s.server}</span>
-                  {s.state === "applied" ? <Status tone="good">Applied</Status> : s.state === "waiting" ? <Status tone="warn">Waiting for the server</Status> : <Status tone="idle">Offline, applies on start</Status>}
+                  {s.state === "applied" ? <Status tone="good">Applied</Status> : s.state === "waiting" ? <Status tone="warn">Waiting for the server</Status> : s.state === "replaced" ? <Status tone="idle">Replaced by a newer version</Status> : <Status tone="idle">Offline, applies on start</Status>}
                 </div>
               ))}
               <p className="m-0 border-t border-surface px-4 py-3 text-faint">A server shows Applied only after it has reported this exact version.</p>

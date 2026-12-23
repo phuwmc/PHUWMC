@@ -305,6 +305,7 @@ public final class SharedSettings {
             @SuppressWarnings("unchecked") Map<String, String> refused = (Map<String, String>) result[1];
             @SuppressWarnings("unchecked") List<Taken> taken = (List<Taken>) result[2];
             applied(taken);
+            report();
             if (!sent.isEmpty()) {
                 plugin.network().publish("settings", null, String.join(", ", sent));
                 plugin.getLogger().info("[Shared settings] Shared with the network: " + String.join(", ", sent));
@@ -336,6 +337,7 @@ public final class SharedSettings {
                 return;
             }
             applied(taken);
+            report();
         }));
     }
 
@@ -370,18 +372,47 @@ public final class SharedSettings {
         byOrigin.forEach((origin, files) -> tellStaff("network.settings-taken",
                 Placeholder.unparsed("server", settings().display(origin)), Placeholder.unparsed("files", shorten(files))));
         plugin.network().publish("settings-applied", null, shorten(taken.stream().map(Taken::path).toList()));
-        // For the Network Studio: exactly which version of each file this server now runs, so a publish is only
-        // shown as applied on a server once that server says it has that version.
-        StringBuilder state = new StringBuilder();
-        for (Taken t : taken) {
-            String version = synced.get(t.path());
-            if (version != null) {
-                state.append(state.isEmpty() ? "" : ";").append(t.path()).append('=').append(version);
+    }
+
+    /** What this server last said it runs, by file; null until it has said so since it started. */
+    private volatile Map<String, String> reported;
+
+    /**
+     * For the Network Studio: says which version of every shared file this server runs, after the modules that read
+     * them were reloaded. It is kept in a table, so it still holds when nobody was looking or the server is off.
+     */
+    private void report() {
+        if (!on) {
+            return;
+        }
+        String server = settings().thisServer();
+        plugin.database().transaction(c -> {
+            Map<String, String> now = new java.util.TreeMap<>(synced);
+            if (now.equals(reported)) {
+                return null;
             }
-        }
-        if (!state.isEmpty()) {
-            plugin.network().publish("settings-hash", null, state.toString());
-        }
+            try (PreparedStatement st = c.prepareStatement("DELETE FROM server_files WHERE server = ?")) {
+                st.setString(1, server);
+                st.executeUpdate();
+            }
+            try (PreparedStatement st = c.prepareStatement("INSERT INTO server_files (server, path, hash, updated) VALUES (?, ?, ?, ?)")) {
+                for (Map.Entry<String, String> e : now.entrySet()) {
+                    st.setString(1, server);
+                    st.setString(2, e.getKey());
+                    st.setString(3, e.getValue());
+                    st.setLong(4, System.currentTimeMillis());
+                    st.addBatch();
+                }
+                st.executeBatch();
+            }
+            return now;
+        }).whenComplete((now, error) -> {
+            if (error != null) {
+                plugin.getLogger().warning("[Shared settings] Could not say which versions this server runs: " + error.getMessage());
+            } else if (now != null) {
+                reported = now;
+            }
+        });
     }
 
     /** On the database thread: replaces every file the network has a newer version of. */

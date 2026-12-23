@@ -440,6 +440,23 @@ check "grep -q nano1 '$NET/studio-idle1.txt' && grep -q 'Sign in first' '$NET/st
 new_login "" > /dev/null; cp "$NET/studio-cookies-2fa" "$JAR_C"
 sapi -X POST -d '{}' $S/logout > /dev/null
 check "[ \"\$(code -b '$JAR_C' $S/servers)\" = 401 ]" "signing out ends the session"
+# A server that is off misses nothing: it takes the change when it starts, and the Studio then says so.
+new_login "" > /dev/null; cp "$NET/studio-cookies-2fa" "$JAR_C"
+stop nano2 r2
+sleep 2
+sapi $S/servers > "$NET/studio-off.txt"
+check "jq -e '.servers[] | select(.server == \"nano2\") | .online == false' '$NET/studio-off.txt' > /dev/null" "a server that was stopped is still listed, as offline"
+sapi "$S/file?path=ranks.yml" > "$NET/studio-ranks2.txt"
+jq '{path: "ranks.yml", baseHash: .hash, content: (.content | gsub("7AD9FF"; "9CFF7A"))}' "$NET/studio-ranks2.txt" > "$NET/studio-publish2.txt"
+PUB=$(sapi -d @"$NET/studio-publish2.txt" $S/publish | jq -r '.id // empty')
+sleep 6
+sapi "$S/publish?id=$PUB" > "$NET/studio-off-status.txt"; cat "$NET/studio-off-status.txt"
+check "jq -e '.appliedEverywhere == false and ([.servers[] | .server + \"=\" + .state] | (index(\"nano1=applied\") != null and index(\"nano2=pending-offline\") != null))' '$NET/studio-off-status.txt' > /dev/null" "a publish while a server is off is applied on one and pending on the other"
+start nano2 2
+cd "$ROOT"
+for _ in $(seq 1 30); do sapi "$S/publish?id=$PUB" > "$NET/studio-on-status.txt"; jq -e '.appliedEverywhere == true' "$NET/studio-on-status.txt" > /dev/null 2>&1 && break; sleep 1; done
+cat "$NET/studio-on-status.txt"
+check "jq -e '.appliedEverywhere == true' '$NET/studio-on-status.txt' > /dev/null && grep -q '9CFF7A' '$NET/nano2/plugins/PHUWMC/ranks.yml'" "it takes the change when it starts, and the Studio shows it as applied"
 kill -TERM "$SPID" 2>/dev/null
 tail -20 "$NET/studio-log.txt"
 echo "::endgroup::"

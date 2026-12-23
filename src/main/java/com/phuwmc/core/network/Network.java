@@ -238,8 +238,11 @@ public final class Network implements Listener {
         if (db != null && db.isOpen()) {
             try {
                 db.query(c -> {
-                    try (PreparedStatement st = c.prepareStatement("DELETE FROM server_status WHERE server = ?")) {
-                        st.setString(1, settings.thisServer());
+                    try (PreparedStatement st = c.prepareStatement("UPDATE server_status SET updated = ? WHERE server = ?")) {
+                        // Below zero = stopped at that time: offline at once for the other servers, and the Network
+                        // Studio still lists the server and knows when it was last on.
+                        st.setLong(1, -System.currentTimeMillis());
+                        st.setString(2, settings.thisServer());
                         st.executeUpdate();
                     }
                     return null;

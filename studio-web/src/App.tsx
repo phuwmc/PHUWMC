@@ -184,7 +184,7 @@ function Shell({ signedOut }: { signedOut: () => void }) {
         </header>
         <main className="flex w-full max-w-6xl flex-col gap-5 p-6">
           {current.id === "dashboard" ? <DashboardPage servers={servers} lost={lost} />
-            : current.id === "ranks" ? <RanksPage servers={servers} />
+            : current.id === "ranks" ? <RanksPage />
             : current.id === "audit" ? <AuditPage />
             : current.id === "security" ? <SecurityPage />
             : current.id === "todo" ? <TodoPage />

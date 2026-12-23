@@ -59,25 +59,14 @@ public final class Publishing {
         }
     }
 
-    /** Whether a server's "settings-hash" event (path=hash;path=hash) says it now runs this version of this file. */
-    public static boolean reports(String data, String path, String hash) {
-        if (data == null || path == null || hash == null) {
-            return false;
-        }
-        for (String part : data.split(";")) {
-            int eq = part.lastIndexOf('=');
-            if (eq > 0 && part.substring(0, eq).equals(path) && part.substring(eq + 1).equals(hash)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /** What the Studio shows for one server after a publish. It never says applied on its own say-so. */
-    public static String state(boolean applied, long lastSeenAgoMs) {
+    public static String state(boolean applied, boolean replaced, boolean online) {
         if (applied) {
             return "applied";
         }
-        return lastSeenAgoMs <= ONLINE_WITHIN_MS ? "waiting" : "pending-offline";
+        if (replaced) {
+            return "replaced";
+        }
+        return online ? "waiting" : "pending-offline";
     }
 }

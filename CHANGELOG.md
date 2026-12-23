@@ -13,7 +13,7 @@ The first working part of the Network Studio: a private website that will manage
 - **To-do and future projects** in the Studio: your own list of jobs and ideas, each with a status and a note.
 - **Files to host the Studio** (`Dockerfile.studio`, `render.yaml`). Passwords are typed in on the host and are not in the files.
 - **Two-step login for the Studio** (Administration, Security): a code from an authenticator app on top of the password, with eight single-use recovery codes. Each code works once, and wrong codes pause sign-in.
-- **Servers say which version of a settings file they run.** After taking a shared settings file, a server reports that file's version to the network, so the Studio shows a change as applied on a server only when that server has said so.
+- **Servers say which version of each shared settings file they run**, and it is remembered (database table `server_files`). The Studio shows a change as applied on a server only when that server has said so, also when it was off and took the change on its next start. A stopped server stays on the Studio's list as offline.
 
 ## 3.69.0 (2026-12-23)
 

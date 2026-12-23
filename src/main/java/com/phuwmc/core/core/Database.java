@@ -204,6 +204,11 @@ public final class Database {
             new String[]{
                     "CREATE TABLE clipboards (uuid TEXT PRIMARY KEY, format TEXT NOT NULL, content BLOB NOT NULL, origin TEXT NOT NULL,"
                             + " updated INTEGER NOT NULL)"
+            },
+            // 23: which version of each shared settings file every server runs, for the Network Studio.
+            new String[]{
+                    "CREATE TABLE server_files (server TEXT NOT NULL, path TEXT NOT NULL, hash TEXT NOT NULL, updated INTEGER NOT NULL,"
+                            + " PRIMARY KEY (server, path))"
             }
     );
 

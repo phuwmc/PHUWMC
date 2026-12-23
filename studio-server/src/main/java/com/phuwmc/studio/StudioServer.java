@@ -36,6 +36,8 @@ import java.util.concurrent.Executors;
 public final class StudioServer {
 
     static final String ORIGIN = "studio";
+    /** A server that has not been heard from for this long is no longer part of the network. */
+    static final long FORGET_MS = 30L * 24 * 60 * 60_000L;
     static final long IDLE_MS = 30 * 60_000L;
     static final long MAX_SESSION_MS = 12 * 60 * 60_000L;
     private static final Gson GSON = new Gson();
@@ -539,10 +541,16 @@ public final class StudioServer {
         List<Map<String, Object>> out = new ArrayList<>();
         try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT server, updated, data FROM server_status ORDER BY server")) {
             while (rs.next()) {
-                long ago = now - rs.getLong(2);
+                // A server that was stopped writes the time below zero.
+                boolean stopped = rs.getLong(2) < 0;
+                long ago = now - Math.abs(rs.getLong(2));
+                if (ago > FORGET_MS) {
+                    continue;
+                }
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("server", rs.getString(1));
-                row.put("online", ago <= Publishing.ONLINE_WITHIN_MS);
+                row.put("online", !stopped && ago <= Publishing.ONLINE_WITHIN_MS);
+                row.put("stopped", stopped);
                 row.put("lastSeenAgoMs", ago);
                 String data = rs.getString(3);
                 try {
@@ -687,8 +695,7 @@ public final class StudioServer {
         }
         String path;
         String hash;
-        long eventId;
-        try (PreparedStatement st = c.prepareStatement("SELECT path, hash, event_id FROM studio_publishes WHERE id = ?")) {
+        try (PreparedStatement st = c.prepareStatement("SELECT path, hash FROM studio_publishes WHERE id = ?")) {
             st.setLong(1, id);
             try (ResultSet rs = st.executeQuery()) {
                 if (!rs.next()) {
@@ -696,18 +703,23 @@ public final class StudioServer {
                 }
                 path = rs.getString(1);
                 hash = rs.getString(2);
-                eventId = rs.getLong(3);
             }
         }
-        // Events are cleared after a few minutes, so what the servers said is copied into the Studio's own table.
-        try (PreparedStatement st = c.prepareStatement("SELECT origin, time, data FROM network_events WHERE id > ? AND kind = 'settings-hash'")) {
-            st.setLong(1, eventId);
+        // What each server says it runs. Copied into the Studio's own table, so an older publish still shows who had it.
+        try (PreparedStatement st = c.prepareStatement("SELECT server, updated FROM server_files WHERE path = ? AND hash = ?")) {
+            st.setString(1, path);
+            st.setString(2, hash);
             try (ResultSet rs = st.executeQuery()) {
                 while (rs.next()) {
-                    if (Publishing.reports(rs.getString(3), path, hash)) {
-                        update(c, "INSERT IGNORE INTO studio_applied (publish_id, server, time) VALUES (?, ?, ?)", id, rs.getString(1), rs.getLong(2));
-                    }
+                    update(c, "INSERT IGNORE INTO studio_applied (publish_id, server, time) VALUES (?, ?, ?)", id, rs.getString(1), rs.getLong(2));
                 }
+            }
+        }
+        boolean replaced;
+        try (PreparedStatement st = c.prepareStatement("SELECT hash FROM shared_files WHERE path = ?")) {
+            st.setString(1, path);
+            try (ResultSet rs = st.executeQuery()) {
+                replaced = !rs.next() || !rs.getString(1).equals(hash);
             }
         }
         Map<String, Long> applied = new LinkedHashMap<>();
@@ -727,7 +739,7 @@ public final class StudioServer {
             all &= done;
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("server", name);
-            row.put("state", Publishing.state(done, (Long) server.get("lastSeenAgoMs")));
+            row.put("state", Publishing.state(done, replaced, (Boolean) server.get("online")));
             row.put("appliedAt", applied.get(name));
             rows.add(row);
         }
@@ -735,6 +747,7 @@ public final class StudioServer {
         out.put("id", id);
         out.put("path", path);
         out.put("hash", hash);
+        out.put("replaced", replaced);
         out.put("appliedEverywhere", all && !rows.isEmpty());
         out.put("servers", rows);
         return out;
