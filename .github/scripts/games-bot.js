@@ -1032,13 +1032,19 @@ async function sabotage2(s, bots) {
   await sleep(12000);
   s.arena = plain(await rcon("minigames arenas"));
   // Someone waiting for a game who goes AFK is taken out of the queue.
-  mark(names[0]);
-  bots[0].chat("/join sabotage"); await sleep(1500);
-  s.queued = plain(await rcon("minigames arenas"));
-  bots[0].chat("/afk");
-  s.afkOut = await waitNew(names[0], /You were away, so you were taken out of the game/, 5000);
-  await sleep(800);
-  s.afterAfk = plain(await rcon("minigames arenas"));
+  // (/afk itself is refused in a game, so the server's own timer does it: one minute without doing anything.)
+  const afkFile = dir + "afk.yml";
+  const afkWas = fs.existsSync(afkFile) ? fs.readFileSync(afkFile, "utf8") : null;
+  try {
+    fs.writeFileSync(afkFile, (afkWas || "").replace(/^auto-afk-minutes:.*$/m, "").trimEnd() + "\nauto-afk-minutes: 1\n");
+    s.afkReload = plain(await rcon("phuwmc reload afk"));
+    mark(names[0]);
+    bots[0].chat("/join sabotage");
+    s.afkOut = await waitNew(names[0], /You were away, so you were taken out of the game/, 85000);
+  } finally {
+    if (afkWas === null) fs.rmSync(afkFile, { force: true }); else fs.writeFileSync(afkFile, afkWas);
+    await rcon("phuwmc reload afk");
+  }
 }
 
 // ---- Hide and Seek: one Seeker, one Hider who becomes a crafting table, stands still, and is found ----

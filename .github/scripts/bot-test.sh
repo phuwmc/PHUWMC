@@ -274,7 +274,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::The games added with Nano Games, each on its own (games-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 1800 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 1900 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -1294,7 +1294,7 @@ check(s2.get("secondCall") is False and s2.get("callInMeltdown") is False,
       "sabotage: the button works once per player, and not at all during a meltdown: " + str([s2.get("secondCall"), s2.get("callInMeltdown")]))
 check(s2.get("gone") is True and s2.get("were") is True and _ready(s2, "Lab", "sabotage"),
       "sabotage: a meltdown nobody stops gives the Saboteurs the win, the result names them, and the arena is free: " + str([s2.get("gone"), s2.get("panelError")]))
-check(s2.get("afkOut") is True, "a player waiting for a game who goes AFK is taken out of it and told why: " + str([s2.get("afkOut"), (s2.get("queued") or "")[:0]]))
+check(s2.get("afkOut") is True, "a player waiting for a game who goes AFK is taken out of it and told why: " + str([s2.get("afkOut"), (s2.get("afkReload") or "")[:80]]))
 sv = gs.get("stalker", {})
 print("stalker:", sv)
 check(sv.get("told") is True and sv.get("go") is True, "stalker: nobody is the Hunter: every player is told they are a Runner")
