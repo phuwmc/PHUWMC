@@ -118,7 +118,7 @@ t = open(p).read()
 t = re.sub(r'(?ms)^storage:\n.*?(?=^\S)', 'storage:\n  type: mysql\n  host: "127.0.0.1"\n  port: 3306\n  database: "phuwmc_net"\n'
            '  user: "phuwmc"\n  password: "phuwmc"\n\n', t)
 t = re.sub(r'(?ms)^network:\n.*?(?=^\S|\Z)', 'network:\n  enabled: true\n  this-server: %s\n  lobby: nano1\n  games: nano2\n'
-           '  return-after-session: true\n  shared-chat: true\n  chat-tag: "[<server>] "\n  names:\n    nano1: "Lobby"\n    nano2: "Games"\n'
+           '  return-after-session: true\n  shared-chat: true\n  names:\n    nano1: "Lobby"\n    nano2: "Games"\n'
            '  shared-settings:\n    enabled: true\n    per-server: [spawn.yml, worlds.yml, weather-time.yml, inventories.yml, portals.yml, holograms.yml, boards.yml, particle-areas.yml]\n\n' % me, t)
 open(p, "w").write(t)
 PY
@@ -213,7 +213,9 @@ B="$NET/bot.json"
 ok() { jq -e ".checks.$1 == true" "$B" > /dev/null 2>&1; }
 check "ok lobbyArrive" "a player joining through Velocity arrives on nano1, the lobby"
 check "ok statusFromGames" "the lobby's Nano Games placeholders show the game server's session"
-check "ok chatToGames && ok chatToLobby" "shared chat: a line said on one server reaches the other, with the server's name in front"
+check "ok chatToGames && ok chatToLobby" "shared chat: a line said on one server reaches the other, with no server name in front"
+check "ok staffChat" "staff chat: /sc reaches staff on the other server, both ways, and nobody else"
+check "ok reportAcross" "a report made on one server is told to staff on the other"
 check "ok sentToGames" "/game on the lobby sends the player to nano2 and straight into the Nano Games queue"
 check "ok noLeftMessage" "moving to nano2 shows no 'left the game' on the lobby"
 check "ok waitingOnLobby" "the lobby shows 1 waiting for Nano Games (from nano2's status)"

@@ -188,7 +188,8 @@ storage:
 #   games:        the server that runs Nano Games: joining Nano Games anywhere else sends players there
 #   return-after-session: after the podium, players go back to the lobby (/game on the podium stays).
 #                 false = they stay on the game server, at /minigames sethub. Also a button in /phuwmc settings.
-#   shared-chat:  chat outside games reaches every server, with chat-tag in front (<server> = its name below)
+#   shared-chat:  chat outside games reaches every server
+#   chat-tag:     put in front of a line from another server (<server> = its name below). "" = nothing
 #   names:        how each server is named in chat and placeholders
 network:
   enabled: false
@@ -205,7 +206,7 @@ network:
   # Kept for 30 minutes. Works with WorldEdit and FastAsyncWorldEdit; needs the same one on both servers.
   share-clipboards: true
   shared-chat: true
-  chat-tag: "<dark_gray>[<gray><server></gray>]</dark_gray> "
+  chat-tag: ""
   names:
     lobby: "Lobby"
     games: "Games"

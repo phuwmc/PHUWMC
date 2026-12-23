@@ -687,6 +687,8 @@ moderation:
   staff-mute-permanent: "<white><actor></white> <gray>permanently muted <white><player></white>: <reason> <dark_gray>#<id>"
   staff-freeze: "<white><actor></white> <gray>froze <white><player></white> for <duration>: <reason> <dark_gray>#<id>"
   staff-freeze-permanent: "<white><actor></white> <gray>froze <white><player></white>: <reason> <dark_gray>#<id>"
+  # /sc: staff chat, on every server.
+  staff-chat: "<red><bold>STAFF</bold></red> <sender><dark_gray>:</dark_gray> <white><message>"
   staff-warn: "<white><actor></white> <gray>warned <white><player></white>: <reason> <dark_gray>#<id>"
   staff-kick: "<white><actor></white> <gray>kicked <white><player></white>: <reason> <dark_gray>#<id>"
   staff-banish: "<white><actor></white> <dark_red>banished</dark_red> <white><player></white>: <reason> <dark_gray>#<id>"

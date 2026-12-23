@@ -93,9 +93,9 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     s.farRight = { games: far(ana), lobby: far(ben), gamesLeft: (ana.inventory.slots[36] || {}).name || null };
     c.noBedOnLobby = far(ben) !== "red_bed";
     ben.chat("hello-from-lobby");
-    c.chatToGames = await waitFor(() => heard("Ana", /\[Lobby\].*hello-from-lobby/), 8000);
+    c.chatToGames = await waitFor(() => heard("Ana", /hello-from-lobby/), 8000) && !heard("Ana", /\[Lobby\]/);
     ana.chat("hello-from-games");
-    c.chatToLobby = await waitFor(() => heard("Ben", /\[Games\].*hello-from-games/), 8000);
+    c.chatToLobby = await waitFor(() => heard("Ben", /hello-from-games/), 8000) && !heard("Ben", /\[Games\]/);
     // She only changed server (by Velocity's own command, which the plugin isn't told about): no "left" line.
     await sleep(3500);
     c.noLeftOnServerCommand = !result.chat.Ben.some((m) => /\[-\].*Ana/.test(m));
@@ -183,6 +183,25 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     ben.chat("/lobby");
     await waitFor(() => /Ben/.test(r1("list")), 15000);
     await sleep(4500);
+
+    // Staff chat and reports reach staff on the other server, and only staff.
+    ben.chat("/sc not-for-ana");
+    await waitFor(() => heard("Ben", /STAFF .*Ben.*not-for-ana/), 6000);
+    await sleep(3000);
+    r2("op Ana");
+    await sleep(1500);
+    ben.chat("/sc hello-staff");
+    const toAna = await waitFor(() => heard("Ana", /STAFF .*Ben.*hello-staff/), 8000);
+    ana.chat("/sc hello-back");
+    c.staffChat = toAna && await waitFor(() => heard("Ben", /STAFF .*Ana.*hello-back/), 8000) && !heard("Ana", /not-for-ana/);
+    const rex = await join("Rex");
+    bots.push(rex);
+    await sleep(3000);
+    rex.chat("/report Ben cross-server report");
+    c.reportAcross = await waitFor(() => heard("Ana", /REPORT.*Rex.*Ben.*cross-server report/), 10000) && !heard("Rex", /REPORT|STAFF/);
+    rex.quit();
+    r2("deop Ana");
+    await sleep(6000);
 
     // The moderation menu's Online list has the players of the other server too (counted with Ana there, and again after she is gone).
     const heads = async () => {

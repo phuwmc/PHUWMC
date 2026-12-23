@@ -109,9 +109,14 @@ public final class ModerationModule extends Module implements Listener {
     private final ModerationGui gui;
     private final ConfigFile guiFile;
     private final Reports reports;
+    private final StaffChat staffChat;
 
     public Reports reports() {
         return reports;
+    }
+
+    StaffChat staffChat() {
+        return staffChat;
     }
 
     public ModerationModule(PHUWMCCore plugin) {
@@ -122,6 +127,7 @@ public final class ModerationModule extends Module implements Listener {
         this.gui = new ModerationGui(plugin, this);
         this.guiFile = new ConfigFile(plugin, "moderation-gui.yml");
         this.reports = new Reports(plugin);
+        this.staffChat = new StaffChat(plugin, reports);
     }
 
     public ModerationGui gui() {
@@ -177,6 +183,7 @@ public final class ModerationModule extends Module implements Listener {
         listen(vanish);
         if (plugin.network() != null) {
             plugin.network().on("moderation", this::fromNetwork);
+            staffChat.listen(plugin.network());
         }
         vanish.enable();
         repeat(this::checkExpiry, 200, 200);

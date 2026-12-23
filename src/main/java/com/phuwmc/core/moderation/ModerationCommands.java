@@ -34,7 +34,8 @@ public final class ModerationCommands {
                 new Banish(plugin, m),
                 new VanishCommand(plugin, m),
                 new ModerationGui.Command(plugin, m.gui()),
-                new Reports.Command(plugin, m));
+                new Reports.Command(plugin, m),
+                new StaffChat.Command(plugin, m));
     }
 
     static String usage(Type type) {

@@ -3,6 +3,17 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.74.0 (2026-12-23)
+
+Chat and reports work as one network.
+
+### Added
+- **Staff chat**: `/sc <message>` (or `/staffchat`) reaches staff on every server. Staff are the ranks that can open `/mod`, so there is nothing to set up. The look is `moderation.staff-chat` in `messages.yml`.
+
+### Changed
+- Chat from another server no longer has the server's name in front. If you wrote your own `network.chat-tag` in `config.yml`, it stays; set it to `""` for none.
+- A new `/report` is told to staff on every server, not only the one it was made on.
+
 ## 3.73.0 (2026-12-23)
 
 Announcements and moderation in the Network Studio.

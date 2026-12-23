@@ -161,12 +161,7 @@ public final class Reports {
             }
             Component line = plugin.messages().get("reports.staff", Placeholder.unparsed("reporter", r.reporterName()),
                     Placeholder.unparsed("player", targetName), Placeholder.unparsed("reason", reason), Placeholder.unparsed("id", String.valueOf(id)));
-            for (Player staff : plugin.getServer().getOnlinePlayers()) {
-                if (staff.hasPermission(ModerationGui.USE)) {
-                    staff.sendMessage(line);
-                    Sounds.play(staff, s.sound());
-                }
-            }
+            plugin.moderation().staffChat().report(line);
         }));
     }
 

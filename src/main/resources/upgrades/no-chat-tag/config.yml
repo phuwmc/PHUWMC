@@ -1,0 +1,4 @@
+# Shared chat put the server's name in front of each line. A server still on that text moves to none;
+# a tag the owner wrote is kept.
+network:
+  chat-tag: "<dark_gray>[<gray><server></gray>]</dark_gray> "

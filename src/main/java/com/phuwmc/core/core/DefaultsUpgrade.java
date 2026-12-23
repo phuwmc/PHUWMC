@@ -109,7 +109,9 @@ public final class DefaultsUpgrade {
             // Build Battle: 2 minutes to build, 10 seconds a plot. Capture the Wool: 5 minutes, one capture wins.
             new Upgrade("quick-games", List.of("buildbattle.yml", "ctw.yml", "messages.yml")),
             // Teams are called parties: /party, /topparties, and every text that said "team" for them.
-            new Upgrade("party-rename", List.of("messages.yml", "menus.yml", "boards.yml", "chat.yml", "moderation-gui.yml")));
+            new Upgrade("party-rename", List.of("messages.yml", "menus.yml", "boards.yml", "chat.yml", "moderation-gui.yml")),
+            // Shared chat has no server name in front (asked for by the owner, 23 Dec 2026).
+            new Upgrade("no-chat-tag", List.of("config.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }
