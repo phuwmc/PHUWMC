@@ -47,7 +47,7 @@ final class Watch {
     // ---- Kept while the Studio runs -----------------------------------------------------------
 
     static synchronized void tick(Connection c, long now) throws SQLException {
-        chat(c);
+        copyChat(c);
         if (now - lastVisits >= 30_000) {
             lastVisits = now;
             visits(c, now);
@@ -61,10 +61,10 @@ final class Watch {
     }
 
     /** The servers clear their events after ten minutes; chat is copied out before that. */
-    private static void chat(Connection c) throws SQLException {
+    static synchronized void copyChat(Connection c) throws SQLException {
         List<Object[]> lines = new ArrayList<>();
         try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT id, time, uuid, data FROM network_events WHERE kind = 'chat-line'"
-                + " AND id > (SELECT COALESCE(MAX(event_id), 0) FROM studio_chat) ORDER BY id LIMIT 500")) {
+                + " AND NOT EXISTS (SELECT 1 FROM studio_chat s WHERE s.event_id = network_events.id) ORDER BY id LIMIT 500")) {
             while (rs.next()) {
                 try {
                     JsonObject o = JsonParser.parseString(rs.getString(4)).getAsJsonObject();

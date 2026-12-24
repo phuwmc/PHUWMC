@@ -131,7 +131,7 @@ const fs = require("fs");
     });
     await page.screenshot({ path: shots + "/studio-minigames.png" });
     await step("newPagesOpen", async () => {
-      for (const [link, text] of [["Analytics", "Busiest hour"], ["Events", "Plan an event"], ["Servers", "PHUWMC updates"], ["Resource pack", "For players"], ["Public leaderboard", "What everyone can see"], ["Backups", "Copies of the network's database"]]) {
+      for (const [link, text] of [["Analytics", "Busiest hour"], ["Events", "Plan an event"], ["Servers", "PHUWMC updates"], ["Resource pack", "For players"], ["Public leaderboard", "What everyone can see"], ["Backups", "Copies of the network's database"], ["Discord", "Linked accounts (0)"]]) {
         await page.getByRole("link", { name: link, exact: true }).first().click();
         await page.getByText(text).first().waitFor({ timeout: 15000 });
       }

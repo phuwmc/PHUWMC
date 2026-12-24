@@ -115,6 +115,14 @@ rank:
   tag-removed-notify: "<gray>You're no longer part of <white><tag></white>."
 
 # Events planned in the Network Studio (more coins or XP for a while).
+# The Discord bot, which runs in the Network Studio (/discord link).
+discord:
+  code: "<gray>Your code is <white><bold><code></bold></white>. In our Discord, type <white>/link <code></white>. It works for 10 minutes."
+  linked: "<green>Linked to <white><name></white> on Discord."
+  unlinked: "<gray>Your Discord account is no longer linked."
+  wait: "<red>Wait a moment before asking for another code."
+  off: "<red>Linking Discord accounts is not available on this server."
+
 boosts:
   soon: "<gold><bold>EVENT</bold></gold> <event> <gray>starts in <white><time></white>!"
   started: "<gold><bold>EVENT</bold></gold> <event> <gray>has started! It lasts <white><time></white>."
@@ -124,6 +132,8 @@ boosts:
 chat:
   # What the owner writes on the Network Studio's chat page, shown on every server.
   from-studio: "<gold><bold>OWNER</bold></gold> <dark_gray>»</dark_gray> <white><message>"
+  # What someone writes in the Discord chat channel.
+  from-discord: "<#7289DA>Discord</#7289DA> <dark_gray>»</dark_gray> <gray><name>:</gray> <white><message>"
   no-permission: "<red>You don't have permission to chat."
 
 tab:

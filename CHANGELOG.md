@@ -3,6 +3,18 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.79.0 (2026-12-24)
+
+A Discord bot, run by the Network Studio and set up on its Discord page. It needs a bot token on the Studio's host (`DISCORD_BOT_TOKEN`).
+
+### Added
+- One Discord channel for the servers and the chat: starting and restarting with a green cube, stopping, crashes and maintenance with a red one, and what players say with a grey one. What people write there shows up in the game (`chat: from-discord` in `messages.yml`).
+- A separate staff channel for reports, kicks, warnings, mutes, freezes and bans (and when they are lifted), servers that crash, and new players. Each can be off, posted, or posted with a ping.
+- `/discord link` gives a code to use as `/link` in Discord. Linked players get the role of their rank, and it follows when their rank changes. `/discord unlink` undoes it.
+- A live top ten of the most wins, a weekly summary, and `/online` and `/top` in Discord.
+- Studio: shared settings can be switched on from the Configuration centre, the lobby first. The lobby's files become the starting point and old copies are put aside. No more editing `config.yml` for it.
+- Studio: each settings file shows when it was saved and from which server.
+
 ## 3.78.0 (2026-12-24)
 
 Backups, looks, a resource pack and a public leaderboard from the Network Studio.

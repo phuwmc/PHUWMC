@@ -4,7 +4,7 @@ import {
   Archive, Boxes, CalendarClock, ChartColumn, ChevronDown, ChevronRight, Gamepad2, LayoutDashboard, ListChecks, LogOut, MessageSquare, Palette,
   PanelLeft, ScrollText, Server, Settings, Shield, SlidersHorizontal, Users, Gavel, Coins,
 } from "lucide-react";
-import { Search, Trophy } from "lucide-react";
+import { Bot, Search, Trophy } from "lucide-react";
 import { Toaster } from "sonner";
 import { CommandMenu, type CommandEntry } from "@/components/ui/command";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
@@ -17,6 +17,7 @@ import { AppearancePage } from "./appearance";
 import { BackupsPage, LeaderboardPage, PackPage } from "./outside";
 import { AnalyticsPage } from "./analytics";
 import { EventsPage } from "./events";
+import { DiscordPage } from "./discord";
 import { EconomyPage } from "./economy";
 import { MinigamesPage } from "./minigames";
 import { ModerationPage } from "./moderation";
@@ -40,6 +41,7 @@ const GROUPS: Group[] = [
     { id: "ranks", label: "Ranks and permissions", icon: <Shield size={16} />, built: true },
     { id: "economy", label: "Economy", icon: <Coins size={16} />, built: true },
     { id: "communication", label: "Communication", icon: <MessageSquare size={16} />, built: true },
+    { id: "discord", label: "Discord", icon: <Bot size={16} />, built: true },
     { id: "moderation", label: "Moderation", icon: <Gavel size={16} />, built: true },
   ] },
   { label: "Gameplay", items: [{ id: "minigames", label: "Minigames", icon: <Gamepad2 size={16} />, built: true },
@@ -257,6 +259,7 @@ function Shell({ signedOut }: { signedOut: () => void }) {
             : current.id === "leaderboard" ? <LeaderboardPage />
             : current.id === "backups" ? <BackupsPage servers={servers} />
             : current.id === "analytics" ? <AnalyticsPage />
+            : current.id === "discord" ? <DiscordPage />
             : current.id === "events" ? <EventsPage />
             : current.id === "economy" ? <EconomyPage />
             : current.id === "minigames" ? <MinigamesPage servers={servers} />

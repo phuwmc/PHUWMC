@@ -31,6 +31,7 @@ import java.util.concurrent.Executors;
  * STUDIO_DB_URL (host:port/database), STUDIO_DB_USER, STUDIO_DB_PASSWORD, PORT (default 8080),
  * STUDIO_SETUP_CODE (optional: otherwise a one-time code is printed in this program's log on first start),
  * STUDIO_ADDRESS_HEADER: the header in which the host's own proxy passes on the visitor's address (Render: CF-Connecting-IP),
+ * DISCORD_BOT_TOKEN (optional: the Discord bot, see {@link Discord}),
  * STUDIO_INSECURE_COOKIES=true only for tests over plain http.</p>
  */
 public final class StudioServer {
@@ -48,6 +49,7 @@ public final class StudioServer {
     private final boolean secureCookies;
     private final String setupCode;
     private final Upkeep upkeep;
+    private final Discord discord;
     private final String addressHeader;
     private final Limiter limiter = new Limiter(5, 15 * 60_000L);
 
@@ -60,6 +62,8 @@ public final class StudioServer {
         String code = env.get("STUDIO_SETUP_CODE");
         this.setupCode = code == null || code.isBlank() ? Passwords.token(18) : code;
         this.upkeep = new Upkeep(env.get("STUDIO_RELEASES_URL"));
+        // Only the tests name another address for Discord.
+        this.discord = new Discord(this::open, env.get("STUDIO_DISCORD_API"), env.get("DISCORD_BOT_TOKEN"));
     }
 
     private static String need(Map<String, String> env, String key) {
@@ -88,6 +92,7 @@ public final class StudioServer {
         http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         http.start();
         System.out.println("[Studio] Listening on port " + port + ".");
+        studio.discord.start();
         studio.keepTime();
     }
 
@@ -197,6 +202,7 @@ public final class StudioServer {
             Broadcasts.createTables(st);
             Watch.createTables(st);
             Outside.createTables(st);
+            Discord.createTables(st);
             st.execute("CREATE TABLE IF NOT EXISTS studio_todo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200) NOT NULL,"
                     + " note TEXT, status VARCHAR(16) NOT NULL, updated BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
             st.execute("CREATE TABLE IF NOT EXISTS studio_recovery (username VARCHAR(64) NOT NULL, code_hash CHAR(64) NOT NULL,"
@@ -254,7 +260,7 @@ public final class StudioServer {
             "/api/player/rank", "/api/player/coins", "/api/player/punish", "/api/player/lift",
             "/api/broadcasts/add", "/api/broadcasts/cancel", "/api/reports/handle",
             "/api/update", "/api/restart", "/api/plugin", "/api/own", "/api/backup", "/api/backup/restore",
-            "/api/pack/upload", "/api/board/key",
+            "/api/pack/upload", "/api/board/key", "/api/discord/do", "/api/discord/link", "/api/discord/unlink", "/api/sharing/start",
             "/api/chat/say", "/api/events/add", "/api/events/cancel", "/api/player/note", "/api/player/note/delete", "/api/player/gift");
 
     private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
@@ -316,6 +322,18 @@ public final class StudioServer {
             case "/api/board/key":
                 log(c, now, user, "leaderboard", "New key");
                 return Map.of("key", Outside.newKey(c));
+            case "/api/discord":
+                return post ? change(c, now, user, "discord", json(ex), discord::save) : discord.page(c);
+            case "/api/discord/do":
+                return change(c, now, user, "discord", json(ex), discord::act);
+            case "/api/discord/link":
+                return change(c, now, user, "discord-linked", json(ex), discord::link);
+            case "/api/discord/unlink":
+                return change(c, now, user, "discord-linked", json(ex), discord::unlink);
+            case "/api/sharing":
+                return Map.of("servers", Sharing.servers(c, now), "files", Sharing.files(c));
+            case "/api/sharing/start":
+                return change(c, now, user, "sharing", json(ex), Sharing::start);
             case "/api/own":
                 return change(c, now, user, "own-version", json(ex), StudioServer::ownVersion);
             case "/api/backup":

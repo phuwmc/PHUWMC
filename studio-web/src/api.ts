@@ -85,6 +85,21 @@ export type Analytics = {
 };
 export type PackState = { on: boolean; url: string; sha1: string; required: boolean; prompt: string; packs: { sha1: string; name: string; size: number; time: number }[] };
 export type BoardState = { url: string; on: boolean; hasKey: boolean; result: string; pushed: number; figures: string };
+export type DiscordConfig = {
+  guild: string;
+  chat: { on: boolean; channel: string; toGame: boolean; servers: boolean };
+  top: { on: boolean; channel: string };
+  staff: { on: boolean; channel: string; role: string; servers: string; reports: string; fresh: string; punishments: string };
+  weekly: { on: boolean; channel: string; day: number; hour: number; zone: string };
+  roles: { on: boolean; map: Record<string, string> };
+};
+export type DiscordState = {
+  token: boolean; connected: boolean; problem: string; reads: boolean; bot: string; invite: string; said: string;
+  guilds: { id: string; name: string }[]; channels: { id: string; name: string }[]; roles: { id: string; name: string; color: number; why: string }[];
+  ranks: { id: string; name: string; color: number }[]; config: DiscordConfig; problems: Record<string, string>;
+  links: { uuid: string; player: string; name: string; discord: string; time: number; here: number }[];
+};
+export type SharingState = { servers: { server: string; online: boolean; state: "on" | "restart" | "off" | ""; lobby: boolean }[]; files: { count: number; newest: number; origin: string } };
 export type OwnFile = { server: string; path: string };
 export type SessionAction = "start" | "skip" | "restart-game" | "restart" | "stop";
 type Changed = { ok: true; what: string };
@@ -154,6 +169,13 @@ export const api = {
     if (!r.ok) throw new ApiError(r.status, out.error ?? "The upload did not work.");
     return out as { sha1: string; size: number };
   },
+  discord: () => call<DiscordState>("discord"),
+  discordSave: (config: DiscordConfig) => call<Changed>("discord", config),
+  discordDo: (what: "reconnect" | "test-chat" | "test-staff" | "weekly" | "make-roles") => call<Changed>("discord/do", { what }),
+  discordLink: (player: string, discord: string) => call<Changed>("discord/link", { player, discord }),
+  discordUnlink: (uuid: string) => call<Changed>("discord/unlink", { uuid }),
+  sharing: () => call<SharingState>("sharing"),
+  sharingStart: (server: string) => call<Changed>("sharing/start", { server }),
   board: () => call<BoardState>("board"),
   boardSave: (url: string, on: boolean) => call<Changed>("board", { url, on: String(on) }),
   boardKey: () => call<{ key: string }>("board/key", {}),

@@ -1,0 +1,167 @@
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { toast } from "sonner";
+import { Confirm } from "@/components/ui/alert-dialog";
+import { Switch } from "@/components/ui/switch";
+import { api, ago, ApiError, type DiscordConfig, type DiscordState } from "./api";
+import green from "./cube-green.png";
+import grey from "./cube-grey.png";
+import red from "./cube-red.png";
+import { Button, Empty, Field, Notice, Panel, Status } from "./ui";
+
+const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
+const SELECT = "h-9 min-w-0 rounded-md border border-input bg-background px-2 text-foreground";
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const PARTS: Record<string, string> = { chat: "Server chat", top: "Most wins", staff: "Staff log", weekly: "Weekly summary", roles: "Rank roles", commands: "Commands" };
+const colour = (n: number) => (n ? "#" + n.toString(16).padStart(6, "0") : "#99a1af");
+
+function Pick({ id, label, value, change, options, empty }: { id: string; label: string; value: string; change: (v: string) => void; options: [string, string, boolean?][]; empty?: string }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5"><label htmlFor={id} className="text-muted-foreground">{label}</label>
+      <select id={id} value={value} onChange={(e) => change(e.target.value)} className={SELECT}>{empty !== undefined && <option value="">{empty}</option>}{options.map(([v, l, off]) => <option key={v} value={v} disabled={off}>{l}</option>)}</select></div>
+  );
+}
+
+/** One line as it looks in the Discord channel. */
+function Said({ cube, children }: { cube: string; children: ReactNode }) {
+  return <div className="flex gap-3 py-1.5"><img src={cube} alt="" className="size-9 shrink-0" /><div className="min-w-0"><div className="font-medium text-white">Nano Games <span className="rounded bg-[#5865f2] px-1 text-[10px] font-medium text-white">APP</span></div><div className="break-words text-[#dbdee1]">{children}</div></div></div>;
+}
+
+function Part({ title, on, toggle, off, children, action }: { title: string; on: boolean; toggle: (v: boolean) => void; off?: string; children: ReactNode; action?: ReactNode }) {
+  return <Panel title={title} action={<>{action}<Switch aria-label={`${title} on or off`} checked={on} disabled={!!off} onCheckedChange={toggle} /></>}><div className="flex flex-col gap-4 p-4">{off && <p className="m-0 text-muted-foreground">{off}</p>}{children}</div></Panel>;
+}
+
+export function DiscordPage() {
+  const [d, setD] = useState<DiscordState | null>(null);
+  const [cfg, setCfg] = useState<DiscordConfig | null>(null);
+  const [saved, setSaved] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const load = useCallback(async (fill = false) => {
+    try {
+      const r = await api.discord();
+      setD(r);
+      if (fill) { setCfg(r.config); setSaved(JSON.stringify(r.config)); }
+      return r;
+    } catch (e) { setError(say(e)); return null; }
+  }, []);
+  useEffect(() => { load(true); }, [load]);
+  const dirty = !!cfg && JSON.stringify(cfg) !== saved;
+  // While nothing is being changed the page follows Discord; the first time the bot connects, its server fills itself in.
+  useEffect(() => { const t = window.setInterval(() => load(!dirty), 6000); return () => window.clearInterval(t); }, [load, dirty]);
+  const act = async (work: () => Promise<{ what: string }>, fill = true) => {
+    setBusy(true);
+    setError("");
+    try { toast.success((await work()).what); await load(fill); } catch (e) { setError(say(e)); } finally { setBusy(false); }
+  };
+  if (!d || !cfg) return error ? <Notice>{error}</Notice> : <p className="text-muted-foreground">Loading…</p>;
+  const part = <K extends "chat" | "top" | "staff" | "weekly" | "roles">(k: K, v: Partial<DiscordConfig[K]>) => setCfg({ ...cfg, [k]: { ...cfg[k], ...v } });
+  const channels: [string, string][] = d.channels.map((c) => [c.id, "#" + c.name]);
+  const ready = d.connected && d.channels.length > 0;
+  const problems = Object.entries(d.problems);
+  const test = (what: "test-chat" | "test-staff" | "weekly", label: string) => <div><Button variant="outline" disabled={busy || dirty} onClick={() => act(() => api.discordDo(what))}>{label}</Button>{dirty && <span className="ml-3 text-faint">Save first</span>}</div>;
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="m-0 min-w-40 flex-1 text-xl font-semibold">Discord</h1>
+        <Status tone={d.connected ? "good" : d.token ? "warn" : "idle"} busy={d.token && !d.connected}>{d.connected ? `${d.bot} is connected` : d.token ? "Connecting" : "Not set up"}</Status>
+        {ready && <><Button variant="outline" disabled={!dirty || busy} onClick={() => { setCfg(JSON.parse(saved)); setError(""); }}>Discard</Button><Button disabled={!dirty || busy} onClick={() => act(() => api.discordSave(cfg))}>Save</Button></>}
+      </div>
+      {error && <Notice>{error}</Notice>}
+      {d.token && !d.connected && d.problem && <Notice>{d.problem}</Notice>}
+      {d.connected && d.said && <Notice>{d.said}</Notice>}
+      {problems.map(([k, v]) => <Notice key={k} tone="warn">{PARTS[k] ?? k}: {v}</Notice>)}
+
+      {!ready && <SetUp d={d} busy={busy} again={() => act(() => api.discordDo("reconnect"))} />}
+      {d.connected && d.guilds.length > 1 && <Panel title="Discord server"><div className="p-4"><Pick id="d-guild" label="Which one is yours" value={cfg.guild} empty="Choose" change={(v) => setCfg({ ...cfg, guild: v })} options={d.guilds.map((g) => [g.id, g.name])} /></div></Panel>}
+      {ready && !d.reads && <Notice tone="warn">The bot can't read messages yet, so Discord to game chat does not work. On discord.com/developers open your bot, turn on Message Content Intent under Bot, then <button className="cursor-pointer underline" onClick={() => act(() => api.discordDo("reconnect"))}>connect again</button>.</Notice>}
+
+      {ready && <div className="grid items-start gap-5 xl:grid-cols-2">
+        <Part title="Server chat" on={cfg.chat.on} toggle={(v) => part("chat", { on: v })}>
+          <Pick id="d-chat" label="Channel" value={cfg.chat.channel} empty="Choose a channel" change={(v) => part("chat", { channel: v })} options={channels} />
+          <label htmlFor="d-togame" className="flex items-start gap-3"><Switch id="d-togame" checked={cfg.chat.toGame} onCheckedChange={(v) => part("chat", { toGame: v })} /><span>Messages from this channel show up in the game<span className="block text-faint">Anyone who can write in the channel can talk to players. Someone muted in the game stays quiet here once their account is linked.</span></span></label>
+          <label htmlFor="d-servers" className="flex items-start gap-3"><Switch id="d-servers" checked={cfg.chat.servers} onCheckedChange={(v) => part("chat", { servers: v })} /><span>Starting, stopping, restarts and maintenance</span></label>
+          <div aria-label="How it looks" className="rounded-md bg-[#313338] px-3 py-2 text-[13px]">
+            {cfg.chat.servers && <><Said cube={green}><b>Lobby</b> ✅ is up (PHUWMC Core 3.79.0).</Said><Said cube={red}><b>Games</b> 🛑 is stopping.</Said></>}
+            <Said cube={grey}><b>Alex</b>: anyone for Sumo?</Said>
+          </div>
+          {test("test-chat", "Send a test")}
+        </Part>
+
+        <Part title="Staff log" on={cfg.staff.on} toggle={(v) => part("staff", { on: v })}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Pick id="d-staff" label="Channel, private to staff" value={cfg.staff.channel} empty="Choose a channel" change={(v) => part("staff", { channel: v })} options={channels} />
+            <Pick id="d-ping" label="Role to ping" value={cfg.staff.role} empty="Nobody" change={(v) => part("staff", { role: v })} options={d.roles.map((r) => [r.id, "@" + r.name])} />
+          </div>
+          {([["reports", "A player is reported"], ["punishments", "Kicks, warnings, mutes, freezes and bans, and when they are lifted"], ["servers", "A server crashes or stays off"], ["fresh", "Someone joins for the first time"]] as const).map(([k, label]) => (
+            <div key={k} className="flex items-center gap-3"><label htmlFor={"d-" + k} className="min-w-0 flex-1">{label}</label>
+              <select id={"d-" + k} value={cfg.staff[k]} onChange={(e) => part("staff", { [k]: e.target.value })} className={SELECT}><option value="off">Off</option><option value="post">Post</option><option value="ping">Post and ping</option></select></div>
+          ))}
+          {test("test-staff", "Send a test ping")}
+        </Part>
+
+        <Part title="Roles that match ranks" on={cfg.roles.on} toggle={(v) => part("roles", { on: v })} off={d.ranks.length === 0 ? "No server has told the Studio its ranks yet. They need PHUWMC 3.79.0 or newer." : undefined}>
+          {d.ranks.length > 0 && <>
+            {d.ranks.map((r) => (
+              <div key={r.id} className="flex items-center gap-3"><span className="flex min-w-0 flex-1 items-center gap-2"><span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: colour(r.color) }} /><label htmlFor={"d-role-" + r.id}>{r.name}</label></span>
+                <select id={"d-role-" + r.id} value={cfg.roles.map[r.id] ?? ""} onChange={(e) => part("roles", { map: { ...cfg.roles.map, [r.id]: e.target.value } })} className={`${SELECT} max-w-56`}><option value="">No role</option>{d.roles.map((x) => <option key={x.id} value={x.id} disabled={!!x.why}>{x.name}{x.why && ` (${x.why})`}</option>)}</select></div>
+            ))}
+            <div><Button variant="outline" disabled={busy || dirty} onClick={() => act(() => api.discordDo("make-roles"))}>Make the missing roles</Button>{dirty && <span className="ml-3 text-faint">Save first</span>}</div>
+            <p className="m-0 text-faint">Players type /discord link in the game, then /link with their code in Discord. New roles have no powers. A role with staff powers can't be chosen, so a rank in the game never gives power over your Discord.</p>
+          </>}
+        </Part>
+
+        <Part title="Most wins" on={cfg.top.on} toggle={(v) => part("top", { on: v })}>
+          <Pick id="d-top" label="Channel" value={cfg.top.channel} empty="Choose a channel" change={(v) => part("top", { channel: v })} options={channels} />
+          <p className="m-0 text-faint">One message with the ten players who have won the most games. It changes by itself within a minute. Banned players are left out.</p>
+        </Part>
+
+        <Part title="Weekly summary" on={cfg.weekly.on} toggle={(v) => part("weekly", { on: v })}>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Pick id="d-weekly" label="Channel" value={cfg.weekly.channel} empty="Choose a channel" change={(v) => part("weekly", { channel: v })} options={channels} />
+            <Pick id="d-day" label="Day" value={String(cfg.weekly.day)} change={(v) => part("weekly", { day: Number(v) })} options={DAYS.map((n, i) => [String(i + 1), n])} />
+            <Pick id="d-hour" label={`Time (${cfg.weekly.zone.split("/").pop()?.replace("_", " ")})`} value={String(cfg.weekly.hour)} change={(v) => part("weekly", { hour: Number(v) })} options={Array.from({ length: 24 }, (_, h) => [String(h), `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`])} />
+          </div>
+          {test("weekly", "Send one now")}
+        </Part>
+
+        <Links d={d} busy={busy} act={(w) => act(w, !dirty)} />
+      </div>}
+    </>
+  );
+}
+
+function SetUp({ d, busy, again }: { d: DiscordState; busy: boolean; again: () => void }) {
+  const steps: [string, ReactNode, boolean][] = [
+    ["Make the bot", <>On <a href="https://discord.com/developers/applications" target="_blank" rel="noreferrer" className="text-sidebar-primary hover:underline">discord.com/developers</a> choose New Application and name it Nano Games. Under Bot, turn on Message Content Intent and turn off Public Bot.</>, d.token],
+    ["Give the Studio its token", <>Still under Bot, choose Reset Token and copy it. On your host, open network-studio, then Environment, and add DISCORD_BOT_TOKEN with the token as its value. The token is a password: never send it to anyone.</>, d.token],
+    ["Let it into your Discord server", d.invite ? <><a href={d.invite} target="_blank" rel="noreferrer" className="text-sidebar-primary hover:underline">Add {d.bot} to your server</a>. Then, in Discord under Server Settings, Roles, drag its role above the rank roles.</> : <>A link for this shows up here once the bot is connected.</>, d.guilds.length > 0],
+  ];
+  return (
+    <Panel title="Set up the bot">
+      <ol className="m-0 list-none p-0">{steps.map(([t, text, done], i) => (
+        <li key={t} className={`flex gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}><span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full border text-xs ${done ? "border-good/50 text-good" : "border-border text-muted-foreground"}`}>{done ? "✓" : i + 1}</span><div className="min-w-0"><div className="font-medium">{t}{done && <span className="sr-only">, done</span>}</div><p className="m-0 max-w-prose text-muted-foreground">{text}</p></div></li>
+      ))}</ol>
+      {d.token && <div className="border-t border-border p-4"><Button variant="outline" disabled={busy} onClick={again}>Connect again</Button></div>}
+    </Panel>
+  );
+}
+
+function Links({ d, busy, act }: { d: DiscordState; busy: boolean; act: (work: () => Promise<{ what: string }>) => void }) {
+  const [player, setPlayer] = useState("");
+  const [discord, setDiscord] = useState("");
+  const [removing, setRemoving] = useState<DiscordState["links"][number] | null>(null);
+  return (
+    <Panel title={`Linked accounts (${d.links.length})`}>
+      {d.links.length === 0 ? <Empty>Nobody has linked their account yet.</Empty> : <div className="max-h-72 overflow-y-auto">{d.links.map((l, i) => (
+        <div key={l.uuid} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 ${i ? "border-t border-border" : ""}`}><a href={`#/players/${l.uuid}`} className="min-w-32 flex-1 font-medium text-foreground hover:underline">{l.player}</a><span className="min-w-32 flex-1 text-muted-foreground">{l.name}{!l.here && <span className="block text-warn">not in your Discord server</span>}</span><span className="text-faint">{ago(Date.now() - l.time)}</span><Button variant="ghost" disabled={busy} onClick={() => setRemoving(l)}>Unlink</Button></div>
+      ))}</div>}
+      <form className="flex flex-wrap items-end gap-3 border-t border-border p-4" onSubmit={(e: FormEvent) => { e.preventDefault(); act(() => api.discordLink(player, discord)); }}>
+        <Field id="d-player" label="Link by hand: Minecraft name" value={player} onChange={(e) => setPlayer(e.target.value)} required />
+        <Field id="d-discord" label="Discord user ID" inputMode="numeric" value={discord} onChange={(e) => setDiscord(e.target.value.trim())} required />
+        <Button type="submit" variant="outline" className="h-9" disabled={busy || !player || !discord}>Link</Button>
+        <p className="m-0 w-full text-faint">For the ID: in Discord turn on Developer Mode under Advanced, then hold or right-click someone and choose Copy User ID.</p>
+      </form>
+      <Confirm open={!!removing} onOpenChange={(o) => !o && setRemoving(null)} title={`Unlink ${removing?.player}?`} action="Unlink" destructive onConfirm={() => { const l = removing; if (l) act(() => api.discordUnlink(l.uuid)); }}>Their rank's role is taken back. They can link again at any time.</Confirm>
+    </Panel>
+  );
+}

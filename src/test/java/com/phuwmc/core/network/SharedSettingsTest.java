@@ -14,6 +14,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SharedSettingsTest {
 
+    @Test
+    void theStudioSwitchesItOnAndLeavesTheRestOfConfigAlone() {
+        String config = "storage:\n  type: mysql\nnetwork:\n  enabled: true\n  # Shared\n  shared-settings:\n    enabled: false # my note\n    per-server: [spawn.yml]\n  share-arenas: false\nother:\n  enabled: false\n";
+        assertEquals(config.replace("enabled: false # my note", "enabled: true # my note"), SharedSettings.switchedOn(config));
+        assertNull(SharedSettings.switchedOn("network:\n  enabled: false\nmodules:\n  enabled: false\n"));
+    }
+
     private static final Set<String> OWN = Set.of("config.yml", "spawn.yml", "holograms.yml");
 
     @Test

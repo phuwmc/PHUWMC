@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
 import { parseDocument } from "yaml";
 import { Switch } from "@/components/ui/switch";
-import { api, ago, ApiError, type FileInfo, type OwnFile, type ServerRow, type Version } from "./api";
+import { api, ago, ApiError, type FileInfo, type OwnFile, type ServerRow, type SharingState, type Version } from "./api";
 import { toast } from "sonner";
 import { Confirm } from "@/components/ui/alert-dialog";
 import { flatten, nameOf, readComment, readSettings, setValue, type Path, type Setting } from "./lib/settings";
 import { useDrafts, useSharedFile, type SharedFile } from "./lib/shared-file";
 import { PublishButtons, PublishStatus } from "./publishing";
-import { Button, Empty, Notice, Panel } from "./ui";
+import { Button, Empty, Notice, Panel, Status } from "./ui";
 
 // The files as PHUWMC ships them, for descriptions and default values. Each is only loaded when it is needed.
 const SHIPPED = import.meta.glob<string>(["../../src/main/resources/*.yml", "../../src/main/resources/games/*.yml", "!**/plugin.yml", "!**/config.yml"], { query: "?raw", import: "default" });
@@ -40,6 +40,45 @@ export function ConfigurationPage({ path }: { path: string }) {
   return path ? <FilePage key={path} path={path} /> : <FileList />;
 }
 
+const SHARE: Record<string, ["good" | "warn" | "idle", string]> = { on: ["good", "Shares its settings"], restart: ["warn", "Switched on. Restart it in your host's panel"], off: ["idle", "Uses its own files"] };
+
+/** Switching shared settings on, the lobby first. Gone once every server shares. */
+function Sharing({ done }: { done: () => void }) {
+  const [s, setS] = useState<SharingState | null>(null);
+  const [asking, setAsking] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let was = "";
+    const load = () => api.sharing().then((r) => { const now = r.servers.map((x) => x.state).join(); if (was && was !== now) done(); was = now; setS(r); }).catch(() => {});
+    load();
+    const t = window.setInterval(load, 5000);
+    return () => window.clearInterval(t);
+  }, [done]);
+  if (!s || s.servers.length === 0 || s.servers.every((x) => x.state === "on")) return null;
+  const lobbyOn = s.servers.some((x) => x.lobby && x.state === "on");
+  const nobody = s.servers.every((x) => x.state !== "on");
+  const target = s.servers.find((x) => x.server === asking);
+  const go = async () => { setError(""); try { toast.success((await api.sharingStart(asking)).what); setS(await api.sharing()); done(); } catch (e) { setError(e instanceof ApiError ? e.message : "Something went wrong."); } };
+  return (
+    <Panel title="Shared settings are not on everywhere">
+      <div className="flex flex-col gap-3 border-b border-border p-4">
+        <p className="m-0 max-w-prose text-muted-foreground">{nobody && s.files.count > 0 ? `The ${s.files.count} files below are copies from ${new Date(s.files.newest).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })} that no server uses now, so changes here do nothing yet. ` : "Changes here only reach servers that share their settings. "}Switch it on for the lobby first and restart it. Its files become the starting point. Then do the same for the other server.</p>
+        {error && <Notice>{error}</Notice>}
+      </div>
+      {s.servers.map((x, i) => (
+        <div key={x.server} className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 ${i ? "border-t border-border" : ""}`}>
+          <span className="w-32 font-medium">{x.server}</span>
+          <span className="flex-1"><Status tone={!x.online ? "idle" : SHARE[x.state]?.[0] ?? "warn"} busy={x.online && x.state === "restart"}>{!x.online ? "Offline" : SHARE[x.state]?.[1] ?? "Needs PHUWMC 3.79.0"}</Status></span>
+          {x.online && x.state === "off" && <Button disabled={!x.lobby && !lobbyOn} onClick={() => setAsking(x.server)}>{x.lobby ? "Start with this server" : lobbyOn ? "Switch on" : "After the lobby"}</Button>}
+        </div>
+      ))}
+      <Confirm open={!!asking} onOpenChange={(o) => !o && setAsking("")} title={`Switch on shared settings for ${asking}?`} action="Switch on" onConfirm={go}>
+        {target?.lobby ? "The files it runs right now become the shared ones. Older copies move to earlier versions." : `At its next restart it takes the shared files in place of its own. A copy of each is kept on ${asking} in backups/settings.`} Spawns, worlds, holograms, boards and config.yml stay its own.
+      </Confirm>
+    </Panel>
+  );
+}
+
 type Hit = { path: string; setting: Setting };
 
 function FileList() {
@@ -48,7 +87,8 @@ function FileList() {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState<Hit[] | null>(null);
   const drafts = useDrafts();
-  useEffect(() => { api.files().then((r) => setFiles(r.files)).catch((e) => setError(e instanceof ApiError ? e.message : "Could not load.")); }, []);
+  const load = useCallback(() => { api.files().then((r) => setFiles(r.files)).catch((e) => setError(e instanceof ApiError ? e.message : "Could not load.")); }, []);
+  useEffect(load, [load]);
   const searching = query.trim().length > 1;
   // The settings themselves are only read once someone searches.
   useEffect(() => {
@@ -71,8 +111,9 @@ function FileList() {
           className="h-9 w-full rounded-md border border-input bg-card px-3 text-foreground placeholder:text-faint sm:w-72" />
       </div>
       {error && <Notice>{error}</Notice>}
+      <Sharing done={load} />
       {!files ? !error && <p className="text-muted-foreground">Loading…</p> : files.length === 0 ? (
-        <Panel><Empty>No server shares its settings yet. Turn on shared-settings under network in config.yml on each server, then restart them.</Empty></Panel>
+        <Panel><Empty>No server shares its settings yet.</Empty></Panel>
       ) : (
         <>
           {ORDER.map((g) => {
@@ -138,6 +179,7 @@ function FilePage({ path: address }: { path: string }) {
         <PublishButtons f={f} />
       </div>
       <Versions path={path} dirty={f.dirty} />
+      {f.file && <p className="m-0 text-faint">Saved {ago(Date.now() - f.file.updated)} from {f.file.origin === "studio" ? "the Studio" : f.file.origin}, {new Date(f.file.updated).toLocaleString("en-AU", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}.</p>}
       {f.error && <Notice>{f.error}</Notice>}
       {!f.file ? !f.error && <p className="text-muted-foreground">Loading…</p> : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">

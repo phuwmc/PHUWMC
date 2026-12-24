@@ -329,7 +329,9 @@ public final class PHUWMCCore extends JavaPlugin {
         boosts.start(network);
         networkBackup.start(network);
         new com.phuwmc.core.core.PackSender(this).start(network);
-        new com.phuwmc.core.network.StudioDesk(this, network).start();
+        studioDesk = new com.phuwmc.core.network.StudioDesk(this, network);
+        studioDesk.start();
+        sharedSettings.listen(network);
         sharedSettings.started();
         maintenance.start();
         restarts.start();
@@ -464,6 +466,13 @@ public final class PHUWMCCore extends JavaPlugin {
                 }
             }
         }, 20L * 60, 20L * 30);
+    }
+
+    private com.phuwmc.core.network.StudioDesk studioDesk;
+
+    /** What the Network Studio needs a server for; null before the plugin has started. */
+    public com.phuwmc.core.network.StudioDesk studioDesk() {
+        return studioDesk;
     }
 
     private com.phuwmc.core.network.SharedSettings sharedSettings;

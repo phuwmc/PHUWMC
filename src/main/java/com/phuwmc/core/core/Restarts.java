@@ -125,6 +125,7 @@ public final class Restarts {
             if (e.data().equals("cancel")) {
                 if (prepareAt != 0) {
                     endPreparing("The restart is cancelled. Carry on!");
+                    plugin.discord().say(true, "", "👍 is not restarting after all.");
                 }
             } else if (e.data().matches("\\d{1,3}")) {
                 int minutes = Math.min(120, Integer.parseInt(e.data()));
@@ -135,6 +136,7 @@ public final class Restarts {
                 if (minutes > 0) {
                     told.add(minutes);
                     announce(plugin.coreSettings().restarts(), words(minutes));
+                    plugin.discord().say(true, "", "🔄 restarts in " + words(minutes) + ".");
                 }
             }
         });
@@ -184,6 +186,7 @@ public final class Restarts {
             }
             plugin.getServer().savePlayers();
             plugin.getServer().getWorlds().forEach(org.bukkit.World::save);
+            plugin.discord().say(true, "", "🔄 is restarting now.");
             plugin.getLogger().info("[Restarts] Ready: no game is being played and the worlds are saved. Press Restart in the host's panel.");
         } else if (now - readySince > READY_FOR_MS) {
             endPreparing("The restart is put off. Carry on!");
@@ -228,6 +231,9 @@ public final class Restarts {
                     // One warning a look: the nearest one that is due.
                     warned.addAll(s.warnMinutes().stream().filter(m -> m >= minutes).toList());
                     announce(s, words(minutes));
+                    if (at == s.warnMinutes().get(0)) {
+                        plugin.discord().say(true, "", "🔄 restarts in " + words(minutes) + ".");
+                    }
                     if (plugin.coreSettings().discord().restarts() && at == s.warnMinutes().get(0)) {
                         plugin.discord().post(":arrows_counterclockwise: restarts in " + words(minutes) + ".");
                     }
@@ -263,6 +269,7 @@ public final class Restarts {
         }
         restarting = true;
         plugin.getLogger().warning("[Restarts] Restarting now.");
+        plugin.discord().say(true, "", "🔄 is restarting now.");
         if (plugin.coreSettings().discord().restarts()) {
             plugin.discord().post(":arrows_counterclockwise: is restarting now.");
         }

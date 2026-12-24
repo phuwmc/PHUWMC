@@ -262,6 +262,58 @@ public final class SharedSettings {
         send(null, Set.of());
     }
 
+    // ---- Switching it on from the Network Studio ----------------------------------------------
+
+    /** Before {@link #started()}: says how things stand here, and lets the Studio switch it on. It works from the next restart. */
+    public void listen(Network net) {
+        boolean[] written = {false};
+        net.statusPart("shared", () -> Map.of("state", on ? "on" : written[0] || settings().sharedSettings() ? "restart" : "off",
+                "lobby", String.valueOf(settings().isLobby())));
+        net.on("shared-settings-on", e -> {
+            if (!e.origin().equals("studio") || on) {
+                return;
+            }
+            Path file = folder.resolve("config.yml");
+            try {
+                String after = switchedOn(Files.readString(file, StandardCharsets.UTF_8));
+                if (after == null) {
+                    plugin.getLogger().warning("[Shared settings] config.yml has no \"shared-settings: enabled\" under network, so the Studio could not switch it on.");
+                    return;
+                }
+                AsyncWriter.atomicWrite(file, after);
+                written[0] = true;
+                plugin.getLogger().info("[Shared settings] Switched on in config.yml by the Network Studio. It starts at the next restart.");
+            } catch (IOException x) {
+                plugin.getLogger().warning("[Shared settings] config.yml could not be changed: " + x.getMessage());
+            }
+        });
+    }
+
+    /** config.yml with network: shared-settings: enabled: true and every other character as it was; null when that line is not there. */
+    static String switchedOn(String text) {
+        String[] lines = text.split("\n", -1);
+        boolean network = false, shared = false;
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i], bare = line.strip();
+            if (bare.isEmpty() || bare.startsWith("#")) {
+                continue;
+            }
+            int indent = line.length() - line.stripLeading().length();
+            if (indent == 0) {
+                network = bare.startsWith("network:");
+                shared = false;
+            } else if (network && bare.startsWith("shared-settings:")) {
+                shared = true;
+            } else if (network && shared && bare.matches("enabled:\\s*(true|false)\\b.*")) {
+                lines[i] = line.replaceFirst("(enabled:\\s*)(true|false)", "$1true");
+                return String.join("\n", lines);
+            } else if (indent <= 2) {
+                shared = false;
+            }
+        }
+        return null;
+    }
+
     // ---- Sending ----------------------------------------------------------------------------
 
     /**

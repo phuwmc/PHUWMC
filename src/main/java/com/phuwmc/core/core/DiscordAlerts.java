@@ -81,6 +81,17 @@ public final class DiscordAlerts {
         send(text, false);
     }
 
+    /**
+     * News for players, in the Discord chat channel, by the bot that runs in the Network Studio (it says by itself when a
+     * server is up or stopping). about: whose news it is, "" = this server's.
+     */
+    public void say(boolean good, String about, String text) {
+        var net = plugin.network();
+        if (net != null && net.active()) {
+            net.publish("studio", "server-said", null, (good ? "good|" : "bad|") + about + "|" + text);
+        }
+    }
+
     /** Posts and waits up to three seconds: for the server's last words while it stops. */
     public void postNow(String text) {
         send(text, true);

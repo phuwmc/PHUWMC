@@ -1,6 +1,8 @@
 package com.phuwmc.core.network;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.cosmetics.CosmeticsSettings;
@@ -16,9 +18,11 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 
+import java.security.SecureRandom;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * What the Network Studio needs a server for: reading public chat and answering in it, and changing XP or giving a
@@ -46,6 +50,22 @@ public final class StudioDesk implements Listener {
                 plugin.getServer().getOnlinePlayers().forEach(p -> p.sendMessage(line));
             }
         });
+        network.on("discord-chat", e -> {
+            if (e.origin().equals(STUDIO) && e.data() != null) {
+                Component line = fromDiscord(e.data());
+                if (line != null) {
+                    plugin.getServer().getConsoleSender().sendMessage(line);
+                    plugin.getServer().getOnlinePlayers().forEach(p -> p.sendMessage(line));
+                }
+            }
+        });
+        network.on("discord-linked", e -> {
+            Player p = e.uuid() == null || !e.origin().equals(STUDIO) ? null : plugin.getServer().getPlayer(e.uuid());
+            if (p != null) {
+                plugin.messages().send(p, "discord.linked", Placeholder.unparsed("name", String.valueOf(e.data())));
+            }
+        });
+        network.statusPart("ranks", this::ranks);
         network.on("studio-do", e -> {
             String[] parts = e.data() == null ? new String[0] : e.data().split(":", 3);
             if (!e.origin().equals(STUDIO) || parts.length != 3 || e.uuid() == null) {
@@ -70,6 +90,64 @@ public final class StudioDesk implements Listener {
         network.publish(STUDIO, "chat-line", p.getUniqueId(), new Gson().toJson(Map.of("name", p.getName(),
                 "text", PlainTextComponentSerializer.plainText().serialize(event.message()),
                 "game", minigames != null && minigames.inSession(p.getUniqueId()))));
+    }
+
+    // ---- Discord (the bot runs in the Studio) ---------------------------------------------------
+
+    /** A line someone wrote in the Discord channel. Their name and words are shown as they are: no colours, no links to click. */
+    private Component fromDiscord(String data) {
+        try {
+            JsonObject o = JsonParser.parseString(data).getAsJsonObject();
+            return plugin.messages().get("chat.from-discord", Placeholder.unparsed("name", o.get("name").getAsString()),
+                    Placeholder.unparsed("message", o.get("text").getAsString()));
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The ranks as this server has them now, for the Discord roles: id, name and first colour, the highest first. */
+    private Map<String, String> ranks() {
+        var module = plugin.ranks();
+        if (module == null || module.registry() == null) {
+            return null;
+        }
+        StringBuilder list = new StringBuilder();
+        module.registry().all().stream().sorted(java.util.Comparator.comparingInt((com.phuwmc.core.ranks.Rank r) -> r.weight()).reversed()).forEach(r -> {
+            list.append(list.isEmpty() ? "" : ";").append(r.id()).append('|').append(Text.plain(Text.parse(r.displayName())).replaceAll("[|;]", " "))
+                    .append('|').append(r.prefixColor() == null ? "" : r.prefixColor().primary().asHexString());
+        });
+        var fallback = module.registry().defaultRank();
+        return Map.of("list", list.toString(), "default", fallback == null ? "" : fallback.id());
+    }
+
+    private static final String LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private final Map<UUID, Long> asked = new ConcurrentHashMap<>();
+
+    static String code() {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < 8; i++) {
+            out.append(LETTERS.charAt(RANDOM.nextInt(LETTERS.length())));
+        }
+        return out.toString();
+    }
+
+    /** /discord link: a code to give the bot. It proves that the Discord account and the Minecraft account are one person's. */
+    public void link(Player p) {
+        long now = System.currentTimeMillis();
+        Long last = asked.put(p.getUniqueId(), now);
+        if (last != null && now - last < 5000) {
+            plugin.messages().send(p, "discord.wait");
+            return;
+        }
+        String code = code();
+        network.publish(STUDIO, "discord-link", p.getUniqueId(), code);
+        plugin.messages().send(p, "discord.code", Placeholder.unparsed("code", code));
+    }
+
+    public void unlink(Player p) {
+        network.publish(STUDIO, "discord-unlink", p.getUniqueId(), "");
+        plugin.messages().send(p, "discord.unlinked");
     }
 
     private CompletableFuture<String> xp(UUID id, String amount) {

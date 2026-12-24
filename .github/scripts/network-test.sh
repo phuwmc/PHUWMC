@@ -312,8 +312,12 @@ echo "::endgroup::"
 echo "::group::Network Studio"
 # The Studio's backend is a separate program that only talks to the database. Signed in as the owner, it
 # publishes a new Patron colour; both servers must take it and say which version they now run.
+[ -d .bot/node_modules/ws ] || { cd .bot && npm install --no-audit --no-fund --silent ws > npm-ws.log 2>&1 || cat npm-ws.log; cd "$ROOT"; }
+NODE_PATH="$ROOT/.bot/node_modules" node .github/scripts/fake-discord.js 8096 > "$NET/fake-discord.txt" 2>&1 &
+FPID=$!
 STUDIO_JAR=$(ls "$ROOT"/studio-server/build/libs/phuwmc-studio-*.jar | head -1)
 STUDIO_DB_URL=127.0.0.1:3306/phuwmc_net STUDIO_DB_USER=phuwmc STUDIO_DB_PASSWORD=phuwmc STUDIO_SETUP_CODE=ci-setup-code \
+  STUDIO_DISCORD_API=http://127.0.0.1:8096/api DISCORD_BOT_TOKEN=ci-bot-token \
   STUDIO_RELEASES_URL=http://127.0.0.1:8098/releases.json STUDIO_INSECURE_COOKIES=true PORT=8099 java -jar "$STUDIO_JAR" > "$NET/studio-log.txt" 2>&1 &
 SPID=$!
 for _ in $(seq 1 40); do curl -sf http://127.0.0.1:8099/api/health > /dev/null && break; sleep 1; done
@@ -460,6 +464,44 @@ check "sp analytics" "Studio analytics: days, new players, hours and games are c
 check "sp banRemoves" "Studio players: a ban removes the player at once"
 check "sp banHolds" "Studio players: and keeps them out, with the reason"
 check "sp unbanLetsIn" "Studio players: lifting it lets them back in"
+# The Discord bot, against a pretend Discord that keeps Discord's rules.
+NODE_PATH="$ROOT/.bot/node_modules" timeout 500 node .github/scripts/studio-discord.js $S "$JAR_C" "$NET/studio-discord.txt" http://127.0.0.1:8096 \
+  '["mysql","-N","-h","127.0.0.1","-P","3306","-uphuwmc","-pphuwmc","phuwmc_net","-e"]' || echo "the Discord test exited with $?"
+cat "$NET/studio-discord.txt"
+sd() { jq -e ".checks.$1 == true" "$NET/studio-discord.txt" > /dev/null 2>&1; }
+check "sd connects" "Discord: the bot connects although it may not read messages yet, and the page says so"
+check "sd noToken" "Discord: the page never gets the bot's token"
+check "sd inviteAsksEnough" "Discord: the invite asks for what it needs, and not for administrator"
+check "sd ranksFromTheGame" "Discord: the ranks come from the running server"
+check "sd readsAfterSwitch" "Discord: it reads messages once that is allowed"
+check "sd refusesUnsafe" "Discord: a role with staff powers, someone else's channel and pinging everyone are refused"
+check "sd saves" "Discord: its settings are saved"
+check "sd commands" "Discord: its commands are set up"
+check "sd chatToDiscord" "Discord: what a player says shows up under the grey cube, as they wrote it, pinging nobody"
+check "sd chatToGame" "Discord: what someone writes on Discord shows up in the game, as plain text"
+check "sd onlyThatChannel" "Discord: other channels and other bots do not reach the game"
+check "sd noEcho" "Discord: a Discord message does not come back to Discord"
+check "sd links" "Discord: /discord link gives a code that links once; a wrong one is refused"
+check "sd linkTold" "Discord: the player is told in the game"
+check "sd makesRoles" "Discord: roles are made without powers, and a harmless one that is there is used"
+check "sd guestRole" "Discord: a linked player gets their rank's role"
+check "sd rankRole" "Discord: a new rank changes the role"
+check "sd otherRolesKept" "Discord: other roles are left alone"
+check "sd linkedName" "Discord: a linked player talks under their Minecraft name"
+check "sd staffPunishments" "Discord: warnings and mutes are in the staff log"
+check "sd mutedStaysQuiet" "Discord: someone muted in the game stays quiet from Discord too"
+check "sd staffLifted" "Discord: the end of a mute is in the staff log"
+check "sd reportPings" "Discord: a report pings the staff role and nobody else"
+check "sd topPosted" "Discord: the most wins are posted"
+check "sd topChanged" "Discord: and the same message changes with them"
+check "sd publicCommands" "Discord: /online and /top answer"
+check "sd weeklyNotAtOnce" "Discord: switching the summary on does not send one at once"
+check "sd weekly" "Discord: the weekly summary has the week's figures"
+check "sd comesBack" "Discord: it comes back after a lost connection"
+check "sd unlinks" "Discord: /discord unlink takes the role back"
+check "sd linksByHand" "Discord: an account can be linked by hand, and nonsense is refused"
+check "sd playsByTheRules" "Discord: Discord had nothing to complain about"
+
 # Two-step login, with the codes an authenticator app would show.
 totp() { python3 - "$1" "$2" <<'PY'
 import base64, hashlib, hmac, struct, sys, time
@@ -647,7 +689,41 @@ check "[ \"\$(code -X POST -H 'X-Time: 1766500000000' -H 'X-Sign: 00' -d 'top:Mo
 check "[ \"\$(code http://127.0.0.1:8097/api/servers)\" = 404 ]" "Leaderboard: nothing of the Studio is reachable there"
 kill -TERM "$BPID" 2> /dev/null
 
-kill -TERM "$SPID" 2>/dev/null
+# What the servers themselves are heard saying on Discord, from the restart above and maintenance here.
+r1 "maintenance on" > /dev/null; sleep 5; r1 "maintenance off" > /dev/null; sleep 5
+said() { curl -s http://127.0.0.1:8096/control/state | jq -r '.posts[] | select(.webhook) | (.avatar_url | split("/") | last) + " " + .content'; }
+said | grep -v grey | tail -20
+check "said | grep -q '^red.png .*Nano1.* is stopping' && said | grep -q '^green.png .*Nano1.* is up (PHUWMC Core 99.0.0)'" "Discord: a server's stop is told in red and its start in green"
+check "said | grep -q '^green.png .*Nano2.* is restarting now'" "Discord: a restart asked for in the Studio is told in green"
+check "said | grep -q '^red.png .*Nano Games.* is closed for maintenance' && said | grep -q '^green.png .*maintenance is over'" "Discord: maintenance is told, in red and then in green"
+
+# Shared settings switched on from the Studio, with old copies left in the database: the lobby's files must win.
+shared_off() { python3 - "$NET/$1/plugins/PHUWMC/config.yml" "$NET/$1/plugins/PHUWMC/afk.yml" "$2" <<'PY'
+import re, sys
+c, a, n = sys.argv[1:]
+s = open(c).read(); s, k = re.subn(r"(shared-settings:\n(?:\s*#.*\n)*\s*enabled: )true", r"\1false", s); print(c, "switched off:", k); open(c, "w").write(s)
+s = open(a).read(); open(a, "w").write(re.sub(r"(?m)^auto-afk-minutes: *\d+", "auto-afk-minutes: " + n, s))
+PY
+}
+stop nano1 r1; stop nano2 r2
+shared_off nano1 31; shared_off nano2 32
+start nano1 4; start nano2 2
+check "until_is nano1 shared.state off 30 && until_is nano2 shared.state off 30" "Shared settings: the Studio sees that both servers use their own files"
+sapi -d '{"server":"nano2"}' $S/sharing/start > "$NET/sh1.txt"
+check "grep -q 'Start with the lobby' '$NET/sh1.txt'" "Shared settings: the game server cannot go first"
+sapi -d '{"server":"nano1"}' $S/sharing/start; echo
+check "until_is nano1 shared.state restart 15 && [ \"\$(minutes nano1)\" = 31 ]" "Shared settings: the lobby switches it on in its config.yml, and nothing changes before its restart"
+stop nano1 r1; start nano1 5
+check "until_is nano1 shared.state on 30 && [ \"\$(minutes nano1)\" = 31 ]" "Shared settings: the lobby keeps the settings it had, not the old copies"
+sleep 5
+check "[ \"\$(sapi \"$S/file?path=afk.yml\" | jq -r .content | grep -m1 '^auto-afk-minutes:' | tr -dc 0-9)\" = 31 ] && [ \"\$(sapi \"$S/history?path=afk.yml\" | jq '.versions | length')\" -ge 1 ]" "Shared settings: the lobby's files are the shared ones now, and the old copy is an earlier version"
+check "[ \"\$(minutes nano2)\" = 32 ]" "Shared settings: the game server still uses its own"
+sapi -d '{"server":"nano2"}' $S/sharing/start; echo
+until_is nano2 shared.state restart 15; stop nano2 r2; start nano2 3
+check "until_is nano2 shared.state on 30 && until_minutes nano2 31" "Shared settings: then the game server takes the lobby's settings"
+check "grep -rlq '^auto-afk-minutes: 32' '$NET/nano2/plugins/PHUWMC/backups/settings'" "Shared settings: and keeps a copy of what it had"
+
+kill -TERM "$SPID" "$FPID" 2>/dev/null
 tail -20 "$NET/studio-log.txt"
 echo "::endgroup::"
 

@@ -60,7 +60,7 @@ final class Outside {
         return r.isEmpty() || r.get(0).get("value") == null ? "" : String.valueOf(r.get(0).get("value"));
     }
 
-    private static void setting(Connection c, String name, String value) throws SQLException {
+    static void setting(Connection c, String name, String value) throws SQLException {
         StudioServer.update(c, "INSERT INTO studio_settings (name, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", name, value);
     }
 
@@ -230,14 +230,28 @@ final class Outside {
             Map.entry("hunters", "Hunters vs Runners"), Map.entry("hide", "Hide and Seek"), Map.entry("slimewalls", "Slime Walls"), Map.entry("colourrun", "Colour Run"),
             Map.entry("trytodeath", "Try to Death"));
 
+    static String game(Object id) {
+        return GAMES.getOrDefault(id, title(clean(id)));
+    }
+
+    /** Leaves out who is banned now. */
+    static String fair(long now) {
+        return " AND NOT EXISTS (SELECT 1 FROM punishments b WHERE b.uuid = s.uuid AND b.type = 'ban' AND b.ended IS NULL AND (b.expires IS NULL OR b.expires > " + now + "))";
+    }
+
+    /** The ten players with the most wins in all games together. */
+    static List<Map<String, Object>> topWins(Connection c, long now) throws SQLException {
+        return Reading.rows(c, "SELECT p.name AS name, SUM(s.wins) AS wins FROM minigame_stats s JOIN players p ON p.uuid = s.uuid"
+                + " WHERE s.game <> 'party'" + fair(now) + " GROUP BY s.uuid, p.name HAVING SUM(s.wins) > 0 ORDER BY wins DESC, name LIMIT 10");
+    }
+
     /** Everything the public page is told, as text: names, places and wins. Someone who is banned now is left out. */
     static String figures(Connection c, long now) throws SQLException {
-        String fair = " AND NOT EXISTS (SELECT 1 FROM punishments b WHERE b.uuid = s.uuid AND b.type = 'ban' AND b.ended IS NULL AND (b.expires IS NULL OR b.expires > " + now + "))";
         StringBuilder out = new StringBuilder("title\tNano Games\t\n");
-        for (Map<String, Object> r : Reading.rows(c, "SELECT p.name AS name, SUM(s.wins) AS wins FROM minigame_stats s JOIN players p ON p.uuid = s.uuid"
-                + " WHERE s.game <> 'party'" + fair + " GROUP BY s.uuid, p.name HAVING SUM(s.wins) > 0 ORDER BY wins DESC, name LIMIT 10")) {
+        for (Map<String, Object> r : topWins(c, now)) {
             out.append("top:Most wins\t").append(clean(r.get("name"))).append('\t').append(r.get("wins")).append('\n');
         }
+        String fair = fair(now);
         for (Map<String, Object> r : Reading.rows(c, "SELECT m.game AS game, p.name AS name FROM minigame_matches m JOIN minigame_stats s ON s.uuid = m.winner AND s.game = m.game"
                 + " JOIN players p ON p.uuid = m.winner WHERE m.game <> 'party'" + fair + " ORDER BY m.id DESC LIMIT 8")) {
             out.append("last:Latest winners\t").append(clean(r.get("name"))).append('\t').append(GAMES.getOrDefault(r.get("game"), title(clean(r.get("game"))))).append('\n');

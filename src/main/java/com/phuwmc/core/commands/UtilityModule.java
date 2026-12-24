@@ -471,6 +471,16 @@ public final class UtilityModule extends Module implements Listener {
                     return;
                 }
             }
+            if (args.length > 0 && sender instanceof Player p && (args[0].equalsIgnoreCase("link") || args[0].equalsIgnoreCase("unlink"))) {
+                if (plugin.network() == null || !plugin.network().active() || plugin.studioDesk() == null) {
+                    messages().send(sender, "discord.off");
+                } else if (args[0].equalsIgnoreCase("link")) {
+                    plugin.studioDesk().link(p);
+                } else {
+                    plugin.studioDesk().unlink(p);
+                }
+                return;
+            }
             Settings s = module.settings();
             if (!s.discordEnabled()) {
                 messages().send(sender, "commands.disabled");
@@ -488,7 +498,7 @@ public final class UtilityModule extends Module implements Listener {
         protected List<String> complete(CommandSender sender, String[] args) {
             org.bukkit.command.PluginCommand dsrv = discordSrvCommand();
             if (dsrv == null) {
-                return List.of();
+                return args.length == 1 ? List.of("link", "unlink") : List.of();
             }
             try {
                 List<String> out = dsrv.tabComplete(sender, "discord", args);
