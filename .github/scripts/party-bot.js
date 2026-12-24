@@ -264,7 +264,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     await sleep(700);
     s.betItemGone = !pia.inventory.slots.some((it) => it && it.name === "gold_ingot");
     s.where1 = await where("Pia");
-    s.board1 = (pia.boardSeen.slice(boardFrom).join(" ").replace(/§./g, "").match(/"(?:text|value)":"[^"]{2,}"/g) || []).join(" ").slice(0, 6000);
+    s.board1 = (pia.boardSeen.slice(boardFrom).filter((l) => l.includes("itemName")).join(" ").replace(/§./g, "").match(/"(?:text|value)":"[^"]{2,}"/g) || []).join(" ").slice(0, 6000);
     pax.chat("/game bet Pia 1");
     s.betsClosed = await waitChat("Pax", /Bets are closed/, 3000);
     mark("Pia"); mark("Pax");
