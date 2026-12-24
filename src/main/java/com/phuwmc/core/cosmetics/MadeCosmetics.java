@@ -39,8 +39,9 @@ public final class MadeCosmetics {
         if (plugin.cosmetics() != null) {
             all.addAll(plugin.cosmetics().tags().made());
         }
+        // (Not asking whether it is on: it adds its tags while it is starting. Switched off it has none.)
         var mastery = plugin.mastery();
-        if (mastery != null && mastery.isEnabled()) {
+        if (mastery != null) {
             all.addAll(mastery.tags());
         }
         return all;
