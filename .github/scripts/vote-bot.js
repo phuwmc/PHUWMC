@@ -201,7 +201,8 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.won = await waitNew("Vic", /wins the vote \(2 votes\)/, 15000);
     s.game2 = await waitNew("Vic", new RegExp("Game 2/2: " + (choices[1] || "?")), 15000);
     await sleep(1500);
-    s.sideLater = /"40 on Val"[^]{0,60}Current Bet: /.test(vic.boardSeen.slice(-60).join(" ").replace(/§./g, ""));
+    // (Only lines that change are sent again, so what counts is the last one there was.)
+    s.sideLater = /"40 on Val"/.test(vic.boardSeen.filter((l) => /Current Bet/.test(l)).slice(-1)[0] || "");
 
     // ---- The end: an admin passes over the last game, so Val has won the session and both bets pay ----
     mark("Vic"); mark("Val");
