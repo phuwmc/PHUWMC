@@ -200,6 +200,18 @@ cosmetics:
   wardrobe-stand-removed: "<green>The wardrobe stand was removed."
   wardrobe-blocked: "<red>You can't do that in the wardrobe. Press <white>SHIFT</white> to leave."
 
+# Daily quests, login streaks and achievements (quests.yml).
+# <reward> = what was paid, <left> = quests still to do today, <days> = days in a row.
+quests:
+  welcome: "<primary><bold>QUESTS</bold></primary> <gray>Welcome! There are <white><left></white> quests today. <reward> <click:run_command:'/quests'><highlight>[See them]</highlight></click>"
+  streak: "<primary><bold>QUESTS</bold></primary> <gray>Day <white><days></white> in a row! <reward> <gray>There are <white><left></white> quests today. <click:run_command:'/quests'><highlight>[See them]</highlight></click>"
+  done: "<primary><bold>QUEST DONE</bold></primary> <white><quest></white> <reward>"
+  all-done: "<primary><bold>ALL QUESTS DONE</bold></primary> <gray>See you tomorrow! <reward>"
+  achievement: "<gold><bold>ACHIEVEMENT</bold></gold> <white><name></white> <gray><text></gray> <reward>"
+  achievements: "<gold><bold>ACHIEVEMENTS</bold></gold> <gray>You earned <white><count></white> at once! <reward> <click:run_command:'/achievements'><highlight>[See them]</highlight></click>"
+  not-yet: "<gray>Today's quests are not ready yet. Try again in a minute."
+  failed: "<red>Your quests could not be read. Try again in a minute."
+
 hologram:
   help:
     - "<brand><bold>Holograms</bold></brand>"

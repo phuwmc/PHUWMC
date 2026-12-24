@@ -247,7 +247,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::Capture the Wool: a whole match (ctw-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/ctw-bot.js" "$SERVER/ctw-bot.json" "$SERVER" || echo "ctw bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 440 node "$ROOT/.github/scripts/ctw-bot.js" "$SERVER/ctw-bot.json" "$SERVER" || echo "ctw bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -1035,6 +1035,11 @@ check(all(tp(v) for v in (cs.get("back") or [None])) and "passed" not in (cs.get
       and "1. Kai - 1" in (cs.get("stats") or ""),
       "ctw: afterwards the monument is empty, the dug block is back, nothing is left lying around, the arena is free and the win is counted: "
       + str(cs.get("back")) + " " + str(cs.get("itemsLeft"))[:50] + " / " + (cs.get("stats") or "")[:120])
+check("started" in (cs.get("questsOn") or "") and cs.get("questGreet") is True and all(cs.get("questMenu") or [False]) and (cs.get("achievementMenu") or "").endswith("true,true,true"),
+      "quests: the first visit of a day is told and paid, and /quests and /achievements show the day's three, the streak and the achievements: " + str(cs.get("questsOn"))[:80] + " " + str(cs.get("questGreet")) + " " + str(cs.get("questMenu")) + " " + str(cs.get("achievementMenu")))
+check("First win" in (cs.get("questAchieved") or "") or "You earned" in (cs.get("questAchieved") or ""), "achievements: a win from before they existed counts: " + str(cs.get("questAchieved"))[:200])
+check(cs.get("questMatch") is True and cs.get("questWin") is True and cs.get("questGame") is True and re.search(r"2/3\|1\|[1-9]", cs.get("questLine") or "") is not None,
+      "quests: a match that is won does \"play it\" and \"win a game\" and pays them: " + str(cs.get("questLine"))[:80] + " " + str(cs.get("questHeard"))[:500])
 check(cs.get("hubItems") == ["slime_ball", "compass", None], "hub items: in the hub a player has Cosmetics far left and the compass in the middle, and no Lobby bed on a server on its own: " + str(cs.get("hubItems")) + " " + str(cs.get("hubReload"))[:80])
 check(cs.get("hubMenu") is not None and (cs.get("hubMenuItems") or 0) >= 4, "hub items: using the compass opens the menu: " + str(cs.get("hubMenu"))[:120] + " " + str(cs.get("hubMenuItems")))
 check(cs.get("hubAfterDrop") == ["slime_ball", "compass", None] and "passed" not in (cs.get("hubDropped") or "passed"), "hub items: they can't be dropped: " + str(cs.get("hubAfterDrop")) + " " + str(cs.get("hubDropped"))[:60])

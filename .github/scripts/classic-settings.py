@@ -18,6 +18,10 @@ if not only_calm:
     games = open(res + "/minigames.yml", encoding="utf-8").read()
     assert "\n  ghosts: true" in games
     open(out + "/minigames.yml", "w", encoding="utf-8").write(games.replace("\n  ghosts: true", "\n  ghosts: false", 1))
+    # Quests pay coins and XP the other tests don't expect; ctw-bot.js switches them on for its own check.
+    config = open(res + "/config.yml", encoding="utf-8").read()
+    assert "\n  quests: true" in config
+    open(out + "/config.yml", "w", encoding="utf-8").write(config.replace("\n  quests: true", "\n  quests: false", 1))
     first = open(res + "/first-join.yml", encoding="utf-8").read()
     assert "lines-in-chat: false" in first
     open(out + "/first-join.yml", "w", encoding="utf-8").write(first.replace("lines-in-chat: false", "lines-in-chat: true", 1))

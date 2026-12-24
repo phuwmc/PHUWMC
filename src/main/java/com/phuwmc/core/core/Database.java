@@ -209,6 +209,13 @@ public final class Database {
             new String[]{
                     "CREATE TABLE server_files (server TEXT NOT NULL, path TEXT NOT NULL, hash TEXT NOT NULL, updated INTEGER NOT NULL,"
                             + " PRIMARY KEY (server, path))"
+            },
+            // 24: daily quests and login streaks (quests.yml). Achievements are reward_flags rows, "achievement:<id>".
+            new String[]{
+                    "CREATE TABLE quest_days (day TEXT PRIMARY KEY, content TEXT NOT NULL)",
+                    "CREATE TABLE quest_progress (uuid TEXT NOT NULL, day TEXT NOT NULL, slot INTEGER NOT NULL, have INTEGER NOT NULL,"
+                            + " done INTEGER NOT NULL, seen TEXT NOT NULL, PRIMARY KEY (uuid, day, slot))",
+                    "CREATE TABLE login_streaks (uuid TEXT PRIMARY KEY, last_day TEXT NOT NULL, streak INTEGER NOT NULL, best INTEGER NOT NULL)"
             }
     );
 

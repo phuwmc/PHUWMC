@@ -105,6 +105,8 @@ modules:
   portals: true
   # Random event challenges: one at a time, first to finish wins (challenges.yml)
   challenges: true
+  # Three quests a day, login streaks and achievements: /quests and /achievements (quests.yml)
+  quests: true
 
 # Used by the %server_name% placeholder.
 server-name: "Nano Games"

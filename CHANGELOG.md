@@ -3,6 +3,20 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.82.0 (2026-12-24)
+
+Daily quests, login streaks and achievements. Put this version on both servers at the same time: the shared database gets three new tables, and an older plugin does not start with them.
+
+### Added
+- `/quests`: three quests a day, the same for everyone on every server, new at midnight Brisbane time. One easy, one medium, one hard, and a bonus for all three.
+- Login streaks: coming online every day pays a little more each day, with a bonus on every seventh day. A missed day starts it again.
+- `/achievements`: about the server (every game played, wins, hours, level, streaks) and for each game in three steps. New games get theirs by themselves. What players did before today counts, and is paid when they next come online.
+- Everything pays by itself; nothing has to be claimed. A line in chat tells players on their first visit of the day.
+- A Quests button on your own profile in `/menu`, if you have not changed that menu yourself.
+- `quests.yml` for the quests, amounts and pay; `modules.quests` in `config.yml` switches it all off. Texts are in `messages.yml` under `quests:`.
+- Placeholders `%streak%`, `%quests_done%`, `%achievements%` and `%achievements_total%`.
+- `/phuwmc resetdata quests` wipes them; `all` does too.
+
 ## 3.81.0 (2026-12-24)
 
 The cosmetic maker: make your own cosmetics in the Network Studio, with a moving picture of what they look like.

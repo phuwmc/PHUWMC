@@ -1,0 +1,528 @@
+package com.phuwmc.core.quests;
+
+import com.phuwmc.core.PHUWMCCore;
+import com.phuwmc.core.core.ConfigFile;
+import com.phuwmc.core.core.CoreCommand;
+import com.phuwmc.core.core.Currency;
+import com.phuwmc.core.core.Module;
+import com.phuwmc.core.core.ReloadResult;
+import com.phuwmc.core.core.Text;
+import com.phuwmc.core.core.gui.Items;
+import com.phuwmc.core.core.gui.Menu;
+import com.phuwmc.core.economy.EconomyModule;
+import com.phuwmc.core.levels.Progression;
+import com.phuwmc.core.minigames.framework.Results;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
+
+/**
+ * Three quests a day, login streaks and achievements (quests.yml, /quests). Everything is in the shared database, so it
+ * counts on every server of a network together: whichever server sees a new day first picks its quests for all.
+ */
+public final class QuestsModule extends Module implements Listener {
+
+    static final String USE = "phuwmc.quests";
+    /** A server without arenas of its own (the lobby) leaves the picking to one that has them, but not for longer than this. */
+    private static final long WAIT_FOR_GAMES = 10 * 60_000L;
+
+    /** What is known of a player who is online. */
+    private record Seen(List<QuestStore.Step> steps, QuestStore.Streak streak, Set<String> earned, Goals.Facts facts) {
+    }
+
+    private final ConfigFile file;
+    private volatile QuestSettings settings;
+    private volatile String day = "";
+    private volatile QuestStore.Day today;
+    /** The games that can be played, by id with their names. */
+    private volatile Map<String, String> games = Map.of();
+    private volatile List<Goals.Goal> goals = List.of();
+    private long dayless;
+    private final Map<UUID, Seen> seen = new ConcurrentHashMap<>();
+    /** Who was counted today by this server. */
+    private final Set<UUID> visited = ConcurrentHashMap.newKeySet();
+
+    public QuestsModule(PHUWMCCore plugin) {
+        super(plugin, "quests");
+        this.file = new ConfigFile(plugin, "quests.yml");
+    }
+
+    @Override
+    protected ReloadResult onEnable() {
+        if (!plugin.database().isOpen()) {
+            plugin.getLogger().severe("Quests need the database, which isn't available (" + plugin.databaseProblem() + "). The quests module is OFF.");
+            return ReloadResult.FAILED;
+        }
+        ConfigFile.Loaded<QuestSettings> loaded = file.load(QuestSettings::from);
+        settings = loaded.value() != null ? loaded.value() : file.loadBundled(QuestSettings::from);
+        listen(this);
+        dayless = System.currentTimeMillis();
+        plugin.placeholders().register("streak", p -> p == null || !seen.containsKey(p.getUniqueId()) ? "0" : String.valueOf(seen.get(p.getUniqueId()).streak().days()));
+        plugin.placeholders().register("quests_done", p -> {
+            Seen s = p == null ? null : seen.get(p.getUniqueId());
+            return (s == null ? 0 : s.steps().stream().filter(QuestStore.Step::done).count()) + "/" + (today == null ? 0 : today.quests().size());
+        });
+        plugin.placeholders().register("achievements", p -> {
+            Seen s = p == null ? null : seen.get(p.getUniqueId());
+            return String.valueOf(s == null ? 0 : goals.stream().filter(g -> s.earned().contains(g.id())).count());
+        });
+        plugin.placeholders().register("achievements_total", p -> String.valueOf(goals.size()));
+        // A little after the start, when the arenas are loaded.
+        repeat(this::tick, 100, 200);
+        return loaded.result();
+    }
+
+    @Override
+    protected ReloadResult onReload() {
+        ConfigFile.Loaded<QuestSettings> loaded = file.load(QuestSettings::from);
+        if (loaded.value() == null) {
+            return ReloadResult.FAILED;
+        }
+        settings = loaded.value();
+        day = ""; // read again: another time zone is another day
+        return loaded.result();
+    }
+
+    @Override
+    protected void onDisable() {
+        for (String key : List.of("streak", "quests_done", "achievements", "achievements_total")) {
+            plugin.placeholders().unregister(key);
+        }
+        seen.clear();
+        visited.clear();
+        today = null;
+        day = "";
+    }
+
+    // ---- The day ----------------------------------------------------------------------------
+
+    private String now() {
+        return LocalDate.now(settings.zone()).toString();
+    }
+
+    private void tick() {
+        String now = now();
+        if (!now.equals(day) || today == null) {
+            if (!now.equals(day)) {
+                day = now;
+                today = null;
+                dayless = System.currentTimeMillis();
+                visited.clear();
+                seen.clear();
+            }
+            readDay(now);
+            return;
+        }
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            visit(p);
+        }
+    }
+
+    private void readDay(String now) {
+        QuestSettings s = settings;
+        var minigames = plugin.minigames();
+        Map<String, String> names = new HashMap<>();
+        List<String> ready = List.of();
+        if (minigames != null && minigames.isEnabled()) {
+            minigames.settings().games().values().forEach(g -> names.put(g.id(), Text.plain(Text.parse(g.name()))));
+            ready = minigames.readyGames();
+        }
+        List<String> mine = ready;
+        boolean waited = System.currentTimeMillis() - dayless > WAIT_FOR_GAMES;
+        plugin.database().transaction(c -> {
+            QuestStore.Day d = QuestStore.day(c, now);
+            if (d == null && (!mine.isEmpty() || waited)) {
+                QuestStore.Day before = QuestStore.day(c, LocalDate.parse(now).minusDays(1).toString());
+                Set<String> yesterday = before == null ? Set.of() : before.quests().stream().map(QuestStore.Daily::id).collect(Collectors.toSet());
+                Map<String, String> playable = named(mine, names);
+                d = QuestStore.begin(c, now, new QuestStore.Day(QuestStore.pick(s, now, yesterday, playable), mine));
+            }
+            return new Object[]{d, d == null || d.games().isEmpty() ? QuestStore.lastGames(c) : d.games()};
+        }).whenComplete((r, e) -> plugin.sync(() -> {
+            if (e != null) {
+                plugin.getLogger().warning("[Quests] Could not read today's quests: " + e.getMessage());
+            } else if (r[0] != null && now.equals(day) && today == null) {
+                @SuppressWarnings("unchecked") List<String> playable = (List<String>) r[1];
+                games = named(playable, names);
+                goals = Goals.all(settings, games);
+                today = (QuestStore.Day) r[0];
+                plugin.getLogger().info("[Quests] Today: " + today.quests().stream().map(QuestStore.Daily::text).collect(Collectors.joining(", ")) + ". " + goals.size() + " achievements.");
+                plugin.getServer().getOnlinePlayers().forEach(this::visit);
+            }
+        }));
+    }
+
+    private static Map<String, String> named(List<String> ids, Map<String, String> names) {
+        Map<String, String> out = new LinkedHashMap<>();
+        ids.stream().sorted(java.util.Comparator.comparing(id -> names.getOrDefault(id, id))).forEach(id -> out.put(id, names.getOrDefault(id, id)));
+        return out;
+    }
+
+    // ---- What players do ----------------------------------------------------------------------
+
+    /** Counts today's visit, once the player has accepted the rules, and reads where they are. */
+    private void visit(Player p) {
+        UUID id = p.getUniqueId();
+        QuestStore.Day d = today;
+        String now = day;
+        var rules = plugin.verification();
+        if (d == null || rules != null && rules.isEnabled() && !rules.isVerified(id) || !visited.add(id)) {
+            return;
+        }
+        QuestSettings s = settings;
+        Progression.Context ctx = plugin.rewardContext();
+        List<Goals.Goal> all = goals;
+        Set<String> playable = games.keySet();
+        plugin.database().transaction(c -> {
+            QuestStore.Visit v = QuestStore.visit(c, id, now, s, ctx);
+            List<QuestStore.Done> done = QuestStore.achieve(c, id, all, playable, s, ctx);
+            return new Object[]{v, done, look(c, id, now, d)};
+        }).whenComplete((r, e) -> plugin.sync(() -> {
+            if (e != null) {
+                visited.remove(id);
+                plugin.getLogger().warning("[Quests] Could not count the visit of " + p.getName() + ": " + e.getMessage());
+                return;
+            }
+            if (!p.isOnline() || !now.equals(day)) {
+                return;
+            }
+            QuestStore.Visit v = (QuestStore.Visit) r[0];
+            Seen at = (Seen) r[2];
+            seen.put(id, at);
+            if (v.paid() != null) {
+                paid(id, v.paid());
+            }
+            if (v.first() && s.greet()) {
+                long left = at.steps().stream().filter(x -> !x.done()).count();
+                plugin.messages().send(p, v.streak().days() > 1 ? "quests.streak" : "quests.welcome", tags(p, v.paid(), "days", String.valueOf(v.streak().days()), "left", String.valueOf(left)));
+            }
+            @SuppressWarnings("unchecked") List<QuestStore.Done> done = (List<QuestStore.Done>) r[1];
+            tell(p, id, done);
+        }));
+    }
+
+    private Seen look(java.sql.Connection c, UUID id, String now, QuestStore.Day d) throws SQLException {
+        return new Seen(QuestStore.steps(c, id, now, d.quests().size()), QuestStore.streak(c, id, now), QuestStore.earned(c, id), QuestStore.facts(c, id));
+    }
+
+    /** A game is over and its statistics are saved. */
+    public void finished(Results.MatchResult r) {
+        if (!isEnabled() || today == null) {
+            return;
+        }
+        boolean session = r.game().equals("party");
+        if (r.players().size() < 2 || !session && r.playedMs() < settings.minSeconds() * 1000L) {
+            return;
+        }
+        for (Results.PlayerResult p : r.players()) {
+            Map<String, Integer> did = new HashMap<>();
+            if (session) {
+                did.put("session", 1);
+            } else {
+                did.put("play", p.left() ? 0 : 1);
+                did.put("win", p.won() ? 1 : 0);
+                did.put("podium", !p.left() && (p.won() || p.place() >= 1 && p.place() <= 3 && r.players().size() > 3) ? 1 : 0);
+                did.put("kills", Math.max(0, p.kills()));
+                did.put("minutes", (int) Math.min(7200, Math.max(0, p.playedMs()) / 1000));
+            }
+            count(p.id(), did, r.game());
+        }
+    }
+
+    /** Someone was first to answer a chat challenge. */
+    public void challengeWon(UUID id) {
+        if (isEnabled() && today != null) {
+            count(id, Map.of("challenge", 1), "");
+        }
+    }
+
+    private void count(UUID id, Map<String, Integer> did, String game) {
+        QuestStore.Day d = today;
+        String now = day;
+        QuestSettings s = settings;
+        Progression.Context ctx = plugin.rewardContext();
+        List<Goals.Goal> all = goals;
+        Set<String> playable = games.keySet();
+        plugin.database().transaction(c -> {
+            List<QuestStore.Done> done = new ArrayList<>(QuestStore.count(c, id, now, d.quests(), did, game, s, ctx));
+            done.addAll(QuestStore.achieve(c, id, all, playable, s, ctx));
+            return new Object[]{done, look(c, id, now, d)};
+        }).whenComplete((r, e) -> plugin.sync(() -> {
+            if (e != null) {
+                plugin.getLogger().warning("[Quests] Could not save the progress of " + id + ": " + e.getMessage());
+                return;
+            }
+            Player p = plugin.getServer().getPlayer(id);
+            if (p != null && now.equals(day)) {
+                seen.put(id, (Seen) r[1]);
+            }
+            @SuppressWarnings("unchecked") List<QuestStore.Done> done = (List<QuestStore.Done>) r[0];
+            tell(p, id, done);
+        }));
+    }
+
+    private void paid(UUID id, Progression.Paid paid) {
+        EconomyModule eco = plugin.economy();
+        if (eco != null && paid.balance() >= 0) {
+            eco.cached(id, paid.balance());
+        }
+        plugin.deliverLevels(id, paid.levels());
+    }
+
+    /** Coins and XP of everything are paid already; this shows them. Many achievements at once are one line. */
+    private void tell(Player p, UUID id, List<QuestStore.Done> done) {
+        if (done.isEmpty()) {
+            return;
+        }
+        done.forEach(x -> paid(id, x.paid()));
+        if (p == null) {
+            return;
+        }
+        List<QuestStore.Done> achieved = done.stream().filter(x -> x.goal() != null).toList();
+        for (QuestStore.Done x : done) {
+            if (x.all()) {
+                plugin.messages().send(p, "quests.all-done", tags(p, x.paid()));
+            } else if (x.goal() == null) {
+                plugin.messages().send(p, "quests.done", tags(p, x.paid(), "quest", today != null && x.quest() < today.quests().size() ? today.quests().get(x.quest()).text() : ""));
+            } else if (achieved.size() <= 3) {
+                plugin.messages().send(p, "quests.achievement", tags(p, x.paid(), "name", x.goal().name(), "text", x.goal().text()));
+            }
+        }
+        if (achieved.size() > 3) {
+            long coins = achieved.stream().mapToLong(x -> x.paid().coins()).sum(), xp = achieved.stream().mapToLong(x -> x.paid().xp()).sum();
+            plugin.messages().send(p, "quests.achievements", tags(p, new Progression.Paid(coins, -1, xp, Progression.Outcome.none()), "count", String.valueOf(achieved.size())));
+        }
+        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.4f);
+    }
+
+    /** <coins>, <xp>, <reward> (both in words, "+15 coins, +30 XP") and the pairs given. */
+    private TagResolver[] tags(Player p, Progression.Paid paid, String... pairs) {
+        List<TagResolver> out = new ArrayList<>();
+        out.add(Placeholder.component("reward", Text.parse(reward(paid == null ? 0 : paid.coins(), paid == null ? 0 : paid.xp()))));
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            out.add(Placeholder.unparsed(pairs[i], pairs[i + 1]));
+        }
+        return out.toArray(TagResolver[]::new);
+    }
+
+    private String reward(long coins, long xp) {
+        List<String> parts = new ArrayList<>();
+        if (coins > 0) {
+            parts.add("<gold>+" + Currency.number(coins) + " " + Text.escape(Currency.name(coins).toLowerCase(java.util.Locale.ROOT)) + "</gold>");
+        }
+        if (xp > 0) {
+            parts.add("<aqua>+" + xp + " XP</aqua>");
+        }
+        return parts.isEmpty() ? "" : String.join("<gray>, </gray>", parts);
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player p = event.getPlayer();
+        // After the join messages, so that this is not lost between them.
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (p.isOnline() && isEnabled()) {
+                visit(p);
+            }
+        }, 80L);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        seen.remove(event.getPlayer().getUniqueId());
+        visited.remove(event.getPlayer().getUniqueId());
+    }
+
+    // ---- Menus --------------------------------------------------------------------------------
+
+    /** Reads where the player is, then shows a page. */
+    private void show(Player p, java.util.function.BiConsumer<Player, Seen> page) {
+        QuestStore.Day d = today;
+        if (d == null) {
+            plugin.messages().send(p, "quests.not-yet");
+            return;
+        }
+        UUID id = p.getUniqueId();
+        String now = day;
+        plugin.database().query(c -> look(c, id, now, d)).whenComplete((s, e) -> plugin.sync(() -> {
+            if (e != null) {
+                plugin.messages().send(p, "quests.failed");
+            } else if (p.isOnline() && now.equals(day)) {
+                seen.put(id, s);
+                page.accept(p, s);
+            }
+        }));
+    }
+
+    static String bar(long have, long need) {
+        int full = need <= 0 ? 10 : (int) Math.min(10, have * 10 / need);
+        return "<green>" + "■".repeat(full) + "<dark_gray>" + "■".repeat(10 - full);
+    }
+
+    private static ItemStack shine(ItemStack item, boolean on) {
+        item.setData(io.papermc.paper.datacomponent.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, on);
+        return item;
+    }
+
+    public void openQuests(Player p) {
+        show(p, this::quests);
+    }
+
+    public void openAchievements(Player p) {
+        show(p, (who, s) -> achievements(who, s, 0));
+    }
+
+    private void quests(Player p, Seen s) {
+        Menu menu = new Menu(p, 5, Text.parse("<primary>Quests"));
+        int days = s.streak().days();
+        List<String> lore = new ArrayList<>(List.of("<gray>Come online every day to keep it going.", "", "<gray>Best <white>" + s.streak().best(), "<gray>Tomorrow " + orNothing(reward(settings.streakPay(days + 1), 0)), ""));
+        int inWeek = days == 0 ? 0 : (days - 1) % 7 + 1;
+        lore.add("<gold>" + "■".repeat(inWeek) + "<dark_gray>" + "■".repeat(7 - inWeek) + " <gray>to the week's bonus");
+        menu.set(4, shine(Items.item(Material.BLAZE_POWDER, "<gold><bold>" + days + (days == 1 ? " day" : " days in a row"), lore, TagResolver.empty()), days >= 7), (who, click) -> { });
+        List<QuestStore.Daily> quests = today == null ? List.of() : today.quests();
+        int[] slots = quests.size() == 1 ? new int[]{22} : quests.size() == 2 ? new int[]{21, 23} : new int[]{20, 22, 24};
+        for (int i = 0; i < Math.min(slots.length, quests.size()); i++) {
+            QuestStore.Daily q = quests.get(i);
+            QuestStore.Step step = i < s.steps().size() ? s.steps().get(i) : new QuestStore.Step(0, false);
+            int scale = q.type().equals("minutes") ? 60 : 1;
+            menu.set(slots[i], shine(Items.item(step.done() ? Material.LIME_DYE : icon(q), (step.done() ? "<green><bold>" : "<white><bold>") + Text.escape(q.text()),
+                    List.of(bar(step.done() ? q.need() : step.have(), q.need()) + " <white>" + (step.done() ? q.amount() : step.have() / scale) + "<gray>/" + q.amount(), "", reward(q.coins(), q.xp()),
+                            step.done() ? "<green>✔ Done" : "<gray>Until midnight"), TagResolver.empty()), step.done()), (who, click) -> { });
+        }
+        boolean all = !s.steps().isEmpty() && s.steps().stream().allMatch(QuestStore.Step::done);
+        menu.set(31, Items.item(all ? Material.LIME_STAINED_GLASS : Material.CHEST, "<yellow><bold>All of them", List.of("<gray>For doing every quest of a day", "", reward(settings.allCoins(), settings.allXp()), all ? "<green>✔ Done" : "<gray>On top of the quests themselves"), TagResolver.empty()),
+                (who, click) -> { });
+        long have = goals.stream().filter(g -> s.earned().contains(g.id())).count();
+        menu.set(40, Items.item(Material.NETHER_STAR, "<primary><bold>Achievements", List.of("<white>" + have + "<gray>/" + goals.size(), "", "<highlight>» Click to see them"), TagResolver.empty()), (who, click) -> openAchievements(who));
+        menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
+        menu.open(p);
+    }
+
+    private static String orNothing(String reward) {
+        return reward.isEmpty() ? "<white>nothing extra" : reward;
+    }
+
+    private Material icon(QuestStore.Daily q) {
+        var minigames = plugin.minigames();
+        var info = q.game().isEmpty() || minigames == null || minigames.settings() == null ? null : minigames.settings().games().get(q.game());
+        return switch (q.type()) {
+            case "play-game" -> info == null ? Material.BOW : Items.material(info.material(), Material.BOW);
+            case "win", "podium" -> Material.GOLD_INGOT;
+            case "kills" -> Material.IRON_SWORD;
+            case "minutes" -> Material.CLOCK;
+            case "session" -> Material.SLIME_BALL;
+            case "different" -> Material.COMPASS;
+            case "challenge" -> Material.WRITABLE_BOOK;
+            default -> Material.BOW;
+        };
+    }
+
+    /** The inside of a six-row menu: four rows of seven. */
+    private static final int[] INSIDE = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43};
+
+    /** Those about the whole server on the first page, then a button for each game. */
+    private void achievements(Player p, Seen s, int page) {
+        List<Goals.Goal> general = goals.stream().filter(g -> g.game().isEmpty()).toList();
+        List<String> perGame = page == 0 ? List.of() : List.copyOf(games.keySet());
+        Menu menu = new Menu(p, 6, Text.parse("<primary>Achievements" + (page == 0 ? "" : " <dark_gray>·</dark_gray> Games")));
+        for (int i = 0; page == 0 && i < Math.min(INSIDE.length, general.size()); i++) {
+            menu.set(INSIDE[i], goal(general.get(i), s), (who, click) -> { });
+        }
+        for (int i = 0; i < Math.min(INSIDE.length, perGame.size()); i++) {
+            String game = perGame.get(i);
+            List<Goals.Goal> of = goals.stream().filter(g -> g.game().equals(game)).toList();
+            long have = of.stream().filter(g -> s.earned().contains(g.id())).count();
+            var info = plugin.minigames() == null || plugin.minigames().settings() == null ? null : plugin.minigames().settings().games().get(game);
+            menu.set(INSIDE[i], shine(Items.item(info == null ? Material.BOW : Items.material(info.material(), Material.BOW), "<white><bold>" + Text.escape(games.getOrDefault(game, game)),
+                    List.of(bar(have, of.size()) + " <white>" + have + "<gray>/" + of.size(), "", "<highlight>» Click to see them"), TagResolver.empty()), have == of.size()), (who, click) -> show(who, (x, now) -> game(x, now, game)));
+        }
+        menu.set(49, Items.item(Material.ARROW, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> openQuests(who));
+        if (page == 0 && !games.isEmpty() && !settings.tiers().isEmpty()) {
+            menu.set(50, Items.item(Material.BOW, "<primary><bold>By game", List.of("<gray>Achievements of every game.", "", "<highlight>» Click to choose a game"), TagResolver.empty()), (who, click) -> show(who, (x, now) -> achievements(x, now, 1)));
+        } else if (page > 0) {
+            menu.set(48, Items.item(Material.NETHER_STAR, "<primary><bold>Server", List.of("<highlight>» Click for the general ones"), TagResolver.empty()), (who, click) -> openAchievements(who));
+        }
+        menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
+        menu.open(p);
+    }
+
+    /** One game: a row for each sort, in steps. */
+    private void game(Player p, Seen s, String game) {
+        Menu menu = new Menu(p, 5, Text.parse("<primary>" + Text.escape(games.getOrDefault(game, game))));
+        int row = 1;
+        for (QuestSettings.Tier t : settings.tiers()) {
+            List<Goals.Goal> steps = goals.stream().filter(g -> g.game().equals(game) && g.id().startsWith("game:" + game + ":" + t.type() + ":")).toList();
+            int first = row * 9 + Math.max(0, 4 - (steps.size() - 1));
+            for (int i = 0; i < Math.min(steps.size(), 5); i++) {
+                menu.set(first + i * 2, goal(steps.get(i), s), (who, click) -> { });
+            }
+            row++;
+        }
+        menu.set(40, Items.item(Material.ARROW, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> show(who, (x, now) -> achievements(x, now, 1)));
+        menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
+        menu.open(p);
+    }
+
+    private ItemStack goal(Goals.Goal g, Seen s) {
+        boolean done = s.earned().contains(g.id());
+        long have = done ? g.need() : Goals.have(g, settings, s.facts(), games.keySet());
+        Material icon = !g.icon().isEmpty() ? Items.material(g.icon(), Material.PAPER) : g.id().contains(":win:") ? Material.GOLD_INGOT : g.id().contains(":hours:") ? Material.CLOCK : Material.IRON_SWORD;
+        List<String> lore = new ArrayList<>();
+        if (!g.text().isEmpty()) {
+            lore.add("<gray>" + Text.escape(g.text()));
+        }
+        lore.add(bar(have, g.need()) + " <white>" + have + "<gray>/" + g.need());
+        lore.add("");
+        lore.add(orNothing(reward(g.coins(), g.xp())));
+        if (done) {
+            lore.add("<green>✔ Yours");
+        }
+        return shine(Items.item(done ? icon : Material.GRAY_DYE, (done ? "<green><bold>" : "<white><bold>") + Text.escape(g.name()), lore, TagResolver.empty()), done);
+    }
+
+    public static List<CoreCommand> commands(PHUWMCCore plugin, QuestsModule module) {
+        return List.of(new Open(plugin, module, "quests", "Today's quests and your streak", List.of("quest", "daily", "streak")),
+                new Open(plugin, module, "achievements", "Your achievements", List.of("achievement")));
+    }
+
+    private static final class Open extends CoreCommand {
+        private final QuestsModule module;
+
+        Open(PHUWMCCore plugin, QuestsModule module, String name, String description, List<String> aliases) {
+            super(plugin, name, description, aliases, "quests", USE);
+            this.module = module;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            Player p = requirePlayer(sender);
+            if (p != null) {
+                if (name().equals("achievements")) {
+                    module.openAchievements(p);
+                } else {
+                    module.openQuests(p);
+                }
+            }
+        }
+    }
+}

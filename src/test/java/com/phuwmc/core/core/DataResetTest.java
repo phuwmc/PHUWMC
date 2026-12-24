@@ -20,7 +20,7 @@ class DataResetTest {
 
     @Test
     void readsTheParts() {
-        assertEquals(List.of("coins", "levels", "cosmetics", "kits", "stats"), DataReset.parse(List.of("all")));
+        assertEquals(List.of("coins", "levels", "cosmetics", "kits", "stats", "quests"), DataReset.parse(List.of("all")));
         assertEquals(List.of("coins", "levels"), DataReset.parse(List.of("levels,coins")));
         assertEquals(List.of("coins", "stats", "playtime"), DataReset.parse(List.of("playtime", "coins", "STATS")));
         assertNull(DataReset.parse(List.of("coins", "homes")), "an unknown part is refused");

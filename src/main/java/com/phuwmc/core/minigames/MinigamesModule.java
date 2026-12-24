@@ -467,6 +467,11 @@ public final class MinigamesModule extends Module implements Listener {
         });
     }
 
+    /** The games a Nano Games session can play here now: none on a server without arenas. */
+    public List<String> readyGames() {
+        return !isEnabled() || settings == null ? List.of() : settings.games().keySet().stream().filter(id -> party.problem(id) == null).toList();
+    }
+
     /** Waiting for, playing or watching a game: what the player had before is saved until they are back. */
     public boolean inSession(java.util.UUID player) {
         return isEnabled() && runtime != null && (sessions != null && sessions.has(player) || runtime.lobbyOf(player) != null
@@ -589,6 +594,9 @@ public final class MinigamesModule extends Module implements Listener {
                             plugin.getLogger().warning("[Minigames] Could not save the " + result.game() + " match in " + result.arena()
                                     + " (no statistics or rewards for it): " + (error.getCause() != null ? error.getCause() : error));
                             return;
+                        }
+                        if (plugin.quests() != null) {
+                            plugin.quests().finished(result);
                         }
                         // The menus show the new numbers straight away.
                         players.forEach(pr -> board.refresh(pr.id()));

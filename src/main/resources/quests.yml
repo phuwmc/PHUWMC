@@ -1,0 +1,83 @@
+# ==============================================================
+#  PHUWMC Core - daily quests, login streaks and achievements (/quests)
+# ==============================================================
+# Apply changes with /phuwmc reload quests. The sentences are in messages.yml under quests:.
+# Everything counts on every server of the network together, and is paid by itself: nothing has to be claimed.
+# Turn all of it off with modules.quests in config.yml.
+
+# When a new day starts: midnight here.
+timezone: "Australia/Brisbane"
+
+# The line in chat with a player's streak and today's quests, when they first come online that day.
+greet: true
+
+# Every day three quests, the same for everyone: one easy, one medium and one hard, picked from these lists.
+# One that was picked yesterday is not picked today.
+#   type: play        finish games                      kills    knock players out
+#         play-game   finish one game, picked by the    different  finish games that are not the same
+#                     server (<game> is its name)       minutes  play games for so many minutes
+#         win         win games                         session  finish a Nano Games session
+#         podium      end in the top three              challenge  answer a chat challenge first
+#   amount, coins, xp: how much is needed, and what it pays (a rank's extra coins and XP count too)
+# Only games with at least two players that ran for min-seconds count.
+min-seconds: 20
+daily:
+  easy:
+    play-3: {type: play, amount: 3, coins: 15, xp: 30, text: "Play 3 games"}
+    play-one: {type: play-game, amount: 1, coins: 15, xp: 30, text: "Play <game>"}
+    session: {type: session, amount: 1, coins: 15, xp: 30, text: "Finish a Nano Games session"}
+    minutes: {type: minutes, amount: 10, coins: 15, xp: 30, text: "Play games for 10 minutes"}
+  medium:
+    different: {type: different, amount: 3, coins: 25, xp: 50, text: "Play 3 different games"}
+    win-1: {type: win, amount: 1, coins: 25, xp: 50, text: "Win a game"}
+    podium: {type: podium, amount: 2, coins: 25, xp: 50, text: "End in the top three twice"}
+    kills-5: {type: kills, amount: 5, coins: 25, xp: 50, text: "Knock out 5 players"}
+  hard:
+    win-3: {type: win, amount: 3, coins: 40, xp: 80, text: "Win 3 games"}
+    play-8: {type: play, amount: 8, coins: 40, xp: 80, text: "Play 8 games"}
+    different-5: {type: different, amount: 5, coins: 40, xp: 80, text: "Play 5 different games"}
+    kills-15: {type: kills, amount: 15, coins: 40, xp: 80, text: "Knock out 15 players"}
+# On top, for all three on one day.
+all-three:
+  coins: 25
+  xp: 50
+
+# Coming online on days in a row. A missed day starts it again at 1.
+#   coins: what day 1, 2, 3... pays; the last number is for every day after it
+#   week-bonus: coins on top on every seventh day in a row
+streak:
+  coins: [5, 10, 15, 20, 25, 30, 35]
+  week-bonus: 50
+
+# Achievements: each is paid once, ever. What players did before this was added counts too.
+#   type: games, wins, kills    in all games together           hours     played on the server (playtime)
+#         every-game            every game that can be played   level     reached
+#         sessions              Nano Games sessions played      streak    days in a row
+#         session-wins          Nano Games sessions won         quests    daily quests done
+achievements:
+  every-game: {type: every-game, coins: 150, xp: 300, icon: COMPASS, name: "Seen it all", text: "Play every game once"}
+  games-10: {type: games, amount: 10, coins: 20, xp: 50, icon: WOODEN_SWORD, name: "Warming up", text: "Play 10 games"}
+  games-100: {type: games, amount: 100, coins: 75, xp: 200, icon: IRON_SWORD, name: "Regular", text: "Play 100 games"}
+  games-500: {type: games, amount: 500, coins: 250, xp: 500, icon: DIAMOND_SWORD, name: "Part of the furniture", text: "Play 500 games"}
+  wins-1: {type: wins, amount: 1, coins: 20, xp: 50, icon: GOLD_NUGGET, name: "First win", text: "Win a game"}
+  wins-25: {type: wins, amount: 25, coins: 75, xp: 200, icon: GOLD_INGOT, name: "On a roll", text: "Win 25 games"}
+  wins-100: {type: wins, amount: 100, coins: 250, xp: 500, icon: GOLD_BLOCK, name: "Champion", text: "Win 100 games"}
+  kills-50: {type: kills, amount: 50, coins: 40, xp: 100, icon: BOW, name: "Troublemaker", text: "Knock out 50 players"}
+  kills-500: {type: kills, amount: 500, coins: 200, xp: 400, icon: CROSSBOW, name: "Menace", text: "Knock out 500 players"}
+  sessions-10: {type: sessions, amount: 10, coins: 50, xp: 150, icon: SLIME_BALL, name: "Party animal", text: "Finish 10 Nano Games sessions"}
+  session-win: {type: session-wins, amount: 1, coins: 50, xp: 150, icon: NETHER_STAR, name: "Top of the podium", text: "Win a Nano Games session"}
+  hours-1: {type: hours, amount: 1, coins: 10, xp: 25, icon: CLOCK, name: "Settling in", text: "Be here for an hour"}
+  hours-24: {type: hours, amount: 24, coins: 100, xp: 200, icon: CLOCK, name: "A whole day", text: "Be here for 24 hours"}
+  hours-100: {type: hours, amount: 100, coins: 300, xp: 500, icon: RECOVERY_COMPASS, name: "This is home", text: "Be here for 100 hours"}
+  level-25: {type: level, amount: 25, coins: 50, xp: 0, icon: EXPERIENCE_BOTTLE, name: "Moving up", text: "Reach level 25"}
+  streak-7: {type: streak, amount: 7, coins: 50, xp: 100, icon: BLAZE_POWDER, name: "All week", text: "Come online 7 days in a row"}
+  streak-30: {type: streak, amount: 30, coins: 250, xp: 500, icon: BLAZE_ROD, name: "All month", text: "Come online 30 days in a row"}
+  quests-10: {type: quests, amount: 10, coins: 40, xp: 100, icon: PAPER, name: "To-do list", text: "Do 10 daily quests"}
+  quests-100: {type: quests, amount: 100, coins: 200, xp: 400, icon: WRITTEN_BOOK, name: "Never done", text: "Do 100 daily quests"}
+
+# These are made for every game that can be played, also for games added later.
+#   needs: how much for the first, second and third step
+per-game:
+  play: {needs: [10, 50, 200], coins: [15, 50, 150], xp: [30, 100, 250], text: "Play <game> <amount> times"}
+  win: {needs: [3, 15, 50], coins: [20, 75, 200], xp: [50, 150, 300], text: "Win <game> <amount> times"}
+  hours: {needs: [1, 5, 20], coins: [15, 50, 150], xp: [30, 100, 250], text: "Play <game> for <amount> hours"}

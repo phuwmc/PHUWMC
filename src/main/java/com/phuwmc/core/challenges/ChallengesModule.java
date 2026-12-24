@@ -348,6 +348,9 @@ public final class ChallengesModule extends Module {
             economy.cached(id, result.balance());
         }
         plugin.deliverLevels(id, result.levels());
+        if (plugin.quests() != null) {
+            plugin.quests().challengeWon(id);
+        }
         boolean commandBonus = !command.isEmpty();
         long shownAmount = result.coins() > 0 ? result.coins() : (bonusXp > 0 ? bonusXp : commandAmount);
         String reward = rewardSentence(result, bonusXp, commandBonus, customReward, shownAmount);

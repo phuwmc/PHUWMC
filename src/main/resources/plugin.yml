@@ -338,6 +338,9 @@ permissions:
   phuwmc.minigames:
     description: /minigames - see and join minigames
     default: true
+  phuwmc.quests:
+    description: /quests and /achievements - daily quests, login streak and achievements
+    default: true
   phuwmc.cosmetics:
     description: /cosmetics - win effects and Pillars cages
     default: true

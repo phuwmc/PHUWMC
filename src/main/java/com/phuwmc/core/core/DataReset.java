@@ -60,6 +60,11 @@ public final class DataReset {
                     "DELETE FROM minigame_rewards",
                     "DELETE FROM minigame_matches",
                     "DELETE FROM minigame_stats"),
+            new Part("quests", "daily quests, login streaks and achievements (achievements of what is not wiped are earned again)",
+                    "SELECT COUNT(*) FROM login_streaks",
+                    "DELETE FROM quest_progress",
+                    "DELETE FROM login_streaks",
+                    "DELETE FROM reward_flags WHERE reward LIKE 'achievement:%' OR reward LIKE 'quests-all:%'"),
             new Part("playtime", "playtime totals (the /playtime leaderboard)",
                     "SELECT COUNT(*) FROM playtime WHERE total_ms > 0",
                     "DELETE FROM playtime"),
@@ -69,7 +74,7 @@ public final class DataReset {
                     "DELETE FROM reward_flags WHERE reward LIKE 'afk-pool:%'"));
 
     /** What "all" wipes: everything earned with play. Playtime and AFK scores are only wiped when named. */
-    public static final List<String> ALL = List.of("coins", "levels", "cosmetics", "kits", "stats");
+    public static final List<String> ALL = List.of("coins", "levels", "cosmetics", "kits", "stats", "quests");
 
     private static final String FILE = "reset-pending.txt";
 

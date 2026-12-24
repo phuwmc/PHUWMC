@@ -350,6 +350,39 @@ async function placeOn(bot, x, y, z) {
     await sleep(2500);
     s.hubGone = hubSlots();
 
+    // Daily quests, streaks and achievements (off for the other tests): Kai's win from before counts for achievements at
+    // once, and a second match, which Lux walks out of, does two of the day's three quests.
+    const questFile = SERVER + "/plugins/PHUWMC/quests.yml", configFile = SERVER + "/plugins/PHUWMC/config.yml";
+    fs.writeFileSync(questFile, fs.readFileSync(questFile, "utf8").replace(/^daily:[\s\S]*?^# On top/m, "daily:\n  easy:\n    a: {type: play-game, amount: 1, coins: 15, xp: 0, text: \"Play <game>\"}\n"
+      + "  medium:\n    b: {type: win, amount: 1, coins: 25, xp: 0, text: \"Win a game\"}\n  hard:\n    c: {type: different, amount: 5, coins: 40, xp: 80, text: \"Play 5 different games\"}\n# On top"));
+    const questsOn = (on) => { fs.writeFileSync(configFile, fs.readFileSync(configFile, "utf8").replace(/^  quests: \w+/m, "  quests: " + on)); return rcon("phuwmc reload quests"); };
+    await rcon("verify Kai");
+    const heardBefore = result.chat.Kai.length;
+    s.questsOn = plain(await questsOn(true));
+    s.questGreet = await waitChat("Kai", /QUESTS Welcome! There are 3 quests today\. \+5/, 25000);
+    await sleep(1500);
+    s.questAchieved = result.chat.Kai.slice(heardBefore).filter((m) => /ACHIEVEMENT/.test(m)).join(" / ");
+    const questMenu = async (cmd) => { const w = nextWindow(kai); kai.chat(cmd); const win = await w; const t = win ? win.slots.slice(0, win.inventoryStart).filter(Boolean).map((it) => JSON.stringify(it)).join("\n") : ""; if (win) { try { kai.closeWindow(win); } catch (e) { /* closed */ } } await sleep(400); return t; };
+    const q1 = await questMenu("/quests");
+    s.questMenu = [/Play Capture the Wool/, /Win a game/, /Play 5 different games/, /1 day/, /Achievements/].map((re) => re.test(q1));
+    if (s.questMenu.includes(false)) s.questMenuSeen = q1.slice(0, 2500);
+    s.achievementMenu = [/First win/, /Seen it all/, /By game/].map((re) => re.test(q1)).join() + " " + (await questMenu("/achievements").then((t) => [/First win/, /Seen it all/, /By game/].map((re) => re.test(t)).join()));
+    kai.chat("/join ctw");
+    await sleep(700);
+    lux.chat("/join ctw");
+    const goes = () => result.chat.Kai.filter((m) => /GO! First to 3 captures wins/.test(m)).length;
+    const wentBefore = goes();
+    for (const until = Date.now() + 35000; Date.now() < until && goes() <= wentBefore;) await sleep(300);
+    s.questMatch = goes() > wentBefore;
+    await sleep(22000);
+    lux.quit();
+    s.questWin = await waitChat("Kai", /QUEST DONE.*Win a game.*\+25/, 20000);
+    s.questGame = result.chat.Kai.some((m) => /QUEST DONE.*Play Capture the Wool.*\+15/.test(m));
+    s.questLine = plain(await rcon("phuwmc parse Kai %quests_done%|%streak%|%achievements%"));
+    s.questHeard = result.chat.Kai.slice(heardBefore).filter((m) => /QUEST|ACHIEVEMENT/.test(m)).slice(0, 12);
+    s.questsOff = plain(await questsOn(false));
+    await sleep(8000);
+
     // Multiverse (when the test server has it): /mv tp to another world works for a player with a rank tag.
     // The tag rides the player, and Minecraft refuses a teleport to another world while something does.
     s.mvPresent = /Multiverse-Core/.test(plain(await rcon("plugins")));
@@ -377,4 +410,4 @@ async function placeOn(bot, x, y, z) {
   }
   finish(bots);
 })();
-setTimeout(() => { result.errors.push("timed out"); finish([]); }, 280000);
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 420000);

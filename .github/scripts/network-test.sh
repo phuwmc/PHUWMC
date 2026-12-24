@@ -459,6 +459,7 @@ check "sp eventChecked" "Studio events: too much, and one longer than its own re
 check "sp eventEnds" "Studio events: taking it off the plan ends it"
 check "sp giftXp" "Studio gifts: XP is added"
 check "sp giftCosmetic" "Studio gifts: a cosmetic is given once and told, and one that does not exist is refused"
+check "sp questsGreet && [ \"\$(grep -ah '\[Quests\] Today' '$L1' | tail -1 | sed 's/.*Today: //; s/\. [0-9]* achieve.*//')\" = \"\$(grep -ah '\[Quests\] Today' '$L2' | tail -1 | sed 's/.*Today: //; s/\. [0-9]* achieve.*//')\" ] && grep -aq '\[Quests\] Today' '$L1'" "Quests: both servers have the same three of the day, and the player is told once they have accepted the rules"
 check "sp cosmeticsReach && sp cosmeticsChecked" "Cosmetic maker: what is made in the Studio reaches both servers, and what makes no sense is refused"
 check "sp cosmeticGiftOnly && sp cosmeticTag" "Cosmetic maker: a tag that is only given is hidden from others, and shows in chat once it is given and worn"
 check "sp cosmeticTrail" "Cosmetic maker: a made trail is worn, and walking leaves its particles"

@@ -1432,6 +1432,14 @@ menus:
         name: "<primary><bold>Cosmetics"
         lore: ["<gray>Win effects and Pillars cages.", "", "<highlight>» Click to open"]
         click: ["command cosmetics"]
+      quests:
+        slot: 39
+        material: NETHER_STAR
+        who: self
+        module: quests
+        name: "<primary><bold>Quests"
+        lore: ["<gray>Today <white>%quests_done%</white>  <gray>Days in a row <white>%streak%", "<gray>Achievements <white>%achievements%</white><gray>/%achievements_total%", "", "<highlight>» Click to open"]
+        click: ["command quests"]
       teleport:
         slot: 37
         material: ENDER_PEARL

@@ -85,6 +85,11 @@ const join = (name) => new Promise((resolve) => {
     c.announceOnlyThere = !bot.chatLines.some((l) => /Studio elsewhere message|Studio cancelled message/.test(l));
     c.announceChecked = (await api("broadcasts/add", { body: " ", target: "*" })).status === 400 && (await api("broadcasts/add", { body: "x", target: "nano9" })).status === 400
       && (await api("broadcasts/add", { body: "x", target: "*", everyMinutes: 1 })).status === 400;
+    // Quests: the same three on both servers, a streak that is told once a day, wherever the player is.
+    r1("verify Nora");
+    c.questsGreet = await waitFor(() => bot.chatLines.some((l) => /QUESTS.*quests today/.test(l)), 40000);
+
+    s.quests = [bot.chatLines.filter((l) => /QUESTS|ACHIEVEMENT/.test(l))];
     // The cosmetic maker: a tag and a trail made in the Studio reach both servers, are given, worn, seen and taken away.
     const dust = { particle: "DUST", motion: "ORBIT", colours: ["#FFAA00", "#FFE14D"], amount: 2, size: 12 };
     const trail = { kind: "trail", name: "Studio storm", icon: "GOLD_INGOT", get: "free", price: 0, about: "From the Studio", live: "true", layers: [dust, { particle: "END_ROD", motion: "HALO", colours: [], amount: 1, size: 11 }] };
