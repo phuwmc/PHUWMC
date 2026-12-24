@@ -16,6 +16,7 @@ async function api(path, body) {
 }
 async function waitFor(fn, ms) { const until = Date.now() + ms; while (Date.now() < until) { if (await fn()) return true; await sleep(500); } return false; }
 const out = { checks: {}, seen: {} };
+r1("difficulty peaceful"); // slimes of the flat test world have killed the player in the middle of a menu
 const join = (name) => new Promise((resolve) => {
   const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline", version: "1.21.4" });
   bot.chatLines = [];
