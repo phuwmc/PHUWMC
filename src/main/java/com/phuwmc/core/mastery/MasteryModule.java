@@ -39,7 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Game Mastery (mastery.yml, /mastery): levels for each game, worked out from how often a player has played and won it.
- * Nothing of it is saved but the tag of a mastered game, which is a cosmetic like any other.
+ * Nothing of it is saved but who has a tag, which is a cosmetic like any other; its colour follows the level.
  */
 public final class MasteryModule extends Module implements Listener {
 
@@ -128,19 +128,34 @@ public final class MasteryModule extends Module implements Listener {
         return Text.plain(Text.parse(info.name()));
     }
 
-    /** The tags for mastering each game, for the cosmetics: only given, never sold. Those of games that are off stay known. */
+    /** A tag for each game, for the cosmetics: only given, never sold. How one looks depends on the player: {@link #part}. */
     public List<Made> tags() {
-        MasterySettings s = settings;
         var minigames = plugin.minigames();
-        if (s == null || minigames == null || minigames.settings() == null) {
+        if (settings == null || minigames == null || minigames.settings() == null) {
             return List.of();
         }
         List<Made> out = new ArrayList<>();
-        minigames.settings().games().forEach((id, info) -> {
-            String text = s.tag(id, name(info));
-            out.add(new Made("tag", TAG + id, text, info.material(), 0, "gift", List.of("For mastering " + name(info) + "."), null, null, text, s.colours(), s.bold(), s.where()));
-        });
+        minigames.settings().games().forEach((id, info) -> out.add(new Made("tag", TAG + id, name(info), info.material(), 0, "gift", List.of("For your level in " + name(info) + "."), null, null,
+                name(info), List.of("#FFFFFF"), false, "both")));
         return out;
+    }
+
+    /** A player's tag for a game, in the colour of their level; null while they have none (or are not known yet). Any thread. */
+    public com.phuwmc.core.core.Pictures.Part part(UUID id, String game) {
+        MasterySettings s = settings;
+        Map<String, Played> all = known.get(id);
+        var minigames = plugin.minigames();
+        GameInfo info = minigames == null || minigames.settings() == null ? null : minigames.settings().games().get(game);
+        if (s == null || all == null || info == null) {
+            return null;
+        }
+        int level = s.level(points(all.get(game)));
+        String tier = s.tier(level);
+        if (tier == null) {
+            return null;
+        }
+        String colour = MasterySettings.TIERS.get(tier), words = "<" + colour + ">" + Text.escape(s.tag(game, name(info), level)) + "</" + colour + ">";
+        return new com.phuwmc.core.core.Pictures.Part(com.phuwmc.core.core.Pictures.mastery(game, tier), words, words + "<newline><gray>Level " + level + " of " + s.top() + " in " + Text.escape(name(info)));
     }
 
     // ---- What players have done ---------------------------------------------------------------------
@@ -180,7 +195,7 @@ public final class MasteryModule extends Module implements Listener {
             List<String> fresh = new ArrayList<>();
             for (String game : ids) {
                 Played r = all.get(game);
-                if (r != null && s.level(s.points(r.played(), r.won())) >= s.top() && RewardFlags.claim(c, id, flag(game))) {
+                if (r != null && s.tier(s.level(s.points(r.played(), r.won()))) != null && RewardFlags.claim(c, id, flag(game))) {
                     fresh.add(game);
                 }
             }
@@ -220,12 +235,15 @@ public final class MasteryModule extends Module implements Listener {
     /** Someone came online: tags they earned before (or while the other server was busy) are given now. */
     private void look(Player p) {
         check(p.getUniqueId(), (all, fresh) -> {
-            if (!fresh.isEmpty() && p.isOnline()) {
-                Map<String, GameInfo> games = games();
-                for (String game : fresh) {
-                    tell(p, games.get(game), false);
-                }
+            if (fresh.isEmpty() || !p.isOnline()) {
+                return;
             }
+            Map<String, GameInfo> games = games();
+            if (fresh.size() > 3) {
+                plugin.messages().send(p, "mastery.tags", Placeholder.unparsed("count", String.valueOf(fresh.size())));
+                return;
+            }
+            fresh.forEach(game -> plugin.messages().send(p, "mastery.tag", Placeholder.unparsed("tag", settings.tag(game, name(games.get(game)), settings.level(points(all.get(game)))))));
         });
     }
 
@@ -237,34 +255,31 @@ public final class MasteryModule extends Module implements Listener {
         }
         for (Results.PlayerResult r : result.players()) {
             check(r.id(), (all, fresh) -> {
+                MasterySettings s = settings;
                 Played now = all.getOrDefault(result.game(), new Played(0, 0));
-                int points = points(now), before = points(new Played(now.played() - 1, now.won() - (r.won() ? 1 : 0)));
-                int level = settings.level(points);
+                int points = points(now), before = s.level(points(new Played(now.played() - 1, now.won() - (r.won() ? 1 : 0)))), level = s.level(points);
                 Player p = plugin.getServer().getPlayer(r.id());
-                if (fresh.contains(result.game())) {
-                    if (p != null) {
-                        tell(p, info, settings.tellEveryone());
+                if (p == null || level <= before) {
+                    return;
+                }
+                String tag = s.tag(info.id(), name(info), level);
+                boolean top = level >= s.top();
+                TagResolver[] with = {Placeholder.parsed("game", info.name()), Placeholder.unparsed("level", String.valueOf(level)), Placeholder.unparsed("top", String.valueOf(s.top())),
+                        Placeholder.unparsed("left", top ? "0" : String.valueOf(s.levels().get(level) - points)), Placeholder.unparsed("tag", tag), Placeholder.unparsed("player", p.getName())};
+                plugin.messages().send(p, top ? "mastery.mastered" : "mastery.level", with);
+                if (!top && !tag.isEmpty() && !java.util.Objects.equals(s.tier(level), s.tier(before))) {
+                    plugin.messages().send(p, "mastery.tag", with);
+                }
+                p.playSound(p.getLocation(), top ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.2f);
+                if (top && s.tellEveryone()) {
+                    for (Player other : plugin.getServer().getOnlinePlayers()) {
+                        if (other != p) {
+                            plugin.messages().send(other, "mastery.mastered-by", with);
+                        }
                     }
-                } else if (p != null && level > settings.level(before)) {
-                    plugin.messages().send(p, level >= settings.top() ? "mastery.top" : "mastery.level", Placeholder.parsed("game", info.name()),
-                            Placeholder.unparsed("level", String.valueOf(level)), Placeholder.unparsed("top", String.valueOf(settings.top())),
-                            Placeholder.unparsed("left", level >= settings.top() ? "0" : String.valueOf(settings.levels().get(level) - points)));
-                    p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.2f);
                 }
+                plugin.refreshNametag(p);
             });
-        }
-    }
-
-    private void tell(Player p, GameInfo info, boolean everyone) {
-        String tag = settings.tag(info.id(), name(info));
-        plugin.messages().send(p, "mastery.mastered", Placeholder.parsed("game", info.name()), Placeholder.unparsed("tag", tag));
-        p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1f);
-        if (everyone) {
-            for (Player other : plugin.getServer().getOnlinePlayers()) {
-                if (other != p) {
-                    plugin.messages().send(other, "mastery.mastered-by", Placeholder.unparsed("player", p.getName()), Placeholder.parsed("game", info.name()), Placeholder.unparsed("tag", tag));
-                }
-            }
         }
     }
 
@@ -302,7 +317,7 @@ public final class MasteryModule extends Module implements Listener {
         Map<String, GameInfo> games = games();
         Menu menu = new Menu(p, 6, Text.parse("<primary>Game Mastery"));
         menu.set(4, Items.item(Material.NETHER_STAR, "<primary><bold>" + mastered(p.getUniqueId()) + " of " + games.size() + " mastered", List.of(
-                "<gray>Play a game: <white>+" + s.play() + "<gray>. Win it: <white>+" + s.win() + "<gray> more.", "<gray>Reach level <white>" + s.top() + "<gray> for its tag."), TagResolver.empty()), (who, click) -> { });
+                "<gray>Play a game: <white>+" + s.play() + "<gray>. Win it: <white>+" + s.win() + "<gray> more.", "<gray>Every game has a tag, and its colour", "<gray>goes up with your level."), TagResolver.empty()), (who, click) -> { });
         int i = 0;
         for (GameInfo info : games.values()) {
             if (i >= INSIDE.length) {
@@ -318,14 +333,24 @@ public final class MasteryModule extends Module implements Listener {
             lore.add("");
             lore.add("<gray>Played <white>" + r.played() + "</white>  Won <white>" + r.won());
             lore.add("");
-            lore.add(top ? "<green>✔ Your tag: <white>" + Text.escape(s.tag(info.id(), name(info))) : "<gray>Tag at level " + s.top() + ": <white>" + Text.escape(s.tag(info.id(), name(info))));
-            if (top) {
-                lore.add("<highlight>» Click to wear it (/tags)");
+            var mine = part(p.getUniqueId(), info.id());
+            if (mine != null) {
+                lore.add("<gray>Your tag: " + com.phuwmc.core.core.Pictures.row(List.of(mine), false));
+            }
+            int next = level + 1;
+            while (next < s.top() && (s.tier(next) == null || s.tier(next).equals(s.tier(level)))) {
+                next++;
+            }
+            if (!top && s.tier(next) != null) {
+                lore.add("<gray>At level " + next + ": <" + MasterySettings.TIERS.get(s.tier(next)) + ">" + Text.escape(s.tag(info.id(), name(info), next)));
+            }
+            if (mine != null) {
+                lore.add("<highlight>» Click to choose your tags");
             }
             ItemStack item = Items.item(Items.material(info.material(), Material.BOW), info.name(), lore, TagResolver.empty());
             item.setData(io.papermc.paper.datacomponent.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, top);
             menu.set(INSIDE[i++], item, (who, click) -> {
-                if (top) {
+                if (mine != null) {
                     who.performCommand("tags");
                 }
             });

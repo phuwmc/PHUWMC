@@ -4,24 +4,64 @@ import com.phuwmc.core.core.Cfg;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.time.DateTimeException;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * A tag for having been there (cosmetics.yml, tags.earned): for the first so many players of the server, or for everyone
- * who came online in a stretch of days. Given by itself, kept for good. Times are epoch ms.
+ * A tag players earn by themselves (cosmetics.yml, tags.earned). One of four sorts: for the first so many players, for being
+ * online in a stretch of days (once, or every year), for a login streak, or for being the best in a game. The first two are
+ * kept for good; the other two are lost again.
  *
- * @param first how many players it is for, in the order they first joined; 0 = not that kind
- * @param from  the first moment that counts; 0 = not that kind
- * @param until the first moment that counts no more; Long.MAX_VALUE while no end is set
+ * @param group     the heading it belongs under, such as "Seasonal"
+ * @param first     how many players it is for, in the order they first joined; 0 = not that sort
+ * @param from      the first day that counts; null = not that sort
+ * @param until     the last day that counts; null = it goes on
+ * @param streak    how many days in a row; 0 = not that sort
+ * @param champion  how many wins the best player of a game needs at least; 0 = not that sort
  */
-public record EventTag(String id, String name, String text, String colour, String icon, String about, int first, long from, long until) {
+public record EventTag(String id, String name, String group, String text, String colour, String icon, String about, ZoneId zone,
+                       int first, Day from, Day until, int streak, int champion) {
 
     /** The keys of these tags start with this. */
     static final String KEY = "event-";
+
+    /** A day of one year, or of every year (year 0): a date, or so many days from Easter Sunday. */
+    record Day(int year, int month, int day, boolean easter, int offset) {
+
+        private static final Pattern DATE = Pattern.compile("(?:(\\d{4})-)?(\\d{1,2})-(\\d{1,2})"), EASTER = Pattern.compile("easter(?:([+-])(\\d{1,2}))?");
+
+        static Day parse(String text) {
+            Matcher m = EASTER.matcher(text.toLowerCase(Locale.ROOT).replace(" ", ""));
+            if (m.matches()) {
+                return new Day(0, 0, 0, true, m.group(1) == null ? 0 : Integer.parseInt(m.group(1) + m.group(2)));
+            }
+            m = DATE.matcher(text);
+            if (!m.matches()) {
+                throw new DateTimeException(text);
+            }
+            Day d = new Day(m.group(1) == null ? 0 : Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), false, 0);
+            LocalDate.of(d.year == 0 ? 2028 : d.year, d.month, d.day); // a day there is (2028 has a 29 February)
+            return d;
+        }
+
+        LocalDate in(int y) {
+            return easter ? easterSunday(y).plusDays(offset) : LocalDate.of(year == 0 ? y : year, month, Math.min(day, YearMonth.of(year == 0 ? y : year, month).lengthOfMonth()));
+        }
+    }
+
+    /** Easter Sunday of the western churches. */
+    static LocalDate easterSunday(int y) {
+        int a = y % 19, b = y / 100, c = y % 100, h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30, l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7;
+        int n = h + l - 7 * ((a + 11 * h + 22 * l) / 451) + 114;
+        return LocalDate.of(y, n / 31, n % 31 + 1);
+    }
 
     static List<EventTag> readAll(Cfg c) {
         ZoneId zone;
@@ -40,11 +80,18 @@ public record EventTag(String id, String name, String text, String colour, Strin
                 c.warn(where + " should be a section (ids: a-z, 0-9 and -). Skipped.");
                 continue;
             }
-            int first = Math.max(0, s.getInt("first-players", 0));
-            long from = day(c, s, where, "played-from", zone, 0), until = day(c, s, where, "played-until", zone, 1);
-            until = until == 0 ? Long.MAX_VALUE : until;
-            if (from < 0 || until < 0 || first == 0 && from == 0 || until <= from) {
-                c.warn(where + " needs first-players, or played-from and perhaps played-until (days like 2026-12-31). Skipped.");
+            int first = Math.max(0, s.getInt("first-players", 0)), streak = Math.max(0, s.getInt("streak-days", 0)), champion = Math.max(0, s.getInt("champion-wins", 0));
+            Day from, until;
+            try {
+                from = day(s, "played-from");
+                until = day(s, "played-until");
+            } catch (DateTimeException e) {
+                c.warn(where + ": a day is written 2026-12-31, 12-31 (every year) or easter-7 (days before Easter Sunday). Skipped.");
+                continue;
+            }
+            if ((first > 0 ? 1 : 0) + (from != null ? 1 : 0) + (streak > 0 ? 1 : 0) + (champion > 0 ? 1 : 0) != 1 || from != null && until != null && (from.year == 0) != (until.year == 0)
+                    || from != null && until != null && from.year > 0 && until.in(0).isBefore(from.in(0)) || from != null && until == null && from.year == 0) {
+                c.warn(where + " needs one of first-players, played-from (with played-until), streak-days and champion-wins. Skipped.");
                 continue;
             }
             String name = s.getString("name", key), colour = s.getString("colour", "#FFFFFF").trim();
@@ -52,30 +99,41 @@ public record EventTag(String id, String name, String text, String colour, Strin
                 c.warn(where + ".colour is not a colour like #FFAA00. It is white.");
                 colour = "#FFFFFF";
             }
-            out.add(new EventTag(id, name, s.getString("text", name), colour, s.getString("icon", "NAME_TAG"), s.getString("about", ""), first, first > 0 ? 0 : from, until));
+            out.add(new EventTag(id, name, s.getString("group", ""), s.getString("text", name), colour, s.getString("icon", "NAME_TAG"), s.getString("about", ""), zone, first, from, until, streak, champion));
         }
         return List.copyOf(out);
     }
 
-    /** The start of the day that is written there, plus some days. 0 when nothing is, -1 when it is not a day. */
-    private static long day(Cfg c, ConfigurationSection s, String where, String key, ZoneId zone, int plus) {
+    private static Day day(ConfigurationSection s, String key) {
         Object value = s.get(key);
         // YAML reads a day without quotes as a date, at midnight UTC.
         String text = value instanceof java.util.Date d ? LocalDate.ofInstant(d.toInstant(), java.time.ZoneOffset.UTC).toString() : value == null ? "" : String.valueOf(value).trim();
-        if (text.isEmpty()) {
-            return 0;
+        return text.isEmpty() ? null : Day.parse(text);
+    }
+
+    /** The stretch of days that is on at this moment, or else the last one there was: {first moment, first moment after it}. */
+    long[] window(long now) {
+        int y = LocalDate.ofInstant(Instant.ofEpochMilli(now), zone).getYear();
+        LocalDate start = from.in(y);
+        if (from.year == 0 && start.atStartOfDay(zone).toInstant().toEpochMilli() > now) {
+            start = from.in(--y);
         }
-        try {
-            return LocalDate.parse(text).plusDays(plus).atStartOfDay(zone).toInstant().toEpochMilli();
-        } catch (DateTimeException e) {
-            c.warn(where + "." + key + ": \"" + text + "\" is not a day like 2026-12-31.");
-            return -1;
+        LocalDate end = until == null ? null : until.in(y);
+        if (end != null && end.isBefore(start)) {
+            end = until.in(y + 1); // over New Year
         }
+        return new long[]{start.atStartOfDay(zone).toInstant().toEpochMilli(), end == null ? Long.MAX_VALUE : end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()};
     }
 
     /** Whether someone who is online at this moment earns it for being there now. */
     boolean open(long now) {
-        return from > 0 && now >= from && now < until;
+        long[] w = from == null ? new long[2] : window(now);
+        return now >= w[0] && now < w[1];
+    }
+
+    /** A streak ends and a champion is beaten: then the tag is gone. */
+    boolean canBeLost() {
+        return streak > 0 || champion > 0;
     }
 
     /** The reward_flags row of who has it. */

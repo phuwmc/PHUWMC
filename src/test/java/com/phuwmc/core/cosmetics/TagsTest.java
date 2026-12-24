@@ -43,17 +43,40 @@ class TagsTest {
         return EventTag.readAll(new Cfg("cosmetics.yml", own == null ? bundled : own, bundled, warnings::add));
     }
 
+    private static long at(String utc) {
+        return Instant.parse(utc).toEpochMilli();
+    }
+
     @Test
     void theShippedOnesAreRight() {
         List<String> warnings = new ArrayList<>();
-        List<EventTag> all = read(new YamlConfiguration(), warnings); // an owner's file from before there were any
+        java.util.Map<String, EventTag> all = new java.util.LinkedHashMap<>();
+        read(new YamlConfiguration(), warnings).forEach(t -> all.put(t.id(), t)); // an owner's file from before there were any
         assertEquals(List.of(), warnings);
-        assertEquals(List.of("og", "beta", "christmas-2026"), all.stream().map(EventTag::id).toList());
-        assertEquals(150, all.get(0).first());
-        assertEquals(Long.MAX_VALUE, all.get(1).until(), "the beta has no end yet");
-        assertTrue(all.get(2).open(Instant.parse("2026-12-31T13:59:00Z").toEpochMilli()), "until midnight in Brisbane");
-        assertFalse(all.get(2).open(Instant.parse("2026-12-31T14:00:00Z").toEpochMilli()));
-        assertEquals("tag_christmas_2026", all.get(2).made().picture());
+        assertEquals(List.of("og", "beta", "year-26", "year-27", "christmas", "summer", "easter", "halloween", "streak", "champion"), List.copyOf(all.keySet()));
+        assertEquals(150, all.get("og").first());
+        assertEquals(Long.MAX_VALUE, all.get("beta").window(at("2027-05-01T00:00:00Z"))[1], "the beta has no end yet");
+        assertEquals("tag_year_26", all.get("year-26").made().picture());
+        assertFalse(all.get("year-26").canBeLost());
+        assertTrue(all.get("streak").canBeLost() && all.get("champion").canBeLost());
+        // Every year, by the clock in Brisbane.
+        EventTag christmas = all.get("christmas");
+        assertTrue(christmas.open(at("2026-12-31T13:59:00Z")));
+        assertFalse(christmas.open(at("2026-12-31T14:00:00Z")));
+        assertTrue(christmas.open(at("2029-12-25T00:00:00Z")));
+        assertTrue(all.get("summer").open(at("2027-02-28T13:00:00Z")));
+        assertFalse(all.get("summer").open(at("2027-02-28T14:00:00Z")));
+        // Easter Sunday is 28 March 2027 and 16 April 2028.
+        assertTrue(all.get("easter").open(at("2027-03-28T02:00:00Z")));
+        assertFalse(all.get("easter").open(at("2027-04-16T02:00:00Z")));
+        assertTrue(all.get("easter").open(at("2028-04-16T02:00:00Z")));
+    }
+
+    @Test
+    void aSeasonCanGoOverNewYear() {
+        EventTag t = days(EventTag.Day.parse("12-20"), EventTag.Day.parse("01-05"));
+        assertTrue(t.open(at("2026-12-25T00:00:00Z")) && t.open(at("2027-01-05T10:00:00Z")));
+        assertFalse(t.open(at("2027-01-06T00:00:00Z")) || t.open(at("2026-12-19T00:00:00Z")));
     }
 
     @Test
@@ -63,44 +86,85 @@ class TagsTest {
         own.set("tags.earned.a.played-until", "2026-12-01");
         own.set("tags.earned.b.name", "Nothing to earn it with");
         own.set("tags.earned.c.played-from", "Christmas");
+        own.set("tags.earned.d.played-from", "12-01"); // every year, without an end
+        own.set("tags.earned.e.played-from", "13-45");
         List<String> warnings = new ArrayList<>();
         assertEquals(List.of(), read(own, warnings));
-        assertTrue(warnings.size() >= 3);
+        assertEquals(5, warnings.size());
+    }
+
+    private static EventTag tag(String id, int first, int streak, int champion) {
+        return new EventTag(id, id, "", id, "#FFFFFF", "", "", java.time.ZoneOffset.UTC, first, null, null, streak, champion);
+    }
+
+    private static EventTag days(EventTag.Day from, EventTag.Day until) {
+        return new EventTag("time", "T", "", "T", "#FFFFFF", "", "", java.time.ZoneId.of("Australia/Brisbane"), 0, from, until, 0, 0);
+    }
+
+    private static void run(Connection c, String sql) throws SQLException {
+        try (var s = c.createStatement()) {
+            s.executeUpdate(sql);
+        }
     }
 
     private static void joined(Connection c, UUID id, long first, long last) throws SQLException {
-        try (var s = c.prepareStatement("INSERT INTO reward_flags(uuid, reward, time) VALUES(?, 'first-join', ?)")) {
-            s.setString(1, id.toString());
-            s.setLong(2, first);
-            s.executeUpdate();
-        }
-        try (var s = c.prepareStatement("INSERT INTO players(uuid, name, name_lower, last_seen) VALUES(?, 'x', 'x', ?)")) {
-            s.setString(1, id.toString());
-            s.setLong(2, last);
-            s.executeUpdate();
-        }
+        run(c, "INSERT INTO reward_flags(uuid, reward, time) VALUES('" + id + "', 'first-join', " + first + ")");
+        run(c, "INSERT INTO players(uuid, name, name_lower, last_seen) VALUES('" + id + "', 'x', 'x', " + last + ")");
     }
+
+    private Database open() {
+        Database db = new Database(Logger.getAnonymousLogger(), dir.resolve("t.db"));
+        assertTrue(db.open());
+        return db;
+    }
+
+    private static final UUID A = new UUID(0, 1), B = new UUID(0, 2), LATE = new UUID(0, 3), NOW = new UUID(0, 4);
 
     @Test
     void theFirstPlayersAndWhoWasThereGetThemOnce() throws Exception {
-        Database db = new Database(Logger.getAnonymousLogger(), dir.resolve("t.db"));
-        assertTrue(db.open());
-        UUID a = new UUID(0, 1), b = new UUID(0, 2), late = new UUID(0, 3), now = new UUID(0, 4);
-        EventTag og = new EventTag("og", "OG", "OG", "#FFFFFF", "", "", 2, 0, Long.MAX_VALUE), time = new EventTag("time", "T", "T", "#FFFFFF", "", "", 0, 1000, 2000);
+        Database db = open();
+        long day = 86_400_000L, start = at("2026-12-10T14:00:00Z");
+        EventTag og = tag("og", 2, 0, 0), time = days(EventTag.Day.parse("2026-12-11"), EventTag.Day.parse("2026-12-20"));
         List<String> have = db.transaction(c -> {
-            joined(c, late, 300, 1500);
-            joined(c, a, 100, 900);
-            Tags.give(c, List.of(og, time), Set.of(), 3000);
-            // One place was left (a and late have it): the next to join is too late, however early they are.
-            joined(c, b, 200, 2500);
-            Tags.give(c, List.of(og, time), Set.of(now), 1999);
+            joined(c, LATE, start, start + 5 * day);
+            joined(c, A, start - 9 * day, start - day);
+            Tags.give(c, List.of(og, time), Set.of(), start + 30 * day);
+            // Both places are taken: the next is too late, however early they were.
+            joined(c, B, start - 5 * day, start + 25 * day);
+            Tags.give(c, List.of(og, time), Set.of(NOW), start + 9 * day);
             List<String> out = new ArrayList<>();
-            for (UUID id : List.of(a, b, late, now)) {
+            for (UUID id : List.of(A, B, LATE, NOW)) {
                 out.add((RewardFlags.has(c, id, og.flag()) ? "og" : "") + (RewardFlags.has(c, id, time.flag()) ? "+time" : ""));
             }
             return out;
         }).get(5, TimeUnit.SECONDS);
         db.close();
         assertEquals(List.of("og", "", "og+time", "+time"), have);
+    }
+
+    @Test
+    void aStreakAndAFirstPlaceAreLostAgain() throws Exception {
+        Database db = open();
+        EventTag streak = tag("streak", 0, 30, 0), champion = tag("champion", 0, 0, 5);
+        long now = at("2027-01-10T12:00:00Z");
+        List<String> steps = db.transaction(c -> {
+            List<String> out = new ArrayList<>();
+            run(c, "INSERT INTO login_streaks(uuid, last_day, streak, best) VALUES('" + A + "', '2027-01-09', 30, 30), ('" + B + "', '2027-01-10', 29, 40)");
+            run(c, "INSERT INTO minigame_stats(uuid, game, played, wins) VALUES('" + A + "', 'sumo', 20, 8), ('" + B + "', 'sumo', 10, 8), ('" + B + "', 'party', 9, 5), ('" + A + "', 'tag', 4, 4)");
+            Tags.Given g = Tags.give(c, List.of(streak, champion), Set.of(A, B), now);
+            out.add(g.have().get(A) + " " + g.have().get(B) + " " + g.best().get(B));
+            // A day later A has not come back, and has more wins.
+            run(c, "UPDATE minigame_stats SET wins = 9 WHERE game = 'sumo' AND uuid = '" + A + "'");
+            g = Tags.give(c, List.of(streak, champion), Set.of(A, B), now + 2 * 86_400_000L);
+            out.add(g.have().get(A) + " " + g.have().get(B) + " " + g.best().get(A));
+            run(c, "INSERT INTO punishments(uuid, name, type, reason, actor_name, created) VALUES('" + A + "', 'x', 'ban', 'r', 'x', 1)");
+            g = Tags.give(c, List.of(champion), Set.of(A, B), now);
+            out.add(g.have().get(A) + " " + g.best().get(B));
+            return out;
+        }).get(5, TimeUnit.SECONDS);
+        db.close();
+        assertEquals("[event-streak] [event-champion] party,sumo", steps.get(0), "yesterday still counts; level on wins, fewer games is better; 4 wins are too few");
+        assertEquals("[event-champion] [event-champion] sumo", steps.get(1), "two champions, and a streak that ended");
+        assertEquals("[] party,sumo", steps.get(2), "nobody who is banned");
     }
 }

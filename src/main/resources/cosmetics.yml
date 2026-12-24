@@ -26,36 +26,106 @@ tags:
   most-at-once: 2
   # Days begin and end at midnight here.
   timezone: "Australia/Brisbane"
-  # Given by themselves and kept for good, also to who earned one before this was here:
-  #   first-players             the first so many players who ever joined the server
-  #   played-from, played-until everyone who was online on one of these days (the last one counts too).
-  #                             Without played-until it goes on until you write one.
+  # Tags players earn by themselves. The first two sorts are kept for good and count for the past too; the other
+  # two are lost again. Each has one of:
+  #   first-players              the first so many players who ever joined the server
+  #   played-from, played-until  everyone who was online on one of these days (the last one counts too).
+  #                              "2026-12-31" is that day, "12-31" is that day every year, and easter-7 is seven
+  #                              days before Easter Sunday, whenever that is. Without played-until it goes on
+  #                              until you write one (only with a year).
+  #   streak-days                came online so many days in a row (quests.yml); lost when they miss one
+  #   champion-wins              has the most wins of all players in a game or in Nano Games sessions, and at
+  #                              least this many; lost when someone passes them
   # The picture in the resource pack is called tag_<id> (with _ for -). Without one, text and colour show.
   earned:
     og:
+      group: "Rare"
       name: "OG"
       text: "OG"
-      colour: "#F4C542"
+      colour: "#9AA3B8"
       icon: GOLD_BLOCK
       about: "One of the first 150 players."
       first-players: 150
     # The beta began when the server opened. At the full release: played-until with the last day of the beta.
     beta:
+      group: "Special"
       name: "Beta"
       text: "Beta"
-      colour: "#2FAE66"
+      colour: "#25A65C"
       icon: SLIME_BALL
       about: "Played before the full release."
       played-from: "2026-12-11"
       played-until: ""
-    christmas-2026:
-      name: "Christmas 2026"
-      text: "Christmas 2026"
-      colour: "#E5484D"
-      icon: SNOWBALL
-      about: "Played in December 2026."
-      played-from: "2026-12-01"
+    year-26:
+      group: "Rare"
+      name: "2026"
+      text: "2026"
+      colour: "#9AA3B8"
+      icon: CLOCK
+      about: "Played on the server in 2026."
+      played-from: "2026-01-01"
       played-until: "2026-12-31"
+    year-27:
+      group: "Rare"
+      name: "2027"
+      text: "2027"
+      colour: "#9AA3B8"
+      icon: CLOCK
+      about: "Played on the server in 2027."
+      played-from: "2027-01-01"
+      played-until: "2027-12-31"
+    christmas:
+      group: "Seasonal"
+      name: "Christmas"
+      text: "Christmas"
+      colour: "#D85454"
+      icon: SPRUCE_SAPLING
+      about: "Played during the Christmas season."
+      played-from: "12-01"
+      played-until: "12-31"
+    summer:
+      group: "Seasonal"
+      name: "Summer"
+      text: "Summer"
+      colour: "#3CB4DB"
+      icon: SUNFLOWER
+      about: "Played during the summer season."
+      played-from: "01-01"
+      played-until: "02-29"
+    easter:
+      group: "Seasonal"
+      name: "Easter"
+      text: "Easter"
+      colour: "#8DCE70"
+      icon: EGG
+      about: "Played during the Easter season."
+      played-from: "easter-9"
+      played-until: "easter+1"
+    halloween:
+      group: "Seasonal"
+      name: "Halloween"
+      text: "Halloween"
+      colour: "#EB8338"
+      icon: JACK_O_LANTERN
+      about: "Played during the Halloween season."
+      played-from: "10-01"
+      played-until: "10-31"
+    streak:
+      group: "Rare"
+      name: "Streak"
+      text: "Streak"
+      colour: "#E65D47"
+      icon: BLAZE_POWDER
+      about: "Logged in 30 days in a row."
+      streak-days: 30
+    champion:
+      group: "Rare"
+      name: "Champion"
+      text: "Champion"
+      colour: "#F2A728"
+      icon: GOLDEN_HELMET
+      about: "Holds a #1 spot."
+      champion-wins: 5
 
 # The icons of the buttons on the main /cosmetics page. Any Minecraft item (e.g. NETHER_STAR).
 # equipped = show the cosmetic the player has on (or a default icon if they have none).

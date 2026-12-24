@@ -28,12 +28,15 @@ class PicturesTest {
 
     @Test
     void thePackHasEveryPictureThePluginAsksFor() throws Exception {
-        List<String> names = new ArrayList<>(List.of("coin", Pictures.tag("bt", "x"), Pictures.tag("x", "Beta Tester"), Pictures.tag("booster", "x")));
+        List<String> names = new ArrayList<>(List.of("coin", Pictures.tag("bt", "x"), Pictures.tag("x", "Beta Tester"), Pictures.tag("booster", "x"), Pictures.tag("event", "x")));
         for (String rank : List.of("Manager", "Staff", "Patron", "Guest")) {
             names.add("rank_" + Pictures.rank("x", rank));
             names.add("rank_icon_" + Pictures.rank("x", rank));
         }
-        GAMES.forEach(g -> names.add(Pictures.mastery(g)));
+        GAMES.forEach(g -> List.of("bronze", "silver", "gold", "diamond").forEach(t -> names.add(Pictures.mastery(g, t))));
+        // The tags players earn, by the names in cosmetics.yml (beta is there already).
+        var earned = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File("src/main/resources/cosmetics.yml")).getConfigurationSection("tags.earned");
+        earned.getKeys(false).stream().filter(id -> !id.equals("beta")).forEach(id -> names.add("tag_" + id.replace('-', '_')));
         try (ZipFile zip = new ZipFile("pack/nano-games-pack.zip")) {
             JsonObject lang = json(zip, "assets/nano/lang/en_us.json");
             Set<String> drawn = new HashSet<>();

@@ -181,7 +181,7 @@ ranks:
 # the LEFT of their rank tag in chat, the tab list and nametags, in the order listed here.
 #   /rank tag add <player> bt      /rank tag remove <player> bt      /rank tag list [player]
 #   display       MiniMessage (colours, gradients, Unicode symbols)
-#   picture       (optional) as for ranks: found by itself for bt and booster
+#   picture       (optional) as for ranks: found by itself for bt, booster and event
 #   permissions   extra permissions for holders (they also get phuwmc.tag.<id>)
 tags:
   bt:
@@ -190,7 +190,11 @@ tags:
     permissions: []
   booster:
     name: "Booster"
-    display: "<#F2633A>Booster"
+    display: "<#EF5A2E>Booster"
+    permissions: []
+  event:
+    name: "Event Winner"
+    display: "<#F2A728>Event Winner"
     permissions: []
 
 # Permission updates PHUWMC has already added to this file. Don't edit.

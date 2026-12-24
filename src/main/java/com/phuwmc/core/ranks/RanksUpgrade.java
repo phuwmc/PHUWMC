@@ -66,8 +66,8 @@ final class RanksUpgrade {
     private static final String PICTURES = "10.0-tag-pictures";
 
     /**
-     * The owner's rank design (25 Dec 2026): the name has the colour of the rank's picture, and there is a tag for
-     * boosters. Once; the colours can be changed again afterwards.
+     * The owner's rank design (25 Dec 2026): the name has the colour of the rank's picture, and there are tags for
+     * boosters and event winners. Once; the colours can be changed again afterwards.
      */
     private static void pictures(YamlConfiguration yaml, Logger logger) {
         Map<String, String> colours = Map.of("manager", "#EE3F8E", "staff", "#BD42FF", "patron", "#F09A08", "guest", "#7C8494");
@@ -90,7 +90,7 @@ final class RanksUpgrade {
         for (String id : List.copyOf(tags.getKeys(false))) {
             have.add(String.valueOf(com.phuwmc.core.core.Pictures.tag(id, String.valueOf(tags.getString(id + ".name", id)))));
         }
-        for (String[] t : new String[][]{{"booster", "tag_booster", "Booster", "<#F2633A>Booster"}}) {
+        for (String[] t : new String[][]{{"booster", "tag_booster", "Booster", "<#EF5A2E>Booster"}, {"event", "tag_event", "Event Winner", "<#F2A728>Event Winner"}}) {
             if (!have.contains(t[1])) {
                 yaml.set("tags." + t[0] + ".name", t[2]);
                 yaml.set("tags." + t[0] + ".display", t[3]);

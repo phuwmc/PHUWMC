@@ -182,8 +182,8 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     await rcon("damage Vic 1000 minecraft:out_of_world");
     s.vote = await waitNew("Val", /Vote for the next game! \[.+\] \[.+\]/, 8000);
     s.voteLine = heard("Val", /Vote for the next game!/).slice(-1)[0] || "";
-    s.mastered = await waitNew("Val", /MASTERED Sumo! The tag Sumo Master is yours/, 6000);
-    s.masteredTold = await waitNew("Vic", /Val has mastered Sumo and is now a Sumo Master/, 3000);
+    s.mastered = await waitNew("Val", /MASTERED Sumo, level 2! Your tag is now Diamond Sumo/, 6000);
+    s.masteredTold = await waitNew("Vic", /Val has mastered Sumo: Diamond Sumo/, 3000);
     s.level = await waitNew("Vic", /MASTERY Sumo level 1 of 2\. 3 points to the next/, 3000);
     await sleep(2500);
     s.voteMenu = windows.Val.slice(-1).map((w) => [/VOTE/.test(w), /0 votes|0.{0,200}votes/.test(w), !/"minecraft:.*sumo/i.test(w)])[0] || null;
@@ -215,7 +215,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     await sleep(9000);
     const see = async (b, cmd) => { const w = nextWindow(b); b.chat(cmd); const win = await w; const t = win ? win.slots.slice(0, win.inventoryStart).filter(Boolean).map((it) => JSON.stringify(it)).join("\n") : ""; return [win, t]; };
     let [win, text] = await see(val, "/mastery");
-    s.menu = [/1 of \d+ mastered/, /Mastered/, /Sumo Master/, /Pillars Master/].map((re) => re.test(text));
+    s.menu = [/1 of \d+ mastered/, /Mastered/, /Diamond Sumo/, /Gold Pillars/].map((re) => re.test(text));
     s.menuSeen = text.slice(0, 1500);
     try { if (win) val.closeWindow(win); } catch (e) { /* closed */ }
     await sleep(500);
@@ -226,8 +226,8 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
       await val.clickWindow(tags, 0, 0);
       win = await next;
       text = win ? win.slots.slice(0, win.inventoryStart).filter(Boolean).map((it) => JSON.stringify(it)).join("\n") : "";
-      s.tag = /Sumo Master/.test(text) && !/Pillars Master/.test(text);
-      const at = win ? win.slots.findIndex((it) => it && JSON.stringify(it).includes("Sumo Master")) : -1;
+      s.tag = /Diamond Sumo/.test(text) && !/Pillars of Fortune/.test(text);
+      const at = win ? win.slots.findIndex((it) => it && JSON.stringify(it).includes("Diamond Sumo")) : -1;
       if (at >= 0) await val.clickWindow(at, 0, 0);
       await sleep(1200);
       // The whole line as sent: the bot's own chat reader leaves out what stands around a message.
@@ -236,7 +236,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
       val.chat("look at my tag");
       for (const until = Date.now() + 5000; Date.now() < until && !raw.some((l) => /look at my tag/.test(l));) await sleep(200);
       s.wornLine = (raw.find((l) => /look at my tag/.test(l)) || "").slice(0, 900);
-      s.worn = /Master/.test(s.wornLine);
+      s.worn = /mastery_sumo_diamond/.test(raw.join(" ")) && /Diamond Sumo/.test(raw.join(" "));
     } else { s.tagMenuSeen = text.slice(0, 1200); }
   } catch (e) {
     result.errors.push(String(e && e.stack || e));

@@ -11,25 +11,22 @@ points:
   play: 1
   win: 3
 
-# How many points each level takes, all together. The last one is mastery: the player gets the game's tag.
+# How many points each level takes, all together. The last one is mastery.
 # With 8 players the last level is about 70 games.
 levels: [5, 15, 35, 60, 100]
 
 # true: everyone who is online is told when someone masters a game.
 tell-everyone: true
 
-# The tag for the last level. It is worn like any other: /tags.
+# The tag of a game. A player has one for each game, chosen in /tags like any other, and it changes with their level.
 tag:
-  text: "<game> Master"
+  # The colour at each level, from the first to the last: none, bronze, silver, gold or diamond. With fewer or more
+  # levels the last level always has the last colour.
+  tiers: [none, bronze, silver, gold, diamond]
   # Players with the resource pack see the picture of the game instead of these words.
-  # The colour of the words (the first one is used where the game has a picture).
-  colours: ["#6FA0F0"]
-  bold: false
-  # chat, head or both: where it shows.
-  where: both
+  text: "<tier> <game>"
   # Shorter names for on the tag (the others use the game's own name).
   names:
     pillars: "Pillars"
-    hunters: "Hunter"
+    hunters: "Hunters"
     ctw: "Wool"
-    hide: "Hiding"

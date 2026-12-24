@@ -99,11 +99,10 @@ public record Made(String kind, String key, String name, String icon, long price
         return get.equals("free") ? 0 : Math.max(1, price);
     }
 
-    /** The picture of a mastery tag ("mastery_sumo") or an event tag ("tag_og"), or null: a tag made in the Studio is words. */
+    /** The picture of a tag players earn ("tag_og"), or null: a tag made in the Studio is words. */
     public String picture() {
-        // A picture the pack does not have (yet) shows as the words.
-        return key.startsWith("mastery-") ? com.phuwmc.core.core.Pictures.mastery(key.substring("mastery-".length()))
-                : key.startsWith(EventTag.KEY) ? "tag_" + key.substring(EventTag.KEY.length()).replace('-', '_') : null;
+        // A picture the pack does not have (yet) shows as the words. (A mastery tag's depends on the player: MasteryModule.part.)
+        return key.startsWith(EventTag.KEY) ? "tag_" + key.substring(EventTag.KEY.length()).replace('-', '_') : null;
     }
 
     /** This tag in the row in front of a name. */

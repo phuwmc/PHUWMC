@@ -119,11 +119,12 @@ public final class Tags {
             if (m == null || playing || !(where == PHUWMCCore.Tags.TEXT ? m.overHead() : m.inChat())) {
                 continue;
             }
+            Pictures.Part look = look(id, key, m);
             // In the tab list only pictures, and only for who has the pack: it would be full of words.
-            if (where != PHUWMCCore.Tags.TAB) {
-                out.add(m.part());
-            } else if (m.picture() != null) {
-                out.add(new Pictures.Part(m.picture(), "", ""));
+            if (look != null && where != PHUWMCCore.Tags.TAB) {
+                out.add(look);
+            } else if (look != null && look.picture() != null) {
+                out.add(new Pictures.Part(look.picture(), "", ""));
             }
         }
         return out;
@@ -178,38 +179,107 @@ public final class Tags {
         });
     }
 
-    // ---- Tags for having been there ---------------------------------------------------------------
+    // ---- Tags players earn by themselves ---------------------------------------------------------------
 
-    /** Gives these tags to everyone who has earned them, online or not. online: who is on now. Returns who online has which. */
-    static Map<UUID, Set<String>> give(Connection c, List<EventTag> events, Set<UUID> online, long now) throws SQLException {
+    /** Who online has which of these tags, and for the champions what they are the best in. */
+    record Given(Map<UUID, Set<String>> have, Map<UUID, String> best) {
+    }
+
+    /** Gives these tags to everyone who has earned them, online or not, and takes back what is lost. online: who is on now. */
+    static Given give(Connection c, List<EventTag> events, Set<UUID> online, long now) throws SQLException {
+        Map<UUID, String> best = new java.util.HashMap<>();
         for (EventTag t : events) {
             if (t.first() > 0) {
                 first(c, t);
-            }
-            if (t.from() > 0) {
+            } else if (t.from() != null) {
+                long[] days = t.window(now);
                 try (PreparedStatement s = c.prepareStatement("INSERT OR IGNORE INTO reward_flags(uuid, reward, time) SELECT uuid, ?, ? FROM players WHERE last_seen >= ? AND last_seen < ?")) {
                     s.setString(1, t.flag());
                     s.setLong(2, now);
-                    s.setLong(3, t.from());
-                    s.setLong(4, t.until());
+                    s.setLong(3, days[0]);
+                    s.setLong(4, days[1]);
                     s.executeUpdate();
                 }
-            }
-            if (t.open(now)) {
-                for (UUID id : online) {
+                for (UUID id : t.open(now) ? online : Set.<UUID>of()) {
                     RewardFlags.claim(c, id, t.flag());
                 }
+            } else if (t.streak() > 0) {
+                // Someone who has not been on yet today still has theirs.
+                String yesterday = java.time.LocalDate.ofInstant(java.time.Instant.ofEpochMilli(now), t.zone()).minusDays(1).toString();
+                Set<UUID> who = new HashSet<>();
+                try (PreparedStatement s = c.prepareStatement("SELECT uuid FROM login_streaks WHERE streak >= ? AND last_day >= ?")) {
+                    s.setInt(1, t.streak());
+                    s.setString(2, yesterday);
+                    try (ResultSet rs = s.executeQuery()) {
+                        while (rs.next()) {
+                            who.add(UUID.fromString(rs.getString(1)));
+                        }
+                    }
+                }
+                only(c, t, who);
+            } else {
+                Map<UUID, List<String>> champions = champions(c, t.champion(), now);
+                only(c, t, champions.keySet());
+                champions.forEach((id, games) -> best.put(id, String.join(",", games)));
             }
         }
         Map<UUID, Set<String>> have = new java.util.HashMap<>();
         for (UUID id : online) {
+            have.put(id, new HashSet<>());
             for (EventTag t : events) {
                 if (RewardFlags.has(c, id, t.flag())) {
-                    have.computeIfAbsent(id, k -> new HashSet<>()).add(EventTag.KEY + t.id());
+                    have.get(id).add(EventTag.KEY + t.id());
                 }
             }
         }
-        return have;
+        return new Given(have, best);
+    }
+
+    /** Exactly these players have the tag. */
+    private static void only(Connection c, EventTag t, Set<UUID> who) throws SQLException {
+        List<String> had = new ArrayList<>();
+        try (PreparedStatement s = c.prepareStatement("SELECT uuid FROM reward_flags WHERE reward = ?")) {
+            s.setString(1, t.flag());
+            try (ResultSet rs = s.executeQuery()) {
+                while (rs.next()) {
+                    had.add(rs.getString(1));
+                }
+            }
+        }
+        for (String id : had) {
+            if (!who.contains(UUID.fromString(id))) {
+                try (PreparedStatement s = c.prepareStatement("DELETE FROM reward_flags WHERE uuid = ? AND reward = ?")) {
+                    s.setString(1, id);
+                    s.setString(2, t.flag());
+                    s.executeUpdate();
+                }
+            }
+        }
+        for (UUID id : who) {
+            RewardFlags.claim(c, id, t.flag());
+        }
+    }
+
+    /**
+     * The player with the most wins in each game ("party" is whole sessions), with at least so many. Level: who needed fewer
+     * games. Not someone who is banned.
+     */
+    static Map<UUID, List<String>> champions(Connection c, int least, long now) throws SQLException {
+        Map<UUID, List<String>> out = new java.util.LinkedHashMap<>();
+        Set<String> done = new HashSet<>();
+        try (PreparedStatement s = c.prepareStatement("SELECT s.game, s.uuid FROM minigame_stats s WHERE s.wins >= ? AND NOT EXISTS (SELECT 1 FROM punishments b WHERE b.uuid = s.uuid AND b.type = 'ban'"
+                + " AND b.ended IS NULL AND (b.expires IS NULL OR b.expires > ?)) ORDER BY s.game, s.wins DESC, s.played, s.uuid")) {
+            s.setInt(1, least);
+            s.setLong(2, now);
+            try (ResultSet rs = s.executeQuery()) {
+                while (rs.next()) {
+                    if (done.add(rs.getString(1))) {
+                        out.computeIfAbsent(UUID.fromString(rs.getString(2)), k -> new ArrayList<>()).add(rs.getString(1));
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     /**
@@ -256,23 +326,58 @@ public final class Tags {
         if (now.isEmpty() || plugin.database() == null || !plugin.database().isOpen()) {
             return;
         }
-        plugin.database().transaction(c -> give(c, now, online, System.currentTimeMillis())).whenComplete((have, e) -> plugin.sync(() -> {
+        plugin.database().transaction(c -> give(c, now, online, System.currentTimeMillis())).whenComplete((given, e) -> plugin.sync(() -> {
             if (e != null) {
-                plugin.getLogger().warning("[Cosmetics] Could not give the tags for having been there: " + e.getMessage());
+                plugin.getLogger().warning("[Cosmetics] Could not give the tags players earn: " + e.getMessage());
                 return;
             }
-            have.forEach((id, keys) -> {
+            best.clear();
+            given.best().forEach((id, games) -> best.put(id, "#1 in " + java.util.Arrays.stream(games.split(",")).map(this::game).collect(java.util.stream.Collectors.joining(", "))));
+            given.have().forEach((id, keys) -> {
                 Player p = plugin.getServer().getPlayer(id);
-                for (String key : keys) {
+                for (EventTag t : now) {
+                    String key = EventTag.KEY + t.id();
                     Cosmetic c = p == null ? null : module.settings().of(Kind.TAG).get(key);
-                    if (c != null && !module.owns(id, c)) {
-                        module.markOwned(id, c);
-                        plugin.messages().send(p, "tags.earned", Placeholder.unparsed("name", c.name()), Placeholder.unparsed("about", String.join(" ", c.description())));
-                        p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1f);
+                    if (c == null || module.owns(id, c) == keys.contains(key)) {
+                        continue;
                     }
+                    if (keys.contains(key)) {
+                        module.markOwned(id, c);
+                        plugin.messages().send(p, "tags.earned", Placeholder.unparsed("name", c.name()), Placeholder.unparsed("about", t.champion() > 0 ? best.getOrDefault(id, t.about()) : t.about()));
+                        p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1f);
+                    } else if (t.canBeLost()) {
+                        module.lost(id, c);
+                        plugin.messages().send(p, t.streak() > 0 ? "tags.lost-streak" : "tags.lost-champion", Placeholder.unparsed("name", c.name()));
+                    }
+                    plugin.refreshNametag(p);
                 }
             });
         }));
+    }
+
+    /** What each champion is the best in: "#1 in Sumo, Tag". */
+    private final Map<UUID, String> best = new ConcurrentHashMap<>();
+
+    private String game(String id) {
+        if (id.equals("party")) {
+            return "Nano Games";
+        }
+        var games = plugin.minigames() == null || plugin.minigames().settings() == null ? null : plugin.minigames().settings().games().get(id);
+        return games == null ? id : Text.plain(Text.parse(games.name()));
+    }
+
+    private EventTag event(String key) {
+        return key.startsWith(EventTag.KEY) ? events.stream().filter(t -> key.equals(EventTag.KEY + t.id())).findFirst().orElse(null) : null;
+    }
+
+    /** How a tag looks on this player: a mastery tag has the colour of their level, and a champion's says what of. Null: not at all. */
+    private Pictures.Part look(UUID id, String key, Made m) {
+        if (key.startsWith("mastery-")) {
+            return plugin.mastery() == null ? null : plugin.mastery().part(id, key.substring("mastery-".length()));
+        }
+        EventTag t = event(key);
+        Pictures.Part p = m.part();
+        return t != null && t.champion() > 0 && best.containsKey(id) ? new Pictures.Part(p.picture(), p.words(), "<" + t.colour() + ">" + Text.escape(t.name()) + "</" + t.colour() + "><newline><gray>" + Text.escape(best.get(id))) : p;
     }
 
     // ---- The menu -----------------------------------------------------------------------------------
@@ -298,12 +403,25 @@ public final class Tags {
         for (String tag : special) {
             RankTag t = plugin.ranks().tags().get(tag);
             if (t != null) {
-                put(menu, at++ - pg * INSIDE.length, SPECIAL + tag, Text.escape(t.name()), Material.NAME_TAG, t.display(), List.of("<gray>Given by staff. What it allows works", "<gray>whether you show it or not."), showing, pg);
+                put(menu, at++ - pg * INSIDE.length, SPECIAL + tag, Text.escape(t.name()), Material.NAME_TAG, t.display(), List.of("<dark_gray>Special", "<gray>Given by staff. What it allows works", "<gray>whether you show it or not."), showing, pg);
             }
         }
         for (Cosmetic c : mine) {
             Made m = module.settings().made(c);
-            put(menu, at++ - pg * INSIDE.length, c.key(), Text.escape(c.name()), c.icon(), m == null ? "" : Text.serialize(m.shown()), c.description().stream().map(l -> "<gray>" + Text.escape(l)).toList(), showing, pg);
+            Pictures.Part look = m == null ? null : look(id, c.key(), m);
+            EventTag t = event(c.key());
+            List<String> about = new ArrayList<>();
+            if (c.key().startsWith("mastery-") || t != null && !t.group().isEmpty()) {
+                about.add("<dark_gray>" + Text.escape(t == null ? "Mastery" : t.group()));
+            }
+            c.description().forEach(l -> about.add("<gray>" + Text.escape(l)));
+            if (t != null && t.champion() > 0 && best.containsKey(id)) {
+                about.add("<white>" + Text.escape(best.get(id)));
+            }
+            if (c.key().startsWith("mastery-")) {
+                about.add("<gray>Its colour changes as you level up: /mastery");
+            }
+            put(menu, at++ - pg * INSIDE.length, c.key(), Text.escape(c.name()), c.icon(), look == null ? "" : Pictures.row(List.of(look), false), about, showing, pg);
         }
         for (Cosmetic c : shop) {
             int slot = at++ - pg * INSIDE.length;

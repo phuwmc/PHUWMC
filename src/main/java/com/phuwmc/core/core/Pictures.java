@@ -21,7 +21,8 @@ public final class Pictures {
 
     /** Ranks by what they are called (their name first, then their id). */
     private static final Map<String, String> RANKS = Map.of("manager", "manager", "admin", "manager", "staff", "staff", "mod", "staff", "patron", "patron", "guest", "guest");
-    private static final Map<String, String> TAGS = Map.of("bt", "tag_bt", "build team", "tag_bt", "beta", "tag_beta", "beta tester", "tag_beta", "booster", "tag_booster");
+    private static final Map<String, String> TAGS = Map.of("bt", "tag_bt", "build team", "tag_bt", "beta", "tag_beta", "beta tester", "tag_beta", "booster", "tag_booster", "event", "tag_event",
+            "event winner", "tag_event");
     private static final Set<String> MASTERY = Set.of("pillars", "sumo", "turfwars", "buildbattle", "ctw", "tag", "blockparty", "ladder", "sniper", "murder", "hunters", "hide",
             "colourrun", "territory", "trivia", "trytodeath", "slimewalls", "sabotage", "snowdown");
     private static final Map<String, String> MADE = new ConcurrentHashMap<>();
@@ -49,8 +50,9 @@ public final class Pictures {
         return byId != null ? byId : TAGS.get(name.strip().toLowerCase(Locale.ROOT));
     }
 
-    public static String mastery(String game) {
-        return MASTERY.contains(game) ? "mastery_" + game : null;
+    /** The mastery tag of a game in one of its colours: bronze, silver, gold or diamond. */
+    public static String mastery(String game, String tier) {
+        return MASTERY.contains(game) ? "mastery_" + game + "_" + tier : null;
     }
 
     /**

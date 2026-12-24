@@ -5,14 +5,18 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ## 3.88.0 (2026-12-25)
 
-Two tags of your choice, and the first tags for having been there. Put this version on both servers.
+The whole set of tags. Put this version on both servers, with the new `nano-games-pack.zip` (98 pictures, 44 KB).
 
 ### Added
 - `/tags`, also in `/cosmetics`: all the tags a player has, and a click shows one or takes it off. At most two show at once, besides the rank, in chat, the tab list and over the head. `tags: most-at-once` in `cosmetics.yml` changes that.
-- Three tags players earn by themselves and keep for good, also for what they did before this version: OG for the first 150 players who ever joined, Beta for everyone who plays from 11 December 2026 until the full release (`played-until` in `cosmetics.yml` ends it), and Christmas 2026 for everyone who plays in December 2026. More of these can be added in `cosmetics.yml` under `tags: earned`.
+- Tags players earn by themselves and keep for good: OG (the first 150 players), Beta (played before the full release), 2026 and 2027 (played that year), and Christmas, Summer, Easter and Halloween (played in that season, every year). They count for the past too.
+- Two that can be lost: Streak (30 days in a row; missing one takes it away) and Champion (the most wins in a game or in whole sessions, at least 5; whoever passes them takes it). Pointing at a Champion tag in chat says in what.
+- Event Winner and Booster, given by staff: `/rank tag add <player> event` or `booster`.
+- All days and numbers are in `cosmetics.yml` under `tags: earned`, and more tags can be added there.
 
 ### Changed
-- All tags stand in one row now: a mastered game, having been there, made in the Studio, given by staff, then the rank. A tag made in the Studio stood between the rank and the name.
+- A mastery tag comes at level 2 and changes with the level: bronze, silver, gold, and diamond at level 5. `tag: tiers` in `mastery.yml`.
+- All tags stand in one row now: mastery, earned ones, made in the Studio, given by staff, then the rank. A tag made in the Studio stood between the rank and the name.
 - Not showing a tag takes nothing away: what Build Team and other staff tags allow always works. Who never chose anything shows their staff tags, as before.
 
 ## 3.87.0 (2026-12-25)
@@ -22,7 +26,7 @@ The new rank and tag pictures, with a small resource pack (`nano-games-pack.zip`
 ### Added
 - Rank pictures: chat and the tag over a player's head show the icon and the word, the tab list only the icon. Manager, Staff, Patron and Guest are found by themselves by their name; `picture:` in `ranks.yml` chooses another one, or none.
 - Icons for the tags Build Team, Beta and Booster. Booster is added to `ranks.yml` if it is not there yet: `/rank tag add <player> booster`.
-- An icon for mastering each of the 19 games. It stands in front of a player's tags and rank, in chat and in the tab list, and says which game it is when you point at it in chat.
+- Mastery tags are pictures too, in chat and in the tab list, and say which game it is when you point at them in chat.
 - The pack's gold coin in front of coins, on the sidebar too, for as long as `economy.yml` has the ⛃ it came with.
 
 ### Changed

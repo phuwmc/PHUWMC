@@ -27,8 +27,20 @@ class MasteryTest {
         assertEquals(4, s.level(99));
         assertEquals(5, s.level(100));
         assertEquals(s.top(), s.level(5000));
-        assertEquals("Sumo Master", s.tag("sumo", "Sumo"));
-        assertEquals("Pillars Master", s.tag("pillars", "Pillars of Fortune"));
+    }
+
+    @Test
+    void theTagsColourFollowsTheLevel() {
+        MasterySettings s = from(null, new ArrayList<>());
+        assertEquals(java.util.Arrays.asList(null, null, "bronze", "silver", "gold", "diamond"), java.util.stream.IntStream.rangeClosed(0, 5).mapToObj(s::tier).toList());
+        assertEquals("Gold Sumo", s.tag("sumo", "Sumo", 4));
+        assertEquals("Diamond Pillars", s.tag("pillars", "Pillars of Fortune", 5));
+        assertEquals("", s.tag("sumo", "Sumo", 1));
+        // Two levels: the last one is still diamond.
+        YamlConfiguration own = new YamlConfiguration();
+        own.set("levels", List.of("1", "4"));
+        assertEquals("gold", from(own, new ArrayList<>()).tier(1));
+        assertEquals("diamond", from(own, new ArrayList<>()).tier(2));
     }
 
     @Test

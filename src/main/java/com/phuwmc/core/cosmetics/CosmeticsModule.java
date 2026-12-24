@@ -488,6 +488,14 @@ public final class CosmeticsModule extends Module implements Listener {
         owned.computeIfAbsent(id, x -> ConcurrentHashMap.newKeySet()).add(owned(c.kind(), c.key()));
     }
 
+    /** The flag is gone: the player does not have it any more (their choice to show it is kept for if it comes back). */
+    void lost(UUID id, Cosmetic c) {
+        Set<String> have = owned.get(id);
+        if (have != null) {
+            have.remove(owned(c.kind(), c.key()));
+        }
+    }
+
     /** "Win effect", "Kill effect" or "Pillars cage". */
     public static String kindName(Kind k) {
         return switch (k) {
