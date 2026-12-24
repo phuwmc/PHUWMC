@@ -108,7 +108,7 @@ export type DiscordState = {
   guilds: { id: string; name: string }[]; channels: { id: string; name: string }[]; roles: { id: string; name: string; color: number; why: string }[];
   ranks: { id: string; name: string; color: number }[]; config: DiscordConfig; games: GameMode[]; kinds: Record<string, string>; problems: Record<string, string>;
   lacks: string[]; tickets: Ticket[];
-  links: { uuid: string; player: string; name: string; discord: string; time: number; here: number }[];
+  links: { uuid: string; player: string; name: string; discord: string; time: number; here: number; boosts: number }[];
 };
 export type GameMap = { game: string; arena: string; on: boolean; state: "ready" | "playing" | "off" | "unfinished" | "unsaved"; problem: string; note: string; photo: number };
 export type MapsState = { server: string; known: boolean; maps: GameMap[]; played: { arena: string; game: string; matches: number; month: number; players: number; ms?: number; last: number }[] };

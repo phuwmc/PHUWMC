@@ -15,19 +15,20 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * A tag players earn by themselves (cosmetics.yml, tags.earned). One of four sorts: for the first so many players, for being
- * online in a stretch of days (once, or every year), for a login streak, or for being the best in a game. The first two are
- * kept for good; the other two are lost again.
+ * A tag players earn by themselves (cosmetics.yml, tags.earned). One of five sorts: for the first so many players, for being
+ * online in a stretch of days (once, or every year), for a login streak, for being the best in a game, or for boosting the
+ * Discord server. The first two are kept for good; the others are lost again.
  *
  * @param group     the heading it belongs under, such as "Seasonal"
  * @param first     how many players it is for, in the order they first joined; 0 = not that sort
  * @param from      the first day that counts; null = not that sort
  * @param until     the last day that counts; null = it goes on
  * @param streak    how many days in a row; 0 = not that sort
+ * @param booster   for who boosts the Discord server with a linked account; the bot of the Network Studio gives and takes it
  * @param champion  how many wins the best player of a game needs at least; 0 = not that sort
  */
 public record EventTag(String id, String name, String group, String text, String colour, String icon, String about, ZoneId zone,
-                       int first, Day from, Day until, int streak, int champion) {
+                       int first, Day from, Day until, int streak, int champion, boolean booster) {
 
     /** The keys of these tags start with this. */
     static final String KEY = "event-";
@@ -81,6 +82,7 @@ public record EventTag(String id, String name, String group, String text, String
                 continue;
             }
             int first = Math.max(0, s.getInt("first-players", 0)), streak = Math.max(0, s.getInt("streak-days", 0)), champion = Math.max(0, s.getInt("champion-wins", 0));
+            boolean booster = s.getBoolean("discord-booster", false);
             Day from, until;
             try {
                 from = day(s, "played-from");
@@ -89,9 +91,9 @@ public record EventTag(String id, String name, String group, String text, String
                 c.warn(where + ": a day is written 2026-12-31, 12-31 (every year) or easter-7 (days before Easter Sunday). Skipped.");
                 continue;
             }
-            if ((first > 0 ? 1 : 0) + (from != null ? 1 : 0) + (streak > 0 ? 1 : 0) + (champion > 0 ? 1 : 0) != 1 || from != null && until != null && (from.year == 0) != (until.year == 0)
+            if ((first > 0 ? 1 : 0) + (from != null ? 1 : 0) + (streak > 0 ? 1 : 0) + (champion > 0 ? 1 : 0) + (booster ? 1 : 0) != 1 || from != null && until != null && (from.year == 0) != (until.year == 0)
                     || from != null && until != null && from.year > 0 && until.in(0).isBefore(from.in(0)) || from != null && until == null && from.year == 0) {
-                c.warn(where + " needs one of first-players, played-from (with played-until), streak-days and champion-wins. Skipped.");
+                c.warn(where + " needs one of first-players, played-from (with played-until), streak-days, champion-wins and discord-booster. Skipped.");
                 continue;
             }
             String name = s.getString("name", key), colour = s.getString("colour", "#FFFFFF").trim();
@@ -99,7 +101,7 @@ public record EventTag(String id, String name, String group, String text, String
                 c.warn(where + ".colour is not a colour like #FFAA00. It is white.");
                 colour = "#FFFFFF";
             }
-            out.add(new EventTag(id, name, s.getString("group", ""), s.getString("text", name), colour, s.getString("icon", "NAME_TAG"), s.getString("about", ""), zone, first, from, until, streak, champion));
+            out.add(new EventTag(id, name, s.getString("group", ""), s.getString("text", name), colour, s.getString("icon", "NAME_TAG"), s.getString("about", ""), zone, first, from, until, streak, champion, booster));
         }
         return List.copyOf(out);
     }
@@ -133,7 +135,7 @@ public record EventTag(String id, String name, String group, String text, String
 
     /** A streak ends and a champion is beaten: then the tag is gone. */
     boolean canBeLost() {
-        return streak > 0 || champion > 0;
+        return streak > 0 || champion > 0 || booster;
     }
 
     /** The reward_flags row of who has it. */

@@ -11,7 +11,7 @@ import { Button, Empty, Field, Notice, Panel, Status } from "./ui";
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 const SELECT = "h-9 min-w-0 rounded-md border border-input bg-background px-2 text-foreground";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const PARTS: Record<string, string> = { chat: "Server chat", top: "Most wins", staff: "Staff log", weekly: "Weekly summary", roles: "Rank roles", commands: "Commands", tickets: "Tickets", nights: "Game nights", week: "Game of the week", about: "Game modes" };
+const PARTS: Record<string, string> = { chat: "Server chat", top: "Most wins", staff: "Staff log", weekly: "Weekly summary", roles: "Rank roles", commands: "Commands", tickets: "Tickets", nights: "Game nights", week: "Game of the week", about: "Game modes", boosts: "Boosters" };
 const colour = (n: number) => (n ? "#" + n.toString(16).padStart(6, "0") : "#99a1af");
 
 function Pick({ id, label, value, change, options, empty }: { id: string; label: string; value: string; change: (v: string) => void; options: [string, string, boolean?][]; empty?: string }) {
@@ -224,8 +224,9 @@ function Links({ d, busy, act }: { d: DiscordState; busy: boolean; act: (work: (
   return (
     <Panel title={`Linked accounts (${d.links.length})`}>
       {d.links.length === 0 ? <Empty>Nobody has linked their account yet.</Empty> : <div className="max-h-72 overflow-y-auto">{d.links.map((l, i) => (
-        <div key={l.uuid} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 ${i ? "border-t border-border" : ""}`}><a href={`#/players/${l.uuid}`} className="min-w-32 flex-1 font-medium text-foreground hover:underline">{l.player}</a><span className="min-w-32 flex-1 text-muted-foreground">{l.name}{!l.here && <span className="block text-warn">not in your Discord server</span>}</span><span className="text-faint">{ago(Date.now() - l.time)}</span><Button variant="ghost" disabled={busy} onClick={() => setRemoving(l)}>Unlink</Button></div>
+        <div key={l.uuid} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 ${i ? "border-t border-border" : ""}`}><a href={`#/players/${l.uuid}`} className="min-w-32 flex-1 font-medium text-foreground hover:underline">{l.player}</a><span className="min-w-32 flex-1 text-muted-foreground">{l.name}{!!l.boosts && <span className="ml-2 text-good">boosting</span>}{!l.here && <span className="block text-warn">not in your Discord server</span>}</span><span className="text-faint">{ago(Date.now() - l.time)}</span><Button variant="ghost" disabled={busy} onClick={() => setRemoving(l)}>Unlink</Button></div>
       ))}</div>}
+      <p className="m-0 border-t border-border px-4 py-3 text-muted-foreground">Who boosts your Discord server and is linked gets the Booster tag by itself, for as long as they boost. It can take ten minutes.</p>
       <form className="flex flex-wrap items-end gap-3 border-t border-border p-4" onSubmit={(e: FormEvent) => { e.preventDefault(); act(() => api.discordLink(player, discord)); }}>
         <Field id="d-player" label="Link by hand: Minecraft name" value={player} onChange={(e) => setPlayer(e.target.value)} required />
         <Field id="d-discord" label="Discord user ID" inputMode="numeric" value={discord} onChange={(e) => setDiscord(e.target.value.trim())} required />

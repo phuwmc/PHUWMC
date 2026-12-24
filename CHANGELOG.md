@@ -3,6 +3,15 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.89.0 (2026-12-25)
+
+The Booster tag comes by itself. Put this version on both servers, and deploy the latest Network Studio.
+
+### Changed
+- Booster is no longer given by staff. Who boosts your Discord server and has linked their account (`/discord link` in the game, then `/link` in Discord) gets the tag within about ten minutes, and it goes when they stop boosting, leave the Discord server or unlink. The bot of the Network Studio looks after it.
+- The Booster tag that 3.88.0 put in `ranks.yml` is taken out, unless you gave it permissions.
+- Network Studio, Discord page: linked accounts show who is boosting.
+
 ## 3.88.0 (2026-12-25)
 
 The whole set of tags. Put this version on both servers, with the new `nano-games-pack.zip` (98 pictures, 44 KB).

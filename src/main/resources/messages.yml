@@ -253,6 +253,7 @@ quests:
 tags:
   earned: "<gold><bold>★ NEW TAG</bold></gold> <white><name></white> <gray><about></gray> <click:run_command:'/tags'><highlight>[Wear it]</highlight></click>"
   lost-streak: "<gray>Your <white><name></white> tag is gone: you missed a day. A new streak brings it back."
+  lost-booster: "<gray>Your <white><name></white> tag is gone, as you no longer boost our Discord server. Thank you for the time you did!"
   lost-champion: "<gray>Your <white><name></white> tag is gone: someone took your #1 spot. Win it back!"
   full: "<red>You can show <white><most></white> tags at once. Click one that is shown to take it off first."
 

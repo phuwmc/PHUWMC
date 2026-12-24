@@ -181,16 +181,12 @@ ranks:
 # the LEFT of their rank tag in chat, the tab list and nametags, in the order listed here.
 #   /rank tag add <player> bt      /rank tag remove <player> bt      /rank tag list [player]
 #   display       MiniMessage (colours, gradients, Unicode symbols)
-#   picture       (optional) as for ranks: found by itself for bt, booster and event
+#   picture       (optional) as for ranks: found by itself for bt and event
 #   permissions   extra permissions for holders (they also get phuwmc.tag.<id>)
 tags:
   bt:
     name: "Build Team"
     display: "<#2F8FE5>Build Team"
-    permissions: []
-  booster:
-    name: "Booster"
-    display: "<#EF5A2E>Booster"
     permissions: []
   event:
     name: "Event Winner"
@@ -209,3 +205,4 @@ applied-upgrades:
   - 8.0-creative-anywhere
   - 9.0-hideplayers-removed
   - 10.0-tag-pictures
+  - 10.1-booster-by-itself

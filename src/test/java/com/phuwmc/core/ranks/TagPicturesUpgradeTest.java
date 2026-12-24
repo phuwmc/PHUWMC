@@ -31,10 +31,18 @@ class TagPicturesUpgradeTest {
         assertEquals("#EE3F8E", y.getString("ranks.owner.name-color"));
         assertEquals("aqua", y.getString("ranks.vip.name-color"));
         assertEquals("BT", y.getString("tags.bt.display"));
-        assertEquals("Booster", y.getString("tags.booster.name"));
+        assertEquals("Event Winner", y.getString("tags.event.name"));
+        assertFalse(y.contains("tags.booster"));
         // Once: what the owner changes afterwards stays.
         y.set("ranks.owner.name-color", "gold");
         assertEquals("gold", upgraded(y.saveToString()).getString("ranks.owner.name-color"));
+    }
+
+    @Test
+    void theBoosterTagThatStaffGaveGoesUnlessItAllowsSomething() throws Exception {
+        String tags = RANKS + "tags:\n  booster:\n    name: Booster\n    display: B\n";
+        assertFalse(upgraded(tags).contains("tags.booster"));
+        assertEquals("B", upgraded(tags + "    permissions: [some.perk]\n").getString("tags.booster.display"));
     }
 
     @Test

@@ -72,6 +72,7 @@ final class Discord {
     static void createTables(Statement st) throws SQLException {
         st.execute("CREATE TABLE IF NOT EXISTS studio_discord_links (uuid CHAR(36) PRIMARY KEY, discord_id VARCHAR(24) NOT NULL UNIQUE, name VARCHAR(80) NOT NULL,"
                 + " time BIGINT NOT NULL, role VARCHAR(24) NOT NULL DEFAULT '', checked BIGINT NOT NULL DEFAULT 0, here TINYINT NOT NULL DEFAULT 1) DEFAULT CHARSET=utf8mb4");
+        st.execute("CREATE TABLE IF NOT EXISTS studio_discord_boosts (uuid CHAR(36) PRIMARY KEY, boosts TINYINT NOT NULL, checked BIGINT NOT NULL)");
         st.execute("CREATE TABLE IF NOT EXISTS studio_discord_codes (code VARCHAR(16) PRIMARY KEY, uuid CHAR(36) NOT NULL, expires BIGINT NOT NULL, used TINYINT NOT NULL DEFAULT 0)");
     }
 
@@ -394,8 +395,8 @@ final class Discord {
         out.put("games", About.now(c, cfg.getAsJsonObject("about"), About.said(c), Reading.gameServer(c, System.currentTimeMillis()) != null));
         out.put("kinds", About.KINDS);
         out.put("problems", new TreeMap<>(problems));
-        out.put("links", Reading.rows(c, "SELECT l.uuid AS uuid, COALESCE(p.name, l.uuid) AS player, l.name AS name, l.discord_id AS discord, l.time AS time, l.here AS here"
-                + " FROM studio_discord_links l LEFT JOIN players p ON p.uuid = l.uuid ORDER BY l.time DESC LIMIT 500"));
+        out.put("links", Reading.rows(c, "SELECT l.uuid AS uuid, COALESCE(p.name, l.uuid) AS player, l.name AS name, l.discord_id AS discord, l.time AS time, l.here AS here, COALESCE(b.boosts, 0) AS boosts"
+                + " FROM studio_discord_links l LEFT JOIN players p ON p.uuid = l.uuid LEFT JOIN studio_discord_boosts b ON b.uuid = l.uuid ORDER BY l.time DESC LIMIT 500"));
         return out;
     }
 
@@ -543,7 +544,7 @@ final class Discord {
 
     /** Forgets a link and takes its role back. Returns the name it had, or null when there was none. */
     private String drop(Connection c, String column, String value) throws SQLException {
-        List<Map<String, Object>> r = Reading.rows(c, "SELECT discord_id AS discord, role AS role, name AS name FROM studio_discord_links WHERE "
+        List<Map<String, Object>> r = Reading.rows(c, "SELECT uuid AS uuid, discord_id AS discord, role AS role, name AS name FROM studio_discord_links WHERE "
                 + (column.equals("uuid") ? "uuid" : "discord_id") + " = ?", value);
         if (r.isEmpty()) {
             return null;
@@ -559,6 +560,9 @@ final class Discord {
             }
         }
         StudioServer.update(c, "DELETE FROM studio_discord_links WHERE discord_id = ?", r.get(0).get("discord"));
+        String linked = String.valueOf(r.get(0).get("uuid"));
+        boosts(c, linked, false, System.currentTimeMillis());
+        StudioServer.update(c, "DELETE FROM studio_discord_boosts WHERE uuid = ?", linked);
         return String.valueOf(r.get(0).get("name"));
     }
 
@@ -607,6 +611,10 @@ final class Discord {
             part("week", now, () -> club.weekPost(c, now));
             if (on(cfg, "weekly")) {
                 part("weekly", now, () -> weeklyIfDue(c, cfg, now));
+            }
+            if (now - boostsAt >= 10_000) {
+                boostsAt = now;
+                part("boosts", now, () -> boosters(c, cfg, now));
             }
             if (on(cfg, "roles") && now - rolesAt >= 10_000) {
                 rolesAt = now;
@@ -1227,6 +1235,50 @@ final class Discord {
             fields.add(Map.of("name", "Most games won", "value", String.join("\n", won), "inline", true));
         }
         return Map.of("title", "This week on Nano Games", "color", GOLD, "fields", fields, "footer", Map.of("text", "The last seven days"));
+    }
+
+    // ---- Boosters ------------------------------------------------------------------------------
+
+    /** The tag of who boosts the Discord server, as the plugin keeps it (EventTag "booster" in cosmetics.yml). */
+    private static final String BOOSTER = "cosmetic:tag:event-booster";
+    private static final long BOOST_AGAIN = 600_000;
+    private long boostsAt;
+
+    /** Whether this member boosts the server now (Discord says since when). */
+    static boolean boosting(JsonObject member) {
+        return member.has("premium_since") && !member.get("premium_since").isJsonNull();
+    }
+
+    /** Looks at linked players: straight away after linking, then every ten minutes. */
+    private void boosters(Connection c, JsonObject cfg, long now) throws SQLException, Failed {
+        for (Map<String, Object> l : Reading.rows(c, "SELECT l.uuid AS uuid, l.discord_id AS discord FROM studio_discord_links l LEFT JOIN studio_discord_boosts b ON b.uuid = l.uuid"
+                + " WHERE COALESCE(b.checked, 0) < ? ORDER BY COALESCE(b.checked, 0) LIMIT 10", now - BOOST_AGAIN)) {
+            boolean boosts;
+            try {
+                boosts = boosting(api.call("GET", "/guilds/" + cfg.get("guild").getAsString() + "/members/" + l.get("discord"), null).getAsJsonObject());
+            } catch (Failed e) {
+                if (e.status != 404) {
+                    throw e;
+                }
+                boosts = false; // they left the Discord server
+            }
+            boosts(c, String.valueOf(l.get("uuid")), boosts, now);
+        }
+    }
+
+    /** Gives the tag or takes it back, and tells the servers when that changed something. */
+    private static void boosts(Connection c, String uuid, boolean boosts, long now) throws SQLException {
+        StudioServer.update(c, "INSERT INTO studio_discord_boosts (uuid, boosts, checked) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE boosts = VALUES(boosts), checked = VALUES(checked)", uuid, boosts ? 1 : 0, now);
+        boolean had = !Reading.rows(c, "SELECT 1 AS x FROM reward_flags WHERE uuid = ? AND reward = ?", uuid, BOOSTER).isEmpty();
+        if (had == boosts) {
+            return;
+        }
+        if (boosts) {
+            StudioServer.update(c, "INSERT IGNORE INTO reward_flags (uuid, reward, time) VALUES (?, ?, ?)", uuid, BOOSTER, now);
+        } else {
+            StudioServer.update(c, "DELETE FROM reward_flags WHERE uuid = ? AND reward = ?", uuid, BOOSTER);
+        }
+        StudioServer.update(c, "INSERT INTO network_events (time, origin, target, kind, uuid, data) VALUES (?, ?, '*', 'discord-boost', ?, ?)", now, StudioServer.ORIGIN, uuid, boosts ? "1" : "0");
     }
 
     // ---- Roles --------------------------------------------------------------------------------

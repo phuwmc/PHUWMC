@@ -53,12 +53,12 @@ class TagsTest {
         java.util.Map<String, EventTag> all = new java.util.LinkedHashMap<>();
         read(new YamlConfiguration(), warnings).forEach(t -> all.put(t.id(), t)); // an owner's file from before there were any
         assertEquals(List.of(), warnings);
-        assertEquals(List.of("og", "beta", "year-26", "year-27", "christmas", "summer", "easter", "halloween", "streak", "champion"), List.copyOf(all.keySet()));
+        assertEquals(List.of("og", "beta", "year-26", "year-27", "christmas", "summer", "easter", "halloween", "streak", "champion", "booster"), List.copyOf(all.keySet()));
         assertEquals(150, all.get("og").first());
         assertEquals(Long.MAX_VALUE, all.get("beta").window(at("2027-05-01T00:00:00Z"))[1], "the beta has no end yet");
         assertEquals("tag_year_26", all.get("year-26").made().picture());
         assertFalse(all.get("year-26").canBeLost());
-        assertTrue(all.get("streak").canBeLost() && all.get("champion").canBeLost());
+        assertTrue(all.get("streak").canBeLost() && all.get("champion").canBeLost() && all.get("booster").canBeLost());
         // Every year, by the clock in Brisbane.
         EventTag christmas = all.get("christmas");
         assertTrue(christmas.open(at("2026-12-31T13:59:00Z")));
@@ -94,11 +94,11 @@ class TagsTest {
     }
 
     private static EventTag tag(String id, int first, int streak, int champion) {
-        return new EventTag(id, id, "", id, "#FFFFFF", "", "", java.time.ZoneOffset.UTC, first, null, null, streak, champion);
+        return new EventTag(id, id, "", id, "#FFFFFF", "", "", java.time.ZoneOffset.UTC, first, null, null, streak, champion, false);
     }
 
     private static EventTag days(EventTag.Day from, EventTag.Day until) {
-        return new EventTag("time", "T", "", "T", "#FFFFFF", "", "", java.time.ZoneId.of("Australia/Brisbane"), 0, from, until, 0, 0);
+        return new EventTag("time", "T", "", "T", "#FFFFFF", "", "", java.time.ZoneId.of("Australia/Brisbane"), 0, from, until, 0, 0, false);
     }
 
     private static void run(Connection c, String sql) throws SQLException {
@@ -140,6 +140,19 @@ class TagsTest {
         }).get(5, TimeUnit.SECONDS);
         db.close();
         assertEquals(List.of("og", "", "og+time", "+time"), have);
+    }
+
+    @Test
+    void theBotGivesAndTakesTheBoosterTag() throws Exception {
+        Database db = open();
+        EventTag booster = new EventTag("booster", "B", "", "B", "#FFFFFF", "", "", java.time.ZoneOffset.UTC, 0, null, null, 0, 0, true);
+        assertEquals("cosmetic:tag:event-booster", booster.flag(), "the bot writes this (studio-server Discord.BOOSTER)");
+        List<Boolean> has = db.transaction(c -> {
+            RewardFlags.claim(c, A, booster.flag());
+            return List.of(Tags.give(c, List.of(booster), Set.of(A, B), 1).have().get(A).contains("event-booster"), Tags.give(c, List.of(booster), Set.of(A, B), 1).have().get(B).isEmpty());
+        }).get(5, TimeUnit.SECONDS);
+        db.close();
+        assertEquals(List.of(true, true), has, "the plugin only reads it");
     }
 
     @Test

@@ -91,7 +91,8 @@ public final class Tags {
 
     private List<String> special(UUID id) {
         var ranks = plugin.ranks();
-        return ranks == null || !ranks.isEnabled() ? List.of() : ranks.tagsOf(id);
+        // (Not one that is no longer in ranks.yml: it would take a place and show nothing.)
+        return ranks == null || !ranks.isEnabled() ? List.of() : ranks.tagsOf(id).stream().filter(ranks.tags()::containsKey).toList();
     }
 
     /** The keys of the tags this player shows. Any thread. */
@@ -217,7 +218,7 @@ public final class Tags {
                     }
                 }
                 only(c, t, who);
-            } else {
+            } else if (t.champion() > 0) {
                 Map<UUID, List<String>> champions = champions(c, t.champion(), now);
                 only(c, t, champions.keySet());
                 champions.forEach((id, games) -> best.put(id, String.join(",", games)));
@@ -315,7 +316,7 @@ public final class Tags {
     }
 
     /** Every few minutes, and a moment after someone joins. */
-    void giveNow() {
+    public void giveNow() {
         List<EventTag> now = events;
         Set<UUID> online = new HashSet<>();
         for (Player p : plugin.getServer().getOnlinePlayers()) {
@@ -347,7 +348,7 @@ public final class Tags {
                         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1f);
                     } else if (t.canBeLost()) {
                         module.lost(id, c);
-                        plugin.messages().send(p, t.streak() > 0 ? "tags.lost-streak" : "tags.lost-champion", Placeholder.unparsed("name", c.name()));
+                        plugin.messages().send(p, t.streak() > 0 ? "tags.lost-streak" : t.booster() ? "tags.lost-booster" : "tags.lost-champion", Placeholder.unparsed("name", c.name()));
                     }
                     plugin.refreshNametag(p);
                 }

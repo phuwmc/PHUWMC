@@ -235,6 +235,15 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     c.weekPicked = (!other || (await api("week")).now.game === other.id) && s.week[3].status === 400 && /"times":2/.test(sql("SELECT value FROM network_flags WHERE name = 'game-week'"));
     const post = (await state()).posts.find((p) => /Game of the week/.test(JSON.stringify(p.embeds || "")));
     c.weekPosted = !!post && post.channel === HELP && !post.content && /2 times/.test(JSON.stringify(post.embeds));
+    // Boosting the Discord server gives the Booster tag, and stopping takes it back.
+    const boost = async (since) => { const m = (await state()).members; m[NORA] = { ...m[NORA], premium_since: since }; await control("set", { members: m }); sql("UPDATE studio_discord_boosts SET checked = 0"); };
+    const flagged = () => sql("SELECT COUNT(*) FROM reward_flags WHERE reward = 'cosmetic:tag:event-booster'").trim().endsWith("1");
+    s.boost = [flagged()];
+    await boost("2026-12-01T00:00:00+00:00");
+    s.boost.push(!!(await waitFor(async () => flagged() && (await api("discord")).links[0]?.boosts === 1, 30000)), LOCAL || !!(await game.sees(/NEW TAG Booster/)));
+    await boost(null);
+    s.boost.push(!!(await waitFor(async () => !flagged() && (await api("discord")).links[0]?.boosts === 0, 30000)), LOCAL || !!(await game.sees(/Your Booster tag is gone/)));
+    c.booster = s.boost.join() === "false,true,true,true,true";
     // Sunday comes: the next one is a different game, and goes on Discord by itself.
     const before = (await api("week")).now?.game;
     sql("UPDATE studio_weeks SET ends = began + 1 WHERE ends > began");

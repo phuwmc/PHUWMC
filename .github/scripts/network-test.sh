@@ -509,6 +509,7 @@ check "sd links" "Discord: /discord link gives a code that links once; a wrong o
 check "sd linkTold" "Discord: the player is told in the game"
 check "sd makesRoles" "Discord: roles are made without powers, and a harmless one that is there is used"
 check "sd guestRole" "Discord: a linked player gets their rank's role"
+check "sd booster" "Discord: who boosts the server gets the Booster tag by itself, and loses it when they stop"
 check "sd rankRole" "Discord: a new rank changes the role"
 check "sd otherRolesKept" "Discord: other roles are left alone"
 check "sd linkedName" "Discord: a linked player talks under their Minecraft name"

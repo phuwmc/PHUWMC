@@ -65,6 +65,12 @@ public final class StudioDesk implements Listener {
                 plugin.messages().send(p, "discord.linked", Placeholder.unparsed("name", String.valueOf(e.data())));
             }
         });
+        // The bot saw someone start or stop boosting, and has changed what they own.
+        network.on("discord-boost", e -> {
+            if (e.origin().equals(STUDIO) && e.uuid() != null && plugin.getServer().getPlayer(e.uuid()) != null && plugin.cosmetics() != null && plugin.cosmetics().isEnabled()) {
+                plugin.cosmetics().tags().giveNow();
+            }
+        });
         network.statusPart("ranks", this::ranks);
         network.on("studio-do", e -> {
             String[] parts = e.data() == null ? new String[0] : e.data().split(":", 3);
