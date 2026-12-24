@@ -1,0 +1,34 @@
+# ==============================================================
+#  PHUWMC Core - Game Mastery (/mastery)
+# ==============================================================
+# Apply changes with /phuwmc reload mastery. The sentences are in messages.yml under mastery:.
+# Every game has its own levels. They come from the games a player has played and won, so what they did before
+# this was added counts too, on every server of the network together.
+# Turn all of it off with modules.mastery in config.yml.
+
+# Mastery points for playing a game to its end, and on top of that for winning it.
+points:
+  play: 1
+  win: 3
+
+# How many points each level takes, all together. The last one is mastery: the player gets the game's tag.
+# With 8 players the last level is about 70 games.
+levels: [5, 15, 35, 60, 100]
+
+# true: everyone who is online is told when someone masters a game.
+tell-everyone: true
+
+# The tag for the last level. It is worn like any other: /cosmetics, Tags.
+tag:
+  text: "<game> Master"
+  # One colour, or more for a gradient.
+  colours: ["#FFAA00", "#FFE08A"]
+  bold: false
+  # chat, head or both: where it shows.
+  where: both
+  # Shorter names for on the tag (the others use the game's own name).
+  names:
+    pillars: "Pillars"
+    hunters: "Hunter"
+    ctw: "Wool"
+    hide: "Hiding"

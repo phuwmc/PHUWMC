@@ -400,7 +400,7 @@ public final class CosmeticsModule extends Module implements Listener {
     private CosmeticsSettings fromFile;
 
     /** The Network Studio's cosmetics changed: they are added to the file's again. */
-    void addMade() {
+    public void addMade() {
         if (fromFile == null || !isEnabled()) {
             return; // load() adds them
         }

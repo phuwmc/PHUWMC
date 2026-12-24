@@ -84,6 +84,7 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.announcements.AnnouncementsModule announcements;
     private com.phuwmc.core.challenges.ChallengesModule challenges;
     private com.phuwmc.core.quests.QuestsModule quests;
+    private com.phuwmc.core.mastery.MasteryModule mastery;
     private com.phuwmc.core.friends.FriendsModule friends;
     private com.phuwmc.core.showcase.ShowcaseModule showcase;
     private com.phuwmc.core.teams.TeamsModule teams;
@@ -280,6 +281,7 @@ public final class PHUWMCCore extends JavaPlugin {
         deathMessages = add(new com.phuwmc.core.deathmessages.DeathMessagesModule(this));
         minigames = add(new com.phuwmc.core.minigames.MinigamesModule(this));
         quests = add(new com.phuwmc.core.quests.QuestsModule(this));
+        mastery = add(new com.phuwmc.core.mastery.MasteryModule(this));
         friends = add(new com.phuwmc.core.friends.FriendsModule(this));
         showcase = add(new com.phuwmc.core.showcase.ShowcaseModule(this));
         inventories = add(new com.phuwmc.core.inventories.InventoriesModule(this));
@@ -607,6 +609,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.announcements.AnnouncementsModule.commands(this, announcements));
         commands.addAll(com.phuwmc.core.challenges.ChallengesModule.commands(this, challenges));
         commands.addAll(com.phuwmc.core.quests.QuestsModule.commands(this, quests));
+        commands.addAll(com.phuwmc.core.mastery.MasteryModule.commands(this, mastery));
         commands.addAll(com.phuwmc.core.friends.FriendsModule.commands(this, friends));
         commands.addAll(com.phuwmc.core.showcase.ShowcaseModule.commands(this, showcase));
         commands.addAll(com.phuwmc.core.teams.TeamsModule.commands(this, teams));
@@ -882,6 +885,11 @@ public final class PHUWMCCore extends JavaPlugin {
     /** The latest Build Battle winner in the lobby. */
     public com.phuwmc.core.showcase.ShowcaseModule showcase() {
         return showcase;
+    }
+
+    /** Levels for each game, and the tags for mastering one. */
+    public com.phuwmc.core.mastery.MasteryModule mastery() {
+        return mastery;
     }
 
     public com.phuwmc.core.friends.FriendsModule friends() {

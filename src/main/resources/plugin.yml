@@ -341,6 +341,9 @@ permissions:
   phuwmc.showcase:
     description: /showcase - choose where the latest Build Battle winner stands
     default: op
+  phuwmc.mastery:
+    description: /mastery - your level in every game
+    default: true
   phuwmc.friends:
     description: /friends - ask players to be friends, and see who is online
     default: true

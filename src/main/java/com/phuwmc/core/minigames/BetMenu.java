@@ -42,6 +42,8 @@ final class BetMenu implements Listener {
     static final class Holder implements InventoryHolder {
         private final Map<Integer, String[]> actions = new HashMap<>();
         private Inventory inventory;
+        /** Set in the menu to vote for the next game. */
+        private PartyGames.Vote vote;
 
         @Override
         public Inventory getInventory() {
@@ -61,7 +63,7 @@ final class BetMenu implements Listener {
 
     /** The middle of the hotbar, and its last slot (Leave). */
     private static final int MAIN_SLOT = 4, LEAVE_SLOT = 8;
-    private static final List<String> KINDS = List.of("bet", "play", "leave", "watch");
+    private static final List<String> KINDS = List.of("bet", "play", "leave", "watch", "vote");
     private final Map<String, Set<UUID>> holding = new HashMap<>();
 
     private org.bukkit.NamespacedKey slotKey() {
@@ -86,6 +88,7 @@ final class BetMenu implements Listener {
             case "play" -> Material.EMERALD;
             case "watch" -> Material.COMPASS;
             case "leave" -> Material.RED_BED;
+            case "vote" -> Material.PAPER;
             default -> Material.GOLD_INGOT;
         };
         ItemStack stack = item(material, plugin.messages().raw("minigames.party." + kind + "-item"),
@@ -113,6 +116,11 @@ final class BetMenu implements Listener {
     /** Called once a second: exactly these players hold the bet item; everyone else who had it loses it. */
     void syncItems(java.util.Collection<Player> shouldHold) {
         sync("bet", shouldHold, MAIN_SLOT, true);
+    }
+
+    /** The same for the vote on the next game, in the pause between two games. */
+    void syncVote(java.util.Collection<Player> shouldHold) {
+        sync("vote", shouldHold, MAIN_SLOT, true);
     }
 
     /** The Play item (at the hub, not in a game) and the Leave item (waiting for a session to start). */
@@ -181,6 +189,7 @@ final class BetMenu implements Listener {
             switch (kind) {
                 case "play" -> event.getPlayer().performCommand("game");
                 case "leave" -> event.getPlayer().performCommand("leave");
+                case "vote" -> m.party().vote(event.getPlayer(), null);
                 case "watch" -> m.runtime().openWatchMenu(event.getPlayer());
                 default -> open(event.getPlayer());
             }
@@ -257,7 +266,7 @@ final class BetMenu implements Listener {
         List<com.phuwmc.core.minigames.framework.BetSide> sides = party.betSides();
         Map<UUID, String> targets = sides.isEmpty() ? party.betTargets(p) : Map.of();
         if (game == null || sides.isEmpty() && targets.isEmpty()) {
-            plugin.messages().send(p, party.session() == null || !party.member(p.getUniqueId()) ? "minigames.party.no-bets" : "minigames.party.bets-closed");
+            plugin.messages().send(p, party.session() == null || !party.member(p.getUniqueId()) ? "minigames.party.no-bets" : party.betsClosed());
             return;
         }
         int budget = party.betBudget(p.getUniqueId());
@@ -268,11 +277,19 @@ final class BetMenu implements Listener {
         Holder holder = new Holder();
         int count = sides.isEmpty() ? targets.size() : sides.size();
         int rows = count <= 7 ? 3 : count <= 14 ? 4 : 5;
-        String what = sides.isEmpty() ? "who wins next?" : "which side wins?";
+        boolean whole = party.betsOnWinner();
+        String what = whole ? "who wins it all?" : sides.isEmpty() ? "who wins next?" : "which side wins?";
         Inventory inv = Bukkit.createInventory(holder, rows * 9, Text.parse("<dark_gray><bold>BET</bold> <dark_gray>· " + what));
         holder.inventory = inv;
         String mine = party.betOf(p.getUniqueId());
-        inv.setItem(4, item(Material.GOLD_INGOT, "<gold><bold>Your coins: " + budget, List.of(
+        inv.setItem(4, whole ? item(Material.GOLD_INGOT, "<gold><bold>Who wins the session?", List.of(
+                mine == null ? "<gray>You haven't bet yet." : "<gray>Your bet: <white>" + Text.escape(mine),
+                "",
+                "<gray>One bet, for all the games together.",
+                "<gray>Whoever wins less often pays more.",
+                "<gray>You can back yourself.",
+                "",
+                "<gray>You can bet up to <gold>" + budget + "</gold> of your coins.")) : item(Material.GOLD_INGOT, "<gold><bold>Your coins: " + budget, List.of(
                 "<gray>Next game: " + game,
                 mine == null ? "<gray>You haven't bet yet." : "<gray>Your bet: <white>" + Text.escape(mine),
                 "",
@@ -296,7 +313,10 @@ final class BetMenu implements Listener {
                     break;
                 }
                 int slot = HEAD_SLOTS[i++];
-                inv.setItem(slot, head(e.getKey(), e.getValue(), List.of("<gray>to win " + game, "", "<highlight>» Click to bet on them")));
+                int[] record = party.record(e.getKey());
+                inv.setItem(slot, head(e.getKey(), e.getValue(), whole ? List.of("<gray>Pays <gold><bold>x" + times(party.payoutFor(e.getKey(), null)),
+                        record[1] == 0 ? "<gray>New here" : "<gray>Won <white>" + record[0] + "</white> of " + record[1] + (record[1] == 1 ? " session" : " sessions"), "",
+                        e.getKey().equals(p.getUniqueId()) ? "<highlight>» Click to back yourself" : "<highlight>» Click to bet on them") : List.of("<gray>to win " + game, "", "<highlight>» Click to bet on them")));
                 holder.actions.put(slot, new String[]{e.getValue()});
             }
         }
@@ -309,14 +329,15 @@ final class BetMenu implements Listener {
         String game = party.betGame();
         int budget = party.betBudget(p.getUniqueId());
         if (game == null || budget <= 0) {
-            plugin.messages().send(p, game == null ? "minigames.party.bets-closed" : "minigames.party.bet-broke");
+            plugin.messages().send(p, game == null ? party.betsClosed() : "minigames.party.bet-broke");
             return;
         }
         String target = side != null ? side : label;
         Holder holder = new Holder();
         Inventory inv = Bukkit.createInventory(holder, 27, Text.parse("<dark_gray><bold>BET</bold> <dark_gray>· on " + Text.escape(label)));
         holder.inventory = inv;
-        List<String> about = List.of("<gray>to win " + game, "<gray>You have <white>" + budget + "</white> coins.");
+        List<String> about = party.betsOnWinner() ? List.of("<gray>to win " + game, "<gray>Pays <gold>x" + times(party.payoutFor(on, side)), "<gray>You can bet up to <white>" + budget + "</white> coins.")
+                : List.of("<gray>to win " + game, "<gray>You have <white>" + budget + "</white> coins.");
         if (on != null) {
             inv.setItem(4, head(on, label, about));
         } else {
@@ -343,18 +364,75 @@ final class BetMenu implements Listener {
             boolean all = i == amounts.size();
             int stake = all ? budget : amounts.get(i);
             if (!all && stake > budget) {
-                inv.setItem(slot, item(Material.GRAY_DYE, "<dark_gray>" + stake + " coins", List.of("<gray>You only have " + budget + ".")));
+                inv.setItem(slot, item(Material.GRAY_DYE, "<dark_gray>" + stake + " coins", List.of("<gray>You can bet up to " + budget + ".")));
                 continue;
             }
-            int pays = PartyScoring.winnings(stake, party.payoutFor(side));
+            int pays = PartyScoring.winnings(stake, party.payoutFor(on, side));
             inv.setItem(slot, item(all ? Material.GOLD_BLOCK : icons[Math.min(i, icons.length - 1)],
-                    "<gold><bold>" + (all ? "All in: " : "") + stake + " coins",
+                    "<gold><bold>" + (all ? party.betsOnWinner() ? "The most: " : "All in: " : "") + stake + " coins",
                     List.of("<gray>on <white>" + Text.escape(label), "<gray>Pays <gold>" + pays + "</gold> if they win.", "", "<highlight>» Click to bet")));
             holder.actions.put(slot, new String[]{target, String.valueOf(stake)});
         }
         inv.setItem(22, item(Material.ARROW, "<gray>Back", List.of(on != null ? "<gray>Pick another player." : "<gray>Pick another side.")));
         holder.actions.put(22, new String[0]);
         p.openInventory(inv);
+    }
+
+    /** 2.5, but 6 and not 6.0. */
+    static String times(double pays) {
+        return pays == Math.rint(pays) ? String.valueOf((long) pays) : String.valueOf(pays);
+    }
+
+    // ---- The vote for the next game ---------------------------------------------------------------
+
+    void openVote(Player p) {
+        PartyGames.Vote vote = m.party().vote();
+        if (vote == null || !m.party().member(p.getUniqueId())) {
+            plugin.messages().send(p, "minigames.party.no-vote");
+            return;
+        }
+        Holder holder = new Holder();
+        holder.vote = vote;
+        holder.inventory = Bukkit.createInventory(holder, 27, Text.parse("<dark_gray><bold>VOTE</bold> <dark_gray>· the next game"));
+        fillVote(p, holder);
+        p.openInventory(holder.inventory);
+    }
+
+    /** Someone voted: whoever has the menu open sees the new numbers. */
+    void redrawVote(Player p) {
+        if (p.getOpenInventory().getTopInventory().getHolder() instanceof Holder holder && holder.vote != null && holder.vote == m.party().vote()) {
+            fillVote(p, holder);
+        }
+    }
+
+    void closeVote(Player p) {
+        if (p.getOpenInventory().getTopInventory().getHolder() instanceof Holder holder && holder.vote != null) {
+            p.closeInventory();
+        }
+    }
+
+    private void fillVote(Player p, Holder holder) {
+        PartyGames.Vote vote = holder.vote;
+        Integer mine = vote.by.get(p.getUniqueId());
+        int n = vote.choices.size();
+        for (int i = 0; i < n; i++) {
+            String game = vote.choices.get(i)[0];
+            var info = m.party().info(game);
+            int votes = vote.votes(i), slot = 13 - (n - 1) + i * 2;
+            List<String> lore = new ArrayList<>();
+            info.description().forEach(line -> lore.add("<gray>" + line));
+            lore.add("");
+            if (game.equals(plugin.gameWeek().game())) {
+                lore.add("<gold>★ Game of the week");
+            }
+            lore.add("<white>" + votes + "<gray>" + (votes == 1 ? " vote" : " votes"));
+            lore.add(mine != null && mine == i ? "<green>✔ Your vote" : "<highlight>» Click to vote");
+            ItemStack stack = item(com.phuwmc.core.core.gui.Items.material(info.material(), Material.PAPER), info.name(), lore);
+            stack.setAmount(Math.max(1, Math.min(votes, stack.getMaxStackSize())));
+            stack.setData(io.papermc.paper.datacomponent.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, mine != null && mine == i);
+            holder.inventory.setItem(slot, stack);
+            holder.actions.put(slot, new String[]{String.valueOf(i + 1)});
+        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -376,7 +454,9 @@ final class BetMenu implements Listener {
             if (!p.isOnline()) {
                 return;
             }
-            if (action.length == 0) {
+            if (holder.vote != null) {
+                m.party().vote(p, holder.vote == m.party().vote() ? action[0] : null);
+            } else if (action.length == 0) {
                 open(p);
             } else if (action.length == 1) {
                 m.party().bet(p, action[0], null);

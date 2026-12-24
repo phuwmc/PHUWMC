@@ -164,7 +164,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     ghostSwitch(true);
     fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars, turfwars, ctw, buildbattle]\n  disabled: []\n"
       + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 12\n"
-      + "leaving:\n  wait-seconds: 40\n  end-when-one-left: false\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: true\n  seconds-before-first-game: 16\n  coins: session\nscoreboard:\n  max-lines: 15\n");
+      + "leaving:\n  wait-seconds: 40\n  end-when-one-left: false\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: true\n  type: each-game\n  seconds-before-first-game: 16\n  coins: session\nscoreboard:\n  max-lines: 15\n");
     // (scoring: results-shown is left at 3: this session has two players.)
     // The Nano Games lobby and its results area with three pedestals, in the main world.
     const R = (x, z, pad) => `${pad}world: ${MAIN}\n${pad}x: ${x}\n${pad}y: -60.0\n${pad}z: ${z}\n${pad}yaw: 180.0\n${pad}pitch: 0.0\n`;
@@ -234,7 +234,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.betByMenu = await waitChat("Pax", /10 coins on Pia to win Sumo/, 4000);
     if (!s.betByMenu) pax.chat("/game bet Pia all");
     await sleep(1500);
-    s.betLineBet = betLine(pax, 0, 10);
+    s.betLineBet = /Current Bet: [^]{0,200}?10 on Pia/.test(pax.boardSeen.join(" ").replace(/§./g, ""));
     s.betLineSeen = pax.boardSeen.filter((l) => /Current Bet/.test(l)).slice(-2).join(" ").slice(0, 900);
     try { if (pia.currentWindow) pia.closeWindow(pia.currentWindow); } catch (e) { /* none open */ }
     // ---- The bet item: a gold ingot in the middle of the hotbar; a right click opens the BET menu ----
@@ -389,7 +389,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     // ---- A third session with leaving.end-when-one-left on: Pol disconnects in the first game, and Pia goes straight to the results ----
     fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars]\n  disabled: []\n"
       + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 12\n"
-      + "leaving:\n  wait-seconds: 40\n  end-when-one-left: true\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: false\n");
+      + "leaving:\n  wait-seconds: 40\n  end-when-one-left: true\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: false\nvoting:\n  enabled: false\n");
     // calm.yml on for this session (as players have it): moments are titles, chat keeps the results.
     const calmFile = dir + "calm.yml";
     fs.writeFileSync(calmFile, fs.readFileSync(calmFile, "utf8").replace("\nenabled: false", "\nenabled: true"));

@@ -102,6 +102,24 @@ final class PartyScoring {
         return (int) Math.max(stake, Math.round(stake * payout));
     }
 
+    /**
+     * What a bet on each player pays per coin, before a session. records: {sessions won, sessions played} of everyone in
+     * it. A newcomer counts as an average player, and a record says more the longer it is. share: how much of a fair
+     * payout is paid (0.75: bets give back three quarters of what goes in, over time). At least 1.1, at most most.
+     */
+    static Map<UUID, Double> payouts(Map<UUID, int[]> records, double share, double most) {
+        Map<UUID, Double> strength = new java.util.LinkedHashMap<>();
+        double all = 0;
+        for (Map.Entry<UUID, int[]> e : records.entrySet()) {
+            double s = (Math.max(0, e.getValue()[0]) + 10.0 / records.size()) / (Math.max(0, e.getValue()[1]) + 10.0);
+            strength.put(e.getKey(), s);
+            all += s;
+        }
+        double sum = all;
+        strength.replaceAll((id, s) -> Math.round(Math.max(1.1, Math.min(most, share * sum / s)) * 10) / 10.0);
+        return strength;
+    }
+
     static String ordinal(int n) {
         int tens = n % 100;
         if (tens >= 11 && tens <= 13) {

@@ -1465,6 +1465,15 @@ menus:
         lore: ["<gray>Give <player> some of your coins.", "", "<highlight>» Click to type the amount"]
         click: ["ask How many coins for <player>? | pay <player> {input}"]
 
+      mastery:
+        slot: 40
+        material: GOLDEN_SWORD
+        who: self
+        module: mastery
+        name: "<primary><bold>Game Mastery"
+        lore: ["<gray>Games mastered <white>%mastered%</white><gray>/%mastery_games%", "", "<highlight>» Click to see your levels"]
+        click: ["command mastery"]
+
       # Friends: one of these shows, by how things stand between you two.
       friend-add:
         slot: 40

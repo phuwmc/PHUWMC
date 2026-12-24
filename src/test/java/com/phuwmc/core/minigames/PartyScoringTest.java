@@ -104,6 +104,73 @@ class PartyScoringTest {
         assertTrue(fitted.contains("line 7"), "blank lines go before any text does: " + fitted);
     }
 
+    private static Map<UUID, int[]> records(int players, int[] first) {
+        Map<UUID, int[]> out = new LinkedHashMap<>();
+        for (int i = 0; i < players; i++) {
+            out.put(new UUID(0, i), i == 0 ? first : new int[2]);
+        }
+        return out;
+    }
+
+    @Test
+    void whoWinsLessOftenPaysMore() {
+        Map<UUID, Double> level = PartyScoring.payouts(records(8, new int[2]), 0.75, 10);
+        assertEquals(java.util.Set.of(6.0), new java.util.HashSet<>(level.values()), "eight newcomers: three quarters of 8");
+        assertEquals(1.5, PartyScoring.payouts(records(2, new int[2]), 0.75, 10).get(new UUID(0, 0)));
+        Map<UUID, Double> strong = PartyScoring.payouts(records(8, new int[]{20, 40}), 0.75, 10);
+        assertEquals(2.3, strong.get(new UUID(0, 0)));
+        assertTrue(strong.get(new UUID(0, 1)) > 6);
+        assertEquals(10.0, PartyScoring.payouts(records(8, new int[]{0, 60}), 0.75, 10).get(new UUID(0, 0)), "never more than the most");
+        // One lucky win says little.
+        assertTrue(PartyScoring.payouts(records(8, new int[]{1, 1}), 0.75, 10).get(new UUID(0, 0)) > 3);
+    }
+
+    private static List<String[]> rounds(String... games) {
+        List<String[]> out = new ArrayList<>();
+        for (String g : games) {
+            out.add(new String[]{g, null});
+        }
+        return out;
+    }
+
+    @Test
+    void theVoteOffersEachGameOnceAndNoneThatWasPlayed() {
+        for (int seed = 0; seed < 50; seed++) {
+            List<String> got = PartyGames.choices(rounds("sumo", "sumo", "tag", "ctw", "hide", "murder", "ladder"), java.util.Set.of("sumo"), "ladder", 3, new java.util.Random(seed))
+                    .stream().map(r -> r[0]).toList();
+            assertEquals(3, got.size());
+            assertEquals(3, new java.util.HashSet<>(got).size());
+            assertTrue(got.contains("ladder") && !got.contains("sumo"), "the game of the week is there, the played one is not: " + got);
+        }
+        // Only played ones are left (a second map): then those.
+        assertEquals(1, PartyGames.choices(rounds("sumo", "sumo"), java.util.Set.of("sumo"), null, 3, new java.util.Random(1)).size());
+    }
+
+    @Test
+    void theMostVotesWinAndLevelIsDrawn() {
+        assertEquals(1, PartyGames.winner(new int[]{1, 3, 2}, new java.util.Random(1)));
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int seed = 0; seed < 40; seed++) {
+            seen.add(PartyGames.winner(new int[]{2, 0, 2}, new java.util.Random(seed)));
+        }
+        assertEquals(java.util.Set.of(0, 2), seen);
+    }
+
+    @Test
+    void theGameThatWinsTakesTheNextPlace() {
+        PartyGames.Session se = new PartyGames.Session(List.of("a", "b", "c"));
+        String[] spare = {"d", "Map"};
+        se.pool.add(spare);
+        se.index = 0;
+        se.next(new String[]{"c", null});
+        assertEquals(List.of("a", "c", "b"), se.order);
+        se.next(spare);
+        assertEquals(List.of("a", "d", "b"), se.order);
+        assertEquals("Map", se.arenaAt(1));
+        assertEquals("c", se.pool.get(0)[0], "what was planned can still be voted in later");
+        assertEquals(4, se.every().size());
+    }
+
     @Test
     void theBetsLineIsAddedOnce() {
         assertEquals(List.of("a", "bet", "b"), PartyGames.withBet(List.of("a", "b"), "bet", 1));

@@ -30,6 +30,7 @@ import java.util.Set;
  * @param teamShared     team games: the winning team shares first place and the other second (false: ranked one by one)
  * @param rewards        what the session pays at the end: "play" is participation, "win" first place
  * @param betLine        the line with a player's bet, on the sidebar while the next game is about to start ("" = none)
+ * @param voting         players choose the next game in the pause (party.yml "voting")
  * @param perGameRewards each game also pays its own rewards from minigames.yml
  */
 record PartySettings(String name, boolean enabled, boolean singleGames, List<String> order, Set<String> disabled, boolean randomise,
@@ -37,7 +38,7 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                      boolean autoRejoin, int keepGoingWith, int rejoinWait, List<Integer> points, int otherPoints,
                      boolean teamShared, Results.Rewards rewards, boolean perGameRewards, List<String> lobbyTitle,
                      List<String> lobbyLines, List<String> header, boolean gameLines, Stars stars, int perSession,
-                     boolean everyArena, boolean endWhenAlone, String betLine) {
+                     boolean everyArena, boolean endWhenAlone, String betLine, Voting voting) {
 
     /**
      * The session's coins, stars and bets (party.yml "coins", "stars" and "betting").
@@ -58,12 +59,32 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
      */
     record Stars(boolean enabled, int startCoins, boolean betting, int betSeconds, double payout, double teamPayout, boolean betOnSelf,
                  boolean openMenu, boolean realCoins, int maxBet, List<Integer> amounts, int brokeCoins, int rejoinCoins,
-                 double payOutRate, boolean betItem, boolean playItem, int boardLines, int resultLines) {
+                 double payOutRate, boolean betItem, boolean playItem, int boardLines, int resultLines,
+                 boolean onWinner, int mostCoins, double mostPayout, double payoutShare) {
+
+        /** One bet for the whole session, on who wins it. False: a bet on each game, or no betting. */
+        boolean betsOnWinner() {
+            return betting && onWinner;
+        }
+
+        /** Bets take players' real coins: always for a bet on the session's winner. */
+        boolean betsRealCoins() {
+            return onWinner || realCoins;
+        }
+
+        /** The most coins in one bet; 0 = no limit. */
+        int betLimit() {
+            return onWinner ? mostCoins : maxBet;
+        }
 
         /** The real coins a session's coins are worth when paid into a balance (coins.pay-out-rate). */
         long paid(int sessionCoins) {
             return Math.max(0, Math.round(Math.max(0, sessionCoins) * payOutRate));
         }
+    }
+
+    /** How many games to choose from, and whether the menu opens by itself. */
+    record Voting(boolean enabled, int choices, boolean openMenu) {
     }
 
     static PartySettings from(Cfg c) {
@@ -110,9 +131,14 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                         c.decimal("betting.team-game-payout", 1.0, 20.0), c.bool("betting.bet-on-yourself"), c.bool("betting.open-menu"),
                         "balance".equalsIgnoreCase(c.string("betting.coins")), c.integer("betting.max-bet", 0, 1_000_000),
                         amounts(c), c.integer("betting.broke-coins", 0, 100_000), c.integer("betting.rejoin-coins", 0, 100_000),
-                        c.decimal("coins.pay-out-rate", 0.0, 1.0), c.bool("betting.bet-item"), c.bool("play-item"), c.integer("scoreboard.max-lines", 3, 15), c.integer("scoring.results-shown", 1, 10)),
+                        c.decimal("coins.pay-out-rate", 0.0, 1.0), c.bool("betting.bet-item"), c.bool("play-item"), c.integer("scoreboard.max-lines", 3, 15), c.integer("scoring.results-shown", 1, 10),
+                        !c.choice("betting.type", "session-winner", "each-game").equals("each-game"), c.integer("betting.session.most-coins", 1, 1_000_000),
+                        c.decimal("betting.session.most-payout", 1.1, 100.0), c.decimal("betting.session.payout-share", 0.1, 1.0)),
                 c.integer("games.per-session", 0, 100), c.bool("games.every-arena"), c.bool("leaving.end-when-one-left"),
-                c.string("scoreboard.bet-line"));
+                c.string("scoreboard.bet-line"),
+                // A bet on the next game needs to know which game that is, so then the order decides.
+                new Voting(c.bool("voting.enabled") && !(c.bool("betting.enabled") && c.choice("betting.type", "session-winner", "each-game").equals("each-game")),
+                        c.integer("voting.choices", 2, 5), c.bool("voting.open-menu")));
     }
 
     /** betting.amounts: up to 6 stakes, each 1 or more, smallest first. */

@@ -249,6 +249,13 @@ quests:
   not-yet: "<gray>Today's quests are not ready yet. Try again in a minute."
   failed: "<red>Your quests could not be read. Try again in a minute."
 
+# Game Mastery (mastery.yml).
+mastery:
+  level: "<gold><bold>MASTERY</bold></gold> <game><reset> <gray>level <white><level></white> of <top>. <white><left></white> points to the next. <click:run_command:'/mastery'><highlight>[See them]</highlight></click>"
+  top: "<gold><bold>MASTERY</bold></gold> <game><reset> <gray>level <white><level></white>: mastered."
+  mastered: "<gold><bold>★ MASTERED</bold></gold> <game><reset><gray>! The tag <white><tag></white> is yours. <click:run_command:'/cosmetics'><highlight>[Wear it]</highlight></click>"
+  mastered-by: "<gold><bold>★</bold></gold> <white><player></white> <gray>has mastered <game><reset><gray> and is now a <white><tag></white>."
+
 hologram:
   help:
     - "<brand><bold>Holograms</bold></brand>"
@@ -1228,7 +1235,23 @@ minigames:
     results-line: "<gray> <position>. <white><player></white> <dark_gray>-</dark_gray> <highlight><score></highlight><dark_gray><gone>"
     results-you: "<gray>You finished <white><position></white> of <players> with <white><score></white>."
     star: "<yellow><bold>★ +1 star</bold></yellow> <gray>for winning <game><reset><gray>. You have <yellow>★ <stars></yellow> this session."
-    # Bets (party.yml: betting; off unless the owner switches it on).
+    # The vote for the next game (party.yml: voting). <games> are the names to click.
+    starting-vote: "<party><reset> <gray>is starting: <white><count></white> games, <white><players></white> players. After each game you vote for the next one."
+    vote: "<highlight><bold>Vote for the next game!</bold></highlight> <games>"
+    voted: "<gray>You voted for <game><reset><gray>."
+    vote-won:
+      style: success
+      text: "<game><reset><green> wins the vote <gray>(<votes>)"
+    no-vote:
+      style: error
+      text: "There is no vote right now."
+    vote-item: "<aqua><bold>Vote for the next game</bold> <gray>(right click)"
+    vote-item-lore: "<gray>Opens the menu to choose or change your vote."
+    # Bets (party.yml: betting).
+    bets-open-session: "<highlight><bold>Place your bets!</bold></highlight> <gray>Who wins the whole session? You can bet up to <white><coins></white> coins. <click:run_command:'/bet'><highlight>/bet</highlight></click>"
+    bets-closed-session:
+      style: error
+      text: "Bets are placed before the first game of a session."
     play-item: "<green><bold>Play Nano Games</bold> <gray>(right click)"
     play-item-lore: "<gray>Puts you in the queue for the next session."
     watch-item: "<aqua><bold>Players</bold> <gray>(right click)"
@@ -1245,7 +1268,7 @@ minigames:
       style: success
       text: "Your bet on <white><player></white> won: <white>+<won></white> coins. You have <white><score></white>."
     bet-lost: "<gray>Your bet of <white><chips></white> coins on <white><player></white> lost."
-    bet-refunded: "<gray>Your bet is off (no winner, or the game wasn't played): your <white><chips></white> coins are back."
+    bet-refunded: "<gray>Your bet is off: your <white><chips></white> coins are back."
     bet-side:
       style: error
       text: "Bet on a side of this game: <white><sides></white>. <white>/bet</white> opens the menu."

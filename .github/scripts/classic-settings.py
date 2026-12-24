@@ -21,6 +21,9 @@ if not only_calm:
     # Quests pay coins and XP the other tests don't expect; ctw-bot.js switches them on for its own check.
     config = open(res + "/config.yml", encoding="utf-8").read()
     assert "\n  quests: true" in config
+    # Levels in each game add lines and tags; vote-bot.js switches them on for its own check.
+    assert "\n  mastery: true" in config
+    config = config.replace("\n  mastery: true", "\n  mastery: false", 1)
     open(out + "/config.yml", "w", encoding="utf-8").write(config.replace("\n  quests: true", "\n  quests: false", 1))
     first = open(res + "/first-join.yml", encoding="utf-8").read()
     assert "lines-in-chat: false" in first

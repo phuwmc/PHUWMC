@@ -64,9 +64,15 @@ final class PartyCommand extends CoreCommand {
                     party.bet(p, args.length > 1 ? args[1] : null, args.length > 2 ? args[2] : null);
                 }
             }
+            case "vote" -> {
+                Player p = requirePlayer(sender);
+                if (p != null) {
+                    party.vote(p, args.length > 1 ? args[1] : null);
+                }
+            }
             default -> {
                 if (!ADMIN_SUBS.contains(sub)) {
-                    say(sender, "info", "Usage: <white>/game</white> to join, <white>/leave</white> to leave, <white>/scores</white>, <white>/game bet</white>"
+                    say(sender, "info", "Usage: <white>/game</white> to join, <white>/leave</white> to leave, <white>/scores</white>, <white>/game bet</white>, <white>/game vote</white>"
                             + (sender.hasPermission(MinigamesModule.ADMIN) ? ". Admin: <white>/game start | stop | skip | restart | restart-game | status"
                             + " | enable <game> | disable <game> | test <game> | reset</white>" : ""));
                     return;
@@ -170,7 +176,7 @@ final class PartyCommand extends CoreCommand {
     protected List<String> complete(CommandSender sender, String[] args) {
         boolean admin = sender.hasPermission(MinigamesModule.ADMIN);
         if (args.length <= 1) {
-            List<String> out = new ArrayList<>(List.of("join", "bet"));
+            List<String> out = new ArrayList<>(List.of("join", "bet", "vote"));
             if (admin) {
                 out.addAll(ADMIN_SUBS);
             }
@@ -190,7 +196,7 @@ final class PartyCommand extends CoreCommand {
         private final MinigamesModule m;
 
         BetCommand(PHUWMCCore plugin, MinigamesModule m) {
-            super(plugin, "bet", "Bet on who wins the next Nano Games game", List.of(), "minigames", MinigamesModule.USE);
+            super(plugin, "bet", "Bet on who wins Nano Games", List.of(), "minigames", MinigamesModule.USE);
             this.m = m;
         }
 

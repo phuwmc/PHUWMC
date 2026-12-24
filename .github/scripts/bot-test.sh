@@ -274,6 +274,20 @@ except Exception as e:
 PY
 echo "::endgroup::"
 
+echo "::group::Nano Games: a bet on the winner, a vote for the next game, and Game Mastery (vote-bot.js)"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 260 node "$ROOT/.github/scripts/vote-bot.js" "$SERVER/vote-bot.json" "$SERVER" || echo "vote bot exited with $?"
+python3 - <<'PY' || true
+import json
+try:
+    d = json.load(open("vote-bot.json"))
+    print(json.dumps({"errors": d.get("errors"), "steps": d.get("steps")}, indent=1, ensure_ascii=False)[:30000])
+    for n, c in d.get("chat", {}).items():
+        print(n, "heard:", " / ".join(x.strip() for x in c if x.strip())[:6000])
+except Exception as e:
+    print("no vote-bot.json to show:", type(e).__name__)
+PY
+echo "::endgroup::"
+
 echo "::group::The games added with Nano Games, each on its own (games-bot.js)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 2000 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
 python3 - <<'PY' || true
@@ -1139,6 +1153,23 @@ check(pgb.get("invulnerable") == "0b" and pgb.get("ghostItems") is False and pgb
       "party: in the next game that player plays again, no longer a ghost: " + str(pgb))
 af = pg.get("arenasFinal") or ""
 check("resetting" not in af and "running" not in af and af.count("ready") >= 5, "party: after a stopped session the arenas are ready again: " + af[:400])
+try:
+    vf = json.load(open("vote-bot.json"))
+except Exception as e:
+    vf = {"errors": [str(e)], "steps": {}}
+vg = vf.get("steps", {})
+_sum = lambda *keys: {k: vg.get(k) for k in keys}
+check(not vf.get("errors"), "vote: the bots played the session without errors " + str(vf.get("errors"))[:300])
+check(vg.get("starting") is True and vg.get("betsOpen") is True and vg.get("betMenu") == [True, True, True, 2], "bets: before the first game the BET menu shows both heads and what each pays: " + str(vg.get("betMenu")) + " " + str(vg.get("betMenuSeen"))[:500])
+check(all(vg.get(k) is True for k in ("bet", "tooMuch", "betSelf", "closed")), "bets: one bet of at most 100 real coins, also on yourself, and none once the games began: " + str(_sum("bet", "tooMuch", "betSelf", "closed")))
+check(vg.get("side") is True and vg.get("sideLater") is True, "bets: the sidebar says 40 on Val, in the lobby and in a later game")
+check(vg.get("paidVic") is True and vg.get("paidVal") is True, "bets: after the last game the winner's bets pay 1.5 times: " + str(vg.get("money")) + " " + str(vg.get("staked")))
+check(vg.get("vote") is True and vg.get("voteItem") == ["paper", "paper"] and "Sumo" not in str(vg.get("choices")) and len(vg.get("choices") or []) == 2, "vote: after a game players choose from those not played yet: " + str(vg.get("voteLine")) + " " + str(vg.get("voteItem")))
+check((vg.get("voteMenu") or [False])[0] is True and vg.get("voted1") is True and vg.get("votedMenu") is True, "vote: by command and in the menu that opens by itself: " + str(_sum("voteMenu", "voted1", "votedMenu")))
+check(vg.get("won") is True and vg.get("game2") is True, "vote: the game with the most votes is played next: " + str(vg.get("choices")))
+check(vg.get("mastered") is True and vg.get("masteredTold") is True and vg.get("level") is True, "mastery: playing and winning a game gives levels, and the last one its tag: " + str(_sum("mastered", "masteredTold", "level")))
+check(vg.get("menu") == [True, True, True, True], "mastery: /mastery shows every game: " + str(vg.get("menu")) + " " + str(vg.get("menuSeen"))[:500])
+check(vg.get("tag") is True and vg.get("worn") is True, "mastery: only the earned tag is among the tags, and it shows in chat: " + str(vg.get("tag")) + " " + str(vg.get("wornLine")) + " " + str(vg.get("tagMenuSeen"))[:300])
 try:
     gf = json.load(open("games-bot.json"))
 except Exception as e:

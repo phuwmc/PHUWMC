@@ -14,8 +14,9 @@
 #   - Stars are for winning. Win a game outright and you get a star; team games give none.
 #     Stars are kept for good (every star a player has ever won:
 #     %phuwmc_minigame_party_stars%) and decide who wins a session.
-#   - Betting is off by default. Switched on (betting, below), a BET menu with every
-#     player's head opens before each game: stake coins on who will win it.
+#   - Betting (betting, below): before the first game a BET menu with every player's head opens.
+#     Bet real coins on who wins the whole session; whoever wins less often pays more.
+#   - Voting (voting, below): in the pause after each game, players choose the next one.
 #
 # The games are only played this way: there is no joining one game on its own.
 # Players join with /game (an NPC can run "game" as the player). /join, the games menu and
@@ -142,14 +143,36 @@ stars:
 # own hub items), nor to anyone in Creative. A slot that already holds something is left alone.
 play-item: true
 
-# Betting: off by default. With it on, bets are placed in the pause between two games, and
-# for the first game in the lobby just after the session starts.
-betting:
-  # Bets are placed in the pause between two games, and for the first game in the lobby just
-  # after the session starts. Players bet the session's coins: on a player to win a solo game,
-  # on a team colour in a team game, and on a side in a role game (Murderer, Detective or
-  # Innocents; Hunters or Runners; Hiders or Seekers).
+# Voting: in the pause after each game a menu opens with a few games to choose from, and the one with the
+# most votes is next (level: one of them at random). A game that was played already does not come up again,
+# and the game of the week is always one of the choices until it has been played. With per-session (above)
+# all your games can come up, not only the first so many of the order. The first game is not voted for.
+# Players vote in the menu, by clicking in chat, or with /game vote. Give between-games 10 seconds or more.
+voting:
   enabled: true
+  # How many games there are to choose from: 2 to 5.
+  choices: 3
+  # true: the menu opens by itself. false: players open it with the paper in their hotbar or in chat.
+  open-menu: true
+
+betting:
+  enabled: true
+  # session-winner: one bet, placed before the first game, on who wins the whole session. Players bet their
+  #   real coins, may back themselves, and see next to each head what that player pays.
+  # each-game: a bet before every game, on who (or which team or side) wins that game. Then the games are
+  #   played in the order above, as a bet needs to know the game: there is no voting.
+  type: session-winner
+  # Only for session-winner.
+  session:
+    # The most coins in one bet.
+    most-coins: 100
+    # What a bet pays is worked out from how many players there are and how often each has won before: with 8
+    # players an average one pays about 6 times the bet, someone who wins a lot about 2.5 times.
+    # payout-share: how much of a fair payout is paid. 0.75 = over time three quarters of all bets come back.
+    payout-share: 0.75
+    # A bet never pays more than this many times what was bet.
+    most-payout: 10
+    # The bets come back when the session is stopped or ends early, and when the player left without winning.
   # true: the BET menu opens by itself when bets open. false: players open it with /bet.
   open-menu: true
   # true: while bets are open, players hold a gold ingot in the middle of their hotbar.
@@ -157,8 +180,9 @@ betting:
   bet-item: true
   # The betting window before the first game, in seconds. 0 = no bets on the first game.
   seconds-before-first-game: 15
-  # The stakes the BET menu offers (up to 6), besides All in.
+  # The stakes the BET menu offers (up to 6), besides the most you can bet.
   amounts: [5, 15, 50]
+  # From here on: only for each-game.
   # A winning bet returns the stake times this (2.0 = doubled): on a player, and on a team or side.
   payout: 2.0
   team-game-payout: 2.0
@@ -216,10 +240,9 @@ scoreboard:
     - ""
     - "<#FFAA00><bold>Nano Games</bold> <gray>%mg_party_round%<dark_gray>/</dark_gray>%mg_party_rounds% <dark_gray>·</dark_gray> <white>%mg_party_position%"
     - "<gray>Coins <white>%mg_party_score%</white> <dark_gray>·</dark_gray> <yellow>★ %mg_party_stars%"
-  # Each player's bet, while they are about to go into a game: in the lobby and in the pause before the
-  # next game. It goes away when the game starts, and is only there with betting on. "" = none.
+  # Each player's bet: in the lobby, and during the session for as long as the bet runs. "" = none.
   # <coin> is the coin symbol of economy.yml: change it there (to your own coin glyph, say) and it changes here.
-  # %mg_party_bet_coins% (your bet, 0 without one). %mg_party_bet% also says who it is on.
-  bet-line: "<coin> <gray>Current Bet: <white>%mg_party_bet_coins%"
+  # %mg_party_bet_on% ("50 on Alex", or 0 without a bet), %mg_party_bet_coins% (only the coins).
+  bet-line: "<coin> <gray>Current Bet: <white>%mg_party_bet_on%"
   # false: only the lines above are shown during a game.
   show-game-lines: true

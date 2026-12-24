@@ -26,6 +26,8 @@ hide:
   - minigames.buildbattle.starting
   - minigames.party.next
   - minigames.party.bets-open
+  - minigames.party.bets-open-session
+  - minigames.party.vote
   - minigames.party.star
   - minigames.buildbattle.time-left
 
@@ -48,6 +50,8 @@ actionbar:
   - minigames.*.locked
   - minigames.*.done
   - minigames.party.bet-placed
+  - minigames.party.voted
+  - minigames.party.vote-won
   - minigames.party.bet-lost
   - minigames.buildbattle.theme-voted
   - minigames.buildbattle.rated

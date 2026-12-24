@@ -33,7 +33,14 @@ public final class MadeCosmetics {
         this.plugin = plugin;
     }
 
+    /** What was made in the Studio, and the tags for mastering a game. */
     List<Made> list() {
+        var mastery = plugin.mastery();
+        if (mastery != null && mastery.isEnabled()) {
+            List<Made> all = new java.util.ArrayList<>(file.list());
+            all.addAll(mastery.tags());
+            return all;
+        }
         return file.list();
     }
 

@@ -127,7 +127,12 @@ const join = (name) => new Promise((resolve) => {
     c.cosmeticTag = s.tagGift?.done === true && await waitFor(() => bot.raw.some((l) => /WINNER/.test(l) && /wearing my new tag/.test(l)), 6000);
     if (!c.cosmeticTag) s.cosmeticTag = [page1, at1, bot.chatLines.slice(-6), bot.raw.slice(-2).map((l) => l.slice(0, 900))];
     // The trail is worn, and walking leaves particles.
-    const [w2, at2] = await open("\"Trails\"", "Studio storm");
+    let w2, at2 = -1;
+    for (let i = 0; i < 3 && at2 < 0; i++) { // a click now and then gets lost between two menus
+      if (bot.currentWindow) bot.closeWindow(bot.currentWindow);
+      await sleep(500);
+      [w2, at2] = await open("\"Trails\"", "Studio storm");
+    }
     if (at2 >= 0) await bot.clickWindow(at2, 0, 0).catch(() => {});
     await sleep(1000);
     if (bot.currentWindow) bot.closeWindow(bot.currentWindow);

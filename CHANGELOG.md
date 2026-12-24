@@ -3,6 +3,21 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.86.0 (2026-12-25)
+
+One bet on who wins it all, a vote for the next game, and Game Mastery. Put this version on both servers.
+
+### Added
+- Vote for the next game: in the pause after each game three games come up, in a menu and in chat, and the one with the most votes is next (level: one at random). A game that was played already does not come up again, and the game of the week always does until it is played. `voting:` in `party.yml` changes or removes it, `/game vote` opens the menu.
+- Game Mastery: five levels in every game, from playing it (1 point) and winning it (3 more). The last level gives a tag, such as "Sumo Master", to wear from `/cosmetics`. What players did before counts too. `/mastery` shows every game, there is a button on your own profile in `/menu` if you have not changed that menu yourself, and `mastery.yml` has the points, the levels and the look of the tags.
+- `modules.mastery` in `config.yml` switches it off.
+
+### Changed
+- Betting is now one bet, before the first game, on who wins the whole session. Players bet up to 100 of their real coins and may back themselves. Next to each head stands what that player pays: more for someone who wins less often, and more with more players.
+- The bets come back when a session is stopped or ends early, or when the player left without winning.
+- The sidebar shows the bet during the whole session: "Current Bet: 50 on Alex". The line does not take one from the game.
+- `betting.type: each-game` in `party.yml` brings back a bet before every game. There is no voting then.
+
 ## 3.85.0 (2026-12-24)
 
 The list of game modes on Discord, and your bet on the sidebar.
