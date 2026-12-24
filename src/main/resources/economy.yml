@@ -19,6 +19,7 @@ currency:
   plural: "Coins"
   # The coin symbol, shown with every coin amount: /coins, /pay, rewards and menus.
   # It's also <coin> in any PHUWMC text.
+  # Players with the Nano Games resource pack see its coin instead, for as long as this is the ⛃ it came with.
   symbol: "<gold>⛃</gold>"
   # How an amount is written: <symbol>, <amount> (e.g. 1,250) and <name> (Coin or Coins).
   format: "<symbol> <amount> <name>"

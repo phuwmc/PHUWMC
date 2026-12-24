@@ -221,8 +221,9 @@ public final class TabModule extends Module implements Listener {
             if (afkFormat != null) {
                 format = afkFormat;
             }
-            // One name is sent to every viewer. The server's pack is required for everyone, so the
-            // rank glyphs are used (players without it see the glyphs.yml symbol only where one exists).
+            // In the tab list the tags are icons only (the words for who has no resource pack).
+            format = format.replace("%rank_prefix%", plugin.tagRow(player.getUniqueId(), PHUWMCCore.Tags.TAB, true))
+                    .replace("%rank_tag%", plugin.tagRow(player.getUniqueId(), PHUWMCCore.Tags.TAB, false));
             name = Text.parse(plugin.placeholders().apply(format, player), true);
             if (before == null || !name.equals(before.name())) {
                 player.playerListName(name);

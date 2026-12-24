@@ -3,6 +3,19 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.87.0 (2026-12-25)
+
+The new rank and tag pictures, with a small resource pack (`nano-games-pack.zip`, 20 KB). Put this version on both servers, then upload the pack in the Network Studio (Resource pack) and switch it on. It does not have to be required: players without it read words, as before.
+
+### Added
+- Rank pictures: chat and the tag over a player's head show the icon and the word, the tab list only the icon. Manager, Staff, Patron and Guest are found by themselves by their name; `picture:` in `ranks.yml` chooses another one, or none.
+- Icons for the tags Build Team, Beta Tester and Booster. Beta Tester and Booster are added to `ranks.yml` if they are not there yet: `/rank tag add <player> beta` or `booster`.
+- An icon for mastering each of the 19 games. It stands in front of a player's tags and rank, in chat and in the tab list, and says which game it is when you point at it in chat.
+- The pack's gold coin in front of coins, on the sidebar too, for as long as `economy.yml` has the ⛃ it came with.
+
+### Changed
+- Names have the colour of their rank: Manager #EE3F8E, Staff #BD42FF, Patron #F09A08, Guest #7C8494. `ranks.yml` is changed once for this and the old colours are written in the console; you can change them again.
+
 ## 3.86.0 (2026-12-25)
 
 One bet on who wins it all, a vote for the next game, and Game Mastery. Put this version on both servers.

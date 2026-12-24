@@ -99,8 +99,22 @@ public record Made(String kind, String key, String name, String icon, long price
         return get.equals("free") ? 0 : Math.max(1, price);
     }
 
+    /** The picture of a mastery tag ("mastery_sumo"), or null: a tag made in the Studio is words. */
+    public String picture() {
+        return key.startsWith("mastery-") ? com.phuwmc.core.core.Pictures.mastery(key.substring("mastery-".length())) : null;
+    }
+
+    /** This tag in the row in front of a name. */
+    public com.phuwmc.core.core.Pictures.Part part() {
+        return new com.phuwmc.core.core.Pictures.Part(picture(), "<" + colours.get(0) + ">" + (bold ? "<bold>" : "") + Text.escape(text),
+                "<" + colours.get(0) + ">" + Text.escape(text) + "</" + colours.get(0) + ">" + (about == null || about.isEmpty() ? "" : "<newline><gray>" + Text.escape(about.get(0))));
+    }
+
     /** The tag as players see it. The text is only ever text. */
     Component shown() {
+        if (picture() != null) {
+            return Text.parse(com.phuwmc.core.core.Pictures.row(List.of(part()), false));
+        }
         return Text.parse((colours.size() == 1 ? "<" + colours.get(0) + ">" : "<gradient:" + String.join(":", colours) + ">") + (bold ? "<bold>" : "") + "<tag>",
                 Placeholder.unparsed("tag", text));
     }

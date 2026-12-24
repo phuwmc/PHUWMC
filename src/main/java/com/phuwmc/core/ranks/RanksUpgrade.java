@@ -63,6 +63,40 @@ final class RanksUpgrade {
     private RanksUpgrade() {
     }
 
+    private static final String PICTURES = "10.0-tag-pictures";
+
+    /**
+     * The owner's rank design (25 Dec 2026): the name has the colour of the rank's picture, and there are tags for beta
+     * testers and boosters. Once; the colours can be changed again afterwards.
+     */
+    private static void pictures(YamlConfiguration yaml, Logger logger) {
+        Map<String, String> colours = Map.of("manager", "#EE3F8E", "staff", "#BD42FF", "patron", "#F09A08", "guest", "#7C8494");
+        ConfigurationSection ranks = yaml.getConfigurationSection("ranks");
+        for (String id : ranks == null ? List.<String>of() : List.copyOf(ranks.getKeys(false))) {
+            ConfigurationSection rank = ranks.getConfigurationSection(id);
+            String colour = rank == null ? null : colours.get(String.valueOf(com.phuwmc.core.core.Pictures.rank(id,
+                    com.phuwmc.core.core.Text.plain(com.phuwmc.core.core.Text.parse(rank.getString("display-name", id))))));
+            if (colour != null) {
+                logger.info("ranks.yml: rank '" + id + "' and its players' names are now " + colour + " (were " + rank.getString("prefix-color", "-") + " and " + rank.getString("name-color", "-") + ").");
+                rank.set("prefix-color", colour);
+                rank.set("name-color", colour);
+            }
+        }
+        List<String> have = new ArrayList<>();
+        ConfigurationSection tags = yaml.getConfigurationSection("tags");
+        for (String id : tags == null ? List.<String>of() : List.copyOf(tags.getKeys(false))) {
+            have.add(String.valueOf(com.phuwmc.core.core.Pictures.tag(id, String.valueOf(tags.getString(id + ".name", id)))));
+        }
+        for (String[] t : new String[][]{{"beta", "tag_beta", "Beta Tester", "<#2FAE66>Beta Tester"}, {"booster", "tag_booster", "Booster", "<#F2633A>Booster"}}) {
+            if (!have.contains(t[1])) {
+                yaml.set("tags." + t[0] + ".name", t[2]);
+                yaml.set("tags." + t[0] + ".display", t[3]);
+                yaml.set("tags." + t[0] + ".permissions", List.of());
+                logger.info("ranks.yml: added the tag " + t[2] + " (/rank tag add <player> " + t[0] + ").");
+            }
+        }
+    }
+
     static void apply(File file, Logger logger) {
         if (!file.exists()) {
             return;
@@ -113,6 +147,11 @@ final class RanksUpgrade {
                 }
             }
             applied.add(upgrade.getKey());
+            changed = true;
+        }
+        if (!applied.contains(PICTURES)) {
+            pictures(yaml, logger);
+            applied.add(PICTURES);
             changed = true;
         }
         if (changed) {

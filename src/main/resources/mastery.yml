@@ -21,8 +21,9 @@ tell-everyone: true
 # The tag for the last level. It is worn like any other: /cosmetics, Tags.
 tag:
   text: "<game> Master"
-  # One colour, or more for a gradient.
-  colours: ["#FFAA00", "#FFE08A"]
+  # Players with the resource pack see the picture of the game instead of these words.
+  # The colour of the words (the first one is used where the game has a picture).
+  colours: ["#6FA0F0"]
   bold: false
   # chat, head or both: where it shows.
   where: both

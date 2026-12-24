@@ -110,27 +110,16 @@ public final class ChatModule extends Module implements Listener {
         Settings current = settings;
         Rank rank = plugin.rankOf(source.getUniqueId());
 
-        Component prefix = Component.empty();
-        Component rankName = Component.empty();
-        // Extra tags (Build Team...) sit to the left of the rank tag.
-        String tags = current.prefixesEnabled() ? plugin.rankTags(source.getUniqueId()) : "";
-        if (!tags.isEmpty()) {
-            prefix = Component.text().append(Text.parse(tags)).append(Component.space()).build();
-        }
-        if (rank != null) {
-            rankName = rank.displayComponent();
-            if (current.prefixesEnabled() && rank.showPrefix()) {
-                // The space sits outside the styled tag so it is never bold.
-                prefix = Component.text().append(prefix).append(rank.prefixComponent()).append(Component.space()).build();
-            }
-        }
+        // A mastery tag, the extra tags (Build Team...), then the rank tag.
+        Component prefix = current.prefixesEnabled() ? Text.parse(plugin.tagRow(source.getUniqueId(), PHUWMCCore.Tags.CHAT, true)) : Component.empty();
+        Component rankName = rank != null ? rank.displayComponent() : Component.empty();
 
         ColorSpec nameColor = current.colorUsernames() && rank != null ? rank.nameColor() : current.plainNameColor();
         // The colour (or gradient) applies unless another plugin already coloured the display name.
         Component name = Text.parse(nameColor.wrap("<name>"), Placeholder.component("name", displayName));
         name = withHover(current, source, name);
         // A tag from /cosmetics, made in the Network Studio.
-        Component worn = plugin.cosmetics() != null ? plugin.cosmetics().tag(source.getUniqueId(), true) : null;
+        Component worn = plugin.cosmetics() != null && (!current.prefixesEnabled() || plugin.cosmetics().wornPicture(source.getUniqueId()) == null) ? plugin.cosmetics().tag(source.getUniqueId(), true) : null;
         if (worn != null) {
             name = Component.text().append(worn).append(Component.space()).append(name).build();
         }

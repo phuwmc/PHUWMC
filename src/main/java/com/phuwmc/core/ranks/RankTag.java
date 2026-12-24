@@ -13,9 +13,10 @@ import java.util.Map;
  * Shown in front of (to the left of) the rank tag in chat, the tab list and nametags.
  *
  * @param display     MiniMessage, e.g. {@code <white>:bt:</white>} (a resource pack glyph)
+ * @param picture     its picture in the resource pack, or null
  * @param permissions extra permissions holders get (true) or lose (false)
  */
-public record RankTag(String id, String name, String display, Map<String, Boolean> permissions) {
+public record RankTag(String id, String name, String display, Map<String, Boolean> permissions, String picture) {
 
     /** Holders also get phuwmc.tag.&lt;id&gt;, so other plugins can check it. */
     public String permission() {
@@ -51,22 +52,20 @@ public record RankTag(String id, String name, String display, Map<String, Boolea
                     perms.put(n, true);
                 }
             }
-            out.put(id, new RankTag(id, s.getString("name", key), display, Map.copyOf(perms)));
+            out.put(id, new RankTag(id, s.getString("name", key), display, Map.copyOf(perms),
+                    RankRegistry.picture(c, s, "tags." + key + ".", com.phuwmc.core.core.Pictures.tag(id, s.getString("name", key)))));
         }
         return out;
     }
 
-    /** The displays of these tags, in the order of ranks.yml, separated by spaces (no trailing space). */
-    static String join(Map<String, RankTag> defined, List<String> held) {
-        StringBuilder sb = new StringBuilder();
+    /** The tags this player has, in the order of ranks.yml. */
+    static List<com.phuwmc.core.core.Pictures.Part> parts(Map<String, RankTag> defined, List<String> held) {
+        List<com.phuwmc.core.core.Pictures.Part> out = new java.util.ArrayList<>();
         for (RankTag t : defined.values()) {
             if (held.contains(t.id())) {
-                if (!sb.isEmpty()) {
-                    sb.append(' ');
-                }
-                sb.append(t.display());
+                out.add(new com.phuwmc.core.core.Pictures.Part(t.picture(), t.display(), t.picture() == null ? "" : com.phuwmc.core.core.Text.escape(t.name())));
             }
         }
-        return sb.toString();
+        return out;
     }
 }

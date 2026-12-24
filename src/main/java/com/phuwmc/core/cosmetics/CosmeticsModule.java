@@ -420,6 +420,13 @@ public final class CosmeticsModule extends Module implements Listener {
         return m == null || !(chat ? m.inChat() : m.overHead()) ? null : m.shown();
     }
 
+    /** The tag a player wears when it is a picture that shows in chat (a mastery tag): it stands in the row with their rank. Any thread. */
+    public Made wornPicture(UUID id) {
+        CosmeticsSettings now = settings;
+        Made m = !isEnabled() || now == null || now.tags().isEmpty() ? null : now.made(current(id, Kind.TAG));
+        return m == null || m.picture() == null || !m.inChat() ? null : m;
+    }
+
     public CosmeticsSettings settings() {
         return settings;
     }

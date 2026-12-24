@@ -19,6 +19,7 @@ import java.util.Set;
  * @param chatFormat   chat format override, or empty to use chat.yml's format
  * @param tabFormat    tab list name format override, or empty to use tab.yml's format
  * @param nametagLines nametag lines override, or empty to use nametags.yml's lines
+ * @param picture      which picture of the resource pack this rank has, such as "manager", or null for words alone
  * @param canManage    rank ids this rank may assign and remove
  * @param permissions  every node this rank grants (true) or denies (false), inheritance included
  */
@@ -38,7 +39,8 @@ public record Rank(
         Set<String> canManage,
         Map<String, Boolean> permissions,
         double coinMultiplier,
-        double xpMultiplier
+        double xpMultiplier,
+        String picture
 ) {
 
     /** A rank with no earning boost (x1 coins and XP). */
@@ -46,7 +48,7 @@ public record Rank(
                 boolean prefixBold, ColorSpec nameColor, ColorSpec chatColor, String chatFormat, String tabFormat,
                 List<String> nametagLines, Set<String> canManage, Map<String, Boolean> permissions) {
         this(id, displayName, weight, showPrefix, prefix, prefixColor, prefixBold, nameColor, chatColor, chatFormat,
-                tabFormat, nametagLines, canManage, permissions, 1.0, 1.0);
+                tabFormat, nametagLines, canManage, permissions, 1.0, 1.0, null);
     }
 
     /** Every player holds phuwmc.group.<id> for their rank, so other plugins can check it. */
@@ -60,6 +62,17 @@ public record Rank(
      */
     public String prefixMiniMessage() {
         return prefixColor.wrap(prefixBold ? "<bold>" + prefix + "</bold>" : prefix);
+    }
+
+    /**
+     * The rank in the row in front of a name: its tag with the word, or only the icon (the tab list). Null when it has
+     * none. A Guest has no tag in words, and still a picture.
+     */
+    public com.phuwmc.core.core.Pictures.Part part(boolean iconOnly) {
+        if (!showPrefix && !"guest".equals(picture)) {
+            return null;
+        }
+        return new com.phuwmc.core.core.Pictures.Part(picture == null ? null : (iconOnly ? "rank_icon_" : "rank_") + picture, showPrefix ? prefixMiniMessage() : "", "");
     }
 
     /** The prefix tag, e.g. bold red "ADMIN", a gradient, or a resource pack texture. */

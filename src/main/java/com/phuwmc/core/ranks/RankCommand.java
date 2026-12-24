@@ -190,7 +190,7 @@ public final class RankCommand extends CoreCommand {
                     List<String> held = ranks.tagsOf(target.uuid());
                     messages().send(sender, held.isEmpty() ? "rank.tags-none" : "rank.tags-player",
                             Placeholder.unparsed("player", target.name()),
-                            Placeholder.component("tags", com.phuwmc.core.core.Text.parse(ranks.tagsMiniMessage(target.uuid()))),
+                            Placeholder.component("tags", com.phuwmc.core.core.Text.parse(plugin.rankTags(target.uuid()))),
                             Placeholder.unparsed("ids", String.join(", ", held)));
                 });
                 return;

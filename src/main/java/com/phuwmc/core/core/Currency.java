@@ -44,9 +44,9 @@ public final class Currency {
         return state.symbol();
     }
 
-    /** The symbol (the same for every viewer since 3.0: there is no resource pack). */
+    /** The symbol: the coin of the resource pack for who has it (see {@link Pictures}), else what economy.yml says. */
     public static String symbolFor(boolean packLoaded) {
-        return state.symbol();
+        return Pictures.coin(state.symbol());
     }
 
     /** Replaces {@code <coin>} with the pack symbol. Runs before glyph shortcodes. */

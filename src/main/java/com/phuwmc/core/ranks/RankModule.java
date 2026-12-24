@@ -154,9 +154,9 @@ public final class RankModule extends Module implements Listener {
         return out;
     }
 
-    /** The player's tags as MiniMessage, separated by spaces, no trailing space ("" for none). Any thread. */
-    public String tagsMiniMessage(UUID uuid) {
-        return store == null ? "" : RankTag.join(tags, store.tags(uuid));
+    /** The player's tags, in the order they are shown. Any thread. */
+    public java.util.List<com.phuwmc.core.core.Pictures.Part> tagParts(UUID uuid) {
+        return store == null ? java.util.List.of() : RankTag.parts(tags, store.tags(uuid));
     }
 
     /** Gives or takes a tag. @return false if nothing changed */

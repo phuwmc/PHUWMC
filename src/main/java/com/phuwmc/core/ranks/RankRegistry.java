@@ -172,7 +172,21 @@ public final class RankRegistry {
                 Set.copyOf(canManage),
                 Map.copyOf(permissions(cfg, raw.id(), all, resolved, new HashSet<>())),
                 multiplier(cfg, s, where, "coin-multiplier"),
-                multiplier(cfg, s, where, "xp-multiplier"));
+                multiplier(cfg, s, where, "xp-multiplier"),
+                picture(cfg, s, where, com.phuwmc.core.core.Pictures.rank(raw.id(), com.phuwmc.core.core.Text.plain(com.phuwmc.core.core.Text.parse(displayName)))));
+    }
+
+    /** ranks.yml "picture": a name in the resource pack, "none", or nothing for the one that fits. */
+    static String picture(Cfg cfg, ConfigurationSection s, String where, String fits) {
+        String own = s.getString("picture", "").trim().toLowerCase(Locale.ROOT);
+        if (own.isEmpty()) {
+            return fits;
+        }
+        if (!own.equals("none") && !com.phuwmc.core.core.Pictures.name(own)) {
+            cfg.warn(where + "picture can only have letters, digits and _. Using the usual one.");
+            return fits;
+        }
+        return own.equals("none") ? null : own;
     }
 
     /** How many times the usual coins or XP this rank earns: 1 = normal, 0 to 10. */

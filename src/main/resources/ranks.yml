@@ -19,6 +19,9 @@
 #   prefix-color   tag colour or gradient (tags inside the prefix take priority).
 #                  Use white for texture prefixes so they keep their real colours.
 #   prefix-bold    tag in bold
+#   picture        (optional) the rank's picture in the resource pack. Players with the pack see it instead of the
+#                  prefix, and only its icon in the tab list; everyone else reads the prefix. Found by itself for
+#                  Manager (or Admin), Staff (or Mod), Patron and Guest. "none" = no picture.
 #   name-color     username colour or gradient in chat, the tab list and nametags
 #   chat-color     (optional) message colour for this rank; empty = chat.yml's message-color
 #   chat-format    (optional) a whole chat format just for this rank; empty = chat.yml's format
@@ -69,9 +72,9 @@ ranks:
     weight: 100
     show-prefix: true
     prefix: "ADMIN"
-    prefix-color: "#FF5555"
+    prefix-color: "#EE3F8E"
     prefix-bold: true
-    name-color: "#FF9B9B"
+    name-color: "#EE3F8E"
     chat-color: ""
     inherits: [mod]
     can-manage: [mod, patron, guest]
@@ -96,9 +99,9 @@ ranks:
     weight: 50
     show-prefix: true
     prefix: "MOD"
-    prefix-color: "#55E6FF"
+    prefix-color: "#BD42FF"
     prefix-bold: true
-    name-color: "#AEF3FF"
+    name-color: "#BD42FF"
     chat-color: ""
     inherits: [patron]
     can-manage: []
@@ -143,9 +146,9 @@ ranks:
     weight: 20
     show-prefix: true
     prefix: "PATRON"
-    prefix-color: "#FFAA00"
+    prefix-color: "#F09A08"
     prefix-bold: true
-    name-color: "#FFD37A"
+    name-color: "#F09A08"
     chat-color: ""
     # Patrons earn 2.5x the coins and XP of a guest.
     coin-multiplier: 2.5
@@ -160,12 +163,12 @@ ranks:
   guest:
     display-name: "Guest"
     weight: 0
-    # Guests have no tag; their name is simply grey.
+    # Guests have no tag in words. With the resource pack they do show theirs (picture: none = not there either).
     show-prefix: false
     prefix: "GUEST"
-    prefix-color: "#AAAAAA"
+    prefix-color: "#7C8494"
     prefix-bold: false
-    name-color: "#AAAAAA"
+    name-color: "#7C8494"
     chat-color: ""
     inherits: []
     can-manage: []
@@ -178,11 +181,20 @@ ranks:
 # the LEFT of their rank tag in chat, the tab list and nametags, in the order listed here.
 #   /rank tag add <player> bt      /rank tag remove <player> bt      /rank tag list [player]
 #   display       MiniMessage (colours, gradients, Unicode symbols)
+#   picture       (optional) as for ranks: found by itself for bt, beta and booster
 #   permissions   extra permissions for holders (they also get phuwmc.tag.<id>)
 tags:
   bt:
     name: "Build Team"
-    display: "Build Team"
+    display: "<#2F8FE5>Build Team"
+    permissions: []
+  beta:
+    name: "Beta Tester"
+    display: "<#2FAE66>Beta Tester"
+    permissions: []
+  booster:
+    name: "Booster"
+    display: "<#F2633A>Booster"
     permissions: []
 
 # Permission updates PHUWMC has already added to this file. Don't edit.
@@ -196,3 +208,4 @@ applied-upgrades:
   - 7.0-minigames-inventories
   - 8.0-creative-anywhere
   - 9.0-hideplayers-removed
+  - 10.0-tag-pictures

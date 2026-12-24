@@ -1213,10 +1213,39 @@ public final class PHUWMCCore extends JavaPlugin {
         return module != null && module.isEnabled() ? module.rankOf(uuid) : null;
     }
 
-    /** A player's extra tags (e.g. Build Team) as MiniMessage, space-separated, "" for none. Any thread. */
+    /** Where a row of tags is shown: the tab list has only icons, and mastery tags are not in %rank_prefix% and nametags. */
+    public enum Tags { CHAT, TAB, TEXT }
+
+    /**
+     * What stands in front of a name, as MiniMessage: a mastery tag they wear, their extra tags (Build Team...), then their
+     * rank. "" for nothing. space: with one after it. Any thread.
+     */
+    public String tagRow(UUID uuid, Tags where, boolean space) {
+        java.util.List<com.phuwmc.core.core.Pictures.Part> parts = new java.util.ArrayList<>();
+        com.phuwmc.core.cosmetics.CosmeticsModule worn = where == Tags.TEXT ? null : cosmetics;
+        if (worn != null && worn.isEnabled()) {
+            var made = worn.wornPicture(uuid);
+            if (made != null) {
+                // Without the pack the tab list would be full of words, so there it is only for who has it.
+                parts.add(where == Tags.TAB ? new com.phuwmc.core.core.Pictures.Part(made.picture(), "", "") : made.part());
+            }
+        }
+        RankModule module = ranks;
+        if (module != null && module.isEnabled()) {
+            parts.addAll(module.tagParts(uuid));
+            Rank rank = module.rankOf(uuid);
+            var own = rank == null ? null : rank.part(where == Tags.TAB);
+            if (own != null) {
+                parts.add(own);
+            }
+        }
+        return com.phuwmc.core.core.Pictures.row(parts, space);
+    }
+
+    /** A player's extra tags (e.g. Build Team) as MiniMessage, "" for none. Any thread. */
     public String rankTags(UUID uuid) {
         RankModule module = ranks;
-        return module != null && module.isEnabled() ? module.tagsMiniMessage(uuid) : "";
+        return module != null && module.isEnabled() ? com.phuwmc.core.core.Pictures.row(module.tagParts(uuid), false) : "";
     }
 
     /** Username colour or gradient for a rank, respecting chat.yml's color-usernames setting. */
