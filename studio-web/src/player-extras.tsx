@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { parseDocument } from "yaml";
 import { toast } from "sonner";
-import { api, ApiError, type Profile, type Timeline, type TimelineEntry } from "./api";
+import { api, ApiError, type MadeCosmetic, type Profile, type Timeline, type TimelineEntry } from "./api";
 import { MiniMessage } from "./lib/minimessage";
 import { RestorePlayer } from "./outside";
 import { Button, Empty, Field, Notice, Panel } from "./ui";
@@ -74,11 +74,14 @@ export function GiftsTab({ p, done }: { p: Profile; done: () => Promise<void> })
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<{ tone: "good" | "bad" | "warn"; text: string } | null>(null);
+  const [made, setMade] = useState<MadeCosmetic[]>([]);
+  useEffect(() => { api.cosmetics().then((r) => setMade(r.list.filter((m) => m.live))).catch(() => {}); }, []);
   useEffect(() => { api.file("cosmetics.yml").then((f) => setText(f.content)).catch(() => {}); }, []);
   const all = useMemo(() => {
     const y = text ? parseDocument(text).toJS() : {};
-    return KINDS.map(([id, section, label]) => ({ label, items: Object.entries<any>(y?.[section] ?? {}).filter(([, c]) => c && typeof c === "object").map(([key, c]) => ({ value: `${id}:${key}`, name: String(c.name ?? key) })) })).filter((k) => k.items.length);
-  }, [text]);
+    const own = made.length ? [{ label: "Made in the Studio", items: made.map((m) => ({ value: `${m.data.kind}:made-${m.id}`, name: m.data.name })) }] : [];
+    return own.concat(KINDS.map(([id, section, label]) => ({ label, items: Object.entries<any>(y?.[section] ?? {}).filter(([, c]) => c && typeof c === "object").map(([key, c]) => ({ value: `${id}:${key}`, name: String(c.name ?? key) })) })).filter((k) => k.items.length));
+  }, [text, made]);
   const chosen = all.flatMap((k) => k.items).find((i) => i.value === pick);
   const give = async (what: "xp" | "cosmetic", value: string) => {
     setBusy(true);

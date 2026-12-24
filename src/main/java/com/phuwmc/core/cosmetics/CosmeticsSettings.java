@@ -18,7 +18,7 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
                                 Map<String, Cosmetic> trails, Map<String, Cosmetic> arrowTrails, Map<String, Cosmetic> chatColors,
                                 TrailOptions trailOptions, ChatRental chatRental, Map<String, Cosmetic> hats, Map<String, Cosmetic> pets,
                                 Map<String, List<HatPart>> hatParts, Map<String, PetSpec> petSpecs, WearOptions wear,
-                                Set<Kind> comingSoon) {
+                                Set<Kind> comingSoon, Map<String, Cosmetic> tags, Map<String, Made> made) {
 
     /**
      * One piece of a hat: a block or item, shown above the wearer's head. offset is in blocks from the top
@@ -56,7 +56,9 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
     /** The kinds of cosmetic. The id is used in the saved flags ("cosmetic:win:lightning"). */
     public enum Kind {
         WIN("win", "win-effects"), KILL("kill", "kill-effects"), CAGE("cage", "cages"), TRAIL("trail", "trails"),
-        ARROW("arrow", "arrow-trails"), CHAT("chat", "chat-colors"), HAT("hat", "hats"), PET("pet", "pets");
+        ARROW("arrow", "arrow-trails"), CHAT("chat", "chat-colors"), HAT("hat", "hats"), PET("pet", "pets"),
+        /** A short text with the name, only made in the Network Studio. */
+        TAG("tag", "tags");
 
         public final String id;
         public final String section;
@@ -92,6 +94,7 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
             case CHAT -> chatColors;
             case HAT -> hats;
             case PET -> pets;
+            case TAG -> tags;
         };
     }
 
@@ -116,7 +119,41 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
                 new WearOptions(c.bool("wear-options.hats-in-games"), c.bool("wear-options.pets-in-games"),
                         c.decimal("wear-options.pet-follow-distance", 1.0, 16.0), c.decimal("wear-options.pet-teleport-distance", 4.0, 64.0),
                         c.bool("wear-options.see-own-hat")),
-                comingSoon(c));
+                comingSoon(c), Map.of(), Map.of());
+    }
+
+    /** The same settings with the cosmetics made in the Network Studio after those of the file. */
+    CosmeticsSettings withMade(List<Made> list, java.util.function.Predicate<Material> isItem) {
+        Map<Kind, Map<String, Cosmetic>> all = new java.util.EnumMap<>(Kind.class);
+        Map<String, Made> byKey = new LinkedHashMap<>();
+        for (Made m : list) {
+            for (Kind kind : Kind.values()) {
+                if (kind.id.equals(m.kind())) {
+                    Map<String, Cosmetic> into = all.computeIfAbsent(kind, k -> new LinkedHashMap<>(of(k)));
+                    if (kind == Kind.TAG && into.isEmpty()) {
+                        into.put("none", new Cosmetic(kind, "none", "None", Material.GRAY_DYE, null, 0, List.of("No tag.")));
+                    }
+                    Material icon = m.icon() == null ? null : Material.matchMaterial(m.icon());
+                    into.put(m.key(), new Cosmetic(kind, m.key(), m.name(), icon == null || !isItem.test(icon) ? Material.PAPER : icon, null, m.shopPrice(),
+                            m.about() == null ? List.of() : List.copyOf(m.about())));
+                    byKey.put(kind.id + ":" + m.key(), m);
+                }
+            }
+        }
+        return new CosmeticsSettings(menuTitle, all.getOrDefault(Kind.WIN, winEffects), all.getOrDefault(Kind.KILL, killEffects), cages, all.getOrDefault(Kind.TRAIL, trails),
+                all.getOrDefault(Kind.ARROW, arrowTrails), chatColors, trailOptions, chatRental, hats, pets, hatParts, petSpecs, wear, comingSoon,
+                all.getOrDefault(Kind.TAG, Map.of()), byKey);
+    }
+
+    /** The one made in the Network Studio, or null when it is from the file. */
+    public Made made(Cosmetic c) {
+        return c == null ? null : made.get(c.kind().id + ":" + c.key());
+    }
+
+    /** Not sold and not won: only staff give it. */
+    public boolean giftOnly(Cosmetic c) {
+        Made m = made(c);
+        return m != null && m.giftOnly();
     }
 
     /** coming-soon: the kinds that are switched off for now, by their section name (chat-colours is accepted too). */

@@ -220,7 +220,13 @@ public final class CosmeticsModule extends Module implements Listener {
                 }
             }
             try {
-                Trails.draw(key, p, viewers, trailTick, stepped.computeIfAbsent(id, x -> new double[1]), moved);
+                Made made = settings.made().get("trail:" + key);
+                double[] steps = stepped.computeIfAbsent(id, x -> new double[1]);
+                if (made != null) {
+                    MadeCosmetics.trail(made, p, viewers, trailTick, steps, moved);
+                } else {
+                    Trails.draw(key, p, viewers, trailTick, steps, moved);
+                }
             } catch (RuntimeException e) {
                 plugin.getLogger().warning("[Cosmetics] The trail " + key + " could not be drawn: " + e);
                 previews.remove(id);
@@ -274,7 +280,12 @@ public final class CosmeticsModule extends Module implements Listener {
                 }
             }
             try {
-                ArrowTrails.draw(key, at, viewers, a.getTicksLived());
+                Made made = settings == null ? null : settings.made().get("arrow:" + key);
+                if (made != null) {
+                    MadeCosmetics.arrow(made, at, a.getVelocity(), viewers, a.getTicksLived());
+                } else {
+                    ArrowTrails.draw(key, at, viewers, a.getTicksLived());
+                }
             } catch (RuntimeException ex) {
                 plugin.getLogger().warning("[Cosmetics] The arrow trail " + key + " could not be drawn: " + ex);
                 it.remove();
@@ -351,7 +362,8 @@ public final class CosmeticsModule extends Module implements Listener {
             warned[0] = true;
             plugin.getLogger().warning("cosmetics.yml: " + message);
         });
-        settings = CosmeticsSettings.from(cfg);
+        fromFile = CosmeticsSettings.from(cfg);
+        settings = fromFile.withMade(plugin.madeCosmetics().list(), Material::isItem);
         openSound = com.phuwmc.core.core.Sounds.parse(cfg, "open-sound");
         Map<String, Material> icons = new HashMap<>();
         for (String key : List.of("win-effects", "kill-effects", "cages", "trails", "arrow-trails", "chat-colours", "hats", "pets")) {
@@ -384,6 +396,30 @@ public final class CosmeticsModule extends Module implements Listener {
         return warned[0] ? ReloadResult.WARNINGS : ReloadResult.SUCCESS;
     }
 
+    /** cosmetics.yml alone, without what was made in the Network Studio. */
+    private CosmeticsSettings fromFile;
+
+    /** The Network Studio's cosmetics changed: they are added to the file's again. */
+    void addMade() {
+        if (fromFile == null || !isEnabled()) {
+            return; // load() adds them
+        }
+        settings = fromFile.withMade(plugin.madeCosmetics().list(), Material::isItem);
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            plugin.refreshNametag(p);
+        }
+    }
+
+    /** The tag a player wears, for their chat name or over their head; null for none there. Any thread. */
+    public net.kyori.adventure.text.Component tag(UUID id, boolean chat) {
+        CosmeticsSettings now = settings;
+        if (!isEnabled() || now == null || now.tags().isEmpty()) {
+            return null;
+        }
+        Made m = now.made(current(id, Kind.TAG));
+        return m == null || !(chat ? m.inChat() : m.overHead()) ? null : m.shown();
+    }
+
     public CosmeticsSettings settings() {
         return settings;
     }
@@ -412,7 +448,7 @@ public final class CosmeticsModule extends Module implements Listener {
                 continue;
             }
             for (Cosmetic c : settings.of(k).values()) {
-                if (c.price() > 0) {
+                if (c.price() > 0 && !settings.giftOnly(c)) {
                     out.add(c);
                 }
             }
@@ -457,6 +493,7 @@ public final class CosmeticsModule extends Module implements Listener {
             case CHAT -> "Chat colour";
             case HAT -> "Hat";
             case PET -> "Pet";
+            case TAG -> "Tag";
         };
     }
 
@@ -505,7 +542,10 @@ public final class CosmeticsModule extends Module implements Listener {
             return;
         }
         Cosmetic c = current(p.getUniqueId(), Kind.WIN);
-        if (c != null) {
+        Made made = settings.made(c);
+        if (made != null) {
+            plugin.madeCosmetics().play(made, p.getLocation());
+        } else if (c != null) {
             effects.play(p, c.key());
         }
     }
@@ -516,7 +556,10 @@ public final class CosmeticsModule extends Module implements Listener {
             return;
         }
         Cosmetic c = current(killer.getUniqueId(), Kind.KILL);
-        if (c != null) {
+        Made made = settings.made(c);
+        if (made != null) {
+            plugin.madeCosmetics().play(made, where);
+        } else if (c != null) {
             effects.kill(where, c.key());
         }
     }
@@ -557,6 +600,14 @@ public final class CosmeticsModule extends Module implements Listener {
             owned.put(id, ConcurrentHashMap.newKeySet());
             owned.get(id).addAll(have);
             chosen.put(id, new ConcurrentHashMap<>(picks));
+            if (picks.containsKey(Kind.TAG)) {
+                plugin.sync(() -> {
+                    Player p = plugin.getServer().getPlayer(id);
+                    if (p != null) {
+                        plugin.refreshNametag(p);
+                    }
+                });
+            }
         });
     }
 
@@ -587,6 +638,10 @@ public final class CosmeticsModule extends Module implements Listener {
     /** Picks a cosmetic the player owns, and saves the pick. */
     void choose(UUID id, Cosmetic c) {
         chosen.computeIfAbsent(id, x -> new ConcurrentHashMap<>()).put(c.kind(), c.key());
+        Player wearer = c.kind() == Kind.TAG ? plugin.getServer().getPlayer(id) : null;
+        if (wearer != null) {
+            plugin.refreshNametag(wearer);
+        }
         if (plugin.database() == null) {
             return;
         }
@@ -606,6 +661,9 @@ public final class CosmeticsModule extends Module implements Listener {
 
     /** Buys a cosmetic with coins: the coins and the ownership are one transaction. */
     CompletableFuture<Bought> buy(UUID id, Cosmetic c) {
+        if (settings.giftOnly(c)) {
+            return CompletableFuture.completedFuture(Bought.FAILED); // a menu from before it was taken off sale
+        }
         if (plugin.database() == null || plugin.economy() == null || !plugin.economy().isEnabled()) {
             return CompletableFuture.completedFuture(Bought.NO_COINS);
         }
@@ -743,6 +801,8 @@ public final class CosmeticsModule extends Module implements Listener {
 
     public void openMain(Player p) {
         Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle()));
+        boolean tags = !settings.tags().isEmpty(); // then four in the last row instead of three
+        int hatSlot = tags ? 19 : 21, chatSlot = tags ? 21 : 22, petSlot = tags ? 25 : 23;
         Cosmetic win = current(p.getUniqueId(), Kind.WIN), kill = current(p.getUniqueId(), Kind.KILL), cage = current(p.getUniqueId(), Kind.CAGE);
         menu.set(9, Items.item(mainIcon("win-effects", win, Material.FIREWORK_ROCKET), "<yellow><bold>Win effects",
                 List.of("<gray>What happens when you win a game.", "", "<gray>Yours: <white>" + (win == null ? "none" : win.name()), "",
@@ -767,26 +827,32 @@ public final class CosmeticsModule extends Module implements Listener {
                         "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.ARROW, 0));
         Cosmetic hat = current(p.getUniqueId(), Kind.HAT);
         if (settings.soon(Kind.HAT)) {
-            soonButton(menu, 21, Material.LEATHER_HELMET, "Hats", Kind.HAT);
+            soonButton(menu, hatSlot, Material.LEATHER_HELMET, "Hats", Kind.HAT);
         } else if (settings.hats().size() > 1) {
-            menu.set(21, Items.item(mainIcon("hats", hat == null || hat.key().equals("none") ? null : hat, Material.LEATHER_HELMET), "<yellow><bold>Hats",
+            menu.set(hatSlot, Items.item(mainIcon("hats", hat == null || hat.key().equals("none") ? null : hat, Material.LEATHER_HELMET), "<yellow><bold>Hats",
                     List.of("<gray>Something on top of your head.", "", "<gray>Yours: <white>" + (hat == null ? "none" : hat.name()), "",
                             "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.HAT, 0));
         }
         Cosmetic pet = current(p.getUniqueId(), Kind.PET);
         if (settings.soon(Kind.PET)) {
-            soonButton(menu, 23, Material.LEAD, "Pets", Kind.PET);
+            soonButton(menu, petSlot, Material.LEAD, "Pets", Kind.PET);
         } else if (!settings.petSpecs().isEmpty()) {
-            menu.set(23, Items.item(mainIcon("pets", pet == null || pet.key().equals("none") ? null : pet, Material.LEAD), "<green><bold>Pets",
+            menu.set(petSlot, Items.item(mainIcon("pets", pet == null || pet.key().equals("none") ? null : pet, Material.LEAD), "<green><bold>Pets",
                     List.of("<gray>A little friend that follows you.", "", "<gray>Yours: <white>" + (pet == null ? "none" : pet.name()), "",
                             "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.PET, 0));
         }
         Cosmetic chat = current(p.getUniqueId(), Kind.CHAT);
         if (!settings.chatColors().isEmpty()) {
             String yours = chat == null || chat.key().equals("none") ? "<white>none" : "<" + chat.key() + ">" + chat.name();
-            menu.set(22, Items.item(mainIcon("chat-colours", chat == null || chat.key().equals("none") ? null : chat, Material.LIGHT_BLUE_DYE), "<aqua><bold>Chat Colours",
+            menu.set(chatSlot, Items.item(mainIcon("chat-colours", chat == null || chat.key().equals("none") ? null : chat, Material.LIGHT_BLUE_DYE), "<aqua><bold>Chat Colours",
                     List.of("<gray>The colour of your chat messages.", "", "<gray>Yours: " + yours, "",
                             "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openChatColors(who));
+        }
+        if (tags) {
+            Cosmetic tag = current(p.getUniqueId(), Kind.TAG);
+            menu.set(23, Items.item(tag == null || tag.key().equals("none") ? Material.NAME_TAG : tag.icon(), "<yellow><bold>Tags",
+                    List.of("<gray>A short text with your name.", "", "<gray>Yours: <white>" + (tag == null ? "none" : tag.name()), "",
+                            "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.TAG, 0));
         }
         menu.centerRows(0, 1, false);
         menu.open(p);
@@ -796,7 +862,8 @@ public final class CosmeticsModule extends Module implements Listener {
         if (comingSoon(p, kind)) {
             return;
         }
-        if (kind == Kind.TRAIL || kind == Kind.ARROW || kind == Kind.HAT || kind == Kind.PET) {
+        if (kind == Kind.TRAIL || kind == Kind.ARROW || kind == Kind.HAT || kind == Kind.PET || kind == Kind.TAG
+                || (kind == Kind.WIN || kind == Kind.KILL) && settings.of(kind).size() > 9) {
             openTrails(p, kind, 0);
             return;
         }
@@ -814,6 +881,7 @@ public final class CosmeticsModule extends Module implements Listener {
             case CHAT -> "Chat colours";
             case HAT -> "Hats";
             case PET -> "Pets";
+            case TAG -> "Tags";
         })));
         Cosmetic mine = current(id, kind);
         int slot = 9;
@@ -949,12 +1017,18 @@ public final class CosmeticsModule extends Module implements Listener {
             case ARROW -> "arrow trail";
             case HAT -> "hat";
             case PET -> "pet";
+            case TAG -> "tag";
+            case WIN -> "win effect";
+            case KILL -> "kill effect";
             default -> "trail";
         };
-        List<Cosmetic> all = new ArrayList<>(settings.of(kind).values());
+        boolean drawn = kind == Kind.TRAIL || arrowsPage;
+        // What only staff give is seen by those who have it.
+        List<Cosmetic> all = settings.of(kind).values().stream().filter(c -> !settings.giftOnly(c) || owns(id, c)).toList();
         int pages = Math.max(1, (all.size() + TRAIL_SLOTS.length - 1) / TRAIL_SLOTS.length);
         int pg = Math.max(0, Math.min(pages - 1, page));
-        Menu menu = new Menu(p, 6, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> " + (arrowsPage ? "Arrow Trails" : kind == Kind.HAT ? "Hats" : kind == Kind.PET ? "Pets" : "Trails")
+        Menu menu = new Menu(p, 6, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> " + (arrowsPage ? "Arrow Trails" : kind == Kind.HAT ? "Hats" : kind == Kind.PET ? "Pets"
+                : kind == Kind.TAG ? "Tags" : kind == Kind.WIN ? "Win effects" : kind == Kind.KILL ? "Kill effects" : "Trails")
                 + (pages > 1 ? " <dark_gray>(" + (pg + 1) + "/" + pages + ")" : "")));
         Cosmetic mine = current(id, kind);
         var economy = plugin.economy();
@@ -962,7 +1036,10 @@ public final class CosmeticsModule extends Module implements Listener {
             Cosmetic c = all.get(pg * TRAIL_SLOTS.length + i);
             boolean has = owns(id, c), current = mine != null && mine.key().equals(c.key());
             List<String> lore = new ArrayList<>();
-            lore.add(rarity(c.price()) + (c.price() > 0 ? " <dark_gray>" + word : ""));
+            lore.add(settings.giftOnly(c) ? "<gold>Special <dark_gray>" + word : rarity(c.price()) + (c.price() > 0 ? " <dark_gray>" + word : ""));
+            if (kind == Kind.TAG && settings.made(c) != null) {
+                lore.add("<white>" + com.phuwmc.core.core.Text.serialize(settings.made(c).shown()));
+            }
             c.description().forEach(line -> lore.add("<gray>" + line));
             lore.add("");
             if (current) {
@@ -973,7 +1050,7 @@ public final class CosmeticsModule extends Module implements Listener {
                 lore.add("<gray>Costs <gold>" + (economy != null ? economy.amount(c.price()) : c.price() + " coins"));
                 lore.add("<highlight>» Click to buy it");
             }
-            if (!c.key().equals("none")) {
+            if (!c.key().equals("none") && (drawn || wearPage)) {
                 lore.add(arrowsPage ? "<gray>Right-click to shoot a test arrow" : wearPage ? "<gray>Right-click to try it on for 10 seconds"
                         : "<gray>Right-click to try it for 10 seconds");
             }
@@ -987,7 +1064,7 @@ public final class CosmeticsModule extends Module implements Listener {
                 } else if (click.isRightClick() && !c.key().equals("none") && arrowsPage) {
                     who.closeInventory();
                     previewArrow(who, c);
-                } else if (click.isRightClick() && !c.key().equals("none")) {
+                } else if (click.isRightClick() && !c.key().equals("none") && drawn) {
                     who.closeInventory();
                     preview(who, c, 10);
                     plugin.messages().send(who, "cosmetics.trail-preview", Placeholder.unparsed("name", c.name()));
@@ -1008,7 +1085,7 @@ public final class CosmeticsModule extends Module implements Listener {
                     openWardrobe(who);
                 });
             }
-        } else menu.set(48, Items.item(hiding ? Material.ENDER_EYE : Material.ENDER_PEARL, "<white><bold>Other players' trails: " + (hiding ? "<red>hidden" : "<green>shown"),
+        } else if (drawn) menu.set(48, Items.item(hiding ? Material.ENDER_EYE : Material.ENDER_PEARL, "<white><bold>Other players' trails: " + (hiding ? "<red>hidden" : "<green>shown"),
                 List.of("<gray>Only changes what you see.", "", "<highlight>» Click to " + (hiding ? "show" : "hide") + " them"), TagResolver.empty()),
                 (who, click) -> {
                     toggleHideTrails(who.getUniqueId());

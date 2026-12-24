@@ -328,6 +328,7 @@ public final class PHUWMCCore extends JavaPlugin {
         restarts.listen(network);
         boosts.start(network);
         gameWeek.start(network);
+        madeCosmetics.start(network);
         networkBackup.start(network);
         new com.phuwmc.core.core.PackSender(this).start(network);
         studioDesk = new com.phuwmc.core.network.StudioDesk(this, network);
@@ -866,6 +867,13 @@ public final class PHUWMCCore extends JavaPlugin {
 
     private final com.phuwmc.core.core.Boosts boosts = new com.phuwmc.core.core.Boosts(this);
     private final com.phuwmc.core.core.GameWeek gameWeek = new com.phuwmc.core.core.GameWeek(this);
+
+    private final com.phuwmc.core.cosmetics.MadeCosmetics madeCosmetics = new com.phuwmc.core.cosmetics.MadeCosmetics(this);
+
+    /** The cosmetics made in the Network Studio. */
+    public com.phuwmc.core.cosmetics.MadeCosmetics madeCosmetics() {
+        return madeCosmetics;
+    }
 
     /** The game of the week, chosen in the Network Studio. */
     public com.phuwmc.core.core.GameWeek gameWeek() {

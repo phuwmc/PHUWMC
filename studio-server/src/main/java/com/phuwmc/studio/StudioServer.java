@@ -206,6 +206,7 @@ public final class StudioServer {
             Discord.createTables(st);
             Club.createTables(st);
             Week.createTables(st);
+            Cosmetics.createTables(st);
             st.execute("CREATE TABLE IF NOT EXISTS studio_todo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200) NOT NULL,"
                     + " note TEXT, status VARCHAR(16) NOT NULL, updated BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
             st.execute("CREATE TABLE IF NOT EXISTS studio_recovery (username VARCHAR(64) NOT NULL, code_hash CHAR(64) NOT NULL,"
@@ -263,7 +264,7 @@ public final class StudioServer {
             "/api/player/rank", "/api/player/coins", "/api/player/punish", "/api/player/lift",
             "/api/broadcasts/add", "/api/broadcasts/cancel", "/api/reports/handle",
             "/api/update", "/api/restart", "/api/plugin", "/api/own", "/api/backup", "/api/backup/restore",
-            "/api/pack/upload", "/api/board/key", "/api/discord/do", "/api/discord/link", "/api/discord/unlink", "/api/discord/ticket/close", "/api/nights/add", "/api/nights/cancel", "/api/week/pick", "/api/week/post", "/api/sharing/start",
+            "/api/pack/upload", "/api/board/key", "/api/discord/do", "/api/discord/link", "/api/discord/unlink", "/api/discord/ticket/close", "/api/nights/add", "/api/nights/cancel", "/api/week/pick", "/api/week/post", "/api/cosmetics/save", "/api/cosmetics/delete", "/api/sharing/start",
             "/api/chat/say", "/api/events/add", "/api/events/cancel", "/api/player/note", "/api/player/note/delete", "/api/player/gift");
 
     private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
@@ -353,6 +354,12 @@ public final class StudioServer {
                 return change(c, now, user, "game-week", json(ex), Week::pick);
             case "/api/week/post":
                 return change(c, now, user, "game-week", json(ex), discord::postWeek);
+            case "/api/cosmetics":
+                return Cosmetics.page(c, now);
+            case "/api/cosmetics/save":
+                return change(c, now, user, "cosmetic", json(ex), Cosmetics::save);
+            case "/api/cosmetics/delete":
+                return change(c, now, user, "cosmetic", json(ex), Cosmetics::delete);
             case "/api/sharing":
                 return Map.of("servers", Sharing.servers(c, now), "files", Sharing.files(c));
             case "/api/sharing/start":

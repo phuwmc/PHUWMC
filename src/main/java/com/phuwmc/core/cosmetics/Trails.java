@@ -22,7 +22,11 @@ final class Trails {
     enum Mode { BEHIND, RISE, FALL, BURST, DRIFT, SWIRL, ORBIT, HALO, STEPS }
 
     /** One trail: its particles (by name), how it moves, its colours (for dust), and how many per draw. */
-    record Style(List<String> particles, Mode mode, List<Color> colours, int count) {
+    record Style(List<String> particles, Mode mode, List<Color> colours, int count, float size) {
+
+        Style(List<String> particles, Mode mode, List<Color> colours, int count) {
+            this(particles, mode, colours, count, 1.1f);
+        }
     }
 
     private static Color c(int rgb) {
@@ -78,13 +82,13 @@ final class Trails {
     /** The data a particle type needs (a colour, a block...), {@code NONE} when it needs none, or null when it can't be given. */
     private static final Object NONE = new Object();
 
-    private static Object data(Particle type, Color colour) {
+    private static Object data(Particle type, Color colour, float size) {
         Class<?> t = type.getDataType();
         if (t == Void.class) {
             return NONE;
         }
         if (t == Particle.DustOptions.class) {
-            return new Particle.DustOptions(colour, 1.1f);
+            return new Particle.DustOptions(colour, size);
         }
         if (t == Color.class) {
             return colour;
@@ -102,11 +106,16 @@ final class Trails {
     }
 
     static void spawn(List<Player> viewers, String name, Location at, int count, double dx, double dy, double dz, double speed, Color colour) {
+        spawn(viewers, name, at, count, dx, dy, dz, speed, colour, 1.1f);
+    }
+
+    /** size: how big dust is; the other particles have their own. */
+    static void spawn(List<Player> viewers, String name, Location at, int count, double dx, double dy, double dz, double speed, Color colour, float size) {
         Particle type = particle(name);
         if (type == null) {
             return;
         }
-        Object data = data(type, colour == null ? Color.WHITE : colour);
+        Object data = data(type, colour == null ? Color.WHITE : colour, size);
         if (data == null) {
             return;
         }
@@ -127,9 +136,12 @@ final class Trails {
      */
     static void draw(String key, Player p, List<Player> viewers, long tick, double[] stepDistance, double moved) {
         Style s = STYLES.get(key);
-        if (s == null || viewers.isEmpty()) {
-            return;
+        if (s != null && !viewers.isEmpty()) {
+            draw(s, p, viewers, tick, stepDistance, moved);
         }
+    }
+
+    static void draw(Style s, Player p, List<Player> viewers, long tick, double[] stepDistance, double moved) {
         ThreadLocalRandom r = ThreadLocalRandom.current();
         Location base = p.getLocation();
         Vector back = base.getDirection().setY(0);
@@ -138,7 +150,7 @@ final class Trails {
         Color colour = s.colours().isEmpty() ? null : s.colours().get((int) (tick % s.colours().size()));
         String particle = s.particles().get((int) (tick % s.particles().size()));
         switch (s.mode()) {
-            case BEHIND -> spawn(viewers, particle, feet.add(0, 0.15, 0), s.count(), 0.15, 0.1, 0.15, 0.01, colour);
+            case BEHIND -> spawn(viewers, particle, feet.add(0, 0.15, 0), s.count(), 0.15, 0.1, 0.15, 0.01, colour, s.size());
             case RISE -> {
                 if ("NOTE".equals(particle)) {
                     // A note's colour is its offset: count 0 and the note (0..24) / 24 as the "x speed".
@@ -147,26 +159,26 @@ final class Trails {
                                 r.nextInt(25) / 24.0, 0, 0, 1);
                     }
                 } else {
-                    spawn(viewers, particle, feet.add(0, 0.3, 0), s.count(), 0.2, 0.25, 0.2, 0.01, colour);
+                    spawn(viewers, particle, feet.add(0, 0.3, 0), s.count(), 0.2, 0.25, 0.2, 0.01, colour, s.size());
                 }
             }
-            case FALL -> spawn(viewers, particle, base.clone().add(0, 2.3, 0), s.count(), 0.45, 0.1, 0.45, 0, colour);
-            case BURST -> spawn(viewers, particle, feet.add(0, 0.3, 0), s.count(), 0.2, 0.2, 0.2, 0.08, colour);
-            case DRIFT -> spawn(viewers, particle, feet.add(0, 0.6, 0), s.count(), 0.3, 0.4, 0.3, 0.005, colour);
-            case SWIRL -> spawn(viewers, particle, base.clone().add(0, 0.9, 0), s.count(), 0.3, 0.5, 0.3, 0.5, colour);
+            case FALL -> spawn(viewers, particle, base.clone().add(0, 2.3, 0), s.count(), 0.45, 0.1, 0.45, 0, colour, s.size());
+            case BURST -> spawn(viewers, particle, feet.add(0, 0.3, 0), s.count(), 0.2, 0.2, 0.2, 0.08, colour, s.size());
+            case DRIFT -> spawn(viewers, particle, feet.add(0, 0.6, 0), s.count(), 0.3, 0.4, 0.3, 0.005, colour, s.size());
+            case SWIRL -> spawn(viewers, particle, base.clone().add(0, 0.9, 0), s.count(), 0.3, 0.5, 0.3, 0.5, colour, s.size());
             case ORBIT -> {
                 // Two points circling the body, climbing from the feet to the head and back.
                 double a = tick * 0.55, h = 0.1 + 1.8 * (0.5 + 0.5 * Math.sin(tick * 0.18));
                 for (int i = 0; i < 2; i++) {
                     double ang = a + i * Math.PI;
                     Location at = base.clone().add(Math.cos(ang) * 0.6, h, Math.sin(ang) * 0.6);
-                    spawn(viewers, s.particles().get(i % s.particles().size()), at, 1, 0, 0, 0, 0, colour);
+                    spawn(viewers, s.particles().get(i % s.particles().size()), at, 1, 0, 0, 0, 0, colour, s.size());
                 }
             }
             case HALO -> {
                 for (int i = 0; i < 3; i++) {
                     double ang = tick * 0.4 + i * (2 * Math.PI / 3);
-                    spawn(viewers, particle, base.clone().add(Math.cos(ang) * 0.35, 2.25, Math.sin(ang) * 0.35), 1, 0, 0, 0, 0, colour);
+                    spawn(viewers, particle, base.clone().add(Math.cos(ang) * 0.35, 2.25, Math.sin(ang) * 0.35), 1, 0, 0, 0, 0, colour, s.size());
                 }
             }
             case STEPS -> {
@@ -179,8 +191,8 @@ final class Trails {
                 Vector side = base.getDirection().setY(0);
                 side = side.lengthSquared() < 1e-6 ? new Vector(1, 0, 0) : new Vector(-side.getZ(), 0, side.getX()).normalize().multiply(tick % 2 == 0 ? 0.15 : -0.15);
                 Location at = base.clone().add(side).add(0, 0.05, 0);
-                for (Color col : s.colours()) {
-                    spawn(viewers, particle, at, s.count() / 2, 0.06, 0, 0.06, 0, col);
+                for (Color col : s.colours().isEmpty() ? List.of(Color.WHITE) : s.colours()) {
+                    spawn(viewers, particle, at, Math.max(1, s.count() / 2), 0.06, 0, 0.06, 0, col, s.size());
                 }
             }
         }

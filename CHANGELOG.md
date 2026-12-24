@@ -3,6 +3,17 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.81.0 (2026-12-24)
+
+The cosmetic maker: make your own cosmetics in the Network Studio, with a moving picture of what they look like.
+
+### Added
+- Studio > Appearance > Cosmetic maker: trails, arrow trails, win effects, kill effects and tags. Pick up to three layers of particles, how they move, and their colours, or press "Surprise me".
+- They go into `/cosmetics` on every server within seconds. No file to edit and no restart. `cosmetics.yml` is not changed.
+- Tags: a short coloured text with a player's name, in chat, over their head, or both. The Tags button shows up in `/cosmetics` once you have made one.
+- A cosmetic can be bought with coins, free for everyone, or only given by you (on a player's page in the Studio, under XP and gifts). One that is only given is never sold and never comes out of the claw machine.
+- Win effects and kill effects get more pages in `/cosmetics` when there are more than nine.
+
 ## 3.80.0 (2026-12-24)
 
 More for the Discord bot. It needs a few more permissions, so add it once more with the link on the Studio's Discord page.

@@ -108,6 +108,14 @@ export type DiscordState = {
   lacks: string[]; tickets: Ticket[];
   links: { uuid: string; player: string; name: string; discord: string; time: number; here: number }[];
 };
+export type CosmeticKind = "trail" | "arrow" | "win" | "kill" | "tag";
+export type MadeData = {
+  kind: CosmeticKind; name: string; icon: string; get: "buy" | "free" | "gift"; price: number; about: string[];
+  layers?: { particle: string; motion: string; colours: string[]; amount: number; size: number }[]; sound?: string;
+  text?: string; where?: "chat" | "head" | "both"; bold?: boolean; colours?: string[];
+};
+export type MadeCosmetic = { id: number; live: boolean; updated: number; have: number; wear: number; data: MadeData };
+export type CosmeticsState = { list: MadeCosmetic[]; servers: { server: string; state: "ready" | "waiting" | "off" | "old" }[] };
 export type SharingState = { servers: { server: string; online: boolean; state: "on" | "restart" | "off" | ""; lobby: boolean }[]; files: { count: number; newest: number; origin: string } };
 export type OwnFile = { server: string; path: string };
 export type SessionAction = "start" | "skip" | "restart-game" | "restart" | "stop";
@@ -154,6 +162,10 @@ export const api = {
   noteDelete: (id: number) => call<Changed>("player/note/delete", { id }),
   gift: (uuid: string, what: "xp" | "cosmetic", value: string, ask: number) => call<Changed>("player/gift", { uuid, what, value, ask }),
   analytics: () => call<Analytics>("analytics?offset=" + -new Date().getTimezoneOffset()),
+  cosmetics: () => call<CosmeticsState>("cosmetics"),
+  // Sizes go in tenths: the Studio's backend only takes whole numbers.
+  cosmeticSave: (id: number, live: boolean, d: MadeData) => call<Changed>("cosmetics/save", { ...d, ...(id ? { id } : {}), live: String(live), about: d.about.join("\n"), bold: String(!!d.bold), layers: d.layers?.map((l) => ({ ...l, size: Math.round(l.size * 10) })) }),
+  cosmeticDelete: (id: number) => call<Changed>("cosmetics/delete", { id }),
   releases: () => call<{ releases: Release[] }>("releases"),
   update: (version: string, code: string) => call<Changed>("update", { version, code }),
   restart: (server: string, minutes: number) => call<Changed>("restart", { server, minutes }),

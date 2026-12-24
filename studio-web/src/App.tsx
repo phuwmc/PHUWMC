@@ -4,7 +4,7 @@ import {
   Archive, Boxes, CalendarClock, ChartColumn, ChevronDown, ChevronRight, Gamepad2, LayoutDashboard, ListChecks, LogOut, MessageSquare, Palette,
   PanelLeft, ScrollText, Server, Settings, Shield, SlidersHorizontal, Users, Gavel, Coins,
 } from "lucide-react";
-import { Bot, Search, Trophy } from "lucide-react";
+import { Bot, Search, Sparkles, Trophy } from "lucide-react";
 import { Toaster } from "sonner";
 import { CommandMenu, type CommandEntry } from "@/components/ui/command";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
@@ -17,6 +17,7 @@ import { AppearancePage } from "./appearance";
 import { BackupsPage, LeaderboardPage, PackPage } from "./outside";
 import { AnalyticsPage } from "./analytics";
 import { EventsPage } from "./events";
+import { CosmeticsPage } from "./cosmetics";
 import { DiscordPage } from "./discord";
 import { EconomyPage } from "./economy";
 import { MinigamesPage } from "./minigames";
@@ -46,7 +47,7 @@ const GROUPS: Group[] = [
   ] },
   { label: "Gameplay", items: [{ id: "minigames", label: "Minigames", icon: <Gamepad2 size={16} />, built: true },
     { id: "events", label: "Events", icon: <CalendarClock size={16} />, built: true }] },
-  { label: "Appearance", items: [{ id: "appearance", label: "Appearance", icon: <Palette size={16} />, built: true }, { id: "resource-pack", label: "Resource pack", icon: <Boxes size={16} />, built: true }, { id: "leaderboard", label: "Public leaderboard", icon: <Trophy size={16} />, built: true }] },
+  { label: "Appearance", items: [{ id: "appearance", label: "Appearance", icon: <Palette size={16} />, built: true }, { id: "cosmetics", label: "Cosmetic maker", icon: <Sparkles size={16} />, built: true }, { id: "resource-pack", label: "Resource pack", icon: <Boxes size={16} />, built: true }, { id: "leaderboard", label: "Public leaderboard", icon: <Trophy size={16} />, built: true }] },
   { label: "Configuration", items: [{ id: "configuration", label: "Configuration centre", icon: <SlidersHorizontal size={16} />, built: true }] },
   { label: "Administration", items: [
     { id: "audit", label: "Audit log", icon: <ScrollText size={16} />, built: true },
@@ -261,6 +262,7 @@ function Shell({ signedOut }: { signedOut: () => void }) {
             : current.id === "analytics" ? <AnalyticsPage />
             : current.id === "discord" ? <DiscordPage />
             : current.id === "events" ? <EventsPage />
+            : current.id === "cosmetics" ? <CosmeticsPage />
             : current.id === "economy" ? <EconomyPage />
             : current.id === "minigames" ? <MinigamesPage servers={servers} />
             : current.id === "moderation" ? <ModerationPage />

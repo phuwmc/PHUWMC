@@ -129,6 +129,11 @@ public final class ChatModule extends Module implements Listener {
         // The colour (or gradient) applies unless another plugin already coloured the display name.
         Component name = Text.parse(nameColor.wrap("<name>"), Placeholder.component("name", displayName));
         name = withHover(current, source, name);
+        // A tag from /cosmetics, made in the Network Studio.
+        Component worn = plugin.cosmetics() != null ? plugin.cosmetics().tag(source.getUniqueId(), true) : null;
+        if (worn != null) {
+            name = Component.text().append(worn).append(Component.space()).append(name).build();
+        }
 
         boolean colors = source.hasPermission(COLOR_PERMISSION);
         boolean glyphs = source.hasPermission(GLYPH_PERMISSION);

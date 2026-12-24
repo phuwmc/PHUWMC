@@ -21,7 +21,7 @@ import java.util.Locale;
 public final class WardrobeCommand extends CoreCommand {
 
     static final String ADMIN = "phuwmc.wardrobe.admin";
-    private static final List<String> KINDS = List.of("hat", "pet", "trail", "arrow", "win", "kill", "cage", "chat");
+    private static final List<String> KINDS = List.of("hat", "pet", "trail", "arrow", "win", "kill", "cage", "chat", "tag");
 
     private final CosmeticsModule module;
 
