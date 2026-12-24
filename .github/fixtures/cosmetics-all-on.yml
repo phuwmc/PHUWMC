@@ -833,6 +833,8 @@ wear-options:
 #   pet-side:  how far to the copy's side the pet stands
 #   action-bar: shown to the player the whole time they are in the wardrobe
 #   allowed-commands: commands that still work inside (everything else is blocked)
+tags:
+  earned: {}
 wardrobe:
   enabled: true
   distance: 3.0

@@ -84,6 +84,7 @@ command-visibility:
     - rules
     - coins
     - cosmetics
+    - tags
     - msg
     - r
     - discord

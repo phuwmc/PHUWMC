@@ -35,12 +35,26 @@ public final class CosmeticsCommand extends CoreCommand {
             case "hat", "hats" -> module.openPage(p, CosmeticsSettings.Kind.HAT);
             case "pet", "pets" -> module.openPage(p, CosmeticsSettings.Kind.PET);
             case "chat", "chatcolor", "chatcolors", "chat-colors", "chat-colours", "colours", "colors" -> module.openPage(p, CosmeticsSettings.Kind.CHAT);
+            case "tag", "tags" -> module.openPage(p, CosmeticsSettings.Kind.TAG);
             default -> module.openMain(p);
         }
     }
 
     @Override
     protected List<String> complete(CommandSender sender, String[] args) {
-        return args.length == 1 ? List.of("win-effects", "kill-effects", "cages", "trails", "arrow-trails", "chat-colors", "hats", "pets") : List.of();
+        return args.length == 1 ? List.of("win-effects", "kill-effects", "cages", "trails", "arrow-trails", "chat-colors", "hats", "pets", "tags") : List.of();
+    }
+
+    /** /tags: the tags page straight away. */
+    public static CoreCommand tags(PHUWMCCore plugin, CosmeticsModule module) {
+        return new CoreCommand(plugin, "tags", "Choose the tags in front of your name", List.of("tag"), "cosmetics", "phuwmc.cosmetics") {
+            @Override
+            protected void run(CommandSender sender, String[] args) {
+                Player p = requirePlayer(sender);
+                if (p != null) {
+                    module.openPage(p, CosmeticsSettings.Kind.TAG);
+                }
+            }
+        };
     }
 }

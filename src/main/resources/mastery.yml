@@ -18,7 +18,7 @@ levels: [5, 15, 35, 60, 100]
 # true: everyone who is online is told when someone masters a game.
 tell-everyone: true
 
-# The tag for the last level. It is worn like any other: /cosmetics, Tags.
+# The tag for the last level. It is worn like any other: /tags.
 tag:
   text: "<game> Master"
   # Players with the resource pack see the picture of the game instead of these words.

@@ -110,7 +110,7 @@ public final class ChatModule extends Module implements Listener {
         Settings current = settings;
         Rank rank = plugin.rankOf(source.getUniqueId());
 
-        // A mastery tag, the extra tags (Build Team...), then the rank tag.
+        // The tags they show, then the rank tag.
         Component prefix = current.prefixesEnabled() ? Text.parse(plugin.tagRow(source.getUniqueId(), PHUWMCCore.Tags.CHAT, true)) : Component.empty();
         Component rankName = rank != null ? rank.displayComponent() : Component.empty();
 
@@ -118,12 +118,6 @@ public final class ChatModule extends Module implements Listener {
         // The colour (or gradient) applies unless another plugin already coloured the display name.
         Component name = Text.parse(nameColor.wrap("<name>"), Placeholder.component("name", displayName));
         name = withHover(current, source, name);
-        // A tag from /cosmetics, made in the Network Studio.
-        Component worn = plugin.cosmetics() != null && (!current.prefixesEnabled() || plugin.cosmetics().wornPicture(source.getUniqueId()) == null) ? plugin.cosmetics().tag(source.getUniqueId(), true) : null;
-        if (worn != null) {
-            name = Component.text().append(worn).append(Component.space()).append(name).build();
-        }
-
         boolean colors = source.hasPermission(COLOR_PERMISSION);
         boolean glyphs = source.hasPermission(GLYPH_PERMISSION);
         if (colors || glyphs) {

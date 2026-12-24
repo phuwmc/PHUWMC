@@ -588,6 +588,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new MotdCommand(this, motd));
         commands.add(new HologramCommand(this, holograms));
         commands.add(new com.phuwmc.core.cosmetics.CosmeticsCommand(this, cosmetics));
+        commands.add(com.phuwmc.core.cosmetics.CosmeticsCommand.tags(this, cosmetics));
         commands.add(new com.phuwmc.core.cosmetics.WardrobeCommand(this, cosmetics));
         commands.add(new com.phuwmc.core.casino.CasinoCommand(this, casino));
         commands.add(new com.phuwmc.core.casino.ClawCommand(this, casino));
@@ -1213,26 +1214,24 @@ public final class PHUWMCCore extends JavaPlugin {
         return module != null && module.isEnabled() ? module.rankOf(uuid) : null;
     }
 
-    /** Where a row of tags is shown: the tab list has only icons, and mastery tags are not in %rank_prefix% and nametags. */
+    /** Where a row of tags is shown: chat, the tab list (only icons), or over a head and in %rank_prefix%. */
     public enum Tags { CHAT, TAB, TEXT }
 
     /**
-     * What stands in front of a name, as MiniMessage: a mastery tag they wear, their extra tags (Build Team...), then their
+     * What stands in front of a name, as MiniMessage: the tags they show (/tags, at most two), then their
      * rank. "" for nothing. space: with one after it. Any thread.
      */
     public String tagRow(UUID uuid, Tags where, boolean space) {
         java.util.List<com.phuwmc.core.core.Pictures.Part> parts = new java.util.ArrayList<>();
-        com.phuwmc.core.cosmetics.CosmeticsModule worn = where == Tags.TEXT ? null : cosmetics;
-        if (worn != null && worn.isEnabled()) {
-            var made = worn.wornPicture(uuid);
-            if (made != null) {
-                // Without the pack the tab list would be full of words, so there it is only for who has it.
-                parts.add(where == Tags.TAB ? new com.phuwmc.core.core.Pictures.Part(made.picture(), "", "") : made.part());
-            }
+        boolean choosing = cosmetics != null && cosmetics.isEnabled() && cosmetics.settings() != null;
+        if (choosing) {
+            parts.addAll(cosmetics.tags().parts(uuid, where));
         }
         RankModule module = ranks;
         if (module != null && module.isEnabled()) {
-            parts.addAll(module.tagParts(uuid));
+            if (!choosing) {
+                parts.addAll(module.tagParts(uuid));
+            }
             Rank rank = module.rankOf(uuid);
             var own = rank == null ? null : rank.part(where == Tags.TAB);
             if (own != null) {

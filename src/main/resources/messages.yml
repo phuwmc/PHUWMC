@@ -249,11 +249,16 @@ quests:
   not-yet: "<gray>Today's quests are not ready yet. Try again in a minute."
   failed: "<red>Your quests could not be read. Try again in a minute."
 
+# The tags in front of a name (/tags, cosmetics.yml: tags).
+tags:
+  earned: "<gold><bold>★ NEW TAG</bold></gold> <white><name></white> <gray><about></gray> <click:run_command:'/tags'><highlight>[Wear it]</highlight></click>"
+  full: "<red>You can show <white><most></white> tags at once. Click one that is shown to take it off first."
+
 # Game Mastery (mastery.yml).
 mastery:
   level: "<gold><bold>MASTERY</bold></gold> <game><reset> <gray>level <white><level></white> of <top>. <white><left></white> points to the next. <click:run_command:'/mastery'><highlight>[See them]</highlight></click>"
   top: "<gold><bold>MASTERY</bold></gold> <game><reset> <gray>level <white><level></white>: mastered."
-  mastered: "<gold><bold>★ MASTERED</bold></gold> <game><reset><gray>! The tag <white><tag></white> is yours. <click:run_command:'/cosmetics'><highlight>[Wear it]</highlight></click>"
+  mastered: "<gold><bold>★ MASTERED</bold></gold> <game><reset><gray>! The tag <white><tag></white> is yours. <click:run_command:'/tags'><highlight>[Wear it]</highlight></click>"
   mastered-by: "<gold><bold>★</bold></gold> <white><player></white> <gray>has mastered <game><reset><gray> and is now a <white><tag></white>."
 
 hologram:

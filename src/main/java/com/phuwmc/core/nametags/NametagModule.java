@@ -317,13 +317,6 @@ public final class NametagModule extends Module implements Listener {
                 out.add(c);
             }
         }
-        // A tag from /cosmetics goes on top, but never on a player who shows nothing or is in a game.
-        var cosmetics = plugin.cosmetics();
-        Component worn = out.isEmpty() || cosmetics == null || plugin.minigames() != null && plugin.minigames().gameOf(player.getUniqueId()) != null
-                ? null : cosmetics.tag(player.getUniqueId(), false);
-        if (worn != null) {
-            out.addFirst(worn);
-        }
         return Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), out);
     }
 

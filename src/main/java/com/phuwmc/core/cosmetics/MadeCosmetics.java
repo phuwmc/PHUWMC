@@ -33,15 +33,17 @@ public final class MadeCosmetics {
         this.plugin = plugin;
     }
 
-    /** What was made in the Studio, and the tags for mastering a game. */
+    /** What was made in the Studio, and the tags for mastering a game and for having been there. */
     List<Made> list() {
+        List<Made> all = new java.util.ArrayList<>(file.list());
+        if (plugin.cosmetics() != null) {
+            all.addAll(plugin.cosmetics().tags().made());
+        }
         var mastery = plugin.mastery();
         if (mastery != null && mastery.isEnabled()) {
-            List<Made> all = new java.util.ArrayList<>(file.list());
             all.addAll(mastery.tags());
-            return all;
         }
-        return file.list();
+        return all;
     }
 
     public void start(Network network) {

@@ -18,6 +18,45 @@ menu-title: "Cosmetics"
 # Names: win-effects, kill-effects, cages, trails, arrow-trails, chat-colors, hats, pets.  [] = everything on.
 coming-soon: [hats, pets]
 
+# The tags in front of a name. Players choose in /tags which of theirs show, next to their rank: tags staff
+# gave them (ranks.yml), for mastering a game (mastery.yml), for having been there (below), and those made in
+# the Network Studio. What a staff tag allows works whether it shows or not. Who never chose shows their staff tags.
+tags:
+  # How many a player can show at once, besides the rank: 1 to 5.
+  most-at-once: 2
+  # Days begin and end at midnight here.
+  timezone: "Australia/Brisbane"
+  # Given by themselves and kept for good, also to who earned one before this was here:
+  #   first-players             the first so many players who ever joined the server
+  #   played-from, played-until everyone who was online on one of these days (the last one counts too).
+  #                             Without played-until it goes on until you write one.
+  # The picture in the resource pack is called tag_<id> (with _ for -). Without one, text and colour show.
+  earned:
+    og:
+      name: "OG"
+      text: "OG"
+      colour: "#F4C542"
+      icon: GOLD_BLOCK
+      about: "One of the first 150 players."
+      first-players: 150
+    # The beta began when the server opened. At the full release: played-until with the last day of the beta.
+    beta:
+      name: "Beta"
+      text: "Beta"
+      colour: "#2FAE66"
+      icon: SLIME_BALL
+      about: "Played before the full release."
+      played-from: "2026-12-11"
+      played-until: ""
+    christmas-2026:
+      name: "Christmas 2026"
+      text: "Christmas 2026"
+      colour: "#E5484D"
+      icon: SNOWBALL
+      about: "Played in December 2026."
+      played-from: "2026-12-01"
+      played-until: "2026-12-31"
+
 # The icons of the buttons on the main /cosmetics page. Any Minecraft item (e.g. NETHER_STAR).
 # equipped = show the cosmetic the player has on (or a default icon if they have none).
 main-menu-icons:

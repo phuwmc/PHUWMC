@@ -181,16 +181,12 @@ ranks:
 # the LEFT of their rank tag in chat, the tab list and nametags, in the order listed here.
 #   /rank tag add <player> bt      /rank tag remove <player> bt      /rank tag list [player]
 #   display       MiniMessage (colours, gradients, Unicode symbols)
-#   picture       (optional) as for ranks: found by itself for bt, beta and booster
+#   picture       (optional) as for ranks: found by itself for bt and booster
 #   permissions   extra permissions for holders (they also get phuwmc.tag.<id>)
 tags:
   bt:
     name: "Build Team"
     display: "<#2F8FE5>Build Team"
-    permissions: []
-  beta:
-    name: "Beta Tester"
-    display: "<#2FAE66>Beta Tester"
     permissions: []
   booster:
     name: "Booster"

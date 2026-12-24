@@ -58,12 +58,17 @@ public record RankTag(String id, String name, String display, Map<String, Boolea
         return out;
     }
 
+    /** This tag in the row in front of a name. */
+    public com.phuwmc.core.core.Pictures.Part part() {
+        return new com.phuwmc.core.core.Pictures.Part(picture, display, picture == null ? "" : com.phuwmc.core.core.Text.escape(name));
+    }
+
     /** The tags this player has, in the order of ranks.yml. */
     static List<com.phuwmc.core.core.Pictures.Part> parts(Map<String, RankTag> defined, List<String> held) {
         List<com.phuwmc.core.core.Pictures.Part> out = new java.util.ArrayList<>();
         for (RankTag t : defined.values()) {
             if (held.contains(t.id())) {
-                out.add(new com.phuwmc.core.core.Pictures.Part(t.picture(), t.display(), t.picture() == null ? "" : com.phuwmc.core.core.Text.escape(t.name())));
+                out.add(t.part());
             }
         }
         return out;

@@ -320,13 +320,13 @@ public final class MasteryModule extends Module implements Listener {
             lore.add("");
             lore.add(top ? "<green>✔ Your tag: <white>" + Text.escape(s.tag(info.id(), name(info))) : "<gray>Tag at level " + s.top() + ": <white>" + Text.escape(s.tag(info.id(), name(info))));
             if (top) {
-                lore.add("<highlight>» Click to wear it in /cosmetics");
+                lore.add("<highlight>» Click to wear it (/tags)");
             }
             ItemStack item = Items.item(Items.material(info.material(), Material.BOW), info.name(), lore, TagResolver.empty());
             item.setData(io.papermc.paper.datacomponent.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, top);
             menu.set(INSIDE[i++], item, (who, click) -> {
                 if (top) {
-                    who.performCommand("cosmetics");
+                    who.performCommand("tags");
                 }
             });
         }

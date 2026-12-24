@@ -86,6 +86,7 @@ public final class CosmeticsModule extends Module implements Listener {
     public CosmeticsModule(PHUWMCCore plugin) {
         super(plugin, "cosmetics");
         this.file = new ConfigFile(plugin, "cosmetics.yml");
+        this.tags = new Tags(plugin, this);
     }
 
     @Override
@@ -103,6 +104,8 @@ public final class CosmeticsModule extends Module implements Listener {
         listen(this);
         listen(wardrobe);
         startTrails();
+        // Tags for having been there: every ten minutes, also for who is not online.
+        repeat(tags::giveNow, 200, 12_000);
         wearTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::wear, 1L, 1L);
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             loadPlayer(p.getUniqueId());
@@ -363,6 +366,7 @@ public final class CosmeticsModule extends Module implements Listener {
             plugin.getLogger().warning("cosmetics.yml: " + message);
         });
         fromFile = CosmeticsSettings.from(cfg);
+        tags.read(cfg);
         settings = fromFile.withMade(plugin.madeCosmetics().list(), Material::isItem);
         openSound = com.phuwmc.core.core.Sounds.parse(cfg, "open-sound");
         Map<String, Material> icons = new HashMap<>();
@@ -410,21 +414,16 @@ public final class CosmeticsModule extends Module implements Listener {
         }
     }
 
-    /** The tag a player wears, for their chat name or over their head; null for none there. Any thread. */
-    public net.kyori.adventure.text.Component tag(UUID id, boolean chat) {
-        CosmeticsSettings now = settings;
-        if (!isEnabled() || now == null || now.tags().isEmpty()) {
-            return null;
-        }
-        Made m = now.made(current(id, Kind.TAG));
-        return m == null || !(chat ? m.inChat() : m.overHead()) ? null : m.shown();
+    /** The tags of a player, and which of them show. */
+    private final Tags tags;
+
+    public Tags tags() {
+        return tags;
     }
 
-    /** The tag a player wears when it is a picture that shows in chat (a mastery tag): it stands in the row with their rank. Any thread. */
-    public Made wornPicture(UUID id) {
-        CosmeticsSettings now = settings;
-        Made m = !isEnabled() || now == null || now.tags().isEmpty() ? null : now.made(current(id, Kind.TAG));
-        return m == null || m.picture() == null || !m.inChat() ? null : m;
+    /** What a player has is known (it is read when they join). */
+    boolean isLoaded(UUID id) {
+        return owned.containsKey(id);
     }
 
     public CosmeticsSettings settings() {
@@ -578,6 +577,7 @@ public final class CosmeticsModule extends Module implements Listener {
         plugin.database().query(c -> {
             Set<String> have = new HashSet<>();
             Map<Kind, String> picks = new EnumMap<>(Kind.class);
+            List<String> worn = new ArrayList<>();
             try (PreparedStatement s = c.prepareStatement("SELECT reward FROM reward_flags WHERE uuid = ? AND reward LIKE 'cosmetic%'")) {
                 s.setString(1, id.toString());
                 try (ResultSet rs = s.executeQuery()) {
@@ -586,7 +586,11 @@ public final class CosmeticsModule extends Module implements Listener {
                         boolean pick = false;
                         for (Kind kind : Kind.values()) {
                             if (flag.startsWith(chosenPrefix(kind))) {
-                                picks.put(kind, flag.substring(chosenPrefix(kind).length()));
+                                if (kind == Kind.TAG) {
+                                    worn.add(flag.substring(chosenPrefix(kind).length()));
+                                } else {
+                                    picks.put(kind, flag.substring(chosenPrefix(kind).length()));
+                                }
                                 pick = true;
                             }
                         }
@@ -596,7 +600,7 @@ public final class CosmeticsModule extends Module implements Listener {
                     }
                 }
             }
-            return new Object[]{have, picks};
+            return new Object[]{have, picks, worn};
         }).whenComplete((r, error) -> {
             if (error != null) {
                 plugin.getLogger().warning("[Cosmetics] Could not read the cosmetics of " + id + ": " + error);
@@ -607,7 +611,9 @@ public final class CosmeticsModule extends Module implements Listener {
             owned.put(id, ConcurrentHashMap.newKeySet());
             owned.get(id).addAll(have);
             chosen.put(id, new ConcurrentHashMap<>(picks));
-            if (picks.containsKey(Kind.TAG)) {
+            @SuppressWarnings("unchecked") List<String> worn = (List<String>) r[2];
+            tags.loaded(id, worn);
+            if (!worn.isEmpty()) {
                 plugin.sync(() -> {
                     Player p = plugin.getServer().getPlayer(id);
                     if (p != null) {
@@ -621,12 +627,19 @@ public final class CosmeticsModule extends Module implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         loadPlayer(event.getPlayer().getUniqueId());
+        // After the join messages, and once what they have is known.
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (event.getPlayer().isOnline() && isEnabled()) {
+                tags.giveNow();
+            }
+        }, 120L);
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         owned.remove(event.getPlayer().getUniqueId());
         chosen.remove(event.getPlayer().getUniqueId());
+        tags.forget(event.getPlayer().getUniqueId());
         lastAt.remove(event.getPlayer().getUniqueId());
         stepped.remove(event.getPlayer().getUniqueId());
         previews.remove(event.getPlayer().getUniqueId());
@@ -644,11 +657,11 @@ public final class CosmeticsModule extends Module implements Listener {
 
     /** Picks a cosmetic the player owns, and saves the pick. */
     void choose(UUID id, Cosmetic c) {
-        chosen.computeIfAbsent(id, x -> new ConcurrentHashMap<>()).put(c.kind(), c.key());
-        Player wearer = c.kind() == Kind.TAG ? plugin.getServer().getPlayer(id) : null;
-        if (wearer != null) {
-            plugin.refreshNametag(wearer);
+        if (c.kind() == Kind.TAG) {
+            tags.bought(id, c.key());
+            return;
         }
+        chosen.computeIfAbsent(id, x -> new ConcurrentHashMap<>()).put(c.kind(), c.key());
         if (plugin.database() == null) {
             return;
         }
@@ -808,7 +821,7 @@ public final class CosmeticsModule extends Module implements Listener {
 
     public void openMain(Player p) {
         Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle()));
-        boolean tags = !settings.tags().isEmpty(); // then four in the last row instead of three
+        boolean tags = this.tags.any(p.getUniqueId()); // then four in the last row instead of three
         int hatSlot = tags ? 19 : 21, chatSlot = tags ? 21 : 22, petSlot = tags ? 25 : 23;
         Cosmetic win = current(p.getUniqueId(), Kind.WIN), kill = current(p.getUniqueId(), Kind.KILL), cage = current(p.getUniqueId(), Kind.CAGE);
         menu.set(9, Items.item(mainIcon("win-effects", win, Material.FIREWORK_ROCKET), "<yellow><bold>Win effects",
@@ -856,10 +869,10 @@ public final class CosmeticsModule extends Module implements Listener {
                             "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openChatColors(who));
         }
         if (tags) {
-            Cosmetic tag = current(p.getUniqueId(), Kind.TAG);
-            menu.set(23, Items.item(tag == null || tag.key().equals("none") ? Material.NAME_TAG : tag.icon(), "<yellow><bold>Tags",
-                    List.of("<gray>A short text with your name.", "", "<gray>Yours: <white>" + (tag == null ? "none" : tag.name()), "",
-                            "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openTrails(who, Kind.TAG, 0));
+            int shown = this.tags.shown(p.getUniqueId()).size();
+            menu.set(23, Items.item(Material.NAME_TAG, "<yellow><bold>Tags",
+                    List.of("<gray>What stands in front of your name.", "", "<gray>Shown: <white>" + (shown == 0 ? "none" : shown), "",
+                            "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> this.tags.open(who, 0));
         }
         menu.centerRows(0, 1, false);
         menu.open(p);
@@ -869,7 +882,11 @@ public final class CosmeticsModule extends Module implements Listener {
         if (comingSoon(p, kind)) {
             return;
         }
-        if (kind == Kind.TRAIL || kind == Kind.ARROW || kind == Kind.HAT || kind == Kind.PET || kind == Kind.TAG
+        if (kind == Kind.TAG) {
+            tags.open(p, 0);
+            return;
+        }
+        if (kind == Kind.TRAIL || kind == Kind.ARROW || kind == Kind.HAT || kind == Kind.PET
                 || (kind == Kind.WIN || kind == Kind.KILL) && settings.of(kind).size() > 9) {
             openTrails(p, kind, 0);
             return;
@@ -1044,9 +1061,6 @@ public final class CosmeticsModule extends Module implements Listener {
             boolean has = owns(id, c), current = mine != null && mine.key().equals(c.key());
             List<String> lore = new ArrayList<>();
             lore.add(settings.giftOnly(c) ? "<gold>Special <dark_gray>" + word : rarity(c.price()) + (c.price() > 0 ? " <dark_gray>" + word : ""));
-            if (kind == Kind.TAG && settings.made(c) != null) {
-                lore.add("<white>" + com.phuwmc.core.core.Text.serialize(settings.made(c).shown()));
-            }
             c.description().forEach(line -> lore.add("<gray>" + line));
             lore.add("");
             if (current) {
@@ -1108,7 +1122,7 @@ public final class CosmeticsModule extends Module implements Listener {
         menu.open(p);
     }
 
-    private void pick(Player p, Cosmetic c) {
+    void pick(Player p, Cosmetic c) {
         UUID id = p.getUniqueId();
         if (ownsForever(id, c)) {
             choose(id, c);
