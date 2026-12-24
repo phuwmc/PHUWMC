@@ -121,7 +121,7 @@ discord:
   linked: "<green>Linked to <white><name></white> on Discord."
   unlinked: "<gray>Your Discord account is no longer linked."
   wait: "<red>Wait a moment before asking for another code."
-  off: "<red>Linking Discord accounts is not available on this server."
+  unavailable: "<red>Linking Discord accounts is not available on this server."
 
 boosts:
   soon: "<gold><bold>EVENT</bold></gold> <event> <gray>starts in <white><time></white>!"

@@ -473,7 +473,7 @@ public final class UtilityModule extends Module implements Listener {
             }
             if (args.length > 0 && sender instanceof Player p && (args[0].equalsIgnoreCase("link") || args[0].equalsIgnoreCase("unlink"))) {
                 if (plugin.network() == null || !plugin.network().active() || plugin.studioDesk() == null) {
-                    messages().send(sender, "discord.off");
+                    messages().send(sender, "discord.unavailable");
                 } else if (args[0].equalsIgnoreCase("link")) {
                     plugin.studioDesk().link(p);
                 } else {
