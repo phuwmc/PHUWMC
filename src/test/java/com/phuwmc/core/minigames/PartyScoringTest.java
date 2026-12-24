@@ -105,6 +105,14 @@ class PartyScoringTest {
     }
 
     @Test
+    void theBetsLineIsAddedOnce() {
+        assertEquals(List.of("a", "bet", "b"), PartyGames.withBet(List.of("a", "b"), "bet", 1));
+        assertEquals(List.of("a"), PartyGames.withBet(List.of("a"), "", 1), "switched off");
+        List<String> own = List.of("My bet: %mg_party_bet%");
+        assertEquals(own, PartyGames.withBet(own, "bet", 1), "the owner's own line is not doubled");
+    }
+
+    @Test
     void disablingAGameRewritesOnlyThatLine() {
         String text = "# top\nname: x\ngames:\n  # the order\n  order: [a, b]\n  disabled: []\n  randomise: false\nplayers:\n  min: 2\n";
         String out = PartyGames.replaceDisabled(text, "  disabled: [sumo]");

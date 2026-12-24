@@ -216,5 +216,10 @@ scoreboard:
     - ""
     - "<#FFAA00><bold>Nano Games</bold> <gray>%mg_party_round%<dark_gray>/</dark_gray>%mg_party_rounds% <dark_gray>·</dark_gray> <white>%mg_party_position%"
     - "<gray>Coins <white>%mg_party_score%</white> <dark_gray>·</dark_gray> <yellow>★ %mg_party_stars%"
+  # Each player's bet, while they are about to go into a game: in the lobby and in the pause before the
+  # next game. It goes away when the game starts, and is only there with betting on. "" = none.
+  # <coin> is the coin symbol of economy.yml: change it there (to your own coin glyph, say) and it changes here.
+  # %mg_party_bet_coins% (your bet, 0 without one). %mg_party_bet% also says who it is on.
+  bet-line: "<coin> <gray>Current Bet: <white>%mg_party_bet_coins%"
   # false: only the lines above are shown during a game.
   show-game-lines: true

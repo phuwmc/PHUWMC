@@ -29,6 +29,7 @@ import java.util.Set;
  * @param otherPoints    points for every place after the list
  * @param teamShared     team games: the winning team shares first place and the other second (false: ranked one by one)
  * @param rewards        what the session pays at the end: "play" is participation, "win" first place
+ * @param betLine        the line with a player's bet, on the sidebar while the next game is about to start ("" = none)
  * @param perGameRewards each game also pays its own rewards from minigames.yml
  */
 record PartySettings(String name, boolean enabled, boolean singleGames, List<String> order, Set<String> disabled, boolean randomise,
@@ -36,7 +37,7 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                      boolean autoRejoin, int keepGoingWith, int rejoinWait, List<Integer> points, int otherPoints,
                      boolean teamShared, Results.Rewards rewards, boolean perGameRewards, List<String> lobbyTitle,
                      List<String> lobbyLines, List<String> header, boolean gameLines, Stars stars, int perSession,
-                     boolean everyArena, boolean endWhenAlone) {
+                     boolean everyArena, boolean endWhenAlone, String betLine) {
 
     /**
      * The session's coins, stars and bets (party.yml "coins", "stars" and "betting").
@@ -110,7 +111,8 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                         "balance".equalsIgnoreCase(c.string("betting.coins")), c.integer("betting.max-bet", 0, 1_000_000),
                         amounts(c), c.integer("betting.broke-coins", 0, 100_000), c.integer("betting.rejoin-coins", 0, 100_000),
                         c.decimal("coins.pay-out-rate", 0.0, 1.0), c.bool("betting.bet-item"), c.bool("play-item"), c.integer("scoreboard.max-lines", 3, 15), c.integer("scoring.results-shown", 1, 10)),
-                c.integer("games.per-session", 0, 100), c.bool("games.every-arena"), c.bool("leaving.end-when-one-left"));
+                c.integer("games.per-session", 0, 100), c.bool("games.every-arena"), c.bool("leaving.end-when-one-left"),
+                c.string("scoreboard.bet-line"));
     }
 
     /** betting.amounts: up to 6 stakes, each 1 or more, smallest first. */

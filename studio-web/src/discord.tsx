@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { toast } from "sonner";
 import { Confirm } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
-import { api, ago, ApiError, type DiscordConfig, type DiscordState } from "./api";
+import { api, ago, ApiError, type DiscordConfig, type DiscordState, type GameMode } from "./api";
 import green from "./cube-green.png";
 import grey from "./cube-grey.png";
 import red from "./cube-red.png";
@@ -11,7 +11,7 @@ import { Button, Empty, Field, Notice, Panel, Status } from "./ui";
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 const SELECT = "h-9 min-w-0 rounded-md border border-input bg-background px-2 text-foreground";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const PARTS: Record<string, string> = { chat: "Server chat", top: "Most wins", staff: "Staff log", weekly: "Weekly summary", roles: "Rank roles", commands: "Commands", tickets: "Tickets", nights: "Game nights", week: "Game of the week" };
+const PARTS: Record<string, string> = { chat: "Server chat", top: "Most wins", staff: "Staff log", weekly: "Weekly summary", roles: "Rank roles", commands: "Commands", tickets: "Tickets", nights: "Game nights", week: "Game of the week", about: "Game modes" };
 const colour = (n: number) => (n ? "#" + n.toString(16).padStart(6, "0") : "#99a1af");
 
 function Pick({ id, label, value, change, options, empty }: { id: string; label: string; value: string; change: (v: string) => void; options: [string, string, boolean?][]; empty?: string }) {
@@ -28,6 +28,46 @@ function Said({ cube, children }: { cube: string; children: ReactNode }) {
 
 function Part({ title, on, toggle, off, children, action }: { title: string; on: boolean; toggle: (v: boolean) => void; off?: string; children: ReactNode; action?: ReactNode }) {
   return <Panel title={title} action={<>{action}<Switch aria-label={`${title} on or off`} checked={on} disabled={!!off} onCheckedChange={toggle} /></>}><div className="flex flex-col gap-4 p-4">{off && <p className="m-0 text-muted-foreground">{off}</p>}{children}</div></Panel>;
+}
+
+/** The list of game modes for the #about channel. Which there are and whether a map is ready comes from the game server; only the words are typed here. */
+function Modes({ d, about, change, channels }: { d: DiscordState; about: DiscordConfig["about"]; change: (v: Partial<DiscordConfig["about"]>) => void; channels: [string, string][] }) {
+  const own = (g: GameMode) => about.games[g.id] ?? {};
+  // Only what differs from the usual words is kept, so a better text in a later version still arrives.
+  const set = (g: GameMode, v: { text?: string; kind?: string; hidden?: boolean }) => {
+    const next = { ...own(g), ...v }, { [g.id]: _, ...rest } = about.games;
+    if (next.text === g.usualText) delete next.text;
+    if (next.kind === g.usualKind) delete next.kind;
+    if (!next.hidden) delete next.hidden;
+    change({ games: Object.keys(next).length ? { ...rest, [g.id]: next } : rest });
+  };
+  return (
+    <>
+      <Pick id="d-about" label="Channel" value={about.channel} empty="Choose a channel" change={(v) => change({ channel: v })} options={channels} />
+      <p className="m-0 text-faint">One message with every game that is switched on, how it is played, and whether a map is ready for it. New games and maps show up by themselves within half a minute. Your own list in that channel stays: delete it on Discord when you like this one.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field id="d-ip" label="Server address" placeholder="play.example.com" maxLength={100} value={about.ip} onChange={(e) => change({ ip: e.target.value.trim() })} />
+        <Field id="d-note" label="Last line" maxLength={300} value={about.note} onChange={(e) => change({ note: e.target.value })} />
+      </div>
+      {d.games.length === 0 ? <p className="m-0 text-muted-foreground">The game server has not said yet which games it has.</p> : (
+        <details><summary className="cursor-pointer text-sidebar-primary">{d.games.length} games, and what is said about them</summary>
+          <div className="mt-3 flex flex-col">
+            {d.games.map((g) => (
+              <fieldset key={g.id} className="m-0 flex min-w-0 flex-col gap-2 border-0 border-t border-border px-0 py-3">
+                <legend className="sr-only">{g.name}</legend>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="min-w-0 flex-1 font-medium">{g.name}</span><Status tone={g.online ? "good" : "idle"}>{g.online ? "Online" + (g.maps > 0 ? `, ${g.maps} ${g.maps === 1 ? "map" : "maps"}` : "") : "Offline, no map ready"}</Status><Switch aria-label={`Show ${g.name} in the list`} checked={!own(g).hidden} onCheckedChange={(v) => set(g, { hidden: !v })} /></div>
+                {!own(g).hidden && <>
+                  <label htmlFor={"d-text-" + g.id} className="sr-only">How {g.name} is played</label>
+                  <textarea id={"d-text-" + g.id} rows={2} maxLength={200} placeholder={g.usualText || "How it is played"} value={own(g).text ?? g.usualText} onChange={(e) => set(g, { text: e.target.value })} className="w-full rounded-md border border-input bg-background px-3 py-2 text-foreground" />
+                  <select aria-label={`What kind of game ${g.name} is`} value={own(g).kind ?? g.usualKind} onChange={(e) => set(g, { kind: e.target.value })} className={`${SELECT} self-start`}>{Object.entries(d.kinds).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                </>}
+              </fieldset>
+            ))}
+          </div>
+        </details>
+      )}
+    </>
+  );
 }
 
 export function DiscordPage() {
@@ -54,7 +94,7 @@ export function DiscordPage() {
     try { toast.success((await work()).what); await load(fill); } catch (e) { setError(say(e)); } finally { setBusy(false); }
   };
   if (!d || !cfg) return error ? <Notice>{error}</Notice> : <p className="text-muted-foreground">Loading…</p>;
-  const part = <K extends "chat" | "top" | "staff" | "weekly" | "roles" | "tickets" | "nights">(k: K, v: Partial<DiscordConfig[K]>) => setCfg({ ...cfg, [k]: { ...cfg[k], ...v } });
+  const part = <K extends "chat" | "top" | "staff" | "weekly" | "roles" | "tickets" | "nights" | "about">(k: K, v: Partial<DiscordConfig[K]>) => setCfg({ ...cfg, [k]: { ...cfg[k], ...v } });
   const channels: [string, string][] = d.channels.map((c) => [c.id, "#" + c.name]);
   const ready = d.connected && d.channels.length > 0;
   const problems = Object.entries(d.problems);
@@ -114,6 +154,10 @@ export function DiscordPage() {
         <Part title="Most wins" on={cfg.top.on} toggle={(v) => part("top", { on: v })}>
           <Pick id="d-top" label="Channel" value={cfg.top.channel} empty="Choose a channel" change={(v) => part("top", { channel: v })} options={channels} />
           <p className="m-0 text-faint">One message with the ten players who have won the most games. It changes by itself within a minute. Banned players are left out.</p>
+        </Part>
+
+        <Part title="Game modes" on={cfg.about.on} toggle={(v) => part("about", { on: v })}>
+          <Modes d={d} about={cfg.about} change={(v) => part("about", v)} channels={channels} />
         </Part>
 
         <Part title="Support tickets" on={cfg.tickets.on} toggle={(v) => part("tickets", { on: v })} off={!cfg.staff.on || !cfg.staff.role ? "Tickets go to the staff channel. Switch the staff log on and choose the staff role first." : undefined}>

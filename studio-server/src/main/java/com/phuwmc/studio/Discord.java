@@ -87,11 +87,13 @@ final class Discord {
     // ---- Settings -----------------------------------------------------------------------------
 
     static JsonObject defaults() {
-        return JsonParser.parseString("""
+        JsonObject out = JsonParser.parseString("""
                 {"guild":"","chat":{"on":false,"channel":"","toGame":true,"servers":true},"top":{"on":false,"channel":""},
                  "staff":{"on":false,"channel":"","role":"","servers":"ping","reports":"ping","fresh":"ping","punishments":"post"},
                  "weekly":{"on":false,"channel":"","day":1,"hour":9,"zone":"Australia/Brisbane"},"roles":{"on":false,"map":{}},
                  "tickets":{"on":false,"channel":""},"nights":{"channel":""}}""").getAsJsonObject();
+        out.add("about", About.defaults());
+        return out;
     }
 
     static JsonObject config(Connection c) throws SQLException {
@@ -147,6 +149,13 @@ final class Discord {
             }
             out.getAsJsonObject("chat").addProperty("toGame", in.getAsJsonObject("chat").get("toGame").getAsBoolean());
             out.getAsJsonObject("chat").addProperty("servers", in.getAsJsonObject("chat").get("servers").getAsBoolean());
+            // A page from before this was added does not send it.
+            JsonObject about = in.has("about") ? About.clean(in.getAsJsonObject("about")) : before.getAsJsonObject("about");
+            about.addProperty("channel", id((in.has("about") ? in : before).getAsJsonObject("about").get("channel").getAsString()));
+            out.add("about", about);
+            if (on(out, "about") && str(out, "about", "channel").isEmpty()) {
+                throw new Refused(400, "Choose a channel for everything that is switched on.");
+            }
             JsonObject staff = in.getAsJsonObject("staff"), weekly = in.getAsJsonObject("weekly");
             String role = id(staff.get("role").getAsString());
             if (!role.isEmpty() && role.equals(out.get("guild").getAsString())) {
@@ -201,7 +210,7 @@ final class Discord {
             waitUntil.clear();
         }
         List<String> parts = new ArrayList<>();
-        for (Map.Entry<String, String> e : Map.of("chat", "chat", "top", "most wins", "staff", "staff messages", "weekly", "weekly summary", "roles", "roles", "tickets", "tickets").entrySet()) {
+        for (Map.Entry<String, String> e : Map.of("chat", "chat", "top", "most wins", "staff", "staff messages", "weekly", "weekly summary", "roles", "roles", "tickets", "tickets", "about", "game modes").entrySet()) {
             if (on(out, e.getKey())) {
                 parts.add(e.getValue());
             }
@@ -214,7 +223,7 @@ final class Discord {
     private void checkOnDiscord(JsonObject cfg) {
         String guild = cfg.get("guild").getAsString();
         if (guild.isEmpty() || !api.connected()) {
-            if (on(cfg, "chat") || on(cfg, "top") || on(cfg, "staff") || on(cfg, "weekly") || on(cfg, "roles") || on(cfg, "tickets")) {
+            if (on(cfg, "chat") || on(cfg, "top") || on(cfg, "staff") || on(cfg, "weekly") || on(cfg, "roles") || on(cfg, "tickets") || on(cfg, "about")) {
                 throw new Refused(409, "The bot is not connected to your Discord server yet.");
             }
             return;
@@ -222,7 +231,7 @@ final class Discord {
         try {
             Set<String> channels = new HashSet<>();
             channels(guild).forEach(ch -> channels.add((String) ch.get("id")));
-            for (String part : List.of("chat", "top", "staff", "weekly", "tickets", "nights")) {
+            for (String part : List.of("chat", "top", "staff", "weekly", "tickets", "nights", "about")) {
                 String ch = str(cfg, part, "channel");
                 if (!ch.isEmpty() && !channels.contains(ch)) {
                     throw new Refused(400, "One of the channels no longer exists. Choose it again.");
@@ -382,6 +391,8 @@ final class Discord {
         out.put("roles", roles);
         out.put("ranks", ranks(fromStatus(c, "ranks.list")).stream().map(r -> Map.of("id", r.id(), "name", r.name(), "color", r.color())).toList());
         out.put("config", cfg);
+        out.put("games", About.now(c, cfg.getAsJsonObject("about"), About.said(c), Reading.gameServer(c, System.currentTimeMillis()) != null));
+        out.put("kinds", About.KINDS);
         out.put("problems", new TreeMap<>(problems));
         out.put("links", Reading.rows(c, "SELECT l.uuid AS uuid, COALESCE(p.name, l.uuid) AS player, l.name AS name, l.discord_id AS discord, l.time AS time, l.here AS here"
                 + " FROM studio_discord_links l LEFT JOIN players p ON p.uuid = l.uuid ORDER BY l.time DESC LIMIT 500"));
@@ -582,6 +593,9 @@ final class Discord {
             }
             if (on(cfg, "top") && now - topAt >= 60_000) {
                 part("top", now, () -> top(c, cfg, now));
+            }
+            if (on(cfg, "about") && now - aboutAt >= 10_000) {
+                part("about", now, () -> about(c, cfg, now));
             }
             if (on(cfg, "staff")) {
                 part("staff", now, () -> watch(c, cfg, now));
@@ -1016,26 +1030,50 @@ final class Discord {
     /** One message that is changed whenever the list does. A new one is posted when it is gone or the channel is another. */
     private void top(Connection c, JsonObject cfg, long now) throws SQLException, Failed {
         topAt = now;
-        String channel = str(cfg, "top", "channel"), place = Outside.setting(c, "discord-top");
-        Map<String, Object> embed = topEmbed(Outside.topWins(c, now));
-        String shows = channel + embed;
-        if (shows.equals(topShown)) {
-            return;
+        topShown = keep(c, str(cfg, "top", "channel"), "discord-top", topShown, List.of(topEmbed(Outside.topWins(c, now))));
+    }
+
+    // ---- The list of game modes ---------------------------------------------------------------
+
+    /** A restart takes less than this, and does not turn every game red. */
+    private static final long GAMES_GONE = 180_000;
+    private long aboutAt, gamesSeen = System.currentTimeMillis();
+    private String aboutShown = "";
+
+    private void about(Connection c, JsonObject cfg, long now) throws SQLException, Failed {
+        aboutAt = now;
+        boolean on = Reading.gameServer(c, now) != null;
+        if (on) {
+            gamesSeen = now;
+        } else if (now - gamesSeen < GAMES_GONE) {
+            return; // the message stays as it is
+        }
+        String[] said = About.said(c);
+        if (said != null) {
+            JsonObject own = cfg.getAsJsonObject("about");
+            aboutShown = keep(c, str(cfg, "about", "channel"), "discord-about", aboutShown, About.embeds(About.now(c, own, said, on), own, on));
+        }
+    }
+
+    /** One message that is kept up to date: changed when what it shows does, posted when it is gone or belongs in another channel. What it shows now. */
+    private String keep(Connection c, String channel, String setting, String shown, List<Map<String, Object>> embeds) throws SQLException, Failed {
+        String place = Outside.setting(c, setting), shows = channel + embeds;
+        if (shows.equals(shown)) {
+            return shown;
         }
         if (place.startsWith(channel + ":")) {
             try {
-                api.call("PATCH", "/channels/" + channel + "/messages/" + place.substring(channel.length() + 1), Map.of("embeds", List.of(embed)));
-                topShown = shows;
-                return;
+                api.call("PATCH", "/channels/" + channel + "/messages/" + place.substring(channel.length() + 1), Map.of("embeds", embeds));
+                return shows;
             } catch (Failed e) {
                 if (e.status != 404) {
                     throw e;
                 }
             }
         }
-        String id = text(post(channel, Map.of("embeds", List.of(embed))).getAsJsonObject(), "id");
-        Outside.setting(c, "discord-top", channel + ":" + id);
-        topShown = shows;
+        String id = text(post(channel, Map.of("embeds", embeds)).getAsJsonObject(), "id");
+        Outside.setting(c, setting, channel + ":" + id);
+        return shows;
     }
 
     // ---- Staff --------------------------------------------------------------------------------

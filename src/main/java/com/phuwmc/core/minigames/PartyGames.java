@@ -522,6 +522,45 @@ final class PartyGames {
         tickSession();
         syncPlayItems(); // first: it clears the slot the bet item goes in
         m.betMenu().syncItems(betItemHolders());
+        // The line with a player's bet comes when bets open and goes when the game starts.
+        boolean bets = showsBets();
+        if (bets != betLineUp) {
+            betLineUp = bets;
+            if (session != null) {
+                present(session).forEach(rt::refreshBoard);
+            }
+        }
+    }
+
+    private boolean betLineUp;
+
+    /** True while the session's players are about to go into a game: bets are open, or the game's own countdown runs. */
+    private boolean showsBets() {
+        Session se = session;
+        return se != null && settings != null && settings.stars().betting()
+                && (betsOpen(se) || se.match != null && se.match.state() == MatchState.STARTING);
+    }
+
+    /** The sidebar in the Nano Games lobby, with the player's bet under the countdown. */
+    List<String> lobbyLines() {
+        PartySettings s = settings;
+        int under = 0;
+        for (int i = 0; i < s.lobbyLines().size(); i++) {
+            if (s.lobbyLines().get(i).contains("%mg_countdown%")) {
+                under = i + 1;
+            }
+        }
+        return s.stars().betting() ? withBet(s.lobbyLines(), s.betLine(), under > 0 ? under : s.lobbyLines().size()) : s.lobbyLines();
+    }
+
+    /** These lines with the bet's line at that place, unless it is switched off or they show the bet already. */
+    static List<String> withBet(List<String> lines, String bet, int at) {
+        if (bet.isBlank() || lines.stream().anyMatch(l -> l.contains("%mg_party_bet"))) {
+            return lines;
+        }
+        List<String> out = new ArrayList<>(lines);
+        out.add(at, bet);
+        return out;
     }
 
     /**
@@ -1891,6 +1930,10 @@ final class PartyGames {
                 Bet bet = in ? se.live.getOrDefault(id, se.bets.get(id)) : null;
                 yield bet == null ? "-" : bet.chips() + " on " + bet.label();
             }
+            case "party_bet_coins" -> {
+                Bet bet = in ? se.live.getOrDefault(id, se.bets.get(id)) : null;
+                yield bet == null ? "0" : String.format(Locale.ENGLISH, "%,d", (long) bet.chips());
+            }
             case "party_position" -> in ? PartyScoring.ordinal(position(se, id)) : "";
             case "party_players" -> in ? String.valueOf(present(se).size()) : "";
             case "party_leader" -> {
@@ -1915,7 +1958,7 @@ final class PartyGames {
     /** The sidebar of a session's player during a game: the session's lines, then the game's own. */
     List<String> boardLines(GameType game) {
         PartySettings s = settings;
-        List<String> out = new ArrayList<>(s.header());
+        List<String> out = new ArrayList<>(showsBets() ? withBet(s.header(), s.betLine(), s.header().size()) : s.header());
         if (s.gameLines()) {
             for (String line : game.scoreboardLines()) {
                 // Which arena it is means nothing to a player who didn't choose one.

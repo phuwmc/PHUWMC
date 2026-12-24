@@ -205,6 +205,9 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.funnel = await waitChat("Pax", /NG › \[[^\]]+\] Pax joined the game\. 2\//, 6000);
     s.lobbyWhere = await where("Pax");
     s.lobbyBoard = board(pax).slice(-600);
+    const betLine = (b, from, n) => new RegExp('Current Bet: [^]{0,200}?"' + n + '"').test(b.boardSeen.slice(from).join(" ").replace(/§./g, ""));
+    await sleep(1200);
+    s.betLineZero = betLine(pax, 0, 0);
     s.starting = await waitChat("Pia", /Nano Games is starting: 5 games, 2 players/, 15000);
     s.betsOpen = await waitChat("Pia", /Place your bets! Who wins Sumo\? You have 10 coins/, 4000);
     // A third player arrives while the session is on: in the queue for the next one.
@@ -230,6 +233,9 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     } catch (e) { s.betMenuError = String(e && e.message || e); }
     s.betByMenu = await waitChat("Pax", /10 coins on Pia to win Sumo/, 4000);
     if (!s.betByMenu) pax.chat("/game bet Pia all");
+    await sleep(1500);
+    s.betLineBet = betLine(pax, 0, 10);
+    s.betLineSeen = pax.boardSeen.filter((l) => /Current Bet/.test(l)).slice(-2).join(" ").slice(0, 900);
     try { if (pia.currentWindow) pia.closeWindow(pia.currentWindow); } catch (e) { /* none open */ }
     // ---- The bet item: a gold ingot in the middle of the hotbar; a right click opens the BET menu ----
     await sleep(600);

@@ -275,7 +275,7 @@ final class Players {
     }
 
     /** A shared settings file as the network has it; empty when it is not shared or can't be read. */
-    private static Map<?, ?> settings(Connection c, String path) throws SQLException {
+    static Map<?, ?> settings(Connection c, String path) throws SQLException {
         try (PreparedStatement st = c.prepareStatement("SELECT content FROM shared_files WHERE path = ?")) {
             st.setString(1, path);
             try (ResultSet rs = st.executeQuery()) {

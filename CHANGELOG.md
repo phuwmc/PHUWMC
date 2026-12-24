@@ -3,6 +3,16 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.85.0 (2026-12-24)
+
+The list of game modes on Discord, and your bet on the sidebar.
+
+### Added
+- Network Studio, Discord page, "Game modes": one message in a channel of your choice with every game that is switched on, by kind, how it is played, and 🟢 Online with its number of maps or 🔴 Offline when no map is ready. It follows new games and new or changed maps by itself, within about half a minute.
+- There you also set the server address and the last line, change what is said about a game or which kind it is, or leave a game out.
+- "Current Bet: 0" on the sidebar while players are about to go into a game: in the Nano Games lobby and in the pause before the next game. It goes away when the game starts. `scoreboard.bet-line` in `party.yml` changes or removes it.
+- The coin in front of it is the coin symbol of `economy.yml`, so your own coin logo shows there once you set it.
+
 ## 3.84.0 (2026-12-24)
 
 Friends, and the winning build in the lobby. Put this version on both servers at the same time (the shared database gets new tables).

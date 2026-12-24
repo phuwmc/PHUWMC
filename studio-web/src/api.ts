@@ -94,7 +94,9 @@ export type DiscordConfig = {
   roles: { on: boolean; map: Record<string, string> };
   tickets: { on: boolean; channel: string };
   nights: { channel: string };
+  about: { on: boolean; channel: string; ip: string; note: string; games: Record<string, { text?: string; kind?: string; hidden?: boolean }> };
 };
+export type GameMode = { id: string; name: string; kind: string; text: string; usualKind: string; usualText: string; online: boolean; maps: number; hidden: boolean };
 export type Ticket = { id: number; name: string; about: string; opened: number; thread: string; claimedBy: string | null; closedBy: string | null; closed: number | null };
 export type Night = { id: number; title: string; body: string; starts: number; ends: number; state: "planned" | "on" | "over" | "cancelled"; people: number };
 export type WeekState = {
@@ -104,7 +106,7 @@ export type WeekState = {
 export type DiscordState = {
   token: boolean; connected: boolean; problem: string; reads: boolean; bot: string; invite: string; said: string;
   guilds: { id: string; name: string }[]; channels: { id: string; name: string }[]; roles: { id: string; name: string; color: number; why: string }[];
-  ranks: { id: string; name: string; color: number }[]; config: DiscordConfig; problems: Record<string, string>;
+  ranks: { id: string; name: string; color: number }[]; config: DiscordConfig; games: GameMode[]; kinds: Record<string, string>; problems: Record<string, string>;
   lacks: string[]; tickets: Ticket[];
   links: { uuid: string; player: string; name: string; discord: string; time: number; here: number }[];
 };

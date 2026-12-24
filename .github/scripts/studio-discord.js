@@ -139,6 +139,35 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     wins(402);
     c.topChanged = !!(await waitFor(async () => (await board()).some((p) => /402 wins/.test(JSON.stringify(p)) && p.edits > 0), 75000)) && (await board()).length === 1;
     s.top = (await board())[0];
+    // The game modes: one message that follows the maps by itself.
+    const about = (await api("discord")).config;
+    about.about = { ...about.about, on: true, channel: "400000000000000001", ip: "play.nano.example", games: { sumo: { text: "Own *words* for Sumo" } } };
+    s.aboutSaved = await api("discord", about);
+    s.aboutBad = (await api("discord", { ...about, about: { ...about.about, ip: "a b" } })).status;
+    const list = async () => (await state()).posts.filter((p) => p.channel === "400000000000000001" && /LIST OF GAMEMODES/.test(JSON.stringify(p)));
+    const says = async () => ((await list())[0]?.embeds || []).map((e) => e.title + "\n" + e.description).join("\n");
+    const posted = await waitFor(async () => /Status: 🟢 Online/.test(await says()), 40000);
+    s.about = await says();
+    c.aboutPosted = !!posted && s.aboutSaved.status === 200 && s.aboutBad === 400 && /play\.nano\.example/.test(s.about) && /Last One Standing/.test(s.about);
+    // The last ready map of a game goes off: that game turns red in the same message, and green again with it.
+    let turn, line;
+    if (LOCAL) {
+      line = "Sumo";
+      turn = async (on) => sql(`UPDATE server_status SET data = REPLACE(data, 'sumo:${on ? "no-arena" : "ready"},murder', 'sumo:${on ? "ready" : "no-arena"},murder')`);
+      c.aboutOwnWords = /Own \\\*words\\\* for Sumo/.test(s.about) && !/Hide and Seek/.test(s.about);
+    } else {
+      const maps = (await api("maps")).maps, ready = maps.filter((m) => m.state === "ready"), map = ready.find((m) => ready.filter((x) => x.game === m.game).length === 1);
+      line = (await api("discord")).games.find((g) => g.id === map?.game)?.name;
+      turn = async (on) => api("maps/switch", { arena: map.arena, on: String(on), ask: Date.now() });
+      c.aboutOwnWords = true;
+    }
+    const isNow = (word) => waitFor(async () => new RegExp("\\*\\*" + line + "\\*\\*\\n(> [^\\n]*\\n)?> Status: " + word).test(await says()), 60000);
+    s.aboutLine = [line, await isNow("🟢 Online")];
+    await turn(false);
+    s.aboutLine.push(await isNow("🔴 Offline"));
+    await turn(true);
+    s.aboutLine.push(await isNow("🟢 Online"));
+    c.aboutFollows = s.aboutLine.every(Boolean) && (await list()).length === 1 && (await list())[0].edits >= 2;
     s.online = await command(STRANGER, "online");
     s.topReply = await command(STRANGER, "top");
     c.publicCommands = /402 wins/.test(JSON.stringify(s.topReply)) && !!s.online?.content;

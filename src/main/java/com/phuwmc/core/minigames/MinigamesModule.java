@@ -793,7 +793,7 @@ public final class MinigamesModule extends Module implements Listener {
                 "party_name", "party_game", "party_round", "party_rounds", "party_score", "party_position", "party_players",
                 "party_leader", "party_next",
                 // ...your stars in this session, and your bet on the next game.
-                "party_stars", "party_bet")) {
+                "party_stars", "party_bet", "party_bet_coins")) {
             plugin.placeholders().register("mg_" + key, p -> p == null ? "" : runtime.value(p, key));
         }
         // The game being played on the server right now, for the sidebar: %mg_now_game% (its name)
