@@ -98,4 +98,31 @@ class DiscordTest {
     void ranksAreReadFromAServersWord() {
         assertEquals(List.of(new Discord.Rank("admin", "Admin", 0xFF5555), new Discord.Rank("guest", "Guest", 0)), Discord.ranks("admin|Admin|#ff5555;guest|Guest|;broken"));
     }
+
+    @Test
+    void theGameOfTheWeekIsNotTheSameTwice() {
+        var random = new java.util.Random(1);
+        List<String> games = List.of("sumo", "murder", "pillars");
+        for (int i = 0; i < 50; i++) {
+            assertEquals("pillars", Week.choose(games, List.of("murder", "sumo"), random));
+            assertEquals("sumo", Week.choose(List.of("sumo"), List.of("sumo"), random));
+        }
+        assertNull(Week.choose(List.of(), List.of(), random));
+    }
+
+    @Test
+    void onlyStaffHandleTickets() {
+        var cfg = Discord.merged("{\"guild\":\"5\",\"staff\":{\"role\":\"77\"}}");
+        assertTrue(Club.staff(cfg, JsonParser.parseString("{\"roles\":[\"1\",\"77\"],\"permissions\":\"0\"}").getAsJsonObject()));
+        assertTrue(Club.staff(cfg, JsonParser.parseString("{\"roles\":[],\"permissions\":\"8\"}").getAsJsonObject()));
+        assertFalse(Club.staff(cfg, JsonParser.parseString("{\"roles\":[\"1\"],\"permissions\":\"1024\"}").getAsJsonObject()));
+        assertFalse(Club.staff(Discord.merged(""), JsonParser.parseString("{\"roles\":[\"\"],\"permissions\":\"\"}").getAsJsonObject()));
+    }
+
+    @Test
+    void whatTheBotLacksIsSaid() {
+        assertTrue(Discord.lacking(Discord.NEEDS).isEmpty());
+        assertTrue(Discord.lacking(1L << 3).isEmpty());
+        assertTrue(Discord.lacking(0).contains("manage events"));
+    }
 }

@@ -22,7 +22,7 @@ const S = {
     "700000000000000001": { user: { id: "700000000000000001", username: "nora_d", global_name: "Nora on Discord" }, nick: null, roles: ["600000000000000002"] },
     "700000000000000002": { user: { id: "700000000000000002", username: "stranger" }, nick: "Stranger §c<red>", roles: [] },
   },
-  webhooks: [],
+  webhooks: [], threads: [], events: [],
 };
 let socket = null, seq = 0;
 const emit = (t, d) => socket && socket.send(JSON.stringify({ op: 0, t, s: ++seq, d }));
@@ -49,7 +49,8 @@ const server = http.createServer((q, r) => {
       S.posts.push({ id: id(), channel: h.channel_id, webhook: true, at: Date.now(), ...body });
       return send(204);
     }
-    if ((x = /^\/interactions\/(\d+)\/(\w+)\/callback$/.exec(p))) { check(body.data); S.replies.push({ to: x[2], ...body.data }); return send(204); }
+    if ((x = /^\/interactions\/(\d+)\/(\w+)\/callback$/.exec(p))) { if (body.type === 4) check(body.data); S.replies.push({ to: x[2], type: body.type, ...body.data }); return send(204); }
+    if ((x = /^\/webhooks\/(\d+)\/(\w+)\/messages\/@original$/.exec(p)) && m === "PATCH") { S.replies.push({ to: x[2], late: true, ...body }); return send(204); }
     if (q.headers.authorization !== "Bot " + TOKEN) return send(401, { message: "401: Unauthorized" });
     if (p === "/gateway/bot") return send(200, { url: "ws://127.0.0.1:" + PORT });
     if (p === "/users/@me/guilds") return send(200, [{ id: GUILD, name: "Nano Games" }]);
@@ -78,16 +79,42 @@ const server = http.createServer((q, r) => {
       S.webhooks.push(h);
       return send(200, h);
     }
+    if ((x = /^\/channels\/(\d+)\/threads$/.exec(p)) && m === "POST") {
+      if (body.type !== 12 || body.name.length > 100) S.problems.push("not a private thread");
+      const t = { id: id(), parent: x[1], members: [], ...body };
+      S.threads.push(t);
+      return send(201, t);
+    }
+    if ((x = /^\/channels\/(\d+)\/thread-members\/(\d+)$/.exec(p)) && m === "PUT") { S.threads.find((t) => t.id === x[1]).members.push(x[2]); return send(204); }
+    if ((x = /^\/channels\/(\d+)$/.exec(p)) && m === "PATCH") { const t = S.threads.find((o) => o.id === x[1]); if (!t) return send(404, { message: "Unknown Channel" }); Object.assign(t, body); return send(200, t); }
+    if (p === `/guilds/${GUILD}/scheduled-events` && m === "POST") {
+      const need = ["name", "privacy_level", "scheduled_start_time", "scheduled_end_time", "entity_type", "entity_metadata"].filter((k) => !body[k]);
+      if (need.length || Date.parse(body.scheduled_start_time) < Date.now()) return send(400, { message: "Invalid Form Body " + need });
+      const e = { id: id(), status: 1, user_count: 3, ...body };
+      S.events.push(e);
+      return send(200, e);
+    }
+    if ((x = new RegExp(`^/guilds/${GUILD}/scheduled-events/(\\d+)(\\?.*)?$`).exec(p))) {
+      const e = S.events.find((o) => o.id === x[1]);
+      if (!e) return send(404, { message: "Unknown Guild Scheduled Event" });
+      if (m === "PATCH") {
+        // Planned becomes on or cancelled; on becomes over. Nothing else.
+        if (!({ 1: [2, 4], 2: [3] }[e.status] || []).includes(body.status)) return send(400, { message: "Invalid status" });
+        e.status = body.status;
+      }
+      return send(200, e);
+    }
     if ((x = /^\/channels\/(\d+)\/messages$/.exec(p)) && m === "POST") {
-      if (!S.channels.some((c) => c.id === x[1])) return send(404, { message: "Unknown Channel" });
+      if (!S.channels.some((c) => c.id === x[1]) && !S.threads.some((t) => t.id === x[1] && !t.locked)) return send(404, { message: "Unknown Channel" });
       check(body);
       const msg = { id: id(), channel: x[1], edits: 0, at: Date.now(), ...body };
       S.posts.push(msg);
       return send(200, { id: msg.id });
     }
-    if ((x = /^\/channels\/(\d+)\/messages\/(\d+)$/.exec(p)) && m === "PATCH") {
+    if ((x = /^\/channels\/(\d+)\/messages\/(\d+)$/.exec(p)) && (m === "PATCH" || m === "GET")) {
       const msg = S.posts.find((o) => o.id === x[2] && o.channel === x[1]);
       if (!msg) return send(404, { message: "Unknown Message" });
+      if (m === "GET") return send(200, msg);
       Object.assign(msg, body, { edits: msg.edits + 1 });
       return send(200, { id: msg.id });
     }

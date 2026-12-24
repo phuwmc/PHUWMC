@@ -11,7 +11,7 @@ import { Button, Empty, Field, Notice, Panel, Status } from "./ui";
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 const SELECT = "h-9 min-w-0 rounded-md border border-input bg-background px-2 text-foreground";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const PARTS: Record<string, string> = { chat: "Server chat", top: "Most wins", staff: "Staff log", weekly: "Weekly summary", roles: "Rank roles", commands: "Commands" };
+const PARTS: Record<string, string> = { chat: "Server chat", top: "Most wins", staff: "Staff log", weekly: "Weekly summary", roles: "Rank roles", commands: "Commands", tickets: "Tickets", nights: "Game nights", week: "Game of the week" };
 const colour = (n: number) => (n ? "#" + n.toString(16).padStart(6, "0") : "#99a1af");
 
 function Pick({ id, label, value, change, options, empty }: { id: string; label: string; value: string; change: (v: string) => void; options: [string, string, boolean?][]; empty?: string }) {
@@ -54,7 +54,7 @@ export function DiscordPage() {
     try { toast.success((await work()).what); await load(fill); } catch (e) { setError(say(e)); } finally { setBusy(false); }
   };
   if (!d || !cfg) return error ? <Notice>{error}</Notice> : <p className="text-muted-foreground">Loading…</p>;
-  const part = <K extends "chat" | "top" | "staff" | "weekly" | "roles">(k: K, v: Partial<DiscordConfig[K]>) => setCfg({ ...cfg, [k]: { ...cfg[k], ...v } });
+  const part = <K extends "chat" | "top" | "staff" | "weekly" | "roles" | "tickets" | "nights">(k: K, v: Partial<DiscordConfig[K]>) => setCfg({ ...cfg, [k]: { ...cfg[k], ...v } });
   const channels: [string, string][] = d.channels.map((c) => [c.id, "#" + c.name]);
   const ready = d.connected && d.channels.length > 0;
   const problems = Object.entries(d.problems);
@@ -73,6 +73,7 @@ export function DiscordPage() {
 
       {!ready && <SetUp d={d} busy={busy} again={() => act(() => api.discordDo("reconnect"))} />}
       {d.connected && d.guilds.length > 1 && <Panel title="Discord server"><div className="p-4"><Pick id="d-guild" label="Which one is yours" value={cfg.guild} empty="Choose" change={(v) => setCfg({ ...cfg, guild: v })} options={d.guilds.map((g) => [g.id, g.name])} /></div></Panel>}
+      {ready && d.lacks.length > 0 && <Notice tone="warn">The bot can't do everything yet. It still needs to: {d.lacks.join(", ")}. <a href={d.invite} target="_blank" rel="noreferrer" className="underline">Add it once more</a> to give it that; nothing is lost.</Notice>}
       {ready && !d.reads && <Notice tone="warn">The bot can't read messages yet, so Discord to game chat does not work. On discord.com/developers open your bot, turn on Message Content Intent under Bot, then <button className="cursor-pointer underline" onClick={() => act(() => api.discordDo("reconnect"))}>connect again</button>.</Notice>}
 
       {ready && <div className="grid items-start gap-5 xl:grid-cols-2">
@@ -115,6 +116,16 @@ export function DiscordPage() {
           <p className="m-0 text-faint">One message with the ten players who have won the most games. It changes by itself within a minute. Banned players are left out.</p>
         </Part>
 
+        <Part title="Support tickets" on={cfg.tickets.on} toggle={(v) => part("tickets", { on: v })} off={!cfg.staff.on || !cfg.staff.role ? "Tickets go to the staff channel. Switch the staff log on and choose the staff role first." : undefined}>
+          <Pick id="d-tickets" label="Channel with the button" value={cfg.tickets.channel} empty="Choose a channel" change={(v) => part("tickets", { channel: v })} options={channels} />
+          <p className="m-0 text-faint">Players press Open a ticket and say what is wrong. They get a private chat with staff, who claim or close it from the staff channel.</p>
+        </Part>
+
+        <Panel title="Game nights"><div className="flex flex-col gap-4 p-4">
+          <Pick id="d-nights" label="Channel" value={cfg.nights.channel} empty="No post, only the Discord event" change={(v) => part("nights", { channel: v })} options={channels} />
+          <p className="m-0 text-faint">Where a new game night is posted, with a reminder half an hour before. Plan one under <a href="#/events" className="text-sidebar-primary hover:underline">Events</a>. The game of the week has its own channel there.</p>
+        </div></Panel>
+
         <Part title="Weekly summary" on={cfg.weekly.on} toggle={(v) => part("weekly", { on: v })}>
           <div className="grid gap-3 sm:grid-cols-3">
             <Pick id="d-weekly" label="Channel" value={cfg.weekly.channel} empty="Choose a channel" change={(v) => part("weekly", { channel: v })} options={channels} />
@@ -124,6 +135,7 @@ export function DiscordPage() {
           {test("weekly", "Send one now")}
         </Part>
 
+        {(cfg.tickets.on || d.tickets.length > 0) && <Tickets d={d} busy={busy} act={(w) => act(w, !dirty)} />}
         <Links d={d} busy={busy} act={(w) => act(w, !dirty)} />
       </div>}
     </>
@@ -142,6 +154,21 @@ function SetUp({ d, busy, again }: { d: DiscordState; busy: boolean; again: () =
         <li key={t} className={`flex gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}><span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full border text-xs ${done ? "border-good/50 text-good" : "border-border text-muted-foreground"}`}>{done ? "✓" : i + 1}</span><div className="min-w-0"><div className="font-medium">{t}{done && <span className="sr-only">, done</span>}</div><p className="m-0 max-w-prose text-muted-foreground">{text}</p></div></li>
       ))}</ol>
       {d.token && <div className="border-t border-border p-4"><Button variant="outline" disabled={busy} onClick={again}>Connect again</Button></div>}
+    </Panel>
+  );
+}
+
+function Tickets({ d, busy, act }: { d: DiscordState; busy: boolean; act: (work: () => Promise<{ what: string }>) => void }) {
+  const open = d.tickets.filter((t) => !t.closed);
+  return (
+    <Panel title={`Tickets (${open.length} open)`}>
+      {d.tickets.length === 0 ? <Empty>No tickets yet.</Empty> : <div className="max-h-96 overflow-y-auto">{d.tickets.map((t, i) => (
+        <div key={t.id} className={`flex flex-wrap items-start gap-x-4 gap-y-1 px-4 py-3 ${i ? "border-t border-border" : ""}`}>
+          <div className="min-w-48 flex-1"><span className="font-medium">#{t.id} {t.name}</span><p className="m-0 line-clamp-3 break-words text-muted-foreground">{t.about}</p></div>
+          <div className="text-right"><Status tone={t.closed ? "idle" : t.claimedBy ? "good" : "warn"}>{t.closed ? `Closed by ${t.closedBy}` : t.claimedBy ? `With ${t.claimedBy}` : "Waiting"}</Status><span className="block text-faint">{ago(Date.now() - t.opened)}</span></div>
+          {!t.closed && <Button variant="outline" disabled={busy} onClick={() => act(() => api.ticketClose(t.id))}>Close</Button>}
+        </div>
+      ))}</div>}
     </Panel>
   );
 }

@@ -44,8 +44,9 @@ final class Discord {
     }
 
     private static final int GOLD = 0xFFAA00, RED = 0xE5484D, GREEN = 0x30A46C, BLUE = 0x6475F5;
-    /** View, send, embed, history, react, ping any role, manage roles, manage webhooks. */
-    static final long NEEDS = 1L << 10 | 1L << 11 | 1L << 14 | 1L << 16 | 1L << 6 | 1L << 17 | 1L << 28 | 1L << 29;
+    /** View, send, embed, history, react, ping any role, manage roles, manage webhooks; manage and create events; manage, make and write in private threads. */
+    static final long NEEDS = 1L << 10 | 1L << 11 | 1L << 14 | 1L << 16 | 1L << 6 | 1L << 17 | 1L << 28 | 1L << 29
+            | 1L << 33 | 1L << 44 | 1L << 34 | 1L << 36 | 1L << 38;
     /** A role with one of these is never handed out because of a rank: kick, ban, administrator, manage channels, server, messages, roles, webhooks. */
     static final long POWERS = 1L << 1 | 1L << 2 | 1L << 3 | 1L << 4 | 1L << 5 | 1L << 13 | 1L << 28 | 1L << 29;
     private static final long LINE_KEPT = 5 * 60_000L, SILENT = 90_000L, OFF_TOO_LONG = 5 * 60_000L, ROLE_AGAIN = 6 * 3600_000L;
@@ -55,6 +56,7 @@ final class Discord {
     private final DiscordApi api;
     private final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("discord-clock").factory());
     private final java.util.concurrent.ExecutorService heard = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("discord-heard").factory());
+    private final Club club;
     private final Limiter codes = new Limiter(5, 15 * 60_000L);
 
     /** What is not working, by part, in words for the page. */
@@ -64,6 +66,7 @@ final class Discord {
     Discord(Database db, String base, String token) {
         this.db = db;
         this.api = new DiscordApi(base, token, this::event);
+        this.club = new Club(api);
     }
 
     static void createTables(Statement st) throws SQLException {
@@ -87,7 +90,8 @@ final class Discord {
         return JsonParser.parseString("""
                 {"guild":"","chat":{"on":false,"channel":"","toGame":true,"servers":true},"top":{"on":false,"channel":""},
                  "staff":{"on":false,"channel":"","role":"","servers":"ping","reports":"ping","fresh":"ping","punishments":"post"},
-                 "weekly":{"on":false,"channel":"","day":1,"hour":9,"zone":"Australia/Brisbane"},"roles":{"on":false,"map":{}}}""").getAsJsonObject();
+                 "weekly":{"on":false,"channel":"","day":1,"hour":9,"zone":"Australia/Brisbane"},"roles":{"on":false,"map":{}},
+                 "tickets":{"on":false,"channel":""},"nights":{"channel":""}}""").getAsJsonObject();
     }
 
     static JsonObject config(Connection c) throws SQLException {
@@ -132,7 +136,8 @@ final class Discord {
         JsonObject before = config(c), out = defaults();
         try {
             out.addProperty("guild", id(in.get("guild").getAsString()));
-            for (String part : List.of("chat", "top", "staff", "weekly")) {
+            out.getAsJsonObject("nights").addProperty("channel", id(in.getAsJsonObject("nights").get("channel").getAsString()));
+            for (String part : List.of("chat", "top", "staff", "weekly", "tickets")) {
                 JsonObject from = in.getAsJsonObject(part), to = out.getAsJsonObject(part);
                 to.addProperty("on", from.get("on").getAsBoolean());
                 to.addProperty("channel", id(from.get("channel").getAsString()));
@@ -148,6 +153,9 @@ final class Discord {
                 throw new Refused(400, "Choose a staff role to ping, not everyone.");
             }
             out.getAsJsonObject("staff").addProperty("role", role);
+            if (on(out, "tickets") && (!on(out, "staff") || role.isEmpty())) {
+                throw new Refused(400, "Tickets go to the staff channel, so switch the staff log on first and choose the staff role.");
+            }
             for (String k : List.of("servers", "reports", "fresh", "punishments")) {
                 String mode = staff.get(k).getAsString();
                 if (!MODES.contains(mode)) {
@@ -188,11 +196,12 @@ final class Discord {
         }
         Outside.setting(c, "discord", out.toString());
         problems.clear();
+        club.forgetPanel();
         synchronized (waitUntil) {
             waitUntil.clear();
         }
         List<String> parts = new ArrayList<>();
-        for (Map.Entry<String, String> e : Map.of("chat", "chat", "top", "most wins", "staff", "staff messages", "weekly", "weekly summary", "roles", "roles").entrySet()) {
+        for (Map.Entry<String, String> e : Map.of("chat", "chat", "top", "most wins", "staff", "staff messages", "weekly", "weekly summary", "roles", "roles", "tickets", "tickets").entrySet()) {
             if (on(out, e.getKey())) {
                 parts.add(e.getValue());
             }
@@ -205,7 +214,7 @@ final class Discord {
     private void checkOnDiscord(JsonObject cfg) {
         String guild = cfg.get("guild").getAsString();
         if (guild.isEmpty() || !api.connected()) {
-            if (on(cfg, "chat") || on(cfg, "top") || on(cfg, "staff") || on(cfg, "weekly") || on(cfg, "roles")) {
+            if (on(cfg, "chat") || on(cfg, "top") || on(cfg, "staff") || on(cfg, "weekly") || on(cfg, "roles") || on(cfg, "tickets")) {
                 throw new Refused(409, "The bot is not connected to your Discord server yet.");
             }
             return;
@@ -213,7 +222,7 @@ final class Discord {
         try {
             Set<String> channels = new HashSet<>();
             channels(guild).forEach(ch -> channels.add((String) ch.get("id")));
-            for (String part : List.of("chat", "top", "staff", "weekly")) {
+            for (String part : List.of("chat", "top", "staff", "weekly", "tickets", "nights")) {
                 String ch = str(cfg, part, "channel");
                 if (!ch.isEmpty() && !channels.contains(ch)) {
                     throw new Refused(400, "One of the channels no longer exists. Choose it again.");
@@ -262,6 +271,11 @@ final class Discord {
         list(api.call("GET", "/guilds/" + guild + "/roles", null)).forEach(e -> all.add(e.getAsJsonObject()));
         Set<String> mine = new HashSet<>();
         list(api.call("GET", "/guilds/" + guild + "/members/" + api.botId(), null).getAsJsonObject().get("roles")).forEach(e -> mine.add(e.getAsString()));
+        long may = 0;
+        for (JsonObject r : all) {
+            may |= mine.contains(text(r, "id")) || text(r, "id").equals(guild) ? Long.parseLong(text(r, "permissions")) : 0;
+        }
+        lacks = lacking(may);
         int top = all.stream().filter(r -> mine.contains(text(r, "id"))).mapToInt(r -> r.get("position").getAsInt()).max().orElse(0);
         all.sort(java.util.Comparator.comparingInt((JsonObject r) -> r.get("position").getAsInt()).reversed());
         List<Map<String, Object>> out = new ArrayList<>();
@@ -272,6 +286,23 @@ final class Discord {
             }
         }
         return out;
+    }
+
+    private volatile List<String> lacks = List.of();
+
+    /** What the bot is not allowed to do yet, in words. An administrator may do everything. */
+    static List<String> lacking(long may) {
+        if ((may & 1L << 3) != 0) {
+            return List.of();
+        }
+        Map<Long, String> words = new LinkedHashMap<>();
+        words.put(1L << 28, "manage roles");
+        words.put(1L << 29, "manage webhooks (for the chat)");
+        words.put(1L << 17, "ping the staff role");
+        words.put(1L << 33, "manage events");
+        words.put(1L << 36, "make private threads (for tickets)");
+        words.put(1L << 34, "manage threads (for tickets)");
+        return words.entrySet().stream().filter(e -> (may & e.getKey()) == 0).map(Map.Entry::getValue).toList();
     }
 
     static String whyNot(long permissions, boolean managed, int position, int botTop) {
@@ -293,7 +324,7 @@ final class Discord {
         return out;
     }
 
-    private static JsonObject statusData(Object status) {
+    static JsonObject statusData(Object status) {
         try {
             return JsonParser.parseString(String.valueOf(status)).getAsJsonObject().getAsJsonObject("data");
         } catch (RuntimeException e) {
@@ -302,7 +333,7 @@ final class Discord {
     }
 
     /** One value from the status of a server, a running one if there is one. */
-    private static String fromStatus(Connection c, String key) throws SQLException {
+    static String fromStatus(Connection c, String key) throws SQLException {
         for (Map<String, Object> r : Reading.rows(c, "SELECT data AS data FROM server_status ORDER BY updated DESC")) {
             String got = text(statusData(r.get("data")), key);
             if (!got.isEmpty()) {
@@ -344,6 +375,8 @@ final class Discord {
             }
         }
         out.put("said", said);
+        out.put("lacks", api.connected() && !roles.isEmpty() ? lacks : List.of());
+        out.put("tickets", Club.tickets(c));
         out.put("guilds", guilds);
         out.put("channels", channels);
         out.put("roles", roles);
@@ -353,6 +386,33 @@ final class Discord {
         out.put("links", Reading.rows(c, "SELECT l.uuid AS uuid, COALESCE(p.name, l.uuid) AS player, l.name AS name, l.discord_id AS discord, l.time AS time, l.here AS here"
                 + " FROM studio_discord_links l LEFT JOIN players p ON p.uuid = l.uuid ORDER BY l.time DESC LIMIT 500"));
         return out;
+    }
+
+    /** The Discord channels to choose from; none while the bot is not connected. */
+    List<Map<String, Object>> channelsNow(Connection c) throws SQLException {
+        String guild = config(c).get("guild").getAsString();
+        try {
+            return api.connected() && !guild.isEmpty() ? channels(guild) : List.of();
+        } catch (Failed e) {
+            return List.of();
+        }
+    }
+
+    Club club() {
+        return club;
+    }
+
+    String postWeek(Connection c, JsonObject in, long now) throws SQLException {
+        String channel = Week.settings(c).channel();
+        if (channel.isEmpty() || !api.connected()) {
+            throw new Refused(409, channel.isEmpty() ? "Choose a channel and save first." : "The bot is not connected.");
+        }
+        try {
+            club.postWeek(c, channel, now);
+        } catch (Failed e) {
+            throw new Refused(502, words(e));
+        }
+        return "Posted the game of the week";
     }
 
     // ---- Buttons on the page ------------------------------------------------------------------
@@ -526,6 +586,11 @@ final class Discord {
             if (on(cfg, "staff")) {
                 part("staff", now, () -> watch(c, cfg, now));
             }
+            if (on(cfg, "tickets")) {
+                part("tickets", now, () -> club.panel(c, cfg, now));
+            }
+            part("nights", now, () -> club.nightsTick(c, cfg, now));
+            part("week", now, () -> club.weekPost(c, now));
             if (on(cfg, "weekly")) {
                 part("weekly", now, () -> weeklyIfDue(c, cfg, now));
             }
@@ -811,7 +876,9 @@ final class Discord {
                             List.of(Map.of("type", 3, "name", "code", "description", "The code from the game", "required", true))),
                     Map.of("name", "unlink", "description", "Unlink your Minecraft account"),
                     Map.of("name", "online", "description", "Who is playing now"),
-                    Map.of("name", "top", "description", "The players with the most wins")));
+                    Map.of("name", "top", "description", "The players with the most wins"),
+                    Map.of("name", "stats", "description", "A player's card: rank, level, wins and more", "options",
+                            List.of(Map.of("type", 3, "name", "player", "description", "Their Minecraft name. Leave it out for your own.", "required", false)))));
             problems.remove("commands");
         } catch (Failed e) {
             problems.put("commands", "The bot's commands could not be set up. " + words(e));
@@ -819,7 +886,17 @@ final class Discord {
     }
 
     private void command(Connection c, JsonObject cfg, JsonObject d) throws SQLException, Failed {
-        if (d.get("type").getAsInt() != 2 || !d.has("member")) {
+        int type = d.get("type").getAsInt();
+        if (d.has("member") && (type == 3 || type == 5)) {
+            try {
+                club.pressed(c, cfg, d);
+                problems.remove("tickets");
+            } catch (Failed e) {
+                problems.put("tickets", words(e));
+            }
+            return;
+        }
+        if (type != 2 || !d.has("member")) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -858,6 +935,17 @@ final class Discord {
                 answer = "";
                 embed = topEmbed(Outside.topWins(c, now));
                 all = true;
+            }
+            case "stats" -> {
+                var options = list(data.has("options") ? data.get("options") : new JsonArray());
+                String name = options.isEmpty() ? "" : text(options.get(0).getAsJsonObject(), "value").strip();
+                if (name.isEmpty()) {
+                    var mine = Reading.rows(c, "SELECT p.name AS name FROM studio_discord_links l JOIN players p ON p.uuid = l.uuid WHERE l.discord_id = ?", id);
+                    name = mine.isEmpty() ? "" : String.valueOf(mine.get(0).get("name"));
+                }
+                embed = name.isEmpty() ? null : Club.player(c, name, now);
+                all = embed != null;
+                answer = embed != null ? "" : name.isEmpty() ? "Your account is not linked, so add a name: **/stats player**." : "Nobody called " + escape(name.length() > 40 ? name.substring(0, 40) : name) + " has played here.";
             }
             default -> {
                 return;

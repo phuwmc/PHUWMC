@@ -685,6 +685,15 @@ final class PartyGames {
         }
         if (s.perSession() > 0 && order.size() > s.perSession()) {
             // A shorter session: the first so many of the order (of the shuffled order, a different set each time).
+            int week = order.indexOf(plugin.gameWeek().game());
+            if (s.randomise() && week >= s.perSession()) {
+                // The game of the week is never the one that is left out.
+                int place = random.nextInt(s.perSession());
+                Collections.swap(order, week, place);
+                if (planned != null) {
+                    Collections.swap(planned, week, place);
+                }
+            }
             order = new ArrayList<>(order.subList(0, s.perSession()));
             if (planned != null) {
                 planned = new ArrayList<>(planned.subList(0, s.perSession()));
@@ -878,6 +887,10 @@ final class PartyGames {
         String game = gameName(type.id());
         tell(se, "minigames.party.game", Placeholder.parsed("game", game), Placeholder.unparsed("round", String.valueOf(se.index + 1)),
                 Placeholder.unparsed("rounds", String.valueOf(se.order.size())));
+        double times = plugin.gameWeek().times(type.id());
+        if (times > 1) {
+            tell(se, "minigames.party.game-of-the-week", Placeholder.unparsed("times", times == Math.rint(times) ? String.valueOf((int) times) : String.valueOf(times)));
+        }
         Match match = rt.startMatch(type, arena, players);
         se.match = match;
         // More players than this arena holds (a bigger one was busy): the rest watch this game.
@@ -932,6 +945,7 @@ final class PartyGames {
             if (own >= 0) {
                 points = place > 0 ? own : 0;
             }
+            points = (int) Math.round(points * plugin.gameWeek().times(match.game().id()));
             se.places.computeIfAbsent(id, k -> new ArrayList<>()).add(place);
             // What the game itself pays on top (a kill's coins, Capture the Wool's bonuses) joins the session's coins.
             int extra = 0;

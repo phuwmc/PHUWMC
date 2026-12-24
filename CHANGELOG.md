@@ -3,6 +3,16 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.80.0 (2026-12-24)
+
+More for the Discord bot. It needs a few more permissions, so add it once more with the link on the Studio's Discord page.
+
+### Added
+- Support tickets: players press a button on Discord and get a private chat with staff, who claim or close it from the staff channel or the Studio.
+- Player cards: `/stats <player>` on Discord shows their skin, rank, level, wins, place and favourite game. Without a name it shows your own.
+- Game nights: planned on the Studio's Events page, they become a Discord event people sign up for, with a reminder there and in the game.
+- Game of the week: chosen by itself every Sunday (or by you), it pays more coins and is always in the session. It can be posted on Discord without a ping. New placeholder `%game_of_the_week%`.
+
 ## 3.79.0 (2026-12-24)
 
 A Discord bot, run by the Network Studio and set up on its Discord page. It needs a bot token on the Studio's host (`DISCORD_BOT_TOKEN`).

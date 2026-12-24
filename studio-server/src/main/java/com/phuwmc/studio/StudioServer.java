@@ -105,6 +105,7 @@ public final class StudioServer {
                 Broadcasts.tick(c, System.currentTimeMillis());
                 Watch.tick(c, System.currentTimeMillis());
                 Outside.push(c, System.currentTimeMillis());
+                Week.tick(c, System.currentTimeMillis());
                 failing[0] = false;
             } catch (SQLException | RuntimeException e) {
                 if (!failing[0]) {
@@ -203,6 +204,8 @@ public final class StudioServer {
             Watch.createTables(st);
             Outside.createTables(st);
             Discord.createTables(st);
+            Club.createTables(st);
+            Week.createTables(st);
             st.execute("CREATE TABLE IF NOT EXISTS studio_todo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200) NOT NULL,"
                     + " note TEXT, status VARCHAR(16) NOT NULL, updated BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
             st.execute("CREATE TABLE IF NOT EXISTS studio_recovery (username VARCHAR(64) NOT NULL, code_hash CHAR(64) NOT NULL,"
@@ -260,7 +263,7 @@ public final class StudioServer {
             "/api/player/rank", "/api/player/coins", "/api/player/punish", "/api/player/lift",
             "/api/broadcasts/add", "/api/broadcasts/cancel", "/api/reports/handle",
             "/api/update", "/api/restart", "/api/plugin", "/api/own", "/api/backup", "/api/backup/restore",
-            "/api/pack/upload", "/api/board/key", "/api/discord/do", "/api/discord/link", "/api/discord/unlink", "/api/sharing/start",
+            "/api/pack/upload", "/api/board/key", "/api/discord/do", "/api/discord/link", "/api/discord/unlink", "/api/discord/ticket/close", "/api/nights/add", "/api/nights/cancel", "/api/week/pick", "/api/week/post", "/api/sharing/start",
             "/api/chat/say", "/api/events/add", "/api/events/cancel", "/api/player/note", "/api/player/note/delete", "/api/player/gift");
 
     private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
@@ -330,6 +333,26 @@ public final class StudioServer {
                 return change(c, now, user, "discord-linked", json(ex), discord::link);
             case "/api/discord/unlink":
                 return change(c, now, user, "discord-linked", json(ex), discord::unlink);
+            case "/api/discord/ticket/close":
+                return change(c, now, user, "ticket-closed", json(ex), discord.club()::closeFromStudio);
+            case "/api/nights":
+                return Map.of("nights", Club.nights(c), "ready", !discord.channelsNow(c).isEmpty());
+            case "/api/nights/add":
+                return change(c, now, user, "night-planned", json(ex), discord.club()::addNight);
+            case "/api/nights/cancel":
+                return change(c, now, user, "night-cancelled", json(ex), discord.club()::cancelNight);
+            case "/api/week": {
+                if (post) {
+                    return change(c, now, user, "game-week", json(ex), Week::save);
+                }
+                Map<String, Object> week = Week.page(c, now);
+                week.put("channels", discord.channelsNow(c));
+                return week;
+            }
+            case "/api/week/pick":
+                return change(c, now, user, "game-week", json(ex), Week::pick);
+            case "/api/week/post":
+                return change(c, now, user, "game-week", json(ex), discord::postWeek);
             case "/api/sharing":
                 return Map.of("servers", Sharing.servers(c, now), "files", Sharing.files(c));
             case "/api/sharing/start":

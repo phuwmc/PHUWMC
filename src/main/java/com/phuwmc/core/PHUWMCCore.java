@@ -327,6 +327,7 @@ public final class PHUWMCCore extends JavaPlugin {
         new com.phuwmc.core.core.PluginShelf(this).start(network);
         restarts.listen(network);
         boosts.start(network);
+        gameWeek.start(network);
         networkBackup.start(network);
         new com.phuwmc.core.core.PackSender(this).start(network);
         studioDesk = new com.phuwmc.core.network.StudioDesk(this, network);
@@ -864,6 +865,12 @@ public final class PHUWMCCore extends JavaPlugin {
     }
 
     private final com.phuwmc.core.core.Boosts boosts = new com.phuwmc.core.core.Boosts(this);
+    private final com.phuwmc.core.core.GameWeek gameWeek = new com.phuwmc.core.core.GameWeek(this);
+
+    /** The game of the week, chosen in the Network Studio. */
+    public com.phuwmc.core.core.GameWeek gameWeek() {
+        return gameWeek;
+    }
 
     /** Each player's rank coin-multiplier and xp-multiplier (ranks.yml), times an event that is on. Any thread. */
     public com.phuwmc.core.levels.Progression.Boost earnBoost() {

@@ -92,11 +92,20 @@ export type DiscordConfig = {
   staff: { on: boolean; channel: string; role: string; servers: string; reports: string; fresh: string; punishments: string };
   weekly: { on: boolean; channel: string; day: number; hour: number; zone: string };
   roles: { on: boolean; map: Record<string, string> };
+  tickets: { on: boolean; channel: string };
+  nights: { channel: string };
+};
+export type Ticket = { id: number; name: string; about: string; opened: number; thread: string; claimedBy: string | null; closedBy: string | null; closed: number | null };
+export type Night = { id: number; title: string; body: string; starts: number; ends: number; state: "planned" | "on" | "over" | "cancelled"; people: number };
+export type WeekState = {
+  on: boolean; hour: number; times: number; channel: string; now?: { game: string; name: string; ends: number } | null;
+  games: { id: string; name: string }[]; before: { name: string; began: number }[]; channels: { id: string; name: string }[];
 };
 export type DiscordState = {
   token: boolean; connected: boolean; problem: string; reads: boolean; bot: string; invite: string; said: string;
   guilds: { id: string; name: string }[]; channels: { id: string; name: string }[]; roles: { id: string; name: string; color: number; why: string }[];
   ranks: { id: string; name: string; color: number }[]; config: DiscordConfig; problems: Record<string, string>;
+  lacks: string[]; tickets: Ticket[];
   links: { uuid: string; player: string; name: string; discord: string; time: number; here: number }[];
 };
 export type SharingState = { servers: { server: string; online: boolean; state: "on" | "restart" | "off" | ""; lobby: boolean }[]; files: { count: number; newest: number; origin: string } };
@@ -174,6 +183,14 @@ export const api = {
   discordDo: (what: "reconnect" | "test-chat" | "test-staff" | "weekly" | "make-roles") => call<Changed>("discord/do", { what }),
   discordLink: (player: string, discord: string) => call<Changed>("discord/link", { player, discord }),
   discordUnlink: (uuid: string) => call<Changed>("discord/unlink", { uuid }),
+  ticketClose: (id: number) => call<Changed>("discord/ticket/close", { id }),
+  nights: () => call<{ nights: Night[]; ready: boolean }>("nights"),
+  nightAdd: (n: { title: string; body: string; starts: number; ends: number; tell: string }) => call<Changed>("nights/add", n),
+  nightCancel: (id: number) => call<Changed>("nights/cancel", { id }),
+  week: () => call<WeekState>("week"),
+  weekSave: (w: { on: string; hour: number; times: number; channel: string }) => call<Changed>("week", w),
+  weekPick: (game: string) => call<Changed>("week/pick", { game }),
+  weekPost: () => call<Changed>("week/post", {}),
   sharing: () => call<SharingState>("sharing"),
   sharingStart: (server: string) => call<Changed>("sharing/start", { server }),
   board: () => call<BoardState>("board"),

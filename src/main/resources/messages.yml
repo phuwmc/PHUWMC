@@ -1137,6 +1137,7 @@ minigames:
       text: "This session is full. You're first in line for the next one."
     starting: "<party><reset> <gray>is starting: <white><count></white> games, <white><players></white> players. <dark_gray>(<games><reset><dark_gray>)"
     game: "<highlight><bold>Game <round>/<rounds>:</bold></highlight> <game>"
+    game-of-the-week: "<gold><bold>★ GAME OF THE WEEK</bold></gold> <gray>It pays <white><times> times</white> the coins!"
     points: "<gray><game><reset><gray>: <white><place></white>, <green>+<points></green> coins<green><bonus></green><gray>. You have <white><score></white> <dark_gray>(<position> of <players>)"
     next: "<highlight><bold>Next game:</bold></highlight> <game><reset><gray>! <dark_gray>(<seconds>s)"
     next-final: "<highlight><bold>That was the last game.</bold></highlight> <gray>Final results in <white><seconds></white> seconds..."

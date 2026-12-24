@@ -582,7 +582,7 @@ public final class MinigamesModule extends Module implements Listener {
         private void save(com.phuwmc.core.minigames.framework.Results.MatchResult result,
                           com.phuwmc.core.minigames.framework.Results.Rewards rewards, String message) {
             List<com.phuwmc.core.minigames.framework.Results.PlayerResult> players = result.players();
-            var ctx = plugin.rewardContext();
+            var ctx = plugin.gameWeek().paying(plugin.rewardContext(), result.game());
             plugin.database().transaction(c -> com.phuwmc.core.minigames.framework.Results.save(c, result, rewards, ctx))
                     .whenComplete((paid, error) -> plugin.sync(() -> {
                         if (error != null) {

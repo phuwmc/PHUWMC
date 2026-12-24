@@ -24,7 +24,7 @@ const message = (who, content, more = {}) => control("emit", { t: "MESSAGE_CREAT
   author: who === NORA ? { id: NORA, username: "nora_d", global_name: "Nora on Discord" } : { id: STRANGER, username: "stranger" }, member: { nick: who === NORA ? null : "Stranger §c<red>" }, mentions: [], attachments: [], ...more } });
 const command = async (who, name, code) => {
   const token = "reply" + ++n;
-  await control("emit", { t: "INTERACTION_CREATE", d: { id: "9" + n, token, type: 2, guild_id: GUILD, member: { nick: null, user: { id: who, username: "nora_d", global_name: "Nora on Discord" } }, data: { name, options: code ? [{ name: "code", value: code }] : [] } } });
+  await control("emit", { t: "INTERACTION_CREATE", d: { id: "9" + n, token, type: 2, guild_id: GUILD, member: { nick: null, user: { id: who, username: "nora_d", global_name: "Nora on Discord" } }, data: code ? { name, options: [{ name: "code", value: code }] } : { name } } });
   return waitFor(async () => (await state()).replies.find((r) => r.to === token), 8000);
 };
 const inChat = (re) => waitFor(async () => (await state()).posts.find((p) => p.channel === CHAT && re.test(p.content || "")), 12000);
@@ -75,7 +75,7 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     Object.assign(cfg.staff, { on: true, channel: STAFF, role: PING });
     s.saved = await api("discord", cfg);
     c.saves = s.saved.status === 200;
-    c.commands = !!(await waitFor(async () => (await state()).commands.join() === "link,unlink,online,top", 8000));
+    c.commands = !!(await waitFor(async () => (await state()).commands.join() === "link,unlink,online,top,stats", 8000));
     await sleep(5000);
 
     // From the game to Discord: grey, and shown as it was written.
@@ -142,6 +142,75 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     s.online = await command(STRANGER, "online");
     s.topReply = await command(STRANGER, "top");
     c.publicCommands = /402 wins/.test(JSON.stringify(s.topReply)) && !!s.online?.content;
+
+    // Player cards: by name, by linked account, and a name nobody has.
+    s.cards = [await command(STRANGER, "stats", game.name), await command(NORA, "stats"), await command(STRANGER, "stats"), await command(STRANGER, "stats", "Nobody_Here")];
+    const card = s.cards[0]?.embeds?.[0];
+    c.playerCard = card?.title === game.name && card.fields.some((f) => f.name === "Rank" && f.value === "Patron") && card.fields.some((f) => f.name === "Wins" && /402/.test(f.value)) && card.fields.some((f) => f.name === "Place") && card.thumbnail.url.includes(game.uuid);
+    c.ownCard = s.cards[1]?.embeds?.[0].title === game.name && /not linked/.test(s.cards[2]?.content) && /Nobody called/.test(s.cards[3]?.content);
+
+    // Tickets: the button, the form, a private thread, claimed and closed by staff only.
+    const HELP = "400000000000000001";
+    const withTickets = (await api("discord")).config;
+    Object.assign(withTickets.tickets, { on: true, channel: HELP });
+    withTickets.nights.channel = HELP;
+    s.ticketsOn = await api("discord", withTickets);
+    const panel = await waitFor(async () => (await state()).posts.find((p) => p.channel === HELP && /ticket-open/.test(JSON.stringify(p.components || ""))), 10000);
+    c.ticketPanel = !!panel;
+    const press = async (who, custom_id, roles = [], value) => {
+      const token = "reply" + ++n;
+      await control("emit", { t: "INTERACTION_CREATE", d: { id: "9" + n, token, type: value ? 5 : 3, guild_id: GUILD, member: { nick: null, roles, permissions: "0", user: { id: who, username: who === NORA ? "nora_d" : "stranger" } },
+        data: { custom_id, components: value ? [{ type: 1, components: [{ custom_id: "about", value }] }] : [] } } });
+      return waitFor(async () => { const r = (await state()).replies.filter((o) => o.to === token); return r.length && (r[0].type !== 5 || r.length > 1) && r; }, 10000);
+    };
+    s.form = await press(STRANGER, "ticket-open");
+    s.sent = await press(STRANGER, "ticket-new", [], "I lost my *sword* @everyone");
+    const thread = (await state()).threads[0];
+    const log = async () => (await state()).posts.find((p) => p.channel === STAFF && /Ticket 1 from/.test(JSON.stringify(p.embeds || "")));
+    s.ticket = [thread, await log()];
+    c.ticketOpens = s.form?.[0].type === 9 && /<#/.test(s.sent?.[1]?.content) && thread.type === 12 && thread.members.join() === STRANGER && !!s.ticket[1]
+      && (await state()).posts.some((p) => p.channel === thread.id && p.content.includes("<@&" + PING + ">") && p.allowed_mentions.roles.join() === PING);
+    s.second = await press(STRANGER, "ticket-open");
+    s.nosy = await press(STRANGER, "ticket-claim:1");
+    c.ticketRules = /have a ticket already/.test(s.second?.[0].content) && /Only staff/.test(s.nosy?.[0].content);
+    s.claim = await press(NORA, "ticket-claim:1", [PING]);
+    c.ticketClaimed = !!(await waitFor(async () => /With nora_d/.test(JSON.stringify(await log())), 8000)) && (await state()).threads[0].members.includes(NORA);
+    s.close = await press(NORA, "ticket-close:1", [PING]);
+    c.ticketClosed = !!(await waitFor(async () => /Closed by nora_d/.test(JSON.stringify(await log())), 8000)) && (await state()).threads[0].locked === true;
+    await press(STRANGER, "ticket-new", [], "a second question");
+    s.studioClose = await api("discord/ticket/close", { id: 2 });
+    c.ticketFromStudio = s.studioClose.status === 200 && (await api("discord")).tickets.filter((t) => t.closed).length === 2;
+
+    // A game night: a Discord event with a post, its start, its end, and one that is called off.
+    const at = Date.now();
+    s.night = [await api("nights/add", { title: "Friday <Games>", body: "Bring a friend", starts: at + 20 * 60000, ends: at + 80 * 60000, tell: "true" }), await api("nights/add", { title: "Late", body: "", starts: at - 1000, ends: at + 1000, tell: "false" })];
+    c.nightPlanned = s.night[0].status === 200 && s.night[1].status === 400 && (await state()).events[0]?.name === "Friday <Games>" && (await state()).posts.some((p) => p.channel === HELP && /Press Interested/.test(p.content || "") && !/@everyone|@here/.test(p.content));
+    c.nightReminds = !!(await waitFor(async () => (await state()).posts.some((p) => p.channel === HELP && /starts <t:/.test(p.content || "")), 25000)) && (await api("nights")).nights[0].people === 3;
+    c.nightInGame = /Friday Games<\/bold><\/gold> <gray>starts now/.test(sql("SELECT body FROM studio_broadcasts WHERE next_at IS NOT NULL"));
+    sql(`UPDATE studio_nights SET starts = ${at - 1000}`);
+    c.nightStarts = !!(await waitFor(async () => (await state()).events[0].status === 2 && (await api("nights")).nights[0].state === "on", 25000));
+    sql(`UPDATE studio_nights SET ends = ${at}`);
+    c.nightEnds = !!(await waitFor(async () => (await state()).events[0].status === 3 && (await api("nights")).nights[0].state === "over", 25000));
+    await api("nights/add", { title: "Called off", body: "", starts: at + 3 * 3600000, ends: at + 4 * 3600000, tell: "true" });
+    const off = (await api("nights")).nights.find((x) => x.title === "Called off");
+    s.off = await api("nights/cancel", { id: off?.id });
+    c.nightCancelled = s.off.status === 200 && (await state()).events[1].status === 4 && !/Called off/.test(sql("SELECT body FROM studio_broadcasts WHERE next_at IS NOT NULL"));
+
+    // The game of the week: chosen by itself, changed by hand, posted without a ping.
+    s.week = [await api("week", { on: "true", hour: 12, times: 20, channel: HELP })];
+    const chosen = await waitFor(async () => { const w = await api("week"); return w.now && w; }, 15000);
+    s.week.push(chosen);
+    c.weekChosen = !!chosen && chosen.games.some((g) => g.id === chosen.now.game) && new Date(chosen.now.ends).getUTCDay() === 0 && new Date(chosen.now.ends).getUTCHours() === 2;
+    const other = chosen && chosen.games.find((g) => g.id !== chosen.now.game);
+    s.week.push(other ? await api("week/pick", { game: other.id }) : "one game only", await api("week/pick", { game: "nonsense" }), await api("week/post", {}));
+    c.weekPicked = (!other || (await api("week")).now.game === other.id) && s.week[3].status === 400 && /"times":2/.test(sql("SELECT value FROM network_flags WHERE name = 'game-week'"));
+    const post = (await state()).posts.find((p) => /Game of the week/.test(JSON.stringify(p.embeds || "")));
+    c.weekPosted = !!post && post.channel === HELP && !post.content && /2 times/.test(JSON.stringify(post.embeds));
+    // Sunday comes: the next one is a different game, and goes on Discord by itself.
+    const before = (await api("week")).now?.game;
+    sql("UPDATE studio_weeks SET ends = began + 1 WHERE ends > began");
+    const after = await waitFor(async () => { const w = await api("week"); return w.now && w; }, 15000);
+    c.weekChanges = !!after && (after.games.length < 2 || after.now.game !== before);
 
     // The summary, a lost connection, and unlinking from the game takes the role back.
     const weekly = (await api("discord")).config;
