@@ -88,6 +88,7 @@ public final class StudioServer {
         HttpServer http = HttpServer.create(new InetSocketAddress(port), 64);
         http.createContext("/api/", studio::handle);
         http.createContext("/pack/", studio::pack);
+        http.createContext("/map/", studio::mapPicture);
         http.createContext("/", StudioServer::page);
         http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         http.start();
@@ -176,6 +177,26 @@ public final class StudioServer {
         }
     }
 
+    /** A map's picture, only for someone who is signed in: /map/<arena>. */
+    private void mapPicture(HttpExchange ex) throws IOException {
+        Object[] found = null;
+        try (Connection c = open()) {
+            if (ex.getRequestMethod().equals("GET") && session(ex, c, System.currentTimeMillis()) != null) {
+                found = Maps.picture(c, ex.getRequestURI().getPath().substring("/map/".length()));
+            }
+        } catch (SQLException | RuntimeException e) {
+            System.out.println("[Studio] A map's picture could not be read: " + e.getMessage());
+        }
+        byte[] out = found == null ? "Not found".getBytes(StandardCharsets.UTF_8) : (byte[]) found[1];
+        ex.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+        ex.getResponseHeaders().set("Content-Type", found == null ? "text/plain" : (String) found[0]);
+        ex.getResponseHeaders().set("Cache-Control", found == null ? "no-store" : "private, max-age=86400");
+        ex.sendResponseHeaders(found == null ? 404 : 200, out.length);
+        try (var os = ex.getResponseBody()) {
+            os.write(out);
+        }
+    }
+
     private static byte[] resource(String name) throws IOException {
         try (InputStream in = StudioServer.class.getResourceAsStream(name)) {
             return in == null ? null : in.readAllBytes();
@@ -207,6 +228,7 @@ public final class StudioServer {
             Club.createTables(st);
             Week.createTables(st);
             Cosmetics.createTables(st);
+            Maps.createTables(st);
             st.execute("CREATE TABLE IF NOT EXISTS studio_todo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200) NOT NULL,"
                     + " note TEXT, status VARCHAR(16) NOT NULL, updated BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
             st.execute("CREATE TABLE IF NOT EXISTS studio_recovery (username VARCHAR(64) NOT NULL, code_hash CHAR(64) NOT NULL,"
@@ -264,7 +286,7 @@ public final class StudioServer {
             "/api/player/rank", "/api/player/coins", "/api/player/punish", "/api/player/lift",
             "/api/broadcasts/add", "/api/broadcasts/cancel", "/api/reports/handle",
             "/api/update", "/api/restart", "/api/plugin", "/api/own", "/api/backup", "/api/backup/restore",
-            "/api/pack/upload", "/api/board/key", "/api/discord/do", "/api/discord/link", "/api/discord/unlink", "/api/discord/ticket/close", "/api/nights/add", "/api/nights/cancel", "/api/week/pick", "/api/week/post", "/api/cosmetics/save", "/api/cosmetics/delete", "/api/sharing/start",
+            "/api/pack/upload", "/api/board/key", "/api/discord/do", "/api/discord/link", "/api/discord/unlink", "/api/discord/ticket/close", "/api/nights/add", "/api/nights/cancel", "/api/week/pick", "/api/week/post", "/api/cosmetics/save", "/api/cosmetics/delete", "/api/maps/photo", "/api/maps/photo/delete", "/api/maps/note", "/api/maps/switch", "/api/sharing/start",
             "/api/chat/say", "/api/events/add", "/api/events/cancel", "/api/player/note", "/api/player/note/delete", "/api/player/gift");
 
     private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
@@ -360,6 +382,18 @@ public final class StudioServer {
                 return change(c, now, user, "cosmetic", json(ex), Cosmetics::save);
             case "/api/cosmetics/delete":
                 return change(c, now, user, "cosmetic", json(ex), Cosmetics::delete);
+            case "/api/maps":
+                return Maps.page(c, now);
+            case "/api/maps/photo":
+                Map<String, Object> photo = Maps.photo(c, param(query, "arena"), ex.getRequestBody().readNBytes(Maps.MOST_PHOTO_BYTES + 1), now);
+                log(c, now, user, "map-changed", String.valueOf(photo.get("what")));
+                return photo;
+            case "/api/maps/photo/delete":
+                return change(c, now, user, "map-changed", json(ex), Maps::forget);
+            case "/api/maps/note":
+                return change(c, now, user, "map-changed", json(ex), Maps::note);
+            case "/api/maps/switch":
+                return change(c, now, user, "map-changed", json(ex), Maps::turn);
             case "/api/sharing":
                 return Map.of("servers", Sharing.servers(c, now), "files", Sharing.files(c));
             case "/api/sharing/start":

@@ -464,6 +464,8 @@ check "sp cosmeticsReach && sp cosmeticsChecked" "Cosmetic maker: what is made i
 check "sp cosmeticGiftOnly && sp cosmeticTag" "Cosmetic maker: a tag that is only given is hidden from others, and shows in chat once it is given and worn"
 check "sp cosmeticTrail" "Cosmetic maker: a made trail is worn, and walking leaves its particles"
 check "sp cosmeticCounted && sp cosmeticGone" "Cosmetic maker: the Studio counts who has and wears it, and a deleted one is gone from the game"
+check "sp mapSwitched" "Map manager: a map is switched off and on again on the game server"
+check "sp mapsCounted && sp mapPhoto" "Map manager: games on it are counted, and its picture is only for who is signed in"
 check "sp timeline" "Studio players: the timeline has visits, coins, punishments and reports, and notes are kept"
 check "sp analytics" "Studio analytics: days, new players, hours and games are counted"
 check "sp banRemoves" "Studio players: a ban removes the player at once"

@@ -31,6 +31,7 @@ const ACTIONS: Record<string, string> = {
   "night-cancelled": "Game night cancelled",
   "game-week": "Game of the week",
   cosmetic: "Cosmetic maker",
+  "map-changed": "Map changed",
   "discord-linked": "Discord account",
   "sharing": "Shared settings",
   "chat-said": "Chat message",

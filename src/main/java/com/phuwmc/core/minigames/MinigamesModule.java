@@ -467,6 +467,57 @@ public final class MinigamesModule extends Module implements Listener {
         });
     }
 
+    private volatile Map<String, String> mapsSaid = Map.of("list", "");
+    private long mapsLooked;
+
+    /** For the Network Studio: every arena as "game|name|on or off|state|what is wrong", with ; between them. Looked at every ten seconds. */
+    private Map<String, String> mapsStatus() {
+        long now = System.currentTimeMillis();
+        if (isEnabled() && runtime != null && now - mapsLooked > 10_000) {
+            mapsLooked = now;
+            List<String> out = new ArrayList<>();
+            for (com.phuwmc.core.minigames.framework.Arena a : arenas.all()) {
+                List<String> problems = problemsOf(a);
+                String state = runtime.busy(a) ? "playing" : !problems.isEmpty() ? "unfinished" : !runtime.snapshotFits(a) || tools != null && tools.unsaved(a) ? "unsaved" : a.enabled() ? "ready" : "off";
+                out.add(a.game() + "|" + a.name() + "|" + (a.enabled() ? "on" : "off") + "|" + state + "|"
+                        + (problems.isEmpty() ? "" : com.phuwmc.core.core.Text.plain(com.phuwmc.core.core.Text.parse(problems.get(0))).replaceAll("[|;]", " ")));
+            }
+            mapsSaid = Map.of("list", String.join(";", out));
+        }
+        return mapsSaid;
+    }
+
+    /** The Network Studio switches an arena on or off: "ask:on:name". The same as /minigames enable and disable, but never saves blocks. */
+    private void switchMap(com.phuwmc.core.network.Network.Event e) {
+        String[] parts = e.data() == null ? new String[0] : e.data().split(":", 3);
+        if (parts.length != 3 || !e.origin().equals("studio")) {
+            return;
+        }
+        boolean on = parts[1].equals("on");
+        com.phuwmc.core.minigames.framework.Arena a = isEnabled() ? arenas.get(parts[2]) : null;
+        String no = null;
+        if (a == null) {
+            no = "There is no map called " + parts[2] + " here.";
+        } else if (runtime.busy(a)) {
+            no = a.name() + " is being played. Try again after the game.";
+        } else if (on && !problemsOf(a).isEmpty()) {
+            no = a.name() + " is not finished: " + com.phuwmc.core.core.Text.plain(com.phuwmc.core.core.Text.parse(problemsOf(a).get(0)));
+        } else if (on && !runtime.snapshotFits(a)) {
+            no = a.name() + " has no saved copy of its blocks. In the game, run /minigames save " + a.name() + " first.";
+        } else {
+            boolean was = a.enabled();
+            a.enabled(on);
+            try {
+                arenas.save(a);
+            } catch (java.io.IOException x) {
+                a.enabled(was);
+                no = "It could not be saved: " + x.getMessage();
+            }
+        }
+        mapsLooked = 0;
+        plugin.network().publish("studio", "studio-did", null, parts[0] + ":" + (no == null ? "yes:" + a.name() + (on ? " can be played again." : " is not played any more.") : "no:" + no));
+    }
+
     /** The games a Nano Games session can play here now: none on a server without arenas. */
     public List<String> readyGames() {
         return !isEnabled() || settings == null ? List.of() : settings.games().keySet().stream().filter(id -> party.problem(id) == null).toList();
@@ -651,6 +702,8 @@ public final class MinigamesModule extends Module implements Listener {
             net.onArrival("party", p -> party.join(p));
             net.statusPart("party", party::networkStatus);
             net.on("session", party::fromStudio);
+            net.statusPart("maps", this::mapsStatus);
+            net.on("map-switch", this::switchMap);
         }
         repeat(board::refreshTops, 60, 1200);
         registerPlaceholders();

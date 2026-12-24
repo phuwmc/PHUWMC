@@ -108,6 +108,8 @@ export type DiscordState = {
   lacks: string[]; tickets: Ticket[];
   links: { uuid: string; player: string; name: string; discord: string; time: number; here: number }[];
 };
+export type GameMap = { game: string; arena: string; on: boolean; state: "ready" | "playing" | "off" | "unfinished" | "unsaved"; problem: string; note: string; photo: number };
+export type MapsState = { server: string; known: boolean; maps: GameMap[]; played: { arena: string; game: string; matches: number; month: number; players: number; ms?: number; last: number }[] };
 export type CosmeticKind = "trail" | "arrow" | "win" | "kill" | "tag";
 export type MadeData = {
   kind: CosmeticKind; name: string; icon: string; get: "buy" | "free" | "gift"; price: number; about: string[];
@@ -162,6 +164,16 @@ export const api = {
   noteDelete: (id: number) => call<Changed>("player/note/delete", { id }),
   gift: (uuid: string, what: "xp" | "cosmetic", value: string, ask: number) => call<Changed>("player/gift", { uuid, what, value, ask }),
   analytics: () => call<Analytics>("analytics?offset=" + -new Date().getTimezoneOffset()),
+  maps: () => call<MapsState>("maps"),
+  mapNote: (arena: string, note: string) => call<Changed>("maps/note", { arena, note }),
+  mapSwitch: (arena: string, on: boolean, ask: number) => call<Changed>("maps/switch", { arena, on: String(on), ask }),
+  mapPhotoDelete: (arena: string) => call<Changed>("maps/photo/delete", { arena }),
+  mapPhoto: async (arena: string, picture: Blob) => {
+    const r = await fetch("/api/maps/photo?arena=" + encodeURIComponent(arena), { method: "POST", headers: { "X-Studio": "1" }, body: picture });
+    const out = await r.json().catch(() => ({ error: "The upload was cut off." }));
+    if (!r.ok) throw new ApiError(r.status, out.error ?? "The upload did not work.");
+    return out as Changed;
+  },
   cosmetics: () => call<CosmeticsState>("cosmetics"),
   // Sizes go in tenths: the Studio's backend only takes whole numbers.
   cosmeticSave: (id: number, live: boolean, d: MadeData) => call<Changed>("cosmetics/save", { ...d, ...(id ? { id } : {}), live: String(live), about: d.about.join("\n"), bold: String(!!d.bold), layers: d.layers?.map((l) => ({ ...l, size: Math.round(l.size * 10) })) }),

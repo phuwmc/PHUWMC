@@ -236,6 +236,23 @@ const join = (name) => new Promise((resolve) => {
     if (!c.packCounted) s.packPart = [await packPart("loaded"), await packPart("declined"), await packPart("failed"), await packPart("sha1")];
     await setPack(false);
     c.packOff = await waitFor(() => taken.length > 0, 12000) && (await fetch(packSite + "/pack/" + hash + ".zip")).status === 404;
+    // The maps: what the game server has, switched off and on again, with a picture only the owner sees.
+    let maps = await api("maps");
+    const map = maps.maps?.find((m) => m.state === "ready");
+    s.maps = [maps.server, maps.known, maps.maps];
+    const turn = async (on) => { const id = Date.now(); let a = {}; await api("maps/switch", { arena: map.arena, on: String(on), ask: id }); await waitFor(async () => (a = await api("answer?ask=" + id)).answered, 8000); (s.mapTurns ||= []).push(a); return a; };
+    if (map) {
+      const isNow = (on) => waitFor(async () => { maps = await api("maps"); return maps.maps?.find((m) => m.arena === map.arena)?.on === on; }, 20000);
+      c.mapSwitched = (await turn(false)).done === true && await isNow(false) && (await turn(true)).done === true && await isNow(true)
+        && (await api("maps/switch", { arena: "../x", on: "true", ask: 1 })).status === 400;
+      c.mapsCounted = maps.server === "nano2" && maps.played.some((x) => x.game === "pillars" && Number(x.matches) > 0);
+      const picture = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 7)]);
+      const send = (body) => fetch(API + "/maps/photo?arena=" + map.arena, { method: "POST", headers: { Cookie: cookie, "X-Studio": "1" }, body }).then((r) => r.status);
+      const see = (signedIn) => fetch(packSite + "/map/" + map.arena, signedIn ? { headers: { Cookie: cookie } } : {}).then(async (r) => [r.status, r.headers.get("content-type"), Buffer.from(await r.arrayBuffer())]);
+      s.mapPhoto = [await send(Buffer.from("<svg/>")), await send(picture), (await see(false))[0]];
+      const seen = await see(true);
+      c.mapPhoto = s.mapPhoto.join() === "422,200,404" && seen[0] === 200 && seen[1] === "image/jpeg" && seen[2].equals(picture);
+    }
     omar.end();
     s.kick = await api("player/punish", { uuid, type: "kick", reason: "Studio test kick" });
     c.kicked = await waitFor(() => /Studio test kick/.test(bot.kickedWith || ""), 12000);

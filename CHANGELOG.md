@@ -3,6 +3,15 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.83.0 (2026-12-24)
+
+The map manager in the Network Studio.
+
+### Added
+- Studio > Gameplay > Maps: every map on the game server, whether it is ready (and what is missing when it is not), how often it was played in the last 30 days, with how many players and for how long.
+- A switch on each map: off, it is not played any more; on, it is again. The same as `/minigames enable` and `disable`. A map that is being played is left alone.
+- Your own picture and a note for each map. Photos from a phone are made smaller first. Only someone signed in to the Studio sees them.
+
 ## 3.82.0 (2026-12-24)
 
 Daily quests, login streaks and achievements. Put this version on both servers at the same time: the shared database gets three new tables, and an older plugin does not start with them.
