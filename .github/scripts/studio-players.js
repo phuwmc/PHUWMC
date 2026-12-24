@@ -260,7 +260,7 @@ const join = (name) => new Promise((resolve) => {
     const made2 = await waitFor(() => omar.chatLines.some((l) => /You and Nora are friends now/.test(l)), 8000);
     omar.end();
     await sleep(9000);
-    const back = await join("Omar");
+    const omarAgain = await join("Omar");
     const told = await waitFor(() => bot.chatLines.some((l) => /Your friend Omar is online/.test(l)), 15000);
     await sleep(6000);
     const list = await menu(() => bot.chat("/friends"));
@@ -268,7 +268,7 @@ const join = (name) => new Promise((resolve) => {
     if (list) bot.closeWindow(list);
     s.friends = [made2, told, seenThere];
     c.friends = made2 && told && seenThere;
-    back.end();
+    omarAgain.end();
     s.kick = await api("player/punish", { uuid, type: "kick", reason: "Studio test kick" });
     c.kicked = await waitFor(() => /Studio test kick/.test(bot.kickedWith || ""), 12000);
     await sleep(8000);
