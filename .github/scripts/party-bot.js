@@ -205,9 +205,10 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.funnel = await waitChat("Pax", /NG › \[[^\]]+\] Pax joined the game\. 2\//, 6000);
     s.lobbyWhere = await where("Pax");
     s.lobbyBoard = board(pax).slice(-600);
-    const betLine = (b, from, n) => new RegExp('Current Bet: [^]{0,200}?"' + n + '"').test(b.boardSeen.slice(from).join(" ").replace(/§./g, ""));
+    // (A line's coloured parts are sent before its first words, so the number comes before "Current Bet: ".)
+    const betLine = (b, what) => new RegExp('"' + what + '"[^]{0,60}Current Bet: ').test(b.boardSeen.join(" ").replace(/§./g, ""));
     await sleep(1200);
-    s.betLineZero = betLine(pax, 0, 0);
+    s.betLineZero = betLine(pax, "0");
     s.starting = await waitChat("Pia", /Nano Games is starting: 5 games, 2 players/, 15000);
     s.betsOpen = await waitChat("Pia", /Place your bets! Who wins Sumo\? You have 10 coins/, 4000);
     // A third player arrives while the session is on: in the queue for the next one.
@@ -234,7 +235,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.betByMenu = await waitChat("Pax", /10 coins on Pia to win Sumo/, 4000);
     if (!s.betByMenu) pax.chat("/game bet Pia all");
     await sleep(1500);
-    s.betLineBet = /Current Bet: [^]{0,200}?10 on Pia/.test(pax.boardSeen.join(" ").replace(/§./g, ""));
+    s.betLineBet = betLine(pax, "10 on Pia");
     s.betLineSeen = pax.boardSeen.filter((l) => /Current Bet/.test(l)).slice(-2).join(" ").slice(0, 900);
     try { if (pia.currentWindow) pia.closeWindow(pia.currentWindow); } catch (e) { /* none open */ }
     // ---- The bet item: a gold ingot in the middle of the hotbar; a right click opens the BET menu ----
@@ -256,13 +257,14 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.betPax = await waitChat("Pax", /10 coins on Pia to win Sumo/, 3000);
 
     // ---- Game 1: Sumo ----
+    const boardFrom = pia.boardSeen.length;
     s.game1 = await waitChat("Pia", /Game 1\/5: Sumo/, 20000);
     s.fight = await waitChat("Pia", /Bare hands only/, 15000);
     await sleep(800);
     await sleep(700);
     s.betItemGone = !pia.inventory.slots.some((it) => it && it.name === "gold_ingot");
     s.where1 = await where("Pia");
-    s.board1 = board(pia).slice(-900);
+    s.board1 = (pia.boardSeen.slice(boardFrom).join(" ").replace(/§./g, "").match(/"(?:text|value)":"[^"]{2,}"/g) || []).join(" ").slice(0, 6000);
     pax.chat("/game bet Pia 1");
     s.betsClosed = await waitChat("Pax", /Bets are closed/, 3000);
     mark("Pia"); mark("Pax");

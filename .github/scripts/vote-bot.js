@@ -169,7 +169,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.betSelf = await waitChat("Val", /100 coins on Val to win Nano Games/, 5000);
     await sleep(1500);
     s.staked = [plain(await rcon("coins Vic")), plain(await rcon("coins Val"))];
-    s.side = /Current Bet: [^]{0,200}?40 on Val/.test(vic.boardSeen.join(" ").replace(/§./g, ""));
+    s.side = /"40 on Val"[^]{0,60}Current Bet: /.test(vic.boardSeen.join(" ").replace(/§./g, ""));
     for (const b of bots) { try { if (b.currentWindow) b.closeWindow(b.currentWindow); } catch (e) { /* none open */ } }
 
     // ---- Game 1: Sumo. Val wins it: the vote opens, and she has mastered it ----
@@ -201,7 +201,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.won = await waitNew("Vic", /wins the vote \(2 votes\)/, 15000);
     s.game2 = await waitNew("Vic", new RegExp("Game 2/2: " + (choices[1] || "?")), 15000);
     await sleep(1500);
-    s.sideLater = /Current Bet: [^]{0,200}?40 on Val/.test(vic.boardSeen.slice(-60).join(" ").replace(/§./g, ""));
+    s.sideLater = /"40 on Val"[^]{0,60}Current Bet: /.test(vic.boardSeen.slice(-60).join(" ").replace(/§./g, ""));
 
     // ---- The end: an admin passes over the last game, so Val has won the session and both bets pay ----
     mark("Vic"); mark("Val");
