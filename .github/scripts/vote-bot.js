@@ -185,7 +185,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.mastered = await waitNew("Val", /MASTERED Sumo, level 2! Your tag is now Diamond Sumo/, 6000);
     s.masteredTold = await waitNew("Vic", /Val has mastered Sumo: Diamond Sumo/, 3000);
     s.level = await waitNew("Vic", /MASTERY Sumo level 1 of 2\. 3 points to the next/, 3000);
-    await sleep(2500);
+    for (const until = Date.now() + 5000; Date.now() < until && !/VOTE/.test(windows.Val.slice(-1)[0] || "");) await sleep(200); // it opens 2.5 s after the result
     s.voteMenu = windows.Val.slice(-1).map((w) => [/VOTE/.test(w), /0 votes|0.{0,200}votes/.test(w), !/"minecraft:.*sumo/i.test(w)])[0] || null;
     const slotOf = (b, i) => { const w = b.currentWindow; return w ? w.slots.map((it, at) => (it && at < w.inventoryStart ? at : -1)).filter((at) => at >= 0)[i] : undefined; };
     s.voteItem = [vic, val].map((b) => (b.inventory.slots[36 + 4] || {}).name || null);
