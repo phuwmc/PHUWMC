@@ -84,7 +84,10 @@ final class RanksUpgrade {
         }
         List<String> have = new ArrayList<>();
         ConfigurationSection tags = yaml.getConfigurationSection("tags");
-        for (String id : tags == null ? List.<String>of() : List.copyOf(tags.getKeys(false))) {
+        if (tags == null) {
+            return; // a file without tags has all of the shipped ones; writing one here would hide the others
+        }
+        for (String id : List.copyOf(tags.getKeys(false))) {
             have.add(String.valueOf(com.phuwmc.core.core.Pictures.tag(id, String.valueOf(tags.getString(id + ".name", id)))));
         }
         for (String[] t : new String[][]{{"booster", "tag_booster", "Booster", "<#F2633A>Booster"}}) {
