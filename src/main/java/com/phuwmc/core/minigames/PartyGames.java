@@ -1473,8 +1473,10 @@ final class PartyGames {
     private net.kyori.adventure.text.Component voteLine(Vote vote) {
         List<net.kyori.adventure.text.Component> out = new ArrayList<>();
         for (int i = 0; i < vote.choices.size(); i++) {
-            out.add(Text.parse("<click:run_command:'/game next " + (i + 1) + "'><hover:show_text:'<gray>Click to vote'><dark_gray>[</dark_gray>" + gameName(vote.choices.get(i)[0])
-                    + "<reset><dark_gray>]</dark_gray></hover></click>"));
+            // The name on its own: a colour it leaves open must not reach what stands around it.
+            out.add(net.kyori.adventure.text.Component.text().append(Text.parse("<dark_gray>[")).append(Text.parse(gameName(vote.choices.get(i)[0]))).append(Text.parse("<dark_gray>]"))
+                    .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/game next " + (i + 1)))
+                    .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(Text.parse("<gray>Click to vote"))).build());
         }
         return net.kyori.adventure.text.Component.join(net.kyori.adventure.text.JoinConfiguration.separator(net.kyori.adventure.text.Component.text(" ")), out);
     }

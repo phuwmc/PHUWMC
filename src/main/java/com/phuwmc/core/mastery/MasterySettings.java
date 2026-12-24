@@ -37,7 +37,7 @@ public record MasterySettings(int play, int win, List<Integer> levels, boolean t
             }
         }
         Map<String, String> names = new HashMap<>();
-        var section = c.section("tag.names");
+        var section = c.section("tag.names") != null ? c.section("tag.names") : c.bundledSection("tag.names");
         if (section != null) {
             section.getKeys(false).forEach(k -> names.put(k, String.valueOf(section.get(k))));
         }
