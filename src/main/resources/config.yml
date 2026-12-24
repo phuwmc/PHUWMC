@@ -107,6 +107,10 @@ modules:
   challenges: true
   # Three quests a day, login streaks and achievements: /quests and /achievements (quests.yml)
   quests: true
+  # Friends across the whole network: /friends, and in the menu when you right-click a player
+  friends: true
+  # The build that won the latest Build Battle stands in the lobby: stand there and run /showcase set
+  showcase: true
 
 # Used by the %server_name% placeholder.
 server-name: "Nano Games"

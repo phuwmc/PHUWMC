@@ -216,6 +216,15 @@ public final class Database {
                     "CREATE TABLE quest_progress (uuid TEXT NOT NULL, day TEXT NOT NULL, slot INTEGER NOT NULL, have INTEGER NOT NULL,"
                             + " done INTEGER NOT NULL, seen TEXT NOT NULL, PRIMARY KEY (uuid, day, slot))",
                     "CREATE TABLE login_streaks (uuid TEXT PRIMARY KEY, last_day TEXT NOT NULL, streak INTEGER NOT NULL, best INTEGER NOT NULL)"
+            },
+            // 25: friends. state 1 = friends (a row from each to the other), 0 = uuid has asked friend.
+            new String[]{
+                    "CREATE TABLE friends (uuid TEXT NOT NULL, friend TEXT NOT NULL, state INTEGER NOT NULL, since INTEGER NOT NULL, PRIMARY KEY (uuid, friend))",
+                    "CREATE INDEX friends_friend ON friends(friend)"
+            },
+            // 26: the build that won the latest Build Battle (/showcase). One row.
+            new String[]{
+                    "CREATE TABLE showcase (created INTEGER PRIMARY KEY, uuid TEXT, name TEXT NOT NULL, theme TEXT NOT NULL, score REAL NOT NULL, content BLOB NOT NULL)"
             }
     );
 

@@ -218,7 +218,7 @@ cat death-bot.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::Pillars of Fortune: a whole match (pillars-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 440 node "$ROOT/.github/scripts/pillars-bot.js" "$SERVER/pillars-bot.json" "$SERVER" || echo "pillars bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 470 node "$ROOT/.github/scripts/pillars-bot.js" "$SERVER/pillars-bot.json" "$SERVER" || echo "pillars bot exited with $?"
 python3 - <<'PY' || true
 import json
 try:
@@ -709,6 +709,12 @@ check(has(MP.get("inviteCan"), "Invite to your party") and has(MP.get("inviteSen
       "a party leader gets an Invite button on another player's profile; clicking it sends the invite")
 check(any("already has an invite" in m for m in MP.get("inviteChat") or []), "a second invite to the same player is refused")
 check(has(MP.get("inviteSame"), "In your party") and not has(MP.get("inviteSame"), "Invite to your party"), "once they have joined, the profile shows them as in your party")
+_fc = MP.get("friendChat") or {}
+check(has(MP.get("friendAdd"), "Add as a friend") and has(MP.get("friendSent"), "Asked to be friends") and any("Plain wants to be your friend" in m for m in _fc.get("artist") or []) and has(MP.get("friendRequests"), "1 request"),
+      "friends: asked from a player's menu, which then says so; the other player is told and finds the request in /friends: " + str(_fc)[:300])
+check(has(MP.get("friendYes"), "Your friend") and has(MP.get("friendList"), "Artist") and has(MP.get("friendOne"), "Remove") and any("You and Artist are friends now" in m for m in _fc.get("plain") or [])
+      and any("You and Plain are friends now" in m for m in _fc.get("artist") or []) and has(MP.get("friendGone"), "No friends here yet"),
+      "friends: once accepted both are told, they are on each other's list, and either can end it: " + str((MP.get("friendList") or {}).get("items"))[:300])
 tn_, tm_, tg_ = MP.get("teamNone") or {}, MP.get("teamMine") or {}, MP.get("teamGone") or {}
 check("Parties" in tn_.get("title", "") and has(tn_, "No party yet") and has(tn_, "Create a party") and not has(tn_, "Disband"),
       "/party opens the parties menu: without a party it offers to create one")
@@ -913,6 +919,9 @@ check(ps.get("bbOwn") is True and ps.get("bbRated") is True and ps.get("bbWasBy"
 check(ps.get("bbPlace") is True and ps.get("bbWin") is True, "build battle: the best average rating wins (5.0 against 1.0)")
 check("Found 3 matching" in (ps.get("bbItemsAfter") or "").split(" / ")[0] and "Found" not in (ps.get("bbItemsAfter") or "").split(" / ")[-1] and "0" in (ps.get("bbModeAfter") or "").split("data:")[-1],
       "build battle: afterwards the player has what they had before and nothing from the game: " + str(ps.get("bbItemsAfter"))[:160])
+check(ps.get("showUp") == [True] * 4 and "Ace" in (ps.get("showSign") or "") and "by Ace" in (ps.get("showNow") or ""),
+      "showcase: the build that won stands in the main world with its builder's name, without the lava that was on it: " + str(ps.get("showSet"))[:80] + " " + str(ps.get("showUp")) + " " + str(ps.get("showSign"))[:200] + " / " + str(ps.get("showNow"))[:160])
+check(ps.get("showBack") == [True] * 2, "showcase: when it goes, the ground is as it was: " + str(ps.get("showGone"))[:100] + " " + str(ps.get("showBack")))
 check("Plots (buildbattle, pofarena) ready" in (ps.get("bbArenasEnd") or "") and "1. Ace - 1" in (ps.get("bbStats") or ""),
       "build battle: the arena is free again afterwards and the game has its own statistics: " + (ps.get("bbStats") or "")[:200])
 iv = dm.get("inventories") or {}

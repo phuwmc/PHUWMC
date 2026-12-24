@@ -253,7 +253,22 @@ const join = (name) => new Promise((resolve) => {
       const seen = await see(true);
       c.mapPhoto = s.mapPhoto.join() === "422,200,404" && seen[0] === 200 && seen[1] === "image/jpeg" && seen[2].equals(picture);
     }
+    // Friends across the servers: Nora, on the game server, is told when Omar comes online in the lobby, and sees where he is.
+    omar.chat("/friend add Nora");
+    await waitFor(() => bot.chatLines.some((l) => /Omar wants to be your friend/.test(l)), 8000);
+    bot.chat("/friend accept Omar");
+    const made2 = await waitFor(() => omar.chatLines.some((l) => /You and Nora are friends now/.test(l)), 8000);
     omar.end();
+    await sleep(9000);
+    const back = await join("Omar");
+    const told = await waitFor(() => bot.chatLines.some((l) => /Your friend Omar is online/.test(l)), 15000);
+    await sleep(6000);
+    const list = await menu(() => bot.chat("/friends"));
+    const seenThere = !!list && list.slots.some((it, i) => it && i < list.inventoryStart && /Omar/.test(JSON.stringify(it)) && /Online/.test(JSON.stringify(it)) && !/here with you/.test(JSON.stringify(it)));
+    if (list) bot.closeWindow(list);
+    s.friends = [made2, told, seenThere];
+    c.friends = made2 && told && seenThere;
+    back.end();
     s.kick = await api("player/punish", { uuid, type: "kick", reason: "Studio test kick" });
     c.kicked = await waitFor(() => /Studio test kick/.test(bot.kickedWith || ""), 12000);
     await sleep(8000);

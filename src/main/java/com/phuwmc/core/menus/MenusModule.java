@@ -452,13 +452,23 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
     /** What the last reload or switch from the admin menu said, by module. */
     private final Map<String, String> moduleResults = new java.util.concurrent.ConcurrentHashMap<>();
 
-    private static final Pattern VIEWER_TOKEN = Pattern.compile("%viewer_([a-z0-9_]+)%"), INVITE_TOKEN = Pattern.compile("%invite_([a-z_]+)%");
+    private static final Pattern VIEWER_TOKEN = Pattern.compile("%viewer_([a-z0-9_]+)%"), INVITE_TOKEN = Pattern.compile("%invite_([a-z_]+)%"),
+            FRIEND_TOKEN = Pattern.compile("%friend_(self|can|sent|asked|friends)%");
+
+    /** Draws the menu a player has open again: something it shows has changed a moment after their click. */
+    public void redraw(Player viewer) {
+        Open now = open.get(viewer.getUniqueId());
+        if (now != null && viewer.isOnline()) {
+            render(viewer, now);
+        }
+    }
 
     /**
      * Fills in what depends on both players of a menu about someone else: %viewer_<placeholder>%
      * is that placeholder for the one looking (the rest are about the player the menu shows), and
      * %invite_<state>% is "yes" in exactly one state of inviting them to the viewer's team:
      * can, sent, same_team, in_team (they have another team), not_leader, no_team, full, self.
+     * %friend_<state>% is the same for being friends: self, can, sent, asked (they asked the viewer), friends.
      */
     private String between(String text, Player viewer, Player subject) {
         if (text.indexOf('%') < 0) {
@@ -484,6 +494,11 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
             }
             m.appendTail(b);
             out = b.toString();
+        }
+        if (out.contains("%friend_")) {
+            var friends = plugin.friends();
+            String state = friends == null ? "" : friends.state(viewer, subject);
+            out = FRIEND_TOKEN.matcher(out).replaceAll(r -> r.group(1).equals(state) ? "yes" : "");
         }
         return out;
     }

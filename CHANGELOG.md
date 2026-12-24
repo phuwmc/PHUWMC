@@ -3,6 +3,19 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.84.0 (2026-12-24)
+
+Friends, and the winning build in the lobby. Put this version on both servers at the same time (the shared database gets new tables).
+
+### Added
+- Friends, across both servers: right-click a player in the lobby and press "Add as a friend", or `/friend add <name>`. They answer in chat or in `/friends`.
+- `/friends`: who is online and where, with buttons to go to them, see their profile, invite them to your party, or remove them. A friend who comes online is told in chat. Up to 100 friends.
+- A Friends button on your own profile in `/menu`, if you have not changed that menu yourself.
+- The showcase: the build that wins a Build Battle stands in the lobby, with its theme, builder and score, until another build wins. Stand in the middle of a free piece of ground in the lobby, as big as your plots, and run `/showcase set` once.
+- What was on that ground is saved first and comes back when a build goes. A build that does not fit is not put up, and `/showcase` says what is in the way. Lava, fire, TNT and portals are left out.
+- `/showcase remove` takes it away; `/showcase share <corners> <name>` puts any build there.
+- `modules.friends` and `modules.showcase` in `config.yml` switch them off.
+
 ## 3.83.0 (2026-12-24)
 
 The map manager in the Network Studio.

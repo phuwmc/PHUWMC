@@ -716,6 +716,11 @@ public abstract class Match {
         return null;
     }
 
+    /** What the winner built, for the showcase in the lobby. Null in a game where nothing is built to be looked at. */
+    public com.phuwmc.core.showcase.ShowcaseModule.Piece winningBuild() {
+        return null;
+    }
+
     /** Whether living players may place and break blocks inside the arena right now. */
     public boolean canBuild() {
         return state == MatchState.RUNNING;

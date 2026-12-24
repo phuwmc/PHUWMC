@@ -338,6 +338,12 @@ permissions:
   phuwmc.minigames:
     description: /minigames - see and join minigames
     default: true
+  phuwmc.showcase:
+    description: /showcase - choose where the latest Build Battle winner stands
+    default: op
+  phuwmc.friends:
+    description: /friends - ask players to be friends, and see who is online
+    default: true
   phuwmc.quests:
     description: /quests and /achievements - daily quests, login streak and achievements
     default: true

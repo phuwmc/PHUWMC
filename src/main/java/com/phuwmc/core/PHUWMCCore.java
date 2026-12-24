@@ -84,6 +84,8 @@ public final class PHUWMCCore extends JavaPlugin {
     private com.phuwmc.core.announcements.AnnouncementsModule announcements;
     private com.phuwmc.core.challenges.ChallengesModule challenges;
     private com.phuwmc.core.quests.QuestsModule quests;
+    private com.phuwmc.core.friends.FriendsModule friends;
+    private com.phuwmc.core.showcase.ShowcaseModule showcase;
     private com.phuwmc.core.teams.TeamsModule teams;
     private com.phuwmc.core.hud.HudModule hud;
 
@@ -278,6 +280,8 @@ public final class PHUWMCCore extends JavaPlugin {
         deathMessages = add(new com.phuwmc.core.deathmessages.DeathMessagesModule(this));
         minigames = add(new com.phuwmc.core.minigames.MinigamesModule(this));
         quests = add(new com.phuwmc.core.quests.QuestsModule(this));
+        friends = add(new com.phuwmc.core.friends.FriendsModule(this));
+        showcase = add(new com.phuwmc.core.showcase.ShowcaseModule(this));
         inventories = add(new com.phuwmc.core.inventories.InventoriesModule(this));
         menus = add(new com.phuwmc.core.menus.MenusModule(this));
         add(new com.phuwmc.core.launchpads.LaunchPadsModule(this));
@@ -603,6 +607,8 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.addAll(com.phuwmc.core.announcements.AnnouncementsModule.commands(this, announcements));
         commands.addAll(com.phuwmc.core.challenges.ChallengesModule.commands(this, challenges));
         commands.addAll(com.phuwmc.core.quests.QuestsModule.commands(this, quests));
+        commands.addAll(com.phuwmc.core.friends.FriendsModule.commands(this, friends));
+        commands.addAll(com.phuwmc.core.showcase.ShowcaseModule.commands(this, showcase));
         commands.addAll(com.phuwmc.core.teams.TeamsModule.commands(this, teams));
         commands.addAll(com.phuwmc.core.hud.HudModule.commands(this, hud));
         commands.addAll(com.phuwmc.core.homes.HomesModule.commands(this, homes));
@@ -872,6 +878,15 @@ public final class PHUWMCCore extends JavaPlugin {
     private final com.phuwmc.core.core.GameWeek gameWeek = new com.phuwmc.core.core.GameWeek(this);
 
     private final com.phuwmc.core.cosmetics.MadeCosmetics madeCosmetics = new com.phuwmc.core.cosmetics.MadeCosmetics(this);
+
+    /** The latest Build Battle winner in the lobby. */
+    public com.phuwmc.core.showcase.ShowcaseModule showcase() {
+        return showcase;
+    }
+
+    public com.phuwmc.core.friends.FriendsModule friends() {
+        return friends;
+    }
 
     /** Daily quests, streaks and achievements. */
     public com.phuwmc.core.quests.QuestsModule quests() {

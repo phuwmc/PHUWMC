@@ -115,6 +115,14 @@ final class BuildBattleMatch extends Match {
     }
 
     @Override
+    public com.phuwmc.core.showcase.ShowcaseModule.Piece winningBuild() {
+        UUID w = winner();
+        Scores.Area a = w == null || names().size() < 2 ? null : area(places().get(w));
+        return a == null ? null : new com.phuwmc.core.showcase.ShowcaseModule.Piece(world(), a.minX(), a.floorY() - 1, a.minZ(), a.maxX(), a.floorY() + settings.plotHeight() - 1, a.maxZ(),
+                w, names().get(w), theme, scores.getOrDefault(w, 0.0));
+    }
+
+    @Override
     public Location startPlace(UUID id) {
         Pos plot = plot(id);
         return plot == null ? null : plot.location();

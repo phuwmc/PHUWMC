@@ -1074,6 +1074,11 @@ final class Runtime {
         // A session pays once, at its end; its games still count in everyone's statistics.
         m.results().record(match, !party.owns(match) || party.paysPerGame());
         party.finished(match);
+        // A build that won goes to the showcase in the lobby.
+        var piece = match.winningBuild();
+        if (piece != null && plugin.showcase() != null) {
+            plugin.showcase().won(piece);
+        }
         // The winners' win effects (cosmetics), where they stand, before the podium.
         var cosmetics = plugin.cosmetics();
         if (cosmetics != null && cosmetics.isEnabled()) {

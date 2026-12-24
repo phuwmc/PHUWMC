@@ -459,6 +459,10 @@ async function where(name) {
     s.bbBuild = await waitChat("Ace", /The theme is /, 12000);
     await sleep(1200);
     s.bbMode = await rcon("data get entity Ace playerGameType");
+    // Something on both plots for the showcase, which stands in the main world: with lava, which must not come along.
+    await rcon("forceload add 480 480 520 520");
+    s.showSet = plain(await rcon("showcase set world 500 -60 500"));
+    for (const x of [310, 330]) { await rcon(W + `fill ${x - 1} 65 -1 ${x + 1} 68 1 minecraft:gold_block`); await rcon(W + `setblock ${x} 69 0 minecraft:lava`); }
     s.bbBoardText = board(ace);
     s.bbWhere1 = await where("Ace");
     // Into the other builder's plot: put back on their own within a second or so.
@@ -486,9 +490,16 @@ async function where(name) {
     s.bbItemsAfter = (await rcon("clear Ace minecraft:diamond 0")) + " / " + (await rcon("clear Ace #minecraft:terracotta 0"));
     s.bbStats = plain(await rcon("minigames top wins buildbattle"));
     s.bbArenasEnd = plain(await rcon("minigames arenas"));
+    const isBlock = async (at, what) => /passed/i.test(plain(await rcon(`execute in minecraft:overworld if block ${at} minecraft:${what}`)));
+    s.showUp = [await isBlock("500 -59 500", "gold_block"), await isBlock("501 -56 501", "gold_block"), await isBlock("496 -61 496", "stone"), await isBlock("500 -55 500", "air")];
+    await rcon("tp Ace 500 -60 510"); await sleep(6500);
+    s.showSign = plain(await rcon("data get entity @e[type=minecraft:text_display,tag=phuwmc-showcase,limit=1] text"));
+    s.showNow = plain(await rcon("showcase"));
+    s.showGone = plain(await rcon("showcase remove")); await sleep(2500);
+    s.showBack = [await isBlock("500 -59 500", "air"), await isBlock("496 -61 496", "grass_block")];
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }
   finish(bots);
 })();
-setTimeout(() => { result.errors.push("timed out"); finish([]); }, 412000);
+setTimeout(() => { result.errors.push("timed out"); finish([]); }, 440000);

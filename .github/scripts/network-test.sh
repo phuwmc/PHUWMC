@@ -466,10 +466,25 @@ check "sp cosmeticTrail" "Cosmetic maker: a made trail is worn, and walking leav
 check "sp cosmeticCounted && sp cosmeticGone" "Cosmetic maker: the Studio counts who has and wears it, and a deleted one is gone from the game"
 check "sp mapSwitched" "Map manager: a map is switched off and on again on the game server"
 check "sp mapsCounted && sp mapPhoto" "Map manager: games on it are counted, and its picture is only for who is signed in"
+check "sp friends" "Friends: asked and answered, told when a friend comes online on another server, and shown there"
 check "sp timeline" "Studio players: the timeline has visits, coins, punishments and reports, and notes are kept"
 check "sp analytics" "Studio analytics: days, new players, hours and games are counted"
 check "sp banRemoves" "Studio players: a ban removes the player at once"
 check "sp banHolds" "Studio players: and keeps them out, with the reason"
+# The showcase: shared by the game server, put up by the lobby, replaced by the next one with the ground put back.
+r2 "forceload add 2000 2000 2015 2015" "sleep:2" "fill 2000 100 2000 2008 100 2008 minecraft:grass_block" "fill 2003 101 2003 2005 104 2005 minecraft:gold_block" > /dev/null
+r1 "forceload add 2990 2990 3010 3010" "sleep:2" "fill 2990 99 2990 3010 99 3010 minecraft:stone" "showcase set world 3000 100 3000" > /dev/null
+W2=$(python3 - "$NET/nano2/server.properties" <<'PY'
+import sys
+print(next((l.split("=",1)[1].strip() for l in open(sys.argv[1]) if l.startswith("level-name=")), "world"))
+PY
+)
+r2 "showcase share $W2 2000 100 2000 2008 108 2008 Ana's tower" | tee "$NET/show.txt"; sleep 8
+r1 "execute if block 3000 100 3000 minecraft:gold_block" "execute if block 2996 99 2996 minecraft:grass_block" "execute if block 3000 104 3000 minecraft:air" "showcase" | tee -a "$NET/show.txt"
+check "[ \$(grep -ci 'test passed' '$NET/show.txt') -eq 3 ] && grep -q \"Ana's tower\" '$NET/show.txt'" "Showcase: a build shared by the game server stands in the lobby"
+r2 "fill 2000 100 2000 2008 104 2008 minecraft:air" "fill 2000 100 2000 2002 101 2002 minecraft:diamond_block" "showcase share $W2 2000 100 2000 2002 101 2002 Ben" > /dev/null; sleep 8
+r1 "execute if block 3000 100 3000 minecraft:diamond_block" "execute if block 2996 99 2996 minecraft:stone" "execute if block 3000 101 3000 minecraft:air" "showcase remove" "sleep:2" "execute if block 3000 99 3000 minecraft:stone" | tee "$NET/show2.txt"
+check "[ \$(grep -ci 'test passed' '$NET/show2.txt') -eq 4 ]" "Showcase: the next one replaces it, and the ground of the lobby is as it was"
 check "sp unbanLetsIn" "Studio players: lifting it lets them back in"
 # The Discord bot, against a pretend Discord that keeps Discord's rules.
 NODE_PATH="$ROOT/.bot/node_modules" timeout 900 node .github/scripts/studio-discord.js $S "$JAR_C" "$NET/studio-discord.txt" http://127.0.0.1:8096 \

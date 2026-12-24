@@ -31,7 +31,7 @@
 # In a menu about someone else, %viewer_<placeholder>% is that placeholder for the one looking
 # (%viewer_team%), and one of %invite_can%, %invite_sent%, %invite_same_team%, %invite_in_team%,
 # %invite_full%, %invite_not_leader%, %invite_no_team% is "yes": how things stand for inviting
-# them to the viewer's team.
+# them to the viewer's team. %friend_can%, %friend_sent%, %friend_asked% and %friend_friends% are the same for friends.
 #
 # A list (content:) fills slots from live data. type is one of:
 #   top-coins, top-levels, top-playtime, top-afk, top-teams, homes, ranks, rules, players, other-players (everyone but you), modules, minigame-stats,
@@ -1418,14 +1418,22 @@ menus:
         name: "<primary><bold>No party"
         lore: ["<gray>Not in a party yet."]
       stats:
-        slot: 40
+        slot: 41
         material: BOOK
         who: self
         name: "<primary><bold>Statistics"
         lore: ["<highlight>» Click to open"]
         click: ["menu stats"]
+      friends:
+        slot: 38
+        material: POPPY
+        who: self
+        module: friends
+        name: "<primary><bold>Friends"
+        lore: ["<gray>Online <white>%friends_online%</white><gray>/%friends%", "<yellow>%friend_requests%</yellow>", "", "<highlight>» Click to open"]
+        click: ["command friends"]
       cosmetics:
-        slot: 41
+        slot: 42
         material: FIREWORK_ROCKET
         who: self
         module: cosmetics
@@ -1456,6 +1464,46 @@ menus:
         name: "<primary><bold>Pay"
         lore: ["<gray>Give <player> some of your coins.", "", "<highlight>» Click to type the amount"]
         click: ["ask How many coins for <player>? | pay <player> {input}"]
+
+      # Friends: one of these shows, by how things stand between you two.
+      friend-add:
+        slot: 40
+        material: POPPY
+        who: other
+        module: friends
+        show-if: "%friend_can%"
+        name: "<success><bold>Add as a friend"
+        lore: ["<gray>Ask <player> to be your friend.", "", "<highlight>» Click to ask"]
+        click: ["run friend add <player>"]
+      friend-sent:
+        slot: 40
+        material: PAPER
+        who: other
+        module: friends
+        show-if: "%friend_sent%"
+        name: "<primary><bold>Asked to be friends"
+        lore: ["<gray>Waiting for <player> to answer.", "", "<highlight>» Click to take it back"]
+        click: ["run friend remove <player>"]
+      friend-asked:
+        slot: 40
+        material: POPPY
+        who: other
+        module: friends
+        show-if: "%friend_asked%"
+        glow: true
+        name: "<success><bold><player> wants to be your friend"
+        lore: ["<highlight>» Left-click: yes", "<highlight>» Right-click: no"]
+        click: ["run friend accept <player>"]
+        right-click: ["run friend deny <player>"]
+      friend-friends:
+        slot: 40
+        material: LIME_DYE
+        who: other
+        module: friends
+        show-if: "%friend_friends%"
+        name: "<success><bold>Your friend"
+        lore: ["<highlight>» Click to see all your friends"]
+        click: ["command friends"]
 
       # Inviting them to your team: one of these shows, by how things stand between you two.
       # %invite_can% and the others are "yes" in exactly one case (see the note at the top).

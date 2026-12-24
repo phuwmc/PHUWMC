@@ -200,6 +200,43 @@ cosmetics:
   wardrobe-stand-removed: "<green>The wardrobe stand was removed."
   wardrobe-blocked: "<red>You can't do that in the wardrobe. Press <white>SHIFT</white> to leave."
 
+# The latest Build Battle winner in the lobby (/showcase). sign = the text at each side of the build.
+showcase:
+  sign: "<gold><bold>BEST BUILD</bold></gold><newline><white><theme></white><newline><gray>by <primary><player></primary> <gold>★</gold> <white><score></white>"
+  sign-plain: "<gold><bold>BEST BUILD</bold></gold><newline><primary><player></primary>"
+  set: "<success>Builds that win a Build Battle stand here from now on, with you in the middle.</success> <gray>What is here now is saved, and comes back when a build goes."
+  removed: "<gray>No builds are shown on this server any more. The place is as it was."
+  waiting: "<gray>Builds go to <white><world> <x> <y> <z></white>. None has won yet."
+  now: "<gray>Now <white><theme></white> by <white><player></white>, in <white><world></white> at <white><x> <y> <z></white>. It stays until another build wins."
+  no-place: "<gray>No place yet. Stand in the middle of a free piece of ground, as big as your Build Battle plots, and run <white>/showcase set</white>."
+  problem: "<red>The newest build is not up: <why>."
+  busy: "<gray>A build is just being put up. Try again in a moment."
+  no-ground: "<red>What was there before could not be read (<why>), so nothing was changed."
+  shared: "<success>Saved. It stands in the showcase in a moment."
+  nothing: "<red>That was not saved: there is nothing above its lowest layer, or it is too big."
+
+# Friends (/friends). <name> = the other player.
+friends:
+  asked: "<primary><bold>FRIENDS</bold></primary> <white><name></white> <gray>wants to be your friend.</gray> <click:run_command:'/friend accept <name>'><success>[Yes]</success></click> <click:run_command:'/friend deny <name>'><error>[No]</error></click>"
+  sent: "<gray>You asked <white><name></white> to be your friend."
+  now: "<success>You and <white><name></white> are friends now!</success>"
+  online: "<gray>Your friend <white><name></white> is online."
+  waiting: "<gray>Friend requests waiting for you: <white><count></white>. <click:run_command:'/friends'><highlight>[See them]</highlight></click>"
+  already: "<gray>You and <white><name></white> are friends already."
+  already-asked: "<gray>You asked <white><name></white> already. They have not answered yet."
+  full: "<red>You can have <white><most></white> friends and requests at most. Remove one first."
+  they-full: "<red><white><name></white> can't have any more friends."
+  self: "<gray>You are your own best friend already."
+  slow: "<gray>Slow down a little."
+  unknown: "<red>Nobody called <white><name></white> has ever played here."
+  removed: "<gray>You and <white><name></white> are not friends any more."
+  said-no: "<gray>You said no to <white><name></white>."
+  taken-back: "<gray>You don't ask <white><name></white> any more."
+  not: "<gray>You and <white><name></white> are not friends."
+  offline: "<gray><white><name></white> is not online any more."
+  here: "<gray><white><name></white> is on this server too."
+  failed: "<red>That did not work. Try again in a minute."
+
 # Daily quests, login streaks and achievements (quests.yml).
 # <reward> = what was paid, <left> = quests still to do today, <days> = days in a row.
 quests:

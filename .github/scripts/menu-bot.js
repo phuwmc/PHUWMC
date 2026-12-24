@@ -236,6 +236,25 @@ function finish(bots) {
     artist.chat("/party accept"); await sleep(1500);
     P.inviteSame = await openWith(plain, "/menu profile Artist");
     close(plain); await sleep(500);
+    // Friends: asked from the menu a right click opens, answered in chat, and then on the list; ended again by the other one.
+    const beforeFriends = { plain: result.players.Plain.messages.length, artist: result.players.Artist.messages.length };
+    P.friendAdd = await openWith(plain, "/menu profile Artist");
+    await click(plain, "Add as a friend", false);
+    await sleep(2000);
+    P.friendSent = plain.currentWindow ? snapshot(plain.currentWindow) : { closed: true };
+    close(plain); await sleep(500);
+    P.friendRequests = await openWith(artist, "/friends");
+    close(artist); await sleep(500);
+    artist.chat("/friend accept Plain"); await sleep(1800);
+    P.friendYes = await openWith(plain, "/menu profile Artist");
+    close(plain); await sleep(500);
+    P.friendList = await openWith(plain, "/friends");
+    P.friendOne = await click(plain, "Artist");
+    close(plain); await sleep(500);
+    artist.chat("/friend remove Plain"); await sleep(1800);
+    P.friendGone = await openWith(plain, "/friends");
+    close(plain); await sleep(500);
+    P.friendChat = { plain: result.players.Plain.messages.slice(beforeFriends.plain), artist: result.players.Artist.messages.slice(beforeFriends.artist) };
     plain.chat("/party disband now"); await sleep(1200);
     close(plain); await sleep(500);
     // /report: the list of other players, a report with the text typed (the pop-up can't be answered by a bot),

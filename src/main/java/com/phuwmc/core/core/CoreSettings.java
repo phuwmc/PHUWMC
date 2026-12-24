@@ -43,7 +43,7 @@ public record CoreSettings(
 
     public static final List<String> MODULE_IDS = List.of("ranks", "chat", "afk", "tab",
             "nametags", "motd", "holograms", "spawn", "commands", "economy", "playtime", "moderation",
-            "levels", "verification", "antispam", "community", "firstjoin", "announcements", "teams", "ambient", "hud", "sleep", "homes", "back", "graves", "tpa", "portals", "challenges", "quests", "deathmessages", "menus", "minigames", "inventories", "launchpads", "cosmetics", "casino", "weathertime", "arrows", "hubitems", "coinparty", "boards", "particleareas", "music", "worlds");
+            "levels", "verification", "antispam", "community", "firstjoin", "announcements", "teams", "ambient", "hud", "sleep", "homes", "back", "graves", "tpa", "portals", "challenges", "quests", "friends", "showcase", "deathmessages", "menus", "minigames", "inventories", "launchpads", "cosmetics", "casino", "weathertime", "arrows", "hubitems", "coinparty", "boards", "particleareas", "music", "worlds");
 
     /** Text that cycles through frames. Used anywhere as %animation:name%. */
     public record Animation(int intervalTicks, List<String> frames) {
