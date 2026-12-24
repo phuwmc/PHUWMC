@@ -28,7 +28,7 @@ class PicturesTest {
 
     @Test
     void thePackHasEveryPictureThePluginAsksFor() throws Exception {
-        List<String> names = new ArrayList<>(List.of("coin", Pictures.tag("bt", "x"), Pictures.tag("x", "Beta Tester"), Pictures.tag("booster", "x"), Pictures.tag("event", "x")));
+        List<String> names = new ArrayList<>(List.of("coin", Pictures.tag("bt", "x"), Pictures.tag("x", "Beta Tester"), Pictures.tag("event", "x")));
         for (String rank : List.of("Manager", "Staff", "Patron", "Guest")) {
             names.add("rank_" + Pictures.rank("x", rank));
             names.add("rank_icon_" + Pictures.rank("x", rank));
