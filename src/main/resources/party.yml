@@ -147,7 +147,7 @@ play-item: true
 # most votes is next (level: one of them at random). A game that was played already does not come up again,
 # and the game of the week is always one of the choices until it has been played. With per-session (above)
 # all your games can come up, not only the first so many of the order. The first game is not voted for.
-# Players vote in the menu, by clicking in chat, or with /game vote. Give between-games 10 seconds or more.
+# Players vote in the menu, by clicking in chat, or with /game next. Give between-games 10 seconds or more.
 voting:
   enabled: true
   # How many games there are to choose from: 2 to 5.

@@ -63,7 +63,7 @@ final class BetMenu implements Listener {
 
     /** The middle of the hotbar, and its last slot (Leave). */
     private static final int MAIN_SLOT = 4, LEAVE_SLOT = 8;
-    private static final List<String> KINDS = List.of("bet", "play", "leave", "watch", "vote");
+    private static final List<String> KINDS = List.of("bet", "play", "leave", "watch", "next");
     private final Map<String, Set<UUID>> holding = new HashMap<>();
 
     private org.bukkit.NamespacedKey slotKey() {
@@ -88,7 +88,7 @@ final class BetMenu implements Listener {
             case "play" -> Material.EMERALD;
             case "watch" -> Material.COMPASS;
             case "leave" -> Material.RED_BED;
-            case "vote" -> Material.PAPER;
+            case "next" -> Material.PAPER;
             default -> Material.GOLD_INGOT;
         };
         ItemStack stack = item(material, plugin.messages().raw("minigames.party." + kind + "-item"),
@@ -120,7 +120,7 @@ final class BetMenu implements Listener {
 
     /** The same for the vote on the next game, in the pause between two games. */
     void syncVote(java.util.Collection<Player> shouldHold) {
-        sync("vote", shouldHold, MAIN_SLOT, true);
+        sync("next", shouldHold, MAIN_SLOT, true);
     }
 
     /** The Play item (at the hub, not in a game) and the Leave item (waiting for a session to start). */
@@ -189,7 +189,7 @@ final class BetMenu implements Listener {
             switch (kind) {
                 case "play" -> event.getPlayer().performCommand("game");
                 case "leave" -> event.getPlayer().performCommand("leave");
-                case "vote" -> m.party().vote(event.getPlayer(), null);
+                case "next" -> m.party().vote(event.getPlayer(), null);
                 case "watch" -> m.runtime().openWatchMenu(event.getPlayer());
                 default -> open(event.getPlayer());
             }

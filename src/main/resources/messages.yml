@@ -1245,8 +1245,8 @@ minigames:
     no-vote:
       style: error
       text: "There is no vote right now."
-    vote-item: "<aqua><bold>Vote for the next game</bold> <gray>(right click)"
-    vote-item-lore: "<gray>Opens the menu to choose or change your vote."
+    next-item: "<aqua><bold>Vote for the next game</bold> <gray>(right click)"
+    next-item-lore: "<gray>Opens the menu to choose or change your vote."
     # Bets (party.yml: betting).
     bets-open-session: "<highlight><bold>Place your bets!</bold></highlight> <gray>Who wins the whole session? You can bet up to <white><coins></white> coins. <click:run_command:'/bet'><highlight>/bet</highlight></click>"
     bets-closed-session:

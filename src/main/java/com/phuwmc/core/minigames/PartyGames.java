@@ -1473,13 +1473,13 @@ final class PartyGames {
     private net.kyori.adventure.text.Component voteLine(Vote vote) {
         List<net.kyori.adventure.text.Component> out = new ArrayList<>();
         for (int i = 0; i < vote.choices.size(); i++) {
-            out.add(Text.parse("<click:run_command:'/game vote " + (i + 1) + "'><hover:show_text:'<gray>Click to vote'><dark_gray>[</dark_gray>" + gameName(vote.choices.get(i)[0])
+            out.add(Text.parse("<click:run_command:'/game next " + (i + 1) + "'><hover:show_text:'<gray>Click to vote'><dark_gray>[</dark_gray>" + gameName(vote.choices.get(i)[0])
                     + "<reset><dark_gray>]</dark_gray></hover></click>"));
         }
         return net.kyori.adventure.text.Component.join(net.kyori.adventure.text.JoinConfiguration.separator(net.kyori.adventure.text.Component.text(" ")), out);
     }
 
-    /** /game vote [number]: without a number the menu opens. A second vote replaces the first. */
+    /** /game next [number]: without a number the menu opens. A second vote replaces the first. */
     void vote(Player p, String number) {
         Session se = session;
         Vote vote = vote();

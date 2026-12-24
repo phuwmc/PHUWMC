@@ -8,7 +8,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 One bet on who wins it all, a vote for the next game, and Game Mastery. Put this version on both servers.
 
 ### Added
-- Vote for the next game: in the pause after each game three games come up, in a menu and in chat, and the one with the most votes is next (level: one at random). A game that was played already does not come up again, and the game of the week always does until it is played. `voting:` in `party.yml` changes or removes it, `/game vote` opens the menu.
+- Vote for the next game: in the pause after each game three games come up, in a menu and in chat, and the one with the most votes is next (level: one at random). A game that was played already does not come up again, and the game of the week always does until it is played. `voting:` in `party.yml` changes or removes it, `/game next` opens the menu.
 - Game Mastery: five levels in every game, from playing it (1 point) and winning it (3 more). The last level gives a tag, such as "Sumo Master", to wear from `/cosmetics`. What players did before counts too. `/mastery` shows every game, there is a button on your own profile in `/menu` if you have not changed that menu yourself, and `mastery.yml` has the points, the levels and the look of the tags.
 - `modules.mastery` in `config.yml` switches it off.
 

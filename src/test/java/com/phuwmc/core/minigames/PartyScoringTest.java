@@ -150,8 +150,9 @@ class PartyScoringTest {
     void theMostVotesWinAndLevelIsDrawn() {
         assertEquals(1, PartyGames.winner(new int[]{1, 3, 2}, new java.util.Random(1)));
         java.util.Set<Integer> seen = new java.util.HashSet<>();
-        for (int seed = 0; seed < 40; seed++) {
-            seen.add(PartyGames.winner(new int[]{2, 0, 2}, new java.util.Random(seed)));
+        java.util.Random random = new java.util.Random(7);
+        for (int i = 0; i < 60; i++) {
+            seen.add(PartyGames.winner(new int[]{2, 0, 2}, random));
         }
         assertEquals(java.util.Set.of(0, 2), seen);
     }

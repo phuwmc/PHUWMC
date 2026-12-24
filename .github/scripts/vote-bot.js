@@ -189,13 +189,13 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     s.voteMenu = windows.Val.slice(-1).map((w) => [/VOTE/.test(w), /0 votes|0.{0,200}votes/.test(w), !/"minecraft:.*sumo/i.test(w)])[0] || null;
     const slotOf = (b, i) => { const w = b.currentWindow; return w ? w.slots.map((it, at) => (it && at < w.inventoryStart ? at : -1)).filter((at) => at >= 0)[i] : undefined; };
     s.voteItem = [vic, val].map((b) => (b.inventory.slots[36 + 4] || {}).name || null);
-    vic.chat("/game vote 1");
+    vic.chat("/game next 1");
     s.voted1 = await waitNew("Vic", /You voted for /, 4000);
     await sleep(600);
     const second = slotOf(val, 1);
     if (second !== undefined) await val.clickWindow(second, 0, 0);
     s.votedMenu = await waitNew("Val", /You voted for /, 4000);
-    vic.chat("/game vote 2"); // changes his mind: the last vote counts
+    vic.chat("/game next 2"); // changes his mind: the last vote counts
     const choices = (s.voteLine.match(/\[([^\]]+)\]/g) || []).slice(-2).map((t) => t.slice(1, -1));
     s.choices = choices;
     s.won = await waitNew("Vic", /wins the vote \(2 votes\)/, 15000);
