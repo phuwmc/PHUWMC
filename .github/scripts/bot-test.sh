@@ -919,7 +919,7 @@ check(ps.get("bbOwn") is True and ps.get("bbRated") is True and ps.get("bbWasBy"
 check(ps.get("bbPlace") is True and ps.get("bbWin") is True, "build battle: the best average rating wins (5.0 against 1.0)")
 check("Found 3 matching" in (ps.get("bbItemsAfter") or "").split(" / ")[0] and "Found" not in (ps.get("bbItemsAfter") or "").split(" / ")[-1] and "0" in (ps.get("bbModeAfter") or "").split("data:")[-1],
       "build battle: afterwards the player has what they had before and nothing from the game: " + str(ps.get("bbItemsAfter"))[:160])
-check(ps.get("showUp") == [True] * 4 and "Ace" in (ps.get("showSign") or "") and "by Ace" in (ps.get("showNow") or ""),
+check(ps.get("showUp") == [True] * 4 and "BEST BUILD" in (ps.get("showSign") or "") and "by Ace" in (ps.get("showNow") or ""),
       "showcase: the build that won stands in the main world with its builder's name, without the lava that was on it: " + str(ps.get("showSet"))[:80] + " " + str(ps.get("showUp")) + " " + str(ps.get("showSign"))[:200] + " / " + str(ps.get("showNow"))[:160])
 check(ps.get("showBack") == [True] * 2, "showcase: when it goes, the ground is as it was: " + str(ps.get("showGone"))[:100] + " " + str(ps.get("showBack")))
 check("Plots (buildbattle, pofarena) ready" in (ps.get("bbArenasEnd") or "") and "1. Ace - 1" in (ps.get("bbStats") or ""),
@@ -1047,7 +1047,7 @@ check(all(tp(v) for v in (cs.get("back") or [None])) and "passed" not in (cs.get
 check("started" in (cs.get("questsOn") or "") and cs.get("questGreet") is True and all(cs.get("questMenu") or [False]) and (cs.get("achievementMenu") or "").endswith("true,true,true"),
       "quests: the first visit of a day is told and paid, and /quests and /achievements show the day's three, the streak and the achievements: " + str(cs.get("questsOn"))[:80] + " " + str(cs.get("questGreet")) + " " + str(cs.get("questMenu")) + " " + str(cs.get("achievementMenu")))
 check("First win" in (cs.get("questAchieved") or "") or "You earned" in (cs.get("questAchieved") or ""), "achievements: a win from before they existed counts: " + str(cs.get("questAchieved"))[:200])
-check(cs.get("questMatch") is True and cs.get("questWin") is True and cs.get("questGame") is True and re.search(r"2/3\|1\|[1-9]", cs.get("questLine") or "") is not None,
+check(cs.get("questMatch") is True and cs.get("questWin") is True and cs.get("questGame") is True and cs.get("questLine") == "2",
       "quests: a match that is won does \"play it\" and \"win a game\" and pays them: " + str(cs.get("questLine"))[:80] + " " + str(cs.get("questHeard"))[:500])
 check(cs.get("hubItems") == ["slime_ball", "compass", None], "hub items: in the hub a player has Cosmetics far left and the compass in the middle, and no Lobby bed on a server on its own: " + str(cs.get("hubItems")) + " " + str(cs.get("hubReload"))[:80])
 check(cs.get("hubMenu") is not None and (cs.get("hubMenuItems") or 0) >= 4, "hub items: using the compass opens the menu: " + str(cs.get("hubMenu"))[:120] + " " + str(cs.get("hubMenuItems")))
