@@ -126,6 +126,18 @@ const join = (name) => new Promise((resolve) => {
     bot.chat("wearing my new tag");
     c.cosmeticTag = s.tagGift?.done === true && await waitFor(() => bot.raw.some((l) => /WINNER/.test(l) && /wearing my new tag/.test(l)), 6000);
     if (!c.cosmeticTag) s.cosmeticTag = [page1, at1, bot.chatLines.slice(-6), bot.raw.slice(-2).map((l) => l.slice(0, 900))];
+    // Tags for having been there came by themselves; two show at once, and there is no room for a third.
+    c.tagsEarned = await waitFor(() => ["OG", "Beta"].every((t) => bot.chatLines.some((l) => l.includes("NEW TAG " + t))), 12000);
+    if (bot.currentWindow) bot.closeWindow(bot.currentWindow);
+    await sleep(500);
+    const press = async (name) => { const at = find(bot.currentWindow, name); if (at >= 0) await bot.clickWindow(at, 0, 0).catch(() => {}); await sleep(1200); return at; };
+    s.tagPresses = [!!(await menu(() => bot.chat("/tags"))), await press("before the full release"), await press("first 150 players")];
+    c.tagsTwo = await waitFor(() => bot.chatLines.some((l) => /You can show 2 tags at once/.test(l)), 4000);
+    bot.chat("two tags now");
+    c.tagsRow = await waitFor(() => bot.raw.some((l) => /two tags now/.test(l) && /WINNER/.test(l) && /nano\.tag_beta/.test(l) && !/nano\.tag_og/.test(l)), 6000);
+    if (!c.tagsRow || !c.tagsTwo || !c.tagsEarned) s.tagsSeen = [bot.chatLines.slice(-14), bot.raw.slice(-2).map((l) => l.slice(0, 1200))];
+    if (bot.currentWindow) bot.closeWindow(bot.currentWindow);
+    await sleep(500);
     // The trail is worn, and walking leaves particles.
     let w2, at2 = -1;
     for (let i = 0; i < 3 && at2 < 0; i++) { // a click now and then gets lost between two menus

@@ -462,6 +462,8 @@ check "sp giftCosmetic" "Studio gifts: a cosmetic is given once and told, and on
 check "sp questsGreet && [ \"\$(grep -ah '\[Quests\] Today' '$L1' | tail -1 | sed 's/.*Today: //; s/\. [0-9]* achieve.*//')\" = \"\$(grep -ah '\[Quests\] Today' '$L2' | tail -1 | sed 's/.*Today: //; s/\. [0-9]* achieve.*//')\" ] && grep -aq '\[Quests\] Today' '$L1'" "Quests: both servers have the same three of the day, and the player is told once they have accepted the rules"
 check "sp cosmeticsReach && sp cosmeticsChecked" "Cosmetic maker: what is made in the Studio reaches both servers, and what makes no sense is refused"
 check "sp cosmeticGiftOnly && sp cosmeticTag" "Cosmetic maker: a tag that is only given is hidden from others, and shows in chat once it is given and worn"
+check "sp tagsEarned" "Tags: OG and Beta are given by themselves to who has earned them"
+check "sp tagsTwo && sp tagsRow" "Tags: two show at once, in front of the rank, and a third is refused"
 check "sp cosmeticTrail" "Cosmetic maker: a made trail is worn, and walking leaves its particles"
 check "sp cosmeticCounted && sp cosmeticGone" "Cosmetic maker: the Studio counts who has and wears it, and a deleted one is gone from the game"
 check "sp mapSwitched" "Map manager: a map is switched off and on again on the game server"
