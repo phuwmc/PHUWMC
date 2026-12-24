@@ -27,6 +27,8 @@ class CosmeticsTest {
         assertEquals("{\"particle\":\"DUST\",\"motion\":\"SPIRAL\",\"amount\":2,\"size\":1.2,\"colours\":[\"#FFAA00\"]}", o.getAsJsonArray("layers").get(0).toString());
         assertEquals("[]", o.getAsJsonArray("layers").get(1).getAsJsonObject().get("colours").toString());
         assertFalse(o.toString().contains("evil"));
+        // What was saved without a sound can be saved again.
+        assertFalse(Cosmetics.clean(json(KILL.replace("\"sound\":\"souls\",", ""))).has("sound"));
     }
 
     @Test

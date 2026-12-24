@@ -356,7 +356,9 @@ async function placeOn(bot, x, y, z) {
     fs.writeFileSync(questFile, fs.readFileSync(questFile, "utf8").replace(/^daily:[\s\S]*?^# On top/m, "daily:\n  easy:\n    a: {type: play-game, amount: 1, coins: 15, xp: 0, text: \"Play <game>\"}\n"
       + "  medium:\n    b: {type: win, amount: 1, coins: 25, xp: 0, text: \"Win a game\"}\n  hard:\n    c: {type: different, amount: 5, coins: 40, xp: 80, text: \"Play 5 different games\"}\n# On top"));
     const questsOn = (on) => { fs.writeFileSync(configFile, fs.readFileSync(configFile, "utf8").replace(/^  quests: \w+/m, "  quests: " + on)); return rcon("phuwmc reload quests"); };
-    await rcon("verify Kai");
+    kai.chat("/rules"); await sleep(1500);
+    try { if (kai.currentWindow) kai.closeWindow(kai.currentWindow); } catch (e) { /* no menu */ }
+    kai.chat("/rules accept"); await sleep(2000);
     const heardBefore = result.chat.Kai.length;
     s.questsOn = plain(await questsOn(true));
     s.questGreet = await waitChat("Kai", /QUESTS Welcome! There are 3 quests today\. \+5/, 25000);

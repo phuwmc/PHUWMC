@@ -83,7 +83,8 @@ final class Cosmetics {
             out.add("colours", colours(in, true));
             return out;
         }
-        String sound = StudioServer.text(in, "sound");
+        // One without a sound is kept without it, and comes back that way.
+        String sound = in.has("sound") ? StudioServer.text(in, "sound") : "";
         if (!SOUNDS.contains(sound)) {
             throw new Refused(400, "That sound is not known.");
         }

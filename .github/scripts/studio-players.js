@@ -20,7 +20,11 @@ const join = (name) => new Promise((resolve) => {
   const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline", version: "1.21.4" });
   bot.chatLines = [];
   bot.on("messagestr", (m) => bot.chatLines.push(plain(m)));
-  bot.on("error", () => {});
+  bot.on("error", (e) => { (out.seen.botErrors ||= []).push(name + ": " + e.message); });
+  bot.on("end", (why) => { (out.seen.left ||= []).push(name + ": " + why); });
+  // Chat lines as they are sent: mineflayer's own text leaves out what the plugin puts round a message.
+  bot.raw = [];
+  bot.on("login", () => bot._client.on("packet", (data, meta) => { if (/chat/.test(meta.name)) bot.raw.push(JSON.stringify(data, (k, v) => (typeof v === "bigint" ? String(v) : v))); }));
   // The numbers on this player's own scoreboard, as the server sends them.
   bot.board = "";
   bot.on("login", () => bot._client.on("packet", (data, meta) => {
@@ -86,14 +90,16 @@ const join = (name) => new Promise((resolve) => {
     c.announceChecked = (await api("broadcasts/add", { body: " ", target: "*" })).status === 400 && (await api("broadcasts/add", { body: "x", target: "nano9" })).status === 400
       && (await api("broadcasts/add", { body: "x", target: "*", everyMinutes: 1 })).status === 400;
     // Quests: the same three on both servers, a streak that is told once a day, wherever the player is.
-    r1("verify Nora");
+    bot.chat("/rules"); await sleep(1500);
+    if (bot.currentWindow) bot.closeWindow(bot.currentWindow);
+    bot.chat("/rules accept");
     c.questsGreet = await waitFor(() => bot.chatLines.some((l) => /QUESTS.*quests today/.test(l)), 40000);
 
     s.quests = [bot.chatLines.filter((l) => /QUESTS|ACHIEVEMENT/.test(l))];
     // The cosmetic maker: a tag and a trail made in the Studio reach both servers, are given, worn, seen and taken away.
     const dust = { particle: "DUST", motion: "ORBIT", colours: ["#FFAA00", "#FFE14D"], amount: 2, size: 12 };
     const trail = { kind: "trail", name: "Studio storm", icon: "GOLD_INGOT", get: "free", price: 0, about: "From the Studio", live: "true", layers: [dust, { particle: "END_ROD", motion: "HALO", colours: [], amount: 1, size: 11 }] };
-    const tag = { kind: "tag", name: "Studio winner", icon: "NAME_TAG", get: "gift", price: 0, about: "", live: "true", text: "WINNER", where: "both", bold: "true", colours: ["#FF3B3B", "#3B9DFF"] };
+    const tag = { kind: "tag", name: "Studio winner", icon: "NAME_TAG", get: "gift", price: 0, about: "", live: "true", text: "WINNER", where: "both", bold: "true", colours: ["#FF3B3B"] }; // one colour: a gradient sends every letter apart
     s.cosmetics = [await api("cosmetics/save", trail), await api("cosmetics/save", tag)];
     const ready = async () => { const r = await api("cosmetics"); s.cosmeticServers = r.servers; return r.servers?.length === 2 && r.servers.every((x) => x.state === "ready"); };
     await sleep(1500);
@@ -105,7 +111,9 @@ const join = (name) => new Promise((resolve) => {
     const tagId = made.find((m) => m.data.kind === "tag")?.id, trailId = made.find((m) => m.data.kind === "trail")?.id;
     const menu = (act) => new Promise((resolve) => { const t = setTimeout(() => resolve(null), 6000); bot.once("windowOpen", (w) => { clearTimeout(t); setTimeout(() => resolve(w), 700); }); act(); });
     const find = (w, name) => w ? w.slots.findIndex((it, i) => it && i < w.inventoryStart && JSON.stringify(it).includes(name)) : -1;
-    const open = async (page, name) => { const main = await menu(() => bot.chat("/cosmetics")), at = find(main, page); const w = at < 0 ? null : await menu(() => bot.clickWindow(at, 0, 0).catch(() => {})); return [w, find(w, name), at]; };
+    const open = async (page, name) => { const main = await menu(() => bot.chat("/cosmetics")), at = find(main, page); let w = at < 0 ? null : await menu(() => bot.clickWindow(at, 0, 0).catch(() => {}));
+      if (w && find(w, name) < 0 && find(w, "Next page") >= 0) { const there = w; w = await menu(() => bot.clickWindow(find(there, "Next page"), 0, 0).catch(() => {})); } // the made ones come after the 31 that ship
+      return [w, find(w, name), at]; };
     let [w1, at1, page1] = await open("Tags", "Studio winner");
     c.cosmeticGiftOnly = page1 >= 0 && !!w1 && at1 < 0; // the page is there, and it does not show one that is only given
     if (w1) bot.closeWindow(w1);
@@ -116,8 +124,8 @@ const join = (name) => new Promise((resolve) => {
     if (at1 >= 0) await bot.clickWindow(at1, 0, 0).catch(() => {});
     await sleep(1000);
     bot.chat("wearing my new tag");
-    c.cosmeticTag = s.tagGift?.done === true && await waitFor(() => bot.chatLines.some((l) => /WINNER .*Nora.*wearing my new tag/.test(l)), 6000);
-    if (!c.cosmeticTag) s.cosmeticTag = [page1, at1, bot.chatLines.slice(-6)];
+    c.cosmeticTag = s.tagGift?.done === true && await waitFor(() => bot.raw.some((l) => /WINNER/.test(l) && /wearing my new tag/.test(l)), 6000);
+    if (!c.cosmeticTag) s.cosmeticTag = [page1, at1, bot.chatLines.slice(-6), bot.raw.slice(-2).map((l) => l.slice(0, 900))];
     // The trail is worn, and walking leaves particles.
     const [w2, at2] = await open("\"Trails\"", "Studio storm");
     if (at2 >= 0) await bot.clickWindow(at2, 0, 0).catch(() => {});
@@ -126,7 +134,8 @@ const join = (name) => new Promise((resolve) => {
     let sparks = 0;
     const count = (data, meta) => { if (meta.name === "world_particles") sparks++; };
     bot._client.on("packet", count);
-    for (let i = 0; i < 30; i++) { const q = bot.entity.position; q.x += i % 20 < 10 ? 0.2 : -0.2; bot._client.write("position", { x: q.x, y: q.y, z: q.z, onGround: true, flags: { onGround: true, hasHorizontalCollision: false } }); await sleep(60); }
+    // The server moves the player, a little at a time.
+    for (let i = 0; i < 24; i++) { r1(`execute as Nora at Nora run tp Nora ~${i % 12 < 6 ? 0.3 : -0.3} ~ ~`); await sleep(120); }
     bot._client.removeListener("packet", count);
     s.sparks = [at2, sparks, !!w2];
     c.cosmeticTrail = at2 >= 0 && sparks >= 10;
@@ -135,7 +144,7 @@ const join = (name) => new Promise((resolve) => {
     await sleep(1500);
     await waitFor(ready, 30000);
     bot.chat("the tag is gone now");
-    c.cosmeticGone = await waitFor(() => bot.chatLines.some((l) => /the tag is gone now/.test(l)), 6000) && !bot.chatLines.some((l) => /WINNER.*the tag is gone now/.test(l));
+    c.cosmeticGone = await waitFor(() => bot.raw.some((l) => /the tag is gone now/.test(l)), 6000) && !bot.raw.some((l) => /WINNER/.test(l) && /the tag is gone now/.test(l));
     const omar = await join("Omar");
     await sleep(5000);
     omar.chat("/report Nora Studio test report");
