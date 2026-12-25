@@ -378,6 +378,8 @@ public final class StudioServer {
                 return change(c, now, user, "game-week", json(ex), discord::postWeek);
             case "/api/cosmetics":
                 return Cosmetics.page(c, now);
+            case "/api/tags":
+                return Cosmetics.tags(c);
             case "/api/cosmetics/save":
                 return change(c, now, user, "cosmetic", json(ex), Cosmetics::save);
             case "/api/cosmetics/delete":

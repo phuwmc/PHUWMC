@@ -53,6 +53,8 @@ val webBuild by tasks.registering(Exec::class) {
     inputs.files(fileTree(web) { exclude("node_modules", "dist") })
     // The settings files give the Configuration centre its descriptions and default values.
     inputs.files(fileTree(rootProject.file("src/main/resources")) { include("*.yml", "games/*.yml") })
+    // The pictures of the resource pack, for the page with the ranks and tags.
+    inputs.files(fileTree(rootProject.file("pack/pictures")))
     outputs.dir(web.resolve("dist"))
 }
 tasks.processResources {

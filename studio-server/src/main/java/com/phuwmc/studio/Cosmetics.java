@@ -203,6 +203,25 @@ final class Cosmetics {
         Upkeep.event(c, now, "*", "cosmetics", "");
     }
 
+    /** How many players have each rank and each tag. Players on the usual rank have no row of their own. */
+    static Map<String, Object> tags(Connection c) throws SQLException {
+        Map<String, Long> ranks = new LinkedHashMap<>(), staff = new LinkedHashMap<>(), earned = new LinkedHashMap<>();
+        for (Map<String, Object> r : Reading.rows(c, "SELECT rank_id AS id, tags AS tags FROM player_ranks")) {
+            if (r.get("id") != null) {
+                ranks.merge(String.valueOf(r.get("id")), 1L, Long::sum);
+            }
+            for (String tag : r.get("tags") == null ? new String[0] : String.valueOf(r.get("tags")).split(",")) {
+                if (!tag.isBlank()) {
+                    staff.merge(tag.strip(), 1L, Long::sum);
+                }
+            }
+        }
+        for (Map<String, Object> r : Reading.rows(c, "SELECT reward AS reward, COUNT(*) AS n FROM reward_flags WHERE reward LIKE 'cosmetic:tag:%' GROUP BY reward")) {
+            earned.put(String.valueOf(r.get("reward")).substring("cosmetic:tag:".length()), ((Number) r.get("n")).longValue());
+        }
+        return Map.of("players", Reading.rows(c, "SELECT COUNT(*) AS n FROM players").get(0).get("n"), "ranks", ranks, "staff", staff, "earned", earned);
+    }
+
     static Map<String, Object> page(Connection c, long now) throws SQLException {
         Map<String, Long> have = new LinkedHashMap<>();
         for (Map<String, Object> r : Reading.rows(c, "SELECT reward AS reward, COUNT(*) AS n FROM reward_flags WHERE reward LIKE 'cosmetic:%:made-%' OR reward LIKE 'cosmetic-chosen:%:made-%' GROUP BY reward")) {

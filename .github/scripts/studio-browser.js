@@ -130,6 +130,18 @@ const fs = require("fs");
       if (!(await page.getByRole("button", { name: "Stop session" }).isDisabled())) throw new Error("Stop is offered with no session");
     });
     await page.screenshot({ path: shots + "/studio-minigames.png" });
+    await step("ranksAndTagsOpen", async () => {
+      await page.goto(base + "/#/tags");
+      await page.locator('[data-tag="event-og"] img').waitFor({ timeout: 15000 });
+      const n = await page.evaluate(() => ({ pictures: document.images.length, broken: [...document.images].filter((i) => !i.naturalWidth).length, games: document.querySelectorAll("[data-game]").length,
+        ranks: document.querySelectorAll("[data-rank] img").length, usual: document.body.innerText.includes("usual settings") }));
+      await page.getByLabel("Tag 1").selectOption("event-christmas");
+      const chosen = await page.locator('[data-look="chat"] > div').first().locator('img[alt="Christmas"]').count();
+      await page.getByRole("button", { name: "Without it" }).click();
+      const words = await page.locator('[data-look="chat"]').innerText();
+      notes.push("ranks and tags: " + JSON.stringify({ ...n, chosen, words }));
+      return n.broken === 0 && n.games === 19 && n.ranks === 8 && !n.usual && chosen === 1 && words.includes("Christmas");
+    });
     await step("newPagesOpen", async () => {
       for (const [link, text] of [["Analytics", "Busiest hour"], ["Events", "Game nights on Discord"], ["Servers", "PHUWMC updates"], ["Resource pack", "For players"], ["Public leaderboard", "What everyone can see"], ["Backups", "Copies of the network's database"], ["Discord", "Linked accounts (0)"]]) {
         await page.getByRole("link", { name: link, exact: true }).first().click();

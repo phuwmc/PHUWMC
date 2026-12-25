@@ -4,7 +4,7 @@ import {
   Archive, Boxes, CalendarClock, ChartColumn, ChevronDown, ChevronRight, Gamepad2, LayoutDashboard, ListChecks, LogOut, MessageSquare, Palette,
   PanelLeft, ScrollText, Server, Settings, Shield, SlidersHorizontal, Users, Gavel, Coins,
 } from "lucide-react";
-import { Bot, Map as MapIcon, Search, Sparkles, Trophy } from "lucide-react";
+import { Bot, Map as MapIcon, Search, Sparkles, Tags, Trophy } from "lucide-react";
 import { Toaster } from "sonner";
 import { CommandMenu, type CommandEntry } from "@/components/ui/command";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
@@ -27,6 +27,7 @@ import { PlayersPage } from "./players";
 import { ServersPage } from "./servers";
 import { useDrafts } from "./lib/shared-file";
 import { SecurityPage } from "./security";
+import { TagsPage } from "./tags";
 import { TodoPage } from "./todo";
 import { AuditPage, DashboardPage, PlannedPage, RanksPage } from "./pages";
 
@@ -41,6 +42,7 @@ const GROUPS: Group[] = [
     { id: "servers", label: "Servers", icon: <Server size={16} />, built: true },
     { id: "players", label: "Players", icon: <Users size={16} />, built: true },
     { id: "ranks", label: "Ranks and permissions", icon: <Shield size={16} />, built: true },
+    { id: "tags", label: "Ranks and tags", icon: <Tags size={16} />, built: true },
     { id: "economy", label: "Economy", icon: <Coins size={16} />, built: true },
     { id: "communication", label: "Communication", icon: <MessageSquare size={16} />, built: true },
     { id: "discord", label: "Discord", icon: <Bot size={16} />, built: true },
@@ -254,6 +256,7 @@ function Shell({ signedOut }: { signedOut: () => void }) {
         <main key={current.id} className="flex w-full max-w-6xl animate-enter flex-col gap-5 p-6">
           {current.id === "dashboard" ? <DashboardPage servers={servers} lost={lost} />
             : current.id === "ranks" ? <RanksPage picked={detail} />
+            : current.id === "tags" ? <TagsPage servers={servers} />
             : current.id === "servers" ? <ServersPage servers={servers} name={detail} />
             : current.id === "players" ? <PlayersPage uuid={detail} />
             : current.id === "communication" ? <CommunicationPage tab={detail} servers={servers} />

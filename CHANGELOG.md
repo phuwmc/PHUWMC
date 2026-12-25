@@ -7,6 +7,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 The Booster tag comes by itself. Put this version on both servers, and deploy the latest Network Studio.
 
+### Added
+- Network Studio, new page "Ranks and tags" (under Network): every rank and tag with its picture from the resource pack, who it is for, how a tag is earned, whether it can be earned now and how many players have it, and how it all looks in chat and in the tab list, with and without the pack. This part needs only the Studio deployed, not the jar.
+
 ### Changed
 - Booster is no longer given by staff. Who boosts your Discord server and has linked their account (`/discord link` in the game, then `/link` in Discord) gets the tag within about ten minutes, and it goes when they stop boosting, leave the Discord server or unlink. The bot of the Network Studio looks after it.
 - The Booster tag that 3.88.0 put in `ranks.yml` is taken out, unless you gave it permissions.

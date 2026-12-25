@@ -173,6 +173,7 @@ export function RanksPage({ picked }: { picked?: string }) {
     <>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="m-0 min-w-40 flex-1 text-xl font-semibold">Ranks</h1>
+        <a href="#/tags" className="flex h-8 items-center rounded-md border border-input px-3 text-foreground no-underline hover:bg-accent">How they look</a>
         <PublishButtons f={f} />
       </div>
       {error && <Notice>{error}</Notice>}

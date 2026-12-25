@@ -12,7 +12,7 @@ import { Button, Empty, Notice, Panel, Status } from "./ui";
 
 // The files as PHUWMC ships them, for descriptions and default values. Each is only loaded when it is needed.
 const SHIPPED = import.meta.glob<string>(["../../src/main/resources/*.yml", "../../src/main/resources/games/*.yml", "!**/plugin.yml", "!**/config.yml"], { query: "?raw", import: "default" });
-const shipped = async (path: string) => (await SHIPPED["../../src/main/resources/" + path]?.()) ?? "";
+export const shipped = async (path: string) => (await SHIPPED["../../src/main/resources/" + path]?.()) ?? "";
 
 const GROUPS: [string, string[]][] = [
   ["Players and ranks", ["ranks", "levels", "level-rewards", "playtime", "first-join", "rules", "verification", "teams", "cosmetics", "nametags"]],

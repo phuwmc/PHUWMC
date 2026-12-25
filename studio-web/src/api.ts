@@ -120,6 +120,8 @@ export type MadeData = {
 };
 export type MadeCosmetic = { id: number; live: boolean; updated: number; have: number; wear: number; data: MadeData };
 export type CosmeticsState = { list: MadeCosmetic[]; servers: { server: string; state: "ready" | "waiting" | "off" | "old" }[] };
+/** How many players have each. staff: tags of ranks.yml by id. earned: all other tags by their key, such as "event-og". */
+export type TagCounts = { players: number; ranks: Record<string, number>; staff: Record<string, number>; earned: Record<string, number> };
 export type SharingState = { servers: { server: string; online: boolean; state: "on" | "restart" | "off" | ""; lobby: boolean }[]; files: { count: number; newest: number; origin: string } };
 export type OwnFile = { server: string; path: string };
 export type SessionAction = "start" | "skip" | "restart-game" | "restart" | "stop";
@@ -176,6 +178,7 @@ export const api = {
     if (!r.ok) throw new ApiError(r.status, out.error ?? "The upload did not work.");
     return out as Changed;
   },
+  tags: () => call<TagCounts>("tags"),
   cosmetics: () => call<CosmeticsState>("cosmetics"),
   // Sizes go in tenths: the Studio's backend only takes whole numbers.
   cosmeticSave: (id: number, live: boolean, d: MadeData) => call<Changed>("cosmetics/save", { ...d, ...(id ? { id } : {}), live: String(live), about: d.about.join("\n"), bold: String(!!d.bold), layers: d.layers?.map((l) => ({ ...l, size: Math.round(l.size * 10) })) }),

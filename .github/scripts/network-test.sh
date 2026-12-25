@@ -408,6 +408,7 @@ check "sb automaticMessagePublishes" "in a browser: an automatic message is swit
 check "sb moderationPageOpens" "in a browser: the Moderation page shows the real punishments"
 check "sb economyPageOpens" "in a browser: the Economy page shows the real balances"
 check "sb minigamesPageOpens" "in a browser: the Minigames page shows the session and the games, and does not offer Stop without one"
+check "sb ranksAndTagsOpen" "in a browser: the ranks and tags page shows the shared settings with the pictures of the pack, and tries a tag on"
 check "sb newPagesOpen" "in a browser: Analytics, Events, Servers and Live chat open with real data"
 check "sb appearancePublishes" "in a browser: a line of the tab list is changed on the Appearance page and applied on both servers"
 check "grep -q 'From the Studio' '$NET/nano1/plugins/PHUWMC/tab.yml' && grep -q 'From the Studio' '$NET/nano2/plugins/PHUWMC/tab.yml'" "and both servers' tab.yml have the line"
