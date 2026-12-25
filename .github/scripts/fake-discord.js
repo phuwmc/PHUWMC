@@ -7,7 +7,7 @@ const TOKEN = "ci-bot-token", GUILD = "100000000000000001", BOT = "2000000000000
 let next = 500000000000000000n;
 const id = () => String(next++);
 const S = {
-  contentAllowed: false, identifies: 0, commands: [], posts: [], replies: [], reactions: [], problems: [],
+  contentAllowed: false, membersAllowed: false, intents: 0, identifies: 0, commands: [], posts: [], replies: [], reactions: [], problems: [],
   channels: [["400000000000000001", "general"], ["400000000000000002", "ingame-chat"], ["400000000000000003", "topwins"], ["400000000000000004", "staff-log"]].map(([cid, name], i) => ({ id: cid, name, type: 0, position: i })),
   roles: [
     { id: GUILD, name: "@everyone", position: 0, permissions: "104324673", managed: false, color: 0 },
@@ -52,6 +52,7 @@ const server = http.createServer((q, r) => {
     if ((x = /^\/interactions\/(\d+)\/(\w+)\/callback$/.exec(p))) { if (body.type === 4) check(body.data); S.replies.push({ to: x[2], type: body.type, ...body.data }); return send(204); }
     if ((x = /^\/webhooks\/(\d+)\/(\w+)\/messages\/@original$/.exec(p)) && m === "PATCH") { S.replies.push({ to: x[2], late: true, ...body }); return send(204); }
     if (q.headers.authorization !== "Bot " + TOKEN) return send(401, { message: "401: Unauthorized" });
+    if (p === "/applications/@me") return send(200, { id: APP, flags: (S.contentAllowed ? 1 << 19 : 0) | (S.membersAllowed ? 1 << 15 : 0) });
     if (p === "/gateway/bot") return send(200, { url: "ws://127.0.0.1:" + PORT });
     if (p === "/users/@me/guilds") return send(200, [{ id: GUILD, name: "Nano Games" }]);
     if (p === `/guilds/${GUILD}/channels`) return send(200, [...S.channels, { id: "499", name: "Voice", type: 2, position: 9 }]);
@@ -63,6 +64,7 @@ const server = http.createServer((q, r) => {
       S.roles.push(role);
       return send(200, role);
     }
+    if ((x = new RegExp(`^/guilds/${GUILD}/members\\?limit=1000&after=(\\d+)$`).exec(p))) return S.membersAllowed ? send(200, Object.values(S.members).filter((o) => BigInt(o.user.id) > BigInt(x[1]))) : send(403, { message: "Missing Access" });
     if ((x = new RegExp(`^/guilds/${GUILD}/members/(\\d+)$`).exec(p))) return S.members[x[1]] ? send(200, S.members[x[1]]) : send(404, { message: "Unknown Member" });
     if ((x = new RegExp(`^/guilds/${GUILD}/members/(\\d+)/roles/(\\d+)$`).exec(p))) {
       const who = S.members[x[1]];
@@ -70,6 +72,7 @@ const server = http.createServer((q, r) => {
       if (rolePos(x[2]) >= botTop()) return send(403, { message: "Missing Permissions" });
       who.roles = who.roles.filter((o) => o !== x[2]);
       if (m === "PUT") who.roles.push(x[2]);
+      if (S.intents & 2) emit("GUILD_MEMBER_UPDATE", { guild_id: GUILD, ...who });
       return send(204);
     }
     if (p === `/applications/${APP}/guilds/${GUILD}/commands` && m === "PUT") { S.commands = body.map((o) => o.name); return send(200, body); }
@@ -133,7 +136,8 @@ new WebSocketServer({ server }).on("connection", (w) => {
     if (m.op === 2) {
       S.identifies++;
       if (m.d.token !== TOKEN) return w.close(4004);
-      if (m.d.intents & (1 << 15) && !S.contentAllowed) return w.close(4014);
+      if ((m.d.intents & (1 << 15) && !S.contentAllowed) || (m.d.intents & 2 && !S.membersAllowed)) return w.close(4014);
+      S.intents = m.d.intents;
       socket = w;
       seq = 0;
       emit("READY", { user: { id: BOT, username: "Nano Bot" }, application: { id: APP }, guilds: [{ id: GUILD, unavailable: true }] });

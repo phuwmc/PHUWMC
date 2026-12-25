@@ -37,7 +37,7 @@ final class DiscordApi {
     }
 
     private static final Gson GSON = new Gson();
-    private static final int GUILDS = 1, GUILD_MESSAGES = 1 << 9, MESSAGE_CONTENT = 1 << 15;
+    private static final int GUILDS = 1, GUILD_MEMBERS = 1 << 1, GUILD_MESSAGES = 1 << 9, MESSAGE_CONTENT = 1 << 15;
     private static final String CLOSED = "\0closed:";
 
     private final String base;
@@ -46,7 +46,7 @@ final class DiscordApi {
     private final BiConsumer<String, JsonObject> events;
 
     private volatile String problem = "";
-    private volatile boolean connected, content = true, again;
+    private volatile boolean connected, content = true, members = true, again;
     private volatile String botId = "", botName = "", appId = "";
 
     DiscordApi(String base, String token, BiConsumer<String, JsonObject> events) {
@@ -66,6 +66,11 @@ final class DiscordApi {
     /** False when the bot may not read what people write (Message Content Intent is off on Discord's side). */
     boolean reads() {
         return content;
+    }
+
+    /** False when the bot is not told who is in the server and who joins (Server Members Intent is off on Discord's side). */
+    boolean members() {
+        return members;
     }
 
     String problem() {
@@ -146,7 +151,6 @@ final class DiscordApi {
 
     /** Connects afresh, for instance after a switch on Discord's side was changed. */
     void reconnect() {
-        content = true;
         again = true;
     }
 
@@ -157,6 +161,7 @@ final class DiscordApi {
             int code = 0;
             long began = System.currentTimeMillis();
             try {
+                allowed();
                 String url = call("GET", "/gateway/bot", null).getAsJsonObject().get("url").getAsString();
                 code = listen(url.replaceAll("/+$", "") + "/?v=10&encoding=json");
             } catch (Failed e) {
@@ -166,6 +171,10 @@ final class DiscordApi {
                 problem = "Discord could not be reached.";
             }
             connected = false;
+            if (code == 4014 && members) {
+                members = false;
+                continue;
+            }
             if (code == 4014 && content) {
                 // Not allowed to read messages: everything but Discord-to-game chat works without.
                 content = false;
@@ -183,6 +192,14 @@ final class DiscordApi {
                 pause(250);
             }
         }
+    }
+
+    /** Which of the two switches on Discord's side are on. Asking for more than is allowed ends the connection. */
+    private void allowed() throws Failed {
+        JsonElement app = call("GET", "/applications/@me", null);
+        long flags = app.isJsonObject() && app.getAsJsonObject().has("flags") ? app.getAsJsonObject().get("flags").getAsLong() : 0;
+        members = (flags & (1L << 14 | 1L << 15)) != 0;
+        content = (flags & (1L << 18 | 1L << 19)) != 0;
     }
 
     /** One connection, until it ends. Returns Discord's closing code, 0 when it just ended. */
@@ -238,7 +255,7 @@ final class DiscordApi {
                     case 10 -> {
                         every = o.getAsJsonObject("d").get("heartbeat_interval").getAsLong();
                         beat = System.currentTimeMillis() + (long) (every * Math.random());
-                        send(ws, 2, Map.of("token", token, "intents", GUILDS | GUILD_MESSAGES | (content ? MESSAGE_CONTENT : 0),
+                        send(ws, 2, Map.of("token", token, "intents", GUILDS | GUILD_MESSAGES | (content ? MESSAGE_CONTENT : 0) | (members ? GUILD_MEMBERS : 0),
                                 "properties", Map.of("os", "linux", "browser", "nano-games", "device", "nano-games")));
                     }
                     case 11 -> heard = true;

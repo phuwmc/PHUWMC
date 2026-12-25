@@ -91,7 +91,8 @@ export type DiscordConfig = {
   top: { on: boolean; channel: string };
   staff: { on: boolean; channel: string; role: string; servers: string; reports: string; fresh: string; punishments: string };
   weekly: { on: boolean; channel: string; day: number; hour: number; zone: string };
-  roles: { on: boolean; map: Record<string, string> };
+  roles: { on: boolean; both: boolean; map: Record<string, string> };
+  welcome: { on: boolean; role: string };
   tickets: { on: boolean; channel: string };
   nights: { channel: string };
   about: { on: boolean; channel: string; ip: string; note: string; games: Record<string, { text?: string; kind?: string; hidden?: boolean }> };
@@ -104,7 +105,7 @@ export type WeekState = {
   games: { id: string; name: string }[]; before: { name: string; began: number }[]; channels: { id: string; name: string }[];
 };
 export type DiscordState = {
-  token: boolean; connected: boolean; problem: string; reads: boolean; bot: string; invite: string; said: string;
+  token: boolean; connected: boolean; problem: string; reads: boolean; joins: boolean; usualRank: string; bot: string; invite: string; said: string;
   guilds: { id: string; name: string }[]; channels: { id: string; name: string }[]; roles: { id: string; name: string; color: number; why: string }[];
   ranks: { id: string; name: string; color: number }[]; config: DiscordConfig; games: GameMode[]; kinds: Record<string, string>; problems: Record<string, string>;
   lacks: string[]; tickets: Ticket[];

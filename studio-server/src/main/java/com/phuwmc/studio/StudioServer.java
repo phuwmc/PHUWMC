@@ -1160,7 +1160,7 @@ public final class StudioServer {
 
     // ---- Audit log --------------------------------------------------------------------------
 
-    private void log(Connection c, long now, String user, String action, String detail) throws SQLException {
+    static void log(Connection c, long now, String user, String action, String detail) throws SQLException {
         update(c, "INSERT INTO studio_audit (time, username, action, detail) VALUES (?, ?, ?, ?)", now, user, action, detail);
     }
 

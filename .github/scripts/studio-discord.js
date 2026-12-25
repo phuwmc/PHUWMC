@@ -263,8 +263,47 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     c.comesBack = !!(await waitFor(async () => { const x = await state(); return x.identifies > was && x.connected && (await api("discord")).connected; }, 30000));
     await game.unlink();
     c.unlinks = !!(await waitFor(async () => !(await has("Patron")) && (await api("discord")).links.length === 0, 15000));
+    // New people get the first role by themselves, once Discord lets the bot see who joins. Staff and bots do not.
+    const GUEST = "600000000000000001", MOD = "600000000000000003", ROOKIE = "700000000000000003", WAITS = "700000000000000004", BOSS = "700000000000000005";
+    const person = async (who, more = {}) => { const m = (await state()).members; m[who] = { user: { id: who, username: "p" + who.slice(-1) }, roles: [], ...more }; await control("set", { members: m }); return m[who]; };
+    const joins = async (who, more) => control("emit", { t: "GUILD_MEMBER_ADD", d: { guild_id: GUILD, ...(await person(who, more)) } });
+    const rolesOf = async (who) => (await state()).members[who].roles.join();
+    await person(BOSS, { roles: [MOD] });
+    const first1 = (await api("discord")).config;
+    s.welcome = [await api("discord", { ...first1, welcome: { on: true, role: MOD } }), await api("discord", { ...first1, welcome: { on: true, role: "" } }), await api("discord", { ...first1, welcome: { on: true, role: GUEST } })];
+    s.welcome.push((await api("discord")).joins);
+    await control("set", { membersAllowed: true });
+    await api("discord/do", { what: "reconnect" });
+    c.welcomeThere = !!(await waitFor(async () => (await rolesOf(STRANGER)) === GUEST && (await rolesOf(NORA)).includes(GUEST), 40000)) && s.welcome.map((r) => r.status ?? r).join() === "400,400,200,false" && (await api("discord")).joins;
+    await joins(ROOKIE); await joins(WAITS, { pending: true });
+    c.welcomeJoins = !!(await waitFor(async () => (await rolesOf(ROOKIE)) === GUEST, 5000)) && (await rolesOf(WAITS)) === "";
+    await control("emit", { t: "GUILD_MEMBER_UPDATE", d: { guild_id: GUILD, ...(await person(WAITS, { pending: false })) } });
+    c.welcomeAfterRules = !!(await waitFor(async () => (await rolesOf(WAITS)) === GUEST, 5000));
+    s.staff = [await rolesOf(BOSS), await rolesOf("200000000000000001")];
+    c.welcomeNotStaff = s.staff.join() === MOD + ",600000000000000004";
     s.byHand = [await api("discord/link", { player: game.name, discord: NORA }), await api("discord/link", { player: game.name, discord: "799999999999999999" }), await api("discord/link", { player: "Nobody_Here", discord: NORA })];
     c.linksByHand = s.byHand[0].status === 200 && s.byHand[1].status === 400 && s.byHand[2].status === 400;
+    // Linked again: the role of their rank takes the place of the first one, for good.
+    c.welcomeSwaps = !!(await waitFor(async () => (await has("Patron")) && !(await has("Guest")), 25000)) && (await sleep(3000), !(await has("Guest")));
+    // A role changed on Discord changes the rank in the game: given, a higher one, all taken away. Never the highest rank.
+    const roleId = async (name) => { const m = (await api("discord")).config.roles.map; return m[name]; };
+    const roleSet = async (keep) => { const m = (await state()).members; m[NORA] = { ...m[NORA], roles: [PING, ...keep] }; await control("set", { members: m }); await control("emit", { t: "GUILD_MEMBER_UPDATE", d: { guild_id: GUILD, ...m[NORA] } }); };
+    const rankNow = () => sql(`SELECT COALESCE(MAX(rank_id), 'none') FROM player_ranks WHERE uuid = '${game.uuid}'`).split("\n").pop();
+    const becomes = (r) => waitFor(() => rankNow() === r, 25000);
+    s.back = [await roleId("mod"), rankNow()];
+    await roleSet([await roleId("patron"), await roleId("mod")]);
+    s.back.push(await becomes("mod"));
+    c.backUp = s.back[2] && !!(await waitFor(async () => !(await has("Patron")), 15000));
+    await roleSet([await roleId("patron")]);
+    c.backDown = await becomes("patron");
+    await waitFor(() => /patron/.test(rankNow()), 5000); await sleep(4000);
+    await roleSet([await roleId("admin")]);
+    // Only the highest rank's role is there: it is taken back, and what is left (none) is the usual rank.
+    c.backNotHighest = !!(await waitFor(async () => !(await state()).members[NORA].roles.includes(await roleId("admin")), 25000)) && rankNow() === "none" && await has("Guest");
+    s.back.push((await api("audit")).entries?.slice(0, 4));
+    await sleep(3000);
+    await api("player/rank", { uuid: game.uuid, rank: "patron" });
+    c.backStillForward = !!(await waitFor(async () => (await has("Patron")) && !(await has("Guest")), 25000)) && (await sleep(5000), rankNow() === "patron" && await has("Patron"));
     const end = await state();
     s.problems = [end.problems, (await api("discord")).problems];
     c.playsByTheRules = end.problems.length === 0 && Object.keys(s.problems[1]).length === 0;

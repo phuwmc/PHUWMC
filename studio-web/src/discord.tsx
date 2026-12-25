@@ -11,7 +11,7 @@ import { Button, Empty, Field, Notice, Panel, Status } from "./ui";
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 const SELECT = "h-9 min-w-0 rounded-md border border-input bg-background px-2 text-foreground";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const PARTS: Record<string, string> = { chat: "Server chat", top: "Most wins", staff: "Staff log", weekly: "Weekly summary", roles: "Rank roles", commands: "Commands", tickets: "Tickets", nights: "Game nights", week: "Game of the week", about: "Game modes", boosts: "Boosters" };
+const PARTS: Record<string, string> = { chat: "Server chat", top: "Most wins", staff: "Staff log", weekly: "Weekly summary", roles: "Rank roles", commands: "Commands", tickets: "Tickets", nights: "Game nights", week: "Game of the week", about: "Game modes", boosts: "Boosters", welcome: "Role for new people" };
 const colour = (n: number) => (n ? "#" + n.toString(16).padStart(6, "0") : "#99a1af");
 
 function Pick({ id, label, value, change, options, empty }: { id: string; label: string; value: string; change: (v: string) => void; options: [string, string, boolean?][]; empty?: string }) {
@@ -94,9 +94,11 @@ export function DiscordPage() {
     try { toast.success((await work()).what); await load(fill); } catch (e) { setError(say(e)); } finally { setBusy(false); }
   };
   if (!d || !cfg) return error ? <Notice>{error}</Notice> : <p className="text-muted-foreground">Loading…</p>;
-  const part = <K extends "chat" | "top" | "staff" | "weekly" | "roles" | "tickets" | "nights" | "about">(k: K, v: Partial<DiscordConfig[K]>) => setCfg({ ...cfg, [k]: { ...cfg[k], ...v } });
+  const part = <K extends "chat" | "top" | "staff" | "weekly" | "roles" | "welcome" | "tickets" | "nights" | "about">(k: K, v: Partial<DiscordConfig[K]>) => setCfg({ ...cfg, [k]: { ...cfg[k], ...v } });
   const channels: [string, string][] = d.channels.map((c) => [c.id, "#" + c.name]);
   const ready = d.connected && d.channels.length > 0;
+  // The role of the rank everyone starts with, or one that is there under a name like it.
+  const firstRole = () => cfg.roles.map[d.usualRank] || d.roles.find((r) => !r.why && /^(guest|visitor|member|player)s?$/i.test(r.name))?.id || "";
   const problems = Object.entries(d.problems);
   const test = (what: "test-chat" | "test-staff" | "weekly", label: string) => <div><Button variant="outline" disabled={busy || dirty} onClick={() => act(() => api.discordDo(what))}>{label}</Button>{dirty && <span className="ml-3 text-faint">Save first</span>}</div>;
   return (
@@ -147,6 +149,8 @@ export function DiscordPage() {
                 <select id={"d-role-" + r.id} value={cfg.roles.map[r.id] ?? ""} onChange={(e) => part("roles", { map: { ...cfg.roles.map, [r.id]: e.target.value } })} className={`${SELECT} max-w-56`}><option value="">No role</option>{d.roles.map((x) => <option key={x.id} value={x.id} disabled={!!x.why}>{x.name}{x.why && ` (${x.why})`}</option>)}</select></div>
             ))}
             <div><Button variant="outline" disabled={busy || dirty} onClick={() => act(() => api.discordDo("make-roles"))}>Make the missing roles</Button>{dirty && <span className="ml-3 text-faint">Save first</span>}</div>
+            <label htmlFor="d-both" className="flex items-start gap-3"><Switch id="d-both" checked={cfg.roles.both} onCheckedChange={(v) => part("roles", { both: v })} /><span>A role changed on Discord changes the rank in the game too<span className="block text-faint">Anyone who can give these roles on Discord can then give the ranks. The highest rank{d.ranks[0] ? `, ${d.ranks[0].name},` : ""} is only given and taken in the game or here in the Studio. Every change is in the audit log.</span></span></label>
+            {cfg.roles.on && cfg.roles.both && !d.joins && <Notice tone="warn">Discord does not tell the bot about changed roles yet, so this can take six hours. On discord.com/developers open your bot, turn on Server Members Intent under Bot, then <button className="cursor-pointer underline" onClick={() => act(() => api.discordDo("reconnect"), !dirty)}>connect again</button>.</Notice>}
             <p className="m-0 text-faint">Players type /discord link in the game, then /link with their code in Discord. New roles have no powers. A role with staff powers can't be chosen, so a rank in the game never gives power over your Discord.</p>
           </>}
         </Part>
@@ -180,6 +184,11 @@ export function DiscordPage() {
         </Part>
 
         {(cfg.tickets.on || d.tickets.length > 0) && <Tickets d={d} busy={busy} act={(w) => act(w, !dirty)} />}
+        <Part title="Role for new people" on={cfg.welcome.on} toggle={(v) => part("welcome", { on: v, role: cfg.welcome.role || (v ? firstRole() : "") })}>
+          <Pick id="d-welcome" label="Role" value={cfg.welcome.role} empty="Choose a role" change={(v) => part("welcome", { role: v })} options={d.roles.map((r) => [r.id, r.name + (r.why && ` (${r.why})`), !!r.why])} />
+          {cfg.welcome.on && !d.joins && <Notice tone="warn">Discord does not tell the bot who joins yet, so nobody gets the role. On discord.com/developers open your bot, turn on Server Members Intent under Bot, then <button className="cursor-pointer underline" onClick={() => act(() => api.discordDo("reconnect"), !dirty)}>connect again</button>.</Notice>}
+          <p className="m-0 text-faint">Everyone who joins your Discord gets it by themselves, and so does everyone who is there already without a rank's role. Bots and staff are left out. Once someone links their account, the role of their rank takes its place.</p>
+        </Part>
         <Links d={d} busy={busy} act={(w) => act(w, !dirty)} />
       </div>}
     </>
@@ -188,7 +197,7 @@ export function DiscordPage() {
 
 function SetUp({ d, busy, again }: { d: DiscordState; busy: boolean; again: () => void }) {
   const steps: [string, ReactNode, boolean][] = [
-    ["Make the bot", <>On <a href="https://discord.com/developers/applications" target="_blank" rel="noreferrer" className="text-sidebar-primary hover:underline">discord.com/developers</a> choose New Application and name it Nano Games. Under Bot, turn on Message Content Intent and turn off Public Bot.</>, d.token],
+    ["Make the bot", <>On <a href="https://discord.com/developers/applications" target="_blank" rel="noreferrer" className="text-sidebar-primary hover:underline">discord.com/developers</a> choose New Application and name it Nano Games. Under Bot, turn on Server Members Intent and Message Content Intent, and turn off Public Bot.</>, d.token],
     ["Give the Studio its token", <>Still under Bot, choose Reset Token and copy it. On your host, open network-studio, then Environment, and add DISCORD_BOT_TOKEN with the token as its value. The token is a password: never send it to anyone.</>, d.token],
     ["Let it into your Discord server", d.invite ? <><a href={d.invite} target="_blank" rel="noreferrer" className="text-sidebar-primary hover:underline">Add {d.bot} to your server</a>. Then, in Discord under Server Settings, Roles, drag its role above the rank roles.</> : <>A link for this shows up here once the bot is connected.</>, d.guilds.length > 0],
   ];

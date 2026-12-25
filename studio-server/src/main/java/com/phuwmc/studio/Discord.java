@@ -49,7 +49,7 @@ final class Discord {
             | 1L << 33 | 1L << 44 | 1L << 34 | 1L << 36 | 1L << 38;
     /** A role with one of these is never handed out because of a rank: kick, ban, administrator, manage channels, server, messages, roles, webhooks. */
     static final long POWERS = 1L << 1 | 1L << 2 | 1L << 3 | 1L << 4 | 1L << 5 | 1L << 13 | 1L << 28 | 1L << 29;
-    private static final long LINE_KEPT = 5 * 60_000L, SILENT = 90_000L, OFF_TOO_LONG = 5 * 60_000L, ROLE_AGAIN = 6 * 3600_000L;
+    private static final long LINE_KEPT = 5 * 60_000L, SILENT = 90_000L, OFF_TOO_LONG = 5 * 60_000L, ROLE_AGAIN = 6 * 3600_000L, WELCOME_AGAIN = 10 * 60_000L;
     private static final List<String> MODES = List.of("off", "post", "ping");
 
     private final Database db;
@@ -91,8 +91,8 @@ final class Discord {
         JsonObject out = JsonParser.parseString("""
                 {"guild":"","chat":{"on":false,"channel":"","toGame":true,"servers":true},"top":{"on":false,"channel":""},
                  "staff":{"on":false,"channel":"","role":"","servers":"ping","reports":"ping","fresh":"ping","punishments":"post"},
-                 "weekly":{"on":false,"channel":"","day":1,"hour":9,"zone":"Australia/Brisbane"},"roles":{"on":false,"map":{}},
-                 "tickets":{"on":false,"channel":""},"nights":{"channel":""}}""").getAsJsonObject();
+                 "weekly":{"on":false,"channel":"","day":1,"hour":9,"zone":"Australia/Brisbane"},"roles":{"on":false,"both":true,"map":{}},
+                 "welcome":{"on":false,"role":""},"tickets":{"on":false,"channel":""},"nights":{"channel":""}}""").getAsJsonObject();
         out.add("about", About.defaults());
         return out;
     }
@@ -182,12 +182,20 @@ final class Discord {
             out.getAsJsonObject("weekly").addProperty("zone", ZoneId.of(weekly.get("zone").getAsString()).getId());
             JsonObject roles = in.getAsJsonObject("roles"), map = new JsonObject();
             out.getAsJsonObject("roles").addProperty("on", roles.get("on").getAsBoolean());
+            out.getAsJsonObject("roles").addProperty("both", (roles.has("both") ? roles : before.getAsJsonObject("roles")).get("both").getAsBoolean());
             for (Map.Entry<String, JsonElement> e : roles.getAsJsonObject("map").entrySet()) {
                 if (!e.getValue().getAsString().isEmpty() && e.getKey().matches("[A-Za-z0-9_-]{1,64}")) {
                     map.addProperty(e.getKey(), id(e.getValue().getAsString()));
                 }
             }
             out.getAsJsonObject("roles").add("map", map);
+            // (A page from before this was added does not send it.)
+            JsonObject welcome = (in.has("welcome") ? in : before).getAsJsonObject("welcome");
+            out.getAsJsonObject("welcome").addProperty("on", welcome.get("on").getAsBoolean());
+            out.getAsJsonObject("welcome").addProperty("role", id(welcome.get("role").getAsString()));
+            if (on(out, "welcome") && str(out, "welcome", "role").isEmpty()) {
+                throw new Refused(400, "Choose the role that new people get.");
+            }
             checkOnDiscord(out);
         } catch (DateTimeException e) {
             throw new Refused(400, "That time zone does not exist.");
@@ -207,11 +215,13 @@ final class Discord {
         Outside.setting(c, "discord", out.toString());
         problems.clear();
         club.forgetPanel();
+        welcomeAt = 0;
+        rolesAt = 0;
         synchronized (waitUntil) {
             waitUntil.clear();
         }
         List<String> parts = new ArrayList<>();
-        for (Map.Entry<String, String> e : Map.of("chat", "chat", "top", "most wins", "staff", "staff messages", "weekly", "weekly summary", "roles", "roles", "tickets", "tickets", "about", "game modes").entrySet()) {
+        for (Map.Entry<String, String> e : Map.of("chat", "chat", "top", "most wins", "staff", "staff messages", "weekly", "weekly summary", "roles", "roles", "tickets", "tickets", "about", "game modes", "welcome", "role for new people").entrySet()) {
             if (on(out, e.getKey())) {
                 parts.add(e.getValue());
             }
@@ -224,7 +234,7 @@ final class Discord {
     private void checkOnDiscord(JsonObject cfg) {
         String guild = cfg.get("guild").getAsString();
         if (guild.isEmpty() || !api.connected()) {
-            if (on(cfg, "chat") || on(cfg, "top") || on(cfg, "staff") || on(cfg, "weekly") || on(cfg, "roles") || on(cfg, "tickets") || on(cfg, "about")) {
+            if (on(cfg, "chat") || on(cfg, "top") || on(cfg, "staff") || on(cfg, "weekly") || on(cfg, "roles") || on(cfg, "tickets") || on(cfg, "about") || on(cfg, "welcome")) {
                 throw new Refused(409, "The bot is not connected to your Discord server yet.");
             }
             return;
@@ -245,6 +255,11 @@ final class Discord {
                 if (r == null || !r.get("why").equals("")) {
                     throw new Refused(400, r == null ? "One of the roles no longer exists. Choose it again." : "The role " + r.get("name") + " can't be given for a rank: " + r.get("why") + ".");
                 }
+            }
+            String first = str(cfg, "welcome", "role");
+            Map<String, Object> r = roles.get(first);
+            if (!first.isEmpty() && (r == null || !r.get("why").equals(""))) {
+                throw new Refused(400, r == null ? "The role for new people no longer exists. Choose it again." : "The role " + r.get("name") + " can't be given to new people: " + r.get("why") + ".");
             }
         } catch (Failed e) {
             throw new Refused(502, e.getMessage());
@@ -361,6 +376,8 @@ final class Discord {
         out.put("connected", api.connected());
         out.put("problem", api.problem());
         out.put("reads", api.reads());
+        out.put("joins", api.members());
+        out.put("usualRank", fromStatus(c, "ranks.default"));
         out.put("bot", api.botName());
         out.put("invite", api.appId().isEmpty() ? "" : "https://discord.com/oauth2/authorize?client_id=" + api.appId() + "&scope=bot%20applications.commands&permissions=" + NEEDS);
         List<Map<String, Object>> guilds = new ArrayList<>(), channels = List.of(), roles = List.of();
@@ -620,6 +637,10 @@ final class Discord {
                 rolesAt = now;
                 part("roles", now, () -> giveRoles(c, cfg, now));
             }
+            if (on(cfg, "welcome") && api.members() && now >= welcomeAt) {
+                welcomeAt = now + WELCOME_AGAIN;
+                part("welcome", now, () -> welcomeAll(c, cfg, now));
+            }
         } catch (SQLException e) {
             dbSince = dbSince == 0 ? now : dbSince;
             if (now - dbSince > 120_000 && !dbTold && last != null && on(last, "staff") && api.connected()) {
@@ -811,7 +832,7 @@ final class Discord {
     private void event(String kind, JsonObject d) {
         if (kind.equals("READY")) {
             commandsFor = "";
-        } else if (kind.equals("MESSAGE_CREATE") || kind.equals("INTERACTION_CREATE")) {
+        } else if (kind.equals("MESSAGE_CREATE") || kind.equals("INTERACTION_CREATE") || kind.equals("GUILD_MEMBER_ADD") || kind.equals("GUILD_MEMBER_UPDATE")) {
             heard.execute(() -> {
                 try (Connection c = db.open()) {
                     JsonObject cfg = config(c);
@@ -820,6 +841,17 @@ final class Discord {
                     }
                     if (kind.equals("MESSAGE_CREATE")) {
                         chatIn(c, cfg, d);
+                    } else if (kind.startsWith("GUILD_MEMBER_")) {
+                        if (on(cfg, "roles")) {
+                            // Only a mark: the clock looks at them afresh, so a half-done change of the bot's own is never taken for a person's.
+                            String who = text(d.getAsJsonObject("user"), "id");
+                            StudioServer.update(c, "UPDATE studio_discord_links SET checked = 0 WHERE discord_id = ? AND here = 0", who);
+                            StudioServer.update(c, "UPDATE studio_discord_links SET checked = 1 WHERE discord_id = ? AND checked > 1", who);
+                            rolesAt = 0;
+                        }
+                        if (on(cfg, "welcome")) {
+                            part("welcome", System.currentTimeMillis(), () -> welcome(c, cfg, d, powers));
+                        }
                     } else {
                         command(c, cfg, d);
                     }
@@ -1293,6 +1325,100 @@ final class Discord {
         return Map.entry(take, wanted.isEmpty() || has.contains(wanted) ? "" : wanted);
     }
 
+    /**
+     * The rank someone's roles on Discord ask for, after a person changed them there; null for no change. The highest role
+     * counts, and none at all is the rank everyone starts with. The highest rank is neither given nor taken from Discord:
+     * it has full control of the servers.
+     *
+     * @param ranks the ranks, the highest first
+     * @param map   the Discord role of each rank
+     */
+    static String fromDiscord(List<String> ranks, Map<String, String> map, String fallback, String rank, Set<String> has) {
+        String wanted = map.getOrDefault(rank, "");
+        if (ranks.isEmpty() || !ranks.contains(rank) || rank.equals(ranks.get(0)) || wanted.isEmpty() && !rank.equals(fallback)) {
+            return null;
+        }
+        for (String r : ranks.subList(1, ranks.size())) {
+            String role = map.getOrDefault(r, "");
+            if (!role.isEmpty() && has.contains(role)) {
+                return role.equals(wanted) ? null : r;
+            }
+        }
+        return rank.equals(fallback) ? null : fallback;
+    }
+
+    // ---- The role for new people --------------------------------------------------------------
+
+    private volatile long welcomeAt;
+    /** The roles with staff powers, as they were when everyone was last looked through; null before that. */
+    private volatile Set<String> powers;
+
+    /**
+     * Whether someone gets the role for new people: not a bot, through the server's rules, and with neither a rank's role nor
+     * one with staff powers. Linked accounts are not decided here while roles follow the ranks.
+     */
+    static boolean newcomer(JsonObject member, Set<String> ranks, Set<String> powers) {
+        JsonObject user = member.has("user") && member.get("user").isJsonObject() ? member.getAsJsonObject("user") : new JsonObject();
+        if (text(user, "id").isEmpty() || text(user, "bot").equals("true") || text(member, "pending").equals("true")) {
+            return false;
+        }
+        for (JsonElement e : member.has("roles") ? list(member.get("roles")) : new JsonArray()) {
+            if (ranks.contains(e.getAsString()) || powers.contains(e.getAsString())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Gives one person the role, if they are to have it. True when it was given. */
+    private boolean welcome(Connection c, JsonObject cfg, JsonObject member, Set<String> powers) throws SQLException, Failed {
+        String role = str(cfg, "welcome", "role");
+        Set<String> ranks = new HashSet<>(Set.of(role));
+        cfg.getAsJsonObject("roles").getAsJsonObject("map").asMap().values().forEach(v -> ranks.add(v.getAsString()));
+        if (powers == null || !newcomer(member, ranks, powers)) {
+            return false;
+        }
+        String id = text(member.getAsJsonObject("user"), "id");
+        if (on(cfg, "roles") && !Reading.rows(c, "SELECT 1 AS x FROM studio_discord_links WHERE discord_id = ?", id).isEmpty()) {
+            return false;
+        }
+        try {
+            api.call("PUT", "/guilds/" + cfg.get("guild").getAsString() + "/members/" + id + "/roles/" + role, null);
+            return true;
+        } catch (Failed e) {
+            if (e.status == 404 && e.getMessage().contains("Member")) {
+                return false; // gone again already
+            }
+            throw e;
+        }
+    }
+
+    /** Everyone who is there already, and who came while the bot was away. A few at a time, so the rest never waits long. */
+    private void welcomeAll(Connection c, JsonObject cfg, long now) throws SQLException, Failed {
+        String guild = cfg.get("guild").getAsString(), after = "0";
+        Set<String> strong = new HashSet<>();
+        for (JsonElement e : list(api.call("GET", "/guilds/" + guild + "/roles", null))) {
+            if ((Long.parseLong(text(e.getAsJsonObject(), "permissions")) & POWERS) != 0 && !text(e.getAsJsonObject(), "id").equals(guild)) {
+                strong.add(text(e.getAsJsonObject(), "id"));
+            }
+        }
+        powers = strong;
+        int given = 0;
+        while (true) {
+            JsonArray page = list(api.call("GET", "/guilds/" + guild + "/members?limit=1000&after=" + after, null));
+            for (JsonElement e : page) {
+                if (welcome(c, cfg, e.getAsJsonObject(), strong) && ++given >= 10) {
+                    welcomeAt = now + 10_000;
+                    return;
+                }
+                after = text(e.getAsJsonObject().getAsJsonObject("user"), "id");
+            }
+            if (page.size() < 1000) {
+                return;
+            }
+        }
+    }
+
     private void giveRoles(Connection c, JsonObject cfg, long now) throws SQLException, Failed {
         JsonObject map = cfg.getAsJsonObject("roles").getAsJsonObject("map");
         String fallback = fromStatus(c, "ranks.default"), guild = cfg.get("guild").getAsString();
@@ -1316,7 +1442,25 @@ final class Discord {
             try {
                 Set<String> has = new HashSet<>();
                 list(api.call("GET", member, null).getAsJsonObject().get("roles")).forEach(e -> has.add(e.getAsString()));
+                // What the bot gave last still fits the rank, so what differs was changed by a person on Discord. (checked 0: a new link or
+                // new settings, where the game decides.)
+                if (cfg.getAsJsonObject("roles").get("both").getAsBoolean() && here && wanted.equals(had) && ((Number) l.get("checked")).longValue() > 0) {
+                    Map<String, String> plain = new HashMap<>();
+                    map.asMap().forEach((k, v) -> plain.put(k, v.getAsString()));
+                    List<Rank> ranks = ranks(fromStatus(c, "ranks.list"));
+                    String to = fromDiscord(ranks.stream().map(Rank::id).toList(), plain, fallback, rank, has);
+                    // A role that was deleted on Discord takes nobody's rank away.
+                    if (to != null && (wanted.isEmpty() || list(api.call("GET", "/guilds/" + guild + "/roles", null)).asList().stream().anyMatch(e -> text(e.getAsJsonObject(), "id").equals(had)))) {
+                        String uuid = String.valueOf(l.get("uuid")), name = Players.name(c, uuid);
+                        Players.setRank(c, uuid, name, to.equals(fallback) ? "" : to, now);
+                        StudioServer.log(c, now, "Discord", "rank-changed", name + ": " + rank + " to " + to);
+                        wanted = plain.getOrDefault(to, "");
+                    }
+                }
                 Set<String> managed = new HashSet<>(ours);
+                if (on(cfg, "welcome") && !wanted.isEmpty()) {
+                    managed.add(str(cfg, "welcome", "role"));
+                }
                 if (!had.isEmpty()) {
                     managed.add(had);
                 }

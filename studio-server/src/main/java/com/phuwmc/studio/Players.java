@@ -134,12 +134,17 @@ final class Players {
         if (before.equals(rank)) {
             throw new Refused(400, name + " already has that rank.");
         }
+        setRank(c, id, name, rank, now);
+        return name + ": " + (before.isEmpty() ? "default" : before) + " to " + (rank.isEmpty() ? "default" : rank);
+    }
+
+    /** Stores a rank and tells the servers; an empty one is the default rank. Tags stay. */
+    static void setRank(Connection c, String id, String name, String rank, long now) throws SQLException {
         StudioServer.update(c, "INSERT INTO player_ranks (uuid, name, rank_id, tags, updated) VALUES (?, ?, ?, NULL, ?)"
                 + " ON DUPLICATE KEY UPDATE name = VALUES(name), rank_id = VALUES(rank_id), updated = VALUES(updated)",
                 id, name, rank.isEmpty() ? null : rank, now);
         StudioServer.update(c, "DELETE FROM player_ranks WHERE uuid = ? AND rank_id IS NULL AND tags IS NULL", id);
         event(c, now, "rank", id, null);
-        return name + ": " + (before.isEmpty() ? "default" : before) + " to " + (rank.isEmpty() ? "default" : rank);
     }
 
     /** Adds coins, or takes them with a minus. */

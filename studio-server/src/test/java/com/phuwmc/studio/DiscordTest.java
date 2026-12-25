@@ -125,4 +125,32 @@ class DiscordTest {
         assertTrue(Discord.lacking(1L << 3).isEmpty());
         assertTrue(Discord.lacking(0).contains("manage events"));
     }
+
+    @Test
+    void aRoleChangedOnDiscordAsksForARank() {
+        var ranks = java.util.List.of("admin", "mod", "patron", "guest");
+        var map = java.util.Map.of("admin", "1", "mod", "2", "patron", "3", "guest", "4");
+        java.util.function.BiFunction<String, java.util.Set<String>, String> to = (rank, has) -> Discord.fromDiscord(ranks, map, "guest", rank, has);
+        assertEquals("mod", to.apply("patron", java.util.Set.of("2", "3", "99")));
+        assertEquals("patron", to.apply("mod", java.util.Set.of("3")));
+        assertEquals("guest", to.apply("mod", java.util.Set.of("99")));
+        assertNull(to.apply("patron", java.util.Set.of("3", "4")));
+        assertNull(to.apply("guest", java.util.Set.of()));
+        // The highest rank is neither given nor taken.
+        assertNull(to.apply("guest", java.util.Set.of("1", "4")));
+        assertNull(to.apply("admin", java.util.Set.of("3")));
+        // A rank without a role of its own is left alone.
+        assertNull(Discord.fromDiscord(ranks, java.util.Map.of("patron", "3"), "guest", "mod", java.util.Set.of("3")));
+        assertEquals("patron", Discord.fromDiscord(ranks, java.util.Map.of("patron", "3"), "guest", "guest", java.util.Set.of("3")));
+    }
+
+    @Test
+    void newPeopleGetTheFirstRole() {
+        java.util.function.Predicate<String> yes = m -> Discord.newcomer(JsonParser.parseString(m).getAsJsonObject(), java.util.Set.of("3", "4"), java.util.Set.of("1"));
+        assertTrue(yes.test("{\"user\":{\"id\":\"9\"},\"roles\":[\"99\"]}"));
+        assertFalse(yes.test("{\"user\":{\"id\":\"9\"},\"roles\":[\"3\"]}"));
+        assertFalse(yes.test("{\"user\":{\"id\":\"9\"},\"roles\":[\"1\"]}"));
+        assertFalse(yes.test("{\"user\":{\"id\":\"9\",\"bot\":true},\"roles\":[]}"));
+        assertFalse(yes.test("{\"user\":{\"id\":\"9\"},\"pending\":true,\"roles\":[]}"));
+    }
 }

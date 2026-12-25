@@ -9,6 +9,8 @@ The Booster tag comes by itself. Put this version on both servers, and deploy th
 
 ### Added
 - Network Studio, new page "Ranks and tags" (under Network): every rank and tag with its picture from the resource pack, who it is for, how a tag is earned, whether it can be earned now and how many players have it, and how it all looks in chat and in the tab list, with and without the pack. This part needs only the Studio deployed, not the jar.
+- Network Studio, Discord page: ranks and Discord roles follow each other both ways for linked accounts. A role given or taken on Discord now changes the rank in the game, just as a rank changed in the game changes the role. The highest rank is never given or taken from Discord. A switch under "Roles that match ranks" turns this off.
+- Network Studio, Discord page: "Role for new people". Everyone who joins your Discord gets the first role (Guest) by themselves, and so does everyone who is there already without a rank. Linking an account swaps it for the role of their rank. The bot needs "Server Members Intent" switched on at discord.com/developers. Also only the Studio, not the jar.
 
 ### Changed
 - Booster is no longer given by staff. Who boosts your Discord server and has linked their account (`/discord link` in the game, then `/link` in Discord) gets the tag within about ten minutes, and it goes when they stop boosting, leave the Discord server or unlink. The bot of the Network Studio looks after it.
