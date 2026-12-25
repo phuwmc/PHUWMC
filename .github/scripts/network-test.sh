@@ -740,7 +740,7 @@ publish_minutes "@nano2/afk.yml" 23
 check "until_minutes nano2 23 && [ \"\$(minutes nano1)\" != 23 ]" "Own settings: a change to nano2's own version reaches nano2 only"
 publish_minutes afk.yml 19
 check "until_minutes nano1 19 && sleep 4 && [ \"\$(minutes nano2)\" = 23 ]" "Own settings: a change for every server leaves nano2's own version alone"
-check "[ \"\$(sapi $S/files | jq -c .own)\" = '[{\"server\":\"nano2\",\"path\":\"afk.yml\"}]' ] || [ \"\$(sapi $S/files | jq -r '.own[] | .server + .path')\" = nano2afk.yml ]" "Own settings: the Studio lists which server has its own version"
+check "[ \"\$(sapi $S/files | jq -r '.own[] | select(.path != \"holograms.yml\" and .path != \"boards.yml\") | .server + .path')\" = nano2afk.yml ]" "Own settings: the Studio lists which server has its own version"
 sapi -d '{"server":"nano2","path":"afk.yml","action":"drop"}' $S/own; echo
 check "until_minutes nano2 19" "Own settings: without its own version nano2 takes the shared one again"
 

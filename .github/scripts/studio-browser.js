@@ -91,7 +91,7 @@ const fs = require("fs");
     await step("searchOpensARank", async () => {
       await page.keyboard.press("Control+k");
       await page.getByPlaceholder("What do you want to change?").fill("guest");
-      await page.getByRole("option", { name: "Guest" }).waitFor({ timeout: 15000 });
+      await page.getByRole("option", { name: "Guest", exact: true }).waitFor({ timeout: 15000 });
       await page.keyboard.press("Enter");
       await page.getByRole("heading", { name: "Guest" }).waitFor({ timeout: 5000 });
     });

@@ -343,10 +343,13 @@ final class Design {
                     Outside.setting(c, "theme-usual", String.valueOf(usual != null ? usual : make(c, "My usual look " + Instant.ofEpochMilli(now).atZone(Week.ZONE).toLocalDate(), 0, now)));
                 }
                 said = apply(c, due, now, false) + " (its days have begun)";
-            } else if (live.equals(looks.get(last)) && looks.containsKey(usual(c))) {
-                said = apply(c, usual(c), now, false) + " again (the days of the other theme are over)";
+            } else {
+                // Someone chose another look by hand in the meantime: that one stays. A theme that was only touched up is over, and kept.
+                boolean chosen = looks.entrySet().stream().anyMatch(e -> e.getKey() != 0 && e.getKey() != last && e.getValue().equals(live));
+                if (!chosen && looks.containsKey(usual(c))) {
+                    said = apply(c, usual(c), now, true) + " (the days of the other theme are over)";
+                }
             }
-            // Someone chose another look by hand in the meantime: that one stays.
             Outside.setting(c, "theme-scheduled", String.valueOf(due));
             if (!said.isEmpty()) {
                 StudioServer.log(c, now, "By itself", "theme", said);

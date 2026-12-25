@@ -17,7 +17,12 @@ function score(_id: string, search: string, keywords: string[] = []): number {
 export function CommandMenu({ open, onOpenChange, entries: fixed, find }: { open: boolean; onOpenChange: (open: boolean) => void; entries: CommandEntry[]; find?: (query: string) => CommandEntry[] }) {
   const [query, setQuery] = useState("");
   // What is found by meaning goes with the typed words, so the filter below keeps it.
-  const entries = useMemo(() => [...(query.trim().length > 1 && find ? find(query).map((e) => ({ ...e, words: query })) : []), ...fixed], [query, find, fixed]);
+  const entries = useMemo(() => {
+    const typed = query.trim().toLowerCase(), found = typed.length > 1 && find ? find(query).map((e) => ({ ...e, words: query })) : [];
+    // A page, a rank or a file that is called what was typed comes before everything that only has to do with it.
+    const called = typed.length > 1 ? fixed.filter((e) => e.label.toLowerCase().startsWith(typed)) : [];
+    return [...called, ...found, ...fixed.filter((e) => !called.includes(e))];
+  }, [query, find, fixed]);
   const groups = [...new Set(entries.map((e) => e.group))];
   return (
     <Command.Dialog filter={score} open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setQuery(""); }} label="Search the Studio" overlayClassName="fixed inset-0 z-50 bg-black/60"
