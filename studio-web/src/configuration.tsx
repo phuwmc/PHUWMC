@@ -12,6 +12,9 @@ import { Button, Empty, Notice, Panel, Status } from "./ui";
 
 // The files as PHUWMC ships them, for descriptions and default values. Each is only loaded when it is needed.
 const SHIPPED = import.meta.glob<string>(["../../src/main/resources/*.yml", "../../src/main/resources/games/*.yml", "!**/plugin.yml", "!**/config.yml"], { query: "?raw", import: "default" });
+// The files that describe one server's own worlds and places (config.yml, network: shared-settings: per-server).
+const PER_SERVER = ["spawn", "worlds", "weather-time", "inventories", "portals", "holograms", "boards", "particle-areas"];
+const EXPECTED = Object.keys(SHIPPED).map((p) => p.replace("../../src/main/resources/", "")).filter((p) => !PER_SERVER.includes(p.replace(/\.yml$/, "")));
 export const shipped = async (path: string) => (await SHIPPED["../../src/main/resources/" + path]?.()) ?? "";
 
 const GROUPS: [string, string[]][] = [
@@ -99,6 +102,7 @@ function FileList() {
     return () => { live = false; };
   }, [searching, index, files]);
 
+  const missing = EXPECTED.filter((p) => files && !files.some((f) => f.path === p));
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const has = (text: string) => words.every((w) => text.toLowerCase().includes(w));
   const shown = files?.filter((f) => !searching || has(fileName(f.path) + " " + f.path)) ?? [];
@@ -142,6 +146,7 @@ function FileList() {
               {hits.length > 60 && <Empty>The first 60 are shown. Type another word to narrow it down.</Empty>}
             </Panel>
           )}
+          {!searching && missing.length > 0 && <Notice tone="warn">Not here yet: {missing.join(", ")}. Every other settings file is shared. {missing.length > 1 ? "These come" : "This one comes"} from your servers by {missing.length > 1 ? "themselves" : "itself"} once the plugin there is up to date and that part is switched on (modules in config.yml).</Notice>}
           <p className="m-0 text-faint">These settings are the same on every server. Spawns, worlds, holograms, boards and config.yml belong to each server and are not changed from here.</p>
         </>
       )}

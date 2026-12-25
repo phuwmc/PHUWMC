@@ -151,6 +151,7 @@ export function TagsPage({ servers }: { servers: ServerRow[] | null }) {
   const groups = [...new Set(["Special", "Seasonal", "Rare", ...tags.map((t) => t.group)])].filter((g) => tags.some((t) => t.group === g));
   const ranked = counts ? Object.entries(counts.ranks).filter(([id]) => ranks.some((r) => r.id === id && !r.usual)).reduce((n, [, v]) => n + v, 0) : 0;
   const usual = NAMES.filter((n) => !files[n].shared);
+  const versions = (servers ?? []).map((s) => [s.server, s.status?.data?.["server.version"]]).filter(([, v]) => v).map(([s, v]) => `${v} (${s})`).join(" and ");
 
   return (
     <>
@@ -163,7 +164,9 @@ export function TagsPage({ servers }: { servers: ServerRow[] | null }) {
         </div>
       </div>
       {packs && !packs.on && <Notice tone="warn">The resource pack is not switched on in the Studio, so players see the words. <a href="#/resource-pack" className="underline">Resource pack</a></Notice>}
-      {usual.length > 0 && <Notice tone="warn">{usual.join(", ")} {usual.length > 1 ? "are" : "is"} not shared with the Studio, so this shows the plugin's usual settings{usual.includes("ranks.yml") ? " (rank names and colours come from your servers when they are on)" : ""}. <a href="#/configuration" className="underline">Share settings</a></Notice>}
+      {usual.length > 0 && <Notice tone="warn">{usual.join(", ")} {usual.length > 1 ? "have" : "has"} not come from your servers, so this shows the plugin's usual settings{usual.includes("ranks.yml") ? " (rank names and colours come from your servers when they are on)" : ""}. {
+        usual.length === NAMES.length ? <a href="#/configuration" className="underline">Switch on shared settings</a>
+          : <>The others are shared, so {usual.length > 1 ? "these are" : "this one is"} most likely missing on your servers: a file only comes with the version that added it{usual.includes("mastery.yml") ? " (mastery.yml with 3.86.0)" : ""}.{versions && ` Your servers run ${versions}.`} Update the plugin and it is shared by itself.</>}</Notice>}
 
       <Section title="Ranks" about="Every player has exactly one. Chat shows the word, the tab list shows only the icon. The username is always the rank colour.">
         <Panel>
