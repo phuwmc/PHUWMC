@@ -3,15 +3,29 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
-## 3.89.0 (2026-12-25)
+## 3.90.0 (2026-12-26)
 
-The Booster tag comes by itself. Put this version on both servers, and deploy the latest Network Studio.
+Changing how things look is easier in the Network Studio. Put this version on both servers, and deploy the latest Network Studio.
 
 ### Added
+- "Show me in game": a message, title, sound or menu from the Network Studio is shown to one player only, before it is published. Nothing in it can be clicked, and it changes nothing.
+- Holograms and leaderboard texts (`holograms.yml`, `boards.yml`) can be changed from the Network Studio. Each server keeps its own, as before. One made or moved in the game is in the Studio within seconds. Shared settings have to be on.
+- Network Studio: every text box for something players read has buttons for colours, fades, styles, symbols, the pictures of the resource pack and values such as a player's coins, with a preview.
+- Network Studio: sounds are chosen from a list that can be searched, and played to you in the game.
+- Network Studio, "Audit log and undo": every change of a settings file says in words what it changed, and one tap takes back that change and nothing else. A file with changes that are not published yet lists them too.
+- Network Studio, "Ranks and tags": make, change and delete tags: on certain days (once, every year or around Easter), for the first players, for a streak, for the most wins, for boosting, or given by staff.
+- Network Studio, Communication, "All messages": all of `messages.yml` with how each message looks, by what it belongs to, and a search for words in them.
+- Network Studio, Minigames, Settings: one page for each game with what is changed most: players, time, coins, XP, how it plays and its sidebar.
+- Network Studio, Appearance: "Colours" (the brand colours), "Holograms" (each server its own) and "Themes": whole looks that are saved, changed aside and switched on with one tap, or by themselves on the days you choose every year. Christmas, Halloween, Summer and Easter colours to start from.
+- Network Studio: the search understands what you want to change, such as "coins for winning", and the star at the top of a page keeps it on the Dashboard.
 - Network Studio, new page "Ranks and tags" (under Network): every rank and tag with its picture from the resource pack, who it is for, how a tag is earned, whether it can be earned now and how many players have it, and how it all looks in chat and in the tab list, with and without the pack. This part needs only the Studio deployed, not the jar.
 - Network Studio: the Configuration centre names the settings files your servers have not sent, and why. (A file that a new version adds is shared by itself, once the server has that version.)
 - Network Studio, Discord page: ranks and Discord roles follow each other both ways for linked accounts. A role given or taken on Discord now changes the rank in the game, just as a rank changed in the game changes the role. The highest rank is never given or taken from Discord. A switch under "Roles that match ranks" turns this off.
 - Network Studio, Discord page: "Role for new people". Everyone who joins your Discord gets the first role (Guest) by themselves, and so does everyone who is there already without a rank. Linking an account swaps it for the role of their rank. The bot needs "Server Members Intent" switched on at discord.com/developers. Also only the Studio, not the jar.
+
+## 3.89.0 (2026-12-25)
+
+The Booster tag comes by itself. Put this version on both servers, and deploy the latest Network Studio.
 
 ### Changed
 - Booster is no longer given by staff. Who boosts your Discord server and has linked their account (`/discord link` in the game, then `/link` in Discord) gets the tag within about ten minutes, and it goes when they stop boosting, leave the Discord server or unlink. The bot of the Network Studio looks after it.

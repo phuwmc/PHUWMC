@@ -385,7 +385,7 @@ sapi $S/audit > "$NET/studio-audit.txt"
 check "jq -e '[.entries[].action] | (index(\"published\") != null and index(\"signed-in\") != null and index(\"sign-in-refused\") != null)' '$NET/studio-audit.txt' > /dev/null" "the audit log has the sign-ins and the publish"
 # The same thing through the pages, in a real browser.
 [ -d .bot/node_modules/playwright ] || { cd .bot && npm install --no-audit --no-fund --silent playwright > npm-pw.log 2>&1 || cat npm-pw.log; npx playwright install --with-deps chromium > pw-install.log 2>&1 || tail -20 pw-install.log; cd "$ROOT"; }
-NODE_PATH="$ROOT/.bot/node_modules" timeout 360 node .github/scripts/studio-browser.js http://127.0.0.1:8099 "$NET/studio-browser.txt" "$NET" || echo "the Studio browser test exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 600 node .github/scripts/studio-browser.js http://127.0.0.1:8099 "$NET/studio-browser.txt" "$NET" || echo "the Studio browser test exited with $?"
 cat "$NET/studio-browser.txt"
 sb() { jq -e ".checks.$1 == true" "$NET/studio-browser.txt" > /dev/null 2>&1; }
 check "sb signInPageShown" "in a browser: the Studio shows its sign-in page"
@@ -409,6 +409,25 @@ check "sb moderationPageOpens" "in a browser: the Moderation page shows the real
 check "sb economyPageOpens" "in a browser: the Economy page shows the real balances"
 check "sb minigamesPageOpens" "in a browser: the Minigames page shows the session and the games, and does not offer Stop without one"
 check "sb ranksAndTagsOpen" "in a browser: the ranks and tags page shows the shared settings with the pictures of the pack, and tries a tag on"
+check "sb tagMade" "in a browser: a new tag is made with its days and applied on both servers"
+check "sb changeUndone" "in a browser: what changed is told in words, and one tap takes it back"
+check "sb gamePagePublishes" "in a browser: a game's page changes two files with one Publish, applied on both servers"
+check "sb messagePublishes" "in a browser: a message is found by its words, changed and applied on both servers"
+check "sb themeSwitches" "in a browser: a Christmas look is made aside and switched on for everyone"
+check "sb searchFindsBySense" "in a browser: \"coins for winning\" finds the setting, and the page is kept on the Dashboard"
+for _ in $(seq 1 25); do grep -q 'E5484D' "$NET/nano1/plugins/PHUWMC/branding.yml" && grep -q 'E5484D' "$NET/nano2/plugins/PHUWMC/branding.yml" && break; sleep 1; done
+check "grep -q 'E5484D' '$NET/nano1/plugins/PHUWMC/branding.yml' && grep -q 'E5484D' '$NET/nano2/plugins/PHUWMC/branding.yml' && [ ! -e '$NET/nano1/plugins/PHUWMC/@theme-1' ]" "and both servers have the colours of the theme, and nothing of the themes kept aside"
+# Holograms and boards: each server its own, changed in the Studio, and what is made in the game arrives there.
+sapi "$S/file?path=@nano2/holograms.yml" > "$NET/holo.txt"
+jq -c '{path: .path, baseHash: .hash, content: (.content | sub("holograms: \\{\\}"; "holograms:\n  studio-made:\n    world: world\n    x: 0.5\n    y: 80.0\n    z: 0.5\n    lines:\n      - \"<gold>From the Studio\""))}' "$NET/holo.txt" > "$NET/holo-new.txt"
+sapi -d @"$NET/holo-new.txt" $S/publish > "$NET/holo-published.txt"; cat "$NET/holo-published.txt"; echo
+for _ in $(seq 1 25); do grep -q 'studio-made' "$NET/nano2/plugins/PHUWMC/holograms.yml" && break; sleep 1; done
+check "grep -q 'studio-made' '$NET/nano2/plugins/PHUWMC/holograms.yml' && ! grep -q 'studio-made' '$NET/nano1/plugins/PHUWMC/holograms.yml'" "Holograms: one changed in the Studio reaches its own server only"
+sleep 3; r2 "hologram list" > "$NET/holo-list.txt"; cat "$NET/holo-list.txt"
+check "grep -q studio-made '$NET/holo-list.txt'" "Holograms: and the server shows it"
+printf '# from the game\n' >> "$NET/nano1/plugins/PHUWMC/holograms.yml"
+for _ in $(seq 1 25); do sapi "$S/file?path=@nano1/holograms.yml" | grep -q 'from the game' && break; sleep 1; done
+check "sapi '$S/file?path=@nano1/holograms.yml' | grep -q 'from the game'" "Holograms: a change made on the server is in the Studio without a reload"
 check "sb newPagesOpen" "in a browser: Analytics, Events, Servers and Live chat open with real data"
 check "sb appearancePublishes" "in a browser: a line of the tab list is changed on the Appearance page and applied on both servers"
 check "grep -q 'From the Studio' '$NET/nano1/plugins/PHUWMC/tab.yml' && grep -q 'From the Studio' '$NET/nano2/plugins/PHUWMC/tab.yml'" "and both servers' tab.yml have the line"
@@ -510,6 +529,7 @@ check "sd links" "Discord: /discord link gives a code that links once; a wrong o
 check "sd linkTold" "Discord: the player is told in the game"
 check "sd makesRoles" "Discord: roles are made without powers, and a harmless one that is there is used"
 check "sd guestRole" "Discord: a linked player gets their rank's role"
+check "sd shown" "Show me in game: a message, a sound and a menu are shown to one player, and its buttons do nothing"
 check "sd booster" "Discord: who boosts the server gets the Booster tag by itself, and loses it when they stop"
 check "sd rankRole" "Discord: a new rank changes the role"
 check "sd otherRolesKept" "Discord: other roles are left alone"

@@ -80,6 +80,7 @@ public final class StudioDesk implements Listener {
             CompletableFuture<String> done = switch (parts[1]) {
                 case "xp" -> xp(e.uuid(), parts[2]);
                 case "cosmetic" -> cosmetic(e.uuid(), parts[2]);
+                case "show" -> show(e.uuid(), parts[2]);
                 default -> CompletableFuture.completedFuture("no:This server does not know how to do that.");
             };
             done.exceptionally(x -> "no:" + (x.getCause() == null ? x : x.getCause()).getMessage())
@@ -154,6 +155,20 @@ public final class StudioDesk implements Listener {
     public void unlink(Player p) {
         network.publish(STUDIO, "discord-unlink", p.getUniqueId(), "");
         plugin.messages().send(p, "discord.unlinked");
+    }
+
+    /** Something that is still being written in the Studio, for one player to look at. */
+    private CompletableFuture<String> show(UUID id, String json) {
+        CompletableFuture<String> out = new CompletableFuture<>();
+        plugin.sync(() -> {
+            Player p = plugin.getServer().getPlayer(id);
+            try {
+                out.complete(p == null ? "no:They are not on this server any more." : Preview.show(plugin, p, json));
+            } catch (RuntimeException x) {
+                out.complete("no:It could not be shown: " + x.getMessage());
+            }
+        });
+        return out;
     }
 
     private CompletableFuture<String> xp(UUID id, String amount) {

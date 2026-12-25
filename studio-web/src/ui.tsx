@@ -44,6 +44,9 @@ export function Notice({ tone = "bad", children }: { tone?: "bad" | "good" | "wa
   return <p role={tone === "bad" ? "alert" : "status"} className={`m-0 rounded-md border px-3 py-2 ${look}`}>{children}</p>;
 }
 
+/** The chosen tab of a row that is wider than a phone is brought into view. */
+export const inView = (a: HTMLElement | null) => { const row = a?.parentElement; if (a && row && row.scrollWidth > row.clientWidth) row.scrollLeft = a.offsetLeft - row.offsetLeft - (row.clientWidth - a.clientWidth) / 2; };
+
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="m-0 px-4 py-6 text-center text-muted-foreground">{children}</p>;
 }

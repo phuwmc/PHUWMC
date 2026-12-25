@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { Search, Star } from "lucide-react";
 import { parseDocument } from "yaml";
+import { RecentChanges } from "./changes";
 import { setValue } from "./lib/settings";
 import { useSharedFile } from "./lib/shared-file";
+import { RichText } from "./richtext";
 import { PublishButtons, PublishStatus } from "./publishing";
 import { api, ago, ApiError, type AuditRow, type ServerRow } from "./api";
 import { Empty, Field, Notice, Panel, Status } from "./ui";
@@ -26,6 +29,7 @@ const ACTIONS: Record<string, string> = {
   "pack-uploaded": "Pack uploaded",
   "leaderboard": "Public leaderboard",
   "discord": "Discord",
+  "theme": "Theme",
   "ticket-closed": "Ticket closed",
   "night-planned": "Game night planned",
   "night-cancelled": "Game night cancelled",
@@ -75,7 +79,7 @@ function AuditRows({ entries }: { entries: AuditRow[] }) {
 
 // ---- Dashboard ------------------------------------------------------------------------------
 
-export function DashboardPage({ servers, lost }: { servers: ServerRow[] | null; lost: boolean }) {
+export function DashboardPage({ servers, lost, pages, search }: { servers: ServerRow[] | null; lost: boolean; pages: { to: string; name: string }[]; search: () => void }) {
   const { entries } = useAudit();
   const online = servers?.filter((s) => s.online) ?? [];
   const players = online.reduce((n, s) => n + (s.status?.players?.length ?? 0), 0);
@@ -84,6 +88,11 @@ export function DashboardPage({ servers, lost }: { servers: ServerRow[] | null; 
   return (
     <>
       <h1 className="m-0 text-xl font-semibold">Dashboard</h1>
+      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+        <button type="button" onClick={search} className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-md border border-input bg-background px-4 text-left text-[15px] text-muted-foreground transition-colors hover:border-ring/60"><Search size={18} aria-hidden="true" />What do you want to change?</button>
+        <div className="flex flex-wrap items-center gap-2">{pages.map((p) => <a key={p.to} href={"#/" + p.to} className="inline-flex h-9 items-center gap-2 rounded-md border border-input px-3 text-foreground no-underline hover:bg-accent"><Star size={14} aria-hidden="true" className="fill-brand text-brand" />{p.name}</a>)}
+          {pages.length === 0 && <span className="text-faint">Pages you use often can be kept here: open one and tap the star at the top.</span>}</div>
+      </div>
       {lost && <Notice>The Studio lost its connection to the backend. The figures below may be out of date.</Notice>}
       <div className="grid grid-cols-2 rounded-lg border border-border bg-card lg:grid-cols-4">
         <Figure label="Players online" value={servers ? String(players) : "–"} note="Across every server" />
@@ -119,7 +128,7 @@ export function DashboardPage({ servers, lost }: { servers: ServerRow[] | null; 
               </div>
             )}
           </Panel>
-          <Panel title="Recent activity" action={<a href="#/audit" className="text-muted-foreground hover:text-foreground">Audit log</a>}>
+          <Panel title="Recent activity" action={<a href="#/audit" className="text-muted-foreground hover:text-foreground">Audit log and undo</a>}>
             {!entries ? <Empty>Loading…</Empty> : entries.length === 0 ? <Empty>Changes made in the Studio will appear here.</Empty> : <AuditRows entries={entries.slice(0, 8)} />}
           </Panel>
         </div>
@@ -195,7 +204,7 @@ export function RanksPage({ picked }: { picked?: string }) {
           <Panel title={rank["display-name"] ?? rank.id}>
             <div className="flex flex-col gap-5 p-4">
               <Field id="display" label="Name" value={rank["display-name"] ?? ""} onChange={(e) => set("display-name", e.target.value)} />
-              <Field id="prefix" label="Prefix shown before the player's name" value={rank.prefix ?? ""} onChange={(e) => set("prefix", e.target.value)} />
+              <RichText id="prefix" label="Prefix shown before the player's name" values={false} preview={false} show={null} value={String(rank.prefix ?? "")} change={(v) => set("prefix", v)} />
               <Colour id="prefix-color" label="Prefix colour" value={rank["prefix-color"] ?? ""} was={changed("prefix-color") ? original[rank.id]?.["prefix-color"] : undefined} onChange={(v) => set("prefix-color", v)} />
               <Colour id="name-color" label="Name colour" value={rank["name-color"] ?? ""} was={changed("name-color") ? original[rank.id]?.["name-color"] : undefined} onChange={(v) => set("name-color", v)} />
               <div className="flex flex-col gap-1.5">
@@ -238,9 +247,10 @@ export function AuditPage() {
   const { entries, error } = useAudit();
   return (
     <>
-      <h1 className="m-0 text-xl font-semibold">Audit log</h1>
+      <h1 className="m-0 text-xl font-semibold">Audit log and undo</h1>
       {error && <Notice>{error}</Notice>}
-      <Panel>{!entries ? <Empty>Loading…</Empty> : entries.length === 0 ? <Empty>Nothing has been recorded yet.</Empty> : <AuditRows entries={entries} />}</Panel>
+      <RecentChanges />
+      <Panel title="Everything that was done">{!entries ? <Empty>Loading…</Empty> : entries.length === 0 ? <Empty>Nothing has been recorded yet.</Empty> : <AuditRows entries={entries} />}</Panel>
       <p className="m-0 text-faint">The newest 200 entries. Entries cannot be edited or removed from the Studio.</p>
     </>
   );

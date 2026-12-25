@@ -4,14 +4,16 @@ import {
   Archive, Boxes, CalendarClock, ChartColumn, ChevronDown, ChevronRight, Gamepad2, LayoutDashboard, ListChecks, LogOut, MessageSquare, Palette,
   PanelLeft, ScrollText, Server, Settings, Shield, SlidersHorizontal, Users, Gavel, Coins,
 } from "lucide-react";
-import { Bot, Map as MapIcon, Search, Sparkles, Tags, Trophy } from "lucide-react";
-import { Toaster } from "sonner";
+import { Bot, Star, Target, Map as MapIcon, Search, Sparkles, Tags, Trophy } from "lucide-react";
+import { toast, Toaster } from "sonner";
 import { CommandMenu, type CommandEntry } from "@/components/ui/command";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import { api, ApiError, type ServerRow } from "./api";
 import cube from "./cube.png";
 import { Button, Field, Notice, Status } from "./ui";
-import { ConfigurationPage, fileName } from "./configuration";
+import { ConfigurationPage, everyFile, fileName, ownerOf, plain } from "./configuration";
+import { BrandProvider, readBrand, USUAL } from "./lib/brand";
+import { goals, GOALS, index, search } from "./lib/finder";
 import { CommunicationPage } from "./communication";
 import { AppearancePage } from "./appearance";
 import { BackupsPage, LeaderboardPage, PackPage } from "./outside";
@@ -54,12 +56,30 @@ const GROUPS: Group[] = [
   { label: "Appearance", items: [{ id: "appearance", label: "Appearance", icon: <Palette size={16} />, built: true }, { id: "cosmetics", label: "Cosmetic maker", icon: <Sparkles size={16} />, built: true }, { id: "resource-pack", label: "Resource pack", icon: <Boxes size={16} />, built: true }, { id: "leaderboard", label: "Public leaderboard", icon: <Trophy size={16} />, built: true }] },
   { label: "Configuration", items: [{ id: "configuration", label: "Configuration centre", icon: <SlidersHorizontal size={16} />, built: true }] },
   { label: "Administration", items: [
-    { id: "audit", label: "Audit log", icon: <ScrollText size={16} />, built: true },
+    { id: "audit", label: "Audit log and undo", icon: <ScrollText size={16} />, built: true },
     { id: "backups", label: "Backups", icon: <Archive size={16} />, built: true },
     { id: "security", label: "Security", icon: <Settings size={16} />, built: true },
   ] },
 ];
 const ALL = GROUPS.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })));
+
+/** The page on which a file with unpublished changes is edited. */
+function pageOf(path: string): string {
+  const file = plain(path), owner = ownerOf(path), look: Record<string, string> = { "tab.yml": "", "hud.yml": "sidebar", "motd.yml": "motd", "branding.yml": "colours" };
+  if (owner.startsWith("theme-")) return `appearance/@${owner}/${look[file] ?? ""}`;
+  return file === "ranks.yml" ? "ranks" : file === "messages.yml" ? "communication/messages" : file === "holograms.yml" || file === "boards.yml" ? "appearance/holograms" : "configuration/" + path;
+}
+
+/** A favourite as its page is called. */
+function pageName(page: string): string {
+  const [section, ...rest] = page.split("/"), detail = rest.join("/"), label = section === "todo" ? "To-do and future projects" : ALL.find((i) => i.id === section)?.label ?? section;
+  if (!detail) return label;
+  const goal = GOALS.find((g) => g.to === page);
+  if (section === "configuration") return fileName(detail) + (ownerOf(detail) ? ` on ${ownerOf(detail)}` : "");
+  if (section === "minigames") return fileName("games/" + detail + ".yml");
+  const part = detail.split("/").pop()!.replace(/-/g, " ");
+  return section === "ranks" || section === "servers" ? `${label}: ${part}` : section === "players" ? "A player" : goal && section !== "communication" ? part[0].toUpperCase() + part.slice(1) : part[0].toUpperCase() + part.slice(1);
+}
 
 function useRoute(): string {
   const read = () => window.location.hash.replace(/^#\/?/, "") || "dashboard";
@@ -163,6 +183,16 @@ function Shell({ signedOut }: { signedOut: () => void }) {
   const [files, setFiles] = useState<string[]>([]);
   useEffect(() => { if (searching) api.files().then((r) => setFiles(r.files.map((f) => f.path))).catch(() => {}); }, [searching]);
   const go = (to: string) => { window.location.hash = "/" + to; };
+  const [settings, setSettings] = useState<ReturnType<typeof index>>([]);
+  useEffect(() => { if (searching && settings.length === 0) everyFile().then((all) => setSettings(index(all))); }, [searching, settings.length]);
+  const find = useCallback((query: string): CommandEntry[] => [
+    ...goals(query).map((g) => ({ id: "goal:" + g.label, label: g.label, group: "Do it", icon: <Target size={16} className="shrink-0" />, run: () => go(g.to) })),
+    ...search(settings, query).map((s) => ({ id: "setting:" + s.to, label: s.label, note: s.note, group: "Settings that match", icon: <SlidersHorizontal size={16} className="shrink-0" />, run: () => go(s.to) })),
+  ], [settings]);
+  const [brand, setBrand] = useState(USUAL);
+  useEffect(() => { api.file("branding.yml").then((f) => setBrand(readBrand(f.content))).catch(() => {}); }, []);
+  const [pages, setPages] = useState<string[]>([]);
+  useEffect(() => { api.favourites().then((r) => setPages(r.pages)).catch(() => {}); }, []);
   const entries: CommandEntry[] = [
     ...ALL.filter((i) => i.built).map((i) => ({ id: i.id, label: i.label, group: "Pages", words: i.group, icon: i.icon, run: () => go(i.id) })),
     { id: "todo", label: "To-do and future projects", group: "Pages", icon: <ListChecks size={16} />, run: () => go("todo") },
@@ -190,6 +220,9 @@ function Shell({ signedOut }: { signedOut: () => void }) {
   const TODO = { id: "todo", label: "To-do and future projects", group: "Overview", icon: null as ReactNode, built: true };
   const [section] = route.split(/[/?]/);
   const detail = route.slice(section.length + 1);
+  const here = route.split("?")[0].replace(/\/$/, "");
+  const starred = pages.includes(here);
+  const star = () => { const next = starred ? pages.filter((p) => p !== here) : [...pages, here]; api.favouritesSave(next).then((r) => setPages(r.pages)).catch((e) => toast.error(e instanceof ApiError ? e.message : "Something went wrong.")); };
   const current = section === "todo" ? TODO : ALL.find((i) => i.id === section) ?? ALL[0];
   const online = servers?.filter((s) => s.online).length ?? 0;
   const total = servers?.length ?? 0;
@@ -197,6 +230,7 @@ function Shell({ signedOut }: { signedOut: () => void }) {
   const link = lost ? "Studio not connected" : servers === null ? "Connecting…" : total === 0 ? "No servers have reported yet" : `Network connected · ${online} of ${total}`;
 
   return (
+    <BrandProvider brand={brand}>
     <div className="flex min-h-full flex-col md:flex-row">
       <nav aria-label="Sections" className={`flex shrink-0 flex-col gap-0.5 border-b border-border bg-card p-2.5 md:min-h-screen md:border-b-0 md:border-r ${collapsed ? "md:w-14" : "md:w-60"}`}>
         <div className={`flex items-center gap-2.5 pb-3 pt-1 ${collapsed ? "px-2 md:flex-col md:px-0" : "px-2"}`}>
@@ -236,17 +270,17 @@ function Shell({ signedOut }: { signedOut: () => void }) {
           className={`mt-auto flex items-center gap-2.5 rounded-md px-2 py-1.5 no-underline ${current.id === "todo" ? "bg-accent font-medium text-white" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"}`}>
           <ListChecks size={16} />{!collapsed && "To-do and future projects"}
         </a></Tooltip>
-        <CommandMenu open={searching} onOpenChange={setSearching} entries={entries} />
+        <CommandMenu open={searching} onOpenChange={setSearching} entries={entries} find={find} />
         </div>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center gap-3 border-b border-border px-6 py-2.5">
-          <div className="min-w-40 flex-1 text-muted-foreground">{current.group} <span className="text-faint">/</span> <span className="text-foreground">{current.label}</span></div>
-          <button onClick={() => setSearching(true)} className="flex h-8 cursor-pointer items-center gap-2 rounded-md border border-input bg-card px-2.5 text-faint transition-colors hover:text-foreground md:w-64">
-            <Search size={14} aria-hidden="true" /><span className="flex-1 text-left">Search</span><kbd className="hidden rounded border border-input px-1.5 font-sans text-[11px] md:inline">Ctrl K</kbd>
+          <div className="min-w-40 flex-1 text-muted-foreground">{current.group} <span className="text-faint">/</span> <span className="text-foreground">{current.label}</span>{here !== "dashboard" && <button type="button" onClick={star} aria-pressed={starred} aria-label={starred ? "Take this page off the Dashboard" : "Keep this page on the Dashboard"} title={starred ? "Take it off the Dashboard" : "Keep it on the Dashboard"} className="ml-1.5 inline-grid size-7 cursor-pointer place-items-center rounded align-middle hover:bg-accent"><Star size={15} className={starred ? "fill-brand text-brand" : "text-faint"} /></button>}</div>
+          <button onClick={() => setSearching(true)} className="flex h-8 cursor-pointer items-center gap-2 rounded-md border border-input bg-card px-2.5 text-faint transition-colors hover:text-foreground md:w-72">
+            <Search size={14} aria-hidden="true" /><span className="flex-1 text-left">What do you want to change?</span><kbd className="hidden rounded border border-input px-1.5 font-sans text-[11px] md:inline">Ctrl K</kbd>
           </button>
           {drafts.length > 0 && (
-            <a href={`#/${drafts[0] === "ranks.yml" ? "ranks" : "configuration/" + drafts[0]}`} className="flex h-8 items-center rounded-md border border-warn/40 px-3 text-warn no-underline hover:bg-warn/10">
+            <a href={"#/" + pageOf(drafts[0])} className="flex h-8 items-center rounded-md border border-warn/40 px-3 text-warn no-underline hover:bg-warn/10">
               {drafts.length === 1 ? "1 file not published" : `${drafts.length} files not published`}
             </a>
           )}
@@ -254,7 +288,7 @@ function Shell({ signedOut }: { signedOut: () => void }) {
           <Button variant="outline" onClick={signOut}><LogOut size={14} />Sign out</Button>
         </header>
         <main key={current.id} className="flex w-full max-w-6xl animate-enter flex-col gap-5 p-6">
-          {current.id === "dashboard" ? <DashboardPage servers={servers} lost={lost} />
+          {current.id === "dashboard" ? <DashboardPage servers={servers} lost={lost} pages={pages.map((p) => ({ to: p, name: pageName(p) }))} search={() => setSearching(true)} />
             : current.id === "ranks" ? <RanksPage picked={detail} />
             : current.id === "tags" ? <TagsPage servers={servers} />
             : current.id === "servers" ? <ServersPage servers={servers} name={detail} />
@@ -270,7 +304,7 @@ function Shell({ signedOut }: { signedOut: () => void }) {
             : current.id === "cosmetics" ? <CosmeticsPage />
             : current.id === "maps" ? <MapsPage />
             : current.id === "economy" ? <EconomyPage />
-            : current.id === "minigames" ? <MinigamesPage servers={servers} />
+            : current.id === "minigames" ? <MinigamesPage servers={servers} game={detail} />
             : current.id === "moderation" ? <ModerationPage />
             : current.id === "configuration" ? <ConfigurationPage path={detail} />
             : current.id === "audit" ? <AuditPage />
@@ -280,5 +314,6 @@ function Shell({ signedOut }: { signedOut: () => void }) {
         </main>
       </div>
     </div>
+    </BrandProvider>
   );
 }

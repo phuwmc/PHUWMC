@@ -1,5 +1,5 @@
 // Reads a settings file into something a form can show, and changes one value in it without touching the rest.
-import { isMap, isScalar, isSeq, parseDocument, type Pair, type Scalar, type YAMLMap } from "yaml";
+import { isMap, isScalar, isSeq, parseDocument, stringify, type Pair, type Scalar, type YAMLMap } from "yaml";
 
 export type Path = (string | number)[];
 export type Kind = "toggle" | "number" | "colour" | "text" | "list" | "group" | "raw";
@@ -118,6 +118,82 @@ export function setValue(text: string, path: Path, value: unknown): string {
     }
   }
   return wanted.toString({ lineWidth: 0 });
+}
+
+/** The file with one more entry at the end of a section. Everything else stays as it was. */
+export function addEntry(text: string, parent: Path, key: string, value: unknown): string {
+  const wanted = parseDocument(text);
+  wanted.setIn([...parent, key], value);
+  const goal = wanted.toJS();
+  const map: any = parseDocument(text).getIn(parent, true);
+  const last = isMap(map) && !(map as YAMLMap).flow ? (map.items as Pair<any, any>[]).at(-1) : undefined;
+  if (last && !map.has(key)) {
+    const from: number = last.key.range[0], indent = " ".repeat(from - (text.lastIndexOf("\n", from - 1) + 1));
+    const to = Math.max(last.key.range[1] + 1, last.value?.range?.[1] ?? 0);
+    // The end of the last line that belongs to the entry before.
+    const body = text.slice(0, to).replace(/\s+$/, ""), eol = text.indexOf("\n", body.length), at = eol < 0 ? text.length : eol;
+    const own = stringify({ [key]: value }, { lineWidth: 0, defaultStringType: "QUOTE_DOUBLE", defaultKeyType: "PLAIN" }).trimEnd().split("\n").map((l) => indent + l).join("\n");
+    const next = text.slice(0, at) + "\n" + own + text.slice(at);
+    const check = parseDocument(next);
+    if (!check.errors.length && same(check.toJS(), goal)) return next;
+  }
+  return wanted.toString({ lineWidth: 0 });
+}
+
+/** The file without one entry, its own comment included. */
+export function removeEntry(text: string, path: Path): string {
+  const wanted = parseDocument(text);
+  wanted.deleteIn(path);
+  const goal = wanted.toJS();
+  const parent: any = path.length > 1 ? parseDocument(text).getIn(path.slice(0, -1), true) : parseDocument(text).contents;
+  const pair = isMap(parent) && !(parent as YAMLMap).flow ? (parent.items as Pair<any, any>[]).find((p) => String(p.key?.value ?? p.key) === String(path.at(-1))) : undefined;
+  if (pair && parent.items.length > 1) {
+    const start = text.lastIndexOf("\n", (pair.key as any).range[0] - 1) + 1;
+    const body = text.slice(0, Math.max((pair.key as any).range[1] + 1, (pair.value as any)?.range?.[1] ?? 0)).replace(/\s+$/, ""), eol = text.indexOf("\n", body.length);
+    const next = text.slice(0, start) + (eol < 0 ? "" : text.slice(eol + 1));
+    const check = parseDocument(next);
+    if (!check.errors.length && same(check.toJS(), goal)) return next;
+  }
+  return wanted.toString({ lineWidth: 0 });
+}
+
+export type Difference = { path: Path; name: string; from: unknown; to: unknown };
+
+/** What differs between two versions of a file, setting by setting. undefined: it was not there. */
+export function differences(before: string, after: string): Difference[] {
+  const read = (t: string) => new Map(flatten(readSettings(t)).filter((s) => s.kind !== "group").map((s) => [JSON.stringify(s.path), s]));
+  const a = read(before), b = read(after), out: Difference[] = [];
+  for (const [k, s] of a) if (!same(s.value, b.get(k)?.value)) out.push({ path: s.path, name: placeOf(s.path), from: s.value, to: b.get(k)?.value });
+  for (const [k, s] of b) if (!a.has(k)) out.push({ path: s.path, name: placeOf(s.path), from: undefined, to: s.value });
+  return out;
+}
+
+/** "rewards > win > coins" as a person would say it. */
+export const placeOf = (path: Path) => path.map((p) => (typeof p === "number" ? String(p + 1) : nameOf(p))).join(" / ");
+
+/**
+ * The file as it is now with one earlier change taken back, and nothing else: what was changed since then stays.
+ * Null when that can't be told apart: something in it was changed again later.
+ */
+export function takeBack(now: string, before: string, after: string): string | null {
+  if (now === after) return before;
+  let out = now;
+  // A whole entry that came or went counts as one: its highest part that is on one side only.
+  const root = (path: Path, without: string) => { for (let i = 1; i < path.length; i++) if (valueAt(without, path.slice(0, i)) === undefined) return path.slice(0, i); return path; };
+  const done = new Set<string>();
+  for (const d of differences(before, after)) {
+    if (d.from !== undefined && d.to !== undefined) {
+      if (!same(valueAt(now, d.path), d.to)) return null;
+      out = setValue(out, d.path, d.from);
+      continue;
+    }
+    const added = d.from === undefined, path = root(d.path, added ? before : after), key = JSON.stringify(path);
+    if (done.has(key)) continue;
+    done.add(key);
+    if (added ? !same(valueAt(now, path), valueAt(after, path)) : valueAt(now, path) !== undefined || (path.length > 1 && valueAt(now, path.slice(0, -1)) === undefined)) return null;
+    out = added ? removeEntry(out, path) : addEntry(out, path.slice(0, -1), String(path.at(-1)), valueAt(before, path));
+  }
+  return out === now ? null : out;
 }
 
 /** "auto-afk-minutes" as a person would say it. */

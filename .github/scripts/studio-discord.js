@@ -42,12 +42,14 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
       const mineflayer = require("mineflayer");
       const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: "Dina", auth: "offline", version: "1.21.4" });
       const lines = [];
+      let opened = null;
+      bot.on("windowOpen", (w) => { opened = w; });
       bot.on("messagestr", (m) => lines.push((m || "").replace(/§./g, "")));
       bot.on("error", () => {});
       bot.once("login", () => { bot.physicsEnabled = false; });
       await new Promise((r) => { bot.once("spawn", r); setTimeout(r, 25000); });
       await sleep(5000);
-      game = { name: "Dina", say: (t) => bot.chat(t), unlink: () => bot.chat("/discord unlink"), sees: (re) => waitFor(() => lines.some((l) => re.test(l)), 10000), end: () => bot.end(),
+      game = { name: "Dina", window: () => opened, say: (t) => bot.chat(t), unlink: () => bot.chat("/discord unlink"), sees: (re) => waitFor(() => lines.some((l) => re.test(l)), 10000), end: () => bot.end(),
         link: async () => { const from = lines.length; bot.chat("/discord link"); const got = await waitFor(() => lines.slice(from).map((l) => /Your code is ([A-Z0-9]{8})/.exec(l)).find(Boolean), 10000); return got && got[1]; } };
       game.uuid = (await api("players?q=dina")).players?.find((p) => p.name === "Dina")?.uuid;
       s.lines = lines;
@@ -235,6 +237,10 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     c.weekPicked = (!other || (await api("week")).now.game === other.id) && s.week[3].status === 400 && /"times":2/.test(sql("SELECT value FROM network_flags WHERE name = 'game-week'"));
     const post = (await state()).posts.find((p) => /Game of the week/.test(JSON.stringify(p.embeds || "")));
     c.weekPosted = !!post && post.channel === HELP && !post.content && /2 times/.test(JSON.stringify(post.embeds));
+    // "Show me in game": only the player asked for sees it, and nothing in it can be clicked.
+    const show = async (what) => { const ask = Date.now() * 100 + ++n; const sent = await api("show", { uuid: game.uuid, ask, ...what }); if (sent.status !== 200 || LOCAL) return sent; return waitFor(async () => { const a = await api("answer?ask=" + ask); return a.answered && a; }, 10000); };
+    s.shown = [await show({ kind: "chat", text: "<gold>Preview for <player>", style: "plain" }), await show({ kind: "sound", sound: "entity.player.levelup" }), await show({ kind: "menu", menu: "main", yaml: "title: Preview menu\nrows: 1\nitems:\n  one:\n    slot: 0\n    material: STONE\n    name: One\n    click: [\"close\"]\n" }), await show({ kind: "sound", sound: "not a sound!" }), await api("show", { uuid: game.uuid, ask: 1, kind: "command", text: "/stop" })];
+    c.shown = LOCAL ? s.shown[0].status === 200 && s.shown[4].status === 400 : s.shown.slice(0, 3).every((x) => x && x.done) && !s.shown[3].done && s.shown[4].status === 400 && !!(await game.sees(new RegExp("^Preview for " + game.name))) && !!game.window();
     // Boosting the Discord server gives the Booster tag, and stopping takes it back.
     const boost = async (since) => { const m = (await state()).members; m[NORA] = { ...m[NORA], premium_since: since }; await control("set", { members: m }); sql("UPDATE studio_discord_boosts SET checked = 0"); };
     const flagged = () => sql("SELECT COUNT(*) FROM reward_flags WHERE reward = 'cosmetic:tag:event-booster'").trim().endsWith("1");

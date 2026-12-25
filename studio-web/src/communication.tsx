@@ -6,10 +6,12 @@ import { Switch } from "@/components/ui/switch";
 import { api, ago, ApiError, type Broadcast, type ServerRow } from "./api";
 import { LiveChat } from "./chat";
 import { ChatPreview, MiniMessage } from "./lib/minimessage";
+import { Messages } from "./messages";
+import { RichText } from "./richtext";
 import { setValue } from "./lib/settings";
 import { useSharedFile } from "./lib/shared-file";
 import { PublishButtons, PublishStatus } from "./publishing";
-import { Button, Empty, Field, Notice, Panel, Status } from "./ui";
+import { Button, Empty, Field, inView, Notice, Panel, Status } from "./ui";
 
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 const SELECT = "h-9 rounded-md border border-input bg-background px-2 text-foreground";
@@ -19,17 +21,17 @@ const REPEATS: [string, number][] = [["Once", 0], ["Every 30 minutes", 30], ["Ev
 const repeatName = (m: number) => REPEATS.find(([, n]) => n === m)?.[0].toLowerCase() ?? `every ${m} minutes`;
 
 export function CommunicationPage({ tab, servers }: { tab?: string; servers: ServerRow[] | null }) {
-  const at = tab === "automatic" || tab === "chat" ? tab : "";
+  const at = tab === "automatic" || tab === "chat" || tab === "messages" ? tab : "";
   return (
     <>
       <h1 className="m-0 text-xl font-semibold">Communication</h1>
-      <nav aria-label="Communication" className="flex gap-1 border-b border-border">
-        {([["", "Announcements"], ["chat", "Live chat"], ["automatic", "Automatic messages"]] as const).map(([id, label]) => (
-          <a key={id} href={`#/communication${id && "/" + id}`} aria-current={id === at ? "page" : undefined}
-            className={`-mb-px border-b-2 px-3 py-2 no-underline ${id === at ? "border-ring font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{label}</a>
+      <nav aria-label="Communication" className="flex gap-1 overflow-x-auto border-b border-border">
+        {([["", "Announcements"], ["chat", "Live chat"], ["automatic", "Automatic messages"], ["messages", "All messages"]] as const).map(([id, label]) => (
+          <a key={id} href={`#/communication${id && "/" + id}`} ref={id === at ? inView : undefined} aria-current={id === at ? "page" : undefined}
+            className={`-mb-px border-b-2 px-3 py-2 whitespace-nowrap no-underline ${id === at ? "border-ring font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{label}</a>
         ))}
       </nav>
-      {at === "automatic" ? <Automatic /> : at === "chat" ? <LiveChat /> : <Announcements servers={servers} />}
+      {at === "messages" ? <Messages /> : at === "automatic" ? <Automatic /> : at === "chat" ? <LiveChat /> : <Announcements servers={servers} />}
     </>
   );
 }
@@ -75,9 +77,7 @@ function Announcements({ servers }: { servers: ServerRow[] | null }) {
       <Panel title="New announcement">
         <form className="flex flex-col gap-4 p-4" onSubmit={(e: FormEvent) => { e.preventDefault(); setAsking(true); }}>
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className="flex flex-col gap-1.5"><label htmlFor="b-body" className="text-muted-foreground">Message</label>
-              <textarea id="b-body" rows={4} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="<gold>Tournament</gold> <white>starts at 7 pm tonight!" className={AREA + " placeholder:text-faint"} required />
-              <p className="m-0 text-faint">Colours and styles: &lt;gold&gt;, &lt;#FFAA00&gt;, &lt;bold&gt;, &lt;gradient:red:gold&gt;. A new line is a new line in chat.</p></div>
+            <RichText id="b-body" label="Message" rows={4} max={2000} value={body} change={setBody} preview={false} hint="A new line is a new line in chat." />
             <div className="flex flex-col gap-1.5"><span className="text-muted-foreground">Preview</span>
               <ChatPreview text={body} empty="Your message appears here as players see it." />
               <p className="m-0 text-faint">The server adds the header, footer and sound from your automatic messages, and fills in placeholders such as %player_name%.</p></div>
@@ -183,7 +183,7 @@ function Automatic() {
                   </div>
                   {a.messages.map((m, n) => (
                     <div key={n} className="grid gap-3 lg:grid-cols-2">
-                      <div><label htmlFor={`a-m${n}`} className="sr-only">Message {n + 1}</label><textarea id={`a-m${n}`} rows={3} value={m} onChange={(e) => set(a.id, "messages", a.messages.map((x, k) => (k === n ? e.target.value : x)))} className={AREA} />
+                      <div><RichText id={`a-m${n}`} label={`Message ${n + 1}`} rows={3} preview={false} value={m} change={(v) => set(a.id, "messages", a.messages.map((x, k) => (k === n ? v : x)))} />
                         {a.messages.length > 1 && <button onClick={() => set(a.id, "messages", a.messages.filter((_, k) => k !== n))} className="cursor-pointer text-destructive hover:underline">Remove this message</button>}</div>
                       <ChatPreview text={m} empty="An empty message is not sent." />
                     </div>

@@ -109,6 +109,20 @@ public final class SharedSettings {
         return slash < 0 || (p.startsWith("games/") && p.indexOf('/', slash + 1) < 0);
     }
 
+    /**
+     * Files that stay different on every server, but which the Network Studio can change for each server on its own: they
+     * travel as that server's own version ("@games/holograms.yml") and never reach another one.
+     */
+    static final Set<String> OWN = Set.of("holograms.yml", "boards.yml");
+
+    static boolean isOwn(String path, Set<String> perServer) {
+        return OWN.contains(path.toLowerCase(Locale.ROOT)) && perServer.contains(path.toLowerCase(Locale.ROOT));
+    }
+
+    private boolean travels(String path) {
+        return isShared(path, settings().perServer()) || isOwn(path, settings().perServer());
+    }
+
     /** The module that reads a file (to reload after it changed), or null: reload everything. */
     public static String moduleOf(String path) {
         String p = path.toLowerCase(Locale.ROOT);
@@ -174,16 +188,21 @@ public final class SharedSettings {
 
     /** The files as this server should have them: its own version of a file goes before the shared one; other servers' versions are left out. */
     static Map<String, Row> mine(Map<String, Row> all, String server) {
+        return mine(all, server, Set.of());
+    }
+
+    /** own: the files every server has for itself alone, so a shared version of them (from before) counts for nothing. */
+    static Map<String, Row> mine(Map<String, Row> all, String server, Set<String> own) {
         Map<String, Row> out = new LinkedHashMap<>();
         String start = "@" + server + "/";
         all.forEach((path, row) -> {
-            if (!path.startsWith("@")) {
+            if (!path.startsWith("@") && !own.contains(path)) {
                 out.putIfAbsent(path, row);
             }
         });
         all.forEach((path, row) -> {
             // A version of a file nobody shares any more has nothing to stand in for.
-            if (path.startsWith(start) && out.containsKey(path.substring(start.length()))) {
+            if (path.startsWith(start) && (out.containsKey(path.substring(start.length())) || own.contains(path.substring(start.length())))) {
                 out.put(path.substring(start.length()), new Row(row.hash(), row.origin(), true, server));
             }
         });
@@ -258,8 +277,24 @@ public final class SharedSettings {
                 Placeholder.unparsed("server", settings().display(e.origin())), Placeholder.unparsed("files", e.data() == null ? "" : e.data())));
         // A missed message must not leave a server behind: look again every minute.
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::pull, 20L * 60, 20L * 60);
+        // Holograms are made in the game, so a change of the file is sent without a reload: the Studio must never work on an old one.
+        plugin.getServer().getScheduler().runTaskTimer(plugin, this::ownChanged, 20L * 10, 20L * 5);
         plugin.getLogger().info("[Shared settings] On: settings files are kept the same on every server of the network.");
         send(null, Set.of());
+    }
+
+    private final Map<String, Long> seen = new HashMap<>();
+
+    private void ownChanged() {
+        boolean changed = false;
+        for (String path : OWN) {
+            long at = folder.resolve(path).toFile().lastModified();
+            Long before = seen.put(path, at);
+            changed |= before != null && before != at && isOwn(path, settings().perServer());
+        }
+        if (changed) {
+            send(null, Set.of());
+        }
     }
 
     // ---- Switching it on from the Network Studio ----------------------------------------------
@@ -332,7 +367,7 @@ public final class SharedSettings {
             Map<String, String> refused = new LinkedHashMap<>();
             // Someone else's change first: an edit here must not overwrite one this server has not seen yet.
             List<Taken> taken = take(c);
-            Map<String, Row> rows = mine(rows(c), settings().thisServer());
+            Map<String, Row> rows = mine(rows(c), settings().thisServer(), OWN.stream().filter(p -> isOwn(p, settings().perServer())).collect(java.util.stream.Collectors.toSet()));
             for (String path : localFiles()) {
                 byte[] content = read(path);
                 if (content == null) {
@@ -340,7 +375,8 @@ public final class SharedSettings {
                 }
                 String local = hash(content);
                 Row row = rows.get(path);
-                if (!sends(local, synced.get(path), row == null ? null : row.hash(), settings().isLobby(), !rows.isEmpty())) {
+                boolean own = isOwn(path, settings().perServer());
+                if (!sends(local, synced.get(path), row == null ? null : row.hash(), own || settings().isLobby(), !rows.isEmpty())) {
                     continue;
                 }
                 String mistake = mistake(content);
@@ -352,7 +388,7 @@ public final class SharedSettings {
                     refused.put(path, mistake);
                     continue;
                 }
-                String stored = row == null ? path : row.stored(path);
+                String stored = row != null ? row.stored(path) : own ? "@" + settings().thisServer() + "/" + path : path;
                 remember(c, stored);
                 try (PreparedStatement st = c.prepareStatement("INSERT INTO shared_files (path, hash, content, origin, updated) VALUES (?, ?, ?, ?, ?)"
                         + " ON CONFLICT(path) DO UPDATE SET hash = excluded.hash, content = excluded.content, origin = excluded.origin,"
@@ -493,11 +529,11 @@ public final class SharedSettings {
     /** On the database thread: replaces every file the network has a newer version of. */
     private List<Taken> take(Connection c) throws SQLException {
         List<Taken> out = new ArrayList<>();
-        Map<String, Row> rows = mine(rows(c), settings().thisServer());
+        Map<String, Row> rows = mine(rows(c), settings().thisServer(), OWN.stream().filter(p -> isOwn(p, settings().perServer())).collect(java.util.stream.Collectors.toSet()));
         boolean changed = false;
         for (Map.Entry<String, Row> e : rows.entrySet()) {
             String path = e.getKey();
-            if (!isShared(path, settings().perServer()) || path.contains("..")) {
+            if (!travels(path) || path.contains("..")) {
                 continue;
             }
             byte[] here = read(path);
@@ -588,7 +624,7 @@ public final class SharedSettings {
                 return file;
             }
         }
-        return isShared(p, settings().perServer()) && !p.contains("..") ? p : null;
+        return travels(p) && !p.contains("..") ? p : null;
     }
 
     /**
@@ -609,7 +645,7 @@ public final class SharedSettings {
         plugin.database().query(c -> {
             String current = null;
             // This server's own version has its own history.
-            Row row = mine(rows(c), settings().thisServer()).get(path);
+            Row row = mine(rows(c), settings().thisServer(), OWN.stream().filter(p -> isOwn(p, settings().perServer())).collect(java.util.stream.Collectors.toSet())).get(path);
             String stored = row == null ? path : row.stored(path);
             try (PreparedStatement st = c.prepareStatement("SELECT hash FROM shared_files WHERE path = ?")) {
                 st.setString(1, stored);
@@ -671,12 +707,12 @@ public final class SharedSettings {
             return;
         }
         java.util.concurrent.CompletableFuture<List<String>> asked = plugin.database().query(c -> {
-            Map<String, Row> rows = mine(rows(c), settings().thisServer());
+            Map<String, Row> rows = mine(rows(c), settings().thisServer(), OWN.stream().filter(p -> isOwn(p, settings().perServer())).collect(java.util.stream.Collectors.toSet()));
             List<String> lines = new ArrayList<>();
             int same = 0, waiting = 0;
             Set<String> all = new TreeSet<>(localFiles());
             for (String path : rows.keySet()) {
-                if (isShared(path, settings().perServer())) {
+                if (travels(path)) {
                     all.add(path);
                 }
             }
@@ -742,7 +778,7 @@ public final class SharedSettings {
             try (Stream<Path> files = Files.list(dir)) {
                 files.filter(Files::isRegularFile).forEach(f -> {
                     String path = folder.relativize(f).toString().replace('\\', '/');
-                    if (isShared(path, settings().perServer())) {
+                    if (travels(path)) {
                         out.add(path);
                     }
                 });

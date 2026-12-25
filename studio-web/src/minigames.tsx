@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { api, ago, ApiError, type Games, type ServerRow, type SessionAction } from "./api";
 import { MiniMessage } from "./lib/minimessage";
 import { setValue } from "./lib/settings";
+import { GamePage } from "./game-settings";
 import { useSharedFile } from "./lib/shared-file";
 import { PublishButtons, PublishStatus } from "./publishing";
 import { Button, Empty, Notice, Panel, Status } from "./ui";
@@ -20,7 +21,11 @@ const ASK: Partial<Record<SessionAction, [string, string, string]>> = {
 };
 const READY: Record<string, ["good" | "warn" | "idle", string]> = { ready: ["good", "Ready"], "left-out": ["idle", "Left out"], off: ["idle", "Off in minigames.yml"], "no-arena": ["warn", "No arena ready"] };
 
-export function MinigamesPage({ servers }: { servers: ServerRow[] | null }) {
+export function MinigamesPage({ servers, game }: { servers: ServerRow[] | null; game?: string }) {
+  return game && /^[a-z]+$/.test(game) ? <GamePage key={game} id={game} /> : <Overview servers={servers} />;
+}
+
+function Overview({ servers }: { servers: ServerRow[] | null }) {
   const [games, setGames] = useState<Games | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   const [paths, setPaths] = useState<string[]>([]);
@@ -145,7 +150,7 @@ function Order({ servers, games, paths, Name }: { servers: ServerRow[] | null; g
                 <span className="w-5 text-right text-faint tabular-nums">{i + 1}</span>
                 <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4"><span className="min-w-36"><Name id={id} /></span>{r && <span className="text-muted-foreground"><Status tone={r[0]}>{r[1]}</Status></span>}
                   <span className="text-faint">{stats ? `${stats.matches} played, ${stats.week} this week` : games ? "never played" : ""}</span></span>
-                {paths.includes(file) && <a href={`#/configuration/${file}`} className="text-muted-foreground hover:text-foreground hover:underline">Settings</a>}
+                {paths.includes(file) && <a href={`#/minigames/${id}`} className="text-muted-foreground hover:text-foreground hover:underline">Settings</a>}
                 <span className="flex"><Button variant="ghost" size="icon" aria-label={`Move ${id} up`} disabled={i === 0 || all?.randomise} onClick={() => move(i, -1)}><ArrowUp size={15} /></Button>
                   <Button variant="ghost" size="icon" aria-label={`Move ${id} down`} disabled={i === order.length - 1 || all?.randomise} onClick={() => move(i, 1)}><ArrowDown size={15} /></Button></span>
               </div>

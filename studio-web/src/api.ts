@@ -41,7 +41,7 @@ export type ServerRow = {
   server: string;
   online: boolean;
   lastSeenAgoMs: number;
-  status: { players?: string[]; data?: Record<string, string> } | null;
+  status: { players?: string[]; ids?: Record<string, string>; data?: Record<string, string> } | null;
 };
 export type FileRow = { path: string; hash: string; content: string; origin: string; updated: number };
 export type PublishState = {
@@ -121,6 +121,12 @@ export type MadeData = {
 };
 export type MadeCosmetic = { id: number; live: boolean; updated: number; have: number; wear: number; data: MadeData };
 export type CosmeticsState = { list: MadeCosmetic[]; servers: { server: string; state: "ready" | "waiting" | "off" | "old" }[] };
+/** Something to show to one player in the game (the plugin's class Preview). */
+export type Shown = { kind: "chat" | "actionbar" | "title" | "sound" | "menu"; text?: string; more?: string; style?: string; sound?: string; volume?: string; pitch?: string; menu?: string; yaml?: string };
+/** A published change: the version it replaced (id) and the one that came (next; 0 is the file as it is now). */
+export type FileChange = { path: string; id: number; next: number; time: number; origin: string };
+export type Theme = { id: number; name: string; fromDay: string; untilDay: string; made: number; on: boolean; due: boolean };
+export type ThemesState = { themes: Theme[]; files: string[]; ready: boolean; usual: number };
 /** How many players have each. staff: tags of ranks.yml by id. earned: all other tags by their key, such as "event-og". */
 export type TagCounts = { players: number; ranks: Record<string, number>; staff: Record<string, number>; earned: Record<string, number> };
 export type SharingState = { servers: { server: string; online: boolean; state: "on" | "restart" | "off" | ""; lobby: boolean }[]; files: { count: number; newest: number; origin: string } };
@@ -179,6 +185,15 @@ export const api = {
     if (!r.ok) throw new ApiError(r.status, out.error ?? "The upload did not work.");
     return out as Changed;
   },
+  show: (uuid: string, what: Shown, ask: number) => call<Changed>("show", { uuid, ask, ...what }),
+  changes: () => call<{ changes: FileChange[] }>("changes"),
+  favourites: () => call<{ pages: string[] }>("favourites"),
+  favouritesSave: (pages: string[]) => call<{ pages: string[] }>("favourites", { pages }),
+  themes: () => call<ThemesState>("themes"),
+  themeAdd: (name: string, from: number) => call<Changed>("themes/add", { name, from }),
+  themeChange: (t: { id: number; name: string; fromDay: string; untilDay: string }) => call<Changed>("themes/change", t),
+  themeUse: (id: number) => call<Changed>("themes/use", { id }),
+  themeDelete: (id: number) => call<Changed>("themes/delete", { id }),
   tags: () => call<TagCounts>("tags"),
   cosmetics: () => call<CosmeticsState>("cosmetics"),
   // Sizes go in tenths: the Studio's backend only takes whole numbers.

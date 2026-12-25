@@ -90,7 +90,7 @@ const fs = require("fs");
     await page.screenshot({ path: shots + "/studio-server.png" });
     await step("searchOpensARank", async () => {
       await page.keyboard.press("Control+k");
-      await page.getByPlaceholder("Go to a page, a rank or a settings file").fill("guest");
+      await page.getByPlaceholder("What do you want to change?").fill("guest");
       await page.getByRole("option", { name: "Guest" }).waitFor({ timeout: 15000 });
       await page.keyboard.press("Enter");
       await page.getByRole("heading", { name: "Guest" }).waitFor({ timeout: 5000 });
@@ -142,6 +142,71 @@ const fs = require("fs");
       notes.push("ranks and tags: " + JSON.stringify({ ...n, chosen, words }));
       return n.broken === 0 && n.games === 19 && n.ranks === 8 && !n.usual && chosen === 1 && words.includes("Christmas");
     });
+    // Making things easier: a tag, taking a change back, a game's own page, a message, a theme, the search and the favourites.
+    const publish = async (button = "Publish to network") => { await page.getByRole("button", { name: button }).click(); };
+    const applied = async () => { for (const name of ["nano1", "nano2"]) await page.locator("section", { hasText: "Publish status" }).locator("div", { hasText: name }).filter({ hasText: "Applied" }).first().waitFor({ timeout: 45000 }); };
+    const settings = (path) => page.evaluate((p) => fetch("/api/file?path=" + p).then((r) => r.json()).then((r) => r.content), path);
+    await step("tagMade", async () => {
+      await page.goto(base + "/#/tags");
+      await page.getByRole("button", { name: "New tag" }).click();
+      await page.locator("#tag-name").fill("Lunar New Year");
+      await page.locator("#tag-from").selectOption("2"); await page.getByLabel("First day, month").selectOption("2");
+      await page.locator("#tag-until").selectOption("9"); await page.getByLabel("Last day, month").selectOption("2");
+      await page.getByRole("button", { name: "Add the tag" }).click();
+      await page.locator('[data-tag="event-lunar-new-year"]').waitFor({ timeout: 5000 });
+      await publish(); await applied();
+      return /lunar-new-year:[\s\S]*played-from: "02-02"/.test(await settings("cosmetics.yml"));
+    });
+    await page.screenshot({ path: shots + "/studio-tags.png" });
+    await step("changeUndone", async () => {
+      await page.goto(base + "/#/audit");
+      await page.getByRole("button", { name: /Cosmetics.*What changed/ }).first().click();
+      await page.getByText("Lunar New Year").first().waitFor({ timeout: 10000 });
+      await page.screenshot({ path: shots + "/studio-undo.png" });
+      await page.getByRole("button", { name: "Undo this change" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Undo it now" }).click();
+      await page.getByText("undone, and sent to the servers").waitFor({ timeout: 10000 });
+      return !/lunar/.test(await settings("cosmetics.yml"));
+    });
+    await step("gamePagePublishes", async () => {
+      await page.goto(base + "/#/minigames/sumo");
+      await page.locator('[id="s-games.sumo.rewards.win.coins"]').fill("26"); await page.keyboard.press("Enter");
+      await page.locator('[id="s-knockback.horizontal"]').fill("1.05"); await page.keyboard.press("Enter");
+      await publish();
+      await page.waitForFunction(() => [...document.querySelectorAll("section")].filter((s) => /Publish status/.test(s.innerText) && (s.innerText.match(/Applied/g) || []).length >= 2).length === 2, null, { timeout: 60000 });
+      return (await settings("minigames.yml")).includes("win: {coins: 26, xp: 100}") && /horizontal: 1.05/.test(await settings("games/sumo.yml"));
+    });
+    await page.screenshot({ path: shots + "/studio-game.png" });
+    await step("messagePublishes", async () => {
+      await page.goto(base + "/#/communication/messages");
+      await page.locator("#m-search").fill("not online");
+      await page.locator('[data-message="player-not-online"] button').first().click();
+      await page.locator("#m-player-not-online").fill("<red><white><input></white> is away.");
+      await page.locator('[data-message="player-not-online"]').getByText("changed").waitFor({ timeout: 5000 });
+      await publish(); await applied();
+    });
+    await step("themeSwitches", async () => {
+      await page.goto(base + "/#/appearance/themes");
+      await page.locator("#t-name").fill("Normal"); await page.getByRole("button", { name: "Save as a theme" }).click();
+      await page.locator('section[aria-label="Normal"]').getByText("On now").first().waitFor({ timeout: 10000 });
+      await page.getByRole("button", { name: "Christmas", exact: true }).click(); await page.getByRole("button", { name: "Save as a theme" }).click();
+      const xmas = page.locator('section[aria-label="Christmas"]');
+      await xmas.getByRole("button", { name: "Switch on" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Switch it on" }).click();
+      await xmas.getByText("On now").first().waitFor({ timeout: 10000 });
+      await page.screenshot({ path: shots + "/studio-themes.png" });
+      return /primary: "#E5484D"/.test(await settings("branding.yml"));
+    });
+    await step("searchFindsBySense", async () => {
+      await page.keyboard.press("Control+k");
+      await page.getByPlaceholder("What do you want to change?").fill("coins for winning");
+      await page.getByRole("option", { name: /Sumo \/ Rewards \/ Win \/ Coins/ }).click({ timeout: 15000 });
+      await page.getByRole("heading", { name: "Sumo" }).waitFor({ timeout: 5000 });
+      await page.getByRole("button", { name: "Keep this page on the Dashboard" }).click();
+      await page.getByRole("button", { name: "Take this page off the Dashboard" }).waitFor({ timeout: 5000 });
+      await page.goto(base + "/#/dashboard");
+      await page.getByRole("main").getByRole("link", { name: "Sumo" }).waitFor({ timeout: 10000 });
+    });
     await step("newPagesOpen", async () => {
       for (const [link, text] of [["Analytics", "Busiest hour"], ["Events", "Game nights on Discord"], ["Servers", "PHUWMC updates"], ["Resource pack", "For players"], ["Public leaderboard", "What everyone can see"], ["Backups", "Copies of the network's database"], ["Discord", "Linked accounts (0)"]]) {
         await page.getByRole("link", { name: link, exact: true }).first().click();
@@ -166,7 +231,7 @@ const fs = require("fs");
       await page.getByLabel("Menu preview").waitFor({ timeout: 5000 });
     });
     await step("auditLogShowsThePublish", async () => {
-      await page.getByRole("link", { name: "Audit log", exact: true }).first().click();
+      await page.getByRole("link", { name: "Audit log and undo", exact: true }).first().click();
       await page.getByText("Settings published").first().waitFor({ timeout: 15000 });
     });
     await step("signOutReturnsToSignIn", async () => {

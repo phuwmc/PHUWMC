@@ -107,6 +107,7 @@ public final class StudioServer {
                 Watch.tick(c, System.currentTimeMillis());
                 Outside.push(c, System.currentTimeMillis());
                 Week.tick(c, System.currentTimeMillis());
+                Design.tick(c, System.currentTimeMillis());
                 failing[0] = false;
             } catch (SQLException | RuntimeException e) {
                 if (!failing[0]) {
@@ -229,6 +230,7 @@ public final class StudioServer {
             Week.createTables(st);
             Cosmetics.createTables(st);
             Maps.createTables(st);
+            Design.createTables(st);
             st.execute("CREATE TABLE IF NOT EXISTS studio_todo (id BIGINT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(200) NOT NULL,"
                     + " note TEXT, status VARCHAR(16) NOT NULL, updated BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
             st.execute("CREATE TABLE IF NOT EXISTS studio_recovery (username VARCHAR(64) NOT NULL, code_hash CHAR(64) NOT NULL,"
@@ -287,7 +289,8 @@ public final class StudioServer {
             "/api/broadcasts/add", "/api/broadcasts/cancel", "/api/reports/handle",
             "/api/update", "/api/restart", "/api/plugin", "/api/own", "/api/backup", "/api/backup/restore",
             "/api/pack/upload", "/api/board/key", "/api/discord/do", "/api/discord/link", "/api/discord/unlink", "/api/discord/ticket/close", "/api/nights/add", "/api/nights/cancel", "/api/week/pick", "/api/week/post", "/api/cosmetics/save", "/api/cosmetics/delete", "/api/maps/photo", "/api/maps/photo/delete", "/api/maps/note", "/api/maps/switch", "/api/sharing/start",
-            "/api/chat/say", "/api/events/add", "/api/events/cancel", "/api/player/note", "/api/player/note/delete", "/api/player/gift");
+            "/api/chat/say", "/api/events/add", "/api/events/cancel", "/api/player/note", "/api/player/note/delete", "/api/player/gift",
+            "/api/show", "/api/themes/add", "/api/themes/change", "/api/themes/use", "/api/themes/delete");
 
     private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
         String path = ex.getRequestURI().getPath();
@@ -331,7 +334,7 @@ public final class StudioServer {
             case "/api/servers":
                 return Map.of("servers", servers(c, now));
             case "/api/files":
-                List<Map<String, Object>> every = files(c);
+                List<Map<String, Object>> every = files(c).stream().filter(f -> !Design.isTheme((String) f.get("path"))).toList();
                 return Map.of("files", every.stream().filter(f -> Publishing.owner((String) f.get("path")) == null).toList(),
                         "own", every.stream().filter(f -> Publishing.owner((String) f.get("path")) != null)
                                 .map(f -> Map.of("server", Publishing.owner((String) f.get("path")), "path", Publishing.plain((String) f.get("path")))).toList());
@@ -453,6 +456,23 @@ public final class StudioServer {
                 return change(c, now, user, "note-deleted", json(ex), Watch::deleteNote);
             case "/api/player/gift":
                 return change(c, now, user, "gift", json(ex), Watch::gift);
+            case "/api/show":
+                // (Not in the audit log: nothing is changed.)
+                return Map.of("ok", true, "what", Design.show(c, json(ex), now));
+            case "/api/changes":
+                return Map.of("changes", Design.changes(c));
+            case "/api/favourites":
+                return post ? Design.favourites(c, json(ex)) : Map.of("pages", Design.favourites(c));
+            case "/api/themes":
+                return Design.themes(c, now);
+            case "/api/themes/add":
+                return change(c, now, user, "theme", json(ex), Design::add);
+            case "/api/themes/change":
+                return change(c, now, user, "theme", json(ex), Design::change);
+            case "/api/themes/use":
+                return change(c, now, user, "theme", json(ex), Design::use);
+            case "/api/themes/delete":
+                return change(c, now, user, "theme", json(ex), Design::delete);
             case "/api/analytics":
                 return Watch.analytics(c, now, param(query, "offset"));
             case "/api/releases":
@@ -955,6 +975,9 @@ public final class StudioServer {
         if (Reading.rows(c, "SELECT 1 AS x FROM server_status WHERE server = ?", server).isEmpty()) {
             throw new Refused(400, "There is no server called " + server + ".");
         }
+        if (Design.OWN.contains(path)) {
+            throw new Refused(400, "Every server has its own " + path + " already.");
+        }
         boolean make = text(in, "action").equals("make");
         update(c, "INSERT INTO shared_file_history (path, hash, content, origin, updated) SELECT path, hash, content, origin, updated FROM shared_files WHERE path = ?", own);
         int n = make ? update(c, "INSERT IGNORE INTO shared_files (path, hash, content, origin, updated) SELECT ?, hash, content, 'studio', ? FROM shared_files WHERE path = ?", own, now, path)
@@ -969,7 +992,7 @@ public final class StudioServer {
     /** As many earlier versions of a file as the Core keeps (SharedSettings.KEPT). */
     static final int KEPT = 10;
 
-    private void forgetOldVersions(Connection c, String path) throws SQLException {
+    static void forgetOldVersions(Connection c, String path) throws SQLException {
         List<Long> ids = new ArrayList<>();
         try (PreparedStatement st = c.prepareStatement("SELECT id FROM shared_file_history WHERE path = ? ORDER BY id DESC")) {
             st.setString(1, path);
@@ -1111,7 +1134,8 @@ public final class StudioServer {
         out.put("path", path);
         out.put("hash", hash);
         out.put("replaced", replaced);
-        out.put("appliedEverywhere", all && !rows.isEmpty());
+        // A theme is only kept here: there is no server to wait for.
+        out.put("appliedEverywhere", all && !rows.isEmpty() || Design.isTheme(path));
         out.put("servers", rows);
         return out;
     }

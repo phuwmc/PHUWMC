@@ -76,6 +76,8 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         MenuDef def;
         UUID subject;
         int page;
+        /** Only shown from the Network Studio: its buttons do nothing. */
+        boolean preview;
         final Deque<Frame> history = new ArrayDeque<>();
     }
 
@@ -301,6 +303,46 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
         return true;
     }
 
+    private static final Menu.Action STILL = (p, click) -> { };
+
+    /**
+     * A menu as it is written in the Network Studio at the moment, for one player to look at. Its buttons do nothing.
+     *
+     * @param yaml the section of this menu in menus.yml
+     * @return what is wrong with it, or null when it is open
+     */
+    public String preview(Player viewer, String id, String yaml) {
+        if (!id.matches("[a-z0-9_-]{1,64}")) {
+            return "That is not the name of a menu.";
+        }
+        org.bukkit.configuration.file.YamlConfiguration user;
+        try {
+            user = file.loadUser();
+            var part = new org.bukkit.configuration.file.YamlConfiguration();
+            part.loadFromString(yaml);
+            user.set("menus." + id, null);
+            user.createSection("menus." + id, part.getValues(false));
+        } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException e) {
+            return "The menu can't be read.";
+        }
+        List<String> wrong = new ArrayList<>();
+        MenuDef def = MenuSettings.from(new com.phuwmc.core.core.Cfg("menus.yml", user, file.bundled(), wrong::add)).menus().get(id);
+        if (def == null) {
+            return wrong.isEmpty() ? "The menu can't be read." : wrong.get(wrong.size() - 1);
+        }
+        Open o = new Open();
+        o.def = def;
+        o.preview = true;
+        o.subject = viewer.getUniqueId();
+        o.menu = new Menu(viewer, def.rows(), Text.parse(plugin.placeholders().apply(settings.theme().title().replace("<icon>", "").replace("<title>", def.title()).trim(), viewer), glyphs(viewer), nameTags(viewer, viewer)));
+        Menu mine = o.menu;
+        o.menu.onClose(() -> open.computeIfPresent(viewer.getUniqueId(), (k, now) -> now.menu == mine ? null : now));
+        render(viewer, o);
+        open.put(viewer.getUniqueId(), o);
+        o.menu.open(viewer);
+        return null;
+    }
+
     private static TagResolver nameTags(Player viewer, Player subject) {
         return TagResolver.resolver(Placeholder.unparsed("viewer", viewer.getName()), Placeholder.unparsed("player", subject.getName()));
     }
@@ -347,7 +389,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
             }
             ItemStack stack = build(item, viewer, subject, names, null);
             for (int slot : item.slots()) {
-                menu.set(slot, stack, action(item, null));
+                menu.set(slot, stack, o.preview ? STILL : action(item, null));
             }
         }
         int pages = 1;
@@ -360,7 +402,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
             if (rows.isEmpty() && content.empty() != null) {
                 ItemStack stack = build(content.empty(), viewer, subject, names, null);
                 List<Integer> at = content.empty().slots().isEmpty() ? List.of(content.slots().get(per / 2)) : content.empty().slots();
-                at.forEach(slot -> menu.set(slot, stack, action(content.empty(), null)));
+                at.forEach(slot -> menu.set(slot, stack, o.preview ? STILL : action(content.empty(), null)));
             }
             for (int i = 0; i < per; i++) {
                 int index = o.page * per + i;
@@ -372,7 +414,7 @@ public final class MenusModule extends Module implements Listener, Menu.Theme {
                 tags.add(names);
                 row.vars().forEach((k, v) -> tags.add(Placeholder.parsed(k, v)));
                 menu.set(content.slots().get(i), build(content.item(), viewer, subject, TagResolver.resolver(tags), row),
-                        action(content.item(), row));
+                        o.preview ? STILL : action(content.item(), row));
             }
         }
         if (s.theme().center() && def.center()) {

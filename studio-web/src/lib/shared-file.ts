@@ -66,7 +66,7 @@ export function useSharedFile(path: string) {
           if (current.current !== path) return;
           setResult(s);
           if (s.appliedEverywhere || s.replaced) window.clearInterval(poll.current);
-          if (s.appliedEverywhere) toast.success("Applied on every server", { id: "publish-" + sent.id });
+          if (s.appliedEverywhere) toast.success(path.startsWith("@theme-") ? "Saved in the theme" : path.startsWith("@") ? `Applied on ${path.slice(1, path.indexOf("/"))}` : "Applied on every server", { id: "publish-" + sent.id });
         } catch { /* asked again in a moment */ }
       };
       poll.current = window.setInterval(check, 1500);

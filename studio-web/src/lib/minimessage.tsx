@@ -1,25 +1,25 @@
 // A close drawing of MiniMessage text (the plugin's text format) for previews. Tags it does not know are shown as
 // typed, as the game does with a misspelt tag.
+import { useBrand, type Brand } from "./brand";
+import { PICTURES } from "./pictures";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 
 const COLOURS: Record<string, string> = {
   black: "#000000", dark_blue: "#0000AA", dark_green: "#00AA00", dark_aqua: "#00AAAA", dark_red: "#AA0000", dark_purple: "#AA00AA", gold: "#FFAA00",
   gray: "#AAAAAA", grey: "#AAAAAA", dark_gray: "#555555", dark_grey: "#555555", blue: "#5555FF", green: "#55FF55", aqua: "#55FFFF", red: "#FF5555",
   light_purple: "#FF55FF", yellow: "#FFFF55", white: "#FFFFFF",
-  // The plugin's own names, with the colours branding.yml ships with.
-  primary: "#FFAA00", brand: "#FFAA00", highlight: "#FFE3A3", accent: "#F5B841", success: "#3DDC84", info: "#4FC3F7", error: "#FF5555", muted: "#9AA0AE", text: "#E8E8E8",
 };
 const STYLES: Record<string, CSSProperties> = {
   bold: { fontWeight: 700 }, b: { fontWeight: 700 }, italic: { fontStyle: "italic" }, i: { fontStyle: "italic" }, em: { fontStyle: "italic" },
   underlined: { textDecoration: "underline" }, u: { textDecoration: "underline" }, strikethrough: { textDecoration: "line-through" }, st: { textDecoration: "line-through" },
 };
-const SILENT = new Set(["click", "hover", "insert", "insertion", "font", "key", "obfuscated", "obf", "rainbow", "transition"]);
+const SILENT = new Set(["click", "hover", "insert", "insertion", "font", "key", "obfuscated", "obf", "rainbow", "transition", "shadow", "!shadow", "!italic", "!bold"]);
 
 type Open = { name: string; style?: CSSProperties; gradient?: string[] };
 
-function colour(name: string): string | undefined {
+function colour(name: string, brand: Brand): string | undefined {
   const n = name.toLowerCase();
-  return /^#[0-9a-f]{6}$/.test(n) ? n : COLOURS[n];
+  return /^#[0-9a-f]{6}$/.test(n) ? n : COLOURS[n] ?? brand.colours[n.replace(/_/g, "-")];
 }
 
 /** Splits "a:'b:c':d" at the colons that are not inside quotes. */
@@ -34,6 +34,7 @@ function mix(stops: string[], at: number): string {
 }
 
 export function MiniMessage({ text }: { text: string }) {
+  const brand = useBrand();
   const out: ReactNode[] = [];
   const open: Open[] = [];
   // Characters under a gradient are coloured once it is known how many there are.
@@ -57,15 +58,20 @@ export function MiniMessage({ text }: { text: string }) {
     if (m[2] === undefined) { say(m[0]); continue; }
     const [first = "", ...rest] = args(m[2].trim());
     const name = first.toLowerCase();
-    const isColour = name === "color" || name === "colour" || name === "c" ? colour(rest[0] ?? "") : colour(name);
-    const known = !!isColour || name in STYLES || SILENT.has(name) || name === "gradient" || name === "color" || name === "colour" || name === "c";
+    const isColour = name === "color" || name === "colour" || name === "c" ? colour(rest[0] ?? "", brand) : colour(name, brand);
+    const own = brand.gradients[name];
+    const known = !!isColour || !!own || name === "lang_or" || name === "coin" || name in STYLES || SILENT.has(name) || name === "gradient" || name === "color" || name === "colour" || name === "c";
     if (name === "newline" || name === "br") say("\n");
     else if (name === "reset") close(0);
     else if (!known) say(m[0]);
     else if (m[1]) {
       for (let i = open.length - 1; i >= 0; i--) if (open[i].name === name) { close(i); break; }
-    } else if (name === "gradient") {
-      const stops = rest.map(colour).filter((c): c is string => !!c);
+    } else if (name === "lang_or" || name === "coin") {
+      // A picture of the resource pack, or the words when there is no such picture.
+      const picture = name === "coin" ? "coin" : (rest[0] ?? "").replace(/^nano\./, "").replace(/\.s$/, "");
+      if (PICTURES[picture]) { if (gradient) flush(); out.push(<img key={out.length} src={PICTURES[picture]} alt={rest[1] ?? picture} style={{ height: picture === "coin" ? "1em" : "1.15em", imageRendering: "pixelated" }} className="inline-block w-auto max-w-none align-[-0.2em]" />); } else say(rest[1] ?? "");
+    } else if (name === "gradient" || own) {
+      const stops = own ?? rest.map((r) => colour(r, brand)).filter((c): c is string => !!c);
       if (gradient) flush();
       open.push({ name });
       gradient = { stops: stops.length > 1 ? stops : ["#ffffff", "#000000"], depth: open.length, pieces: [] };

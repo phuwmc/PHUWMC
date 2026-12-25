@@ -11,9 +11,9 @@ export function PublishButtons({ f }: { f: SharedFile }) {
     <>
       {f.dirty && <span className="rounded-full border border-warn/40 px-3 py-1 text-warn">Unpublished changes</span>}
       <Button variant="outline" disabled={!f.dirty || f.busy} onClick={() => setAsking(true)}>Discard</Button>
-      <Button disabled={!f.dirty || f.busy} onClick={f.publish}>{f.busy ? "Publishing…" : "Publish to network"}</Button>
+      <Button disabled={!f.dirty || f.busy} onClick={f.publish}>{f.busy ? "Publishing…" : f.file?.path.startsWith("@theme-") ? "Save in the theme" : f.file?.path.startsWith("@") ? `Publish to ${f.file.path.slice(1, f.file.path.indexOf("/"))}` : "Publish to network"}</Button>
       <Confirm open={asking} onOpenChange={setAsking} title="Discard your changes?" action="Discard changes" destructive onConfirm={f.discard}>
-        This file goes back to what the servers run now. This cannot be undone.
+        This goes back to what was saved last. This cannot be undone.
       </Confirm>
     </>
   );

@@ -5,13 +5,18 @@ import { Switch } from "@/components/ui/switch";
 import { api, ago, ApiError, type FileInfo, type OwnFile, type ServerRow, type SharingState, type Version } from "./api";
 import { toast } from "sonner";
 import { Confirm } from "@/components/ui/alert-dialog";
-import { flatten, nameOf, readComment, readSettings, setValue, type Path, type Setting } from "./lib/settings";
+import { differences, flatten, nameOf, readComment, readSettings, removeEntry, setValue, type Path, type Setting } from "./lib/settings";
+import { ChangeRow, Differences, useChanges } from "./changes";
+import { RichText } from "./richtext";
+import { isSound, SoundPicker } from "./sounds";
 import { useDrafts, useSharedFile, type SharedFile } from "./lib/shared-file";
 import { PublishButtons, PublishStatus } from "./publishing";
 import { Button, Empty, Notice, Panel, Status } from "./ui";
 
 // The files as PHUWMC ships them, for descriptions and default values. Each is only loaded when it is needed.
 const SHIPPED = import.meta.glob<string>(["../../src/main/resources/*.yml", "../../src/main/resources/games/*.yml", "!**/plugin.yml", "!**/config.yml"], { query: "?raw", import: "default" });
+/** The text of every settings file PHUWMC ships, for the search. */
+export const everyFile = () => Promise.all(EXPECTED.map(async (path) => ({ path, text: await shipped(path), name: fileName(path) })));
 // The files that describe one server's own worlds and places (config.yml, network: shared-settings: per-server).
 const PER_SERVER = ["spawn", "worlds", "weather-time", "inventories", "portals", "holograms", "boards", "particle-areas"];
 const EXPECTED = Object.keys(SHIPPED).map((p) => p.replace("../../src/main/resources/", "")).filter((p) => !PER_SERVER.includes(p.replace(/\.yml$/, "")));
@@ -34,6 +39,8 @@ const NAMES: Record<string, string> = {
 /** "@games/afk.yml" is the games server's own version of afk.yml. */
 export const ownerOf = (path: string) => /^@([^/]+)\//.exec(path)?.[1] ?? "";
 export const plain = (path: string) => path.replace(/^@[^/]+\//, "");
+/** Every server has its own of these, and the Studio changes them for each. */
+export const EACH_ITS_OWN = ["holograms.yml", "boards.yml"];
 const base = (path: string) => plain(path).replace(/^games\//, "").replace(/\.yml$/, "");
 export const fileName = (path: string) => NAMES[base(path)] ?? nameOf(base(path));
 const groupOf = (path: string) => (path.startsWith("games/") ? "Each game" : GROUPS.find(([, l]) => l.includes(base(path)))?.[0] ?? "Everything else");
@@ -164,6 +171,7 @@ function FilePage({ path: address }: { path: string }) {
   const problem = useMemo(() => parseDocument(f.text).errors[0]?.message.split("\n")[0], [f.text]);
   const settings = useMemo(() => (problem ? [] : readSettings(f.text, ship)), [f.text, ship, problem]);
   const defaults = useMemo(() => new Map(flatten(ship ? readSettings(ship) : []).map((s) => [JSON.stringify(s.path), s.value])), [ship]);
+  const pending = useMemo(() => (f.file && f.dirty && !problem ? differences(f.file.content, f.text) : []), [f.file, f.dirty, f.text, problem]);
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (s: Setting): boolean => {
     const own = `${s.path.join(".")} ${nameOf(s.key)} ${s.help}`.toLowerCase();
@@ -207,6 +215,7 @@ function FilePage({ path: address }: { path: string }) {
             )}
           </div>
           <div className="flex min-w-0 flex-col gap-5">
+            {f.dirty && !problem && <Panel title="Your changes"><div className="p-4"><Differences list={pending} undo={(d) => f.setText(d.from === undefined ? removeEntry(f.text, d.path) : setValue(f.text, d.path, d.from))} /></div></Panel>}
             <PublishStatus dirty={f.dirty} result={f.result} />
             <History f={f} path={path} />
           </div>
@@ -234,7 +243,7 @@ function Versions({ path, dirty }: { path: string; dirty: boolean }) {
       load();
     } catch (e) { setError(e instanceof ApiError ? e.message : "Something went wrong."); }
   };
-  if (servers.length < 2) return null;
+  if (servers.length < 2 || EACH_ITS_OWN.includes(file)) return null;
   const tab = (on: boolean) => `rounded-md px-3 py-1.5 no-underline ${on ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:text-foreground"}`;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -250,9 +259,9 @@ function Versions({ path, dirty }: { path: string; dirty: boolean }) {
   );
 }
 
-type RowProps = { s: Setting; first: boolean; f: SharedFile; defaults: Map<string, unknown>; matches: (s: Setting) => boolean; filtering: boolean; depth: number; openRaw: () => void };
+export type RowProps = { name?: string; s: Setting; first: boolean; f: SharedFile; defaults: Map<string, unknown>; matches: (s: Setting) => boolean; filtering: boolean; depth: number; openRaw: () => void };
 
-function Row({ s, first, f, defaults, matches, filtering, depth, openRaw }: RowProps) {
+export function Row({ name, s, first, f, defaults, matches, filtering, depth, openRaw }: RowProps) {
   const [open, setOpen] = useState(false);
   const id = "s-" + s.path.join(".");
   const key = JSON.stringify(s.path);
@@ -276,11 +285,11 @@ function Row({ s, first, f, defaults, matches, filtering, depth, openRaw }: RowP
   }
   const known = defaults.has(key);
   const differs = known && JSON.stringify(defaults.get(key)) !== JSON.stringify(s.value);
-  const wide = s.kind === "list" || (s.kind === "text" && String(s.value).length > 34);
+  const wide = s.kind === "list" || soundsIn(s.value) || (s.kind === "text" && (String(s.value).length > 34 || isText(s.value) || isSound(s.key, s.value)));
   return (
     <div className={`flex gap-x-6 gap-y-2.5 px-4 py-3 ${rule} ${wide ? "flex-col" : "flex-wrap items-start"}`}>
       <div className="min-w-52 flex-1">
-        <label htmlFor={id} className="font-medium">{nameOf(s.key)}</label>
+        <label htmlFor={id} className="font-medium">{name ?? nameOf(s.key)}</label>
         {s.help && <p className="m-0 mt-0.5 max-w-prose whitespace-pre-line text-muted-foreground">{s.help}</p>}
         {differs && (
           <p className="m-0 mt-1 flex flex-wrap items-center gap-2 text-faint">
@@ -289,15 +298,20 @@ function Row({ s, first, f, defaults, matches, filtering, depth, openRaw }: RowP
           </p>
         )}
       </div>
-      <Control id={id} s={s} change={change} openRaw={openRaw} />
+      <Control id={id} s={s} change={change} changeAt={(p, v) => f.setText(setValue(f.text, [...s.path, ...p] as Path, v))} openRaw={openRaw} />
     </div>
   );
 }
 
+/** Text players read, and not the name of a thing. */
+const isText = (v: unknown) => typeof v === "string" && /<[a-z#/!][^>]*>|%\w+%|[&§][0-9a-f]/i.test(v);
+type SoundEntry = { sound: string; volume?: number; pitch?: number };
+const soundsIn = (v: unknown): v is SoundEntry[] => Array.isArray(v) && v.length > 0 && v.every((x) => x && typeof x === "object" && typeof (x as SoundEntry).sound === "string");
+
 const show = (v: unknown) => (typeof v === "boolean" ? (v ? "on" : "off") : Array.isArray(v) ? v.join(", ") || "empty" : String(v) === "" ? "empty" : String(v));
 const BOX = "h-9 min-w-0 rounded-md border border-input bg-background px-3 text-foreground transition-colors hover:border-ring/50";
 
-function Control({ id, s, change, openRaw }: { id: string; s: Setting; change: (v: unknown) => void; openRaw: () => void }) {
+function Control({ id, s, change, changeAt, openRaw }: { id: string; s: Setting; change: (v: unknown) => void; changeAt: (path: Path, v: unknown) => void; openRaw: () => void }) {
   if (s.kind === "toggle") return <Switch id={id} checked={s.value as boolean} onCheckedChange={change} />;
   if (s.kind === "number") return <NumberBox id={id} value={s.value as number} change={change} />;
   if (s.kind === "colour") {
@@ -308,6 +322,12 @@ function Control({ id, s, change, openRaw }: { id: string; s: Setting; change: (
       </div>
     );
   }
+  if (soundsIn(s.value)) return (
+    <div className="flex w-full flex-col gap-2">{s.value.map((x, i) => <SoundPicker key={i} id={i ? `${id}-${i}` : id} value={x.sound} volume={x.volume} pitch={x.pitch} change={(v) => changeAt([i, "sound"], v)} />)}
+      <button type="button" onClick={openRaw} className="cursor-pointer self-start text-faint underline">Loudness, pitch, more sounds: edit as text</button></div>
+  );
+  if (s.kind === "text" && isSound(s.key, s.value)) return <SoundPicker id={id} value={s.value as string} change={change} />;
+  if (s.kind === "text" && isText(s.value)) return <RichText id={id} value={s.value as string} change={change} words={wordsIn(s.value as string)} />;
   if (s.kind === "text") return <Typed id={id} value={s.value as string} change={change} className={`${BOX} ${String(s.value).length > 34 ? "w-full" : "w-64 max-w-full"}`} />;
   if (s.kind === "list") return <ListBox id={id} value={s.value as unknown[]} change={change} />;
   return <Button variant="outline" onClick={openRaw}>Edit as text</Button>;
@@ -330,6 +350,10 @@ function NumberBox({ id, value, change }: { id: string; value: number; change: (
     onKeyDown={(e) => { if (e.key === "Enter") done(); }} className={`${BOX} w-28 ${Number.isFinite(n) ? "" : "border-destructive"}`} />;
 }
 
+/** <player>, <amount>...: the words in a text that are no colour or style, so the plugin fills them in. */
+export const wordsIn = (t: string) => [...new Set([...t.matchAll(/<([a-z][a-z0-9_-]*)>/g)].map((m) => m[1]))].filter((w) => !KNOWN.has(w));
+const KNOWN = new Set("black dark_blue dark_green dark_aqua dark_red dark_purple gold gray grey dark_gray dark_grey blue green aqua red light_purple yellow white primary primary-dark primary_dark primary-light primary_light brand prestige highlight background surface accent success info error muted text bold b italic i em underlined u strikethrough st obfuscated obf reset newline br coin prefix rainbow".split(" "));
+
 function ListBox({ id, value, change }: { id: string; value: unknown[]; change: (v: unknown[]) => void }) {
   const text = value.map(String).join("\n");
   const [typed, setTyped] = useState(text);
@@ -343,6 +367,7 @@ function ListBox({ id, value, change }: { id: string; value: unknown[]; change: 
     if (JSON.stringify(next.map(String)) === JSON.stringify(value.map(String))) setTyped(text);
     else change(next);
   };
+  if (!numbers && value.some(isText)) return <RichText id={id} rows={2} value={text} change={(v) => change(v === "" ? [] : v.split("\n"))} hint="One per line." words={wordsIn(text)} />;
   return (
     <div className="w-full">
       <textarea id={id} rows={Math.min(8, Math.max(2, typed.split("\n").length))} value={typed} onChange={(e) => setTyped(e.target.value)} onBlur={done}
@@ -356,9 +381,13 @@ function History({ f, path }: { f: SharedFile; path: string }) {
   const [versions, setVersions] = useState<Version[] | null>(null);
   const [error, setError] = useState("");
   useEffect(() => { api.history(path).then((r) => setVersions(r.versions)).catch(() => setError("Could not load the earlier versions.")); }, [path, f.file?.hash]);
+  const changes = useChanges();
   const restore = (v: Version) => api.version(path, v.id).then((r) => { setError(""); f.setText(r.content); }).catch((e) => setError(e instanceof ApiError ? e.message : "Could not load that version."));
   const now = Date.now();
+  const mine = changes.list?.filter((c) => c.path === path) ?? [];
   return (
+    <>
+    {mine.length > 0 && <Panel title="Changes">{mine.map((c, i) => <ChangeRow key={c.id} c={c} first={i === 0} name={false} done={() => { changes.load(); f.reload(); }} />)}</Panel>}
     <Panel title="Earlier versions">
       {error && <div className="p-3"><Notice>{error}</Notice></div>}
       {!versions ? !error && <Empty>Loading…</Empty> : versions.length === 0 ? <Empty>This file has not been changed yet.</Empty> : versions.map((v, i) => (
@@ -369,5 +398,6 @@ function History({ f, path }: { f: SharedFile; path: string }) {
       ))}
       {versions && versions.length > 0 && <p className="m-0 border-t border-border px-4 py-3 text-faint">Bringing one back puts it in the editor. Nothing reaches a server until you publish.</p>}
     </Panel>
+    </>
   );
 }

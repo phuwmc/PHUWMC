@@ -1,15 +1,19 @@
 // The ranks and tags as players see them: the same pictures as in the resource pack, with the names, colours and days of
 // the settings files. Nothing is changed here; the links go to where each thing is set.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Plus } from "lucide-react";
 import { parse } from "yaml";
 import { api, ApiError, type MadeCosmetic, type PackState, type ServerRow, type TagCounts } from "./api";
 import { shipped } from "./configuration";
 import { MiniMessage } from "./lib/minimessage";
+import { PICTURES } from "./lib/pictures";
 import { isOn, when, type Earned } from "./lib/tag-days";
-import { Empty, Notice, Panel, Status } from "./ui";
+import { useSharedFile } from "./lib/shared-file";
+import { PublishAll } from "./game-settings";
+import { PublishStatus } from "./publishing";
+import { draftOf, fresh, TagEditor, type Draft } from "./tag-editor";
+import { Button, Empty, Notice, Panel, Status } from "./ui";
 
-const FILES = import.meta.glob<string>("../../pack/pictures/*.png", { eager: true, import: "default", query: "?url" });
-const PICTURES: Record<string, string> = Object.fromEntries(Object.entries(FILES).map(([path, url]) => [path.replace(/^.*\/|\.png$/g, ""), url]));
 
 // These follow the plugin: Pictures (which rank and tag has which picture) and MasterySettings (the colours of the words).
 const RANK_PICTURE: Record<string, string> = { manager: "manager", admin: "manager", staff: "staff", mod: "staff", patron: "patron", guest: "guest" };
@@ -117,12 +121,14 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const masteryWords = (m: Mastery, short: string, tier: string) => painted(TIERS[tier], m.text.replace("<tier>", capital(tier)).replace("<game>", short));
 
 export function TagsPage({ servers }: { servers: ServerRow[] | null }) {
-  const [files, setFiles] = useState<Files | null>(null);
+  const [loaded, setFiles] = useState<Files | null>(null);
   const [counts, setCounts] = useState<TagCounts | null>(null);
   const [made, setMade] = useState<MadeCosmetic[]>([]);
   const [packs, setPacks] = useState<PackState | null>(null);
   const [error, setError] = useState("");
   const [pack, setPack] = useState(true);
+  const cosmetics = useSharedFile("cosmetics.yml"), ranksFile = useSharedFile("ranks.yml");
+  const [editing, setEditing] = useState<Draft | null>(null);
 
   useEffect(() => {
     Promise.all(NAMES.map(async (path) => {
@@ -142,6 +148,13 @@ export function TagsPage({ servers }: { servers: ServerRow[] | null }) {
     api.pack().then(setPacks).catch(() => {});
   }, []);
 
+  // What is being changed here (or on another page) and not published yet shows already.
+  const files = useMemo<Files | null>(() => {
+    if (!loaded) return null;
+    const mine = (f: typeof cosmetics, name: "cosmetics.yml" | "ranks.yml") => { if (!f.file) return loaded[name]; try { const data = parse(f.text); return isMap(data) ? { data, shared: true } : loaded[name]; } catch { return loaded[name]; } };
+    return { ...loaded, "cosmetics.yml": mine(cosmetics, "cosmetics.yml"), "ranks.yml": mine(ranksFile, "ranks.yml") };
+  }, [loaded, cosmetics.file, cosmetics.text, ranksFile.file, ranksFile.text]);
+  const edit = (d: Draft | null) => { setEditing(d); if (d) window.scrollTo({ top: 0, behavior: "smooth" }); };
   const ranks = useMemo(() => (files ? readRanks(files, servers) : []), [files, servers]);
   const tags = useMemo(() => (files ? readTags(files, made, counts) : []), [files, made, counts]);
   const mastery = useMemo(() => (files ? readMastery(files) : null), [files]);
@@ -162,7 +175,12 @@ export function TagsPage({ servers }: { servers: ServerRow[] | null }) {
             <button key={label} onClick={() => setPack(v)} aria-pressed={pack === v} className={`h-8 rounded px-3 ${pack === v ? "bg-accent text-white" : "text-muted-foreground hover:text-foreground"}`}>{label}</button>
           ))}
         </div>
+        <Button variant="outline" className="h-9" onClick={() => edit(fresh())}><Plus size={15} />New tag</Button>
+        {(cosmetics.dirty || ranksFile.dirty || cosmetics.busy || ranksFile.busy) && <PublishAll fs={[cosmetics, ranksFile]} />}
       </div>
+      {[cosmetics, ranksFile].map((f, i) => f.file && f.error && <Notice key={i}>{f.error}</Notice>)}
+      {editing && <TagEditor key={editing.id + editing.isNew} start={editing} cosmetics={cosmetics} ranks={ranksFile} close={() => setEditing(null)} taken={[...Object.keys(files["cosmetics.yml"].data?.tags?.earned ?? {}), ...Object.keys(files["ranks.yml"].data?.tags ?? {})]} />}
+      {[cosmetics, ranksFile].map((f, i) => f.result && !f.dirty && <PublishStatus key={i} dirty={false} result={f.result} />)}
       {packs && !packs.on && <Notice tone="warn">The resource pack is not switched on in the Studio, so players see the words. <a href="#/resource-pack" className="underline">Resource pack</a></Notice>}
       {usual.length > 0 && <Notice tone="warn">{usual.join(", ")} {usual.length > 1 ? "have" : "has"} not come from your servers, so this shows the plugin's usual settings{usual.includes("ranks.yml") ? " (rank names and colours come from your servers when they are on)" : ""}. {
         usual.length === NAMES.length ? <a href="#/configuration" className="underline">Switch on shared settings</a>
@@ -193,7 +211,7 @@ export function TagsPage({ servers }: { servers: ServerRow[] | null }) {
         <Section key={g} title={/^(Special|Seasonal|Rare)$/.test(g) ? g + " tags" : g} about={GROUP_ABOUT[g]}>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {tags.filter((t) => t.group === g).map((t) => (
-              <a key={t.key} data-tag={t.key} href={t.href} title="Open its settings" className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-4 text-foreground no-underline transition-colors hover:border-ring/60">
+              <a key={t.key} data-tag={t.key} href={t.href} title="Change it" onClick={(e) => { const d = draftOf(t.key, files["cosmetics.yml"].data, files["ranks.yml"].data); if (d) { e.preventDefault(); edit(d); } }} className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-4 text-foreground no-underline transition-colors hover:border-ring/60">
                 <div className="flex min-h-[27px] items-center gap-3"><Look picture={t.picture} words={t.words} name={t.name} pack={pack} /><span className="min-w-0 flex-1 font-semibold">{pack && PICTURES[t.picture] ? t.name : ""}</span>
                   {t.have !== undefined && <span className="text-muted-foreground">{t.have.toLocaleString()} {t.have === 1 ? "player" : "players"}</span>}</div>
                 {t.about && <div className="text-muted-foreground">{t.about}</div>}

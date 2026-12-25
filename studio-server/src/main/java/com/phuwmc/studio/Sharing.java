@@ -72,11 +72,11 @@ final class Sharing {
         if ((boolean) it.get("lobby")) {
             // While another server uses the shared files they are its live settings, and the lobby joins those instead.
             if (!used) {
-                StudioServer.update(c, "INSERT INTO shared_file_history (path, hash, content, origin, updated) SELECT path, hash, content, origin, updated FROM shared_files");
-                cleared = StudioServer.update(c, "DELETE FROM shared_files");
+                StudioServer.update(c, "INSERT INTO shared_file_history (path, hash, content, origin, updated) SELECT path, hash, content, origin, updated FROM shared_files WHERE path NOT LIKE '@theme-%'");
+                cleared = StudioServer.update(c, "DELETE FROM shared_files WHERE path NOT LIKE '@theme-%'");
                 StudioServer.update(c, "DELETE FROM server_files");
             }
-        } else if (all.stream().noneMatch(s -> (boolean) s.get("lobby") && s.get("state").equals("on")) || Reading.rows(c, "SELECT 1 AS x FROM shared_files LIMIT 1").isEmpty()) {
+        } else if (all.stream().noneMatch(s -> (boolean) s.get("lobby") && s.get("state").equals("on")) || Reading.rows(c, "SELECT 1 AS x FROM shared_files WHERE path NOT LIKE '@%' LIMIT 1").isEmpty()) {
             throw new Refused(409, "Start with the lobby, and restart it: its files are the starting point.");
         }
         Upkeep.event(c, now, server, "shared-settings-on", "");
