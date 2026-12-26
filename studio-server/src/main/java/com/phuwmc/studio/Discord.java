@@ -272,7 +272,7 @@ final class Discord {
         return e.isJsonArray() ? e.getAsJsonArray() : new JsonArray();
     }
 
-    private static String text(JsonObject o, String key) {
+    static String text(JsonObject o, String key) {
         return o.has(key) && o.get(key).isJsonPrimitive() ? o.get(key).getAsString() : "";
     }
 
@@ -1303,6 +1303,10 @@ final class Discord {
         StudioServer.update(c, "INSERT INTO studio_discord_boosts (uuid, boosts, checked) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE boosts = VALUES(boosts), checked = VALUES(checked)", uuid, boosts ? 1 : 0, now);
         boolean had = !Reading.rows(c, "SELECT 1 AS x FROM reward_flags WHERE uuid = ? AND reward = ?", uuid, BOOSTER).isEmpty();
         if (had == boosts) {
+            return;
+        }
+        // Decided by hand on the player's page: that stays.
+        if (!Reading.rows(c, "SELECT 1 AS x FROM reward_flags WHERE uuid = ? AND reward = ?", uuid, (boosts ? Tagging.TAKEN : Tagging.GIVEN) + "event-booster").isEmpty()) {
             return;
         }
         if (boosts) {

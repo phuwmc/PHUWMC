@@ -71,6 +71,12 @@ public final class StudioDesk implements Listener {
                 plugin.cosmetics().tags().giveNow();
             }
         });
+        // A tag was given, taken or put on in the Studio.
+        network.on("tags", e -> {
+            if (e.origin().equals(STUDIO) && plugin.cosmetics() != null) {
+                plugin.sync(() -> plugin.cosmetics().tagsChanged(e.uuid(), e.data()));
+            }
+        });
         network.statusPart("ranks", this::ranks);
         network.on("studio-do", e -> {
             String[] parts = e.data() == null ? new String[0] : e.data().split(":", 3);

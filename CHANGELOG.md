@@ -3,6 +3,17 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.91.0 (2026-12-26)
+
+Put this version on both servers, and deploy the latest Network Studio.
+
+### Added
+- Network Studio: give a player a tag, take one away, and choose which ones they show: the new "Tags" on a player's page. "Ranks and tags" lists who has a tag, with a box to give it to someone else.
+- A player who is online gets a message when they are given a tag (`tags.given` in `messages.yml`).
+
+### Changed
+- A tag given by hand stays, even if the player has not earned it, and one taken by hand does not come back by itself. Tags given by hand do not use up the places of tags for the first players, such as OG.
+
 ## 3.90.0 (2026-12-26)
 
 Changing how things look is easier in the Network Studio. Put this version on both servers, and deploy the latest Network Studio.

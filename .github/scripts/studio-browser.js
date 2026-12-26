@@ -142,6 +142,23 @@ const fs = require("fs");
       notes.push("ranks and tags: " + JSON.stringify({ ...n, chosen, words }));
       return n.broken === 0 && n.games === 19 && n.ranks === 8 && !n.usual && chosen === 1 && words.includes("Christmas");
     });
+    await step("tagGiven", async () => {
+      const who = (await page.evaluate(() => fetch("/api/players?q=").then((r) => r.json()))).players[0];
+      await page.goto(base + "/#/tags");
+      await page.locator('[data-tag="special-bt"]').click();
+      await page.locator("#tag-give").fill(who.name);
+      await page.getByRole("button", { name: "Give to " + who.name, exact: true }).click();
+      await page.getByRole("button", { name: "Take it from " + who.name, exact: true }).waitFor({ timeout: 10000 });
+      await page.goto(base + "/#/players/" + who.uuid);
+      await page.getByRole("tab", { name: "Tags" }).click();
+      const row = page.locator('[data-player-tag="special-bt"]');
+      await row.getByText("Shown", { exact: true }).waitFor({ timeout: 15000 });
+      await page.screenshot({ path: shots + "/studio-player-tags.png" });
+      await row.getByRole("button", { name: "Take away" }).click();
+      await page.getByRole("button", { name: "Take it away" }).click();
+      await row.getByRole("button", { name: "Give", exact: true }).waitFor({ timeout: 10000 });
+      return true;
+    });
     // Making things easier: a tag, taking a change back, a game's own page, a message, a theme, the search and the favourites.
     const publish = async (button = "Publish to network") => { await page.getByRole("button", { name: button }).click(); };
     const applied = async () => { for (const name of ["nano1", "nano2"]) await page.locator("section", { hasText: "Publish status" }).locator("div", { hasText: name }).filter({ hasText: "Applied" }).first().waitFor({ timeout: 45000 }); };

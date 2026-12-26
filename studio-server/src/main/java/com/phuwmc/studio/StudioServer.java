@@ -289,7 +289,7 @@ public final class StudioServer {
             "/api/broadcasts/add", "/api/broadcasts/cancel", "/api/reports/handle",
             "/api/update", "/api/restart", "/api/plugin", "/api/own", "/api/backup", "/api/backup/restore",
             "/api/pack/upload", "/api/board/key", "/api/discord/do", "/api/discord/link", "/api/discord/unlink", "/api/discord/ticket/close", "/api/nights/add", "/api/nights/cancel", "/api/week/pick", "/api/week/post", "/api/cosmetics/save", "/api/cosmetics/delete", "/api/maps/photo", "/api/maps/photo/delete", "/api/maps/note", "/api/maps/switch", "/api/sharing/start",
-            "/api/chat/say", "/api/events/add", "/api/events/cancel", "/api/player/note", "/api/player/note/delete", "/api/player/gift",
+            "/api/chat/say", "/api/events/add", "/api/events/cancel", "/api/player/note", "/api/player/note/delete", "/api/player/gift", "/api/player/tag", "/api/player/tags/show",
             "/api/show", "/api/themes/add", "/api/themes/change", "/api/themes/use", "/api/themes/delete");
 
     private Object route(HttpExchange ex, Connection c) throws SQLException, IOException {
@@ -454,6 +454,14 @@ public final class StudioServer {
                 return change(c, now, user, "note-added", json(ex), Watch::addNote);
             case "/api/player/note/delete":
                 return change(c, now, user, "note-deleted", json(ex), Watch::deleteNote);
+            case "/api/player/tags":
+                return Tagging.of(c, param(query, "uuid"));
+            case "/api/tag":
+                return Map.of("players", Tagging.holders(c, param(query, "key")));
+            case "/api/player/tag":
+                return change(c, now, user, "player-tag", json(ex), Tagging::set);
+            case "/api/player/tags/show":
+                return change(c, now, user, "player-tag", json(ex), Tagging::show);
             case "/api/player/gift":
                 return change(c, now, user, "gift", json(ex), Watch::gift);
             case "/api/show":

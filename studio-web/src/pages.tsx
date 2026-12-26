@@ -30,6 +30,7 @@ const ACTIONS: Record<string, string> = {
   "leaderboard": "Public leaderboard",
   "discord": "Discord",
   "theme": "Theme",
+  "player-tag": "Tag",
   "ticket-closed": "Ticket closed",
   "night-planned": "Game night planned",
   "night-cancelled": "Game night cancelled",

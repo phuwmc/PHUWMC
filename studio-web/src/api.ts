@@ -127,6 +127,8 @@ export type Shown = { kind: "chat" | "actionbar" | "title" | "sound" | "menu"; t
 export type FileChange = { path: string; id: number; next: number; time: number; origin: string };
 export type Theme = { id: number; name: string; fromDay: string; untilDay: string; made: number; on: boolean; due: boolean };
 export type ThemesState = { themes: Theme[]; files: string[]; ready: boolean; usual: number };
+/** Tags of one player. special: ids of ranks.yml; the others are keys such as "event-og". given, taken: decided by hand. */
+export type PlayerTags = { special: string[]; have: string[]; given: string[]; taken: string[]; shown: string[]; most: number };
 /** How many players have each. staff: tags of ranks.yml by id. earned: all other tags by their key, such as "event-og". */
 export type TagCounts = { players: number; ranks: Record<string, number>; staff: Record<string, number>; earned: Record<string, number> };
 export type SharingState = { servers: { server: string; online: boolean; state: "on" | "restart" | "off" | ""; lobby: boolean }[]; files: { count: number; newest: number; origin: string } };
@@ -173,6 +175,10 @@ export const api = {
   timeline: (uuid: string) => call<Timeline>("player/timeline?uuid=" + encodeURIComponent(uuid)),
   noteAdd: (uuid: string, note: string) => call<Changed>("player/note", { uuid, note }),
   noteDelete: (id: number) => call<Changed>("player/note/delete", { id }),
+  playerTags: (uuid: string) => call<PlayerTags>("player/tags?uuid=" + encodeURIComponent(uuid)),
+  playerTag: (uuid: string, key: string, have: boolean) => call<Changed>("player/tag", { uuid, key, have: have ? "yes" : "no" }),
+  playerTagsShow: (uuid: string, keys: string[]) => call<Changed>("player/tags/show", { uuid, keys }),
+  tagHolders: (key: string) => call<{ players: { uuid: string; name: string }[] }>("tag?key=" + encodeURIComponent(key)),
   gift: (uuid: string, what: "xp" | "cosmetic", value: string, ask: number) => call<Changed>("player/gift", { uuid, what, value, ask }),
   analytics: () => call<Analytics>("analytics?offset=" + -new Date().getTimezoneOffset()),
   maps: () => call<MapsState>("maps"),

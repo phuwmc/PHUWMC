@@ -251,7 +251,7 @@ final class Players {
 
     // ---- Small helpers ----------------------------------------------------------------------
 
-    private static void event(Connection c, long now, String kind, String uuid, String data) throws SQLException {
+    static void event(Connection c, long now, String kind, String uuid, String data) throws SQLException {
         StudioServer.update(c, "INSERT INTO network_events (time, origin, target, kind, uuid, data) VALUES (?, ?, '*', ?, ?, ?)",
                 now, StudioServer.ORIGIN, kind, uuid, data);
     }

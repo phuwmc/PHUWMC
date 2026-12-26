@@ -8,6 +8,7 @@ export type Found = { label: string; note: string; to: string };
 export const GOALS: Goal[] = [
   { label: "Make a new tag", words: "create add tag title earn season prefix", to: "tags" },
   { label: "Change a rank's name or colour", words: "rank prefix colour name staff patron guest manager", to: "ranks" },
+  { label: "Give someone a tag, or take one away", words: "give player tag add set remove take badge title", to: "players" },
   { label: "Give someone a rank, coins or XP", words: "give player rank coins money xp level add remove", to: "players" },
   { label: "Ban, mute or warn a player", words: "ban mute kick warn punish freeze unban", to: "players" },
   { label: "Change what a message says", words: "message text sentence chat wording say translate", to: "communication/messages" },

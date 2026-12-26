@@ -143,6 +143,38 @@ class TagsTest {
     }
 
     @Test
+    void whatWasDecidedByHandStays() throws Exception {
+        Database db = open();
+        EventTag og = tag("og", 2, 0, 0), champion = tag("best", 0, 0, 5);
+        assertEquals("cosmetic-given:tag:event-og", Tags.mark(true, og), "the Studio writes this (Tagging)");
+        assertEquals("cosmetic-taken:tag:event-og", Tags.mark(false, og));
+        List<String> have = db.transaction(c -> {
+            List<String> out = new ArrayList<>();
+            joined(c, A, 1000, 2000);
+            joined(c, B, 1100, 2000);
+            joined(c, LATE, 1200, 2000);
+            // Given by hand: nobody's place is used up, so the first two still get theirs. And a champion without a win stays one.
+            RewardFlags.claim(c, NOW, og.flag());
+            RewardFlags.claim(c, NOW, Tags.mark(true, og));
+            RewardFlags.claim(c, NOW, Tags.mark(true, champion));
+            Tags.Given g = Tags.give(c, List.of(og, champion), Set.of(A, B, LATE, NOW), 3000);
+            for (UUID id : List.of(A, B, LATE, NOW)) {
+                out.add(String.join("+", new java.util.TreeSet<>(g.have().get(id))));
+            }
+            // Taken from someone who earned it: it does not come back, and the place does not go to the next one.
+            run(c, "DELETE FROM reward_flags WHERE reward = '" + og.flag() + "' AND uuid = '" + A + "'");
+            RewardFlags.claim(c, A, Tags.mark(false, og));
+            g = Tags.give(c, List.of(og, champion), Set.of(A, B, LATE), 4000);
+            for (UUID id : List.of(A, B, LATE)) {
+                out.add(String.join("+", g.have().get(id)));
+            }
+            return out;
+        }).get(5, TimeUnit.SECONDS);
+        db.close();
+        assertEquals(List.of("event-og", "event-og", "", "event-best+event-og", "", "event-og", ""), have);
+    }
+
+    @Test
     void theBotGivesAndTakesTheBoosterTag() throws Exception {
         Database db = open();
         EventTag booster = new EventTag("booster", "B", "", "B", "#FFFFFF", "", "", java.time.ZoneOffset.UTC, 0, null, null, 0, 0, true);

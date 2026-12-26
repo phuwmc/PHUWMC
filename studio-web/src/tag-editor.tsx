@@ -104,7 +104,7 @@ export function TagEditor({ start, taken, cosmetics, ranks, close }: { start: Dr
           {d.how === "once" && <><Field id="tag-from" label="First day" type="date" value={d.from} onChange={(e) => set({ from: e.target.value })} /><Field id="tag-until" label="Last day" type="date" value={d.until} onChange={(e) => set({ until: e.target.value })} hint="Empty: until you set one" /></>}
           {d.how === "easter" && <>{number("Days before Easter Sunday", "before")}{number("Days after it", "after")}</>}
           {d.how === "first" && number("How many players", "count")}{d.how === "streak" && number("Days in a row", "count")}{d.how === "champion" && number("Wins at least", "count")}
-          {staff && <p className="m-0 text-muted-foreground">Give it in the game with /rank tag add &lt;player&gt; {id || "name"}.</p>}
+          {staff && <p className="m-0 text-muted-foreground">You give it to players {d.isNew ? "once it is published: open it on this page, or open the player" : "below"}. In the game: /rank tag add &lt;player&gt; {id || "name"}</p>}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="tag-name" label="Name" maxLength={40} value={d.name} onChange={(e) => set({ name: e.target.value, ...(d.isNew && (d.text === d.name || !d.text) ? { text: e.target.value } : {}) })} />

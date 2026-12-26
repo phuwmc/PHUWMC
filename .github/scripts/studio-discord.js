@@ -250,6 +250,26 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     await boost(null);
     s.boost.push(!!(await waitFor(async () => !flagged() && (await api("discord")).links[0]?.boosts === 0, 30000)), LOCAL || !!(await game.sees(/Your Booster tag is gone/)));
     c.booster = s.boost.join() === "false,true,true,true,true";
+    // Tags by hand: given, told in the game and shown at once; taken away; staff tags go with the rank.
+    if (LOCAL) { sql("DELETE FROM shared_files WHERE path IN ('ranks.yml','cosmetics.yml')"); sql(`INSERT IGNORE INTO shared_files (path,hash,content,origin,updated) VALUES ('ranks.yml','x','default-rank: guest\\nranks:\\n  patron: {}\\n  guest: {}\\ntags:\\n  bt:\\n    name: Build Team','nano1',1),('cosmetics.yml','y','tags:\\n  earned:\\n    easter:\\n      name: Easter\\n    booster:\\n      name: Booster','nano1',1)`); }
+    const tagsOf = () => api("player/tags?uuid=" + game.uuid), tag = async (key, have) => (await api("player/tag", { uuid: game.uuid, key, have })).status;
+    if (LOCAL) { s.tagOld = (await api("player/tag", { uuid: game.uuid, key: "event-easter", have: "yes" })).status; sql("UPDATE server_status SET data = REPLACE(data, '3.79.0', '3.91.0')"); }
+    const wore = (await tagsOf()).shown || [];
+    s.tagGiven = [await tag("event-easter", "yes"), await tag("event-easter", "yes"), await tag("event-nothing", "yes"), await tag("mastery-sumo", "yes"), LOCAL || !!(await game.sees(/NEW TAG You were given Easter/))];
+    const one = await tagsOf();
+    c.tagGiven = s.tagGiven.join() === "200,409,404,400,true" && (!LOCAL || s.tagOld === 409) && one.have.includes("event-easter") && one.given.includes("event-easter") && (wore.length >= one.most || one.shown.includes("event-easter"))
+      && (await api("tag?key=event-easter")).players.some((p) => p.uuid === game.uuid);
+    // Boosting makes the plugin look at everyone's tags again: Easter is long over, and the tag stays because it was given by hand.
+    await boost("2026-12-01T00:00:00+00:00"); await waitFor(async () => flagged(), 30000); await sleep(4000);
+    s.tagShow = [(await tagsOf()).have.includes("event-easter"), (await api("player/tags/show", { uuid: game.uuid, keys: ["event-easter"] })).status, (await tagsOf()).shown.join(), (await api("player/tags/show", { uuid: game.uuid, keys: ["event-og2"] })).status, (await api("player/tags/show", { uuid: game.uuid, keys: [] })).status, (await tagsOf()).shown.join()];
+    c.tagShown = s.tagShow.join("|") === "true|200|event-easter|409|200|";
+    s.tagTaken = [await tag("event-booster", "no"), await tag("event-easter", "no"), await tag("special-bt", "yes")];
+    sql("UPDATE studio_discord_boosts SET checked = 0"); await sleep(6000);
+    const two = await tagsOf();
+    s.tagTaken.push(two.taken.join(), two.special.join(), two.have.filter((k) => /easter|booster/.test(k)).length, await tag("special-bt", "no"), (await tagsOf()).special.length, sql(`SELECT COALESCE(MAX(rank_id), 'none') FROM player_ranks WHERE uuid = '${game.uuid}'`).split("\n").pop());
+    // Back as it was for what follows.
+    sql(`DELETE FROM reward_flags WHERE uuid = '${game.uuid}' AND (reward LIKE 'cosmetic-taken:%' OR reward LIKE 'cosmetic-given:%')`); await boost(null);
+    c.tagTaken = s.tagTaken.slice(0, 8).join("|") === "200|200|200|event-booster,event-easter|bt|0|200|0";
     // Sunday comes: the next one is a different game, and goes on Discord by itself.
     const before = (await api("week")).now?.game;
     sql("UPDATE studio_weeks SET ends = began + 1 WHERE ends > began");

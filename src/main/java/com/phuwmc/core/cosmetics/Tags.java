@@ -224,6 +224,9 @@ public final class Tags {
                 champions.forEach((id, games) -> best.put(id, String.join(",", games)));
             }
         }
+        for (EventTag t : events) {
+            byHand(c, t);
+        }
         Map<UUID, Set<String>> have = new java.util.HashMap<>();
         for (UUID id : online) {
             have.put(id, new HashSet<>());
@@ -236,18 +239,44 @@ public final class Tags {
         return new Given(have, best);
     }
 
-    /** Exactly these players have the tag. */
-    private static void only(Connection c, EventTag t, Set<UUID> who) throws SQLException {
-        List<String> had = new ArrayList<>();
+    /**
+     * What was decided for one player in the Studio counts more than the rule of a tag. "cosmetic-given:tag:event-og": they
+     * have it; "cosmetic-taken:tag:event-og": they don't. The time of such a row is 0 when it changes nothing about how many
+     * of the first players' places are taken (see the Studio's class Tagging).
+     */
+    static String mark(boolean given, EventTag t) {
+        return (given ? "cosmetic-given:" : "cosmetic-taken:") + t.flag().substring("cosmetic:".length());
+    }
+
+    private static void byHand(Connection c, EventTag t) throws SQLException {
+        for (String id : holders(c, mark(false, t))) {
+            try (PreparedStatement s = c.prepareStatement("DELETE FROM reward_flags WHERE uuid = ? AND reward = ?")) {
+                s.setString(1, id);
+                s.setString(2, t.flag());
+                s.executeUpdate();
+            }
+        }
+        for (String id : holders(c, mark(true, t))) {
+            RewardFlags.claim(c, UUID.fromString(id), t.flag());
+        }
+    }
+
+    private static List<String> holders(Connection c, String flag) throws SQLException {
+        List<String> out = new ArrayList<>();
         try (PreparedStatement s = c.prepareStatement("SELECT uuid FROM reward_flags WHERE reward = ?")) {
-            s.setString(1, t.flag());
+            s.setString(1, flag);
             try (ResultSet rs = s.executeQuery()) {
                 while (rs.next()) {
-                    had.add(rs.getString(1));
+                    out.add(rs.getString(1));
                 }
             }
         }
-        for (String id : had) {
+        return out;
+    }
+
+    /** Exactly these players have the tag. */
+    private static void only(Connection c, EventTag t, Set<UUID> who) throws SQLException {
+        for (String id : holders(c, t.flag())) {
             if (!who.contains(UUID.fromString(id))) {
                 try (PreparedStatement s = c.prepareStatement("DELETE FROM reward_flags WHERE uuid = ? AND reward = ?")) {
                     s.setString(1, id);
@@ -289,8 +318,12 @@ public final class Tags {
      */
     private static void first(Connection c, EventTag t) throws SQLException {
         int left = t.first();
-        try (PreparedStatement s = c.prepareStatement("SELECT COUNT(*) FROM reward_flags WHERE reward = ?")) {
+        // Who was given it by hand takes nobody's place, and a place stays taken when it is taken from who earned it.
+        try (PreparedStatement s = c.prepareStatement("SELECT COUNT(*) FROM reward_flags f WHERE (f.reward = ? AND NOT EXISTS (SELECT 1 FROM reward_flags g WHERE g.uuid = f.uuid AND g.reward = ? AND g.time > 0))"
+                + " OR (f.reward = ? AND f.time > 0)")) {
             s.setString(1, t.flag());
+            s.setString(2, mark(true, t));
+            s.setString(3, mark(false, t));
             try (ResultSet rs = s.executeQuery()) {
                 left -= rs.next() ? rs.getInt(1) : 0;
             }
@@ -301,9 +334,10 @@ public final class Tags {
         List<UUID> next = new ArrayList<>();
         // (Not counting these tags themselves: they are also given to people who are not online.)
         try (PreparedStatement s = c.prepareStatement("SELECT f.uuid, MIN(f.t) AS joined FROM (SELECT uuid, time AS t FROM reward_flags WHERE reward NOT LIKE 'cosmetic:tag:event-%'"
-                + " UNION ALL SELECT uuid, last_seen AS t FROM players) f WHERE f.uuid NOT IN (SELECT uuid FROM reward_flags WHERE reward = ?) GROUP BY f.uuid ORDER BY joined, f.uuid LIMIT ?")) {
+                + " UNION ALL SELECT uuid, last_seen AS t FROM players) f WHERE f.uuid NOT IN (SELECT uuid FROM reward_flags WHERE reward = ? OR reward = ?) GROUP BY f.uuid ORDER BY joined, f.uuid LIMIT ?")) {
             s.setString(1, t.flag());
-            s.setInt(2, left);
+            s.setString(2, mark(false, t));
+            s.setInt(3, left);
             try (ResultSet rs = s.executeQuery()) {
                 while (rs.next()) {
                     next.add(UUID.fromString(rs.getString(1)));

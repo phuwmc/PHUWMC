@@ -579,6 +579,11 @@ public final class CosmeticsModule extends Module implements Listener {
     }
 
     private void loadPlayer(UUID id) {
+        loadPlayer(id, null);
+    }
+
+    /** then: on the main thread, for a player who is still online. */
+    private void loadPlayer(UUID id, java.util.function.Consumer<Player> then) {
         if (plugin.database() == null) {
             return;
         }
@@ -621,13 +626,33 @@ public final class CosmeticsModule extends Module implements Listener {
             chosen.put(id, new ConcurrentHashMap<>(picks));
             @SuppressWarnings("unchecked") List<String> worn = (List<String>) r[2];
             tags.loaded(id, worn);
-            if (!worn.isEmpty()) {
+            if (!worn.isEmpty() || then != null) {
                 plugin.sync(() -> {
                     Player p = plugin.getServer().getPlayer(id);
                     if (p != null) {
                         plugin.refreshNametag(p);
+                        if (then != null) {
+                            then.accept(p);
+                        }
                     }
                 });
+            }
+        });
+    }
+
+    /** Tags were given, taken or put on in the Studio. data: "given:event-og", or nothing to say. */
+    public void tagsChanged(UUID id, String data) {
+        if (id == null || !isEnabled() || plugin.getServer().getPlayer(id) == null) {
+            return;
+        }
+        loadPlayer(id, p -> {
+            String key = data != null && data.startsWith("given:") ? data.substring(6) : "";
+            Cosmetic c = settings.of(Kind.TAG).get(key);
+            var special = key.startsWith(Tags.SPECIAL) && plugin.ranks() != null ? plugin.ranks().tags().get(key.substring(Tags.SPECIAL.length())) : null;
+            String name = c != null ? c.name() : special != null ? special.name() : "";
+            if (!name.isEmpty()) {
+                plugin.messages().send(p, "tags.given", Placeholder.unparsed("name", Text.plain(Text.parse(name))));
+                p.playSound(p.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1f);
             }
         });
     }

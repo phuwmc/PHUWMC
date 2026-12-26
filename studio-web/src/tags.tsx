@@ -11,6 +11,7 @@ import { isOn, when, type Earned } from "./lib/tag-days";
 import { useSharedFile } from "./lib/shared-file";
 import { PublishAll } from "./game-settings";
 import { PublishStatus } from "./publishing";
+import { Holders } from "./player-tags";
 import { draftOf, fresh, TagEditor, type Draft } from "./tag-editor";
 import { Button, Empty, Notice, Panel, Status } from "./ui";
 
@@ -30,8 +31,8 @@ const GROUP_ABOUT: Record<string, string> = {
 };
 
 type Rank = { id: string; name: string; words: string; icon: string; chat: string; nameColour: string; about: string; order: number; usual: boolean };
-type Tag = { key: string; name: string; group: string; picture: string; words: string; about: string; how: string; have?: number; on?: boolean; href: string; inTab: boolean };
-type Files = Record<"ranks.yml" | "cosmetics.yml" | "mastery.yml" | "minigames.yml", { data: any; shared: boolean }>;
+export type Tag = { key: string; name: string; group: string; picture: string; words: string; about: string; how: string; have?: number; on?: boolean; href: string; inTab: boolean };
+export type Files = Record<"ranks.yml" | "cosmetics.yml" | "mastery.yml" | "minigames.yml", { data: any; shared: boolean }>;
 
 const NAMES = ["ranks.yml", "cosmetics.yml", "mastery.yml", "minigames.yml"] as const;
 const isMap = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -46,7 +47,7 @@ function painted(colour: string, words: string, bold = false) {
 }
 
 /** One picture of the pack, sharp at any size, or its words where there is no picture (or no pack). */
-function Look({ picture, words, name, pack, size = 27 }: { picture: string; words: string; name: string; pack: boolean; size?: number }) {
+export function Look({ picture, words, name, pack, size = 27 }: { picture: string; words: string; name: string; pack: boolean; size?: number }) {
   const src = pack ? PICTURES[picture] : undefined;
   if (src) return <img src={src} alt={name} title={name} style={{ height: size, imageRendering: "pixelated" }} className="inline-block w-auto max-w-none shrink-0 align-[-4px]" />;
   return words ? <span className="whitespace-nowrap text-[15px]"><MiniMessage text={words} /></span> : <span className="text-faint">Nothing</span>;
@@ -78,7 +79,7 @@ function readRanks(files: Files, servers: ServerRow[] | null): Rank[] {
   }).sort((a, b) => b.order - a.order);
 }
 
-function readTags(files: Files, made: MadeCosmetic[], counts: TagCounts | null): Tag[] {
+export function readTags(files: Files, made: MadeCosmetic[], counts: TagCounts | null): Tag[] {
   const out: Tag[] = [];
   const staff = files["ranks.yml"].data?.tags;
   if (isMap(staff)) for (const [id, t] of Object.entries(staff)) {
@@ -86,7 +87,7 @@ function readTags(files: Files, made: MadeCosmetic[], counts: TagCounts | null):
     const name = strip(str(t.name, id)), own = str(t.picture).trim().toLowerCase();
     const pic = own === "none" ? "" : own ? "tag_" + own.replace(/^tag_/, "") : TAG_PICTURE[id.toLowerCase()] ?? TAG_PICTURE[name.toLowerCase()] ?? "";
     out.push({ key: "special-" + id, name, group: pic === "tag_event" ? "Rare" : "Special", picture: PICTURES[own] ? own : pic, words: str(t.display, name), inTab: true,
-      about: TAG_ABOUT[pic] ?? "", how: `Given by staff: /rank tag add <player> ${id}`, have: counts ? counts.staff[id] ?? 0 : undefined, href: "#/configuration/ranks.yml" });
+      about: TAG_ABOUT[pic] ?? "", how: "Given by staff: tap it to give it to someone", have: counts ? counts.staff[id] ?? 0 : undefined, href: "#/configuration/ranks.yml" });
   }
   const settings = files["cosmetics.yml"].data?.tags, zone = str(settings?.timezone, "Australia/Brisbane");
   if (isMap(settings?.earned)) for (const [id, t] of Object.entries(settings.earned)) {
@@ -104,7 +105,7 @@ function readTags(files: Files, made: MadeCosmetic[], counts: TagCounts | null):
 }
 
 type Mastery = { rows: { id: string; name: string; short: string }[]; colours: { tier: string; level: number; points: number }[]; text: string; play: number; win: number };
-function readMastery(files: Files): Mastery {
+export function readMastery(files: Files): Mastery {
   const m = files["mastery.yml"].data ?? {}, games = files["minigames.yml"].data?.games;
   const levels = [...new Set((Array.isArray(m.levels) ? m.levels : []).map(Number).filter((n: number) => n > 0))].sort((a, b) => (a as number) - (b as number)) as number[];
   const tiers: string[] = (Array.isArray(m.tag?.tiers) ? m.tag.tiers : ["none", ...Object.keys(TIERS)]).map((t: unknown) => String(t).toLowerCase());
@@ -118,7 +119,23 @@ function readMastery(files: Files): Mastery {
   return { rows, colours, text: str(m.tag?.text, "<tier> <game>"), play: Number(m.points?.play) || 0, win: Number(m.points?.win) || 0 };
 }
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const masteryWords = (m: Mastery, short: string, tier: string) => painted(TIERS[tier], m.text.replace("<tier>", capital(tier)).replace("<game>", short));
+export const masteryWords = (m: Mastery, short: string, tier: string) => painted(TIERS[tier], m.text.replace("<tier>", capital(tier)).replace("<game>", short));
+
+/** The settings the tags come from: what the servers share, or what the plugin comes with. */
+export async function tagFiles(): Promise<Files> {
+  const all = await Promise.all(NAMES.map(async (path) => {
+    try {
+      const f = await api.file(path);
+      const data = parse(f.content);
+      if (isMap(data)) return { data, shared: true };
+    } catch (e) {
+      // Not shared (404) or a mistake in the file: the settings the plugin comes with.
+      if (e instanceof ApiError && e.status !== 404) throw e;
+    }
+    return { data: parse(await shipped(path)), shared: false };
+  }));
+  return Object.fromEntries(NAMES.map((n, i) => [n, all[i]])) as Files;
+}
 
 export function TagsPage({ servers }: { servers: ServerRow[] | null }) {
   const [loaded, setFiles] = useState<Files | null>(null);
@@ -131,17 +148,7 @@ export function TagsPage({ servers }: { servers: ServerRow[] | null }) {
   const [editing, setEditing] = useState<Draft | null>(null);
 
   useEffect(() => {
-    Promise.all(NAMES.map(async (path) => {
-      try {
-        const f = await api.file(path);
-        const data = parse(f.content);
-        if (isMap(data)) return { data, shared: true };
-      } catch (e) {
-        // Not shared (404) or a mistake in the file: the settings the plugin comes with.
-        if (e instanceof ApiError && e.status !== 404) throw e;
-      }
-      return { data: parse(await shipped(path)), shared: false };
-    })).then((all) => setFiles(Object.fromEntries(NAMES.map((n, i) => [n, all[i]])) as Files))
+    tagFiles().then(setFiles)
       .catch((e) => setError(e instanceof ApiError ? e.message : "Could not load the settings."));
     api.tags().then(setCounts).catch(() => {});
     api.cosmetics().then((c) => setMade(c.list)).catch(() => {});
@@ -180,6 +187,7 @@ export function TagsPage({ servers }: { servers: ServerRow[] | null }) {
       </div>
       {[cosmetics, ranksFile].map((f, i) => f.file && f.error && <Notice key={i}>{f.error}</Notice>)}
       {editing && <TagEditor key={editing.id + editing.isNew} start={editing} cosmetics={cosmetics} ranks={ranksFile} close={() => setEditing(null)} taken={[...Object.keys(files["cosmetics.yml"].data?.tags?.earned ?? {}), ...Object.keys(files["ranks.yml"].data?.tags ?? {})]} />}
+      {editing && !editing.isNew && <Holders key={"who-" + editing.id} tag={(editing.how === "staff" ? "special-" : "event-") + editing.id} name={editing.name} changed={() => api.tags().then(setCounts).catch(() => {})} />}
       {[cosmetics, ranksFile].map((f, i) => f.result && !f.dirty && <PublishStatus key={i} dirty={false} result={f.result} />)}
       {packs && !packs.on && <Notice tone="warn">The resource pack is not switched on in the Studio, so players see the words. <a href="#/resource-pack" className="underline">Resource pack</a></Notice>}
       {usual.length > 0 && <Notice tone="warn">{usual.join(", ")} {usual.length > 1 ? "have" : "has"} not come from your servers, so this shows the plugin's usual settings{usual.includes("ranks.yml") ? " (rank names and colours come from your servers when they are on)" : ""}. {
