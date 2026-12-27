@@ -3,6 +3,22 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.92.0 (2026-12-27)
+
+Rewards to claim, and a page with every tag. Put this version on both servers at the same time.
+
+### Added
+- `/rewards` (also `/daily`): one menu to claim the daily reward and gifts, with the seven days of the week and what each pays. There is a Rewards button in `/menu`, if you have not changed that menu yourself.
+- Welcome back gifts, claimed in the same menu: for who was away for 14 days (75 coins, 150 XP), 30 days (150, 300) or 90 days (300, 500). Change them in `quests.yml` under `welcome-back`.
+- `/collection`: every tag, which ones a player has, how to get the others and how many players have each. Also a click away in `/tags` and `/rewards`. A Studio tag that is only given by hand stays hidden from who doesn't have it.
+
+### Changed
+- The coins for coming online every day are now claimed in `/rewards` instead of being paid by themselves. The streak still counts by itself. A reward that isn't claimed waits until its week of seven days is over or the streak ends.
+- "Rewards" in `/menu` is now called "Ways to earn".
+
+### Fixed
+- The Friends and Game Mastery buttons of `/menu profile` now also reach servers that had the menu from 3.82 or 3.84, if you have not changed it yourself.
+
 ## 3.91.0 (2026-12-26)
 
 Put this version on both servers, and deploy the latest Network Studio.

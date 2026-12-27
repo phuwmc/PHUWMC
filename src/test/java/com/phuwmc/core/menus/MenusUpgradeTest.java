@@ -54,6 +54,17 @@ class MenusUpgradeTest {
     }
 
     @Test
+    void theLastVersionsGetTheRewardsButton() throws Exception {
+        String fresh = file("menus.yml");
+        List<String> old = List.of(file("upgrades/menus-3/menus-21.yml"), file("upgrades/menus-3/menus-22.yml"), file("upgrades/menus-3/menus-23.yml"));
+        for (String user : old) {
+            MenusUpgrade.Result r = MenusUpgrade.upgrade(user, old, fresh);
+            assertTrue(r.kept().isEmpty(), r.kept().toString());
+            assertTrue(got(r.text()).contains("command rewards"));
+        }
+    }
+
+    @Test
     void aMenuTheOwnerChangedIsKeptAndTheirOwnMenusAreNotTouched() throws Exception {
         String fresh = file("menus.yml");
         List<String> old = List.of(file("upgrades/menus-3/menus-2.yml"));

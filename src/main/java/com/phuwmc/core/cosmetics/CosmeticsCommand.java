@@ -45,6 +45,19 @@ public final class CosmeticsCommand extends CoreCommand {
         return args.length == 1 ? List.of("win-effects", "kill-effects", "cages", "trails", "arrow-trails", "chat-colors", "hats", "pets", "tags") : List.of();
     }
 
+    /** /collection: every tag there is. */
+    public static CoreCommand collection(PHUWMCCore plugin, CosmeticsModule module) {
+        return new CoreCommand(plugin, "collection", "Every tag, and how to get it", List.of("tagcollection"), "cosmetics", "phuwmc.cosmetics") {
+            @Override
+            protected void run(CommandSender sender, String[] args) {
+                Player p = requirePlayer(sender);
+                if (p != null && !module.comingSoon(p, CosmeticsSettings.Kind.TAG)) {
+                    module.tags().openAll(p, 0);
+                }
+            }
+        };
+    }
+
     /** /tags: the tags page straight away. */
     public static CoreCommand tags(PHUWMCCore plugin, CosmeticsModule module) {
         return new CoreCommand(plugin, "tags", "Choose the tags in front of your name", List.of("tag"), "cosmetics", "phuwmc.cosmetics") {

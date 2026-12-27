@@ -158,6 +158,41 @@ public final class MasteryModule extends Module implements Listener {
         return new com.phuwmc.core.core.Pictures.Part(com.phuwmc.core.core.Pictures.mastery(game, tier), words, words + "<newline><gray>Level " + level + " of " + s.top() + " in " + Text.escape(name(info)));
     }
 
+    /**
+     * How far a player is in one game, for the tag collection. look: their tag, or the first one there is. points and need
+     * count towards next, the tag that comes after; need 0: there is none.
+     */
+    public record Progress(String game, String name, String look, int level, int top, int points, int need, String next) {
+    }
+
+    /** Every game that can be played, for a player who is online. */
+    public List<Progress> progress(UUID id) {
+        MasterySettings s = settings;
+        List<Progress> out = new ArrayList<>();
+        if (s == null) {
+            return out;
+        }
+        Map<String, Played> all = known.getOrDefault(id, Map.of());
+        for (GameInfo info : games().values()) {
+            int points = points(all.get(info.id())), level = s.level(points), next = level + 1;
+            while (next <= s.top() && (s.tier(next) == null || s.tier(next).equals(s.tier(level)))) {
+                next++;
+            }
+            boolean more = next <= s.top();
+            out.add(new Progress(info.id(), name(info), sample(s, info, s.tier(level) != null || !more ? level : next), level, s.top(), points, more ? s.levels().get(next - 1) : 0, more ? sample(s, info, next) : ""));
+        }
+        return out;
+    }
+
+    private static String sample(MasterySettings s, GameInfo info, int level) {
+        String tier = s.tier(level);
+        if (tier == null) {
+            return "";
+        }
+        String colour = MasterySettings.TIERS.get(tier), words = "<" + colour + ">" + Text.escape(s.tag(info.id(), name(info), level)) + "</" + colour + ">";
+        return com.phuwmc.core.core.Pictures.row(List.of(new com.phuwmc.core.core.Pictures.Part(com.phuwmc.core.core.Pictures.mastery(info.id(), tier), words, words)), false);
+    }
+
     // ---- What players have done ---------------------------------------------------------------------
 
     private static Map<String, Played> read(Connection c, UUID id) throws SQLException {

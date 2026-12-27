@@ -172,10 +172,17 @@ menus:
         click: ["menu challenges"]
       rewards:
         slot: 24
-        material: CHEST
-        name: "<primary><bold>Rewards"
+        material: GOLD_INGOT
+        name: "<primary><bold>Ways to earn"
         lore: ["<gray>Everything that pays coins and XP:", "<gray>playing, levels, chatting, voting.", "", "<highlight>» Click to open"]
         click: ["menu rewards"]
+      daily:
+        slot: 25
+        material: CHEST
+        module: quests
+        name: "<primary><bold>Rewards"
+        lore: ["<gray>Your daily reward and gifts.", "<gray>Days in a row <white>%streak%", "<gold>%rewards_ready%</gold>", "", "<highlight>» Click to open"]
+        click: ["command rewards"]
       coins:
         slot: 28
         material: GOLD_NUGGET
@@ -1682,7 +1689,7 @@ menus:
 
   # ---- Rewards -----------------------------------------------------------------------------
   rewards:
-    title: "Rewards"
+    title: "Ways to earn"
     rows: 4
     items:
       playtime:

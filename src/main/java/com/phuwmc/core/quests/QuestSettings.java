@@ -13,11 +13,15 @@ import java.util.Set;
 
 /** quests.yml. */
 public record QuestSettings(ZoneId zone, boolean greet, int minSeconds, Map<String, List<Quest>> daily, long allCoins, long allXp,
-                            List<Long> streakCoins, long weekBonus, List<Achievement> achievements, List<Tier> tiers) {
+                            List<Long> streakCoins, long weekBonus, List<Achievement> achievements, List<Tier> tiers, List<Gift> gifts) {
 
     static final Set<String> QUEST_TYPES = Set.of("play", "play-game", "different", "win", "podium", "kills", "minutes", "session", "challenge");
     static final Set<String> ACHIEVEMENT_TYPES = Set.of("games", "wins", "kills", "every-game", "sessions", "session-wins", "hours", "level", "streak", "quests");
     static final List<String> SIZES = List.of("easy", "medium", "hard");
+
+    /** What waits for someone who was away for at least so many days. */
+    public record Gift(int days, long coins, long xp) {
+    }
 
     /** One quest that can be picked for a day. */
     public record Quest(String id, String type, int amount, long coins, long xp, String text) {
@@ -74,6 +78,17 @@ public record QuestSettings(ZoneId zone, boolean greet, int minSeconds, Map<Stri
                 tiers.add(new Tier(type, s.getLongList("needs").stream().map(n -> Math.max(1, n)).toList(), s.getLongList("coins"), s.getLongList("xp"), s.getString("text", type)));
             }
         }
+        List<Gift> gifts = new ArrayList<>();
+        ConfigurationSection back = section(c, "welcome-back");
+        for (String id : back.getKeys(false)) {
+            ConfigurationSection s = back.getConfigurationSection(id);
+            if (s == null || s.getInt("days", 0) < 2) {
+                c.warn("welcome-back." + id + ": days must be a number of 2 or more. Left out.");
+                continue;
+            }
+            gifts.add(new Gift(s.getInt("days"), pay(s, "coins"), pay(s, "xp")));
+        }
+        gifts.sort(java.util.Comparator.comparingInt(Gift::days));
         List<Long> streak = c.lines("streak.coins").stream().map(x -> {
             try {
                 return Math.max(0L, Long.parseLong(x.trim()));
@@ -83,7 +98,7 @@ public record QuestSettings(ZoneId zone, boolean greet, int minSeconds, Map<Stri
             }
         }).toList();
         return new QuestSettings(zone, c.bool("greet"), c.integer("min-seconds", 0, 3600), daily, c.integer("all-three.coins", 0, 1_000_000), c.integer("all-three.xp", 0, 1_000_000),
-                streak, c.integer("streak.week-bonus", 0, 1_000_000), List.copyOf(achievements), List.copyOf(tiers));
+                streak, c.integer("streak.week-bonus", 0, 1_000_000), List.copyOf(achievements), List.copyOf(tiers), List.copyOf(gifts));
     }
 
     private static ConfigurationSection section(Cfg c, String path) {
@@ -94,6 +109,11 @@ public record QuestSettings(ZoneId zone, boolean greet, int minSeconds, Map<Stri
 
     private static long pay(ConfigurationSection s, String key) {
         return Math.max(0, Math.min(1_000_000, s.getLong(key, 0)));
+    }
+
+    /** The gift for being away this many days, or null: not long enough. */
+    Gift gift(int away) {
+        return gifts.stream().filter(g -> away >= g.days()).reduce((a, b) -> b).orElse(null);
     }
 
     /** What the so-manieth day in a row pays. */

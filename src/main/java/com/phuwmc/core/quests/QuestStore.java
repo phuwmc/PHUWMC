@@ -9,7 +9,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -45,8 +47,8 @@ final class QuestStore {
         static final Streak NONE = new Streak(0, 0);
     }
 
-    /** What a visit did. first: the first one today. */
-    record Visit(boolean first, Streak streak, Progression.Paid paid) {
+    /** What a visit did. first: the first one today. away: days since the last one. gift: what waits for that, or null. */
+    record Visit(boolean first, Streak streak, int away, QuestSettings.Gift gift) {
     }
 
     /** Something finished: a quest (its place in the day), all three, or an achievement. */
@@ -211,39 +213,151 @@ final class QuestStore {
 
     // ---- Streaks ----------------------------------------------------------------------------
 
-    static Streak streak(Connection c, UUID id, String day) throws SQLException {
+    /** A day whose reward waits to be claimed: "daily:2026-12-27". The row goes when it is claimed, or can't be any more. */
+    static final String DAILY = "daily:";
+    /** A gift for being away waits: "welcome-back:14", with the days of the gift. */
+    static final String BACK = "welcome-back:";
+
+    /** The row of login_streaks as it is, or null: never here (or not since streaks began). */
+    private record Row(String last, int streak, int best) {
+    }
+
+    private static Row row(Connection c, UUID id) throws SQLException {
         try (PreparedStatement s = c.prepareStatement("SELECT last_day, streak, best FROM login_streaks WHERE uuid = ?")) {
             s.setString(1, id.toString());
             try (ResultSet rs = s.executeQuery()) {
-                if (!rs.next()) {
-                    return Streak.NONE;
-                }
-                // One that was broken is over from the moment the day was missed.
-                boolean going = rs.getString(1).equals(day) || rs.getString(1).equals(LocalDate.parse(day).minusDays(1).toString());
-                return new Streak(going ? rs.getInt(2) : 0, rs.getInt(3));
+                return rs.next() ? new Row(rs.getString(1), rs.getInt(2), rs.getInt(3)) : null;
             }
         }
     }
 
-    static Visit visit(Connection c, UUID id, String day, QuestSettings s, Progression.Context ctx) throws SQLException {
-        Streak before = streak(c, id, day);
+    private static Streak streak(Row r, String day) {
+        // One that was broken is over from the moment the day was missed.
+        return r == null ? Streak.NONE : new Streak(r.last().equals(day) || r.last().equals(LocalDate.parse(day).minusDays(1).toString()) ? r.streak() : 0, r.best());
+    }
+
+    static Streak streak(Connection c, UUID id, String day) throws SQLException {
+        return streak(row(c, id), day);
+    }
+
+    /** Counts a day in the streak. Its coins, and a gift after a long time away, wait to be claimed. */
+    static Visit visit(Connection c, UUID id, String day, QuestSettings s) throws SQLException {
+        Row was = row(c, id);
+        Streak before = streak(was, day);
         int days = before.days() + 1;
+        long away = was != null ? ChronoUnit.DAYS.between(LocalDate.parse(was.last()), LocalDate.parse(day)) : lastSign(c, id, LocalDate.parse(day), s);
         try (PreparedStatement p = c.prepareStatement("INSERT OR IGNORE INTO login_streaks (uuid, last_day, streak, best) VALUES (?, '2000-01-01', 0, 0)")) {
             p.setString(1, id.toString());
             p.executeUpdate();
         }
+        Streak now = new Streak(days, Math.max(days, before.best()));
         try (PreparedStatement p = c.prepareStatement("UPDATE login_streaks SET last_day = ?, streak = ?, best = ? WHERE uuid = ? AND last_day < ?")) {
             p.setString(1, day);
             p.setInt(2, days);
-            p.setInt(3, Math.max(days, before.best()));
+            p.setInt(3, now.best());
             p.setString(4, id.toString());
             p.setString(5, day);
             if (p.executeUpdate() == 0) {
-                return new Visit(false, before, null); // was here today already, on this server or another
+                return new Visit(false, before, 0, null); // was here today already, on this server or another
             }
         }
-        long coins = s.streakPay(days);
-        return new Visit(true, new Streak(days, Math.max(days, before.best())), coins > 0 ? Progression.reward(c, id, coins, 0, "streak", days + (days == 1 ? " day" : " days in a row"), ctx) : null);
+        // What was not claimed stays for the week of the streak it belongs to.
+        try (PreparedStatement p = c.prepareStatement("DELETE FROM reward_flags WHERE uuid = ? AND reward LIKE 'daily:%' AND reward < ?")) {
+            p.setString(1, id.toString());
+            p.setString(2, DAILY + LocalDate.parse(day).minusDays((days - 1) % 7));
+            p.executeUpdate();
+        }
+        if (s.streakPay(days) > 0) {
+            RewardFlags.claim(c, id, DAILY + day);
+        }
+        QuestSettings.Gift gift = s.gift((int) Math.min(Integer.MAX_VALUE, away));
+        if (gift != null) {
+            drop(c, id, waiting(c, id, BACK));
+            RewardFlags.claim(c, id, BACK + gift.days());
+        }
+        return new Visit(true, now, (int) Math.min(Integer.MAX_VALUE, away), gift);
+    }
+
+    /** For who was last here before streaks were counted: days since the last coins or XP they got; 0 when there is nothing. */
+    private static long lastSign(Connection c, UUID id, LocalDate day, QuestSettings s) throws SQLException {
+        long last = Math.max(number(c, "SELECT COALESCE(MAX(time), 0) FROM xp_log WHERE uuid = ? AND time < " + day.atStartOfDay(s.zone()).toInstant().toEpochMilli(), id),
+                number(c, "SELECT COALESCE(MAX(time), 0) FROM coin_log WHERE to_uuid = ? AND time < " + day.atStartOfDay(s.zone()).toInstant().toEpochMilli(), id));
+        return last == 0 ? 0 : ChronoUnit.DAYS.between(Instant.ofEpochMilli(last).atZone(s.zone()).toLocalDate(), day);
+    }
+
+    /** What waits, without the prefix: days ("2026-12-27") or the days of a gift. */
+    static List<String> waiting(Connection c, UUID id, String prefix) throws SQLException {
+        List<String> out = new ArrayList<>();
+        try (PreparedStatement s = c.prepareStatement("SELECT reward FROM reward_flags WHERE uuid = ? AND reward LIKE ? ORDER BY reward")) {
+            s.setString(1, id.toString());
+            s.setString(2, prefix + "%");
+            try (ResultSet rs = s.executeQuery()) {
+                while (rs.next()) {
+                    out.add(rs.getString(1).substring(prefix.length()));
+                }
+            }
+        }
+        return out;
+    }
+
+    private static void drop(Connection c, UUID id, List<String> gifts) throws SQLException {
+        for (String g : gifts) {
+            take(c, id, BACK + g);
+        }
+    }
+
+    /** True for the one who takes the row: two clicks, or two servers, never both pay it. */
+    private static boolean take(Connection c, UUID id, String flag) throws SQLException {
+        try (PreparedStatement s = c.prepareStatement("DELETE FROM reward_flags WHERE uuid = ? AND reward = ?")) {
+            s.setString(1, id.toString());
+            s.setString(2, flag);
+            return s.executeUpdate() == 1;
+        }
+    }
+
+    /** Which day of the streak this date is; 0 = not one of this streak. */
+    private static int dayOf(Row r, String date) {
+        long ago = ChronoUnit.DAYS.between(LocalDate.parse(date), LocalDate.parse(r.last()));
+        return ago < 0 || ago >= r.streak() ? 0 : (int) (r.streak() - ago);
+    }
+
+    /** The days of the streak whose reward waits (12 = the twelfth day). */
+    static Set<Integer> ready(Connection c, UUID id, String day) throws SQLException {
+        Row r = row(c, id);
+        Set<Integer> out = new java.util.TreeSet<>();
+        if (streak(r, day).days() > 0) {
+            waiting(c, id, DAILY).stream().map(d -> dayOf(r, d)).filter(n -> n > 0).forEach(out::add);
+        }
+        return out;
+    }
+
+    /** Pays every day that waits. Null: nothing did. */
+    static Progression.Paid claimDays(Connection c, UUID id, String day, QuestSettings s, Progression.Context ctx) throws SQLException {
+        Row r = row(c, id);
+        if (streak(r, day).days() == 0) {
+            return null;
+        }
+        long coins = 0;
+        int days = 0;
+        for (String date : waiting(c, id, DAILY)) {
+            int n = dayOf(r, date);
+            if (n > 0 && take(c, id, DAILY + date)) {
+                coins += s.streakPay(n);
+                days++;
+            }
+        }
+        return days == 0 ? null : Progression.reward(c, id, coins, 0, "streak", days == 1 ? "Daily reward, day " + r.streak() : "Daily rewards of " + days + " days", ctx);
+    }
+
+    /** Pays the welcome back gift. Null: none waits. */
+    static Progression.Paid claimGift(Connection c, UUID id, QuestSettings s, Progression.Context ctx) throws SQLException {
+        for (String days : waiting(c, id, BACK)) {
+            QuestSettings.Gift g = s.gift(Integer.parseInt(days));
+            if (take(c, id, BACK + days) && g != null) {
+                return Progression.reward(c, id, g.coins(), g.xp(), "welcome-back", "Welcome back gift", ctx);
+            }
+        }
+        return null;
     }
 
     // ---- Achievements -----------------------------------------------------------------------

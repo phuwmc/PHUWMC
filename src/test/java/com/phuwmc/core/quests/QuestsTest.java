@@ -131,19 +131,84 @@ class QuestsTest {
         long want = 0;
         for (int i = 1; i <= 7; i++) {
             String day = LocalDate.of(2026, 12, 27).plusDays(i).toString();
-            QuestStore.Visit v = db.transaction(c -> QuestStore.visit(c, id, day, s, CTX)).get();
+            QuestStore.Visit v = db.transaction(c -> QuestStore.visit(c, id, day, s)).get();
             assertTrue(v.first());
             assertEquals(i, v.streak().days());
+            assertFalse(db.transaction(c -> QuestStore.visit(c, id, day, s)).get().first());
             want += s.streakPay(i);
-            assertFalse(db.transaction(c -> QuestStore.visit(c, id, day, s, CTX)).get().first());
+            if (i == 2 || i == 7) { // nothing is paid before it is claimed, and days that wait are claimed together
+                assertEquals(i == 2 ? Set.of(1, 2) : Set.of(3, 4, 5, 6, 7), db.query(c -> QuestStore.ready(c, id, day)).get());
+                assertTrue(coins(db, id) < want);
+                assertTrue(db.transaction(c -> QuestStore.claimDays(c, id, day, s, CTX)).get().coins() > 0);
+                assertEquals(want, coins(db, id));
+                assertEquals(null, db.transaction(c -> QuestStore.claimDays(c, id, day, s, CTX)).get());
+                assertEquals(Set.of(), db.query(c -> QuestStore.ready(c, id, day)).get());
+            }
         }
         assertEquals(want, coins(db, id));
         assertEquals(new QuestStore.Streak(7, 7), db.query(c -> QuestStore.streak(c, id, "2027-01-04")).get());
         assertEquals(new QuestStore.Streak(0, 7), db.query(c -> QuestStore.streak(c, id, "2027-01-05")).get());
-        QuestStore.Visit back = db.transaction(c -> QuestStore.visit(c, id, "2027-01-05", s, CTX)).get();
+        QuestStore.Visit back = db.transaction(c -> QuestStore.visit(c, id, "2027-01-05", s)).get();
         assertEquals(new QuestStore.Streak(1, 7), back.streak());
+        assertEquals(null, back.gift());
         // A server whose clock is behind does not take a day back.
-        assertFalse(db.transaction(c -> QuestStore.visit(c, id, "2027-01-03", s, CTX)).get().first());
+        assertFalse(db.transaction(c -> QuestStore.visit(c, id, "2027-01-03", s)).get().first());
+        db.close();
+    }
+
+    @Test
+    void aRewardThatWasNotClaimedWaitsForItsWeekOnly() throws Exception {
+        Database db = open();
+        QuestSettings s = bundled(new ArrayList<>());
+        UUID id = UUID.randomUUID();
+        LocalDate start = LocalDate.of(2027, 1, 1);
+        for (int i = 0; i < 9; i++) {
+            String day = start.plusDays(i).toString();
+            db.transaction(c -> QuestStore.visit(c, id, day, s)).get();
+        }
+        // Day 9: the first week is over; days 8 and 9 wait. The day after, before they come online, they still do.
+        assertEquals(Set.of(8, 9), db.query(c -> QuestStore.ready(c, id, "2027-01-09")).get());
+        assertEquals(Set.of(8, 9), db.query(c -> QuestStore.ready(c, id, "2027-01-10")).get());
+        // The streak ended: they are gone, and only the new first day waits.
+        assertEquals(Set.of(), db.query(c -> QuestStore.ready(c, id, "2027-01-11")).get());
+        assertEquals(null, db.transaction(c -> QuestStore.claimDays(c, id, "2027-01-11", s, CTX)).get());
+        db.transaction(c -> QuestStore.visit(c, id, "2027-01-11", s)).get();
+        assertEquals(Set.of(1), db.query(c -> QuestStore.ready(c, id, "2027-01-11")).get());
+        db.transaction(c -> QuestStore.claimDays(c, id, "2027-01-11", s, CTX)).get();
+        assertEquals(s.streakPay(1), coins(db, id));
+        db.close();
+    }
+
+    @Test
+    void whoWasAwayForLongFindsAGift() throws Exception {
+        Database db = open();
+        QuestSettings s = bundled(new ArrayList<>());
+        assertEquals(null, s.gift(13));
+        assertEquals(14, s.gift(29).days());
+        assertEquals(90, s.gift(400).days());
+        UUID id = UUID.randomUUID(), old = UUID.randomUUID();
+        assertEquals(null, db.transaction(c -> QuestStore.visit(c, id, "2027-01-01", s)).get().gift());
+        assertEquals(null, db.transaction(c -> QuestStore.visit(c, id, "2027-01-14", s)).get().gift());
+        QuestStore.Visit back = db.transaction(c -> QuestStore.visit(c, id, "2027-02-15", s)).get();
+        assertEquals(32, back.away());
+        assertEquals(30, back.gift().days());
+        // It waits for as long as they like, and is there once.
+        db.transaction(c -> QuestStore.visit(c, id, "2027-02-16", s)).get();
+        assertEquals(List.of("30"), db.query(c -> QuestStore.waiting(c, id, QuestStore.BACK)).get());
+        assertEquals(s.gift(30).coins(), db.transaction(c -> QuestStore.claimGift(c, id, s, CTX)).get().coins());
+        assertEquals(null, db.transaction(c -> QuestStore.claimGift(c, id, s, CTX)).get());
+        assertEquals(s.gift(30).coins(), coins(db, id));
+        // Last here before streaks were counted: the last coins they got tell when.
+        long then = LocalDate.of(2026, 12, 12).atTime(20, 0).atZone(s.zone()).toInstant().toEpochMilli();
+        db.transaction(c -> {
+            try (var st = c.createStatement()) {
+                st.executeUpdate("INSERT INTO coin_log (time, kind, to_uuid, amount, actor) VALUES (" + then + ", 'x', '" + old + "', 5, 'CONSOLE')");
+            }
+            return null;
+        }).get();
+        QuestStore.Visit first = db.transaction(c -> QuestStore.visit(c, old, "2026-12-27", s)).get();
+        assertEquals(15, first.away());
+        assertEquals(14, first.gift().days());
         db.close();
     }
 

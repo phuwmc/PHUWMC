@@ -64,7 +64,7 @@ public final class DataReset {
                     "SELECT COUNT(*) FROM login_streaks",
                     "DELETE FROM quest_progress",
                     "DELETE FROM login_streaks",
-                    "DELETE FROM reward_flags WHERE reward LIKE 'achievement:%' OR reward LIKE 'quests-all:%'"),
+                    "DELETE FROM reward_flags WHERE reward LIKE 'achievement:%' OR reward LIKE 'quests-all:%' OR reward LIKE 'daily:%' OR reward LIKE 'welcome-back:%'"),
             new Part("playtime", "playtime totals (the /playtime leaderboard)",
                     "SELECT COUNT(*) FROM playtime WHERE total_ms > 0",
                     "DELETE FROM playtime"),

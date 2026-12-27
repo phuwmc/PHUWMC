@@ -37,7 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * Three quests a day, login streaks and achievements (quests.yml, /quests). Everything is in the shared database, so it
+ * Three quests a day, daily rewards with a streak, a gift for coming back, and achievements (quests.yml, /quests, /rewards). Everything is in the shared database, so it
  * counts on every server of a network together: whichever server sees a new day first picks its quests for all.
  */
 public final class QuestsModule extends Module implements Listener {
@@ -47,7 +47,13 @@ public final class QuestsModule extends Module implements Listener {
     private static final long WAIT_FOR_GAMES = 10 * 60_000L;
 
     /** What is known of a player who is online. */
-    private record Seen(List<QuestStore.Step> steps, QuestStore.Streak streak, Set<String> earned, Goals.Facts facts) {
+    /** ready: the days of the streak whose reward waits. gift: the days of the welcome back gift that waits, or 0. */
+    private record Seen(List<QuestStore.Step> steps, QuestStore.Streak streak, Set<String> earned, Goals.Facts facts, Set<Integer> ready, int gift) {
+
+        int waits() {
+            return ready.size() + (gift > 0 ? 1 : 0);
+        }
+
     }
 
     private final ConfigFile file;
@@ -78,6 +84,10 @@ public final class QuestsModule extends Module implements Listener {
         listen(this);
         dayless = System.currentTimeMillis();
         plugin.placeholders().register("streak", p -> p == null || !seen.containsKey(p.getUniqueId()) ? "0" : String.valueOf(seen.get(p.getUniqueId()).streak().days()));
+        plugin.placeholders().register("rewards_ready", p -> {
+            Seen s = p == null ? null : seen.get(p.getUniqueId());
+            return s == null || s.waits() == 0 ? "" : s.waits() + " to claim";
+        });
         plugin.placeholders().register("quests_done", p -> {
             Seen s = p == null ? null : seen.get(p.getUniqueId());
             return (s == null ? 0 : s.steps().stream().filter(QuestStore.Step::done).count()) + "/" + (today == null ? 0 : today.quests().size());
@@ -105,7 +115,7 @@ public final class QuestsModule extends Module implements Listener {
 
     @Override
     protected void onDisable() {
-        for (String key : List.of("streak", "quests_done", "achievements", "achievements_total")) {
+        for (String key : List.of("streak", "rewards_ready", "quests_done", "achievements", "achievements_total")) {
             plugin.placeholders().unregister(key);
         }
         seen.clear();
@@ -194,7 +204,7 @@ public final class QuestsModule extends Module implements Listener {
         List<Goals.Goal> all = goals;
         Set<String> playable = games.keySet();
         plugin.database().transaction(c -> {
-            QuestStore.Visit v = QuestStore.visit(c, id, now, s, ctx);
+            QuestStore.Visit v = QuestStore.visit(c, id, now, s);
             List<QuestStore.Done> done = QuestStore.achieve(c, id, all, playable, s, ctx);
             return new Object[]{v, done, look(c, id, now, d)};
         }).whenComplete((r, e) -> plugin.sync(() -> {
@@ -209,12 +219,13 @@ public final class QuestsModule extends Module implements Listener {
             QuestStore.Visit v = (QuestStore.Visit) r[0];
             Seen at = (Seen) r[2];
             seen.put(id, at);
-            if (v.paid() != null) {
-                paid(id, v.paid());
-            }
             if (v.first() && s.greet()) {
                 long left = at.steps().stream().filter(x -> !x.done()).count();
-                plugin.messages().send(p, v.streak().days() > 1 ? "quests.streak" : "quests.welcome", tags(p, v.paid(), "days", String.valueOf(v.streak().days()), "left", String.valueOf(left)));
+                if (v.gift() != null) {
+                    plugin.messages().send(p, "quests.back", tags(p, new Progression.Paid(v.gift().coins(), -1, v.gift().xp(), Progression.Outcome.none()), "days", String.valueOf(v.away())));
+                }
+                long coins = at.ready().contains(v.streak().days()) ? s.streakPay(v.streak().days()) : 0;
+                plugin.messages().send(p, coins > 0 ? "quests.daily" : "quests.today", tags(p, new Progression.Paid(coins, -1, 0, Progression.Outcome.none()), "days", String.valueOf(v.streak().days()), "left", String.valueOf(left)));
             }
             @SuppressWarnings("unchecked") List<QuestStore.Done> done = (List<QuestStore.Done>) r[1];
             tell(p, id, done);
@@ -222,7 +233,8 @@ public final class QuestsModule extends Module implements Listener {
     }
 
     private Seen look(java.sql.Connection c, UUID id, String now, QuestStore.Day d) throws SQLException {
-        return new Seen(QuestStore.steps(c, id, now, d.quests().size()), QuestStore.streak(c, id, now), QuestStore.earned(c, id), QuestStore.facts(c, id));
+        return new Seen(QuestStore.steps(c, id, now, d.quests().size()), QuestStore.streak(c, id, now), QuestStore.earned(c, id), QuestStore.facts(c, id),
+                QuestStore.ready(c, id, now), QuestStore.waiting(c, id, QuestStore.BACK).stream().mapToInt(Integer::parseInt).max().orElse(0));
     }
 
     /** A game is over and its statistics are saved. */
@@ -392,13 +404,106 @@ public final class QuestsModule extends Module implements Listener {
         show(p, (who, s) -> achievements(who, s, 0));
     }
 
+    public void openRewards(Player p) {
+        show(p, this::rewards);
+    }
+
+    /** How many days in a row a player who is online is at. */
+    public int streakOf(UUID id) {
+        Seen s = seen.get(id);
+        return s == null ? 0 : s.streak().days();
+    }
+
+    /** The week of the streak, the welcome back gift, and the way to the quests and the tags. */
+    private void rewards(Player p, Seen s) {
+        Menu menu = new Menu(p, 5, Text.parse("<primary>Rewards"));
+        int days = s.streak().days(), week = days == 0 ? 0 : (days - 1) / 7 * 7;
+        menu.set(4, shine(Items.item(Material.BLAZE_POWDER, "<gold><bold>" + days + (days == 1 ? " day" : " days in a row"),
+                List.of("<gray>Come online every day: it pays more", "<gray>each day, and a bonus every week.", "", "<gray>Best <white>" + s.streak().best()), TagResolver.empty()), days >= 7), (who, click) -> { });
+        for (int i = 1; i <= 7; i++) {
+            int day = week + i;
+            boolean ready = s.ready().contains(day), done = day <= days && !ready;
+            menu.set(9 + i, shine(Items.item(ready ? Material.CHEST_MINECART : done ? Material.LIME_DYE : i == 7 ? Material.ENDER_CHEST : Material.GRAY_DYE, (ready ? "<gold><bold>" : done ? "<green><bold>" : "<white><bold>") + "Day " + day,
+                    List.of(orNothing(reward(settings.streakPay(day), 0)), "", ready ? "<highlight>» Click to claim" : done ? "<green>✔ Claimed" : day == days + 1 ? "<gray>" + (days == 0 ? "Next" : "Tomorrow") : "<gray>In " + (day - days) + " days"), TagResolver.empty()), ready),
+                    (who, click) -> {
+                        if (ready) {
+                            claim(who, false);
+                        }
+                    });
+        }
+        if (!s.ready().isEmpty()) {
+            long coins = s.ready().stream().mapToLong(settings::streakPay).sum();
+            menu.set(22, shine(Items.item(Material.GOLD_INGOT, "<gold><bold>Claim your daily reward", List.of(reward(coins, 0), "", "<highlight>» Click to claim"), TagResolver.empty()), true), (who, click) -> claim(who, false));
+        } else {
+            var rules = plugin.verification();
+            boolean wait = days > 0 && visited.contains(p.getUniqueId()), read = rules != null && rules.isEnabled() && !rules.isVerified(p.getUniqueId());
+            long minutes = java.time.Duration.between(java.time.ZonedDateTime.now(settings.zone()), LocalDate.now(settings.zone()).plusDays(1).atStartOfDay(settings.zone())).toMinutes() + 1;
+            menu.set(22, Items.item(Material.CLOCK, "<white><bold>" + (read ? "Accept the rules first" : wait ? "Come back tomorrow" : "Nothing to claim yet"),
+                    read ? List.of("<gray>Then your daily rewards begin.", "", "<highlight>» Click to read them") : List.of("<gray>Next in <white>" + minutes / 60 + "h " + minutes % 60 + "m", orNothing(reward(settings.streakPay(days + 1), 0))), TagResolver.empty()),
+                    (who, click) -> {
+                        if (read) {
+                            who.performCommand("rules");
+                        }
+                    });
+        }
+        QuestSettings.Gift gift = s.gift() == 0 ? null : settings.gift(s.gift());
+        if (gift != null) {
+            menu.set(30, shine(Items.item(Material.CAKE, "<gold><bold>Welcome back!", List.of("<gray>We missed you. This is for you:", reward(gift.coins(), gift.xp()), "", "<highlight>» Click to open it"), TagResolver.empty()), true), (who, click) -> claim(who, true));
+        } else if (!settings.gifts().isEmpty()) {
+            menu.set(30, Items.item(Material.CAKE, "<gray><bold>Welcome back gift", List.of("<gray>Waits here for who comes back", "<gray>after <white>" + settings.gifts().get(0).days() + "</white> days or more."), TagResolver.empty()), (who, click) -> { });
+        }
+        long done = s.steps().stream().filter(QuestStore.Step::done).count();
+        menu.set(31, Items.item(Material.NETHER_STAR, "<primary><bold>Quests", List.of("<gray>Today <white>" + done + "<gray>/" + s.steps().size(), "", "<highlight>» Click to open"), TagResolver.empty()), (who, click) -> openQuests(who));
+        if (plugin.cosmetics() != null && plugin.cosmetics().isEnabled()) {
+            menu.set(32, Items.item(Material.NAME_TAG, "<yellow><bold>Tag collection", List.of("<gray>Every tag, and how to get it.", "", "<highlight>» Click to open"), TagResolver.empty()), (who, click) -> plugin.cosmetics().tags().openAll(who, 0));
+        }
+        menu.set(40, Items.item(Material.GOLD_NUGGET, "<gray>Other ways to earn", List.of("<highlight>» Click to see them"), TagResolver.empty()), (who, click) -> who.performCommand("menu rewards"));
+        menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
+        menu.open(p);
+    }
+
+    private void claim(Player p, boolean gift) {
+        UUID id = p.getUniqueId();
+        String now = day;
+        QuestStore.Day d = today;
+        QuestSettings s = settings;
+        Progression.Context ctx = plugin.rewardContext();
+        if (d == null) {
+            plugin.messages().send(p, "quests.not-yet");
+            return;
+        }
+        plugin.database().transaction(c -> new Object[]{gift ? QuestStore.claimGift(c, id, s, ctx) : QuestStore.claimDays(c, id, now, s, ctx), look(c, id, now, d)}).whenComplete((r, e) -> plugin.sync(() -> {
+            if (e != null) {
+                plugin.getLogger().warning("[Quests] Could not pay the reward of " + p.getName() + ": " + e.getMessage());
+                plugin.messages().send(p, "quests.failed");
+                return;
+            }
+            Progression.Paid got = (Progression.Paid) r[0];
+            if (got != null) {
+                paid(id, got);
+            }
+            if (!p.isOnline() || !now.equals(day)) {
+                return;
+            }
+            Seen at = (Seen) r[1];
+            seen.put(id, at);
+            if (got != null) {
+                plugin.messages().send(p, gift ? "quests.back-claimed" : "quests.daily-claimed", tags(p, got));
+                p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);
+            }
+            rewards(p, at);
+        }));
+    }
+
     private void quests(Player p, Seen s) {
         Menu menu = new Menu(p, 5, Text.parse("<primary>Quests"));
         int days = s.streak().days();
         List<String> lore = new ArrayList<>(List.of("<gray>Come online every day to keep it going.", "", "<gray>Best <white>" + s.streak().best(), "<gray>Tomorrow " + orNothing(reward(settings.streakPay(days + 1), 0)), ""));
+        List<String> after = List.of("", s.waits() > 0 ? "<highlight>» Click to claim your reward" : "<highlight>» Click for your rewards");
         int inWeek = days == 0 ? 0 : (days - 1) % 7 + 1;
         lore.add("<gold>" + "■".repeat(inWeek) + "<dark_gray>" + "■".repeat(7 - inWeek) + " <gray>to the week's bonus");
-        menu.set(4, shine(Items.item(Material.BLAZE_POWDER, "<gold><bold>" + days + (days == 1 ? " day" : " days in a row"), lore, TagResolver.empty()), days >= 7), (who, click) -> { });
+        lore.addAll(after);
+        menu.set(4, shine(Items.item(Material.BLAZE_POWDER, "<gold><bold>" + days + (days == 1 ? " day" : " days in a row"), lore, TagResolver.empty()), days >= 7 || s.waits() > 0), (who, click) -> openRewards(who));
         List<QuestStore.Daily> quests = today == null ? List.of() : today.quests();
         int[] slots = quests.size() == 1 ? new int[]{22} : quests.size() == 2 ? new int[]{21, 23} : new int[]{20, 22, 24};
         for (int i = 0; i < Math.min(slots.length, quests.size()); i++) {
@@ -501,7 +606,8 @@ public final class QuestsModule extends Module implements Listener {
     }
 
     public static List<CoreCommand> commands(PHUWMCCore plugin, QuestsModule module) {
-        return List.of(new Open(plugin, module, "quests", "Today's quests and your streak", List.of("quest", "daily", "streak")),
+        return List.of(new Open(plugin, module, "quests", "Today's quests", List.of("quest")),
+                new Open(plugin, module, "rewards", "Claim your daily reward and gifts", List.of("daily", "streak", "gifts")),
                 new Open(plugin, module, "achievements", "Your achievements", List.of("achievement")));
     }
 
@@ -517,7 +623,9 @@ public final class QuestsModule extends Module implements Listener {
         protected void run(CommandSender sender, String[] args) {
             Player p = requirePlayer(sender);
             if (p != null) {
-                if (name().equals("achievements")) {
+                if (name().equals("rewards")) {
+                    module.openRewards(p);
+                } else if (name().equals("achievements")) {
                     module.openAchievements(p);
                 } else {
                     module.openQuests(p);

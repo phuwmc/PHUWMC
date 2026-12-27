@@ -1,8 +1,9 @@
 # ==============================================================
-#  PHUWMC Core - daily quests, login streaks and achievements (/quests)
+#  PHUWMC Core - daily quests, daily rewards, welcome back gifts and achievements (/quests, /rewards)
 # ==============================================================
 # Apply changes with /phuwmc reload quests. The sentences are in messages.yml under quests:.
-# Everything counts on every server of the network together, and is paid by itself: nothing has to be claimed.
+# Everything counts on every server of the network together. Quests and achievements are
+# paid by themselves; daily rewards and welcome back gifts are claimed in /rewards.
 # Turn all of it off with modules.quests in config.yml.
 
 # When a new day starts: midnight here.
@@ -42,12 +43,20 @@ all-three:
   coins: 25
   xp: 50
 
-# Coming online on days in a row. A missed day starts it again at 1.
+# The daily reward, for coming online on days in a row. A missed day starts it again at 1. The day counts by itself;
+# its coins are claimed in /rewards, and wait there until the week of seven days is over or the streak ends.
 #   coins: what day 1, 2, 3... pays; the last number is for every day after it
 #   week-bonus: coins on top on every seventh day in a row
 streak:
   coins: [5, 10, 15, 20, 25, 30, 35]
   week-bonus: 50
+
+# A gift for who comes back after a long time, claimed in /rewards. It waits until they open it.
+#   days: how long they were away at least; the longest one that fits counts.  {} = no gifts
+welcome-back:
+  two-weeks: {days: 14, coins: 75, xp: 150}
+  one-month: {days: 30, coins: 150, xp: 300}
+  three-months: {days: 90, coins: 300, xp: 500}
 
 # Achievements: each is paid once, ever. What players did before this was added counts too.
 #   type: games, wins, kills    in all games together           hours     played on the server (playtime)

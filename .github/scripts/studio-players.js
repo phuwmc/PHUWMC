@@ -94,9 +94,9 @@ const join = (name) => new Promise((resolve) => {
     bot.chat("/rules"); await sleep(1500);
     if (bot.currentWindow) bot.closeWindow(bot.currentWindow);
     bot.chat("/rules accept");
-    c.questsGreet = await waitFor(() => bot.chatLines.some((l) => /QUESTS.*quests today/.test(l)), 40000);
+    c.questsGreet = await waitFor(() => bot.chatLines.some((l) => /DAILY REWARD.*quests today/.test(l)), 40000);
 
-    s.quests = [bot.chatLines.filter((l) => /QUESTS|ACHIEVEMENT/.test(l))];
+    s.quests = [bot.chatLines.filter((l) => /QUESTS|DAILY|ACHIEVEMENT/.test(l))];
     // The cosmetic maker: a tag and a trail made in the Studio reach both servers, are given, worn, seen and taken away.
     const dust = { particle: "DUST", motion: "ORBIT", colours: ["#FFAA00", "#FFE14D"], amount: 2, size: 12 };
     const trail = { kind: "trail", name: "Studio storm", icon: "GOLD_INGOT", get: "free", price: 0, about: "From the Studio", live: "true", layers: [dust, { particle: "END_ROD", motion: "HALO", colours: [], amount: 1, size: 11 }] };
@@ -132,6 +132,18 @@ const join = (name) => new Promise((resolve) => {
     if (bot.currentWindow) bot.closeWindow(bot.currentWindow);
     await sleep(500);
     const press = async (name) => { const at = find(bot.currentWindow, name); if (at >= 0) await bot.clickWindow(at, 0, 0).catch(() => {}); await sleep(1200); return at; };
+    // /rewards on the shared database: a gift for coming back waits, both are claimed once, and the collection opens.
+    const db = JSON.parse(process.env.DB_CMD || "[]");
+    if (db.length) execFileSync(db[0], [...db.slice(1), `INSERT INTO reward_flags (uuid, reward, time) VALUES ('${uuid}', 'welcome-back:30', 1)`]);
+    s.rewards = [!!(await menu(() => bot.chat("/rewards"))), await press("Click to open it"), await press("Claim your daily reward"), await press("Click to open it"), await press("Claim your daily reward")];
+    c.rewards = s.rewards[0] && s.rewards[1] >= 0 && s.rewards[2] >= 0 && s.rewards[3] < 0 && s.rewards[4] < 0 && bot.chatLines.filter((l) => /WELCOME BACK Good to have you here again! \+150/.test(l)).length === 1
+      && bot.chatLines.filter((l) => /DAILY REWARD Claimed! \+/.test(l)).length === 1;
+    await press("Tag collection"); await sleep(800);
+    s.collection = [find(bot.currentWindow, "collected"), find(bot.currentWindow, "Be one of the first") , find(bot.currentWindow, "Play from 1 October"), find(bot.currentWindow, "player has it"), find(bot.currentWindow, "Studio winner")];
+    c.collection = s.collection[0] >= 0 && s.collection[1] < 0 && s.collection[2] >= 0 && s.collection[3] >= 0;
+    if (!c.rewards || !c.collection) s.rewardsSeen = bot.chatLines.slice(-10);
+    if (bot.currentWindow) bot.closeWindow(bot.currentWindow);
+    await sleep(500);
     s.tagPresses = [!!(await menu(() => bot.chat("/tags"))), await press("before the full release"), await press("first 150 players")];
     c.tagsTwo = await waitFor(() => bot.chatLines.some((l) => /You can show 2 tags at once/.test(l)), 4000);
     bot.chat("two tags now");

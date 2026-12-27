@@ -444,7 +444,7 @@ check "[ \"\$(sapi $S/todo | jq '.items | length')\" = 0 ]" "and removed"
 # A finished match for the Minigames page to list (no whole match is played in this test). Cara won it.
 mysql -h 127.0.0.1 -P 3306 -uphuwmc -pphuwmc phuwmc_net -e "INSERT INTO minigame_matches (game, arena, started, ended, players, winner, result) VALUES ('pillars', 'Sky', UNIX_TIMESTAMP() * 1000 - 300000, UNIX_TIMESTAMP() * 1000 - 60000, 4, '$CARA', 'win')" || echo "no match written"
 # The Players page's changes, on a player who is on the lobby at that moment.
-NODE_PATH="$ROOT/.bot/node_modules" timeout 700 node .github/scripts/studio-players.js $S "$JAR_C" "$NET/studio-players.txt" || echo "the Studio players test exited with $?"
+DB_CMD='["mysql","-N","-h","127.0.0.1","-P","3306","-uphuwmc","-pphuwmc","phuwmc_net","-e"]' NODE_PATH="$ROOT/.bot/node_modules" timeout 700 node .github/scripts/studio-players.js $S "$JAR_C" "$NET/studio-players.txt" || echo "the Studio players test exited with $?"
 cat "$NET/studio-players.txt"
 sp() { jq -e ".checks.$1 == true" "$NET/studio-players.txt" > /dev/null 2>&1; }
 check "sp found" "Studio players: a player is found by part of their name, with the server they are on"
@@ -483,6 +483,8 @@ check "sp giftCosmetic" "Studio gifts: a cosmetic is given once and told, and on
 check "sp questsGreet && [ \"\$(grep -ah '\[Quests\] Today' '$L1' | tail -1 | sed 's/.*Today: //; s/\. [0-9]* achieve.*//')\" = \"\$(grep -ah '\[Quests\] Today' '$L2' | tail -1 | sed 's/.*Today: //; s/\. [0-9]* achieve.*//')\" ] && grep -aq '\[Quests\] Today' '$L1'" "Quests: both servers have the same three of the day, and the player is told once they have accepted the rules"
 check "sp cosmeticsReach && sp cosmeticsChecked" "Cosmetic maker: what is made in the Studio reaches both servers, and what makes no sense is refused"
 check "sp cosmeticGiftOnly && sp cosmeticTag" "Cosmetic maker: a tag that is only given is hidden from others, and shows in chat once it is given and worn"
+check "sp rewards" "/rewards: a welcome back gift and the daily reward are claimed on the shared database, each once"
+check "sp collection" "/collection: shows what the player has and how to get the rest"
 check "sp tagsEarned" "Tags: OG and Beta are given by themselves to who has earned them"
 check "sp tagsTwo && sp tagsRow" "Tags: two show at once, in front of the rank, and a third is refused"
 check "sp cosmeticTrail" "Cosmetic maker: a made trail is worn, and walking leaves its particles"

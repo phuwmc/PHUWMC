@@ -698,7 +698,7 @@ check(not mb_.get("errors"), "the menu bots ran without errors " + str(mb_.get("
 main = MP.get("main") or {}
 check("Nano Games" in main.get("title", "") and "Menu" in main.get("title", ""), "/menu opens the main menu")
 check(not pua(main.get("title", "")) and not pua(" ".join(items(main).values())), "a player without the pack gets no private-use characters in a menu (plain symbols instead)")
-check(all(has(main, t) for t in ("Travel", "Homes", "Parties", "Leaderboards", "Rewards", "Coins", "Statistics", "Rules", "Help", "Server", "Settings")), "the main menu has a button for each feature")
+check(all(has(main, t) for t in ("Travel", "Homes", "Parties", "Leaderboards", "Ways to earn", "Coins", "Statistics", "Rules", "Help", "Server", "Settings")), "the main menu has a button for each feature")
 check("Plain" in items(main).get("4", "") and re.search(r"Coins [45]0\b", items(main).get("4", "")) is not None and "Playtime" in items(main).get("4", ""), "the profile button shows the viewer's own name, coins and playtime")
 check("Party" not in items(main).get("4", ""), "a line whose value is empty is left out (no 'Party' line without a party)")
 check("stained_glass_pane" in ((main.get("raw") or {}).get("0") or ""), "without the pack, the menu is framed with glass panes")
@@ -1060,6 +1060,8 @@ check(all(tp(v) for v in (cs.get("back") or [None])) and "passed" not in (cs.get
       + str(cs.get("back")) + " " + str(cs.get("itemsLeft"))[:50] + " / " + (cs.get("stats") or "")[:120])
 check("started" in (cs.get("questsOn") or "") and cs.get("questGreet") is True and all(cs.get("questMenu") or [False]) and (cs.get("achievementMenu") or "").endswith("true,true,true"),
       "quests: the first visit of a day is told and paid, and /quests and /achievements show the day's three, the streak and the achievements: " + str(cs.get("questsOn"))[:80] + " " + str(cs.get("questGreet")) + " " + str(cs.get("questMenu")) + " " + str(cs.get("achievementMenu")))
+check(cs.get("rewards") == "true,true,true,true,true,true", "rewards: the daily reward waits in /rewards, is paid once when it is claimed, and the way to the tag collection is there: " + str(cs.get("rewards")) + " " + str(cs.get("rewardsSeen")))
+check(cs.get("collection") == "true,true,true,true", "tag collection: every tag is there with how to get it, also those the player does not have: " + str(cs.get("collection")) + " " + str(cs.get("collectionSeen"))[:600])
 check("First win" in (cs.get("questAchieved") or "") or "You earned" in (cs.get("questAchieved") or ""), "achievements: a win from before they existed counts: " + str(cs.get("questAchieved"))[:200])
 check(cs.get("questMatch") is True and cs.get("questWin") is True and cs.get("questGame") is True and cs.get("questLine") == "2",
       "quests: a match that is won does \"play it\" and \"win a game\" and pays them: " + str(cs.get("questLine"))[:80] + " " + str(cs.get("questHeard"))[:500])

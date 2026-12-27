@@ -45,6 +45,7 @@ public final class Tags {
 
     private final PHUWMCCore plugin;
     private final CosmeticsModule module;
+    private final TagCollection collection;
     private volatile int most = 2;
     private volatile List<EventTag> events = List.of();
     /** What each player online has chosen. Not in here: they never chose, so the tags staff gave them show. */
@@ -53,6 +54,16 @@ public final class Tags {
     Tags(PHUWMCCore plugin, CosmeticsModule module) {
         this.plugin = plugin;
         this.module = module;
+        this.collection = new TagCollection(plugin, module, this);
+    }
+
+    List<EventTag> events() {
+        return events;
+    }
+
+    /** Every tag there is, and how to get the ones a player does not have. */
+    public void openAll(Player p, int page) {
+        collection.open(p, page);
     }
 
     void read(Cfg c) {
@@ -89,7 +100,7 @@ public final class Tags {
         return from.stream().limit(most).sorted(Comparator.comparingInt(Tags::place)).toList();
     }
 
-    private List<String> special(UUID id) {
+    List<String> special(UUID id) {
         var ranks = plugin.ranks();
         // (Not one that is no longer in ranks.yml: it would take a place and show nothing.)
         return ranks == null || !ranks.isEnabled() ? List.of() : ranks.tagsOf(id).stream().filter(ranks.tags()::containsKey).toList();
@@ -473,12 +484,13 @@ public final class Tags {
             menu.set(INSIDE[slot], Items.item(c.icon(), "<gray><bold>" + Text.escape(c.name()), lore, TagResolver.empty()), (who, click) -> module.pick(who, c));
         }
         if (all == 0) {
-            menu.set(22, Items.item(Material.GRAY_DYE, "<gray><bold>No tags yet", List.of("<gray>Master a game (/mastery) to earn one."), TagResolver.empty()), (who, click) -> { });
+            menu.set(22, Items.item(Material.GRAY_DYE, "<gray><bold>No tags yet", List.of("<gray>The collection below shows how to get one."), TagResolver.empty()), (who, click) -> { });
         }
         if (pg > 0) {
             menu.set(45, Items.item(Material.ARROW, "<gray>Previous page", List.of(), TagResolver.empty()), (who, click) -> open(who, pg - 1));
         }
         menu.set(49, Items.item(Material.ARROW, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> module.openMain(who));
+        menu.set(50, Items.item(Material.BOOKSHELF, "<yellow><bold>Collection", List.of("<gray>Every tag, and how to get it.", "", "<highlight>» Click to open"), TagResolver.empty()), (who, click) -> openAll(who, 0));
         if (pg < pages - 1) {
             menu.set(53, Items.item(Material.ARROW, "<gray>Next page", List.of(), TagResolver.empty()), (who, click) -> open(who, pg + 1));
         }
@@ -499,13 +511,18 @@ public final class Tags {
         ItemStack item = Items.item(icon, (on ? "<green><bold>" : "<white><bold>") + name, lore, TagResolver.empty());
         item.setData(io.papermc.paper.datacomponent.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, on);
         menu.set(INSIDE[slot], item, (who, click) -> {
-            if (toggle(who.getUniqueId(), key)) {
-                who.playSound(who.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, on ? 0.9f : 1.3f);
-            } else {
-                plugin.messages().send(who, "tags.full", Placeholder.unparsed("most", String.valueOf(most)));
-                who.playSound(who.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.8f);
-            }
+            click(who, key, on);
             open(who, page);
         });
+    }
+
+    /** A click on a tag the player has: shows it or takes it off. */
+    void click(Player who, String key, boolean on) {
+        if (toggle(who.getUniqueId(), key)) {
+            who.playSound(who.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, on ? 0.9f : 1.3f);
+        } else {
+            plugin.messages().send(who, "tags.full", Placeholder.unparsed("most", String.valueOf(most)));
+            who.playSound(who.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.8f);
+        }
     }
 }

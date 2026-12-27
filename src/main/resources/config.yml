@@ -105,7 +105,7 @@ modules:
   portals: true
   # Random event challenges: one at a time, first to finish wins (challenges.yml)
   challenges: true
-  # Three quests a day, login streaks and achievements: /quests and /achievements (quests.yml)
+  # Three quests a day, daily rewards and achievements: /quests, /rewards and /achievements (quests.yml)
   quests: true
   # Levels in every game, with a tag for mastering one: /mastery (mastery.yml)
   mastery: true

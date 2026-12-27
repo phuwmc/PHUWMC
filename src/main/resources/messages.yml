@@ -237,11 +237,14 @@ friends:
   here: "<gray><white><name></white> is on this server too."
   failed: "<red>That did not work. Try again in a minute."
 
-# Daily quests, login streaks and achievements (quests.yml).
-# <reward> = what was paid, <left> = quests still to do today, <days> = days in a row.
+# Daily quests, daily rewards, welcome back gifts and achievements (quests.yml).
+# <reward> = what is or was paid, <left> = quests still to do today, <days> = days in a row.
 quests:
-  welcome: "<primary><bold>QUESTS</bold></primary> <gray>Welcome! There are <white><left></white> quests today. <reward> <click:run_command:'/quests'><highlight>[See them]</highlight></click>"
-  streak: "<primary><bold>QUESTS</bold></primary> <gray>Day <white><days></white> in a row! <reward> <gray>There are <white><left></white> quests today. <click:run_command:'/quests'><highlight>[See them]</highlight></click>"
+  daily: "<primary><bold>DAILY REWARD</bold></primary> <gray>Day <white><days></white> in a row! <reward> <click:run_command:'/rewards'><highlight>[Claim]</highlight></click> <gray>There are <white><left></white> quests today. <click:run_command:'/quests'><highlight>[See them]</highlight></click>"
+  today: "<primary><bold>QUESTS</bold></primary> <gray>Welcome! There are <white><left></white> quests today. <click:run_command:'/quests'><highlight>[See them]</highlight></click>"
+  daily-claimed: "<primary><bold>DAILY REWARD</bold></primary> <gray>Claimed! <reward> <gray>See you tomorrow."
+  back: "<gold><bold>WELCOME BACK</bold></gold> <gray>You were away for <white><days></white> days, and a gift is waiting! <reward> <click:run_command:'/rewards'><highlight>[Open it]</highlight></click>"
+  back-claimed: "<gold><bold>WELCOME BACK</bold></gold> <gray>Good to have you here again! <reward>"
   done: "<primary><bold>QUEST DONE</bold></primary> <white><quest></white> <reward>"
   all-done: "<primary><bold>ALL QUESTS DONE</bold></primary> <gray>See you tomorrow! <reward>"
   achievement: "<gold><bold>ACHIEVEMENT</bold></gold> <white><name></white> <gray><text></gray> <reward>"

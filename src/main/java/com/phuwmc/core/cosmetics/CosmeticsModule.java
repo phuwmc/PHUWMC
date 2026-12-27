@@ -838,7 +838,7 @@ public final class CosmeticsModule extends Module implements Listener {
     }
 
     /** A kind that is switched off for now (cosmetics.yml coming-soon): says so, and returns true. */
-    private boolean comingSoon(Player p, Kind kind) {
+    boolean comingSoon(Player p, Kind kind) {
         if (settings == null || !settings.soon(kind)) {
             return false;
         }

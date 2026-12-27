@@ -143,6 +143,25 @@ class TagsTest {
     }
 
     @Test
+    void theCollectionSaysHowToGetThem() {
+        List<EventTag> all = read(null, new ArrayList<>());
+        java.util.function.Function<String, EventTag> of = id -> all.stream().filter(t -> t.id().equals(id)).findFirst().orElseThrow();
+        long now = at("2026-12-27T02:00:00Z");
+        assertEquals("Be one of the first 150 players", of.apply("og").when(now));
+        assertEquals("Come online 30 days in a row", of.apply("streak").when(now));
+        assertEquals("Play on the server now", of.apply("beta").when(now));
+        assertEquals("Play from 1 January 2026 to 31 December 2026", of.apply("year-26").when(now));
+        assertEquals("Play from 1 December to 31 December", of.apply("christmas").when(now));
+        assertEquals("Play from 1 January to 28 February", of.apply("summer").when(now));
+        assertEquals("Play from 19 March to 29 March", of.apply("easter").when(now));
+        assertEquals("Play from 1 October to 31 October", of.apply("halloween").when(now));
+        assertFalse(of.apply("year-26").over(now));
+        assertTrue(of.apply("year-26").over(at("2027-01-05T00:00:00Z")));
+        assertFalse(of.apply("year-27").over(now));
+        assertFalse(of.apply("christmas").over(at("2027-01-05T00:00:00Z")));
+    }
+
+    @Test
     void whatWasDecidedByHandStays() throws Exception {
         Database db = open();
         EventTag og = tag("og", 2, 0, 0), champion = tag("best", 0, 0, 5);

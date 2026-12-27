@@ -133,6 +133,50 @@ public record EventTag(String id, String name, String group, String text, String
         return now >= w[0] && now < w[1];
     }
 
+    /** Whether its days are over for good. */
+    boolean over(long now) {
+        return from != null && from.year > 0 && until != null && now >= window(now)[1];
+    }
+
+    private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH), DAY_OF_YEAR = java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH);
+
+    /** How to get it, in words. Days of every year are those that are on now, or the next ones. */
+    String when(long now) {
+        if (first > 0) {
+            return "Be one of the first " + first + " players";
+        }
+        if (streak > 0) {
+            return "Come online " + streak + " days in a row";
+        }
+        if (champion > 0) {
+            return "Have the most wins in a game, at least " + champion;
+        }
+        if (booster) {
+            return "Boost our Discord server (/discord link first)";
+        }
+        LocalDate today = LocalDate.ofInstant(Instant.ofEpochMilli(now), zone);
+        if (until == null) {
+            return today.isBefore(from.in(0)) ? "Play from " + DAY_OF_YEAR.format(from.in(0)) : "Play on the server now";
+        }
+        int y = today.getYear();
+        LocalDate start = from.in(y), end = until.in(y);
+        if (from.year == 0) {
+            if (open(now)) {
+                long[] w = window(now);
+                start = LocalDate.ofInstant(Instant.ofEpochMilli(w[0]), zone);
+                end = LocalDate.ofInstant(Instant.ofEpochMilli(w[1] - 1), zone);
+            } else if (start.isBefore(today)) {
+                start = from.in(++y);
+                end = until.in(y);
+            }
+            if (end.isBefore(start)) {
+                end = until.in(y + 1);
+            }
+        }
+        var form = from.year == 0 ? DAY : DAY_OF_YEAR;
+        return "Play from " + form.format(start) + " to " + form.format(end);
+    }
+
     /** A streak ends and a champion is beaten: then the tag is gone. */
     boolean canBeLost() {
         return streak > 0 || champion > 0 || booster;

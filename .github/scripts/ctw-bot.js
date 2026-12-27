@@ -361,7 +361,7 @@ async function placeOn(bot, x, y, z) {
     kai.chat("/rules accept"); await sleep(2000);
     const heardBefore = result.chat.Kai.length;
     s.questsOn = plain(await questsOn(true));
-    s.questGreet = await waitChat("Kai", /QUESTS Welcome! There are 3 quests today\. \+5/, 25000);
+    s.questGreet = await waitChat("Kai", /DAILY REWARD Day 1 in a row! \+5.*There are 3 quests today/, 25000);
     await sleep(1500);
     s.questAchieved = result.chat.Kai.slice(heardBefore).filter((m) => /ACHIEVEMENT/.test(m)).join(" / ");
     const questMenu = async (cmd) => { const w = nextWindow(kai); kai.chat(cmd); const win = await w; const t = win ? win.slots.slice(0, win.inventoryStart).filter(Boolean).map((it) => JSON.stringify(it)).join("\n") : ""; if (win) { try { kai.closeWindow(win); } catch (e) { /* closed */ } } await sleep(400); return t; };
@@ -369,6 +369,21 @@ async function placeOn(bot, x, y, z) {
     s.questMenu = [/Play one game/, /Win a game/, /Play 5 different games/, /1 day/, /Achievements/].map((re) => re.test(q1));
     if (s.questMenu.includes(false)) s.questMenuSeen = q1.slice(0, 2500);
     s.achievementMenu = [/First win/, /Seen it all/, /By game/].map((re) => re.test(q1)).join() + " " + (await questMenu("/achievements").then((t) => [/First win/, /Seen it all/, /By game/].map((re) => re.test(t)).join()));
+    // The daily reward is claimed once, in /rewards, and the tag collection is a click away.
+    const textOf = (win) => win ? win.slots.slice(0, win.inventoryStart).filter(Boolean).map((it) => JSON.stringify(it)).join("\n") : "";
+    const clickOn = async (win, name) => { const at = win ? win.slots.findIndex((it, i) => it && i < win.inventoryStart && JSON.stringify(it).includes(name)) : -1; if (at < 0) return null; const w = nextWindow(kai); await kai.clickWindow(at, 0, 0).catch(() => {}); return w; };
+    let wr = nextWindow(kai); kai.chat("/rewards"); let win0 = await wr;
+    const before = textOf(win0);
+    const claimed = await clickOn(win0, "Claim your daily reward");
+    const told = await waitChat("Kai", /DAILY REWARD Claimed! \+5/, 8000);
+    const after = textOf(claimed);
+    s.rewards = [/Day 7/.test(before), /Welcome back gift/.test(before), told, /Come back tomorrow/.test(after) && !/Claim your daily/.test(after), /✔ Claimed/.test(after), /Tag collection/.test(after)].join();
+    if (/false/.test(s.rewards)) s.rewardsSeen = [before.slice(0, 1500), after.slice(0, 1500)];
+    const coll = await clickOn(claimed, "Tag collection"), ct = textOf(coll);
+    s.collection = [/ of \d+ collected/.test(ct), /Come online 30 days in a row/.test(ct), /Play from 1 October to 31 October/.test(ct), /Not collected yet/.test(ct)].join();
+    if (/false/.test(s.collection)) s.collectionSeen = ct;
+    try { if (kai.currentWindow) kai.closeWindow(kai.currentWindow); } catch (e) { /* closed */ }
+    await sleep(500);
     kai.chat("/join ctw");
     await sleep(700);
     lux.chat("/join ctw");
