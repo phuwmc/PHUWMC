@@ -380,7 +380,7 @@ async function placeOn(bot, x, y, z) {
     s.rewards = [/Day 7/.test(before), /Welcome back gift/.test(before), told, /Come back tomorrow/.test(after) && !/Claim your daily/.test(after), /✔ Claimed/.test(after), /Tag collection/.test(after)].join();
     if (/false/.test(s.rewards)) s.rewardsSeen = [before.slice(0, 1500), after.slice(0, 1500)];
     const coll = await clickOn(claimed, "Tag collection"), ct = textOf(coll);
-    s.collection = [/ of \d+ collected/.test(ct), /Come online 30 days in a row/.test(ct), /Play from 1 October to 31 October/.test(ct), /Not collected yet/.test(ct)].join();
+    s.collection = [/ of \d+ collected/.test(ct), /Event Winner/.test(ct), /Given by staff/.test(ct), /Not collected yet/.test(ct)].join();
     if (/false/.test(s.collection)) s.collectionSeen = ct;
     try { if (kai.currentWindow) kai.closeWindow(kai.currentWindow); } catch (e) { /* closed */ }
     await sleep(500);

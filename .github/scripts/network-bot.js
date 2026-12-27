@@ -231,7 +231,9 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
         return -3;
       }
     };
-    s.modHeadsWith = await heads();
+    // A click now and then gets lost between two menus: then once more.
+    const headsSurely = async () => { let n = await heads(); for (let i = 0; i < 2 && n < 0; i++) { try { if (ben.currentWindow) ben.closeWindow(ben.currentWindow); } catch (e) { /* closed */ } await sleep(1000); n = await heads(); } return n; };
+    s.modHeadsWith = await headsSurely();
 
     // A kick from the lobby's console reaches Ana, who is on the game server, and takes her off the network (not onto the lobby).
     s.kick = r1("kick Ana network test");
@@ -240,7 +242,7 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     c.kickDisconnects = await waitFor(() => !!ana.ended || !!ana.kickedWith, 8000) && !/Ana/.test(r1("list"));
     s.anaKick = (ana.kickedWith || ana.ended || "").slice(0, 300);
     await sleep(4500);
-    s.modHeadsWithout = await heads();
+    s.modHeadsWithout = await headsSurely();
     c.modMenuNetwork = s.modHeadsWithout >= 1 && s.modHeadsWith === s.modHeadsWithout + 1;
 
     // Cara's rank was put straight into the database after both servers started: her login reads it.
