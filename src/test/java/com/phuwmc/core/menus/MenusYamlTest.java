@@ -107,7 +107,8 @@ class MenusYamlTest {
         yaml.load(new File("src/main/resources/menus.yml"));
         ConfigurationSection menus = yaml.getConfigurationSection("menus");
         Set<String> seen = new HashSet<>();
-        List<String> todo = new ArrayList<>(List.of("main"));
+        // Travel and homes are for who types /menu travel or /homes: a minigame server has no button for them (3.94).
+        List<String> todo = new ArrayList<>(List.of("main", "travel"));
         while (!todo.isEmpty()) {
             String id = todo.removeLast();
             if (!seen.add(id)) {

@@ -41,7 +41,7 @@ class AnnouncementTest {
         assertTrue(warnings.isEmpty(), warnings.toString());
         assertEquals(List.of("discord", "rules", "tips"), list.stream().map(Announcement::id).toList());
         Announcement discord = list.get(0);
-        assertEquals(10 * Durations.MINUTE, discord.intervalMs());
+        assertEquals(30 * Durations.MINUTE, discord.intervalMs());
         assertEquals(2, discord.messages().size());
         assertTrue(discord.messages().get(0).startsWith("<aqua>ℹ</aqua>"), "no blank first line");
         assertTrue(discord.messages().get(0).contains("Discord"));
