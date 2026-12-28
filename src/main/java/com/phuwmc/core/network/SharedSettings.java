@@ -217,6 +217,8 @@ public final class SharedSettings {
     private final Map<String, String> synced = new HashMap<>();
     private volatile boolean on;
     private boolean pulling;
+    /** Something was published while the last ones were being read: read again afterwards. */
+    private boolean pullAgain;
 
     public SharedSettings(PHUWMCCore plugin) {
         this.plugin = plugin;
@@ -437,10 +439,15 @@ public final class SharedSettings {
 
     /** Another server sent something (or a minute passed): take what's new, and reload what reads it. */
     private void pull() {
-        if (!on || pulling) {
+        if (!on) {
+            return;
+        }
+        if (pulling) {
+            pullAgain = true;
             return;
         }
         pulling = true;
+        pullAgain = false;
         plugin.database().query(this::take).whenComplete((taken, error) -> plugin.sync(() -> {
             pulling = false;
             if (error != null) {
@@ -449,6 +456,9 @@ public final class SharedSettings {
             }
             applied(taken);
             report();
+            if (pullAgain) {
+                pull();
+            }
         }));
     }
 

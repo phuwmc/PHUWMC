@@ -23,6 +23,7 @@ both, then start them.
 
 ### Fixed
 - A party made or changed on one server was not known on the other until it restarted, so its players could be put on different teams there.
+- Two setting changes published from the Studio within a second or so: a server could miss the second one.
 - The descriptions of Build Battle and Capture the Wool named numbers that were no longer true.
 
 ## 3.93.0 (2026-12-28)
