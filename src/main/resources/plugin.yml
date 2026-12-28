@@ -371,6 +371,12 @@ permissions:
   phuwmc.coinparty:
     description: /coinparty - open a coin party you've won
     default: true
+  phuwmc.parkour:
+    description: /parkour - the fastest times of the lobby parkour, and to its start
+    default: true
+  phuwmc.parkour.admin:
+    description: /parkour setup, remove and reset - choose the plates of the parkour, remove times
+    default: op
   phuwmc.board.admin:
     description: /board - place and remove interactive leaderboards
     default: op

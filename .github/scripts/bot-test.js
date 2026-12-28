@@ -184,7 +184,7 @@ async function say(bot, text, wait = 2600) {
     await sleep(6000); // first-join broadcast, welcome, gift, rules reminder
     await say(bot, "/me hello");
     await say(bot, "/minecraft:tell Tester hi");
-    await say(bot, "/pay Tester 1");
+    await say(bot, "/pay Nobody_At_All 1");
     await say(bot, "/rules accept");
     await say(bot, "hello everyone, nice to meet you");
     await say(bot, "/rules");

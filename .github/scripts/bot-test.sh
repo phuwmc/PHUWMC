@@ -302,6 +302,11 @@ except Exception as e:
 PY
 echo "::endgroup::"
 
+echo "::group::Lobby parkour"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node "$ROOT/.github/scripts/parkour-bot.js" "$SERVER/parkour-bot.json" || echo "parkour bot exited with $?"
+cat parkour-bot.json 2>/dev/null
+echo "::endgroup::"
+
 echo "::group::Chat challenge (a player answers a question in chat)"
 NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" "$SERVER" || echo "challenge bot exited with $?"
 cat challenge-bot.json 2>/dev/null
@@ -358,7 +363,7 @@ check("+⛃ 10 Coins welcome gift" in m1, "first join: 10 coin welcome gift, wit
 check("Please read our rules" in m1, "unverified players are reminded to read /rules")
 check("Unknown or incomplete command" in m1, "/me is hidden from players")
 check("Private messages are switched off" in m1, "/minecraft:tell is refused: private messages are off for everyone")
-check("read and accept the rules first" in m1, "/pay needs verification")
+check("accept the rules first" not in m1, "only the casino and the claw need the rules: /pay does not ask for them")
 check("Please read the rules first" in m1, "/rules accept only works after /rules")
 check(any(l.startswith("[1] Newbie: hello everyone") for l in console), "chat before verifying: level, no check mark")
 check("Verified!" in m1 and "25 Coins" in m1, "accepting the rules verifies and pays 25 coins")
@@ -642,6 +647,21 @@ check("303 -60 304" in (su.get("boards2") or ""), "placement wand: a left click 
 check(su.get("padPlaced") is True and "Test passed" in (su.get("padBlock") or ""), "placement wand: picking Launch pad puts the plate on the clicked block")
 check(su.get("wandAway") is True and su.get("wandGone") is True, "placement wand: /wand again puts it away")
 print("setup bot errors:", su.get("errors"), su.get("error"))
+try:
+    pk = json.load(open("parkour-bot.json"))
+except Exception as e:
+    pk = {"errors": [str(e)], "checks": {}, "seen": {}}
+PKC = pk["checks"]
+print("parkour bot:", pk["errors"], pk["seen"])
+check(PKC.get("stick") and PKC.get("setup") and PKC.get("done"), "parkour: /parkour setup gives a stick, plates are clicked in order, and it opens")
+check(PKC.get("labels") and PKC.get("removed"), "parkour: words float above every plate, and go when it is removed")
+check(PKC.get("startFirst") and PKC.get("missed"), "parkour: it begins at the start, and no checkpoint can be left out")
+check(PKC.get("items") and PKC.get("itemsGone") and PKC.get("bar"), "parkour: the clock and three items while running, and gone afterwards")
+check(PKC.get("checkpoints") and PKC.get("finish"), "parkour: every checkpoint has its time, and the first finish pays")
+check(PKC.get("fell"), "parkour: falling brings back to the last checkpoint: " + str(pk["seen"].get("fell")))
+check(PKC.get("faster") and PKC.get("record"), "parkour: a faster run is the new best, compared at each checkpoint, and a record is announced: " + str(pk["seen"].get("times")))
+check(PKC.get("noCheating"), "parkour: a teleport ends the run")
+check(PKC.get("top") and PKC.get("board") and PKC.get("reset"), "parkour: /parkour and the leaderboard show the fastest runs, and staff can remove a time")
 try:
     ch = json.load(open("challenge-bot.json"))
 except Exception as e:
@@ -1411,7 +1431,7 @@ check(cas.get("clawSlots") is not None and cas.get("clawSlots")[4] == "nether_st
 check(cas.get("clawWon") is True and cas.get("clawAnnounced") is True, "claw: a grab wins a cosmetic and it is announced: " + str(cas.get("clawPrize")))
 check(cas.get("clawNoStar") is True, "claw: a grab costs 3 stars; with none left, /claw says 3 are needed and that you have 0")
 check(cas.get("rulesFirst") is True and cas.get("rulesFirstClaw") is True and cas.get("noMenuBeforeRules") is True,
-      "casino: /casino and /claw ask for /rules to be accepted first, and open nothing before that")
+      "casino: /casino and /claw open the rules first, and what was asked for once they are accepted")
 check(cas.get("poorLost") is True and cas.get("waitRefused") is True, "casino: after a gamble the next one waits (cooldown-seconds 300)")
 def near_xz(p, x, z):
     return isinstance(p, dict) and abs(p.get("x", 1e9) - x) < 1.2 and abs(p.get("z", 1e9) - z) < 1.2

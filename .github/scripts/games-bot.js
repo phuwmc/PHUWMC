@@ -1678,15 +1678,27 @@ async function casino(s, bots) {
   const open = async (b) => { const w = nextWindow(b, 5000); b.chat("/casino"); return w; };
   const slotName = (w, i) => (w && w.slots[i] ? w.slots[i].name : null);
   s.reload = await set(1.0);
-  // Before accepting the rules, /casino and /claw only say to read them (verification.yml, blocked-commands).
-  mark(name);
-  cas.chat("/casino");
-  s.rulesFirst = await waitNew(name, /accept the rules first/, 4000);
+  // Before accepting the rules, /casino and /claw open the rules (verification.yml, blocked-commands).
   mark(name);
   cas.chat("/claw");
   s.rulesFirstClaw = await waitNew(name, /accept the rules first/, 4000);
-  s.noMenuBeforeRules = !cas.currentWindow;
-  await acceptRules(cas);
+  mark(name);
+  await sleep(1000);
+  const asked = nextWindow(cas, 5000);
+  cas.chat("/casino");
+  s.rulesFirst = await waitNew(name, /accept the rules first/, 4000);
+  const inside = (win) => JSON.stringify(win ? win.slots : "");
+  const rulesOpen = inside(await asked).includes("Read and accept");
+  try { if (cas.currentWindow) cas.closeWindow(cas.currentWindow); } catch (e) { /* closed */ }
+  await sleep(500);
+  const then = nextWindow(cas, 8000);
+  cas.chat("/rules accept");
+  const casinoOpen = JSON.stringify((await then || {}).title || "");
+  s.rulesThen = [rulesOpen, casinoOpen.slice(0, 200)];
+  s.noMenuBeforeRules = rulesOpen && /casino|slot/i.test(casinoOpen);
+  await sleep(500);
+  try { if (cas.currentWindow) cas.closeWindow(cas.currentWindow); } catch (e) { /* closed */ }
+  await sleep(500);
   await acceptRules(poor);
   s.reward = plain(await rcon("phuwmc reward " + name + " 1600 0 Casino test"));
   await sleep(1000);

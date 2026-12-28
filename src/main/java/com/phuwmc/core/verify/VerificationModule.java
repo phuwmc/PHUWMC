@@ -45,7 +45,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Rules and verification: /rules, the accept button, the green check in chat, the
- * one-time reward, reminders, and commands that need verification (/pay).
+ * one-time reward, reminders, and commands that need verification (/casino, /claw).
  *
  * Verified players are kept in memory (loaded from data/phuwmc.db when the module starts),
  * so the chat thread can check them instantly. Accepting is written to the database in one
@@ -71,6 +71,8 @@ public final class VerificationModule extends Module implements Listener {
     private final Map<UUID, Long> verified = new ConcurrentHashMap<>();
     /** Players who opened /rules this session (needed before /rules accept). */
     private final Set<UUID> viewed = ConcurrentHashMap.newKeySet();
+    /** What a player was refused until they accept the rules (a command). */
+    private final Map<UUID, String> wanted = new ConcurrentHashMap<>();
     /** Accepts in progress, so a double click pays nothing twice and sends one message. */
     private final Set<UUID> accepting = ConcurrentHashMap.newKeySet();
     private volatile boolean loaded;
@@ -361,6 +363,14 @@ public final class VerificationModule extends Module implements Listener {
                     plugin.tab().refresh(player);
                 }
                 plugin.refreshNametag(player);
+                String then = wanted.remove(id);
+                if (then != null) {
+                    plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                        if (player.isOnline()) {
+                            player.performCommand(then);
+                        }
+                    }, 10L);
+                }
             }
             plugin.deliverLevels(id, paid.levels());
         }));
@@ -453,9 +463,10 @@ public final class VerificationModule extends Module implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         viewed.remove(event.getPlayer().getUniqueId());
         accepting.remove(event.getPlayer().getUniqueId());
+        wanted.remove(event.getPlayer().getUniqueId());
     }
 
-    /** Blocks commands such as /pay until the player has accepted the rules. */
+    /** Blocks commands such as /casino until the player has accepted the rules. */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
         Settings s = settings;
@@ -465,9 +476,7 @@ public final class VerificationModule extends Module implements Listener {
         String label = labelOf(event.getMessage());
         if (s.blockedCommands().contains(label) || s.blockedCommands().contains(plugin.commandName(label))) {
             event.setCancelled(true);
-            if (!s.blockedMessage().isEmpty()) {
-                event.getPlayer().sendMessage(Text.parse(s.blockedMessage(), plugin.packLoaded(event.getPlayer())));
-            }
+            askFirst(event.getPlayer(), event.getMessage().substring(1));
         }
     }
 
@@ -485,10 +494,23 @@ public final class VerificationModule extends Module implements Listener {
         if (!s.blockedCommands().contains(label) && !s.blockedCommands().contains(plugin.commandName(label))) {
             return false;
         }
-        if (!s.blockedMessage().isEmpty()) {
-            p.sendMessage(Text.parse(s.blockedMessage(), plugin.packLoaded(p)));
-        }
+        askFirst(p, command);
         return true;
+    }
+
+    /** Says that the rules come first and opens them. Once accepted, the player gets what they asked for. */
+    private void askFirst(Player p, String command) {
+        if (!settings.blockedMessage().isEmpty()) {
+            p.sendMessage(Text.parse(settings.blockedMessage(), plugin.packLoaded(p)));
+        }
+        wanted.put(p.getUniqueId(), command);
+        // After the click or command that asked: a menu may just be closing.
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            var menus = plugin.menus();
+            if (p.isOnline() && !isVerified(p.getUniqueId()) && menus != null && menus.isEnabled()) {
+                menus.open(p, "rules");
+            }
+        });
     }
 
     /** "/Phuwmc:Pay x 5" -> "pay". */

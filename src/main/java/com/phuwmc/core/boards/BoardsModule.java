@@ -56,8 +56,8 @@ import java.util.UUID;
  */
 public final class BoardsModule extends Module implements Listener {
 
-    /** The statistics a board can show. Only Nano Games wins for now. */
-    public static final List<String> STATS = List.of("wins");
+    /** The statistics a board can show: Nano Games wins, and the fastest parkour runs. */
+    public static final List<String> STATS = List.of("wins", "parkour");
 
     record Settings(int updateMinutes, int viewDistance, int rowWidth, float scale, int backgroundAlpha,
                     Map<String, String> titles, String row, String rowYou, String value, String emptyRow, String footer,
@@ -272,6 +272,16 @@ public final class BoardsModule extends Module implements Listener {
                 }
             }
             stats.put("wins", List.copyOf(wins));
+            List<BoardLayout.Entry> parkour = new ArrayList<>();
+            try (PreparedStatement st = c.prepareStatement("SELECT uuid, name, best FROM parkour_times ORDER BY best, achieved LIMIT 10000"); ResultSet rs = st.executeQuery()) {
+                while (rs.next()) {
+                    UUID id = parse(rs.getString(1));
+                    if (id != null) {
+                        parkour.add(new BoardLayout.Entry(id, rs.getString(2), rs.getLong(3)));
+                    }
+                }
+            }
+            stats.put("parkour", List.copyOf(parkour));
             Map<UUID, Integer> members = new HashMap<>();
             Map<Integer, String> names = new HashMap<>();
             try (PreparedStatement st = c.prepareStatement("SELECT m.uuid, t.id, t.name FROM team_members m JOIN teams t ON t.id = m.team_id");
@@ -294,6 +304,13 @@ public final class BoardsModule extends Module implements Listener {
             }
             plugin.sync(this::redrawAll);
         });
+    }
+
+    /** Something on a board has just changed: works the numbers out now, not at the next turn. */
+    public void changed() {
+        if (isEnabled()) {
+            update();
+        }
     }
 
     private static UUID parse(String s) {
@@ -507,7 +524,7 @@ public final class BoardsModule extends Module implements Listener {
         StringBuilder out = new StringBuilder();
         out.append(s.titles().getOrDefault(b.stat(), b.stat()).replace("<scope>", Text.escape(scope))).append('\n');
         for (BoardLayout.Row row : BoardLayout.rows(all, viewer)) {
-            out.append(line(row)).append('\n');
+            out.append(line(b.stat(), row)).append('\n');
         }
         if (note != null) {
             out.append(note).append('\n');
@@ -523,7 +540,7 @@ public final class BoardsModule extends Module implements Listener {
     }
 
     /** One row, padded with dots so its value lines up with every other row's. */
-    private String line(BoardLayout.Row row) {
+    private String line(String stat, BoardLayout.Row row) {
         Settings s = settings;
         String place = row.place() + ".";
         if (row.entry() == null) {
@@ -531,7 +548,7 @@ public final class BoardsModule extends Module implements Listener {
             return s.emptyRow().replace("<place>", place).replace("<dots>", "<dark_gray>" + BoardLayout.dots(s.rowWidth() - used) + "</dark_gray>");
         }
         BoardLayout.Entry e = row.entry();
-        String value = Currency.number(e.value());
+        String value = stat.equals("parkour") ? com.phuwmc.core.parkour.ParkourModule.time(e.value()) : Currency.number(e.value());
         int used = BoardLayout.width(place + " ", false) + BoardLayout.HEAD + BoardLayout.width(" ", false)
                 + BoardLayout.width(e.name(), row.you()) + BoardLayout.width(" " + value, false);
         String dots = "<dark_gray>" + BoardLayout.dots(s.rowWidth() - used) + "</dark_gray>";

@@ -225,6 +225,11 @@ public final class Database {
             // 26: the build that won the latest Build Battle (/showcase). One row.
             new String[]{
                     "CREATE TABLE showcase (created INTEGER PRIMARY KEY, uuid TEXT, name TEXT NOT NULL, theme TEXT NOT NULL, score REAL NOT NULL, content BLOB NOT NULL)"
+            },
+            // 27: the fastest parkour run of everyone (/parkour). splits: ms at each checkpoint and the finish, "8120,15400,21050".
+            new String[]{
+                    "CREATE TABLE parkour_times (uuid TEXT PRIMARY KEY, name TEXT NOT NULL, best INTEGER NOT NULL, splits TEXT NOT NULL,"
+                            + " achieved INTEGER NOT NULL, finished INTEGER NOT NULL)"
             }
     );
 

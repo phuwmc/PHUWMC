@@ -3,6 +3,21 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.93.0 (2026-12-28)
+
+Lobby parkour, and new players can play straight away. Stop both servers, put this version on both, then start them:
+a server with an older version can't use the database any more.
+
+### Added
+- Lobby parkour. `/parkour setup` gives you a stick: right-click your pressure plates in order, from the start to the finish, with as many checkpoints as you like. Settings in `parkour.yml`.
+- The clock starts when a player leaves the start plate. Every checkpoint shows its time, how long that part took, and how it compares to their best run. Falling brings them back to their last checkpoint.
+- `/board create <name> parkour`: a leaderboard with the ten fastest runs. `/parkour` shows them in chat. The first finish pays 50 coins and 100 XP.
+- `/parkour reset <player|all>` for staff, to remove times.
+
+### Changed
+- Only the casino and the claw need the rules to be accepted now. `/pay` and the daily reward and quests no longer do. This changes `blocked-commands` in your `verification.yml` once.
+- Opening the casino or the claw without having accepted the rules opens the rules, and the casino or claw right after accepting.
+
 ## 3.92.0 (2026-12-27)
 
 Rewards to claim, and a page with every tag. Put this version on both servers at the same time.

@@ -296,6 +296,7 @@ public final class PHUWMCCore extends JavaPlugin {
         coinParty = new com.phuwmc.core.coinparty.CoinPartyModule(this);
         add(coinParty);
         boards = add(new com.phuwmc.core.boards.BoardsModule(this));
+        parkour = add(new com.phuwmc.core.parkour.ParkourModule(this));
         particleAreas = add(new com.phuwmc.core.particleareas.ParticleAreasModule(this));
         music = add(new com.phuwmc.core.music.MusicModule(this));
         worlds = add(new com.phuwmc.core.worlds.WorldsModule(this));
@@ -493,6 +494,12 @@ public final class PHUWMCCore extends JavaPlugin {
     }
     private com.phuwmc.core.coinparty.CoinPartyModule coinParty;
     private com.phuwmc.core.boards.BoardsModule boards;
+    private com.phuwmc.core.parkour.ParkourModule parkour;
+
+    /** The leaderboards of /board; null when the module is off. */
+    public com.phuwmc.core.boards.BoardsModule boards() {
+        return boards != null && boards.isEnabled() ? boards : null;
+    }
     private com.phuwmc.core.particleareas.ParticleAreasModule particleAreas;
     private com.phuwmc.core.music.MusicModule music;
     private com.phuwmc.core.worlds.WorldsModule worlds;
@@ -596,6 +603,7 @@ public final class PHUWMCCore extends JavaPlugin {
         commands.add(new com.phuwmc.core.casino.StarCommand(this));
         commands.add(new com.phuwmc.core.coinparty.CoinPartyCommand(this, coinParty));
         commands.add(new com.phuwmc.core.boards.BoardCommand(this, boards));
+        commands.add(com.phuwmc.core.parkour.ParkourModule.command(this, parkour));
         commands.add(new com.phuwmc.core.particleareas.ParticleAreaCommand(this, particleAreas));
         commands.add(new com.phuwmc.core.music.MusicCommand(this, music));
         commands.add(new com.phuwmc.core.worlds.WorldsCommand(this, worlds));

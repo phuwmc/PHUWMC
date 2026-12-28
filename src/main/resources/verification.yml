@@ -52,9 +52,9 @@ reminder:
     - " <gray>Accept them to get your <green>✔</green><gray>, <accent><coins_amount></accent> <gray>and <accent><xp> XP</accent><gray>."
     - ""
 
-# Commands players can't use until they accept the rules (with or without "/", aliases too).
+# Commands players can't use until they accept the rules (with or without "/", aliases too). The rules open by
+# themselves, and once accepted the player gets what they asked for. Everything else, games above all, needs no rules.
 blocked-commands:
-  - pay
   - casino
   - claw
 blocked-message: "<red>Please read and accept the rules first: <highlight>/rules</highlight>"

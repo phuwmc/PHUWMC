@@ -1,0 +1,147 @@
+// The lobby parkour: an admin clicks the plates with the stick, then a new player runs them, falls, misses a plate, finishes,
+// is faster the second time, and stands on the leaderboard.
+// Usage: node parkour-bot.js <result file>
+const mineflayer = require("mineflayer");
+const { Vec3 } = require("vec3");
+const fs = require("fs");
+const { execFileSync } = require("child_process");
+const OUT = process.argv[2];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const plain = (t) => (t || "").replace(/§./g, "");
+const rcon = (cmd) => { try { return plain(execFileSync("python3", [__dirname + "/rcon.py", "bottest", cmd], { env: { ...process.env, RCON_PORT: "25576" }, timeout: 30000 }).toString()); } catch (e) { return "rcon error: " + e.message; } };
+const result = { errors: [], chat: {}, seen: {}, checks: {} };
+async function waitFor(fn, ms) { const until = Date.now() + ms; while (Date.now() < until) { if (await fn()) return true; await sleep(150); } return false; }
+const join = (name) => new Promise((resolve) => {
+  const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline", version: process.env.BOT_VERSION || "1.21.4" });
+  result.chat[name] = [];
+  bot.bars = [];
+  bot.on("messagestr", (m, where) => (where === "game_info" ? bot.bars : result.chat[name]).push(plain(m)));
+  bot.on("error", (e) => result.errors.push(name + ": " + e.message));
+  bot.on("kicked", (r) => result.errors.push(name + " kicked: " + (typeof r === "string" ? r : JSON.stringify(r))));
+  bot.once("login", () => { bot.physicsEnabled = false; });
+  // mineflayer's own movement packets lack a field this server wants; the bot sends its own.
+  const write = bot._client.write.bind(bot._client);
+  bot._client.write = (n, data) => { if (!/^(position|position_look|look|flying)$/.test(n)) write(n, data); };
+  bot.rawWrite = write;
+  bot.once("spawn", () => resolve(bot));
+  setTimeout(() => resolve(bot), 25000);
+});
+const Y = -40, Z = 700, PLATES = [702, 709, 716, 723]; // start, two checkpoints, finish
+const spot = (x) => new Vec3(x + 0.5, Y, Z + 0.5);
+/** Goes there in small steps, as a client does. */
+async function walk(bot, to, ground = true) {
+  for (let i = 0; i < 200; i++) {
+    const p = bot.entity.position, d = to.minus(p), far = d.norm();
+    const n = far <= 0.4 ? to : p.plus(d.scaled(0.4 / far));
+    bot.rawWrite("position_look", { x: n.x, y: n.y, z: n.z, yaw: 0, pitch: 0, onGround: ground, flags: { onGround: ground, hasHorizontalCollision: false } });
+    bot.entity.position = n.clone();
+    await sleep(50);
+    if (far <= 0.4) return;
+  }
+}
+const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find((m) => re.test(m)) || "";
+(async () => {
+  const c = result.checks, s = result.seen;
+  let boss, run;
+  try {
+    rcon(`forceload add 690 ${Z - 8} 735 ${Z + 8}`); await sleep(1500);
+    rcon(`fill 698 ${Y - 1} ${Z - 2} 727 ${Y - 1} ${Z + 2} minecraft:stone`);
+    PLATES.forEach((x) => rcon(`setblock ${x} ${Y} ${Z} minecraft:stone_pressure_plate`));
+    boss = await join("Courser"); await sleep(2500);
+    rcon("op Courser"); rcon(`tp Courser 712.5 ${Y} ${Z + 1.5}`); await sleep(2000);
+    boss.chat("/parkour setup"); await sleep(1200);
+    c.stick = (boss.heldItem || {}).name === "blaze_rod" && !!heard(boss, /PARKOUR SETUP/);
+    const click = async (x) => {
+      rcon(`tp Courser ${x + 0.5} ${Y} ${Z + 1.5}`); await sleep(500);
+      const p = boss.entity.position;
+      boss.rawWrite("position_look", { x: p.x, y: p.y, z: p.z, yaw: 180, pitch: 60, onGround: true, flags: { onGround: true, hasHorizontalCollision: false } });
+      await sleep(200);
+      const block = boss.blockAt(new Vec3(x, Y, Z)); if (!block) { result.errors.push("no block at " + x); return; }
+      await boss.activateBlock(block); await sleep(700);
+    };
+    await click(PLATES[0]);
+    await click(PLATES[0]); // twice: refused
+    for (const x of PLATES.slice(1)) await click(x);
+    c.setup = !!heard(boss, /That is the start/) && !!heard(boss, /That plate is in already/) && /checkpoints: 2/.test(heard(boss, /Plate 4\./));
+    boss.chat("/parkour setup done"); await sleep(1500);
+    c.done = /Checkpoints: 2/.test(heard(boss, /The parkour is open/)) && !boss.inventory.items().some((i) => i.name === "blaze_rod");
+    s.labels = Number((rcon("execute if entity @e[type=minecraft:text_display,tag=phuwmc-parkour]").match(/count: (\d+)/) || [])[1] || 0);
+    c.labels = s.labels === 4;
+    boss.chat("/board create pk parkour"); await sleep(1000);
+
+    run = await join("Hopper"); await sleep(3000);
+    rcon("gamemode survival Hopper"); rcon(`tp Hopper 699.5 ${Y} ${Z + 0.5}`); await sleep(1500);
+    // A checkpoint without a start does nothing but say so.
+    rcon(`tp Hopper 707.5 ${Y} ${Z + 0.5}`); await sleep(800);
+    await walk(run, spot(PLATES[1])); await sleep(600);
+    c.startFirst = !!heard(run, /begins at its start/);
+    const item = (i) => (run.inventory.slots[36 + i] || {}).name || "";
+    const lap = async (slow) => {
+      const from = result.chat.Hopper.length;
+      run.chat("/parkour start"); await sleep(1200);
+      await walk(run, spot(PLATES[0]).offset(0.1, 0, 0)); // the plate reports it
+      await waitFor(() => heard(run, /The clock starts/, from), 4000);
+      await sleep(1500); // getting ready costs nothing
+      s.items = [item(2), item(3), item(6)].join();
+      await walk(run, spot(PLATES[1]));
+      if (slow) {
+        // Over the edge: back at the checkpoint, and the clock goes on.
+        await sleep(300);
+        await walk(run, new Vec3(PLATES[1] + 0.5, Y, Z + 4.5));
+        await walk(run, new Vec3(PLATES[1] + 0.5, Y - 6, Z + 4.5), false); await sleep(900);
+        const p = run.entity.position; s.fell = [p.x, p.y, p.z].map((v) => +v.toFixed(1));
+        c.fell = Math.abs(p.x - PLATES[1] - 0.5) < 0.6 && Math.abs(p.y - Y) < 0.6 && Math.abs(p.z - Z - 0.5) < 0.6;
+        // Round the second checkpoint: the finish doesn't count yet.
+        await walk(run, new Vec3(PLATES[1] + 0.5, Y, Z + 2.5));
+        await walk(run, new Vec3(PLATES[3] + 0.5, Y, Z + 2.5));
+        await walk(run, spot(PLATES[3])); await sleep(500);
+        c.missed = /go to Checkpoint 2/.test(heard(run, /You missed a plate/, from));
+        await walk(run, new Vec3(PLATES[3] + 0.5, Y, Z + 2.5));
+        await walk(run, new Vec3(PLATES[2] + 0.5, Y, Z + 2.5));
+      }
+      await walk(run, spot(PLATES[2]));
+      await walk(run, spot(PLATES[3]));
+      await waitFor(() => heard(run, /FINISH|NEW BEST/, from), 6000); await sleep(500);
+      return result.chat.Hopper.slice(from);
+    };
+    const secs = (line) => { const m = /(\d+):(\d+\.\d+)/.exec(line || ""); return m ? +m[1] * 60 + +m[2] : -1; };
+    const one = await lap(true);
+    s.one = one.filter((m) => /CHECKPOINT|FINISH|BEST|first finish/.test(m));
+    c.items = s.items === "stone_pressure_plate,clock,barrier";
+    c.checkpoints = one.filter((m) => /CHECKPOINT 1\/2 0:0/.test(m)).length === 1 && one.some((m) => /CHECKPOINT 2\/2/.test(m));
+    c.finish = one.some((m) => /FINISH .*You are number 1/.test(m)) && one.some((m) => /Your first finish: .*50.*100 XP/.test(m));
+    c.bar = run.bars.some((m) => /0:\d\d\.\d\d \| Checkpoint 1\/2/.test(m));
+    c.itemsGone = ![item(2), item(3), item(6)].some((n) => /plate|clock|barrier/.test(n));
+    c.record = !!heard(boss, /PARKOUR RECORD Hopper/);
+    const two = await lap(false);
+    s.two = two.filter((m) => /CHECKPOINT|FINISH|BEST|first finish/.test(m));
+    s.times = [secs(s.one.find((m) => /FINISH/.test(m))), secs(s.two.find((m) => /NEW BEST/.test(m)))];
+    // 21 blocks at 0.4 a step of 50 ms: about 3 s, without the 1.5 s of getting ready.
+    c.faster = s.times[1] > 2 && s.times[1] < s.times[0] && s.two.some((m) => /NEW BEST .*\(-/.test(m)) && s.two.some((m) => /CHECKPOINT 2\/2 .*-/.test(m)) && !s.two.some((m) => /first finish/.test(m));
+    // Flying off with /spawn or a teleport ends it.
+    const from = result.chat.Hopper.length;
+    run.chat("/parkour start"); await sleep(1000);
+    await walk(run, spot(PLATES[0]).offset(0.1, 0, 0)); await sleep(500);
+    await walk(run, spot(PLATES[0]).offset(3, 0, 0));
+    rcon(`tp Hopper ${PLATES[3]}.5 ${Y} ${Z + 2}.5`); await sleep(700);
+    await walk(run, spot(PLATES[3])); await sleep(700);
+    c.noCheating = !!heard(run, /Your parkour run ended/, from) && !heard(run, /FINISH|NEW BEST/, from);
+    run.chat("/parkour"); await sleep(1500);
+    c.top = /Hopper/.test(heard(run, /^1\. /)) && !!heard(run, /Your best: .*number 1\. Finished 2 times/) && !!heard(run, /At each checkpoint: 1: /);
+    const words = (o) => JSON.stringify(o || "").replace(/"[^"]*":/g, "");
+    await sleep(1500);
+    s.board = Object.values(boss.entities).filter((e) => e.name === "text_display").map((e) => words(e.metadata)).find((t) => /Fastest runs/.test(t)) || "";
+    c.board = /Hopper/.test(s.board) && /\d:\d\d\.\d\d/.test(s.board);
+    s.board = s.board.slice(0, 600);
+    rcon("board remove pk");
+    s.reset = rcon("parkour reset Hopper"); s.gone = rcon("parkour top"); s.removed = rcon("parkour remove");
+    c.reset = /removed: 1/.test(s.reset) && /Nobody has finished/.test(s.gone);
+    s.labelsAfter = rcon("execute if entity @e[type=minecraft:text_display,tag=phuwmc-parkour]");
+    c.removed = /failed/i.test(s.labelsAfter);
+  } catch (e) { result.errors.push(e.stack || String(e)); }
+  rcon("deop Courser"); rcon("forceload remove all");
+  result.chat = Object.fromEntries(Object.entries(result.chat).map(([k, v]) => [k, v.slice(-60)]));
+  fs.writeFileSync(OUT, JSON.stringify(result, null, 2));
+  for (const b of [boss, run]) try { b.quit(); } catch (e) { /* gone */ }
+  setTimeout(() => process.exit(0), 500);
+})();

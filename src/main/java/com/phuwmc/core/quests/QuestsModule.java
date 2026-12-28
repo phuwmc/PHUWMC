@@ -190,13 +190,12 @@ public final class QuestsModule extends Module implements Listener {
 
     // ---- What players do ----------------------------------------------------------------------
 
-    /** Counts today's visit, once the player has accepted the rules, and reads where they are. */
+    /** Counts today's visit, and reads where they are. */
     private void visit(Player p) {
         UUID id = p.getUniqueId();
         QuestStore.Day d = today;
         String now = day;
-        var rules = plugin.verification();
-        if (d == null || rules != null && rules.isEnabled() && !rules.isVerified(id) || !visited.add(id)) {
+        if (d == null || !visited.add(id)) {
             return;
         }
         QuestSettings s = settings;
@@ -435,16 +434,10 @@ public final class QuestsModule extends Module implements Listener {
             long coins = s.ready().stream().mapToLong(settings::streakPay).sum();
             menu.set(22, shine(Items.item(Material.GOLD_INGOT, "<gold><bold>Claim your daily reward", List.of(reward(coins, 0), "", "<highlight>» Click to claim"), TagResolver.empty()), true), (who, click) -> claim(who, false));
         } else {
-            var rules = plugin.verification();
-            boolean wait = days > 0 && visited.contains(p.getUniqueId()), read = rules != null && rules.isEnabled() && !rules.isVerified(p.getUniqueId());
+            boolean wait = days > 0 && visited.contains(p.getUniqueId());
             long minutes = java.time.Duration.between(java.time.ZonedDateTime.now(settings.zone()), LocalDate.now(settings.zone()).plusDays(1).atStartOfDay(settings.zone())).toMinutes() + 1;
-            menu.set(22, Items.item(Material.CLOCK, "<white><bold>" + (read ? "Accept the rules first" : wait ? "Come back tomorrow" : "Nothing to claim yet"),
-                    read ? List.of("<gray>Then your daily rewards begin.", "", "<highlight>» Click to read them") : List.of("<gray>Next in <white>" + minutes / 60 + "h " + minutes % 60 + "m", orNothing(reward(settings.streakPay(days + 1), 0))), TagResolver.empty()),
-                    (who, click) -> {
-                        if (read) {
-                            who.performCommand("rules");
-                        }
-                    });
+            menu.set(22, Items.item(Material.CLOCK, "<white><bold>" + (wait ? "Come back tomorrow" : "Nothing to claim yet"),
+                    List.of("<gray>Next in <white>" + minutes / 60 + "h " + minutes % 60 + "m", orNothing(reward(settings.streakPay(days + 1), 0))), TagResolver.empty()), (who, click) -> { });
         }
         QuestSettings.Gift gift = s.gift() == 0 ? null : settings.gift(s.gift());
         if (gift != null) {

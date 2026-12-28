@@ -113,6 +113,8 @@ modules:
   friends: true
   # The build that won the latest Build Battle stands in the lobby: stand there and run /showcase set
   showcase: true
+  # A timed parkour in the lobby, with checkpoints and a leaderboard: /parkour setup (parkour.yml)
+  parkour: true
 
 # Used by the %server_name% placeholder.
 server-name: "Nano Games"

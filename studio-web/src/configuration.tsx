@@ -26,13 +26,13 @@ const GROUPS: [string, string[]][] = [
   ["Players and ranks", ["ranks", "levels", "level-rewards", "playtime", "first-join", "rules", "verification", "teams", "cosmetics", "nametags"]],
   ["Chat and messages", ["chat", "messages", "announcements", "antispam", "death-messages", "moderation", "moderation-gui", "motd"]],
   ["Economy and rewards", ["economy", "casino", "coinparty", "community-rewards", "challenges"]],
-  ["Lobby and travel", ["hub-items", "homes", "tpa", "back", "launchpads", "afk", "graves", "sleep"]],
+  ["Lobby and travel", ["hub-items", "parkour", "homes", "tpa", "back", "launchpads", "afk", "graves", "sleep"]],
   ["Look and sound", ["branding", "hud", "tab", "menus", "music", "ambient-sounds", "arrows"]],
   ["Nano Games", ["minigames", "party"]],
 ];
 const NAMES: Record<string, string> = {
   afk: "AFK", hud: "HUD", motd: "Server list message", tpa: "Teleport requests", ctw: "Capture the Wool", tab: "Tab list", antispam: "Anti-spam",
-  "hub-items": "Hotbar items", coinparty: "Coin parties", teams: "Parties", party: "Nano Games session", minigames: "Minigames, all games",
+  "hub-items": "Hotbar items", parkour: "Lobby parkour", coinparty: "Coin parties", teams: "Parties", party: "Nano Games session", minigames: "Minigames, all games",
   "moderation-gui": "Moderation menu", trytodeath: "Try to Death", slimewalls: "Slime Walls", snowdown: "Snowdown", buildbattle: "Build Battle",
   blockparty: "Block Party", colourrun: "Colour Run", turfwars: "Turf Wars", hunters: "Hunters vs Runners", hide: "Hide and Seek", murder: "Murder Mystery",
 };

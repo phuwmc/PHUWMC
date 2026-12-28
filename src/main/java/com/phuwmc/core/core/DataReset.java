@@ -65,6 +65,10 @@ public final class DataReset {
                     "DELETE FROM quest_progress",
                     "DELETE FROM login_streaks",
                     "DELETE FROM reward_flags WHERE reward LIKE 'achievement:%' OR reward LIKE 'quests-all:%' OR reward LIKE 'daily:%' OR reward LIKE 'welcome-back:%'"),
+            new Part("parkour", "the times of the lobby parkour (/parkour)",
+                    "SELECT COUNT(*) FROM parkour_times",
+                    "DELETE FROM parkour_times",
+                    "DELETE FROM reward_flags WHERE reward = 'parkour:first'"),
             new Part("playtime", "playtime totals (the /playtime leaderboard)",
                     "SELECT COUNT(*) FROM playtime WHERE total_ms > 0",
                     "DELETE FROM playtime"),
@@ -74,7 +78,7 @@ public final class DataReset {
                     "DELETE FROM reward_flags WHERE reward LIKE 'afk-pool:%'"));
 
     /** What "all" wipes: everything earned with play. Playtime and AFK scores are only wiped when named. */
-    public static final List<String> ALL = List.of("coins", "levels", "cosmetics", "kits", "stats", "quests");
+    public static final List<String> ALL = List.of("coins", "levels", "cosmetics", "kits", "stats", "quests", "parkour");
 
     private static final String FILE = "reset-pending.txt";
 

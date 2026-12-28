@@ -192,6 +192,27 @@ public final class DefaultsUpgrade {
             done.add("hotbar-3");
             changed = true;
         }
+        // 3.93.0, asked for by the owner: new players do everything without accepting the rules, apart from the casino and the
+        // claw. Once; later edits stick.
+        if (!done.contains("rules-only-casino")) {
+            File verification = new File(plugin.getDataFolder(), "verification.yml");
+            List<String> only = List.of("casino", "claw");
+            try {
+                if (verification.exists()) {
+                    YamlConfiguration user = new YamlConfiguration();
+                    user.load(verification);
+                    if (user.isList("blocked-commands") && !user.getStringList("blocked-commands").equals(only)) {
+                        plugin.getLogger().info("verification.yml: only the casino and the claw need the rules now (blocked-commands was " + user.getStringList("blocked-commands") + ").");
+                        user.set("blocked-commands", only);
+                        com.phuwmc.core.core.AsyncWriter.atomicWrite(verification.toPath(), user.saveToString());
+                    }
+                }
+            } catch (Exception e) {
+                plugin.getLogger().warning("Could not update blocked-commands in verification.yml: " + e.getMessage());
+            }
+            done.add("rules-only-casino");
+            changed = true;
+        }
         if (changed) {
             applied.set("applied", done);
             applied.setComments("applied", List.of("Default-text updates PHUWMC has already applied. Don't edit."));

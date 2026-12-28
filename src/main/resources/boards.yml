@@ -5,7 +5,8 @@
 # No resource pack needed: the faces are Minecraft's own heads in text (1.21.9+).
 #
 # Place one: stand where the board should be, look at where players will stand, and run
-#   /board create <name>        (e.g. /board create hub-wins)
+#   /board create <name>            (e.g. /board create hub-wins)
+#   /board create <name> parkour    the ten fastest runs of the lobby parkour (parkour.yml)
 # Then /board list, /board remove <name>, /board refresh (work the numbers out now).
 # Boards are kept in data/boards.yml.
 
@@ -23,6 +24,7 @@ row-width: 190
 # The top line of each kind of board. <scope> = Global or Team <name>.
 titles:
   wins: "<primary><bold>Nano Games</bold></primary> <gray>-</gray> <white>Wins</white> <gray>-</gray> <yellow><scope>"
+  parkour: "<primary><bold>Lobby Parkour</bold></primary> <gray>-</gray> <white>Fastest runs</white> <gray>-</gray> <yellow><scope>"
 
 # A row. <place> = 1., 2. ...  <head> = the player's face, <name> = their name, <dots> = the dots.
 row: "<gray><place></gray> <head> <white><name></white><dots>"

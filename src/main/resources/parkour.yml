@@ -1,0 +1,43 @@
+# ==============================================================
+#  PHUWMC Core - lobby parkour (/parkour)
+# ==============================================================
+# Apply changes with /phuwmc reload parkour
+#
+# Setting it up, in the game:
+#   1. Put a pressure plate at the start, at every checkpoint and at the finish. Any plate but gold ones,
+#      which are launch pads. As many checkpoints as you like.
+#   2. /parkour setup gives you a stick. Right-click the plates in order, start first and finish last.
+#      Left-click a plate to take it out again. Then click [Done] in chat (or /parkour setup done).
+#   3. The leaderboard: stand where it goes and run  /board create parkour parkour
+# To change the course later, run /parkour setup again and click all plates.
+#
+# The clock starts when a player leaves the start plate. Every checkpoint shows its time, and how it compares to their
+# best run. The leaderboard is the ten fastest whole runs.
+#
+# Commands: /parkour (fastest times), /parkour start (go to the start), checkpoint, again, stop.
+# Staff (phuwmc.parkour.admin): /parkour setup, /parkour remove, /parkour reset <player|all> (removes times).
+
+# Falling this many blocks below the lower one of the last checkpoint and the next brings the player back to their last
+# checkpoint. The clock goes on. 0 = never; they can still use the item or walk back.
+fall-blocks: 5
+
+# A run ends by itself after so many minutes.
+give-up-minutes: 15
+
+# Three items while running: back to the checkpoint, start again, stop.
+run-items: true
+
+# Words floating above the plates. <number> = which checkpoint. "" = none.
+signs:
+  enabled: true
+  start: "<green><bold>PARKOUR</bold></green><newline><gray>Step on to start"
+  checkpoint: "<yellow>Checkpoint <number>"
+  finish: "<gold><bold>FINISH"
+
+# Paid once to each player, the first time they finish. 0 = nothing.
+first-finish:
+  coins: 50
+  xp: 100
+
+# Tell everyone in the lobby when someone sets the fastest time of all.
+announce-record: true

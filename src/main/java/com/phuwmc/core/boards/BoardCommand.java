@@ -137,7 +137,7 @@ public final class BoardCommand extends CoreCommand {
                 module.update();
                 sender.sendMessage(Text.parse("<green>The boards' numbers are being worked out again."));
             }
-            default -> sender.sendMessage(Text.parse("<primary>/board create <name> [wins]<gray>, </gray>/board remove <name><gray>, </gray>/board list<gray>, </gray>/board refresh"
+            default -> sender.sendMessage(Text.parse("<primary>/board create <name> [wins|parkour]<gray>, </gray>/board remove <name><gray>, </gray>/board list<gray>, </gray>/board refresh"
                     + "<newline><primary>/board move <name><gray>, </gray>/board nudge <name> <direction> [blocks]<gray>, </gray>/board up|down <name> [blocks]<gray>, </gray>/board rotate <name> [degrees]"));
         }
     }
