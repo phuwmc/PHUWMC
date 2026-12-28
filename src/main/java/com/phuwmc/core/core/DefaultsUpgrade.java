@@ -238,7 +238,7 @@ public final class DefaultsUpgrade {
         }
     }
 
-    /** Sets these values in a file the server has (a file it doesn't have gets the new defaults anyway). */
+    /** Changes these values in a file the server has (a file or a setting it doesn't have gets the new defaults anyway). */
     private static void setOnce(JavaPlugin plugin, String name, java.util.Map<String, Object> values, String what) {
         File file = new File(plugin.getDataFolder(), GameFiles.path(name));
         if (!file.exists()) {
@@ -249,7 +249,7 @@ public final class DefaultsUpgrade {
             user.load(file);
             boolean any = false;
             for (var e : values.entrySet()) {
-                if (!e.getValue().equals(user.get(e.getKey()))) {
+                if (user.isSet(e.getKey()) && !e.getValue().equals(user.get(e.getKey()))) {
                     user.set(e.getKey(), e.getValue());
                     any = true;
                 }
