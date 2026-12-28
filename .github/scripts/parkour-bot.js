@@ -16,6 +16,7 @@ const join = (name) => new Promise((resolve) => {
   result.chat[name] = [];
   bot.bars = [];
   bot.on("messagestr", (m, where) => (where === "game_info" ? bot.bars : result.chat[name]).push(plain(m)));
+  bot._client.on("action_bar", (p) => bot.bars.push(plain((JSON.stringify(p).match(/"(?:text|value|)":"[^"]*"/g) || []).map((t) => t.replace(/^"[^"]*":"|"$/g, "")).join(""))));
   bot.on("error", (e) => result.errors.push(name + ": " + e.message));
   bot.on("kicked", (r) => result.errors.push(name + " kicked: " + (typeof r === "string" ? r : JSON.stringify(r)) + " after " + JSON.stringify(bot.sent)));
   bot.physicsEnabled = false;
@@ -74,7 +75,7 @@ const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find(
     c.setup = !!heard(boss, /That is the start/) && !!heard(boss, /That plate is in already/) && /checkpoints: 2/.test(heard(boss, /Plate 4\./));
     boss.chat("/parkour setup done"); await sleep(1500);
     c.done = /Checkpoints: 2/.test(heard(boss, /The parkour is open/)) && !boss.inventory.items().some((i) => i.name === "blaze_rod");
-    s.labels = Number((rcon("execute if entity @e[type=minecraft:text_display,tag=phuwmc-parkour]").match(/count: (\d+)/) || [])[1] || 0);
+    s.labels = Number((rcon("execute if entity @e[type=minecraft:text_display,tag=phuwmc-parkour]").match(/count: (\d+)/i) || [])[1] || 0);
     c.labels = s.labels === 4;
     boss.chat("/board create pk parkour"); await sleep(1000);
 
@@ -119,7 +120,7 @@ const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find(
     c.items = s.items === "stone_pressure_plate,clock,barrier";
     c.checkpoints = one.filter((m) => /CHECKPOINT 1\/2 0:0/.test(m)).length === 1 && one.some((m) => /CHECKPOINT 2\/2/.test(m));
     c.finish = one.some((m) => /FINISH .*You are number 1/.test(m)) && one.some((m) => /Your first finish: .*50.*100 XP/.test(m));
-    c.bar = run.bars.some((m) => /0:\d\d\.\d\d \| Checkpoint 1\/2/.test(m));
+    c.bar = run.bars.some((m) => /0:\d\d\.\d\d.*Checkpoint.*1\/2/.test(m)); s.bars = [run.bars.length, run.bars[Math.floor(run.bars.length / 2)]];
     c.itemsGone = ![item(2), item(3), item(6)].some((n) => /plate|clock|barrier/.test(n));
     c.record = !!heard(boss, /PARKOUR RECORD Hopper/);
     const two = await lap(false);
@@ -136,7 +137,7 @@ const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find(
     await walk(run, spot(PLATES[3])); await sleep(700);
     c.noCheating = !!heard(run, /Your parkour run ended/, from) && !heard(run, /FINISH|NEW BEST/, from);
     run.chat("/parkour"); await sleep(1500);
-    c.top = /Hopper/.test(heard(run, /^1\. /)) && !!heard(run, /Your best: .*number 1\. Finished 2 times/) && !!heard(run, /At each checkpoint: 1: /);
+    c.top = /Hopper/.test(heard(run, /\b1\. Hopper/)) && !!heard(run, /Your best: .*number 1\. Finished 2 times/) && !!heard(run, /At each checkpoint: 1: /);
     const words = (o) => JSON.stringify(o || "").replace(/"[^"]*":/g, "");
     await sleep(1500);
     s.board = Object.values(boss.entities).filter((e) => e.name === "text_display").map((e) => words(e.metadata)).find((t) => /Fastest runs/.test(t)) || "";

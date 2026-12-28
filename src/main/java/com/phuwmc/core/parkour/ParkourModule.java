@@ -322,7 +322,9 @@ public final class ParkourModule extends Module implements Listener {
             return;
         }
         if (r == null) {
-            hint(p, "start-first");
+            if (i != course.last()) { // (who just finished still stands on it)
+                hint(p, "start-first");
+            }
             return;
         }
         if (i < r.next || r.onStart) {
