@@ -19,22 +19,28 @@ const join = (name) => new Promise((resolve) => {
   bot.on("error", (e) => result.errors.push(name + ": " + e.message));
   bot.on("kicked", (r) => result.errors.push(name + " kicked: " + (typeof r === "string" ? r : JSON.stringify(r))));
   bot.once("login", () => { bot.physicsEnabled = false; });
-  // mineflayer's own movement packets lack a field this server wants; the bot sends its own.
+  // mineflayer's own movement packets lack a field this server wants; the bot sends its own. Only the answer to a teleport is
+  // let through: without it the server waits for it, and ignores clicks and steps.
+  let placedAt = 0;
+  bot._client.on("position", () => { placedAt = Date.now(); });
   const write = bot._client.write.bind(bot._client);
-  bot._client.write = (n, data) => { if (!/^(position|position_look|look|flying)$/.test(n)) write(n, data); };
+  bot._client.write = (n, data) => { if (/^(position|look|flying)$/.test(n) || n === "position_look" && Date.now() - placedAt > 250) return; write(n, data); };
   bot.rawWrite = write;
   bot.once("spawn", () => resolve(bot));
   setTimeout(() => resolve(bot), 25000);
 });
 const Y = -40, Z = 700, PLATES = [702, 709, 716, 723]; // start, two checkpoints, finish
 const spot = (x) => new Vec3(x + 0.5, Y, Z + 0.5);
-/** Goes there in small steps, as a client does. */
+/** Goes there in small steps, as a client does. Stops when it is put somewhere else on the way. */
 async function walk(bot, to, ground = true) {
+  let last = null;
   for (let i = 0; i < 200; i++) {
     const p = bot.entity.position, d = to.minus(p), far = d.norm();
+    if (!Number.isFinite(far) || last && p.distanceTo(last) > 1.5) return;
     const n = far <= 0.4 ? to : p.plus(d.scaled(0.4 / far));
     bot.rawWrite("position_look", { x: n.x, y: n.y, z: n.z, yaw: 0, pitch: 0, onGround: ground, flags: { onGround: ground, hasHorizontalCollision: false } });
     bot.entity.position = n.clone();
+    last = n.clone();
     await sleep(50);
     if (far <= 0.4) return;
   }
