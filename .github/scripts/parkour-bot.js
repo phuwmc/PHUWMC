@@ -17,8 +17,10 @@ const join = (name) => new Promise((resolve) => {
   bot.bars = [];
   bot.on("messagestr", (m, where) => (where === "game_info" ? bot.bars : result.chat[name]).push(plain(m)));
   bot.on("error", (e) => result.errors.push(name + ": " + e.message));
-  bot.on("kicked", (r) => result.errors.push(name + " kicked: " + (typeof r === "string" ? r : JSON.stringify(r))));
+  bot.on("kicked", (r) => result.errors.push(name + " kicked: " + (typeof r === "string" ? r : JSON.stringify(r)) + " after " + JSON.stringify(bot.sent)));
+  bot.physicsEnabled = false;
   bot.once("login", () => { bot.physicsEnabled = false; });
+  // (Set up straight away, not on login: by then mineflayer listens too, and answers a teleport before this has heard of it.)
   // mineflayer's own movement packets lack a field this server wants; the bot sends its own. Only the answer to a teleport is
   // let through: without it the server waits for it, and ignores clicks and steps.
   let placedAt = 0;
@@ -38,6 +40,7 @@ async function walk(bot, to, ground = true) {
     const p = bot.entity.position, d = to.minus(p), far = d.norm();
     if (!Number.isFinite(far) || last && p.distanceTo(last) > 1.5) return;
     const n = far <= 0.4 ? to : p.plus(d.scaled(0.4 / far));
+    (bot.sent ||= []).push([n.x, n.y, n.z].map((v) => +v.toFixed(2)).join(" ")); bot.sent = bot.sent.slice(-4);
     bot.rawWrite("position_look", { x: n.x, y: n.y, z: n.z, yaw: 0, pitch: 0, onGround: ground, flags: { onGround: ground, hasHorizontalCollision: false } });
     bot.entity.position = n.clone();
     last = n.clone();

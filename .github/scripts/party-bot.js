@@ -162,7 +162,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
       fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/\n  ghosts: (true|false)/, "\n  ghosts: " + on));
     };
     ghostSwitch(true);
-    fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars, turfwars, ctw, buildbattle]\n  disabled: []\n"
+    fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars, turfwars, ctw, buildbattle]\n  disabled: []\n  randomise: false\n  per-session: 0\n"
       + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 12\n"
       + "leaving:\n  wait-seconds: 40\n  end-when-one-left: false\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: true\n  type: each-game\n  open-menu: true\n  seconds-before-first-game: 16\n  coins: session\nscoreboard:\n  max-lines: 15\n");
     // (scoring: results-shown is left at 3: this session has two players.)
@@ -392,7 +392,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     await sleep(7000);
     s.arenasFinal = plain(await rcon("minigames arenas"));
     // ---- A third session with leaving.end-when-one-left on: Pol disconnects in the first game, and Pia goes straight to the results ----
-    fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars]\n  disabled: []\n"
+    fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars]\n  disabled: []\n  randomise: false\n  per-session: 0\n"
       + "players:\n  min: 2\n  countdown-seconds: 5\n  full-countdown-seconds: 3\nbetween-games:\n  seconds: 12\n"
       + "leaving:\n  wait-seconds: 40\n  end-when-one-left: true\ncoins:\n  starting: 10\nscoring:\n  rank-by: coins\nbetting:\n  enabled: false\nvoting:\n  enabled: false\n");
     // calm.yml on for this session (as players have it): moments are titles, chat keeps the results.
