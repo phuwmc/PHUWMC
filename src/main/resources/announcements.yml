@@ -23,7 +23,7 @@ sound:
 announcements:
   discord:
     enabled: true
-    interval: 10m
+    interval: 30m
     mode: rotate
     messages:
       - |
@@ -33,7 +33,7 @@ announcements:
       - "<aqua>ℹ</aqua> <white><gray>Event announcements and giveaways happen on our <click:run_command:'/discord'><blue><underlined>Discord</underlined></blue></click> first."
 
   rules:
-    enabled: true
+    enabled: false
     interval: 15m
     mode: fixed
     messages:

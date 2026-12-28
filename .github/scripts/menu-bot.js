@@ -145,7 +145,7 @@ function finish(bots) {
     P.main = await openWith(plain, "/menu");
     await sleep(600);
     P.hiddenOpen = shown(plain);
-    P.travel = await click(plain, "Travel");
+    P.travel = await click(plain, "Settings");
     await sleep(600);
     P.hiddenAfterClick = shown(plain);
     P.itemsServer = await rcon("data get entity Plain Inventory");
@@ -304,7 +304,7 @@ function finish(bots) {
 
     // ---- Artist: PHUWMC's window, icon items ----
     A.main = await openWith(artist, "/menu");
-    A.travel = await click(artist, "Travel");
+    A.travel = await click(artist, "Settings");
     close(artist); await sleep(500);
     await sleep(2500);
     const bars = result.players.Artist.rawBars;

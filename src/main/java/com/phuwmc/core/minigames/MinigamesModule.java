@@ -562,6 +562,15 @@ public final class MinigamesModule extends Module implements Listener {
         return runtime;
     }
 
+    /** Their party's leader joined Nano Games (here or on another server): this member comes too, unless they are playing or away. */
+    void follow(java.util.UUID id, String leader) {
+        Player member = id == null ? null : plugin.getServer().getPlayer(id);
+        if (member != null && !inSession(id) && !plugin.isAfk(id)) {
+            plugin.messages().send(member, "minigames.party-follows", Placeholder.unparsed("player", leader));
+            party.join(member);
+        }
+    }
+
     /** The party a player came with (their PHUWMC team's name), or null: team games keep a party on one side. */
     public String partyOf(java.util.UUID player) {
         var teams = plugin.teams();
@@ -705,6 +714,7 @@ public final class MinigamesModule extends Module implements Listener {
             net.onArrival("party", p -> party.join(p));
             net.statusPart("party", party::networkStatus);
             net.on("session", party::fromStudio);
+            net.on("party-follow", e -> follow(e.uuid(), e.data()));
             net.statusPart("maps", this::mapsStatus);
             net.on("map-switch", this::switchMap);
         }

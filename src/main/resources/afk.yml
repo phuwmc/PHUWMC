@@ -62,7 +62,8 @@ return-on-move: true
 #   hide-players (Extra Flags Plus): hides other players, which a pool full of AFK players doesn't need
 #   entry deny, entry-permission, entry-min-level, player-count-limit: block /afkpool
 pool:
-  enabled: true
+  # Off since 3.94. true switches it on again, with /afkpool and /setafkpool (after rejoining they show in chat again).
+  enabled: false
   # Which areas count as the pool (a player in any of them is in the pool):
   #   auto    the WorldGuard region named in "region" below if it is set and WorldGuard is running,
   #           otherwise the /setafkpool box (pos1/pos2) or the radius around the /setafkpool point;

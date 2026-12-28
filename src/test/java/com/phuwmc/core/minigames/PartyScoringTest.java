@@ -136,14 +136,14 @@ class PartyScoringTest {
     @Test
     void theVoteOffersEachGameOnceAndNoneThatWasPlayed() {
         for (int seed = 0; seed < 50; seed++) {
-            List<String> got = PartyGames.choices(rounds("sumo", "sumo", "tag", "ctw", "hide", "murder", "ladder"), java.util.Set.of("sumo"), "ladder", 3, new java.util.Random(seed))
+            List<String> got = PartyGames.choices(rounds("sumo", "sumo", "tag", "ctw", "hide", "murder", "ladder"), java.util.Set.of("sumo"), "ladder", 3, g -> 1, new java.util.Random(seed))
                     .stream().map(r -> r[0]).toList();
             assertEquals(3, got.size());
             assertEquals(3, new java.util.HashSet<>(got).size());
             assertTrue(got.contains("ladder") && !got.contains("sumo"), "the game of the week is there, the played one is not: " + got);
         }
         // Only played ones are left (a second map): then those.
-        assertEquals(1, PartyGames.choices(rounds("sumo", "sumo"), java.util.Set.of("sumo"), null, 3, new java.util.Random(1)).size());
+        assertEquals(1, PartyGames.choices(rounds("sumo", "sumo"), java.util.Set.of("sumo"), null, 3, g -> 1, new java.util.Random(1)).size());
     }
 
     @Test

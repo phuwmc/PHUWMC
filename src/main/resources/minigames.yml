@@ -261,7 +261,7 @@ games:
     name: "<#FFAA00><bold>Build Battle</bold>"
     material: BRICKS
     description:
-      - "Build the theme in 5 minutes."
+      - "Build the theme before time runs out."
       - "The best-rated build wins."
     enabled: true
     min-players: 2
@@ -277,14 +277,14 @@ games:
       # instead of party.yml's scoring > points. Leave the line out and party.yml's points are used.
       party-coins: [50, 40, 30]
   # Capture the Wool (ctw.yml): Red against Blue on floating islands. Take the other team's wool
-  # and place it in your own monument; three captures win. Everyone on the winning team gets
+  # and place it in your own monument; captures win it (ctw.yml: captures-to-win). Everyone on the winning team gets
   # "win". The bonuses for captures, a perfect run and the first bow kill are in ctw.yml.
   ctw:
     name: "<#FFAA00><bold>Capture the Wool</bold>"
     material: WHITE_WOOL
     description:
       - "Steal the enemy wool, bring it home."
-      - "Three captures win."
+      - "Place it in your monument to win."
     enabled: true
     min-players: 2
     rewards:

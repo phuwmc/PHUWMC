@@ -307,6 +307,24 @@ const join = (name) => new Promise((resolve) => {
     if (list) bot.closeWindow(list);
     s.friends = [made2, told, seenThere];
     c.friends = made2 && told && seenThere;
+    // A party across the servers: Omar (lobby) invites Nora (game server), she accepts there, and comes along when he plays.
+    const heardBy = (who, re, ms) => waitFor(() => who.chatLines.some((l) => re.test(l)), ms || 12000);
+    omarAgain.chat("/party create Crew");
+    await heardBy(omarAgain, /Crew/);
+    omarAgain.chat("/party invite Nora");
+    const invited = await heardBy(bot, /Omar.*Crew|Crew.*Omar/);
+    bot.chat("/party accept");
+    const joinedParty = await heardBy(omarAgain, /Nora.*joined/);
+    await sleep(3000);
+    bot.chat("/lobby"); // she is out of any queue
+    await sleep(2000);
+    omarAgain.chat("/game");
+    const follows = await heardBy(bot, /Your party leader Omar/, 15000);
+    s.partyAcross = [invited, joinedParty, follows, bot.chatLines.slice(-8), omarAgain.chatLines.slice(-8)];
+    c.partyAcross = invited && joinedParty && follows;
+    await sleep(4000);
+    bot.chat("/leave"); omarAgain.chat("/leave");
+    await sleep(3000);
     omarAgain.end();
     s.kick = await api("player/punish", { uuid, type: "kick", reason: "Studio test kick" });
     c.kicked = await waitFor(() => /Studio test kick/.test(bot.kickedWith || ""), 12000);

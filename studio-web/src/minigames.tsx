@@ -161,6 +161,7 @@ function Order({ servers, games, paths, Name }: { servers: ServerRow[] | null; g
           <Panel title="Session">
             <div className="flex flex-col gap-4 p-4">
               <label htmlFor="g-random" className="flex items-center gap-3"><Switch id="g-random" checked={!!all?.randomise} onCheckedChange={(v) => set("randomise", v)} />A new order every session</label>
+              <label htmlFor="g-fresh" className="flex items-center gap-3"><Switch id="g-fresh" disabled={!all?.randomise} checked={!!all?.randomise && all?.["avoid-repeats"] !== false} onCheckedChange={(v) => set("avoid-repeats", v)} />Games just played come up less</label>
               <label htmlFor="g-arenas" className="flex items-center gap-3"><Switch id="g-arenas" checked={!!all?.["every-arena"]} onCheckedChange={(v) => set("every-arena", v)} />Play every arena of a game</label>
               <div className="flex flex-col gap-1.5"><label htmlFor="g-each" className="text-muted-foreground">Games in one session</label>
                 <select id="g-each" value={each} onChange={(e) => set("per-session", Number(e.target.value))} className="h-9 rounded-md border border-input bg-background px-2 text-foreground"><option value={0}>All of them ({playing})</option>{Array.from({ length: Math.max(order.length, each) }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select></div>

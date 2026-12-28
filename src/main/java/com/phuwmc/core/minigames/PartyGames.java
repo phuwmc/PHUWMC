@@ -78,6 +78,8 @@ final class PartyGames {
         final List<String> order;
         /** The game being played (or the last one played); -1 before the first. */
         int index = -1;
+        /** A game of it really began (one that is skipped for want of an arena doesn't count). */
+        boolean anyStarted;
         /** Everyone who started the session, by name. They stay in it when they leave, so they can come back. */
         final Map<UUID, String> names = new LinkedHashMap<>();
         final Map<UUID, PlayerProfile> profiles = new HashMap<>();
@@ -175,6 +177,8 @@ final class PartyGames {
     private Session session;
     private boolean leftoversChecked;
     private final java.util.Random random = new java.util.Random();
+    /** What the last sessions played; read once, on first use. */
+    private RecentGames recent;
 
     PartyGames(MinigamesModule m, PHUWMCCore plugin, Runtime rt) {
         this.m = m;
@@ -738,6 +742,22 @@ final class PartyGames {
 
     // ---- A session ------------------------------------------------------------------------------
 
+    private java.nio.file.Path recentFile() {
+        return plugin.getDataFolder().toPath().resolve("data/recent-games.yml");
+    }
+
+    private RecentGames recent() {
+        if (recent == null) {
+            recent = RecentGames.load(recentFile());
+        }
+        return recent;
+    }
+
+    /** How likely a game is to come up: less when it was played lately (games.avoid-repeats). */
+    private double chance(String game) {
+        return settings.avoidRepeats() ? recent().weight(game) : 1;
+    }
+
     /** Starts a session with the players in the queue. Returns null, or why it couldn't. */
     String begin() {
         PartySettings s = settings;
@@ -765,7 +785,10 @@ final class PartyGames {
                 }
             }
             if (s.randomise()) {
-                Collections.shuffle(rounds, random);
+                RecentGames.shuffle(rounds, r -> chance(r[0]), random);
+                if (s.avoidRepeats() && s.perSession() > 0) {
+                    RecentGames.differentFirst(rounds);
+                }
                 spreadOut(rounds);
             }
             order = new ArrayList<>();
@@ -775,14 +798,14 @@ final class PartyGames {
                 planned.add(r[1]);
             }
         } else if (s.randomise()) {
-            Collections.shuffle(order, random);
+            RecentGames.shuffle(order, this::chance, random);
         }
         List<String[]> spare = new ArrayList<>();
         if (s.perSession() > 0 && order.size() > s.perSession()) {
             // A shorter session: the first so many of the order (of the shuffled order, a different set each time).
-            int week = order.indexOf(plugin.gameWeek().game());
+            int week = order.indexOf(gameOfTheWeek());
             if (s.randomise() && week >= s.perSession()) {
-                // The game of the week is never the one that is left out.
+                // The game of the week is not the one that is left out (unless the last session had it).
                 int place = random.nextInt(s.perSession());
                 Collections.swap(order, week, place);
                 if (planned != null) {
@@ -960,6 +983,9 @@ final class PartyGames {
 
     private void start(Session se, GameType type, Arena arena, List<Player> here) {
         se.index++;
+        recent().started(type.id(), !se.anyStarted);
+        se.anyStarted = true;
+        plugin.writer().write(recentFile(), recent().write());
         se.waitedPlayers = 0;
         se.waitedArena = 0;
         se.noPoints = false;
@@ -1403,6 +1429,14 @@ final class PartyGames {
 
     // ---- The vote for the next game ---------------------------------------------------------------
 
+    /** The game of the week, or null when it need not come up now: the last session had it already (games.avoid-repeats). */
+    private String gameOfTheWeek() {
+        String week = plugin.gameWeek().game();
+        Session se = session;
+        // During a session the newest entry is the session itself: one of the sessions before it, or it, had the game already.
+        return week != null && settings.avoidRepeats() && (se != null ? recent().weight(week) < 1 : recent().justPlayed(week)) ? null : week;
+    }
+
     /** The vote that is open, or null. */
     Vote vote() {
         Session se = session;
@@ -1416,7 +1450,7 @@ final class PartyGames {
             left.add(new String[]{se.order.get(i), se.arenas.get(i)});
         }
         left.removeIf(r -> problem(r[0]) != null || m.settings().games().get(r[0]).minPlayers() > here);
-        List<String[]> choices = choices(left, new java.util.HashSet<>(se.order.subList(0, se.index + 1)), plugin.gameWeek().game(), settings.voting().choices(), random);
+        List<String[]> choices = choices(left, new java.util.HashSet<>(se.order.subList(0, se.index + 1)), gameOfTheWeek(), settings.voting().choices(), this::chance, random);
         se.vote = choices.size() < 2 ? null : new Vote(choices);
     }
 
@@ -1424,9 +1458,10 @@ final class PartyGames {
      * Which games come up: each once, never one that was played already while there are others, and the game of the week
      * always until it has been played.
      */
-    static List<String[]> choices(List<String[]> left, Set<String> played, String week, int most, java.util.Random random) {
+    static List<String[]> choices(List<String[]> left, Set<String> played, String week, int most, java.util.function.ToDoubleFunction<String> chance,
+                                  java.util.Random random) {
         List<String[]> mixed = new ArrayList<>(left);
-        Collections.shuffle(mixed, random);
+        RecentGames.shuffle(mixed, r -> chance.applyAsDouble(r[0]), random);
         Map<String, String[]> fresh = new LinkedHashMap<>(), all = new LinkedHashMap<>();
         for (String[] r : mixed) {
             all.putIfAbsent(r[0], r);

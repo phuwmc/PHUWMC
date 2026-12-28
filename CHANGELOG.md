@@ -3,6 +3,28 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.94.0 (2026-12-28)
+
+Parties across both servers, shorter sessions with fresh games, and a simpler menu. Stop both servers, put this version on
+both, then start them.
+
+### Added
+- Parties work across both servers. Invite someone who is on the other server, chat messages about the party reach everyone, and when the leader joins Nano Games the members on the other server come too.
+- A friend on the other server can be invited to your party from `/friends`.
+- `games: avoid-repeats` in `party.yml`: the games of the last three sessions are less likely to come up, in the session and in the vote. Also a switch in the Studio (Minigames).
+
+### Changed
+- A session is 6 games in a new order each time (`per-session`, `randomise` in `party.yml`). This changes your `party.yml` once.
+- The main menu has 9 buttons instead of 16: your profile, Play, Games, Rewards, Cosmetics, Friends, Party, Leaderboards and Settings. Rules, Help and Server are in Settings now. Homes and teleports are out of the menus; their commands still work. A menu you changed yourself stays as it is.
+- The AFK Pool is off: gone from the menus, leaderboards and profiles, with its commands. `pool: enabled: true` in `afk.yml` brings it back. `/afk` still works.
+- The BET menu no longer opens by itself. Players bet with the gold ingot, in chat or with `/bet`. (`betting: open-menu` in `party.yml`)
+- Hats and Pets are not in `/cosmetics` until they are on.
+- Fewer repeating chat messages: the Discord one every 30 minutes, no repeating rules one, and the welcome to who hasn't accepted the rules only when they join. Messages you changed yourself stay as they are.
+
+### Fixed
+- A party made or changed on one server was not known on the other until it restarted, so its players could be put on different teams there.
+- The descriptions of Build Battle and Capture the Wool named numbers that were no longer true.
+
 ## 3.93.0 (2026-12-28)
 
 Lobby parkour, and new players can play straight away. Stop both servers, put this version on both, then start them:

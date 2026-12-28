@@ -46,14 +46,15 @@ final class PartyCommand extends CoreCommand {
                     return;
                 }
                 party.join(target);
-                // A party goes together: when its leader joins, the members who are here and not in a game come too.
+                // A party goes together: when its leader joins, the members who are not in a game come too, from any server.
                 var teams = plugin.teams();
                 if (!forOther && teams != null) {
+                    var net = plugin.network();
                     for (java.util.UUID id : teams.followers(target.getUniqueId())) {
-                        Player member = Bukkit.getPlayer(id);
-                        if (member != null && !m.inSession(id) && !plugin.isAfk(id)) {
-                            messages().send(member, "minigames.party-follows", net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("player", target.getName()));
-                            party.join(member);
+                        if (Bukkit.getPlayer(id) != null) {
+                            m.follow(id, target.getName());
+                        } else if (net != null && net.active()) {
+                            net.publish("party-follow", id, target.getName());
                         }
                     }
                 }

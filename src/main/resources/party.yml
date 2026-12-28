@@ -4,7 +4,7 @@
 # Apply changes with /minigames reload. No restart needed.
 #
 # Nano Games is one queue and one session: everyone who joins waits in one lobby, and a
-# session then plays every game below back to back. After the last game there is one
+# session then plays games from the list below back to back. After the last game there is one
 # leaderboard, one podium and one payout.
 #
 # Scoring:
@@ -62,10 +62,14 @@ games:
   # Games left out for now. /game disable <game> and /game enable <game> write this line.
   disabled: []
   # true: a new order every session.
-  randomise: false
+  randomise: true
+  # true (with randomise): a game the last sessions played is less likely to come up, in the session and in the
+  # vote: last session's about ten times less, fading over three sessions. A game is never shut out, so with
+  # only a few games ready you still see repeats: more ready games means fewer of them.
+  avoid-repeats: true
   # How many games a session plays: the first so many of the order (with randomise, a
   # different set each session). 0 = all of them.
-  per-session: 0
+  per-session: 6
   # true: every ready arena is played once per session, so a game with two arenas (two Sumo maps)
   # is played twice, once on each, in a random order (with randomise) that keeps the same game
   # apart where it can. false: each game once, on its best-fitting free arena.
@@ -145,7 +149,7 @@ play-item: true
 
 # Voting: in the pause after each game a menu opens with a few games to choose from, and the one with the
 # most votes is next (level: one of them at random). A game that was played already does not come up again,
-# and the game of the week is always one of the choices until it has been played. With per-session (above)
+# and the game of the week is always one of the choices, unless it was just played. With per-session (above)
 # all your games can come up, not only the first so many of the order. The first game is not voted for.
 # Players vote in the menu, by clicking in chat, or with /game next. Give between-games 10 seconds or more.
 voting:
@@ -173,8 +177,9 @@ betting:
     # A bet never pays more than this many times what was bet.
     most-payout: 10
     # The bets come back when the session is stopped or ends early, and when the player left without winning.
-  # true: the BET menu opens by itself when bets open. false: players open it with /bet.
-  open-menu: true
+  # true: the BET menu opens by itself when bets open. false: players open it with
+  # the gold ingot in their hotbar, by clicking in chat, or with /bet.
+  open-menu: false
   # true: while bets are open, players hold a gold ingot in the middle of their hotbar.
   # A right click with it opens the BET menu (to place or change a bet). It is taken away when the game starts.
   bet-item: true

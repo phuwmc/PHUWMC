@@ -44,7 +44,7 @@ reminder:
   # Seconds after joining.
   delay-seconds: 3
   # Then again every this many minutes while they still haven't. 0 = only on join.
-  repeat-minutes: 10
+  repeat-minutes: 0
   message:
     - ""
     - " <brand><bold>Welcome to Nano Games!</bold></brand>"

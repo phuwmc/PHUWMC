@@ -140,7 +140,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
   const swap = (file, from, to) => { const t = fs.readFileSync(file, "utf8"); if (!t.includes(from)) result.errors.push(file + " has no " + from.trim()); fs.writeFileSync(file, t.replace(from, to)); };
   try {
     fs.writeFileSync(dir + "party.yml", "enabled: true\ngames:\n  order: [sumo, pillars, turfwars]\n  disabled: []\n  per-session: 2\nplayers:\n  min: 2\n  countdown-seconds: 5\n"
-      + "  full-countdown-seconds: 3\nbetween-games:\n  seconds: 14\nscoring:\n  rank-by: coins\nbetting:\n  seconds-before-first-game: 16\nscoreboard:\n  max-lines: 15\n");
+      + "  full-countdown-seconds: 3\nbetween-games:\n  seconds: 14\nscoring:\n  rank-by: coins\nbetting:\n  open-menu: true\n  seconds-before-first-game: 16\nscoreboard:\n  max-lines: 15\n");
     fs.writeFileSync(masteryFile, "points:\n  play: 1\n  win: 3\nlevels: [1, 4]\n");
     swap(configFile, "\n  mastery: false", "\n  mastery: true");
     s.masteryOn = plain(await rcon("phuwmc reload mastery"));

@@ -111,7 +111,9 @@ public final class DefaultsUpgrade {
             // Teams are called parties: /party, /topparties, and every text that said "team" for them.
             new Upgrade("party-rename", List.of("messages.yml", "menus.yml", "boards.yml", "chat.yml", "moderation-gui.yml")),
             // Shared chat has no server name in front (asked for by the owner, 23 Dec 2026).
-            new Upgrade("no-chat-tag", List.of("config.yml")));
+            new Upgrade("no-chat-tag", List.of("config.yml")),
+            // Fewer repeating messages, and game descriptions that are true whatever the numbers in the games' files.
+            new Upgrade("calmer", List.of("announcements.yml", "verification.yml", "minigames.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }
@@ -213,6 +215,15 @@ public final class DefaultsUpgrade {
             done.add("rules-only-casino");
             changed = true;
         }
+        // 3.94.0, asked for by the owner: 6 games a session in a new order each time, no AFK Pool, and the BET menu no longer
+        // opens by itself. Once; later edits stick.
+        if (!done.contains("short-sessions")) {
+            setOnce(plugin, "party.yml", java.util.Map.of("games.per-session", 6, "games.randomise", true, "betting.open-menu", false),
+                    "a session is 6 games in a new order each time, and the BET menu no longer opens by itself");
+            setOnce(plugin, "afk.yml", java.util.Map.of("pool.enabled", false), "the AFK Pool is off");
+            done.add("short-sessions");
+            changed = true;
+        }
         if (changed) {
             applied.set("applied", done);
             applied.setComments("applied", List.of("Default-text updates PHUWMC has already applied. Don't edit."));
@@ -222,6 +233,31 @@ public final class DefaultsUpgrade {
             } catch (Exception e) {
                 plugin.getLogger().warning("Could not save data/applied-upgrades.yml: " + e.getMessage());
             }
+        }
+    }
+
+    /** Sets these values in a file the server has (a file it doesn't have gets the new defaults anyway). */
+    private static void setOnce(JavaPlugin plugin, String name, java.util.Map<String, Object> values, String what) {
+        File file = new File(plugin.getDataFolder(), GameFiles.path(name));
+        if (!file.exists()) {
+            return;
+        }
+        try {
+            YamlConfiguration user = new YamlConfiguration();
+            user.load(file);
+            boolean any = false;
+            for (var e : values.entrySet()) {
+                if (!e.getValue().equals(user.get(e.getKey()))) {
+                    user.set(e.getKey(), e.getValue());
+                    any = true;
+                }
+            }
+            if (any) {
+                com.phuwmc.core.core.AsyncWriter.atomicWrite(file.toPath(), user.saveToString());
+                plugin.getLogger().info(name + ": " + what + ".");
+            }
+        } catch (Exception e) {
+            plugin.getLogger().warning("Could not update " + name + ": " + e.getMessage());
         }
     }
 

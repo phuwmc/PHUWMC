@@ -379,6 +379,10 @@ public final class FriendsModule extends Module implements Listener {
             menu.set(11, Items.item(Material.BOOK, "<primary><bold>Profile", List.of("<highlight>» Click to open"), TagResolver.empty()), (who, click) -> { who.closeInventory(); who.performCommand("menu profile " + f.name()); });
             menu.set(13, Items.item(Material.LIME_BANNER, "<success><bold>Invite to your party", List.of("<highlight>» Click to invite"), TagResolver.empty()), (who, click) -> { who.closeInventory(); who.performCommand("party invite " + f.name()); });
         } else if (at != null && net != null && net.active()) {
+            var teams = plugin.teams();
+            if (teams != null && teams.canInvite(p.getUniqueId(), f.id())) {
+                menu.set(11, Items.item(Material.LIME_BANNER, "<success><bold>Invite to your party", List.of("<highlight>» Click to invite"), TagResolver.empty()), (who, click) -> { who.closeInventory(); who.performCommand("party invite " + f.name()); });
+            }
             menu.set(13, Items.item(Material.ENDER_PEARL, "<primary><bold>Go to them", List.of("<gray>They are in <white>" + Text.escape(net.settings().display(at)) + "</white>.", "", "<highlight>» Click to go"), TagResolver.empty()), (who, click) -> { who.closeInventory(); go(who, f); });
         }
         menu.set(15, Items.item(Material.RED_DYE, "<red><bold>Remove", List.of("<gray>They are not told.", "", "<highlight>» Click to choose"), TagResolver.empty()), (who, click) ->

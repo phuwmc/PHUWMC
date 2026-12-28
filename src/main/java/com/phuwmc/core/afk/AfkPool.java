@@ -176,6 +176,11 @@ public final class AfkPool {
         look.clear();
     }
 
+    /** Switched on in afk.yml. */
+    boolean isOn() {
+        return settings != null && settings.enabled();
+    }
+
     Settings settings() {
         return settings;
     }
@@ -760,6 +765,12 @@ public final class AfkPool {
             this.afk = afk;
         }
 
+        /** With the pool off (afk.yml) there is no such command. */
+        @Override
+        public boolean canUse(CommandSender sender) {
+            return super.canUse(sender) && afk.pool().isOn();
+        }
+
         @Override
         protected void run(CommandSender sender, String[] args) {
             Player p = requirePlayer(sender);
@@ -775,6 +786,11 @@ public final class AfkPool {
         SetAfkPoolCommand(PHUWMCCore plugin, AfkModule afk) {
             super(plugin, "setafkpool", "Set the AFK Pool location and area", List.of(), "afk", ADMIN);
             this.afk = afk;
+        }
+
+        @Override
+        public boolean canUse(CommandSender sender) {
+            return super.canUse(sender) && afk.pool().isOn();
         }
 
         @Override

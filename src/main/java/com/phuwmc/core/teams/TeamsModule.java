@@ -104,6 +104,8 @@ public final class TeamsModule extends Module implements Listener {
     private final Map<UUID, Invite> invites = new ConcurrentHashMap<>();
     private final Set<UUID> busy = ConcurrentHashMap.newKeySet();
     private volatile List<Ranked> ranking = List.of();
+    /** Counts the changes made here, so parties read from the database never undo one made while they were being read. */
+    private int changes;
 
     public TeamsModule(PHUWMCCore plugin) {
         super(plugin, "teams");
@@ -119,12 +121,19 @@ public final class TeamsModule extends Module implements Listener {
             return ReloadResult.FAILED;
         }
         try {
-            plugin.database().query(this::loadAll).get();
+            put(plugin.database().query(TeamsModule::readAll).get());
         } catch (Exception e) {
             plugin.getLogger().severe("Could not load teams: " + e.getMessage() + ". The teams module is OFF.");
             return ReloadResult.FAILED;
         }
         listen(this);
+        var net = plugin.network();
+        if (net != null) {
+            // Parties are the same on every server of a network: a change on one is read by the others.
+            net.on("parties", e -> readAgain(null));
+            net.on("party-tell", this::tellFromElsewhere);
+            net.on("party-invite", this::invitedFromElsewhere);
+        }
         repeat(this::refreshRanking, 40, Math.max(200, settings.refreshMs() / 50));
         registerPlaceholders();
         return loaded.result();
@@ -154,9 +163,41 @@ public final class TeamsModule extends Module implements Listener {
         return settings;
     }
 
-    private Object loadAll(Connection c) throws SQLException {
-        teams.clear();
-        memberOf.clear();
+    private record All(Map<Integer, Team> teams, Map<UUID, Integer> memberOf) {
+    }
+
+    private void put(All all) {
+        teams.putAll(all.teams());
+        teams.keySet().retainAll(all.teams().keySet());
+        memberOf.putAll(all.memberOf());
+        memberOf.keySet().retainAll(all.memberOf().keySet());
+    }
+
+    /** Reads every party again after a change on another server, then runs {@code then}. Main thread. */
+    private void readAgain(Runnable then) {
+        int before = changes;
+        plugin.database().query(TeamsModule::readAll).whenComplete((all, e) -> plugin.sync(() -> {
+            if (!isEnabled()) {
+                return;
+            }
+            if (e != null) {
+                plugin.getLogger().warning("[Teams] Could not read the parties again: " + e.getMessage());
+            } else if (before != changes) {
+                readAgain(then); // something changed here in the meantime: that is saved by now
+                return;
+            } else {
+                put(all);
+                refreshRanking();
+            }
+            if (then != null) {
+                then.run();
+            }
+        }));
+    }
+
+    private static All readAll(Connection c) throws SQLException {
+        Map<Integer, Team> teams = new java.util.HashMap<>();
+        Map<UUID, Integer> memberOf = new java.util.HashMap<>();
         try (var rs = c.createStatement().executeQuery("SELECT id, name, leader, created FROM teams")) {
             while (rs.next()) {
                 Team t = new Team(rs.getInt(1), rs.getString(2), UUID.fromString(rs.getString(3)), rs.getLong(4));
@@ -173,7 +214,7 @@ public final class TeamsModule extends Module implements Listener {
                 }
             }
         }
-        return null;
+        return new All(teams, memberOf);
     }
 
     // ---- Lookups (any thread) ----------------------------------------------------------
@@ -217,10 +258,22 @@ public final class TeamsModule extends Module implements Listener {
             Player online = plugin.getServer().getPlayer(id);
             // A vanished staff member shows as offline to those who can't see them.
             out.add(new Member(id, plugin.resolveName(id), id.equals(t.leader),
-                    online != null && (viewer == null || plugin.canFind(viewer, online))));
+                    online != null ? viewer == null || plugin.canFind(viewer, online) : isElsewhere(id)));
         }
         out.sort(java.util.Comparator.comparing((Member x) -> !x.leader()).thenComparing(x -> x.name().toLowerCase(Locale.ROOT)));
         return out;
+    }
+
+    /** On another server of the network (a vanished player never is). */
+    private boolean isElsewhere(UUID id) {
+        var net = plugin.network();
+        return net != null && net.active() && net.elsewhere(id) != null;
+    }
+
+    /** Whether this player leads a party with room, and the other one (on any server) is in none: for the friends page. */
+    public boolean canInvite(UUID leader, UUID other) {
+        Team mine = teamOf(leader);
+        return isEnabled() && mine != null && mine.leader.equals(leader) && teamOf(other) == null && mine.members.size() < settings.maxMembers();
     }
 
     /**
@@ -418,12 +471,22 @@ public final class TeamsModule extends Module implements Listener {
 
     // ---- Changes (main thread) -----------------------------------------------------------
 
+    /** Something changed here and is being saved: the other servers read the parties again once it is. */
+    private void changed() {
+        changes++;
+        var net = plugin.network();
+        if (net != null && net.active()) {
+            net.publish("parties", null, "");
+        }
+    }
+
     private void save(String what, com.phuwmc.core.core.Database.Task<Object> task) {
         plugin.database().transaction(task).whenComplete((r, e) -> {
             if (e != null) {
                 plugin.getLogger().warning("[Teams] Could not save (" + what + "): " + e.getMessage());
             }
         });
+        changed(); // queued behind the save, on the same one thread
     }
 
     private void addMember(Team t, UUID id) {
@@ -483,14 +546,63 @@ public final class TeamsModule extends Module implements Listener {
         });
     }
 
-    /** Sends a team message to every online member. */
-    private void tellTeam(Team t, String key, TagResolver... tags) {
-        for (UUID m : t.members) {
-            Player p = plugin.getServer().getPlayer(m);
-            if (p != null) {
-                plugin.messages().send(p, key, tags);
+    /** Sends a team message to every online member, on every server of the network. */
+    private void tellTeam(Team t, String key, String player) {
+        tell(List.copyOf(t.members), key, t.name, player);
+    }
+
+    private void tell(List<UUID> who, String key, String team, String player) {
+        List<String> away = new ArrayList<>();
+        for (UUID id : who) {
+            if (!tellHere(id, key, team, player)) {
+                away.add(id.toString());
             }
         }
+        var net = plugin.network();
+        if (!away.isEmpty() && net != null && net.active()) {
+            net.publish("party-tell", null, String.join("\n", key, team, player, String.join(",", away)));
+        }
+    }
+
+    private boolean tellHere(UUID id, String key, String team, String player) {
+        Player p = plugin.getServer().getPlayer(id);
+        if (p != null) {
+            plugin.messages().send(p, key, Placeholder.unparsed("team", team), Placeholder.unparsed("player", player));
+        }
+        return p != null;
+    }
+
+    /** What another server says to party members who are here: key, party, player, who (one a line). */
+    private void tellFromElsewhere(com.phuwmc.core.network.Network.Event e) {
+        String[] part = e.data().split("\n", -1);
+        if (part.length == 4 && part[0].startsWith("teams.")) {
+            for (String id : part[3].split(",")) {
+                tellHere(UUID.fromString(id), part[0], part[1], part[2]);
+            }
+        }
+    }
+
+    /** An invite to someone who is here, from a leader on another server: party id, leader, until, leader's name (one a line). */
+    private void invitedFromElsewhere(com.phuwmc.core.network.Network.Event e) {
+        String[] part = e.data().split("\n", -1);
+        if (part.length != 4 || e.uuid() == null || plugin.getServer().getPlayer(e.uuid()) == null) {
+            return;
+        }
+        Invite invite = new Invite(Integer.parseInt(part[0]), UUID.fromString(part[1]), Long.parseLong(part[2]));
+        // The party may have been made a moment ago.
+        readAgain(() -> {
+            Player target = plugin.getServer().getPlayer(e.uuid());
+            Team t = teams.get(invite.teamId());
+            if (target != null && t != null && teamOf(e.uuid()) == null) {
+                invites.put(e.uuid(), invite);
+                tellInvited(target, t, part[3]);
+            }
+        });
+    }
+
+    private void tellInvited(Player target, Team t, String from) {
+        plugin.messages().send(target, "teams.invited", teamTag(t), Placeholder.unparsed("player", from),
+                Placeholder.unparsed("time", Durations.format(settings.inviteMs())));
     }
 
     private TagResolver teamTag(Team t) {
@@ -662,6 +774,7 @@ public final class TeamsModule extends Module implements Listener {
                 t.members.add(id);
                 m.teams.put(teamId, t);
                 m.memberOf.put(id, teamId);
+                m.changed();
                 plugin.getLogger().info("[Teams] " + p.getName() + " created the team " + name + ".");
                 messages().send(p, "teams.created", m.teamTag(t));
                 m.refreshRanking();
@@ -678,27 +791,36 @@ public final class TeamsModule extends Module implements Listener {
                 return;
             }
             Player target = plugin.findVisiblePlayer(p, args[1]);
-            if (target == null) {
+            // Not here, but on another server of the network: the invite goes there.
+            var net = plugin.network();
+            var remote = target != null || net == null || !net.active() ? null : net.elsewhere(args[1]);
+            if (target == null && remote == null) {
                 messages().send(p, "player-not-online", Placeholder.unparsed("input", args[1]));
                 return;
             }
-            if (target.equals(p) || m.teamOf(target.getUniqueId()) != null) {
-                messages().send(p, "teams.target-in-team", Placeholder.unparsed("player", target.getName()));
+            UUID targetId = target != null ? target.getUniqueId() : remote.uuid();
+            String targetName = target != null ? target.getName() : remote.name();
+            if (targetId.equals(p.getUniqueId()) || m.teamOf(targetId) != null) {
+                messages().send(p, "teams.target-in-team", Placeholder.unparsed("player", targetName));
                 return;
             }
             if (t.members.size() >= m.settings().maxMembers()) {
                 messages().send(p, "teams.full", Placeholder.unparsed("max", String.valueOf(m.settings().maxMembers())));
                 return;
             }
-            Team already = m.invitedTo(target.getUniqueId());
+            Team already = target == null ? null : m.invitedTo(targetId);
             if (already != null && already.id == t.id) {
-                messages().send(p, "teams.already-invited", Placeholder.unparsed("player", target.getName()));
+                messages().send(p, "teams.already-invited", Placeholder.unparsed("player", targetName));
                 return;
             }
-            m.invites.put(target.getUniqueId(), new Invite(t.id, p.getUniqueId(), System.currentTimeMillis() + m.settings().inviteMs()));
-            messages().send(p, "teams.invite-sent", Placeholder.unparsed("player", target.getName()));
-            messages().send(target, "teams.invited", m.teamTag(t), Placeholder.unparsed("player", p.getName()),
-                    Placeholder.unparsed("time", Durations.format(m.settings().inviteMs())));
+            Invite invite = new Invite(t.id, p.getUniqueId(), System.currentTimeMillis() + m.settings().inviteMs());
+            messages().send(p, "teams.invite-sent", Placeholder.unparsed("player", targetName));
+            if (target == null) {
+                net.publish(remote.server(), "party-invite", targetId, String.join("\n", String.valueOf(t.id), p.getUniqueId().toString(), String.valueOf(invite.expires()), p.getName()));
+                return;
+            }
+            m.invites.put(targetId, invite);
+            m.tellInvited(target, t, p.getName());
         }
 
         private Invite validInvite(Player p) {
@@ -727,7 +849,7 @@ public final class TeamsModule extends Module implements Listener {
             }
             m.invites.remove(p.getUniqueId());
             m.addMember(t, p.getUniqueId());
-            m.tellTeam(t, "teams.joined", m.teamTag(t), Placeholder.unparsed("player", p.getName()));
+            m.tellTeam(t, "teams.joined", p.getName());
             m.refreshRanking();
         }
 
@@ -739,10 +861,7 @@ public final class TeamsModule extends Module implements Listener {
             m.invites.remove(p.getUniqueId());
             Team t = m.teams.get(inv.teamId());
             messages().send(p, "teams.denied", m.teamTag(t));
-            Player from = plugin.getServer().getPlayer(inv.from());
-            if (from != null) {
-                messages().send(from, "teams.invite-denied", Placeholder.unparsed("player", p.getName()));
-            }
+            m.tell(List.of(inv.from()), "teams.invite-denied", t.name, p.getName());
         }
 
         private void leave(Player p) {
@@ -754,7 +873,7 @@ public final class TeamsModule extends Module implements Listener {
                 messages().send(p, t.members.size() > 1 ? "teams.leader-cant-leave" : "teams.leader-alone");
                 return;
             }
-            m.tellTeam(t, "teams.left", m.teamTag(t), Placeholder.unparsed("player", p.getName()));
+            m.tellTeam(t, "teams.left", p.getName());
             m.removeMember(t, p.getUniqueId());
             m.refreshRanking();
         }
@@ -783,11 +902,10 @@ public final class TeamsModule extends Module implements Listener {
                 return;
             }
             String name = plugin.resolveName(id);
-            m.tellTeam(t, "teams.kicked", m.teamTag(t), Placeholder.unparsed("player", name));
+            m.tellTeam(t, "teams.kicked", name);
             m.removeMember(t, id);
-            Player kicked = plugin.getServer().getPlayer(id);
-            if (kicked != null) {
-                messages().send(kicked, "teams.you-were-kicked", m.teamTag(t));
+            m.tell(List.of(id), "teams.you-were-kicked", t.name, name);
+            if (plugin.getServer().getPlayer(id) != null) {
                 plugin.teleports().cancel(id);
             }
             m.refreshRanking();
@@ -808,7 +926,7 @@ public final class TeamsModule extends Module implements Listener {
                 return;
             }
             disbandConfirm.remove(p.getUniqueId());
-            m.tellTeam(t, "teams.disbanded", m.teamTag(t));
+            m.tellTeam(t, "teams.disbanded", p.getName());
             plugin.getLogger().info("[Teams] " + p.getName() + " disbanded the team " + t.name + ".");
             m.disband(t);
             m.refreshRanking();
@@ -829,7 +947,7 @@ public final class TeamsModule extends Module implements Listener {
                 return;
             }
             m.setLeader(t, id);
-            m.tellTeam(t, "teams.new-leader", m.teamTag(t), Placeholder.unparsed("player", plugin.resolveName(id)));
+            m.tellTeam(t, "teams.new-leader", plugin.resolveName(id));
         }
 
         private void info(CommandSender sender, String which) {
@@ -864,7 +982,7 @@ public final class TeamsModule extends Module implements Listener {
                 List<String> names = new ArrayList<>();
                 for (UUID id : team.members) {
                     String n = Text.escape(plugin.resolveName(id));
-                    boolean on = plugin.getServer().getPlayer(id) != null;
+                    boolean on = plugin.getServer().getPlayer(id) != null || m.isElsewhere(id);
                     names.add((on ? "<green>" : "<gray>") + n + (id.equals(team.leader) ? " <accent>★</accent>" : ""));
                 }
                 names.sort(String.CASE_INSENSITIVE_ORDER);
@@ -948,7 +1066,11 @@ public final class TeamsModule extends Module implements Listener {
             }
             String sub = args[0].toLowerCase(Locale.ROOT);
             if (args.length == 2 && sub.equals("invite")) {
-                return visiblePlayers(sender);
+                List<String> names = new ArrayList<>(visiblePlayers(sender));
+                if (plugin.network() != null && plugin.network().active()) {
+                    plugin.network().playersElsewhere().forEach(r -> names.add(r.name()));
+                }
+                return names;
             }
             if (args.length == 2 && (sub.equals("kick") || sub.equals("transfer") || sub.equals("tp")) && sender instanceof Player p) {
                 Team t = m.teamOf(p.getUniqueId());

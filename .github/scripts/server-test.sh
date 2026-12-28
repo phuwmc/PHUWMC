@@ -438,7 +438,10 @@ echo "::endgroup::"
 # AFK Pool, /flyspeed and /setafkpool from the console (checked below; the player side is in the bot test).
 OUTP="$PWD/rcon-afkpool.txt"; : > "$OUTP"
 rcp() { python3 "$ROOT/.github/scripts/rcon.py" "$PASS_RCON" "$@" >> "$OUTP" 2>&1; }
-rcp "flyspeed 5" "afkpool" "setafkpool" "setafkpool info"
+rcp "afkpool" "sleep:1"
+# (The pool is off unless afk.yml says so: then there is no /afkpool. The rest is with it on.)
+sed -i '/^pool:/,/^  enabled:/ s/enabled: false/enabled: true/' plugins/PHUWMC/afk.yml
+rcp "phuwmc reload afk" "flyspeed 5" "afkpool" "setafkpool" "setafkpool info"
 printf 'world: world\nx: 10.5\ny: -60.0\nz: 10.5\nyaw: 0.0\npitch: 0.0\npos1: [5, -61, 5]\npos2: [15, -55, 15]\n' > plugins/PHUWMC/data/afk-pool.yml
 sed -i 's/^  region: ""/  region: "phuwmc_test"/' plugins/PHUWMC/afk.yml
 rcp "phuwmc reload afk" "setafkpool info"
@@ -814,6 +817,7 @@ done
 check "grep -q 'afk.yml: added the new AFK Pool settings' '$LOG' && [ \$(grep -c '^pool:' plugins/PHUWMC/afk.yml) -eq 1 ]" "an old afk.yml gets the AFK Pool settings added once"
 check "grep -q '# Our own note, keep me' plugins/PHUWMC/afk.yml && grep -q '^auto-afk-minutes: 7' plugins/PHUWMC/afk.yml && grep -q 'reward-mode:' plugins/PHUWMC/afk.yml" "the AFK Pool upgrade keeps the owner's edits and comments"
 check "[ \$(grep -c 'Only players can use this command' '$OUTP') -ge 3 ]" "/flyspeed, /afkpool and /setafkpool from the console ask for a player"
+check "grep -qi 'unknown' '$OUTP'" "with the AFK Pool off there is no /afkpool command"
 check "grep -q 'Point: not set' '$OUTP'" "/setafkpool info works from the console before the pool is set"
 check "grep -q 'WorldGuard region phuwmc_test' '$OUTP' && grep -q 'Point: world 10 -60 10' '$OUTP'" "the pool can be a WorldGuard region (afk.yml pool.region)"
 check "grep -q '5 -61 5 to 15 -55 15' '$OUTP' && grep -q 'reward mode replace' '$OUTP'" "without a region the pool is the /setafkpool box; reward-mode replace is read"

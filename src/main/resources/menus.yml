@@ -122,7 +122,7 @@ menus:
   # ---- The main menu ----------------------------------------------------------------------
   main:
     title: "<bold>Nano Games</bold> Menu"
-    rows: 6
+    rows: 5
     items:
       profile:
         slot: 4
@@ -136,108 +136,69 @@ menus:
           - ""
           - "<highlight>» Click for your profile"
         click: ["menu profile"]
-      travel:
+      play:
+        slot: 13
+        material: NETHER_STAR
+        module: minigames
+        permission: phuwmc.minigames
+        glow: true
+        name: "<#FFAA00><bold>Play Nano Games"
+        lore:
+          - "<gray>Quick games, back to back."
+          - "<gray>Win them for stars and coins."
+          - ""
+          - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
+          - ""
+          - "<highlight>» Click to play"
+        click: ["command game"]
+      games:
         slot: 19
-        material: ENDER_PEARL
-        name: "<primary><bold>Travel"
-        lore: ["<gray>Spawn, your homes, /back and", "<gray>teleport requests.", "", "<highlight>» Click to open"]
-        click: ["menu travel"]
-      homes:
-        slot: 20
-        material: RED_BED
-        module: homes
-        permission: phuwmc.homes
-        name: "<primary><bold>Homes"
-        lore: ["<gray>You have <white>%homes%</white> of <white>%homes_limit%</white> homes.", "", "<highlight>» Click to see them"]
-        click: ["menu homes"]
-      teams:
-        slot: 21
-        material: WHITE_BANNER
-        module: teams
-        name: "<primary><bold>Parties"
-        lore: ["<gray>Your party <white>%team%</white>", "<gray>Play together and climb /topparties.", "", "<highlight>» Click to open"]
-        click: ["menu teams"]
-      leaderboards:
-        slot: 22
-        material: GOLD_BLOCK
-        name: "<primary><bold>Leaderboards"
-        lore: ["<gray>The richest, the highest levels,", "<gray>the longest played, the top parties", "<gray>and the minigame records.", "", "<highlight>» Click to open"]
-        click: ["menu leaderboards"]
-      challenges:
-        slot: 23
-        material: TARGET
-        module: challenges
-        name: "<primary><bold>Challenges"
-        lore: ["<gray>Now <white>%challenge%</white> <dark_gray>(%challenge_time% left)", "<gray>Random events: first to finish wins.", "", "<highlight>» Click to open"]
-        click: ["menu challenges"]
-      rewards:
-        slot: 24
-        material: GOLD_INGOT
-        name: "<primary><bold>Ways to earn"
-        lore: ["<gray>Everything that pays coins and XP:", "<gray>playing, levels, chatting, voting.", "", "<highlight>» Click to open"]
-        click: ["menu rewards"]
+        material: BOW
+        module: minigames
+        permission: phuwmc.minigames
+        name: "<primary><bold>Games"
+        lore: ["<gray>Every game, how it works,", "<gray>and your statistics.", "", "<highlight>» Click to open"]
+        click: ["menu minigames"]
       daily:
-        slot: 25
+        slot: 20
         material: CHEST
         module: quests
         name: "<primary><bold>Rewards"
-        lore: ["<gray>Your daily reward and gifts.", "<gray>Days in a row <white>%streak%", "<gold>%rewards_ready%</gold>", "", "<highlight>» Click to open"]
+        lore: ["<gray>Your daily reward, gifts and quests.", "<gray>Days in a row <white>%streak%", "<gold>%rewards_ready%</gold>", "", "<highlight>» Click to open"]
         click: ["command rewards"]
-      coins:
-        slot: 28
-        material: GOLD_NUGGET
-        module: economy
-        name: "<primary><bold>Coins"
-        lore: ["<gray>Balance <accent>%coins%</accent> %coins_name%", "", "<highlight>» Click to open"]
-        click: ["menu coins"]
-      stats:
-        slot: 29
-        material: BOOK
-        name: "<primary><bold>Statistics"
-        lore: ["<gray>Your playtime, level, kills,", "<gray>deaths and distance travelled.", "", "<highlight>» Click to open"]
-        click: ["menu stats"]
-      afk:
-        slot: 30
-        material: WATER_BUCKET
-        module: afk
-        permission: phuwmc.afkpool
-        name: "<primary><bold>AFK Pool"
-        lore: ["<gray>Going away? Idle in the AFK Pool.", "", "<highlight>» Click to open"]
-        click: ["menu afk"]
-      rules:
-        slot: 31
-        material: WRITABLE_BOOK
-        module: verification
-        name: "<primary><bold>Rules"
-        lore: ["<gray>Read the server rules.", "", "<highlight>» Click to open"]
-        click: ["menu rules"]
-      help:
-        slot: 32
-        material: KNOWLEDGE_BOOK
-        name: "<primary><bold>Help"
-        lore: ["<gray>The commands you can use,", "<gray>grouped by what they do.", "", "<highlight>» Click to open"]
-        click: ["menu help"]
-      info:
-        slot: 33
-        material: BEACON
-        name: "<primary><bold>Server"
-        lore: ["<gray>Online <white>%online_players%</white> <dark_gray>/</dark_gray> <white>%max_players%</white>", "<gray>Minecraft <white>%mc_version%</white>", "", "<highlight>» Click to open"]
-        click: ["menu server"]
+      cosmetics:
+        slot: 21
+        material: FIREWORK_ROCKET
+        module: cosmetics
+        name: "<primary><bold>Cosmetics"
+        lore: ["<gray>Win effects, trails, tags and more.", "", "<highlight>» Click to open"]
+        click: ["command cosmetics"]
+      friends:
+        slot: 22
+        material: POPPY
+        module: friends
+        name: "<primary><bold>Friends"
+        lore: ["<gray>Online <white>%friends_online%</white><gray>/%friends%", "<yellow>%friend_requests%</yellow>", "", "<highlight>» Click to open"]
+        click: ["command friends"]
+      teams:
+        slot: 23
+        material: WHITE_BANNER
+        module: teams
+        name: "<primary><bold>Party"
+        lore: ["<gray>Your party <white>%team%</white>", "<gray>When its leader plays, everyone does.", "", "<highlight>» Click to open"]
+        click: ["menu teams"]
+      leaderboards:
+        slot: 24
+        material: GOLD_BLOCK
+        name: "<primary><bold>Leaderboards"
+        lore: ["<gray>The best players and parties.", "", "<highlight>» Click to open"]
+        click: ["menu leaderboards"]
       settings:
-        slot: 34
+        slot: 25
         material: COMPARATOR
         name: "<primary><bold>Settings"
-        lore: ["<gray>Your HUD, who you see and", "<gray>teleport requests.", "", "<highlight>» Click to open"]
+        lore: ["<gray>Your screen and music, the rules,", "<gray>help and Discord.", "", "<highlight>» Click to open"]
         click: ["menu settings"]
-      minigames:
-        slot: 40
-        material: QUARTZ_PILLAR
-        module: minigames
-        permission: phuwmc.minigames
-        name: "<primary><bold>Minigames"
-        lore: ["<gray>Pick a game and jump in.", "", "<highlight>» Click to see the games"]
-        click: ["menu minigames"]
-
   # ---- Minigames ---------------------------------------------------------------------------
   # Every game in minigames.yml gets a button here by itself (its name, icon and description
   # come from that file). Tags: <name> <description> <waiting> <playing> <max> <min> <status> <id>.
@@ -254,7 +215,7 @@ menus:
         lore:
           - "<description>"
           - ""
-          - "<gray>Part of every Nano Games session."
+          - "<gray>One of the games of Nano Games."
           - ""
           - "<highlight>» Click for its leaderboards and your statistics"
         click: ["command minigames open <id>"]
@@ -263,14 +224,14 @@ menus:
         name: "<gray>No games yet"
         lore: ["<gray>Check back soon."]
     items:
-      # Nano Games (party.yml): the one queue. A session plays every game above back to back.
+      # Nano Games (party.yml): the one queue. A session plays some of the games above back to back.
       party:
         slot: 4
         material: NETHER_STAR
         name: "<#FFAA00><bold>Play Nano Games"
         lore:
-          - "<gray>Every game, back to back."
-          - "<gray>Points for each place, one winner."
+          - "<gray>Quick games, back to back."
+          - "<gray>Win them for stars and coins."
           - ""
           - "<gray>Waiting <white>%minigame_party_waiting%</white>  <gray>Status <white>%minigame_party_status%"
           - ""
@@ -478,7 +439,7 @@ menus:
           - "<gray>Red against Blue on floating islands."
           - "<gray>Punch the other team's wool, carry it"
           - "<gray>home and place it in your monument."
-          - "<gray>Three captures win."
+          - "<gray>Capture it to win."
       solo:
         slot: 13
         material: IRON_SWORD
@@ -1387,12 +1348,6 @@ menus:
         module: playtime
         name: "<primary><bold>Playtime"
         lore: ["<white>%playtime%"]
-      afk:
-        slot: 22
-        material: LIGHT_BLUE_BED
-        module: afk
-        name: "<primary><bold>AFK score"
-        lore: ["<gray>Time in the AFK Pool", "<white>%afk_score%"]
       minigames:
         slot: 23
         material: BOW
@@ -1405,11 +1360,6 @@ menus:
           - ""
           - "<highlight>» Click to see each game"
         click: ["menu minigame-stats"]
-      combat:
-        slot: 24
-        material: DIAMOND_SWORD
-        name: "<primary><bold>Survival"
-        lore: ["<gray>Players defeated <white>%stat_player_kills%", "<gray>Mobs defeated <white>%stat_mob_kills%", "<gray>Deaths <white>%stat_deaths%", "<gray>Travelled <white>%stat_distance%"]
       team:
         slot: 25
         material: WHITE_BANNER
@@ -1455,14 +1405,6 @@ menus:
         name: "<primary><bold>Quests"
         lore: ["<gray>Today <white>%quests_done%</white>  <gray>Days in a row <white>%streak%", "<gray>Achievements <white>%achievements%</white><gray>/%achievements_total%", "", "<highlight>» Click to open"]
         click: ["command quests"]
-      teleport:
-        slot: 37
-        material: ENDER_PEARL
-        who: other
-        module: tpa
-        name: "<primary><bold>Teleport request"
-        lore: ["<gray>Ask to teleport to <player>.", "", "<highlight>» Click to ask"]
-        click: ["command tpa <player>"]
       pay:
         slot: 38
         material: GOLD_NUGGET
@@ -1853,13 +1795,6 @@ menus:
         name: "<primary><bold>Top parties"
         lore: ["<highlight>» Click to open"]
         click: ["menu top-teams"]
-      afk:
-        slot: 20
-        material: CLOCK
-        module: afk
-        name: "<primary><bold>Top AFK score"
-        lore: ["<gray>Most time in the AFK Pool", "<gray>1st <white>%top_afk_1_name%</white>", "<gray>You <white>%afk_score%", "", "<highlight>» Click to open"]
-        click: ["menu top-afk"]
       bow:
         slot: 22
         material: BOW
@@ -1945,19 +1880,6 @@ menus:
       empty:
         material: BARRIER
         name: "<gray>Nobody yet"
-  top-afk:
-    title: "Top AFK score"
-    rows: 4
-    module: afk
-    content:
-      type: top-afk
-      slots: ["11-15", "20-24"]
-      item:
-        name: "<accent>#<place></accent> <white><name>"
-        lore: ["<gray>In the AFK Pool <white><value>"]
-      empty:
-        material: BARRIER
-        name: "<gray>Nobody yet"
   # List tags: <place>, <name> (the team), <value> (its score), <members>, <leader>. The entry is the leader's head.
   top-teams:
     title: "Top parties"
@@ -2018,15 +1940,6 @@ menus:
         name: "<primary><bold>Teleport to a party member"
         lore: ["<gray>Pick a member of your party.", "", "<highlight>» Click to open your party"]
         click: ["menu teams"]
-      afk:
-        slot: 15
-        material: WATER_BUCKET
-        module: afk
-        permission: phuwmc.afkpool
-        name: "<primary><bold>AFK Pool"
-        lore: ["<highlight>» Click to go there"]
-        click: ["command afkpool"]
-
   # List tags: <name>, <world>, <x>, <y>, <z>.
   homes:
     title: "Homes"
@@ -2096,7 +2009,7 @@ menus:
   # %setting_<name>_state% a coloured ON or OFF.
   settings:
     title: "Settings"
-    rows: 5
+    rows: 6
     items:
       sidebar:
         slot: 10
@@ -2174,29 +2087,25 @@ menus:
         name: "<primary><bold>Music volume"
         lore: ["<gray>How loud the music is, for you.", "", "<gray>Now <white>%music_volume%</white>", "", "<highlight>» Click to change: 100, 75, 50, 25"]
         click: ["run music volume cycle quiet"]
-      tpa:
-        slot: 15
-        material: ENDER_PEARL
-        module: tpa
-        name: "<primary><bold>Teleport requests"
-        lore: ["<gray>Let other players send you /tpa requests.", "", "<gray>Now %setting_tpa_state%", "", "<highlight>» Click to switch"]
-        click: ["toggle tpa"]
-      tpa-on:
-        slot: 24
-        material: LIME_DYE
-        module: tpa
-        show-if: "%setting_tpa%"
-        name: "<success><bold>ON"
-        lore: ["<gray>Teleport requests", "", "<highlight>» Click to switch off"]
-        click: ["toggle tpa"]
-      tpa-off:
-        slot: 24
-        material: GRAY_DYE
-        module: tpa
-        hide-if: "%setting_tpa%"
-        name: "<error><bold>OFF"
-        lore: ["<gray>Teleport requests", "", "<highlight>» Click to switch on"]
-        click: ["toggle tpa"]
+      rules:
+        slot: 38
+        material: WRITABLE_BOOK
+        module: verification
+        name: "<primary><bold>Rules"
+        lore: ["<highlight>» Click to read them"]
+        click: ["menu rules"]
+      help:
+        slot: 40
+        material: KNOWLEDGE_BOOK
+        name: "<primary><bold>Help"
+        lore: ["<gray>The commands you can use.", "", "<highlight>» Click to open"]
+        click: ["menu help"]
+      info:
+        slot: 42
+        material: BEACON
+        name: "<primary><bold>Server"
+        lore: ["<gray>Online <white>%online_players%</white>", "<gray>Discord, and who is here.", "", "<highlight>» Click to open"]
+        click: ["menu server"]
 
   # ---- Server ------------------------------------------------------------------------------
   server:
@@ -2273,10 +2182,9 @@ menus:
     items:
       travel:
         slot: 10
-        material: ENDER_PEARL
+        material: RED_BED
         name: "<primary><bold>Getting around"
-        lore: ["<white>/spawn", "<white>/home <dark_gray>·</dark_gray> /home set <name>", "<white>/back", "<white>/tpa <player> <dark_gray>·</dark_gray> /tpaccept", "", "<highlight>» Click to open Travel"]
-        click: ["menu travel"]
+        lore: ["<white>/game <dark_gray>·</dark_gray> <gray>play", "<white>/leave <dark_gray>·</dark_gray> <gray>out of a game", "<white>/lobby"]
       social:
         slot: 11
         material: PAPER
@@ -2287,7 +2195,7 @@ menus:
         material: WHITE_BANNER
         module: teams
         name: "<primary><bold>Parties"
-        lore: ["<white>/party create <name>", "<white>/party invite <player>", "<white>/party tp <player>", "<white>/topparties", "", "<highlight>» Click to open Parties"]
+        lore: ["<white>/party create <name>", "<white>/party invite <player>", "<gray>When the leader plays, everyone does.", "", "<highlight>» Click to open Parties"]
         click: ["menu teams"]
       progress:
         slot: 13
@@ -2300,12 +2208,13 @@ menus:
         name: "<primary><bold>Your screen"
         lore: ["<white>/menu <dark_gray>·</dark_gray> Settings", "", "<highlight>» Click to open Settings"]
         click: ["menu settings"]
-      afk:
+      earn:
         slot: 15
-        material: CLOCK
-        module: afk
-        name: "<primary><bold>Away"
-        lore: ["<white>/afk", "<white>/afkpool"]
+        material: GOLD_INGOT
+        module: economy
+        name: "<primary><bold>Coins"
+        lore: ["<gray>Pay someone, and every way to earn.", "", "<highlight>» Click to open"]
+        click: ["menu coins"]
       rules:
         slot: 16
         material: WRITABLE_BOOK
@@ -2313,32 +2222,6 @@ menus:
         name: "<primary><bold>Rules"
         lore: ["<white>/rules", "", "<highlight>» Click to read them"]
         click: ["menu rules"]
-
-  # ---- AFK Pool ----------------------------------------------------------------------------
-  afk:
-    title: "AFK Pool"
-    rows: 3
-    module: afk
-    items:
-      go:
-        slot: 11
-        material: WATER_BUCKET
-        permission: phuwmc.afkpool
-        name: "<primary><bold>Go to the AFK Pool"
-        lore: ["<gray>The place to stand while you're away.", "", "<highlight>» Click to teleport"]
-        click: ["command afkpool"]
-      status:
-        slot: 13
-        material: CLOCK
-        name: "<primary><bold>Your status"
-        lore: ["<gray>AFK tag %afk%", "<gray>Playtime <white>%playtime%"]
-      toggle:
-        slot: 15
-        material: RED_BED
-        permission: phuwmc.afk
-        name: "<primary><bold>Mark yourself AFK"
-        lore: ["<highlight>» Click for /afk"]
-        click: ["command afk"]
 
   # ---- Challenges --------------------------------------------------------------------------
   challenges:

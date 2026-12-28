@@ -54,7 +54,7 @@ sed -e 's/^  afk-after-seconds: .*/  afk-after-seconds: 5/' -e 's/^  reentry-coo
     -e 's/^  check-interval-ticks: .*/  check-interval-ticks: 5/' -e 's/^    interval-seconds: .*/    interval-seconds: 10/' \
     -e 's/^    max-per-session: .*/    max-per-session: 2/' -e 's/^    max-per-day: .*/    max-per-day: 3/' \
     -e 's/^    countdown-seconds: .*/    countdown-seconds: 1/' -e 's/^  auto-send-after-seconds: .*/  auto-send-after-seconds: 0/' \
-    "$ROOT/src/main/resources/afk.yml" > plugins/PHUWMC/afk.yml
+    -e '/^pool:/,/^  enabled:/ s/enabled: false/enabled: true/' "$ROOT/src/main/resources/afk.yml" > plugins/PHUWMC/afk.yml
 
 # A fast announcement for the test: first after 5 s, then every 20 s, rotating.
 # The hub hotbar items are off for the bots (they compare inventories); ctw-bot.js switches them on for its own check.
@@ -718,24 +718,24 @@ check(not mb_.get("errors"), "the menu bots ran without errors " + str(mb_.get("
 main = MP.get("main") or {}
 check("Nano Games" in main.get("title", "") and "Menu" in main.get("title", ""), "/menu opens the main menu")
 check(not pua(main.get("title", "")) and not pua(" ".join(items(main).values())), "a player without the pack gets no private-use characters in a menu (plain symbols instead)")
-check(all(has(main, t) for t in ("Travel", "Homes", "Parties", "Leaderboards", "Ways to earn", "Coins", "Statistics", "Rules", "Help", "Server", "Settings")), "the main menu has a button for each feature")
+check(all(has(main, t) for t in ("Play Nano Games", "Games", "Rewards", "Cosmetics", "Friends", "Party", "Leaderboards", "Settings")) and not any(has(main, t) for t in ("Travel", "Homes", "AFK", "Statistics")), "the main menu is short: play first, and one button for each thing players use " + str(items(main))[:300])
 check("Plain" in items(main).get("4", "") and re.search(r"Coins [45]0\b", items(main).get("4", "")) is not None and "Playtime" in items(main).get("4", ""), "the profile button shows the viewer's own name, coins and playtime")
 check("Party" not in items(main).get("4", ""), "a line whose value is empty is left out (no 'Party' line without a party)")
 check("stained_glass_pane" in ((main.get("raw") or {}).get("0") or ""), "without the pack, the menu is framed with glass panes")
 check(not has(main, "Staff"), "the Staff button is hidden from a Guest")
-check("Travel" in (MP.get("travel") or {}).get("title", "") and has(MP.get("travel"), "Spawn") and has(MP.get("travel"), "Back"), "a button opens its menu, which has a Back button")
+check("Settings" in (MP.get("travel") or {}).get("title", "") and all(has(MP.get("travel"), t) for t in ("Sidebar", "Rules", "Help", "Server", "Back")), "a button opens its menu, which has a Back button; the rules, help and server are in Settings")
 check("Menu" in (MP.get("backToMain") or {}).get("title", ""), "Back returns to the menu you came from")
 check("Richest" in (MP.get("richest") or {}).get("title", "") and has(MP.get("richest"), "#1") and has(MP.get("richest"), "Artist"), "the coins leaderboard lists real balances (Artist first)")
 check(has(MP.get("settings"), "Now ON") and has(MP.get("sidebarOff"), "Now OFF") and has(MP.get("sidebarOff"), "Click to switch on") and has(MP.get("sidebarOn"), "Now ON"),
       "settings: a click switches the setting, and its picture and switch show ON or OFF")
 sc_ = [m for m in MP.get("settingsChat") or [] if "Announcement" not in m and m.strip()]   # the test server's timed announcements can land here
 check(MP.get("settingsChat") is not None and sc_ == [], "settings are switched without chat messages: " + str(sc_)[:200])
-check("Artist" in (MP.get("profileOther") or {}).get("title", "") and has(MP.get("profileOther"), "Teleport request") and not has(MP.get("profileOther"), "Message") and not has(MP.get("profileOther"), "Statistics"), "/profile <player> shows that player, with the buttons for someone else")
+check("Artist" in (MP.get("profileOther") or {}).get("title", "") and has(MP.get("profileOther"), "Pay") and not has(MP.get("profileOther"), "Teleport request") and not has(MP.get("profileOther"), "Message") and not has(MP.get("profileOther"), "Statistics"), "/profile <player> shows that player, with the buttons for someone else")
 check(has(MP.get("profileSelf"), "Statistics") and not has(MP.get("profileSelf"), "Message"), "your own profile has your buttons, not Message or Pay")
 check("Statistics" in (MP.get("stats") or {}).get("title", "") and has(MP.get("stats"), "Deaths"), "the statistics menu opens from the profile")
 check(len(items(MP.get("rules"))) >= 3 and has(MP.get("rules"), "Read and accept"), "the rules menu lists the rules from rules.yml")
 cp_ = MP.get("clickProfile") or {}
-check("Artist" in cp_.get("title", "") and has(cp_, "Minigame stats") and has(cp_, "AFK score") and has(cp_, "Games played") and has(cp_, "Create a party first"),
+check("Artist" in cp_.get("title", "") and has(cp_, "Minigame stats") and not has(cp_, "AFK score") and has(cp_, "Games played") and has(cp_, "Create a party first"),
       "right-clicking a player opens their profile, with their statistics: " + str(cp_.get("title") or cp_)[:120])
 check((MP.get("clickHit") or {}).get("closed") is True, "a left click (a hit) opens nothing: " + str(MP.get("clickHit"))[:120])
 check(has(MP.get("inviteCan"), "Invite to your party") and has(MP.get("inviteSent"), "Invite sent") and not has(MP.get("inviteSent"), "Invite to your party")
