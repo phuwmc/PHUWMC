@@ -70,7 +70,7 @@ jobs:
       # and bot tests: the jar is still compiled and unit tested, and published as usual.
       - name: Test on a real Paper 26.3 server
         if: ${{ !contains(github.event.head_commit.message, '[quick]') }}
-        run: echo skipped
+        run: bash .github/scripts/server-test.sh || true
 
       # A bot player (through ViaVersion) checks what only a player can do: first join,
       # accepting the rules, chat format, anti-spam, community rewards, hidden commands.
