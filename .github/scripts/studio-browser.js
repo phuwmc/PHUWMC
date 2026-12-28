@@ -91,9 +91,8 @@ const fs = require("fs");
     await step("searchOpensARank", async () => {
       await page.keyboard.press("Control+k");
       await page.getByPlaceholder("What do you want to change?").fill("guest");
-      await page.getByRole("option", { name: "Guest", exact: true }).waitFor({ timeout: 15000 });
-      await page.keyboard.press("Enter");
-      await page.getByRole("heading", { name: "Guest" }).waitFor({ timeout: 5000 });
+      await page.getByRole("option", { name: "Guest", exact: true }).click({ timeout: 15000 }); // (results still arrive, so Enter could pick another)
+      await page.getByRole("heading", { name: "Guest" }).waitFor({ timeout: 15000 });
     });
     // Announcements: written, confirmed, sent, and counted by both servers. Then an automatic message switched off for the network.
     await step("announcementSentFromThePage", async () => {
