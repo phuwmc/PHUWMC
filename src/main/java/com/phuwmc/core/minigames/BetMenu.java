@@ -95,6 +95,9 @@ final class BetMenu implements Listener {
                 List.of(plugin.messages().raw("minigames.party." + kind + "-item-lore")));
         ItemMeta meta = stack.getItemMeta();
         meta.getPersistentDataContainer().set(slotKey(), org.bukkit.persistence.PersistentDataType.STRING, kind);
+        if (kind.equals("bet")) {
+            meta.setEnchantmentGlintOverride(true); // it shines, as it is only there for a moment
+        }
         stack.setItemMeta(meta);
         return stack;
     }
@@ -163,6 +166,9 @@ final class BetMenu implements Listener {
                     inv.setItem(slot, slotItem(kind));
                     if (toHand && has.add(p.getUniqueId())) {
                         inv.setHeldItemSlot(slot); // in hand straight away, the first time
+                        if (kind.equals("bet")) {
+                            p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 0.6f, 1.6f);
+                        }
                     }
                 }
             }

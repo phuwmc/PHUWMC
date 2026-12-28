@@ -1312,8 +1312,8 @@ minigames:
     watch-item-lore: "<gray>Lists who is still in. Click one to fly to them."
     leave-item: "<red><bold>Leave</bold> <gray>(right click)"
     leave-item-lore: "<gray>Takes you out of the queue, or out of the game you are watching."
-    bet-item: "<gold><bold>Place a bet</bold> <gray>(right click)"
-    bet-item-lore: "<gray>Opens the BET menu to place or change your bet."
+    bet-item: "<gold><bold>Betting Menu</bold> <gray>(right click)"
+    bet-item-lore: "<gray>Bet coins on who will win, or change your bet."
     bets-open: "<highlight><bold>Place your bets!</bold></highlight> <gray>Who wins <game><reset><gray>? You have <white><coins></white> coins."
     bet-placed:
       style: success

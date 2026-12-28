@@ -17,7 +17,7 @@ both, then start them.
 - A session is 6 games in a new order each time (`per-session`, `randomise` in `party.yml`). This changes your `party.yml` once.
 - The main menu has 9 buttons instead of 16: your profile, Play, Games, Rewards, Cosmetics, Friends, Party, Leaderboards and Settings. Rules, Help and Server are in Settings now. Homes and teleports are out of the menus; their commands still work. A menu you changed yourself stays as it is.
 - The AFK Pool is off: gone from the menus, leaderboards and profiles, with its commands. `pool: enabled: true` in `afk.yml` brings it back. `/afk` still works.
-- The BET menu no longer opens by itself. Players bet with the gold ingot, in chat or with `/bet`. (`betting: open-menu` in `party.yml`)
+- The BET menu no longer opens by itself. While bets are open, a shining gold ingot called Betting Menu appears in the player's hand with a chime; a right click opens it. Clicking in chat and `/bet` work too. (`betting: open-menu` and `bet-item` in `party.yml`)
 - Hats and Pets are not in `/cosmetics` until they are on.
 - Fewer repeating chat messages: the Discord one every 30 minutes, no repeating rules one, and the welcome to who hasn't accepted the rules only when they join. Messages you changed yourself stay as they are.
 

@@ -241,6 +241,9 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     // ---- The bet item: a gold ingot in the middle of the hotbar; a right click opens the BET menu ----
     await sleep(600);
     s.betItem = (pia.inventory.slots[36 + 4] || {}).name || null;
+    const ingot = JSON.stringify(pia.inventory.slots[36 + 4] || {});
+    s.betItemNamed = /Betting Menu/.test(ingot) && /glint/.test(ingot);
+    if (!s.betItemNamed) s.betItemRaw = ingot.slice(0, 900);
     try {
       const before = windows.Pia.length;
       pia.setQuickBarSlot(4);

@@ -113,7 +113,9 @@ public final class DefaultsUpgrade {
             // Shared chat has no server name in front (asked for by the owner, 23 Dec 2026).
             new Upgrade("no-chat-tag", List.of("config.yml")),
             // Fewer repeating messages, and game descriptions that are true whatever the numbers in the games' files.
-            new Upgrade("calmer", List.of("announcements.yml", "verification.yml", "minigames.yml")));
+            new Upgrade("calmer", List.of("announcements.yml", "verification.yml", "minigames.yml")),
+            // The gold ingot for bets is called Betting Menu (it opens it, now that the menu doesn't open by itself).
+            new Upgrade("betting-item", List.of("messages.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

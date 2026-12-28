@@ -180,7 +180,8 @@ betting:
   # true: the BET menu opens by itself when bets open. false: players open it with
   # the gold ingot in their hotbar, by clicking in chat, or with /bet.
   open-menu: false
-  # true: while bets are open, players hold a gold ingot in the middle of their hotbar.
+  # true: while bets are open, players hold a shining gold ingot, Betting Menu, in the
+  # middle of their hotbar.
   # A right click with it opens the BET menu (to place or change a bet). It is taken away when the game starts.
   bet-item: true
   # The betting window before the first game, in seconds. 0 = no bets on the first game.

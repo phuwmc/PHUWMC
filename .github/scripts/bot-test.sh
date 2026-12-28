@@ -1110,6 +1110,7 @@ bw = pg.get("betWindow") or {}
 check("BET" in (bw.get("title") or "") and any("player_head" in x for x in (bw.get("slots") or [])),
       "party: the BET menu opens by itself with the other player's head: " + str(bw)[:300])
 check(pg.get("betItem") == "gold_ingot", "party: while bets are open a gold ingot sits in the middle of the hotbar: " + str(pg.get("betItem")))
+check(pg.get("betItemNamed") is True, "party: it is called Betting Menu and shines " + str(pg.get("betItemRaw")))
 check(pg.get("betItemOpens") is True, "party: a right click with the gold ingot opens the BET menu " + str(pg.get("betItemError")))
 check(pg.get("betLineZero") is True and pg.get("betLineBet") is True, "party: the sidebar in the lobby says Current Bet: 0, then the 10 that were bet: " + str(pg.get("betLineSeen")))
 check(pg.get("betItemGone") is True, "party: the gold ingot is taken away when the game starts")
