@@ -405,7 +405,9 @@ public final class ParkourModule extends Module implements Listener {
     /** Takes someone off the course. False when they were not on it. */
     private boolean end(Player p) {
         Run r = runs.remove(p.getUniqueId());
-        strip(p);
+        if (r != null) { // (not the stick of someone who is choosing the plates and teleports to the next one)
+            strip(p);
+        }
         return r != null;
     }
 
@@ -501,6 +503,7 @@ public final class ParkourModule extends Module implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
         end(event.getPlayer());
+        strip(event.getPlayer());
         hinted.remove(event.getPlayer().getUniqueId());
         if (drafts.remove(event.getPlayer().getUniqueId()) != null) {
             drawSigns();

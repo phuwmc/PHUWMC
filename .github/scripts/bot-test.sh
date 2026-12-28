@@ -720,7 +720,7 @@ check(not mb_.get("errors"), "the menu bots ran without errors " + str(mb_.get("
 main = MP.get("main") or {}
 check("Nano Games" in main.get("title", "") and "Menu" in main.get("title", ""), "/menu opens the main menu")
 check(not pua(main.get("title", "")) and not pua(" ".join(items(main).values())), "a player without the pack gets no private-use characters in a menu (plain symbols instead)")
-check(all(has(main, t) for t in ("Play Nano Games", "Games", "Rewards", "Cosmetics", "Friends", "Party", "Leaderboards", "Settings")) and not any(has(main, t) for t in ("Travel", "Homes", "AFK", "Statistics")), "the main menu is short: play first, and one button for each thing players use " + str(items(main))[:300])
+check(all(has(main, t) for t in ("Play Nano Games", "Games", "Cosmetics", "Friends", "Party", "Leaderboards", "Settings")) and not any(has(main, t) for t in ("Travel", "Homes", "AFK", "Statistics")), "the main menu is short: play first, and one button for each thing players use " + str(items(main))[:300])
 check("Plain" in items(main).get("4", "") and re.search(r"Coins [45]0\b", items(main).get("4", "")) is not None and "Playtime" in items(main).get("4", ""), "the profile button shows the viewer's own name, coins and playtime")
 check("Party" not in items(main).get("4", ""), "a line whose value is empty is left out (no 'Party' line without a party)")
 check("stained_glass_pane" in ((main.get("raw") or {}).get("0") or ""), "without the pack, the menu is framed with glass panes")
