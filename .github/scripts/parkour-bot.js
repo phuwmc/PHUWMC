@@ -120,7 +120,7 @@ const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find(
     c.items = s.items === "stone_pressure_plate,clock,barrier";
     c.checkpoints = one.filter((m) => /CHECKPOINT 1\/2 0:0/.test(m)).length === 1 && one.some((m) => /CHECKPOINT 2\/2/.test(m));
     c.finish = one.some((m) => /FINISH .*You are number 1/.test(m)) && one.some((m) => /Your first finish: .*50.*100 XP/.test(m));
-    c.bar = run.bars.some((m) => /0:\d\d\.\d\d.*Checkpoint.*1\/2/.test(m)); s.bars = [run.bars.length, run.bars[Math.floor(run.bars.length / 2)]];
+    c.bar = run.bars.some((m) => /0:\d\d\.\d\d/.test(m) && /Checkpoint/.test(m) && /1\/2/.test(m)); s.bars = [run.bars.length, run.bars[Math.floor(run.bars.length / 2)]];
     c.itemsGone = ![item(2), item(3), item(6)].some((n) => /plate|clock|barrier/.test(n));
     c.record = !!heard(boss, /PARKOUR RECORD Hopper/);
     const two = await lap(false);

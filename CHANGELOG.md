@@ -24,6 +24,7 @@ both, then start them.
 ### Fixed
 - A party made or changed on one server was not known on the other until it restarted, so its players could be put on different teams there.
 - `/parkour setup`: teleporting took the stick away, so far-apart plates could not be chosen.
+- A message between the servers (an invite, a rank, something from the Studio) could now and then get lost when two were sent at the same moment.
 - Two setting changes published from the Studio within a second or so: a server could miss the second one.
 - The descriptions of Build Battle and Capture the Wool named numbers that were no longer true.
 

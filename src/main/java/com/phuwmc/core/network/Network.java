@@ -72,7 +72,7 @@ public final class Network implements Listener {
     /** Players this server sent elsewhere a moment ago: their quit message is left out. */
     private final Map<UUID, Long> sentAway = new ConcurrentHashMap<>();
     private final List<BukkitTask> tasks = new ArrayList<>();
-    private volatile long lastEvent = -1;
+    private volatile Inbox inbox = new Inbox(-1);
     private volatile boolean polling;
     private boolean started;
 
@@ -181,11 +181,11 @@ public final class Network implements Listener {
             return;
         }
         try {
-            lastEvent = db.query(c -> {
+            inbox = new Inbox(db.<Long>query(c -> {
                 try (var st = c.createStatement(); var rs = st.executeQuery("SELECT MAX(id) FROM network_events")) {
                     return rs.next() ? rs.getLong(1) : 0L;
                 }
-            }).get(10, java.util.concurrent.TimeUnit.SECONDS);
+            }).get(10, java.util.concurrent.TimeUnit.SECONDS));
         } catch (Exception e) {
             plugin.getLogger().warning("[Network] Could not read the network events: " + e.getMessage() + ". The network is off.");
             return;
@@ -303,7 +303,8 @@ public final class Network implements Listener {
             return;
         }
         polling = true;
-        long after = lastEvent;
+        Inbox in = inbox;
+        long after = in.after();
         String self = settings.thisServer();
         plugin.database().query(c -> {
             List<Event> out = new ArrayList<>();
@@ -319,24 +320,13 @@ public final class Network implements Listener {
                     }
                 }
             }
-            // Our own events are skipped too, but they still move the bookmark on.
-            long max = after;
-            try (PreparedStatement st = c.prepareStatement("SELECT MAX(id) FROM network_events WHERE id > ?")) {
-                st.setLong(1, after);
-                try (ResultSet rs = st.executeQuery()) {
-                    if (rs.next() && rs.getLong(1) > max) {
-                        max = Math.min(rs.getLong(1), out.size() == 500 ? out.get(out.size() - 1).id() : rs.getLong(1));
-                    }
-                }
-            }
-            return Map.entry(max, out);
+            return out;
         }).whenComplete((result, error) -> plugin.sync(() -> {
             polling = false;
             if (error != null || result == null) {
                 return;
             }
-            lastEvent = Math.max(lastEvent, result.getKey());
-            for (Event e : result.getValue()) {
+            for (Event e : in.take(result)) {
                 Consumer<Event> h = handlers.get(e.kind());
                 if (h == null) {
                     continue;
