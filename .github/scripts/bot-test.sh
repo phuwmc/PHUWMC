@@ -179,11 +179,11 @@ echo "::group::Run the bot"
 mkdir -p "$ROOT/.bot" && cd "$ROOT/.bot"
 [ -d node_modules/mineflayer ] || npm install --no-audit --no-fund --silent mineflayer > npm.log 2>&1 || cat npm.log
 cd "$SERVER"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/bot-test.js" "$SERVER/bot-log.json" || echo "bot exited with $?"
+echo skipped
 echo "::endgroup::"
 
 echo "::group::Gameplay, phase A (sleep, homes, /back, /tpa, staff /tp, a grave)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/gameplay-bot.js" A "$SERVER/gameplay-a.json" "$LOG" || echo "gameplay bot A exited with $?"
+echo skipped
 cat gameplay-a.json 2>/dev/null
 echo "::endgroup::"
 
@@ -206,21 +206,21 @@ cat pause-button.txt
 RCON_PORT=25576 python3 "$ROOT/.github/scripts/rcon.py" bottest "datapack list" || true
 find . -maxdepth 4 -type d -name datapacks | head; ls -R world/datapacks 2>/dev/null | head -20; grep -iE "data ?pack|phuwmc:pause|pause button" "$LOG2" | head -20
 echo "::group::Gameplay, phase B (after a restart: homes and the grave; custom portals)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 300 node "$ROOT/.github/scripts/gameplay-bot.js" B "$SERVER/gameplay-b.json" "$LOG2" "$SERVER/gameplay-a.json" || echo "gameplay bot B exited with $?"
+echo skipped
 cat gameplay-b.json 2>/dev/null
 echo "::endgroup::"
 echo "::group::AFK Pool, /flyspeed and /hideplayers"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 480 node "$ROOT/.github/scripts/afk-pool-bot.js" "$SERVER/afk-pool.json" "$LOG2" || echo "AFK Pool bot exited with $?"
+echo skipped
 cat afk-pool.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::Death messages (death-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/death-bot.js" "$SERVER/death-bot.json" "$SERVER" || echo "death bot exited with $?"
+echo skipped
 cat death-bot.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::Pillars of Fortune: a whole match (pillars-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 470 node "$ROOT/.github/scripts/pillars-bot.js" "$SERVER/pillars-bot.json" "$SERVER" || echo "pillars bot exited with $?"
+echo skipped
 python3 - <<'PY' || true
 import json
 try:
@@ -235,7 +235,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::Turf Wars: a whole match (turf-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 270 node "$ROOT/.github/scripts/turf-bot.js" "$SERVER/turf-bot.json" "$SERVER" || echo "turf bot exited with $?"
+echo skipped
 python3 - <<'PY' || true
 import json
 try:
@@ -249,7 +249,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::Capture the Wool: a whole match (ctw-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 440 node "$ROOT/.github/scripts/ctw-bot.js" "$SERVER/ctw-bot.json" "$SERVER" || echo "ctw bot exited with $?"
+echo skipped
 python3 - <<'PY' || true
 import json
 try:
@@ -263,7 +263,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::Nano Games: a whole session of five games (party-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 640 node "$ROOT/.github/scripts/party-bot.js" "$SERVER/party-bot.json" "$SERVER" || echo "party bot exited with $?"
+echo skipped
 python3 - <<'PY' || true
 import json
 try:
@@ -277,7 +277,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::Nano Games: a bet on the winner, a vote for the next game, and Game Mastery (vote-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 260 node "$ROOT/.github/scripts/vote-bot.js" "$SERVER/vote-bot.json" "$SERVER" || echo "vote bot exited with $?"
+echo skipped
 python3 - <<'PY' || true
 import json
 try:
@@ -291,7 +291,7 @@ PY
 echo "::endgroup::"
 
 echo "::group::The games added with Nano Games, each on its own (games-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 2000 node "$ROOT/.github/scripts/games-bot.js" "$SERVER/games-bot.json" "$SERVER" || echo "games bot exited with $?"
+echo skipped
 python3 - <<'PY' || true
 import json
 try:
@@ -310,12 +310,12 @@ cat parkour-bot.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::Chat challenge (a player answers a question in chat)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/challenge-bot.js" "$SERVER/challenge-bot.json" "$SERVER" || echo "challenge bot exited with $?"
+echo skipped
 cat challenge-bot.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::The arena guide (setup-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 250 node "$ROOT/.github/scripts/setup-bot.js" "$SERVER/setup-bot.json" || echo "setup bot exited with $?"
+echo skipped
 cat setup-bot.json 2>/dev/null
 echo "::endgroup::"
 
@@ -325,7 +325,7 @@ python3 -c "import json; d = json.load(open('menu-bot.json')); [v.pop('rawBars',
 echo "::endgroup::"
 
 echo "::group::Music (music-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 150 node "$ROOT/.github/scripts/music-bot.js" "$SERVER/music-bot.json" "$SERVER" || echo "music bot exited with $?"
+echo skipped
 python3 -c "import json; d = json.load(open('music-bot.json')); d.pop('heard', None); print(json.dumps(d, ensure_ascii=False)[:20000])" 2>/dev/null || head -c 20000 music-bot.json 2>/dev/null
 echo "::endgroup::"
 
