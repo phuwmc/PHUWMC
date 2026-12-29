@@ -732,8 +732,8 @@ check(has(MP.get("settings"), "Now ON") and has(MP.get("sidebarOff"), "Now OFF")
       "settings: a click switches the setting, and its picture and switch show ON or OFF")
 sc_ = [m for m in MP.get("settingsChat") or [] if "Announcement" not in m and m.strip()]   # the test server's timed announcements can land here
 check(MP.get("settingsChat") is not None and sc_ == [], "settings are switched without chat messages: " + str(sc_)[:200])
-check("Artist" in (MP.get("profileOther") or {}).get("title", "") and has(MP.get("profileOther"), "Pay") and not has(MP.get("profileOther"), "Teleport request") and not has(MP.get("profileOther"), "Message") and not has(MP.get("profileOther"), "Statistics"), "/profile <player> shows that player, with the buttons for someone else")
-check(has(MP.get("profileSelf"), "Statistics") and not has(MP.get("profileSelf"), "Message"), "your own profile has your buttons, not Message or Pay")
+check("Artist" in (MP.get("profileOther") or {}).get("title", "") and has(MP.get("profileOther"), "Pay") and not has(MP.get("profileOther"), "Teleport request") and not has(MP.get("profileOther"), "Message") and not has(MP.get("profileOther"), "all your statistics"), "/profile <player> shows that player, with the buttons for someone else")
+check(has(MP.get("profileSelf"), "all your statistics") and has(MP.get("profileSelf"), "Minigame stats") and not has(MP.get("profileSelf"), "Message"), "your own profile has your buttons, not Message or Pay")
 check("Statistics" in (MP.get("stats") or {}).get("title", "") and has(MP.get("stats"), "Deaths"), "the statistics menu opens from the profile")
 check(len(items(MP.get("rules"))) >= 3 and has(MP.get("rules"), "Read and accept"), "the rules menu lists the rules from rules.yml")
 cp_ = MP.get("clickProfile") or {}
@@ -1090,6 +1090,7 @@ check(cs.get("questMatch") is True and cs.get("questWin") is True and cs.get("qu
 check(cs.get("hubItems") == ["slime_ball", "compass", None], "hub items: in the hub a player has Cosmetics far left and the compass in the middle, and no Lobby bed on a server on its own: " + str(cs.get("hubItems")) + " " + str(cs.get("hubReload"))[:80])
 check(cs.get("hubMenu") is not None and (cs.get("hubMenuItems") or 0) >= 4, "hub items: using the compass opens the menu: " + str(cs.get("hubMenu"))[:120] + " " + str(cs.get("hubMenuItems")))
 check(cs.get("hubAfterDrop") == ["slime_ball", "compass", None] and "passed" not in (cs.get("hubDropped") or "passed"), "hub items: they can't be dropped: " + str(cs.get("hubAfterDrop")) + " " + str(cs.get("hubDropped"))[:60])
+check(cs.get("hubHead") == ["player_head", True], "hub items: the player's own head opens their profile: " + str(cs.get("hubHead")))
 check(cs.get("hubGone") == [None, None, None], "hub items: switched off, they are taken away: " + str(cs.get("hubGone")))
 try:
     pf = json.load(open("party-bot.json"))

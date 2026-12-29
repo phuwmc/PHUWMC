@@ -92,12 +92,21 @@ final class DiscordApi {
     // ---- Requests -----------------------------------------------------------------------------
 
     JsonElement call(String method, String path, Object body) throws Failed {
+        return call(method, path, body, null, null);
+    }
+
+    /** With a file: the message as one part, the file as the other. */
+    JsonElement call(String method, String path, Object body, String fileName, byte[] file) throws Failed {
+        String edge = "nano" + Long.toHexString(System.nanoTime()) + "edge";
         for (int turn = 0; ; turn++) {
             HttpRequest.Builder r = HttpRequest.newBuilder(URI.create(base + path)).timeout(Duration.ofSeconds(20))
                     .header("User-Agent", "DiscordBot (https://github.com/phuwmc/PHUWMC, 1.0)")
-                    .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(GSON.toJson(body), StandardCharsets.UTF_8));
+                    .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : file == null ? HttpRequest.BodyPublishers.ofString(GSON.toJson(body), StandardCharsets.UTF_8)
+                            : HttpRequest.BodyPublishers.ofByteArrays(java.util.List.of(("--" + edge + "\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n" + GSON.toJson(body)
+                            + "\r\n--" + edge + "\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"" + fileName + "\"\r\nContent-Type: image/png\r\n\r\n").getBytes(StandardCharsets.UTF_8), file,
+                            ("\r\n--" + edge + "--\r\n").getBytes(StandardCharsets.UTF_8))));
             if (body != null) {
-                r.header("Content-Type", "application/json");
+                r.header("Content-Type", file == null ? "application/json" : "multipart/form-data; boundary=" + edge);
             }
             // A webhook's own address, and the answer to a command, need no token.
             if (!path.startsWith("/webhooks/") && !path.startsWith("/interactions/")) {

@@ -59,4 +59,6 @@ val webBuild by tasks.registering(Exec::class) {
 }
 tasks.processResources {
     from(webBuild) { into("web") }
+    // The ranks and tags on the player card for Discord are the resource pack's own pictures.
+    from(rootProject.file("pack/pictures")) { include("*.png"); into("pictures") }
 }

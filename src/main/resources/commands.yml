@@ -88,6 +88,7 @@ command-visibility:
     - msg
     - r
     - discord
+    - apply
     - vote
   # Block "namespace:command" forms such as /minecraft:me, /bukkit:plugins or /phuwmc:pay,
   # which would otherwise get around the list (and /me around mutes and anti-spam).
@@ -96,7 +97,7 @@ command-visibility:
   unknown-command: "<red>Unknown or incomplete command. See your available commands by pressing / and Tab."
 
 # Permissions (add them to ranks in ranks.yml, or remove with "-node"):
-#   phuwmc.discord            /discord                      everyone
+#   phuwmc.discord            /discord /apply               everyone
 #   phuwmc.msg                /msg /tell /r /reply          everyone
 #   phuwmc.gamemode.survival  /gms                          Mod
 #   phuwmc.gamemode.creative  /gmc                          Mod

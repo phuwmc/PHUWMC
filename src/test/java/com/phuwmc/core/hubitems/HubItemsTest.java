@@ -12,16 +12,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class HubItemsTest {
 
     @Test
-    void theBundledItemsAreCosmeticsTheMenuCompassAndTheLobbyBed() {
+    void theBundledItemsAreCosmeticsTheProfileTheMenuCompassAndTheLobbyBed() {
         List<String> warnings = new ArrayList<>();
         HubItemsModule.Settings s = HubItemsModule.parse(YamlConfiguration.loadConfiguration(new File("src/main/resources/hub-items.yml")), warnings);
         assertTrue(warnings.isEmpty(), warnings.toString());
         assertTrue(s.enabled());
-        assertEquals(List.of("cosmetics", "games", "lobby"), s.items().stream().map(HubItemsModule.Entry::id).toList());
-        assertEquals(List.of(0, 4, 8), s.items().stream().map(HubItemsModule.Entry::slot).toList(), "far left, middle, far right");
-        assertEquals(List.of("cosmetics", "menu", "lobby"), s.items().stream().map(HubItemsModule.Entry::command).toList());
-        assertEquals(List.of(false, false, true), s.items().stream().map(HubItemsModule.Entry::awayOnly).toList(), "the bed is not given on the lobby");
-        assertEquals(List.of("", "", ""), s.items().stream().map(HubItemsModule.Entry::icon).toList(), "no resource pack icons since 3.0");
+        assertEquals(List.of("cosmetics", "profile", "games", "lobby"), s.items().stream().map(HubItemsModule.Entry::id).toList());
+        assertEquals(List.of(0, 1, 4, 8), s.items().stream().map(HubItemsModule.Entry::slot).toList(), "far left, middle, far right");
+        assertEquals(List.of("cosmetics", "menu profile", "menu", "lobby"), s.items().stream().map(HubItemsModule.Entry::command).toList());
+        assertEquals(List.of(false, false, false, true), s.items().stream().map(HubItemsModule.Entry::awayOnly).toList(), "the bed is not given on the lobby");
+        assertEquals(List.of("", "", "", ""), s.items().stream().map(HubItemsModule.Entry::icon).toList(), "no resource pack icons since 3.0");
     }
 
     @Test
@@ -53,6 +53,18 @@ class HubItemsTest {
         assertEquals(4, HubItemsModule.parse(y, warnings).items().size());
         assertTrue(warnings.isEmpty(), warnings.toString());
         assertEquals(0, com.phuwmc.core.core.DefaultsUpgrade.hotbar(y), "a second time changes nothing");
+    }
+
+    @Test
+    void theHeadIsAddedOnceBesideWhatTheOwnerHas() {
+        YamlConfiguration y = new YamlConfiguration();
+        y.set("items.cosmetics.slot", 1);
+        y.set("items.mine.slot", 2);
+        assertTrue(com.phuwmc.core.core.DefaultsUpgrade.profileHead(y));
+        assertEquals(8, y.getInt("items.profile.slot"));
+        assertFalse(com.phuwmc.core.core.DefaultsUpgrade.profileHead(y));
+        List<String> warnings = new ArrayList<>();
+        assertEquals(org.bukkit.Material.PLAYER_HEAD, HubItemsModule.parse(y, warnings).items().get(2).material());
     }
 
     @Test

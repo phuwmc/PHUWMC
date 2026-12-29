@@ -92,6 +92,20 @@ public final class QuestsModule extends Module implements Listener {
             Seen s = p == null ? null : seen.get(p.getUniqueId());
             return (s == null ? 0 : s.steps().stream().filter(QuestStore.Step::done).count()) + "/" + (today == null ? 0 : today.quests().size());
         });
+        // Today's quests, one a line, for the profile.
+        plugin.placeholders().register("quests_today", p -> {
+            Seen s = p == null ? null : seen.get(p.getUniqueId());
+            QuestStore.Day d = today;
+            if (s == null || d == null) {
+                return "";
+            }
+            StringBuilder out = new StringBuilder();
+            for (int i = 0; i < d.quests().size(); i++) {
+                boolean done = i < s.steps().size() && s.steps().get(i).done();
+                out.append(i == 0 ? "" : "\n").append(done ? "<green>✔ " : "<gray>○ <white>").append(Text.escape(d.quests().get(i).text()));
+            }
+            return out.toString();
+        });
         plugin.placeholders().register("achievements", p -> {
             Seen s = p == null ? null : seen.get(p.getUniqueId());
             return String.valueOf(s == null ? 0 : goals.stream().filter(g -> s.earned().contains(g.id())).count());
@@ -115,7 +129,7 @@ public final class QuestsModule extends Module implements Listener {
 
     @Override
     protected void onDisable() {
-        for (String key : List.of("streak", "rewards_ready", "quests_done", "achievements", "achievements_total")) {
+        for (String key : List.of("streak", "rewards_ready", "quests_done", "quests_today", "achievements", "achievements_total")) {
             plugin.placeholders().unregister(key);
         }
         seen.clear();

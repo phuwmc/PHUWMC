@@ -346,6 +346,7 @@ public final class UtilityModule extends Module implements Listener {
     public static List<CoreCommand> commands(PHUWMCCore plugin, UtilityModule module) {
         return List.of(
                 new DiscordCommand(plugin, module),
+                new ApplyCommand(plugin, module),
                 new GamemodeCommand(plugin, module, "gms", GameMode.SURVIVAL, "phuwmc.gamemode.survival", List.of()),
                 new GamemodeCommand(plugin, module, "gmc", GameMode.CREATIVE, "phuwmc.gamemode.creative", List.of()),
                 new GamemodeCommand(plugin, module, "gmsp", GameMode.SPECTATOR, "phuwmc.gamemode.spectator", List.of()),
@@ -506,6 +507,34 @@ public final class UtilityModule extends Module implements Listener {
             } catch (RuntimeException e) {
                 return List.of();
             }
+        }
+    }
+
+    /** /apply: applications for staff and the Build Team are sent on Discord, by someone whose account is linked. */
+    static final class ApplyCommand extends CoreCommand {
+        private final UtilityModule module;
+
+        ApplyCommand(PHUWMCCore plugin, UtilityModule module) {
+            super(plugin, "apply", "Apply for staff or the Build Team", List.of(), "commands", DISCORD);
+            this.module = module;
+        }
+
+        @Override
+        protected void run(CommandSender sender, String[] args) {
+            if (!(sender instanceof Player p)) {
+                messages().send(sender, "player-only");
+                return;
+            }
+            var link = net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.parsed("link", safeLink(module.settings().discordLink()));
+            // The Studio keeps who is linked; without it there is no such table, and nobody is.
+            plugin.database().query(c -> {
+                try (var st = c.prepareStatement("SELECT 1 FROM studio_discord_links WHERE uuid = ?")) {
+                    st.setString(1, p.getUniqueId().toString());
+                    try (var rs = st.executeQuery()) {
+                        return rs.next();
+                    }
+                }
+            }).whenComplete((linked, e) -> plugin.sync(() -> messages().send(p, e == null && linked ? "apply.linked" : "apply.not-linked", link)));
         }
     }
 

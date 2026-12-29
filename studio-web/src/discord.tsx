@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { toast } from "sonner";
 import { Confirm } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
-import { api, ago, ApiError, type DiscordConfig, type DiscordState, type GameMode } from "./api";
+import { api, ago, ApiError, type ApplyKind, type DiscordConfig, type DiscordState, type GameMode } from "./api";
 import green from "./cube-green.png";
 import grey from "./cube-grey.png";
 import red from "./cube-red.png";
@@ -11,7 +11,7 @@ import { Button, Empty, Field, Notice, Panel, Status } from "./ui";
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 const SELECT = "h-9 min-w-0 rounded-md border border-input bg-background px-2 text-foreground";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const PARTS: Record<string, string> = { chat: "Server chat", top: "Most wins", staff: "Staff log", weekly: "Weekly summary", roles: "Rank roles", commands: "Commands", tickets: "Tickets", nights: "Game nights", week: "Game of the week", about: "Game modes", boosts: "Boosters", welcome: "Role for new people" };
+const PARTS: Record<string, string> = { chat: "Server chat", top: "Most wins", staff: "Staff log", weekly: "Weekly summary", roles: "Rank roles", commands: "Commands", tickets: "Tickets", nights: "Game nights", week: "Game of the week", about: "Game modes", boosts: "Boosters", welcome: "Role for new people", apply: "Applications" };
 const colour = (n: number) => (n ? "#" + n.toString(16).padStart(6, "0") : "#99a1af");
 
 function Pick({ id, label, value, change, options, empty }: { id: string; label: string; value: string; change: (v: string) => void; options: [string, string, boolean?][]; empty?: string }) {
@@ -94,7 +94,7 @@ export function DiscordPage() {
     try { toast.success((await work()).what); await load(fill); } catch (e) { setError(say(e)); } finally { setBusy(false); }
   };
   if (!d || !cfg) return error ? <Notice>{error}</Notice> : <p className="text-muted-foreground">Loading…</p>;
-  const part = <K extends "chat" | "top" | "staff" | "weekly" | "roles" | "welcome" | "tickets" | "nights" | "about">(k: K, v: Partial<DiscordConfig[K]>) => setCfg({ ...cfg, [k]: { ...cfg[k], ...v } });
+  const part = <K extends "chat" | "top" | "staff" | "weekly" | "roles" | "welcome" | "tickets" | "nights" | "about" | "apply">(k: K, v: Partial<DiscordConfig[K]>) => setCfg({ ...cfg, [k]: { ...cfg[k], ...v } });
   const channels: [string, string][] = d.channels.map((c) => [c.id, "#" + c.name]);
   const ready = d.connected && d.channels.length > 0;
   // The role of the rank everyone starts with, or one that is there under a name like it.
@@ -169,6 +169,11 @@ export function DiscordPage() {
           <p className="m-0 text-faint">Players press Open a ticket and say what is wrong. They get a private chat with staff, who claim or close it from the staff channel.</p>
         </Part>
 
+        <Part title="Applications" on={cfg.apply.on} toggle={(v) => part("apply", { on: v })} off={!cfg.staff.role ? "Staff score the applications. Choose the staff role under Staff log first." : undefined}>
+          <Applying apply={cfg.apply} change={(v) => part("apply", v)} channels={channels} roles={d.roles.map((r) => [r.id, "@" + r.name])} />
+        </Part>
+        {(cfg.apply.on || d.applications.length > 0) && <Applications d={d} least={cfg.apply.votes} busy={busy} act={(w) => act(w, !dirty)} />}
+
         <Panel title="Game nights"><div className="flex flex-col gap-4 p-4">
           <Pick id="d-nights" label="Channel" value={cfg.nights.channel} empty="No post, only the Discord event" change={(v) => part("nights", { channel: v })} options={channels} />
           <p className="m-0 text-faint">Where a new game night is posted, with a reminder half an hour before. Plan one under <a href="#/events" className="text-sidebar-primary hover:underline">Events</a>. The game of the week has its own channel there.</p>
@@ -207,6 +212,73 @@ function SetUp({ d, busy, again }: { d: DiscordState; busy: boolean; again: () =
         <li key={t} className={`flex gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}><span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full border text-xs ${done ? "border-good/50 text-good" : "border-border text-muted-foreground"}`}>{done ? "✓" : i + 1}</span><div className="min-w-0"><div className="font-medium">{t}{done && <span className="sr-only">, done</span>}</div><p className="m-0 max-w-prose text-muted-foreground">{text}</p></div></li>
       ))}</ol>
       {d.token && <div className="border-t border-border p-4"><Button variant="outline" disabled={busy} onClick={again}>Connect again</Button></div>}
+    </Panel>
+  );
+}
+
+/** Who may apply and what they are asked. */
+function Applying({ apply, change, channels, roles }: { apply: DiscordConfig["apply"]; change: (v: Partial<DiscordConfig["apply"]>) => void; channels: [string, string][]; roles: [string, string][] }) {
+  const count = (id: string, label: string, value: number, set: (n: number) => void, most: number, least = 0) => <Field id={id} label={label} type="number" min={least} max={most} value={String(value)} onChange={(e) => set(Math.max(least, Math.min(most, Math.round(Number(e.target.value) || 0))))} />;
+  const form = (key: "staff" | "build", title: string) => {
+    const of = apply[key], set = (v: Partial<ApplyKind>) => change({ [key]: { ...of, ...v } });
+    const ask = (i: number, v: [string, string]) => set({ questions: of.questions.map((q, n) => (n === i ? v : q)) });
+    return (
+      <details className="border-t border-border pt-3"><summary className="cursor-pointer text-sidebar-primary">{title}: {of.open ? "open" : "closed"}, {of.questions.length} {of.questions.length === 1 ? "question" : "questions"}</summary>
+        <div className="mt-3 flex flex-col gap-3">
+          <label htmlFor={`d-open-${key}`} className="flex items-center gap-3"><Switch id={`d-open-${key}`} checked={of.open} onCheckedChange={(v) => set({ open: v })} />Players can apply for {title}</label>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {count(`d-hours-${key}`, "Hours played", of.hours, (n) => set({ hours: n }), 1000)}
+            {count(`d-days-${key}`, "Days since joining", of.days, (n) => set({ days: n }), 365)}
+            {count(`d-clean-${key}`, "Days unpunished", of.clean, (n) => set({ clean: n }), 365)}
+          </div>
+          <p className="m-0 text-faint">0 leaves a requirement out. A mute, kick or ban counts as a punishment, a warning does not. Banned players can never apply.</p>
+          {of.questions.map((q, i) => (
+            <fieldset key={i} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"><legend className="mb-1.5 p-0 text-muted-foreground">Question {i + 1}</legend>
+              <div className="flex gap-2"><input id={`d-q-${key}-${i}`} aria-label={`Question ${i + 1} for ${title}`} maxLength={45} value={q[0]} onChange={(e) => ask(i, [e.target.value, q[1]])} className={`${SELECT} flex-1`} />{of.questions.length > 1 && <Button variant="ghost" aria-label={`Remove question ${i + 1}`} onClick={() => set({ questions: of.questions.filter((_, n) => n !== i) })}>Remove</Button>}</div>
+              <input id={`d-more-${key}-${i}`} aria-label={`Smaller line under question ${i + 1}`} maxLength={100} placeholder="Smaller line under it (optional)" value={q[1]} onChange={(e) => ask(i, [q[0], e.target.value])} className={SELECT} />
+            </fieldset>
+          ))}
+          {of.questions.length < 5 ? <div><Button variant="outline" onClick={() => set({ questions: [...of.questions, ["", ""]] })}>Add a question</Button></div> : <p className="m-0 text-faint">Discord takes five questions at most.</p>}
+        </div>
+      </details>
+    );
+  };
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Pick id="d-apply" label="Channel, private to staff" value={apply.channel} empty="Choose a channel" change={(v) => change({ channel: v })} options={channels} />
+        <Pick id="d-decide" label="Who has the final say" value={apply.decide} empty="Discord administrators only" change={(v) => change({ decide: v })} options={roles} />
+        {count("d-votes", "Votes needed to accept", apply.votes, (n) => change({ votes: n }), 20, 1)}
+        {count("d-wait", "Hours before applying again", apply.wait, (n) => change({ wait: n }), 720)}
+      </div>
+      <p className="m-0 text-faint">Players use /apply on Discord and fill in a form there. Staff score it from 1 to 10 in this channel, and an admin finalises it. With an average below 5 it can't be accepted. Accepting never gives the rank by itself.</p>
+      {form("staff", "Staff")}
+      {form("build", "Build Team")}
+    </>
+  );
+}
+
+function Applications({ d, least, busy, act }: { d: DiscordState; least: number; busy: boolean; act: (work: () => Promise<{ what: string }>) => void }) {
+  const [ending, setEnding] = useState<{ id: number; player: string; accept: boolean } | null>(null);
+  const open = d.applications.filter((a) => a.state === "open").length;
+  return (
+    <Panel title={`Sent applications (${open} open)`}>
+      {d.applications.length === 0 ? <Empty>No applications yet.</Empty> : <div className="max-h-[36rem] overflow-y-auto">{d.applications.map((a, i) => {
+        const can = a.votes.length >= least && Number(a.average) >= 5;
+        return (
+          <details key={a.id} className={`px-4 py-3 ${i ? "border-t border-border" : ""}`}>
+            <summary className="cursor-pointer"><span className="font-medium">{a.player}</span> <span className="text-muted-foreground">for {a.kind}, {ago(Date.now() - a.time)}</span> <Status tone={a.state === "open" ? "warn" : a.state === "accepted" ? "good" : "idle"}>{a.state === "open" ? `${a.votes.length} ${a.votes.length === 1 ? "vote" : "votes"}` : (a.state === "accepted" ? "Accepted by " : "Not accepted by ") + a.by}</Status></summary>
+            <div className="mt-3 flex flex-col gap-3">
+              <p className="m-0 text-muted-foreground"><a href={`#/players/${a.uuid}`} className="text-sidebar-primary hover:underline">{a.player}</a>, {a.name} on Discord. {a.facts}</p>
+              {a.answers.map(([q, t], n) => <div key={n}><div className="text-muted-foreground">{q}</div><p className="m-0 whitespace-pre-wrap break-words">{t}</p></div>)}
+              <p className="m-0"><b>{a.average} / 10</b>{a.votes.length > 0 && <span className="text-muted-foreground"> from {a.votes.map((v) => `${v.name} (${v.score})`).join(", ")}</span>}</p>
+              {a.state === "open" && <div className="flex flex-wrap items-center gap-3"><Button disabled={busy || !can} onClick={() => setEnding({ id: a.id, player: a.player, accept: true })}>Accept</Button><Button variant="outline" disabled={busy} onClick={() => setEnding({ id: a.id, player: a.player, accept: false })}>Don't accept</Button>
+                {!can && <span className="text-faint">{a.votes.length < least ? `Needs ${least} votes to be accepted` : "Below 5, so it can't be accepted"}</span>}</div>}
+            </div>
+          </details>
+        );
+      })}</div>}
+      <Confirm open={!!ending} onOpenChange={(o) => !o && setEnding(null)} title={ending?.accept ? `Accept ${ending.player}?` : `Turn down ${ending?.player}?`} action={ending?.accept ? "Accept" : "Turn down"} destructive={!ending?.accept} onConfirm={() => { const e = ending; if (e) act(() => api.applyDecide(e.id, e.accept)); }}>The bot tells them in a private message. This can't be undone.{ending?.accept ? " Give them the rank yourself afterwards." : ""}</Confirm>
     </Panel>
   );
 }

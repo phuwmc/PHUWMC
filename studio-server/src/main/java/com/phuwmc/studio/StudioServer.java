@@ -227,6 +227,7 @@ public final class StudioServer {
             Outside.createTables(st);
             Discord.createTables(st);
             Club.createTables(st);
+            Applications.createTables(st);
             Week.createTables(st);
             Cosmetics.createTables(st);
             Maps.createTables(st);
@@ -288,7 +289,7 @@ public final class StudioServer {
             "/api/player/rank", "/api/player/coins", "/api/player/punish", "/api/player/lift",
             "/api/broadcasts/add", "/api/broadcasts/cancel", "/api/reports/handle",
             "/api/update", "/api/restart", "/api/plugin", "/api/own", "/api/backup", "/api/backup/restore",
-            "/api/pack/upload", "/api/board/key", "/api/discord/do", "/api/discord/link", "/api/discord/unlink", "/api/discord/ticket/close", "/api/nights/add", "/api/nights/cancel", "/api/week/pick", "/api/week/post", "/api/cosmetics/save", "/api/cosmetics/delete", "/api/maps/photo", "/api/maps/photo/delete", "/api/maps/note", "/api/maps/switch", "/api/sharing/start",
+            "/api/pack/upload", "/api/board/key", "/api/discord/do", "/api/discord/link", "/api/discord/unlink", "/api/discord/ticket/close", "/api/discord/apply/decide", "/api/nights/add", "/api/nights/cancel", "/api/week/pick", "/api/week/post", "/api/cosmetics/save", "/api/cosmetics/delete", "/api/maps/photo", "/api/maps/photo/delete", "/api/maps/note", "/api/maps/switch", "/api/sharing/start",
             "/api/chat/say", "/api/events/add", "/api/events/cancel", "/api/player/note", "/api/player/note/delete", "/api/player/gift", "/api/player/tag", "/api/player/tags/show",
             "/api/show", "/api/themes/add", "/api/themes/change", "/api/themes/use", "/api/themes/delete");
 
@@ -361,6 +362,8 @@ public final class StudioServer {
                 return change(c, now, user, "discord-linked", json(ex), discord::unlink);
             case "/api/discord/ticket/close":
                 return change(c, now, user, "ticket-closed", json(ex), discord.club()::closeFromStudio);
+            case "/api/discord/apply/decide":
+                return change(c, now, user, "application", json(ex), discord::finalise);
             case "/api/nights":
                 return Map.of("nights", Club.nights(c), "ready", !discord.channelsNow(c).isEmpty());
             case "/api/nights/add":

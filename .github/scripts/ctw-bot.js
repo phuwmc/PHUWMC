@@ -341,6 +341,15 @@ async function placeOn(bot, x, y, z) {
     s.hubMenuItems = hwin ? hwin.slots.slice(0, hwin.inventoryStart).filter(Boolean).length : 0;
     if (hwin) { try { kai.closeWindow(hwin); } catch (e) { /* closed */ } }
     await sleep(400);
+    kai.setQuickBarSlot(1);
+    await sleep(500);
+    const headItem = kai.inventory.slots[36 + 1], pw = nextWindow(kai);
+    kai.activateItem();
+    const pwin = await pw;
+    s.hubHead = [headItem && headItem.name, !!pwin && JSON.stringify(pwin.slots.slice(0, pwin.inventoryStart)).includes("Minigame stats")];
+    if (pwin) { try { kai.closeWindow(pwin); } catch (e) { /* closed */ } }
+    kai.setQuickBarSlot(4);
+    await sleep(500);
     kai._client.write("block_dig", { status: 4, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: ++seq });
     await sleep(800);
     s.hubAfterDrop = hubSlots();

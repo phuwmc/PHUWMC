@@ -115,7 +115,8 @@ public final class DefaultsUpgrade {
             // Fewer repeating messages, and game descriptions that are true whatever the numbers in the games' files.
             new Upgrade("calmer", List.of("announcements.yml", "verification.yml", "minigames.yml")),
             // The gold ingot for bets is called Betting Menu (it opens it, now that the menu doesn't open by itself).
-            new Upgrade("betting-item", List.of("messages.yml")));
+            new Upgrade("betting-item", List.of("messages.yml")),
+            new Upgrade("guests-apply", List.of("commands.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }
@@ -226,6 +227,24 @@ public final class DefaultsUpgrade {
             done.add("short-sessions");
             changed = true;
         }
+        // 3.95.0, asked for by the owner: the player's own head in the hotbar opens their profile. Once; a removed one stays away.
+        if (!done.contains("profile-head")) {
+            File hub = new File(plugin.getDataFolder(), GameFiles.path("hub-items.yml"));
+            try {
+                if (hub.exists()) {
+                    YamlConfiguration user = new YamlConfiguration();
+                    user.load(hub);
+                    if (profileHead(user)) {
+                        com.phuwmc.core.core.AsyncWriter.atomicWrite(hub.toPath(), user.saveToString());
+                        plugin.getLogger().info("hub-items.yml: the player's own head is in the hotbar and opens their profile.");
+                    }
+                }
+            } catch (Exception e) {
+                plugin.getLogger().warning("Could not update hub-items.yml: " + e.getMessage());
+            }
+            done.add("profile-head");
+            changed = true;
+        }
         if (changed) {
             applied.set("applied", done);
             applied.setComments("applied", List.of("Default-text updates PHUWMC has already applied. Don't edit."));
@@ -236,6 +255,33 @@ public final class DefaultsUpgrade {
                 plugin.getLogger().warning("Could not save data/applied-upgrades.yml: " + e.getMessage());
             }
         }
+    }
+
+    /** Adds the head that opens the profile, in the first free slot from the second on; false when there is one, or no room. */
+    public static boolean profileHead(YamlConfiguration hub) {
+        var items = hub.getConfigurationSection("items");
+        if (items == null) {
+            return false;
+        }
+        java.util.Set<Integer> taken = new java.util.HashSet<>();
+        for (String id : items.getKeys(false)) {
+            taken.add(items.getInt(id + ".slot"));
+            if (id.equals("profile") || items.getString(id + ".command", "").replace("/", "").strip().equalsIgnoreCase("menu profile")) {
+                return false;
+            }
+        }
+        for (int slot : new int[]{2, 8, 6, 4, 3, 7}) {
+            if (!taken.contains(slot)) {
+                var head = items.createSection("profile");
+                head.set("slot", slot);
+                head.set("material", "HEAD");
+                head.set("name", "<primary><bold>Your profile");
+                head.set("lore", List.of("<gray>Your level, wins, quests", "<gray>and friends.", "", "<highlight>» Click to open"));
+                head.set("command", "menu profile");
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Changes these values in a file the server has (a file or a setting it doesn't have gets the new defaults anyway). */

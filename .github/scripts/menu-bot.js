@@ -161,7 +161,7 @@ function finish(bots) {
     P.profileOther = await openWith(plain, "/menu profile Artist");
     close(plain); await sleep(500);
     P.profileSelf = await openWith(plain, "/menu profile");
-    P.stats = await click(plain, "Statistics");
+    P.stats = await click(plain, "Playtime");
     close(plain); await sleep(500);
     P.rules = await openWith(plain, "/menu rules");
     close(plain); await sleep(500);

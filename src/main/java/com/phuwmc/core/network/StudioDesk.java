@@ -78,6 +78,7 @@ public final class StudioDesk implements Listener {
             }
         });
         network.statusPart("ranks", this::ranks);
+        network.statusPart("levels", this::levels);
         network.on("studio-do", e -> {
             String[] parts = e.data() == null ? new String[0] : e.data().split(":", 3);
             if (!e.origin().equals(STUDIO) || parts.length != 3 || e.uuid() == null) {
@@ -116,6 +117,16 @@ public final class StudioDesk implements Listener {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** The XP at which each level starts, for the bar on the player card on Discord. */
+    private Map<String, String> levels() {
+        var module = plugin.levels();
+        if (module == null || module.curve() == null) {
+            return Map.of();
+        }
+        var curve = module.curve();
+        return Map.of("starts", java.util.stream.IntStream.rangeClosed(1, Math.min(curve.maxLevel(), 500)).mapToObj(l -> String.valueOf(curve.totalFor(l))).collect(java.util.stream.Collectors.joining(",")));
     }
 
     /** The ranks as this server has them now, for the Discord roles: id, name and first colour, the highest first. */

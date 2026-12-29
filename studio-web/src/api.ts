@@ -86,6 +86,7 @@ export type Analytics = {
 export type PackState = { on: boolean; url: string; sha1: string; required: boolean; prompt: string; packs: { sha1: string; name: string; size: number; time: number }[] };
 export type BoardState = { url: string; on: boolean; hasKey: boolean; result: string; pushed: number; figures: string };
 export type DiscordConfig = {
+  apply: { on: boolean; channel: string; decide: string; votes: number; wait: number; staff: ApplyKind; build: ApplyKind };
   guild: string;
   chat: { on: boolean; channel: string; toGame: boolean; servers: boolean };
   top: { on: boolean; channel: string };
@@ -104,7 +105,11 @@ export type WeekState = {
   on: boolean; hour: number; times: number; channel: string; now?: { game: string; name: string; ends: number } | null;
   games: { id: string; name: string }[]; before: { name: string; began: number }[]; channels: { id: string; name: string }[];
 };
+/** One question of a form: what is asked, and a smaller line under it. */
+export type ApplyKind = { open: boolean; hours: number; days: number; clean: number; questions: [string, string][] };
+export type Application = { id: number; kind: string; uuid: string; player: string; name: string; time: number; state: "open" | "accepted" | "declined"; by: string; facts: string; answers: [string, string][]; votes: { name: string; score: number }[]; average: string };
 export type DiscordState = {
+  applications: Application[];
   token: boolean; connected: boolean; problem: string; reads: boolean; joins: boolean; usualRank: string; bot: string; invite: string; said: string;
   guilds: { id: string; name: string }[]; channels: { id: string; name: string }[]; roles: { id: string; name: string; color: number; why: string }[];
   ranks: { id: string; name: string; color: number }[]; config: DiscordConfig; games: GameMode[]; kinds: Record<string, string>; problems: Record<string, string>;
@@ -234,6 +239,7 @@ export const api = {
   discordDo: (what: "reconnect" | "test-chat" | "test-staff" | "weekly" | "make-roles") => call<Changed>("discord/do", { what }),
   discordLink: (player: string, discord: string) => call<Changed>("discord/link", { player, discord }),
   discordUnlink: (uuid: string) => call<Changed>("discord/unlink", { uuid }),
+  applyDecide: (id: number, accept: boolean) => call<Changed>("discord/apply/decide", { id, accept: String(accept) }),
   ticketClose: (id: number) => call<Changed>("discord/ticket/close", { id }),
   nights: () => call<{ nights: Night[]; ready: boolean }>("nights"),
   nightAdd: (n: { title: string; body: string; starts: number; ends: number; tell: string }) => call<Changed>("nights/add", n),

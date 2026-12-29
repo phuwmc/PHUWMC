@@ -74,6 +74,21 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     c.trailsOpen = await waitFor(() => windows > before2, 6000);
     try { if (ana.currentWindow) ana.closeWindow(ana.currentWindow); } catch (e) { /* closed */ }
     await sleep(500);
+    // Chat colours: one click on a colour asks how long; every page has the other kinds along the top.
+    let page = null;
+    const onPage = (w) => { page = w; };
+    ana.on("windowOpen", onPage);
+    const inside = (re) => page ? page.slots.findIndex((it, i) => it && i < page.inventoryStart && re.test(JSON.stringify(it))) : -1;
+    ana.chat("/cosmetics chat");
+    await waitFor(() => inside(/From /) >= 0, 6000);
+    const colourAt = inside(/From /), tabAt = inside(/Kill effects/);
+    if (colourAt >= 0) await ana.clickWindow(colourAt, 0, 0).catch(() => {});
+    const asked = await waitFor(() => inside(/Forever/) >= 0, 5000), forDays = inside(/2 days/) >= 0;
+    s.chatColour = [colourAt, tabAt, asked, forDays];
+    c.chatColourOneClick = colourAt >= 9 && tabAt >= 0 && tabAt < 9 && asked && forDays;
+    ana.removeListener("windowOpen", onPage);
+    try { if (ana.currentWindow) ana.closeWindow(ana.currentWindow); } catch (e) { /* closed */ }
+    await sleep(500);
     // nano2 says how its session is going every 3 s; the lobby shows it.
     await sleep(5000);
     s.statusBefore = r1("phuwmc parse status=%minigame_party_status% waiting=%minigame_party_waiting% online=%network_online% games=%network_nano2_online%");

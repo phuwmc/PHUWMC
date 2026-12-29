@@ -443,7 +443,7 @@ public final class Tags {
         int all = special.size() + mine.size() + shop.size(), pages = Math.max(1, (all + INSIDE.length - 1) / INSIDE.length), pg = Math.max(0, Math.min(page, pages - 1));
         Menu menu = new Menu(p, 6, Text.parse("<primary>Tags" + (pages > 1 ? " <dark_gray>(" + (pg + 1) + "/" + pages + ")" : "")));
         String name = plugin.nameColor(plugin.rankOf(id)).wrap(Text.escape(p.getName()));
-        menu.set(4, Items.item(Material.NAME_TAG, "<primary><bold>" + showing.size() + " of " + most + " shown", List.of("<white>" + plugin.tagRow(id, PHUWMCCore.Tags.CHAT, true) + name, "",
+        menu.set(48, Items.item(Material.NAME_TAG, "<primary><bold>" + showing.size() + " of " + most + " shown", List.of("<white>" + plugin.tagRow(id, PHUWMCCore.Tags.CHAT, true) + name, "",
                 "<gray>Up to " + most + " stand in front of your rank.", "<gray>You keep the others, and what they allow."), TagResolver.empty()), (who, click) -> { });
         int at = 0;
         for (String tag : special) {
@@ -494,6 +494,7 @@ public final class Tags {
         if (pg < pages - 1) {
             menu.set(53, Items.item(Material.ARROW, "<gray>Next page", List.of(), TagResolver.empty()), (who, click) -> open(who, pg + 1));
         }
+        module.tabs(menu, p, Kind.TAG);
         menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
         menu.open(p);
     }

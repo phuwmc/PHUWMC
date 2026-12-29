@@ -22,7 +22,7 @@ const S = {
     "700000000000000001": { user: { id: "700000000000000001", username: "nora_d", global_name: "Nora on Discord" }, nick: null, roles: ["600000000000000002"] },
     "700000000000000002": { user: { id: "700000000000000002", username: "stranger" }, nick: "Stranger §c<red>", roles: [] },
   },
-  webhooks: [], threads: [], events: [],
+  private: [], shy: [], webhooks: [], threads: [], events: [],
 };
 let socket = null, seq = 0;
 const emit = (t, d) => socket && socket.send(JSON.stringify({ op: 0, t, s: ++seq, d }));
@@ -31,9 +31,18 @@ const botTop = () => Math.max(...S.members[BOT].roles.map(rolePos));
 const check = (m) => { if (JSON.stringify(m).length > 6000 || (m.content || "").length > 2000) S.problems.push("too long"); if (!m.allowed_mentions) S.problems.push("mentions not limited: " + JSON.stringify(m)); if (!m.content && !m.embeds) S.problems.push("empty message"); };
 
 const server = http.createServer((q, r) => {
-  let raw = "";
-  q.on("data", (x) => (raw += x)).on("end", () => {
-    const body = raw ? JSON.parse(raw) : undefined, url = decodeURIComponent(q.url), m = q.method;
+  const chunks = [];
+  q.on("data", (x) => chunks.push(x)).on("end", () => {
+    // A message with a file comes in parts: the message first, then the file.
+    const parts = /^multipart\/form-data; boundary=(\S+)$/.exec(q.headers["content-type"] || ""), bytes = Buffer.concat(chunks);
+    let body, file;
+    if (parts) {
+      const [, message, picture] = bytes.toString("latin1").split("--" + parts[1]), cut = (p) => p.slice(p.indexOf("\r\n\r\n") + 4, -2);
+      body = JSON.parse(Buffer.from(cut(message), "latin1").toString("utf8"));
+      file = Buffer.from(cut(picture), "latin1").toString("base64");
+      if (!/name="payload_json"/.test(message) || !/name="files\[0\]"; filename="[\w.]+"/.test(picture) || !bytes.toString("latin1").endsWith("--" + parts[1] + "--\r\n")) S.problems.push("a wrong form");
+    } else body = bytes.length ? JSON.parse(bytes.toString("utf8")) : undefined;
+    const url = decodeURIComponent(q.url), m = q.method;
     const send = (status, x) => { r.writeHead(status, { "Content-Type": "application/json" }); r.end(x === undefined ? "" : JSON.stringify(x)); };
     if (url === "/control/state") return send(200, { ...S, connected: !!socket });
     if (url === "/control/emit") { emit(body.t, body.d); return send(200, {}); }
@@ -49,10 +58,17 @@ const server = http.createServer((q, r) => {
       S.posts.push({ id: id(), channel: h.channel_id, webhook: true, at: Date.now(), ...body });
       return send(204);
     }
-    if ((x = /^\/interactions\/(\d+)\/(\w+)\/callback$/.exec(p))) { if (body.type === 4) check(body.data); S.replies.push({ to: x[2], type: body.type, ...body.data }); return send(204); }
-    if ((x = /^\/webhooks\/(\d+)\/(\w+)\/messages\/@original$/.exec(p)) && m === "PATCH") { S.replies.push({ to: x[2], late: true, ...body }); return send(204); }
+    if ((x = /^\/interactions\/(\d+)\/(\w+)\/callback$/.exec(p))) {
+      if (body.type === 4) check(body.data);
+      if (body.type === 9 && (body.data.title.length > 45 || body.data.components.length > 5 || body.data.components.some((o) => (o.type === 18 ? o.label.length > 45 || (o.description || "").length > 100 || o.component.type !== 4 : o.components[0].label.length > 45)))) S.problems.push("a wrong form in Discord"); S.replies.push({ to: x[2], type: body.type, ...body.data }); return send(204); }
+    if ((x = /^\/webhooks\/(\d+)\/(\w+)\/messages\/@original$/.exec(p)) && m === "PATCH") { S.replies.push({ to: x[2], late: true, ...body, file }); return send(204); }
     if (q.headers.authorization !== "Bot " + TOKEN) return send(401, { message: "401: Unauthorized" });
     if (p === "/applications/@me") return send(200, { id: APP, flags: (S.contentAllowed ? 1 << 19 : 0) | (S.membersAllowed ? 1 << 15 : 0) });
+    if (p === "/users/@me/channels") {
+      if (S.shy.includes(body.recipient_id)) return send(403, { message: "Cannot send messages to this user" });
+      if (!S.channels.some((o) => o.id === "9" + body.recipient_id)) S.private.push("9" + body.recipient_id);
+      return send(200, { id: "9" + body.recipient_id });
+    }
     if (p === "/gateway/bot") return send(200, { url: "ws://127.0.0.1:" + PORT });
     if (p === "/users/@me/guilds") return send(200, [{ id: GUILD, name: "Nano Games" }]);
     if (p === `/guilds/${GUILD}/channels`) return send(200, [...S.channels, { id: "499", name: "Voice", type: 2, position: 9 }]);
@@ -108,7 +124,7 @@ const server = http.createServer((q, r) => {
       return send(200, e);
     }
     if ((x = /^\/channels\/(\d+)\/messages$/.exec(p)) && m === "POST") {
-      if (!S.channels.some((c) => c.id === x[1]) && !S.threads.some((t) => t.id === x[1] && !t.locked)) return send(404, { message: "Unknown Channel" });
+      if (!S.channels.some((c) => c.id === x[1]) && !S.private.includes(x[1]) && !S.threads.some((t) => t.id === x[1] && !t.locked)) return send(404, { message: "Unknown Channel" });
       check(body);
       const msg = { id: id(), channel: x[1], edits: 0, at: Date.now(), ...body };
       S.posts.push(msg);

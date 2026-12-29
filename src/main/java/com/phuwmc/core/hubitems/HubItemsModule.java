@@ -61,7 +61,7 @@ public final class HubItemsModule extends Module implements Listener {
     }
 
     private final ConfigFile file;
-    private final NamespacedKey key;
+    private final NamespacedKey key, look;
     private Settings settings = new Settings(false, Set.of(), false, List.of());
     private final Map<UUID, Long> lastUse = new HashMap<>();
 
@@ -69,6 +69,7 @@ public final class HubItemsModule extends Module implements Listener {
         super(plugin, "hubitems");
         this.file = new ConfigFile(plugin, "hub-items.yml");
         this.key = new NamespacedKey(plugin, "hub_item");
+        this.look = new NamespacedKey(plugin, "hub_item_look");
     }
 
     @Override
@@ -119,7 +120,7 @@ public final class HubItemsModule extends Module implements Listener {
                     warnings.add("items." + id + ".slot must be 1 to 9 and used once. Item skipped.");
                     continue;
                 }
-                Material m = Material.matchMaterial(c.getString("material", "PAPER"));
+                Material m = c.getString("material", "").equalsIgnoreCase("HEAD") ? Material.PLAYER_HEAD : Material.matchMaterial(c.getString("material", "PAPER"));
                 if (m == null) {
                     warnings.add("items." + id + ".material '" + c.getString("material") + "' isn't an item. Using PAPER.");
                     m = Material.PAPER;
@@ -184,13 +185,20 @@ public final class HubItemsModule extends Module implements Listener {
         return item.getItemMeta().getPersistentDataContainer().get(key, PersistentDataType.STRING);
     }
 
+    private Integer lookOf(ItemStack item) {
+        return item.getItemMeta().getPersistentDataContainer().getOrDefault(look, PersistentDataType.INTEGER, 0);
+    }
+
     private ItemStack build(Entry e, Player viewer) {
         boolean pack = plugin.packLoaded(viewer);
-        ItemStack item = Items.item(e.material(), plugin.placeholders().apply(e.name(), viewer),
-                e.lore().stream().map(l -> plugin.placeholders().apply(l, viewer)).toList(), pack, TagResolver.empty());
+        String name = plugin.placeholders().apply(e.name(), viewer);
+        List<String> lore = e.lore().stream().map(l -> plugin.placeholders().apply(l, viewer)).toList();
+        ItemStack item = e.material() == Material.PLAYER_HEAD ? Items.head(viewer.getUniqueId(), viewer.getName(), name, lore, pack, TagResolver.empty())
+                : Items.item(e.material(), name, lore, pack, TagResolver.empty());
         ItemMeta meta = item.getItemMeta();
         // The id, and how it looks for this viewer (pack or not), so a changed item is replaced.
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, e.id());
+        meta.getPersistentDataContainer().set(look, PersistentDataType.INTEGER, java.util.Objects.hash(name, lore, pack, e.material()));
         item.setItemMeta(meta);
         return item;
     }
@@ -225,7 +233,8 @@ public final class HubItemsModule extends Module implements Listener {
         for (Entry e : mine) {
             ItemStack want = build(e, p);
             ItemStack there = inv.getItem(e.slot());
-            if (want.equals(there)) {
+            // (A head is compared by what it was made from: its skin is filled in later, and it would be replaced every second.)
+            if (want.equals(there) || e.material() == Material.PLAYER_HEAD && e.id().equals(idOf(there)) && lookOf(want).equals(lookOf(there))) {
                 continue;
             }
             if (there != null && !there.getType().isAir() && idOf(there) == null) {

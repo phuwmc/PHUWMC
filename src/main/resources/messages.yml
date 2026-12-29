@@ -123,6 +123,11 @@ discord:
   wait: "<red>Wait a moment before asking for another code."
   unavailable: "<red>Linking Discord accounts is not available on this server."
 
+# /apply in the game. Applications themselves are sent with /apply on Discord. <link> is your invite (commands.yml).
+apply:
+  linked: "<gray>Want to join the team? Type <white>/apply</white> in our Discord: <click:open_url:'<link>'><highlight><u>click here</u></highlight></click>"
+  not-linked: "<gray>Applications are on our Discord: <click:open_url:'<link>'><highlight><u>click here</u></highlight></click><newline><gray>First link your account with <white>/discord link</white>, then type <white>/apply</white> there."
+
 boosts:
   soon: "<gold><bold>EVENT</bold></gold> <event> <gray>starts in <white><time></white>!"
   started: "<gold><bold>EVENT</bold></gold> <event> <gray>has started! It lasts <white><time></white>."

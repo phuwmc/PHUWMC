@@ -25,7 +25,7 @@ const message = (who, content, more = {}) => control("emit", { t: "MESSAGE_CREAT
 const command = async (who, name, code) => {
   const token = "reply" + ++n;
   await control("emit", { t: "INTERACTION_CREATE", d: { id: "9" + n, token, type: 2, guild_id: GUILD, member: { nick: null, user: { id: who, username: "nora_d", global_name: "Nora on Discord" } }, data: code ? { name, options: [{ name: "code", value: code }] } : { name } } });
-  return waitFor(async () => (await state()).replies.find((r) => r.to === token), 8000);
+  return waitFor(async () => (await state()).replies.find((r) => r.to === token && r.type !== 5), 15000);
 };
 const inChat = (re) => waitFor(async () => (await state()).posts.find((p) => p.channel === CHAT && re.test(p.content || "")), 12000);
 const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.channel === STAFF && re.test(JSON.stringify(p.embeds || ""))), 15000);
@@ -77,7 +77,7 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     Object.assign(cfg.staff, { on: true, channel: STAFF, role: PING });
     s.saved = await api("discord", cfg);
     c.saves = s.saved.status === 200;
-    c.commands = !!(await waitFor(async () => (await state()).commands.join() === "link,unlink,online,top,stats", 8000));
+    c.commands = !!(await waitFor(async () => (await state()).commands.join() === "link,unlink,online,apply,top,stats", 8000));
     await sleep(5000);
 
     // From the game to Discord: grey, and shown as it was written.
@@ -176,9 +176,12 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
 
     // Player cards: by name, by linked account, and a name nobody has.
     s.cards = [await command(STRANGER, "stats", game.name), await command(NORA, "stats"), await command(STRANGER, "stats"), await command(STRANGER, "stats", "Nobody_Here")];
-    const card = s.cards[0]?.embeds?.[0];
-    c.playerCard = card?.title === game.name && card.fields.some((f) => f.name === "Rank" && f.value === "Patron") && card.fields.some((f) => f.name === "Wins" && /402/.test(f.value)) && card.fields.some((f) => f.name === "Place") && card.thumbnail.url.includes(game.uuid);
-    c.ownCard = s.cards[1]?.embeds?.[0].title === game.name && /not linked/.test(s.cards[2]?.content) && /Nobody called/.test(s.cards[3]?.content);
+    const says1 = (r) => r?.attachments?.[0]?.description || "", picture = Buffer.from(s.cards[0]?.file || "", "base64");
+    fs.writeFileSync(OUT + ".png", picture);
+    s.cards.forEach((r) => { if (r?.file) r.file = r.file.length; });
+    c.playerCard = picture.subarray(1, 4).toString() === "PNG" && picture.readUInt32BE(16) === 1000 && s.cards[0].content.startsWith("**" + game.name + "**") && says1(s.cards[0]).startsWith(game.name + ", Patron, level ") && /402 wins/.test(says1(s.cards[0])) && /#1 by wins/.test(says1(s.cards[0]));
+    c.cardLevel = LOCAL || /% to level /.test(says1(s.cards[0]));
+    c.ownCard = says1(s.cards[1]).startsWith(game.name + ",") && /not linked/.test(s.cards[2]?.content) && /Nobody called/.test(s.cards[3]?.content);
 
     // Tickets: the button, the form, a private thread, claimed and closed by staff only.
     const HELP = "400000000000000001";
@@ -211,6 +214,58 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     await press(STRANGER, "ticket-new", [], "a second question");
     s.studioClose = await api("discord/ticket/close", { id: 2 });
     c.ticketFromStudio = s.studioClose.status === 200 && (await api("discord")).tickets.filter((t) => t.closed).length === 2;
+
+    // Applications: what is missing, the form, staff scores, and an admin who ends it. Below 5 nobody is accepted.
+    const ADA = "700000000000000006", BEN = "700000000000000007";
+    const tap = async (who, custom_id, { roles = [], admin, values, typed } = {}) => {
+      const token = "reply" + ++n;
+      await control("emit", { t: "INTERACTION_CREATE", d: { id: "9" + n, token, type: typed ? 5 : 3, guild_id: GUILD, member: { nick: null, roles, permissions: admin ? "8" : "0", user: { id: who, username: { [NORA]: "nora_d", [ADA]: "ada", [BEN]: "ben" }[who] || "stranger" } },
+        data: { custom_id, values, components: typed && typed.map((value, i) => ({ type: 18, component: { type: 4, custom_id: "q" + i, value } })) } } });
+      return waitFor(async () => (await state()).replies.find((r) => r.to === token), 10000);
+    };
+    const appCfg = (await api("discord")).config, withApply = (more) => ({ ...appCfg, apply: { ...appCfg.apply, on: true, channel: STAFF, ...more } });
+    s.applyOff = (await command(NORA, "apply"))?.content;
+    s.applyBad = [];
+    for (const more of [{ channel: "" }, { channel: CHAT }, { decide: GUILD }, { votes: 0 }, { staff: { ...appCfg.apply.staff, questions: [["x".repeat(46), ""]] } }, { staff: { ...appCfg.apply.staff, questions: [] } }]) s.applyBad.push((await api("discord", withApply(more))).status);
+    s.applyOn = await api("discord", withApply({}));
+    c.applySettings = s.applyOn.status === 200 && s.applyBad.every((x) => x === 400) && /closed/.test(s.applyOff);
+    s.applyLink = await command(STRANGER, "apply");
+    s.applyNot = await command(NORA, "apply");
+    const buttons = (r) => (r?.components?.[0]?.components || []).map((b) => b.custom_id + (b.disabled ? " off" : "")).join();
+    s.applyForced = (await tap(NORA, "apply-form:staff"))?.content;
+    c.applyNeeds = /\/discord link/.test(s.applyLink?.content) && s.applyNot?.flags === 64 && /❌ 10 hours played/.test(JSON.stringify(s.applyNot)) && /❌ No mute, kick or ban/.test(JSON.stringify(s.applyNot)) && buttons(s.applyNot) === "apply-form:staff off,apply-form:build off" && /can't apply yet/.test(s.applyForced);
+    sql(`INSERT INTO playtime (uuid, total_ms) VALUES ('${game.uuid}', 40000000) ON DUPLICATE KEY UPDATE total_ms = 40000000, afk_ms = 0`);
+    sql(`UPDATE punishments SET created = 1 WHERE uuid = '${game.uuid}'`);
+    sql(`REPLACE INTO reward_flags (uuid, reward, time) VALUES ('${game.uuid}', 'test:first', 1700000000000)`);
+    s.applyMay = await command(NORA, "apply");
+    s.applyForm = await tap(NORA, "apply-form:staff");
+    c.applyForm = buttons(s.applyMay) === "apply-form:staff,apply-form:build" && !/❌/.test(JSON.stringify(s.applyMay)) && s.applyForm?.type === 9 && s.applyForm.components.length === 5 && s.applyForm.components.every((o) => o.type === 18 && o.component.required);
+    const answers = ["18, *Brisbane*", "Evenings @everyone", "I like it here", "x".repeat(900), "Report them"];
+    s.applySent = await tap(NORA, "apply-send:staff", { typed: answers });
+    const app1 = (await state()).posts.find((p) => p.channel === STAFF && JSON.stringify(p.components || "").includes("apply-end:1"));
+    const card1 = async () => (await state()).posts.find((p) => p.id === app1?.id);
+    s.app1 = app1;
+    c.applySent = /is in, thank you/.test(s.applySent?.content) && !!app1 && app1.content.includes("<@&" + PING + ">") && app1.allowed_mentions.roles.join() === PING && app1.embeds[0].fields.length === 5 && /Played 11/.test(app1.embeds[0].description) && app1.components[0].components[0].options.length === 10;
+    s.applyAgain = [(await tap(NORA, "apply-form:staff"))?.content, (await tap(NORA, "apply-form:build"))?.content, buttons(await command(NORA, "apply"))];
+    c.applyWaits = /still being looked at/.test(s.applyAgain[0]) && /another <t:/.test(s.applyAgain[1]) && s.applyAgain[2] === "apply-form:staff off,apply-form:build off";
+    const vote = (who, score, roles = [PING]) => tap(who, "apply-vote:1", { roles, values: [String(score)] });
+    s.votes = [(await vote(STRANGER, 10, []))?.content, (await vote(NORA, 10))?.content, (await vote(ADA, 4))?.content, (await tap(ADA, "apply-end:1", { roles: [PING] }))?.content, (await tap(BEN, "apply-yes:1", { admin: true }))?.content, (await vote(BEN, 5))?.content];
+    s.verdict = await tap(BEN, "apply-end:1", { admin: true });
+    s.votes.push((await tap(BEN, "apply-yes:1", { admin: true }))?.content);
+    c.applyVotes = /Only staff/.test(s.votes[0]) && /own application/.test(s.votes[1]) && /average is now \*\*4\.0/.test(s.votes[2]) && /Only an admin/.test(s.votes[3]) && /needs 2 votes/.test(s.votes[4]) && /4\.5\*\* from 2/.test(s.votes[5]) && /2 votes so far/.test(JSON.stringify(await card1())) && !/4\.5/.test(JSON.stringify(await card1()));
+    c.applyBelowFive = buttons(s.verdict) === "apply-yes:1 off,apply-no:1" && /below 5/.test(s.votes[6]) && s.verdict.flags === 64 && sql("SELECT state FROM studio_applications WHERE id = 1").split("\n").pop() === "open";
+    await vote(ADA, 9);
+    s.accepted = await tap(BEN, "apply-yes:1", { admin: true });
+    const told = async (re) => (await state()).posts.some((p) => p.channel === "9" + NORA && re.test(p.content));
+    c.applyAccepted = s.accepted?.type === 7 && /Accepted: /.test(s.accepted.content) && /rank yourself/.test(s.accepted.content) && await told(/Staff.*was accepted/) && /Accepted by ben, 7\.0 \/ 10/.test(JSON.stringify(await card1())) && (await card1()).components.length === 0 && /finished already/.test((await vote(ADA, 1))?.content)
+      && !/mod|admin/.test(sql(`SELECT COALESCE(MAX(rank_id), 'none') FROM player_ranks WHERE uuid = '${game.uuid}'`));
+    // The next day, for the Build Team, turned down in the Studio; they take no private messages.
+    sql("UPDATE studio_applications SET time = time - 90000000");
+    await control("set", { shy: [NORA] });
+    s.build = [(await tap(NORA, "apply-send:build", { typed: ["a1", "b2", "c3", "d4", "e5"] }))?.content, await api("discord/apply/decide", { id: 2, accept: "true" }), await api("discord/apply/decide", { id: 2, accept: "false" }), await api("discord/apply/decide", { id: 2, accept: "false" })];
+    const listed = (await api("discord")).applications;
+    s.applyList = [listed, JSON.stringify(await command(NORA, "apply"))];
+    c.applyStudio = /is in/.test(s.build[0]) && s.build[1].status === 409 && s.build[2].status === 200 && /tell them yourself/.test(s.build[2].what) && s.build[3].status === 409 && listed.length === 2 && listed.find((a) => a.id === 1).average === "7.0" && listed.find((a) => a.id === 2).state === "declined" && /accepted\*\*/.test(s.applyList[1]) && /not accepted/.test(s.applyList[1]);
 
     // A game night: a Discord event with a post, its start, its end, and one that is called off.
     const at = Date.now();

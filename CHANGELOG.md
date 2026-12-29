@@ -3,6 +3,23 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.95.0 (2026-12-29)
+
+Your own player card in the hotbar, chat colours with one click, and applications for staff and the Build Team on Discord.
+Stop both servers, put this version on both, then start them. The Studio needs its newest version for the Discord parts.
+
+### Added
+- Your own head is in the lobby hotbar (`profile` in `hub-items.yml`). A click opens your profile. It is added to your file once, in a slot that is free.
+- `/apply` in the game says how to apply on Discord, and how to link your account first if you haven't.
+- Applications for staff and the Build Team (Studio, Discord, Applications). `/apply` on Discord shows what you still need and opens the form there. Staff give each a score from 1 to 10, an admin has the final say, and an average below 5 can't be accepted. After applying you wait 24 hours. Off until you switch it on.
+- `/stats` on Discord shows the player card as a picture: skin, rank and tag pictures, level, wins, games and playtime.
+
+### Changed
+- Chat colours: click a colour you own and you wear it. For another one you choose 2 days or forever. No descriptions to read.
+- Every page of `/cosmetics` has the kinds along the top, so you can go from one to the next without going back.
+- The profile shows less at once: level, wins, coins, playtime, quests, mastery, friends and party. All other numbers are one click away under Playtime. A profile menu you changed yourself stays as it is.
+- Players on the first rank see `/apply` when they press Tab (`guests-see` in `commands.yml`).
+
 ## 3.94.0 (2026-12-28)
 
 Parties across both servers, shorter sessions with fresh games, and a simpler menu. Stop both servers, put this version on

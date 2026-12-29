@@ -783,11 +783,12 @@ public final class CosmeticsModule extends Module implements Listener {
     }
 
     /** A click on a chat colour: left rents it (or wears it if they have it), right buys it for good. */
-    private void pickChat(Player p, Cosmetic c, boolean forever) {
+    /** forever: buy it for good. null: add days to one that is rented already. */
+    private void pickChat(Player p, Cosmetic c, Boolean forever) {
         UUID id = p.getUniqueId();
         CosmeticsSettings.ChatRental r = settings.chatRental();
-        boolean wantForever = forever || !r.on();
-        if (ownsForever(id, c) || (!wantForever && owns(id, c))) {
+        boolean more = forever == null, wantForever = !more && forever || !r.on();
+        if (ownsForever(id, c) || (!wantForever && !more && owns(id, c))) {
             choose(id, c);
             plugin.messages().send(p, "cosmetics.picked", Placeholder.unparsed("name", c.name()));
             openChatColors(p);
@@ -915,17 +916,7 @@ public final class CosmeticsModule extends Module implements Listener {
             return;
         }
         UUID id = p.getUniqueId();
-        Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> " + (switch (kind) {
-            case WIN -> "Win effects";
-            case KILL -> "Kill effects";
-            case CAGE -> "Cages";
-            case TRAIL -> "Trails";
-            case ARROW -> "Arrow trails";
-            case CHAT -> "Chat colours";
-            case HAT -> "Hats";
-            case PET -> "Pets";
-            case TAG -> "Tags";
-        })));
+        Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> " + title(kind)));
         Cosmetic mine = current(id, kind);
         int slot = 9;
         var economy = plugin.economy();
@@ -952,6 +943,7 @@ public final class CosmeticsModule extends Module implements Listener {
         }
         menu.set(22, Items.item(Material.ARROW, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> openMain(who));
         menu.centerRows(0, 2, false);
+        tabs(menu, p, kind);
         menu.open(p);
     }
 
@@ -967,72 +959,130 @@ public final class CosmeticsModule extends Module implements Listener {
         return c == null || c.key().equals("none") ? null : c.key();
     }
 
-    /** The Chat Colours shop: one dye per colour; buy once with coins, click an owned one to wear it. */
+    /** The page of a chat colour is just the colours: one click wears one you have, or asks how long you want it for. */
     void openChatColors(Player p) {
         UUID id = p.getUniqueId();
         Menu menu = new Menu(p, 6, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> Chat Colours"));
         Cosmetic mine = current(id, Kind.CHAT);
-        var economy = plugin.economy();
-        Long balance = economy != null ? economy.cachedBalance(id) : null;
         CosmeticsSettings.ChatRental rental = settings.chatRental();
-        String coinWord = Text.escape(Currency.name(2).toLowerCase(java.util.Locale.ROOT));
-        menu.set(4, Items.item(Material.SUNFLOWER, "<gold><bold>Your coins", List.of("<white>" + (balance == null ? "?" : economy.amount(balance)), "",
-                rental.on() ? "<gray>Left-click a colour: " + rental.days() + " days. Right-click: keep it forever." : "<gray>Buy a colour once and keep it for good."),
-                TagResolver.empty()), (who, click) -> { });
         int i = 0;
         for (Cosmetic c : settings.chatColors().values()) {
             boolean none = c.key().equals("none");
             if (!none && i >= CHAT_SLOTS.length) {
                 continue;
             }
-            boolean has = owns(id, c), current = mine != null && mine.key().equals(c.key());
-            String tag = none ? "<white>" : "<" + c.key() + "><bold>";
-            String shown = tag + Text.escape(c.name()) + (none ? "</white>" : "</bold></" + c.key() + ">");
-            boolean forever = ownsForever(id, c);
-            long left = forever ? 0 : rentedUntil(id, c) - System.currentTimeMillis();
+            boolean has = owns(id, c), current = mine != null && mine.key().equals(c.key()), forever = ownsForever(id, c);
             List<String> lore = new ArrayList<>();
-            if (none) {
-                lore.add("<white>Your messages in the normal chat colour.");
-            } else if (forever) {
-                lore.add("<white>You own the " + shown + " <white>chatcolor for good.");
-            } else if (has) {
-                lore.add("<white>You have the " + shown + " <white>chatcolor for <yellow>" + com.phuwmc.core.core.Durations.formatShort(left) + "</yellow> more.");
-            } else if (rental.on()) {
-                lore.add("<white>Purchase access to the " + shown + " <white>chatcolor for " + rental.days() + " days.");
-            } else {
-                lore.add("<white>Purchase access to the " + shown + " <white>chatcolor.");
-            }
             c.description().forEach(line -> lore.add("<gray>" + line));
-            lore.add("");
-            if (current) {
-                lore.add("<green>✔ Using it now");
-            } else if (has) {
-                lore.add("<highlight>» Click to use it");
+            if (has && !forever) {
+                lore.add("<gray>Yours for <white>" + com.phuwmc.core.core.Durations.formatShort(rentedUntil(id, c) - System.currentTimeMillis()));
+            } else if (!has) {
+                lore.add("<gold>" + (rental.on() ? "From " + coins(Math.min(rental.price(), c.price())) : coins(c.price())));
             }
-            if (!none && !forever) {
-                if (rental.on()) {
-                    if (!has) {
-                        lore.add("<white>Price: <green>" + Currency.number(rental.price()) + "</green> " + coinWord + ".");
-                    }
-                    lore.add("<white>Forever: <green>" + Currency.number(c.price()) + "</green> " + coinWord + " <gray>(right-click)");
-                    if (has) {
-                        lore.add("<gray>Left-click again to add " + rental.days() + " more days for " + Currency.number(rental.price()) + ".");
-                    }
-                } else {
-                    lore.add("<white>Price: <green>" + Currency.number(c.price()) + "</green> " + coinWord + ".");
-                }
-                long cheapest = rental.on() ? Math.min(rental.price(), c.price()) : c.price();
-                if (!has) {
-                    lore.add(balance != null && balance < cheapest ? "<red><bold>You need more " + coinWord + "."
-                            : rental.on() ? "<highlight>» Left-click: " + rental.days() + " days  <dark_gray>|</dark_gray>  <highlight>Right-click: forever" : "<highlight>» Click to buy it");
-                }
-            }
-            ItemStack icon = Items.item(c.icon(), shown + (none ? "" : " <white>chatcolor"), lore, TagResolver.empty());
+            lore.add(current ? "<green>✔ Using it now" : "<highlight>» Click to use it");
+            ItemStack icon = Items.item(c.icon(), colored(c), lore, TagResolver.empty());
             icon.setData(io.papermc.paper.datacomponent.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, current);
-            menu.set(none ? 13 : CHAT_SLOTS[i++], icon, (who, click) -> pickChat(who, c, click.isRightClick()));
+            menu.set(none ? 13 : CHAT_SLOTS[i++], icon, (who, click) -> {
+                // A colour that is only rented, clicked again: more days, or for good.
+                if (ownsForever(id, c) || owns(id, c) && !current) {
+                    pickChat(who, c, false);
+                } else {
+                    openColor(who, c);
+                }
+            });
         }
-        menu.set(49, Items.item(Material.OAK_SIGN, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> openMain(who));
+        var economy = plugin.economy();
+        Long balance = economy != null ? economy.cachedBalance(id) : null;
+        if (balance != null) {
+            menu.set(48, Items.item(Material.SUNFLOWER, "<gold><bold>Your coins", List.of("<white>" + economy.amount(balance)), TagResolver.empty()), (who, click) -> { });
+        }
+        menu.set(49, Items.item(Material.ARROW, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> openMain(who));
+        tabs(menu, p, Kind.CHAT);
+        menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
         menu.open(p);
+    }
+
+    private String coins(long price) {
+        return plugin.economy() != null ? plugin.economy().amount(price) : price + " coins";
+    }
+
+    /** A chat colour's name, in that colour. */
+    private static String colored(Cosmetic c) {
+        return c.key().equals("none") ? "<white><bold>" + Text.escape(c.name()) : "<" + c.key() + "><bold>" + Text.escape(c.name());
+    }
+
+    /** One colour a player doesn't have (or only for some days): how long do they want it? */
+    private void openColor(Player p, Cosmetic c) {
+        UUID id = p.getUniqueId();
+        CosmeticsSettings.ChatRental rental = settings.chatRental();
+        Long balance = plugin.economy() != null ? plugin.economy().cachedBalance(id) : null;
+        Menu menu = new Menu(p, 3, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> Chat Colours"));
+        menu.set(4, Items.item(c.icon(), colored(c), List.of("<" + c.key() + ">This is how you will write."), TagResolver.empty()), (who, click) -> { });
+        if (rental.on()) {
+            boolean more = owns(id, c);
+            menu.set(11, choice(Material.CLOCK, (more ? rental.days() + " more" : String.valueOf(rental.days())) + (rental.days() == 1 && !more ? " day" : " days"), rental.price(), balance),
+                    (who, click) -> pickChat(who, c, more ? null : false));
+        }
+        menu.set(rental.on() ? 15 : 13, choice(Material.NETHER_STAR, "Forever", c.price(), balance), (who, click) -> pickChat(who, c, true));
+        menu.set(22, Items.item(Material.ARROW, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> openChatColors(who));
+        menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
+        menu.open(p);
+    }
+
+    private ItemStack choice(Material icon, String what, long price, Long balance) {
+        return Items.item(icon, "<white><bold>" + what, List.of("<gold>" + coins(price), "",
+                balance != null && balance < price ? "<red>You need " + coins(price - balance) + " more" : "<highlight>» Click to get it"), TagResolver.empty());
+    }
+
+    /** The kinds of cosmetics along the top of every page, so nobody has to go back for another one. */
+    void tabs(Menu menu, Player p, Kind on) {
+        List<Kind> kinds = new ArrayList<>();
+        for (Kind k : List.of(Kind.WIN, Kind.KILL, Kind.CAGE, Kind.TRAIL, Kind.ARROW, Kind.CHAT, Kind.TAG, Kind.HAT, Kind.PET)) {
+            if (k == on || !settings.soon(k) && (switch (k) {
+                case CHAT -> !settings.chatColors().isEmpty();
+                case TAG -> tags.any(p.getUniqueId());
+                case HAT -> settings.hats().size() > 1;
+                case PET -> !settings.petSpecs().isEmpty();
+                default -> true;
+            })) {
+                kinds.add(k);
+            }
+        }
+        int slot = (9 - kinds.size()) / 2;
+        for (Kind k : kinds) {
+            Material icon = switch (k) {
+                case WIN -> Material.FIREWORK_ROCKET;
+                case KILL -> Material.IRON_SWORD;
+                case CAGE -> Material.GLASS;
+                case TRAIL -> Material.BLAZE_POWDER;
+                case ARROW -> Material.SPECTRAL_ARROW;
+                case CHAT -> Material.LIGHT_BLUE_DYE;
+                case TAG -> Material.NAME_TAG;
+                case HAT -> Material.LEATHER_HELMET;
+                case PET -> Material.LEAD;
+            };
+            ItemStack tab = Items.item(icon, (k == on ? "<green><bold>" : "<white><bold>") + title(k), List.of(k == on ? "<green>You are here" : "<highlight>» Click to open"), TagResolver.empty());
+            tab.setData(io.papermc.paper.datacomponent.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, k == on);
+            menu.set(slot++, tab, (who, click) -> {
+                if (k != on) {
+                    openPage(who, k);
+                }
+            });
+        }
+    }
+
+    static String title(Kind kind) {
+        return switch (kind) {
+            case WIN -> "Win effects";
+            case KILL -> "Kill effects";
+            case CAGE -> "Cages";
+            case TRAIL -> "Trails";
+            case ARROW -> "Arrow Trails";
+            case CHAT -> "Chat Colours";
+            case HAT -> "Hats";
+            case PET -> "Pets";
+            case TAG -> "Tags";
+        };
     }
 
     /** The inside of a 6-row menu: 4 rows of 7, inside the frame. */
@@ -1070,8 +1120,7 @@ public final class CosmeticsModule extends Module implements Listener {
         List<Cosmetic> all = settings.of(kind).values().stream().filter(c -> !settings.giftOnly(c) || owns(id, c)).toList();
         int pages = Math.max(1, (all.size() + TRAIL_SLOTS.length - 1) / TRAIL_SLOTS.length);
         int pg = Math.max(0, Math.min(pages - 1, page));
-        Menu menu = new Menu(p, 6, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> " + (arrowsPage ? "Arrow Trails" : kind == Kind.HAT ? "Hats" : kind == Kind.PET ? "Pets"
-                : kind == Kind.TAG ? "Tags" : kind == Kind.WIN ? "Win effects" : kind == Kind.KILL ? "Kill effects" : "Trails")
+        Menu menu = new Menu(p, 6, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> " + title(kind)
                 + (pages > 1 ? " <dark_gray>(" + (pg + 1) + "/" + pages + ")" : "")));
         Cosmetic mine = current(id, kind);
         var economy = plugin.economy();
@@ -1137,6 +1186,7 @@ public final class CosmeticsModule extends Module implements Listener {
             menu.set(53, Items.item(Material.ARROW, "<gray>Next page", List.of("<gray>Page " + (pg + 2) + " of " + pages), TagResolver.empty()),
                     (who, click) -> openTrails(who, kind, pg + 1));
         }
+        tabs(menu, p, kind);
         menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
         menu.open(p);
     }

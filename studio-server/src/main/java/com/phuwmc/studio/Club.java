@@ -255,14 +255,56 @@ final class Club {
 
     // ---- Player cards -------------------------------------------------------------------------
 
+    /** One player: what their picture shows, one line about when they were here, and the card in words for when there is no picture. */
+    record Card(PlayerCard.Data data, String line, Map<String, Object> words) {
+    }
+
+    /** The pictures of the resource pack for someone's rank and the tags they show, the rank first. */
+    private static List<String> pictures(Connection c, String id, Discord.Rank rank) throws SQLException {
+        List<String> out = new ArrayList<>();
+        String called = rank == null ? "" : rank.name().toLowerCase(java.util.Locale.ROOT);
+        for (Map.Entry<String, String> e : Map.of("manager", "manager", "admin", "manager", "owner", "manager", "staff", "staff", "mod", "staff", "patron", "patron", "guest", "guest").entrySet()) {
+            if (out.isEmpty() && called.startsWith(e.getKey())) {
+                out.add("rank_" + e.getValue());
+            }
+        }
+        if (Tagging.of(c, id).get("shown") instanceof List<?> shown) {
+            for (Object o : shown) {
+                String key = String.valueOf(o), p = key.startsWith("event-") ? "tag_" + key.substring(6).replace('-', '_') : key.matches("special-(build|bt).*") ? "tag_bt"
+                        : key.startsWith("special-") ? "tag_" + key.substring(8).replace('-', '_') : "";
+                if (PlayerCard.hasPicture(p)) {
+                    out.add(p);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** How far into their level someone is, 0 to 1, by the levels a running server tells; below 0 when none has. */
+    static double progress(String starts, long level, long xp) {
+        String[] at = starts.split(",");
+        if (starts.isEmpty() || level < 1 || level > at.length) {
+            return -1;
+        }
+        if (level == at.length) {
+            return 1;
+        }
+        try {
+            double from = Double.parseDouble(at[(int) level - 1]), to = Double.parseDouble(at[(int) level]);
+            return to <= from ? -1 : Math.max(0, Math.min(0.999, (xp - from) / (to - from)));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
     /** One player as a card; null when nobody has that name. */
-    static Map<String, Object> player(Connection c, String name, long now) throws SQLException {
+    static Card player(Connection c, String name, long now) throws SQLException {
         List<Map<String, Object>> found = Reading.rows(c, "SELECT uuid AS uuid FROM players WHERE name_lower = ? ORDER BY last_seen DESC LIMIT 1", name.toLowerCase(java.util.Locale.ROOT));
         if (found.isEmpty()) {
             return null;
         }
         String id = String.valueOf(found.get(0).get("uuid"));
-        Map<String, Object> p = Reading.rows(c, "SELECT p.name AS name, p.last_seen AS seen, r.rank_id AS rank_id, l.level AS level, t.total_ms - t.afk_ms AS played FROM players p LEFT JOIN player_ranks r ON r.uuid = p.uuid"
+        Map<String, Object> p = Reading.rows(c, "SELECT p.name AS name, p.last_seen AS seen, r.rank_id AS rank_id, l.level AS level, l.xp AS xp, t.total_ms - t.afk_ms AS played FROM players p LEFT JOIN player_ranks r ON r.uuid = p.uuid"
                 + " LEFT JOIN levels l ON l.uuid = p.uuid LEFT JOIN playtime t ON t.uuid = p.uuid WHERE p.uuid = ?", id).get(0);
         Map<String, Object> sum = Reading.rows(c, "SELECT COALESCE(SUM(played), 0) AS played, COALESCE(SUM(wins), 0) AS wins, COALESCE(SUM(kills), 0) AS kills FROM minigame_stats WHERE uuid = ? AND game <> 'party'", id).get(0);
         List<Map<String, Object>> favourite = Reading.rows(c, "SELECT game AS game, played AS played FROM minigame_stats WHERE uuid = ? AND game <> 'party' AND played > 0 ORDER BY played DESC, game LIMIT 1", id);
@@ -276,9 +318,11 @@ final class Club {
         fields.add(field("Level", String.valueOf(p.get("level") == null ? 1 : p.get("level"))));
         fields.add(field("Time played", hours(p.get("played") == null ? 0 : ((Number) p.get("played")).longValue())));
         fields.add(field("Wins", String.format(java.util.Locale.ENGLISH, "%,d", wins) + (games > 0 ? " of " + String.format(java.util.Locale.ENGLISH, "%,d", games) + " games" : "")));
+        long place = 0;
         if (wins > 0) {
             long above = ((Number) Reading.rows(c, "SELECT COUNT(*) AS n FROM (SELECT s.uuid FROM minigame_stats s WHERE s.game <> 'party'" + Outside.fair(now) + " GROUP BY s.uuid HAVING SUM(s.wins) > ?) x", wins).get(0).get("n")).longValue();
-            fields.add(field("Place", "#" + (above + 1) + " by wins"));
+            place = above + 1;
+            fields.add(field("Place", "#" + place + " by wins"));
         }
         fields.add(field("Kills", String.format(java.util.Locale.ENGLISH, "%,d", ((Number) sum.get("kills")).longValue())));
         if (!favourite.isEmpty()) {
@@ -286,8 +330,12 @@ final class Club {
         }
         boolean on = Players.online(c, now).containsKey(String.valueOf(p.get("name")).toLowerCase(java.util.Locale.ROOT));
         long seen = p.get("seen") == null ? 0 : ((Number) p.get("seen")).longValue();
-        return Map.of("title", Discord.escape(String.valueOf(p.get("name"))), "description", on ? "🟢 Playing now" : seen > 0 ? "Last seen <t:" + seen / 1000 + ":R>" : "Not seen lately",
-                "color", rank == null || rank.color() == 0 ? GOLD : rank.color(), "fields", fields, "thumbnail", Map.of("url", "https://mc-heads.net/body/" + id + "/200"));
+        String line = on ? "🟢 Playing now" : seen > 0 ? "Last seen <t:" + seen / 1000 + ":R>" : "Not seen lately", shown = String.valueOf(p.get("name"));
+        long level = p.get("level") == null ? 1 : ((Number) p.get("level")).longValue(), xp = p.get("xp") == null ? 0 : ((Number) p.get("xp")).longValue();
+        PlayerCard.Data data = new PlayerCard.Data(id, shown, rank == null ? "" : rank.name(), rank == null ? 0 : rank.color(), pictures(c, id, rank), level, progress(Discord.fromStatus(c, "levels.starts"), level, xp),
+                wins, games, hours(p.get("played") == null ? 0 : ((Number) p.get("played")).longValue()), place, favourite.isEmpty() ? "" : Outside.game(favourite.get(0).get("game")));
+        return new Card(data, "**" + Discord.escape(shown) + "**  " + line, Map.of("title", Discord.escape(shown), "description", line,
+                "color", rank == null || rank.color() == 0 ? GOLD : rank.color(), "fields", fields, "thumbnail", Map.of("url", "https://mc-heads.net/body/" + id + "/200")));
     }
 
     private static Map<String, Object> field(String name, String value) {

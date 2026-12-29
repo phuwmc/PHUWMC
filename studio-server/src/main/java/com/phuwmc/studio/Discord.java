@@ -57,6 +57,7 @@ final class Discord {
     private final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("discord-clock").factory());
     private final java.util.concurrent.ExecutorService heard = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("discord-heard").factory());
     private final Club club;
+    private final Applications applications;
     private final Limiter codes = new Limiter(5, 15 * 60_000L);
 
     /** What is not working, by part, in words for the page. */
@@ -67,6 +68,7 @@ final class Discord {
         this.db = db;
         this.api = new DiscordApi(base, token, this::event);
         this.club = new Club(api);
+        this.applications = new Applications(api);
     }
 
     static void createTables(Statement st) throws SQLException {
@@ -94,6 +96,7 @@ final class Discord {
                  "weekly":{"on":false,"channel":"","day":1,"hour":9,"zone":"Australia/Brisbane"},"roles":{"on":false,"both":true,"map":{}},
                  "welcome":{"on":false,"role":""},"tickets":{"on":false,"channel":""},"nights":{"channel":""}}""").getAsJsonObject();
         out.add("about", About.defaults());
+        out.add("apply", Applications.defaults());
         return out;
     }
 
@@ -157,6 +160,16 @@ final class Discord {
             if (on(out, "about") && str(out, "about", "channel").isEmpty()) {
                 throw new Refused(400, "Choose a channel for everything that is switched on.");
             }
+            JsonObject applying = (in.has("apply") ? in : before).getAsJsonObject("apply"), apply = Applications.clean(applying);
+            apply.addProperty("channel", id(applying.get("channel").getAsString()));
+            apply.addProperty("decide", id(applying.get("decide").getAsString()));
+            out.add("apply", apply);
+            if (on(out, "apply") && str(out, "apply", "channel").isEmpty()) {
+                throw new Refused(400, "Choose a channel for everything that is switched on.");
+            }
+            if (str(out, "apply", "decide").equals(out.get("guild").getAsString()) && !str(out, "apply", "decide").isEmpty()) {
+                throw new Refused(400, "Not everyone can have the final say about applications. Choose another role.");
+            }
             JsonObject staff = in.getAsJsonObject("staff"), weekly = in.getAsJsonObject("weekly");
             String role = id(staff.get("role").getAsString());
             if (!role.isEmpty() && role.equals(out.get("guild").getAsString())) {
@@ -165,6 +178,12 @@ final class Discord {
             out.getAsJsonObject("staff").addProperty("role", role);
             if (on(out, "tickets") && (!on(out, "staff") || role.isEmpty())) {
                 throw new Refused(400, "Tickets go to the staff channel, so switch the staff log on first and choose the staff role.");
+            }
+            if (on(out, "apply") && role.isEmpty()) {
+                throw new Refused(400, "Staff score the applications, so choose the staff role under Staff log first.");
+            }
+            if (on(out, "apply") && List.of(str(out, "chat", "channel"), str(out, "tickets", "channel"), str(out, "top", "channel"), str(out, "about", "channel")).contains(str(out, "apply", "channel"))) {
+                throw new Refused(400, "Applications need a channel only staff can see, not one players use.");
             }
             for (String k : List.of("servers", "reports", "fresh", "punishments")) {
                 String mode = staff.get(k).getAsString();
@@ -221,7 +240,7 @@ final class Discord {
             waitUntil.clear();
         }
         List<String> parts = new ArrayList<>();
-        for (Map.Entry<String, String> e : Map.of("chat", "chat", "top", "most wins", "staff", "staff messages", "weekly", "weekly summary", "roles", "roles", "tickets", "tickets", "about", "game modes", "welcome", "role for new people").entrySet()) {
+        for (Map.Entry<String, String> e : Map.of("chat", "chat", "top", "most wins", "staff", "staff messages", "weekly", "weekly summary", "roles", "roles", "tickets", "tickets", "about", "game modes", "welcome", "role for new people", "apply", "applications").entrySet()) {
             if (on(out, e.getKey())) {
                 parts.add(e.getValue());
             }
@@ -234,7 +253,7 @@ final class Discord {
     private void checkOnDiscord(JsonObject cfg) {
         String guild = cfg.get("guild").getAsString();
         if (guild.isEmpty() || !api.connected()) {
-            if (on(cfg, "chat") || on(cfg, "top") || on(cfg, "staff") || on(cfg, "weekly") || on(cfg, "roles") || on(cfg, "tickets") || on(cfg, "about") || on(cfg, "welcome")) {
+            if (on(cfg, "chat") || on(cfg, "top") || on(cfg, "staff") || on(cfg, "weekly") || on(cfg, "roles") || on(cfg, "tickets") || on(cfg, "about") || on(cfg, "welcome") || on(cfg, "apply")) {
                 throw new Refused(409, "The bot is not connected to your Discord server yet.");
             }
             return;
@@ -242,7 +261,7 @@ final class Discord {
         try {
             Set<String> channels = new HashSet<>();
             channels(guild).forEach(ch -> channels.add((String) ch.get("id")));
-            for (String part : List.of("chat", "top", "staff", "weekly", "tickets", "nights", "about")) {
+            for (String part : List.of("chat", "top", "staff", "weekly", "tickets", "nights", "about", "apply")) {
                 String ch = str(cfg, part, "channel");
                 if (!ch.isEmpty() && !channels.contains(ch)) {
                     throw new Refused(400, "One of the channels no longer exists. Choose it again.");
@@ -404,6 +423,7 @@ final class Discord {
         out.put("said", said);
         out.put("lacks", api.connected() && !roles.isEmpty() ? lacks : List.of());
         out.put("tickets", Club.tickets(c));
+        out.put("applications", Applications.list(c));
         out.put("guilds", guilds);
         out.put("channels", channels);
         out.put("roles", roles);
@@ -429,6 +449,18 @@ final class Discord {
 
     Club club() {
         return club;
+    }
+
+    /** The final say from the Studio, by the same rules as on Discord. */
+    String finalise(Connection c, JsonObject in, long now) throws SQLException {
+        if (!api.connected()) {
+            throw new Refused(409, "The bot is not connected.");
+        }
+        try {
+            return applications.decide(c, config(c), StudioServer.number(in, "id"), StudioServer.text(in, "accept").equals("true"), "the Studio", now).replaceAll("\\*\\*|\\\\", "").replaceAll("<@\\d+>", "on Discord");
+        } catch (Failed e) {
+            throw new Refused(502, words(e));
+        }
     }
 
     String postWeek(Connection c, JsonObject in, long now) throws SQLException {
@@ -930,6 +962,7 @@ final class Discord {
                             List.of(Map.of("type", 3, "name", "code", "description", "The code from the game", "required", true))),
                     Map.of("name", "unlink", "description", "Unlink your Minecraft account"),
                     Map.of("name", "online", "description", "Who is playing now"),
+                    Map.of("name", "apply", "description", "Apply for staff or the Build Team, and see how it is doing"),
                     Map.of("name", "top", "description", "The players with the most wins"),
                     Map.of("name", "stats", "description", "A player's card: rank, level, wins and more", "options",
                             List.of(Map.of("type", 3, "name", "player", "description", "Their Minecraft name. Leave it out for your own.", "required", false)))));
@@ -941,6 +974,15 @@ final class Discord {
 
     private void command(Connection c, JsonObject cfg, JsonObject d) throws SQLException, Failed {
         int type = d.get("type").getAsInt();
+        if (d.has("member") && (type == 3 || type == 5) && text(d.getAsJsonObject("data"), "custom_id").startsWith("apply-")) {
+            try {
+                applications.pressed(c, cfg, d);
+                problems.remove("apply");
+            } catch (Failed e) {
+                problems.put("apply", words(e));
+            }
+            return;
+        }
         if (d.has("member") && (type == 3 || type == 5)) {
             try {
                 club.pressed(c, cfg, d);
@@ -990,6 +1032,13 @@ final class Discord {
                 embed = topEmbed(Outside.topWins(c, now));
                 all = true;
             }
+            case "apply" -> {
+                Map<String, Object> m = new LinkedHashMap<>(applications.menu(c, cfg, id, now));
+                m.put("flags", 64);
+                m.put("allowed_mentions", Map.of("parse", List.of()));
+                api.call("POST", "/interactions/" + text(d, "id") + "/" + text(d, "token") + "/callback", Map.of("type", 4, "data", m));
+                return;
+            }
             case "stats" -> {
                 var options = list(data.has("options") ? data.get("options") : new JsonArray());
                 String name = options.isEmpty() ? "" : text(options.get(0).getAsJsonObject(), "value").strip();
@@ -997,9 +1046,26 @@ final class Discord {
                     var mine = Reading.rows(c, "SELECT p.name AS name FROM studio_discord_links l JOIN players p ON p.uuid = l.uuid WHERE l.discord_id = ?", id);
                     name = mine.isEmpty() ? "" : String.valueOf(mine.get(0).get("name"));
                 }
-                embed = name.isEmpty() ? null : Club.player(c, name, now);
-                all = embed != null;
-                answer = embed != null ? "" : name.isEmpty() ? "Your account is not linked, so add a name: **/stats player**." : "Nobody called " + escape(name.length() > 40 ? name.substring(0, 40) : name) + " has played here.";
+                Club.Card card = name.isEmpty() ? null : Club.player(c, name, now);
+                if (card != null) {
+                    // The skin comes from another site, so Discord is told to wait for the picture.
+                    api.call("POST", "/interactions/" + text(d, "id") + "/" + text(d, "token") + "/callback", Map.of("type", 5));
+                    String place = "/webhooks/" + api.appId() + "/" + text(d, "token") + "/messages/@original";
+                    byte[] picture = null;
+                    try {
+                        picture = PlayerCard.draw(card.data(), PlayerCard.skin(card.data().uuid(), now));
+                    } catch (java.io.IOException | RuntimeException | LinkageError e) {
+                        System.out.println("[Discord] The player card could not be drawn: " + e);
+                    }
+                    if (picture == null) {
+                        api.call("PATCH", place, Map.of("embeds", List.of(card.words()), "allowed_mentions", Map.of("parse", List.of())));
+                    } else {
+                        api.call("PATCH", place, Map.of("content", card.line(), "allowed_mentions", Map.of("parse", List.of()), "attachments",
+                                List.of(Map.of("id", 0, "filename", "card.png", "description", card.data().inWords()))), "card.png", picture);
+                    }
+                    return;
+                }
+                answer = name.isEmpty() ? "Your account is not linked, so add a name: **/stats player**." : "Nobody called " + escape(name.length() > 40 ? name.substring(0, 40) : name) + " has played here.";
             }
             default -> {
                 return;

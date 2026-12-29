@@ -16,7 +16,7 @@ in-creative: false
 
 # Each item:
 #   slot      the hotbar slot, 1 (left) to 9 (right)
-#   material  the Minecraft item shown to players without the pack
+#   material  the Minecraft item, or HEAD for the player's own head
 #   name      MiniMessage; placeholders work
 #   lore      lines under the name
 #   command   run as the player, without the slash
@@ -28,6 +28,12 @@ items:
     name: "<primary><bold>Cosmetics"
     lore: ["<gray>Kill effects, win effects", "<gray>and cages.", "", "<highlight>» Click to open"]
     command: "cosmetics"
+  profile:
+    slot: 2
+    material: HEAD
+    name: "<primary><bold>Your profile"
+    lore: ["<gray>Your level, wins, quests", "<gray>and friends.", "", "<highlight>» Click to open"]
+    command: "menu profile"
   games:
     slot: 5
     material: COMPASS

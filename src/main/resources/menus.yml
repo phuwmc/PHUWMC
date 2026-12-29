@@ -1327,7 +1327,6 @@ menus:
         name: "%rank_prefix%%player_name_colored%"
         lore:
           - "<gray>Rank %rank%"
-          - "<gray>Party <white>%team%</white>"
           - "<gray>First joined <white>%first_join%</white>"
           - "<gray>Status %afk%"
       level:
@@ -1335,76 +1334,78 @@ menus:
         material: EXPERIENCE_BOTTLE
         module: levels
         name: "<primary><bold>Level %level%"
-        lore: ["%level_bar%", "<gray>XP <white>%xp%</white>", "<gray>To the next level <white>%xp_next%</white> XP"]
+        lore: ["%level_bar%", "<white>%xp_next%</white> <gray>XP to the next level"]
+      minigames:
+        slot: 21
+        material: BOW
+        module: minigames
+        name: "<primary><bold>Minigame stats"
+        lore:
+          - "<gray>Wins <white>%minigames_wins%</white>"
+          - "<gray>Games played <white>%minigames_played%</white>"
+          - "<gray>Win rate <white>%minigames_winrate%"
+          - ""
+          - "<highlight>» Click to see each game"
+        click: ["menu minigame-stats"]
       coins:
-        slot: 20
+        slot: 23
         material: GOLD_NUGGET
         module: economy
         name: "<primary><bold>Coins"
         lore: ["<accent>%coins%</accent> <gray>%coins_name%"]
       playtime:
-        slot: 21
+        slot: 25
         material: CLOCK
+        who: self
+        module: playtime
+        name: "<primary><bold>Playtime"
+        lore: ["<white>%playtime%", "", "<highlight>» Click for all your statistics"]
+        click: ["menu stats"]
+      playtime-of:
+        slot: 25
+        material: CLOCK
+        who: other
         module: playtime
         name: "<primary><bold>Playtime"
         lore: ["<white>%playtime%"]
-      minigames:
-        slot: 23
-        material: BOW
-        module: minigames
-        name: "<primary><bold>Minigame stats"
-        lore:
-          - "<gray>Games played <white>%minigames_played%"
-          - "<gray>Wins <white>%minigames_wins%</white> <dark_gray>·</dark_gray> <gray>Losses <white>%minigames_losses%"
-          - "<gray>Win rate <white>%minigames_winrate%"
-          - ""
-          - "<highlight>» Click to see each game"
-        click: ["menu minigame-stats"]
-      team:
-        slot: 25
-        material: WHITE_BANNER
-        module: teams
-        show-if: "%team%"
-        name: "<primary><bold>Party %team%"
-        lore: ["<gray>Leader <white>%team_leader%</white>", "<gray>Members <white>%team_members%</white>", "<gray>Rank <white>#%team_rank%</white>"]
-      no-team:
-        slot: 25
-        material: GRAY_BANNER
-        module: teams
-        hide-if: "%team%"
-        name: "<primary><bold>No party"
-        lore: ["<gray>Not in a party yet."]
-      stats:
-        slot: 41
-        material: BOOK
+      quests:
+        slot: 28
+        material: NETHER_STAR
         who: self
-        name: "<primary><bold>Statistics"
-        lore: ["<highlight>» Click to open"]
-        click: ["menu stats"]
+        module: quests
+        name: "<primary><bold>Quests"
+        lore: ["%quests_today%", "", "<gray>Days in a row <white>%streak%", "<gray>Achievements <white>%achievements%</white><gray>/%achievements_total%", "", "<highlight>» Click to open"]
+        click: ["command quests"]
+      mastery:
+        slot: 30
+        material: GOLDEN_SWORD
+        who: self
+        module: mastery
+        name: "<primary><bold>Game Mastery"
+        lore: ["<gray>Games mastered <white>%mastered%</white><gray>/%mastery_games%", "", "<highlight>» Click to see your levels"]
+        click: ["command mastery"]
       friends:
-        slot: 38
+        slot: 32
         material: POPPY
         who: self
         module: friends
         name: "<primary><bold>Friends"
         lore: ["<gray>Online <white>%friends_online%</white><gray>/%friends%", "<yellow>%friend_requests%</yellow>", "", "<highlight>» Click to open"]
         click: ["command friends"]
-      cosmetics:
-        slot: 42
-        material: FIREWORK_ROCKET
-        who: self
-        module: cosmetics
-        name: "<primary><bold>Cosmetics"
-        lore: ["<gray>Win effects and Pillars cages.", "", "<highlight>» Click to open"]
-        click: ["command cosmetics"]
-      quests:
-        slot: 39
-        material: NETHER_STAR
-        who: self
-        module: quests
-        name: "<primary><bold>Quests"
-        lore: ["<gray>Today <white>%quests_done%</white>  <gray>Days in a row <white>%streak%", "<gray>Achievements <white>%achievements%</white><gray>/%achievements_total%", "", "<highlight>» Click to open"]
-        click: ["command quests"]
+      team:
+        slot: 34
+        material: WHITE_BANNER
+        module: teams
+        show-if: "%team%"
+        name: "<primary><bold>Party %team%"
+        lore: ["<gray>Leader <white>%team_leader%</white>", "<gray>Members <white>%team_members%</white>"]
+      no-team:
+        slot: 34
+        material: GRAY_BANNER
+        module: teams
+        hide-if: "%team%"
+        name: "<primary><bold>No party"
+        lore: ["<gray>Not in a party yet."]
       pay:
         slot: 38
         material: GOLD_NUGGET
@@ -1413,15 +1414,6 @@ menus:
         name: "<primary><bold>Pay"
         lore: ["<gray>Give <player> some of your coins.", "", "<highlight>» Click to type the amount"]
         click: ["ask How many coins for <player>? | pay <player> {input}"]
-
-      mastery:
-        slot: 40
-        material: GOLDEN_SWORD
-        who: self
-        module: mastery
-        name: "<primary><bold>Game Mastery"
-        lore: ["<gray>Games mastered <white>%mastered%</white><gray>/%mastery_games%", "", "<highlight>» Click to see your levels"]
-        click: ["command mastery"]
 
       # Friends: one of these shows, by how things stand between you two.
       friend-add:

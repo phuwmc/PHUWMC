@@ -1,0 +1,108 @@
+# ==============================================================
+#  PHUWMC Core - general player commands
+# ==============================================================
+# Apply changes with /phuwmc reload commands (and /phuwmc reload messaging)
+# Text uses MiniMessage, HEX colours (<#FFAA00>), gradients and the branding.yml tags (<primary>, <brand>...).
+# Who can use each command is set with permissions in ranks.yml
+# (see the list at the bottom of this file). Command messages are in messages.yml.
+
+discord:
+  enabled: true
+  # Your Discord invite link: the one place to change it. %discord_link% shows it in any
+  # other PHUWMC text (announcements, MOTD, join messages, holograms...).
+  link: "https://discord.gg/CyUtxre6W8"
+  # Sent to the player. <link> is the link above; clicking it opens it.
+  message:
+    - "<gray>Join our Discord: <click:open_url:'<link>'><hover:show_text:'<gray>Click to open'><gradient:#5865F2:#8EA1FF><underlined><link></underlined></gradient></hover></click>"
+
+gamemode:
+  # /gms, /gmc and /gmsp (and /gmc <player> etc. with phuwmc.gamemode.others).
+  enabled: true
+
+fly:
+  enabled: true
+  # Give /fly flight back when the player rejoins (if they still have the permission).
+  restore-on-join: true
+  # Keep flight when changing worlds. If false, it turns off.
+  keep-on-world-change: true
+  # Worlds where /fly is not allowed (flight turns off on entering them).
+  disabled-worlds: []
+  # After flight is turned off, the next fall within this many seconds does no damage.
+  no-fall-damage-seconds: 10
+
+# /flyspeed <1-20|reset>: an Admin's own flight speed (phuwmc.flyspeed). 1 is normal speed,
+# 20 is the fastest Minecraft allows (10x normal). It only changes speed, never turns flight
+# on or off, so /fly works as before. A WorldGuard region with Extra Flags Plus' fly-speed flag
+# sets its own speed while you are inside it.
+flyspeed:
+  enabled: true
+
+# Private messages (/msg, /tell, /w, /r...) are switched off for now: PHUWMC's own are not
+# registered, and every other plugin's and Minecraft's are refused for everyone.
+private-messages:
+  enabled: false
+  # <sender>, <receiver> (names in rank colour) and <message>.
+  format:
+    to-sender: "<dark_gray>[<gray>You</gray> <dark_gray>→</dark_gray> <receiver><dark_gray>]</dark_gray> <white><message>"
+    to-receiver: "<dark_gray>[<sender> <dark_gray>→</dark_gray> <gray>You</gray><dark_gray>]</dark_gray> <white><message>"
+  # How the console is named when it sends or receives messages.
+  console-name: "<red>Console"
+  # Write private messages to the server console/log.
+  log-to-console: true
+  # Played to the receiver only. [] = no sound.
+  receive-sound:
+    - sound: minecraft:entity.experience_orb.pickup
+      volume: 0.4
+      pitch: 1.6
+
+# Which commands players can see and use. Operators (and phuwmc.commands.seeall) see
+# everything as normal; the console is never affected.
+command-visibility:
+  enabled: true
+  # allowlist   = players only see PHUWMC's commands (the ones their rank may use) plus "allowed".
+  #               Best for this all-in-one server. If you add another plugin, list its commands below.
+  # hide-vanilla = only Minecraft/Bukkit/Paper commands are hidden; other plugins' commands stay.
+  mode: allowlist
+  # Extra commands players may still see and use. "trigger" is used by datapacks (keep it).
+  # vote, votes and votetop are CustomVoting's player commands. PHUWMC does not register
+  # them; they are listed here so this allowlist does not hide them. Operators already see
+  # every command, including /fakevote and /votesettings. If you edit this list, keep these.
+  allowed:
+    - trigger
+    - vote
+    - votes
+    - votetop
+  # What players on the default rank (guests) are shown when they type "/" and press Tab: a short
+  # list in place of every command they may use. The others still work when typed in full.
+  # [] = guests are shown everything their rank may use, like everyone else.
+  guests-see:
+    - game
+    - lobby
+    - leave
+    - bet
+    - spectate
+    - rules
+    - coins
+    - cosmetics
+    - tags
+    - msg
+    - r
+    - discord
+    - vote
+  # Block "namespace:command" forms such as /minecraft:me, /bukkit:plugins or /phuwmc:pay,
+  # which would otherwise get around the list (and /me around mutes and anti-spam).
+  hide-namespaced: true
+  # The reply to a hidden command, like Minecraft's own for a command that doesn't exist.
+  unknown-command: "<red>Unknown or incomplete command. See your available commands by pressing / and Tab."
+
+# Permissions (add them to ranks in ranks.yml, or remove with "-node"):
+#   phuwmc.discord            /discord                      everyone
+#   phuwmc.msg                /msg /tell /r /reply          everyone
+#   phuwmc.gamemode.survival  /gms                          Mod
+#   phuwmc.gamemode.creative  /gmc                          Mod
+#   phuwmc.gamemode.spectator /gmsp                         Mod
+#   phuwmc.gamemode.others    /gmc <player> etc.            Admin
+#   phuwmc.fly                /fly                          Mod
+#   phuwmc.fly.others         /fly <player>                 Admin
+#   phuwmc.flyspeed           /flyspeed <1-20|reset>        Admin
+#   phuwmc.chat.color         colours and gradients in /msg (as in chat)
