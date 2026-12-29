@@ -271,7 +271,7 @@ function Applications({ d, least, busy, act }: { d: DiscordState; least: number;
             <div className="mt-3 flex flex-col gap-3">
               <p className="m-0 text-muted-foreground"><a href={`#/players/${a.uuid}`} className="text-sidebar-primary hover:underline">{a.player}</a>, {a.name} on Discord. {a.facts}</p>
               {a.answers.map(([q, t], n) => <div key={n}><div className="text-muted-foreground">{q}</div><p className="m-0 whitespace-pre-wrap break-words">{t}</p></div>)}
-              <p className="m-0"><b>{a.average} / 10</b>{a.votes.length > 0 && <span className="text-muted-foreground"> from {a.votes.map((v) => `${v.name} (${v.score})`).join(", ")}</span>}</p>
+              <p className="m-0">{a.votes.length > 0 ? <><b>{a.average} / 10</b><span className="text-muted-foreground"> from {a.votes.map((v) => `${v.name} (${v.score})`).join(", ")}</span></> : <span className="text-muted-foreground">No votes</span>}</p>
               {a.state === "open" && <div className="flex flex-wrap items-center gap-3"><Button disabled={busy || !can} onClick={() => setEnding({ id: a.id, player: a.player, accept: true })}>Accept</Button><Button variant="outline" disabled={busy} onClick={() => setEnding({ id: a.id, player: a.player, accept: false })}>Don't accept</Button>
                 {!can && <span className="text-faint">{a.votes.length < least ? `Needs ${least} votes to be accepted` : "Below 5, so it can't be accepted"}</span>}</div>}
             </div>
