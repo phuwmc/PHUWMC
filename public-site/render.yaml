@@ -1,8 +1,8 @@
-# The public leaderboard on Render, apart from the Studio: New > Blueprint, this repository, branch phuwmc-core,
+# The public site (leaderboard and application forms) on Render, apart from the Studio: New > Blueprint, this repository, branch phuwmc-core,
 # Blueprint path public-site/render.yaml. It asks for BOARD_KEY: the Studio shows it on its Public leaderboard page.
 services:
   - type: web
-    name: nano-games-leaderboard
+    name: nano-games-site
     runtime: docker
     dockerfilePath: ./Dockerfile.leaderboard
     region: singapore

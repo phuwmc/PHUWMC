@@ -217,18 +217,28 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
 
     // Applications: what is missing, the form, staff scores, and an admin who ends it. Below 5 nobody is accepted.
     const ADA = "700000000000000006", BEN = "700000000000000007";
-    const tap = async (who, custom_id, { roles = [], admin, values, typed } = {}) => {
+    const tap = async (who, custom_id, { roles = [], admin, values } = {}) => {
       const token = "reply" + ++n;
-      await control("emit", { t: "INTERACTION_CREATE", d: { id: "9" + n, token, type: typed ? 5 : 3, guild_id: GUILD, member: { nick: null, roles, permissions: admin ? "8" : "0", user: { id: who, username: { [NORA]: "nora_d", [ADA]: "ada", [BEN]: "ben" }[who] || "stranger" } },
-        data: { custom_id, values, components: typed && typed.map((value, i) => ({ type: 18, component: { type: 4, custom_id: "q" + i, value } })) } } });
+      await control("emit", { t: "INTERACTION_CREATE", d: { id: "9" + n, token, type: 3, guild_id: GUILD, member: { nick: null, roles, permissions: admin ? "8" : "0", user: { id: who, username: { [NORA]: "nora_d", [ADA]: "ada", [BEN]: "ben" }[who] || "stranger" } },
+        data: { custom_id, values } } });
       return waitFor(async () => (await state()).replies.find((r) => r.to === token), 10000);
     };
+    // The public site with the form, a program of its own.
+    const KEY = (await api("board/key", {})).key, SITE = "http://127.0.0.1:8098";
+    const noSite = await api("discord", { ...(await api("discord")).config, apply: { ...(await api("discord")).config.apply, on: true, channel: STAFF } });
+    const site = require("child_process").spawn("java", ["-cp", process.env.SITE_CP, "Leaderboard"], { env: { ...process.env, BOARD_KEY: KEY, PORT: "8098" }, stdio: "inherit" });
+    await waitFor(async () => { try { return (await fetch(SITE + "/health")).ok; } catch { return false; } }, 20000);
+    s.siteOn = await api("board", { url: SITE, on: "true" });
+    const get = async (url) => { const r = await fetch(url); return { status: r.status, text: await r.text(), cache: r.headers.get("cache-control") }; };
+    const fill = async (url, typed) => { const r = await fetch(url, { method: "POST", redirect: "manual", body: new URLSearchParams(typed.map((t, i) => ["q" + i, t])) }); return { status: r.status, text: await r.text() }; };
+    const linkOf = (r) => r?.components?.[0]?.components?.[0]?.url;
+    const open = async (kind) => { const token = "reply" + (n + 1); await tap(NORA, "apply-form:" + kind); return waitFor(async () => (await state()).replies.find((r) => r.to === token && r.late), 20000); };
     const appCfg = (await api("discord")).config, withApply = (more) => ({ ...appCfg, apply: { ...appCfg.apply, on: true, channel: STAFF, ...more } });
     s.applyOff = (await command(NORA, "apply"))?.content;
     s.applyBad = [];
-    for (const more of [{ channel: "" }, { channel: CHAT }, { decide: GUILD }, { votes: 0 }, { staff: { ...appCfg.apply.staff, questions: [["x".repeat(46), ""]] } }, { staff: { ...appCfg.apply.staff, questions: [] } }]) s.applyBad.push((await api("discord", withApply(more))).status);
+    for (const more of [{ channel: "" }, { channel: CHAT }, { decide: GUILD }, { votes: 0 }, { staff: { ...appCfg.apply.staff, questions: [["x".repeat(101), ""]] } }, { staff: { ...appCfg.apply.staff, questions: [] } }]) s.applyBad.push((await api("discord", withApply(more))).status);
     s.applyOn = await api("discord", withApply({}));
-    c.applySettings = s.applyOn.status === 200 && s.applyBad.every((x) => x === 400) && /closed/.test(s.applyOff);
+    c.applySettings = s.applyOn.status === 200 && s.applyBad.every((x) => x === 400) && noSite.status === 400 && /public site/.test(noSite.error) && /closed/.test(s.applyOff);
     s.applyLink = await command(STRANGER, "apply");
     s.applyNot = await command(NORA, "apply");
     const buttons = (r) => (r?.components?.[0]?.components || []).map((b) => b.custom_id + (b.disabled ? " off" : "")).join();
@@ -238,14 +248,19 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     sql(`UPDATE punishments SET created = 1 WHERE uuid = '${game.uuid}'`);
     sql(`REPLACE INTO reward_flags (uuid, reward, time) VALUES ('${game.uuid}', 'test:first', 1700000000000)`);
     s.applyMay = await command(NORA, "apply");
-    s.applyForm = await tap(NORA, "apply-form:staff");
-    c.applyForm = buttons(s.applyMay) === "apply-form:staff,apply-form:build" && !/❌/.test(JSON.stringify(s.applyMay)) && s.applyForm?.type === 9 && s.applyForm.components.length === 5 && s.applyForm.components.every((o) => o.type === 18 && o.component.required);
+    s.applyForm = await open("staff");
+    const link1 = linkOf(s.applyForm), page1 = await get(link1);
+    s.page1 = page1.text.length;
+    fs.writeFileSync(OUT + ".html", page1.text);
+    c.applyForm = buttons(s.applyMay) === "apply-form:staff,apply-form:build" && !/❌/.test(JSON.stringify(s.applyMay)) && link1?.startsWith(SITE + "/apply/") && page1.status === 200 && page1.cache === "no-store" && (page1.text.match(/<textarea/g) || []).length === 5 && page1.text.includes("applying as <b>" + game.name) && !page1.text.includes(game.uuid)
+      && (await get(SITE + "/apply/" + "x".repeat(43))).status === 404 && !(await state()).replies.some((r) => r.type === 5 && r.to === s.applyForm.to && r.flags !== 64);
     const answers = ["18, *Brisbane*", "Evenings @everyone", "I like it here", "x".repeat(900), "Report them"];
-    s.applySent = await tap(NORA, "apply-send:staff", { typed: answers });
+    const half = await fill(link1, answers.slice(0, 4));
+    s.applySent = [half.status, half.text.includes("I like it here") && /answer every question/.test(half.text), (await fill(link1, answers)).status, !!(await waitFor(async () => /Thank you!/.test((await get(link1)).text), 20000)), (await fill(link1, answers)).text.includes("Thank you!")];
     const app1 = (await state()).posts.find((p) => p.channel === STAFF && JSON.stringify(p.components || "").includes("apply-end:1"));
     const card1 = async () => (await state()).posts.find((p) => p.id === app1?.id);
     s.app1 = app1;
-    c.applySent = /is in, thank you/.test(s.applySent?.content) && !!app1 && app1.content.includes("<@&" + PING + ">") && app1.allowed_mentions.roles.join() === PING && app1.embeds[0].fields.length === 5 && /Played 11/.test(app1.embeds[0].description) && app1.components[0].components[0].options.length === 10;
+    c.applySent = s.applySent.join() === "422,true,303,true,true" && !!app1 && app1.content.includes("<@&" + PING + ">") && app1.allowed_mentions.roles.join() === PING && app1.embeds[0].fields.length === 5 && /Played 11/.test(app1.embeds[0].description) && app1.components[0].components[0].options.length === 10;
     s.applyAgain = [(await tap(NORA, "apply-form:staff"))?.content, (await tap(NORA, "apply-form:build"))?.content, buttons(await command(NORA, "apply"))];
     c.applyWaits = /still being looked at/.test(s.applyAgain[0]) && /another <t:/.test(s.applyAgain[1]) && s.applyAgain[2] === "apply-form:staff off,apply-form:build off";
     const vote = (who, score, roles = [PING]) => tap(who, "apply-vote:1", { roles, values: [String(score)] });
@@ -262,10 +277,20 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     // The next day, for the Build Team, turned down in the Studio; they take no private messages.
     sql("UPDATE studio_applications SET time = time - 90000000");
     await control("set", { shy: [NORA] });
-    s.build = [(await tap(NORA, "apply-send:build", { typed: ["a1", "b2", "c3", "d4", "e5"] }))?.content, await api("discord/apply/decide", { id: 2, accept: "true" }), await api("discord/apply/decide", { id: 2, accept: "false" }), await api("discord/apply/decide", { id: 2, accept: "false" })];
+    const link2 = linkOf(await open("build")), link3 = linkOf(await open("build"));
+    s.replaced = !!(await waitFor(async () => (await get(link2)).status === 404, 10000));
+    await fill(link3, ["a1 <b>", "b2", "c3", "d4", "e5"]);
+    s.build = [!!(await waitFor(async () => /Thank you!/.test((await get(link3)).text), 20000)), await api("discord/apply/decide", { id: 2, accept: "true" }), await api("discord/apply/decide", { id: 2, accept: "false" }), await api("discord/apply/decide", { id: 2, accept: "false" })];
     const listed = (await api("discord")).applications;
     s.applyList = [listed, JSON.stringify(await command(NORA, "apply"))];
-    c.applyStudio = /is in/.test(s.build[0]) && s.build[1].status === 409 && s.build[2].status === 200 && /tell them yourself/.test(s.build[2].what) && s.build[3].status === 409 && listed.length === 2 && listed.find((a) => a.id === 1).average === "7.0" && listed.find((a) => a.id === 2).state === "declined" && /accepted\*\*/.test(s.applyList[1]) && /not accepted/.test(s.applyList[1]);
+    c.applyStudio = s.replaced && s.build[0] && s.build[1].status === 409 && s.build[2].status === 200 && /tell them yourself/.test(s.build[2].what) && s.build[3].status === 409 && listed.length === 2 && listed.find((a) => a.id === 1).average === "7.0" && listed.find((a) => a.id === 2).state === "declined" && /accepted\*\*/.test(s.applyList[1]) && /not accepted/.test(s.applyList[1]) && listed.find((a) => a.id === 2).answers[0][1] === "a1 <b>";
+    // Without the site nobody gets a dead link.
+    sql("UPDATE studio_applications SET time = time - 90000000");
+    site.kill(); await sleep(1500);
+    s.siteGone = await open("build");
+    c.applySiteGone = !linkOf(s.siteGone) && /can't be reached/.test(s.siteGone?.content) && /can't be reached/.test((await api("discord")).problems.forms);
+    sql("DELETE FROM studio_application_links");
+    const last = (await api("discord")).config; last.apply.on = false; await api("discord", last); await api("board", { url: "", on: "false" });
 
     // A game night: a Discord event with a post, its start, its end, and one that is called off.
     const at = Date.now();
@@ -387,7 +412,7 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     c.backStillForward = !!(await waitFor(async () => (await has("Patron")) && !(await has("Guest")), 25000)) && (await sleep(5000), rankNow() === "patron" && await has("Patron"));
     const end = await state();
     s.problems = [end.problems, (await api("discord")).problems];
-    c.playsByTheRules = end.problems.length === 0 && Object.keys(s.problems[1]).length === 0;
+    c.playsByTheRules = end.problems.length === 0 && Object.keys(s.problems[1]).filter((k) => k !== "forms").length === 0;
   } catch (e) { out.error = String(e.stack || e); }
   game?.end();
   fs.writeFileSync(OUT, JSON.stringify(out, null, 1));

@@ -32,7 +32,7 @@ import javax.crypto.spec.SecretKeySpec;
 
 /**
  * The two things people outside get from the Studio: the resource pack, which it hosts under an address that is the
- * file's own fingerprint, and the figures of the public leaderboard, which it sends to that site. That site can't ask
+ * file's own fingerprint, and the public site, which it sends the leaderboard and the open application forms. That site can't ask
  * the Studio for anything, and the only file served without signing in is the pack that is switched on.
  */
 final class Outside {
@@ -287,7 +287,7 @@ final class Outside {
         String url = StudioServer.text(in, "url").strip().replaceAll("/+$", "");
         boolean on = StudioServer.text(in, "on").equals("true");
         if (!url.isEmpty() && !url.matches("https://[A-Za-z0-9.-]+(:\\d+)?") && !url.matches("http://127\\.0\\.0\\.1:\\d+")) {
-            throw new Refused(400, "Give the site's address, such as https://nano-games-leaderboard.onrender.com");
+            throw new Refused(400, "Give the site's address, such as https://nano-games-site.onrender.com");
         }
         if (on && (url.isEmpty() || setting(c, "board-key").isEmpty())) {
             throw new Refused(400, "It needs the site's address and a key first.");
@@ -318,6 +318,22 @@ final class Outside {
                 Thread.currentThread().interrupt();
             }
         });
+    }
+
+    /** Gives the site the open forms and takes what was filled in; null when it can't be reached or refuses. */
+    static String forms(String url, String key, String open) {
+        byte[] body = open.getBytes(StandardCharsets.UTF_8);
+        try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build()) {
+            String time = String.valueOf(System.currentTimeMillis());
+            HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(url + "/forms")).timeout(Duration.ofSeconds(90))
+                    .header("X-Time", time).header("X-Sign", sign(key + ":forms", time, body)).POST(HttpRequest.BodyPublishers.ofByteArray(body)).build(), HttpResponse.BodyHandlers.ofString());
+            return r.statusCode() == 200 && r.body().startsWith("ok") ? r.body() : null;
+        } catch (IOException | RuntimeException e) {
+            return null;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
     }
 
     static String sign(String key, String time, byte[] body) {

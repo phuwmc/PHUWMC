@@ -514,7 +514,8 @@ r1 "execute if block 3000 100 3000 minecraft:diamond_block" "execute if block 29
 check "[ \$(grep -ci 'test passed' '$NET/show2.txt') -eq 4 ]" "Showcase: the next one replaces it, and the ground of the lobby is as it was"
 check "sp unbanLetsIn" "Studio players: lifting it lets them back in"
 # The Discord bot, against a pretend Discord that keeps Discord's rules.
-NODE_PATH="$ROOT/.bot/node_modules" timeout 900 node .github/scripts/studio-discord.js $S "$JAR_C" "$NET/studio-discord.txt" http://127.0.0.1:8096 \
+javac -d "$NET/board" "$ROOT/public-site/Leaderboard.java"
+SITE_CP="$NET/board" NODE_PATH="$ROOT/.bot/node_modules" timeout 1000 node .github/scripts/studio-discord.js $S "$JAR_C" "$NET/studio-discord.txt" http://127.0.0.1:8096 \
   '["mysql","-N","-h","127.0.0.1","-P","3306","-uphuwmc","-pphuwmc","phuwmc_net","-e"]' || echo "the Discord test exited with $?"
 cat "$NET/studio-discord.txt"
 sd() { jq -e ".checks.$1 == true" "$NET/studio-discord.txt" > /dev/null 2>&1; }
@@ -575,8 +576,9 @@ check "sd playerCard" "Discord: /stats draws the player card, with rank, wins an
 check "sd cardLevel" "Discord: the player card shows how far the next level is"
 check "sd applySettings" "Applications: settings are checked, and off means closed"
 check "sd applyNeeds" "Applications: who is not linked or misses something can't apply, and sees what is missing"
-check "sd applyForm" "Applications: the form opens on Discord with every question"
+check "sd applyForm" "Applications: Discord gives a link of your own to the form on the public site"
 check "sd applySent" "Applications: a sent one reaches staff with the facts and a ping"
+check "sd applySiteGone" "Applications: when the public site is away, nobody gets a dead link and the Studio says so"
 check "sd applyWaits" "Applications: one at a time, and a day's wait after that"
 check "sd applyVotes" "Applications: only staff score, never their own, and only an admin ends it"
 check "sd applyBelowFive" "Applications: an average below 5 can't be accepted"

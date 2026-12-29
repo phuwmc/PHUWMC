@@ -11,7 +11,7 @@ Stop both servers, put this version on both, then start them. The Studio needs i
 ### Added
 - Your own head is in the lobby hotbar (`profile` in `hub-items.yml`). A click opens your profile. It is added to your file once, in a slot that is free.
 - `/apply` in the game says how to apply on Discord, and how to link your account first if you haven't.
-- Applications for staff and the Build Team (Studio, Discord, Applications). `/apply` on Discord shows what you still need and opens the form there. Staff give each a score from 1 to 10, an admin has the final say, and an average below 5 can't be accepted. After applying you wait 24 hours. Off until you switch it on.
+- Applications for staff and the Build Team (Studio, Discord, Applications). `/apply` on Discord shows what you still need and gives you your own link to the form, which is on the public site beside the leaderboard. Nobody needs the Studio for it. Staff give each a score from 1 to 10, an admin has the final say, and an average below 5 can't be accepted. After applying you wait 24 hours. Off until you switch it on.
 - `/stats` on Discord shows the player card as a picture: skin, rank and tag pictures, level, wins, games and playtime.
 
 ### Changed

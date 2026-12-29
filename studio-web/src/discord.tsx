@@ -11,7 +11,7 @@ import { Button, Empty, Field, Notice, Panel, Status } from "./ui";
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 const SELECT = "h-9 min-w-0 rounded-md border border-input bg-background px-2 text-foreground";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const PARTS: Record<string, string> = { chat: "Server chat", top: "Most wins", staff: "Staff log", weekly: "Weekly summary", roles: "Rank roles", commands: "Commands", tickets: "Tickets", nights: "Game nights", week: "Game of the week", about: "Game modes", boosts: "Boosters", welcome: "Role for new people", apply: "Applications" };
+const PARTS: Record<string, string> = { chat: "Server chat", top: "Most wins", staff: "Staff log", weekly: "Weekly summary", roles: "Rank roles", commands: "Commands", tickets: "Tickets", nights: "Game nights", week: "Game of the week", about: "Game modes", boosts: "Boosters", welcome: "Role for new people", apply: "Applications", forms: "Application form" };
 const colour = (n: number) => (n ? "#" + n.toString(16).padStart(6, "0") : "#99a1af");
 
 function Pick({ id, label, value, change, options, empty }: { id: string; label: string; value: string; change: (v: string) => void; options: [string, string, boolean?][]; empty?: string }) {
@@ -169,7 +169,7 @@ export function DiscordPage() {
           <p className="m-0 text-faint">Players press Open a ticket and say what is wrong. They get a private chat with staff, who claim or close it from the staff channel.</p>
         </Part>
 
-        <Part title="Applications" on={cfg.apply.on} toggle={(v) => part("apply", { on: v })} off={!cfg.staff.role ? "Staff score the applications. Choose the staff role under Staff log first." : undefined}>
+        <Part title="Applications" on={cfg.apply.on} toggle={(v) => part("apply", { on: v })} off={!d.site && !cfg.apply.on ? "The form is on your public site. Set that up first, on the Public leaderboard page." : !cfg.staff.role ? "Staff score the applications. Choose the staff role under Staff log first." : undefined}>
           <Applying apply={cfg.apply} change={(v) => part("apply", v)} channels={channels} roles={d.roles.map((r) => [r.id, "@" + r.name])} />
         </Part>
         {(cfg.apply.on || d.applications.length > 0) && <Applications d={d} least={cfg.apply.votes} busy={busy} act={(w) => act(w, !dirty)} />}
@@ -234,11 +234,11 @@ function Applying({ apply, change, channels, roles }: { apply: DiscordConfig["ap
           <p className="m-0 text-faint">0 leaves a requirement out. A mute, kick or ban counts as a punishment, a warning does not. Banned players can never apply.</p>
           {of.questions.map((q, i) => (
             <fieldset key={i} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"><legend className="mb-1.5 p-0 text-muted-foreground">Question {i + 1}</legend>
-              <div className="flex gap-2"><input id={`d-q-${key}-${i}`} aria-label={`Question ${i + 1} for ${title}`} maxLength={45} value={q[0]} onChange={(e) => ask(i, [e.target.value, q[1]])} className={`${SELECT} flex-1`} />{of.questions.length > 1 && <Button variant="ghost" aria-label={`Remove question ${i + 1}`} onClick={() => set({ questions: of.questions.filter((_, n) => n !== i) })}>Remove</Button>}</div>
-              <input id={`d-more-${key}-${i}`} aria-label={`Smaller line under question ${i + 1}`} maxLength={100} placeholder="Smaller line under it (optional)" value={q[1]} onChange={(e) => ask(i, [q[0], e.target.value])} className={SELECT} />
+              <div className="flex gap-2"><input id={`d-q-${key}-${i}`} aria-label={`Question ${i + 1} for ${title}`} maxLength={100} value={q[0]} onChange={(e) => ask(i, [e.target.value, q[1]])} className={`${SELECT} flex-1`} />{of.questions.length > 1 && <Button variant="ghost" aria-label={`Remove question ${i + 1}`} onClick={() => set({ questions: of.questions.filter((_, n) => n !== i) })}>Remove</Button>}</div>
+              <input id={`d-more-${key}-${i}`} aria-label={`Smaller line under question ${i + 1}`} maxLength={200} placeholder="Smaller line under it (optional)" value={q[1]} onChange={(e) => ask(i, [q[0], e.target.value])} className={SELECT} />
             </fieldset>
           ))}
-          {of.questions.length < 5 ? <div><Button variant="outline" onClick={() => set({ questions: [...of.questions, ["", ""]] })}>Add a question</Button></div> : <p className="m-0 text-faint">Discord takes five questions at most.</p>}
+          {of.questions.length < 5 ? <div><Button variant="outline" onClick={() => set({ questions: [...of.questions, ["", ""]] })}>Add a question</Button></div> : <p className="m-0 text-faint">Five questions at most, so all answers fit in one Discord message.</p>}
         </div>
       </details>
     );
@@ -251,7 +251,7 @@ function Applying({ apply, change, channels, roles }: { apply: DiscordConfig["ap
         {count("d-votes", "Votes needed to accept", apply.votes, (n) => change({ votes: n }), 20, 1)}
         {count("d-wait", "Hours before applying again", apply.wait, (n) => change({ wait: n }), 720)}
       </div>
-      <p className="m-0 text-faint">Players use /apply on Discord and fill in a form there. Staff score it from 1 to 10 in this channel, and an admin finalises it. With an average below 5 it can't be accepted. Accepting never gives the rank by itself.</p>
+      <p className="m-0 text-faint">Players use /apply on Discord and get their own link to a form on your public site. Staff score it from 1 to 10 in this channel, and an admin finalises it. With an average below 5 it can't be accepted. Accepting never gives the rank by itself.</p>
       {form("staff", "Staff")}
       {form("build", "Build Team")}
     </>

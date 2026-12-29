@@ -15,9 +15,10 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * The public leaderboard: one page anyone can open. It is a program of its own on purpose. It has no login, no
- * database, no address of the Studio and nothing to steal: the Studio sends it the figures now and then, signed with
- * a key only the two know, and it shows the last ones it got. It keeps nothing on disk.
+ * The public site: the leaderboard anyone can open, and the application forms, each at an address only one player gets
+ * from the Discord bot. It is a program of its own on purpose. It has no login, no database and no address of the Studio:
+ * the Studio sends it the figures and the open forms, signed with a key only the two know, and takes along what was
+ * filled in. It keeps nothing on disk, and an answer only until the Studio has it.
  *
  * Settings (environment): BOARD_KEY (the key the Studio shows), PORT.
  */
@@ -37,6 +38,123 @@ public final class Leaderboard {
                 }
             }
             return new Board(parts, now);
+        }
+    }
+
+    static final int MOST_TYPED = 900;
+
+    /** One open form. Result is empty until the Studio has judged what was sent: "yes" or "no" and what to tell the player. */
+    record Form(String title, String player, long until, String result, List<String[]> asks) {
+    }
+
+    private static volatile Map<String, Form> forms = Map.of();
+    private static final Map<String, List<String>> sent = new java.util.concurrent.ConcurrentHashMap<>();
+    private static long lastForms;
+
+    /** What the Studio says is open now: "form, token, title, player, until, result" with an "ask, token, question, more" for each question. */
+    static Map<String, Form> parseForms(String text) {
+        Map<String, Form> out = new LinkedHashMap<>();
+        for (String line : text.split("\n")) {
+            String[] f = line.split("\t", -1);
+            if (f.length == 6 && f[0].equals("form") && f[1].matches("[\\w-]{43}") && f[4].matches("\\d{13}")) {
+                out.put(f[1], new Form(f[2], f[3], Long.parseLong(f[4]), f[5], new ArrayList<>()));
+            } else if (f.length == 4 && f[0].equals("ask") && out.containsKey(f[1])) {
+                out.get(f[1]).asks().add(new String[]{f[2], f[3]});
+            }
+        }
+        return out;
+    }
+
+    /** Takes the open forms, and gives back what was filled in and not judged yet; null when it is not from the Studio. */
+    private static synchronized String takeForms(String key, String time, String sign, byte[] body, long now) {
+        if (key.isEmpty() || time == null || sign == null || !time.matches("\\d{13}")
+                || !MessageDigest.isEqual(sign.getBytes(StandardCharsets.UTF_8), sign(key + ":forms", time, body).getBytes(StandardCharsets.UTF_8))) {
+            return null;
+        }
+        long t = Long.parseLong(time);
+        if (Math.abs(now - t) > FRESH_MS || t <= lastForms) {
+            return null;
+        }
+        lastForms = t;
+        forms = parseForms(new String(body, StandardCharsets.UTF_8));
+        sent.keySet().removeIf(k -> !forms.containsKey(k) || !forms.get(k).result().isEmpty());
+        StringBuilder out = new StringBuilder("ok\n");
+        sent.forEach((token, answers) -> {
+            out.append(token);
+            for (String a : answers) {
+                out.append('\t').append(java.util.Base64.getEncoder().encodeToString(a.getBytes(StandardCharsets.UTF_8)));
+            }
+            out.append('\n');
+        });
+        return out.toString();
+    }
+
+    private static String shell(String title, String more, String body) {
+        return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\">" + more
+                + "<title>" + escape(title) + "</title><style>" + STYLE + "</style></head><body><header><h1>" + escape(title) + "</h1><p>Nano Games</p></header><main class=\"one\">" + body + "</main></body></html>";
+    }
+
+    private static String said(String title, String text) {
+        return shell(title, "", "<p class=\"none\">" + escape(text) + "</p>");
+    }
+
+    static String form(Form f, List<String> typed, boolean wrong) {
+        StringBuilder b = new StringBuilder("<p class=\"none\">You are applying as <b>" + escape(f.player()) + "</b>. Only you have this page, so don't share its address.</p>");
+        if (wrong) {
+            b.append("<p class=\"wrong\" role=\"alert\">Please answer every question, each in up to ").append(MOST_TYPED).append(" characters.</p>");
+        }
+        b.append("<form method=\"post\">");
+        for (int i = 0; i < f.asks().size(); i++) {
+            String[] q = f.asks().get(i);
+            b.append("<label for=\"q").append(i).append("\">").append(escape(q[0])).append("</label>");
+            if (!q[1].isEmpty()) {
+                b.append("<p id=\"m").append(i).append("\">").append(escape(q[1])).append("</p>");
+            }
+            b.append("<textarea id=\"q").append(i).append("\" name=\"q").append(i).append("\" rows=\"4\" maxlength=\"").append(MOST_TYPED).append("\" required")
+                    .append(q[1].isEmpty() ? "" : " aria-describedby=\"m" + i + "\"").append(">").append(i < typed.size() ? "\n" + escape(typed.get(i)) : "").append("</textarea>");
+        }
+        return shell(f.title(), "", b.append("<button>Send application</button></form>").toString());
+    }
+
+    /** What a browser sends for a form. */
+    static List<String> typed(String body, int questions) {
+        String[] out = new String[questions];
+        java.util.Arrays.fill(out, "");
+        for (String part : body.split("&")) {
+            int at = part.indexOf('=');
+            if (at > 1 && part.substring(0, at).matches("q\\d") && part.charAt(1) - '0' < questions) {
+                try {
+                    out[part.charAt(1) - '0'] = java.net.URLDecoder.decode(part.substring(at + 1), StandardCharsets.UTF_8).replace("\r\n", "\n").strip();
+                } catch (IllegalArgumentException e) {
+                    // not from a browser: stays empty and is asked for again
+                }
+            }
+        }
+        return List.of(out);
+    }
+
+    private static void apply(HttpExchange ex, String token, long now) throws IOException {
+        Form f = forms.get(token);
+        boolean post = ex.getRequestMethod().equals("POST");
+        if (f == null || f.until() < now) {
+            answer(ex, 404, "text/html", said("This link has ended", "It was used already or is too old. On Discord, /apply shows how your application is doing and gives you a new link."));
+        } else if (!f.result().isEmpty()) {
+            boolean yes = f.result().startsWith("yes ");
+            answer(ex, 200, "text/html", said(yes ? "Thank you!" : "Not sent", f.result().substring(f.result().indexOf(' ') + 1)));
+        } else if (sent.containsKey(token)) {
+            answer(ex, 200, "text/html", shell("Sending", "<meta http-equiv=\"refresh\" content=\"2\">", "<p class=\"none\">Your application is on its way. This page tells you when it has arrived.</p>"));
+        } else if (!post) {
+            answer(ex, 200, "text/html", form(f, List.of(), false));
+        } else {
+            byte[] body = ex.getRequestBody().readNBytes(MOST_BYTES + 1);
+            List<String> typed = body.length > MOST_BYTES ? List.of() : typed(new String(body, StandardCharsets.UTF_8), f.asks().size());
+            if (typed.isEmpty() || typed.stream().anyMatch(t -> t.isEmpty() || t.length() > MOST_TYPED)) {
+                answer(ex, 422, "text/html", form(f, typed, true));
+                return;
+            }
+            sent.putIfAbsent(token, typed);
+            ex.getResponseHeaders().set("Location", "/apply/" + token);
+            answer(ex, 303, "text/plain", "Sent");
         }
     }
 
@@ -81,7 +199,7 @@ public final class Leaderboard {
             }
         }
         if (main.isEmpty()) {
-            main.append("<p class=\"none\">The leaderboard is on its way. Look again in a minute.</p>");
+            main.append("<p class=\"none\">Nothing to show here yet. Look again in a minute.</p>");
         }
         return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
                 + "<meta http-equiv=\"refresh\" content=\"60\"><title>" + escape(title) + " leaderboard</title><style>" + STYLE + "</style></head><body><header><h1>"
@@ -94,7 +212,10 @@ public final class Leaderboard {
             + "section{min-width:0}.top{grid-row:span 2}h2{margin:0 0 8px;font-size:18px;color:#ffc94d}.top h2{font-size:24px}ol{list-style:none;margin:0;padding:0;counter-reset:n}"
             + "li{counter-increment:n;display:flex;gap:12px;align-items:baseline;padding:9px 0;border-top:1px solid #3a2e18}li::before{content:counter(n);width:1.6em;color:#a8946a;font-variant-numeric:tabular-nums}"
             + ".last li::before{content:none}li span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}li b{color:#d9c79c;font-weight:500;font-variant-numeric:tabular-nums;text-align:right}"
-            + ".top li:nth-child(-n+3) span{font-size:20px}.top li:first-child span{color:#ffc94d}.none{font-size:18px}";
+            + ".top li:nth-child(-n+3) span{font-size:20px}.top li:first-child span{color:#ffc94d}.none{font-size:18px}"
+            + "main.one{display:block;max-width:720px}.one p{margin:0 0 20px}.wrong{background:#5c1a12;padding:12px 16px;border-radius:6px}form{display:block}label{display:block;margin:28px 0 6px;font-size:18px;font-weight:600}"
+            + "form p{margin:0 0 8px;color:#d9c79c}textarea{display:block;width:100%;padding:12px;border:1px solid #6b5733;border-radius:6px;background:#0f0b05;color:inherit;font:inherit;resize:vertical}"
+            + "button{margin-top:32px;min-height:48px;padding:0 24px;border:0;border-radius:6px;background:#ffaa00;color:#1d1300;font:inherit;font-weight:700;cursor:pointer}:focus-visible{outline:3px solid #ffc94d;outline-offset:2px}";
 
     private static synchronized int take(String key, String time, String sign, byte[] body, long now) {
         if (key.isEmpty() || time == null || sign == null || !time.matches("\\d{13}")
@@ -117,8 +238,9 @@ public final class Leaderboard {
         h.set("Content-Type", type + "; charset=utf-8");
         h.set("X-Content-Type-Options", "nosniff");
         h.set("Referrer-Policy", "no-referrer");
-        h.set("Cache-Control", status == 200 ? "public, max-age=30" : "no-store");
-        h.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
+        boolean mine = ex.getRequestURI().getPath().startsWith("/apply/") || ex.getRequestMethod().equals("POST");
+        h.set("Cache-Control", status == 200 && !mine ? "public, max-age=30" : "no-store");
+        h.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action " + (mine ? "'self'" : "'none'"));
         ex.sendResponseHeaders(status, out.length);
         try (var os = ex.getResponseBody()) {
             os.write(out);
@@ -135,6 +257,13 @@ public final class Leaderboard {
                 int status = body.length > MOST_BYTES ? 413
                         : take(key, ex.getRequestHeaders().getFirst("X-Time"), ex.getRequestHeaders().getFirst("X-Sign"), body, System.currentTimeMillis());
                 answer(ex, status, "text/plain", status == 200 ? "ok" : "refused");
+            } else if (ex.getRequestMethod().equals("POST") && path.equals("/forms")) {
+                byte[] body = ex.getRequestBody().readNBytes(MOST_BYTES * 8 + 1);
+                String out = body.length > MOST_BYTES * 8 ? null
+                        : takeForms(key, ex.getRequestHeaders().getFirst("X-Time"), ex.getRequestHeaders().getFirst("X-Sign"), body, System.currentTimeMillis());
+                answer(ex, out == null ? 403 : 200, "text/plain", out == null ? "refused" : out);
+            } else if ((ex.getRequestMethod().equals("GET") || ex.getRequestMethod().equals("POST")) && path.startsWith("/apply/")) {
+                apply(ex, path.substring(7), System.currentTimeMillis());
             } else if (ex.getRequestMethod().equals("GET") && path.equals("/")) {
                 answer(ex, 200, "text/html", page(board));
             } else if (ex.getRequestMethod().equals("GET") && path.equals("/health")) {
@@ -145,6 +274,6 @@ public final class Leaderboard {
         });
         http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         http.start();
-        System.out.println("Leaderboard is on" + (key.isEmpty() ? ", but BOARD_KEY is not set, so it takes no figures." : "."));
+        System.out.println("Leaderboard is on" + (key.isEmpty() ? ", but BOARD_KEY is not set, so it takes nothing." : "."));
     }
 }

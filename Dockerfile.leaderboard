@@ -1,4 +1,4 @@
-# The public leaderboard, as a host runs it. It is built from one file and has no part of the Studio in it.
+# The public site, as a host runs it. It is built from one file and has no part of the Studio in it.
 FROM eclipse-temurin:25-jdk AS build
 COPY public-site/Leaderboard.java /src/Leaderboard.java
 RUN javac -d /out /src/Leaderboard.java

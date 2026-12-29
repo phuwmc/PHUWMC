@@ -170,12 +170,12 @@ export function LeaderboardPage() {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Panel title="The site">
           <div className="flex flex-col gap-4 p-4">
-            <p className="m-0 text-muted-foreground">The leaderboard is a separate site at its own address. It has no login and no way into the Studio or the database. The Studio only sends it the figures shown here, once a minute.</p>
+            <p className="m-0 text-muted-foreground">The leaderboard is a separate site at its own address. It has no login and no way into the Studio or the database. The Studio only sends it the figures shown here, once a minute. The forms for staff and Build Team applications are on the same site, and stay there when the leaderboard is off.</p>
             <div className="flex flex-col gap-2"><span className="font-medium">1. Key</span>
               {key ? <><code className="rounded-md border border-input bg-background px-3 py-2 break-all">{key}</code><p className="m-0 text-faint">Shown only this once. Paste it into the site's BOARD_KEY on your host.</p><div><Button variant="outline" onClick={() => navigator.clipboard.writeText(key).then(() => toast.success("Copied")).catch(() => {})}>Copy</Button></div></>
                 : <div><Button variant="outline" disabled={busy} onClick={() => (b.hasKey ? setAsking(true) : act(async () => setKey((await api.boardKey()).key)))}>{b.hasKey ? "Make a new key" : "Make a key"}</Button></div>}</div>
             <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); act(() => api.boardSave(url, true)); }}>
-              <Field id="l-url" label="2. The site's address" placeholder="https://nano-games-leaderboard.onrender.com" value={url} onChange={(e) => setUrl(e.target.value.trim())} required />
+              <Field id="l-url" label="2. The site's address" placeholder="https://nano-games-site.onrender.com" value={url} onChange={(e) => setUrl(e.target.value.trim())} required />
               <div className="flex gap-2"><Button type="submit" disabled={busy || !url || !b.hasKey}>{b.on ? "Save" : "Switch on"}</Button>{b.on && <Button type="button" variant="outline" disabled={busy} onClick={() => act(() => api.boardSave(url, false))}>Switch off</Button>}</div>
             </form>
           </div>

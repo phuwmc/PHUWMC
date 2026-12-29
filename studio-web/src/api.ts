@@ -109,7 +109,7 @@ export type WeekState = {
 export type ApplyKind = { open: boolean; hours: number; days: number; clean: number; questions: [string, string][] };
 export type Application = { id: number; kind: string; uuid: string; player: string; name: string; time: number; state: "open" | "accepted" | "declined"; by: string; facts: string; answers: [string, string][]; votes: { name: string; score: number }[]; average: string };
 export type DiscordState = {
-  applications: Application[];
+  applications: Application[]; site: boolean;
   token: boolean; connected: boolean; problem: string; reads: boolean; joins: boolean; usualRank: string; bot: string; invite: string; said: string;
   guilds: { id: string; name: string }[]; channels: { id: string; name: string }[]; roles: { id: string; name: string; color: number; why: string }[];
   ranks: { id: string; name: string; color: number }[]; config: DiscordConfig; games: GameMode[]; kinds: Record<string, string>; problems: Record<string, string>;

@@ -68,7 +68,13 @@ final class Discord {
         this.db = db;
         this.api = new DiscordApi(base, token, this::event);
         this.club = new Club(api);
-        this.applications = new Applications(api);
+        this.applications = new Applications(api, db, e -> {
+            if (e == null) {
+                problems.remove("forms");
+            } else {
+                problems.put("forms", e);
+            }
+        });
     }
 
     static void createTables(Statement st) throws SQLException {
@@ -85,6 +91,7 @@ final class Discord {
         }
         api.start();
         clock.scheduleWithFixedDelay(this::tick, 3, 2, TimeUnit.SECONDS);
+        applications.start();
     }
 
     // ---- Settings -----------------------------------------------------------------------------
@@ -178,6 +185,9 @@ final class Discord {
             out.getAsJsonObject("staff").addProperty("role", role);
             if (on(out, "tickets") && (!on(out, "staff") || role.isEmpty())) {
                 throw new Refused(400, "Tickets go to the staff channel, so switch the staff log on first and choose the staff role.");
+            }
+            if (on(out, "apply") && !Applications.site(c)) {
+                throw new Refused(400, "The form is on your public site. Set that up first, on the Public leaderboard page.");
             }
             if (on(out, "apply") && role.isEmpty()) {
                 throw new Refused(400, "Staff score the applications, so choose the staff role under Staff log first.");
@@ -424,6 +434,7 @@ final class Discord {
         out.put("lacks", api.connected() && !roles.isEmpty() ? lacks : List.of());
         out.put("tickets", Club.tickets(c));
         out.put("applications", Applications.list(c));
+        out.put("site", Applications.site(c));
         out.put("guilds", guilds);
         out.put("channels", channels);
         out.put("roles", roles);
@@ -457,7 +468,7 @@ final class Discord {
             throw new Refused(409, "The bot is not connected.");
         }
         try {
-            return applications.decide(c, config(c), StudioServer.number(in, "id"), StudioServer.text(in, "accept").equals("true"), "the Studio", now).replaceAll("\\*\\*|\\\\", "").replaceAll("<@\\d+>", "on Discord");
+            return applications.decide(c, config(c), StudioServer.number(in, "id"), StudioServer.text(in, "accept").equals("true"), "the Studio", now).replaceAll("\\*\\*|\\\\", "").replaceAll(": <@\\d+>", " on Discord");
         } catch (Failed e) {
             throw new Refused(502, words(e));
         }

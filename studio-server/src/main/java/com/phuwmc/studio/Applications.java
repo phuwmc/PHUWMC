@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Applications for staff and the Build Team. /apply on Discord opens a form for who is linked and meets the requirements.
+ * Applications for staff and the Build Team. /apply on Discord gives a link to a form on the public site, for who is linked and meets the requirements.
  * Staff score each from 1 to 10 in a private channel; an admin has the final say, and below 5 on average nobody is accepted.
  */
 final class Applications {
@@ -38,14 +38,22 @@ final class Applications {
 
     private final DiscordApi api;
 
-    Applications(DiscordApi api) {
+    private final Discord.Database db;
+    /** Told what is wrong with the site, or null when it is fine. */
+    private final java.util.function.Consumer<String> trouble;
+
+    Applications(DiscordApi api, Discord.Database db, java.util.function.Consumer<String> trouble) {
         this.api = api;
+        this.db = db;
+        this.trouble = trouble;
     }
 
     static void createTables(Statement st) throws SQLException {
         st.execute("CREATE TABLE IF NOT EXISTS studio_applications (id BIGINT AUTO_INCREMENT PRIMARY KEY, kind VARCHAR(16) NOT NULL, uuid CHAR(36) NOT NULL, player VARCHAR(40) NOT NULL,"
                 + " discord_id VARCHAR(24) NOT NULL, name VARCHAR(80) NOT NULL, time BIGINT NOT NULL, answers MEDIUMTEXT NOT NULL, facts VARCHAR(400) NOT NULL, state VARCHAR(12) NOT NULL DEFAULT 'open',"
                 + " message VARCHAR(48) NOT NULL DEFAULT '', decided_by VARCHAR(80), decided BIGINT, KEY by_player (uuid, time)) DEFAULT CHARSET=utf8mb4");
+        st.execute("CREATE TABLE IF NOT EXISTS studio_application_links (token CHAR(43) PRIMARY KEY, kind VARCHAR(16) NOT NULL, uuid CHAR(36) NOT NULL, discord_id VARCHAR(24) NOT NULL, name VARCHAR(80) NOT NULL,"
+                + " questions TEXT NOT NULL, expires BIGINT NOT NULL, result VARCHAR(400) NOT NULL DEFAULT '') DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin");
         st.execute("CREATE TABLE IF NOT EXISTS studio_application_votes (app BIGINT NOT NULL, voter VARCHAR(24) NOT NULL, name VARCHAR(80) NOT NULL, score TINYINT NOT NULL, time BIGINT NOT NULL,"
                 + " PRIMARY KEY (app, voter)) DEFAULT CHARSET=utf8mb4");
     }
@@ -56,17 +64,17 @@ final class Applications {
         return JsonParser.parseString("""
                 {"on":false,"channel":"","decide":"","votes":2,"wait":24,
                  "staff":{"open":true,"hours":10,"days":7,"clean":30,"questions":[
-                  ["Are you 16 or older? What's your time zone?",""],
-                  ["When can you be online?","Which times of day, and about how many hours a week."],
-                  ["Why do you want to be staff here?",""],
-                  ["Two players fight in chat. What do you do?","One of them starts swearing at the other."],
-                  ["Your friend is caught cheating. What now?",""]]},
+                  ["Are you 16 or older, and what is your time zone?",""],
+                  ["When can you usually be online, and about how many hours a week?",""],
+                  ["Why do you want to be staff on Nano Games?",""],
+                  ["Two players are arguing in chat and one starts swearing at the other. What do you do?",""],
+                  ["Your friend is caught cheating. What do you do?",""]]},
                  "build":{"open":true,"hours":3,"days":3,"clean":0,"questions":[
-                  ["Your time zone, and hours a week to build?",""],
+                  ["What is your time zone, and how many hours a week could you build?",""],
                   ["What do you build best?","Maps, terrain, interiors, detail and so on."],
-                  ["Links to pictures of your own builds","Three or more. Only builds you made yourself."],
-                  ["Have you built for a server or team before?","If so, what did you do there?"],
-                  ["Which new map would you build for us?","For any game on Nano Games."]]}}""").getAsJsonObject();
+                  ["Links to pictures of three or more builds","Only builds you made yourself."],
+                  ["Have you built for a server or team before? What did you do there?",""],
+                  ["If you could build one new map for Nano Games, what would it be?",""]]}}""").getAsJsonObject();
     }
 
     private static int number(JsonObject o, String key, int least, int most) {
@@ -95,9 +103,8 @@ final class Applications {
                 if (ask.isEmpty()) {
                     continue;
                 }
-                // Discord's own limits for a form.
-                if (ask.length() > 45 || more.length() > 100) {
-                    throw new Refused(400, "A question can have 45 characters, and its extra line 100.");
+                if (ask.length() > 100 || more.length() > 200) {
+                    throw new Refused(400, "A question can have 100 characters, and its extra line 200.");
                 }
                 JsonArray q = new JsonArray();
                 q.add(ask);
@@ -105,7 +112,7 @@ final class Applications {
                 questions.add(q);
             }
             if (questions.isEmpty() || questions.size() > 5) {
-                throw new Refused(400, "A form on Discord has one to five questions.");
+                throw new Refused(400, "A form has one to five questions, so all answers fit in one Discord message.");
             }
             to.add("questions", questions);
             out.add(kind, to);
@@ -258,7 +265,7 @@ final class Applications {
         long now = System.currentTimeMillis();
         JsonObject member = d.getAsJsonObject("member"), user = member.getAsJsonObject("user"), data = d.getAsJsonObject("data");
         String what = text(data, "custom_id"), discord = text(user, "id"), name = Discord.called(member, user), arg = what.substring(what.indexOf(':') + 1);
-        if (what.startsWith("apply-form:") || what.startsWith("apply-send:")) {
+        if (what.startsWith("apply-form:")) {
             if (!KINDS.containsKey(arg)) {
                 return;
             }
@@ -266,14 +273,12 @@ final class Applications {
             String no = who == null ? LINK_FIRST : closed(c, cfg, arg, who, discord, now);
             JsonObject of = cfg.getAsJsonObject("apply").getAsJsonObject(arg);
             if (no == null) {
-                no = needs(c, of, who.uuid(), now).stream().filter(n -> !n.met()).findFirst().map(n -> "You can't apply yet. Still missing: " + n.words() + ".").orElse(null);
+                no = missing(c, of, who, now);
             }
             if (no != null) {
                 whisper(d, no);
-            } else if (what.startsWith("apply-form:")) {
-                answer(d, 9, form(arg, of));
             } else {
-                send(c, cfg, d, arg, of, who, discord, name, now);
+                link(c, d, arg, of, who, discord, name, now);
             }
             return;
         }
@@ -320,42 +325,143 @@ final class Applications {
         }
     }
 
-    private static Map<String, Object> form(String kind, JsonObject of) {
-        List<Object> parts = new ArrayList<>();
-        int i = 0;
-        for (JsonElement e : of.getAsJsonArray("questions")) {
-            Map<String, Object> label = new LinkedHashMap<>();
-            label.put("type", 18);
-            label.put("label", e.getAsJsonArray().get(0).getAsString());
-            if (!e.getAsJsonArray().get(1).getAsString().isEmpty()) {
-                label.put("description", e.getAsJsonArray().get(1).getAsString());
-            }
-            label.put("component", Map.of("type", 4, "custom_id", "q" + i++, "style", 2, "min_length", 2, "max_length", 900, "required", true));
-            parts.add(label);
-        }
-        return Map.of("custom_id", "apply-send:" + kind, "title", "Apply for " + KINDS.get(kind), "components", parts);
+    // ---- The form on the public site ----------------------------------------------------------
+
+    private static final long LINK_LASTS = 2 * HOUR;
+
+    static boolean site(Connection c) throws SQLException {
+        return !Outside.setting(c, "board-url").isEmpty() && !Outside.setting(c, "board-key").isEmpty();
     }
 
-    /** What was typed, by question; empty when it is not there. */
-    static String typed(JsonObject data, String id) {
-        for (JsonElement e : data.getAsJsonArray("components")) {
-            JsonObject o = e.getAsJsonObject(), field = o.has("component") ? o.getAsJsonObject("component") : o.has("components") ? o.getAsJsonArray("components").get(0).getAsJsonObject() : o;
-            if (text(field, "custom_id").equals(id)) {
-                return text(field, "value").strip();
+    /** A link to a form for one player, good for two hours and one application. Discord waits meanwhile: a sleeping site can take a minute to wake up. */
+    private void link(Connection c, JsonObject d, String kind, JsonObject of, Applicant who, String discord, String name, long now) throws SQLException, Failed {
+        StudioServer.update(c, "DELETE FROM studio_application_links WHERE expires < ? OR (uuid = ? AND result = '')", now, who.uuid());
+        String token = Passwords.token(32), base = Outside.setting(c, "board-url"), later = "/webhooks/" + api.appId() + "/" + text(d, "token") + "/messages/@original";
+        StudioServer.update(c, "INSERT INTO studio_application_links (token, kind, uuid, discord_id, name, questions, expires) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                token, kind, who.uuid(), discord, name, of.getAsJsonArray("questions").toString(), now + LINK_LASTS);
+        answer(d, 5, Map.of("flags", 64));
+        Thread.ofVirtual().start(() -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("allowed_mentions", NOBODY);
+            if (sync()) {
+                m.put("content", "Here is your form for **" + KINDS.get(kind) + "**. The link is only for you and works until <t:" + (now + LINK_LASTS) / 1000 + ":t>.");
+                m.put("components", List.of(row(Map.of("type", 2, "style", 5, "label", "Open the form", "url", base + "/apply/" + token))));
+            } else {
+                m.put("content", "The page with the form can't be reached at the moment. Please try again in a few minutes.");
             }
-        }
-        return "";
+            try {
+                api.call("PATCH", later, m);
+            } catch (Failed e) {
+                System.out.println("[Discord] The link to a form could not be given: " + e.getMessage());
+            }
+        });
     }
 
-    private void send(Connection c, JsonObject cfg, JsonObject d, String kind, JsonObject of, Applicant who, String discord, String name, long now) throws SQLException, Failed {
-        JsonArray answers = new JsonArray();
-        int i = 0;
-        for (JsonElement e : of.getAsJsonArray("questions")) {
+    /** While a form is open, every few seconds. The site can't ask for anything, so what was filled in is fetched from it. */
+    void start() {
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("discord-forms").factory()).scheduleWithFixedDelay(() -> {
+            try (Connection c = db.open()) {
+                if (Reading.rows(c, "SELECT 1 AS x FROM studio_application_links WHERE result = '' AND expires > ? LIMIT 1", System.currentTimeMillis()).isEmpty()) {
+                    return;
+                }
+            } catch (SQLException | RuntimeException e) {
+                return; // the database is away for a moment
+            }
+            sync();
+        }, 5, 4, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    private static String line(Object s) {
+        return String.valueOf(s).replaceAll("[\\t\\r\\n]", " ");
+    }
+
+    /** Tells the site which forms are open and takes in what was sent. False when the site can't be reached. */
+    private synchronized boolean sync() {
+        try {
+            // The second round tells the site at once what became of what it just gave.
+            for (boolean again = true; again; ) {
+                String url, key;
+                StringBuilder open = new StringBuilder();
+                long now = System.currentTimeMillis();
+                try (Connection c = db.open()) {
+                    url = Outside.setting(c, "board-url");
+                    key = Outside.setting(c, "board-key");
+                    if (url.isEmpty() || key.isEmpty()) {
+                        return false;
+                    }
+                    for (Map<String, Object> l : Reading.rows(c, "SELECT l.*, p.name AS player FROM studio_application_links l JOIN players p ON p.uuid = l.uuid WHERE l.expires > ? ORDER BY l.expires DESC LIMIT 200", now)) {
+                        open.append("form\t").append(l.get("token")).append("\tApply for ").append(KINDS.get(String.valueOf(l.get("kind")))).append('\t').append(line(l.get("player"))).append('\t')
+                                .append(l.get("expires")).append('\t').append(line(l.get("result"))).append('\n');
+                        for (JsonElement e : JsonParser.parseString(String.valueOf(l.get("questions"))).getAsJsonArray()) {
+                            open.append("ask\t").append(l.get("token")).append('\t').append(line(e.getAsJsonArray().get(0).getAsString())).append('\t').append(line(e.getAsJsonArray().get(1).getAsString())).append('\n');
+                        }
+                    }
+                }
+                String got = Outside.forms(url, key, open.toString());
+                if (got == null) {
+                    trouble.accept("The public site with the form can't be reached, or its BOARD_KEY is not the key from the Public leaderboard page.");
+                    return false;
+                }
+                trouble.accept(null);
+                again = false;
+                for (String sent : got.split("\n")) {
+                    String[] f = sent.split("\t", -1);
+                    if (f.length < 2) {
+                        continue;
+                    }
+                    try (Connection c = db.open()) {
+                        again |= taken(c, f);
+                    } catch (Failed e) {
+                        trouble.accept(Discord.words(e)); // it stays on the site, and is tried again
+                    }
+                }
+            }
+            return true;
+        } catch (SQLException | RuntimeException e) {
+            System.out.println("[Discord] The forms could not be looked at: " + e);
+            return false;
+        }
+    }
+
+    /** One filled in form. Everything is checked again: a lot can happen in two hours. */
+    private boolean taken(Connection c, String[] f) throws SQLException, Failed {
+        long now = System.currentTimeMillis();
+        List<Map<String, Object>> found = Reading.rows(c, "SELECT * FROM studio_application_links WHERE token = ? AND result = '' AND expires > ?", f[0], now);
+        if (found.isEmpty()) {
+            return false;
+        }
+        Map<String, Object> l = found.get(0);
+        JsonObject cfg = Discord.config(c);
+        String kind = String.valueOf(l.get("kind")), discord = String.valueOf(l.get("discord_id"));
+        JsonArray questions = JsonParser.parseString(String.valueOf(l.get("questions"))).getAsJsonArray(), answers = new JsonArray();
+        if (f.length != questions.size() + 1) {
+            return false;
+        }
+        for (int i = 0; i < questions.size(); i++) {
+            String said = new String(java.util.Base64.getDecoder().decode(f[i + 1]), java.nio.charset.StandardCharsets.UTF_8).strip();
             JsonArray a = new JsonArray();
-            a.add(e.getAsJsonArray().get(0).getAsString());
-            a.add(typed(d.getAsJsonObject("data"), "q" + i++));
+            a.add(questions.get(i).getAsJsonArray().get(0).getAsString());
+            a.add(said.length() > 900 ? said.substring(0, 900) : said);
             answers.add(a);
         }
+        Applicant who = linked(c, discord);
+        String no = who == null || !who.uuid().equals(l.get("uuid")) ? "Your Minecraft account is no longer linked to your Discord account." : closed(c, cfg, kind, who, discord, now);
+        if (no == null) {
+            no = missing(c, cfg.getAsJsonObject("apply").getAsJsonObject(kind), who, now);
+        }
+        if (no == null) {
+            send(c, cfg, kind, answers, who, discord, String.valueOf(l.get("name")), now);
+        }
+        StudioServer.update(c, "UPDATE studio_application_links SET result = ? WHERE token = ?", no != null ? "no " + no.replaceAll(" ?<t:\\d+:R>", " later").replace("*", "")
+                : "yes Your application for " + KINDS.get(kind) + " has arrived. Staff will look at it, and the Nano Games bot sends you a message on Discord when there is an answer.", f[0]);
+        return true;
+    }
+
+    private static String missing(Connection c, JsonObject of, Applicant who, long now) throws SQLException {
+        return needs(c, of, who.uuid(), now).stream().filter(n -> !n.met()).findFirst().map(n -> "You can't apply yet. Still missing: " + n.words() + ".").orElse(null);
+    }
+
+    private void send(Connection c, JsonObject cfg, String kind, JsonArray answers, Applicant who, String discord, String name, long now) throws SQLException, Failed {
         long punished = one(c, "SELECT COUNT(*) AS v FROM punishments WHERE uuid = ?", who.uuid()), since = since(c, who.uuid());
         long level = one(c, "SELECT COALESCE(MAX(level), 1) AS v FROM levels WHERE uuid = ?", who.uuid());
         String facts = "Played " + Club.hours(played(c, who.uuid())) + " · level " + level + (since > 0 ? " · first joined <t:" + since / 1000 + ":d>" : "")
@@ -373,13 +479,11 @@ final class Applications {
         try {
             message = text(api.call("POST", "/channels/" + channel + "/messages", m).getAsJsonObject(), "id");
         } catch (Failed e) {
-            // Staff would never see it, so it does not count and the wait does not start.
+            // Staff would never see it, so it does not count. It is tried again.
             StudioServer.update(c, "DELETE FROM studio_applications WHERE id = ?", id);
-            whisper(d, "Your application could not be sent to staff, so it was not saved. Please tell an admin and try again later.");
             throw e;
         }
         StudioServer.update(c, "UPDATE studio_applications SET message = ? WHERE id = ?", channel + ":" + message, id);
-        whisper(d, "Your application for **" + KINDS.get(kind) + "** is in, thank you! Staff will look at it, and I'll send you a message when there is an answer. **/apply** shows how it is doing.");
     }
 
     // ---- Votes and the final say --------------------------------------------------------------
