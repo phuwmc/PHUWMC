@@ -122,10 +122,10 @@ public final class StudioDesk implements Listener {
     /** The XP at which each level starts, for the bar on the player card on Discord. */
     private Map<String, String> levels() {
         var module = plugin.levels();
-        if (module == null || module.curve() == null) {
+        if (module == null || module.settings() == null) {
             return Map.of();
         }
-        var curve = module.curve();
+        var curve = module.settings().curve();
         return Map.of("starts", java.util.stream.IntStream.rangeClosed(1, Math.min(curve.maxLevel(), 500)).mapToObj(l -> String.valueOf(curve.totalFor(l))).collect(java.util.stream.Collectors.joining(",")));
     }
 
