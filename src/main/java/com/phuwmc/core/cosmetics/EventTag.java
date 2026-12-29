@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
  * @param until     the last day that counts; null = it goes on
  * @param streak    how many days in a row; 0 = not that sort
  * @param booster   for who boosts the Discord server with a linked account; the bot of the Network Studio gives and takes it
- * @param champion  how many wins the best player of a game needs at least; 0 = not that sort
+ * @param champion  how many wins the player at the top of the leaderboard needs at least; 0 = not that sort
  */
 public record EventTag(String id, String name, String group, String text, String colour, String icon, String about, ZoneId zone,
                        int first, Day from, Day until, int streak, int champion, boolean booster) {
@@ -149,7 +149,7 @@ public record EventTag(String id, String name, String group, String text, String
             return "Come online " + streak + " days in a row";
         }
         if (champion > 0) {
-            return "Have the most wins in a game, at least " + champion;
+            return "Be #1 on the leaderboard for the most wins (at least " + champion + ")";
         }
         if (booster) {
             return "Boost our Discord server (/discord link first)";

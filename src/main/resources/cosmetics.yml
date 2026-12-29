@@ -34,8 +34,8 @@ tags:
   #                              days before Easter Sunday, whenever that is. Without played-until it goes on
   #                              until you write one (only with a year).
   #   streak-days                came online so many days in a row (quests.yml); lost when they miss one
-  #   champion-wins              has the most wins of all players in a game or in Nano Games sessions, and at
-  #                              least this many; lost when someone passes them
+  #   champion-wins              is #1 on the leaderboard: the most wins in all games together, and at least
+  #                              this many. Only one player has it; it moves when someone passes them
   #   discord-booster: true      boosts your Discord server and has linked their account (/discord link); lost when
   #                              they stop. The bot of the Network Studio looks every ten minutes.
   # The picture in the resource pack is called tag_<id> (with _ for -). Without one, text and colour show.
@@ -126,7 +126,7 @@ tags:
       text: "Champion"
       colour: "#F2A728"
       icon: GOLDEN_HELMET
-      about: "Holds a #1 spot."
+      about: "#1 on the leaderboard. Only one player has it."
       champion-wins: 5
     booster:
       group: "Special"

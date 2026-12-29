@@ -193,13 +193,13 @@ public final class Tags {
 
     // ---- Tags players earn by themselves ---------------------------------------------------------------
 
-    /** Who online has which of these tags, and for the champions what they are the best in. */
-    record Given(Map<UUID, Set<String>> have, Map<UUID, String> best) {
+    /** Who online has which of these tags, and how many wins the champion has. */
+    record Given(Map<UUID, Set<String>> have, Map<UUID, Long> best) {
     }
 
     /** Gives these tags to everyone who has earned them, online or not, and takes back what is lost. online: who is on now. */
     static Given give(Connection c, List<EventTag> events, Set<UUID> online, long now) throws SQLException {
-        Map<UUID, String> best = new java.util.HashMap<>();
+        Map<UUID, Long> best = new java.util.HashMap<>();
         for (EventTag t : events) {
             if (t.first() > 0) {
                 first(c, t);
@@ -230,9 +230,11 @@ public final class Tags {
                 }
                 only(c, t, who);
             } else if (t.champion() > 0) {
-                Map<UUID, List<String>> champions = champions(c, t.champion(), now);
-                only(c, t, champions.keySet());
-                champions.forEach((id, games) -> best.put(id, String.join(",", games)));
+                Champion top = champion(c, t.champion(), now);
+                only(c, t, top == null ? Set.of() : Set.of(top.id()));
+                if (top != null) {
+                    best.put(top.id(), top.wins());
+                }
             }
         }
         for (EventTag t : events) {
@@ -301,26 +303,37 @@ public final class Tags {
         }
     }
 
+    /** The one player at the top of the leaderboard, and their wins. */
+    record Champion(UUID id, long wins) {
+    }
+
     /**
-     * The player with the most wins in each game ("party" is whole sessions), with at least so many. Level: who needed fewer
-     * games. Not someone who is banned.
+     * Who has the most wins in all games together, with at least so many: the same number and order as the leaderboards in
+     * the game and on Discord (whole sessions, "party", are not counted twice). Level: who needed fewer games. Not someone
+     * who is banned. Null: nobody yet.
      */
-    static Map<UUID, List<String>> champions(Connection c, int least, long now) throws SQLException {
-        Map<UUID, List<String>> out = new java.util.LinkedHashMap<>();
-        Set<String> done = new HashSet<>();
-        try (PreparedStatement s = c.prepareStatement("SELECT s.game, s.uuid FROM minigame_stats s WHERE s.wins >= ? AND NOT EXISTS (SELECT 1 FROM punishments b WHERE b.uuid = s.uuid AND b.type = 'ban'"
-                + " AND b.ended IS NULL AND (b.expires IS NULL OR b.expires > ?)) ORDER BY s.game, s.wins DESC, s.played, s.uuid")) {
-            s.setInt(1, least);
-            s.setLong(2, now);
+    static Champion champion(Connection c, int least, long now) throws SQLException {
+        try (PreparedStatement s = c.prepareStatement("SELECT s.uuid, SUM(s.wins) AS w FROM minigame_stats s LEFT JOIN players p ON p.uuid = s.uuid WHERE s.game <> 'party' AND NOT EXISTS (SELECT 1 FROM punishments b"
+                + " WHERE b.uuid = s.uuid AND b.type = 'ban' AND b.ended IS NULL AND (b.expires IS NULL OR b.expires > ?)) GROUP BY s.uuid HAVING SUM(s.wins) >= ? ORDER BY w DESC, SUM(s.played), MAX(p.name) LIMIT 1")) {
+            s.setLong(1, now);
+            s.setInt(2, least);
             try (ResultSet rs = s.executeQuery()) {
-                while (rs.next()) {
-                    if (done.add(rs.getString(1))) {
-                        out.computeIfAbsent(UUID.fromString(rs.getString(2)), k -> new ArrayList<>()).add(rs.getString(1));
-                    }
-                }
+                return rs.next() ? new Champion(UUID.fromString(rs.getString(1)), rs.getLong(2)) : null;
             }
         }
-        return out;
+    }
+
+    /** Every minute: when someone else is at the top, the tag moves at once and not with the next round of all tags. */
+    void watchChampion() {
+        EventTag t = events.stream().filter(e -> e.champion() > 0).findFirst().orElse(null);
+        if (t == null || plugin.database() == null || !plugin.database().isOpen()) {
+            return;
+        }
+        plugin.database().transaction(c -> java.util.Optional.ofNullable(champion(c, t.champion(), System.currentTimeMillis()))).thenAccept(top -> plugin.sync(() -> {
+            if (!best.keySet().equals(top.map(Champion::id).map(Set::of).orElse(Set.of()))) {
+                giveNow();
+            }
+        }));
     }
 
     /**
@@ -378,7 +391,7 @@ public final class Tags {
                 return;
             }
             best.clear();
-            given.best().forEach((id, games) -> best.put(id, "#1 in " + java.util.Arrays.stream(games.split(",")).map(this::game).collect(java.util.stream.Collectors.joining(", "))));
+            given.best().forEach((id, wins) -> best.put(id, "#1 on the leaderboard: " + wins + " wins"));
             given.have().forEach((id, keys) -> {
                 Player p = plugin.getServer().getPlayer(id);
                 for (EventTag t : now) {
@@ -401,22 +414,14 @@ public final class Tags {
         }));
     }
 
-    /** What each champion is the best in: "#1 in Sumo, Tag". */
+    /** The champion, with "#1 on the leaderboard: 42 wins". */
     private final Map<UUID, String> best = new ConcurrentHashMap<>();
-
-    private String game(String id) {
-        if (id.equals("party")) {
-            return "Nano Games";
-        }
-        var games = plugin.minigames() == null || plugin.minigames().settings() == null ? null : plugin.minigames().settings().games().get(id);
-        return games == null ? id : Text.plain(Text.parse(games.name()));
-    }
 
     private EventTag event(String key) {
         return key.startsWith(EventTag.KEY) ? events.stream().filter(t -> key.equals(EventTag.KEY + t.id())).findFirst().orElse(null) : null;
     }
 
-    /** How a tag looks on this player: a mastery tag has the colour of their level, and a champion's says what of. Null: not at all. */
+    /** How a tag looks on this player: a mastery tag has the colour of their level, and the champion's says how many wins. Null: not at all. */
     private Pictures.Part look(UUID id, String key, Made m) {
         if (key.startsWith("mastery-")) {
             return plugin.mastery() == null ? null : plugin.mastery().part(id, key.substring("mastery-".length()));

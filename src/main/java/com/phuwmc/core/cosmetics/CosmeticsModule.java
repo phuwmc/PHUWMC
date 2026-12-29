@@ -106,6 +106,7 @@ public final class CosmeticsModule extends Module implements Listener {
         startTrails();
         // Tags for having been there: every ten minutes, also for who is not online.
         repeat(tags::giveNow, 200, 12_000);
+        repeat(tags::watchChampion, 1_200, 1_200);
         wearTask = plugin.getServer().getScheduler().runTaskTimer(plugin, this::wear, 1L, 1L);
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             loadPlayer(p.getUniqueId());

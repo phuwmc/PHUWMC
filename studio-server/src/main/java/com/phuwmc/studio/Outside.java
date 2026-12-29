@@ -242,7 +242,7 @@ final class Outside {
     /** The ten players with the most wins in all games together. */
     static List<Map<String, Object>> topWins(Connection c, long now) throws SQLException {
         return Reading.rows(c, "SELECT p.name AS name, SUM(s.wins) AS wins FROM minigame_stats s JOIN players p ON p.uuid = s.uuid"
-                + " WHERE s.game <> 'party'" + fair(now) + " GROUP BY s.uuid, p.name HAVING SUM(s.wins) > 0 ORDER BY wins DESC, name LIMIT 10");
+                + " WHERE s.game <> 'party'" + fair(now) + " GROUP BY s.uuid, p.name HAVING SUM(s.wins) > 0 ORDER BY wins DESC, SUM(s.played), name LIMIT 10");
     }
 
     /** Everything the public page is told, as text: names, places and wins. Someone who is banned now is left out. */

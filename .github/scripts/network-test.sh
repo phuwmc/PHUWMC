@@ -764,6 +764,16 @@ check "[ \"\$(sapi $S/files | jq -r '.own[] | select(.path != \"holograms.yml\" 
 sapi -d '{"server":"nano2","path":"afk.yml","action":"drop"}' $S/own; echo
 check "until_minutes nano2 19" "Own settings: without its own version nano2 takes the shared one again"
 
+# One Champion at a time: the top of the leaderboard (Dina, 402 wins), and it moves by itself when someone passes them.
+champ() { db "SELECT COALESCE(GROUP_CONCAT(p.name), '') FROM reward_flags f JOIN players p ON p.uuid = f.uuid WHERE f.reward = 'cosmetic:tag:event-champion'"; }
+for _ in $(seq 1 90); do [ "$(champ)" = Dina ] && break; sleep 1; done
+check "[ \"\$(champ)\" = Dina ]" "Champion: only the player with the most wins has the tag"
+CH2=00000000-0000-3000-8000-0000000c4a02
+db "INSERT IGNORE INTO players (uuid, name, name_lower) VALUES ('$CH2', 'Topper', 'topper')"
+db "REPLACE INTO minigame_stats (uuid, game, played, wins) VALUES ('$CH2', 'sumo', 900, 300), ('$CH2', 'pillars', 900, 300)"
+for _ in $(seq 1 90); do [ "$(champ)" = Topper ] && break; sleep 1; done
+check "[ \"\$(champ)\" = Topper ]" "Champion: the tag moves within a minute or so when someone passes them, and nobody else keeps it"
+db "DELETE FROM minigame_stats WHERE uuid = '$CH2'"
 # The public leaderboard: its own program, which only takes figures signed with the key.
 javac -d "$NET/board" "$ROOT/public-site/Leaderboard.java"
 BKEY=$(sapi -d '{}' $S/board/key | jq -r .key)

@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.96.0 (2026-12-29)
+
+### Changed
+- There is one Champion at a time: the player at the top of the leaderboard, with the most wins in all games together. Before, the best player of each game had the tag. When someone passes them, the tag moves within a minute, also between the servers. It still takes at least 5 wins (`champion-wins` in `cosmetics.yml`), and whoever is banned can't be it.
+- The Discord leaderboard puts who needed fewer games first when two players have the same wins, like the one in the game.
+
 ## 3.95.0 (2026-12-29)
 
 Your own player card in the hotbar, chat colours with one click, and applications for staff and the Build Team on Discord.

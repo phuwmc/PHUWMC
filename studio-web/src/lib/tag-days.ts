@@ -46,7 +46,7 @@ function words(d: Day): string {
 export function when(t: Earned): string {
   if (t["first-players"]) return `The first ${t["first-players"]} players to join`;
   if (t["streak-days"]) return `${t["streak-days"]} days in a row. Lost when they miss a day`;
-  if (t["champion-wins"]) return `The most wins in a game, at least ${t["champion-wins"]}. Lost when someone passes them`;
+  if (t["champion-wins"]) return `#1 on the leaderboard, with at least ${t["champion-wins"]} wins. One player at a time`;
   if (t["discord-booster"]) return "Given by the Discord bot while they boost, once their account is linked";
   const from = readDay(t["played-from"]), until = readDay(t["played-until"]);
   if (!from) return "";

@@ -11,7 +11,7 @@ import { Button, Field, Notice, Panel } from "./ui";
 export type How = "staff" | "yearly" | "once" | "easter" | "first" | "streak" | "champion" | "booster";
 export type Draft = { id: string; isNew: boolean; how: How; name: string; text: string; colour: string; group: string; icon: string; about: string; from: string; until: string; before: number; after: number; count: number };
 
-const HOWS: [How, string][] = [["yearly", "Playing on certain days, every year"], ["once", "Playing on certain days, one time"], ["easter", "Playing around Easter"], ["first", "Being one of the first players"], ["streak", "Coming online many days in a row"], ["champion", "Having the most wins"], ["booster", "Boosting your Discord server"], ["staff", "Staff give it by hand"]];
+const HOWS: [How, string][] = [["yearly", "Playing on certain days, every year"], ["once", "Playing on certain days, one time"], ["easter", "Playing around Easter"], ["first", "Being one of the first players"], ["streak", "Coming online many days in a row"], ["champion", "Being #1 on the leaderboard (one player)"], ["booster", "Boosting your Discord server"], ["staff", "Staff give it by hand"]];
 const COLOURS = ["#F2A728", "#E5484D", "#EB8338", "#8DCE70", "#25A65C", "#3CB4DB", "#2F8FE5", "#A56BFF", "#F5A3C7", "#9AA3B8"];
 export const fresh = (): Draft => ({ id: "", isNew: true, how: "yearly", name: "", text: "", colour: "#F2A728", group: "Seasonal", icon: "NAME_TAG", about: "", from: "", until: "", before: 9, after: 1, count: 30 });
 const isMap = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);

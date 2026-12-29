@@ -116,7 +116,9 @@ public final class DefaultsUpgrade {
             new Upgrade("calmer", List.of("announcements.yml", "verification.yml", "minigames.yml")),
             // The gold ingot for bets is called Betting Menu (it opens it, now that the menu doesn't open by itself).
             new Upgrade("betting-item", List.of("messages.yml")),
-            new Upgrade("guests-apply", List.of("commands.yml")));
+            new Upgrade("guests-apply", List.of("commands.yml")),
+            // One Champion at a time, the #1 of the leaderboard (asked for by the owner, 29 Dec 2026).
+            new Upgrade("one-champion", List.of("cosmetics.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

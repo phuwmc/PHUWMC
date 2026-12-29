@@ -214,21 +214,25 @@ class TagsTest {
         List<String> steps = db.transaction(c -> {
             List<String> out = new ArrayList<>();
             run(c, "INSERT INTO login_streaks(uuid, last_day, streak, best) VALUES('" + A + "', '2027-01-09', 30, 30), ('" + B + "', '2027-01-10', 29, 40)");
-            run(c, "INSERT INTO minigame_stats(uuid, game, played, wins) VALUES('" + A + "', 'sumo', 20, 8), ('" + B + "', 'sumo', 10, 8), ('" + B + "', 'party', 9, 5), ('" + A + "', 'tag', 4, 4)");
+            // Both have 12 wins, and B needed fewer games. Whole sessions don't count, or A would have 32.
+            run(c, "INSERT INTO minigame_stats(uuid, game, played, wins) VALUES('" + A + "', 'sumo', 20, 8), ('" + A + "', 'tag', 4, 4), ('" + A + "', 'party', 30, 20), ('" + B + "', 'sumo', 10, 7), ('" + B + "', 'pillars', 5, 5)");
             Tags.Given g = Tags.give(c, List.of(streak, champion), Set.of(A, B), now);
-            out.add(g.have().get(A) + " " + g.have().get(B) + " " + g.best().get(B));
-            // A day later A has not come back, and has more wins.
+            out.add(g.have().get(A) + " " + g.have().get(B) + " " + g.best());
+            // A day later A has not come back, and has one win more.
             run(c, "UPDATE minigame_stats SET wins = 9 WHERE game = 'sumo' AND uuid = '" + A + "'");
             g = Tags.give(c, List.of(streak, champion), Set.of(A, B), now + 2 * 86_400_000L);
-            out.add(g.have().get(A) + " " + g.have().get(B) + " " + g.best().get(A));
+            out.add(g.have().get(A) + " " + g.have().get(B) + " " + g.best());
             run(c, "INSERT INTO punishments(uuid, name, type, reason, actor_name, created) VALUES('" + A + "', 'x', 'ban', 'r', 'x', 1)");
             g = Tags.give(c, List.of(champion), Set.of(A, B), now);
-            out.add(g.have().get(A) + " " + g.best().get(B));
+            out.add(g.have().get(A) + " " + g.best());
+            g = Tags.give(c, List.of(tag("champion", 0, 0, 13)), Set.of(A, B), now);
+            out.add(g.have().get(B) + " " + g.best());
             return out;
         }).get(5, TimeUnit.SECONDS);
         db.close();
-        assertEquals("[event-streak] [event-champion] party,sumo", steps.get(0), "yesterday still counts; level on wins, fewer games is better; 4 wins are too few");
-        assertEquals("[event-champion] [event-champion] sumo", steps.get(1), "two champions, and a streak that ended");
-        assertEquals("[] party,sumo", steps.get(2), "nobody who is banned");
+        assertEquals("[event-streak] [event-champion] {" + B + "=12}", steps.get(0), "yesterday still counts; one champion, and level on wins fewer games is better");
+        assertEquals("[event-champion] [] {" + A + "=13}", steps.get(1), "passed: the tag moves, and a streak that ended is gone");
+        assertEquals("[] {" + B + "=12}", steps.get(2), "nobody who is banned");
+        assertEquals("[] {}", steps.get(3), "too few wins: nobody");
     }
 }
