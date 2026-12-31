@@ -381,8 +381,12 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     await control("set", { membersAllowed: true });
     await api("discord/do", { what: "reconnect" });
     c.welcomeThere = !!(await waitFor(async () => (await rolesOf(STRANGER)) === GUEST && (await rolesOf(NORA)).includes(GUEST), 40000)) && s.welcome.map((r) => r.status ?? r).join() === "400,400,200,false" && (await api("discord")).joins;
-    await joins(ROOKIE); await joins(WAITS, { pending: true });
-    c.welcomeJoins = !!(await waitFor(async () => (await rolesOf(ROOKIE)) === GUEST, 5000)) && (await rolesOf(WAITS)) === "";
+    // One after the other: adding a member here writes the whole list back, which could undo a role the bot gives meanwhile.
+    await joins(ROOKIE);
+    const rookie = !!(await waitFor(async () => (await rolesOf(ROOKIE)) === GUEST, 5000));
+    await joins(WAITS, { pending: true });
+    await sleep(1500);
+    c.welcomeJoins = rookie && (await rolesOf(WAITS)) === "";
     await control("emit", { t: "GUILD_MEMBER_UPDATE", d: { guild_id: GUILD, ...(await person(WAITS, { pending: false })) } });
     c.welcomeAfterRules = !!(await waitFor(async () => (await rolesOf(WAITS)) === GUEST, 5000));
     s.staff = [await rolesOf(BOSS), await rolesOf("200000000000000001")];
