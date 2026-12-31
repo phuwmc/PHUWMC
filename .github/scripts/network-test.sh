@@ -454,6 +454,7 @@ check "sp packOffered" "Resource pack: once switched on, a player is offered it 
 check "sp packCounted" "Resource pack: the Studio sees that a player loaded it"
 check "sp packAgain" "Resource pack: a download that failed is offered once more"
 check "sp packRedraws" "Resource pack: once it has loaded, the names over heads are drawn again, so no empty boxes stay"
+check "sp packFollows" "Resource pack: it is sent again on every change of server, although Velocity thinks the player still has it"
 check "sp packOff" "Resource pack: switched off, it is taken away and no longer served"
 check "sp coinsRight && sp cannotOverspend" "Studio players: coins are added and taken, with a note, and never below zero"
 check "sp coinsShown" "Studio players: the server shows the new balance"

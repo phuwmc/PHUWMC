@@ -278,10 +278,21 @@ const join = (name) => new Promise((resolve) => {
       gone.clear();
       for (const result of [3, 0]) { bot._client.write("resource_pack_receive", { uuid: offers[0].uuid, result }); await sleep(300); }
       c.packRedraws = await waitFor(() => redrawn.length > 0, 5000);
+      // Velocity remembers a pack as loaded, but the game drops it on the way to another server: it has to be sent there again.
+      s.packMoves = [];
+      for (const to of ["nano1", "nano2"]) {
+        offers.length = 0;
+        bot.chat("/server " + to);
+        s.packMoves.push(await waitFor(() => offers.some((o) => o.hash === hash), 25000));
+        for (const result of [3, 0]) { if (offers.length) bot._client.write("resource_pack_receive", { uuid: offers[offers.length - 1].uuid, result }); await sleep(300); }
+        await sleep(3000);
+      }
+      c.packFollows = s.packMoves.join() === "true,true";
+      taken.length = 0;
     }
     // By now the session above has taken the player to the game server.
     const packPart = async (k) => (await api("servers")).servers?.find((x) => x.server === "nano2")?.status?.data?.["pack." + k];
-    c.packCounted = await waitFor(async () => (await packPart("loaded")) === "1" && (await packPart("sha1")) === hash, 15000);
+    c.packCounted = await waitFor(async () => Number(await packPart("loaded")) >= 1 && (await packPart("sha1")) === hash, 15000);
     if (!c.packCounted) s.packPart = [await packPart("loaded"), await packPart("declined"), await packPart("failed"), await packPart("sha1")];
     await setPack(false);
     c.packOff = await waitFor(() => taken.length > 0, 12000) && (await fetch(packSite + "/pack/" + hash + ".zip")).status === 404;

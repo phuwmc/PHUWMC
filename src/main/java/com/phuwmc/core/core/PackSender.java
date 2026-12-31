@@ -106,10 +106,19 @@ public final class PackSender implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            if (pack != null && event.getPlayer().isOnline()) {
-                send(event.getPlayer(), pack);
+            Player p = event.getPlayer();
+            if (pack == null || !p.isOnline()) {
+                return;
             }
-        }, 10L);
+            // The game drops every pack when it changes server, but Velocity remembers them as loaded: it would keep this one
+            // back and answer "loaded" by itself. Taking all of them away first makes it forget.
+            p.clearResourcePacks();
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (pack != null && p.isOnline()) {
+                    send(p, pack);
+                }
+            }, 5L);
+        }, 5L);
     }
 
     /** Whose download failed once and was tried again. */
