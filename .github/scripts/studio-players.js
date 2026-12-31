@@ -268,7 +268,17 @@ const join = (name) => new Promise((resolve) => {
     s.packOffer = offers[0];
     const got = offers[0] ? await fetch(offers[0].url).then(async (r) => Buffer.from(await r.arrayBuffer())) : Buffer.alloc(0);
     c.packOffered = stored.sha1 === hash && unserved === 404 && offers[0]?.hash === hash && got.equals(packFile);
-    if (offers[0]) for (const result of [3, 0]) { bot._client.write("resource_pack_receive", { uuid: offers[0].uuid, result }); await sleep(300); }
+    // Floating texts drawn before the pack was there are sent again once it has loaded; a failed download is offered again.
+    const redrawn = [], gone = new Set();
+    bot._client.on("packet", (data, meta) => { if (meta.name === "entity_destroy") data.entityIds.forEach((i) => gone.add(i)); if (meta.name === "spawn_entity" && gone.has(data.entityId)) redrawn.push(data.entityId); });
+    if (offers[0]) {
+      for (const result of [3, 2]) { bot._client.write("resource_pack_receive", { uuid: offers[0].uuid, result }); await sleep(300); }
+      c.packAgain = await waitFor(() => offers.length > 1 && offers[1].hash === hash, 12000);
+      redrawn.length = 0;
+      gone.clear();
+      for (const result of [3, 0]) { bot._client.write("resource_pack_receive", { uuid: offers[0].uuid, result }); await sleep(300); }
+      c.packRedraws = await waitFor(() => redrawn.length > 0, 5000);
+    }
     // By now the session above has taken the player to the game server.
     const packPart = async (k) => (await api("servers")).servers?.find((x) => x.server === "nano2")?.status?.data?.["pack." + k];
     c.packCounted = await waitFor(async () => (await packPart("loaded")) === "1" && (await packPart("sha1")) === hash, 15000);

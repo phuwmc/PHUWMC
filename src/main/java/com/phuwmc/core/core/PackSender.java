@@ -5,16 +5,20 @@ import com.google.gson.JsonParser;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.network.Network;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 
 import java.net.URI;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -108,16 +112,69 @@ public final class PackSender implements Listener {
         }, 10L);
     }
 
+    /** Whose download failed once and was tried again. */
+    private final Set<UUID> again = new HashSet<>();
+
     @EventHandler
     public void onStatus(PlayerResourcePackStatusEvent event) {
-        if (!ID.equals(event.getID())) {
-            return;
-        }
+        Player p = event.getPlayer();
+        boolean mine = ID.equals(event.getID());
         switch (event.getStatus()) {
-            case SUCCESSFULLY_LOADED -> loaded.incrementAndGet();
-            case DECLINED -> declined.incrementAndGet();
-            case FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD -> failed.incrementAndGet();
+            case SUCCESSFULLY_LOADED -> {
+                if (mine) {
+                    loaded.incrementAndGet();
+                    again.remove(p.getUniqueId());
+                }
+                redraw(p);
+            }
+            case DECLINED -> {
+                if (mine) {
+                    declined.incrementAndGet();
+                }
+                redraw(p);
+            }
+            case FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD -> {
+                redraw(p);
+                if (!mine) {
+                    return;
+                }
+                if (again.add(p.getUniqueId())) {
+                    plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                        if (pack != null && p.isOnline()) {
+                            send(p, pack);
+                        }
+                    }, 100L);
+                    return;
+                }
+                failed.incrementAndGet();
+                plugin.getLogger().warning("[Resource pack] " + p.getName() + " could not load the pack, also not the second time (" + event.getStatus() + "). They see words instead of pictures."
+                        + (pack == null ? "" : " It comes from " + pack.url()));
+            }
             default -> { }
         }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        again.remove(event.getPlayer().getUniqueId());
+    }
+
+    /**
+     * The game drops the pack when a player changes server, and works out a floating text (a name over a head, a hologram)
+     * only once, when it first gets it. One that came before the pack was there keeps showing empty boxes, so this player
+     * is given every floating text they see once more.
+     */
+    private void redraw(Player p) {
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (!p.isOnline()) {
+                return;
+            }
+            for (TextDisplay d : p.getWorld().getEntitiesByClass(TextDisplay.class)) {
+                if (p.canSee(d) && d.getTrackedBy().contains(p)) {
+                    p.hideEntity(plugin, d);
+                    p.showEntity(plugin, d);
+                }
+            }
+        }, 2L);
     }
 }

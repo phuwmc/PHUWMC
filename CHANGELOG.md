@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.96.1 (2026-12-31)
+
+### Fixed
+- Empty boxes instead of the rank and tag pictures over a player's head (and in holograms) after going from one server to the other. Minecraft drops the resource pack on the way and kept showing texts it drew before the pack was back. They are now drawn again as soon as the pack has loaded.
+- A resource pack that fails to download is tried once more. If that fails too, the server's log says for whom, and the player sees words instead of boxes.
+
 ## 3.96.0 (2026-12-29)
 
 ### Changed

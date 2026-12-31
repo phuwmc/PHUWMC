@@ -452,6 +452,8 @@ check "sp found" "Studio players: a player is found by part of their name, with 
 check "sp packRefused" "Resource pack: a .zip that is not a pack is refused with why"
 check "sp packOffered" "Resource pack: once switched on, a player is offered it with its fingerprint, and what they download is the pack"
 check "sp packCounted" "Resource pack: the Studio sees that a player loaded it"
+check "sp packAgain" "Resource pack: a download that failed is offered once more"
+check "sp packRedraws" "Resource pack: once it has loaded, the names over heads are drawn again, so no empty boxes stay"
 check "sp packOff" "Resource pack: switched off, it is taken away and no longer served"
 check "sp coinsRight && sp cannotOverspend" "Studio players: coins are added and taken, with a note, and never below zero"
 check "sp coinsShown" "Studio players: the server shows the new balance"
