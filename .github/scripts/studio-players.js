@@ -279,15 +279,21 @@ const join = (name) => new Promise((resolve) => {
       for (const result of [3, 0]) { bot._client.write("resource_pack_receive", { uuid: offers[0].uuid, result }); await sleep(300); }
       c.packRedraws = await waitFor(() => redrawn.length > 0, 5000);
       // Velocity remembers a pack as loaded, but the game drops it on the way to another server: it has to be sent there again.
+      // And that happens on the loading screen, before they see the world; there it is not offered a second time.
       s.packMoves = [];
+      s.packWhen = [];
+      let follow = true;
+      bot._client.on("add_resource_pack", (o) => { if (!follow) return; s.packWhen.push(bot._client.state); for (const result of [3, 0]) bot._client.write("resource_pack_receive", { uuid: o.uuid, result }); });
       for (const to of ["nano1", "nano2"]) {
         offers.length = 0;
         bot.chat("/server " + to);
         s.packMoves.push(await waitFor(() => offers.some((o) => o.hash === hash), 25000));
-        for (const result of [3, 0]) { if (offers.length) bot._client.write("resource_pack_receive", { uuid: offers[offers.length - 1].uuid, result }); await sleep(300); }
-        await sleep(3000);
+        await waitFor(() => bot._client.state === "play", 15000);
+        await sleep(4000);
       }
+      follow = false;
       c.packFollows = s.packMoves.join() === "true,true";
+      c.packLoading = s.packWhen.join() === "configuration,configuration" && bot._client.state === "play";
       taken.length = 0;
     }
     // By now the session above has taken the player to the game server.

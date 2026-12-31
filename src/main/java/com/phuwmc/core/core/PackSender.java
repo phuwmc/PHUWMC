@@ -4,6 +4,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.network.Network;
+import io.papermc.paper.event.connection.configuration.AsyncPlayerConnectionConfigureEvent;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.resource.ResourcePackInfo;
+import net.kyori.adventure.resource.ResourcePackRequest;
+import net.kyori.adventure.resource.ResourcePackStatus;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
@@ -15,11 +20,14 @@ import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import java.net.URI;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -103,8 +111,62 @@ public final class PackSender implements Listener {
                 now.prompt().isBlank() ? null : Text.parse(now.prompt()), now.required());
     }
 
+    /** How long the loading screen waits for the pack: time to answer Minecraft's question and to download it. */
+    private static final long WAIT_SECONDS = 40;
+    /** Who was dealt with on the loading screen, and needs nothing when they arrive. */
+    private final Set<UUID> ready = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * On the loading screen, also the one between two servers. The game drops every pack when it changes server and nothing
+     * can stop that, so it is put back before the player sees the world: no boxes, and no reload in front of their eyes.
+     * This is not the server's own thread, so waiting holds up nobody else.
+     */
+    @EventHandler
+    public void onLoading(AsyncPlayerConnectionConfigureEvent event) {
+        Pack now = pack;
+        UUID who = event.getConnection().getProfile().getId();
+        if (now == null || who == null) {
+            return;
+        }
+        ready.remove(who);
+        CompletableFuture<ResourcePackStatus> answer = new CompletableFuture<>();
+        Audience player = event.getConnection().getAudience();
+        try {
+            player.clearResourcePacks(); // for Velocity, see onJoin
+            Thread.sleep(50);
+            player.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
+                    .packs(ResourcePackInfo.resourcePackInfo(ID, URI.create(now.url()), now.sha1()))
+                    .prompt(now.prompt().isBlank() ? null : Text.parse(now.prompt())).required(now.required())
+                    .callback((id, status, audience) -> {
+                        if (!status.intermediate()) {
+                            answer.complete(status);
+                        }
+                    }).build());
+            switch (answer.get(WAIT_SECONDS, TimeUnit.SECONDS)) {
+                case SUCCESSFULLY_LOADED -> {
+                    loaded.incrementAndGet();
+                    ready.add(who);
+                }
+                case DECLINED -> {
+                    declined.incrementAndGet();
+                    ready.add(who);
+                }
+                default -> again.add(who); // tried once more when they arrive
+            }
+        } catch (TimeoutException e) {
+            // no answer: they go in, and are asked again there
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | RuntimeException e) {
+            plugin.getLogger().warning("[Resource pack] It could not be sent on the loading screen: " + e);
+        }
+    }
+
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
+        if (ready.remove(event.getPlayer().getUniqueId())) {
+            return;
+        }
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             Player p = event.getPlayer();
             if (pack == null || !p.isOnline()) {
@@ -122,7 +184,7 @@ public final class PackSender implements Listener {
     }
 
     /** Whose download failed once and was tried again. */
-    private final Set<UUID> again = new HashSet<>();
+    private final Set<UUID> again = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @EventHandler
     public void onStatus(PlayerResourcePackStatusEvent event) {
@@ -165,6 +227,7 @@ public final class PackSender implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
+        ready.remove(event.getPlayer().getUniqueId());
         again.remove(event.getPlayer().getUniqueId());
     }
 

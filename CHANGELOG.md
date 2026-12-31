@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.98.0 (2027-01-01)
+
+### Changed
+- Changing server is smoother: the resource pack is loaded back on the loading screen, so the pictures are there from the first moment and nothing reloads once you are in the world. It is the same when someone joins. Minecraft itself drops the pack on every change of server, which a server can't stop. If a pack does not load within 40 seconds, the player goes in anyway and is asked again there.
+
 ## 3.97.0 (2026-12-31)
 
 ### Changed
