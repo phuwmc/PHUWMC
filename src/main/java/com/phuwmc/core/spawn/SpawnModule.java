@@ -66,7 +66,7 @@ public final class SpawnModule extends Module implements Listener {
 
     public record Settings(
             boolean teleportOnFirstJoin, boolean teleportOnEveryJoin, int joinDelayTicks,
-            boolean teleportOnRespawn, boolean perWorld, int spread,
+            boolean teleportOnRespawn, boolean perWorld, int pad, int spread,
             String joinMode, String joinMessage, String firstJoinMessage, String quitMode, String quitMessage,
             boolean welcomeEnabled, int welcomeDelayTicks, List<String> welcomeLines, List<String> firstJoinLines,
             boolean titleEnabled, String title, String subtitle, int fadeIn, int stay, int fadeOut,
@@ -81,7 +81,7 @@ public final class SpawnModule extends Module implements Listener {
             return new Settings(
                     c.bool("teleport.on-first-join"), c.bool("teleport.on-every-join"),
                     c.integer("teleport.join-delay-ticks", 0, 1200), c.bool("teleport.on-respawn"),
-                    c.bool("teleport.per-world-spawns"), c.integer("teleport.spread-radius", 0, 5),
+                    c.bool("teleport.per-world-spawns"), c.integer("teleport.pad-size", 0, 11), c.integer("teleport.spread-radius", 0, 5),
                     c.choice("join-messages.mode", "custom", "vanilla", "none"),
                     c.string("join-messages.join"), c.string("join-messages.first-join"),
                     c.choice("quit-messages.mode", "custom", "vanilla", "none"),
@@ -179,13 +179,50 @@ public final class SpawnModule extends Module implements Listener {
     }
 
     /**
-     * Where a player arriving at spawn is put: a random standable block within teleport.spread-radius
-     * of the spawn (1 = the 3x3 pad around it), so players arriving together don't stand inside
-     * each other. Facing is kept. Falls back to the exact spawn when no nearby block is safe.
+     * Where a player arriving at spawn is put: a random standable block of the pad around the spawn
+     * (teleport.pad-size, 2 = 2x2, or teleport.spread-radius), so players arriving together don't
+     * stand inside each other. Facing is kept. Falls back to the exact spawn when no nearby block is safe.
      */
     public Location arrivalFor(Player player) {
         Location spawn = spawnFor(player);
-        return spawn == null ? null : spread(spawn, settings.spread());
+        return spawn == null ? null : land(spawn);
+    }
+
+    private Location land(Location spot) {
+        return settings.pad() > 0 ? pad(spot, settings.pad()) : spread(spot, settings.spread());
+    }
+
+    /**
+     * The first block, along one axis, of a pad of this many blocks around where someone stood. An even pad has its middle
+     * where blocks meet, so the nearest such line is taken: standing in the middle of a 2x2 gives exactly those four.
+     */
+    static int firstOfPad(double at, int size) {
+        return size % 2 == 0 ? (int) Math.floor(at + 0.5) - size / 2 : (int) Math.floor(at) - size / 2;
+    }
+
+    /** The middle of a random safe block of the pad (same height, or one up or down), else the spot itself. */
+    public static Location pad(Location spot, int size) {
+        if (spot.getWorld() == null || !spot.getWorld().isChunkLoaded(spot.getBlockX() >> 4, spot.getBlockZ() >> 4)) {
+            return spot;
+        }
+        int x = firstOfPad(spot.getX(), size), z = firstOfPad(spot.getZ(), size);
+        List<Location> blocks = new java.util.ArrayList<>();
+        for (int i = 0; i < size * size; i++) {
+            Location at = spot.clone();
+            at.setX(x + i % size + 0.5);
+            at.setZ(z + i / size + 0.5);
+            blocks.add(at);
+        }
+        java.util.Collections.shuffle(blocks);
+        for (Location at : blocks) {
+            for (int dy : new int[]{0, 1, -1}) {
+                Location candidate = at.clone().add(0, dy, 0);
+                if (standable(candidate)) {
+                    return candidate;
+                }
+            }
+        }
+        return spot;
     }
 
     /** A random safe block within radius of the spot (same height, or one up or down), else the spot itself. */
@@ -343,7 +380,7 @@ public final class SpawnModule extends Module implements Listener {
         if ((firstJoin && s.teleportOnFirstJoin()) || (s.teleportOnEveryJoin() && !keepPlace)) {
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
                 Location introAt = intro == null ? null : intro.toLocation();
-                Location spawn = introAt != null ? spread(introAt, settings.spread()) : arrivalFor(player);
+                Location spawn = introAt != null ? land(introAt) : arrivalFor(player);
                 if (player.isOnline() && spawn != null) {
                     plugin.teleports().notForBack(player);
                     player.teleportAsync(spawn);

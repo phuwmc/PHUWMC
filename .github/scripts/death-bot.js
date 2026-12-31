@@ -2,7 +2,7 @@
 //   node death-bot.js <out.json> <server dir>
 // Diver dies in several ways (fall, lava, /kill, a named zombie, a creeper, another player with a
 // diamond sword); every death must give exactly one message, from death-messages.yml, never Minecraft's.
-// Each respawn lands on a random block of the 3x3 spawn pad (spawn.yml teleport.spread-radius: 1).
+// Each respawn lands on a random block of the 2x2 spawn pad (spawn.yml teleport.pad-size: 2).
 const mineflayer = require("mineflayer");
 const fs = require("fs");
 const net = require("net");
@@ -96,7 +96,7 @@ async function die(key, commands, wait = 3000) {
   await sleep(wait);
   result.deaths[key] = result.messages.slice(before).filter((m) => m.includes("Diver") && !m.includes("Announcement"));
   await sleep(1500); // respawned
-  // Where Diver respawned: spawn.yml teleport.spread-radius 1 = a random block of the 3x3 pad.
+  // Where Diver respawned: spawn.yml teleport.pad-size 2 = a random block of the 2x2 pad.
   if (diverBot && diverBot.entity) {
     const p = diverBot.entity.position;
     result.respawns.push({ x: p.x, y: p.y, z: p.z });

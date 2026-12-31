@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.97.0 (2026-12-31)
+
+### Changed
+- The spawn is a 2x2: players land in the middle of one of four blocks instead of a 3x3. Stand where the four blocks meet and run `/setspawn`. The size is `teleport: pad-size` in `spawn.yml` (3 = 3x3 as before), and it is added to your file by itself. It also counts for the first-time spawn.
+
 ## 3.96.1 (2026-12-31)
 
 ### Fixed

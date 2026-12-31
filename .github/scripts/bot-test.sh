@@ -967,8 +967,11 @@ check(iv.get("home2") == "stickx5|4" and iv.get("arena2") == "emeraldx2|0" and i
 rs = dm.get("respawns") or []
 print("respawns:", rs)
 on_pad = [r for r in rs if abs(r["x"] - 500.5) <= 1.01 and abs(r["z"] - 500.5) <= 1.01 and abs(r["y"] + 60) <= 1.01]
-check(len(rs) >= 5 and len(on_pad) == len(rs), "every respawn lands on the 3x3 spawn pad (spawn.yml teleport.spread-radius: 1)")
-check(len({(round(r["x"]), round(r["z"])) for r in on_pad}) >= 2, "respawns are spread over different blocks of the pad, not one spot")
+check(len(rs) >= 5 and len(on_pad) == len(rs), "every respawn lands on the spawn pad")
+pad = {(int(r["x"] // 1), int(r["z"] // 1)) for r in on_pad}
+check(len(pad) >= 2, "respawns are spread over different blocks of the pad, not one spot")
+check(max(x for x, _ in pad) - min(x for x, _ in pad) <= 1 and max(z for _, z in pad) - min(z for _, z in pad) <= 1,
+      "the spawn pad is 2x2 (spawn.yml teleport.pad-size: 2): " + str(sorted(pad)))
 try:
     tf = json.load(open("turf-bot.json"))
 except Exception as e:
