@@ -89,6 +89,11 @@ for name, part in json.load(open(HERE + "/hunter/parts.json")).items():
         files[f"assets/bettermodel/items/{folder}/{name}.json"] = json.dumps({"model": {"type": "model", "model": f"nano:hunter/{part}",
                 "tints": [{"type": "custom_model_data", "default": 16777215}]}}).encode()
 
+# The Stalker's sounds (pack/sounds/README.md).
+files["assets/nanogames/sounds.json"] = open(HERE + "/sounds/sounds.json", "rb").read()
+for sound in sorted(os.listdir(HERE + "/sounds/stalker")):
+    files[f"assets/nanogames/sounds/stalker/{sound}"] = open(f"{HERE}/sounds/stalker/{sound}", "rb").read()
+
 # Minecraft's own signal bars in the tab list, in blue (26.3: ten by eight pixels, here).
 for bar in sorted(os.listdir(HERE + "/signal_bars")):
     files[f"assets/minecraft/textures/gui/sprites/icon/{bar}"] = open(f"{HERE}/signal_bars/{bar}", "rb").read()

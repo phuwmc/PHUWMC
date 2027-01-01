@@ -123,9 +123,8 @@ runners:
 #   stalker-step       each of its footsteps                 stalker-twitch / stalker-creak   its joints cracking and
 #                      (everyone within 24 blocks)           creaking now and then (everyone within 24 blocks)
 #   stalker-growl      now and then while it has nobody in its sights (everyone within 24 blocks)
-# With the Stalker sound pack: stalker-step: nanogames:stalker.step, stalker-twitch: nanogames:stalker.twitch,
-# stalker-creak: nanogames:stalker.creak, near-gold: nanogames:stalker.gold,
-# stalker-spots-you: nanogames:stalker.scream, stalker-growl: nanogames:stalker.growl
+# The Nano Games resource pack has: stalker-step: nanogames:stalker.step, stalker-twitch: nanogames:stalker.twitch,
+# stalker-creak: nanogames:stalker.creak, stalker-spots-you: nanogames:stalker.scream, stalker-growl: nanogames:stalker.growl
 sounds:
   stalker-released: entity.warden.emerge
   stalker-spots-you: entity.warden.listening_angry
@@ -146,7 +145,7 @@ sounds:
 # Far from the Stalker (mode stalker): now and then a Runner with no Stalker near hears one of these,
 # picked at random, after a random wait between min and max seconds. With a Stalker within
 # quiet-within-blocks nothing plays, and one that is playing stops. sounds: [] = none.
-# With the Stalker sound pack: sounds: [nanogames:stalker.far]
+# The Nano Games resource pack has: sounds: [nanogames:stalker.far]
 far-away-sounds:
   sounds:
     - ambient.cave

@@ -1,0 +1,183 @@
+{
+ "stalker.step": {
+  "subtitle": "Footsteps",
+  "sounds": [
+   {
+    "name": "nanogames:stalker/hall1",
+    "attenuation_distance": 28
+   },
+   {
+    "name": "nanogames:stalker/hall2",
+    "attenuation_distance": 28
+   },
+   {
+    "name": "nanogames:stalker/hall3",
+    "attenuation_distance": 28
+   },
+   {
+    "name": "nanogames:stalker/hall4",
+    "attenuation_distance": 28
+   },
+   {
+    "name": "nanogames:stalker/hall5",
+    "attenuation_distance": 28
+   },
+   {
+    "name": "nanogames:stalker/hall6",
+    "attenuation_distance": 28
+   }
+  ]
+ },
+ "stalker.step_hall": {
+  "subtitle": "Footsteps",
+  "sounds": [
+   {
+    "name": "nanogames:stalker/hall1",
+    "attenuation_distance": 28
+   },
+   {
+    "name": "nanogames:stalker/hall2",
+    "attenuation_distance": 28
+   },
+   {
+    "name": "nanogames:stalker/hall3",
+    "attenuation_distance": 28
+   },
+   {
+    "name": "nanogames:stalker/hall4",
+    "attenuation_distance": 28
+   },
+   {
+    "name": "nanogames:stalker/hall5",
+    "attenuation_distance": 28
+   },
+   {
+    "name": "nanogames:stalker/hall6",
+    "attenuation_distance": 28
+   }
+  ]
+ },
+ "stalker.twitch": {
+  "subtitle": "Bones crack",
+  "sounds": [
+   {
+    "name": "nanogames:stalker/twitch1",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "nanogames:stalker/twitch2",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "nanogames:stalker/twitch3",
+    "attenuation_distance": 20
+   },
+   {
+    "name": "nanogames:stalker/twitch4",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "stalker.creak": {
+  "subtitle": "Creaking",
+  "sounds": [
+   {
+    "name": "nanogames:stalker/creak1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "nanogames:stalker/creak2",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "nanogames:stalker/creak3",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "nanogames:stalker/creak4",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "stalker.scream": {
+  "subtitle": "A scream",
+  "sounds": [
+   {
+    "name": "nanogames:stalker/scream1",
+    "attenuation_distance": 40,
+    "weight": 3
+   },
+   {
+    "name": "nanogames:stalker/scream2",
+    "attenuation_distance": 40,
+    "weight": 1
+   },
+   {
+    "name": "nanogames:stalker/scream3",
+    "attenuation_distance": 40,
+    "weight": 2
+   },
+   {
+    "name": "nanogames:stalker/scream4",
+    "attenuation_distance": 40,
+    "weight": 1
+   },
+   {
+    "name": "nanogames:stalker/scream5",
+    "attenuation_distance": 40,
+    "weight": 2
+   },
+   {
+    "name": "nanogames:stalker/scream6",
+    "attenuation_distance": 40,
+    "weight": 2
+   }
+  ]
+ },
+ "stalker.growl": {
+  "subtitle": "A growl",
+  "sounds": [
+   {
+    "name": "nanogames:stalker/growl1",
+    "attenuation_distance": 24,
+    "weight": 1
+   },
+   {
+    "name": "nanogames:stalker/growl2",
+    "attenuation_distance": 24,
+    "weight": 2
+   },
+   {
+    "name": "nanogames:stalker/growl3",
+    "attenuation_distance": 24,
+    "weight": 2
+   },
+   {
+    "name": "nanogames:stalker/growl4",
+    "attenuation_distance": 24,
+    "weight": 3
+   },
+   {
+    "name": "nanogames:stalker/growl5",
+    "attenuation_distance": 24,
+    "weight": 2
+   }
+  ]
+ },
+ "stalker.far": {
+  "sounds": [
+   {
+    "name": "nanogames:stalker/far1",
+    "weight": 2
+   },
+   {
+    "name": "nanogames:stalker/far2",
+    "stream": true,
+    "weight": 2
+   },
+   {
+    "name": "nanogames:stalker/far3"
+   }
+  ]
+ }
+}

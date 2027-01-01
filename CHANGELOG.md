@@ -5,6 +5,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ## 3.105.1 (2027-01-02)
 
+### Added
+- The Stalker's own sounds are in the resource pack: `nanogames:stalker.step`, `.twitch`, `.creak`, `.scream`, `.growl` and `.far`. Name them in `games/hunters.yml` under `sounds:` and `far-away-sounds:`.
+
 ### Fixed
 - Server list: hovering over the player count names everyone on the network. Players on the game server were counted but their names were missing, and "online" in the list was only the lobby's own number.
 

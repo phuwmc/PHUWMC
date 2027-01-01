@@ -125,6 +125,25 @@ class PicturesTest {
     }
 
     /** One picture with the tags of all 500 levels, 25 across: level n is the n-th. */
+    /** Every sound the pack names is in it, and each name hunters.yml tells the owner about is there. */
+    @Test
+    void stalkerSounds() throws Exception {
+        try (ZipFile zip = new ZipFile("pack/nano-games-pack.zip")) {
+            JsonObject sounds = json(zip, "assets/nanogames/sounds.json");
+            assertEquals(Set.of("stalker.step", "stalker.step_hall", "stalker.twitch", "stalker.creak", "stalker.scream", "stalker.growl", "stalker.far"), sounds.keySet());
+            for (String event : sounds.keySet()) {
+                for (var s : sounds.getAsJsonObject(event).getAsJsonArray("sounds")) {
+                    String file = s.getAsJsonObject().get("name").getAsString().replace("nanogames:", "") + ".ogg";
+                    assertArrayEquals(Files.readAllBytes(Path.of("pack/sounds", file)), zip.getInputStream(zip.getEntry("assets/nanogames/sounds/" + file)).readAllBytes(), file);
+                }
+            }
+            var named = java.util.regex.Pattern.compile("nanogames:(stalker\\.[a-z_]+)").matcher(Files.readString(Path.of("src/main/resources/games/hunters.yml")));
+            while (named.find()) {
+                assertTrue(sounds.has(named.group(1)), named.group(1));
+            }
+        }
+    }
+
     private static void levels(ZipFile zip, JsonObject lang, JsonObject provider, Set<String> drawn) throws Exception {
         String file = provider.get("file").getAsString().replace("nano:font/", "");
         assertArrayEquals(Files.readAllBytes(Path.of("pack", file)), zip.getInputStream(zip.getEntry("assets/nano/textures/font/" + file)).readAllBytes(), file);
