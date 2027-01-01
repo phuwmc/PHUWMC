@@ -99,7 +99,8 @@ class ScoreboardsTest {
             for (String kind : List.of("need", "also")) {
                 for (Object o : (List<?>) g.get(kind)) {
                     Map<?, ?> k = (Map<?, ?>) o;
-                    Object old = ((List<?>) k.get("known")).stream().filter(v -> !String.valueOf(v).equals(String.valueOf(fresh.get(String.valueOf(k.get("key")))))).findFirst().orElse(((List<?>) k.get("known")).get(0)); // some stayed the same
+                    List<Object> known = new ArrayList<>((List<?>) k.get("known"));
+                    Object old = known.stream().filter(v -> !String.valueOf(v).equals(String.valueOf(fresh.get(String.valueOf(k.get("key")))))).findFirst().orElse(known.get(0)); // some stayed the same
                     if (old instanceof Map<?, ?> m) {
                         m.forEach((a, b) -> user.set(k.get("key") + "." + a, b));
                     } else {
