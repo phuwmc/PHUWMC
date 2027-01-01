@@ -8,6 +8,4 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: '25'}
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb xdotool imagemagick libgl1-mesa-dri libglx-mesa0 libegl1 mesa-vulkan-drivers libvulkan1 >/dev/null
-      - run: SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" python3 hold.py sodium,iris,immediatelyfast,entityculling,xaeros-minimap,raised || true
-      - run: grep HOLD server.log | head -20; grep -i "warn\|error" server.log | head -10; ls *.png; for f in vanilla-load*.png vanilla-tab.png sodium-tab.png iris-conf0.png xaeros-minimap-conf0.png raised-tab.png everything-conf0.png everything-first0.png everything-first1.png everything-load8.png everything-load12.png everything-tab.png; do convert $f -resize 50% -colors 64 PNG8:s.png && echo "PICTURE ${f%.png}" && base64 -w 2000 s.png && echo "END ${f%.png}"; done; true
+      - run: python3 bm.py
