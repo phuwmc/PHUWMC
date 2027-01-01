@@ -69,6 +69,8 @@ public final class Network implements Listener {
     /** When each player last joined another server of the network (from its "arrived" event). */
     private final Map<UUID, Long> arrivedElsewhere = new ConcurrentHashMap<>();
     private volatile Map<String, Status> statuses = Map.of();
+    /** When each player, by name, was last on another server. */
+    private final Map<String, Long> lastElsewhere = new ConcurrentHashMap<>();
     /** Players this server sent elsewhere a moment ago: their quit message is left out. */
     private final Map<UUID, Long> sentAway = new ConcurrentHashMap<>();
     private final List<BukkitTask> tasks = new ArrayList<>();
@@ -378,6 +380,7 @@ public final class Network implements Listener {
         }
         long cutoff = System.currentTimeMillis() - 120_000;
         arrivedElsewhere.values().removeIf(t -> t < cutoff);
+        lastElsewhere.values().removeIf(t -> t < cutoff);
         Map<String, String> data = new HashMap<>();
         statusParts.forEach((name, part) -> {
             try {
@@ -414,6 +417,9 @@ public final class Network implements Listener {
         }).whenComplete((all, error) -> {
             if (all != null) {
                 statuses = Map.copyOf(all);
+                long seen = System.currentTimeMillis();
+                all.values().stream().filter(s -> s.online() && !s.server().equals(settings.thisServer()))
+                        .forEach(s -> s.players().forEach(name -> lastElsewhere.put(name, seen)));
             }
         });
     }
@@ -596,6 +602,12 @@ public final class Network implements Listener {
             }
         }
         return false;
+    }
+
+    /** Whether this player who joins here comes from another server: that one may have said already that they are gone. */
+    public boolean comesFromElsewhere(Player p) {
+        Long t = lastElsewhere.get(p.getName());
+        return t != null && System.currentTimeMillis() - t < 20_000 || seenElsewhere(p.getName()) || arrivedElsewhere(p.getUniqueId(), 30_000);
     }
 
     // ---- Moving players ----------------------------------------------------------------------

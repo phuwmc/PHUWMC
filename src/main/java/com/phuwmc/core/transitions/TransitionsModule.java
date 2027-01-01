@@ -157,8 +157,7 @@ public final class TransitionsModule extends Module implements Listener {
     public void onArrive(PlayerJoinEvent event) {
         Player p = event.getPlayer();
         var net = plugin.network();
-        if (net == null || !net.active() || !canSee(p)
-                || !net.seenElsewhere(p.getName()) && !net.arrivedElsewhere(p.getUniqueId(), 30_000)) {
+        if (net == null || !net.active() || !canSee(p) || !net.comesFromElsewhere(p)) {
             return;
         }
         // They are put in their game a moment after they join; the dark covers that too.

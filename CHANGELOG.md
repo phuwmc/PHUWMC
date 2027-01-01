@@ -10,6 +10,8 @@ Put it on both servers, so that both stop sending the pack again.
 ### Changed
 - Going to the other server fades to black before the player leaves, and fades in again once they can see the world there (and, for a game, once they are in its waiting lobby). Minecraft's own short loading screen stays in between.
 
+- There is one resource pack now, `pack/nano-games-pack.zip`, and it has the round corners. Both links give this same file, so a link that is already in the Studio can stay.
+
 ### Fixed
 - The resource pack is loaded once, when a player joins the network. It was taken away and loaded again at every change between the lobby and the games server; now they keep it. This also works for a pack given as a link: the server works out its fingerprint by itself.
 

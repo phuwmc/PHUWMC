@@ -77,12 +77,9 @@ class PicturesTest {
     }
 
     @Test
-    void thePackWithRoundCornersIsTheSamePackWithTwoShaders() throws Exception {
-        try (ZipFile square = new ZipFile("pack/nano-games-pack.zip"); ZipFile round = new ZipFile("pack/nano-games-pack-rounded.zip")) {
-            assertEquals(square.size() + 2, round.size());
-            for (var e : square.stream().filter(x -> !x.getName().equals("pack.mcmeta")).toList()) {
-                assertArrayEquals(square.getInputStream(e).readAllBytes(), round.getInputStream(round.getEntry(e.getName())).readAllBytes(), e.getName());
-            }
+    void thePackHasRoundCornersAndBothLinksGiveIt() throws Exception {
+        assertArrayEquals(Files.readAllBytes(Path.of("pack/nano-games-pack.zip")), Files.readAllBytes(Path.of("pack/nano-games-pack-rounded.zip")));
+        try (ZipFile round = new ZipFile("pack/nano-games-pack.zip")) {
             for (String shader : List.of("gui.vsh", "gui.fsh")) {
                 assertArrayEquals(Files.readAllBytes(Path.of("pack/rounded", shader)), round.getInputStream(round.getEntry("rounded/assets/minecraft/shaders/core/" + shader)).readAllBytes());
             }

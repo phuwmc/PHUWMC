@@ -294,11 +294,13 @@ const join = (name) => new Promise((resolve) => {
       s.packMoves = [];
       s.fades = [];
       taken.length = 0;
+      let moves = 0; // the change itself can be over before anyone looks
+      bot._client.on("packet", (data, meta) => { if (meta.name === "start_configuration") moves++; });
       for (const to of ["nano1", "nano2"]) {
         offers.length = 0;
-        bot.chat("/server " + to);
         bot.titles.length = 0;
-        const moved = await waitFor(() => bot._client.state === "configuration", 20000);
+        bot.chat("/server " + to);
+        const had = moves, moved = await waitFor(() => moves > had, 20000);
         await waitFor(() => bot._client.state === "play", 15000);
         await sleep(6000);
         s.packMoves.push([moved, offers.length, taken.length].join());

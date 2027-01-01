@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Makes nano-games-pack.zip, the resource pack with the rank, tag, mastery, level and scoreboard pictures and the coin.
-usage: python3 pack/build.py            writes pack/nano-games-pack.zip and nano-games-pack-rounded.zip (the same bytes every time)
+usage: python3 pack/build.py            writes pack/nano-games-pack.zip, and the same file as nano-games-pack-rounded.zip (the same bytes every time)
 
 How a picture gets into the game: the plugin sends a "translation" called nano.<picture> with the plain words as its
 fallback. This pack translates it into one character, and draws that character with the picture. A player without the
@@ -71,12 +71,13 @@ def write(name, files):
     print(name + ":", len(ORDER), "pictures,", os.path.getsize(f"{HERE}/{name}"), "bytes")
 
 
-write("nano-games-pack.zip", files)
-# The same with round corners on the scoreboard and the tab list. They replace two of Minecraft's own shaders, made for 26.3
-# (pack format 97) and only used there: any other version has the square boxes. Test them with pack/rounded/try.py.
+# Round corners on the scoreboard and the tab list. They replace two of Minecraft's own shaders, made for 26.3 (pack format
+# 97) and only used there: any other version has the square boxes. Test them with pack/rounded/try.py.
 meta = json.loads(files["pack.mcmeta"])
 meta["overlays"] = {"entries": [{"directory": "rounded", "min_format": 97, "max_format": 97}]}
 files["pack.mcmeta"] = json.dumps(meta, indent=1).encode()
 for shader in ("gui.vsh", "gui.fsh"):
     files[f"rounded/assets/minecraft/shaders/core/{shader}"] = open(f"{HERE}/rounded/{shader}", "rb").read()
+write("nano-games-pack.zip", files)
+# There is one pack. The second name is the same file, for as long as its link may still be in use.
 write("nano-games-pack-rounded.zip", files)
