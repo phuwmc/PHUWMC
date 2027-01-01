@@ -30,6 +30,8 @@ const join = (name) => new Promise((resolve) => {
   bot._client.write = (n, data) => { if (/^(position|look|flying)$/.test(n) || n === "position_look" && Date.now() - placedAt > 250) return;
     // mineflayer now and then answers a teleport with "not a number", which a server kicks for.
     if (n === "position_look" && [data.x, data.y, data.z, data.yaw, data.pitch].some((v) => !Number.isFinite(v))) return;
+    // What was sent last is in the report when the server kicks for it.
+    (bot.sent ||= []).push(n + " " + JSON.stringify(data, (k, v) => (typeof v === "bigint" ? String(v) : typeof v === "number" && !Number.isFinite(v) ? String(v) : v)).slice(0, 160)); bot.sent = bot.sent.slice(-8);
     write(n, data); };
   bot.rawWrite = write;
   bot.once("spawn", () => resolve(bot));
@@ -44,7 +46,7 @@ async function walk(bot, to, ground = true) {
     const p = bot.entity.position, d = to.minus(p), far = d.norm();
     if (!Number.isFinite(far) || last && p.distanceTo(last) > 1.5) return;
     const n = far <= 0.4 ? to : p.plus(d.scaled(0.4 / far));
-    (bot.sent ||= []).push([n.x, n.y, n.z].map((v) => +v.toFixed(2)).join(" ")); bot.sent = bot.sent.slice(-4);
+    (bot.sent ||= []).push([n.x, n.y, n.z].map((v) => +v.toFixed(2)).join(" ")); bot.sent = bot.sent.slice(-8);
     bot.rawWrite("position_look", { x: n.x, y: n.y, z: n.z, yaw: 0, pitch: 0, onGround: ground, flags: { onGround: ground, hasHorizontalCollision: false } });
     bot.entity.position = n.clone();
     last = n.clone();
