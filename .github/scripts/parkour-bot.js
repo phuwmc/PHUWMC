@@ -144,7 +144,7 @@ const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find(
     c.bedGone = item(8) !== "red_bed"; // a teleport away took it
     // The bed: back to spawn, and it goes.
     run.chat("/parkour start"); await sleep(1200);
-    await walk(run, spot(PLATES[0]).offset(0, 0, 4)); // off the course
+    await walk(run, spot(PLATES[0]).offset(0, 0, 2)); // beside the course
     rcon("clear Hopper"); await sleep(2500);          // and it is taken from them
     const had = item(8);
     run.setQuickBarSlot(8); await sleep(300); run.activateItem(); await sleep(1200);
