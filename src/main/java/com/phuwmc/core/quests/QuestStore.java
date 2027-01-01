@@ -360,6 +360,40 @@ final class QuestStore {
         return null;
     }
 
+    // ---- Playtime rewards -------------------------------------------------------------------
+
+    static final String PLAYTIME = "playtime:";
+
+    /** Time played on all servers together, without the time someone was AFK. */
+    static long active(Connection c, UUID id) throws SQLException {
+        return Math.max(0, number(c, "SELECT total_ms - afk_ms FROM playtime WHERE uuid = ?", id));
+    }
+
+    /** The hours whose reward was claimed. */
+    static Set<Integer> claimedHours(Connection c, UUID id) throws SQLException {
+        Set<Integer> out = new HashSet<>();
+        for (String h : waiting(c, id, PLAYTIME)) {
+            if (h.matches("\\d{1,5}")) {
+                out.add(Integer.parseInt(h));
+            }
+        }
+        return out;
+    }
+
+    /** Pays the reward of so many hours, or with 0 every one that is reached. Each is paid once, ever. Null: nothing to pay. */
+    static Progression.Paid claimPlaytime(Connection c, UUID id, int hours, QuestSettings s, Progression.Context ctx) throws SQLException {
+        long active = active(c, id), coins = 0, xp = 0;
+        int paid = 0;
+        for (QuestSettings.PlayReward r : s.playtime()) {
+            if ((hours == 0 || r.hours() == hours) && active >= r.hours() * 3_600_000L && RewardFlags.claim(c, id, PLAYTIME + r.hours())) {
+                coins += r.coins();
+                xp += r.xp();
+                paid++;
+            }
+        }
+        return paid == 0 ? null : Progression.reward(c, id, coins, xp, "playtime-reward", paid == 1 && hours > 0 ? "Playtime reward, " + hours + " hours" : paid + " playtime rewards", ctx);
+    }
+
     // ---- Achievements -----------------------------------------------------------------------
 
     static Goals.Facts facts(Connection c, UUID id) throws SQLException {

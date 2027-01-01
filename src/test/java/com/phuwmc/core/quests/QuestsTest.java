@@ -49,6 +49,35 @@ class QuestsTest {
     }
 
     @Test
+    void playtimeIsPaidOnceAndNotForTimeAway() throws Exception {
+        QuestSettings s = bundled(new ArrayList<>());
+        assertEquals(21, s.playtime().size());
+        assertEquals(1, s.playtime().get(0).hours());
+        UUID id = UUID.randomUUID();
+        Database db = open();
+        try {
+            List<Object> got = db.transaction(c -> {
+                try (var st = c.createStatement()) {
+                    // Six hours on the server, of which two and a half AFK: three and a half count, so 1, 2 and 3 hours.
+                    st.executeUpdate("INSERT INTO playtime(uuid, total_ms, afk_ms) VALUES('" + id + "', 21600000, 9000000)");
+                }
+                List<Object> out = new ArrayList<>();
+                out.add(QuestStore.claimPlaytime(c, id, 5, s, CTX));
+                out.add(QuestStore.claimPlaytime(c, id, 2, s, CTX).coins());
+                out.add(QuestStore.claimPlaytime(c, id, 2, s, CTX));
+                out.add(QuestStore.claimPlaytime(c, id, 0, s, CTX).coins());
+                out.add(QuestStore.claimPlaytime(c, id, 0, s, CTX));
+                out.add(new java.util.TreeSet<>(QuestStore.claimedHours(c, id)));
+                return out;
+            }).get();
+            assertEquals(java.util.Arrays.asList(null, 15L, null, 30L, null, new java.util.TreeSet<>(Set.of(1, 2, 3))), got);
+            assertEquals(45, coins(db, id));
+        } finally {
+            db.close();
+        }
+    }
+
+    @Test
     void theFileThatShipsIsRight() {
         List<String> warnings = new ArrayList<>();
         QuestSettings s = bundled(warnings);

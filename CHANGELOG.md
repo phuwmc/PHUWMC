@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.100.0 (2027-01-01)
+
+### Added
+- Playtime rewards: `/playtimerewards`, also a button in `/rewards`. 21 levels from 1 to 300 hours, each with coins and XP to claim once. Locked ones show how long is left, and "Claim all" takes everything that waits. Time on both servers counts, time AFK doesn't, and what players have played already counts too. Players are told in chat when they reach one. Change, add or remove levels under `playtime-rewards` in `quests.yml`.
+
 ## 3.99.0 (2027-01-01)
 
 ### Added

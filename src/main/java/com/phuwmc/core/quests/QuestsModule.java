@@ -53,13 +53,23 @@ public final class QuestsModule extends Module implements Listener {
 
     /** What is known of a player who is online. */
     /** ready: the days of the streak whose reward waits. gift: the days of the welcome back gift that waits, or 0. */
-    private record Seen(List<QuestStore.Step> steps, QuestStore.Streak streak, Set<String> earned, Goals.Facts facts, Set<Integer> ready, int gift) {
+    private record Seen(List<QuestStore.Step> steps, QuestStore.Streak streak, Set<String> earned, Goals.Facts facts, Set<Integer> ready, int gift, long active, Set<Integer> claimed) {
 
         int waits() {
             return ready.size() + (gift > 0 ? 1 : 0);
         }
 
+        /** The playtime rewards that are reached and not claimed. */
+        List<QuestSettings.PlayReward> played(QuestSettings s) {
+            return s.playtime().stream().filter(r -> active >= r.hours() * HOUR && !claimed.contains(r.hours())).toList();
+        }
+
+        Seen with(long nowActive, Set<Integer> nowClaimed) {
+            return new Seen(steps, streak, earned, facts, ready, gift, nowActive, nowClaimed);
+        }
     }
+
+    private static final long HOUR = 3_600_000L;
 
     private final ConfigFile file;
     private volatile QuestSettings settings;
@@ -91,7 +101,8 @@ public final class QuestsModule extends Module implements Listener {
         plugin.placeholders().register("streak", p -> p == null || !seen.containsKey(p.getUniqueId()) ? "0" : String.valueOf(seen.get(p.getUniqueId()).streak().days()));
         plugin.placeholders().register("rewards_ready", p -> {
             Seen s = p == null ? null : seen.get(p.getUniqueId());
-            return s == null || s.waits() == 0 ? "" : s.waits() + " to claim";
+            int n = s == null ? 0 : s.waits() + s.played(settings).size();
+            return n == 0 ? "" : n + " to claim";
         });
         plugin.placeholders().register("quests_done", p -> {
             Seen s = p == null ? null : seen.get(p.getUniqueId());
@@ -118,6 +129,7 @@ public final class QuestsModule extends Module implements Listener {
         plugin.placeholders().register("achievements_total", p -> String.valueOf(goals.size()));
         // A little after the start, when the arenas are loaded.
         repeat(this::tick, 100, 200);
+        repeat(this::watchPlaytime, 1_200, 1_200);
         return loaded.result();
     }
 
@@ -248,14 +260,53 @@ public final class QuestsModule extends Module implements Listener {
                 long coins = at.ready().contains(v.streak().days()) ? s.streakPay(v.streak().days()) : 0;
                 plugin.messages().send(p, coins > 0 ? "quests.daily" : "quests.today", tags(p, new Progression.Paid(coins, -1, 0, Progression.Outcome.none()), "days", String.valueOf(v.streak().days()), "left", String.valueOf(left)));
             }
+            int played = at.played(s).size();
+            if (v.first() && played > 0) {
+                plugin.messages().send(p, "quests.playtime-waiting", tags(p, null, "count", String.valueOf(played)));
+            }
             @SuppressWarnings("unchecked") List<QuestStore.Done> done = (List<QuestStore.Done>) r[1];
             tell(p, id, done);
         }));
     }
 
+    /** Every minute: who reached another playtime reward is told once. Not in the middle of a game: then it waits. */
+    private void watchPlaytime() {
+        if (settings.playtime().isEmpty()) {
+            return;
+        }
+        List<UUID> ids = plugin.getServer().getOnlinePlayers().stream().filter(p -> seen.containsKey(p.getUniqueId()) && !Calm.playing(p)).map(Player::getUniqueId).toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        plugin.database().query(c -> {
+            Map<UUID, Long> out = new HashMap<>();
+            for (UUID id : ids) {
+                out.put(id, QuestStore.active(c, id));
+            }
+            return out;
+        }).thenAccept(times -> plugin.sync(() -> times.forEach((id, active) -> {
+            Player p = plugin.getServer().getPlayer(id);
+            Seen was = seen.get(id);
+            if (p == null || was == null || active <= was.active()) {
+                return;
+            }
+            Seen now = was.with(active, was.claimed());
+            seen.put(id, now);
+            settings.playtime().stream().filter(r -> r.hours() * HOUR > was.active() && r.hours() * HOUR <= active && !was.claimed().contains(r.hours())).reduce((a, b) -> b).ifPresent(r -> {
+                plugin.messages().send(p, "quests.playtime", tags(p, new Progression.Paid(r.coins(), -1, r.xp(), Progression.Outcome.none()), "hours", hours(r.hours())));
+                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.8f);
+            });
+        })));
+    }
+
+    private static String hours(long h) {
+        return h + (h == 1 ? " hour" : " hours");
+    }
+
     private Seen look(java.sql.Connection c, UUID id, String now, QuestStore.Day d) throws SQLException {
         return new Seen(QuestStore.steps(c, id, now, d.quests().size()), QuestStore.streak(c, id, now), QuestStore.earned(c, id), QuestStore.facts(c, id),
-                QuestStore.ready(c, id, now), QuestStore.waiting(c, id, QuestStore.BACK).stream().mapToInt(Integer::parseInt).max().orElse(0));
+                QuestStore.ready(c, id, now), QuestStore.waiting(c, id, QuestStore.BACK).stream().mapToInt(Integer::parseInt).max().orElse(0),
+                QuestStore.active(c, id), QuestStore.claimedHours(c, id));
     }
 
     /** A game is over and its statistics are saved. */
@@ -453,6 +504,89 @@ public final class QuestsModule extends Module implements Listener {
         show(p, this::rewards);
     }
 
+    /** The time of the last minute is saved first, so that the menu is right to the minute. */
+    public void openPlaytime(Player p) {
+        var time = plugin.playtime();
+        if (time == null || !time.isEnabled()) {
+            show(p, (who, s) -> playtime(who, s, 0));
+            return;
+        }
+        time.flush(p.getUniqueId()).whenComplete((v, e) -> plugin.sync(() -> show(p, (who, s) -> playtime(who, s, -1))));
+    }
+
+    /** A page of playtime rewards, 28 on each. Page -1: the one with the next thing to do. */
+    private void playtime(Player p, Seen s, int wanted) {
+        List<QuestSettings.PlayReward> all = settings.playtime(), ready = s.played(settings);
+        int pages = Math.max(1, (all.size() + 27) / 28), at = 0;
+        while (wanted < 0 && at < all.size() - 1 && s.claimed().contains(all.get(at).hours())) {
+            at++;
+        }
+        int page = Math.min(pages - 1, wanted < 0 ? at / 28 : wanted);
+        Menu menu = new Menu(p, 6, Text.parse("<primary>Playtime rewards" + (pages > 1 ? " " + (page + 1) + "/" + pages : "")));
+        long got = all.stream().filter(r -> s.claimed().contains(r.hours())).count();
+        menu.set(4, Items.item(Material.RECOVERY_COMPASS, "<gold><bold>" + s.active() / HOUR + "h " + s.active() / 60_000 % 60 + "m played",
+                List.of("<gray>Time on every server counts.", "<gray>Time away from your keyboard doesn't.", "", "<gray>Claimed <white>" + got + "<gray>/" + all.size()), TagResolver.empty()), (who, click) -> { });
+        for (int i = page * 28; i < Math.min(all.size(), page * 28 + 28); i++) {
+            QuestSettings.PlayReward r = all.get(i);
+            boolean done = s.claimed().contains(r.hours()), open = ready.contains(r);
+            long need = r.hours() * HOUR, left = Math.max(1, (need - s.active() + 59_999) / 60_000);
+            List<String> lore = new ArrayList<>(List.of("<gray>Play for <white>" + hours(r.hours()) + "</white> in all"));
+            if (!done && !open) {
+                lore.add(bar(s.active(), need) + " <gray>" + (left >= 60 ? left / 60 + "h " : "") + left % 60 + "m to go");
+            }
+            lore.addAll(List.of("", orNothing(reward(r.coins(), r.xp())), "", done ? "<green>✔ Claimed" : open ? "<highlight>» Click to claim" : "<gray>Keep playing to unlock it"));
+            menu.set(9 + i % 28 / 7 * 9 + 1 + i % 7, shine(Items.item(done ? Material.LIME_DYE : open ? Material.CHEST_MINECART : Material.CLOCK,
+                    (done ? "<green><bold>" : open ? "<gold><bold>" : "<white><bold>") + "Level " + (i + 1), lore, TagResolver.empty()), open), (who, click) -> {
+                if (open) {
+                    claimPlaytime(who, r.hours(), page);
+                }
+            });
+        }
+        if (page > 0) {
+            menu.set(45, Items.item(Material.ARROW, "<gray>Previous page", List.of(), TagResolver.empty()), (who, click) -> playtime(who, s, page - 1));
+        }
+        menu.set(49, Items.item(Material.ARROW, "<gray>Back", List.of(), TagResolver.empty()), (who, click) -> openRewards(who));
+        if (ready.size() > 1) {
+            menu.set(50, shine(Items.item(Material.GOLD_INGOT, "<gold><bold>Claim all " + ready.size(), List.of(orNothing(reward(ready.stream().mapToLong(QuestSettings.PlayReward::coins).sum(), ready.stream().mapToLong(QuestSettings.PlayReward::xp).sum())),
+                    "", "<highlight>» Click to claim"), TagResolver.empty()), true), (who, click) -> claimPlaytime(who, 0, page));
+        }
+        if (page < pages - 1) {
+            menu.set(53, Items.item(Material.ARROW, "<gray>Next page", List.of(), TagResolver.empty()), (who, click) -> playtime(who, s, page + 1));
+        }
+        menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
+        menu.open(p);
+    }
+
+    /** One of them, or with 0 hours all that are ready. */
+    private void claimPlaytime(Player p, int hours, int page) {
+        UUID id = p.getUniqueId();
+        QuestSettings s = settings;
+        Progression.Context ctx = plugin.rewardContext();
+        plugin.database().transaction(c -> new Object[]{QuestStore.claimPlaytime(c, id, hours, s, ctx), QuestStore.active(c, id), QuestStore.claimedHours(c, id)}).whenComplete((r, e) -> plugin.sync(() -> {
+            if (e != null) {
+                plugin.getLogger().warning("[Quests] Could not pay the playtime reward of " + p.getName() + ": " + e.getMessage());
+                plugin.messages().send(p, "quests.failed");
+                return;
+            }
+            Progression.Paid got = (Progression.Paid) r[0];
+            if (got != null) {
+                paid(id, got);
+            }
+            Seen was = seen.get(id);
+            if (!p.isOnline() || was == null) {
+                return;
+            }
+            @SuppressWarnings("unchecked") Set<Integer> claimed = (Set<Integer>) r[2];
+            Seen now = was.with((Long) r[1], claimed);
+            seen.put(id, now);
+            if (got != null) {
+                plugin.messages().send(p, "quests.playtime-claimed", tags(p, got));
+                p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);
+            }
+            playtime(p, now, page);
+        }));
+    }
+
     /** How many days in a row a player who is online is at. */
     public int streakOf(UUID id) {
         Seen s = seen.get(id);
@@ -487,14 +621,19 @@ public final class QuestsModule extends Module implements Listener {
         }
         QuestSettings.Gift gift = s.gift() == 0 ? null : settings.gift(s.gift());
         if (gift != null) {
-            menu.set(30, shine(Items.item(Material.CAKE, "<gold><bold>Welcome back!", List.of("<gray>We missed you. This is for you:", reward(gift.coins(), gift.xp()), "", "<highlight>» Click to open it"), TagResolver.empty()), true), (who, click) -> claim(who, true));
+            menu.set(29, shine(Items.item(Material.CAKE, "<gold><bold>Welcome back!", List.of("<gray>We missed you. This is for you:", reward(gift.coins(), gift.xp()), "", "<highlight>» Click to open it"), TagResolver.empty()), true), (who, click) -> claim(who, true));
         } else if (!settings.gifts().isEmpty()) {
-            menu.set(30, Items.item(Material.CAKE, "<gray><bold>Welcome back gift", List.of("<gray>Waits here for who comes back", "<gray>after <white>" + settings.gifts().get(0).days() + "</white> days or more."), TagResolver.empty()), (who, click) -> { });
+            menu.set(29, Items.item(Material.CAKE, "<gray><bold>Welcome back gift", List.of("<gray>Waits here for who comes back", "<gray>after <white>" + settings.gifts().get(0).days() + "</white> days or more."), TagResolver.empty()), (who, click) -> { });
+        }
+        if (!settings.playtime().isEmpty()) {
+            int played = s.played(settings).size();
+            menu.set(30, shine(Items.item(Material.CLOCK, "<aqua><bold>Playtime rewards", List.of("<gray>You played <white>" + hours(s.active() / HOUR), played > 0 ? "<gold>" + played + " to claim" : "<gray>More the longer you play", "", "<highlight>» Click to open"), TagResolver.empty()), played > 0),
+                    (who, click) -> openPlaytime(who));
         }
         long done = s.steps().stream().filter(QuestStore.Step::done).count();
-        menu.set(31, Items.item(Material.NETHER_STAR, "<primary><bold>Quests", List.of("<gray>Today <white>" + done + "<gray>/" + s.steps().size(), "", "<highlight>» Click to open"), TagResolver.empty()), (who, click) -> openQuests(who));
+        menu.set(32, Items.item(Material.NETHER_STAR, "<primary><bold>Quests", List.of("<gray>Today <white>" + done + "<gray>/" + s.steps().size(), "", "<highlight>» Click to open"), TagResolver.empty()), (who, click) -> openQuests(who));
         if (plugin.cosmetics() != null && plugin.cosmetics().isEnabled()) {
-            menu.set(32, Items.item(Material.NAME_TAG, "<yellow><bold>Tag collection", List.of("<gray>Every tag, and how to get it.", "", "<highlight>» Click to open"), TagResolver.empty()), (who, click) -> plugin.cosmetics().tags().openAll(who, 0));
+            menu.set(33, Items.item(Material.NAME_TAG, "<yellow><bold>Tag collection", List.of("<gray>Every tag, and how to get it.", "", "<highlight>» Click to open"), TagResolver.empty()), (who, click) -> plugin.cosmetics().tags().openAll(who, 0));
         }
         menu.set(40, Items.item(Material.GOLD_NUGGET, "<gray>Other ways to earn", List.of("<highlight>» Click to see them"), TagResolver.empty()), (who, click) -> who.performCommand("menu rewards"));
         menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
@@ -647,6 +786,7 @@ public final class QuestsModule extends Module implements Listener {
     public static List<CoreCommand> commands(PHUWMCCore plugin, QuestsModule module) {
         return List.of(new Open(plugin, module, "quests", "Today's quests", List.of("quest")),
                 new Open(plugin, module, "rewards", "Claim your daily reward and gifts", List.of("daily", "streak", "gifts")),
+                new Open(plugin, module, "playtimerewards", "Claim rewards for the time you played", List.of("playtimereward", "ptrewards")),
                 new Open(plugin, module, "achievements", "Your achievements", List.of("achievement")));
     }
 
@@ -664,6 +804,8 @@ public final class QuestsModule extends Module implements Listener {
             if (p != null) {
                 if (name().equals("rewards")) {
                     module.openRewards(p);
+                } else if (name().equals("playtimerewards")) {
+                    module.openPlaytime(p);
                 } else if (name().equals("achievements")) {
                     module.openAchievements(p);
                 } else {

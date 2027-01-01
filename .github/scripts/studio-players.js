@@ -142,6 +142,14 @@ const join = (name) => new Promise((resolve) => {
     s.rewards = [!!(await menu(() => bot.chat("/rewards"))), await press("Click to open it"), await press("Claim your daily reward"), await press("Click to open it"), await press("Claim your daily reward")];
     c.rewards = s.rewards[0] && s.rewards[1] >= 0 && s.rewards[2] >= 0 && s.rewards[3] < 0 && s.rewards[4] < 0 && bot.chatLines.filter((l) => /WELCOME BACK Good to have you here again! \+150/.test(l)).length === 1
       && bot.chatLines.filter((l) => /DAILY REWARD Claimed! \+/.test(l)).length === 1;
+    // Playtime rewards: on the same database, time AFK doesn't count, each is claimed once, and all that wait in one click.
+    if (db.length) execFileSync(db[0], [...db.slice(1), `INSERT INTO playtime (uuid, total_ms, afk_ms) VALUES ('${uuid}', 21600000, 9000000) ON DUPLICATE KEY UPDATE total_ms = 21600000, afk_ms = 9000000`]);
+    await press("Playtime rewards"); await sleep(1500);
+    const locked = JSON.stringify(bot.currentWindow?.slots?.[13] || "");
+    s.playtime = [find(bot.currentWindow, "3h 3"), /Keep playing to unlock/.test(locked), await press("Level 2"), await press("Claim all 2"), find(bot.currentWindow, "Click to claim")];
+    c.playtimeRewards = s.playtime[0] >= 0 && s.playtime[1] && s.playtime[2] >= 0 && s.playtime[3] >= 0 && s.playtime[4] < 0 && bot.chatLines.filter((l) => /PLAYTIME REWARD Claimed! \+/.test(l)).length === 2;
+    if (!c.playtimeRewards) s.playtimeSeen = [locked.slice(0, 600), bot.chatLines.slice(-8)];
+    await press("Back");
     await press("Tag collection"); await sleep(800);
     s.collection = [find(bot.currentWindow, "collected"), find(bot.currentWindow, "Be one of the first") , find(bot.currentWindow, "Play from 1 October"), find(bot.currentWindow, "player has it"), find(bot.currentWindow, "Studio winner")];
     c.collection = s.collection[0] >= 0 && s.collection[1] < 0 && s.collection[2] >= 0 && s.collection[3] >= 0;

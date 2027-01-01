@@ -14,7 +14,7 @@ import java.util.Set;
 
 /** quests.yml. */
 public record QuestSettings(ZoneId zone, boolean greet, int minSeconds, Map<String, List<Quest>> daily, long allCoins, long allXp,
-                            List<Long> streakCoins, long weekBonus, String title, String subtitle, List<Sounds.Entry> sound, List<Achievement> achievements, List<Tier> tiers, List<Gift> gifts) {
+                            List<Long> streakCoins, long weekBonus, String title, String subtitle, List<Sounds.Entry> sound, List<Achievement> achievements, List<Tier> tiers, List<Gift> gifts, List<PlayReward> playtime) {
 
     static final Set<String> QUEST_TYPES = Set.of("play", "play-game", "different", "win", "podium", "kills", "minutes", "session", "challenge");
     static final Set<String> ACHIEVEMENT_TYPES = Set.of("games", "wins", "kills", "every-game", "sessions", "session-wins", "hours", "level", "streak", "quests");
@@ -22,6 +22,10 @@ public record QuestSettings(ZoneId zone, boolean greet, int minSeconds, Map<Stri
 
     /** What waits for someone who was away for at least so many days. */
     public record Gift(int days, long coins, long xp) {
+    }
+
+    /** What can be claimed once after playing for so many hours in all. */
+    public record PlayReward(int hours, long coins, long xp) {
     }
 
     /** One quest that can be picked for a day. */
@@ -90,6 +94,17 @@ public record QuestSettings(ZoneId zone, boolean greet, int minSeconds, Map<Stri
             gifts.add(new Gift(s.getInt("days"), pay(s, "coins"), pay(s, "xp")));
         }
         gifts.sort(java.util.Comparator.comparingInt(Gift::days));
+        List<PlayReward> playtime = new ArrayList<>();
+        ConfigurationSection hours = section(c, "playtime-rewards");
+        for (String id : hours.getKeys(false)) {
+            ConfigurationSection s = hours.getConfigurationSection(id);
+            if (s == null || !id.matches("[1-9]\\d{0,4}h")) {
+                c.warn("playtime-rewards." + id + ": must be called after its hours, like 10h. Left out.");
+                continue;
+            }
+            playtime.add(new PlayReward(Integer.parseInt(id.substring(0, id.length() - 1)), pay(s, "coins"), pay(s, "xp")));
+        }
+        playtime.sort(java.util.Comparator.comparingInt(PlayReward::hours));
         List<Long> streak = c.lines("streak.coins").stream().map(x -> {
             try {
                 return Math.max(0L, Long.parseLong(x.trim()));
@@ -99,7 +114,7 @@ public record QuestSettings(ZoneId zone, boolean greet, int minSeconds, Map<Stri
             }
         }).toList();
         return new QuestSettings(zone, c.bool("greet"), c.integer("min-seconds", 0, 3600), daily, c.integer("all-three.coins", 0, 1_000_000), c.integer("all-three.xp", 0, 1_000_000),
-                streak, c.integer("streak.week-bonus", 0, 1_000_000), c.string("streak.title"), c.string("streak.subtitle"), Sounds.parse(c, "streak.sound"), List.copyOf(achievements), List.copyOf(tiers), List.copyOf(gifts));
+                streak, c.integer("streak.week-bonus", 0, 1_000_000), c.string("streak.title"), c.string("streak.subtitle"), Sounds.parse(c, "streak.sound"), List.copyOf(achievements), List.copyOf(tiers), List.copyOf(gifts), List.copyOf(playtime));
     }
 
     private static ConfigurationSection section(Cfg c, String path) {

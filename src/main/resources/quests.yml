@@ -66,6 +66,32 @@ welcome-back:
   one-month: {days: 30, coins: 150, xp: 300}
   three-months: {days: 90, coins: 300, xp: 500}
 
+# Rewards for the hours someone played in all, claimed in /playtimerewards (also a button in /rewards). Time on every
+# server counts, time AFK does not. Each is paid once, ever; what players had before this was added counts too.
+#   <hours>h: coins and xp.  Add or take out as many as you like, 28 fit on a page.  {} = none
+playtime-rewards:
+  1h: {coins: 10, xp: 25}
+  2h: {coins: 15, xp: 40}
+  3h: {coins: 20, xp: 50}
+  5h: {coins: 25, xp: 75}
+  8h: {coins: 30, xp: 100}
+  12h: {coins: 40, xp: 125}
+  16h: {coins: 50, xp: 150}
+  20h: {coins: 60, xp: 175}
+  25h: {coins: 75, xp: 200}
+  30h: {coins: 80, xp: 225}
+  40h: {coins: 90, xp: 250}
+  50h: {coins: 100, xp: 300}
+  60h: {coins: 110, xp: 325}
+  75h: {coins: 125, xp: 350}
+  100h: {coins: 200, xp: 500}
+  125h: {coins: 200, xp: 500}
+  150h: {coins: 225, xp: 550}
+  175h: {coins: 225, xp: 550}
+  200h: {coins: 275, xp: 600}
+  250h: {coins: 350, xp: 750}
+  300h: {coins: 500, xp: 1000}
+
 # Achievements: each is paid once, ever. What players did before this was added counts too.
 #   type: games, wins, kills    in all games together           hours     played on the server (playtime)
 #         every-game            every game that can be played   level     reached

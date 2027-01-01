@@ -348,7 +348,7 @@ permissions:
     description: /friends - ask players to be friends, and see who is online
     default: true
   phuwmc.quests:
-    description: /quests, /rewards and /achievements - daily quests, daily rewards and achievements
+    description: /quests, /rewards, /playtimerewards and /achievements - daily quests, daily and playtime rewards, achievements
     default: true
   phuwmc.cosmetics:
     description: /cosmetics - win effects and Pillars cages
