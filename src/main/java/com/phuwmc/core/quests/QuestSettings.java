@@ -1,5 +1,6 @@
 package com.phuwmc.core.quests;
 
+import com.phuwmc.core.core.Sounds;
 import com.phuwmc.core.core.Cfg;
 import org.bukkit.configuration.ConfigurationSection;
 
@@ -13,7 +14,7 @@ import java.util.Set;
 
 /** quests.yml. */
 public record QuestSettings(ZoneId zone, boolean greet, int minSeconds, Map<String, List<Quest>> daily, long allCoins, long allXp,
-                            List<Long> streakCoins, long weekBonus, List<Achievement> achievements, List<Tier> tiers, List<Gift> gifts) {
+                            List<Long> streakCoins, long weekBonus, String title, String subtitle, List<Sounds.Entry> sound, List<Achievement> achievements, List<Tier> tiers, List<Gift> gifts) {
 
     static final Set<String> QUEST_TYPES = Set.of("play", "play-game", "different", "win", "podium", "kills", "minutes", "session", "challenge");
     static final Set<String> ACHIEVEMENT_TYPES = Set.of("games", "wins", "kills", "every-game", "sessions", "session-wins", "hours", "level", "streak", "quests");
@@ -98,7 +99,7 @@ public record QuestSettings(ZoneId zone, boolean greet, int minSeconds, Map<Stri
             }
         }).toList();
         return new QuestSettings(zone, c.bool("greet"), c.integer("min-seconds", 0, 3600), daily, c.integer("all-three.coins", 0, 1_000_000), c.integer("all-three.xp", 0, 1_000_000),
-                streak, c.integer("streak.week-bonus", 0, 1_000_000), List.copyOf(achievements), List.copyOf(tiers), List.copyOf(gifts));
+                streak, c.integer("streak.week-bonus", 0, 1_000_000), c.string("streak.title"), c.string("streak.subtitle"), Sounds.parse(c, "streak.sound"), List.copyOf(achievements), List.copyOf(tiers), List.copyOf(gifts));
     }
 
     private static ConfigurationSection section(Cfg c, String path) {

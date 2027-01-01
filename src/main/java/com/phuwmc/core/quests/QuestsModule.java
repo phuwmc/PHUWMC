@@ -6,6 +6,8 @@ import com.phuwmc.core.core.CoreCommand;
 import com.phuwmc.core.core.Currency;
 import com.phuwmc.core.core.Module;
 import com.phuwmc.core.core.ReloadResult;
+import com.phuwmc.core.core.Calm;
+import com.phuwmc.core.core.Sounds;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.core.gui.Items;
 import com.phuwmc.core.core.gui.Menu;
@@ -15,7 +17,9 @@ import com.phuwmc.core.minigames.framework.Results;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Sound;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -26,6 +30,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -232,6 +237,9 @@ public final class QuestsModule extends Module implements Listener {
             QuestStore.Visit v = (QuestStore.Visit) r[0];
             Seen at = (Seen) r[2];
             seen.put(id, at);
+            if (v.first()) {
+                streakTitle(p, v.streak().days(), at.ready().contains(v.streak().days()) ? s.streakPay(v.streak().days()) : 0, 60);
+            }
             if (v.first() && s.greet()) {
                 long left = at.steps().stream().filter(x -> !x.done()).count();
                 if (v.gift() != null) {
@@ -348,6 +356,30 @@ public final class QuestsModule extends Module implements Listener {
             out.add(Placeholder.unparsed(pairs[i], pairs[i + 1]));
         }
         return out.toArray(TagResolver[]::new);
+    }
+
+    /**
+     * "Day 3 streak" in the middle of the screen with a ping, once a day. Someone with a menu open, in a game, or still being
+     * welcomed for the first time sees it as soon as that is over; after a minute it is left out.
+     */
+    private void streakTitle(Player p, int days, long coins, int tries) {
+        QuestSettings s = settings;
+        if (!p.isOnline() || !isEnabled() || tries <= 0 || days < 1 || s.title().isBlank() && s.subtitle().isBlank() && s.sound().isEmpty()) {
+            return;
+        }
+        boolean welcomed = !p.hasPlayedBefore() && System.currentTimeMillis() - p.getLastLogin() < 6500;
+        if (welcomed || Calm.playing(p) || !Set.of(InventoryType.CRAFTING, InventoryType.CREATIVE).contains(p.getOpenInventory().getType())) {
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> streakTitle(p, days, coins, tries - 1), 20L);
+            return;
+        }
+        TagResolver tags = TagResolver.resolver(tags(p, new Progression.Paid(coins, -1, 0, Progression.Outcome.none()), "days", String.valueOf(days)));
+        boolean pack = plugin.packLoaded(p);
+        // Nothing to claim: no small line that says so.
+        String small = coins > 0 || !s.subtitle().contains("<reward>") ? s.subtitle() : "";
+        if (!s.title().isBlank() || !small.isBlank()) {
+            p.showTitle(Title.title(Text.parse(s.title(), pack, tags), Text.parse(small, pack, tags), Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(2500), Duration.ofMillis(500))));
+        }
+        Sounds.play(p, s.sound());
     }
 
     private String reward(long coins, long xp) {

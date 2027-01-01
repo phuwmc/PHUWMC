@@ -21,6 +21,8 @@ const join = (name) => new Promise((resolve) => {
   const bot = mineflayer.createBot({ host: "127.0.0.1", port: 25565, username: name, auth: "offline", version: "1.21.4" });
   bot.chatLines = [];
   bot.on("messagestr", (m) => bot.chatLines.push(plain(m)));
+  bot.titles = [];
+  bot.on("login", () => { if (bot.listening) return; bot.listening = true; bot._client.on("packet", (data, meta) => { if (meta.name === "set_title_text") bot.titles.push(JSON.stringify(data)); if (meta.name === "sound_effect" && /pling/.test(JSON.stringify(data))) bot.titles.push("pling " + data.pitch); }); });
   bot.on("error", (e) => { (out.seen.botErrors ||= []).push(name + ": " + e.message); });
   bot.on("end", (why) => { (out.seen.left ||= []).push(name + ": " + why); });
   // Chat lines as they are sent: mineflayer's own text leaves out what the plugin puts round a message.
@@ -96,6 +98,8 @@ const join = (name) => new Promise((resolve) => {
     bot.chat("/rules accept");
     c.questsGreet = await waitFor(() => bot.chatLines.some((l) => /DAILY REWARD.*quests today/.test(l)), 40000);
 
+    c.streakTitle = await waitFor(() => bot.titles.some((t) => /Day /.test(t) && /streak/.test(t)), 30000);
+    s.streakTitles = bot.titles.slice(0, 12);
     s.quests = [bot.chatLines.filter((l) => /QUESTS|DAILY|ACHIEVEMENT/.test(l))];
     // The cosmetic maker: a tag and a trail made in the Studio reach both servers, are given, worn, seen and taken away.
     const dust = { particle: "DUST", motion: "ORBIT", colours: ["#FFAA00", "#FFE14D"], amount: 2, size: 12 };

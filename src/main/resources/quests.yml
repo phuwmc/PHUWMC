@@ -47,9 +47,17 @@ all-three:
 # its coins are claimed in /rewards, and wait there until the week of seven days is over or the streak ends.
 #   coins: what day 1, 2, 3... pays; the last number is for every day after it
 #   week-bonus: coins on top on every seventh day in a row
+#   title, subtitle, sound: shown and played when a player comes online for the first time that day.
+#     <days> = days in a row, <reward> = today's coins.  "" = no title, sound: [] = no sound
 streak:
   coins: [5, 10, 15, 20, 25, 30, 35]
   week-bonus: 50
+  title: "<gold><bold>Day <days> streak</bold></gold>"
+  subtitle: "<gray>Claim <reward><gray> with <highlight>/rewards"
+  sound:
+    - sound: minecraft:block.note_block.pling
+      volume: 1
+      pitch: 2
 
 # A gift for who comes back after a long time, claimed in /rewards. It waits until they open it.
 #   days: how long they were away at least; the longest one that fits counts.  {} = no gifts

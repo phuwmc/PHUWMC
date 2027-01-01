@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.99.0 (2027-01-01)
+
+### Added
+- The first time someone comes online each day, "Day 3 streak" appears in the middle of the screen with a high ping, and under it the coins they can claim with `/rewards`. Once a day on the whole network, so not again when changing server. The words and the sound are `title`, `subtitle` and `sound` under `streak` in `quests.yml`, and are added to your file by themselves.
+
 ## 3.98.0 (2027-01-01)
 
 ### Changed
