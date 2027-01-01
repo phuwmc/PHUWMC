@@ -6,7 +6,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ## 3.104.0 (2027-01-01)
 
 ### Added
-- Lobby parkour: a red bed in the last slot of the hotbar. Clicking it leaves the parkour and goes to spawn. It is there from the start until the player leaves, also after the finish, and takes the place of the "Stop" item. `/parkour leave` does the same.
+- Lobby parkour: a red bed in the last slot of the hotbar. Clicking it leaves the parkour and goes to spawn. It is there from the start until the player leaves, also after the finish or a fall, and comes back when it goes missing, so nobody gets stuck. It takes the place of the "Stop" item. `/parkour leave` does the same.
 
 ## 3.103.2 (2027-01-01)
 

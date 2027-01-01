@@ -65,8 +65,8 @@ public final class ParkourModule extends Module implements Listener {
 
     static final String USE = "phuwmc.parkour", ADMIN = "phuwmc.parkour.admin";
     private static final String TAG = "phuwmc-parkour", STICK = "stick", BACK = "back", AGAIN = "again", STOP = "stop", LEAVE = "leave";
-    /** This far from every plate someone has left the parkour by themselves. */
-    private static final int AWAY = 24;
+    /** Whoever walked back this close to spawn has left the parkour by themselves. */
+    private static final int AT_SPAWN = 8;
     private static final int MOST_PLATES = 100;
 
     record Settings(int fallBlocks, int giveUpMinutes, boolean items, boolean signs, String signStart, String signCheckpoint, String signFinish,
@@ -422,14 +422,28 @@ public final class ParkourModule extends Module implements Listener {
 
     // ---- Leaving ------------------------------------------------------------------------
 
-    /** The bed in the last slot, from the start until they leave. */
+    /** From now on they have the bed, until they are out. */
     private void arrive(Player p) {
         if (settings.items() && here.add(p.getUniqueId())) {
-            ItemStack bed = item(LEAVE, Material.RED_BED, "<red><bold>Leave the parkour", List.of("<gray>Back to spawn."));
-            if (!put(p, 8, bed)) {
-                put(p, 6, bed);
+            bed(p);
+        }
+    }
+
+    /** The bed in the last slot, or else in any free one. Nobody may be stuck on the course, so it comes back when it is gone. */
+    private void bed(Player p) {
+        PlayerInventory inv = p.getInventory();
+        for (ItemStack i : inv.getContents()) {
+            if (LEAVE.equals(idOf(i))) {
+                return;
             }
         }
+        ItemStack bed = item(LEAVE, Material.RED_BED, "<red><bold>Leave the parkour", List.of("<gray>Back to spawn."));
+        for (int slot : new int[]{8, 6, 5, 7, 3, 2, 4, 1, 0}) {
+            if (put(p, slot, bed)) {
+                return;
+            }
+        }
+        hint(p, "no-room");
     }
 
     private void leave(Player p) {
@@ -447,17 +461,27 @@ public final class ParkourModule extends Module implements Listener {
         com.phuwmc.core.core.Sounds.play(p, plugin.spawn().teleportSound());
     }
 
-    /** Who went away by themselves does not keep the bed. */
+    /** Every second: the bed is there for everyone on the course, and goes only from who is out of it. */
     private void gone() {
         for (UUID id : new ArrayList<>(here)) {
             Player p = Bukkit.getPlayer(id);
-            if (p != null && !runs.containsKey(id) && (course == null || !fair(p) || busy(p) || !course.near(p.getWorld().getName(), p.getLocation().getX(), p.getLocation().getY(), p.getLocation().getZ(), AWAY))) {
+            if (p == null) {
                 here.remove(id);
+            } else if (course == null || !p.getWorld().getName().equals(course.world()) || busy(p) || atSpawn(p)) {
+                here.remove(id);
+                end(p);
                 strip(p);
-            } else if (p == null) {
-                here.remove(id);
+            } else if (!p.isDead() && (p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE)) {
+                bed(p);
             }
         }
+    }
+
+    /** Back at spawn on foot, and not on a course that is right beside it. */
+    private boolean atSpawn(Player p) {
+        Location l = p.getLocation(), spawn = runs.containsKey(p.getUniqueId()) || plugin.spawn() == null ? null : plugin.spawn().spawnFor(p);
+        return spawn != null && l.getWorld().equals(spawn.getWorld()) && l.distanceSquared(spawn) < AT_SPAWN * AT_SPAWN
+                && !course.near(l.getWorld().getName(), l.getX(), l.getY(), l.getZ(), AT_SPAWN);
     }
 
     private void stop(Player p, String why) {
