@@ -10,10 +10,4 @@ jobs:
         with: {distribution: temurin, java-version: '25'}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb xdotool imagemagick libgl1-mesa-dri libglx-mesa0 libegl1 mesa-vulkan-drivers libvulkan1 >/dev/null
       - run: xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" python3 play.py || true
-      - run: grep -iE "error|warn|shader|pack|renderer|backend|vulkan|opengl|exception" client.log | head -40; tail -5 server.log
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: |
-            *.png
-            client.log
+      - run: tail -60 client.log; for f in one two; do [ -f $f.png ] && convert $f.png -colors 64 PNG8:$f.s.png && echo "PICTURE $f" && base64 -w 2000 $f.s.png && echo "END $f"; done; true
