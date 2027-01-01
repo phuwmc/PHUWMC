@@ -1,8 +1,12 @@
-import org.bukkit.event.*; import org.bukkit.plugin.java.JavaPlugin;
-public class Hold extends JavaPlugin implements Listener {
-  public void onEnable(){ getServer().getPluginManager().registerEvents(this,this); }
-  @EventHandler(priority=EventPriority.LOWEST) public void j(org.bukkit.event.player.PlayerJoinEvent e) throws Exception { System.out.println("HOLD JOIN"); Thread.sleep(4000); System.out.println("HOLD JOINED"); }
-  @EventHandler public void r(io.papermc.paper.event.connection.configuration.PlayerConnectionReconfigureEvent e){ System.out.println("HOLD RECONF");
-    new Thread(()->{ try{Thread.sleep(5000);}catch(Exception x){} e.getConnection().completeReconfiguration(); }).start(); }
-  public boolean onCommand(org.bukkit.command.CommandSender s,org.bukkit.command.Command c,String l,String[] a){ for(var p:getServer().getOnlinePlayers()) p.getConnection().reenterConfiguration(); return true; }
+import org.bukkit.*; import org.bukkit.entity.*; import org.bukkit.plugin.java.JavaPlugin; import java.lang.reflect.*;
+public class Hold extends JavaPlugin {
+  public boolean onCommand(org.bukkit.command.CommandSender s,org.bukkit.command.Command c,String l,String[] a){ try {
+    Player p=getServer().getOnlinePlayers().iterator().next(); World w=p.getWorld(); int y=w.getHighestBlockYAt(0,0)+1;
+    p.setGameMode(GameMode.ADVENTURE); p.teleport(new Location(w,0.5,y,0.5,0f,8f));
+    ArmorStand e=w.spawn(new Location(w,0.5,y,4.5,180f,0f),ArmorStand.class,x->{x.setInvisible(true);x.setGravity(false);});
+    Class<?> k=getServer().getPluginManager().getPlugin("PHUWMC").getClass().getClassLoader().loadClass("com.phuwmc.core.minigames.hunters.StalkerModel");
+    Method pr=k.getDeclaredMethod("problem",String.class); pr.setAccessible(true); System.out.println("HOLD problem=["+pr.invoke(null,"hunter")+"]");
+    Method at=k.getDeclaredMethod("attach",Entity.class,String.class,java.util.logging.Logger.class); at.setAccessible(true); Object m=at.invoke(null,e,"hunter",getLogger()); System.out.println("HOLD model="+m);
+    Method lo=k.getDeclaredMethod("loop",String.class); lo.setAccessible(true); lo.invoke(m,a.length>0?a[0]:"idle");
+  } catch(Throwable t){ System.out.println("HOLD "+t+" "+t.getCause()); t.printStackTrace(); } return true; }
 }
