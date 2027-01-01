@@ -9,6 +9,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Going from one server to the other is not a join any more: no "Welcome back", no join line, no join sounds, and friends are not told that you came online. They are only for somebody who joins the network.
 
 ### Fixed
+- Right-clicking a player opens their profile in every world. It did nothing in a world with a minigame map in it, even when nobody was playing. In a game it stays off.
 - The [Yes] and [No] buttons of a friend request in chat work: they said "Nobody called <name> has ever played here".
 - The link in `/apply` opens the Discord server, and [Bring it here] for an arena that was saved on the other server brings that arena.
 

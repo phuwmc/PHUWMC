@@ -741,6 +741,8 @@ check(len(items(MP.get("rules"))) >= 3 and has(MP.get("rules"), "Read and accept
 cp_ = MP.get("clickProfile") or {}
 check("Artist" in cp_.get("title", "") and has(cp_, "Minigame stats") and not has(cp_, "AFK score") and has(cp_, "Games played") and has(cp_, "Create a party first"),
       "right-clicking a player opens their profile, with their statistics: " + str(cp_.get("title") or cp_)[:120])
+ca_ = MP.get("clickArena") or ["", {}, ""]
+check("Artist" in (ca_[1] or {}).get("title", ""), "right-clicking a player opens their profile in a world with an arena in it too: " + str([ca_[0], (ca_[1] or {}).get("title"), ca_[2]])[:300])
 check((MP.get("clickHit") or {}).get("closed") is True, "a left click (a hit) opens nothing: " + str(MP.get("clickHit"))[:120])
 check(has(MP.get("inviteCan"), "Invite to your party") and has(MP.get("inviteSent"), "Invite sent") and not has(MP.get("inviteSent"), "Invite to your party")
       and any("Invited Artist" in m for m in MP.get("inviteChat") or []),

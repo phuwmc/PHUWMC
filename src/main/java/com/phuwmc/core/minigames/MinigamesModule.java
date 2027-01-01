@@ -1059,6 +1059,12 @@ public final class MinigamesModule extends Module implements Listener {
         return match == null ? "" : match.arena().name().toLowerCase(java.util.Locale.ROOT) + "@" + System.identityHashCode(match);
     }
 
+    /** Whether this player is in a game: waiting for one, playing or watching it. Standing in an arena's world is not enough. */
+    public boolean takesPart(Player p) {
+        java.util.UUID id = p.getUniqueId();
+        return runtime.lobbyOf(id) != null || runtime.matchOf(id) != null || sessions.has(id) || com.phuwmc.core.minigames.framework.Ghosts.is(p);
+    }
+
     public boolean owns(Player p) {
         java.util.UUID id = p.getUniqueId();
         if (runtime.lobbyOf(id) != null || runtime.matchOf(id) != null || sessions.has(id)) {

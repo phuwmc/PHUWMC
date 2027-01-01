@@ -221,6 +221,12 @@ function finish(bots) {
     };
     P.clickProfile = await clickPlayer(true);
     close(plain); await sleep(900);
+    // Also in a world with an arena in it, as long as they are not in a game there.
+    P.clickArena = [String(await rcon("minigames createarena pillars Clickworld"))];
+    await sleep(1000);
+    P.clickArena.push(await clickPlayer(true), String(await rcon("minigames validate Clickworld")));
+    close(plain); await sleep(900);
+    await rcon("minigames deletearena Clickworld confirm");
     P.clickHit = await clickPlayer(false);
     close(plain); await sleep(900);
     // The invite button follows how things stand: no team, leader, invite sent, same team.

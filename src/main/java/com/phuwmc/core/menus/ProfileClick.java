@@ -65,7 +65,7 @@ final class ProfileClick implements Listener {
         boolean gamesOn = games != null && games.isEnabled();
         // Other plugins' NPCs that are real player entities carry this mark.
         if (!allowed(s, target.hasMetadata("NPC"), viewer.canSee(target) && plugin.canFind(viewer, target),
-                gamesOn && games.owns(viewer), gamesOn && games.owns(target),
+                gamesOn && games.takesPart(viewer), gamesOn && games.takesPart(target),
                 viewer.getGameMode() == GameMode.SPECTATOR, viewer.isSneaking())) {
             return false;
         }
