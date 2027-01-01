@@ -29,13 +29,14 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
      * @param playersPerHunter one Hunter per this many players (at least one)
      * @param goldCoins   coins on top for each gold block a Runner finds
      * @param marker      the block that marks a place gold can be: gold goes on top of it
+     * @param goldApart   at least so many blocks between two gold blocks of a match, when the places allow it
      * @param cover       what goes on top of the marker blocks that get no gold this match
      */
     public record Settings(int startCountdown, int maxSeconds, int headStart, int goldNeeded, int revealEvery, int revealFor,
                            int hunterSpeed, double damage, int playersPerHunter, long goldCoins,
                            org.bukkit.Material marker, org.bukkit.Material cover, int nightTime,
                            com.phuwmc.core.minigames.framework.Dread.Settings dread, boolean locatorBar,
-                           Stalker stalker, Walls walls, int goldGlowEvery, int goldGlowFor, Pad pad, double goldScare) {
+                           Stalker stalker, Walls walls, int goldGlowEvery, int goldGlowFor, Pad pad, double goldScare, int goldApart) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 60, 3600),
@@ -51,7 +52,8 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                     new Pad(c.lines("far-away-sounds.sounds").stream().map(l -> l.trim().toLowerCase(java.util.Locale.ROOT)).filter(l -> !l.isEmpty()).toList(),
                             c.integer("far-away-sounds.every-seconds.min", 1, 3600), c.integer("far-away-sounds.every-seconds.max", 1, 3600),
                             c.decimal("far-away-sounds.quiet-within-blocks", 0.0, 128.0), c.decimal("far-away-sounds.volume", 0.0, 4.0)),
-                    c.decimal("gold-places.scare-within-blocks", 0.0, 32.0));
+                    c.decimal("gold-places.scare-within-blocks", 0.0, 32.0),
+                    c.integer("gold-places.blocks-apart", 0, 500));
         }
 
         private static org.bukkit.Material block(Cfg c, String path, org.bukkit.Material fallback) {

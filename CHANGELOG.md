@@ -7,6 +7,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ### Added
 - Hunters vs Runners: a viewing area over the maze. Build it (dark glass as its floor), stand in it and use `/minigames setpoint <arena> view 1` (more points: 2, 3...). Players who are out, and those who only watch, then stand there on foot instead of flying through the maze. They see each other, the Runners don't see or hear them, and whoever gets out of it is put back. Without such a point they fly as before.
+- Hunters vs Runners: the gold blocks of a match are still random, but never close to each other: at least 25 blocks apart, or as far as the maze allows (`gold-places: blocks-apart` in `games/hunters.yml`).
 
 ## 3.104.0 (2027-01-01)
 

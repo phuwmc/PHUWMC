@@ -63,6 +63,9 @@ gold-places:
   # A Runner who comes within this many blocks of a gold block for the first time hears the near-gold
   # sound (see sounds below). 0 = never.
   scare-within-blocks: 5
+  # The gold blocks of a match are picked at random, but at least this many blocks from each other. When the places
+  # are closer together than that, they are as far apart as they can be. 0 = anywhere.
+  blocks-apart: 25
 
 # The gold blocks still to be found glow through the walls every so many seconds, for so many
 # seconds, so the Runners know which way to go. every-seconds: 0 = they never glow.
