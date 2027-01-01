@@ -898,6 +898,10 @@ public final class PHUWMCCore extends JavaPlugin {
     }
 
     /** Levels for each game, and the tags for mastering one. */
+    public PlaytimeModule playtime() {
+        return playtime;
+    }
+
     public com.phuwmc.core.mastery.MasteryModule mastery() {
         return mastery;
     }
