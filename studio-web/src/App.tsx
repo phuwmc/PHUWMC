@@ -67,7 +67,7 @@ const ALL = GROUPS.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label }))
 function pageOf(path: string): string {
   const file = plain(path), owner = ownerOf(path), look: Record<string, string> = { "tab.yml": "", "hud.yml": "sidebar", "motd.yml": "motd", "branding.yml": "colours" };
   if (owner.startsWith("theme-")) return `appearance/@${owner}/${look[file] ?? ""}`;
-  return file === "ranks.yml" ? "ranks" : file === "messages.yml" ? "communication/messages" : file === "holograms.yml" || file === "boards.yml" ? "appearance/holograms" : "configuration/" + path;
+  return file === "ranks.yml" ? "ranks" : file === "messages.yml" ? "communication/messages" : file === "moments.yml" ? "appearance/moments" : file === "commands.yml" ? "communication/commands" : file === "menus.yml" ? "appearance/menus" : file === "holograms.yml" || file === "boards.yml" ? "appearance/holograms" : "configuration/" + path;
 }
 
 /** A favourite as its page is called. */
