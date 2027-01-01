@@ -30,10 +30,10 @@ teleport:
   per-world-spawns: false
   # Players arriving at spawn (joining, respawning, /spawn) land in the middle of a random block of
   # a square pad, so they don't all stand inside each other. 2 = 2x2 (4 blocks), 3 = 3x3 and so on.
-  # For 2x2, stand where the four blocks meet and run /setspawn. Only safe blocks are used (solid
+  # For 3x3, stand on the middle block and run /setspawn (for 2x2, where the four blocks meet). Only safe blocks are used (solid
   # floor, room to stand, no lava, fire or cactus); if none is, the exact spawn is used. Facing
   # stays the same. 1 = always the block of the spawn. 0 = use spread-radius below instead.
-  pad-size: 2
+  pad-size: 3
   # Only with pad-size: 0. How far around the exact spot players land: 1 = 3x3, 2 = 5x5,
   # 0 = always the exact spot.
   spread-radius: 1

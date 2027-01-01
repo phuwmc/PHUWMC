@@ -975,8 +975,8 @@ on_pad = [r for r in rs if abs(r["x"] - 500.5) <= 1.01 and abs(r["z"] - 500.5) <
 check(len(rs) >= 5 and len(on_pad) == len(rs), "every respawn lands on the spawn pad")
 pad = {(int(r["x"] // 1), int(r["z"] // 1)) for r in on_pad}
 check(len(pad) >= 2, "respawns are spread over different blocks of the pad, not one spot")
-check(max(x for x, _ in pad) - min(x for x, _ in pad) <= 1 and max(z for _, z in pad) - min(z for _, z in pad) <= 1,
-      "the spawn pad is 2x2 (spawn.yml teleport.pad-size: 2): " + str(sorted(pad)))
+check(all(499 <= x <= 501 and 499 <= z <= 501 for x, z in pad),
+      "the spawn pad is 3x3 (spawn.yml teleport.pad-size: 3): " + str(sorted(pad)))
 try:
     tf = json.load(open("turf-bot.json"))
 except Exception as e:

@@ -5,6 +5,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ## 3.105.2 (2027-01-02)
 
+### Changed
+- The spawn pad is 3x3 instead of 2x2: players land on a random one of nine blocks. A `spawn.yml` that still has the old 2 is changed by itself. Stand on the middle block and run `/setspawn`, or the pad is half a block off. The size is `teleport: pad-size` in `spawn.yml`.
+
 ### Fixed
 - On the game server, the "Leave" bed, `/leave` and `/lobby` take players straight to the lobby server. They were put at the game server's own hub first, so they saw its spawn for a moment, and got "You can't go to ..." when that world was closed to them. If the lobby server can't be reached, they still go to the game server's hub after 10 seconds.
 - "You can't go to ..." on joining names the world the player may not be in. It named the world they were sent to instead.

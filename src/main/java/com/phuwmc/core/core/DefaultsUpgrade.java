@@ -120,7 +120,9 @@ public final class DefaultsUpgrade {
             // One Champion at a time, the #1 of the leaderboard (asked for by the owner, 29 Dec 2026).
             new Upgrade("one-champion", List.of("cosmetics.yml")),
             // The Stalker can be outrun and lost (asked for by the owner, 1 Jan 2027).
-            new Upgrade("fair-stalker", List.of("hunters.yml")));
+            new Upgrade("fair-stalker", List.of("hunters.yml")),
+            // The spawn pad is 3x3 (asked for by the owner, 2 Jan 2027).
+            new Upgrade("spawn-pad-3", List.of("spawn.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }
