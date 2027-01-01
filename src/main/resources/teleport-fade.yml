@@ -2,7 +2,8 @@
 #  PHUWMC Core - teleport fade
 # ==============================================================
 # The screen goes black when a player is teleported and fades back in where they arrive.
-# It is a picture of the resource pack: players without the pack see no fade. Going to another server fades out too.
+# It is a picture of the resource pack: players without the pack see no fade. Going to another server
+# fades out, and fades in again on arrival. In between the game shows its own short loading screen.
 # Chat and the hotbar stay visible. Apply changes with /phuwmc reload transitions.
 
 enabled: true

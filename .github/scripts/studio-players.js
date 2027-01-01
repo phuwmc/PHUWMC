@@ -290,22 +290,23 @@ const join = (name) => new Promise((resolve) => {
       gone.clear();
       for (const result of [3, 0]) { bot._client.write("resource_pack_receive", { uuid: offers[0].uuid, result }); await sleep(300); }
       c.packRedraws = await waitFor(() => redrawn.length > 0, 5000);
-      // Velocity remembers a pack as loaded, but the game drops it on the way to another server: it has to be sent there again.
-      // And that happens on the loading screen, before they see the world; there it is not offered a second time.
+      // The game keeps its pack on the way to another server: nothing may take it away, and nothing may send it again.
       s.packMoves = [];
-      s.packWhen = [];
-      let follow = true;
-      bot._client.on("add_resource_pack", (o) => { if (!follow) return; s.packWhen.push(bot._client.state); for (const result of [3, 0]) bot._client.write("resource_pack_receive", { uuid: o.uuid, result }); });
+      s.fades = [];
+      taken.length = 0;
       for (const to of ["nano1", "nano2"]) {
         offers.length = 0;
         bot.chat("/server " + to);
-        s.packMoves.push(await waitFor(() => offers.some((o) => o.hash === hash), 25000));
+        bot.titles.length = 0;
+        const moved = await waitFor(() => bot._client.state === "configuration", 20000);
         await waitFor(() => bot._client.state === "play", 15000);
-        await sleep(4000);
+        await sleep(6000);
+        s.packMoves.push([moved, offers.length, taken.length].join());
+        s.fades.push(bot.titles.filter((t) => /fade/.test(t)).length);
       }
-      follow = false;
-      c.packFollows = s.packMoves.join() === "true,true";
-      c.packLoading = s.packWhen.join() === "configuration,configuration" && bot._client.state === "play";
+      c.packFollows = s.packMoves.join(" ") === "true,0,0 true,0,0";
+      // Dark when they arrive, and told to fade in once the world is there.
+      c.fadeArrives = s.fades.every((n) => n >= 2) && bot._client.state === "play";
       taken.length = 0;
     }
     // By now the session above has taken the player to the game server.

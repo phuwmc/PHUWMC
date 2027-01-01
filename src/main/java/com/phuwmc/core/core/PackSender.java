@@ -85,6 +85,7 @@ public final class PackSender implements Listener {
             }
         }).thenAccept(json -> plugin.sync(() -> {
             Pack before = pack, now = Pack.parse(json);
+            readLink(now);
             if (java.util.Objects.equals(before, now)) {
                 return;
             }
@@ -98,7 +99,7 @@ public final class PackSender implements Listener {
             }
             for (Player p : plugin.getServer().getOnlinePlayers()) {
                 if (now != null) {
-                    send(p, now);
+                    send(p, now, fingerprint(now));
                 } else {
                     p.removeResourcePack(ID);
                 }
@@ -106,9 +107,56 @@ public final class PackSender implements Listener {
         }));
     }
 
-    private void send(Player p, Pack now) {
-        p.setResourcePack(ID, now.url(), now.sha1().isEmpty() ? null : HexFormat.of().parseHex(now.sha1()),
+    /** The fingerprint to send: the pack's own, or the one worked out from what its link gives. */
+    private String fingerprint(Pack now) {
+        return now.sha1().isEmpty() && now.url().equals(linkUrl) ? linkSha1 : now.sha1();
+    }
+
+    private void send(Player p, Pack now, String sha1) {
+        p.setResourcePack(ID, now.url(), sha1.isEmpty() ? null : HexFormat.of().parseHex(sha1),
                 now.prompt().isBlank() ? null : Text.parse(now.prompt()), now.required());
+    }
+
+    private static final long LINK_AGAIN = 10 * 60_000L, MOST_BYTES = 250L * 1024 * 1024;
+    private volatile String linkUrl = "", linkSha1 = "";
+    private volatile long linkRead;
+    private final java.util.concurrent.atomic.AtomicBoolean reading = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /**
+     * A pack given as a link has no fingerprint, and without one nobody can tell that a player already has it: it would be
+     * loaded again at every change of server. So the server works it out from the file, now and then, as the file may change.
+     */
+    private void readLink(Pack now) {
+        if (now == null || !now.sha1().isEmpty() || now.url().equals(linkUrl) && System.currentTimeMillis() - linkRead < LINK_AGAIN
+                || !reading.compareAndSet(false, true)) {
+            return;
+        }
+        Thread.ofVirtual().start(() -> {
+            try (var http = java.net.http.HttpClient.newBuilder().followRedirects(java.net.http.HttpClient.Redirect.NORMAL)
+                    .connectTimeout(java.time.Duration.ofSeconds(15)).build()) {
+                var answer = http.send(java.net.http.HttpRequest.newBuilder(URI.create(now.url())).timeout(java.time.Duration.ofMinutes(2)).build(),
+                        java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+                var digest = java.security.MessageDigest.getInstance("SHA-1");
+                long size = 0;
+                try (var in = answer.body()) {
+                    byte[] part = new byte[1 << 16];
+                    for (int n; answer.statusCode() == 200 && size <= MOST_BYTES && (n = in.read(part)) > 0; size += n) {
+                        digest.update(part, 0, n);
+                    }
+                }
+                if (answer.statusCode() == 200 && size > 0 && size <= MOST_BYTES) {
+                    linkSha1 = HexFormat.of().formatHex(digest.digest());
+                    linkUrl = now.url();
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (Exception e) {
+                plugin.getLogger().warning("[Resource pack] Its link could not be read, so players load it at every change of server: " + e);
+            } finally {
+                linkRead = System.currentTimeMillis();
+                reading.set(false);
+            }
+        });
     }
 
     /** How long the loading screen waits for the pack: time to answer Minecraft's question and to download it. */
@@ -117,8 +165,10 @@ public final class PackSender implements Listener {
     private final Set<UUID> ready = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
-     * On the loading screen, also the one between two servers. The game drops every pack when it changes server and nothing
-     * can stop that, so it is put back before the player sees the world: no boxes, and no reload in front of their eyes.
+     * On the loading screen, also the one between two servers. The game keeps its packs until the player leaves the network
+     * (read in 26.3's own code), and Velocity knows which ones they have: a pack with the same fingerprint is not passed on,
+     * and it answers "loaded" by itself. So someone who comes from the other server notices nothing. Nothing may be cleared
+     * here: that is what made the game unload the pack and load it again.
      * This is not the server's own thread, so waiting holds up nobody else.
      */
     @EventHandler
@@ -132,10 +182,8 @@ public final class PackSender implements Listener {
         CompletableFuture<ResourcePackStatus> answer = new CompletableFuture<>();
         Audience player = event.getConnection().getAudience();
         try {
-            player.clearResourcePacks(); // for Velocity, see onJoin
-            Thread.sleep(50);
             player.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
-                    .packs(ResourcePackInfo.resourcePackInfo(ID, URI.create(now.url()), now.sha1()))
+                    .packs(ResourcePackInfo.resourcePackInfo(ID, URI.create(now.url()), fingerprint(now)))
                     .prompt(now.prompt().isBlank() ? null : Text.parse(now.prompt())).required(now.required())
                     .callback((id, status, audience) -> {
                         if (!status.intermediate()) {
@@ -169,18 +217,11 @@ public final class PackSender implements Listener {
         }
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             Player p = event.getPlayer();
-            if (pack == null || !p.isOnline()) {
-                return;
+            Pack now = pack;
+            if (now != null && p.isOnline()) {
+                send(p, now, again.contains(p.getUniqueId()) ? now.sha1() : fingerprint(now));
             }
-            // The game drops every pack when it changes server, but Velocity remembers them as loaded: it would keep this one
-            // back and answer "loaded" by itself. Taking all of them away first makes it forget.
-            p.clearResourcePacks();
-            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                if (pack != null && p.isOnline()) {
-                    send(p, pack);
-                }
-            }, 5L);
-        }, 5L);
+        }, 10L);
     }
 
     /** Whose download failed once and was tried again. */
@@ -211,8 +252,9 @@ public final class PackSender implements Listener {
                 }
                 if (again.add(p.getUniqueId())) {
                     plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                        // Without a worked-out fingerprint: the file behind a link may just have changed.
                         if (pack != null && p.isOnline()) {
-                            send(p, pack);
+                            send(p, pack, pack.sha1());
                         }
                     }, 100L);
                     return;
@@ -232,8 +274,7 @@ public final class PackSender implements Listener {
     }
 
     /**
-     * The game drops the pack when a player changes server, and works out a floating text (a name over a head, a hologram)
-     * only once, when it first gets it. One that came before the pack was there keeps showing empty boxes, so this player
+     * The game works out a floating text (a name over a head, a hologram) only once, when it first gets it. One that came before the pack was there keeps showing empty boxes, so this player
      * is given every floating text they see once more.
      */
     private void redraw(Player p) {

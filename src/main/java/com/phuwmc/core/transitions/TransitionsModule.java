@@ -5,6 +5,7 @@ import com.phuwmc.core.core.ConfigFile;
 import com.phuwmc.core.core.Module;
 import com.phuwmc.core.core.Pictures;
 import com.phuwmc.core.core.ReloadResult;
+import io.papermc.paper.event.player.PlayerClientLoadedWorldEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Location;
@@ -14,6 +15,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
@@ -73,6 +75,7 @@ public final class TransitionsModule extends Module implements Listener {
     @Override
     protected void onDisable() {
         fading.clear();
+        arriving.clear();
     }
 
     private ReloadResult load() {
@@ -130,11 +133,51 @@ public final class TransitionsModule extends Module implements Listener {
         }, s.fadeOut());
     }
 
-    /** On the way to another server: the screen goes dark and stays so until the game's own loading screen. */
-    public void leave(Player p) {
-        if (canSee(p)) {
-            show(p, settings.fadeOut(), 20, settings.fadeIn());
+    /** On the way to another server: the screen goes dark first, and stays so until the game's own loading screen. */
+    public void leave(Player p, Runnable go) {
+        if (!canSee(p) || settings.fadeOut() <= 0) {
+            go.run();
+            return;
         }
+        show(p, settings.fadeOut(), 60, settings.fadeIn());
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (p.isOnline()) {
+                go.run();
+            }
+        }, settings.fadeOut());
+    }
+
+    /** Longest a screen stays dark for somebody whose game never says that it is done loading, in ticks. */
+    private static final int LONGEST = 160;
+    /** Players who just came from another server: dark until they can see the world, and until when at least. */
+    private final Map<UUID, Integer> arriving = new HashMap<>();
+
+    /** From another server of the network: still dark when the loading screen goes, so the world fades in. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onArrive(PlayerJoinEvent event) {
+        Player p = event.getPlayer();
+        var net = plugin.network();
+        if (net == null || !net.active() || !canSee(p)
+                || !net.seenElsewhere(p.getName()) && !net.arrivedElsewhere(p.getUniqueId(), 30_000)) {
+            return;
+        }
+        // They are put in their game a moment after they join; the dark covers that too.
+        arriving.put(p.getUniqueId(), plugin.getServer().getCurrentTick() + 25);
+        show(p, 0, LONGEST, settings.fadeIn());
+    }
+
+    @EventHandler
+    public void onLoaded(PlayerClientLoadedWorldEvent event) {
+        Player p = event.getPlayer();
+        Integer least = arriving.get(p.getUniqueId());
+        if (least == null) {
+            return;
+        }
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (arriving.remove(p.getUniqueId()) != null && canSee(p)) {
+                show(p, 0, settings.hold(), settings.fadeIn());
+            }
+        }, Math.max(4, least - plugin.getServer().getCurrentTick()));
     }
 
     /** A teleport by a command or a plugin: straight to black, then fading in at the new place. */
@@ -145,6 +188,9 @@ public final class TransitionsModule extends Module implements Listener {
         Location from = event.getFrom(), to = event.getTo();
         if (to == null || !canSee(p)) {
             return;
+        }
+        if (arriving.containsKey(p.getUniqueId())) {
+            return; // dark already, and it fades in when they have arrived
         }
         Integer until = fading.get(p.getUniqueId());
         if (until != null) {
@@ -169,5 +215,6 @@ public final class TransitionsModule extends Module implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         fading.remove(event.getPlayer().getUniqueId());
+        arriving.remove(event.getPlayer().getUniqueId());
     }
 }

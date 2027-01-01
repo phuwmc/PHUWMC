@@ -3,6 +3,16 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.103.0 (2027-01-01)
+
+Put it on both servers, so that both stop sending the pack again.
+
+### Changed
+- Going to the other server fades to black before the player leaves, and fades in again once they can see the world there (and, for a game, once they are in its waiting lobby). Minecraft's own short loading screen stays in between.
+
+### Fixed
+- The resource pack is loaded once, when a player joins the network. It was taken away and loaded again at every change between the lobby and the games server; now they keep it. This also works for a pack given as a link: the server works out its fingerprint by itself.
+
 ## 3.102.0 (2027-01-01)
 
 Needs the newest resource pack for the fade.
