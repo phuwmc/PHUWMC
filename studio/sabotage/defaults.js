@@ -88,15 +88,15 @@ window.SABOTAGE_DEFAULTS = {
   "vent": "block.iron_trapdoor.close"
  },
  "scoreboard": {
-  "title": "<#FFAA00><bold>SABOTAGE",
+  "title": "<gold><bold><pic:title_sabotage:'SABOTAGE'>",
   "lines": [
    "",
-   "<gray>You are <white>%mg_role%",
-   "<gray>Still in <white>%mg_alive%",
-   "<gray>Work done <white>%mg_tasks%",
-   "<#FF5555>%mg_sabotage%",
-   "",
-   "<gray>Time left <white>%mg_time_left%"
+   "<gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%",
+   "<gray><pic:label_still_in_646b7b:'Still in'><right><white>%mg_alive%",
+   "<gray><pic:label_work_done_59606f:'Work done'><right><white>%mg_tasks%",
+   "<gray><pic:label_alert_4e5463:'Alert'><right><white>%mg_sabotage%",
+   "<gray><pic:label_role_434956:'Role'><right><role:'%mg_role%'>",
+   "<gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%"
   ]
  },
  "night-time": -1,
