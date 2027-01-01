@@ -353,6 +353,9 @@ permissions:
   phuwmc.cosmetics:
     description: /cosmetics - win effects and Pillars cages
     default: true
+  phuwmc.cosmetics.chatcolours:
+    description: Chat colours in /cosmetics (Patrons have it in ranks.yml, and so have the ranks above them)
+    default: op
   phuwmc.wardrobe:
     description: /wardrobe - try on hats, pets and other cosmetics in front of a copy of yourself
     default: true

@@ -598,6 +598,9 @@ trail-options:
 # Each key is a Minecraft colour: black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold,
 # gray, dark_gray, blue, green, aqua, red, light_purple, yellow, white. "none" (free) is the normal colour.
 # name: what the shop shows (in that colour), icon: its item, price: coins to keep it forever. The shop fits 17 colours.
+# Who may have one: players with this permission. ranks.yml gives it to Patrons, and so to the ranks that inherit Patron.
+# Others are told it is for Patrons, and a colour they have from before waits until they are one. "" = everyone.
+chat-color-permission: "phuwmc.cosmetics.chatcolours"
 chat-color-rental:
   # Coins for a few days of one colour. days: 0 = no renting, colours are only bought for good.
   price: 100

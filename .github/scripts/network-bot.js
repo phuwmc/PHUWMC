@@ -79,6 +79,10 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     const onPage = (w) => { page = w; };
     ana.on("windowOpen", onPage);
     const inside = (re) => page ? page.slots.findIndex((it, i) => it && i < page.inventoryStart && re.test(JSON.stringify(it))) : -1;
+    // They are for Patrons: a Guest is told so, and no page opens.
+    ana.chat("/cosmetics chat");
+    c.chatColoursPatrons = await waitFor(() => heard("Ana", /Chat colours are only for Patrons/), 6000) && page === null;
+    r1("rank set Ana patron"); await sleep(1500);
     ana.chat("/cosmetics chat");
     await waitFor(() => inside(/From /) >= 0, 6000);
     const colourAt = inside(/From /), tabAt = inside(/Kill effects/);
@@ -87,6 +91,7 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     s.chatColour = [colourAt, tabAt, asked, forDays];
     c.chatColourOneClick = colourAt >= 9 && tabAt >= 0 && tabAt < 9 && asked && forDays;
     ana.removeListener("windowOpen", onPage);
+    r1("rank set Ana guest");
     try { if (ana.currentWindow) ana.closeWindow(ana.currentWindow); } catch (e) { /* closed */ }
     await sleep(500);
     // nano2 says how its session is going every 3 s; the lobby shows it.

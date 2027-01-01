@@ -38,7 +38,7 @@ class HidePlayersUpgradeTest {
                 """);
         RanksUpgrade.apply(new File(f.toString()), Logger.getAnonymousLogger());
         YamlConfiguration y = YamlConfiguration.loadConfiguration(f.toFile());
-        assertEquals(List.of("phuwmc.flyspeed"), y.getStringList("ranks.patron.permissions"));
+        assertEquals(List.of("phuwmc.flyspeed", "phuwmc.cosmetics.chatcolours"), y.getStringList("ranks.patron.permissions"));
         assertEquals(List.of("phuwmc.fly"), y.getStringList("ranks.mod.permissions"));
         assertEquals(List.of("phuwmc.admin"), y.getStringList("ranks.admin.permissions"));
         assertEquals(List.of(), y.getStringList("ranks.guest.permissions"));
@@ -59,6 +59,6 @@ class HidePlayersUpgradeTest {
         RanksUpgrade.apply(new File(f.toString()), Logger.getAnonymousLogger());
         YamlConfiguration y = YamlConfiguration.loadConfiguration(f.toFile());
         assertEquals(List.of("phuwmc.fly", "phuwmc.minigames.mod"), y.getStringList("ranks.mod.permissions"));
-        assertEquals(List.of(), y.getStringList("ranks.patron.permissions"));
+        assertEquals(List.of("phuwmc.cosmetics.chatcolours"), y.getStringList("ranks.patron.permissions"), "chat colours are for Patrons");
     }
 }

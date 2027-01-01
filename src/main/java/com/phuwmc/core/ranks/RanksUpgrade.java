@@ -58,6 +58,8 @@ final class RanksUpgrade {
                 "patron", List.of("~phuwmc.hideplayers"),
                 "mod", List.of("~phuwmc.hideplayers"),
                 "admin", List.of("~phuwmc.hideplayers")));
+        // Chat colours are for Patrons (asked for by the owner, 1 Jan 2027); the ranks above inherit it.
+        UPGRADES.put("11.0-chat-colours-patron", Map.of("patron", List.of("phuwmc.cosmetics.chatcolours")));
     }
 
     private RanksUpgrade() {

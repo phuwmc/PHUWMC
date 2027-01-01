@@ -158,7 +158,9 @@ ranks:
     # Donor perks go here, for example:
     #   - phuwmc.chat.color     colours and gradients in chat
     #   - someplugin.feature
-    permissions: []
+    permissions:
+      # Chat colours in /cosmetics (cosmetics.yml: chat-color-permission). Ranks that inherit Patron have it too.
+      - phuwmc.cosmetics.chatcolours
 
   guest:
     display-name: "Guest"
@@ -207,3 +209,4 @@ applied-upgrades:
   - 9.0-hideplayers-removed
   - 10.0-tag-pictures
   - 10.1-booster-by-itself
+  - 11.0-chat-colours-patron

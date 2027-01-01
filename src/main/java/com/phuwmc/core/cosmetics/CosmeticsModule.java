@@ -786,6 +786,11 @@ public final class CosmeticsModule extends Module implements Listener {
     /** A click on a chat colour: left rents it (or wears it if they have it), right buys it for good. */
     /** forever: buy it for good. null: add days to one that is rented already. */
     private void pickChat(Player p, Cosmetic c, Boolean forever) {
+        if (!mayColour(p)) { // the rank ran out with the page open
+            p.closeInventory();
+            plugin.messages().send(p, "cosmetics.chat-colours-patron");
+            return;
+        }
         UUID id = p.getUniqueId();
         CosmeticsSettings.ChatRental r = settings.chatRental();
         boolean more = forever == null, wantForever = !more && forever || !r.on();
@@ -886,8 +891,8 @@ public final class CosmeticsModule extends Module implements Listener {
         if (!settings.chatColors().isEmpty()) {
             String yours = chat == null || chat.key().equals("none") ? "<white>none" : "<" + chat.key() + ">" + chat.name();
             menu.set(chatSlot, Items.item(mainIcon("chat-colours", chat == null || chat.key().equals("none") ? null : chat, Material.LIGHT_BLUE_DYE), "<aqua><bold>Chat Colours",
-                    List.of("<gray>The colour of your chat messages.", "", "<gray>Yours: " + yours, "",
-                            "<highlight>» Click to choose"), TagResolver.empty()), (who, click) -> openChatColors(who));
+                    mayColour(p) ? List.of("<gray>The colour of your chat messages.", "", "<gray>Yours: " + yours, "", "<highlight>» Click to choose")
+                            : List.of("<gray>The colour of your chat messages.", "", "<gold>Only for Patrons"), TagResolver.empty()), (who, click) -> openChatColors(who));
         }
         if (tags) {
             int shown = this.tags.shown(p.getUniqueId()).size();
@@ -952,16 +957,25 @@ public final class CosmeticsModule extends Module implements Listener {
     static final int[] CHAT_SLOTS = {19, 20, 21, 23, 24, 25, 28, 29, 30, 32, 33, 34, 38, 39, 40, 41, 42};
 
     /** The colour a player's chat messages are in (a Minecraft colour name), or null for the normal colour. */
-    public String chatColor(UUID id) {
-        if (!isEnabled() || settings == null) {
+    public String chatColor(Player p) {
+        if (!isEnabled() || settings == null || !mayColour(p)) {
             return null;
         }
-        Cosmetic c = current(id, Kind.CHAT);
+        Cosmetic c = current(p.getUniqueId(), Kind.CHAT);
         return c == null || c.key().equals("none") ? null : c.key();
+    }
+
+    /** Chat colours are for who has cosmetics.yml's chat-color-permission (Patrons). Any thread. */
+    private boolean mayColour(Player p) {
+        return settings.chatPermission().isBlank() || p.hasPermission(settings.chatPermission());
     }
 
     /** The page of a chat colour is just the colours: one click wears one you have, or asks how long you want it for. */
     void openChatColors(Player p) {
+        if (!mayColour(p)) {
+            plugin.messages().send(p, "cosmetics.chat-colours-patron");
+            return;
+        }
         UUID id = p.getUniqueId();
         Menu menu = new Menu(p, 6, Text.parse(settings.menuTitle() + " <dark_gray>·</dark_gray> Chat Colours"));
         Cosmetic mine = current(id, Kind.CHAT);

@@ -18,7 +18,7 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
                                 Map<String, Cosmetic> trails, Map<String, Cosmetic> arrowTrails, Map<String, Cosmetic> chatColors,
                                 TrailOptions trailOptions, ChatRental chatRental, Map<String, Cosmetic> hats, Map<String, Cosmetic> pets,
                                 Map<String, List<HatPart>> hatParts, Map<String, PetSpec> petSpecs, WearOptions wear,
-                                Set<Kind> comingSoon, Map<String, Cosmetic> tags, Map<String, Made> made) {
+                                Set<Kind> comingSoon, Map<String, Cosmetic> tags, Map<String, Made> made, String chatPermission) {
 
     /**
      * One piece of a hat: a block or item, shown above the wearer's head. offset is in blocks from the top
@@ -119,7 +119,7 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
                 new WearOptions(c.bool("wear-options.hats-in-games"), c.bool("wear-options.pets-in-games"),
                         c.decimal("wear-options.pet-follow-distance", 1.0, 16.0), c.decimal("wear-options.pet-teleport-distance", 4.0, 64.0),
                         c.bool("wear-options.see-own-hat")),
-                comingSoon(c), Map.of(), Map.of());
+                comingSoon(c), Map.of(), Map.of(), c.string("chat-color-permission").strip());
     }
 
     /** The same settings with the cosmetics made in the Network Studio after those of the file. */
@@ -142,7 +142,7 @@ public record CosmeticsSettings(String menuTitle, Map<String, Cosmetic> winEffec
         }
         return new CosmeticsSettings(menuTitle, all.getOrDefault(Kind.WIN, winEffects), all.getOrDefault(Kind.KILL, killEffects), cages, all.getOrDefault(Kind.TRAIL, trails),
                 all.getOrDefault(Kind.ARROW, arrowTrails), chatColors, trailOptions, chatRental, hats, pets, hatParts, petSpecs, wear, comingSoon,
-                all.getOrDefault(Kind.TAG, Map.of()), byKey);
+                all.getOrDefault(Kind.TAG, Map.of()), byKey, chatPermission);
     }
 
     /** The one made in the Network Studio, or null when it is from the file. */

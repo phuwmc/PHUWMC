@@ -12,6 +12,7 @@ Needs the newest resource pack for the fade.
 - A second resource pack with round corners on the scoreboard and the tab list: `pack/nano-games-pack-rounded.zip`. It works on Minecraft 26.3; any other version shows the square boxes.
 
 ### Changed
+- Chat colours in `/cosmetics` are for Patrons (and the staff ranks, which have everything a Patron has). Others are told so; a colour they bought before is kept and works again once they are a Patron. The permission is `phuwmc.cosmetics.chatcolours` (`chat-color-permission` in `cosmetics.yml`, "" = everyone).
 - The level stands right against the tags after it in chat, the tab list and over heads, like the other tags (`<gap>` in `levels.yml`, `%level_gap%` in the other files). Players without the pack still have a space there.
 
 ### Fixed

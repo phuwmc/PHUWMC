@@ -226,6 +226,7 @@ check "ok benKicked" "a ban made on nano2 kicks the player from nano1"
 check "ok pingCountsNetwork" "the lobby's server list count is everyone on the network (1 on the lobby + 1 in a game = 2)"
 check "grep -aq '\[Cosmetics\] .* 0 hats, 15 pets. Coming soon (off for now): hats, pets.' '$L1'" "cosmetics: no hat designs, and hats and pets are off for now"
 check "ok hatsComingSoon && ok winEffectsOpen && ok arrowTrailsOpen && ok trailsOpen" "/cosmetics hats says Coming soon.., and win effects, trails and arrow trails still open"
+check "ok chatColoursPatrons" "chat colours are for Patrons: a Guest is told so, and no page opens"
 check "ok chatColourOneClick" "chat colours: one click asks how long, and the other cosmetics are a click away along the top"
 MATCHES=$(mysql -N -h 127.0.0.1 -P 3306 -uphuwmc -pphuwmc phuwmc_net -e "SELECT COUNT(*) FROM minigame_matches" 2>/dev/null)
 echo "matches recorded: $MATCHES"
