@@ -66,7 +66,7 @@ export function GamePage({ id }: { id: string }) {
     <>
       <div className="flex flex-wrap items-center gap-3"><div className="min-w-48 flex-1"><a href="#/minigames" className="text-muted-foreground hover:text-foreground">Minigames</a><h1 className="m-0 mt-0.5 text-xl font-semibold"><MiniMessage text={title.replace(/<[^>]*>/g, "")} /></h1></div><PublishAll fs={files.map((x) => x.f)} /></div>
       {files.map((x) => x.f.error && <Notice key={x.path}>{x.f.error}</Notice>)}
-      {files.map((x) => x.bad && <Notice key={x.path}>{x.path} has a mistake in it. <a href={`#/configuration/${x.path}`} className="underline">Open it as text</a> to put it right.</Notice>)}
+      {files.map((x) => x.bad && <Notice key={x.path}>{x.path} has a mistake in it. <a href={`#/configuration/${x.path}?text`} className="underline">Open it as text</a> to put it right.</Notice>)}
       {loading ? <p className="text-muted-foreground">Loading…</p> : <>
         <div className="grid items-start gap-5 xl:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-5">

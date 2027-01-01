@@ -45,7 +45,7 @@ export function Moments({ picked = "" }: { picked?: string }) {
     <>
       <div className="flex flex-wrap items-center gap-3"><p className="m-0 min-w-56 flex-1 text-muted-foreground">What players see and hear at each moment: the words in the middle of the screen, how long they stay, the sounds and the particles.</p><PublishButtons f={f} /></div>
       {f.error && <Notice>{f.error}</Notice>}
-      {bad && <Notice>moments.yml has a mistake in it. <a href="#/configuration/moments.yml" className="underline">Open it as text</a> to put it right.</Notice>}
+      {bad && <Notice>moments.yml has a mistake in it. <a href="#/configuration/moments.yml?text" className="underline">Open it as text</a> to put it right.</Notice>}
       <div className="flex flex-wrap gap-3">
         <select aria-label="Which part" id="mo-area" value={query ? "" : other ? "other" : area} onChange={(e) => { setQuery(""); if (e.target.value === "other") open("other"); else { setArea(e.target.value); open(""); } }} className={`${SELECT} min-w-48 flex-1 sm:flex-none`}>{query && <option value="">Everything</option>}{areas.map(([id, name]) => <option key={id} value={id}>{shortName(name)}</option>)}<option value="other">Sounds in other settings</option></select>
         <input aria-label="Search the moments" id="mo-search" value={query} onChange={(e) => { setQuery(e.target.value); if (other) open(""); }} placeholder="win, countdown, levelup…" className="h-9 min-w-48 flex-1 rounded-md border border-input bg-card px-3 text-foreground placeholder:text-faint" />

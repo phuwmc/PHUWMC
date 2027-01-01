@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, RotateCcw } from "lucide-react";
 import { parseDocument } from "yaml";
 import { Switch } from "@/components/ui/switch";
@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Confirm } from "@/components/ui/alert-dialog";
 import { differences, flatten, nameOf, readComment, readSettings, removeEntry, setValue, type Path, type Setting } from "./lib/settings";
 import { ChangeRow, Differences, useChanges } from "./changes";
+import { CodeEditor } from "./code";
 import { RichText } from "./richtext";
 import { isSound, notesOf, SoundPicker, SoundsEditor, written } from "./sounds";
 import { useDrafts, useSharedFile, type SharedFile } from "./lib/shared-file";
@@ -165,14 +166,16 @@ function FileList() {
 function FilePage({ path: address }: { path: string }) {
   const [path, wanted] = address.split("?");
   const f = useSharedFile(path);
+  // What takes long to work out follows a moment after what is typed.
+  const text = useDeferredValue(f.text);
   const [ship, setShip] = useState("");
-  const [filter, setFilter] = useState(wanted ? decodeURIComponent(wanted) : "");
-  const [raw, setRaw] = useState(false);
+  const [filter, setFilter] = useState(wanted && wanted !== "text" ? decodeURIComponent(wanted) : "");
+  const [raw, setRaw] = useState(wanted === "text");
   useEffect(() => { shipped(plain(path)).then(setShip); }, [path]);
-  const problem = useMemo(() => parseDocument(f.text).errors[0]?.message.split("\n")[0], [f.text]);
-  const settings = useMemo(() => (problem ? [] : readSettings(f.text, ship)), [f.text, ship, problem]);
+  const mistake = useMemo(() => parseDocument(text).errors[0], [text]), problem = mistake?.message.split("\n")[0];
+  const settings = useMemo(() => (problem ? [] : readSettings(text, ship)), [text, ship, problem]);
   const defaults = useMemo(() => new Map(flatten(ship ? readSettings(ship) : []).map((s) => [JSON.stringify(s.path), s.value])), [ship]);
-  const pending = useMemo(() => (f.file && f.dirty && !problem ? differences(f.file.content, f.text) : []), [f.file, f.dirty, f.text, problem]);
+  const pending = useMemo(() => (f.file && f.dirty && !problem ? differences(f.file.content, text) : []), [f.file, f.dirty, text, problem]);
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (s: Setting): boolean => {
     const own = `${s.path.join(".")} ${nameOf(s.key)} ${s.help}`.toLowerCase();
@@ -190,7 +193,7 @@ function FilePage({ path: address }: { path: string }) {
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-48 flex-1"><a href="#/configuration" className="text-muted-foreground hover:text-foreground">Configuration centre</a>
           <h1 className="m-0 mt-0.5 text-xl font-semibold">{fileName(path)}{ownerOf(path) && <span className="text-muted-foreground"> on {ownerOf(path)} only</span>}</h1></div>
-        <PublishButtons f={f} />
+        <PublishButtons f={f} blocked={!!problem} />
       </div>
       <Versions path={path} dirty={f.dirty} />
       {f.file && <p className="m-0 text-faint">Saved {ago(Date.now() - f.file.updated)} from {f.file.origin === "studio" ? "the Studio" : f.file.origin}, {new Date(f.file.updated).toLocaleString("en-AU", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}.</p>}
@@ -206,8 +209,7 @@ function FilePage({ path: address }: { path: string }) {
             {intro && !raw && !filter && <p className="m-0 whitespace-pre-line text-muted-foreground">{intro}</p>}
             {problem && <Notice>This file has a mistake and cannot be published yet: {problem}</Notice>}
             {raw || problem ? (
-              <textarea aria-label={path} spellCheck={false} value={f.text} onChange={(e) => f.setText(e.target.value)}
-                className="h-[65vh] w-full rounded-lg border border-input bg-card p-4 font-mono text-xs leading-relaxed text-foreground" />
+              <CodeEditor label={path} value={f.text} change={f.setText} wrong={mistake && problem ? { line: (mistake.linePos?.[0].line ?? 1) - 1, what: problem } : null} />
             ) : (
               <Panel>
                 {settings.filter(matches).length === 0 ? <Empty>No setting here matches.</Empty>

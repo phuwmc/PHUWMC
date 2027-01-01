@@ -187,7 +187,7 @@ export function RanksPage({ picked }: { picked?: string }) {
         <PublishButtons f={f} />
       </div>
       {error && <Notice>{error}</Notice>}
-      {doc.errors.length > 0 && <Notice>ranks.yml has a mistake in it. <a href="#/configuration/ranks.yml" className="underline">Open it as text</a> to put it right.</Notice>}
+      {doc.errors.length > 0 && <Notice>ranks.yml has a mistake in it. <a href="#/configuration/ranks.yml?text" className="underline">Open it as text</a> to put it right.</Notice>}
       <div className="grid items-start gap-5 lg:grid-cols-[220px_1fr_300px]">
         <Panel>
           <div className="flex flex-col p-1.5">

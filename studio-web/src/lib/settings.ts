@@ -140,6 +140,15 @@ export function addEntry(text: string, parent: Path, key: string, value: unknown
   return wanted.toString({ lineWidth: 0 });
 }
 
+/** A value written wherever it belongs: changed where it is, or as a new entry of a section. undefined takes it out. */
+export function putValue(text: string, path: Path, value: unknown): string {
+  const there = valueAt(text, path) !== undefined;
+  if (value === undefined) return there ? removeEntry(text, path) : text;
+  if (there) return setValue(text, path, value);
+  const parent = path.slice(0, -1);
+  return parent.length === 0 || (valueAt(text, parent) ?? undefined) !== undefined ? addEntry(text, parent, String(path.at(-1)), value) : setValue(text, path, value);
+}
+
 /** The file without one entry, its own comment included. */
 export function removeEntry(text: string, path: Path): string {
   const wanted = parseDocument(text);

@@ -79,7 +79,7 @@ export function Messages({ picked = "" }: { picked?: string }) {
     <>
       <div className="flex flex-wrap items-center gap-3"><p className="m-0 min-w-56 flex-1 text-muted-foreground">Everything the plugin says to players. Empty a message to stop it being sent.</p><PublishButtons f={f} /></div>
       {f.error && <Notice>{f.error}</Notice>}
-      {bad && <Notice>messages.yml has a mistake in it. <a href="#/configuration/messages.yml" className="underline">Open it as text</a> to put it right.</Notice>}
+      {bad && <Notice>messages.yml has a mistake in it. <a href="#/configuration/messages.yml?text" className="underline">Open it as text</a> to put it right.</Notice>}
       <div className="flex flex-wrap gap-3">
         <select aria-label="Which messages" id="m-group" value={query ? "" : group} onChange={(e) => { setGroup(e.target.value); setQuery(""); }} className="h-9 min-w-48 flex-1 rounded-md border border-input bg-background px-2 text-foreground sm:flex-none">{query && <option value="">All messages</option>}{groups.map((g) => <option key={g || "-"} value={g}>{name(g)} ({all.filter((m) => m.group === g).length})</option>)}</select>
         <input aria-label="Search the messages" id="m-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search for words in a message" className="h-9 min-w-48 flex-1 rounded-md border border-input bg-card px-3 text-foreground placeholder:text-faint" />

@@ -137,7 +137,7 @@ function Order({ servers, games, paths, Name }: { servers: ServerRow[] | null; g
         <PublishButtons f={f} />
       </div>
       {f.error && <Notice>{f.error}</Notice>}
-      {doc.errors.length > 0 && <Notice>party.yml has a mistake in it. <a href="#/configuration/party.yml" className="underline">Open it as text</a> to put it right.</Notice>}
+      {doc.errors.length > 0 && <Notice>party.yml has a mistake in it. <a href="#/configuration/party.yml?text" className="underline">Open it as text</a> to put it right.</Notice>}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <Panel>
           {order.map((id, i) => {

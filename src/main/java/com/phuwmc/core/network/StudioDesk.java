@@ -79,7 +79,10 @@ public final class StudioDesk implements Listener {
         });
         network.statusPart("ranks", this::ranks);
         network.statusPart("levels", this::levels);
-        Map<String, String> commands = Map.of("list", com.phuwmc.core.commands.OwnCommands.list(plugin.allCommands()));
+        Map<String, String> commands = Map.of("list", com.phuwmc.core.commands.OwnCommands.list(plugin.allCommands(), node -> {
+            var permission = plugin.getServer().getPluginManager().getPermission(node);
+            return permission != null && permission.getDefault() == org.bukkit.permissions.PermissionDefault.TRUE;
+        }));
         network.statusPart("commands", () -> commands);
         network.on("studio-do", e -> {
             String[] parts = e.data() == null ? new String[0] : e.data().split(":", 3);

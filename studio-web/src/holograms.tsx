@@ -48,7 +48,7 @@ function List({ path, server }: { path: string; server: string }) {
     <>
       <div className="flex flex-wrap items-center gap-3"><p className="m-0 min-w-56 flex-1 text-muted-foreground">Make and move holograms in the game: /hologram create, /hologram edit. Their words are easier to change here.</p><PublishButtons f={f} /></div>
       {f.error && <Notice>{f.error}</Notice>}
-      {doc.errors.length > 0 && <Notice>holograms.yml on {server} has a mistake in it. <a href={`#/configuration/${path}`} className="underline">Open it as text</a> to put it right.</Notice>}
+      {doc.errors.length > 0 && <Notice>holograms.yml on {server} has a mistake in it. <a href={`#/configuration/${path}?text`} className="underline">Open it as text</a> to put it right.</Notice>}
       {list.length === 0 && <Panel><Empty>There are no holograms on {server}.</Empty></Panel>}
       {list.map(([name, h]) => {
         const lines = strings(h.lines), scale = Number(h.scale ?? all.scale ?? 1);
@@ -90,7 +90,7 @@ function Boards({ path, server }: { path: string; server: string }) {
     <>
       <div className="flex flex-wrap items-center gap-3"><p className="m-0 min-w-56 flex-1 text-muted-foreground">Place a leaderboard in the game with /board create. How they all read on {server} is set here.</p><PublishButtons f={f} /></div>
       {f.error && <Notice>{f.error}</Notice>}
-      {doc.errors.length > 0 && <Notice>boards.yml has a mistake in it. <a href={`#/configuration/${path}`} className="underline">Open it as text</a> to put it right.</Notice>}
+      {doc.errors.length > 0 && <Notice>boards.yml has a mistake in it. <a href={`#/configuration/${path}?text`} className="underline">Open it as text</a> to put it right.</Notice>}
       <Panel title="Preview"><div aria-label="Leaderboard preview" className="overflow-x-auto rounded-b-lg bg-gradient-to-b from-[#7fa8d6] to-[#a9c7e6] p-5 text-center text-[15px] text-white"><div className="inline-block bg-black/40 px-3 py-2 whitespace-pre">
         <div><MiniMessage text={String(y.titles?.wins ?? "").replace("<scope>", "Global")} /></div>
         {PEOPLE.map(([p, n, me], i) => <div key={p}><MiniMessage text={row(String((me ? y["row-you"] : y.row) ?? ""), p, n) + "<reset>" + String(y.value ?? "").replace("<value>", String(42 - i * 9))} /></div>)}

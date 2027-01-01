@@ -1,3 +1,4 @@
+import { Code } from "lucide-react";
 import { useState } from "react";
 import { Confirm } from "@/components/ui/alert-dialog";
 import type { PublishState } from "./api";
@@ -5,13 +6,14 @@ import type { SharedFile } from "./lib/shared-file";
 import { Button, Empty, Panel, Status } from "./ui";
 
 /** Unpublished changes, Discard and Publish: the same on every page that edits a settings file. */
-export function PublishButtons({ f }: { f: SharedFile }) {
+export function PublishButtons({ f, blocked = false }: { f: SharedFile; /** The file has a mistake, so it can't be published. */ blocked?: boolean }) {
   const [asking, setAsking] = useState(false);
   return (
     <>
+      {f.file && !window.location.hash.startsWith("#/configuration/") && <a href={`#/configuration/${f.file.path}?text`} aria-label={`Edit ${f.file.path} as text`} title={`Edit ${f.file.path} as text`} className="grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"><Code size={16} /></a>}
       {f.dirty && <span className="rounded-full border border-warn/40 px-3 py-1 text-warn">Unpublished changes</span>}
       <Button variant="outline" disabled={!f.dirty || f.busy} onClick={() => setAsking(true)}>Discard</Button>
-      <Button disabled={!f.dirty || f.busy} onClick={f.publish}>{f.busy ? "Publishing…" : f.file?.path.startsWith("@theme-") ? "Save in the theme" : f.file?.path.startsWith("@") ? `Publish to ${f.file.path.slice(1, f.file.path.indexOf("/"))}` : "Publish to network"}</Button>
+      <Button disabled={!f.dirty || f.busy || blocked} onClick={f.publish}>{f.busy ? "Publishing…" : f.file?.path.startsWith("@theme-") ? "Save in the theme" : f.file?.path.startsWith("@") ? `Publish to ${f.file.path.slice(1, f.file.path.indexOf("/"))}` : "Publish to network"}</Button>
       <Confirm open={asking} onOpenChange={setAsking} title="Discard your changes?" action="Discard changes" destructive onConfirm={f.discard}>
         This goes back to what was saved last. This cannot be undone.
       </Confirm>

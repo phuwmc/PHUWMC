@@ -1,10 +1,10 @@
 // The commands of the plugin: what the servers say they have, who may use each, and what the owner made of them (commands.yml, manage).
-export type Cmd = { name: string; aliases: string[]; permission: string; module: string; about: string };
+export type Cmd = { name: string; aliases: string[]; permission: string; open: boolean; module: string; about: string };
 export type Own = { name: string; about: string; does: "message" | "menu" | "command"; message: string[]; menu: string; command: string; for: "everyone" | "staff"; enabled: boolean };
 export type Manage = { off: string[]; names: Record<string, string[]>; own: Own[] };
 
-/** "name|other names|permission|module|what it does;..." as a server reports it. */
-export const readList = (text: string | undefined): Cmd[] => (text ?? "").split(";").filter(Boolean).map((l) => { const [name, aliases = "", permission = "", module = "", ...about] = l.split("|"); return { name, aliases: aliases.split(",").filter(Boolean), permission, module, about: about.join("|") }; });
+/** "name|other names|permission|module|what it does;..." as a server reports it. A permission that everyone has by itself ends in "+". */
+export const readList = (text: string | undefined): Cmd[] => (text ?? "").split(";").filter(Boolean).map((l) => { const [name, aliases = "", permission = "", module = "", ...about] = l.split("|"); return { name, aliases: aliases.split(",").filter(Boolean), permission: permission.replace(/\+$/, ""), open: permission.endsWith("+"), module, about: about.join("|") }; });
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : v === undefined || v === null || v === "" ? [] : [String(v)]);
 export const bare = (s: string) => s.trim().toLowerCase().replace(/^\/+/, "");
@@ -39,7 +39,7 @@ const ALIKE = [["game", "play", "join"], ["spawn", "lobby", "hub"], ["leave", "l
 export const alike = (name: string, all: Cmd[]): string[] => [...new Set(ALIKE.filter((l) => l.includes(name)).flat())].filter((n) => n !== name && all.some((c) => c.name === n));
 
 /** The ranks that may use a permission, highest first; null when the lowest rank has it and so everyone. */
-export function ranksWith(y: any, node: string): string[] | null {
+export function ranksWith(y: any, node: string, open = false): string[] | null {
   const ranks: Record<string, any> = y?.ranks ?? {}, lowest = String(y?.["default-rank"] ?? "");
   if (!node) return null;
   const may = (id: string, seen: string[] = []): boolean | undefined => {
@@ -51,6 +51,7 @@ export function ranksWith(y: any, node: string): string[] | null {
     for (const i of strings(r.inherits)) { const up = may(i, [...seen, id]); if (up !== undefined) return up; }
     return undefined;
   };
+  if (open && may(lowest) !== false) return null;
   if (may(lowest)) return null;
   return Object.keys(ranks).filter((id) => may(id)).sort((a, b) => Number(ranks[b].weight ?? 0) - Number(ranks[a].weight ?? 0)).map((id) => String(ranks[id]["display-name"] ?? id).replace(/<[^>]*>/g, ""));
 }

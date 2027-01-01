@@ -45,7 +45,7 @@ export function Commands({ servers }: { servers: ServerRow[] | null }) {
     <>
       <div className="flex flex-wrap items-center gap-3"><p className="m-0 min-w-56 flex-1 text-muted-foreground">Everything players and staff can type. Changes work as soon as they are published, without a restart.</p><PublishButtons f={f} /></div>
       {f.error && <Notice>{f.error}</Notice>}
-      {bad && <Notice>commands.yml has a mistake in it. <a href="#/configuration/commands.yml" className="underline">Open it as text</a> to put it right.</Notice>}
+      {bad && <Notice>commands.yml has a mistake in it. <a href="#/configuration/commands.yml?text" className="underline">Open it as text</a> to put it right.</Notice>}
       <Panel title="Your own commands" action={<Button variant="outline" disabled={bad} onClick={() => setMaking(true)}><Plus size={15} />New command</Button>}>
         {making && <Make all={all} m={m} menus={menuIds} cancel={() => setMaking(false)} done={(o) => { put(["own", o.name], writeOwn(o)); setMaking(false); setOpen("own:" + o.name); }} />}
         {m.own.length === 0 && !making && <Empty>None yet. One can show a message, open a menu, or run another command.</Empty>}
@@ -55,7 +55,7 @@ export function Commands({ servers }: { servers: ServerRow[] | null }) {
       {all.length === 0 ? <Notice tone="warn">No server has sent its commands yet. They do from PHUWMC 3.106.0 on, while they are online.</Notice> : (
         <Panel title={words.length ? `${shown.length} of ${all.length} commands` : `${all.length} commands`}>
           {shown.length === 0 && <Empty>No command is like that.</Empty>}
-          {shown.map((c, i) => <Row key={c.name} c={c} first={i === 0} m={m} all={all} who={ranksWith(ranks, c.permission)} open={open === c.name} toggle={() => setOpen(open === c.name ? "" : c.name)}
+          {shown.map((c, i) => <Row key={c.name} c={c} first={i === 0} m={m} all={all} who={ranksWith(ranks, c.permission, c.open)} open={open === c.name} toggle={() => setOpen(open === c.name ? "" : c.name)}
             onOff={(on) => put(["turned-off"], on ? m.off.filter((x) => x !== c.name) : [...m.off, c.name])} names={(l) => put(["other-names", c.name], l.length ? l : undefined)} />)}
         </Panel>)}
       {(f.dirty || f.result) && <PublishStatus dirty={f.dirty} result={f.result} />}

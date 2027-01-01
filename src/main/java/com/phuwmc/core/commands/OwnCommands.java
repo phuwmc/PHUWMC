@@ -318,11 +318,11 @@ public final class OwnCommands {
 
     // ---- For the Studio ---------------------------------------------------------------------
 
-    /** "name|other names|permission|module|what it does;..." for every PHUWMC command of this server. */
-    public static String list(java.util.Collection<CoreCommand> commands) {
+    /** "name|other names|permission|module|what it does;..." for every PHUWMC command of this server. A permission everyone has ends in "+". */
+    public static String list(java.util.Collection<CoreCommand> commands, java.util.function.Predicate<String> everyone) {
         List<String> out = new ArrayList<>();
         for (CoreCommand c : commands) {
-            out.add(clean(c.name()) + "|" + String.join(",", c.aliases()) + "|" + clean(c.permission()) + "|" + clean(c.module()) + "|" + clean(c.description()));
+            out.add(clean(c.name()) + "|" + String.join(",", c.aliases()) + "|" + clean(c.permission()) + (c.permission() != null && everyone.test(c.permission()) ? "+" : "") + "|" + clean(c.module()) + "|" + clean(c.description()));
         }
         out.sort(null);
         return String.join(";", out);

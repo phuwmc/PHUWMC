@@ -164,7 +164,7 @@ function Automatic() {
         <PublishButtons f={f} />
       </div>
       {f.error && <Notice>{f.error}</Notice>}
-      {doc.errors.length > 0 && <Notice>announcements.yml has a mistake in it. <a href="#/configuration/announcements.yml" className="underline">Open it as text</a> to put it right.</Notice>}
+      {doc.errors.length > 0 && <Notice>announcements.yml has a mistake in it. <a href="#/configuration/announcements.yml?text" className="underline">Open it as text</a> to put it right.</Notice>}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <Panel>
           {list.length === 0 ? <Empty>There are no automatic messages.</Empty> : list.map((a, i) => (
