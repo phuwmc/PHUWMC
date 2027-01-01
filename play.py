@@ -23,7 +23,7 @@ for c in('scoreboard objectives add s dummy {text:"NANO GAMES",color:"gold"}',"s
 open("g/resourcepacks/p.zip","wb").write(open("p.zip","rb").read())
 import zipfile
 wv=json.loads(zipfile.ZipFile("lib/c.jar").read("version.json"))["world_version"]
-open("g/options.txt","w").write(f"version:{wv}\n"+'onboardAccessibility:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\ntutorialStep:none\nguiScale:2\nrenderDistance:3\npauseOnLostFocus:false\nresourcePacks:["vanilla","file/p.zip"]\nincompatibleResourcePacks:["file/p.zip"]\nsoundCategory_master:0.0\n')
+open("g/options.txt","w").write(f"version:{wv}\n"+'onboardAccessibility:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\ntutorialStep:none\nguiScale:2\nrenderDistance:3\npauseOnLostFocus:false\nresourcePacks:["vanilla","file/p.zip"]\nincompatibleResourcePacks:[]\nsoundCategory_master:0.0\n')
 cp=":".join(os.path.abspath("lib/"+f) for f in os.listdir("lib"))
 jvm=[]
 for x in m["arguments"]["jvm"]:
