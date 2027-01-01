@@ -1,5 +1,6 @@
 package com.phuwmc.core.cosmetics;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.ConfigFile;
@@ -653,7 +654,7 @@ public final class CosmeticsModule extends Module implements Listener {
             String name = c != null ? c.name() : special != null ? special.name() : "";
             if (!name.isEmpty()) {
                 plugin.messages().send(p, "tags.given", Placeholder.unparsed("name", Text.plain(Text.parse(name))));
-                p.playSound(p.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1f);
+                Moments.play(p, "lobby.tag-given");
             }
         });
     }

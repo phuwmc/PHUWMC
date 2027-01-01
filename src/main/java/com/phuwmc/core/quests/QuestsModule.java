@@ -1,5 +1,6 @@
 package com.phuwmc.core.quests;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.ConfigFile;
 import com.phuwmc.core.core.CoreCommand;
@@ -18,7 +19,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
 import net.kyori.adventure.title.Title;
-import org.bukkit.Sound;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -30,7 +30,6 @@ import org.bukkit.inventory.ItemStack;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -294,7 +293,7 @@ public final class QuestsModule extends Module implements Listener {
             seen.put(id, now);
             settings.playtime().stream().filter(r -> r.hours() * HOUR > was.active() && r.hours() * HOUR <= active && !was.claimed().contains(r.hours())).reduce((a, b) -> b).ifPresent(r -> {
                 plugin.messages().send(p, "quests.playtime", tags(p, new Progression.Paid(r.coins(), -1, r.xp(), Progression.Outcome.none()), "hours", hours(r.hours())));
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.8f);
+                Moments.play(p, "lobby.playtime-ready");
             });
         })));
     }
@@ -396,7 +395,7 @@ public final class QuestsModule extends Module implements Listener {
             long coins = achieved.stream().mapToLong(x -> x.paid().coins()).sum(), xp = achieved.stream().mapToLong(x -> x.paid().xp()).sum();
             plugin.messages().send(p, "quests.achievements", tags(p, new Progression.Paid(coins, -1, xp, Progression.Outcome.none()), "count", String.valueOf(achieved.size())));
         }
-        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.4f);
+        Moments.play(p, "lobby.quest-done");
     }
 
     /** <coins>, <xp>, <reward> (both in words, "+15 coins, +30 XP") and the pairs given. */
@@ -428,7 +427,7 @@ public final class QuestsModule extends Module implements Listener {
         // Nothing to claim: no small line that says so.
         String small = coins > 0 || !s.subtitle().contains("<reward>") ? s.subtitle() : "";
         if (!s.title().isBlank() || !small.isBlank()) {
-            p.showTitle(Title.title(Text.parse(s.title(), pack, tags), Text.parse(small, pack, tags), Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(2500), Duration.ofMillis(500))));
+            p.showTitle(Title.title(Text.parse(s.title(), pack, tags), Text.parse(small, pack, tags), Moments.times("titles.streak")));
         }
         Sounds.play(p, s.sound());
     }
@@ -581,7 +580,7 @@ public final class QuestsModule extends Module implements Listener {
             seen.put(id, now);
             if (got != null) {
                 plugin.messages().send(p, "quests.playtime-claimed", tags(p, got));
-                p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);
+                Moments.play(p, "lobby.reward-claimed");
             }
             playtime(p, now, page);
         }));
@@ -667,7 +666,7 @@ public final class QuestsModule extends Module implements Listener {
             seen.put(id, at);
             if (got != null) {
                 plugin.messages().send(p, gift ? "quests.back-claimed" : "quests.daily-claimed", tags(p, got));
-                p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);
+                Moments.play(p, "lobby.reward-claimed");
             }
             rewards(p, at);
         }));

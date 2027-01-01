@@ -1,5 +1,6 @@
 package com.phuwmc.core.cosmetics;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.Pictures;
 import com.phuwmc.core.core.Text;
@@ -10,7 +11,6 @@ import com.phuwmc.core.cosmetics.CosmeticsSettings.Kind;
 import com.phuwmc.core.mastery.MasteryModule;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -164,7 +164,7 @@ final class TagCollection {
                 } else if (t.buy() != null) {
                     module.pick(who, t.buy());
                 } else {
-                    who.playSound(who.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.8f);
+                    Moments.play(who, "lobby.tag-no");
                 }
             });
         }

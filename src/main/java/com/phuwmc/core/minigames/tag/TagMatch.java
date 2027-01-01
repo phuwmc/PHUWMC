@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.tag;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
@@ -8,7 +9,6 @@ import com.phuwmc.core.minigames.framework.SimpleMatch;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -129,8 +129,7 @@ public final class TagMatch extends SimpleMatch {
         }
         tell(tagger == null ? "minigames.tag.it" : "minigames.tag.tagged", Placeholder.unparsed("player", now.getName()),
                 Placeholder.unparsed("tagger", tagger == null ? "" : tagger.getName()), Placeholder.unparsed("seconds", String.valueOf(left)));
-        title(now, "<red><bold>YOU'RE IT!", "<gray>Tag someone within " + left + " seconds", 40);
-        now.playSound(now.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 1f, 1.4f);
+        Moments.play(now, "tag.it", Moments.tag("time", left));
     }
 
     @Override
@@ -146,9 +145,7 @@ public final class TagMatch extends SimpleMatch {
             p.sendActionBar(Text.parse(mine ? "<red><bold>You're IT!</bold> <white>" + left + "s</white> <gray>to tag someone"
                     : "<gray><white>" + Text.escape(now.getName()) + "</white> is IT <dark_gray>·</dark_gray> <white>" + left + "s"));
         }
-        if (left <= 5 && left > 0) {
-            now.playSound(now.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1.6f);
-        }
+        Moments.timer(now, "tag.countdown", left);
         if (left <= 0) {
             UUID was = it;
             it = null;

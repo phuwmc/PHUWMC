@@ -1,0 +1,9 @@
+-proc:none
+--enable-preview
+--release
+21
+-Xmaxerrs
+200000
+-d
+/tmp/jc/o
+@/tmp/jc/l0

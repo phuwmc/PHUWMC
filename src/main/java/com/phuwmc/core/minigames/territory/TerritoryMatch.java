@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.territory;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
 import com.phuwmc.core.minigames.framework.MatchState;
@@ -9,7 +10,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -164,7 +164,7 @@ public final class TerritoryMatch extends SimpleMatch {
             lockedBy = by == null ? "someone" : names().getOrDefault(by, "someone");
             Player encloser = by == null ? null : Bukkit.getPlayer(by);
             if (encloser != null) {
-                encloser.playSound(encloser.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.3f);
+                Moments.play(encloser, "territory.surround");
             }
             if (p != null && isAlive(victim)) {
                 eliminate(p, null, "locked");
@@ -181,8 +181,7 @@ public final class TerritoryMatch extends SimpleMatch {
         tell("minigames.territory.locked", Placeholder.unparsed("player", p.getName()), Placeholder.unparsed("by", lockedBy),
                 Placeholder.unparsed("left", String.valueOf(alive().size())));
         if (p.isOnline()) {
-            title(p, "<red><bold>LOCKED IN!", "<gray>" + lockedBy + " surrounded your territory", 50);
-            p.playSound(p.getLocation(), Sound.BLOCK_IRON_DOOR_CLOSE, 1f, 0.7f);
+            Moments.play(p, "territory.locked-in", Moments.tag("player", lockedBy));
         }
         gone(p, reason);
     }

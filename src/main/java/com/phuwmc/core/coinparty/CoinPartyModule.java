@@ -1,5 +1,6 @@
 package com.phuwmc.core.coinparty;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.ConfigFile;
@@ -10,7 +11,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
@@ -205,12 +205,11 @@ public final class CoinPartyModule extends Module implements Listener {
                 return;
             }
             plugin.messages().send(p, "coinparty.unlocked", Placeholder.unparsed("count", String.valueOf(v)));
-            p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.2f);
+            Moments.play(p, "coinparty.unlocked");
             // After the results title has had its moment.
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (p.isOnline()) {
-                    p.showTitle(net.kyori.adventure.title.Title.title(com.phuwmc.core.core.Text.parse("<gold><bold>COIN PARTY UNLOCKED!"),
-                            com.phuwmc.core.core.Text.parse("<gray>Type <white>/coinparty</white> to make it rain gold")));
+                    Moments.play(p, "coinparty.unlocked-title");
                 }
             }, 120L);
         }));
@@ -264,7 +263,7 @@ public final class CoinPartyModule extends Module implements Listener {
         int every = Math.max(1, s.seconds() * 20 / s.ingots());
         for (Player p : w.getPlayers()) {
             if (p.getLocation().distanceSquared(centre) <= 64 * 64) {
-                p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 0.8f);
+                Moments.play(p, "coinparty.starts");
             }
         }
         BukkitTask[] task = new BukkitTask[1];
@@ -340,7 +339,7 @@ public final class CoinPartyModule extends Module implements Listener {
         item.remove();
         Settings s = settings;
         long coins = s.minCoins() == s.maxCoins() ? s.minCoins() : ThreadLocalRandom.current().nextLong(s.minCoins(), s.maxCoins() + 1L);
-        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1.8f);
+        Moments.play(p, "coinparty.pick-up");
         var eco = plugin.economy();
         if (eco == null || !eco.isEnabled() || coins <= 0) {
             return;

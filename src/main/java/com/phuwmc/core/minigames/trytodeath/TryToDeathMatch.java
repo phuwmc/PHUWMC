@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.trytodeath;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
@@ -11,7 +12,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Bee;
@@ -152,9 +152,7 @@ public final class TryToDeathMatch extends SimpleMatch {
             for (Player p : alivePlayers()) {
                 if (!done.contains(p.getUniqueId())) {
                     p.sendActionBar(Text.parse("<red><bold>" + Text.escape(now.title()) + "</bold></red> <gray>· <white>" + left / 20 + "s"));
-                    if (left <= 60) {
-                        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.8f, 1.5f);
-                    }
+                    Moments.timer(p, "trytodeath.countdown", left / 20);
                 }
             }
         }
@@ -184,8 +182,7 @@ public final class TryToDeathMatch extends SimpleMatch {
         tell("minigames.trytodeath.challenge", Placeholder.unparsed("round", String.valueOf(round)), Placeholder.unparsed("title", now.title()),
                 Placeholder.unparsed("subtitle", now.subtitle()), Placeholder.unparsed("seconds", String.valueOf(seconds)));
         for (Player p : online()) {
-            title(p, "<red><bold>" + Text.escape(now.title()), "<gray>" + Text.escape(now.subtitle()), 60);
-            p.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.4f, 1.6f);
+            Moments.play(p, "trytodeath.challenge", Moments.tag("challenge", now.title()), Moments.tag("explanation", now.subtitle()));
         }
         for (Player p : alivePlayers()) {
             p.getInventory().clear();
@@ -237,8 +234,7 @@ public final class TryToDeathMatch extends SimpleMatch {
         }
         tell("minigames.trytodeath.done", Placeholder.unparsed("player", p.getName()), Placeholder.unparsed("count", String.valueOf(done.size())),
                 Placeholder.unparsed("of", String.valueOf(alive().size())));
-        title(p, "<green><bold>✔ DONE", "<gray>You survive this round", 30);
-        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.6f);
+        Moments.play(p, "trytodeath.done");
         safe(p);
         Bukkit.getScheduler().runTaskLater(minigames.plugin(), () -> {
             if (p.isOnline() && isAlive(p.getUniqueId()) && state() == MatchState.RUNNING) {
@@ -437,7 +433,7 @@ public final class TryToDeathMatch extends SimpleMatch {
         }
         tell("minigames.trytodeath.out", Placeholder.unparsed("player", p.getName()), Placeholder.unparsed("left", String.valueOf(alive().size())));
         if (p.isOnline()) {
-            title(p, "<red><bold>OUT!", "<gray>You didn't do it in time", 50);
+            Moments.play(p, "trytodeath.out");
         }
         gone(p, reason);
     }

@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.sabotage;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.core.gui.Items;
 import com.phuwmc.core.core.gui.Menu;
@@ -12,7 +13,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
@@ -169,8 +169,7 @@ final class Meetings implements Listener {
         for (Player p : match.online()) {
             p.closeInventory();
             p.showBossBar(bar);
-            match.title(p, body == null ? "<#FF5555><bold>EMERGENCY MEETING" : "<#FF5555><bold>BODY REPORTED",
-                    "<gray>" + (body == null ? "Called by " + by.getName() : by.getName() + " found " + body), 60);
+            Moments.play(p, body == null ? "sabotage.meeting" : "sabotage.body", Moments.tag("player", by.getName()), Moments.tag("body", body == null ? "" : body));
             match.sound(p, "meeting", 1f, 0.6f);
         }
         if (body == null) {
@@ -267,7 +266,7 @@ final class Meetings implements Listener {
         votes.put(id, target);
         voter.closeInventory();
         voter.getInventory().remove(BALLOT);
-        voter.playSound(voter.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);
+        Moments.play(voter, "sabotage.voted");
         minigames.plugin().messages().send(voter, target == null ? "minigames.sabotage.voted-skip" : "minigames.sabotage.voted",
                 Placeholder.unparsed("player", target == null ? "" : match.names().getOrDefault(target, "?")));
         match.tell("minigames.sabotage.votes-in", Placeholder.unparsed("done", String.valueOf(votes.size())),
@@ -308,8 +307,7 @@ final class Meetings implements Listener {
                     : "minigames.sabotage.ejected", Placeholder.unparsed("player", name), Placeholder.unparsed("votes", String.valueOf(Votes.votesFor(votes, out))));
         }
         for (Player p : match.online()) {
-            match.title(p, out == null ? "<white><bold>NOBODY" : "<white><bold>" + match.names().getOrDefault(out, "?"),
-                    out == null ? "<gray>was ejected" : "<gray>was ejected", 50);
+            Moments.play(p, out == null ? "sabotage.nobody-ejected" : "sabotage.ejected", Moments.tag("player", out == null ? "" : match.names().getOrDefault(out, "?")));
         }
         enter(Phase.RESULT, cfg.result());
         ejecting = out;

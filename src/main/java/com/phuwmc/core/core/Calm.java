@@ -10,7 +10,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -156,8 +155,7 @@ public final class Calm {
         }
         Component big = Component.text(parts[0], NamedTextColor.GOLD, TextDecoration.BOLD);
         Component small = Component.text(parts[1], NamedTextColor.GRAY);
-        long stay = parts[1].length() > 40 ? 4500 : 2500;
-        p.showTitle(Title.title(big, small, Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(stay), Duration.ofMillis(500))));
+        p.showTitle(Title.title(big, small, Moments.times(parts[1].length() > 40 ? "titles.long-message" : "titles.message")));
     }
 
     /** Whether this player has been shown this explanation before (and notes that they now have). */

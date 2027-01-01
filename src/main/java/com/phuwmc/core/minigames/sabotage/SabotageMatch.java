@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.sabotage;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
 import com.phuwmc.core.minigames.framework.MatchState;
@@ -7,7 +8,6 @@ import com.phuwmc.core.minigames.framework.SimpleMatch;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
 
@@ -197,10 +197,10 @@ public final class SabotageMatch extends SimpleMatch {
                 String others = saboteurs.stream().filter(id -> !id.equals(p.getUniqueId())).map(id -> names().get(id)).collect(Collectors.joining(", "));
                 minigames.plugin().messages().send(p, others.isEmpty() ? "minigames.sabotage.you-saboteur-alone" : "minigames.sabotage.you-saboteur",
                         Placeholder.unparsed("others", others));
-                title(p, "<#FFAA00><bold>SABOTEUR", others.isEmpty() ? "<gray>You work alone" : "<gray>With <white>" + others, 80);
+                Moments.play(p, others.isEmpty() ? "sabotage.saboteur-alone" : "sabotage.saboteur", Moments.tag("others", others));
             } else {
                 minigames.plugin().messages().send(p, "minigames.sabotage.you-personnel", Placeholder.unparsed("saboteurs", String.valueOf(saboteurs.size())));
-                title(p, "<white><bold>PERSONNEL", "<gray>" + saboteurs.size() + (saboteurs.size() == 1 ? " Saboteur is" : " Saboteurs are") + " among you", 80);
+                Moments.play(p, "sabotage.personnel", Moments.tag("saboteurs", saboteurs.size() + (saboteurs.size() == 1 ? " Saboteur is" : " Saboteurs are")));
             }
         }
         // The work: everyone is given some. A Saboteur's looks the same and counts for nothing.
@@ -471,9 +471,7 @@ public final class SabotageMatch extends SimpleMatch {
                     saboteurs.stream().map(id -> names().getOrDefault(id, "?")).sorted().collect(Collectors.joining(", "))));
         }
         for (Player p : online()) {
-            boolean mine = won(p.getUniqueId());
-            title(p, mine ? "<#FFAA00><bold>VICTORY" : "<white><bold>DEFEAT", won == null ? "<gray>Nobody won" : personnel ? "<gray>The Personnel win" : "<gray>The Saboteurs win", 70);
-            p.playSound(p.getLocation(), mine ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1f);
+            Moments.play(p, won(p.getUniqueId()) ? "sabotage.win" : "sabotage.lose", Moments.tag("winners", won == null ? "Nobody won" : personnel ? "The Personnel win" : "The Saboteurs win"));
         }
     }
 

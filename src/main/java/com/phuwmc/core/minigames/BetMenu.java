@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames;
 
+import com.phuwmc.core.core.Moments;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.Text;
@@ -7,7 +8,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -168,7 +168,7 @@ final class BetMenu implements Listener {
                     if (toHand && has.add(p.getUniqueId())) {
                         inv.setHeldItemSlot(slot); // in hand straight away, the first time
                         if (kind.equals("bet")) {
-                            p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 0.6f, 1.6f);
+                            Moments.play(p, "session.bet-open");
                         }
                     }
                 }
@@ -455,7 +455,7 @@ final class BetMenu implements Listener {
         if (action == null) {
             return;
         }
-        p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
+        Moments.play(p, "session.bet-click");
         // A tick later: a menu must not be closed or swapped from inside its own click.
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (!p.isOnline()) {

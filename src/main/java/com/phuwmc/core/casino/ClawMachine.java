@@ -1,5 +1,6 @@
 package com.phuwmc.core.casino;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.RewardFlags;
 import com.phuwmc.core.core.Text;
@@ -12,7 +13,6 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -111,7 +111,7 @@ final class ClawMachine {
             if (stars < cost) {
                 plugin.messages().send(p, "claw.no-stars", Placeholder.unparsed("cost", String.valueOf(cost)),
                         Placeholder.unparsed("have", String.valueOf(stars)), Placeholder.unparsed("more", String.valueOf(cost - stars)));
-                p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
+                Moments.play(p, "casino.refused");
                 return;
             }
             if (cosmetics().notOwned(id).isEmpty()) {
@@ -120,7 +120,7 @@ final class ClawMachine {
             }
             Menu menu = machine(p, stars);
             menu.open(p);
-            p.playSound(p.getLocation(), "minecraft:ui.loom.select_pattern", 1f, 1f);
+            Moments.play(p, "casino.open");
         }));
     }
 
@@ -346,7 +346,7 @@ final class ClawMachine {
                 draw(g, p);
                 if (before != g.shown && casino.settings().sounds() && p.getOpenInventory().getTopInventory().getHolder() == g.menu) {
                     float progress = g.shown / (float) Math.max(1, g.steps.length);
-                    p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.35f, 1.8f - progress * 0.8f);
+                    Moments.step(p, "casino.claw-moves", 1 - progress * 0.44);
                 }
             }
             if (g.tick >= g.steps[g.steps.length - 1] + 10) {
@@ -371,8 +371,7 @@ final class ClawMachine {
             return;
         }
         plugin.messages().send(p, "claw.won", Placeholder.unparsed("prize", what));
-        p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_CHAIN, 1f, 0.8f);
-        p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.3f);
+        Moments.play(p, "casino.claw-won");
         Menu m = g.menu;
         m.set(PRIZE, prizeItem(p, g.prize, true, List.of("<gray>" + CosmeticsModule.kindName(g.prize.kind()), "", "<green>It's yours!")), null);
         m.set(STATUS, prizeItem(p, g.prize, true, List.of("<green><bold>You won it!", "<gray>" + CosmeticsModule.kindName(g.prize.kind()),

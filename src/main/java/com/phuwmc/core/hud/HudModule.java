@@ -1,5 +1,6 @@
 package com.phuwmc.core.hud;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.ConfigFile;
 import com.phuwmc.core.core.CoreCommand;
@@ -26,7 +27,6 @@ import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -373,7 +373,7 @@ public final class HudModule extends Module implements Listener {
             }
             for (Player p : to) {
                 p.showTitle(Title.title(m.render(parts[0].trim(), p), parts.length > 1 ? m.render(parts[1].trim(), p) : Component.empty(),
-                        Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(3), Duration.ofMillis(600))));
+                        Moments.times("titles.hud-title")));
             }
             messages().send(sender, "hud.title-sent", Placeholder.unparsed("count", String.valueOf(to.size())));
         }

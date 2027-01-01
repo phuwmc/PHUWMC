@@ -1,12 +1,12 @@
 package com.phuwmc.core.cosmetics;
 
+import com.phuwmc.core.core.Moments;
 import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Registry;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
@@ -45,7 +45,7 @@ final class WinEffects {
             });
             case "totem" -> {
                 w.spawnParticle(Particle.TOTEM_OF_UNDYING, at.clone().add(0, 1, 0), 120, 0.5, 0.9, 0.5, 0.6);
-                w.playSound(at, Sound.ITEM_TOTEM_USE, 1f, 1f);
+                Moments.at(at, "effects.totem");
             }
             case "helix" -> helix(at);
             case "dragon" -> dragon(at);
@@ -61,37 +61,37 @@ final class WinEffects {
         switch (effect) {
             case "blood" -> {
                 w.spawnParticle(Particle.BLOCK, at, 40, 0.3, 0.5, 0.3, 0.1, org.bukkit.Material.REDSTONE_BLOCK.createBlockData());
-                w.playSound(at, Sound.BLOCK_STONE_BREAK, 1f, 0.8f);
+                Moments.at(at, "effects.blood");
             }
             case "hearts" -> {
                 w.spawnParticle(Particle.HEART, at, 8, 0.4, 0.4, 0.4, 0);
-                w.playSound(at, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.4f);
+                Moments.at(at, "effects.hearts");
             }
             case "flames" -> {
                 w.spawnParticle(Particle.FLAME, at, 40, 0.25, 0.5, 0.25, 0.04);
                 w.spawnParticle(Particle.LAVA, at, 6, 0.2, 0.2, 0.2, 0);
-                w.playSound(at, Sound.BLOCK_FIRE_EXTINGUISH, 0.8f, 1f);
+                Moments.at(at, "effects.flames");
             }
             case "souls" -> {
                 w.spawnParticle(Particle.SOUL_FIRE_FLAME, at, 30, 0.25, 0.5, 0.25, 0.03);
                 w.spawnParticle(Particle.SOUL, at, 8, 0.3, 0.4, 0.3, 0.02);
-                w.playSound(at, Sound.PARTICLE_SOUL_ESCAPE, 1f, 1f);
+                Moments.at(at, "effects.souls");
             }
             case "confetti" -> {
                 for (int i = 0; i < 40; i++) {
                     w.spawnParticle(Particle.DUST, at.clone().add(r.nextDouble(-0.6, 0.6), r.nextDouble(-0.4, 0.9), r.nextDouble(-0.6, 0.6)), 1, 0, 0, 0, 0,
                             new Particle.DustOptions(BRIGHT[r.nextInt(BRIGHT.length)], 1.2f));
                 }
-                w.playSound(at, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 0.8f, 1.5f);
+                Moments.at(at, "effects.confetti");
             }
             case "lightning" -> w.strikeLightningEffect(where);
             case "explosion" -> {
                 w.spawnParticle(Particle.EXPLOSION_EMITTER, at, 1, 0, 0, 0, 0);
-                w.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1f);
+                Moments.at(at, "effects.explosion");
             }
             case "ender" -> {
                 w.spawnParticle(Particle.PORTAL, at, 80, 0.3, 0.6, 0.3, 0.6);
-                w.playSound(at, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1f);
+                Moments.at(at, "effects.ender");
             }
             default -> {
                 // none
@@ -137,7 +137,7 @@ final class WinEffects {
                 if (t >= 40) {
                     Location top = at.clone().add(0, 3.2, 0);
                     w.spawnParticle(Particle.FIREWORK, top, 60, 0.2, 0.2, 0.2, 0.25);
-                    w.playSound(top, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1f, 1.2f);
+                    Moments.at(top, "effects.helix");
                     cancel();
                     return;
                 }
@@ -159,7 +159,7 @@ final class WinEffects {
     /** The dragon roars, and its breath swirls out round the winner. */
     private void dragon(Location at) {
         World w = at.getWorld();
-        w.playSound(at, Sound.ENTITY_ENDER_DRAGON_GROWL, 1.2f, 1f);
+        Moments.at(at, "effects.dragon");
         Particle breath = particle("dragon_breath", Particle.PORTAL);
         new BukkitRunnable() {
             int t = 0;

@@ -1,10 +1,10 @@
 package com.phuwmc.core.minigames.buildbattle;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.minigames.framework.Match;
 import com.phuwmc.core.minigames.framework.MatchState;
 import org.bukkit.Location;
 import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -102,10 +102,9 @@ final class WinnerEffect {
                     Location at = centre.clone().add(r.nextDouble(-radius, radius) * 0.8, height * r.nextDouble(0.5, 1.0),
                             r.nextDouble(-radius, radius) * 0.8);
                     w.spawnParticle(s.burst(), at, s.amount() * 8, 0.1, 0.1, 0.1, 0.25, null, true);
-                    w.playSound(at, step[0] % 20 == 0 ? Sound.ENTITY_FIREWORK_ROCKET_LARGE_BLAST : Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1.2f,
-                            (float) r.nextDouble(0.9, 1.3));
+                    com.phuwmc.core.core.Moments.at(at, step[0] % 20 == 0 ? "buildbattle.winner-big-burst" : "buildbattle.winner-burst", r.nextDouble(0.9, 1.3));
                     if (step[0] % 20 == 0) {
-                        w.playSound(at, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1.0f, 1.0f);
+                        com.phuwmc.core.core.Moments.at(at, "buildbattle.winner-twinkle");
                     }
                 }
             } catch (RuntimeException e) {

@@ -1,5 +1,6 @@
 package com.phuwmc.core.levels;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.ConfigFile;
@@ -23,7 +24,6 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.permissions.PermissionAttachment;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -433,7 +433,7 @@ public final class LevelsModule extends Module implements Listener {
         if (big && (!s.title().isEmpty() || !s.subtitle().isEmpty())) {
             boolean pack = plugin.packLoaded(player);
             player.showTitle(Title.title(Text.parse(s.title(), pack, tags), Text.parse(s.subtitle(), pack, tags),
-                    Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(2500), Duration.ofMillis(700))));
+                    Moments.times("titles.level-up")));
         }
         Sounds.play(player, s.sound());
     }

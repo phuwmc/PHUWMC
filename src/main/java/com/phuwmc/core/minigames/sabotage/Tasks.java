@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.sabotage;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.core.gui.Items;
 import com.phuwmc.core.core.gui.Menu;
@@ -13,7 +14,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -311,14 +311,14 @@ final class Tasks {
         }
         if (mine == null) {
             p.sendActionBar(Text.parse(wrongOrder ? "<#FF5555>Not this one yet. Start the route again." : "<gray>Nothing for you to do here."));
-            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.6f);
+            Moments.play(p, "sabotage.wrong");
             return true;
         }
         Work w = mine;
         switch (st.kind()) {
             case POWER -> {
                 w.step++;
-                block.getWorld().playSound(block.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.8f, 0.8f + 0.25f * w.step);
+                Moments.at(block.getLocation(), "sabotage.panel-on", 1 + 0.31 * w.step);
                 block.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, block.getLocation().add(0.5, 1.0, 0.5), 20, 0.3, 0.3, 0.3, 0.02);
                 if (w.step >= w.job.places().size()) {
                     finish(p, w);
@@ -333,7 +333,7 @@ final class Tasks {
                         p.getInventory().setItem(1, Items.item(DRIVE, "<white>Data drive", List.of("<gray>Carry it to terminal " + w.job.places().get(1)), TagResolver.empty()));
                         p.getInventory().setHeldItemSlot(1);
                     }
-                    p.playSound(p.getLocation(), Sound.BLOCK_DISPENSER_DISPENSE, 0.8f, 1.2f);
+                    Moments.play(p, "sabotage.drive");
                     p.sendActionBar(Text.parse("<gray>You have the drive. Take it to <white>terminal " + w.job.places().get(1)));
                 } else {
                     p.getInventory().remove(DRIVE);
@@ -414,7 +414,7 @@ final class Tasks {
             menu.set(left[i], named(WIRES[i], "<white>Wire", "<gray>Click, then click its other end"), (who, click) -> {
                 if (current(who, number) && !joined[colour]) {
                     picked[0] = colour;
-                    who.playSound(who.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
+                    Moments.play(who, "sabotage.wire-picked");
                 }
             });
             int slot = right[i], rightColour = order.get(i);
@@ -424,14 +424,14 @@ final class Tasks {
                 }
                 if (picked[0] != rightColour) {
                     picked[0] = -1;
-                    who.playSound(who.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.6f);
+                    Moments.play(who, "sabotage.wrong");
                     return;
                 }
                 joined[rightColour] = true;
                 picked[0] = -1;
                 menu.set(slot, ok, null);
                 menu.set(left[rightColour], ok, null);
-                who.playSound(who.getLocation(), Sound.BLOCK_LEVER_CLICK, 0.8f, 1.4f);
+                Moments.play(who, "sabotage.wire-joined");
                 if (joined[0] && joined[1] && joined[2] && joined[3]) {
                     done(who, w, number);
                 }
@@ -456,7 +456,7 @@ final class Tasks {
         h.station = station;
         h.digits = new int[]{1 + random.nextInt(9), 1 + random.nextInt(9), 1 + random.nextInt(9), 1 + random.nextInt(9)};
         hands.put(p.getUniqueId(), h);
-        match.title(p, "<white>" + h.digits[0] + " " + h.digits[1] + " " + h.digits[2] + " " + h.digits[3], "<gray>Remember it, then press it on the keypad", 50);
+        Moments.play(p, "sabotage.code", Moments.tag("code", h.digits[0] + " " + h.digits[1] + " " + h.digits[2] + " " + h.digits[3]));
         p.sendActionBar(Text.parse(status(h)));
     }
 
@@ -465,7 +465,7 @@ final class Tasks {
         if (match.state() != MatchState.RUNNING || match.inMeeting()) {
             return;
         }
-        block.getWorld().playSound(block.getLocation().add(0.5, 0.5, 0.5), Sound.BLOCK_STONE_BUTTON_CLICK_ON, 0.6f, 1.3f);
+        Moments.at(block.getLocation().add(0.5, 0.5, 0.5), "sabotage.key");
         Hands h = live(p, TaskBoard.Kind.CODE, key[0]);
         if (h == null) {
             p.sendActionBar(Text.parse("<gray>Read the code at the console first."));
@@ -473,7 +473,7 @@ final class Tasks {
         }
         if (h.digits[h.typed] != key[1]) {
             h.typed = 0;
-            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.6f);
+            Moments.play(p, "sabotage.wrong");
             p.sendActionBar(Text.parse("<#FF5555>Wrong. Press the whole code again."));
             return;
         }
@@ -502,7 +502,7 @@ final class Tasks {
             } while (h.want[i] == h.at[i]);
         }
         hands.put(p.getUniqueId(), h);
-        match.title(p, "<white>Turn the valves", "<gray>Each wheel a notch a click, until its gauge reads right", 50);
+        Moments.play(p, "sabotage.valves");
         p.sendActionBar(Text.parse(status(h)));
     }
 
@@ -510,7 +510,7 @@ final class Tasks {
         if (match.state() != MatchState.RUNNING || match.inMeeting()) {
             return;
         }
-        block.getWorld().playSound(block.getLocation().add(0.5, 0.5, 0.5), Sound.BLOCK_IRON_TRAPDOOR_OPEN, 0.7f, 0.9f);
+        Moments.at(block.getLocation().add(0.5, 0.5, 0.5), "sabotage.wheel");
         block.getWorld().spawnParticle(Particle.CLOUD, block.getLocation().add(0.5, 0.6, 0.5), 3, 0.15, 0.15, 0.15, 0.01);
         Hands h = live(p, TaskBoard.Kind.VALVE, wheel[0]);
         if (h == null) {
@@ -543,7 +543,7 @@ final class Tasks {
     private void code(Player p, Work w) {
         int number = opening(p);
         int[] digits = {1 + random.nextInt(9), 1 + random.nextInt(9), 1 + random.nextInt(9), 1 + random.nextInt(9)};
-        match.title(p, "<white>" + digits[0] + " " + digits[1] + " " + digits[2] + " " + digits[3], "<gray>Remember it", 40);
+        Moments.play(p, "sabotage.code-menu", Moments.tag("code", digits[0] + " " + digits[1] + " " + digits[2] + " " + digits[3]));
         Bukkit.getScheduler().runTaskLater(minigames.plugin(), () -> {
             if (!current(p, number)) {
                 return;
@@ -561,12 +561,12 @@ final class Tasks {
                     }
                     if (digits[typed[0]] != digit) {
                         typed[0] = 0;
-                        who.playSound(who.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.6f);
+                        Moments.play(who, "sabotage.wrong");
                         who.sendActionBar(Text.parse("<#FF5555>Wrong. Type the whole code again."));
                         return;
                     }
                     typed[0]++;
-                    who.playSound(who.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1f + 0.15f * typed[0]);
+                    Moments.step(who, "sabotage.press", 1 + 0.15 * typed[0]);
                     if (typed[0] >= digits.length) {
                         done(who, w, number);
                     }
@@ -595,7 +595,7 @@ final class Tasks {
                 }
                 at[v] = at[v] % 4 + 1;
                 menu.item(slots[v], gauge(v, at[v], want[v]));
-                who.playSound(who.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_OPEN, 0.7f, 0.7f + 0.15f * at[v]);
+                Moments.step(who, "sabotage.valve", 1 + 0.21 * at[v]);
                 if (at[0] == want[0] && at[1] == want[1] && at[2] == want[2]) {
                     done(who, w, number);
                 }
@@ -632,7 +632,7 @@ final class Tasks {
                 Bukkit.getScheduler().runTaskLater(minigames.plugin(), () -> {
                     if (current(p, number)) {
                         menu.item(slots[panel], named(Material.GLOWSTONE, "<white>Watch"));
-                        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 0.7f, 0.8f + 0.2f * panel);
+                        Moments.step(p, "sabotage.light", 1 + 0.25 * panel);
                     }
                 }, 12L + i * 14L);
                 Bukkit.getScheduler().runTaskLater(minigames.plugin(), () -> {
@@ -650,11 +650,11 @@ final class Tasks {
                     return;
                 }
                 if (sequence.get(typed[0]) != panel) {
-                    who.playSound(who.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.6f);
+                    Moments.play(who, "sabotage.wrong");
                     play[0].run(); // the same round again
                     return;
                 }
-                who.playSound(who.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 0.7f, 0.8f + 0.2f * panel);
+                Moments.step(who, "sabotage.light", 1 + 0.25 * panel);
                 typed[0]++;
                 if (typed[0] >= round[0]) {
                     if (round[0] >= sequence.size()) {

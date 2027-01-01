@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.blockparty;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
@@ -9,7 +10,6 @@ import com.phuwmc.core.minigames.framework.SimpleMatch;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -178,8 +178,7 @@ public final class BlockPartyMatch extends SimpleMatch {
             p.getInventory().setItem(4, new ItemStack(target));
             p.getInventory().setHeldItemSlot(4);
             p.setFireTicks(0);
-            title(p, "<white><bold>" + name, "<gray>Stand on it! <white>" + left + "s", 30);
-            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 1.2f);
+            Moments.play(p, "blockparty.block", Moments.raw("block", name), Moments.tag("time", left));
         }
     }
 
@@ -189,9 +188,7 @@ public final class BlockPartyMatch extends SimpleMatch {
         if (phase == Phase.FIND) {
             for (Player p : online()) {
                 p.sendActionBar(Text.parse("<white><bold>" + nameOf(target) + "</bold> <dark_gray>·</dark_gray> <white>" + Math.max(0, left) + "s"));
-                if (left <= 3 && left > 0) {
-                    p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1.6f);
-                }
+                Moments.timer(p, "blockparty.countdown", left);
             }
             if (left <= 0) {
                 drop();
@@ -227,7 +224,7 @@ public final class BlockPartyMatch extends SimpleMatch {
             }
         }
         for (Player p : online()) {
-            p.playSound(p.getLocation(), Sound.ENTITY_ITEM_BREAK, 1f, 0.7f);
+            Moments.play(p, "blockparty.floor-drops");
         }
     }
 

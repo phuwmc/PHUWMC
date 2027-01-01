@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.sumo;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
 import com.phuwmc.core.minigames.framework.Match;
@@ -9,7 +10,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -102,8 +102,7 @@ public final class SumoMatch extends Match {
                 return;
             }
             for (Player p : online()) {
-                title(p, "<yellow>" + countdown, "<gray>Get ready", 22);
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1f);
+                Moments.timer(p, "sumo.countdown", countdown);
             }
             return;
         }
@@ -119,8 +118,7 @@ public final class SumoMatch extends Match {
                 suddenTold = true;
                 tell("minigames.sumo.sudden-death");
                 for (Player p : online()) {
-                    title(p, "<red><bold>SUDDEN DEATH", "<gray>Every punch pushes harder", 40);
-                    p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.5f, 1.4f);
+                    Moments.play(p, "sumo.sudden-death");
                 }
             }
             boost = now;
@@ -167,7 +165,7 @@ public final class SumoMatch extends Match {
         p.removePotionEffect(PotionEffectType.SLOWNESS);
         p.removePotionEffect(PotionEffectType.JUMP_BOOST);
         p.setGameMode(GameMode.ADVENTURE);
-        title(p, "<green><bold>FIGHT!", "<gray>Push everyone else off", 30);
+        Moments.play(p, "sumo.fight");
     }
 
     @Override
@@ -176,8 +174,7 @@ public final class SumoMatch extends Match {
             p.removePotionEffect(PotionEffectType.SLOWNESS);
             p.removePotionEffect(PotionEffectType.JUMP_BOOST);
             p.setGameMode(GameMode.ADVENTURE);
-            title(p, "<green><bold>FIGHT!", "<gray>Push everyone else off", 30);
-            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+            Moments.play(p, "sumo.fight");
         }
         tell("minigames.sumo.started");
     }
@@ -221,7 +218,7 @@ public final class SumoMatch extends Match {
                 Placeholder.unparsed("left", String.valueOf(alive().size())));
         if (p.isOnline() && !reason.equals("left")) {
             minigames.plugin().messages().send(p, "minigames.sumo.you-are-out");
-            title(p, "<red><bold>OUT!", "<gray>You can watch, or /leave", 50);
+            Moments.play(p, "sumo.out");
         }
     }
 
@@ -233,10 +230,11 @@ public final class SumoMatch extends Match {
                 Placeholder.unparsed("kills", String.valueOf(w == null ? 0 : kills(w))),
                 Placeholder.unparsed("arena", arena.name()));
         for (Player p : online()) {
-            boolean won = p.getUniqueId().equals(w);
-            title(p, won ? "<gold><bold>VICTORY!" : "<red><bold>GAME OVER", w == null ? "<gray>Nobody won"
-                    : "<gray>Winner: <white>" + names().get(w), 70);
-            p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_WITHER_DEATH, 0.7f, 1f);
+            if (w == null) {
+                Moments.play(p, "sumo.nobody");
+            } else {
+                Moments.play(p, p.getUniqueId().equals(w) ? "sumo.win" : "sumo.lose", Moments.tag("winner", names().get(w)));
+            }
         }
     }
 }

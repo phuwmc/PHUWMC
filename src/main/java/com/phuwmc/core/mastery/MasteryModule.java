@@ -1,5 +1,6 @@
 package com.phuwmc.core.mastery;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.ConfigFile;
 import com.phuwmc.core.core.CoreCommand;
@@ -16,7 +17,6 @@ import com.phuwmc.core.minigames.framework.Results;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -305,7 +305,7 @@ public final class MasteryModule extends Module implements Listener {
                 if (!top && !tag.isEmpty() && !java.util.Objects.equals(s.tier(level), s.tier(before))) {
                     plugin.messages().send(p, "mastery.tag", with);
                 }
-                p.playSound(p.getLocation(), top ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.2f);
+                Moments.play(p, top ? "lobby.mastery-top" : "lobby.mastery-level");
                 if (top && s.tellEveryone()) {
                     for (Player other : plugin.getServer().getOnlinePlayers()) {
                         if (other != p) {

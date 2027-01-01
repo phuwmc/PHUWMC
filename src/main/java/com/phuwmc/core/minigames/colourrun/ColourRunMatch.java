@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.colourrun;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
 import com.phuwmc.core.minigames.framework.MatchState;
@@ -8,7 +9,6 @@ import com.phuwmc.core.minigames.framework.SimpleMatch;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -123,8 +123,7 @@ public final class ColourRunMatch extends SimpleMatch {
         }
         if (ticksRunning == settings.stillSeconds() * 20) {
             for (Player p : online()) {
-                title(p, "<red><bold>⚠ GET READY", "<gray>The platform is about to move!", Math.max(20, settings.warnSeconds() * 20 + 10));
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 0.6f);
+                Moments.brief(p, "colourrun.get-ready", Math.max(20, settings.warnSeconds() * 20 + 10));
             }
         }
         int t = ticksRunning - moveStartTick();
@@ -137,7 +136,7 @@ public final class ColourRunMatch extends SimpleMatch {
             nextTurnAt = turnGap();
             for (Player p : online()) {
                 p.sendActionBar(net.kyori.adventure.text.Component.text("The platform is moving!", net.kyori.adventure.text.format.NamedTextColor.GOLD));
-                p.playSound(p.getLocation(), Sound.BLOCK_PISTON_EXTEND, 0.8f, 1f);
+                Moments.play(p, "colourrun.moving");
             }
         }
         if (seconds >= nextTurnAt) {
@@ -150,7 +149,7 @@ public final class ColourRunMatch extends SimpleMatch {
             colour = now;
             repaint();
             for (Player p : online()) {
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 0.6f, 1.4f);
+                Moments.play(p, "colourrun.colour");
             }
         }
         moved += speed / 20.0;

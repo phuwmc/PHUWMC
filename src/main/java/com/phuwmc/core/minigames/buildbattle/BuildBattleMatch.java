@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.buildbattle;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.core.gui.Items;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.minigames.MinigamesModule;
@@ -17,7 +18,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 
@@ -254,7 +254,7 @@ final class BuildBattleMatch extends Match {
             themePapers(p);
         } else if (phase == Phase.BUILD) {
             p.setGameMode(GameMode.CREATIVE);
-            title(p, "<highlight><bold>" + Text.escape(theme), "<gray>Build it on your plot. You have " + clock(left), 80);
+            Moments.play(p, "buildbattle.theme", Moments.tag("theme", theme), Moments.tag("time", clock(left)));
         }
     }
 
@@ -316,7 +316,7 @@ final class BuildBattleMatch extends Match {
                     .clickEvent(ClickEvent.runCommand("/minigames pick " + (i + 1)))
                     .hoverEvent(HoverEvent.showText(Component.text("Click to vote for this theme"))));
         }
-        title(p, "<highlight><bold>Vote for a theme", "<gray>Click one in chat, or use the papers in your hotbar", 60);
+        Moments.play(p, "buildbattle.vote-theme");
     }
 
     // ---- Once a second ------------------------------------------------------------------------
@@ -331,8 +331,7 @@ final class BuildBattleMatch extends Match {
                 return;
             }
             for (Player p : online()) {
-                title(p, "<yellow>" + countdown, "<gray>Get ready", 22);
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1f);
+                Moments.timer(p, "buildbattle.countdown", countdown);
             }
             return;
         }
@@ -351,10 +350,12 @@ final class BuildBattleMatch extends Match {
                 }
                 if (left <= 0) {
                     startTour();
-                } else if (left == 60 || left == 30 || left == 10 || left <= 5) {
-                    tell("minigames.buildbattle.time-left", Placeholder.unparsed("seconds", String.valueOf(left)));
+                } else {
+                    if (left == 60 || left == 30 || left == 10 || left <= 5) {
+                        tell("minigames.buildbattle.time-left", Placeholder.unparsed("seconds", String.valueOf(left)));
+                    }
                     for (Player p : alivePlayers()) {
-                        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, left <= 5 ? 1.6f : 1f);
+                        Moments.timer(p, "buildbattle.time-left", left);
                     }
                 }
             }
@@ -385,8 +386,7 @@ final class BuildBattleMatch extends Match {
             Sessions.clean(p);
             back(p);
             p.setGameMode(GameMode.CREATIVE);
-            title(p, "<highlight><bold>" + Text.escape(theme), "<gray>Build it on your plot. You have " + clock(left), 80);
-            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+            Moments.play(p, "buildbattle.theme", Moments.tag("theme", theme), Moments.tag("time", clock(left)));
         }
     }
 
@@ -459,7 +459,7 @@ final class BuildBattleMatch extends Match {
             p.setFlying(true);
             if (p.getUniqueId().equals(builder)) {
                 minigames.plugin().messages().send(p, "minigames.buildbattle.your-plot");
-                title(p, "<highlight><bold>Your build", "<gray>The others are rating it now", 50);
+                Moments.play(p, "buildbattle.your-build");
                 continue;
             }
             minigames.plugin().messages().send(p, "minigames.buildbattle.rate", Placeholder.unparsed("plot", String.valueOf(stop + 1)),
@@ -472,7 +472,7 @@ final class BuildBattleMatch extends Match {
                         .hoverEvent(HoverEvent.showText(Component.text(i + " of 5"))));
             }
             p.sendMessage(line);
-            title(p, "<highlight><bold>Rate this build", "<gray>Theme: " + Text.escape(theme), 50);
+            Moments.play(p, "buildbattle.rate", Moments.tag("theme", theme));
         }
     }
 
@@ -535,7 +535,7 @@ final class BuildBattleMatch extends Match {
             }
             themeVotes.put(p.getUniqueId(), n - 1);
             minigames.plugin().messages().send(p, "minigames.buildbattle.theme-voted", Placeholder.unparsed("theme", options.get(n - 1)));
-            p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
+            Moments.play(p, "buildbattle.voted");
             return true;
         }
         if (phase == Phase.TOUR && stop >= 0 && stop < tour.size()) {
@@ -549,7 +549,7 @@ final class BuildBattleMatch extends Match {
             }
             ratings.computeIfAbsent(builder, k -> new HashMap<>()).put(p.getUniqueId(), n);
             minigames.plugin().messages().send(p, "minigames.buildbattle.rated", Placeholder.unparsed("rating", settings.ratings().get(n).name()));
-            p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 0.8f + n * 0.15f);
+            Moments.step(p, "buildbattle.rated", 1 + n * 0.19);
             return true;
         }
         return false;
@@ -621,13 +621,14 @@ final class BuildBattleMatch extends Match {
                     Math.max(area.maxX() - area.minX(), area.maxZ() - area.minZ()) + 1, settings.plotHeight(), settings.winnerEffect());
         }
         for (Player p : online()) {
-            boolean won = p.getUniqueId().equals(w);
             if (at != null) {
                 minigames.move(p, at);
             }
-            title(p, won ? "<gold><bold>VICTORY!" : "<red><bold>GAME OVER", w == null ? "<gray>Nobody won"
-                    : "<gray>Best build: <white>" + names().get(w), 70);
-            p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1f);
+            if (w == null) {
+                Moments.play(p, "buildbattle.nobody");
+            } else {
+                Moments.play(p, p.getUniqueId().equals(w) ? "buildbattle.win" : "buildbattle.lose", Moments.tag("winner", names().get(w)));
+            }
         }
     }
 }

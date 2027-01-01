@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.sabotage;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.core.gui.Items;
 import com.phuwmc.core.core.gui.Menu;
@@ -13,7 +14,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -176,7 +176,7 @@ final class Systems {
                 dark();
                 for (Player p : match.alivePlayers()) {
                     if (!match.saboteur(p.getUniqueId())) {
-                        match.title(p, "<#FF5555><bold>POWER FAILURE", fixPower.isEmpty() ? "<gray>The lights are out" : "<gray>Reset the Electrical panel", 50);
+                        Moments.play(p, "sabotage.power-failure", Moments.tag("do", fixPower.isEmpty() ? "The lights are out" : "Reset the Electrical panel"));
                     }
                     match.sound(p, "power-failure", 0.9f, 0.7f);
                 }
@@ -185,7 +185,7 @@ final class Systems {
                 held.clear();
                 for (Player p : match.online()) {
                     p.showBossBar(alarm);
-                    match.title(p, "<#FF5555><bold>REACTOR MELTDOWN", fixReactor.size() > 1 ? "<gray>Two of you: hold both reactor panels" : "<gray>Hold the reactor panel", 60);
+                    Moments.play(p, "sabotage.meltdown", Moments.tag("do", fixReactor.size() > 1 ? "Two of you: hold both reactor panels" : "Hold the reactor panel"));
                 }
                 bar(now);
             }
@@ -337,7 +337,7 @@ final class Systems {
                     }
                 } else {
                     p.sendActionBar(Text.parse("<#FFAA00>Holding. <white>Someone else must hold the other panel, now!"));
-                    p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.4f);
+                    Moments.play(p, "sabotage.holding");
                 }
             } else if (alive) {
                 p.sendActionBar(Text.parse("<gray>The reactor is stable."));

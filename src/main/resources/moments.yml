@@ -1,0 +1,1454 @@
+# ==============================================================
+#  PHUWMC Core - what players see and hear at each moment
+# ==============================================================
+# Apply changes with /phuwmc reload, or from the Network Studio (Appearance, Moments). No restart needed.
+#
+# Each moment can have any of these; what is left out is not shown or played:
+#   title, small       the big words in the middle of the screen and the line under them. "" = none.
+#                      Names like <winner> or <seconds> are filled in; each moment has the ones in its own text.
+#   fade-in, stay, fade-out   seconds. Left out: 0.15, 2 and 0.3.
+#   sound, volume, pitch      a Minecraft sound, or one of the resource pack (nanogames:stalker.scream). "" = none.
+#                      volume 0 to 10 (1 = normal), pitch 0.5 to 2. Several sounds:
+#                        sound:
+#                          - {sound: ui.button.click, volume: 1, pitch: 1, delay-ticks: 0}
+#   particle, particles       a particle around the player, and how many (firework, 30). Only particles that need nothing but a name.
+#   message            the line of messages.yml that belongs to it (only to find it; changing this does nothing)
+#   message-is-title   true = when calm.yml shows that message as a title, the message is the title and the one here is not
+#                      shown. false = the title here is the one players see.
+# A timer also has:
+#   at-seconds         the seconds it is seen and heard at. [] = every one.
+#   last-pitch         the pitch at the last second: it goes up to it over the last rise-seconds seconds (5). 0 = no change.
+#   by-second          a sound of its own for a second:  by-second: {3: block.note_block.bell}
+
+# ---- Most games (every game without a part of its own) ----
+round:
+  # The countdown before the start
+  countdown:
+    title: "<yellow><seconds>"
+    small: "<gray>Get ready"
+    stay: 1.1
+    sound: ""
+    at-seconds: []
+    last-pitch: 0
+  # The game begins
+  go:
+    title: "<green><bold>GO!"
+    small: "<gray><rule>"
+    stay: 2
+    sound: entity.player.levelup
+    volume: 1
+    pitch: 1.2
+    message: minigames.round.started
+    message-is-title: true
+  # You are out
+  out:
+    title: "<red><bold>OUT!"
+    small: "<gray>You're back in the next game"
+    stay: 2.5
+    sound: ""
+  # You win
+  win:
+    title: "<gold><bold>VICTORY!"
+    small: "<gray>Winner: <white><winner>"
+    stay: 3
+    sound: ui.toast.challenge_complete
+    volume: 0.7
+    pitch: 1
+    message: minigames.round.winner
+  # You do not win
+  lose:
+    title: "<red><bold>GAME OVER"
+    small: "<gray>Winner: <white><winner>"
+    stay: 3
+    sound: entity.player.levelup
+    volume: 0.7
+    pitch: 1
+    message: minigames.round.winner
+  # The game ends with no winner
+  nobody:
+    title: "<red><bold>GAME OVER"
+    small: "<gray>Nobody won"
+    stay: 3
+    sound: entity.player.levelup
+    volume: 0.7
+    pitch: 1
+
+# ---- Sumo ----
+sumo:
+  # The countdown before the start
+  countdown:
+    title: "<yellow><seconds>"
+    small: "<gray>Get ready"
+    stay: 1.1
+    sound: block.note_block.hat
+    volume: 1
+    pitch: 1
+    at-seconds: []
+    last-pitch: 0
+  # The fight begins
+  fight:
+    title: "<green><bold>FIGHT!"
+    small: "<gray>Push everyone else off"
+    stay: 1.5
+    sound: entity.player.levelup
+    volume: 1
+    pitch: 1.2
+    message: minigames.sumo.started
+    message-is-title: true
+  # Sudden death
+  sudden-death:
+    title: "<red><bold>SUDDEN DEATH"
+    small: "<gray>Every punch pushes harder"
+    stay: 2
+    sound: entity.ender_dragon.growl
+    volume: 0.5
+    pitch: 1.4
+    message: minigames.sumo.sudden-death
+  # You are out
+  out:
+    title: "<red><bold>OUT!"
+    small: "<gray>You can watch, or /leave"
+    stay: 2.5
+    sound: ""
+    message: minigames.sumo.you-are-out
+  # You win
+  win:
+    title: "<gold><bold>VICTORY!"
+    small: "<gray>Winner: <white><winner>"
+    stay: 3.5
+    sound: ui.toast.challenge_complete
+    volume: 0.7
+    pitch: 1
+    message: minigames.sumo.winner
+  # You do not win
+  lose:
+    title: "<red><bold>GAME OVER"
+    small: "<gray>Winner: <white><winner>"
+    stay: 3.5
+    sound: entity.wither.death
+    volume: 0.7
+    pitch: 1
+    message: minigames.sumo.winner
+  # The game ends with no winner
+  nobody:
+    title: "<red><bold>GAME OVER"
+    small: "<gray>Nobody won"
+    stay: 3.5
+    sound: entity.wither.death
+    volume: 0.7
+    pitch: 1
+
+# ---- Pillars of Fortune ----
+pillars:
+  # The countdown before the start
+  countdown:
+    title: "<yellow><seconds>"
+    small: "<gray>Get ready"
+    stay: 1.1
+    sound: block.note_block.hat
+    volume: 1
+    pitch: 1
+    at-seconds: [60, 50, 40, 30, 20, 10, 5, 4, 3, 2, 1]
+    last-pitch: 0
+  # The game begins
+  go:
+    title: "<green><bold>GO!"
+    small: "<gray>A random item every <every> seconds"
+    stay: 1.5
+    sound: entity.player.levelup
+    volume: 1
+    pitch: 1.2
+    message: minigames.pillars.started
+    message-is-title: true
+  # You are given an item
+  item:
+    sound: entity.item.pickup
+    volume: 0.6
+    pitch: 1.4
+  # You are out
+  out:
+    title: "<red><bold>ELIMINATED"
+    small: "<gray>You can watch, or /leave"
+    stay: 2.5
+    sound: ""
+    message: minigames.pillars.you-are-out
+  # You win
+  win:
+    title: "<gold><bold>VICTORY!"
+    small: "<gray>Winner: <white><winner>"
+    stay: 3.5
+    sound: ui.toast.challenge_complete
+    volume: 0.7
+    pitch: 1
+    message: minigames.pillars.winner
+  # You do not win
+  lose:
+    title: "<red><bold>GAME OVER"
+    small: "<gray>Winner: <white><winner>"
+    stay: 3.5
+    sound: entity.wither.death
+    volume: 0.7
+    pitch: 1
+    message: minigames.pillars.winner
+  # The game ends with no winner
+  nobody:
+    title: "<red><bold>GAME OVER"
+    small: "<gray>Nobody won"
+    stay: 3.5
+    sound: entity.wither.death
+    volume: 0.7
+    pitch: 1
+
+# ---- Turf Wars ----
+turfwars:
+  # The countdown before the start
+  countdown:
+    title: "<yellow><seconds>"
+    small: "<gray>Turf Wars"
+    stay: 1.1
+    sound: block.note_block.hat
+    volume: 1
+    pitch: 1
+    at-seconds: []
+    last-pitch: 0
+  # Build time begins
+  build:
+    title: "<#7CC46A><bold>BUILD TIME"
+    small: "<gray>Build your defences: <white><time>s"
+    stay: 2
+    sound: block.note_block.pling
+    volume: 1
+    pitch: 1.2
+    message: minigames.turfwars.build
+    message-is-title: true
+  # Combat begins
+  combat:
+    title: "<#E85A50><bold>COMBAT"
+    small: "<gray>A kill takes <white><lines>"
+    stay: 2
+    sound: entity.ender_dragon.growl
+    volume: 0.4
+    pitch: 1.6
+    message: minigames.turfwars.combat
+    message-is-title: true
+  # You are on the other team's turf and must go back
+  go-back:
+    title: "<red><bold><seconds>"
+    small: "<gray>Get back to your turf or lose a life"
+    stay: 1.1
+    sound: block.note_block.bass
+    volume: 1
+    pitch: 1
+    at-seconds: []
+    last-pitch: 1.6
+    rise-seconds: 3
+  # The Shredder fires
+  shredder:
+    sound: entity.firework_rocket.blast
+    volume: 0.8
+    pitch: 1.3
+  # An arrow breaks wool (heard by everyone near it)
+  wool-broken:
+    sound: block.wool.break
+    volume: 1
+    pitch: 1
+  # You hit somebody
+  kill:
+    sound: entity.experience_orb.pickup
+    volume: 1
+    pitch: 1.4
+    message: minigames.turfwars.kill
+  # Somebody is on a killstreak (everyone in the game)
+  killstreak:
+    sound: entity.player.levelup
+    volume: 0.8
+    pitch: 1.2
+    message: minigames.turfwars.killstreak
+  # You lose a life
+  life-lost:
+    title: "<hearts>"
+    small: "<gray><lives> left"
+    stay: 1.5
+    sound: ""
+    message: minigames.turfwars.life-lost
+  # You are back on your turf
+  respawn:
+    sound: entity.player.hurt
+    volume: 1
+    pitch: 1
+  # You win
+  win:
+    title: "<gold><bold>VICTORY"
+    small: "<team><gray> team wins"
+    stay: 3
+    sound: ""
+    message: minigames.turfwars.winner
+  # You do not win
+  lose:
+    title: "<red><bold>DEFEAT"
+    small: "<team><gray> team wins"
+    stay: 3
+    sound: ""
+    message: minigames.turfwars.winner
+  # The game ends, for somebody who was only watching
+  over:
+    title: "<gold><bold>GAME OVER"
+    small: "<team><gray> team wins"
+    stay: 3
+    sound: ""
+
+# ---- Capture the Wool ----
+ctw:
+  # The countdown before the start
+  countdown:
+    title: "<yellow><seconds>"
+    small: "<gray>Capture the Wool"
+    stay: 1.1
+    sound: block.note_block.hat
+    volume: 1
+    pitch: 1
+    at-seconds: []
+    last-pitch: 0
+  # The game begins
+  go:
+    title: "<green><bold>GO!"
+    small: "<gray>Take the <team> <gray>wool"
+    stay: 2
+    sound: entity.ender_dragon.growl
+    volume: 0.4
+    pitch: 1.6
+    message: minigames.ctw.started
+    message-is-title: true
+  # The other team has your wool
+  wool-taken:
+    title: "<red><bold>WOOL TAKEN"
+    small: "<player> <gray>has your wool"
+    stay: 2
+    sound: block.note_block.bass
+    volume: 1
+    pitch: 0.6
+    message: minigames.ctw.taken
+  # Somebody of your team takes their wool
+  wool-stolen:
+    sound: block.note_block.pling
+    volume: 1
+    pitch: 1.4
+    message: minigames.ctw.taken
+  # You are the one with the wool
+  wool-yours:
+    title: "<gold><bold>YOU HAVE THE WOOL"
+    small: "<gray>Place it in your monument"
+    stay: 2
+    sound: ""
+  # A wool is back at its base
+  wool-back:
+    sound: block.note_block.chime
+    volume: 1
+    pitch: 1
+    message: minigames.ctw.returned
+  # Your team captures the wool
+  captured-ours:
+    title: "<team> <score>/<target>"
+    small: "<player> <gray>captured the wool"
+    stay: 2
+    sound: entity.player.levelup
+    volume: 1
+    pitch: 1.2
+    message: minigames.ctw.captured
+  # The other team captures the wool
+  captured-theirs:
+    title: "<team> <score>/<target>"
+    small: "<player> <gray>captured the wool"
+    stay: 2
+    sound: entity.wither.hurt
+    volume: 0.5
+    pitch: 1.2
+    message: minigames.ctw.captured
+  # You knock somebody out
+  kill:
+    sound: entity.experience_orb.pickup
+    volume: 1
+    pitch: 1.4
+    message: minigames.ctw.kill
+  # You are back at your base
+  respawn:
+    sound: entity.player.hurt
+    volume: 1
+    pitch: 1
+  # Sudden death
+  sudden-death:
+    title: "<red><bold>SUDDEN DEATH"
+    small: "<gray>The next capture or kill wins!"
+    stay: 2.5
+    sound: entity.wither.spawn
+    volume: 0.6
+    pitch: 1.2
+    message: minigames.ctw.sudden-death
+  # You win
+  win:
+    title: "<gold><bold>VICTORY"
+    small: "<team><gray> team wins <score>-<other>"
+    stay: 3
+    sound: ""
+    message: minigames.ctw.winner
+  # You do not win
+  lose:
+    title: "<red><bold>DEFEAT"
+    small: "<team><gray> team wins <score>-<other>"
+    stay: 3
+    sound: ""
+    message: minigames.ctw.winner
+  # The game ends, for somebody who was only watching
+  over:
+    title: "<gold><bold>GAME OVER"
+    small: "<team><gray> team wins <score>-<other>"
+    stay: 3
+    sound: ""
+
+# ---- Sniper ----
+sniper:
+  # A round begins
+  round:
+    title: "<white><bold>ROUND <round>"
+    small: "<gray>Last team standing wins it"
+    stay: 2
+    sound: entity.player.levelup
+    volume: 1
+    pitch: 1
+    message: minigames.sniper.round
+    message-is-title: true
+  # The deciding round begins
+  final-round:
+    title: "<white><bold>ROUND <round>"
+    small: "<yellow>Deciding round: speed boost!"
+    stay: 2
+    sound: entity.player.levelup
+    volume: 1
+    pitch: 1
+    message: minigames.sniper.final-round
+    message-is-title: true
+  # You are down for this round
+  down:
+    title: "<red><bold>DOWN"
+    small: "<gray>Back next round"
+    stay: 2
+    sound: ""
+  # Your team wins a round
+  round-won:
+    sound: ui.toast.challenge_complete
+    volume: 0.7
+    pitch: 1
+    message: minigames.sniper.round-won
+  # Your team loses a round
+  round-lost:
+    sound: entity.villager.no
+    volume: 0.7
+    pitch: 1
+    message: minigames.sniper.round-won
+  # You win
+  win:
+    title: "<gold><bold>VICTORY"
+    small: "<team><gray> team wins <score>-<other>"
+    stay: 3
+    sound: ""
+    message: minigames.round.team-winner
+  # You do not win
+  lose:
+    title: "<red><bold>DEFEAT"
+    small: "<team><gray> team wins <score>-<other>"
+    stay: 3
+    sound: ""
+    message: minigames.round.team-winner
+  # The game ends, for somebody who was only watching
+  over:
+    title: "<gold><bold>GAME OVER"
+    small: "<team><gray> team wins <score>-<other>"
+    stay: 3
+    sound: ""
+
+# ---- Build Battle ----
+buildbattle:
+  # The countdown before the start
+  countdown:
+    title: "<yellow><seconds>"
+    small: "<gray>Get ready"
+    stay: 1.1
+    sound: block.note_block.hat
+    volume: 1
+    pitch: 1
+    at-seconds: []
+    last-pitch: 0
+  # The vote for a theme
+  vote-theme:
+    title: "<highlight><bold>Vote for a theme"
+    small: "<gray>Click one in chat, or use the papers in your hotbar"
+    stay: 3
+    sound: ""
+    message: minigames.buildbattle.theme-vote
+  # You vote for a theme
+  voted:
+    sound: ui.button.click
+    volume: 0.6
+    pitch: 1.2
+    message: minigames.buildbattle.theme-voted
+  # The theme is chosen and building begins
+  theme:
+    title: "<highlight><bold><theme>"
+    small: "<gray>Build it on your plot. You have <time>"
+    stay: 4
+    sound: entity.player.levelup
+    volume: 1
+    pitch: 1.2
+    message: minigames.buildbattle.build
+    message-is-title: true
+  # The build time runs out
+  time-left:
+    sound: block.note_block.hat
+    volume: 1
+    pitch: 1
+    at-seconds: [60, 30, 10, 5, 4, 3, 2, 1]
+    last-pitch: 1.6
+    message: minigames.buildbattle.time-left
+  # The others rate your build
+  your-build:
+    title: "<highlight><bold>Your build"
+    small: "<gray>The others are rating it now"
+    stay: 2.5
+    sound: ""
+    message: minigames.buildbattle.your-plot
+  # You rate a build
+  rate:
+    title: "<highlight><bold>Rate this build"
+    small: "<gray>Theme: <theme>"
+    stay: 2.5
+    sound: ""
+    message: minigames.buildbattle.rate
+  # You give a rating (higher for a better one)
+  rated:
+    sound: ui.button.click
+    volume: 0.6
+    pitch: 0.8
+    message: minigames.buildbattle.rated
+  # Fireworks over the winning build (heard by everyone near)
+  winner-burst:
+    sound: entity.firework_rocket.blast
+    volume: 1.2
+    pitch: 1
+  # A big one
+  winner-big-burst:
+    sound: entity.firework_rocket.large_blast
+    volume: 1.2
+    pitch: 1
+  # The sparkle after a big one
+  winner-twinkle:
+    sound: entity.firework_rocket.twinkle
+    volume: 1
+    pitch: 1
+  # You win
+  win:
+    title: "<gold><bold>VICTORY!"
+    small: "<gray>Best build: <white><winner>"
+    stay: 3.5
+    sound: ui.toast.challenge_complete
+    volume: 0.7
+    pitch: 1
+    message: minigames.buildbattle.winner
+  # You do not win
+  lose:
+    title: "<red><bold>GAME OVER"
+    small: "<gray>Best build: <white><winner>"
+    stay: 3.5
+    sound: entity.player.levelup
+    volume: 0.7
+    pitch: 1
+    message: minigames.buildbattle.winner
+  # The game ends with no winner
+  nobody:
+    title: "<red><bold>GAME OVER"
+    small: "<gray>Nobody won"
+    stay: 3.5
+    sound: entity.player.levelup
+    volume: 0.7
+    pitch: 1
+
+# ---- Block Party ----
+blockparty:
+  # The block of this round is named
+  block:
+    title: "<white><bold><block>"
+    small: "<gray>Stand on it! <white><time>s"
+    stay: 1.5
+    sound: block.note_block.pling
+    volume: 0.8
+    pitch: 1.2
+  # The last seconds to find it
+  countdown:
+    sound: block.note_block.hat
+    volume: 1
+    pitch: 1.6
+    at-seconds: [3, 2, 1]
+    last-pitch: 0
+  # The floor drops
+  floor-drops:
+    sound: entity.item.break
+    volume: 1
+    pitch: 0.7
+
+# ---- Tag ----
+tag:
+  # You are IT
+  it:
+    title: "<red><bold>YOU'RE IT!"
+    small: "<gray>Tag someone within <time> seconds"
+    stay: 2
+    sound: entity.ender_dragon.flap
+    volume: 1
+    pitch: 1.4
+    message: minigames.tag.tagged
+  # Your last seconds as IT
+  countdown:
+    sound: block.note_block.hat
+    volume: 1
+    pitch: 1.6
+    at-seconds: [5, 4, 3, 2, 1]
+    last-pitch: 0
+
+# ---- Hide and Seek ----
+hide:
+  # You are a Seeker
+  seeker:
+    title: "<red><bold>SEEKER"
+    small: "<gray>Find every Hider"
+    stay: 3
+    sound: ""
+    message: minigames.hide.you-seeker
+  # You are a Hider
+  hider:
+    title: "<green><bold>HIDER"
+    small: "<gray>Pick a block and hide"
+    stay: 3
+    sound: ""
+    message: minigames.hide.you-hider
+  # You turn into a solid block
+  solid:
+    sound: block.stone.place
+    volume: 0.6
+    pitch: 1.2
+  # The Seekers are let go
+  seek:
+    sound: event.raid.horn
+    volume: 0.8
+    pitch: 1
+    message: minigames.hide.seek
+  # You are found
+  found:
+    title: "<red><bold>FOUND!"
+    small: "<gray>Run! You hide again in <time>s"
+    stay: 1.5
+    sound: entity.villager.hurt
+    volume: 1
+    pitch: 1.2
+    message: minigames.hide.given-away
+  # You find a Hider
+  found-one:
+    sound: entity.experience_orb.pickup
+    volume: 1
+    pitch: 1.4
+    message: minigames.hide.given-away
+  # You are caught
+  caught:
+    title: "<red><bold>CAUGHT"
+    small: "<gray>You're a Seeker now"
+    stay: 2
+    sound: ""
+    message: minigames.hide.caught
+  # You win
+  win:
+    title: "<gold><bold>VICTORY"
+    small: "<winners>"
+    stay: 3
+    sound: ui.toast.challenge_complete
+    volume: 0.7
+    pitch: 1
+    message: minigames.hide.hiders-win
+  # You do not win
+  lose:
+    title: "<red><bold>GAME OVER"
+    small: "<winners>"
+    stay: 3
+    sound: entity.player.levelup
+    volume: 0.7
+    pitch: 1
+    message: minigames.hide.hiders-win
+
+# ---- Murder Mystery ----
+murder:
+  # You are the Murderer
+  murderer:
+    title: "<red><bold>MURDERER"
+    small: "<gray>Kill everyone. Don't get caught."
+    stay: 3
+    sound: ""
+    message: minigames.murder.you-murderer
+  # You are the Detective
+  detective:
+    title: "<aqua><bold>DETECTIVE"
+    small: "<gray>Find the Murderer and shoot them."
+    stay: 3
+    sound: ""
+    message: minigames.murder.you-detective
+  # You are Innocent
+  innocent:
+    title: "<green><bold>INNOCENT"
+    small: "<gray>Survive. Collect gold."
+    stay: 3
+    sound: ""
+    message: minigames.murder.you-innocent
+  # The Murderer gets the sword (only they hear it)
+  sword:
+    sound: item.armor.equip_iron
+    volume: 1
+    pitch: 0.8
+    message: minigames.murder.sword
+  # You pick up the Detective's bow
+  bow-taken:
+    sound: item.armor.equip_chain
+    volume: 1
+    pitch: 1.2
+    message: minigames.murder.bow-taken
+  # You have enough gold for a sword
+  gold-sword:
+    sound: entity.player.levelup
+    volume: 0.8
+    pitch: 1.4
+    message: minigames.murder.knock-sword
+  # You are killed
+  died:
+    title: "<red><bold>YOU DIED"
+    small: "<gray>You're back in the next game"
+    stay: 2.5
+    sound: ""
+  # You win
+  win:
+    title: "<gold><bold>VICTORY"
+    small: "<winners>"
+    stay: 3
+    sound: ui.toast.challenge_complete
+    volume: 0.7
+    pitch: 1
+    message: minigames.murder.innocents-win
+  # You do not win
+  lose:
+    title: "<red><bold>GAME OVER"
+    small: "<winners>"
+    stay: 3
+    sound: entity.player.levelup
+    volume: 0.7
+    pitch: 1
+    message: minigames.murder.innocents-win
+
+# ---- Hunters vs Runners (the Stalker's own sounds are in games/hunters.yml) ----
+hunters:
+  # You are a Runner (with the Stalker)
+  runner:
+    title: "<green><bold>RUNNER"
+    small: "<gray>Find <gold> gold blocks. Don't get caught."
+    stay: 3
+    sound: ""
+    message: minigames.hunters.all-runners
+  # You are a Runner (with a player as the Hunter)
+  runner-players:
+    title: "<green><bold>RUNNER"
+    small: "<gray>Find <gold> gold blocks"
+    stay: 3
+    sound: ""
+    message: minigames.hunters.you-runner
+  # You are the Hunter
+  hunter:
+    title: "<red><bold>HUNTER"
+    small: "<gray>Catch every Runner"
+    stay: 3
+    sound: ""
+    message: minigames.hunters.you-hunter
+  # The Hunter is let go
+  released:
+    sound: event.raid.horn
+    volume: 0.8
+    pitch: 1
+    message: minigames.hunters.released
+  # A gold block is found, for a Runner (without the Stalker)
+  gold:
+    sound: entity.experience_orb.pickup
+    volume: 0.8
+    pitch: 1.4
+  # A gold block is found, for the Hunter
+  gold-hunter:
+    sound: entity.experience_orb.pickup
+    volume: 0.8
+    pitch: 0.6
+  # You win
+  win:
+    title: "<gold><bold>VICTORY"
+    small: "<winners>"
+    stay: 3
+    sound: ui.toast.challenge_complete
+    volume: 0.7
+    pitch: 1
+    message: minigames.hunters.runners-win
+  # You do not win
+  lose:
+    title: "<red><bold>GAME OVER"
+    small: "<winners>"
+    stay: 3
+    sound: entity.player.levelup
+    volume: 0.7
+    pitch: 1
+    message: minigames.hunters.runners-win
+
+# ---- Colour Run ----
+colourrun:
+  # The platform is about to move
+  get-ready:
+    title: "<red><bold>⚠ GET READY"
+    small: "<gray>The platform is about to move!"
+    stay: 4
+    sound: block.note_block.pling
+    volume: 1
+    pitch: 0.6
+  # The platform moves
+  moving:
+    sound: block.piston.extend
+    volume: 0.8
+    pitch: 1
+  # The colour changes
+  colour:
+    sound: block.note_block.bell
+    volume: 0.6
+    pitch: 1.4
+
+# ---- Territory ----
+territory:
+  # You surround somebody
+  surround:
+    sound: entity.player.levelup
+    volume: 1
+    pitch: 1.3
+    message: minigames.territory.locked
+  # You are locked in
+  locked-in:
+    title: "<red><bold>LOCKED IN!"
+    small: "<gray><player> surrounded your territory"
+    stay: 2.5
+    sound: block.iron_door.close
+    volume: 1
+    pitch: 0.7
+    message: minigames.territory.locked
+
+# ---- Trivia ----
+trivia:
+  # The next question is being picked (the pitch goes up)
+  spinning:
+    title: "<gold><bold>❓ ROUND <round>"
+    small: "<dark_gray>» <yellow><block></yellow> «"
+    fade-in: 0
+    stay: 0.6
+    fade-out: 0
+    sound: block.note_block.pling
+    volume: 0.5
+    pitch: 0.6
+  # The question
+  question:
+    title: "<gold><bold>ROUND <round>"
+    small: "<white><question>"
+    stay: 5
+    sound: entity.experience_orb.pickup
+    volume: 1
+    pitch: 1.2
+    message: minigames.trivia.question
+  # The last seconds to answer
+  countdown:
+    sound: block.note_block.hat
+    volume: 0.8
+    pitch: 1.6
+    at-seconds: [3, 2, 1]
+    last-pitch: 0
+  # Your answer is right
+  locked-in:
+    sound: block.note_block.bell
+    volume: 1
+    pitch: 1.5
+  # You are out
+  out:
+    title: "<red><bold>OUT!"
+    small: "<gray><reason>"
+    stay: 2.5
+    sound: ""
+
+# ---- Try to Death ----
+trytodeath:
+  # A challenge begins
+  challenge:
+    title: "<red><bold><challenge>"
+    small: "<gray><explanation>"
+    stay: 3
+    sound: entity.wither.spawn
+    volume: 0.4
+    pitch: 1.6
+    message: minigames.trytodeath.challenge
+  # The last seconds of a challenge
+  countdown:
+    sound: block.note_block.hat
+    volume: 0.8
+    pitch: 1.5
+    at-seconds: [3, 2, 1]
+    last-pitch: 0
+  # You did it
+  done:
+    title: "<green><bold>✔ DONE"
+    small: "<gray>You survive this round"
+    stay: 1.5
+    sound: entity.player.levelup
+    volume: 1
+    pitch: 1.6
+    message: minigames.trytodeath.done
+  # You are out
+  out:
+    title: "<red><bold>OUT!"
+    small: "<gray>You didn't do it in time"
+    stay: 2.5
+    sound: ""
+    message: minigames.trytodeath.out
+
+# ---- Slime Walls ----
+slimewalls:
+  # A wall comes
+  wall:
+    sound: block.piston.extend
+    volume: 0.7
+    pitch: 1.2
+  # A special wall comes
+  event:
+    title: "<gold><bold>⚡ <event>!"
+    small: "<gray>Wall <wall> comes from the <side>"
+    stay: 2.5
+    sound: block.note_block.pling
+    volume: 1
+    pitch: 1.6
+  # A wall hits you
+  hit:
+    sound: block.slime_block.hit
+    volume: 1
+    pitch: 0.8
+  # Part of the floor goes
+  floor:
+    sound: block.gravel.break
+    volume: 1
+    pitch: 0.7
+  # A snowball hits you
+  snowball:
+    sound: entity.snowball.throw
+    volume: 1
+    pitch: 1
+
+# ---- Snowdown ----
+snowdown:
+  # You hit somebody (the pitch goes up)
+  hit:
+    sound: entity.experience_orb.pickup
+    volume: 0.6
+    pitch: 1.2
+
+# ---- King of the Ladder ----
+ladder:
+  # The bell is rung (heard by everyone near it)
+  bell:
+    sound: block.bell.use
+    volume: 2
+    pitch: 1
+
+# ---- Sabotage (more sounds are in games/sabotage.yml) ----
+sabotage:
+  # You are a Saboteur, with others
+  saboteur:
+    title: "<#FFAA00><bold>SABOTEUR"
+    small: "<gray>With <white><others>"
+    stay: 4
+    sound: ""
+    message: minigames.sabotage.you-saboteur
+  # You are the only Saboteur
+  saboteur-alone:
+    title: "<#FFAA00><bold>SABOTEUR"
+    small: "<gray>You work alone"
+    stay: 4
+    sound: ""
+    message: minigames.sabotage.you-saboteur-alone
+  # You are Personnel
+  personnel:
+    title: "<white><bold>PERSONNEL"
+    small: "<gray><saboteurs> among you"
+    stay: 4
+    sound: ""
+    message: minigames.sabotage.you-personnel
+  # Somebody calls a meeting
+  meeting:
+    title: "<#FF5555><bold>EMERGENCY MEETING"
+    small: "<gray>Called by <player>"
+    stay: 3
+    sound: ""
+  # Somebody reports a body
+  body:
+    title: "<#FF5555><bold>BODY REPORTED"
+    small: "<gray><player> found <body>"
+    stay: 3
+    sound: ""
+  # You vote in a meeting
+  voted:
+    sound: ui.button.click
+    volume: 0.7
+    pitch: 1.2
+    message: minigames.sabotage.voted
+  # Somebody is voted out
+  ejected:
+    title: "<white><bold><player>"
+    small: "<gray>was ejected"
+    stay: 2.5
+    sound: ""
+    message: minigames.sabotage.ejected
+  # Nobody is voted out
+  nobody-ejected:
+    title: "<white><bold>NOBODY"
+    small: "<gray>was ejected"
+    stay: 2.5
+    sound: ""
+  # The lights go out
+  power-failure:
+    title: "<#FF5555><bold>POWER FAILURE"
+    small: "<gray><do>"
+    stay: 2.5
+    sound: ""
+  # The reactor melts down
+  meltdown:
+    title: "<#FF5555><bold>REACTOR MELTDOWN"
+    small: "<gray><do>"
+    stay: 3
+    sound: ""
+  # You hold a reactor panel and somebody must hold the other
+  holding:
+    sound: block.note_block.pling
+    volume: 0.7
+    pitch: 1.4
+  # A task: the code to remember
+  code:
+    title: "<white><code>"
+    small: "<gray>Remember it, then press it on the keypad"
+    stay: 2.5
+    sound: ""
+  # A task in a menu: the code to remember
+  code-menu:
+    title: "<white><code>"
+    small: "<gray>Remember it"
+    stay: 2
+    sound: ""
+  # A task: the valves
+  valves:
+    title: "<white>Turn the valves"
+    small: "<gray>Each wheel a notch a click, until its gauge reads right"
+    stay: 2.5
+    sound: ""
+  # A task: that is wrong
+  wrong:
+    sound: block.note_block.bass
+    volume: 0.7
+    pitch: 0.6
+  # A task: a power panel goes on (the pitch goes up)
+  panel-on:
+    sound: block.beacon.power_select
+    volume: 0.8
+    pitch: 0.8
+  # A task: you take the data drive
+  drive:
+    sound: block.dispenser.dispense
+    volume: 0.8
+    pitch: 1.2
+  # A task: a button in a menu (the pitch goes up)
+  press:
+    sound: ui.button.click
+    volume: 0.6
+    pitch: 1
+  # A task: you pick up a wire
+  wire-picked:
+    sound: ui.button.click
+    volume: 0.6
+    pitch: 1.2
+  # A task: a wire is joined
+  wire-joined:
+    sound: block.lever.click
+    volume: 0.8
+    pitch: 1.4
+  # A task: a key of the keypad (heard by everyone near it)
+  key:
+    sound: block.stone_button.click_on
+    volume: 0.6
+    pitch: 1.3
+  # A task: a wheel turns (heard by everyone near it)
+  wheel:
+    sound: block.iron_trapdoor.open
+    volume: 0.7
+    pitch: 0.9
+  # A task in a menu: a valve turns
+  valve:
+    sound: block.iron_trapdoor.open
+    volume: 0.7
+    pitch: 0.7
+  # A task: one of the lights to repeat (a pitch for each)
+  light:
+    sound: block.note_block.bell
+    volume: 0.7
+    pitch: 0.8
+  # You win
+  win:
+    title: "<#FFAA00><bold>VICTORY"
+    small: "<gray><winners>"
+    stay: 3.5
+    sound: ui.toast.challenge_complete
+    volume: 0.7
+    pitch: 1
+  # You do not win
+  lose:
+    title: "<white><bold>DEFEAT"
+    small: "<gray><winners>"
+    stay: 3.5
+    sound: entity.player.levelup
+    volume: 0.7
+    pitch: 1
+
+# ---- A Nano Games session ----
+session:
+  # The next game is named
+  next-game:
+    title: "<gray>Next game"
+    small: "<game>"
+    stay: 2.5
+    sound: block.note_block.pling
+    volume: 0.7
+    pitch: 1.4
+  # All games are played
+  last-game:
+    title: "<gold><bold>FINAL RESULTS"
+    small: "<gray>The scores are in..."
+    stay: 2.5
+    sound: block.note_block.pling
+    volume: 0.7
+    pitch: 1.4
+  # The podium: you win the session
+  win:
+    title: "<gold><bold>YOU WIN!"
+    small: "<gray>Winner: <white><winner></white> <dark_gray>·</dark_gray> <white><score>"
+    fade-in: 0.3
+    stay: 5
+    fade-out: 0.7
+    sound: ui.toast.challenge_complete
+    volume: 0.8
+    pitch: 1
+    message: minigames.party.results-you
+  # The podium: your place
+  place:
+    title: "<gold><bold><place> PLACE"
+    small: "<gray>Winner: <white><winner></white> <dark_gray>·</dark_gray> <white><score>"
+    fade-in: 0.3
+    stay: 5
+    fade-out: 0.7
+    sound: entity.player.levelup
+    volume: 0.8
+    pitch: 1
+    message: minigames.party.results-you
+  # You can bet
+  bet-open:
+    sound: block.note_block.bell
+    volume: 0.6
+    pitch: 1.6
+  # A click in the betting menu
+  bet-click:
+    sound: ui.button.click
+    volume: 0.6
+    pitch: 1.2
+
+# ---- Lobby and rewards ----
+lobby:
+  # Parkour: the clock starts
+  parkour-start:
+    sound: block.note_block.hat
+    volume: 0.7
+    pitch: 1.2
+    message: parkour.start
+  # Parkour: a checkpoint (the pitch goes up)
+  parkour-checkpoint:
+    sound: block.note_block.pling
+    volume: 0.7
+    pitch: 1
+    message: parkour.checkpoint
+  # Parkour: the finish
+  parkour-finish:
+    sound: entity.player.levelup
+    volume: 0.7
+    pitch: 1.2
+    message: parkour.finish
+  # Parkour: the finish with a new best time
+  parkour-best:
+    sound: ui.toast.challenge_complete
+    volume: 0.7
+    pitch: 1.2
+  # Parkour: back to the last checkpoint
+  parkour-back:
+    sound: entity.enderman.teleport
+    volume: 0.4
+    pitch: 1.6
+  # Parkour: you set a plate (admins)
+  parkour-plate:
+    sound: block.note_block.pling
+    volume: 0.7
+    pitch: 1.4
+  # A playtime reward is ready
+  playtime-ready:
+    sound: block.note_block.pling
+    volume: 0.7
+    pitch: 1.8
+    message: quests.playtime
+  # You claim a reward
+  reward-claimed:
+    sound: entity.player.levelup
+    volume: 0.6
+    pitch: 1.6
+    message: quests.daily-claimed
+  # A quest or achievement is done
+  quest-done:
+    sound: entity.player.levelup
+    volume: 0.6
+    pitch: 1.4
+    message: quests.achievements
+  # A game's mastery goes up
+  mastery-level:
+    sound: entity.player.levelup
+    volume: 0.6
+    pitch: 1.2
+    message: mastery.level
+  # A game is mastered
+  mastery-top:
+    sound: ui.toast.challenge_complete
+    volume: 0.6
+    pitch: 1.2
+    message: mastery.mastered
+  # Somebody asks to be friends
+  friend-request:
+    sound: entity.experience_orb.pickup
+    volume: 0.6
+    pitch: 1.6
+    message: friends.asked
+  # Staff give you a tag
+  tag-given:
+    sound: ui.toast.challenge_complete
+    volume: 0.6
+    pitch: 1
+    message: tags.given
+  # You earn a tag
+  tag-earned:
+    sound: ui.toast.challenge_complete
+    volume: 0.6
+    pitch: 1
+    message: tags.earned
+  # You put a tag on
+  tag-on:
+    sound: ui.button.click
+    volume: 0.6
+    pitch: 1.3
+  # You take a tag off
+  tag-off:
+    sound: ui.button.click
+    volume: 0.6
+    pitch: 0.9
+  # A tag you can't wear
+  tag-no:
+    sound: block.note_block.bass
+    volume: 0.6
+    pitch: 0.8
+    message: tags.full
+  # An arrow or snowball hits a player (heard by everyone near)
+  arrow-hit:
+    sound: entity.player.hurt
+    volume: 0.6
+    pitch: 1.2
+
+# ---- Casino and claw machine ----
+casino:
+  # The casino or the claw machine opens
+  open:
+    sound: ui.loom.select_pattern
+    volume: 1
+    pitch: 1
+  # You can't play now
+  refused:
+    sound: entity.villager.no
+    volume: 0.7
+    pitch: 1
+  # The reels turn (lower for each reel)
+  reel-turns:
+    sound: block.note_block.hat
+    volume: 0.35
+    pitch: 1.6
+  # A reel stops (higher for each reel)
+  reel-stops:
+    sound:
+      - {sound: block.note_block.basedrum, volume: 0.9, pitch: 0.8, delay-ticks: 0}
+      - {sound: block.chain.place, volume: 0.6, pitch: 1.2, delay-ticks: 0}
+  # You win
+  win:
+    sound:
+      - {sound: ui.toast.challenge_complete, volume: 0.8, pitch: 1.2, delay-ticks: 0}
+      - {sound: entity.player.levelup, volume: 0.8, pitch: 1.4, delay-ticks: 0}
+    message: casino.won
+  # A winner goes up with fireworks (heard by everyone near)
+  win-launch:
+    sound: entity.firework_rocket.launch
+    volume: 2
+    pitch: 1
+  # The fireworks of a winner (heard by everyone near)
+  win-burst:
+    sound: entity.firework_rocket.blast
+    volume: 1.6
+    pitch: 1
+  # You lose
+  lose:
+    sound: block.note_block.bass
+    volume: 0.9
+    pitch: 0.6
+    message: casino.lost
+  # Somebody loses (heard by everyone near)
+  lose-nearby:
+    sound:
+      - {sound: block.note_block.didgeridoo, volume: 2.5, pitch: 0.6, delay-ticks: 0}
+      - {sound: entity.villager.no, volume: 2.5, pitch: 0.8, delay-ticks: 0}
+      - {sound: block.note_block.didgeridoo, volume: 2.5, pitch: 0.5, delay-ticks: 6}
+  # The claw moves (the pitch goes down)
+  claw-moves:
+    sound: block.note_block.hat
+    volume: 0.35
+    pitch: 1.8
+  # The claw has a prize
+  claw-won:
+    sound:
+      - {sound: item.armor.equip_chain, volume: 1, pitch: 0.8, delay-ticks: 0}
+      - {sound: ui.toast.challenge_complete, volume: 0.8, pitch: 1.3, delay-ticks: 0}
+    message: claw.won
+
+# ---- Coin parties ----
+coinparty:
+  # You can start a coin party
+  unlocked:
+    sound: ui.toast.challenge_complete
+    volume: 0.8
+    pitch: 1.2
+    message: coinparty.unlocked
+  # The same, a few seconds later in the middle of the screen
+  unlocked-title:
+    title: "<gold><bold>COIN PARTY UNLOCKED!"
+    small: "<gray>Type <white>/coinparty</white> to make it rain gold"
+    fade-in: 0.5
+    stay: 3.5
+    fade-out: 1
+    sound: ""
+  # A coin party starts near you
+  starts:
+    sound: entity.player.levelup
+    volume: 1
+    pitch: 0.8
+  # You pick up a coin
+  pick-up:
+    sound: block.note_block.bell
+    volume: 1
+    pitch: 1.8
+
+# ---- Win and kill effects (heard by everyone near) ----
+effects:
+  # Win effect: totem
+  totem:
+    sound: item.totem.use
+    volume: 1
+    pitch: 1
+  # Win effect: helix
+  helix:
+    sound: entity.firework_rocket.twinkle
+    volume: 1
+    pitch: 1.2
+  # Win effect: dragon
+  dragon:
+    sound: entity.ender_dragon.growl
+    volume: 1.2
+    pitch: 1
+  # Kill effect: blood
+  blood:
+    sound: block.stone.break
+    volume: 1
+    pitch: 0.8
+  # Kill effect: hearts
+  hearts:
+    sound: entity.experience_orb.pickup
+    volume: 0.8
+    pitch: 1.4
+  # Kill effect: flames
+  flames:
+    sound: block.fire.extinguish
+    volume: 0.8
+    pitch: 1
+  # Kill effect: souls
+  souls:
+    sound: particle.soul_escape
+    volume: 1
+    pitch: 1
+  # Kill effect: confetti
+  confetti:
+    sound: entity.firework_rocket.twinkle
+    volume: 0.8
+    pitch: 1.5
+  # Kill effect: explosion
+  explosion:
+    sound: entity.generic.explode
+    volume: 1
+    pitch: 1
+  # Kill effect: ender
+  ender:
+    sound: entity.enderman.teleport
+    volume: 1
+    pitch: 1
+
+# ---- How long titles stay whose words are in another file ----
+titles:
+  # A message that calm.yml shows as a title
+  message:
+    fade-in: 0.2
+    stay: 2.5
+    fade-out: 0.5
+  # A message like that with a long second line
+  long-message:
+    fade-in: 0.2
+    stay: 4.5
+    fade-out: 0.5
+  # A big level up (levels.yml)
+  level-up:
+    fade-in: 0.3
+    stay: 2.5
+    fade-out: 0.7
+  # The daily streak (quests.yml)
+  streak:
+    fade-in: 0.2
+    stay: 2.5
+    fade-out: 0.5
+  # The first time somebody joins (first-join.yml)
+  welcome:
+    fade-in: 0.5
+    stay: 3
+    fade-out: 0.8
+  # A title staff send with /hud title
+  hud-title:
+    fade-in: 0.3
+    stay: 3
+    fade-out: 0.6

@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.ladder;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
 import com.phuwmc.core.minigames.framework.MatchState;
@@ -7,7 +8,6 @@ import com.phuwmc.core.minigames.framework.Pos;
 import com.phuwmc.core.minigames.framework.SimpleMatch;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -100,7 +100,7 @@ public final class LadderMatch extends SimpleMatch {
         if (!eye.getWorld().equals(block.getWorld()) || eye.distance(block.getLocation().add(0.5, 0.5, 0.5)) > settings.reach()) {
             return true; // too far away: no ringing it from below
         }
-        block.getWorld().playSound(block.getLocation(), Sound.BLOCK_BELL_USE, 2f, 1f);
+        Moments.at(block.getLocation(), "ladder.bell");
         finish(p.getUniqueId());
         return true;
     }

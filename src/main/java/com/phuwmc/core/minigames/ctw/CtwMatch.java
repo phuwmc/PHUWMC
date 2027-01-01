@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.ctw;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.core.gui.Items;
 import com.phuwmc.core.minigames.MinigamesModule;
@@ -21,7 +22,6 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.entity.AbstractArrow;
@@ -228,8 +228,7 @@ public final class CtwMatch extends Match {
     protected void started() {
         for (Player p : alivePlayers()) {
             p.setGameMode(GameMode.SURVIVAL);
-            title(p, "<green><bold>GO!", "<gray>Take the " + colour(team(p.getUniqueId()).other()) + name(team(p.getUniqueId()).other()) + " <gray>wool", 40);
-            p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.4f, 1.6f);
+            Moments.play(p, "ctw.go", Moments.raw("team", colour(team(p.getUniqueId()).other()) + name(team(p.getUniqueId()).other())));
         }
         tell("minigames.ctw.started", Placeholder.unparsed("target", String.valueOf(rules.target())));
     }
@@ -476,13 +475,9 @@ public final class CtwMatch extends Match {
         glow(p, team(id));
         tell("minigames.ctw.taken", Placeholder.parsed("player", coloured(p)), Placeholder.parsed("team", colour(owner) + name(owner)));
         for (Player other : online()) {
-            boolean theirs = team(other.getUniqueId()) == owner;
-            other.playSound(other.getLocation(), theirs ? Sound.BLOCK_NOTE_BLOCK_BASS : Sound.BLOCK_NOTE_BLOCK_PLING, 1f, theirs ? 0.6f : 1.4f);
-            if (theirs) {
-                title(other, "<red><bold>WOOL TAKEN", coloured(p) + " <gray>has your wool", 40);
-            }
+            Moments.play(other, team(other.getUniqueId()) == owner ? "ctw.wool-taken" : "ctw.wool-stolen", Moments.raw("player", coloured(p)));
         }
-        title(p, "<gold><bold>YOU HAVE THE WOOL", "<gray>Place it in your monument", 40);
+        Moments.play(p, "ctw.wool-yours");
         return true;
     }
 
@@ -502,7 +497,7 @@ public final class CtwMatch extends Match {
         if (message != null) {
             tell(message, Placeholder.parsed("team", colour(owner) + name(owner)));
             for (Player p : online()) {
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 1f);
+                Moments.play(p, "ctw.wool-back");
             }
         }
     }
@@ -555,7 +550,7 @@ public final class CtwMatch extends Match {
                 tell("minigames.ctw.recovered", Placeholder.parsed("player", coloured(p)), Placeholder.parsed("team", colour(owner) + name(owner)));
                 sendHome(owner, null);
                 for (Player other : online()) {
-                    other.playSound(other.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 1f);
+                    Moments.play(other, "ctw.wool-back");
                 }
             } else {
                 take(p, owner);
@@ -594,9 +589,8 @@ public final class CtwMatch extends Match {
         }
         slot.getWorld().spawnParticle(Particle.FIREWORK, slot.getLocation().add(0.5, 0.8, 0.5), 40, 0.3, 0.4, 0.3, 0.12);
         for (Player other : online()) {
-            boolean mine = team(other.getUniqueId()) == t;
-            other.playSound(other.getLocation(), mine ? Sound.ENTITY_PLAYER_LEVELUP : Sound.ENTITY_WITHER_HURT, mine ? 1f : 0.5f, 1.2f);
-            title(other, colour(t) + "<bold>" + name(t) + " " + score + "/" + rules.target(), coloured(p) + " <gray>captured the wool", 40);
+            Moments.play(other, team(other.getUniqueId()) == t ? "ctw.captured-ours" : "ctw.captured-theirs", Moments.raw("team", colour(t) + "<bold>" + name(t)),
+                    Moments.tag("score", score), Moments.tag("target", rules.target()), Moments.raw("player", coloured(p)));
         }
         if (suddenDeathFrom >= 0 && !rules.won(t)) {
             win(t);
@@ -912,7 +906,7 @@ public final class CtwMatch extends Match {
             boolean bow = arrow != null && arrow[0].equals(killer.getUniqueId()) && now - (int) arrow[1] <= 1;
             tell(bow ? "minigames.ctw.kill-bow" : "minigames.ctw.kill", Placeholder.parsed("killer", coloured(killer)),
                     Placeholder.parsed("player", coloured(p)));
-            killer.playSound(killer.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
+            Moments.play(killer, "ctw.kill");
             if (bow && settings.firstBowCoins() > 0 && rules.claimFirstBowKill(killer.getUniqueId())) {
                 tellCoins("minigames.ctw.first-bow-kill", settings.firstBowCoins(), Placeholder.parsed("player", coloured(killer)));
             }
@@ -948,7 +942,7 @@ public final class CtwMatch extends Match {
         if (settings.spawnProtection() > 0) {
             safeUntil.put(p.getUniqueId(), Bukkit.getCurrentTick() + settings.spawnProtection() * 20);
         }
-        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 1f);
+        Moments.play(p, "ctw.respawn");
     }
 
     // ---- Every second ---------------------------------------------------------------------------
@@ -963,8 +957,7 @@ public final class CtwMatch extends Match {
                 return;
             }
             for (Player p : online()) {
-                title(p, "<yellow>" + countdown, "<gray>Capture the Wool", 22);
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1f);
+                Moments.timer(p, "ctw.countdown", countdown);
             }
             return;
         }
@@ -1015,7 +1008,7 @@ public final class CtwMatch extends Match {
                         home(owner).setType(woolOf(owner), false);
                         tell("minigames.ctw.returned", Placeholder.parsed("team", colour(owner) + name(owner)));
                         for (Player p : online()) {
-                            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 1f);
+                            Moments.play(p, "ctw.wool-back");
                         }
                     }
                 }
@@ -1069,8 +1062,7 @@ public final class CtwMatch extends Match {
         suddenDeathFrom = playedMs() / 1000;
         tell("minigames.ctw.sudden-death");
         for (Player p : online()) {
-            title(p, "<red><bold>SUDDEN DEATH", "<gray>The next capture or kill wins!", 50);
-            p.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.6f, 1.2f);
+            Moments.play(p, "ctw.sudden-death");
         }
     }
 
@@ -1197,8 +1189,7 @@ public final class CtwMatch extends Match {
                 Placeholder.unparsed("arena", arena.name()));
         for (Player p : online()) {
             Team theirs = team(p.getUniqueId());
-            title(p, theirs == null ? "<gold><bold>GAME OVER" : theirs == t ? "<gold><bold>VICTORY" : "<red><bold>DEFEAT",
-                    colour(t) + name(t) + "<gray> team wins " + rules.score(t) + "-" + rules.score(t.other()), 60);
+            Moments.play(p, theirs == null ? "ctw.over" : theirs == t ? "ctw.win" : "ctw.lose", Moments.raw("team", colour(t) + name(t)), Moments.tag("score", rules.score(t)), Moments.tag("other", rules.score(t.other())));
         }
     }
 

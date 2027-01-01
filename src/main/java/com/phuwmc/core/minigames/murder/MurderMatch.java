@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.murder;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
 import com.phuwmc.core.minigames.framework.MatchState;
@@ -10,7 +11,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Sound;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Entity;
@@ -104,15 +104,11 @@ public final class MurderMatch extends SimpleMatch {
             };
             minigames.plugin().messages().send(p, key, Placeholder.unparsed("seconds", String.valueOf(settings.swordDelay())),
                     Placeholder.unparsed("gold", String.valueOf(settings.goldNeeded())));
-            title(p, switch (r) {
-                case MURDERER -> "<red><bold>MURDERER";
-                case DETECTIVE -> "<aqua><bold>DETECTIVE";
-                case INNOCENT -> "<green><bold>INNOCENT";
-            }, switch (r) {
-                case MURDERER -> "<gray>Kill everyone. Don't get caught.";
-                case DETECTIVE -> "<gray>Find the Murderer and shoot them.";
-                case INNOCENT -> "<gray>Survive. Collect gold.";
-            }, 60);
+            Moments.play(p, switch (r) {
+                case MURDERER -> "murder.murderer";
+                case DETECTIVE -> "murder.detective";
+                case INNOCENT -> "murder.innocent";
+            });
         }
     }
 
@@ -174,7 +170,7 @@ public final class MurderMatch extends SimpleMatch {
     private void giveSword(Player p) {
         p.getInventory().setItem(1, marked(Material.DIAMOND_SWORD, "<red><bold>Murderer's Sword", "sword"));
         minigames.plugin().messages().send(p, "minigames.murder.sword");
-        p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_IRON, 1f, 0.8f);
+        Moments.play(p, "murder.sword");
     }
 
     @Override
@@ -274,7 +270,7 @@ public final class MurderMatch extends SimpleMatch {
             bowHolder = id;
             giveBow(p);
             tell("minigames.murder.bow-taken");
-            p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_CHAIN, 1f, 1.2f);
+            Moments.play(p, "murder.bow-taken");
             return false; // given by hand, so it lands in the right slot with its arrow
         }
         return false;
@@ -293,7 +289,7 @@ public final class MurderMatch extends SimpleMatch {
             }
             p.getInventory().setItem(2, sword);
             minigames.plugin().messages().send(p, "minigames.murder.knock-sword", Placeholder.unparsed("gold", String.valueOf(settings.goldNeeded())));
-            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.4f);
+            Moments.play(p, "murder.gold-sword");
         }
     }
 
@@ -404,7 +400,7 @@ public final class MurderMatch extends SimpleMatch {
                     Placeholder.unparsed("left", String.valueOf(alive().size())));
         }
         if (p.isOnline() && !reason.equals("left")) {
-            title(p, "<red><bold>YOU DIED", "<gray>You're back in the next game", 50);
+            Moments.play(p, "murder.died");
         }
         if (id.equals(bowHolder)) {
             bowHolder = null;
@@ -522,9 +518,7 @@ public final class MurderMatch extends SimpleMatch {
         tell(innocentsWon ? "minigames.murder.innocents-win" : "minigames.murder.murderer-wins", Placeholder.unparsed("murderer", m),
                 Placeholder.unparsed("detective", d));
         for (Player p : online()) {
-            boolean won = won(p.getUniqueId());
-            title(p, won ? "<gold><bold>VICTORY" : "<red><bold>GAME OVER", innocentsWon ? "<green>The Innocents win" : "<red>The Murderer wins", 60);
-            p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1f);
+            Moments.play(p, won(p.getUniqueId()) ? "murder.win" : "murder.lose", Moments.raw("winners", innocentsWon ? "<green>The Innocents win" : "<red>The Murderer wins"));
         }
     }
 

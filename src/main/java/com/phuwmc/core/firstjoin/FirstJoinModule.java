@@ -1,5 +1,6 @@
 package com.phuwmc.core.firstjoin;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.ConfigFile;
@@ -19,7 +20,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -136,7 +136,7 @@ public final class FirstJoinModule extends Module implements Listener {
             if (s.titleOn()) {
                 player.showTitle(Title.title(Text.parse(plugin.placeholders().apply(s.title(), player), plugin.packLoaded(player)),
                         Text.parse(plugin.placeholders().apply(s.subtitle(), player), plugin.packLoaded(player)),
-                        Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(3), Duration.ofMillis(800))));
+                        Moments.times("titles.welcome")));
             }
             if (paid.coins() > 0 && !s.rewardMessage().isEmpty()) {
                 player.sendMessage(Text.parse(s.rewardMessage(), plugin.packLoaded(player), Placeholder.unparsed("coins",

@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.hunters;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
@@ -10,7 +11,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -217,7 +217,7 @@ public final class HuntersMatch extends SimpleMatch {
             for (Player p : alivePlayers()) {
                 minigames.plugin().messages().send(p, "minigames.hunters.all-runners", Placeholder.unparsed("gold", String.valueOf(needed)),
                         Placeholder.unparsed("seconds", String.valueOf(settings.headStart())));
-                title(p, "<green><bold>RUNNER", "<gray>Find " + needed + " gold blocks. Don't get caught.", 60);
+                Moments.play(p, "hunters.runner", Moments.tag("gold", needed));
             }
             return;
         }
@@ -225,7 +225,7 @@ public final class HuntersMatch extends SimpleMatch {
             boolean h = hunter(p.getUniqueId());
             minigames.plugin().messages().send(p, h ? "minigames.hunters.you-hunter" : "minigames.hunters.you-runner",
                     Placeholder.unparsed("gold", String.valueOf(needed)), Placeholder.unparsed("seconds", String.valueOf(settings.headStart())));
-            title(p, h ? "<red><bold>HUNTER" : "<green><bold>RUNNER", h ? "<gray>Catch every Runner" : "<gray>Find " + needed + " gold blocks", 60);
+            Moments.play(p, h ? "hunters.hunter" : "hunters.runner-players", Moments.tag("gold", needed));
         }
     }
 
@@ -336,7 +336,7 @@ public final class HuntersMatch extends SimpleMatch {
             }
             tell("minigames.hunters.released");
             for (Player p : online()) {
-                p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.8f, 1f);
+                Moments.play(p, "hunters.released");
             }
         }
         // Creepy sounds for Runners near a Hunter, once the Hunters are let go (hunters.yml creepy-sounds).
@@ -413,7 +413,7 @@ public final class HuntersMatch extends SimpleMatch {
             if (stalker.on() && !stalker.sound("gold-found").isEmpty()) {
                 sound(o, "gold-found", 0.9f, 1.2f);
             } else {
-                o.playSound(o.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, hunter(o.getUniqueId()) ? 0.6f : 1.4f);
+                Moments.play(o, hunter(o.getUniqueId()) ? "hunters.gold-hunter" : "hunters.gold");
             }
         }
         if (collected >= needed) {
@@ -641,10 +641,7 @@ public final class HuntersMatch extends SimpleMatch {
         tell(runnersWon ? "minigames.hunters.runners-win" : stalker.on() ? "minigames.hunters.stalker-wins" : "minigames.hunters.hunter-wins",
                 Placeholder.unparsed("found", String.valueOf(collected)), Placeholder.unparsed("needed", String.valueOf(needed)));
         for (Player p : online()) {
-            boolean won = won(p.getUniqueId());
-            title(p, won ? "<gold><bold>VICTORY" : "<red><bold>GAME OVER", runnersWon ? "<green>The Runners win"
-                    : stalker.on() ? "<red>The Stalker wins" : "<red>The Hunter wins", 60);
-            p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1f);
+            Moments.play(p, won(p.getUniqueId()) ? "hunters.win" : "hunters.lose", Moments.raw("winners", runnersWon ? "<green>The Runners win" : stalker.on() ? "<red>The Stalker wins" : "<red>The Hunter wins"));
         }
     }
 

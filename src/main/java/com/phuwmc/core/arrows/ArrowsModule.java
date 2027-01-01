@@ -1,5 +1,6 @@
 package com.phuwmc.core.arrows;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.ConfigFile;
 import com.phuwmc.core.core.Module;
@@ -175,7 +176,7 @@ public final class ArrowsModule extends Module implements Listener {
         }
         float yaw = (float) Math.toDegrees(Math.atan2(-dir.getX(), dir.getZ())) - victim.getLocation().getYaw();
         victim.playHurtAnimation(yaw);
-        victim.getWorld().playSound(victim.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_HURT, 0.6f, 1.2f);
+        Moments.at(victim.getLocation(), "lobby.arrow-hit");
         pushed.add(projectile.getUniqueId());
         plugin.getServer().getScheduler().runTask(plugin, () -> pushed.remove(projectile.getUniqueId()));
         if (s.hitDamage() > 0) {

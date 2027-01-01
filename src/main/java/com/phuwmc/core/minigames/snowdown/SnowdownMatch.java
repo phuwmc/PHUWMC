@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.snowdown;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
 import com.phuwmc.core.minigames.framework.MatchState;
@@ -7,7 +8,6 @@ import com.phuwmc.core.minigames.framework.SimpleMatch;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -122,7 +122,7 @@ public final class SnowdownMatch extends SimpleMatch {
         int n = hits.merge(id, 1, Integer::sum);
         reached.put(id, playedMs());
         hit(victim, shooter);
-        shooter.playSound(shooter.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.2f + Math.min(0.8f, (n % 10) * 0.08f));
+        Moments.step(shooter, "snowdown.hit", 1 + Math.min(0.67, (n % 10) * 0.067));
         shooter.sendActionBar(com.phuwmc.core.core.Text.parse("<white>❄ Hit <yellow>" + com.phuwmc.core.core.Text.escape(victim.getName())
                 + "</yellow>! <gray>Hits: <white>" + n + (settings.coinsPerHit() > 0 ? " <gold>+" + settings.coinsPerHit() + "⛃" : "")));
     }

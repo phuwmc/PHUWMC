@@ -61,6 +61,10 @@ sounds:
     - sound: minecraft:block.note_block.hat
       volume: 1.0
       pitch: 1.0
+  # The pitch at the last second: the countdown goes up to it over its last five seconds (2 = high). 0 = always the same.
+  countdown-last-pitch: 0
+  # Seconds with a sound of their own, for example {3: block.note_block.bell, 1: block.note_block.pling}. {} = none.
+  countdown-by-second: {}
   # A whoosh on arriving back in the hub after a game (the match is over, /leave, the results area).
   # spawn.yml has the same setting for /spawn (teleport.sound).
   return:

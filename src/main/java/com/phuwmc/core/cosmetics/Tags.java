@@ -1,5 +1,6 @@
 package com.phuwmc.core.cosmetics;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.Pictures;
@@ -13,7 +14,6 @@ import com.phuwmc.core.ranks.RankTag;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -403,7 +403,7 @@ public final class Tags {
                     if (keys.contains(key)) {
                         module.markOwned(id, c);
                         plugin.messages().send(p, "tags.earned", Placeholder.unparsed("name", c.name()), Placeholder.unparsed("about", t.champion() > 0 ? best.getOrDefault(id, t.about()) : t.about()));
-                        p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1f);
+                        Moments.play(p, "lobby.tag-earned");
                     } else if (t.canBeLost()) {
                         module.lost(id, c);
                         plugin.messages().send(p, t.streak() > 0 ? "tags.lost-streak" : t.booster() ? "tags.lost-booster" : "tags.lost-champion", Placeholder.unparsed("name", c.name()));
@@ -525,10 +525,10 @@ public final class Tags {
     /** A click on a tag the player has: shows it or takes it off. */
     void click(Player who, String key, boolean on) {
         if (toggle(who.getUniqueId(), key)) {
-            who.playSound(who.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, on ? 0.9f : 1.3f);
+            Moments.play(who, on ? "lobby.tag-off" : "lobby.tag-on");
         } else {
             plugin.messages().send(who, "tags.full", Placeholder.unparsed("most", String.valueOf(most)));
-            who.playSound(who.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.8f);
+            Moments.play(who, "lobby.tag-no");
         }
     }
 }

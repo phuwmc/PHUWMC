@@ -1,5 +1,6 @@
 package com.phuwmc.core.friends;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.CoreCommand;
 import com.phuwmc.core.core.Module;
@@ -178,7 +179,7 @@ public final class FriendsModule extends Module implements Listener {
         load(who, () -> {
             if (what.equals("asked")) {
                 plugin.messages().send(p, "friends.asked", com.phuwmc.core.core.Messages.literal("name", by));
-                p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.6f);
+                Moments.play(p, "lobby.friend-request");
             } else if (what.equals("yes")) {
                 plugin.messages().send(p, "friends.now", Placeholder.unparsed("name", by));
             }

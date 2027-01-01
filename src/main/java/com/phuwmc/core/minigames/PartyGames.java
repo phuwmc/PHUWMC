@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames;
 
+import com.phuwmc.core.core.Moments;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.ConfigFile;
@@ -17,7 +18,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
 import java.io.IOException;
@@ -1215,8 +1215,7 @@ final class PartyGames {
             closeVote(se);
             String then = last ? "" : gameName(se.order.get(se.index + 1));
             for (Player p : present(se)) {
-                shown.title(p, last ? "<gold><bold>FINAL RESULTS" : "<gray>Next game", last ? "<gray>The scores are in..." : then, 50);
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.4f);
+                Moments.play(p, last ? "session.last-game" : "session.next-game", Moments.raw("game", then));
             }
         }, vote != null ? Math.max(1L, (s.transition() - 3) * 20L) : Math.max(1L, Math.min(60L, (s.transition() - 3) * 20L)));
     }
@@ -1892,11 +1891,8 @@ final class PartyGames {
                     Placeholder.unparsed("score", score(se, id)),
                     Placeholder.unparsed("players", String.valueOf(ranking.size())));
             boolean won = positions.get(id) == 1;
-            p.showTitle(net.kyori.adventure.title.Title.title(Text.parse(won ? "<gold><bold>YOU WIN!" : "<gold><bold>" + PartyScoring.ordinal(positions.get(id)) + " PLACE"),
-                    Text.parse("<gray>Winner: <white>" + Text.escape(String.join(", ", winnerNames)) + "</white> <dark_gray>·</dark_gray> <white>"
-                            + score(se, winners.get(0))),
-                    net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(300), java.time.Duration.ofSeconds(5), java.time.Duration.ofMillis(700))));
-            p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1f);
+            Moments.play(p, won ? "session.win" : "session.place", Moments.tag("place", PartyScoring.ordinal(positions.get(id))),
+                    Moments.tag("winner", String.join(", ", winnerNames)), Moments.raw("score", score(se, winners.get(0))));
             rt.unhold(id, lobby);
             rt.sendHome(p, results);
             brought.add(id);

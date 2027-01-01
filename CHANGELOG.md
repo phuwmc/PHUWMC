@@ -3,6 +3,16 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.106.0 (2027-01-02)
+
+### Added
+- `moments.yml`: what players see and hear at about 200 moments (a countdown, GO!, a win, a checkpoint, a prize...): the title, how long it stays, its sounds and particles. They were fixed in the plugin. Easiest in the Network Studio: Appearance, Moments.
+- Timers can have a sound of their own for a second, play only at the seconds you choose, and go up in pitch towards the end. Also the countdown of the waiting lobby: `sounds: countdown-last-pitch` and `countdown-by-second` in `minigames.yml`.
+- How long titles stay whose words are in another file (level up, daily streak, first join, `/hud title`, messages shown as a title): `titles:` in `moments.yml`.
+
+### Changed
+- The last seconds of building in Build Battle go up in pitch.
+
 ## 3.105.2 (2027-01-02)
 
 ### Changed

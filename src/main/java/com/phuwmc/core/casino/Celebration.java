@@ -1,11 +1,11 @@
 package com.phuwmc.core.casino;
 
+import com.phuwmc.core.core.Moments;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -47,7 +47,7 @@ final class Celebration {
         p.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, TICKS, 0, false, false, true));
         p.setGlowing(true);
         World w = p.getWorld();
-        w.playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 2f, 1f);
+        Moments.at(p.getLocation(), "casino.win-launch");
         new BukkitRunnable() {
             int t;
 
@@ -78,7 +78,7 @@ final class Celebration {
                 }
                 if (t % 15 == 0) {
                     w.spawnParticle(Particle.FIREWORK, at.clone().add(0, 3, 0), 40, 0.2, 0.2, 0.2, 0.25);
-                    w.playSound(at, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1.6f, 1f + r.nextFloat() * 0.4f);
+                    Moments.at(at, "casino.win-burst", 1 + r.nextFloat() * 0.4);
                 }
                 t++;
             }

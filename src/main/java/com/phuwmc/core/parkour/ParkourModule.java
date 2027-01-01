@@ -1,5 +1,6 @@
 package com.phuwmc.core.parkour;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.ConfigFile;
@@ -19,7 +20,6 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Sound;
 import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -353,7 +353,7 @@ public final class ParkourModule extends Module implements Listener {
         long diff = compare ? time - r.best.splits().get(i - 1) : 0;
         say(p, "checkpoint", tag("number", i), tag("of", course.last() - 1), tag("time", Course.time(time)), tag("part", Course.time(part)),
                 Placeholder.component("difference", !compare ? Component.empty() : Text.parse((diff <= 0 ? "<green>" : "<red>") + Course.difference(diff))));
-        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, Math.min(2f, 1f + i * 0.1f));
+        Moments.step(p, "lobby.parkour-checkpoint", 1 + i * 0.1);
     }
 
     private void begin(Player p, Location start) {
@@ -365,7 +365,7 @@ public final class ParkourModule extends Module implements Listener {
             arrive(p);
             say(p, "start", tag("checkpoints", course.last() - 1));
         }
-        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.7f, 1.2f);
+        Moments.play(p, "lobby.parkour-start");
         plugin.database().query(c -> ParkourStore.best(c, id)).whenComplete((best, e) -> plugin.sync(() -> r.best = best));
     }
 
@@ -399,7 +399,7 @@ public final class ParkourModule extends Module implements Listener {
                 if (f.first() != null) {
                     say(p, "reward", EconomyModule.amountTag("coins", f.first().coins()), tag("xp", f.first().xp()));
                 }
-                p.playSound(p.getLocation(), f.best() ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.2f);
+                Moments.play(p, f.best() ? "lobby.parkour-best" : "lobby.parkour-finish");
             }
             if (f.record() && s.announceRecord()) {
                 for (Player o : Bukkit.getOnlinePlayers()) {
@@ -523,7 +523,7 @@ public final class ParkourModule extends Module implements Listener {
     private void back(Player p, Run r) {
         p.setFallDistance(0);
         move(p, r.back);
-        p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.4f, 1.6f);
+        Moments.play(p, "lobby.parkour-back");
     }
 
     private void again(Player p, Run r) {
@@ -773,7 +773,7 @@ public final class ParkourModule extends Module implements Listener {
         }
         d.world = plate.getWorld().getName();
         d.plates.add(at);
-        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.4f);
+        Moments.play(p, "lobby.parkour-plate");
         drawSigns();
         if (d.plates.size() == 1) {
             say(p, "setup-start");

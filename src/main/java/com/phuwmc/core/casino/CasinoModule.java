@@ -1,5 +1,6 @@
 package com.phuwmc.core.casino;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.ConfigFile;
@@ -14,7 +15,6 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -245,7 +245,7 @@ public final class CasinoModule extends Module {
         menu.set(22, icon(p, "close", Material.BARRIER, false, "<red>Close", List.of(), TagResolver.empty()), (who, click) -> who.closeInventory());
         menu.fill(Items.filler(Material.GRAY_STAINED_GLASS_PANE));
         menu.open(p);
-        p.playSound(p.getLocation(), "minecraft:ui.loom.select_pattern", 1f, 1f);
+        Moments.play(p, "casino.open");
     }
 
     /** Seconds until this player may gamble again (0 = now). */
@@ -300,7 +300,7 @@ public final class CasinoModule extends Module {
         long now = System.currentTimeMillis();
         if (now < nextSpin.getOrDefault(id, 0L)) {
             plugin.messages().send(p, "casino.cooldown", Placeholder.unparsed("time", duration(waitSeconds(id))));
-            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
+            Moments.play(p, "casino.refused");
             return;
         }
         // One at a time: a second click (or a second menu) while a bet is settling or the reels spin does nothing.
@@ -328,7 +328,7 @@ public final class CasinoModule extends Module {
                 if (t instanceof CoinLedger.CoinException ce) {
                     plugin.messages().send(p, ce.failure == CoinLedger.Failure.NOT_ENOUGH ? "casino.not-enough" : "casino.too-rich",
                             EconomyModule.amountTag("amount", amount, plugin.packLoaded(p)));
-                    p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
+                    Moments.play(p, "casino.refused");
                 } else {
                     plugin.getLogger().warning("[Casino] A bet of " + amount + " by " + name + " could not be settled: " + error);
                     plugin.messages().send(p, "casino.failed");
@@ -399,10 +399,9 @@ public final class CasinoModule extends Module {
                         if (before[r] != s.shown[r]) {
                             boolean stopped = s.plan.stopped(r, s.tick);
                             if (stopped) {
-                                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASEDRUM, 0.9f, 0.8f + r * 0.15f);
-                                p.playSound(p.getLocation(), Sound.BLOCK_CHAIN_PLACE, 0.6f, 1.2f);
+                                Moments.step(p, "casino.reel-stops", 1 + r * 0.19);
                             } else {
-                                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.35f, 1.6f - r * 0.2f);
+                                Moments.step(p, "casino.reel-turns", 1 - r * 0.125);
                             }
                             break;
                         }
@@ -450,23 +449,12 @@ public final class CasinoModule extends Module {
             celebrate(p);
         } else if (!s.plan.win && settings.loseSound()) {
             // Everyone nearby hears the loss.
-            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 2.5f, 0.6f);
-            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 2.5f, 0.8f);
-            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                if (p.isOnline()) {
-                    p.getWorld().playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 2.5f, 0.5f);
-                }
-            }, 6);
+            Moments.at(p.getLocation(), "casino.lose-nearby");
         }
         plugin.messages().send(p, s.plan.win ? "casino.won" : "casino.lost",
                 EconomyModule.amountTag("amount", s.plan.win ? won : s.bet.amount(), plugin.packLoaded(p)));
         if (settings.sounds()) {
-            if (s.plan.win) {
-                p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.2f);
-                p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.4f);
-            } else {
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.9f, 0.6f);
-            }
+            Moments.play(p, s.plan.win ? "casino.win" : "casino.lose");
         }
         CasinoSettings.Bet bet = s.bet;
         Menu m = s.menu;

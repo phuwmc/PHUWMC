@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.trivia;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
@@ -9,7 +10,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -95,9 +95,7 @@ public final class TriviaMatch extends SimpleMatch {
                     for (Player p : alivePlayers()) {
                         if (!answers.containsKey(p.getUniqueId())) {
                             p.sendActionBar(Text.parse("<yellow>⏱ <white>" + left / 20 + "s</white> <gray>Place the right block on the floor!"));
-                            if (left <= 60) {
-                                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.8f, 1.6f);
-                            }
+                            Moments.timer(p, "trivia.countdown", left / 20);
                         }
                     }
                 }
@@ -133,11 +131,7 @@ public final class TriviaMatch extends SimpleMatch {
             Material m = settings.pool().get(random.nextInt(settings.pool().size()));
             Component name = Component.translatable(m.translationKey());
             for (Player p : online()) {
-                p.showTitle(net.kyori.adventure.title.Title.title(Text.parse("<gold><bold>❓ ROUND " + round),
-                        Component.text("» ", net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY).append(name.color(net.kyori.adventure.text.format.NamedTextColor.YELLOW))
-                                .append(Component.text(" «", net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY)),
-                        net.kyori.adventure.title.Title.Times.times(java.time.Duration.ZERO, java.time.Duration.ofMillis(600), java.time.Duration.ZERO)));
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.5f, 0.6f + (float) done);
+                Moments.rising(p, "trivia.spinning", (0.6 + done) / 0.6, Moments.tag("round", round), Placeholder.component("block", name));
             }
         }
         if (ticks >= total) {
@@ -153,8 +147,7 @@ public final class TriviaMatch extends SimpleMatch {
         tell("minigames.trivia.question", Placeholder.unparsed("round", String.valueOf(round)), Placeholder.unparsed("question", question.text()),
                 Placeholder.unparsed("seconds", String.valueOf(seconds)));
         for (Player p : online()) {
-            title(p, "<gold><bold>ROUND " + round, "<white>" + Text.escape(question.text()), Math.min(answerTicks, 100));
-            p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
+            Moments.brief(p, "trivia.question", answerTicks, Moments.tag("round", round), Moments.tag("question", question.text()));
         }
         for (Player p : alivePlayers()) {
             p.getInventory().clear();
@@ -186,7 +179,7 @@ public final class TriviaMatch extends SimpleMatch {
         shown.put(id, on);
         p.getInventory().clear();
         if (right) {
-            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1.5f);
+            Moments.play(p, "trivia.locked-in");
             p.sendActionBar(Text.parse("<green>Locked in! <gray>Waiting for the others..."));
         } else if (settings.wrongIsOut()) {
             Bukkit.getScheduler().runTask(minigames.plugin(), () -> strike(p, "wrong"));
@@ -278,7 +271,7 @@ public final class TriviaMatch extends SimpleMatch {
         }
         tell(key, Placeholder.unparsed("player", p.getName()), Placeholder.unparsed("left", String.valueOf(alive().size())));
         if (p.isOnline()) {
-            title(p, "<red><bold>OUT!", reason.equals("wrong") ? "<gray>Wrong block" : reason.equals("none") ? "<gray>Too late" : "<gray>Slowest answer", 50);
+            Moments.play(p, "trivia.out", Moments.tag("reason", reason.equals("wrong") ? "Wrong block" : reason.equals("none") ? "Too late" : "Slowest answer"));
         }
         gone(p, reason);
     }

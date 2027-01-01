@@ -1,5 +1,6 @@
 package com.phuwmc.core;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.afk.AfkModule;
 import com.phuwmc.core.chat.ChatModule;
 import com.phuwmc.core.commands.UtilityModule;
@@ -720,6 +721,11 @@ public final class PHUWMCCore extends JavaPlugin {
                 var games = minigames();
                 return games != null && games.inSession(p.getUniqueId());
             });
+        }
+        ConfigFile.Loaded<java.util.Map<String, com.phuwmc.core.core.Moments.Moment>> moments =
+                new ConfigFile(this, com.phuwmc.core.core.Moments.FILE).load(com.phuwmc.core.core.Moments::from);
+        if (moments.value() != null) {
+            com.phuwmc.core.core.Moments.update(this, moments.value());
         }
         ConfigFile.Loaded<CoreSettings> core = coreFile.load(CoreSettings::from);
         if (core.value() != null) {

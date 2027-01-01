@@ -1,5 +1,6 @@
 package com.phuwmc.core.network;
 
+import com.phuwmc.core.core.Moments;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.phuwmc.core.PHUWMCCore;
@@ -44,6 +45,12 @@ final class Preview {
                 }
                 Sounds.play(p, List.of(new Sounds.Entry(net.kyori.adventure.key.Key.key(sound.contains(":") ? sound : "minecraft:" + sound),
                         number(o, "volume", 0, 10), number(o, "pitch", 0.5f, 2), 0)));
+            }
+            case "moment" -> {
+                String wrong = com.phuwmc.core.core.Moments.preview(plugin, p, text(o, "yaml"), (int) number(o, "seconds", 0, 30));
+                if (wrong != null) {
+                    return "no:" + wrong;
+                }
             }
             case "menu" -> {
                 var menus = plugin.menus();

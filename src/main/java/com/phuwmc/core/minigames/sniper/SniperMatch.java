@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.sniper;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
@@ -11,7 +12,6 @@ import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
@@ -198,8 +198,7 @@ public final class SniperMatch extends SimpleMatch {
             if (last && settings.finalSpeed() > 0 && settings.roundsToWin() > 1) {
                 p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, PotionEffect.INFINITE_DURATION, settings.finalSpeed() - 1, true, false, false));
             }
-            title(p, "<white><bold>ROUND " + round, last && settings.roundsToWin() > 1 ? "<yellow>Deciding round: speed boost!" : "<gray>Last team standing wins it", 40);
-            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
+            Moments.play(p, last && settings.roundsToWin() > 1 ? "sniper.final-round" : "sniper.round", Moments.tag("round", round));
         }
         tell(last && settings.roundsToWin() > 1 ? "minigames.sniper.final-round" : "minigames.sniper.round",
                 Placeholder.unparsed("round", String.valueOf(round)));
@@ -284,7 +283,7 @@ public final class SniperMatch extends SimpleMatch {
         p.getInventory().clear();
         p.setGameMode(GameMode.SPECTATOR);
         p.setHealth(20.0);
-        title(p, "<red><bold>DOWN", "<gray>Back next round", 40);
+        Moments.play(p, "sniper.down");
         checkRound();
         return true;
     }
@@ -332,7 +331,7 @@ public final class SniperMatch extends SimpleMatch {
                 Placeholder.unparsed("red", String.valueOf(rounds.getOrDefault(Team.RED, 0))),
                 Placeholder.unparsed("blue", String.valueOf(rounds.getOrDefault(Team.BLUE, 0))));
         for (Player p : online()) {
-            p.playSound(p.getLocation(), team(p.getUniqueId()) == won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
+            Moments.play(p, team(p.getUniqueId()) == won ? "sniper.round-won" : "sniper.round-lost");
         }
         if (score >= settings.roundsToWin()) {
             finishMatch(won);
@@ -430,8 +429,8 @@ public final class SniperMatch extends SimpleMatch {
         tell("minigames.round.team-winner", Placeholder.parsed("team", t.colour() + t.title()), Placeholder.parsed("game", gameName()));
         for (Player p : online()) {
             Team theirs = team(p.getUniqueId());
-            title(p, theirs == null ? "<gold><bold>GAME OVER" : theirs == t ? "<gold><bold>VICTORY" : "<red><bold>DEFEAT",
-                    t.colour() + t.title() + "<gray> team wins " + rounds.getOrDefault(t, 0) + "-" + rounds.getOrDefault(t.other(), 0), 60);
+            Moments.play(p, theirs == null ? "sniper.over" : theirs == t ? "sniper.win" : "sniper.lose", Moments.raw("team", t.colour() + t.title()), Moments.tag("score", rounds.getOrDefault(t, 0)),
+                    Moments.tag("other", rounds.getOrDefault(t.other(), 0)));
         }
     }
 

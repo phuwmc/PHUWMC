@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.pillars;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
 import com.phuwmc.core.minigames.framework.Match;
@@ -9,7 +10,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -127,11 +127,8 @@ public final class PillarsMatch extends Match {
                 run();
                 return;
             }
-            if (countdown <= 5 || countdown % 10 == 0) {
-                for (Player p : online()) {
-                    title(p, "<yellow>" + countdown, "<gray>Get ready", 22);
-                    p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1f);
-                }
+            for (Player p : online()) {
+                Moments.timer(p, "pillars.countdown", countdown);
             }
             return;
         }
@@ -159,8 +156,7 @@ public final class PillarsMatch extends Match {
                         settings.startEffectLevel() - 1, true, false, true));
             }
             p.setGameMode(org.bukkit.GameMode.SURVIVAL);
-            title(p, "<green><bold>GO!", "<gray>A random item every " + settings.lootInterval() + " seconds", 30);
-            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+            Moments.play(p, "pillars.go", Moments.tag("every", settings.lootInterval()));
         }
         tell("minigames.pillars.started", Placeholder.unparsed("seconds", String.valueOf(settings.lootInterval())));
     }
@@ -193,7 +189,7 @@ public final class PillarsMatch extends Match {
                 minigames.plugin().messages().send(p, "minigames.pillars.inventory-full");
             }
         }
-        p.playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.6f, 1.4f);
+        Moments.play(p, "pillars.item");
     }
 
     /** Left in their cage and back after the start: they play like everyone else. */
@@ -219,7 +215,7 @@ public final class PillarsMatch extends Match {
                     settings.startEffectLevel() - 1, true, false, true));
         }
         p.setGameMode(org.bukkit.GameMode.SURVIVAL);
-        title(p, "<green><bold>GO!", "<gray>A random item every " + settings.lootInterval() + " seconds", 30);
+        Moments.play(p, "pillars.go", Moments.tag("every", settings.lootInterval()));
     }
 
     @Override
@@ -231,7 +227,7 @@ public final class PillarsMatch extends Match {
                 Placeholder.unparsed("left", String.valueOf(alive().size())));
         if (p.isOnline() && !reason.equals("left")) {
             minigames.plugin().messages().send(p, "minigames.pillars.you-are-out");
-            title(p, "<red><bold>ELIMINATED", "<gray>You can watch, or /leave", 50);
+            Moments.play(p, "pillars.out");
         }
     }
 
@@ -244,10 +240,11 @@ public final class PillarsMatch extends Match {
                 Placeholder.unparsed("kills", String.valueOf(w == null ? 0 : kills(w))),
                 Placeholder.unparsed("arena", arena.name()));
         for (Player p : online()) {
-            boolean won = p.getUniqueId().equals(w);
-            title(p, won ? "<gold><bold>VICTORY!" : "<red><bold>GAME OVER", w == null ? "<gray>Nobody won"
-                    : "<gray>Winner: <white>" + names().get(w), 70);
-            p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_WITHER_DEATH, 0.7f, 1f);
+            if (w == null) {
+                Moments.play(p, "pillars.nobody");
+            } else {
+                Moments.play(p, p.getUniqueId().equals(w) ? "pillars.win" : "pillars.lose", Moments.tag("winner", names().get(w)));
+            }
         }
     }
 

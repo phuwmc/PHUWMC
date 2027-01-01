@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.hide;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
@@ -9,7 +10,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
@@ -117,7 +117,7 @@ public final class HideMatch extends SimpleMatch {
             boolean s = seeker(p.getUniqueId());
             minigames.plugin().messages().send(p, s ? "minigames.hide.you-seeker" : "minigames.hide.you-hider",
                     Placeholder.unparsed("seconds", String.valueOf(settings.hideSeconds())));
-            title(p, s ? "<red><bold>SEEKER" : "<green><bold>HIDER", s ? "<gray>Find every Hider" : "<gray>Pick a block and hide", 60);
+            Moments.play(p, s ? "hide.seeker" : "hide.hider");
         }
     }
 
@@ -275,7 +275,7 @@ public final class HideMatch extends SimpleMatch {
             }
         }
         p.sendActionBar(Text.parse("<green>You're a solid block now. <gray>Moving turns you back."));
-        p.playSound(p.getLocation(), Sound.BLOCK_STONE_PLACE, 0.6f, 1.2f);
+        Moments.play(p, "hide.solid");
     }
 
     private void unsolid(UUID id) {
@@ -314,7 +314,7 @@ public final class HideMatch extends SimpleMatch {
                     release(p);
                     p.removePotionEffect(PotionEffectType.BLINDNESS);
                 }
-                p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.8f, 1f);
+                Moments.play(p, "hide.seek");
             }
             tell("minigames.hide.seek");
         }
@@ -412,10 +412,9 @@ public final class HideMatch extends SimpleMatch {
             undisguise(hider);
             givenAway.put(id, settings.revealed());
             hider.setGlowing(true);
-            hider.playSound(hider.getLocation(), Sound.ENTITY_VILLAGER_HURT, 1f, 1.2f);
-            seeker.playSound(seeker.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
+            Moments.play(seeker, "hide.found-one");
             tell("minigames.hide.given-away", Placeholder.unparsed("player", hider.getName()));
-            title(hider, "<red><bold>FOUND!", "<gray>Run! You hide again in " + settings.revealed() + "s", 30);
+            Moments.play(hider, "hide.found", Moments.tag("time", settings.revealed()));
             return;
         }
         double health = hider.getHealth() - settings.damage();
@@ -472,7 +471,7 @@ public final class HideMatch extends SimpleMatch {
         seekerKit(p);
         tell("minigames.hide.caught", Placeholder.unparsed("player", p.getName()),
                 Placeholder.unparsed("seeker", killer == null ? "the void" : killer.getName()), Placeholder.unparsed("left", value("hiders", p)));
-        title(p, "<red><bold>CAUGHT", "<gray>You're a Seeker now", 40);
+        Moments.play(p, "hide.caught");
         if (alive().stream().noneMatch(x -> !seeker(x)) && state() == MatchState.RUNNING) {
             hidersWon = false;
             UUID w = startSeekers.stream().filter(this::isAlive).findFirst().orElse(killer == null ? null : killer.getUniqueId());
@@ -607,9 +606,7 @@ public final class HideMatch extends SimpleMatch {
     protected void announce() {
         tell(hidersWon ? "minigames.hide.hiders-win" : "minigames.hide.seekers-win", Placeholder.unparsed("left", value("hiders", null)));
         for (Player p : online()) {
-            boolean won = won(p.getUniqueId());
-            title(p, won ? "<gold><bold>VICTORY" : "<red><bold>GAME OVER", hidersWon ? "<green>The Hiders win" : "<red>The Seekers win", 60);
-            p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1f);
+            Moments.play(p, won(p.getUniqueId()) ? "hide.win" : "hide.lose", Moments.raw("winners", hidersWon ? "<green>The Hiders win" : "<red>The Seekers win"));
         }
     }
 

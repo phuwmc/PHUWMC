@@ -1,11 +1,11 @@
 package com.phuwmc.core.minigames.framework;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.minigames.MinigamesModule;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -141,7 +141,7 @@ public abstract class SimpleMatch extends Match {
                 return;
             }
             for (Player p : online()) {
-                title(p, "<yellow>" + countdown, "<gray>Get ready", 22);
+                Moments.timer(p, "round.countdown", countdown);
             }
             return;
         }
@@ -168,8 +168,7 @@ public abstract class SimpleMatch extends Match {
             release(p);
             p.setGameMode(GameMode.ADVENTURE);
             equip(p);
-            title(p, "<green><bold>GO!", "<gray>" + rule(), 40);
-            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+            Moments.play(p, "round.go", Moments.raw("rule", rule()));
         }
         tell("minigames.round.started", Placeholder.parsed("game", gameName()), Placeholder.parsed("rule", rule()));
         begun();
@@ -200,7 +199,7 @@ public abstract class SimpleMatch extends Match {
         tell(key, Placeholder.unparsed("player", p.getName()), Placeholder.unparsed("killer", killer == null ? "" : killer.getName()),
                 Placeholder.unparsed("left", String.valueOf(alive().size())));
         if (p.isOnline() && !reason.equals("left")) {
-            title(p, "<red><bold>OUT!", "<gray>You're back in the next game", 50);
+            Moments.play(p, "round.out");
         }
         gone(p, reason);
     }
@@ -259,10 +258,11 @@ public abstract class SimpleMatch extends Match {
         tell(w == null ? "minigames.round.draw" : "minigames.round.winner", Placeholder.component("player", name),
                 Placeholder.parsed("game", gameName()));
         for (Player p : online()) {
-            boolean won = p.getUniqueId().equals(w);
-            title(p, won ? "<gold><bold>VICTORY!" : "<red><bold>GAME OVER", w == null ? "<gray>Nobody won"
-                    : "<gray>Winner: <white>" + names().get(w), 60);
-            p.playSound(p.getLocation(), won ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1f);
+            if (w == null) {
+                Moments.play(p, "round.nobody");
+            } else {
+                Moments.play(p, p.getUniqueId().equals(w) ? "round.win" : "round.lose", Moments.tag("winner", names().get(w)));
+            }
         }
     }
 }

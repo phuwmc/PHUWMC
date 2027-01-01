@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.turfwars;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.core.Text;
 import com.phuwmc.core.core.gui.Items;
 import com.phuwmc.core.core.gui.Menu;
@@ -20,7 +21,6 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
@@ -287,8 +287,7 @@ public final class TurfMatch extends Match {
         int wool = round == 1 ? settings.woolFirst() : settings.woolLater();
         for (Player p : alivePlayers()) {
             give(p, wool(team(p.getUniqueId())), wool, WOOL);
-            title(p, "<#7CC46A><bold>BUILD TIME", "<gray>Build your defences: <white>" + phaseLeft + "s", 40);
-            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1.2f);
+            Moments.play(p, "turfwars.build", Moments.tag("time", phaseLeft));
         }
         tell("minigames.turfwars.build", Placeholder.unparsed("round", String.valueOf(round)),
                 Placeholder.unparsed("seconds", String.valueOf(phaseLeft)), Placeholder.unparsed("wool", String.valueOf(wool)));
@@ -302,8 +301,7 @@ public final class TurfMatch extends Match {
             Kit k = kit(p.getUniqueId());
             setCount(p, Material.ARROW, k.maxArrows(), ARROWS);
             arrowClock.put(p.getUniqueId(), 0);
-            title(p, "<#E85A50><bold>COMBAT", "<gray>A kill takes <white>" + lines + "</white> line" + (lines == 1 ? "" : "s"), 40);
-            p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.4f, 1.6f);
+            Moments.play(p, "turfwars.combat", Moments.tag("lines", lines + (lines == 1 ? " line" : " lines")));
         }
         tell("minigames.turfwars.combat", Placeholder.unparsed("seconds", String.valueOf(phaseLeft)),
                 Placeholder.unparsed("lines", String.valueOf(lines)));
@@ -324,8 +322,7 @@ public final class TurfMatch extends Match {
                 return;
             }
             for (Player p : online()) {
-                title(p, "<yellow>" + countdown, "<gray>Turf Wars", 22);
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1f);
+                Moments.timer(p, "turfwars.countdown", countdown);
             }
             return;
         }
@@ -492,10 +489,7 @@ public final class TurfMatch extends Match {
         boolean low = left <= settings.returnWarn();
         p.sendActionBar(Text.parse((low ? "<red><bold>" : "<yellow>") + "Get back to your turf: " + left + "s"));
         if (low) {
-            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, left <= 3 ? 1.6f : 1f);
-            if (left == settings.returnWarn() || left <= 3) {
-                title(p, "<red><bold>" + left, "<gray>Get back to your turf or lose a life", 22);
-            }
+            Moments.timer(p, "turfwars.go-back", left);
         }
     }
 
@@ -571,7 +565,7 @@ public final class TurfMatch extends Match {
                 extra.setShooter(p);
                 tag(extra, k.id());
             }
-            p.playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_BLAST, 0.8f, 1.3f);
+            Moments.play(p, "turfwars.shredder");
         }
     }
 
@@ -592,7 +586,7 @@ public final class TurfMatch extends Match {
         if (b != null && phase == Phase.COMBAT && Tag.WOOL.isTagged(b.getType()) && b.getY() > floorY
                 && arena.contains(b.getWorld().getName(), b.getX(), b.getY(), b.getZ())) {
             b.getWorld().spawnParticle(Particle.BLOCK, b.getLocation().add(0.5, 0.5, 0.5), 16, 0.3, 0.3, 0.3, b.getBlockData());
-            b.getWorld().playSound(b.getLocation(), Sound.BLOCK_WOOL_BREAK, 1f, 1f);
+            Moments.at(b.getLocation(), "turfwars.wool-broken");
             b.setType(Material.AIR);
         }
         if (event.getHitBlock() != null && event.getEntity() instanceof AbstractArrow) {
@@ -749,7 +743,7 @@ public final class TurfMatch extends Match {
                 tell("minigames.turfwars.long-shot", Placeholder.parsed("killer", colour(t.other()) + Text.escape(killer.getName())),
                         Placeholder.unparsed("distance", String.valueOf(Killstreaks.blocks(hit.distance()))));
             }
-            killer.playSound(killer.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.4f);
+            Moments.play(killer, "turfwars.kill");
             if (counted) {
                 killReward(killer);
                 if (streaks.kill(killer.getUniqueId())) {
@@ -757,7 +751,7 @@ public final class TurfMatch extends Match {
                             Placeholder.unparsed("kills", String.valueOf(settings.streakKills())),
                             Placeholder.unparsed("bonus", Killstreaks.bonusText(settings.streakXpBonus())));
                     for (Player online : online()) {
-                        online.playSound(online.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f);
+                        Moments.play(online, "turfwars.killstreak");
                     }
                 }
             }
@@ -795,8 +789,8 @@ public final class TurfMatch extends Match {
                 return;
             }
             minigames.plugin().messages().send(p, "minigames.turfwars.life-lost", Placeholder.unparsed("lives", String.valueOf(left)));
-            title(p, "<red>" + "❤".repeat(left) + "<dark_gray>" + "❤".repeat(Math.max(0, settings.lives() - left)),
-                    "<gray>" + left + " " + (left == 1 ? "life" : "lives") + " left", 30);
+            Moments.play(p, "turfwars.life-lost", Moments.raw("hearts", "<red>" + "❤".repeat(left) + "<dark_gray>" + "❤".repeat(Math.max(0, settings.lives() - left))),
+                    Moments.tag("lives", left + (left == 1 ? " life" : " lives")));
         }
         respawn(p);
         startReturn(p);
@@ -830,7 +824,7 @@ public final class TurfMatch extends Match {
         onEnemyTurf.remove(p.getUniqueId());
         equip(p, settings.woolRespawn());
         minigames.move(p, spawn(p.getUniqueId()));
-        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 1f);
+        Moments.play(p, "turfwars.respawn");
     }
 
     // ---- Items ------------------------------------------------------------------------------
@@ -1106,8 +1100,7 @@ public final class TurfMatch extends Match {
         for (Player p : online()) {
             Team theirs = team(p.getUniqueId());
             // Someone only watching (/spectate) is on neither team.
-            title(p, theirs == null ? "<gold><bold>GAME OVER" : theirs == t ? "<gold><bold>VICTORY" : "<red><bold>DEFEAT",
-                    colour(t) + name(t) + "<gray> team wins", 60);
+            Moments.play(p, theirs == null ? "turfwars.over" : theirs == t ? "turfwars.win" : "turfwars.lose", Moments.raw("team", colour(t) + name(t)));
         }
     }
 

@@ -1,5 +1,6 @@
 package com.phuwmc.core.minigames.slimewalls;
 
+import com.phuwmc.core.core.Moments;
 import com.phuwmc.core.minigames.MinigamesModule;
 import com.phuwmc.core.minigames.framework.Arena;
 import com.phuwmc.core.minigames.framework.MatchState;
@@ -9,7 +10,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -219,12 +219,11 @@ public final class SlimeWallsMatch extends SimpleMatch {
         String name = event == null ? null : EVENT_NAMES.get(event);
         for (Player p : online()) {
             if (name != null) {
-                title(p, "<gold><bold>⚡ " + name + "!", "<gray>Wall " + wallNo + " comes from the " + side.name().toLowerCase(java.util.Locale.ROOT), 50);
-                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1.6f);
+                Moments.play(p, "slimewalls.event", Moments.tag("event", name), Moments.tag("wall", wallNo), Moments.tag("side", side.name().toLowerCase(java.util.Locale.ROOT)));
             } else {
                 p.sendActionBar(com.phuwmc.core.core.Text.parse("<green>Wall " + wallNo + " <gray>from the <white>"
                         + side.name().toLowerCase(java.util.Locale.ROOT)));
-                p.playSound(p.getLocation(), Sound.BLOCK_PISTON_EXTEND, 0.7f, 1.2f);
+                Moments.play(p, "slimewalls.wall");
             }
             if (!isAlive(p.getUniqueId()) || event == null) {
                 continue;
@@ -281,7 +280,7 @@ public final class SlimeWallsMatch extends SimpleMatch {
                 continue;
             }
             p.setVelocity(new Vector(w.side.dx * 1.6, 0.6, w.side.dz * 1.6));
-            p.playSound(l, Sound.BLOCK_SLIME_BLOCK_HIT, 1f, 0.8f);
+            Moments.play(p, "slimewalls.hit");
             World world = world();
             if (world != null) {
                 world.spawnParticle(Particle.ITEM_SLIME, l.clone().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.05);
@@ -308,7 +307,7 @@ public final class SlimeWallsMatch extends SimpleMatch {
             }
         }
         for (Player p : online()) {
-            p.playSound(p.getLocation(), Sound.BLOCK_GRAVEL_BREAK, 1f, 0.7f);
+            Moments.play(p, "slimewalls.floor");
         }
     }
 
@@ -325,7 +324,7 @@ public final class SlimeWallsMatch extends SimpleMatch {
         if (world != null) {
             world.spawnParticle(Particle.SNOWFLAKE, p.getLocation().add(0, 1.2, 0), 12, 0.2, 0.2, 0.2, 0.05);
         }
-        p.playSound(p.getLocation(), Sound.ENTITY_SNOWBALL_THROW, 1f, 1f);
+        Moments.play(p, "slimewalls.snowball");
         p.sendActionBar(com.phuwmc.core.core.Text.parse("<aqua>❄ A snowball hits you!"));
     }
 
