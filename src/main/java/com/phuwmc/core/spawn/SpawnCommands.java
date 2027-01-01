@@ -107,7 +107,12 @@ public final class SpawnCommands {
                     }, 3L);
                 }
             });
-            go.run();
+            // The screen goes dark first, then the teleport (teleport-fade.yml); at once without the fade.
+            if (plugin.transitions() != null && plugin.transitions().isEnabled()) {
+                plugin.transitions().fadeThen(target, go);
+            } else {
+                go.run();
+            }
             if (!target.equals(sender)) {
                 messages().send(sender, "spawn.teleported-other", Placeholder.unparsed("player", target.getName()));
             }

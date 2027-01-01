@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Makes nano-games-pack.zip, the resource pack with the rank, tag, mastery, level and scoreboard pictures and the coin.
-usage: python3 pack/build.py            writes pack/nano-games-pack.zip (the same bytes every time)
+usage: python3 pack/build.py            writes pack/nano-games-pack.zip and nano-games-pack-rounded.zip (the same bytes every time)
 
 How a picture gets into the game: the plugin sends a "translation" called nano.<picture> with the plain words as its
 fallback. This pack translates it into one character, and draws that character with the picture. A player without the
@@ -15,9 +15,10 @@ providers, lang = [], {}
 for i, name in enumerate(ORDER):
     char = chr(0xE100 + i)
     w, h = struct.unpack(">II", open(f"{HERE}/pictures/{name}.png", "rb").read()[16:24])
+    # The fade is one black picture, far bigger than the screen when it is shown as a title.
     # Titles are 17 pixels high and hang over the line below them; labels, teams and roles are 7, the height of a letter.
-    height, ascent = (8, 7) if name == "coin" else (17, 7) if name.startswith("title_") else (35, 2) if name == "tab_logo" else (7, 7) if name.startswith(("label_", "role_", "tab_")) else (9, 8)
-    assert h == height or name == "coin", f"{name} is {h} pixels high, not {height}"
+    height, ascent = (8, 7) if name == "coin" else (17, 7) if name.startswith("title_") else (35, 2) if name == "tab_logo" else (1024, 512) if name == "fade" else (7, 7) if name.startswith(("label_", "role_", "tab_")) else (9, 8)
+    assert h == height or name in ("coin", "fade"), f"{name} is {h} pixels high, not {height}"
     assert w <= 256 and h <= 256, name
     providers.append({"type": "bitmap", "file": f"nano:font/{name}.png", "height": height, "ascent": ascent, "chars": [char]})
     # White, so that the colour of the words does not tint the picture. ".s": with a space after it.
@@ -54,10 +55,22 @@ for sheet in ("levels_9", "levels_7"):
 for bar in sorted(os.listdir(HERE + "/signal_bars")):
     files[f"assets/minecraft/textures/gui/sprites/icon/{bar}"] = open(f"{HERE}/signal_bars/{bar}", "rb").read()
 
-with zipfile.ZipFile(HERE + "/nano-games-pack.zip", "w", zipfile.ZIP_DEFLATED) as z:
-    for path in sorted(files):
-        info = zipfile.ZipInfo(path, (2026, 1, 1, 0, 0, 0))
-        info.compress_type = zipfile.ZIP_DEFLATED
-        info.external_attr = 0o644 << 16
-        z.writestr(info, files[path])
-print(len(ORDER), "pictures,", os.path.getsize(HERE + "/nano-games-pack.zip"), "bytes")
+def write(name, files):
+    with zipfile.ZipFile(f"{HERE}/{name}", "w", zipfile.ZIP_DEFLATED) as z:
+        for path in sorted(files):
+            info = zipfile.ZipInfo(path, (2026, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            z.writestr(info, files[path])
+    print(name + ":", len(ORDER), "pictures,", os.path.getsize(f"{HERE}/{name}"), "bytes")
+
+
+write("nano-games-pack.zip", files)
+# The same with round corners on the scoreboard and the tab list. They replace two of Minecraft's own shaders, made for 26.3
+# (pack format 97) and only used there: any other version has the square boxes. Test them with pack/rounded/try.py.
+meta = json.loads(files["pack.mcmeta"])
+meta["overlays"] = {"entries": [{"directory": "rounded", "min_format": 97, "max_format": 97}]}
+files["pack.mcmeta"] = json.dumps(meta, indent=1).encode()
+for shader in ("gui.vsh", "gui.fsh"):
+    files[f"rounded/assets/minecraft/shaders/core/{shader}"] = open(f"{HERE}/rounded/{shader}", "rb").read()
+write("nano-games-pack-rounded.zip", files)

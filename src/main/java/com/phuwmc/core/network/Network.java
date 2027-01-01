@@ -605,6 +605,9 @@ public final class Network implements Listener {
         if (!started || server.equals(settings.thisServer())) {
             return;
         }
+        if (plugin.transitions() != null && plugin.transitions().isEnabled()) {
+            plugin.transitions().leave(p);
+        }
         ByteArrayDataOutput out = ByteStreams.newDataOutput();
         out.writeUTF("Connect");
         out.writeUTF(server);

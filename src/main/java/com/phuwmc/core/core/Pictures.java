@@ -57,7 +57,8 @@ public final class Pictures {
     private Pictures() {
     }
 
-    private static Component picture(String name, String words) {
+    /** A picture of the pack as it is, with these words for who doesn't have it ("" for nothing). */
+    public static Component picture(String name, String words) {
         return !name(name) ? Component.text(words)
                 : Component.translatable().key("nano." + name).fallback(words).shadowColor(ShadowColor.none()).build();
     }

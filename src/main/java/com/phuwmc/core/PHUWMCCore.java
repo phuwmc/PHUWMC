@@ -287,6 +287,7 @@ public final class PHUWMCCore extends JavaPlugin {
         inventories = add(new com.phuwmc.core.inventories.InventoriesModule(this));
         menus = add(new com.phuwmc.core.menus.MenusModule(this));
         add(new com.phuwmc.core.launchpads.LaunchPadsModule(this));
+        transitions = add(new com.phuwmc.core.transitions.TransitionsModule(this));
         cosmetics = add(new com.phuwmc.core.cosmetics.CosmeticsModule(this));
         casino = add(new com.phuwmc.core.casino.CasinoModule(this));
         weatherTime = add(new com.phuwmc.core.weather.WeatherTimeModule(this));
@@ -366,6 +367,12 @@ public final class PHUWMCCore extends JavaPlugin {
 
     private com.phuwmc.core.network.ProxyName proxyName;
     private com.phuwmc.core.hubitems.HubItemsModule hubItems;
+    private com.phuwmc.core.transitions.TransitionsModule transitions;
+
+    /** The teleport fade (teleport-fade.yml); it does nothing while its module is off. Null before the modules are made. */
+    public com.phuwmc.core.transitions.TransitionsModule transitions() {
+        return transitions;
+    }
 
     /** The hub items module (check what it says, it may be off), or null before start. */
     public com.phuwmc.core.hubitems.HubItemsModule hubItems() {

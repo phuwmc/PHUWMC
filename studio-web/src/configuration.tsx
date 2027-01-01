@@ -26,7 +26,7 @@ const GROUPS: [string, string[]][] = [
   ["Players and ranks", ["ranks", "levels", "level-rewards", "playtime", "first-join", "rules", "verification", "teams", "cosmetics", "nametags"]],
   ["Chat and messages", ["chat", "messages", "announcements", "antispam", "death-messages", "moderation", "moderation-gui", "motd"]],
   ["Economy and rewards", ["economy", "casino", "coinparty", "community-rewards", "challenges"]],
-  ["Lobby and travel", ["hub-items", "parkour", "homes", "tpa", "back", "launchpads", "afk", "graves", "sleep"]],
+  ["Lobby and travel", ["hub-items", "parkour", "homes", "tpa", "back", "launchpads", "teleport-fade", "afk", "graves", "sleep"]],
   ["Look and sound", ["branding", "hud", "tab", "menus", "music", "ambient-sounds", "arrows"]],
   ["Nano Games", ["minigames", "party"]],
 ];

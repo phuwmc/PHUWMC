@@ -28,7 +28,7 @@ class PicturesTest {
 
     @Test
     void thePackHasEveryPictureThePluginAsksFor() throws Exception {
-        List<String> names = new ArrayList<>(List.of("coin", Pictures.tag("bt", "x"), Pictures.tag("x", "Beta Tester"), Pictures.tag("event", "x")));
+        List<String> names = new ArrayList<>(List.of("coin", "fade", Pictures.tag("bt", "x"), Pictures.tag("x", "Beta Tester"), Pictures.tag("event", "x")));
         for (String rank : List.of("Manager", "Staff", "Patron", "Guest")) {
             names.add("rank_" + Pictures.rank("x", rank));
             names.add("rank_icon_" + Pictures.rank("x", rank));
@@ -70,6 +70,22 @@ class PicturesTest {
             for (String bar : List.of("1", "2", "3", "4", "5", "unknown")) {
                 assertNotNull(zip.getEntry("assets/minecraft/textures/gui/sprites/icon/ping_" + bar + ".png"), "the blue signal bars");
             }
+        }
+    }
+
+    @Test
+    void thePackWithRoundCornersIsTheSamePackWithTwoShaders() throws Exception {
+        try (ZipFile square = new ZipFile("pack/nano-games-pack.zip"); ZipFile round = new ZipFile("pack/nano-games-pack-rounded.zip")) {
+            assertEquals(square.size() + 2, round.size());
+            for (var e : square.stream().filter(x -> !x.getName().equals("pack.mcmeta")).toList()) {
+                assertArrayEquals(square.getInputStream(e).readAllBytes(), round.getInputStream(round.getEntry(e.getName())).readAllBytes(), e.getName());
+            }
+            for (String shader : List.of("gui.vsh", "gui.fsh")) {
+                assertArrayEquals(Files.readAllBytes(Path.of("pack/rounded", shader)), round.getInputStream(round.getEntry("rounded/assets/minecraft/shaders/core/" + shader)).readAllBytes());
+            }
+            JsonObject only = json(round, "pack.mcmeta").getAsJsonObject("overlays").getAsJsonArray("entries").get(0).getAsJsonObject();
+            assertEquals(97, only.get("min_format").getAsInt(), "made for Minecraft 26.3, and not used on any other");
+            assertEquals(97, only.get("max_format").getAsInt());
         }
     }
 

@@ -101,6 +101,8 @@ modules:
   inventories: true
   # Gold pressure plates throw players into the air, with a sound and a trail (launchpads.yml)
   launchpads: true
+  # The screen fades through black when a player is teleported (teleport-fade.yml)
+  transitions: true
   # Nether portals of any closed shape, crying obsidian optional (portals.yml)
   portals: true
   # Random event challenges: one at a time, first to finish wins (challenges.yml)

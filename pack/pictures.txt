@@ -257,3 +257,4 @@ tab_work_done
 tab_your_block
 tab_your_blocks
 tab_your_hits
+fade
