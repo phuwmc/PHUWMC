@@ -50,7 +50,7 @@ class DataResetTest {
             s.executeUpdate("INSERT INTO xp_log(time, uuid, amount, source) VALUES(1, 'a', 9000, 'play')");
             s.executeUpdate("INSERT INTO reward_flags(uuid, reward, time) VALUES('a', 'level:10', 1), ('a', 'cosmetic:win:lightning', 1),"
                     + " ('a', 'cosmetic-chosen:win:lightning', 1), ('a', 'turfwars-kit:infiltrator', 1), ('a', 'verification', 1),"
-                    + " ('a', 'first-join', 1)");
+                    + " ('a', 'first-join', 1), ('a', 'cosmetic-given:tag:og', 1)");
             s.executeUpdate("INSERT INTO minigame_stats(uuid, game, wins) VALUES('a', 'party', 3)");
             s.executeUpdate("INSERT INTO playtime(uuid, total_ms) VALUES('a', 3600000)");
             s.executeUpdate("INSERT INTO homes(uuid, name, world, x, y, z, yaw, pitch, created) VALUES('a', 'base', 'world', 0, 64, 0, 0, 0, 1)");
@@ -60,7 +60,7 @@ class DataResetTest {
 
         DataReset.schedule(data, DataReset.parse(List.of("all")), "Owner");
         assertEquals(DataReset.ALL, DataReset.pending(data));
-        assertNull(DataReset.applyPending(Logger.getAnonymousLogger(), db, data));
+        assertNull(DataReset.applyPending(Logger.getAnonymousLogger(), db, data, "lobby"));
 
         assertTrue(DataReset.pending(data).isEmpty(), "done once, then the waiting file is gone");
         try (var files = Files.list(data.resolve("backups"))) {
@@ -74,13 +74,14 @@ class DataResetTest {
         assertEquals(1, count(db, "SELECT backfilled FROM levels WHERE uuid='a'"), "old playtime is not turned into XP again");
         assertEquals(0, count(db, "SELECT COUNT(*) FROM xp_log"));
         assertEquals(0, count(db, "SELECT COUNT(*) FROM minigame_stats"));
-        assertEquals(2, count(db, "SELECT COUNT(*) FROM reward_flags"), "only verification and first join are left");
+        assertEquals(3, count(db, "SELECT COUNT(*) FROM reward_flags"), "only verification, first join and the tag given by hand are left");
+        assertEquals("done", DataReset.last(data).replaceFirst(".*: ", ""));
         assertEquals(1, count(db, "SELECT COUNT(*) FROM reward_flags WHERE reward='verification'"));
         assertEquals(1, count(db, "SELECT COUNT(*) FROM playtime"), "playtime is only wiped when named");
         assertEquals(1, count(db, "SELECT COUNT(*) FROM homes"), "homes are never touched");
 
         // Nothing waiting: a start changes nothing.
-        DataReset.applyPending(Logger.getAnonymousLogger(), db, data);
+        DataReset.applyPending(Logger.getAnonymousLogger(), db, data, "lobby");
         assertEquals(1, count(db, "SELECT COUNT(*) FROM playtime"));
         db.close();
     }

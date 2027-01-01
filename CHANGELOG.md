@@ -3,6 +3,13 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.103.2 (2027-01-01)
+
+### Fixed
+- `/phuwmc resetdata` works on a network with a shared MySQL database: it always failed at making its copy, so nothing was wiped. Stop **every** server, then start the one where you typed it before the others. While another server still runs nothing is wiped, and the reset stays waiting.
+- The copy from before is `data/backups/phuwmc-before-reset-<date>.jsonl.gz`, and `/phuwmc resetdata` tells how the last reset went.
+- Tags you gave by hand in the Studio stay when cosmetics are reset. A bet that was still running is not paid back afterwards.
+
 ## 3.103.1 (2027-01-01)
 
 ### Changed

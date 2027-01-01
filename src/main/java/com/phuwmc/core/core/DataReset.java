@@ -42,16 +42,18 @@ public final class DataReset {
                     "SELECT COUNT(*) FROM balances WHERE coins > 0",
                     // Rows stay (with 0) so nobody is given the starting balance a second time.
                     "UPDATE balances SET coins = 0",
-                    "DELETE FROM coin_log"),
+                    "DELETE FROM coin_log",
+                    // A bet that was still running would be paid back.
+                    "DELETE FROM party_bets"),
             new Part("levels", "XP and levels back to level 1, the XP history and the level rewards already claimed",
                     "SELECT COUNT(*) FROM levels WHERE xp > 0 OR level > 1",
                     // backfilled stays 1: old playtime must not be turned into XP again.
                     "UPDATE levels SET xp = 0, level = 1, carry_ms = 0, backfilled = 1",
                     "DELETE FROM xp_log",
                     "DELETE FROM reward_flags WHERE reward LIKE 'level:%'"),
-            new Part("cosmetics", "every cosmetic bought (win effects, cages) and the ones picked",
+            new Part("cosmetics", "every cosmetic bought (win effects, cages, tags) and the ones picked; tags given by hand stay",
                     "SELECT COUNT(*) FROM reward_flags WHERE reward LIKE 'cosmetic:%'",
-                    "DELETE FROM reward_flags WHERE reward LIKE 'cosmetic%'"),
+                    "DELETE FROM reward_flags WHERE reward LIKE 'cosmetic%' AND reward NOT LIKE 'cosmetic-given:%' AND reward NOT LIKE 'cosmetic-taken:%'"),
             new Part("kits", "Turf Wars kits bought and the kit picked",
                     "SELECT COUNT(*) FROM reward_flags WHERE reward LIKE 'turfwars-kit:%'",
                     "DELETE FROM reward_flags WHERE reward LIKE 'turfwars-%'"),
@@ -82,6 +84,7 @@ public final class DataReset {
     public static final List<String> ALL = List.of("coins", "levels", "cosmetics", "kits", "stats", "quests", "parkour");
 
     private static final String FILE = "reset-pending.txt";
+    private static final String LAST = "reset-last.txt";
 
     private DataReset() {
     }
@@ -196,9 +199,51 @@ public final class DataReset {
      * At startup, after the database opened and before any module loads: does a waiting reset.
      * A copy of the database goes to data/backups/ first; if the copy fails nothing is wiped.
      *
+     * On a network's shared database no other server may be running: it has the old coins and levels in memory and
+     * would write them back.
+     *
+     * @param self this server's name on the network
      * @return null when nothing was waiting or it was done, else why it wasn't
      */
-    public static String applyPending(Logger log, Database db, Path dataDir) {
+    public static String applyPending(Logger log, Database db, Path dataDir, String self) {
+        boolean waiting = Files.isRegularFile(dataDir.resolve(FILE));
+        String problem = apply(log, db, dataDir, self);
+        if (waiting) {
+            try {
+                Files.writeString(dataDir.resolve(LAST), LocalDateTime.now().withNano(0).toString().replace('T', ' ') + ": "
+                        + (problem == null ? "done" : "NOT done, " + problem) + "\n", StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                // only for looking it up
+            }
+        }
+        return problem;
+    }
+
+    /** What became of the last reset, in words, or null when there never was one. */
+    public static String last(Path dataDir) {
+        try {
+            return Files.isRegularFile(dataDir.resolve(LAST)) ? Files.readString(dataDir.resolve(LAST), StandardCharsets.UTF_8).strip() : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** The other servers of the network that said they were running in the last half minute. */
+    static List<String> running(Connection c, String self, long now) throws SQLException {
+        List<String> out = new ArrayList<>();
+        try (var st = c.prepareStatement("SELECT server FROM server_status WHERE updated > ? AND server <> ? ORDER BY server")) {
+            st.setLong(1, now - 30_000);
+            st.setString(2, self);
+            try (var rs = st.executeQuery()) {
+                while (rs.next()) {
+                    out.add(rs.getString(1));
+                }
+            }
+        }
+        return out;
+    }
+
+    private static String apply(Logger log, Database db, Path dataDir, String self) {
         Path f = dataDir.resolve(FILE);
         if (!Files.isRegularFile(f)) {
             return null;
@@ -213,16 +258,34 @@ public final class DataReset {
             return "database not open";
         }
         try {
+            boolean shared = db.kind() == Database.Kind.MYSQL;
+            if (shared) {
+                List<String> on = db.query(c -> running(c, self, System.currentTimeMillis())).get(30, TimeUnit.SECONDS);
+                if (!on.isEmpty()) {
+                    String why = String.join(" and ", on) + " was still running. Stop every server, then start this one first";
+                    log.severe("[Reset] Nothing was wiped: " + why + ". The reset stays waiting.");
+                    return why;
+                }
+            }
             Path backups = dataDir.resolve("backups");
             Files.createDirectories(backups);
-            Path copy = backups.resolve("phuwmc-before-reset-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")) + ".db");
-            String target = copy.toAbsolutePath().toString().replace("'", "''");
-            db.query(c -> {
-                try (Statement s = c.createStatement()) {
-                    s.execute("VACUUM INTO '" + target + "'");
+            LocalDateTime now = LocalDateTime.now();
+            Path copy = backups.resolve("phuwmc-before-reset-" + now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")) + (shared ? ".jsonl.gz" : ".db"));
+            if (shared) {
+                // The network's own kind of copy, which the Studio can put one player back from; and the same under a name
+                // that is never cleared away.
+                try (Connection apart = db.apart()) {
+                    Files.copy(NetworkBackup.write(apart, backups, now), copy);
                 }
-                return null;
-            }).get(120, TimeUnit.SECONDS);
+            } else {
+                String target = copy.toAbsolutePath().toString().replace("'", "''");
+                db.query(c -> {
+                    try (Statement s = c.createStatement()) {
+                        s.execute("VACUUM INTO '" + target + "'");
+                    }
+                    return null;
+                }).get(120, TimeUnit.SECONDS);
+            }
             Map<String, Long> counts = db.transaction(c -> {
                 Map<String, Long> before = counts(c, parts);
                 wipe(c, parts);

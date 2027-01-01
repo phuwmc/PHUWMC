@@ -226,6 +226,10 @@ final class PhuwmcCommand extends CoreCommand {
             sender.sendMessage(Text.parse(pending.isEmpty() ? "<gray>No reset is waiting."
                     : "<yellow>Waiting for the next start: <white>" + String.join(", ", pending)
                     + "</white>. <white>/phuwmc resetdata cancel</white> calls it off."));
+            String last = com.phuwmc.core.core.DataReset.last(dataDir);
+            if (last != null) {
+                sender.sendMessage(Text.parse("<gray>The last reset: <white>" + Text.escape(last) + "</white>"));
+            }
             return;
         }
         List<String> parts = com.phuwmc.core.core.DataReset.parse(words);
@@ -250,7 +254,8 @@ final class PhuwmcCommand extends CoreCommand {
             plugin.getLogger().warning("[Reset] " + sender.getName() + " set up a reset of " + String.join(", ", parts)
                     + " for every player, at the next server start.");
             sender.sendMessage(Text.parse("<green>Done. <white>" + String.join(", ", parts) + "</white> will be wiped for every player "
-                    + "when the server next starts</green><gray> (restart it when you're ready). A copy of the database is saved to "
+                    + "when this server next starts</green><gray>" + (plugin.network() != null && plugin.network().active()
+                    ? ". <yellow>Stop every server first, then start this one before the others.</yellow>" : " (restart it when you're ready).") + " A copy of the database is saved to "
                     + "data/backups/ first. <white>/phuwmc resetdata cancel</white> calls it off until then."));
             return;
         }

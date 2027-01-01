@@ -838,6 +838,25 @@ until_is nano2 shared.state restart 15; stop nano2 r2; start nano2 3
 check "until_is nano2 shared.state on 30 && until_minutes nano2 31" "Shared settings: then the game server takes the lobby's settings"
 check "grep -rlq '^auto-afk-minutes: 32' '$NET/nano2/plugins/PHUWMC/backups/settings'" "Shared settings: and keeps a copy of what it had"
 
+# /phuwmc resetdata on the shared database: not while another server runs, and then everything, with a copy from before.
+db "REPLACE INTO balances (uuid, coins) VALUES ('$CARA', 777)"
+db "INSERT IGNORE INTO reward_flags (uuid, reward, time) VALUES ('$CARA', 'cosmetic:win:lightning', 1), ('$CARA', 'cosmetic-given:tag:event-og', 0)"
+RANKS=$(db "SELECT COUNT(*) FROM player_ranks")
+r1 "phuwmc resetdata all playtime" > "$NET/reset1.txt"; r1 "phuwmc resetdata all playtime confirm" > "$NET/reset2.txt"; cat "$NET/reset1.txt" "$NET/reset2.txt"
+check "grep -q 'Stop every server first' '$NET/reset2.txt'" "Reset: on a network it says to stop every server first"
+stop nano1 r1; start nano1 6
+RESET_LOG=$(grep -a "\[Reset\]" "$NET/nano1/console-6.log" || true); echo "$RESET_LOG"
+check "echo \"\$RESET_LOG\" | grep -q 'Nothing was wiped: nano2 was still running' && [ \"\$(db \"SELECT coins FROM balances WHERE uuid = '$CARA'\")\" = 777 ]" "Reset: nothing is wiped while the other server runs, and it stays waiting"
+stop nano2 r2; stop nano1 r1; start nano1 7
+grep -a '\[Reset\]' "$NET/nano1/console-7.log" || true
+check "grep -a '\[Reset\]' '$NET/nano1/console-7.log' | grep -q 'Wiped for every player: coins' && [ \"\$(db 'SELECT COALESCE(SUM(coins), 0) FROM balances')\" = 0 ] && [ \"\$(db 'SELECT COUNT(*) FROM minigame_stats')\" = 0 ] && [ \"\$(db 'SELECT COALESCE(SUM(xp), 0) FROM levels')\" = 0 ] && [ \"\$(db 'SELECT COUNT(*) FROM playtime WHERE total_ms > 60000')\" = 0 ]" "Reset: with every server stopped, the next start wipes the shared database"
+check "[ \"\$(db \"SELECT GROUP_CONCAT(reward) FROM reward_flags WHERE uuid = '$CARA' AND reward LIKE 'cosmetic%'\")\" = cosmetic-given:tag:event-og ] && [ \"\$(db 'SELECT COUNT(*) FROM player_ranks')\" = \"$RANKS\" ]" "Reset: ranks and tags given by hand stay"
+BEFORE=$(ls "$NET"/nano1/plugins/PHUWMC/data/backups/phuwmc-before-reset-*.jsonl.gz || true)
+check "[ \"\$(zcat $BEFORE | grep -c '777')\" -ge 1 ] && zcat $BEFORE | tail -1 | grep -q end" "Reset: the copy from before is whole and has the coins in it"
+start nano2 4
+sleep 8
+check "[ \"\$(db 'SELECT COALESCE(SUM(coins), 0) FROM balances')\" = 0 ] && r1 'phuwmc resetdata' | grep -q 'The last reset: .*done'" "Reset: the other server does not bring anything back, and the command tells it was done"
+
 kill -TERM "$SPID" "$FPID" 2>/dev/null
 tail -20 "$NET/studio-log.txt"
 echo "::endgroup::"
