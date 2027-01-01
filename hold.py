@@ -79,7 +79,7 @@ def play(name,mods,fabric=True):
             run(f"import -window root {name}-{tag}{i}.png",shell=True);time.sleep(secs/n)
     if ok: time.sleep(.6);shots("first",3,3)
     time.sleep(14 if ok else 0)
-    if ok: say("hold");time.sleep(1.2);shots("conf",2,2);time.sleep(3.2);shots("load",3,8);time.sleep(9)
+    if ok: say("hold");time.sleep(1.2);shots("conf",2,2);time.sleep(3);shots("load",6,20);time.sleep(9)
     run("xdotool keydown Tab",shell=True);time.sleep(2);run(f"import -window root {name}-tab.png",shell=True);cl.kill();cl.wait();time.sleep(2)
     print("RESULT",name,"joined" if ok else "NOT JOINED",flush=True)
     if not ok: print("\n".join("LOG "+l[:220] for l in open("client.log").read().split("\n") if "ERROR" in l or "rror:" in l or "ncompatible" in l or "requires" in l)[:1800],flush=True)
