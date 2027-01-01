@@ -262,7 +262,7 @@ public final class TabModule extends Module implements Listener {
 
     private String gameLine(Player player) {
         var games = plugin.minigames();
-        String game = games == null || !games.isEnabled() ? null : games.gameOf(player.getUniqueId());
+        String game = games == null || !games.isEnabled() ? null : games.gameShown(player.getUniqueId());
         return game == null ? null : settings.gameLines().get(game);
     }
 

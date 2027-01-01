@@ -1004,7 +1004,7 @@ public final class MinigamesModule extends Module implements Listener {
     }
 
     /** The id of the game this player is in, playing or out and watching; null for none. */
-    public String gameOf(UUID player) {
+    public String gameShown(java.util.UUID player) {
         com.phuwmc.core.minigames.framework.Match m = runtime == null ? null : runtime.matchOf(player);
         return m == null ? null : m.game().id();
     }
