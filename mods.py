@@ -3,7 +3,7 @@ g=lambda u:urllib.request.urlopen(u).read()
 v=next(x for x in json.loads(g("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"))["versions"] if x["id"]=="26.3")
 m=json.loads(g(v["url"]))
 for d in("lib","g/resourcepacks","s","assets/indexes","assets/objects"): os.makedirs(d,exist_ok=True)
-open("lib/c.jar","wb").write(g(m["downloads"]["client"]["url"]));open("s/server.jar","wb").write(g(m["downloads"]["server"]["url"]))
+open("lib/c.jar","wb").write(g(m["downloads"]["client"]["url"]));None
 def ok(l): return all(r["action"]=="allow" if r.get("os",{}).get("name") in(None,"linux") else r["action"]!="allow" for r in l.get("rules",[])) 
 def lib(t):
     i,l=t;a=l.get("downloads",{}).get("artifact")
@@ -13,13 +13,19 @@ def obj(h):
     os.makedirs("assets/objects/"+h[:2],exist_ok=True);open(f"assets/objects/{h[:2]}/{h}","wb").write(g(f"https://resources.download.minecraft.net/{h[:2]}/{h}"))
 objs={o["hash"] for n,o in json.loads(raw)["objects"].items() if not n.endswith(".ogg")}
 with cf.ThreadPoolExecutor(24) as ex: list(ex.map(lib,enumerate(m["libraries"])));list(ex.map(obj,objs))
+UA={"User-Agent":"phuwmc/PHUWMC pack check"}
+def get(u,**h): return urllib.request.urlopen(urllib.request.Request(u,headers={**UA,**h})).read()
+b=json.loads(get("https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/latest"));open("s/server.jar","wb").write(get(b["downloads"]["server:default"]["url"]))
+os.makedirs("s/plugins",exist_ok=True)
+rel=json.loads(get("https://api.github.com/repos/phuwmc/PHUWMC/releases/tags/v3.103.0"))
+open("s/plugins/phuwmc.jar","wb").write(get(next(x for x in rel["assets"] if x["name"].startswith("phuwmc-core"))["browser_download_url"]))
 open("s/eula.txt","w").write("eula=true\n");open("s/server.properties","w").write("online-mode=false\nlevel-type=minecraft\\:flat\nview-distance=3\nspawn-protection=0\nwhite-list=false\nenforce-whitelist=false\n")
 srv=subprocess.Popen(["java","-Xmx1500m","-jar","server.jar","nogui"],cwd="s",stdin=subprocess.PIPE,stdout=open("server.log","w"),text=True)
 for _ in range(90):
     if "Done (" in open("server.log").read(): break
     time.sleep(2)
 say=lambda c:(srv.stdin.write(c+"\n"),srv.stdin.flush())
-for c in('scoreboard objectives add s dummy {text:"NANO GAMES",color:"gold"}',"scoreboard objectives setdisplay sidebar s",*[f"scoreboard players set Line_number_{i} s {i}" for i in range(6)],"scoreboard objectives setdisplay list s","time set day"): say(c)
+say("time set day")
 open("g/resourcepacks/p.zip","wb").write(open("p.zip","rb").read())
 import zipfile
 wv=json.loads(zipfile.ZipFile("lib/c.jar").read("version.json"))["world_version"]
@@ -64,9 +70,8 @@ def play(name,mods,fabric=True):
         if open("server.log").read().count("joined the game")>n0: ok=True;break
         if cl.poll() is not None: break
     time.sleep(12 if ok else 0)
-    run(f"import -window root {name}.png",shell=True);cl.kill();cl.wait();time.sleep(2)
-    px=lambda x,y:run(["convert",f"{name}.png","-format",f"%[pixel:p{{{x},{y}}}]","info:"],capture_output=True,text=True).stdout
-    print("RESULT",name,"joined" if ok else "NOT JOINED","corner",px(1099,269),"inside",px(1110,272),"outside",px(1094,266),"ROUND" if px(1099,269)==px(1094,269) else "square",flush=True)
+    run("xdotool keydown Tab",shell=True);time.sleep(2);run(f"import -window root {name}.png",shell=True);cl.kill();cl.wait();time.sleep(2)
+    print("RESULT",name,"joined" if ok else "NOT JOINED",flush=True)
     if not ok: print("\n".join("LOG "+l[:220] for l in open("client.log").read().split("\n") if "ERROR" in l or "rror:" in l or "ncompatible" in l or "requires" in l)[:1800],flush=True)
     else: print("\n".join("LOG "+l[:220] for l in open("client.log").read().split("\n") if "shader" in l.lower() or "resource pack" in l.lower())[:900],flush=True)
 say("gamemode spectator @a");say("gamerule doMobSpawning false");say("gamerule spawn_mobs false");say("kill @e[type=!player]")
