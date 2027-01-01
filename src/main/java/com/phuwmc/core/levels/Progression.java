@@ -172,6 +172,21 @@ public final class Progression {
         return new Outcome(overall, reached, coins, balance);
     }
 
+    /**
+     * Pays the milestones up to the player's level that they never got: levels they jumped past when the curve changed, or
+     * ones added to level-rewards.yml later. Each once, like any other.
+     */
+    public static Outcome missed(Connection c, UUID id, Context ctx) throws SQLException {
+        long xp = XpLedger.get(c, id).xp();
+        int level = ctx.curve().levelFor(xp);
+        if (!ctx.levels() || ctx.milestones().keySet().stream().noneMatch(l -> l <= level)) {
+            return Outcome.none();
+        }
+        java.util.Set<String> paid = RewardFlags.all(c, id, "level:");
+        return ctx.milestones().keySet().stream().allMatch(l -> l > level || paid.contains("level:" + l)) ? Outcome.none()
+                : milestones(c, id, new XpLedger.Change(xp, xp, 1, level), ctx);
+    }
+
     /** Joins two changes made one after the other in the same transaction. */
     public static XpLedger.Change combine(XpLedger.Change first, XpLedger.Change second) {
         if (first == null) {

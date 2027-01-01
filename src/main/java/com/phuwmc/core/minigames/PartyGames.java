@@ -2292,8 +2292,7 @@ final class PartyGames {
     /** The sidebar of a session's player during a game: the session's lines, then the game's own. */
     List<String> boardLines(GameType game) {
         PartySettings s = settings;
-        List<String> out = new ArrayList<>(showsBets() ? withBet(s.header(), s.betLine(), s.header().size()) : s.header());
-        int room = s.stars().boardLines() + (out.size() > s.header().size() ? 1 : 0); // the bet takes no line from the game
+        List<String> out = new ArrayList<>(s.header());
         if (s.gameLines()) {
             for (String line : game.scoreboardLines()) {
                 // Which arena it is means nothing to a player who didn't choose one.
@@ -2302,7 +2301,14 @@ final class PartyGames {
                 }
             }
         }
-        return fit(out, Math.min(15, room));
+        int room = Math.min(15, s.stars().boardLines());
+        if (out.isEmpty() || !showsBets()) {
+            return fit(out, room);
+        }
+        // The bet takes no line from the game: it goes under the session's lines, or over the coins at the end of the game's.
+        List<String> shown = fit(out, Math.min(14, room));
+        int last = shown.size() - 1;
+        return withBet(shown, s.betLine(), !s.header().isEmpty() ? Math.min(s.header().size(), shown.size()) : shown.get(last).contains("%coins%") ? last : last + 1);
     }
 
     /** At most this many lines: blank lines go first (from the bottom up, never the top one), then the end is cut. */

@@ -62,14 +62,13 @@ pvp: false
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_speed% (blocks a second) %mg_heading% %mg_alive% %mg_players% %mg_time_left%
+# <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it), <role:'...'> the coloured tag
+# of a team or role, and what stands after <right> is on the right. The title hangs over the first line, so leave that empty.
 scoreboard:
-  title: "<primary><bold>Nano Games"
+  title: "<gold><bold><pic:title_colourrun:'COLOUR RUN'>"
   lines:
     - ""
-    - "<#FFAA00><bold>Colour Run"
-    - ""
-    - "<gray>Speed <white>%mg_speed%</white> blocks/s"
-    - "<gray>Standing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
-    - "<gray>Time left <white>%mg_time_left%"
-    - ""
-    - "<muted>%mg_state%"
+    - "<gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%"
+    - "<gray><pic:label_speed_5c6473:'Speed'><right><white>%mg_speed%"
+    - "<gray><pic:label_standing_4a515f:'Standing'><right><white>%mg_alive%/%mg_players%"
+    - "<gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%"

@@ -13,7 +13,7 @@ const LOOKS: [string, ReactNode, string][] = [["bold", <b key="b">B</b>, "Bold"]
 // Made-up values, so a preview reads like the real thing. A placeholder that is not listed stays as it is written.
 export const SAMPLE: Record<string, string> = {
   player_name: "Alex", player_name_colored: "<gold>Alex</gold>", player_ping: "24", player_world: "lobby", rank: "<gold>Patron</gold>", rank_name: "Patron", rank_prefix: "<gold><bold>PATRON</bold></gold> ",
-  level: "23", level_tag: "<aqua>[23]</aqua>", level_bar: "<green>|||||||<gray>|||", coins: "1,250", coins_name: "Coins", playtime: "14h 20m", online_players: "12", max_players: "100", server_name: "Nano Games",
+  level: "23", level_tag: "<#8A93A3>[23]</#8A93A3>", level_small: "<#8A93A3>[23]</#8A93A3>", rank_icon: "<lang_or:nano.rank_icon_patron:'PATRON'> ", rank_tag_only: "<lang_or:nano.rank_patron:'PATRON'>", level_bar: "<green>|||||||<gray>|||", coins: "1,250", coins_name: "Coins", playtime: "14h 20m", online_players: "12", max_players: "100", server_name: "Nano Games",
   tps: "20.0", mc_version: "26.3", team: "The Cubes", homes: "2", homes_limit: "3", minigame_party_stars: "7", mg_now_game: "SABOTAGE", mg_now_time: "<white>4:12", challenge: "Maths", challenge_time: "12s",
   event: "Double coins", verified: "<green>✔ </green>", mg_bet: "0",
 };

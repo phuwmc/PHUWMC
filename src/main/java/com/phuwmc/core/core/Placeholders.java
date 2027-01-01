@@ -102,7 +102,7 @@ public final class Placeholders {
     }
 
     /** Module placeholders that become empty (not left as "%level%") while their module is off. */
-    private static final java.util.Set<String> OPTIONAL = java.util.Set.of("level", "level_tag", "xp", "xp_next",
+    private static final java.util.Set<String> OPTIONAL = java.util.Set.of("level", "level_tag", "level_small", "xp", "xp_next",
             "xp_progress", "level_bar", "verified", "verified_status", "community_progress", "community_goal",
             "coins", "coins_name", "playtime", "playtime_hours", "team", "team_tag", "team_members", "team_leader", "team_rank", "region",
             "challenge", "challenge_time", "afk_score");
@@ -151,6 +151,9 @@ public final class Placeholders {
             case "rank_tag" -> plugin.tagRow(player.getUniqueId(), PHUWMCCore.Tags.TEXT, false);
             case "rank_tags" -> plugin.rankTags(player.getUniqueId());
             case "rank_prefix_only" -> rank == null || rank.part(false) == null ? "" : Pictures.row(java.util.List.of(rank.part(false)), true);
+            // The rank alone, for over a head (no space after it, so it stands in the middle) and, as its icon, the tab list.
+            case "rank_tag_only" -> rank == null || rank.part(false) == null ? "" : Pictures.row(java.util.List.of(rank.part(false)), false);
+            case "rank_icon" -> rank == null || rank.part(true) == null ? "" : Pictures.row(java.util.List.of(rank.part(true)), true);
             case "rank_color" -> rank == null ? "<white>" : Text.colorTag(plugin.nameColor(rank).primary());
             case "afk" -> plugin.afkTag(player);
             default -> null;

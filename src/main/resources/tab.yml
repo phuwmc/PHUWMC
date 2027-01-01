@@ -60,6 +60,7 @@ player-names:
   enabled: true
   # How each player's name looks in the tab list.
   # Individual ranks can override this with tab-format in ranks.yml.
-  format: "%level_tag% %rank_prefix%%player_name_colored%"
+  # %level_tag% %rank_icon% (only the rank's picture; its word without the resource pack). %rank_prefix% has the extra tags too.
+  format: "%level_tag% %rank_icon%%player_name_colored%"
   # true = list players by rank weight (Admin first, then Mod, Patron, Guest).
   sort-by-rank: true

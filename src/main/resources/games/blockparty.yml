@@ -68,16 +68,14 @@ pvp: true
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_round% %mg_block% (the round's block) %mg_find_time% %mg_alive% %mg_players% %mg_time_left%
+# <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it), <role:'...'> the coloured tag
+# of a team or role, and what stands after <right> is on the right. The title hangs over the first line, so leave that empty.
 scoreboard:
-  title: "<primary><bold>Nano Games"
+  title: "<gold><bold><pic:title_blockparty:'BLOCK PARTY'>"
   lines:
     - ""
-    - "<#FFAA00><bold>Block Party"
-    - ""
-    - "<gray>Round <white>%mg_round%"
-    - "<gray>Block <white>%mg_block%"
-    - "<gray>Time <white>%mg_find_time%"
-    - ""
-    - "<gray>Players left <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
-    - ""
-    - "<muted>%mg_state%"
+    - "<gray><pic:label_round_6f7787:'Round'><right><white>%mg_round%"
+    - "<gray><pic:label_find_616878:'Find'><right><white>%mg_block%"
+    - "<gray><pic:label_time_535a69:'Time'><right><white>%mg_find_time%"
+    - "<gray><pic:label_left_464c5a:'Left'><right><white>%mg_alive%/%mg_players%"
+    - "<gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%"

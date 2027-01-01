@@ -7,8 +7,8 @@ import java.util.Map;
  *
  * The XP to go from level L-1 to level L is
  * {@code round(base + factor * (L - 1) ^ exponent)} (rounded to round-to), unless levels.yml
- * overrides that level. With the defaults (100, 16, 1.5, 5) and 100 XP per active hour:
- * level 10 takes about 27 hours of active play, level 30 about 330 and level 50 about 1,150.
+ * overrides that level. With the defaults (50, 0.5, 1, 5) and 100 XP per active hour:
+ * level 10 takes about 5 hours of active play, level 50 about 31, level 100 about 75 and level 500 about 875.
  */
 public final class LevelCurve {
 
@@ -35,7 +35,7 @@ public final class LevelCurve {
 
     /** The default curve, as in the bundled levels.yml. */
     public static LevelCurve defaults() {
-        return new LevelCurve(50, 100, 16, 1.5, 5, Map.of());
+        return new LevelCurve(500, 50, 0.5, 1, 5, Map.of());
     }
 
     public int maxLevel() {

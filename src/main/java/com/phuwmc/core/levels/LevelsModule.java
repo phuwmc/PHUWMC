@@ -5,6 +5,7 @@ import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.ConfigFile;
 import com.phuwmc.core.core.Durations;
 import com.phuwmc.core.core.Module;
+import com.phuwmc.core.core.Pictures;
 import com.phuwmc.core.core.ReloadResult;
 import com.phuwmc.core.core.Sounds;
 import com.phuwmc.core.core.Text;
@@ -34,7 +35,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Levels 1 to 50: XP from active playtime and rewards, coloured level tags in chat and the
+ * Levels 1 to 500: XP from active playtime and rewards, coloured level tags in chat and the
  * tab list, level-up messages and milestone rewards (level-rewards.yml).
  *
  * XP itself is stored by {@link XpLedger}; playtime XP is added by the playtime module in
@@ -54,7 +55,7 @@ public final class LevelsModule extends Module implements Listener {
                            List<String> levelUpMessage, String maxLevelLine, String title, String subtitle,
                            List<Sounds.Entry> sound, List<Integer> broadcastLevels, String broadcast,
                            String backfillMessage, int barLength, String barFilled, String barEmpty, int pageSize,
-                           Map<Integer, Progression.Milestone> milestones) {
+                           Map<Integer, Progression.Milestone> milestones, boolean pictures, int titleEvery, String catchUpMessage) {
     }
 
     private final ConfigFile file;
@@ -80,18 +81,27 @@ public final class LevelsModule extends Module implements Listener {
             LevelCurve old = settings == null ? null : settings.curve();
             settings = loaded.value();
             if (old != null && !sameCurve(old, settings.curve())) {
-                LevelCurve curve = settings.curve();
-                plugin.database().transaction(c -> XpLedger.recalculate(c, curve)).thenAccept(n -> {
-                    if (n > 0) {
-                        plugin.getLogger().info("levels.yml: the XP curve changed, so " + n + " players moved to their new level.");
-                    }
-                    plugin.sync(this::reloadOnline);
-                });
+                recalculate();
             }
         } else if (settings == null) {
             settings = file.loadBundled(c -> parse(c, milestones));
         }
         return loaded.result().and(rewards.result());
+    }
+
+    /** Every stored level follows the curve of levels.yml: on start (the file may have changed meanwhile) and when it is reloaded. */
+    private void recalculate() {
+        LevelCurve curve = settings.curve();
+        plugin.database().transaction(c -> XpLedger.recalculate(c, curve)).whenComplete((n, e) -> {
+            if (e != null) {
+                plugin.getLogger().warning("The stored levels could not be worked out again: " + e.getMessage());
+                return;
+            }
+            if (n > 0) {
+                plugin.getLogger().info("levels.yml: the XP curve changed, so " + n + " players moved to their new level.");
+            }
+            plugin.sync(() -> plugin.getServer().getOnlinePlayers().forEach(this::loadPlayer));
+        });
     }
 
     private static boolean sameCurve(LevelCurve a, LevelCurve b) {
@@ -161,7 +171,8 @@ public final class LevelsModule extends Module implements Listener {
                 c.lines("level-up.message"), c.string("level-up.max-level-line"), c.string("level-up.title"),
                 c.string("level-up.subtitle"), Sounds.parse(c, "level-up.sound"), List.copyOf(broadcastLevels),
                 c.string("level-up.broadcast"), c.string("backfill-message"), c.integer("bar.length", 1, 100),
-                c.string("bar.filled"), c.string("bar.empty"), c.integer("top.page-size", 3, 30), milestones);
+                c.string("bar.filled"), c.string("bar.empty"), c.integer("top.page-size", 3, 30), milestones,
+                c.bool("pictures"), c.integer("level-up.title-every", 0, 1000), c.string("catch-up-message"));
     }
 
     /** level-rewards.yml */
@@ -216,9 +227,10 @@ public final class LevelsModule extends Module implements Listener {
         }
         ReloadResult result = load();
         listen(this);
-        plugin.getServer().getOnlinePlayers().forEach(this::loadPlayer);
+        recalculate();
         plugin.placeholders().register("level", p -> p == null ? "" : String.valueOf(levelOf(p.getUniqueId())));
         plugin.placeholders().register("level_tag", p -> p == null ? "" : tagFor(levelOf(p.getUniqueId())));
+        plugin.placeholders().register("level_small", p -> p == null ? "" : tagFor(levelOf(p.getUniqueId()), true));
         plugin.placeholders().register("xp", p -> p == null ? "" : String.valueOf(progressOf(p.getUniqueId()).xp()));
         plugin.placeholders().register("xp_next", p -> p == null ? "" : String.valueOf(progressOf(p.getUniqueId()).remaining()));
         plugin.placeholders().register("xp_progress", p -> p == null ? ""
@@ -238,7 +250,7 @@ public final class LevelsModule extends Module implements Listener {
     protected void onDisable() {
         // Save everyone's playtime XP while levels are still on (the playtime module stops after this one).
         plugin.flushAllPlaytime();
-        for (String key : List.of("level", "level_tag", "xp", "xp_next", "xp_progress", "level_bar")) {
+        for (String key : List.of("level", "level_tag", "level_small", "xp", "xp_next", "xp_progress", "level_bar")) {
             plugin.placeholders().unregister(key);
         }
         attachments.values().forEach(a -> {
@@ -282,7 +294,8 @@ public final class LevelsModule extends Module implements Listener {
         plugin.database().transaction(c -> {
             XpLedger.Change filled = ctx.backfill() ? XpLedger.backfill(c, id, ctx.xpPerHour(), ctx.curve()) : null;
             Progression.Outcome outcome = filled == null ? Progression.Outcome.none() : Progression.milestones(c, id, filled, ctx);
-            return new Object[]{XpLedger.get(c, id).xp(), outcome};
+            Progression.Outcome missed = Progression.missed(c, id, ctx);
+            return new Object[]{XpLedger.get(c, id).xp(), outcome, missed};
         }).whenComplete((r, e) -> plugin.sync(() -> {
             if (e != null) {
                 plugin.getLogger().warning("Could not load " + player.getName() + "'s level: " + e.getMessage());
@@ -301,20 +314,22 @@ public final class LevelsModule extends Module implements Listener {
                                 Placeholder.unparsed("xp", String.valueOf(outcome.change().gained())))));
                     }
                 }, 60);
-                deliverMilestones(id, outcome);
+                deliverMilestones(id, outcome, true);
+            }
+            Progression.Outcome missed = (Progression.Outcome) r[2];
+            if (!missed.milestones().isEmpty()) {
+                // One line for all of them, not one for each.
+                deliverMilestones(id, missed, false);
+                plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                    if (player.isOnline() && !settings.catchUpMessage().isEmpty()) {
+                        boolean pack = plugin.packLoaded(player);
+                        player.sendMessage(Text.parse(settings.catchUpMessage(), pack, tags(levelOf(id),
+                                Placeholder.unparsed("count", String.valueOf(missed.milestones().size())),
+                                EconomyModule.amountTag("coins_amount", missed.milestoneCoins(), pack))));
+                    }
+                }, 80);
             }
         }));
-    }
-
-    private void reloadOnline() {
-        plugin.getServer().getOnlinePlayers().forEach(p -> {
-            UUID id = p.getUniqueId();
-            plugin.database().query(c -> XpLedger.get(c, id).xp()).thenAccept(xp -> plugin.sync(() -> {
-                cache.put(id, settings.curve().progress(xp));
-                applyPermissions(p);
-                refreshDisplays(p);
-            }));
-        });
     }
 
     /**
@@ -332,7 +347,7 @@ public final class LevelsModule extends Module implements Listener {
         if (outcome.levelledUp()) {
             int level = outcome.change().levelAfter();
             if (player != null) {
-                announce(player, level);
+                announce(player, level, big(outcome.change().levelBefore(), level, settings.titleEvery(), settings.curve().maxLevel()));
                 applyPermissions(player);
                 refreshDisplays(player);
             }
@@ -350,10 +365,16 @@ public final class LevelsModule extends Module implements Listener {
                 }
             }
         }
-        deliverMilestones(id, outcome);
+        deliverMilestones(id, outcome, true);
     }
 
-    private void deliverMilestones(UUID id, Progression.Outcome outcome) {
+    /** Whether going from one level to another gets the title: it passes a multiple of every, or reaches the highest level. 0: never. */
+    static boolean big(int before, int after, int every, int max) {
+        return every > 0 && after > before && (after / every > before / every || after >= max);
+    }
+
+    /** tell: each reward's own message. */
+    private void deliverMilestones(UUID id, Progression.Outcome outcome, boolean tell) {
         if (outcome.milestones().isEmpty()) {
             return;
         }
@@ -375,7 +396,7 @@ public final class LevelsModule extends Module implements Listener {
                     plugin.getLogger().warning("level-rewards.yml: level " + m.level() + " command failed: " + cmd + " (" + e + ")");
                 }
             }
-            if (player != null) {
+            if (player != null && tell) {
                 for (String line : m.message()) {
                     boolean pack = plugin.packLoaded(player);
                     player.sendMessage(Text.parse(line, pack, tags(m.level(),
@@ -390,7 +411,7 @@ public final class LevelsModule extends Module implements Listener {
         }
     }
 
-    private void announce(Player player, int level) {
+    private void announce(Player player, int level, boolean big) {
         Settings s = settings;
         LevelCurve.Progress p = progressOf(player.getUniqueId());
         boolean max = level >= s.curve().maxLevel();
@@ -408,7 +429,7 @@ public final class LevelsModule extends Module implements Listener {
             }
             player.sendMessage(Text.parse(line, plugin.packLoaded(player), tags));
         }
-        if (!s.title().isEmpty() || !s.subtitle().isEmpty()) {
+        if (big && (!s.title().isEmpty() || !s.subtitle().isEmpty())) {
             boolean pack = plugin.packLoaded(player);
             player.showTitle(Title.title(Text.parse(s.title(), pack, tags), Text.parse(s.subtitle(), pack, tags),
                     Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(2500), Duration.ofMillis(700))));
@@ -423,9 +444,21 @@ public final class LevelsModule extends Module implements Listener {
                 Placeholder.component("tag", Text.parse(tagFor(level))));
     }
 
-    /** The coloured level as MiniMessage text, e.g. "<#5BE37D>[7]</#5BE37D>". Animated levels move with time. */
+    /** The level as MiniMessage: its picture, and the coloured text of levels.yml for who has no resource pack. */
     public String tagFor(int level) {
+        return tagFor(level, false);
+    }
+
+    /** small: the picture for the scoreboard, as high as its letters. */
+    private String tagFor(int level, boolean small) {
         Settings s = settings;
+        // A picture's words don't move, so they are always the same words.
+        return s.pictures() ? Pictures.level(level, words(level, s, 0), small)
+                : words(level, s, (System.currentTimeMillis() % Math.max(200, s.animationMs())) / (double) Math.max(200, s.animationMs()) * 2 - 1);
+    }
+
+    /** The coloured level as text, e.g. "<#5BE37D>[7]</#5BE37D>". phase (-1 to 1): where an animated one is now. */
+    private static String words(int level, Settings s, double phase) {
         String format = s.levelFormats().get(level);
         if (format == null) {
             for (Tier t : s.tiers()) {
@@ -440,8 +473,6 @@ public final class LevelsModule extends Module implements Listener {
         }
         String out = format.replace("<level>", String.valueOf(level));
         if (out.contains("{phase}")) {
-            long cycle = Math.max(200, s.animationMs());
-            double phase = (System.currentTimeMillis() % cycle) / (double) cycle * 2 - 1;
             out = out.replace("{phase}", String.format(Locale.ROOT, "%.2f", phase));
         }
         return out;

@@ -67,7 +67,7 @@ public final class Text {
             String prepared = Currency.expand(convertLegacy(text == null ? "" : text), packLoaded);
             prepared = Branding.expandGradients(prepared);
             return MM.deserialize(prepared, TagResolver.resolver(TagResolver.resolver(resolvers), coinTag(packLoaded),
-                    Branding.resolver(), Heads.RESOLVER));
+                    Branding.resolver(), Heads.RESOLVER, Pictures.RESOLVER));
         } finally {
             PACK_NOW.set(previous);
         }
@@ -144,7 +144,8 @@ public final class Text {
 
     /** Escapes text from players or the world so it is shown literally, never parsed as tags. */
     public static String escape(String raw) {
-        return MM.escapeTags(raw == null ? "" : raw);
+        // The plugin's pictures too: a party called "<pic:rank_manager>" is only that text.
+        return MM.escapeTags(raw == null ? "" : raw, TagResolver.resolver(Heads.RESOLVER, Pictures.RESOLVER));
     }
 
     /** Plain text, for logs. */

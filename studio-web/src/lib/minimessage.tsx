@@ -13,6 +13,8 @@ const STYLES: Record<string, CSSProperties> = {
   bold: { fontWeight: 700 }, b: { fontWeight: 700 }, italic: { fontStyle: "italic" }, i: { fontStyle: "italic" }, em: { fontStyle: "italic" },
   underlined: { textDecoration: "underline" }, u: { textDecoration: "underline" }, strikethrough: { textDecoration: "line-through" }, st: { textDecoration: "line-through" },
 };
+// Teams and roles, with the colour of their word for a player without the resource pack (Pictures.java).
+const ROLES: Record<string, string> = Object.fromEntries([["#FF6B6B", "red hunter murderer seeker saboteur"], ["#6BA8FF", "blue detective"], ["#5BE37D", "runner hider innocent personnel"]].flatMap(([c, names]) => names.split(" ").map((n) => [n, c])));
 const SILENT = new Set(["click", "hover", "insert", "insertion", "font", "key", "obfuscated", "obf", "rainbow", "transition", "shadow", "!shadow", "!italic", "!bold"]);
 
 type Open = { name: string; style?: CSSProperties; gradient?: string[] };
@@ -60,16 +62,18 @@ export function MiniMessage({ text }: { text: string }) {
     const name = first.toLowerCase();
     const isColour = name === "color" || name === "colour" || name === "c" ? colour(rest[0] ?? "", brand) : colour(name, brand);
     const own = brand.gradients[name];
-    const known = !!isColour || !!own || name === "lang_or" || name === "coin" || name in STYLES || SILENT.has(name) || name === "gradient" || name === "color" || name === "colour" || name === "c";
+    const known = !!isColour || !!own || name === "lang_or" || name === "pic" || name === "role" || name === "coin" || name in STYLES || SILENT.has(name) || name === "gradient" || name === "color" || name === "colour" || name === "c";
     if (name === "newline" || name === "br") say("\n");
     else if (name === "reset") close(0);
     else if (!known) say(m[0]);
     else if (m[1]) {
       for (let i = open.length - 1; i >= 0; i--) if (open[i].name === name) { close(i); break; }
-    } else if (name === "lang_or" || name === "coin") {
+    } else if (name === "lang_or" || name === "coin" || name === "pic" || name === "role") {
       // A picture of the resource pack, or the words when there is no such picture.
-      const picture = name === "coin" ? "coin" : (rest[0] ?? "").replace(/^nano\./, "").replace(/\.s$/, "");
-      if (PICTURES[picture]) { if (gradient) flush(); out.push(<img key={out.length} src={PICTURES[picture]} alt={rest[1] ?? picture} style={{ height: picture === "coin" ? "1em" : "1.15em", imageRendering: "pixelated" }} className="inline-block w-auto max-w-none align-[-0.2em]" />); } else say(rest[1] ?? "");
+      const picture = name === "coin" ? "coin" : name === "role" ? "role_" + (rest[0] ?? "").toLowerCase() : name === "pic" ? (rest[0] ?? "").toLowerCase().replace(/[ -]/g, "_") : (rest[0] ?? "").replace(/^nano\./, "").replace(/\.s$/, "");
+      if (PICTURES[picture]) { if (gradient) flush(); out.push(<img key={out.length} src={PICTURES[picture]} alt={(name === "role" ? rest[0] : rest[1]) ?? picture} style={{ height: picture === "coin" ? "1em" : /^(label|role)_/.test(picture) ? "0.9em" : picture.startsWith("title_") ? "2.15em" : "1.15em", imageRendering: "pixelated" }} className="inline-block w-auto max-w-none align-[-0.2em]" />); }
+      else if (name === "role") out.push(<span key={out.length} style={{ ...style(), color: ROLES[(rest[0] ?? "").toLowerCase()] }}>{rest[0] || "-"}</span>);
+      else say(rest[1] ?? "");
     } else if (name === "gradient" || own) {
       const stops = own ?? rest.map((r) => colour(r, brand)).filter((c): c is string => !!c);
       if (gradient) flush();

@@ -23,7 +23,7 @@ class TurfSettingsUpgradeTest {
         assertEquals(1, now.getInt("lines-per-kill.more-each-round"));
         assertEquals(5, now.getInt("lives"));
         assertEquals(30, now.getInt("return-to-turf.seconds"));
-        assertTrue(now.getStringList("scoreboard.lines").stream().anyMatch(l -> l.contains("%mg_lives_bar%")));
+        assertTrue(now.getStringList("scoreboard.lines").stream().anyMatch(l -> l.contains("%mg_lives%")));
     }
 
     @Test

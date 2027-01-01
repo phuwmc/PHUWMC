@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes nano-games-pack.zip, the resource pack with the rank, tag and mastery pictures and the coin.
+"""Makes nano-games-pack.zip, the resource pack with the rank, tag, mastery, level and scoreboard pictures and the coin.
 usage: python3 pack/build.py            writes pack/nano-games-pack.zip (the same bytes every time)
 
 How a picture gets into the game: the plugin sends a "translation" called nano.<picture> with the plain words as its
@@ -15,12 +15,26 @@ providers, lang = [], {}
 for i, name in enumerate(ORDER):
     char = chr(0xE100 + i)
     w, h = struct.unpack(">II", open(f"{HERE}/pictures/{name}.png", "rb").read()[16:24])
-    height, ascent = (8, 7) if name == "coin" else (9, 8)
+    # Titles are 17 pixels high and hang over the line below them; labels, teams and roles are 7, the height of a letter.
+    height, ascent = (8, 7) if name == "coin" else (17, 7) if name.startswith("title_") else (7, 7) if name.startswith(("label_", "role_")) else (9, 8)
+    assert h == height or name == "coin", f"{name} is {h} pixels high, not {height}"
     assert w <= 256 and h <= 256, name
     providers.append({"type": "bitmap", "file": f"nano:font/{name}.png", "height": height, "ascent": ascent, "chars": [char]})
     # White, so that the colour of the words does not tint the picture. ".s": with a space after it.
     lang[f"nano.{name}"] = "§f" + char
     lang[f"nano.{name}.s"] = "§f" + char + " "
+
+# The 500 level tags are one picture of 25 across and 20 down: level_15 in chat, the tab list and over heads, and
+# level_small_15 on the scoreboard. They have places of their own, so a new picture in the list moves nothing.
+assert len(ORDER) <= 0x300
+for name, sheet, first, height, ascent in (("level", "levels_9", 0xE400, 9, 8), ("level_small", "levels_7", 0xE600, 7, 7)):
+    w, h = struct.unpack(">II", open(f"{HERE}/{sheet}.png", "rb").read()[16:24])
+    assert (w, h) == (25 * 22, 20 * height), sheet
+    rows = ["".join(chr(first + row * 25 + i) for i in range(25)) for row in range(20)]
+    providers.append({"type": "bitmap", "file": f"nano:font/{sheet}.png", "height": height, "ascent": ascent, "chars": rows})
+    for n in range(500):
+        lang[f"nano.{name}_{n + 1}"] = "§f" + chr(first + n)
+        lang[f"nano.{name}_{n + 1}.s"] = "§f" + chr(first + n) + " "
 
 files = {
     # The range is wide on purpose: fonts and translations have not changed for years.
@@ -31,6 +45,8 @@ files = {
 }
 for name in ORDER:
     files[f"assets/nano/textures/font/{name}.png"] = open(f"{HERE}/pictures/{name}.png", "rb").read()
+for sheet in ("levels_9", "levels_7"):
+    files[f"assets/nano/textures/font/{sheet}.png"] = open(f"{HERE}/{sheet}.png", "rb").read()
 
 with zipfile.ZipFile(HERE + "/nano-games-pack.zip", "w", zipfile.ZIP_DEFLATED) as z:
     for path in sorted(files):

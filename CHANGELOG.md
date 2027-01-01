@@ -3,6 +3,29 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.101.0 (2027-01-01)
+
+Needs the new resource pack for the pictures (`pack/nano-games-pack.zip`); players without it read words. Put this version on both servers together.
+
+### Added
+- New scoreboards for the lobby and all 19 games, made of pictures: a gold title with the cube, grey labels and the values on the right. Coins are on every one. In team games red numbers are the red team's and blue ones the blue team's.
+- Teams and roles on the scoreboard are coloured tags (Red, Blue, Hunter, Runner, Murderer, Detective, Innocent, Seeker, Hider, Saboteur, Personnel). You only see your own role.
+- Levels go to 500. Every level has its own picture, from grey to blue to purple, and 500 is gold. About 5 hours of play for level 10, 31 for level 50, 75 for level 100 and 875 for level 500. Nobody loses XP: players move up to their new level by themselves.
+- Rewards for level 100, 150, 200, 250, 300, 350, 400, 450 and 500 (600 to 5,000 coins, `level-rewards.yml`).
+- Players who jump past levels get those rewards the next time they join, each once, with one line in chat (`catch-up-message` in `levels.yml`).
+- In any text of the config files: `<pic:name:'Words'>` is a picture of the resource pack, `<role:'Hunter'>` a team or role tag, and on a sidebar what stands after `<right>` is on the right. New placeholders: `%level_small%`, `%rank_icon%` and `%rank_tag_only%`.
+
+### Changed
+- The tab list shows the level, the rank's picture and the name; over a head it is the level and the rank, with the name below. Extra tags are in chat only. (`tab.yml`, `afk.yml`, `nametags.yml`; `%rank_prefix%` still has the extra tags.)
+- A level-up is one line in chat and a sound. The big title and the message to everyone come every 50 levels (`title-every` and `broadcast-levels` in `levels.yml`).
+- During a session the scoreboard no longer has the lines with the game number, your place and the session's coins (`game-header` in `party.yml` brings them back). A bet stands over the coins.
+- `/phuwmc level curve` lists every tenth level, and `/phuwmc level curve 120` twenty levels from there.
+- Changed once in your own files, and only where you still had what the plugin came with: the scoreboards in `hud.yml`, `party.yml`, `minigames.yml` and `games/`, the formats in `tab.yml`, `afk.yml` and `nametags.yml`, and the levels in `levels.yml` and `level-rewards.yml`. The console says what was changed and what is your own and stayed.
+
+### Fixed
+- Stored levels are worked out again when the server starts, so the list of top levels is right after the curve was changed in the file.
+- A player can't get a picture or a head into a text by naming something after it.
+
 ## 3.100.0 (2027-01-01)
 
 ### Added

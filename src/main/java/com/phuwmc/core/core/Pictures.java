@@ -2,8 +2,12 @@ package com.phuwmc.core.core;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.tag.Tag;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
 import java.util.List;
 import java.util.Locale;
@@ -12,7 +16,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The pictures of the Nano Games resource pack (pack/): rank tags, extra tags, mastery tags and the coin.
+ * The pictures of the Nano Games resource pack (pack/): rank tags, extra tags, mastery tags, levels, the coin and what the scoreboards are made of.
  * <p>
  * A picture is sent as a translation the pack knows, with the words as its fallback, so everyone sees the right thing by
  * themselves: the picture with the pack, the words without it. Nothing has to know who has the pack.
@@ -31,7 +35,42 @@ public final class Pictures {
     public record Part(String picture, String words, String hover) {
     }
 
+    /** Levels have a picture up to this one. */
+    public static final int LEVELS = 500;
+    private static final TextColor RED = TextColor.color(0xFF6B6B), BLUE = TextColor.color(0x6BA8FF), GREEN = TextColor.color(0x5BE37D);
+    /** Teams and roles by the word a game shows, with the colour of the word for who has no resource pack. */
+    private static final Map<String, TextColor> ROLES = Map.ofEntries(Map.entry("red", RED), Map.entry("hunter", RED), Map.entry("murderer", RED), Map.entry("seeker", RED),
+            Map.entry("saboteur", RED), Map.entry("blue", BLUE), Map.entry("detective", BLUE), Map.entry("runner", GREEN), Map.entry("hider", GREEN), Map.entry("innocent", GREEN),
+            Map.entry("personnel", GREEN));
+
+    /**
+     * Two tags for every configured text: {@code <pic:label_time_6f7787:'Time'>} is a picture of the pack, or the words
+     * without it, and {@code <role:'Hunter'>} the coloured tag of a team or role (a word it doesn't know stays a word).
+     */
+    static final TagResolver RESOLVER = TagResolver.resolver(
+            TagResolver.resolver("pic", (args, context) -> {
+                String name = args.popOr("<pic:name:'words'> needs the name of a picture").value().strip().toLowerCase(Locale.ROOT).replace(' ', '_').replace('-', '_');
+                return Tag.selfClosingInserting(picture(name, args.hasNext() ? args.pop().value() : ""));
+            }),
+            TagResolver.resolver("role", (args, context) -> Tag.selfClosingInserting(role(args.hasNext() ? args.pop().value() : ""))));
+
     private Pictures() {
+    }
+
+    private static Component picture(String name, String words) {
+        return !name(name) ? Component.text(words)
+                : Component.translatable().key("nano." + name).fallback(words).shadowColor(ShadowColor.none()).build();
+    }
+
+    private static Component role(String word) {
+        String w = word.strip();
+        TextColor colour = ROLES.get(w.toLowerCase(Locale.ROOT));
+        return w.isEmpty() ? Component.text("-", NamedTextColor.GRAY) : colour == null ? Component.text(w) : picture("role_" + w.toLowerCase(Locale.ROOT), w).color(colour);
+    }
+
+    /** The tag of a level as MiniMessage, with these words for who has no resource pack. small: the one for the scoreboard. */
+    public static String level(int level, String words, boolean small) {
+        return level < 1 || level > LEVELS ? words : one(new Part((small ? "level_small_" : "level_") + level, words, ""), false, false);
     }
 
     /** Whether a picture may be called this (ranks.yml "picture:"). */

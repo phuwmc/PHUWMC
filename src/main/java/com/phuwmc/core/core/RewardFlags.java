@@ -26,6 +26,22 @@ public final class RewardFlags {
         }
     }
 
+    /** Every reward of this player whose name starts like this. */
+    public static java.util.Set<String> all(Connection c, UUID uuid, String start) throws SQLException {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        try (PreparedStatement s = c.prepareStatement("SELECT reward FROM reward_flags WHERE uuid=?")) {
+            s.setString(1, uuid.toString());
+            try (ResultSet rs = s.executeQuery()) {
+                while (rs.next()) {
+                    if (rs.getString(1).startsWith(start)) {
+                        out.add(rs.getString(1));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
     public static boolean has(Connection c, UUID uuid, String reward) throws SQLException {
         try (PreparedStatement s = c.prepareStatement("SELECT 1 FROM reward_flags WHERE uuid=? AND reward=?")) {
             s.setString(1, uuid.toString());

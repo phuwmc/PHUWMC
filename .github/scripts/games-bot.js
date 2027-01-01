@@ -94,7 +94,7 @@ function join(name) {
     bot.boardSeen = [];
     bot._client.on("packet", (data, meta) => {
       if (meta.name.startsWith("scoreboard") || meta.name === "teams") {
-        try { bot.boardSeen.push(JSON.stringify(data).slice(0, 600)); } catch (e) { /* not text */ }
+        try { bot.boardSeen.push(JSON.stringify(data).slice(0, 3000)); } catch (e) { /* not text */ }
       }
     });
     bot.once("spawn", () => resolve(bot));

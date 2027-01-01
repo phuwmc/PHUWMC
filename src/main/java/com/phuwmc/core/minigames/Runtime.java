@@ -371,8 +371,8 @@ final class Runtime {
         PartyGames party = m.party();
         if (lobby != null && lobby == party.lobby && !party.settings().lobbyLines().isEmpty()) {
             hud.override(p.getUniqueId(), "minigames-party-lobby", party.settings().lobbyTitle(), party.lobbyLines());
-        } else if (match != null && party.owns(match) && party.member(p.getUniqueId()) && !party.settings().header().isEmpty()) {
-            // A session's game: the session's own lines (game 2/5, score, position) above the game's.
+        } else if (match != null && party.owns(match) && party.member(p.getUniqueId()) && !party.boardLines(match.game()).isEmpty()) {
+            // A session's game: the session's own lines, if party.yml has any, above the game's.
             List<String> title = match.game().scoreboardTitle().isEmpty() ? party.settings().lobbyTitle() : match.game().scoreboardTitle();
             hud.override(p.getUniqueId(), "minigames-party-" + match.game().id(), title, party.boardLines(match.game()));
         } else if (lobby != null && !m.settings().lobbyBoardLines().isEmpty()) {

@@ -359,8 +359,8 @@ rc4 "hologram face test north" "$ROTT" "hologram face test 45 -20" "hologram rot
     "hologram face example north" "hologram rotate example 90" "hologram nudge example up 0.5" "hologram face example player" \
     "hologram face example sideways" "hologram face nothere north"
 # Verification and levels (Tester is offline; accepting the rules needs a real player clicking).
-rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "phuwmc level Tester" "phuwmc level givexp Tester 2700" "coins Tester" \
-    "phuwmc level Tester" "phuwmc level setxp Tester 0" "phuwmc level givexp Tester 2700" "coins Tester" "phuwmc level givexp Tester abc" \
+rc4 "verify Tester" "verify reset Tester" "verify check Nobody" "phuwmc level Tester" "phuwmc level givexp Tester 480" "coins Tester" \
+    "phuwmc level Tester" "phuwmc level setxp Tester 0" "phuwmc level givexp Tester 480" "coins Tester" "phuwmc level givexp Tester abc" \
     "level Tester" "leveltop" "serverinfo" "hud" "challenge" "reload" "phuwmc level curve" "phuwmc reload levels" "phuwmc reload verification" \
     "phuwmc reload antispam" "phuwmc reload community" "mod" "phuwmc reload moderation" \
     "announcements list" "announcements toggle tips" "announcements list" "announcements toggle tips" \
@@ -711,12 +711,12 @@ check "grep -q 'Tester has not accepted the rules yet' '$OUT4'" "/verify shows a
 check "grep -q \"Tester isn't verified, so there was nothing to reset\" '$OUT4'" "/verify reset explains when there is nothing to reset"
 check "[ -f plugins/PHUWMC/rules.yml ] && [ -f plugins/PHUWMC/verification.yml ] && [ -f plugins/PHUWMC/levels.yml ] && [ -f plugins/PHUWMC/level-rewards.yml ]" "rules.yml, verification.yml, levels.yml and level-rewards.yml are created"
 check "grep -q \"Tester's level \\[1\\]\" '$OUT4'" "/level <player> starts at level 1"
-check "grep -q 'Gave Tester 2700 XP. They now have 2700 XP (level 10)' '$OUT4'" "/level givexp: 2,700 XP is level 10 on the default curve"
+check "grep -q 'Gave Tester 480 XP. They now have 480 XP (level 10)' '$OUT4'" "/level givexp: 480 XP is level 10 on the default curve"
 check "grep -q \"Tester's balance: .\\{0,6\\}1,175 Coins\" '$OUT4' && ! grep -q \"Tester's balance: .\\{0,6\\}1,250 Coins\" '$OUT4'" "level 5 and 10 milestone coins are paid once (25 + 50), not again after a reset"
 check "grep -q 'Set Tester.s XP to 0 (level 1)' '$OUT4'" "/level setxp"
 check "grep -q \"isn't a valid amount of XP\" '$OUT4'" "bad XP amounts are refused"
 check "! grep -q 'Top levels' '$OUT4' && grep -q 'reload is switched off' '$OUT4'" "/level, /leveltop, /serverinfo, /hud and /challenge are gone (staff tools are under /phuwmc) and /reload is refused"
-check "grep -q '115215' '$OUT4'" "/level curve lists the total XP for level 50 (115,215)"
+check "grep -q '87450' '$OUT4'" "/level curve lists the total XP for level 500 (87,450)"
 check "grep -q 'Gave Tester the level 5 reward (25 coins)' '$LOG' && grep -q 'Gave Tester the level 10 reward (50 coins)' '$LOG'" "milestone rewards are logged"
 python3 - plugins/PHUWMC/data/phuwmc.db > db-levels.txt 2>&1 <<'PY'
 import sqlite3, sys
@@ -729,7 +729,7 @@ print("schema", c.execute("PRAGMA user_version").fetchone()[0])
 print("via", c.execute("select count(*), sum(via='command') from punishments").fetchone())
 PY
 cat db-levels.txt
-check "grep -q \"flags \\['level:10', 'level:5'\\]\" db-levels.txt && grep -q 'level 2700 10' db-levels.txt" "milestone flags and XP are saved"
+check "grep -q \"flags \\['level:10', 'level:5'\\]\" db-levels.txt && grep -q 'level 480 10' db-levels.txt" "milestone flags and XP are saved"
 check "grep -q 'milestone coins (2, 75)' db-levels.txt" "milestone coins are in the coin history"
 check "grep -q 'Packed Packme into plugins/PHUWMC/arena-packs/Packme.zip' pack.txt && [ -s plugins/PHUWMC/arena-packs/Packme.zip ] && grep -q 'Arena packs: Packme' pack.txt" "arena packs: /minigames pack writes the arena's blocks and points into one file, and /minigames packs lists it"
 check "grep -q 'There is already an arena called Packme' pack.txt && grep -q 'Test passed' pack.txt && grep -q 'x: 41.5' packcopy.yml && grep -q 'game: pillars' packcopy.yml" "arena packs: unpacking under another name builds the arena's blocks again and keeps its points; an existing arena is never overwritten"

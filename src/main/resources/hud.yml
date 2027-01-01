@@ -17,20 +17,23 @@ update-interval-ticks: 20
 sidebars:
   main:
     enabled: true
-    # Spaces either side of the title make the whole sidebar wider.
-    title: "<gold><bold>   NANOGAMES   "
+    # <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it). The title is higher than a
+    # line and hangs over the first one, so leave that empty. What stands after <right> in a line is on the right of it.
+    title: "<gold><bold><pic:title_lobby:'NANO GAMES'>"
     title-interval-ticks: 40
     lines:
       - ""
-      # The game being played now (minigames.yml now-playing), with its time left.
-      - " <gray>┌</gray> <yellow><bold>%mg_now_game%"
-      - " <gray>│</gray> %mg_now_time%"
-      - " <gray>└</gray> <white>/join"
+      - "<gray><pic:label_now_playing_6f7787:'Now playing'>"
+      - "<white>%mg_now_game%"
       - ""
-      - " <gray>Coins: <white>%coins%"
-      - " <gray>Stars: <white>%minigame_party_stars%"
+      - "<gray><pic:label_coins_5c6473:'Coins'>"
+      - "<white>%coins%"
       - ""
-      - " <gold>ᴇxᴀᴍᴘʟᴇɪᴘ.ᴄᴏᴍ"
+      - "<gray><pic:label_stars_4a515f:'Stars'>"
+      - "<white>%minigame_party_stars%"
+      - ""
+      - "<gray><pic:label_level_393e4a:'Level'>"
+      - "%level_small%"
     worlds: []
     permission: ""
 

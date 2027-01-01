@@ -51,6 +51,9 @@ public final class HudModule extends Module implements Listener {
     private long ticks;
     private static final List<String> PARTS = List.of("sidebar", "bossbar", "actionbar");
 
+    /** On the right of a line that has nothing to show there now. */
+    private static final Component NOTHING = Component.text("-", net.kyori.adventure.text.format.NamedTextColor.GRAY);
+
     /** One player's sidebar. */
     private static final class Board {
         Scoreboard scoreboard;
@@ -245,11 +248,16 @@ public final class HudModule extends Module implements Listener {
             return;
         }
         List<String> lines = preset.lines();
-        // One score entry per line; the text is the entry's display name (no numbers on the right).
+        // One score entry per line; the text is the entry's display name (nothing on the right unless the line says so).
         for (int i = 0; i < lines.size(); i++) {
             var score = b.objective.getScore("line" + i);
             score.setScore(lines.size() - i);
-            score.customName(renderLine(lines.get(i), p, plugin.packLoaded(p)));
+            // What stands after <right> is on the right, where Minecraft has the score.
+            String line = lines.get(i);
+            int cut = line.indexOf(HudSettings.RIGHT);
+            score.customName(renderLine(cut < 0 ? line : line.substring(0, cut), p, plugin.packLoaded(p)));
+            Component value = cut < 0 ? null : renderLine(line.substring(cut + HudSettings.RIGHT.length()), p, plugin.packLoaded(p));
+            score.numberFormat(value == null ? null : NumberFormat.fixed(Text.plain(value).isBlank() ? NOTHING : value));
         }
         for (int i = lines.size(); i < b.lines; i++) {
             b.scoreboard.resetScores("line" + i);

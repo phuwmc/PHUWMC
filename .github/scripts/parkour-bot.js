@@ -27,7 +27,10 @@ const join = (name) => new Promise((resolve) => {
   let placedAt = 0;
   bot._client.on("position", () => { placedAt = Date.now(); });
   const write = bot._client.write.bind(bot._client);
-  bot._client.write = (n, data) => { if (/^(position|look|flying)$/.test(n) || n === "position_look" && Date.now() - placedAt > 250) return; write(n, data); };
+  bot._client.write = (n, data) => { if (/^(position|look|flying)$/.test(n) || n === "position_look" && Date.now() - placedAt > 250) return;
+    // mineflayer now and then answers a teleport with "not a number", which a server kicks for.
+    if (n === "position_look" && [data.x, data.y, data.z, data.yaw, data.pitch].some((v) => !Number.isFinite(v))) return;
+    write(n, data); };
   bot.rawWrite = write;
   bot.once("spawn", () => resolve(bot));
   setTimeout(() => resolve(bot), 25000);

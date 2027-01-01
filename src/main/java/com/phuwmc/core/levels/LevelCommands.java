@@ -106,7 +106,22 @@ public final class LevelCommands {
             messages().send(sender, "levels.curve-header", Placeholder.unparsed("max", String.valueOf(curve.maxLevel())),
                     Placeholder.unparsed("per_hour", String.valueOf(s.xpPerHour())));
             List<String> lines = new ArrayList<>();
-            for (int level = 2; level <= curve.maxLevel(); level++) {
+            // "curve 120": twenty levels from there. Otherwise every level of a short curve, and every tenth of a long one.
+            int from = 2;
+            if (args.length > 1) {
+                try {
+                    from = Math.max(2, Math.min(curve.maxLevel(), Integer.parseInt(args[1])));
+                } catch (NumberFormatException e) {
+                    messages().send(sender, "usage", Placeholder.unparsed("usage", "/phuwmc level curve [level]"));
+                    return;
+                }
+            }
+            boolean all = curve.maxLevel() <= 60 || args.length > 1;
+            int to = args.length > 1 ? Math.min(curve.maxLevel(), from + 19) : curve.maxLevel();
+            for (int level = from; level <= to; level++) {
+                if (!all && level != 2 && level % 10 != 0 && level != to) {
+                    continue;
+                }
                 long total = curve.totalFor(level);
                 String hours = s.xpPerHour() <= 0 ? "?" : Durations.format(total * Durations.HOUR / s.xpPerHour());
                 lines.add(messages().raw("levels.curve-line")
@@ -115,7 +130,7 @@ public final class LevelCommands {
                         .replace("<total>", String.valueOf(total))
                         .replace("<hours>", hours));
             }
-            // Several levels per chat line, so all 50 fit on a screen or two.
+            // Two levels per chat line, so they fit on a screen or two.
             for (int i = 0; i < lines.size(); i += 2) {
                 String line = lines.get(i) + (i + 1 < lines.size() ? "   " + lines.get(i + 1) : "");
                 sender.sendMessage(Text.parse(line));

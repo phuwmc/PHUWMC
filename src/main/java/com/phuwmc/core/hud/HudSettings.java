@@ -13,6 +13,8 @@ import java.util.Map;
 /** hud.yml, checked. Plain data. */
 public record HudSettings(int updateTicks, Map<String, Sidebar> sidebars, List<Bar> bars, ActionBar actionBar) {
 
+    /** In a line of a sidebar: what stands after it is on the right. */
+    public static final String RIGHT = "<right>";
 
     /**
      * A sidebar preset. The first one whose worlds and permission match a player is theirs.

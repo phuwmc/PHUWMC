@@ -45,17 +45,14 @@ sudden-death:
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_arena% %mg_alive% %mg_players% %mg_out% %mg_kills% (your knock-outs) %mg_time%
 # %mg_time_left% %mg_knockback% %mg_state%
+# <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it), <role:'...'> the coloured tag
+# of a team or role, and what stands after <right> is on the right. The title hangs over the first line, so leave that empty.
 scoreboard:
-  title: "<primary><bold>Nano Games"
+  title: "<gold><bold><pic:title_sumo:'SUMO'>"
   lines:
     - ""
-    - "<#FFAA00><bold>Sumo"
-    - "<gray>Arena <white>%mg_arena%"
-    - ""
-    - "<gray>Standing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
-    - "<gray>Your knock-outs <white>%mg_kills%"
-    - ""
-    - "<gray>Time left <white>%mg_time_left%"
-    - "<gray>Knockback <white>%mg_knockback%"
-    - ""
-    - "<muted>%mg_state%"
+    - "<gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%"
+    - "<gray><pic:label_standing_616878:'Standing'><right><white>%mg_alive%/%mg_players%"
+    - "<gray><pic:label_knockback_535a69:'Knockback'><right><white>%mg_knockback%"
+    - "<gray><pic:label_knock_outs_464c5a:'Knock-outs'><right><white>%mg_kills%"
+    - "<gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%"

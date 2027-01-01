@@ -14,8 +14,8 @@ auto-afk-minutes: 5
 # true = tell everyone "Name is now AFK" / "no longer AFK"; false = only tell the player.
 broadcast: true
 
-# Tab list name while AFK. Placeholders work (%player_name%, %rank_prefix%...).
-tab-format: "%level_tag% %rank_prefix%<gray>%player_name%</gray> <dark_gray>AFK"
+# Tab list name while AFK. Placeholders work (%player_name%, %rank_icon%...).
+tab-format: "%level_tag% %rank_icon%<gray>%player_name%</gray> <dark_gray>AFK"
 
 # What %afk% shows while a player is AFK (used on the nametag). Empty when not AFK.
 tag: " <gray>[AFK]"

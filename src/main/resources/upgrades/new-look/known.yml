@@ -1,0 +1,808 @@
+# Every text and number the plugin ever shipped for these settings. One that is still on a server gets the new one; anything else is the owner's and stays.
+groups:
+- file: hud.yml
+  need:
+  - key: sidebars.main.lines
+    known:
+    - - ''
+      - ' <gray>┌</gray> <yellow><bold>%mg_now_game%'
+      - ' <gray>│</gray> %mg_now_time%'
+      - ' <gray>└</gray> <white>/join'
+      - ''
+      - ' <gray>Coins: <white>%coins%'
+      - ' <gray>Stars: <white>%minigame_party_stars%'
+      - ''
+      - ' <gold>ᴇxᴀᴍᴘʟᴇɪᴘ.ᴄᴏᴍ'
+    - - ''
+      - '%rank_prefix%%player_name%'
+      - '%level_tag% %level_bar%'
+      - ''
+      - <gold>⛃</gold> <accent>%coins%
+      - <gold>⭐</gold> <accent>%minigame_party_stars%
+      - <yellow>⌚</yellow> <white>%playtime%
+      - <green>☺</green> %team%
+      - ''
+      - '<gray>Online: <primary>%online_players%</primary>'
+      - ''
+    - - ''
+      - '%rank_prefix%%player_name%'
+      - '%level_tag% %level_bar%'
+      - ''
+      - ':coin_gold: <accent>%coins%'
+      - ':star_gold: <accent>%minigame_party_stars%'
+      - ':clock: <white>%playtime%'
+      - ':users: %team%'
+      - ''
+      - '<gray>Online: <primary>%online_players%</primary>'
+      - ''
+    - - ''
+      - '%rank_prefix%%player_name%'
+      - '%level_tag% %level_bar%'
+      - ''
+      - ':coin_gold: <accent>%coins%'
+      - ':clock: <white>%playtime%'
+      - ':users: %team%'
+      - ''
+      - '<gray>Online: <primary>%online_players%</primary>'
+      - ''
+    - - ''
+      - '%rank_prefix%%player_name%'
+      - '%level_tag% %level_bar%'
+      - ''
+      - ':coin_gold: <accent>%coins%'
+      - <gold>⭐</gold> <accent>%minigame_party_stars%
+      - ':clock: <white>%playtime%'
+      - ':users: %team%'
+      - ''
+      - '<gray>Online: <primary>%online_players%</primary>'
+      - ''
+    - - <dark_gray>%server_name%
+      - ''
+      - '<gray>Rank: %rank%'
+      - '<gray>Level: %level_tag%'
+      - '<gray>Coins: <accent>%coins%'
+      - '<gray>Playtime: <white>%playtime%'
+      - ''
+      - '<gray>Online: <highlight>%online_players%'
+      - ''
+      - <primary>play.phuwmc.net
+    - - <dark_gray>%server_name%
+      - ''
+      - '<gray>Rank: %rank%'
+      - '<gray>Level: %level_tag%'
+      - '<gray>Coins: <accent>%coins%'
+      - <gold>⭐</gold> <accent>%minigame_party_stars%
+      - '<gray>Playtime: <white>%playtime%'
+      - ''
+      - '<gray>Online: <highlight>%online_players%'
+      - ''
+      - <primary>play.phuwmc.net
+  also:
+  - key: sidebars.main.title
+    known:
+    - '<gold><bold>   NANOGAMES   '
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo%'
+    - - <brand><bold>PHUWMC</bold></brand>
+      - <primary-light><bold>PHUWMC</bold></primary-light>
+- file: games/pillars.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>Pillars of Fortune
+      - <gray>Arena <white>%mg_arena%
+      - ''
+      - <gray>Alive <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - <gray>Eliminated <white>%mg_out%
+      - <gray>Your kills <white>%mg_kills%
+      - ''
+      - <gray>Next item <white>%mg_next_item%
+      - <gray>Event <white>%mg_event%
+      - <gray>Time <white>%mg_time%
+      - ''
+      - <muted>%mg_state%
+    - - ''
+      - <#ED1C43><bold>Pillars of Fortune
+      - <gray>Arena <white>%mg_arena%
+      - ''
+      - <gray>Alive <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - <gray>Eliminated <white>%mg_out%
+      - <gray>Your kills <white>%mg_kills%
+      - ''
+      - <gray>Next item <white>%mg_next_item%
+      - <gray>Event <white>%mg_event%
+      - <gray>Time <white>%mg_time%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/sumo.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>Sumo
+      - <gray>Arena <white>%mg_arena%
+      - ''
+      - <gray>Standing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - <gray>Your knock-outs <white>%mg_kills%
+      - ''
+      - <gray>Time left <white>%mg_time_left%
+      - <gray>Knockback <white>%mg_knockback%
+      - ''
+      - <muted>%mg_state%
+    - - ''
+      - <#ED1C43><bold>Sumo
+      - <gray>Arena <white>%mg_arena%
+      - ''
+      - <gray>Standing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - <gray>Your knock-outs <white>%mg_kills%
+      - ''
+      - <gray>Time left <white>%mg_time_left%
+      - <gray>Knockback <white>%mg_knockback%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/turfwars.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>Turf Wars
+      - <gray>Round <white>%mg_round%</white> <dark_gray>·</dark_gray> <white>%mg_phase%
+      - <gray>Time <white>%mg_phase_time%
+      - ''
+      - <#FF5555>Red <white>%mg_red_percent%%</white> <#FF5555>%mg_red_bar%
+      - <#5599FF>Blue <white>%mg_blue_percent%%</white> <#5599FF>%mg_blue_bar%
+      - <gray>Players <#FF5555>%mg_red_alive%</#FF5555> <dark_gray>v</dark_gray> <#5599FF>%mg_blue_alive%
+      - ''
+      - <gray>Team <white>%mg_team%
+      - <gray>Lives <red>%mg_lives_bar%
+      - <gray>Kit <white>%mg_kit%
+      - <gray>Kills <white>%mg_kills%
+      - <gray>Streak <white>%mg_streak%
+      - ''
+      - <muted>/leave to quit
+    - - ''
+      - <#ED1C43><bold>Turf Wars
+      - <gray>Round <white>%mg_round%</white> <dark_gray>·</dark_gray> <white>%mg_phase%
+      - <gray>Time <white>%mg_phase_time%
+      - ''
+      - <#FF5555>Red <white>%mg_red_percent%%</white> <#FF5555>%mg_red_bar%
+      - <#5599FF>Blue <white>%mg_blue_percent%%</white> <#5599FF>%mg_blue_bar%
+      - <gray>Players <#FF5555>%mg_red_alive%</#FF5555> <dark_gray>v</dark_gray> <#5599FF>%mg_blue_alive%
+      - ''
+      - <gray>Team <white>%mg_team%
+      - <gray>Lives <red>%mg_lives_bar%
+      - <gray>Kit <white>%mg_kit%
+      - <gray>Kills <white>%mg_kills%
+      - <gray>Streak <white>%mg_streak%
+      - ''
+      - <muted>/leave to quit
+    - - ''
+      - <#ED1C43><bold>Turf Wars
+      - <gray>Round <white>%mg_round%</white> <dark_gray>·</dark_gray> <white>%mg_phase%
+      - <gray>Time <white>%mg_phase_time%
+      - ''
+      - <#FF5555>Red <white>%mg_red%</white> <#FF5555>%mg_red_bar%
+      - <#5599FF>Blue <white>%mg_blue%</white> <#5599FF>%mg_blue_bar%
+      - ''
+      - <gray>Team <white>%mg_team%
+      - <gray>Kit <white>%mg_kit%
+      - <gray>Kills <white>%mg_kills%
+      - <gray>Streak <white>%mg_streak%
+      - ''
+      - <muted>/leave to quit
+    - - ''
+      - <#ED1C43><bold>Turf Wars
+      - <gray>Round <white>%mg_round%</white> <dark_gray>·</dark_gray> <white>%mg_phase%
+      - <gray>Time <white>%mg_phase_time%
+      - ''
+      - <#FF5555>Red <white>%mg_red%</white> <#FF5555>%mg_red_bar%
+      - <#5599FF>Blue <white>%mg_blue%</white> <#5599FF>%mg_blue_bar%
+      - ''
+      - <gray>Team <white>%mg_team%
+      - <gray>Kit <white>%mg_kit%
+      - <gray>Kills <white>%mg_kills%
+      - ''
+      - <muted>/leave to quit
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/buildbattle.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>Build Battle
+      - <gray>Arena <white>%mg_arena%
+      - ''
+      - <gray>Theme <white>%mg_theme%
+      - <gray>Builders <white>%mg_alive%
+      - ''
+      - <gray>Now <white>%mg_phase%
+      - <gray>Time left <white>%mg_time_left%
+      - <gray>Plot <white>%mg_plot%
+      - ''
+      - <muted>%mg_state%
+    - - ''
+      - <#ED1C43><bold>Build Battle
+      - <gray>Arena <white>%mg_arena%
+      - ''
+      - <gray>Theme <white>%mg_theme%
+      - <gray>Builders <white>%mg_alive%
+      - ''
+      - <gray>Now <white>%mg_phase%
+      - <gray>Time left <white>%mg_time_left%
+      - <gray>Plot <white>%mg_plot%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/ctw.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>Capture the Wool
+      - <gray>Time <white>%mg_time_left%
+      - ''
+      - <#FF5555>Red <white>%mg_red%</white><dark_gray>/</dark_gray><white>%mg_target%
+      - <gray> Wool <white>%mg_red_wool%
+      - <#5599FF>Blue <white>%mg_blue%</white><dark_gray>/</dark_gray><white>%mg_target%
+      - <gray> Wool <white>%mg_blue_wool%
+      - ''
+      - <gray>Team <white>%mg_team%
+      - <gray>Carrying <white>%mg_carrying%
+      - <gray>Kills <white>%mg_kills%
+      - ''
+      - <muted>/leave to quit
+    - - ''
+      - <#ED1C43><bold>Capture the Wool
+      - <gray>Time <white>%mg_time_left%
+      - ''
+      - <#FF5555>Red <white>%mg_red%</white><dark_gray>/</dark_gray><white>%mg_target%
+      - <gray> Wool <white>%mg_red_wool%
+      - <#5599FF>Blue <white>%mg_blue%</white><dark_gray>/</dark_gray><white>%mg_target%
+      - <gray> Wool <white>%mg_blue_wool%
+      - ''
+      - <gray>Team <white>%mg_team%
+      - <gray>Carrying <white>%mg_carrying%
+      - <gray>Kills <white>%mg_kills%
+      - ''
+      - <muted>/leave to quit
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/tag.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>Tag
+      - ''
+      - <gray>IT <white>%mg_it%
+      - <gray>Time to tag <white>%mg_tag_time%
+      - ''
+      - <gray>Players left <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - ''
+      - <muted>%mg_state%
+    - - ''
+      - <#ED1C43><bold>Tag
+      - ''
+      - <gray>IT <white>%mg_it%
+      - <gray>Time to tag <white>%mg_tag_time%
+      - ''
+      - <gray>Players left <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/blockparty.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>Block Party
+      - ''
+      - <gray>Round <white>%mg_round%
+      - <gray>Block <white>%mg_block%
+      - <gray>Time <white>%mg_find_time%
+      - ''
+      - <gray>Players left <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - ''
+      - <muted>%mg_state%
+    - - ''
+      - <#ED1C43><bold>Block Party
+      - ''
+      - <gray>Round <white>%mg_round%
+      - <gray>Block <white>%mg_block%
+      - <gray>Time <white>%mg_find_time%
+      - ''
+      - <gray>Players left <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/ladder.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>King of the Ladder
+      - ''
+      - <gray>To the bell <white>%mg_height%</white> blocks
+      - <gray>Climbing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - <gray>Time left <white>%mg_time_left%
+      - ''
+      - <muted>%mg_state%
+    - - ''
+      - <#ED1C43><bold>King of the Ladder
+      - ''
+      - <gray>To the bell <white>%mg_height%</white> blocks
+      - <gray>Climbing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - <gray>Time left <white>%mg_time_left%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/sniper.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>Sniper Rifles
+      - <gray>Your team <white>%mg_team%
+      - ''
+      - <gray>Round <white>%mg_round%
+      - <#FF5555>Red <white>%mg_red%</white> <dark_gray>·</dark_gray> <#5599FF>Blue <white>%mg_blue%
+      - ''
+      - <gray>Standing <#FF5555>%mg_red_alive%</#FF5555> <dark_gray>v</dark_gray> <#5599FF>%mg_blue_alive%
+      - ''
+      - <muted>%mg_state%
+    - - ''
+      - <#ED1C43><bold>Sniper Rifles
+      - <gray>Your team <white>%mg_team%
+      - ''
+      - <gray>Round <white>%mg_round%
+      - <#FF5555>Red <white>%mg_red%</white> <dark_gray>·</dark_gray> <#5599FF>Blue <white>%mg_blue%
+      - ''
+      - <gray>Standing <#FF5555>%mg_red_alive%</#FF5555> <dark_gray>v</dark_gray> <#5599FF>%mg_blue_alive%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/murder.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>Murder Mystery
+      - ''
+      - <gray>Your role <white>%mg_role%
+      - <gray>Gold <white>%mg_gold%
+      - <gray>Detective <white>%mg_detective%
+      - ''
+      - <gray>Alive <white>%mg_alive%
+      - <gray>Time left <white>%mg_time_left%
+      - ''
+      - <muted>%mg_state%
+    - - ''
+      - <#ED1C43><bold>Murder Mystery
+      - ''
+      - <gray>Your role <white>%mg_role%
+      - <gray>Gold <white>%mg_gold%
+      - <gray>Detective <white>%mg_detective%
+      - ''
+      - <gray>Alive <white>%mg_alive%
+      - <gray>Time left <white>%mg_time_left%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/hunters.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>Hunters vs Runners
+      - ''
+      - <gray>You are <white>%mg_role%
+      - <gray>Gold found <white>%mg_found%
+      - <gray>Runners left <white>%mg_runners%
+      - ''
+      - <gray>Time left <white>%mg_time_left%
+      - ''
+      - <muted>%mg_state%
+    - - ''
+      - <#ED1C43><bold>Hunters vs Runners
+      - ''
+      - <gray>You are <white>%mg_role%
+      - <gray>Gold found <white>%mg_found%
+      - <gray>Runners left <white>%mg_runners%
+      - ''
+      - <gray>Time left <white>%mg_time_left%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/hide.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>Hide and Seek
+      - ''
+      - <gray>You are <white>%mg_role%
+      - <gray>Your block <white>%mg_block%
+      - ''
+      - <gray>%mg_phase% <white>%mg_phase_time%
+      - <gray>Hiders left <white>%mg_hiders%
+      - ''
+      - <muted>%mg_state%
+    - - ''
+      - <#ED1C43><bold>Hide and Seek
+      - ''
+      - <gray>You are <white>%mg_role%
+      - <gray>Your block <white>%mg_block%
+      - ''
+      - <gray>%mg_phase% <white>%mg_phase_time%
+      - <gray>Hiders left <white>%mg_hiders%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/colourrun.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>Colour Run
+      - ''
+      - <gray>Speed <white>%mg_speed%</white> blocks/s
+      - <gray>Standing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - <gray>Time left <white>%mg_time_left%
+      - ''
+      - <muted>%mg_state%
+    - - ''
+      - <#ED1C43><bold>Colour Run
+      - ''
+      - <gray>Speed <white>%mg_speed%</white> blocks/s
+      - <gray>Standing <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - <gray>Time left <white>%mg_time_left%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/territory.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#3DA5FF><bold>Territory
+      - ''
+      - <gray>Your blocks <white>%mg_blocks%
+      - <gray>Your place <white>%mg_rank%
+      - <gray>Leading <white>%mg_leader%
+      - <gray>Time left <white>%mg_time_left%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/trivia.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFD23F><bold>Trivia
+      - ''
+      - <gray>Round <white>%mg_round%
+      - <gray>Answer in <white>%mg_answer_time%s
+      - <gray>Still in <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/trytodeath.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FF4F5E><bold>TryToDeath
+      - ''
+      - <gray>Round <white>%mg_round%
+      - <gray>Do <white>%mg_challenge%
+      - <gray>Time <white>%mg_round_time%s
+      - <gray>Still in <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: games/slimewalls.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - ' <gray>┌</gray> <green><bold>Slime Walls'
+      - ' <gray>│</gray> <gray>Wall <white>%mg_wall%</white>  <gray>Speed <white>%mg_speed%'
+      - ' <gray>└</gray> <gray>Event <yellow>%mg_event%'
+      - ''
+      - ' <gray>Walls passed: <white>%mg_walls%'
+      - ' <gray>Standing: <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%'
+      - ' <gray>Time left: <white>%mg_time_left%'
+      - ''
+      - ' <muted>%mg_state%'
+  also:
+  - key: scoreboard.title
+    known:
+    - '<gold><bold>   NANOGAMES   '
+- file: games/snowdown.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <#FFAA00><bold>Snowdown
+      - ''
+      - <gray>Your hits <white>%mg_hits%
+      - <gray>Your place <white>%mg_rank%
+      - ''
+      - <gray>Leader <white>%mg_leader%
+      - <gray>Most hits <white>%mg_most_hits%
+      - ''
+      - <gray>Time left <white>%mg_time_left%
+      - ''
+      - <muted>%mg_state%
+  also:
+  - key: scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+- file: games/sabotage.yml
+  need:
+  - key: scoreboard.lines
+    known:
+    - - ''
+      - <gray>You are <white>%mg_role%
+      - <gray>Still in <white>%mg_alive%
+      - <gray>Work done <white>%mg_tasks%
+      - <#FF5555>%mg_sabotage%
+      - ''
+      - <gray>Time left <white>%mg_time_left%
+    - - ''
+      - <gray>You are <white>%mg_role%
+      - <gray>Still in <white>%mg_alive%
+      - <gray>Work done <white>%mg_tasks%
+      - ''
+      - <gray>Time left <white>%mg_time_left%
+    - - ''
+      - <gray>You are <white>%mg_role%
+      - <gray>Still in <white>%mg_alive%
+      - ''
+      - <gray>Time left <white>%mg_time_left%
+  also:
+  - key: scoreboard.title
+    known:
+    - <#FFAA00><bold>SABOTAGE
+- file: party.yml
+  need:
+  - key: scoreboard.game-header
+    known:
+    - - ''
+      - <#FFAA00><bold>Nano Games</bold> <gray>%mg_party_round%<dark_gray>/</dark_gray>%mg_party_rounds% <dark_gray>·</dark_gray> <white>%mg_party_position%
+      - <gray>Coins <white>%mg_party_score%</white> <dark_gray>·</dark_gray> <yellow>★ %mg_party_stars%
+    - - ''
+      - <#FFAA00><bold>Party Games</bold> <gray>%mg_party_round%<dark_gray>/</dark_gray>%mg_party_rounds% <dark_gray>·</dark_gray> <white>%mg_party_position%
+      - <gray>Coins <white>%mg_party_score%</white> <dark_gray>·</dark_gray> <yellow>★ %mg_party_stars%
+    - - ''
+      - <#ED1C43><bold>Party Games</bold> <gray>%mg_party_round%<dark_gray>/</dark_gray>%mg_party_rounds% <dark_gray>·</dark_gray> <white>%mg_party_position%
+      - <gray>Coins <white>%mg_party_score%</white> <dark_gray>·</dark_gray> <yellow>★ %mg_party_stars%
+    - - ''
+      - <#ED1C43><bold>Party Games</bold> <gray>%mg_party_round%<dark_gray>/</dark_gray>%mg_party_rounds% <dark_gray>·</dark_gray> <white>%mg_party_position%
+      - <yellow>★ %mg_party_stars%</yellow> <dark_gray>·</dark_gray> <gray>Coins <white>%mg_party_score%
+  also: []
+- file: party.yml
+  need:
+  - key: scoreboard.max-lines
+    known:
+    - 8
+  also: []
+- file: party.yml
+  need:
+  - key: scoreboard.lobby.lines
+    known:
+    - - ''
+      - '%mg_game%'
+      - <gray>%mg_party_rounds% games, one winner
+      - ''
+      - <gray>Players <white>%mg_waiting%</white><dark_gray>/</dark_gray><white>%mg_max%
+      - <gray>Needed <white>%mg_needed% more
+      - <gray>Starts in <white>%mg_countdown%
+      - ''
+      - <gray>%mg_state%
+      - ''
+      - <muted>/leave to go back
+  also:
+  - key: scoreboard.lobby.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: minigames.yml
+  need:
+  - key: lobby.scoreboard.lines
+    known:
+    - - ''
+      - '%mg_game%'
+      - ''
+      - <gray>Players <white>%mg_waiting%</white><dark_gray>/</dark_gray><white>%mg_max%
+      - <gray>Needed <white>%mg_needed% more
+      - <gray>Starts in <white>%mg_countdown%
+      - ''
+      - <gray>%mg_state%
+      - ''
+      - <muted>/leave to go back
+  also:
+  - key: lobby.scoreboard.title
+    known:
+    - <primary><bold>Nano Games
+    - <#ED1C43><bold>PHUWMC
+    - '%logo_hud%'
+- file: tab.yml
+  need:
+  - key: player-names.format
+    known:
+    - '%level_tag% %rank_prefix%%player_name_colored%'
+    - '%rank_prefix%%player_name_colored%'
+  also: []
+- file: afk.yml
+  need:
+  - key: tab-format
+    known:
+    - '%level_tag% %rank_prefix%<gray>%player_name%</gray> <dark_gray>AFK'
+    - <gray>%player_name% [AFK]
+  also: []
+- file: nametags.yml
+  need:
+  - key: lines
+    known:
+    - - '%rank_tag%%afk%'
+      - '%player_name_colored%'
+    - - '%rank_tag%%afk%'
+  also: []
+- file: levels.yml
+  need:
+  - key: max-level
+    known:
+    - 50
+  - key: curve.base
+    known:
+    - 100
+  - key: curve.factor
+    known:
+    - 16
+  - key: curve.exponent
+    known:
+    - 1.5
+  - key: curve.round-to
+    known:
+    - 5
+  also:
+  - key: level-up.broadcast-levels
+    known:
+    - - 10
+      - 20
+      - 30
+      - 40
+      - 50
+- file: levels.yml
+  need:
+  - key: tiers
+    known:
+    - 1-5: <#B8BEC8>[<level>]</#B8BEC8>
+      6-10: <#5BE37D>[<level>]</#5BE37D>
+      11-15: <#4FC3F7>[<level>]</#4FC3F7>
+      16-20: <#B57BFF>[<level>]</#B57BFF>
+      21-30: <#FF5FA8>[<level>]</#FF5FA8>
+      31-40: <#FFA53D>[<level>]</#FFA53D>
+      41-49: <bold><gradient:#F5B841:#FFC94D>[<level>]</gradient></bold>
+      '50': <bold><gradient:#FFAA00:#F5B841:#FFF4CC:#F5B841:#FFAA00:{phase}>[<level>]</gradient></bold>
+    - 1-5: <#B8BEC8>[<level>]</#B8BEC8>
+      6-10: <#5BE37D>[<level>]</#5BE37D>
+      11-15: <#4FC3F7>[<level>]</#4FC3F7>
+      16-20: <#B57BFF>[<level>]</#B57BFF>
+      21-30: <#FF5FA8>[<level>]</#FF5FA8>
+      31-40: <#FFA53D>[<level>]</#FFA53D>
+      41-49: <bold><gradient:#F5B841:#FF5A75>[<level>]</gradient></bold>
+      '50': <bold><gradient:#ED1C43:#F5B841:#FFF4CC:#F5B841:#ED1C43:{phase}>[<level>]</gradient></bold>
+  also: []
+- file: levels.yml
+  need:
+  - key: level-up.message
+    known:
+    - - ''
+      - ' <brand><bold>Nano Games LEVEL UP!</bold></brand>'
+      - ' <gray>Congratulations! You''ve reached <white>Level <level></white>.'
+      - ' <dark_gray>Next: level <next> in <xp_next> XP (about <hours_next> of play).'
+      - ''
+    - - ''
+      - ' <brand><bold>PHUWMC LEVEL UP!</bold></brand>'
+      - ' <gray>Congratulations! You''ve reached <white>Level <level></white>.'
+      - ' <dark_gray>Next: level <next> in <xp_next> XP (about <hours_next> of play).'
+      - ''
+    - - ''
+      - ' <brand><bold>PHUWMC LEVEL UP!</bold></brand>'
+      - ' <gray>Congratulations! You''ve reached Level <white><level></white> <tag><gray>.'
+      - ' <dark_gray>Next: level <next> in <xp_next> XP (about <hours_next> of play).'
+      - ''
+  also: []
+- file: level-rewards.yml
+  need:
+  - key: rewards.50.message
+    known:
+    - - <prestige><bold>Level 50 reward:</bold></prestige> <gray>+<coins_amount>. Welcome to the top.
+    - - <prestige><bold>Level 50 reward:</bold></prestige> <gray>+<white><coins></white> coins. Welcome to the top.
+  also: []

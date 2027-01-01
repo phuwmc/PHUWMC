@@ -29,22 +29,17 @@ max-minutes: 15
 
 # The sidebar during a match (in place of the normal one). lines: [] = no change.
 # %mg_arena% %mg_alive% %mg_players% %mg_out% %mg_kills% %mg_time% %mg_next_item% %mg_state% %mg_event%
+# <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it), <role:'...'> the coloured tag
+# of a team or role, and what stands after <right> is on the right. The title hangs over the first line, so leave that empty.
 scoreboard:
-  title: "<primary><bold>Nano Games"
+  title: "<gold><bold><pic:title_pillars:'PILLARS OF FORTUNE'>"
   lines:
     - ""
-    - "<#FFAA00><bold>Pillars of Fortune"
-    - "<gray>Arena <white>%mg_arena%"
-    - ""
-    - "<gray>Alive <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
-    - "<gray>Eliminated <white>%mg_out%"
-    - "<gray>Your kills <white>%mg_kills%"
-    - ""
-    - "<gray>Next item <white>%mg_next_item%"
-    - "<gray>Event <white>%mg_event%"
-    - "<gray>Time <white>%mg_time%"
-    - ""
-    - "<muted>%mg_state%"
+    - "<gray><pic:label_time_6f7787:'Time'><right><white>%mg_time%"
+    - "<gray><pic:label_alive_616878:'Alive'><right><white>%mg_alive%/%mg_players%"
+    - "<gray><pic:label_next_item_535a69:'Next item'><right><white>%mg_next_item%"
+    - "<gray><pic:label_kills_464c5a:'Kills'><right><white>%mg_kills%"
+    - "<gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%"
 
 loot:
   # Every living player gets one item this often. Each player's item is picked separately.

@@ -247,6 +247,12 @@ public final class DefaultsUpgrade {
             done.add("profile-head");
             changed = true;
         }
+        // 3.101.0, asked for by the owner: picture scoreboards, level tags and 500 levels.
+        if (!done.contains("new-look")) {
+            NewLook.run(plugin);
+            done.add("new-look");
+            changed = true;
+        }
         if (changed) {
             applied.set("applied", done);
             applied.setComments("applied", List.of("Default-text updates PHUWMC has already applied. Don't edit."));
@@ -486,7 +492,7 @@ public final class DefaultsUpgrade {
         }
     }
 
-    private static YamlConfiguration resource(JavaPlugin plugin, String path) {
+    static YamlConfiguration resource(JavaPlugin plugin, String path) {
         try (InputStream in = plugin.getResource(path)) {
             if (in == null) {
                 return null;

@@ -455,8 +455,8 @@ check(any(re.search(r"Build Team MOD Staffer: build team hello$", l) for l in al
 hud = d.get("hud", {})
 side = "\n".join(hud.get("sidebar", []))
 print("hud:", json.dumps({k: (v[:6] if isinstance(v, list) else v) for k, v in hud.items()}, ensure_ascii=False)[:2500])
-check("Coins:" in side and "/join" in side and ("Waiting for players..." in side or "Time Left:" in side) and not re.search(r"%[a-z_]+%", side), "the sidebar shows the game now playing, its time (or Waiting for players...), /join, coins and stars, placeholders filled in")
-check(any("NANOGAMES" in t for t in hud.get("sidebar", [])[:2]) and "%logo" not in side, "the sidebar title is NANOGAMES in text (no logo picture, no %logo% text)")
+check(all(w in side for w in ("Now playing", "Coins", "Stars", "Level")) and re.search(r"\[\d+\]", side) and not re.search(r"%[a-z_]+%", side), "the sidebar shows the game now playing, coins, stars and the level in words without the pack, placeholders filled in")
+check(any("NANO GAMES" in t for t in hud.get("sidebar", [])[:2]) and "%logo" not in side, "the sidebar title is NANO GAMES in words without the pack")
 check(any("Level" in b and "bar" in b for b in hud.get("bossbars", [])), "a boss bar from hud.yml shows, with placeholders")
 check(hud.get("sidebarRemoved") is True and any("sidebar" in m and "hidden" in m for m in hud.get("messages", [])), "switching the sidebar off hides it")
 own = d.get("ownToggle", {})
@@ -464,6 +464,7 @@ print("own tag toggle:", json.dumps(own, ensure_ascii=False))
 check(own.get("afterOff") is True and own.get("afterRejoin") is True and any("Unknown or incomplete" in m for m in own.get("messages", [])), "/nametag is gone (an unknown command), and the automatic nametag stays")
 otext = own.get("text") or ""
 check("MOD" in otext and "Staffer" in otext and otext.index("MOD") < otext.index("Staffer"), "the nametag shows the rank tag, and the player's name under it: " + otext[:120])
+check(re.search(r"\[\d+\]", otext) and otext.index("[") < otext.index("MOD") and "Build Team" not in otext, "the nametag has the level before the rank, and no extra tags: " + otext[:120])
 teams = [t for s in d["sessions"] for t in (s.get("nameTeam") or [])]
 print("name team packets:", teams[:5])
 check(any(str(t.get("visibility")).lower() == "never" for t in teams) and any("Staffer" in (t.get("players") or []) or "Newbie" in (t.get("players") or []) for t in teams), "Minecraft's own name is hidden (a 'never' name tag team), so the name isn't shown twice")
@@ -591,7 +592,7 @@ check(all("Test passed" in (x or "") for x in gb.get("lit") or [None]), "a stair
 check(not any("Test passed" in (x or "") for x in gb.get("leaky") or []), "a frame with a gap does not light")
 st = P(ga, "Staffer").get("sidebarTitles") or []
 print("Staffer sidebar titles:", st[:4], "lines:", (P(ga, "Staffer").get("sidebar") or [])[:12])
-check(any("NANOGAMES" in t and "\n" not in t for t in st), "the sidebar title is NANOGAMES in text, one line")
+check(any("NANO GAMES" in t and "\n" not in t for t in st), "the sidebar title is NANO GAMES in words, one line")
 th = P(ga, "Staffer").get("tabHeader") or ""
 print("Staffer tab header:", repr(th[:200]))
 check(th.strip() != "" and "%logo" not in th and not any(0xE000 <= ord(ch) <= 0xF8FF for ch in th), "the tab list header is plain text (no logo picture, no %logo%)")
@@ -601,10 +602,10 @@ nb = P(ga, "Newbie")
 declined = "\n".join(nb.get("sidebarTitles") or []) + "\n" + "\n".join(nb.get("sidebar") or []) + "\n" + (nb.get("tabHeader") or "") + "\n" + "\n".join(nb.get("actionbars") or [])
 check(not private_use(declined) and ":clock:" not in declined and ":users:" not in declined,
       "nobody gets private-use characters or raw shortcodes in the HUD")
-check(any("┌" in l for l in P(ga, "Staffer").get("sidebar") or []) and any("└" in l and "/join" in l for l in P(ga, "Staffer").get("sidebar") or []), "the sidebar has the ┌ │ └ bracket round the game now playing")
+check(any("nano.label_now_playing_6f7787" in l and "Now playing" in l for l in P(ga, "Staffer").get("sidebar") or []), "a label of the sidebar is a picture of the pack with its words behind it")
 tn = P(ga, "Walker").get("tabNames") or []
 print("tab names Walker saw:", [t[:60] for t in tn[-8:]])
-check(any("Staffer" in t and "Build Team" in t for t in tn), "the tab list shows Staffer's Build Team tag in words")
+check(any("Staffer" in t and "MOD" in t and re.search(r"\[\d+\]", t) for t in tn) and not any("Build Team" in t for t in tn), "the tab list shows Staffer's level and rank in words, and no extra tags")
 check("Test passed" in (gb.get("pigInNether") or ""), "an animal goes through the custom portal to the Nether (vanilla travel)")
 check("Test passed" in (gb.get("portalStill") or ""), "the custom portal stays after being used")
 check(bool(re.search(r"\[Portals\] Walker lit a 6-block custom Nether portal", log2)), "lighting a custom portal is logged")
@@ -1021,7 +1022,7 @@ check(t2.get("returnMsg") is True and t2.get("away") is True and t2.get("out") i
       "turf wars: not getting back onto your turf in time (4 seconds here) costs a life, and the last life puts the player out: " + str(t2.get("lines")))
 check(t2.get("win") is True and "3" in (t2.get("tomMode") or ""),
       "turf wars: a team with nobody left loses at once (the second way to win), and the player who is out is a spectator: " + str(t2.get("tomMode")))
-check("Lives" in (t2.get("board") or ""), "turf wars: the sidebar shows your lives: " + (t2.get("board") or "")[-300:])
+check("Lives" in (t2.get("board") or "") and "nano.role_" in (t2.get("board") or ""), "turf wars: the sidebar shows your lives and your team's tag: " + (t2.get("board") or "")[-300:])
 check(ts.get("streak") is True and ts.get("streakCount") == 1 and "Tia - 4" in (ts.get("topStreak") or ""),
       "turf wars: three kills in a row (the streak set for this test) are announced once with the XP bonus, and the best killstreak is kept: "
       + str(ts.get("streak")) + " " + str(ts.get("streakCount")) + " / " + (ts.get("topStreak") or "")[:160])
@@ -1110,7 +1111,7 @@ lw = pg.get("lobbyWhere") or {}
 check(pg.get("joinPlain") is True, "party: /join on its own joins the Nano Games queue, announced as 'NG › [Rank] Pol joined the game. 2/..'")
 check(pg.get("funnel") is True and abs(lw.get("x", 0) - 80.5) < 2 and abs(lw.get("z", 0) - 80.5) < 2,
       "party: /join <game> puts a player in the one Nano Games queue, in its lobby: " + str(lw))
-check("Nano Games" in (pg.get("lobbyBoard") or "") and "%mg_" not in (pg.get("lobbyBoard") or ""), "party: the lobby has its own sidebar: " + (pg.get("lobbyBoard") or "")[-300:])
+check("NANO GAMES" in (pg.get("lobbyBoard") or "").upper() and "%mg_" not in (pg.get("lobbyBoard") or ""), "party: the lobby has its own sidebar: " + (pg.get("lobbyBoard") or "")[-300:])
 check(pg.get("starting") is True and pg.get("betsOpen") is True, "party: with two waiting the session starts and bets on the first game open")
 bw = pg.get("betWindow") or {}
 check("BET" in (bw.get("title") or "") and any("player_head" in x for x in (bw.get("slots") or [])),
@@ -1222,7 +1223,7 @@ check(tg.get("tagged") is True and len(_ga) == 2 and ("no elements" in _ga[0] or
 check(tg.get("out1") is True and tg.get("nextIt") is True, "tag: the player who is IT when the time runs out is out, and someone else becomes IT")
 check(tg.get("winner") is True, "tag: the last player left wins: " + str(tg.get("winnerLine")))
 tb = tg.get("board") or ""
-check("Tag" in tb and "IT " in tb and "%mg_" not in tb, "tag: the sidebar shows who is IT and their time: " + tb[-300:])
+check("Tag in" in tb and '"IT"' in tb and "%mg_" not in tb, "tag: the sidebar shows who is IT and their time: " + tb[-300:])
 check("Chase (tag, pofarena) ready" in (tg.get("arena") or "") and "1b" not in (tg.get("glowEnd") or ""), "tag: afterwards the arena is free and nobody glows: " + str(tg.get("glowEnd"))[:160])
 bp = gs.get("blockparty", {})
 print("block party:", bp)
@@ -1235,7 +1236,7 @@ check(g.get("wrong") == 0 and g.get("air", 0) > 0, "block party: when the time i
 check("20.0f" in (bp.get("health") or ""), "block party: a punch takes no health: " + str(bp.get("health")))
 check(bp.get("winner") is True, "block party: whoever isn't on the round's block is out, and the last one left wins (" + str(bp.get("rounds")) + " rounds)")
 bb = bp.get("board") or ""
-check("Block Party" in bb and "Round" in bb and "%mg_" not in bb, "block party: the sidebar shows the round, the block and the time: " + bb[-300:])
+check("Find" in bb and "Round" in bb and "%mg_" not in bb, "block party: the sidebar shows the round, the block and the time: " + bb[-300:])
 check("Disco (blockparty, pofarena) ready" in (bp.get("arena") or "") and (bp.get("floorBack") or "").count("passed") == 2,
       "block party: afterwards the floor is put back as it was and the arena is free: " + str(bp.get("floorBack")))
 def _ready(st, arena, game):

@@ -38,24 +38,28 @@ class ProgressionTest {
 
     @Test
     void curveMatchesTheAgreedPace() {
-        // Hours of active play at 100 XP an hour, from the plan: ~27 h for 10, ~1,150 h for 50.
+        // Hours of active play at 100 XP an hour, from the plan: 5 h for 10, 31 for 50, 75 for 100, 281 for 250, 875 for 500.
         assertEquals(0, CURVE.totalFor(1));
-        assertEquals(115, CURVE.totalFor(2));
-        assertEquals(2675, CURVE.totalFor(10));
-        assertEquals(115215, CURVE.totalFor(50));
-        assertEquals(50, CURVE.maxLevel());
+        assertEquals(50, CURVE.totalFor(2));
+        assertEquals(475, CURVE.totalFor(10));
+        assertEquals(3075, CURVE.totalFor(50));
+        assertEquals(7450, CURVE.totalFor(100));
+        assertEquals(28075, CURVE.totalFor(250));
+        assertEquals(87450, CURVE.totalFor(500));
+        assertEquals(500, CURVE.maxLevel());
         assertEquals(1, CURVE.levelFor(0));
-        assertEquals(1, CURVE.levelFor(114));
-        assertEquals(2, CURVE.levelFor(115));
-        assertEquals(50, CURVE.levelFor(Long.MAX_VALUE));
-        for (int l = 3; l <= 50; l++) {
-            assertTrue(CURVE.costOf(l) > CURVE.costOf(l - 1), "each level costs more than the last: " + l);
+        assertEquals(1, CURVE.levelFor(49));
+        assertEquals(2, CURVE.levelFor(50));
+        assertEquals(499, CURVE.levelFor(87449));
+        assertEquals(500, CURVE.levelFor(Long.MAX_VALUE));
+        for (int l = 3; l <= 500; l++) {
+            assertTrue(CURVE.costOf(l) >= CURVE.costOf(l - 1), "no level costs less than the last: " + l);
         }
         LevelCurve.Progress p = CURVE.progress(CURVE.totalFor(10) + 10);
         assertEquals(10, p.level());
         assertEquals(10, p.intoLevel());
         assertEquals(CURVE.costOf(11), p.needed());
-        assertEquals(1.0, CURVE.progress(CURVE.totalFor(50)).fraction());
+        assertEquals(1.0, CURVE.progress(CURVE.totalFor(500)).fraction());
         LevelCurve custom = new LevelCurve(5, 100, 0, 1, 1, Map.of(3, 1000L));
         assertEquals(100, custom.costOf(2));
         assertEquals(1000, custom.costOf(3));
@@ -111,7 +115,7 @@ class ProgressionTest {
         db.transaction(c -> PlaytimeStore.add(c, p, 27 * HOUR, 3 * HOUR, off)).get();
         XpLedger.Change first = db.transaction(c -> XpLedger.backfill(c, p, 100, CURVE)).get();
         assertEquals(2700, first.xpAfter());
-        assertEquals(10, first.levelAfter());
+        assertEquals(45, first.levelAfter());
         assertNull(db.transaction(c -> XpLedger.backfill(c, p, 100, CURVE)).get(), "never twice");
         // A player with no history who already earned playtime XP is never backfilled later.
         UUID q = UUID.randomUUID();
@@ -137,6 +141,62 @@ class ProgressionTest {
         assertTrue(again.milestones().isEmpty());
         assertEquals(75, db.query(c -> CoinLedger.balance(c, p)).get());
         db.close();
+    }
+
+    @Test
+    void levelsJumpedPastWhenTheCurveChangesArePaidOnce() throws Exception {
+        UUID p = UUID.randomUUID(), q = UUID.randomUUID();
+        Database db = open("jump.db");
+        LevelCurve before = new LevelCurve(50, 100, 16, 1.5, 5, Map.of());
+        Progression.Context old = new Progression.Context(true, 1_000_000_000L, true, before, 100, 0, false, MILESTONES);
+        // Level 5 on the old curve, with its reward: 690 XP.
+        db.transaction(c -> Progression.xp(c, p, before.totalFor(5), "admin", null, old)).get();
+        assertEquals(25, db.query(c -> CoinLedger.balance(c, p)).get());
+        // The new curve: the stored level follows, no XP is lost, and the level 10 reward comes once.
+        assertEquals(1, db.transaction(c -> XpLedger.recalculate(c, CURVE)).get());
+        assertEquals(before.totalFor(5), db.query(c -> XpLedger.get(c, p).xp()).get());
+        assertTrue(db.query(c -> XpLedger.get(c, p).level()).get() > 10);
+        assertEquals(0, db.transaction(c -> XpLedger.recalculate(c, CURVE)).get(), "nothing left to change");
+        Progression.Outcome missed = db.transaction(c -> Progression.missed(c, p, CTX)).get();
+        assertEquals(List.of(10), missed.milestones().stream().map(Progression.Milestone::level).toList());
+        assertEquals(50, missed.milestoneCoins());
+        assertEquals(75, db.query(c -> CoinLedger.balance(c, p)).get());
+        assertTrue(db.transaction(c -> Progression.missed(c, p, CTX)).get().milestones().isEmpty(), "never twice");
+        assertTrue(db.transaction(c -> Progression.missed(c, q, CTX)).get().milestones().isEmpty(), "a new player missed nothing");
+        db.close();
+    }
+
+    @Test
+    void theTitleComesEveryFiftyLevelsAndAtTheTop() {
+        assertFalse(LevelsModule.big(48, 49, 50, 500));
+        assertTrue(LevelsModule.big(49, 50, 50, 500));
+        assertTrue(LevelsModule.big(48, 53, 50, 500), "jumping past it counts");
+        assertFalse(LevelsModule.big(50, 51, 50, 500));
+        assertTrue(LevelsModule.big(479, 480, 50, 480), "the highest level");
+        assertTrue(LevelsModule.big(3, 4, 1, 500), "1: every level");
+        assertFalse(LevelsModule.big(49, 50, 0, 500), "0: never");
+        assertFalse(LevelsModule.big(50, 50, 50, 500));
+    }
+
+    @Test
+    void theShippedFilesGoTo500() {
+        var levels = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File("src/main/resources/levels.yml"));
+        LevelCurve shipped = new LevelCurve(levels.getInt("max-level"), levels.getDouble("curve.base"), levels.getDouble("curve.factor"), levels.getDouble("curve.exponent"),
+                levels.getInt("curve.round-to"), Map.of());
+        for (int l : new int[]{2, 10, 250, 500}) {
+            assertEquals(CURVE.totalFor(l), shipped.totalFor(l));
+        }
+        var rewards = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File("src/main/resources/level-rewards.yml"));
+        assertEquals(List.of(25, 50, 75, 100, 150, 200, 300, 500, 600, 800, 1000, 1500, 1600, 1800, 2000, 2400, 5000),
+                rewards.getConfigurationSection("rewards").getKeys(false).stream().map(k -> rewards.getInt("rewards." + k + ".coins")).toList());
+        // Every level has a colour for who has no resource pack.
+        for (int l = 1; l <= 500; l++) {
+            int level = l;
+            assertEquals(1, levels.getConfigurationSection("tiers").getKeys(false).stream().filter(k -> {
+                String[] r = k.split("-");
+                return level >= Integer.parseInt(r[0]) && level <= Integer.parseInt(r[r.length - 1]);
+            }).count(), "level " + l);
+        }
     }
 
     @Test

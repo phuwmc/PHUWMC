@@ -37,7 +37,7 @@ lobby:
   # The sidebar shown in a waiting lobby (in place of the normal one). lines: [] = no change.
   # %mg_game% %mg_waiting% %mg_max% %mg_min% %mg_needed% %mg_countdown% %mg_state%
   scoreboard:
-    title: "<primary><bold>Nano Games"
+    title: "<gold><bold><pic:title_lobby:'NANO GAMES'>"
     lines:
       - ""
       - "%mg_game%"

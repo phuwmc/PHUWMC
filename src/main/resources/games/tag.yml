@@ -45,15 +45,13 @@ bow: false
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_it% (who is IT) %mg_tag_time% (how long they have) %mg_alive% %mg_players% %mg_time_left%
+# <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it), <role:'...'> the coloured tag
+# of a team or role, and what stands after <right> is on the right. The title hangs over the first line, so leave that empty.
 scoreboard:
-  title: "<primary><bold>Nano Games"
+  title: "<gold><bold><pic:title_tag:'TAG'>"
   lines:
     - ""
-    - "<#FFAA00><bold>Tag"
-    - ""
-    - "<gray>IT <white>%mg_it%"
-    - "<gray>Time to tag <white>%mg_tag_time%"
-    - ""
-    - "<gray>Players left <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
-    - ""
-    - "<muted>%mg_state%"
+    - "<gray><pic:label_tag_in_6f7787:'Tag in'><right><white>%mg_tag_time%"
+    - "<gray><pic:label_it_5c6473:'IT'><right><white>%mg_it%"
+    - "<gray><pic:label_left_4a515f:'Left'><right><white>%mg_alive%/%mg_players%"
+    - "<gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%"

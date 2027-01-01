@@ -47,16 +47,14 @@ shot-cooldown-ticks: 10
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_team% %mg_round% %mg_red% %mg_blue% (rounds won) %mg_red_alive% %mg_blue_alive%
+# <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it), <role:'...'> the coloured tag
+# of a team or role, and what stands after <right> is on the right. The title hangs over the first line, so leave that empty.
 scoreboard:
-  title: "<primary><bold>Nano Games"
+  title: "<gold><bold><pic:title_sniper:'SNIPER RIFLES'>"
   lines:
     - ""
-    - "<#FFAA00><bold>Sniper Rifles"
-    - "<gray>Your team <white>%mg_team%"
-    - ""
-    - "<gray>Round <white>%mg_round%"
-    - "<#FF5555>Red <white>%mg_red%</white> <dark_gray>·</dark_gray> <#5599FF>Blue <white>%mg_blue%"
-    - ""
-    - "<gray>Standing <#FF5555>%mg_red_alive%</#FF5555> <dark_gray>v</dark_gray> <#5599FF>%mg_blue_alive%"
-    - ""
-    - "<muted>%mg_state%"
+    - "<gray><pic:label_round_6f7787:'Round'><right><white>%mg_round%"
+    - "<gray><pic:label_score_616878:'Score'><right><#FF6B6B>%mg_red%</#FF6B6B> <gray>v</gray> <#6BA8FF>%mg_blue%"
+    - "<gray><pic:label_standing_535a69:'Standing'><right><#FF6B6B>%mg_red_alive%</#FF6B6B> <gray>v</gray> <#6BA8FF>%mg_blue_alive%"
+    - "<gray><pic:label_team_464c5a:'Team'><right><role:'%mg_team%'>"
+    - "<gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%"

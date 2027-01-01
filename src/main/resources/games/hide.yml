@@ -74,19 +74,17 @@ bonus-coins:
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_role% (Hider or Seeker) %mg_block% (your block) %mg_phase% (Hiding or Seeking)
 # %mg_phase_time% %mg_hiders% (Hiders left)
+# <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it), <role:'...'> the coloured tag
+# of a team or role, and what stands after <right> is on the right. The title hangs over the first line, so leave that empty.
 scoreboard:
-  title: "<primary><bold>Nano Games"
+  title: "<gold><bold><pic:title_hide:'HIDE AND SEEK'>"
   lines:
     - ""
-    - "<#FFAA00><bold>Hide and Seek"
-    - ""
-    - "<gray>You are <white>%mg_role%"
-    - "<gray>Your block <white>%mg_block%"
-    - ""
-    - "<gray>%mg_phase% <white>%mg_phase_time%"
-    - "<gray>Hiders left <white>%mg_hiders%"
-    - ""
-    - "<muted>%mg_state%"
+    - "<gray><pic:label_%mg_phase%_6f7787:'%mg_phase%'><right><white>%mg_phase_time%"
+    - "<gray><pic:label_hiders_left_616878:'Hiders left'><right><white>%mg_hiders%"
+    - "<gray><pic:label_role_535a69:'Role'><right><role:'%mg_role%'>"
+    - "<gray><pic:label_your_block_464c5a:'Your block'><right><white>%mg_block%"
+    - "<gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%"
 
 # The locator bar (the dots above the hotbar that point at other players). false = the players of
 # this game are on nobody's bar while they play, so it can't be used to find them.

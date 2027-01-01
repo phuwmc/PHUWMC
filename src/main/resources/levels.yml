@@ -1,5 +1,5 @@
 # ==============================================================
-#  PHUWMC Core - levels (1 to 50)
+#  PHUWMC Core - levels (1 to 500)
 # ==============================================================
 # Apply changes with /phuwmc reload levels
 #
@@ -11,10 +11,10 @@
 #   /phuwmc level [player]                     your level, XP and progress (phuwmc.level, everyone;
 #                                       others: phuwmc.level.others, Mod)
 #   the Top levels menu (/menu)        highest levels (phuwmc.level.top, everyone)
-#   /phuwmc level curve                        XP and hours needed for every level
+#   /phuwmc level curve [level]                XP and hours needed (every tenth level, or 20 from a level on)
 #   /phuwmc level givexp <player> <amount>     (phuwmc.level.admin, Admin) also takes XP with a minus
 #   /phuwmc level setxp <player> <amount>      (phuwmc.level.admin)
-# Placeholders: %level% (15), %level_tag% (the coloured [15]), %xp%, %xp_next% (XP still
+# Placeholders: %level% (15), %level_tag% (its picture, or the coloured [15]), %level_small% (the one for the sidebar), %xp%, %xp_next% (XP still
 # needed), %xp_progress% (percent into the level) and %level_bar% (a small progress bar).
 
 # XP for each hour of active play (counted to the second; partial hours carry over).
@@ -23,17 +23,19 @@ xp-per-active-hour: 100
 # pool.reward-mode: replace, the default, AFK time in the pool doesn't also get this.)
 xp-per-afk-hour: 0
 
-max-level: 50
+# With several servers on one database this and the curve must be the same on all of them.
+max-level: 500
 
 # XP needed for each level, from the level before it:
 #   base + factor x (level - 1) ^ exponent, rounded to the nearest round-to.
 # With these values and 100 XP an hour, the total active play needed is about:
-#   level 5: 7 h   level 10: 27 h   level 20: 126 h   level 30: 331 h   level 40: 666 h   level 50: 1,152 h
-# /phuwmc level curve lists every level. Changing the curve moves players to their new level at once.
+#   level 10: 5 h   level 50: 31 h   level 100: 75 h   level 250: 281 h   level 500: 875 h
+# Changing the curve moves players to their new level at once, and when they join they get the rewards of
+# level-rewards.yml for the levels they jumped past, once each. Nobody loses XP.
 curve:
-  base: 100
-  factor: 16
-  exponent: 1.5
+  base: 50
+  factor: 0.5
+  exponent: 1
   round-to: 5
   # Set the XP for single levels by hand (from the level before), for example:
   #   50: 20000
@@ -43,20 +45,26 @@ curve:
 backfill-existing-playtime: true
 
 # ---- How levels look ----------------------------------------------------------------
+# true: with the resource pack a level is a picture (1 to 500, grey to blue to purple, and gold at 500). The text
+# below is then for players without the pack. false: everyone sees the text.
+pictures: true
 # <level> is the number. Tiers cover a range of levels; "levels" sets single levels and
 # wins over tiers. Use HEX (<#FFAA00>), gradients, branding tags (<primary>, <brand>),
 # <bold> and Unicode symbols.
-# {phase} makes a gradient move (in the tab list, nametags and holograms; a chat message
-# can't change after it is sent, so chat shows one moment of it).
+# {phase} makes a gradient move when pictures is false (in the tab list, nametags and holograms; a chat
+# message can't change after it is sent, so chat shows one moment of it).
 tiers:
-  "1-5": "<#B8BEC8>[<level>]</#B8BEC8>"
-  "6-10": "<#5BE37D>[<level>]</#5BE37D>"
-  "11-15": "<#4FC3F7>[<level>]</#4FC3F7>"
-  "16-20": "<#B57BFF>[<level>]</#B57BFF>"
-  "21-30": "<#FF5FA8>[<level>]</#FF5FA8>"
-  "31-40": "<#FFA53D>[<level>]</#FFA53D>"
-  "41-49": "<bold><gradient:#F5B841:#FFC94D>[<level>]</gradient></bold>"
-  "50": "<bold><gradient:#FFAA00:#F5B841:#FFF4CC:#F5B841:#FFAA00:{phase}>[<level>]</gradient></bold>"
+  "1-49": "<#8A93A3>[<level>]</#8A93A3>"
+  "50-99": "<#7A93B0>[<level>]</#7A93B0>"
+  "100-149": "<#6B97C2>[<level>]</#6B97C2>"
+  "150-199": "<#6A93CB>[<level>]</#6A93CB>"
+  "200-249": "<#7589D2>[<level>]</#7589D2>"
+  "250-299": "<#8183DB>[<level>]</#8183DB>"
+  "300-349": "<#907DE0>[<level>]</#907DE0>"
+  "350-399": "<#A077E6>[<level>]</#A077E6>"
+  "400-449": "<#B171E3>[<level>]</#B171E3>"
+  "450-499": "<#C06DD8>[<level>]</#C06DD8>"
+  "500": "<bold><#FFC94D>[<level>]</#FFC94D></bold>"
 levels: {}
 # Seconds for one full sweep of an animated ({phase}) level.
 animation-seconds: 3
@@ -68,13 +76,11 @@ level-up:
   # Sent to the player. <tag> coloured level, <level> number, <next> next level,
   # <xp_next> XP needed for it, <hours_next> roughly how many hours of play that is.
   message:
-    - ""
-    - " <brand><bold>Nano Games LEVEL UP!</bold></brand>"
-    - " <gray>Congratulations! You've reached <white>Level <level></white>."
-    - " <dark_gray>Next: level <next> in <xp_next> XP (about <hours_next> of play)."
-    - ""
+    - "<primary><bold>LEVEL UP!</bold></primary> <tag> <dark_gray>Next one in <xp_next> XP."
   # At the maximum level <next>, <xp_next> and <hours_next> are empty, so this line is used instead.
   max-level-line: " <prestige><bold>You've reached the highest level. Legendary!</bold></prestige>"
+  # The big title comes every this many levels and at the highest one. 1 = every level, 0 = never.
+  title-every: 50
   title: "<brand><bold>LEVEL UP!</bold></brand>"
   subtitle: "<gray>You reached level <tag>"
   # Played to the player only.
@@ -83,11 +89,14 @@ level-up:
       volume: 0.8
       pitch: 1.0
   # Told to everyone online when a player reaches one of these levels. [] = never.
-  broadcast-levels: [10, 20, 30, 40, 50]
+  broadcast-levels: [50, 100, 150, 200, 250, 300, 350, 400, 450, 500]
   broadcast: "<tag> <white><player></white> <gray>just reached <white>Level <level></white>!"
 
 # Shown once when a player's earlier playtime is turned into XP.
 backfill-message: "<gray>Your playtime so far earned you <accent><xp> XP</accent>: you are <tag><gray>! See <highlight>/menu</highlight>."
+
+# Shown once to a player who got the rewards of levels they had jumped past. <count> rewards, <coins_amount> together.
+catch-up-message: "<gray>You are <tag><gray> now! You got <coins_amount> <gray>for <white><count></white> level rewards you had passed."
 
 # The level progress bar (%level_bar% too).
 bar:

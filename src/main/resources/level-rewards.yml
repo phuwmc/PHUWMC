@@ -4,7 +4,8 @@
 # Apply changes with /phuwmc reload levels
 #
 # What a player gets when they reach a level. Each milestone is paid ONCE per player,
-# ever, even if they are reset and level up again. Only the levels listed here give
+# ever, even if they are reset and level up again. Someone who jumps past levels (a new curve, or a
+# reward added here later) gets those rewards the next time they join. Only the levels listed here give
 # anything; nothing is handed out automatically.
 #
 # For each level (all optional):
@@ -57,4 +58,40 @@ rewards:
   50:
     coins: 500
     message:
-      - "<prestige><bold>Level 50 reward:</bold></prestige> <gray>+<coins_amount>. Welcome to the top."
+      - "<accent>Level 50 reward:</accent> <gray>+<coins_amount>."
+  100:
+    coins: 600
+    message:
+      - "<accent>Level 100 reward:</accent> <gray>+<coins_amount>."
+  150:
+    coins: 800
+    message:
+      - "<accent>Level 150 reward:</accent> <gray>+<coins_amount>."
+  200:
+    coins: 1000
+    message:
+      - "<accent>Level 200 reward:</accent> <gray>+<coins_amount>."
+  250:
+    coins: 1500
+    message:
+      - "<accent>Level 250 reward:</accent> <gray>+<coins_amount>."
+  300:
+    coins: 1600
+    message:
+      - "<accent>Level 300 reward:</accent> <gray>+<coins_amount>."
+  350:
+    coins: 1800
+    message:
+      - "<accent>Level 350 reward:</accent> <gray>+<coins_amount>."
+  400:
+    coins: 2000
+    message:
+      - "<accent>Level 400 reward:</accent> <gray>+<coins_amount>."
+  450:
+    coins: 2400
+    message:
+      - "<accent>Level 450 reward:</accent> <gray>+<coins_amount>."
+  500:
+    coins: 5000
+    message:
+      - "<prestige><bold>Level 500 reward:</bold></prestige> <gray>+<coins_amount>. Welcome to the top."

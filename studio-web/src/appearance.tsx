@@ -106,7 +106,7 @@ function Sidebar({ y, set }: PageProps) {
         <p className="m-0 text-faint">A game being played shows its own sidebar, set in that game's settings.</p>
       </div>
     </Panel>)} right={(
-    <Panel title="Preview"><div className="flex justify-end p-4"><div aria-label="Sidebar preview" className="min-w-52 bg-black/50 text-[13px] text-white"><div className="bg-black/30 px-2 text-center"><Line t={title[0] ?? ""} /></div><div className="px-1 pb-0.5">{lines.slice(0, 15).map((l, i) => <Line key={i} t={l} />)}</div></div></div></Panel>)} />;
+    <Panel title="Preview"><div className="flex justify-end p-4"><div aria-label="Sidebar preview" className="min-w-52 bg-black/50 text-[13px] text-white"><div className="bg-black/30 px-2 text-center"><Line t={title[0] ?? ""} /></div><div className="px-1 pb-0.5">{lines.slice(0, 15).map((l, i) => { const [left, ...right] = l.split("<right>"); return right.length ? <div key={i} className="flex justify-between gap-3"><Line t={left} /><Line t={right.join("")} /></div> : <Line key={i} t={l} />; })}</div></div></div></Panel>)} />;
 }
 
 function Motd({ y, set }: PageProps) {

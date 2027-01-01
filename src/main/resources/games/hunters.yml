@@ -187,19 +187,17 @@ bonus-coins:
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_role% (Runner, or Hunter in mode players) %mg_found% (gold found, e.g. 1/3) %mg_runners% (Runners still in)
 # %mg_time_left%
+# <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it), <role:'...'> the coloured tag
+# of a team or role, and what stands after <right> is on the right. The title hangs over the first line, so leave that empty.
 scoreboard:
-  title: "<primary><bold>Nano Games"
+  title: "<gold><bold><pic:title_hunters:'HUNTERS VS RUNNERS'>"
   lines:
     - ""
-    - "<#FFAA00><bold>Hunters vs Runners"
-    - ""
-    - "<gray>You are <white>%mg_role%"
-    - "<gray>Gold found <white>%mg_found%"
-    - "<gray>Runners left <white>%mg_runners%"
-    - ""
-    - "<gray>Time left <white>%mg_time_left%"
-    - ""
-    - "<muted>%mg_state%"
+    - "<gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%"
+    - "<gray><pic:label_runners_616878:'Runners'><right><white>%mg_runners%"
+    - "<gray><pic:label_gold_found_535a69:'Gold found'><right><white>%mg_found%"
+    - "<gray><pic:label_role_464c5a:'Role'><right><role:'%mg_role%'>"
+    - "<gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%"
 
 # The time of day the players of this game see, for them alone (the world and the lobby keep
 # theirs). 18000 = midnight, 13000 = dusk, 6000 = noon; -1 = the world's own time.

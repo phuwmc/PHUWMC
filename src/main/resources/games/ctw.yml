@@ -151,20 +151,17 @@ rewards:
 # %mg_team% %mg_red% %mg_blue% (captures) %mg_target% (captures to win)
 # %mg_red_wool% %mg_blue_wool% (Safe, Taken by <player>, Dropped 23s) %mg_carrying% (what you
 # carry: Nothing, Red wool, Blue wool) %mg_time_left% %mg_kills% %mg_arena% %mg_state%
+# <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it), <role:'...'> the coloured tag
+# of a team or role, and what stands after <right> is on the right. The title hangs over the first line, so leave that empty.
 scoreboard:
-  title: "<primary><bold>Nano Games"
+  title: "<gold><bold><pic:title_ctw:'CAPTURE THE WOOL'>"
   lines:
     - ""
-    - "<#FFAA00><bold>Capture the Wool"
-    - "<gray>Time <white>%mg_time_left%"
-    - ""
-    - "<#FF5555>Red <white>%mg_red%</white><dark_gray>/</dark_gray><white>%mg_target%"
-    - "<gray> Wool <white>%mg_red_wool%"
-    - "<#5599FF>Blue <white>%mg_blue%</white><dark_gray>/</dark_gray><white>%mg_target%"
-    - "<gray> Wool <white>%mg_blue_wool%"
-    - ""
-    - "<gray>Team <white>%mg_team%"
-    - "<gray>Carrying <white>%mg_carrying%"
-    - "<gray>Kills <white>%mg_kills%"
-    - ""
-    - "<muted>/leave to quit"
+    - "<gray><pic:label_time_6f7787:'Time'><right><white>%mg_time_left%"
+    - "<gray><pic:label_score_676f7e:'Score'><right><#FF6B6B>%mg_red%/%mg_target%</#FF6B6B> <gray>v</gray> <#6BA8FF>%mg_blue%/%mg_target%"
+    - "<gray><pic:label_red_wool_5f6676:'Red wool'><right><#FF6B6B>%mg_red_wool%"
+    - "<gray><pic:label_blue_wool_575e6d:'Blue wool'><right><#6BA8FF>%mg_blue_wool%"
+    - "<gray><pic:label_team_4f5665:'Team'><right><role:'%mg_team%'>"
+    - "<gray><pic:label_carrying_484e5c:'Carrying'><right><white>%mg_carrying%"
+    - "<gray><pic:label_kills_404653:'Kills'><right><white>%mg_kills%"
+    - "<gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%"

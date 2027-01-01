@@ -37,17 +37,26 @@ class PicturesTest {
         // The tags players earn, by the names in cosmetics.yml (beta is there already).
         var earned = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File("src/main/resources/cosmetics.yml")).getConfigurationSection("tags.earned");
         earned.getKeys(false).stream().filter(id -> !id.equals("beta")).forEach(id -> names.add("tag_" + id.replace('-', '_')));
+        // What the scoreboards ask for (ScoreboardsTest has the other way round), and every team and role.
+        names.addAll(Files.readAllLines(Path.of("pack/pictures.txt")).stream().filter(n -> n.startsWith("title_") || n.startsWith("label_")).toList());
+        for (String role : List.of("red", "blue", "hunter", "murderer", "seeker", "saboteur", "detective", "runner", "hider", "innocent", "personnel")) {
+            names.add("role_" + role);
+        }
         try (ZipFile zip = new ZipFile("pack/nano-games-pack.zip")) {
             JsonObject lang = json(zip, "assets/nano/lang/en_us.json");
             Set<String> drawn = new HashSet<>();
             for (var p : json(zip, "assets/minecraft/font/default.json").getAsJsonArray("providers")) {
                 JsonObject o = p.getAsJsonObject();
+                if (o.getAsJsonArray("chars").size() > 1) {
+                    levels(zip, lang, o, drawn);
+                    continue;
+                }
                 assertTrue(drawn.add(o.getAsJsonArray("chars").get(0).getAsString()), "one character, one picture");
                 String file = o.get("file").getAsString().replace("nano:font/", "");
                 assertArrayEquals(Files.readAllBytes(Path.of("pack/pictures", file)), zip.getInputStream(zip.getEntry("assets/nano/textures/font/" + file)).readAllBytes(),
                         file + " is not the one in pack/pictures: run python3 pack/build.py");
             }
-            assertEquals(names.size(), drawn.size());
+            assertEquals(names.size() + 1000, drawn.size());
             for (String name : names) {
                 String text = lang.get("nano." + name).getAsString();
                 assertTrue(text.startsWith("§f") && drawn.contains(text.substring(2)), name);
@@ -55,6 +64,56 @@ class PicturesTest {
             }
             assertNotNull(zip.getEntry("pack.mcmeta"));
         }
+    }
+
+    /** One picture with the tags of all 500 levels, 25 across: level n is the n-th. */
+    private static void levels(ZipFile zip, JsonObject lang, JsonObject provider, Set<String> drawn) throws Exception {
+        String file = provider.get("file").getAsString().replace("nano:font/", "");
+        assertArrayEquals(Files.readAllBytes(Path.of("pack", file)), zip.getInputStream(zip.getEntry("assets/nano/textures/font/" + file)).readAllBytes(), file);
+        String name = provider.get("height").getAsInt() == 9 ? "level_" : "level_small_";
+        int level = 0;
+        for (var row : provider.getAsJsonArray("chars")) {
+            assertEquals(25, row.getAsString().length());
+            for (char c : row.getAsString().toCharArray()) {
+                assertTrue(drawn.add(String.valueOf(c)), "one character, one picture");
+                level++;
+                assertEquals("§f" + c, lang.get("nano." + name + level).getAsString());
+                assertEquals("§f" + c + " ", lang.get("nano." + name + level + ".s").getAsString());
+            }
+        }
+        assertEquals(Pictures.LEVELS, level);
+    }
+
+    @Test
+    void levelsArePicturesWithTheirTextBehindThem() {
+        for (int level : new int[]{1, 9, 10, 99, 100, 499, 500}) {
+            Component tag = Text.parse(Pictures.level(level, "<#8A93A3>[" + level + "]</#8A93A3>", false)), small = Text.parse(Pictures.level(level, "[" + level + "]", true));
+            assertEquals("[" + level + "]", Text.plain(tag));
+            assertEquals("nano.level_" + level, pictures(tag).get(0).key());
+            assertEquals("nano.level_small_" + level, pictures(small).get(0).key());
+        }
+        assertEquals("[501]", Pictures.level(501, "[501]", false), "no picture above 500");
+    }
+
+    @Test
+    void teamsAndRolesAreTags() {
+        for (String role : List.of("Red", "Blue", "Hunter", "Murderer", "Seeker", "Saboteur", "Detective", "Runner", "Hider", "Innocent", "Personnel")) {
+            Component tag = Text.parse("<role:'" + role + "'>");
+            assertEquals(role, Text.plain(tag));
+            assertEquals("nano.role_" + role.toLowerCase(java.util.Locale.ROOT), pictures(tag).get(0).key());
+            assertNotNull(pictures(tag).get(0).color());
+        }
+        assertEquals("-", Text.plain(Text.parse("<role:''>")), "someone who only watches has none");
+        assertEquals("Zombie", Text.plain(Text.parse("<role:'Zombie'>")));
+        assertTrue(pictures(Text.parse("<role:'Zombie'>")).isEmpty());
+    }
+
+    @Test
+    void aPlayersTextIsNeverAPicture() {
+        for (String typed : List.of("<pic:rank_manager:'x'>", "<role:'Red'>", "<head:Phuw>", "<red>")) {
+            assertEquals(typed, Text.plain(Text.parse("<gray>" + Text.escape(typed))));
+        }
+        assertEquals("<pic:rank_manager:'x'>", Text.plain(Text.parsePlayer("<pic:rank_manager:'x'>", true, true)));
     }
 
     private static JsonObject json(ZipFile zip, String path) throws Exception {

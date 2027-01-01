@@ -49,18 +49,15 @@ knockback: true
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_hits% (yours) %mg_rank% (your place) %mg_leader% %mg_most_hits% %mg_time_left%
+# <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it), <role:'...'> the coloured tag
+# of a team or role, and what stands after <right> is on the right. The title hangs over the first line, so leave that empty.
 scoreboard:
-  title: "<primary><bold>Nano Games"
+  title: "<gold><bold><pic:title_snowdown:'SNOWDOWN'>"
   lines:
     - ""
-    - "<#FFAA00><bold>Snowdown"
-    - ""
-    - "<gray>Your hits <white>%mg_hits%"
-    - "<gray>Your place <white>%mg_rank%"
-    - ""
-    - "<gray>Leader <white>%mg_leader%"
-    - "<gray>Most hits <white>%mg_most_hits%"
-    - ""
-    - "<gray>Time left <white>%mg_time_left%"
-    - ""
-    - "<muted>%mg_state%"
+    - "<gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%"
+    - "<gray><pic:label_leader_646b7b:'Leader'><right><white>%mg_leader%"
+    - "<gray><pic:label_most_hits_59606f:'Most hits'><right><white>%mg_most_hits%"
+    - "<gray><pic:label_your_hits_4e5463:'Your hits'><right><white>%mg_hits%"
+    - "<gray><pic:label_place_434956:'Place'><right><white>%mg_rank%"
+    - "<gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%"

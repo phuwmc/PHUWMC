@@ -178,7 +178,8 @@ ranks:
 
 # Extra tags a player can have on top of their rank, as many as they like: for teams such as
 # the Build Team, which staff and ranked players can be part of too. A player's tags sit to
-# the LEFT of their rank tag in chat, the tab list and nametags, in the order listed here.
+# the LEFT of their rank tag in chat, in the order listed here. (The tab list and nametags show the rank only;
+# %rank_prefix% in tab.yml and %rank_tag% in nametags.yml are the rank with the extra tags.)
 #   /rank tag add <player> bt      /rank tag remove <player> bt      /rank tag list [player]
 #   display       MiniMessage (colours, gradients, Unicode symbols)
 #   picture       (optional) as for ranks: found by itself for bt and event

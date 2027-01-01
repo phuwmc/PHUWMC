@@ -175,15 +175,14 @@ challenges:
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_round% %mg_challenge% %mg_round_time% %mg_alive% %mg_players% %mg_time_left%
+# <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it), <role:'...'> the coloured tag
+# of a team or role, and what stands after <right> is on the right. The title hangs over the first line, so leave that empty.
 scoreboard:
-  title: "<primary><bold>Nano Games"
+  title: "<gold><bold><pic:title_trytodeath:'TRYTODEATH'>"
   lines:
     - ""
-    - "<#FF4F5E><bold>TryToDeath"
-    - ""
-    - "<gray>Round <white>%mg_round%"
-    - "<gray>Do <white>%mg_challenge%"
-    - "<gray>Time <white>%mg_round_time%s"
-    - "<gray>Still in <white>%mg_alive%</white><dark_gray>/</dark_gray><white>%mg_players%"
-    - ""
-    - "<muted>%mg_state%"
+    - "<gray><pic:label_round_6f7787:'Round'><right><white>%mg_round%"
+    - "<gray><pic:label_do_616878:'Do'><right><white>%mg_challenge%"
+    - "<gray><pic:label_time_535a69:'Time'><right><white>%mg_round_time%s"
+    - "<gray><pic:label_still_in_464c5a:'Still in'><right><white>%mg_alive%/%mg_players%"
+    - "<gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%"
