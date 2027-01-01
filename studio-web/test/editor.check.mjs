@@ -47,6 +47,8 @@ let moved = moveItem(menus, "main", main, "play", 13, 31);
 assert.equal(parse(moved).menus.main.items.play.slot, 31); assert.equal(moved.split("\n").filter((l, i) => l !== menus.split("\n")[i]).length, 1, "one line is another");
 moved = parse(moveItem(menus, "main", main, "games", 19, 25)).menus.main;
 assert.deepEqual([moved.items.games.slot, moved.items.settings.slot], [25, 19], "two change places");
+const switches = parse(moveItem(menus, "settings", parse(menus).menus.settings, "sidebar-on", 19, 20)).menus.settings.items;
+assert.deepEqual(["sidebar-on", "sidebar-off", "bossbar-on", "bossbar-off"].map((k) => switches[k].slot), [20, 20, 19, 19], "ON and OFF move together");
 const wide = { items: { glass: { slots: ["0-2", 5] }, a: { slot: 8 } } };
 assert.deepEqual(slotsOf(wide.items.glass), [0, 1, 2, 5]);
 assert.deepEqual(parse(moveItem("menus:\n  x:\n    items:\n      glass:\n        slots: [0-2, 5]\n      a:\n        slot: 8\n", "x", wide, "glass", 1, 8)).menus.x.items, { glass: { slots: [0, 2, 5, 8] }, a: { slot: 1 } });

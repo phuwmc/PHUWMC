@@ -13,6 +13,9 @@ export function places(menu: any): Map<number, string> {
   return m;
 }
 
+/** Every button on a place. Two can share one: ON shows while a setting is on, OFF while it is not. */
+export const allAt = (menu: any, slot: number): string[] => itemsOf(menu).filter(([, i]) => slotsOf(i).includes(slot)).map(([k]) => k);
+
 /** The file with one button in another place. Whatever is there comes to where this one was. from: null for one without a place. */
 export function moveItem(text: string, id: string, menu: any, item: string, from: number | null, to: number): string {
   if (from === to) return text;
@@ -24,8 +27,11 @@ export function moveItem(text: string, id: string, menu: any, item: string, from
     return putValue(t, [...at(k), "slots"], [...new Set(next)].sort((a, b) => a - b));
   };
   if (other === item) return text;
-  let t = put(text, item, from, to);
-  if (other && from !== null) t = put(t, other, to, from);
+  // ON and OFF share a place, so they go together.
+  const with_ = (k: string, slot: number) => menu.items[k].slots !== undefined ? [k] : [k, ...allAt(menu, slot).filter((o) => o !== k && menu.items[o].slots === undefined)];
+  let t = text;
+  for (const k of from === null ? [item] : with_(item, from)) t = put(t, k, from, to);
+  if (other && from !== null) for (const k of with_(other, to)) t = put(t, k, to, from);
   return t;
 }
 

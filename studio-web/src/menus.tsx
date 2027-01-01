@@ -5,7 +5,7 @@ import { stringify } from "yaml";
 import { Switch } from "@/components/ui/switch";
 import type { PageProps } from "./appearance";
 import { Item } from "./item";
-import { ACTIONS, freePlace, itemsOf, moveItem, newName, places, readAction, slotsOf, writeAction } from "./lib/menus";
+import { allAt, ACTIONS, freePlace, itemsOf, moveItem, newName, places, readAction, slotsOf, writeAction } from "./lib/menus";
 import { MiniMessage } from "./lib/minimessage";
 import { nameOf, putValue, type Path } from "./lib/settings";
 import { fill, RichText } from "./richtext";
@@ -33,6 +33,7 @@ export function Menus({ y, f }: PageProps) {
   const rows = Math.min(6, Math.max(1, Number(m.rows ?? 6))), here = places(m), items = itemsOf(m), loose = items.filter(([, i]) => slotsOf(i).length === 0);
   const beyond = items.filter(([, i]) => slotsOf(i).some((s) => s >= rows * 9));
   const chosen = m.items?.[item], p: Path = ["menus", at, "items", item];
+  const twins = chosen && chosen.slots === undefined && slotsOf(chosen).length ? allAt(m, slotsOf(chosen)[0]).filter((k) => m.items[k].slots === undefined) : [];
   const set = (path: Path, v: unknown) => write(putValue(f.text, path, v));
   const label = (k: string) => String(m.items[k]?.name ?? "").replace(/<[^>]*>|%[^%]*%/g, "").trim() || nameOf(k);
   const where = (s: number) => `row ${Math.floor(s / 9) + 1}, place ${(s % 9) + 1}`;
@@ -73,10 +74,11 @@ export function Menus({ y, f }: PageProps) {
               <div ref={grid} className="grid w-max grid-cols-9 gap-px select-none">{Array.from({ length: rows * 9 }, (_, s) => {
                 const k = here.get(s), over = drag?.on && drag.over === s, from = drag?.on && drag.from === s;
                 const look = over ? "outline-3 outline-[#ffaa00]" : k && item === k ? "outline-3 outline-[#5261e6]" : "";
-                return k ? <button key={s} type="button" data-slot={s} aria-label={`${label(k)}, ${where(s)}`} aria-pressed={item === k} title={label(k)} {...hands(k, s)} onKeyDown={(e) => keys(e, k, s)} className={`grid size-8 cursor-grab touch-none place-items-center bg-[#8b8b8b] text-[10px] font-bold text-white outline-offset-[-2px] hover:bg-[#a8a8a8] sm:size-9 ${look} ${from ? "opacity-35" : ""}`}><span className="pointer-events-none"><Item id={String(m.items[k].material ?? "?")} /></span></button>
+                return k ? <button key={s} type="button" data-slot={s} aria-label={`${label(k)}, ${where(s)}`} aria-pressed={item === k} title={label(k)} {...hands(k, s)} onKeyDown={(e) => keys(e, k, s)} className={`grid size-8 cursor-grab touch-none place-items-center bg-[#8b8b8b] text-[10px] font-bold text-white outline-offset-[-2px] hover:bg-[#a8a8a8] sm:size-9 ${look} ${from ? "opacity-35" : ""}`}><span className="pointer-events-none relative"><Item id={String(m.items[k].material ?? "?")} />{allAt(m, s).length > 1 && <span className="absolute -right-1.5 -bottom-1.5 rounded-sm bg-[#5261e6] px-0.5 text-[10px] leading-3">{allAt(m, s).length}</span>}</span></button>
                   : <span key={s} data-slot={s} className={`size-8 bg-[#8b8b8b]/45 outline-offset-[-2px] sm:size-9 ${look}`} />;
               })}</div></div>
             <p className="m-0 text-faint">Drag a button to its place; two buttons change places. With the keyboard: the arrow keys.{y.theme?.["center-icons"] !== false && m.center !== false && " In the game, a row without a button at its edge is centred."}</p>
+            {[...here.keys()].some((s) => allAt(m, s).length > 1) && <p className="m-0 text-faint">A small number on a button: several buttons share that place, and the game shows the right one (such as ON and OFF). They move together.</p>}
             <p aria-live="polite" className="sr-only">{said}</p>
             {loose.length > 0 && <div className="flex flex-wrap items-center gap-2 text-muted-foreground">Without a place:{loose.map(([k, i]) => <button key={k} type="button" {...hands(k, null)} onKeyDown={(e) => { if (e.key === "Enter") setItem(k); }} className="flex cursor-grab touch-none items-center gap-1.5 rounded border border-input bg-background px-2 py-1 text-foreground"><span className="pointer-events-none"><Item id={String(i.material ?? "?")} size={18} /></span>{label(k)}</button>)}</div>}
             {beyond.length > 0 && <Notice tone="warn">{beyond.map(([k]) => label(k)).join(", ")}: outside the menu. Give it more rows, or move {beyond.length > 1 ? "them" : "it"}. {beyond.map(([k]) => <button key={k} type="button" onClick={() => setItem(k)} className="mr-2 cursor-pointer underline">{label(k)}</button>)}</Notice>}
@@ -89,6 +91,7 @@ export function Menus({ y, f }: PageProps) {
         {!chosen ? <Panel><Empty>Choose a button in the menu, or make a new one.</Empty></Panel> : (
           <Panel title={label(item)} action={<span className="flex gap-1"><Button type="button" variant="ghost" size="icon" aria-label="Copy this button" title="Copy" disabled={freePlace(m, rows) < 0} onClick={() => add(item)}><Copy size={15} /></Button><Button type="button" variant="ghost" size="icon" aria-label="Delete this button" title="Delete (Undo brings it back)" onClick={() => { write(putValue(f.text, p, undefined)); setItem(""); }}><Trash2 size={15} /></Button></span>}>
             <div key={at + item} className="flex flex-col gap-4 p-4">
+              {twins.length > 1 && <div role="group" aria-label="Buttons on this place" className="flex flex-wrap items-center gap-2 rounded-md border border-border p-2.5 text-muted-foreground"><span className="w-full">These share one place on purpose, and the game shows one of them at a time. Deleting one leaves that place empty at times.</span>{twins.map((k) => <Button key={k} type="button" variant={k === item ? "default" : "outline"} className="h-8" aria-pressed={k === item} onClick={() => setItem(k)}><Item id={String(m.items[k].material ?? "?")} size={18} />{label(k)}</Button>)}</div>}
               <RichText id="u-name" label="Name" preview={false} show={null} value={String(chosen.name ?? "")} change={(v) => set([...p, "name"], v)} />
               <RichText id="u-lore" label="Description" rows={3} preview={false} show={null} value={strings(chosen.lore).join("\n")} change={(v) => set([...p, "lore"], v === "" ? [] : v.split("\n"))} />
               <div className="flex flex-wrap items-end gap-3"><span className="grid size-9 place-items-center rounded-md bg-[#8b8b8b] text-white"><Item id={String(chosen.material ?? "")} /></span><Field id="u-material" label="Item" value={String(chosen.material ?? "")} onChange={(e) => set([...p, "material"], e.target.value.toUpperCase().replace(/\s/g, "_"))} />
