@@ -369,10 +369,17 @@ const join = (name) => new Promise((resolve) => {
     // Leaving the queue on the game server goes back to the lobby server.
     const on = async (server, name) => JSON.stringify((await api("servers")).servers?.find((x) => x.server === server)?.status?.players || []).includes(name);
     const before = await waitFor(() => on("nano2", "Nora"), 12000);
+    let moved = 0, switched = false;
+    bot._client.on("packet", (data, meta) => {
+      if (["start_configuration", "login", "respawn"].includes(meta.name)) switched = true;
+      else if (meta.name === "position" && !switched) moved++;
+    });
     bot.chat("/leave"); omarAgain.chat("/leave");
     const after = await waitFor(() => on("nano1", "Nora"), 20000);
     s.leaveToLobby = [before, after, JSON.stringify((await api("servers")).servers?.map((x) => [x.server, x.status?.players]))];
     c.leaveToLobby = before && after;
+    s.leaveStraight = [switched, moved];
+    c.leaveStraight = switched && moved === 0;
     await sleep(3000);
     omarAgain.end();
     s.kick = await api("player/punish", { uuid, type: "kick", reason: "Studio test kick" });

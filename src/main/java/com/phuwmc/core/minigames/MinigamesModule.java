@@ -1225,6 +1225,17 @@ public final class MinigamesModule extends Module implements Listener {
         com.phuwmc.core.core.AsyncWriter.atomicWrite(placesFile().toPath(), y.saveToString());
     }
 
+    /** Staff who only watch, and an admin trying a game out, stay on this server when they use /leave. */
+    public boolean staysAfterLeaving(Player p) {
+        return runtime.watched(p.getUniqueId()) != null || runtime.testing(p.getUniqueId());
+    }
+
+    /** The waiting lobby of Nano Games, or null when none is set. */
+    Location waitingSpot() {
+        Pos spot = waiting.get(PartyGames.ID);
+        return spot == null ? null : spot.location();
+    }
+
     /** Where players go after a game: the hub from /minigames sethub, else the server's spawn. */
     public Location hubFor(Player p) {
         Location l = hub == null ? null : hub.location();
@@ -1612,19 +1623,23 @@ public final class MinigamesModule extends Module implements Listener {
                 return;
             }
             // Staff who only watch stay here, and so does an admin who is trying a game out (/game test).
-            boolean stays = m.runtime.watched(p.getUniqueId()) != null || m.runtime.testing(p.getUniqueId());
-            if (!m.runtime.leave(p, true)) {
+            boolean stays = m.staysAfterLeaving(p);
+            // On the game server of a network there is nothing else to do: straight to the lobby server, without a
+            // stop at this server's own hub (which may be a world players can't enter).
+            var net = plugin.network();
+            boolean movingOn = !stays && net != null && net.returnsToLobby();
+            if (!m.runtime.leave(p, true, movingOn)) {
                 messages().send(p, "minigames.not-in");
                 return;
             }
-            // On the game server of a network there is nothing else to do: back to the lobby server.
-            var net = plugin.network();
-            if (!stays && net != null && net.returnsToLobby()) {
+            if (movingOn) {
+                net.sendToLobby(p);
+                // Still here after a while: the lobby server is off or full. Then this server's hub, as without a network.
                 plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                    if (p.isOnline() && !m.inSession(p.getUniqueId())) {
-                        net.sendToLobby(p);
+                    if (plugin.getServer().getPlayer(p.getUniqueId()) == p && !m.inSession(p.getUniqueId())) { // (not if they came back since)
+                        m.moveBack(p, m.hubFor(p));
                     }
-                }, 10L);
+                }, 200L);
             }
         }
     }

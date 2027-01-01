@@ -505,6 +505,7 @@ check "sp mapsCounted && sp mapPhoto" "Map manager: games on it are counted, and
 check "sp friendButtons" "Friends: the buttons of a request in chat carry the name of who asked"
 check "sp friends" "Friends: asked and answered, told when a friend comes online on another server, and shown there"
 check "sp leaveToLobby" "Leaving the queue on the game server takes the player back to the lobby server"
+check "sp leaveStraight" "Leaving the queue goes straight to the lobby server, without a teleport on the game server first"
 check "sp partyAcross" "Parties across servers: invited and accepted from another server, and the leader joining a game brings the member along"
 check "sp timeline" "Studio players: the timeline has visits, coins, punishments and reports, and notes are kept"
 check "sp analytics" "Studio analytics: days, new players, hours and games are counted"

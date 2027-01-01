@@ -38,8 +38,9 @@ public final class LobbyCommand extends CoreCommand {
             String known = net.velocityName();
             boolean sure = known != null && known.equalsIgnoreCase(net.settings().thisServer());
             if (!net.settings().isLobby()) {
-                leaveGame(p);
-                net.sendToLobby(p);
+                if (!leaveGame(p)) {
+                    net.sendToLobby(p); // (/leave has sent them already otherwise)
+                }
                 return;
             }
             if (sure) {
@@ -50,12 +51,16 @@ public final class LobbyCommand extends CoreCommand {
         askProxy(p, lobby);
     }
 
-    /** Leave a game properly first (items back, the match told), then go. */
-    private void leaveGame(Player p) {
+    /** Leave a game properly first (items back, the match told), then go. True when that has already sent them on their way. */
+    private boolean leaveGame(Player p) {
         var minigames = plugin.minigames();
-        if (minigames != null && minigames.inSession(p.getUniqueId())) {
-            p.performCommand("leave");
+        if (minigames == null || !minigames.inSession(p.getUniqueId())) {
+            return false;
         }
+        Network net = plugin.network();
+        boolean goes = net != null && net.returnsToLobby() && !minigames.staysAfterLeaving(p);
+        p.performCommand("leave");
+        return goes;
     }
 
     /** Asks the proxy what this server is called; the answer decides between the lobby server and spawn. */

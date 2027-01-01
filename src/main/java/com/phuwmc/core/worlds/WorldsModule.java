@@ -202,8 +202,9 @@ public final class WorldsModule extends Module implements Listener {
             plugin.getServer().getScheduler().runTask(plugin, () -> {
                 Location home = p.isOnline() ? plugin.spawn().spawnFor(p) : null;
                 if (home != null && home.getWorld() != null && !home.getWorld().equals(p.getWorld())) {
+                    String from = p.getWorld().getName(); // the world they can't be in, not the one they go to
                     p.teleport(home, PlayerTeleportEvent.TeleportCause.PLUGIN);
-                    tellNoAccess(p, p.getWorld().getName());
+                    tellNoAccess(p, from);
                 }
             });
         }

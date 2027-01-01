@@ -423,11 +423,15 @@ final class Runtime {
     }
 
     private boolean unwatch(Player staff) {
+        return unwatch(staff, null);
+    }
+
+    private boolean unwatch(Player staff, org.bukkit.Location to) {
         Object[] w = watching.remove(staff.getUniqueId());
         if (w == null) {
             return false;
         }
-        sendHome(staff);
+        sendHome(staff, to);
         var moderation = plugin.moderation();
         if (!(boolean) w[1] && moderation != null && moderation.isEnabled() && plugin.isVanished(staff)) {
             moderation.vanish().set(staff, false); // vanish goes back to how it was before watching
@@ -820,7 +824,17 @@ final class Runtime {
 
     /** Takes a player out of whatever they are in, gives their things back and sends them to the hub. */
     boolean leave(Player p, boolean tell) {
-        if (unwatch(p)) {
+        return leave(p, tell, false);
+    }
+
+    /**
+     * As above. {@code movingOn}: they go to another server right after this, so they are not taken to this server's hub
+     * first. Someone in the queue stays where they stand; someone in an arena waits in the waiting lobby, out of the match.
+     */
+    boolean leave(Player p, boolean tell, boolean movingOn) {
+        boolean queued = inLobby.containsKey(p.getUniqueId()) && !watching.containsKey(p.getUniqueId());
+        org.bukkit.Location to = !movingOn ? null : queued ? p.getLocation() : m.waitingSpot();
+        if (unwatch(p, to)) {
             if (tell) {
                 plugin.messages().send(p, "minigames.stopped-watching");
             }
@@ -844,7 +858,12 @@ final class Runtime {
         if (match != null) {
             match.remove(p);
         }
-        sendHome(p);
+        if (movingOn && queued) {
+            giveBack(p); // no teleport at all
+            syncInventory(p);
+        } else {
+            sendHome(p, to);
+        }
         if (tell) {
             plugin.messages().send(p, "minigames.you-left");
         }
@@ -884,6 +903,18 @@ final class Runtime {
         if (!p.isOnline()) {
             return;
         }
+        giveBack(p);
+        m.moveBack(p, to != null ? to : m.hubFor(p)).thenRun(() -> syncInventory(p));
+    }
+
+    private void syncInventory(Player p) {
+        if (p.isOnline() && plugin.inventories() != null && plugin.inventories().isEnabled()) {
+            plugin.inventories().sync(p);
+        }
+    }
+
+    /** What the player had before the game, without moving them. */
+    private void giveBack(Player p) {
         m.sessions().end(p);
         if (plugin.hud() != null) {
             plugin.hud().override(p.getUniqueId(), null, List.of(), List.of());
@@ -892,11 +923,6 @@ final class Runtime {
         com.phuwmc.core.minigames.framework.Locator.show(p);
         com.phuwmc.core.minigames.framework.Sessions.unghost(p); // no longer watching as a ghost
         p.setFallDistance(0f);
-        m.moveBack(p, to != null ? to : m.hubFor(p)).thenRun(() -> {
-            if (p.isOnline() && plugin.inventories() != null && plugin.inventories().isEnabled()) {
-                plugin.inventories().sync(p);
-            }
-        });
     }
 
     // ---- Once a second --------------------------------------------------------------------------

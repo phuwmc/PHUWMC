@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.105.2 (2027-01-02)
+
+### Fixed
+- On the game server, the "Leave" bed, `/leave` and `/lobby` take players straight to the lobby server. They were put at the game server's own hub first, so they saw its spawn for a moment, and got "You can't go to ..." when that world was closed to them. If the lobby server can't be reached, they still go to the game server's hub after 10 seconds.
+- "You can't go to ..." on joining names the world the player may not be in. It named the world they were sent to instead.
+
 ## 3.105.1 (2027-01-02)
 
 ### Added
