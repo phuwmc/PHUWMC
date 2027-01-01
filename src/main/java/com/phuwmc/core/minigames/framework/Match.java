@@ -142,6 +142,13 @@ public abstract class Match {
      * otherwise the middle of the arena.
      */
     public Location watchPlace() {
+        if (viewingRoom()) {
+            java.util.List<Pos> views = java.util.List.copyOf(arena.points(Arena.VIEW).values());
+            Location at = views.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(views.size())).location();
+            if (at != null) {
+                return at;
+            }
+        }
         java.util.Map<Integer, Pos> spawns = arena.points("spawn");
         if (!spawns.isEmpty()) {
             Location at = spawns.get(java.util.Collections.min(spawns.keySet())).location();
@@ -150,6 +157,19 @@ public abstract class Match {
             }
         }
         return centre();
+    }
+
+    /**
+     * Whether those who are out (or only watch) stand in a viewing room of this arena instead of flying through the match: it
+     * has "view" points (/minigames setpoint &lt;arena&gt; view &lt;n&gt;).
+     */
+    public final boolean viewingRoom() {
+        return !alwaysGhosts() && arena.points(Arena.VIEW).values().stream().anyMatch(v -> v.world().equals(arena.world()));
+    }
+
+    /** Out of the viewing room: fallen or broken out into the match, or gone from the arena. */
+    private boolean outOfRoom(Location l) {
+        return !near(l, 12) || l.getY() < arena.points(Arena.VIEW).values().stream().mapToDouble(Pos::y).min().orElse(l.getY()) - 4;
     }
 
     public Location centre() {
@@ -251,7 +271,7 @@ public abstract class Match {
                 // A world's own game mode (Multiverse, another plugin) may have been put on them when they
                 // arrived from another world: a spectator is always a ghost, or in spectator mode.
                 watchMode(p);
-                if (!near(p.getLocation(), 12)) {
+                if (viewingRoom() ? outOfRoom(p.getLocation()) : !near(p.getLocation(), 12)) {
                     minigames.move(p, watchPlace());
                 }
             }
@@ -344,7 +364,7 @@ public abstract class Match {
         spectators.add(p.getUniqueId());
         Sessions.clean(p);
         watchMode(p);
-        if (!near(p.getLocation(), 0)) {
+        if (viewingRoom() || !near(p.getLocation(), 0)) {
             UUID id = p.getUniqueId();
             // Again once they have arrived: coming from another world, that world change can reset the game mode.
             minigames.move(p, watchPlace()).thenRun(() -> spectatorMode(id));
@@ -365,7 +385,10 @@ public abstract class Match {
      * of real items, or in Minecraft's spectator mode.
      */
     private void watchMode(Player p) {
-        if (alwaysGhosts() || minigames.settings().rejoin().ghosts()) {
+        if (viewingRoom()) {
+            boolean vanished = minigames.plugin().isVanished(p);
+            Ghosts.apply(minigames.plugin(), p, other -> !vanished && spectators.contains(other.getUniqueId()));
+        } else if (alwaysGhosts() || minigames.settings().rejoin().ghosts()) {
             Ghosts.apply(minigames.plugin(), p);
         } else if (p.getGameMode() != GameMode.SPECTATOR) {
             p.setGameMode(GameMode.SPECTATOR);

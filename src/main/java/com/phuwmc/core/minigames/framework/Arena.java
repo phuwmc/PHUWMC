@@ -116,6 +116,9 @@ public final class Arena {
         return p != null && contains(p.world(), p.x(), p.y(), p.z());
     }
 
+    /** The group of points in a viewing room, where those who are out of the match stand. */
+    public static final String VIEW = "view";
+
     public void point(String group, int number, Pos pos) {
         points.computeIfAbsent(group.toLowerCase(Locale.ROOT), g -> new TreeMap<>()).put(number, pos);
     }
@@ -192,7 +195,10 @@ public final class Arena {
                 if (e.getKey() < 1 || e.getKey() > gameMax && g.perPlayer()) {
                     out.add(g.name() + " " + e.getKey() + " is outside 1-" + gameMax + ".");
                 }
-                if (hasBounds() && !contains(e.getValue())) {
+                // A viewing room may be over the arena, but not somewhere else.
+                boolean above = g.name().equals(VIEW) && hasBounds() && contains(new Pos(e.getValue().world(), e.getValue().x(),
+                        Math.min(e.getValue().y(), maxY()), e.getValue().z(), 0f, 0f)) && e.getValue().y() < maxY() + 60;
+                if (hasBounds() && !above && !contains(e.getValue())) {
                     out.add(g.name() + " " + e.getKey() + " (" + e.getValue().describe() + ") is outside the arena's box.");
                 }
             }

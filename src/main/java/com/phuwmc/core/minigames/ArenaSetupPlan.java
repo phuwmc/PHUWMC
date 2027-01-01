@@ -74,6 +74,8 @@ final class ArenaSetupPlan {
             Map.entry("hunters.hunter", new Hint("stand where the Stalker appears (or the Hunters start): the far side of the maze from where the Runners start", 0)),
             Map.entry("hunters.wall", new Hint("moving walls: right-click one corner block of a wall section that should open and close, then the"
                     + " opposite corner block. Every two clicks make one wall (this is click <n>); /minigames setup next when you have enough", 0)),
+            Map.entry("hunters.view", new Hint("stand in your viewing area over the maze, where players who are out should appear (leave this out"
+                    + " and they fly around the maze instead)", 0)),
             Map.entry("hunters.gold", new Hint("stand where a gold block can be (only needed if the arena has no yellow concrete markers)", 0)),
             Map.entry("sabotage.spawn", new Hint("stand where the players start, in the Central Hub", 0)),
             Map.entry("sabotage.meeting", new Hint("stand where player <n> stands in a meeting, round the table. /minigames setup next when you have enough"

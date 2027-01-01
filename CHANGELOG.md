@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.105.0 (2027-01-01)
+
+### Added
+- Hunters vs Runners: a viewing area over the maze. Build it (dark glass as its floor), stand in it and use `/minigames setpoint <arena> view 1` (more points: 2, 3...). Players who are out, and those who only watch, then stand there on foot instead of flying through the maze. They see each other, the Runners don't see or hear them, and whoever gets out of it is put back. Without such a point they fly as before.
+
 ## 3.104.0 (2027-01-01)
 
 ### Added

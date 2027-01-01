@@ -30,6 +30,14 @@ public final class Ghosts {
 
     /** Makes this player a ghost (again): safe to call every second, it only puts right what has slipped. */
     public static void apply(Plugin plugin, Player p) {
+        apply(plugin, p, null);
+    }
+
+    /**
+     * @param company null = they fly and nobody sees them. Otherwise they are on foot in a viewing room, and the players
+     *                this is true for (the others up there) see them; everyone else doesn't.
+     */
+    public static void apply(Plugin plugin, Player p, java.util.function.Predicate<Player> company) {
         if (!is(p)) {
             p.getPersistentDataContainer().set(KEY, PersistentDataType.BYTE, (byte) 1);
             p.getInventory().clear();
@@ -40,11 +48,18 @@ public final class Ghosts {
         if (p.getGameMode() != GameMode.ADVENTURE) {
             p.setGameMode(GameMode.ADVENTURE);
         }
-        if (!p.getAllowFlight()) {
-            p.setAllowFlight(true);
-        }
-        if (!p.isFlying() && !p.isOnGround()) {
-            p.setFlying(true);
+        if (company != null) {
+            if (p.getAllowFlight()) {
+                p.setFlying(false);
+                p.setAllowFlight(false);
+            }
+        } else {
+            if (!p.getAllowFlight()) {
+                p.setAllowFlight(true);
+            }
+            if (!p.isFlying() && !p.isOnGround()) {
+                p.setFlying(true);
+            }
         }
         if (!p.isInvulnerable()) {
             p.setInvulnerable(true);
@@ -61,7 +76,9 @@ public final class Ghosts {
         if (!p.isSleepingIgnored()) {
             p.setSleepingIgnored(true);
         }
-        if (!p.hasPotionEffect(PotionEffectType.INVISIBILITY)) {
+        if (company != null) {
+            p.removePotionEffect(PotionEffectType.INVISIBILITY);
+        } else if (!p.hasPotionEffect(PotionEffectType.INVISIBILITY)) {
             p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, PotionEffect.INFINITE_DURATION, 0, false, false, false));
         }
         if (p.getFoodLevel() < 20) {
@@ -69,8 +86,14 @@ public final class Ghosts {
         }
         // Nobody sees a ghost, other ghosts included (an unseen player's held item would float in the air).
         for (Player other : Bukkit.getOnlinePlayers()) {
-            if (other != p && other.canSee(p)) {
+            if (other == p) {
+                continue;
+            }
+            boolean sees = company != null && company.test(other);
+            if (!sees && other.canSee(p)) {
                 other.hidePlayer(plugin, p);
+            } else if (sees && !other.canSee(p)) {
+                other.showPlayer(plugin, p);
             }
         }
     }

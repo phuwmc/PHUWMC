@@ -233,7 +233,7 @@ final class Runtime {
     /** The ghost's compass: the players still in the match, as heads. A click flies the ghost to that player. */
     void openWatchMenu(Player p) {
         Match match = matchOf(p.getUniqueId());
-        if (match == null || !match.isSpectator(p.getUniqueId())) {
+        if (match == null || !match.isSpectator(p.getUniqueId()) || match.viewingRoom()) {
             return;
         }
         List<Player> playing = new ArrayList<>();

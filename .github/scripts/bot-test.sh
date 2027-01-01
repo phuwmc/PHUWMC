@@ -1389,6 +1389,11 @@ check("Test failed" in (sv.get("early") or "") and sv.get("awake") is True and "
 check("leather_leggings" in (sv.get("kit") or "") and "dyed_color" in (sv.get("kit") or ""), "stalker: what the players see is a suit of dark leather armour: " + str(sv.get("kit"))[-160:])
 check((sv.get("speed") or 0) > 1.5, "stalker: it walks towards a Runner it can see, at " + str(sv.get("speed")) + " blocks a second")
 fh = sv.get("firstHit") or {}
+vw = sv.get("view") or {}
+check((vw.get("at") or [0, 0])[1] > 75 and "0b" in vw.get("mayfly", "") and "2" in vw.get("mode", "") and not vw.get("compass") and vw.get("bed"),
+      "hunters: who is out stands in the viewing area over the maze, can't fly and has the bed: " + str(vw))
+check(vw.get("seen") is False and vw.get("sees") is True, "hunters: the Runner can't see who is watching from above, and they can see the Runner: " + str(vw))
+check((vw.get("back") or [0, 0])[1] > 75, "hunters: who gets down into the maze is put back: " + str(vw.get("back")))
 check(0 < (fh.get("health") or 0) <= 7.5, "stalker: its first hit takes a lot of health and leaves the Runner alive: " + str(fh))
 check(sv.get("out") is True and sv.get("last") == 1 and "(1 alive)" in (sv.get("playsOn") or "") and "count: 1" in (sv.get("countMid") or "").lower(),
       "stalker: a second hit puts that Runner out, and the last Runner is told and plays on alone: " + str(sv.get("last")) + " / " + str(sv.get("playsOn"))[-120:])

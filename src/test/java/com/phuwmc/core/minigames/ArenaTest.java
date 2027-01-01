@@ -80,6 +80,16 @@ class ArenaTest {
     }
 
     @Test
+    void aViewingRoomMayBeOverTheArena() {
+        ArenaRequirements view = new ArenaRequirements(List.of(new ArenaRequirements.Group(Arena.VIEW, 0, false, true)), true);
+        Arena a = complete(2);
+        a.point(Arena.VIEW, 1, at(0.5, a.maxY() + 20, 0.5));
+        assertEquals(List.of(), a.problems(view, 8));
+        a.point(Arena.VIEW, 1, at(300.5, a.maxY() + 20, 0.5));
+        assertEquals(1, a.problems(view, 8).size());
+    }
+
+    @Test
     void boundsIncludeTheWholeCornerBlocks() {
         Arena a = complete(2);
         assertTrue(a.contains("arenas", 20.99, 100.99, -20.0));

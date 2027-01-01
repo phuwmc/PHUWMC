@@ -761,7 +761,8 @@ async function stalker(s, bots) {
   await rcon(W + "fill 1110 64 -8 1140 64 8 minecraft:stone");
   await rcon(W + "fill 1110 65 -8 1140 68 8 minecraft:air");
   for (const [x, z] of [[1112, -6], [1138, -6], [1112, 6], [1138, 6]]) await rcon(W + `setblock ${x} 64 ${z} minecraft:yellow_concrete`);
-  arenaFile("Maze", "hunters", [1106.0, 58.0, -12.0], [1144.0, 80.0, 12.0], { spawn: [[1125.5, 65.0, 0.5]], hunter: [[1138.5, 65.0, 0.5]] });
+  arenaFile("Maze", "hunters", [1106.0, 58.0, -12.0], [1144.0, 80.0, 12.0], { spawn: [[1125.5, 65.0, 0.5]], hunter: [[1138.5, 65.0, 0.5]], view: [[1125.5, 76.0, 0.5]] });
+  await rcon(W + "fill 1118 75 -5 1132 75 5 minecraft:tinted_glass"); // the floor of the viewing area
   fs.writeFileSync(dir + "hunters.yml", "mode: stalker\nstart-countdown-seconds: 3\nhead-start-seconds: 3\ngold-blocks: 2\nreveal:\n  every-seconds: 120\n  seconds: 3\n"
     + "stalker:\n  pause-after-hit-seconds: 2\n");
   s.reload = plain(await rcon("minigames reload"));
@@ -795,6 +796,19 @@ async function stalker(s, bots) {
   s.last = (await Promise.all(names.map((n) => waitNew(n, /You are the last Runner/, 3000)))).filter(Boolean).length;
   await sleep(300);
   s.playsOn = plain(await rcon("minigames arenas"));
+  // Who is out stands on the glass over the maze, on foot, unseen from below; and is put back when they get down.
+  const gone = names.find((n) => heard(names[0], new RegExp(n + " is out")).length > 0) || names[0], left = names.find((n) => n !== gone);
+  await rcon("effect give " + left + " minecraft:resistance 20 4 true");
+  await sleep(1700);
+  const at = async (n) => (plain(await rcon("data get entity " + n + " Pos")).match(/-?\d+\.\d+/g) || []).map(Number);
+  const G = bots[names.indexOf(gone)], L = bots[names.indexOf(left)];
+  s.view = { at: await at(gone), mayfly: plain(await rcon("data get entity " + gone + " abilities.mayfly")).slice(-3), mode: plain(await rcon("data get entity " + gone + " playerGameType")).slice(-3),
+    compass: G.inventory.slots.some((it) => it && it.name === "compass"), bed: G.inventory.slots.some((it) => it && it.name === "red_bed"),
+    seen: Object.values(L.entities).some((e) => e.username === gone), sees: Object.values(G.entities).some((e) => e.username === left) };
+  await rcon("tp " + gone + " 1125.5 65 3.5");
+  await sleep(2600);
+  s.view.back = await at(gone);
+  await rcon("effect clear " + left + " minecraft:resistance");
   s.countMid = plain(await rcon("execute in minecraft:pofarena if entity " + SEL));
   s.wins = await waitNew(names[0], /★ The Stalker wins!/, 40000);
   await sleep(12000);

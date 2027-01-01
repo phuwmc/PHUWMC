@@ -26,6 +26,9 @@
 #                                           side of the maze (one or more). None = the Stalker starts
 #                                           at the gold place furthest from the Runners.
 #   /minigames setpoint <name> wall <n>    moving walls, two corner blocks each (see moving-walls below)
+#   /minigames setpoint <name> view <n>    a viewing area over the maze (one or more). Players who are out stand there
+#                                           on foot and can't fly; they see each other, and the Runners don't see them.
+#                                           None = they fly around the maze as ghosts.
 #   Build a yellow concrete block (9 of them, say) where gold could be, with air on top of
 #   each, and save the arena like that: /minigames save <name>.
 #   /minigames validate <name>, /minigames enable <name>

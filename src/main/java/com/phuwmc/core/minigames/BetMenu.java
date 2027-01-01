@@ -133,7 +133,8 @@ final class BetMenu implements Listener {
         leave.addAll(ghosts);
         sync("leave", leave, LEAVE_SLOT, false);
         // Ghosts (watching a match as themselves): the list of players to fly to, in the first slot.
-        sync("watch", ghosts, 0, false);
+        // Not in a viewing room: it would put them in the middle of the match.
+        sync("watch", ghosts.stream().filter(p -> m.runtime().matchOf(p.getUniqueId()) instanceof com.phuwmc.core.minigames.framework.Match in && !in.viewingRoom()).toList(), 0, false);
     }
 
     private void sync(String kind, java.util.Collection<Player> shouldHold, int preferred, boolean toHand) {
