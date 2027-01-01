@@ -11,6 +11,9 @@ Needs the newest resource pack for the fade.
 - The teleport fade is back: the screen goes black when a player is teleported and fades in where they arrive. `/spawn` fades out first, and so does going to the other server. Times and which teleports are in `teleport-fade.yml`; `transitions: false` under `modules` in `config.yml` switches it off. Short hops of less than 24 blocks have no fade.
 - A second resource pack with round corners on the scoreboard and the tab list: `pack/nano-games-pack-rounded.zip`. It works on Minecraft 26.3; any other version shows the square boxes.
 
+### Fixed
+- In the resource pack (no new jar needed): the Build Team tag threw the rest of the chat line off the left of the screen, and the rank picture was missing in the tab list. Nexo's own pack uses the same hidden characters; the pictures have others now.
+
 ## 3.101.0 (2027-01-01)
 
 Needs the new resource pack for the pictures (`pack/nano-games-pack.zip`); players without it read words. Put this version on both servers together.

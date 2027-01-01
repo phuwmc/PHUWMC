@@ -57,6 +57,9 @@ class PicturesTest {
                         file + " is not the one in pack/pictures: run python3 pack/build.py");
             }
             assertEquals(names.size() + 1000, drawn.size());
+            for (String c : drawn) {
+                assertTrue(c.codePointAt(0) >= 0x100000 && c.codePointCount(0, c.length()) == 1, "not where other packs (Nexo) have theirs");
+            }
             for (String name : names) {
                 String text = lang.get("nano." + name).getAsString();
                 if (name.equals("tab_logo")) {
@@ -96,9 +99,10 @@ class PicturesTest {
         String name = provider.get("height").getAsInt() == 9 ? "level_" : "level_small_";
         int level = 0;
         for (var row : provider.getAsJsonArray("chars")) {
-            assertEquals(25, row.getAsString().length());
-            for (char c : row.getAsString().toCharArray()) {
-                assertTrue(drawn.add(String.valueOf(c)), "one character, one picture");
+            assertEquals(25, row.getAsString().codePointCount(0, row.getAsString().length()));
+            for (int code : row.getAsString().codePoints().toArray()) {
+                String c = Character.toString(code);
+                assertTrue(drawn.add(c), "one character, one picture");
                 level++;
                 assertEquals("§f" + c, lang.get("nano." + name + level).getAsString());
                 assertEquals("§f" + c + " ", lang.get("nano." + name + level + ".s").getAsString());

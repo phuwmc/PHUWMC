@@ -9,11 +9,14 @@ import json, os, struct, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Each picture's character is its place in this list, so new ones go at the end.
+# The characters are at the far end of the private ones (U+10E100 on). The usual ones, U+E000 to U+F8FF, are full of other
+# packs: Nexo has spaces that go backwards at U+E101 to U+E108, which pulled the text after a Build Team tag off the screen.
+FIRST = 0x10E100
 ORDER = open(os.path.join(HERE, "pictures.txt"), encoding="utf-8").read().split()
 
 providers, lang = [], {}
 for i, name in enumerate(ORDER):
-    char = chr(0xE100 + i)
+    char = chr(FIRST + i)
     w, h = struct.unpack(">II", open(f"{HERE}/pictures/{name}.png", "rb").read()[16:24])
     # The fade is one black picture, far bigger than the screen when it is shown as a title.
     # Titles are 17 pixels high and hang over the line below them; labels, teams and roles are 7, the height of a letter.
@@ -30,7 +33,7 @@ lang["nano.tab_logo"] += "\n" * 4
 # The 500 level tags are one picture of 25 across and 20 down: level_15 in chat, the tab list and over heads, and
 # level_small_15 on the scoreboard. They have places of their own, so a new picture in the list moves nothing.
 assert len(ORDER) <= 0x300
-for name, sheet, first, height, ascent in (("level", "levels_9", 0xE400, 9, 8), ("level_small", "levels_7", 0xE600, 7, 7)):
+for name, sheet, first, height, ascent in (("level", "levels_9", FIRST + 0x300, 9, 8), ("level_small", "levels_7", FIRST + 0x500, 7, 7)):
     w, h = struct.unpack(">II", open(f"{HERE}/{sheet}.png", "rb").read()[16:24])
     assert (w, h) == (25 * 22, 20 * height), sheet
     rows = ["".join(chr(first + row * 25 + i) for i in range(25)) for row in range(20)]
