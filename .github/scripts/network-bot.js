@@ -150,6 +150,7 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
       s.ping = "ping error: " + e.message;
     }
     c.pingCountsNetwork = /"online": 2\b/.test(s.ping);
+    c.pingNamesNetwork = /Ben/.test(s.ping) && /Ana/.test(s.ping) && /2 online/.test(s.ping);
     s.waitingOnLobby = r1("phuwmc parse waiting=%minigame_party_waiting% status=%minigame_party_status%");
     c.waitingOnLobby = /waiting=1/.test(s.waitingOnLobby);
 

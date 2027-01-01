@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.105.1 (2027-01-02)
+
+### Fixed
+- Server list: hovering over the player count names everyone on the network. Players on the game server were counted but their names were missing, and "online" in the list was only the lobby's own number.
+
 ## 3.105.0 (2027-01-01)
 
 ### Added

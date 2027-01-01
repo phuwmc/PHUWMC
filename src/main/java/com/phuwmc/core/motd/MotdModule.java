@@ -275,21 +275,55 @@ public final class MotdModule extends Module implements Listener {
         }
     }
 
-    /** Visible online players, highest rank first, then by name. */
-    public List<org.bukkit.entity.Player> listedPlayers() {
-        List<org.bukkit.entity.Player> players = new ArrayList<>();
+    /** Someone in the online list. {@code here} is null while they are on another server of the network. */
+    record Listed(UUID uuid, String name, int weight, org.bukkit.entity.Player here) {
+    }
+
+    /** Everyone on the network but vanished staff, highest rank first, then by name. */
+    private List<Listed> listedPlayers() {
+        List<Listed> players = new ArrayList<>();
         for (org.bukkit.entity.Player p : Bukkit.getOnlinePlayers()) {
             if (!plugin.isVanished(p)) {
-                players.add(p);
+                players.add(new Listed(p.getUniqueId(), p.getName(), weight(p.getUniqueId()), p));
             }
         }
-        players.sort(java.util.Comparator
-                .comparingInt((org.bukkit.entity.Player p) -> {
-                    var rank = plugin.rankOf(p.getUniqueId());
-                    return rank == null ? 0 : -rank.weight();
-                })
-                .thenComparing(p -> p.getName().toLowerCase(java.util.Locale.ROOT)));
-        return players;
+        var net = plugin.network();
+        if (net != null && net.active()) {
+            net.playersElsewhere().forEach(r -> players.add(new Listed(r.uuid(), r.name(), weight(r.uuid()), null)));
+        }
+        return inOrder(players);
+    }
+
+    private int weight(UUID id) {
+        var rank = plugin.rankOf(id);
+        return rank == null ? 0 : rank.weight();
+    }
+
+    /** Sorted, and each player once: who is just moving may still be known on the other server too. */
+    static List<Listed> inOrder(List<Listed> players) {
+        Map<UUID, Listed> once = new java.util.LinkedHashMap<>();
+        for (Listed p : players) {
+            once.merge(p.uuid(), p, (a, b) -> a.here() != null ? a : b);
+        }
+        List<Listed> out = new ArrayList<>(once.values());
+        out.sort(java.util.Comparator.comparingInt((Listed p) -> -p.weight())
+                .thenComparing(p -> p.name().toLowerCase(java.util.Locale.ROOT)));
+        return out;
+    }
+
+    /** The line of someone on another server: name and rank are known there, the rest (ping, world...) is left out. */
+    private String remoteLine(String line, Listed p) {
+        var rank = plugin.rankOf(p.uuid());
+        String text = line.replace("%player_name_colored%", plugin.nameColor(rank).wrap(p.name()))
+                .replace("%player_name%", p.name())
+                .replace("%player_displayname%", p.name())
+                .replace("%rank_prefix%", plugin.tagRow(p.uuid(), PHUWMCCore.Tags.TEXT, true))
+                .replace("%rank_tag%", plugin.tagRow(p.uuid(), PHUWMCCore.Tags.TEXT, false))
+                .replace("%rank_tags%", plugin.rankTags(p.uuid()))
+                .replace("%rank_name%", rank == null ? "" : rank.styledName())
+                .replace("%rank%", rank == null ? "" : rank.displayMiniMessage())
+                .replace("%rank_color%", rank == null ? "<white>" : Text.colorTag(plugin.nameColor(rank).primary()));
+        return legacy(text.replaceAll("%(player_ping|player_world|rank_id|rank_prefix_only|rank_tag_only|rank_icon|afk)%", ""), null);
     }
 
     private void buildOnlineList() {
@@ -298,7 +332,7 @@ public final class MotdModule extends Module implements Listener {
             onlineLines = List.of();
             return;
         }
-        List<org.bukkit.entity.Player> players = listedPlayers();
+        List<Listed> players = listedPlayers();
         String count = String.valueOf(players.size());
         List<String> lines = new ArrayList<>();
         for (String h : o.header()) {
@@ -311,7 +345,9 @@ public final class MotdModule extends Module implements Listener {
         } else {
             int shown = Math.min(players.size(), o.max());
             for (int i = 0; i < shown; i++) {
-                lines.add(legacy(o.line().replace("%count%", count), players.get(i)));
+                Listed p = players.get(i);
+                String line = o.line().replace("%count%", count);
+                lines.add(p.here() != null ? legacy(line, p.here()) : remoteLine(line, p));
             }
             int more = players.size() - shown;
             if (more > 0 && !o.more().isBlank()) {
