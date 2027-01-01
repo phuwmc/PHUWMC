@@ -1,6 +1,8 @@
 // What a made cosmetic looks like, drawn on a canvas. Where the particles start is worked out with the same sums as the
 // plugin (Trails.java, MadeCosmetics.java, Shapes.java). How each one looks and moves after that is a close drawing of
-// Minecraft's own, not a copy of it.
+// Minecraft's own. Their pictures are the game's, once the Studio has them (lib/minecraft.ts), and drawn by hand until then.
+
+import { minecraft, texture } from "./minecraft";
 
 export type Kind = "trail" | "arrow" | "win" | "kill" | "tag";
 export type Layer = { particle: string; motion: string; colours: string[]; amount: number; size: number };
@@ -57,7 +59,7 @@ export const MOTIONS: Record<Kind, [string, string][]> = {
   tag: [],
 };
 
-type P = { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; look: Look; colour: string; size: number };
+type P = { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; look: Look; colour: string; size: number; name: string; pick: number };
 type V = [number, number, number];
 const TAU = Math.PI * 2;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -79,6 +81,36 @@ export function shape(motion: string, t: number, amount: number): V[] {
     for (let k = 0; k < arms; k++) for (let s = 0; s < 2; s++) { const a = (t + s / 2) * 0.45 + (k * TAU) / arms; out.push([Math.cos(a) * 0.9, (step + s / 2) * 0.14, Math.sin(a) * 0.9]); }
   } else if (motion === "RAIN") {
     for (let i = 0; i < amount * 2; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 1.5; out.push([Math.cos(a) * r, 0.2 + 2.8 * Math.random(), Math.sin(a) * r]); }
+  }
+  return out;
+}
+
+// Which pictures the game gives the colour itself; the others are drawn as they are. Those in AGING change as they get older.
+const TINTED = new Set("DUST NOTE WITCH PORTAL DRAGON_BREATH CLOUD DRIPPING_WATER DRIPPING_LAVA ENCHANTED_HIT CRIT TOTEM_OF_UNDYING GLOW ELECTRIC_SPARK SPORE_BLOSSOM_AIR SNOWFLAKE END_ROD FIREWORK ENCHANT".split(" "));
+const AGING = new Set("DUST FIREWORK END_ROD WITCH CLOUD TOTEM_OF_UNDYING GLOW SNOWFLAKE DRAGON_BREATH BUBBLE_POP SCULK_SOUL".split(" "));
+const real = new Map<string, (HTMLCanvasElement | null)[]>();
+/** Minecraft's own pictures of a particle; none until they are there. */
+function pictures(name: string): (HTMLCanvasElement | null)[] {
+  let l = real.get(name);
+  const f = minecraft();
+  if (!l && f) {
+    const mine = l = (f.particles[name.toLowerCase()]?.textures ?? []).map(() => null as HTMLCanvasElement | null);
+    real.set(name, l);
+    f.particles[name.toLowerCase()]?.textures?.forEach((t, i) => texture("particle/" + t.replace(/^minecraft:/, "")).then((c) => { mine[i] = c; }));
+  }
+  return l ?? [];
+}
+const painted = new Map<string, HTMLCanvasElement>();
+function paint(key: string, c: HTMLCanvasElement, colour: string): HTMLCanvasElement {
+  let out = painted.get(key);
+  if (!out) {
+    out = document.createElement("canvas");
+    out.width = c.width; out.height = c.width;
+    const g = out.getContext("2d")!;
+    g.drawImage(c, 0, 0); g.globalCompositeOperation = "multiply"; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.width);
+    g.globalCompositeOperation = "destination-in"; g.drawImage(c, 0, 0);
+    if (painted.size > 600) painted.clear();
+    painted.set(key, out);
   }
   return out;
 }
@@ -141,7 +173,7 @@ export class Scene {
     if (!look || this.parts.length > 1600) return;
     const own = l.particle === "DUST" ? l.colours : look.colours, s = (look.spread ?? 0) + push;
     this.parts.push({
-      x, y, z, vx: gauss() * s * 0.5, vy: (look.rise ?? 0) * rnd(0.7, 1.3) + gauss() * push * 0.5, vz: gauss() * s * 0.5, age: 0, life: rnd(...look.life) * (l.particle === "DUST" ? Math.max(0.6, l.size) : 1), look,
+      x, y, z, vx: gauss() * s * 0.5, vy: (look.rise ?? 0) * rnd(0.7, 1.3) + gauss() * push * 0.5, vz: gauss() * s * 0.5, age: 0, name: l.particle, pick: Math.random(), life: rnd(...look.life) * (l.particle === "DUST" ? Math.max(0.6, l.size) : 1), look,
       colour: (l.particle === "DUST" ? own[colour % Math.max(1, own.length)] : own[Math.floor(Math.random() * own.length)]) ?? "#FFFFFF",
       size: look.size * (l.particle === "DUST" ? l.size : 1) * rnd(0.85, 1.15),
     });
@@ -267,7 +299,9 @@ export class Scene {
       const [x, y, depth, block] = see(p.x + p.vx * move, p.y + p.vy * move, p.z + p.vz * move);
       if (depth > far - 1) continue;
       const left = 1 - p.age / p.life, size = p.size * 1.5 * block * (p.look.shrink ? 0.35 + 0.65 * left : 1);
-      things.push({ depth, draw: () => { g.globalAlpha = p.look.fade ? Math.min(1, left * 1.6) : 1; g.drawImage(sprite(p.look, p.colour), x - size / 2, y - size / 2, size, size); g.globalAlpha = 1; } });
+      things.push({ depth, draw: () => { g.globalAlpha = p.look.fade ? Math.min(1, left * 1.6) : 1; const all = pictures(p.name), i = Math.min(all.length - 1, Math.floor((AGING.has(p.name) ? p.age / p.life : p.pick) * all.length)), own = all[i], s = own ? size * 1.15 : size;
+        const c = !own ? sprite(p.look, p.colour) : TINTED.has(p.name) ? paint(p.name + i + p.colour, own, p.colour) : own;
+        g.drawImage(c, 0, 0, c.width, own ? c.width : c.height, x - s / 2, y - s / 2, s, s); g.globalAlpha = 1; } });
     }
     things.sort((a, b) => a.depth - b.depth).forEach((t) => t.draw());
     return see(0, 2.05, 0);

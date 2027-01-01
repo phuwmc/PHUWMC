@@ -244,6 +244,14 @@ const fs = require("fs");
       await page.waitForTimeout(1500);
       if (await page.getByRole("alert").count()) throw new Error("an error is shown: " + (await page.getByRole("alert").first().textContent()));
     });
+    // The game's own letters and items, fetched from Mojang by the Studio.
+    await step("minecraftPictures", async () => {
+      await page.goto(base + "/#/appearance/menus");
+      await page.waitForFunction(() => document.documentElement.hasAttribute("data-minecraft"), null, { timeout: 90000 });
+      await page.locator('[aria-label="Menu preview"] img').first().waitFor({ timeout: 15000 });
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: shots + "/studio-menus.png" });
+    });
     await step("appearancePublishes", async () => {
       await page.getByRole("link", { name: "Appearance", exact: true }).first().click();
       const footer = page.locator("#t-footer");

@@ -6,6 +6,7 @@ import { BrandProvider, readBrand, USUAL } from "./lib/brand";
 import { ShowButton } from "./show";
 import { Themes } from "./themes";
 import { Switch } from "@/components/ui/switch";
+import { Item } from "./item";
 import { MiniMessage } from "./lib/minimessage";
 import { fill, RichText, type RichProps } from "./richtext";
 import { nameOf, setValue, type Path } from "./lib/settings";
@@ -15,7 +16,7 @@ import { Button, Empty, Field, inView, Notice, Panel } from "./ui";
 
 const TABS = [["", "Tab list", "tab.yml"], ["sidebar", "Sidebar", "hud.yml"], ["motd", "Server list", "motd.yml"], ["colours", "Colours", "branding.yml"], ["menus", "Menus", "menus.yml"], ["holograms", "Holograms", ""], ["themes", "Themes", ""]] as const;
 
-const Line = ({ t }: { t: string }) => <div className="min-h-[1.45em] whitespace-pre-wrap">{t ? <MiniMessage text={fill(t)} /> : " "}</div>;
+const Line = ({ t }: { t: string }) => <div className="min-h-5 whitespace-pre-wrap">{t ? <MiniMessage text={fill(t)} /> : " "}</div>;
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => String(x ?? "")) : v === undefined || v === null ? [] : [String(v)]);
 
 function Lines({ id, label, value, change, rows = 6, show }: { id: string; label: string; value: string[]; change: (v: string[]) => void; rows?: number; show?: RichProps["show"] }) {
@@ -109,7 +110,7 @@ function Sidebar({ y, set }: PageProps) {
         <p className="m-0 text-faint">A game being played shows its own sidebar, set in that game's settings.</p>
       </div>
     </Panel>)} right={(
-    <Panel title="Preview"><div className="flex justify-end p-4"><div aria-label="Sidebar preview" className="min-w-52 bg-black/50 text-[13px] text-white"><div className="bg-black/30 px-2 text-center"><Line t={title[0] ?? ""} /></div><div className="px-1 pb-0.5">{lines.slice(0, 15).map((l, i) => { const [left, ...right] = l.split("<right>"); return right.length ? <div key={i} className="flex justify-between gap-3"><Line t={left} /><Line t={right.join("")} /></div> : <Line key={i} t={l} />; })}</div></div></div></Panel>)} />;
+    <Panel title="Preview"><div className="flex justify-end p-4"><div aria-label="Sidebar preview" className="mc-flat min-w-52 bg-black/50 text-[13px] text-white"><div className="bg-black/30 px-2 text-center"><Line t={title[0] ?? ""} /></div><div className="px-1 pb-0.5">{lines.slice(0, 15).map((l, i) => { const [left, ...right] = l.split("<right>"); return right.length ? <div key={i} className="flex justify-between gap-3"><Line t={left} /><Line t={right.join("")} /></div> : <Line key={i} t={l} />; })}</div></div></div></Panel>)} />;
 }
 
 function Motd({ y, set }: PageProps) {
@@ -146,18 +147,17 @@ function Menus({ y, set }: PageProps) {
   items.forEach(([k, i]) => slotsOf(i).forEach((s) => { if (!bySlot.has(s)) bySlot.set(s, [k, i]); }));
   const chosen = m.items?.[item];
   const p = ["menus", at, "items", item];
-  const short = (mat: string) => mat.replace(/^minecraft:/i, "").split(/[_ ]/).map((w) => w[0] ?? "").join("").slice(0, 3).toUpperCase();
   return <Two left={(
     <Panel title="Menu" action={<select aria-label="Which menu" value={at} onChange={(e) => { setAt(e.target.value); setItem(""); }} className="h-8 max-w-44 rounded-md border border-input bg-background px-2 text-foreground">{menus.map(([k]) => <option key={k}>{k}</option>)}</select>}>
       <div className="flex flex-col gap-4 p-4">
         <RichText id="u-title" label="Title" preview={false} show={null} value={String(m.title ?? "")} change={(v) => set(["menus", at, "title"], v)} />
         <div><ShowButton label="Open this menu in game" what={() => ({ kind: "menu", menu: at, yaml: stringify(m) })} /></div>
-        <div aria-label="Menu preview" className="overflow-x-auto rounded-md bg-[#c6c6c6] p-2 text-[#404040]"><div className="mb-1 text-[13px]"><MiniMessage text={fill(String(m.title ?? ""))} /></div>
+        <div aria-label="Menu preview" className="mc-flat overflow-x-auto rounded-md bg-[#c6c6c6] p-2 text-[#404040]"><div className="mb-1 text-[13px]"><MiniMessage text={fill(String(m.title ?? ""))} /></div>
           <div className="grid w-max grid-cols-9 gap-px">{Array.from({ length: rows * 9 }, (_, s) => {
             const b = bySlot.get(s);
-            return b ? <button key={s} aria-label={`${b[0]}, ${b[1].material ?? "item"}`} aria-pressed={item === b[0]} title={b[0]} onClick={() => setItem(b[0])} className={`grid size-8 cursor-pointer place-items-center bg-[#8b8b8b] text-[10px] font-bold text-white outline-offset-[-2px] sm:size-9 ${item === b[0] ? "outline-3 outline-[#5261e6]" : "hover:bg-[#a8a8a8]"}`}>{short(String(b[1].material ?? "?"))}</button> : <span key={s} className="size-8 bg-[#8b8b8b]/45 sm:size-9" />;
+            return b ? <button key={s} aria-label={`${b[0]}, ${b[1].material ?? "item"}`} aria-pressed={item === b[0]} title={b[0]} onClick={() => setItem(b[0])} className={`grid size-8 cursor-pointer place-items-center bg-[#8b8b8b] text-[10px] font-bold text-white outline-offset-[-2px] sm:size-9 ${item === b[0] ? "outline-3 outline-[#5261e6]" : "hover:bg-[#a8a8a8]"}`}><Item id={String(b[1].material ?? "?")} /></button> : <span key={s} className="size-8 bg-[#8b8b8b]/45 sm:size-9" />;
           })}</div></div>
-        <p className="m-0 text-faint">Click a button to change it. Buttons show the first letters of their item; players see the real one. Rows may be centred in the game.</p>
+        <p className="m-0 text-faint">Click a button to change it. Rows may be centred in the game.</p>
         {items.some(([, i]) => slotsOf(i).length === 0) && <p className="m-0 text-muted-foreground">Without a fixed place: {items.filter(([, i]) => slotsOf(i).length === 0).map(([k]) => <button key={k} onClick={() => setItem(k)} className="mr-2 cursor-pointer underline">{k}</button>)}</p>}
       </div>
     </Panel>)} right={!chosen ? <Panel><Empty>Choose a button in the menu.</Empty></Panel> : (
@@ -165,7 +165,7 @@ function Menus({ y, set }: PageProps) {
       <div className="flex flex-col gap-4 p-4">
         <RichText id="u-name" label="Name" preview={false} show={null} value={String(chosen.name ?? "")} change={(v) => set([...p, "name"], v)} />
         <Lines id="u-lore" label="Description" rows={3} show={null} value={strings(chosen.lore)} change={(v) => set([...p, "lore"], v)} />
-        <div className="flex flex-wrap gap-3"><Field id="u-material" label="Item" value={String(chosen.material ?? "")} onChange={(e) => set([...p, "material"], e.target.value.toUpperCase().replace(/\s/g, "_"))} />
+        <div className="flex flex-wrap gap-3"><span className="grid size-9 place-items-center self-end rounded-md bg-[#8b8b8b] text-white"><Item id={String(chosen.material ?? "")} /></span><Field id="u-material" label="Item" value={String(chosen.material ?? "")} onChange={(e) => set([...p, "material"], e.target.value.toUpperCase().replace(/\s/g, "_"))} />
           {chosen.slots === undefined && chosen.slot !== undefined && <div className="flex flex-col gap-1.5"><label htmlFor="u-slot" className="text-muted-foreground">Place</label><select id="u-slot" value={Number(chosen.slot)} onChange={(e) => set([...p, "slot"], Number(e.target.value))} className="h-9 rounded-md border border-input bg-background px-2 text-foreground">{Array.from({ length: rows * 9 }, (_, s) => <option key={s} value={s} disabled={bySlot.has(s) && s !== Number(chosen.slot)}>Row {Math.floor(s / 9) + 1}, {(s % 9) + 1}</option>)}</select></div>}</div>
         <div className="rounded border-2 border-[#2d0a63] bg-[#100010]/95 px-2.5 py-1.5 text-[13px] text-white"><Line t={String(chosen.name ?? "")} />{strings(chosen.lore).map((l, i) => <Line key={i} t={l} />)}</div>
       </div>

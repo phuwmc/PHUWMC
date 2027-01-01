@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Confirm } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import { api, ApiError, type CosmeticKind, type CosmeticsState, type MadeCosmetic, type MadeData } from "./api";
+import { Item } from "./item";
+import { useMinecraft } from "./lib/minecraft";
 import { MiniMessage } from "./lib/minimessage";
 import { LOOKS, MOTIONS, Scene, type Layer } from "./lib/particles";
 import { Button, Empty, Field, Notice, Panel, Status } from "./ui";
@@ -46,6 +48,7 @@ const tagText = (d: MadeData) => { const c = d.colours ?? ["#FFFFFF"], t = d.tex
 function Preview({ data }: { data: MadeData }) {
   const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<Scene>(null), label = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useMinecraft();
   scene.current ??= new Scene(data.kind, data.layers ?? []);
   useEffect(() => scene.current!.set(data.kind, data.layers ?? []), [data.kind, data.layers]);
   useEffect(() => {
@@ -189,7 +192,7 @@ export function CosmeticsPage() {
             )}
             <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
               <Field id="c-name" label="Name in the shop" value={d.name} maxLength={40} placeholder="Midas storm" onChange={(e) => set({ name: e.target.value })} required />
-              <div className="flex min-w-0 flex-col gap-1.5"><label htmlFor="c-icon" className="text-muted-foreground">Item in the menu</label><select id="c-icon" value={d.icon} onChange={(e) => set({ icon: e.target.value })} className={SELECT}>{(ICONS.includes(d.icon) ? ICONS : [d.icon, ...ICONS]).map((i) => <option key={i} value={i}>{title(i)}</option>)}</select></div>
+              <div className="flex min-w-0 flex-col gap-1.5"><label htmlFor="c-icon" className="text-muted-foreground">Item in the menu</label><div className="flex items-center gap-2"><span className="grid size-9 shrink-0 place-items-center rounded-md bg-[#8b8b8b] text-white"><Item id={d.icon} /></span><select id="c-icon" value={d.icon} onChange={(e) => set({ icon: e.target.value })} className={SELECT}>{(ICONS.includes(d.icon) ? ICONS : [d.icon, ...ICONS]).map((i) => <option key={i} value={i}>{title(i)}</option>)}</select></div></div>
               <div className="flex min-w-0 flex-col gap-1.5"><label htmlFor="c-get" className="text-muted-foreground">How players get it</label><select id="c-get" value={d.get} onChange={(e) => set({ get: e.target.value as MadeData["get"], price: e.target.value === "buy" ? d.price || 1500 : d.price })} className={SELECT}><option value="buy">They buy it with coins</option><option value="free">Everyone has it for free</option><option value="gift">Only when you give it to them</option></select></div>
               {d.get === "buy" && <Field id="c-price" label="Price in coins" type="number" min={1} max={1000000000} value={d.price || ""} onChange={(e) => set({ price: Math.floor(Number(e.target.value)) })} required />}
               <div className="flex flex-col gap-1.5 sm:col-span-2"><label htmlFor="c-about" className="text-muted-foreground">Description, up to three short lines</label><textarea id="c-about" rows={2} value={d.about.join("\n")} onChange={(e) => set({ about: e.target.value.split("\n").slice(0, 3).map((l) => l.slice(0, 60)) })} className="w-full rounded-md border border-input bg-background px-3 py-2 text-foreground" /></div>

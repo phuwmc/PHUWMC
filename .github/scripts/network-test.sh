@@ -416,6 +416,7 @@ check "sb tagMade" "in a browser: a new tag is made with its days and applied on
 check "sb changeUndone" "in a browser: what changed is told in words, and one tap takes it back"
 check "sb gamePagePublishes" "in a browser: a game's page changes two files with one Publish, applied on both servers"
 check "sb messagePublishes" "in a browser: a message is found by its words, changed and applied on both servers"
+check "sb minecraftPictures" "in a browser: previews have Minecraft's own letters and items, fetched from Mojang"
 check "sb themeSwitches" "in a browser: a Christmas look is made aside and switched on for everyone"
 check "sb searchFindsBySense" "in a browser: \"coins for winning\" finds the setting, and the page is kept on the Dashboard"
 for _ in $(seq 1 25); do grep -q 'E5484D' "$NET/nano1/plugins/PHUWMC/branding.yml" && grep -q 'E5484D' "$NET/nano2/plugins/PHUWMC/branding.yml" && break; sleep 1; done

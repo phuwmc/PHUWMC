@@ -3,8 +3,9 @@ import { ArrowLeft, ArrowRight, Plus, Trash2 } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useBrand } from "./lib/brand";
 import { coloursOf, drawn, wrapsOf } from "./lib/minimessage";
+import { isSmall, normal, small, useMinecraft } from "./lib/minecraft";
 import { PICTURES } from "./lib/pictures";
-import { dress, has, insert, move, pieces, plain, quote, remove, setLook, tagOn, type Changed, type Piece } from "./lib/pieces";
+import { dress, has, insert, move, pieces, plain, quote, remove, setLook, setWords, tagOn, type Changed, type Piece } from "./lib/pieces";
 import { fill, PLAIN, SYMBOLS, VALUES } from "./richtext";
 import { Button } from "./ui";
 
@@ -16,7 +17,7 @@ export const example = (p: Piece) => WORDS[p.text] ?? p.text.replace(/_/g, " ");
 const CLICKS: [string, string][] = [["", "Nothing"], ["run_command", "Runs a command"], ["suggest_command", "Types a command for them"], ["open_url", "Opens a link"], ["copy_to_clipboard", "Copies some text"]];
 const RECENT = "studio-colours";
 const recent = (): string[] => { try { return (JSON.parse(localStorage.getItem(RECENT) ?? "[]") as string[]).filter((c) => /^#[0-9A-F]{6}$/.test(c)); } catch { return []; } };
-const PLACES = { chat: "items-end justify-start p-2 min-h-28", title: "items-center justify-center p-4 min-h-40 text-center text-3xl", actionbar: "items-end justify-center px-4 pt-12 pb-4 min-h-28 text-center" };
+const PLACES = { chat: "items-end justify-start p-2 min-h-28", title: "items-center justify-center p-4 min-h-40 text-center text-3xl [--mc:40px]", actionbar: "items-end justify-center px-4 pt-12 pb-4 min-h-28 text-center" };
 
 type Props = { id: string; value: string; change: (v: string, key?: string) => void; undo: () => void; redo: () => void; lines: boolean; words: string[]; values: boolean; around?: [string, string]; place?: keyof typeof PLACES };
 
@@ -33,6 +34,7 @@ export function Visual({ id, value, change, undo, redo, lines, words, values, ar
   useLayoutEffect(() => { if (fresh.current && box.current) { fresh.current = false; box.current.focus(); box.current.select(); } });
   const rewrite = () => { fresh.current = true; };
   const d = useMemo(() => pieces(value, wraps), [value, wraps]);
+  useMinecraft();
   const from = around[0].length, full = around[0] + value + around[1];
   const all = useMemo(() => pieces(full, wraps, false, [from, from + value.length]), [full, wraps, from, value.length]);
   const said = (p: Piece) => (p.kind === "value" ? (values ? fill(p.src) : p.src) : example(p));
@@ -74,7 +76,7 @@ export function Visual({ id, value, change, undo, redo, lines, words, values, ar
   return (
     <div onKeyDown={keys} className="overflow-hidden rounded-md border border-input bg-background">
       <div aria-label="Preview" role="group" className={`flex overflow-hidden ${place ? `bg-[linear-gradient(#7d9cbb_0_56%,#5c7850_56%)] text-[15px] ${PLACES[place]}` : "bg-[#0b0d12] px-3 py-2.5 text-[15px]"}`}>
-        <div className={`min-w-0 max-w-full leading-relaxed break-words whitespace-pre-wrap text-white ${place === "chat" ? "rounded bg-black/65 px-2.5 py-1" : place ? "[text-shadow:0_2px_0_rgb(0_0_0/.55)]" : ""}`}>
+        <div className={`mc min-w-0 max-w-full leading-relaxed break-words whitespace-pre-wrap text-white ${place === "chat" ? "rounded bg-black/65 px-2.5 py-1" : place ? "[text-shadow:0_2px_0_rgb(0_0_0/.55)]" : ""}`}>
           {all.pieces.map((q, k) => {
             if (q.start < from || q.start >= from + value.length) return <span key={k}>{shown[k]}</span>;
             const i = ++n, mine = d.pieces[i], on = mine === p;
@@ -102,7 +104,7 @@ export function Visual({ id, value, change, undo, redo, lines, words, values, ar
             <input type="color" aria-label="Any colour" value={now || "#FFFFFF"} onChange={(e) => own(e.target.value)} className="h-8 w-11 cursor-pointer rounded-md border border-input bg-background p-0.5" />
             <input key={p.start + now} aria-label="Colour code" defaultValue={now} placeholder="#FFAA00" onChange={(e) => { const c = e.target.value.trim().replace(/^#?/, "#"); if (/^#[0-9a-f]{6}$/i.test(c) && c.toUpperCase() !== now) own(c); }} className="h-8 w-24 rounded-md border border-input bg-card px-2 text-foreground placeholder:text-faint" />
             {LOOKS.map(([l, face, name]) => <button key={l} type="button" title={name} aria-label={name} aria-pressed={has(d, p, l)} onClick={() => apply(setLook(d, p, l, !has(d, p, l), wraps, false, part()))} className="size-8 cursor-pointer rounded-md border border-input text-foreground hover:bg-accent aria-pressed:border-ring aria-pressed:bg-accent">{face}</button>)}
-            {open("fade", "Fade")}{open("click", click || hover ? "Click and hover, on" : "Click and hover")}
+            {p.kind === "text" && <button type="button" title="Small capitals" aria-label="Small capitals" aria-pressed={isSmall(p.text)} onClick={() => { const on = isSmall(p.text), [a, b] = part() ?? [0, p.text.length]; apply(setWords(d, p, p.text.slice(0, a) + (on ? normal : small)(p.text.slice(a, b)) + p.text.slice(b))); }} className="h-8 cursor-pointer rounded-md border border-input px-2 text-foreground hover:bg-accent aria-pressed:border-ring aria-pressed:bg-accent">ᴀʙᴄ</button>}{open("fade", "Fade")}{open("click", click || hover ? "Click and hover, on" : "Click and hover")}
             <span className="ml-auto flex gap-1">
               <Button type="button" variant="ghost" size="icon" aria-label="Move it left" title="Move it left" disabled={!move(d, p, -1)} onClick={() => apply(move(d, p, -1))}><ArrowLeft size={15} /></Button>
               <Button type="button" variant="ghost" size="icon" aria-label="Move it right" title="Move it right" disabled={!move(d, p, 1)} onClick={() => apply(move(d, p, 1))}><ArrowRight size={15} /></Button>

@@ -89,6 +89,7 @@ public final class StudioServer {
         http.createContext("/api/", studio::handle);
         http.createContext("/pack/", studio::pack);
         http.createContext("/map/", studio::mapPicture);
+        http.createContext("/mc/", Minecraft::handle);
         http.createContext("/", StudioServer::page);
         http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         http.start();
@@ -332,6 +333,8 @@ public final class StudioServer {
                 }
                 setCookie(ex, "", 0);
                 return Map.of("ok", true);
+            case "/api/minecraft":
+                return Minecraft.state();
             case "/api/servers":
                 return Map.of("servers", servers(c, now));
             case "/api/files":

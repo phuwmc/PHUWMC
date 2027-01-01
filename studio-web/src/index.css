@@ -82,3 +82,13 @@ html, body, #root { height: 100%; }
 body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 13px; color-scheme: dark; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
+
+/*
+ * Text as Minecraft draws it, once its letters are here (lib/minecraft.ts). One pixel of a letter is an eighth of --mc,
+ * so sizes are whole eights. Every letter has its own colour, a quarter as bright, one pixel down and to the right.
+ */
+.mc { --mc-shadow: 0.125em 0.125em 0 color-mix(in srgb, currentColor 25%, #000); }
+:root[data-minecraft] .mc { font-family: "Minecraft", var(--font-sans); font-size: var(--mc, 16px); line-height: 1.25; -webkit-font-smoothing: none; }
+:root[data-minecraft] .mc, :root[data-minecraft] .mc span { text-shadow: var(--mc-shadow); }
+.mc-flat { --mc-flat: none; }
+:root[data-minecraft] .mc-flat .mc, :root[data-minecraft] .mc-flat .mc span { text-shadow: none; }

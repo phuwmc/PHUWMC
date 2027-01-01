@@ -1,9 +1,10 @@
 // A close drawing of MiniMessage text (the plugin's text format) for previews. Tags it does not know are shown as
 // typed, as the game does with a misspelt tag.
 import { useBrand, type Brand } from "./brand";
+import { useMinecraft } from "./minecraft";
 import { PICTURES } from "./pictures";
 import { has, pieces, split, tagOn, type Piece, type Pieces, type Tag, type Wraps } from "./pieces";
-import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 
 const COLOURS: Record<string, string> = {
   black: "#000000", dark_blue: "#0000AA", dark_green: "#00AA00", dark_aqua: "#00AAAA", dark_red: "#AA0000", dark_purple: "#AA00AA", gold: "#FFAA00",
@@ -68,14 +69,17 @@ export function drawn(d: Pieces, brand: Brand, said: (p: Piece) => string = (p) 
 function picture(src: string): ReactNode {
   const [name, ...rest] = split(src.slice(1, -1)).map((x, i) => (i ? x : x.toLowerCase())), what = rest[0] ?? "";
   const id = name === "coin" ? "coin" : name === "role" ? "role_" + what.toLowerCase() : name === "pic" ? what.toLowerCase().replace(/[ -]/g, "_") : what.replace(/^nano\./, "").replace(/\.s$/, "");
-  if (PICTURES[id]) return <img src={PICTURES[id]} alt={(name === "role" ? what : rest[1]) ?? id} style={{ height: id === "coin" ? "1em" : id === "tab_logo" ? "4.4em" : /^(label|role|tab)_/.test(id) ? "0.9em" : id.startsWith("title_") ? "2.15em" : "1.15em", imageRendering: "pixelated" }} className="inline-block w-auto max-w-none align-[-0.2em]" />;
+  // As high, and as far over the line, as pack/build.py has them.
+  const [high, up] = id === "coin" ? [8, 7] : id.startsWith("title_") ? [17, 7] : id === "tab_logo" ? [35, 2] : /^(label|role|tab)_/.test(id) ? [7, 7] : [9, 8];
+  if (PICTURES[id]) return <img src={PICTURES[id]} alt={(name === "role" ? what : rest[1]) ?? id} style={{ height: high / 8 + "em", verticalAlign: (up - high) / 8 + "em", imageRendering: "pixelated" }} className="inline-block w-auto max-w-none" />;
   return name === "role" ? <span style={{ color: ROLES[what.toLowerCase()] }}>{what || "-"}</span> : rest[1] ?? "";
 }
 
 /** word: what stands in for a word the plugin fills in; without it <player> is shown as it is written. */
 export function MiniMessage({ text, word }: { text: string; word?: (p: Piece) => string }) {
   const brand = useBrand();
-  return <Fragment>{drawn(pieces(text, wrapsOf(brand)), brand, word && ((p) => (p.kind === "word" ? word(p) : p.src)))}</Fragment>;
+  useMinecraft();
+  return <span className="mc">{drawn(pieces(text, wrapsOf(brand)), brand, word && ((p) => (p.kind === "word" ? word(p) : p.src)))}</span>;
 }
 
 /** The message as a line of chat. */
