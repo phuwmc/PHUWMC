@@ -25,7 +25,7 @@ open("g/options.txt","w").write('onboardAccessibility:false\nskipMultiplayerWarn
 cp=":".join(os.path.abspath("lib/"+f) for f in os.listdir("lib"))
 jvm=[]
 for x in m["arguments"]["jvm"]:
-    if isinstance(x,str) and x.startswith(("--enable","--sun","-D","--add")): jvm.append(x.replace("${natives_directory}",os.path.abspath("nat")).replace("${launcher_name}","t").replace("${launcher_version}","1").replace("${classpath}",cp))
+    if isinstance(x,str) and x not in("-cp","${classpath}"): jvm.append(x.replace("${natives_directory}",os.path.abspath("nat")).replace("${launcher_name}","t").replace("${launcher_version}","1").replace("${classpath}",cp))
 os.makedirs("nat",exist_ok=True)
 cl=subprocess.Popen(["java","-Xmx2500m",*jvm,"-cp",cp,m["mainClass"],"--username","Tester","--version","26.3","--gameDir","g","--assetsDir","assets","--assetIndex",idx["id"],"--uuid",uuid.uuid4().hex,"--accessToken","0","--width","1280","--height","720","--quickPlayMultiplayer","localhost:25565"],stdout=open("client.log","w"),stderr=subprocess.STDOUT)
 for i in range(60):
