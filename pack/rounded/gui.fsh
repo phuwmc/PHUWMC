@@ -15,9 +15,8 @@ layout(std140) uniform DynamicTransforms {
 
 layout(location = 0) in vec4 vertexColor;
 layout(location = 1) in vec2 boxPos;
-layout(location = 2) in vec4 boxX;
-layout(location = 3) in vec4 boxY;
-layout(location = 4) flat in float guiWidth;
+layout(location = 2) in vec4 boxCorner;
+layout(location = 3) flat in float guiWidth;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -39,12 +38,21 @@ bool rounded() {
     if (!title && !lines && !tab) {
         return false;
     }
-    float left = floor(boxX.x / max(boxX.y, 1e-6) + 0.5), right = floor(boxX.z / max(boxX.w, 1e-6) + 0.5);
+    // In each of the box's two triangles one corner's value changes only from side to side and another's only from top to
+    // bottom, and both go from 0 to 1 over the whole box: that gives its size, and where in it this pixel is.
+    vec2 pixel = vec2(dFdx(boxPos.x), dFdy(boxPos.y));
+    vec4 across = dFdx(boxCorner) / pixel.x, down = dFdy(boxCorner) / pixel.y;
+    vec4 a = abs(across), d = abs(down);
+    float perWidth = max(max(a.x, a.y), max(a.z, a.w)), perHeight = max(max(d.x, d.y), max(d.z, d.w));
+    vec4 isA = step(0.5 * perWidth, a), isD = step(0.5 * perHeight, d);
+    vec4 onlyA = isA * (1.0 - isD), onlyD = isD * (1.0 - isA);
+    float u = dot(onlyA, mix(1.0 - boxCorner, boxCorner, step(0.0, across))), v = dot(onlyD, mix(1.0 - boxCorner, boxCorner, step(0.0, down)));
+    float left = floor(boxPos.x - u / perWidth + 0.5), right = floor(boxPos.x + (1.0 - u) / perWidth + 0.5);
     float side = min(boxPos.x - left, right - boxPos.x);
     if (side >= 3.0) {
         return false;
     }
-    float top = floor(boxY.x / max(boxY.y, 1e-6) + 0.5), bottom = floor(boxY.z / max(boxY.w, 1e-6) + 0.5);
+    float top = floor(boxPos.y - v / perHeight + 0.5), bottom = floor(boxPos.y + (1.0 - v) / perHeight + 0.5);
     bool roundTop = false, roundBottom = false;
     if (tab) {
         // The tab list is in the middle, 9 from the top, in lines of 9. Its header, names and footer are three boxes: their

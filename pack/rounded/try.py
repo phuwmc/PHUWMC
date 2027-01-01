@@ -12,24 +12,29 @@ prog = ctx.program(vertex_shader=src("vsh"), fragment_shader=src("fsh"))
 TAB, TITLE, LINES = (0, 0, 0, 128), (0, 0, 0, 102), (0, 0, 0, 76)
 
 
-def draw(win, scale, boxes, before=0):
-    """boxes: (x0, y0, x1, y1, colour). before: how many other boxes are in the buffer ahead of these."""
+def draw(win, scale, boxes, before=0, shift=0):
+    """boxes: (x0, y0, x1, y1, colour). before: how many other boxes are in the buffer ahead of these. shift: how many
+    loose corners are ahead of everything, as when the game or a mod puts something else in the same buffer."""
     w, h = win[0] / scale, win[1] / scale
-    data, index = b"", []
+    data, index = bytes(16) * shift, []
     for n, (x0, y0, x1, y1, c) in enumerate([(0, 0, 0, 0, (0, 0, 0, 0))] * before + boxes):
         for x, y in ((x0, y0), (x0, y1), (x1, y1), (x1, y0)):
             data += np.array([x, y, 0], "f4").tobytes() + bytes(c)
-        index += [4 * n + i for i in (0, 1, 2, 2, 3, 0)]
+        index += [shift + 4 * n + i for i in (0, 1, 2, 2, 3, 0)]
     eye = np.eye(4, dtype="f4")
     prog["DynamicTransforms"].binding, prog["Projection"].binding = 0, 1
-    ctx.buffer(eye.tobytes() * 2 + np.array([1, 1, 1, 1, 0, 0, 0, 0], "f4").tobytes()).bind_to_uniform_block(0)
-    ctx.buffer(np.array([2 / w, 0, 0, 0, 0, -2 / h, 0, 0, 0, 0, -1, 0, -1, 1, 0, 1], "f4").tobytes()).bind_to_uniform_block(1)
+    one = ctx.buffer(eye.tobytes() * 2 + np.array([1, 1, 1, 1, 0, 0, 0, 0], "f4").tobytes()); one.bind_to_uniform_block(0)
+    two = ctx.buffer(np.array([2 / w, 0, 0, 0, 0, -2 / h, 0, 0, 0, 0, -1, 0, -1, 1, 0, 1], "f4").tobytes()); two.bind_to_uniform_block(1)
     fbo = ctx.simple_framebuffer(win, 4)
     fbo.use(); fbo.clear(1, 1, 1, 1)
     ctx.disable(moderngl.BLEND)
-    vao = ctx.vertex_array(prog, [(ctx.buffer(data), "3f4 4f1", "Position", "Color")], ctx.buffer(np.array(index, "i4").tobytes()))
+    corners, order = ctx.buffer(data), ctx.buffer(np.array(index, "i4").tobytes())
+    vao = ctx.vertex_array(prog, [(corners, "3f4 4f1", "Position", "Color")], order)
     vao.render()
-    return np.frombuffer(fbo.read(components=4), "u1").reshape(win[1], win[0], 4)[::-1, :, 3]
+    out = np.frombuffer(fbo.read(components=4), "u1").reshape(win[1], win[0], 4)[::-1, :, 3].copy()
+    for x in (vao, corners, order, one, two, *fbo.color_attachments, fbo.depth_attachment, fbo):
+        x.release()
+    return out
 
 
 def wanted(win, scale, boxes):
@@ -69,9 +74,9 @@ for win in ((1920, 1009), (1920, 1080), (2560, 1440), (1366, 768), (1280, 719), 
             other = [(2, 230, 200, 239, (0, 0, 0, 127), ()), (2, 240, 200, 249, (0, 0, 0, 102), ()), (30, 20, 60, 47, TAB, ()), (w - 80, 60, w - 3, 69, TITLE, ()), (5, 100, 15, 110, (255, 0, 0, 128), ())]
             other = [o for o in other if o[3] * scale <= win[1]]
             boxes = [b for b in boxes if b[3] * scale <= win[1]] + other
-            for before in (0, 1, 57):
-                got, want = draw(win, scale, [b[:5] for b in boxes], before), wanted(win, scale, boxes)
-                assert (got == want).all(), (win, scale, width, before, np.argwhere(got != want)[:5])
+            for before, shift in ((0, 0), (1, 0), (57, 0), (0, 1), (0, 2), (3, 3)):
+                got, want = draw(win, scale, [b[:5] for b in boxes], before, shift), wanted(win, scale, boxes)
+                assert (got == want).all(), (win, scale, width, before, shift, np.argwhere(got != want)[:5])
                 count += 1
 print(count, "pictures drawn, every pixel right")
 if len(sys.argv) > 1:

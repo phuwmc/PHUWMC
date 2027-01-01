@@ -13,6 +13,7 @@ Put it on both servers, so that both stop sending the pack again.
 - There is one resource pack now, `pack/nano-games-pack.zip`, and it has the round corners. Both links give this same file, so a link that is already in the Studio can stay.
 
 ### Fixed
+- In the resource pack (no new jar needed): the tab list's corners were square with a few stray dots, and with some mods everything stayed square. The corners no longer depend on what else the game or a mod draws.
 - The resource pack is loaded once, when a player joins the network. It was taken away and loaded again at every change between the lobby and the games server; now they keep it. This also works for a pack given as a link: the server works out its fingerprint by itself.
 
 ## 3.102.0 (2027-01-01)

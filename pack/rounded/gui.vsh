@@ -19,23 +19,20 @@ layout(location = 0) in vec3 Position;
 layout(location = 1) in vec4 Color;
 
 layout(location = 0) out vec4 vertexColor;
-// The position, and the edges of the box: each is its value times a weight that is 1 at that edge and 0 at the other.
 layout(location = 1) out vec2 boxPos;
-layout(location = 2) out vec4 boxX;
-layout(location = 3) out vec4 boxY;
-layout(location = 4) flat out float guiWidth;
+// 1 at this corner of the box and 0 at the three others.
+layout(location = 2) out vec4 boxCorner;
+layout(location = 3) flat out float guiWidth;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
 
     vertexColor = Color;
 
-    // A box is four corners: top left, bottom left, bottom right, top right.
-    int corner = gl_VertexIndex % 4;
-    float right = corner >= 2 ? 1.0 : 0.0;
-    float bottom = corner == 1 || corner == 2 ? 1.0 : 0.0;
+    // A box is four corners that follow each other. Which of them comes first is not known here: the game puts boxes behind
+    // other things in one buffer, and with mods somewhere else again. So gui.fsh finds the edges from how these four change.
     boxPos = Position.xy;
-    boxX = vec4(Position.x * (1.0 - right), 1.0 - right, Position.x * right, right);
-    boxY = vec4(Position.y * (1.0 - bottom), 1.0 - bottom, Position.y * bottom, bottom);
+    int corner = gl_VertexIndex % 4;
+    boxCorner = vec4(corner == 0, corner == 1, corner == 2, corner == 3);
     guiWidth = ceil(2.0 / abs(ProjMat[0][0]) - 0.01);
 }
