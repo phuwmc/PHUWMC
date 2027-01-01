@@ -121,7 +121,7 @@ public final class FriendsModule extends Module implements Listener {
         Player p = event.getPlayer();
         UUID id = p.getUniqueId();
         var net = plugin.network();
-        boolean moving = net != null && net.active() && (net.seenElsewhere(p.getName()) || net.arrivedElsewhere(id, 30_000));
+        boolean moving = net != null && net.active() && net.comesFromElsewhere(p);
         load(id, () -> {
             if (moving || plugin.isVanished(p)) {
                 return;

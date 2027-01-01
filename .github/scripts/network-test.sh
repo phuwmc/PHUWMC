@@ -239,6 +239,7 @@ check "ok kickAcross" "a kick from the lobby removes a player who is on the game
 check "ok rankAtLogin" "a rank that changed in the database while a server was not told is read when the player logs in"
 check "ok joinLocal && ok joinAcross && ok welcomeAcross" "a join line and the first-join welcome are shown on the other server too"
 check "ok welcomeOnce && ok noLeftOnServerCommand" "changing server shows no second join line, no second welcome and no 'left' line (also with Velocity's own /server)"
+check "ok noGreetingMoving" "Changing server and back: no welcome, no join line and no leave line"
 check "ok leftAcross && ok leftOnce" "leaving the network from the game server shows one 'left' line on both servers"
 check "ok guestNoRank && ok rankedMayRank" "/rank is refused for a player on the default rank and works for a ranked player"
 check "ok tpGoing && ok tpArrived && ok tpNear" "/tp <player> takes staff to a player on the other server, next to them"

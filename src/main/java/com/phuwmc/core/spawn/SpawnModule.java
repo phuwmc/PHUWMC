@@ -363,9 +363,11 @@ public final class SpawnModule extends Module implements Listener {
             }
         }
         // A network: "joined" once, when someone comes to the lobby; not when they move between servers.
+        // The same for the welcome and the join sounds.
         var net = plugin.network();
+        boolean moving = net != null && net.active() && net.comesFromElsewhere(player);
         if (net != null && net.active()) {
-            if (net.seenElsewhere(player.getName()) || net.arrivedElsewhere(player.getUniqueId(), 30_000)) {
+            if (moving) {
                 event.joinMessage(null);
             } else if (event.joinMessage() != null && !plugin.isVanished(player)) {
                 net.say(event.joinMessage()); // the other servers show it too
@@ -388,12 +390,12 @@ public final class SpawnModule extends Module implements Listener {
             }, Math.max(1, s.joinDelayTicks()));
         }
 
-        if (s.joinSoundsEnabled() && !plugin.isVanished(player)) {
+        if (s.joinSoundsEnabled() && !moving && !plugin.isVanished(player)) {
             playJoinSounds(player, firstJoin, s);
         }
 
         // New players get first-join.yml's welcome instead (when that module is on).
-        if (s.welcomeEnabled() && !(firstJoin && plugin.isModuleEnabled("firstjoin"))) {
+        if (s.welcomeEnabled() && !moving && !(firstJoin && plugin.isModuleEnabled("firstjoin"))) {
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
                 if (player.isOnline() && isEnabled()) {
                     welcome(player, firstJoin);

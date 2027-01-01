@@ -178,6 +178,7 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
     s.rankList = anaNew.join(" | ").slice(0, 300);
     c.rankedMayRank = anaNew.length > 0 && !anaNew.some((m) => /don't have permission/.test(m));
     // Dan moves to the game server: no second join line, no second welcome. Then he leaves the network from there.
+    const danBefore = result.chat.Dan.length;
     dan.chat("/server nano2");
     await waitFor(() => /Dan/.test(r2("list")), 15000);
     await sleep(4000);
@@ -186,6 +187,12 @@ const heard = (name, re) => result.chat[name].some((m) => re.test(m));
       + "; Ben welcome " + count("Ben", /Dan has joined for the first time/) + " left " + count("Ben", /\[-\].*Dan/);
     c.welcomeOnce = count("Ana", /\[\+\].*Dan/) === 1 && count("Ana", /Dan has joined for the first time/) === 1
       && count("Ben", /Dan has joined for the first time/) === 1 && count("Ben", /\[-\].*Dan/) === 0;
+    dan.chat("/server nano1");
+    await waitFor(() => /Dan/.test(r1("list")), 15000);
+    await sleep(4000);
+    const danNew = result.chat.Dan.slice(danBefore);
+    s.danGreeted = danNew.join(" | ").slice(0, 400);
+    c.noGreetingMoving = !danNew.some((m) => /Welcome back|players online/.test(m)) && count("Ana", /\[\+\].*Dan/) === 1 && count("Ben", /\[[+-]\].*Dan/) <= 1;
     dan.quit();
     c.leftAcross = await waitFor(() => heard("Ben", /\[-\].*Dan/) && heard("Ana", /\[-\].*Dan/), 12000);
     await sleep(1500);
