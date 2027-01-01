@@ -71,7 +71,7 @@ function picture(src: string): ReactNode {
   const id = name === "coin" ? "coin" : name === "role" ? "role_" + what.toLowerCase() : name === "pic" ? what.toLowerCase().replace(/[ -]/g, "_") : what.replace(/^nano\./, "").replace(/\.s$/, "");
   // As high, and as far over the line, as pack/build.py has them.
   const [high, up] = id === "coin" ? [8, 7] : id.startsWith("title_") ? [17, 7] : id === "tab_logo" ? [35, 2] : /^(label|role|tab)_/.test(id) ? [7, 7] : [9, 8];
-  if (PICTURES[id]) return <img src={PICTURES[id]} alt={(name === "role" ? what : rest[1]) ?? id} style={{ height: high / 8 + "em", verticalAlign: (up - high) / 8 + "em", imageRendering: "pixelated" }} className="inline-block w-auto max-w-none" />;
+  if (PICTURES[id]) return <img src={PICTURES[id]} alt={(name === "role" ? what : rest[1]) ?? id} style={{ height: high / 8 + "em", verticalAlign: (up - high) / 8 + "em", imageRendering: id === "tab_logo" ? "auto" : "pixelated" }} className="inline-block w-auto max-w-none" />;
   return name === "role" ? <span style={{ color: ROLES[what.toLowerCase()] }}>{what || "-"}</span> : rest[1] ?? "";
 }
 

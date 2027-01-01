@@ -47,6 +47,9 @@ class PicturesTest {
             Set<String> drawn = new HashSet<>();
             for (var p : json(zip, "assets/minecraft/font/default.json").getAsJsonArray("providers")) {
                 JsonObject o = p.getAsJsonObject();
+                if (o.get("type").getAsString().equals("space") || o.get("file").getAsString().contains("/loading/")) {
+                    continue; // the teleport screen: see below
+                }
                 if (o.getAsJsonArray("chars").size() > 1) {
                     levels(zip, lang, o, drawn);
                     continue;
@@ -72,6 +75,38 @@ class PicturesTest {
             assertNotNull(zip.getEntry("pack.mcmeta"));
             for (String bar : List.of("1", "2", "3", "4", "5", "unknown")) {
                 assertNotNull(zip.getEntry("assets/minecraft/textures/gui/sprites/icon/ping_" + bar + ".png"), "the blue signal bars");
+            }
+        }
+    }
+
+    @Test
+    void theTeleportScreenIsBlackWithTheLogoInEveryLanguage() throws Exception {
+        try (ZipFile zip = new ZipFile("pack/nano-games-pack.zip")) {
+            Set<String> chars = new HashSet<>();
+            for (var p : json(zip, "assets/minecraft/font/default.json").getAsJsonArray("providers")) {
+                JsonObject o = p.getAsJsonObject();
+                if (o.get("type").getAsString().equals("space")) {
+                    o.getAsJsonObject("advances").keySet().forEach(c -> assertTrue(chars.add(c), "one character, one use"));
+                } else {
+                    // Minecraft refuses the whole font when a picture is to stand higher than it is high.
+                    assertTrue(o.get("ascent").getAsInt() <= o.get("height").getAsInt(), o.get("file").getAsString());
+                    o.getAsJsonArray("chars").forEach(row -> row.getAsString().codePoints().forEach(c -> assertTrue(chars.add(Character.toString(c)), "one character, one use")));
+                }
+            }
+            for (String language : List.of("en_us", "en_au", "en_gb", "de_de", "fr_fr", "es_es", "pt_br", "ru_ru", "zh_cn", "ja_jp")) {
+                JsonObject words = json(zip, "assets/minecraft/lang/" + language + ".json");
+                assertEquals(Set.of("multiplayer.downloadingTerrain", "connect.reconfiguring"), words.keySet());
+                for (String key : words.keySet()) {
+                    String text = words.get(key).getAsString();
+                    assertTrue(text.startsWith("§f"), key);
+                    text.substring(2).codePoints().forEach(c -> assertTrue(chars.contains(Character.toString(c)), key + " in " + language));
+                }
+            }
+            for (int side = 0; side < 6; side++) {
+                assertArrayEquals(Files.readAllBytes(Path.of("pack/loading/black.png")), zip.getInputStream(zip.getEntry("assets/minecraft/textures/gui/title/background/panorama_" + side + ".png")).readAllBytes());
+            }
+            for (String shader : List.of("text.vsh", "text.fsh")) {
+                assertArrayEquals(Files.readAllBytes(Path.of("pack/loading", shader)), zip.getInputStream(zip.getEntry("rounded/assets/minecraft/shaders/core/" + shader)).readAllBytes());
             }
         }
     }
