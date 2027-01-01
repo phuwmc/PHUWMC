@@ -199,7 +199,8 @@ storage:
 #                 in data/proxy-name.yml, and the console says so). This line is only used before then.
 #   lobby:        where players arrive, /lobby goes, and players return to after a session
 #   games:        the server that runs Nano Games: joining Nano Games anywhere else sends players there
-#   return-after-session: after the podium, players go back to the lobby (/game on the podium stays).
+#   return-after-session: after the podium, and with the bed or /leave, players go back to the lobby server
+#                 (/game on the podium stays).
 #                 false = they stay on the game server, at /minigames sethub. Also a button in /phuwmc settings.
 #   shared-chat:  chat outside games reaches every server
 #   chat-tag:     put in front of a line from another server (<server> = its name below). "" = nothing

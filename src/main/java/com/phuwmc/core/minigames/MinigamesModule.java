@@ -1608,8 +1608,23 @@ public final class MinigamesModule extends Module implements Listener {
         @Override
         protected void run(CommandSender sender, String[] args) {
             Player p = requirePlayer(sender);
-            if (p != null && !m.runtime.leave(p, true)) {
+            if (p == null) {
+                return;
+            }
+            // Staff who only watch stay here, and so does an admin who is trying a game out (/game test).
+            boolean stays = m.runtime.watched(p.getUniqueId()) != null || m.runtime.testing(p.getUniqueId());
+            if (!m.runtime.leave(p, true)) {
                 messages().send(p, "minigames.not-in");
+                return;
+            }
+            // On the game server of a network there is nothing else to do: back to the lobby server.
+            var net = plugin.network();
+            if (!stays && net != null && net.returnsToLobby()) {
+                plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                    if (p.isOnline() && !m.inSession(p.getUniqueId())) {
+                        net.sendToLobby(p);
+                    }
+                }, 10L);
             }
         }
     }

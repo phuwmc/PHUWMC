@@ -7,6 +7,8 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ### Added
 - Hunters vs Runners: a viewing area over the maze. Build it (dark glass as its floor), stand in it and use `/minigames setpoint <arena> view 1` (more points: 2, 3...). Players who are out, and those who only watch, then stand there on foot instead of flying through the maze. They see each other, the Runners don't see or hear them, and whoever gets out of it is put back. Without such a point they fly as before.
+- The Stalker's own model is in the resource pack now (no second pack). Needs BetterModel on the game server with `hunter.bbmodel` in `plugins/BetterModel/models`, and `stalker: model: hunter` in `games/hunters.yml`.
+- On the game server, the "Leave" bed and `/leave` take players back to the lobby server, from the waiting lobby, a game or watching one. They used to end up at that server's own spawn. Off with `return-after-session: false` in `config.yml`. `/game test` keeps an admin where they are.
 - Hunters vs Runners: the gold blocks of a match are still random, but never close to each other: at least 25 blocks apart, or as far as the maze allows (`gold-places: blocks-apart` in `games/hunters.yml`).
 
 ## 3.104.0 (2027-01-01)

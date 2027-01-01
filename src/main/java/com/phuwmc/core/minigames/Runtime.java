@@ -266,6 +266,13 @@ final class Runtime {
         menu.open(p);
     }
 
+    /** Whether this player is trying a game out on their own (/game test). */
+    boolean testing(UUID id) {
+        Lobby lobby = inLobby.get(id);
+        Match match = inMatch.get(id);
+        return lobby != null && lobby.test || match != null && testing.contains(match);
+    }
+
     Match watched(UUID id) {
         Object[] w = watching.get(id);
         return w == null ? null : (Match) w[0];

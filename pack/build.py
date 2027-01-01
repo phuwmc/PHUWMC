@@ -80,6 +80,15 @@ for code in ["en_us"] + OTHER:
 for side in range(6):
     files[f"assets/minecraft/textures/gui/title/background/panorama_{side}.png"] = open(f"{HERE}/loading/black.png", "rb").read()
 
+# The Stalker of Hunters vs Runners, for the BetterModel plugin (pack/hunter/README.md). Which of its folders a part is in depends on
+# BetterModel's version, so each name is in the first few.
+files["assets/nano/textures/item/hunter.png"] = open(HERE + "/hunter/hunter.png", "rb").read()
+for name, part in json.load(open(HERE + "/hunter/parts.json")).items():
+    files[f"assets/nano/models/hunter/{part}.json"] = open(f"{HERE}/hunter/parts/{part}.json", "rb").read()
+    for folder in "abcd":
+        files[f"assets/bettermodel/items/{folder}/{name}.json"] = json.dumps({"model": {"type": "model", "model": f"nano:hunter/{part}",
+                "tints": [{"type": "custom_model_data", "default": 16777215}]}}).encode()
+
 # Minecraft's own signal bars in the tab list, in blue (26.3: ten by eight pixels, here).
 for bar in sorted(os.listdir(HERE + "/signal_bars")):
     files[f"assets/minecraft/textures/gui/sprites/icon/{bar}"] = open(f"{HERE}/signal_bars/{bar}", "rb").read()
