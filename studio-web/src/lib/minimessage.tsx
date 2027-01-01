@@ -2,6 +2,7 @@
 // typed, as the game does with a misspelt tag.
 import { useBrand, type Brand } from "./brand";
 import { PICTURES } from "./pictures";
+import { has, pieces, split, tagOn, type Piece, type Pieces, type Tag, type Wraps } from "./pieces";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 
 const COLOURS: Record<string, string> = {
@@ -15,77 +16,66 @@ const STYLES: Record<string, CSSProperties> = {
 };
 // Teams and roles, with the colour of their word for a player without the resource pack (Pictures.java).
 const ROLES: Record<string, string> = Object.fromEntries([["#FF6B6B", "red hunter murderer seeker saboteur"], ["#6BA8FF", "blue detective"], ["#5BE37D", "runner hider innocent personnel"]].flatMap(([c, names]) => names.split(" ").map((n) => [n, c])));
-const SILENT = new Set(["click", "hover", "insert", "insertion", "font", "key", "obfuscated", "obf", "rainbow", "transition", "shadow", "!shadow", "!italic", "!bold"]);
+const OTHER = new Set(["click", "hover", "insert", "insertion", "font", "shadow", "!shadow"]);
+const RAINBOW = ["#FF5555", "#FFFF55", "#55FF55", "#55FFFF", "#5555FF", "#FF55FF", "#FF5555"];
 
-type Open = { name: string; style?: CSSProperties; gradient?: string[] };
-
-function colour(name: string, brand: Brand): string | undefined {
+export function colour(name: string, brand: Brand): string | undefined {
   const n = name.toLowerCase();
   return /^#[0-9a-f]{6}$/.test(n) ? n : COLOURS[n] ?? brand.colours[n.replace(/_/g, "-")];
 }
 
-/** Splits "a:'b:c':d" at the colons that are not inside quotes. */
-function args(tag: string): string[] {
-  return (tag.match(/(?:'(?:\\.|[^'])*'|"(?:\\.|[^"])*"|[^:])+/g) ?? []).map((a) => a.replace(/^(['"])(.*)\1$/s, "$2"));
+/** What a tag of the plugin's format does, with this network's own colours. */
+export const wrapsOf = (brand: Brand): Wraps => (name) =>
+  name in brand.gradients || name === "gradient" || name === "rainbow" || name === "transition" ? "fade" : name === "c" || name === "color" || name === "colour" || colour(name, brand) ? "colour"
+    : name.replace(/^!/, "") in STYLES || /^!?obf(uscated)?$/.test(name) ? "look" : OTHER.has(name) ? "other" : null;
+
+/** The colours of a colour tag: one, or several for a fade. */
+export function coloursOf(t: Tag | undefined, brand: Brand): string[] {
+  if (!t) return [];
+  if (t.kind === "colour") return [colour(/^c(olou?r)?$/.test(t.name) ? t.args[0] ?? "" : t.name, brand) ?? "#ffffff"];
+  const stops = t.name === "rainbow" ? RAINBOW : brand.gradients[t.name] ?? t.args.map((a) => colour(a, brand)).filter((c): c is string => !!c);
+  return stops.length > 1 ? stops : ["#ffffff", "#000000"];
 }
 
-function mix(stops: string[], at: number): string {
+export function mix(stops: string[], at: number): string {
   const x = at * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x)), f = x - i;
   const part = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
   return "rgb(" + [0, 1, 2].map((k) => Math.round(part(stops[i], k) * (1 - f) + part(stops[i + 1], k) * f)).join(",") + ")";
 }
 
-export function MiniMessage({ text }: { text: string }) {
-  const brand = useBrand();
-  const out: ReactNode[] = [];
-  const open: Open[] = [];
-  // Characters under a gradient are coloured once it is known how many there are.
-  let gradient: { stops: string[]; depth: number; pieces: { text: string; style: CSSProperties }[] } | null = null;
-  const style = () => open.reduce<CSSProperties>((s, o) => ({ ...s, ...o.style, ...(s.textDecoration && o.style?.textDecoration ? { textDecoration: `${s.textDecoration} ${o.style.textDecoration}` } : {}) }), {});
-  const flush = () => {
-    if (!gradient) return;
-    const total = gradient.pieces.reduce((n, p) => n + [...p.text].length, 0);
-    let i = 0;
-    for (const p of gradient.pieces) out.push(...[...p.text].map((ch) => <span key={out.length + "-" + i} style={{ ...p.style, color: mix(gradient!.stops, total > 1 ? i++ / (total - 1) : 0) }}>{ch}</span>));
-    gradient = null;
-  };
-  const say = (t: string) => {
-    if (!t) return;
-    if (gradient) gradient.pieces.push({ text: t, style: style() });
-    else out.push(<span key={out.length} style={style()}>{t}</span>);
-  };
-  const close = (to: number) => { open.length = to; if (gradient && gradient.depth > to) flush(); };
+/** Draws each piece. said: what stands in for a value or a word the plugin fills in. */
+export function drawn(d: Pieces, brand: Brand, said: (p: Piece) => string = (p) => p.src): ReactNode[] {
+  const letters = (p: Piece) => (p.kind === "text" ? [...p.text] : p.kind === "word" || p.kind === "value" ? [...said(p).replace(/<[^>]*>/g, "")] : []);
+  return d.pieces.map((p, i) => {
+    const style: CSSProperties = {}, by = tagOn(d, p, "colour"), stops = coloursOf(by, brand);
+    if (has(d, p, "bold")) style.fontWeight = 700;
+    if (has(d, p, "italic")) style.fontStyle = "italic";
+    const lines = [has(d, p, "underlined") && "underline", has(d, p, "strikethrough") && "line-through"].filter(Boolean);
+    if (lines.length) style.textDecoration = lines.join(" ");
+    if (stops.length === 1) style.color = stops[0];
+    if (p.kind === "break") return <span key={i}>{"\n"}</span>;
+    if (p.kind === "picture") return <span key={i} style={style}>{picture(p.src)}</span>;
+    const text = p.kind === "text" ? p.text : said(p);
+    if (stops.length < 2 || /<[^>]+>/.test(text) && p.kind !== "text") return <span key={i} style={style}>{p.kind === "value" && /<[^>]+>/.test(text) ? <MiniMessage text={text} /> : text}</span>;
+    // A fade runs over all the letters in its tag.
+    const t = d.tags.indexOf(by!), inside = d.pieces.filter((q) => q.on.includes(t)), total = inside.reduce((n, q) => n + letters(q).length, 0);
+    const before = inside.slice(0, inside.indexOf(p)).reduce((n, q) => n + letters(q).length, 0);
+    return <span key={i} style={style}>{[...text].map((ch, k) => <span key={k} style={{ color: mix(stops, total > 1 ? (before + k) / (total - 1) : 0) }}>{ch}</span>)}</span>;
+  });
+}
 
-  for (const m of text.matchAll(/<(\/?)((?:'(?:\\.|[^'])*'|"(?:\\.|[^"])*"|[^<>'"])+)>|[^<]+|</g)) {
-    if (m[2] === undefined) { say(m[0]); continue; }
-    const [first = "", ...rest] = args(m[2].trim());
-    const name = first.toLowerCase();
-    const isColour = name === "color" || name === "colour" || name === "c" ? colour(rest[0] ?? "", brand) : colour(name, brand);
-    const own = brand.gradients[name];
-    const known = !!isColour || !!own || name === "lang_or" || name === "pic" || name === "role" || name === "coin" || name in STYLES || SILENT.has(name) || name === "gradient" || name === "color" || name === "colour" || name === "c";
-    if (name === "newline" || name === "br") say("\n");
-    else if (name === "reset") close(0);
-    else if (!known) say(m[0]);
-    else if (m[1]) {
-      for (let i = open.length - 1; i >= 0; i--) if (open[i].name === name) { close(i); break; }
-    } else if (name === "lang_or" || name === "coin" || name === "pic" || name === "role") {
-      // A picture of the resource pack, or the words when there is no such picture.
-      const picture = name === "coin" ? "coin" : name === "role" ? "role_" + (rest[0] ?? "").toLowerCase() : name === "pic" ? (rest[0] ?? "").toLowerCase().replace(/[ -]/g, "_") : (rest[0] ?? "").replace(/^nano\./, "").replace(/\.s$/, "");
-      if (PICTURES[picture]) { if (gradient) flush(); out.push(<img key={out.length} src={PICTURES[picture]} alt={(name === "role" ? rest[0] : rest[1]) ?? picture} style={{ height: picture === "coin" ? "1em" : picture === "tab_logo" ? "4.4em" : /^(label|role|tab)_/.test(picture) ? "0.9em" : picture.startsWith("title_") ? "2.15em" : "1.15em", imageRendering: "pixelated" }} className="inline-block w-auto max-w-none align-[-0.2em]" />); }
-      else if (name === "role") out.push(<span key={out.length} style={{ ...style(), color: ROLES[(rest[0] ?? "").toLowerCase()] }}>{rest[0] || "-"}</span>);
-      else say(rest[1] ?? "");
-    } else if (name === "gradient" || own) {
-      const stops = own ?? rest.map((r) => colour(r, brand)).filter((c): c is string => !!c);
-      if (gradient) flush();
-      open.push({ name });
-      gradient = { stops: stops.length > 1 ? stops : ["#ffffff", "#000000"], depth: open.length, pieces: [] };
-    } else {
-      if (isColour && gradient) flush();
-      open.push({ name, style: isColour ? { color: isColour } : STYLES[name] });
-    }
-  }
-  flush();
-  return <Fragment>{out}</Fragment>;
+/** A picture of the resource pack, or the words when there is no such picture. */
+function picture(src: string): ReactNode {
+  const [name, ...rest] = split(src.slice(1, -1)).map((x, i) => (i ? x : x.toLowerCase())), what = rest[0] ?? "";
+  const id = name === "coin" ? "coin" : name === "role" ? "role_" + what.toLowerCase() : name === "pic" ? what.toLowerCase().replace(/[ -]/g, "_") : what.replace(/^nano\./, "").replace(/\.s$/, "");
+  if (PICTURES[id]) return <img src={PICTURES[id]} alt={(name === "role" ? what : rest[1]) ?? id} style={{ height: id === "coin" ? "1em" : id === "tab_logo" ? "4.4em" : /^(label|role|tab)_/.test(id) ? "0.9em" : id.startsWith("title_") ? "2.15em" : "1.15em", imageRendering: "pixelated" }} className="inline-block w-auto max-w-none align-[-0.2em]" />;
+  return name === "role" ? <span style={{ color: ROLES[what.toLowerCase()] }}>{what || "-"}</span> : rest[1] ?? "";
+}
+
+/** word: what stands in for a word the plugin fills in; without it <player> is shown as it is written. */
+export function MiniMessage({ text, word }: { text: string; word?: (p: Piece) => string }) {
+  const brand = useBrand();
+  return <Fragment>{drawn(pieces(text, wrapsOf(brand)), brand, word && ((p) => (p.kind === "word" ? word(p) : p.src)))}</Fragment>;
 }
 
 /** The message as a line of chat. */

@@ -97,6 +97,7 @@ const fs = require("fs");
     // Announcements: written, confirmed, sent, and counted by both servers. Then an automatic message switched off for the network.
     await step("announcementSentFromThePage", async () => {
       await page.getByRole("link", { name: "Communication" }).first().click();
+      await page.getByRole("button", { name: "Show the code" }).first().click(); // (the choice stays for the whole Studio)
       await page.locator("#b-body").fill("<gold>From the page</gold>");
       await page.getByRole("button", { name: "Send", exact: true }).click();
       await page.getByRole("alertdialog").getByRole("button", { name: "Send" }).click();
@@ -196,8 +197,17 @@ const fs = require("fs");
     await step("messagePublishes", async () => {
       await page.goto(base + "/#/communication/messages");
       await page.locator("#m-search").fill("not online");
-      await page.locator('[data-message="player-not-online"] button').first().click();
+      await page.locator('[data-message="player-not-online"]').click();
       await page.locator("#m-player-not-online").fill("<red><white><input></white> is away.");
+      // The same text by clicking on it: other words in gold, then back to the code for the next checks.
+      await page.getByRole("button", { name: "Show the code" }).click();
+      await page.getByRole("button", { name: "Change is away.", exact: true }).click();
+      await page.locator("#m-player-not-online-words").fill(" has left.");
+      await page.getByRole("button", { name: "Colour gold" }).click();
+      await page.screenshot({ path: shots + "/studio-message.png" });
+      await page.getByRole("button", { name: "Show the code" }).click();
+      const code = await page.locator("#m-player-not-online").inputValue();
+      if (code !== "<red><white><input></white><gold> has left.</gold>") throw new Error("the code is " + code);
       await page.locator('[data-message="player-not-online"]').getByText("changed").waitFor({ timeout: 5000 });
       await publish(); await applied();
     });
