@@ -254,6 +254,8 @@ const fs = require("fs");
     });
     await step("appearancePublishes", async () => {
       await page.getByRole("link", { name: "Appearance", exact: true }).first().click();
+      await page.getByRole("button", { name: "A win" }).waitFor({ timeout: 15000 });
+      await page.getByRole("navigation", { name: "Appearance" }).getByRole("link", { name: "Tab list" }).click();
       const footer = page.locator("#t-footer");
       await footer.waitFor({ timeout: 15000 });
       await footer.fill((await footer.inputValue()) + "\n<gray>From the Studio");
@@ -261,8 +263,25 @@ const fs = require("fs");
       await page.screenshot({ path: shots + "/studio-appearance.png" });
       await page.getByRole("button", { name: "Publish to network" }).click();
       for (const name of ["nano1", "nano2"]) await page.locator("div", { hasText: name }).filter({ hasText: "Applied" }).last().waitFor({ timeout: 45000 });
-      for (const tab of ["Sidebar", "Server list", "Menus"]) { await page.getByRole("navigation", { name: "Appearance" }).getByRole("link", { name: tab }).click(); await page.waitForTimeout(1200); if (await page.getByRole("alert").count()) throw new Error(tab + ": " + (await page.getByRole("alert").first().textContent())); }
+      for (const tab of ["Sidebar", "Server list", "Colours", "Moments", "Menus"]) { await page.getByRole("navigation", { name: "Appearance" }).getByRole("link", { name: tab }).click(); await page.waitForTimeout(1200); if (await page.getByRole("alert").count()) throw new Error(tab + ": " + (await page.getByRole("alert").first().textContent())); }
       await page.getByLabel("Menu preview").waitFor({ timeout: 5000 });
+    });
+    // The editor of every settings file: what is typed is published, and a mistake is marked and can't be.
+    await step("textEditor", async () => {
+      await page.goto(base + "/#/configuration/afk.yml?text");
+      const box = page.getByLabel("afk.yml", { exact: true });
+      await box.waitFor({ timeout: 15000 });
+      await box.focus();
+      await page.keyboard.press("Control+Home");
+      await page.keyboard.type("bad: [1\n");
+      await page.getByText("There is a mistake").waitFor({ timeout: 5000 });
+      if (!(await page.getByRole("button", { name: "Publish to network" }).isDisabled())) throw new Error("a file with a mistake can be published");
+      for (let i = 0; i < 9; i++) await page.keyboard.press("Backspace");
+      await page.keyboard.type("# typed in the editor\n");
+      await page.getByText("No mistakes").waitFor({ timeout: 5000 });
+      await page.screenshot({ path: shots + "/studio-editor.png" });
+      await page.getByRole("button", { name: "Publish to network" }).click();
+      for (const name of ["nano1", "nano2"]) await page.locator("div", { hasText: name }).filter({ hasText: "Applied" }).last().waitFor({ timeout: 45000 });
     });
     await step("auditLogShowsThePublish", async () => {
       await page.getByRole("link", { name: "Audit log and undo", exact: true }).first().click();

@@ -126,4 +126,19 @@ class MomentsTest {
         assertEquals(6, m.notes().get(0).delayTicks());
         assertEquals(1, warnings.size());
     }
+
+    /** What the Studio offers to choose from is known to the server, and needs nothing more than its name. */
+    @Test
+    void theStudiosParticlesWork() throws Exception {
+        String list = Files.readString(Path.of("studio-web/src/lib/moment-particles.json"));
+        var name = Pattern.compile("\"([a-z_]+)\"").matcher(list);
+        int seen = 0;
+        while (name.find()) {
+            seen++;
+            List<String> warnings = new ArrayList<>();
+            Moments.Moment m = Moments.read(yaml("{particle: " + name.group(1) + "}"), null, warnings::add);
+            assertTrue(warnings.isEmpty() && m.particle() != null && m.particle().getDataType() == Void.class, name.group(1) + " can't be shown: " + warnings);
+        }
+        assertTrue(seen > 20);
+    }
 }

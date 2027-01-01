@@ -15,7 +15,7 @@ export const GOALS: Goal[] = [
   { label: "Send an announcement", words: "announce broadcast tell everyone message all", to: "communication" },
   { label: "Change the automatic messages", words: "tips automatic repeating messages interval announcements", to: "communication/automatic" },
   { label: "Change the sidebar", words: "scoreboard sidebar right side lines", to: "appearance/sidebar" },
-  { label: "Change the tab list", words: "tab list header footer players", to: "appearance" },
+  { label: "Change the tab list", words: "tab list header footer players", to: "appearance/tab" },
   { label: "Change the lines in the server list", words: "motd server list description lines", to: "appearance/motd" },
   { label: "Change the server's colours", words: "colour brand theme gold primary accent", to: "appearance/colours" },
   { label: "Make a look for Christmas or Halloween", words: "theme season christmas halloween easter summer look decoration", to: "appearance/themes" },

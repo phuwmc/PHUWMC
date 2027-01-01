@@ -232,6 +232,27 @@ const join = (name) => new Promise((resolve) => {
     await api("chat/say", { body: "<gold>hello players</gold>" });
     c.chatAnswered = await waitFor(() => bot.chatLines.some((l) => /OWNER.*hello players/.test(l)), 8000)
       && (await api("chat?after=0")).lines.filter((l) => l.body.includes("hello players") && !l.uuid).length === 1;
+    // commands.yml, manage: a command off, another name and one of the owner's own; there and gone again without a restart.
+    const listed = async () => (await api("servers")).servers?.find((x) => x.server === "nano1")?.status?.data?.["commands.list"] || "";
+    const shared = await api("file?path=commands.yml"), asShared = shared.content ?? "";
+    const entry = (list, name) => list.split(";").find((x) => x.startsWith(name + "|")) || "";
+    c.commandsListed = /^game\|/.test(entry(await listed(), "game")) && /^coins\|/.test(entry(await listed(), "coins"));
+    const says = async (command, words, ms = 5000) => { const from = bot.chatLines.length; bot.chat(command); return waitFor(() => bot.chatLines.slice(from).some((l) => words.test(l)), ms); };
+    const mine = asShared.replace("  turned-off: []", "  turned-off: [coins]").replace("  other-names: {}", "  other-names: {rules: [thelaw]}")
+      .replace("  own: {}", "  own:\n    ciserver:\n      about: Made by the test\n      does: message\n      message: [\"<gold>Own words for <player>\"]\n    cistaff:\n      does: message\n      message: [\"Staff words\"]\n      for: staff");
+    s.commands = [await api("publish", { path: "commands.yml", content: mine, baseHash: shared.hash })];
+    c.commandOwn = mine !== asShared && await waitFor(() => says("/ciserver", /Own words/, 1500), 40000);
+    c.commandOff = await says("/coins", /switched off/);
+    c.commandName = await (async () => { bot.chat("/thelaw"); return waitFor(() => !!bot.currentWindow, 5000); })() || bot.chatLines.slice(-3).some((l) => /rule/i.test(l));
+    if (bot.currentWindow) bot.closeWindow(bot.currentWindow);
+    c.commandStaff = !(await says("/cistaff", /Staff words/, 2500));
+    s.commands.push(bot.chatLines.slice(-8), await api("publish", { path: "commands.yml", content: asShared, baseHash: s.commands[0].hash }));
+    c.commandsBack = await waitFor(() => says("/coins", /balance|Coins/i, 1500), 40000) && !(await says("/ciserver", /Own words/, 2500));
+    // moments.yml: a moment as it is being written is shown to the owner alone, and what makes no sense is told.
+    const showed = async (body) => { const ask = Date.now(); let a = {}; await api("show", { uuid, ask, kind: "moment", ...body }); await waitFor(async () => (a = await api("answer?ask=" + ask)).answered, 8000); return a; };
+    bot.titles.length = 0;
+    s.moment = [await showed({ yaml: "title: \"<gold>Studio moment\"\nsmall: \"<gray>below\"\nsound: entity.player.levelup\nparticle: happy_villager\nparticles: 5\n" })];
+    c.momentShown = s.moment[0].done === true && await waitFor(() => bot.titles.some((t) => /Studio moment/.test(t)), 5000);
     // An event: starts in a moment, triples what is earned, is told, and ends when it is taken off the plan.
     const planned = await api("events/add", { name: "Studio party", coins: 30, xp: 10, from: Date.now() + 4000, to: Date.now() + 600000, repeatDays: 0 });
     c.eventStarts = planned.status === 200 && await waitFor(() => bot.chatLines.some((l) => /EVENT.*Studio party.*has started/.test(l)), 15000)

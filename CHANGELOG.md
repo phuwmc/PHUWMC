@@ -8,6 +8,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ### Added
 - `moments.yml`: what players see and hear at about 200 moments (a countdown, GO!, a win, a checkpoint, a prize...): the title, how long it stays, its sounds and particles. They were fixed in the plugin. Easiest in the Network Studio: Appearance, Moments.
 - Timers can have a sound of their own for a second, play only at the seconds you choose, and go up in pitch towards the end. Also the countdown of the waiting lobby: `sounds: countdown-last-pitch` and `countdown-by-second` in `minigames.yml`.
+- Commands as you like them (`manage:` in `commands.yml`, or the Network Studio: Communication, Commands). Switch one off, give it more names, or make your own that shows a message, opens a menu or runs another command. No restart needed. `/phuwmc` and `/leave` always stay on.
 - How long titles stay whose words are in another file (level up, daily streak, first join, `/hud title`, messages shown as a title): `titles:` in `moments.yml`.
 
 ### Changed
