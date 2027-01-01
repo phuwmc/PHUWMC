@@ -5,8 +5,7 @@ public class T { public static void main(String[] a) throws Exception {
   var now = net.minecraft.SharedConstants.getCurrentVersion().packVersion(t); System.out.println("FORMAT " + now);
   Class<?> o = Class.forName("net.minecraft.server.packs.OverlayMetadataSection");
   for (Member m : o.getDeclaredMethods()) System.out.println("M " + m); for (Field f : o.getDeclaredFields()) System.out.println("F " + f);
-  Object type = null;
-  for (Method m : o.getDeclaredMethods()) if (Modifier.isStatic(m.getModifiers()) && m.getParameterCount() == 1 && m.getParameterTypes()[0] == net.minecraft.server.packs.PackType.class) { m.setAccessible(true); type = m.invoke(null, t); System.out.println("used " + m); }
+  Object type = net.minecraft.server.packs.OverlayMetadataSection.forPackType(t);
   for (String f : a) { String text; try (ZipFile z = new ZipFile(f)) { text = new String(z.getInputStream(z.getEntry("pack.mcmeta")).readAllBytes()); }
     var json = com.google.gson.JsonParser.parseString(text).getAsJsonObject();
     for (Object ty : new Object[]{type, net.minecraft.server.packs.metadata.pack.PackMetadataSection.forPackType(t)}) {
