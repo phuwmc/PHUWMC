@@ -3,7 +3,7 @@ timeout ${T:-500} gh run watch $id --repo phuwmc/PHUWMC >/dev/null 2>&1; gh run 
 python3 - <<'P'
 import re,base64
 t=open('../pd.log',errors='replace').read()
-for n in re.findall(r'^PICTURE (\w+)$',t,re.M):
+for n in re.findall(r'^PICTURE ([\w-]+)$',t,re.M):
     m=re.search(rf'^PICTURE {n}\n(.*?)^END {n}$',t,re.S|re.M)
     if m: open(f'../pd-{n}.png','wb').write(base64.b64decode(re.sub(r'\s','',m[1]))); print('picture',n)
 P

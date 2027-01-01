@@ -62,12 +62,12 @@ def play(name,mods,fabric=True):
     if fabric: jars=[os.path.abspath("fab/"+f) for f in os.listdir("fab")]+jars
     cp=":".join(jars);jvm=[x.replace("${natives_directory}",os.path.abspath("nat")).replace("${launcher_name}","t").replace("${launcher_version}","1") for x in fix]
     if fabric: jvm.append("-Dfabric.gameJarPath="+os.path.abspath("lib/c.jar"))
-    n0=open("server.log").read().count("joined the game")
+    n0=open("server.log").read().count("logged in with entity id")
     cl=subprocess.Popen(["java","-Xmx2500m",*jvm,"-cp",cp,prof["mainClass"] if fabric else m["mainClass"],"--username","Tester","--version","26.3","--gameDir","g","--assetsDir","assets","--assetIndex",idx["id"],"--uuid",uuid.uuid4().hex,"--accessToken","0","--width","1280","--height","720","--quickPlayMultiplayer","localhost:25565"],stdout=open("client.log","w"),stderr=subprocess.STDOUT)
     ok=False
     for _ in range(45):
         time.sleep(2)
-        if open("server.log").read().count("joined the game")>n0: ok=True;break
+        if open("server.log").read().count("logged in with entity id")>n0: ok=True;break
         if cl.poll() is not None: break
     time.sleep(12 if ok else 0)
     run("xdotool keydown Tab",shell=True);time.sleep(2);run(f"import -window root {name}.png",shell=True);cl.kill();cl.wait();time.sleep(2)
