@@ -10,6 +10,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ### Fixed
 - Right-clicking a player opens their profile in every world. It did nothing in a world with a minigame map in it, even when nobody was playing. In a game it stays off.
+- Logging out and coming back within a few seconds is a join again: friends are told that you are online.
 - The [Yes] and [No] buttons of a friend request in chat work: they said "Nobody called <name> has ever played here".
 - The link in `/apply` opens the Discord server, and [Bring it here] for an arena that was saved on the other server brings that arena.
 

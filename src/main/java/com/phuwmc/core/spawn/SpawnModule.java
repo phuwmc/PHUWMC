@@ -494,7 +494,7 @@ public final class SpawnModule extends Module implements Listener {
                     }
                 }
                 network.say(line);
-                network.publish("left", id, null);
+                network.leftNetwork(id, player.getName());
             }, 120L); // six seconds: joining the other server and its word getting here can take a few (it was 2.5, and a "left" line slipped out)
         }
     }

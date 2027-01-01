@@ -216,6 +216,9 @@ public final class Network implements Listener {
             if (e.uuid() != null) {
                 arrivedElsewhere.remove(e.uuid());
             }
+            if (e.data() != null) {
+                lastElsewhere.remove(e.data()); // so coming back a moment later is a join again
+            }
         });
         on("say", this::showSay);
         placeholders();
@@ -608,6 +611,12 @@ public final class Network implements Listener {
     public boolean comesFromElsewhere(Player p) {
         Long t = lastElsewhere.get(p.getName());
         return t != null && System.currentTimeMillis() - t < 20_000 || seenElsewhere(p.getName()) || arrivedElsewhere(p.getUniqueId(), 30_000);
+    }
+
+    /** This player left the whole network from here: every server is told, and their next join is a join again. */
+    public void leftNetwork(UUID id, String name) {
+        lastElsewhere.remove(name);
+        publish("left", id, name);
     }
 
     // ---- Moving players ----------------------------------------------------------------------
