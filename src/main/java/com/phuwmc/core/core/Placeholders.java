@@ -118,6 +118,8 @@ public final class Placeholders {
         switch (key) {
             case "online_players":
                 return String.valueOf(plugin.visibleOnlineCount());
+            case "network_online": // one server on its own; a network has its own number (Network.java)
+                return String.valueOf(plugin.visibleOnlineCount());
             case "max_players":
                 return String.valueOf(Bukkit.getMaxPlayers());
             case "server_name":

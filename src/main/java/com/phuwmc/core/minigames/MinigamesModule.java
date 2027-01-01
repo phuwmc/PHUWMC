@@ -814,7 +814,7 @@ public final class MinigamesModule extends Module implements Listener {
         plugin.placeholders().register("mg_now_game", p -> {
             com.phuwmc.core.minigames.framework.Match m = nowPlaying();
             GameInfo info = m == null ? null : settings().games().get(m.game().id());
-            return m == null ? settings().nowPlaying().none() : info != null ? info.name() : m.game().id();
+            return m == null ? playingElsewhere() : info != null ? info.name() : m.game().id();
         });
         plugin.placeholders().register("mg_now_time", p -> {
             com.phuwmc.core.minigames.framework.Match m = nowPlaying();
@@ -990,6 +990,25 @@ public final class MinigamesModule extends Module implements Listener {
     }
 
     /** The match being played now: a running one first, else one counting down. Null when none. */
+    /** On the lobby of a network: the game the players on the games server are in. Otherwise now-playing: none. */
+    private String playingElsewhere() {
+        var net = plugin.network();
+        if (net != null && net.active() && !net.settings().runsGames()) {
+            var there = net.status(net.settings().games());
+            String game = there == null || !there.online() ? null : there.data().get("party.game");
+            if (game != null && !game.isBlank()) {
+                return game;
+            }
+        }
+        return settings().nowPlaying().none();
+    }
+
+    /** The id of the game this player is in, playing or out and watching; null for none. */
+    public String gameOf(UUID player) {
+        com.phuwmc.core.minigames.framework.Match m = runtime == null ? null : runtime.matchOf(player);
+        return m == null ? null : m.game().id();
+    }
+
     com.phuwmc.core.minigames.framework.Match nowPlaying() {
         com.phuwmc.core.minigames.framework.Match starting = null;
         for (com.phuwmc.core.minigames.framework.Match m : runtime.matches()) {

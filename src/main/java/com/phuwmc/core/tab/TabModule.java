@@ -74,15 +74,25 @@ public final class TabModule extends Module implements Listener {
     }
 
     public record Settings(int updateIntervalTicks, Section header, Section footer,
-                           boolean namesEnabled, String nameFormat, boolean sortByRank) {
+                           boolean namesEnabled, String nameFormat, boolean sortByRank, String address, Map<String, String> gameLines) {
         static Settings from(Cfg cfg) {
+            Map<String, String> games = new HashMap<>();
+            var lines = cfg.section("header.game-lines");
+            if (lines == null && cfg.bundled() != null) {
+                lines = cfg.bundled().getConfigurationSection("header.game-lines");
+            }
+            if (lines != null) {
+                for (String game : lines.getKeys(false)) {
+                    games.put(game, lines.getString(game, ""));
+                }
+            }
             return new Settings(
                     cfg.integer("update-interval-ticks", 0, 72000),
                     Section.from(cfg, "header"),
                     Section.from(cfg, "footer"),
                     cfg.bool("player-names.enabled"),
                     cfg.string("player-names.format"),
-                    cfg.bool("player-names.sort-by-rank"));
+                    cfg.bool("player-names.sort-by-rank"), cfg.string("server-address").strip(), Map.copyOf(games));
         }
     }
 
@@ -104,6 +114,7 @@ public final class TabModule extends Module implements Listener {
         ConfigFile.Loaded<Settings> loaded = file.load(Settings::from);
         settings = loaded.value() != null ? loaded.value() : file.loadBundled(Settings::from);
         listen(this);
+        plugin.placeholders().register("server_address", p -> Text.escape(com.phuwmc.core.core.SmallCaps.convert(settings.address())));
         start();
         // The Velocity add-on (phuwmc-velocity.jar) shows this server's players in the other servers' tab lists.
         plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, PROXY_CHANNEL);
@@ -128,7 +139,20 @@ public final class TabModule extends Module implements Listener {
     @Override
     protected void onDisable() {
         plugin.getServer().getOnlinePlayers().forEach(this::reset);
+        plugin.placeholders().unregister("server_address");
         shown.clear();
+    }
+
+    /** What is shown of a header or footer: with the line of the player's game under it, and without an address nobody filled in. */
+    static List<String> lines(List<String> frame, String gameLine, String address) {
+        List<String> out = new ArrayList<>(frame);
+        if (gameLine != null && !gameLine.isBlank()) {
+            out.add(gameLine);
+        }
+        if (address.isEmpty()) {
+            out.removeIf(l -> l.contains("%server_address%"));
+        }
+        return out;
     }
 
     static final String PROXY_CHANNEL = "phuwmc:tab";
@@ -201,8 +225,8 @@ public final class TabModule extends Module implements Listener {
 
     public void refresh(Player player) {
         Shown before = shown.get(player.getUniqueId());
-        Component header = render(settings.header(), player);
-        Component footer = render(settings.footer(), player);
+        Component header = render(settings.header(), player, gameLine(player));
+        Component footer = render(settings.footer(), player, null);
         if (plugin.coreSettings().testServer()) {
             // Nobody should mistake a test server for the real one.
             footer = footer.appendNewline().append(Text.parse("<red><bold>TEST SERVER</bold></red> <gray>nothing here counts on the network"));
@@ -236,11 +260,17 @@ public final class TabModule extends Module implements Listener {
         shown.put(player.getUniqueId(), new Shown(header, footer, name));
     }
 
-    private Component render(Section section, Player player) {
+    private String gameLine(Player player) {
+        var games = plugin.minigames();
+        String game = games == null || !games.isEnabled() ? null : games.gameOf(player.getUniqueId());
+        return game == null ? null : settings.gameLines().get(game);
+    }
+
+    private Component render(Section section, Player player, String gameLine) {
         if (!section.enabled()) {
             return Component.empty();
         }
-        return Text.parse(plugin.placeholders().apply(String.join("\n", section.currentFrame()), player),
+        return Text.parse(plugin.placeholders().apply(String.join("\n", lines(section.currentFrame(), gameLine, settings.address())), player),
                 plugin.packLoaded(player));
     }
 

@@ -17,6 +17,7 @@
 #   %level% %level_tag%    level number / coloured level such as [15] (levels.yml)
 #   %verified%             green check plus a space once they accepted the rules
 #   %coins% %playtime%     balance and total playtime
+#   %network_online%       players on every server together
 #   %online_players%  %max_players%  %server_name%  %tps%
 #   %animation:<name>%     an animation from config.yml
 
@@ -25,34 +26,55 @@
 # leaves or changes rank (lightest option, but animations stop).
 update-interval-ticks: 20
 
+# The address players type to join, such as play.yourserver.com. It stands under the tab list in small capitals
+# (%server_address% in any text). Empty: that line is left out.
+server-address: ""
+
+# <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it). Minecraft centres every line by
+# itself, so don't put spaces at its ends, and close your tags (</bold>): an open one goes on in the next line.
 header:
   enabled: true
   lines:
-    - ""
-    - "%animation:title%"
-    - "<gray>Welcome back, <white>%player_name%</white>"
-    - ""
-    - "<gray>Online Players: <highlight>%online_players%</highlight>"
-    - ""
+    - "<pic:tab_logo:''>"
+    - "<#FFAA00><bold>NANOGAMES</bold></#FFAA00>"
+    - "<gray><pic:tab_online:'Online'></gray> <white>%network_online%</white>   <gray><pic:tab_now_playing:'Now playing'></gray> <white>%mg_now_game%</white>"
   # Optional: rotate the whole header between several versions.
   # When frames are listed, they replace 'lines' above. Each frame is a list of lines.
   frames: []
-  #  - ["<aqua>PHUWMC", "<gray>Welcome back, %player_name%"]
-  #  - ["<light_purple>PHUWMC", "<gray>Have fun!"]
+  #  - ["<gold>NANOGAMES", "<gray>Welcome back, %player_name%"]
+  #  - ["<yellow>NANOGAMES", "<gray>Have fun!"]
   frame-interval-ticks: 100
-  # Lines added under the header above (and under every frame): how many players are in each
-  # minigame right now. They stay even if you write your own header. [] = none.
-  extra-lines:
-    - "<dark_gray>[</dark_gray> <gray>Pillars <yellow>%minigame_pillars_players%</yellow> <dark_gray>·</dark_gray> <gray>Sumo <yellow>%minigame_sumo_players%</yellow> <dark_gray>·</dark_gray> <gray>Build Battle <yellow>%minigame_buildbattle_players%</yellow> <dark_gray>]"
-    - ""
+  # One more line under the header while a player is in a game (or out of it and watching). "" = none.
+  # The placeholders are the ones of that game's sidebar (games/<game>.yml). Don't put a role here.
+  game-lines:
+    turfwars: "<gray><pic:tab_round:'Round'></gray> <white>%mg_round%</white>   <gray><pic:tab_time:'Time'></gray> <white>%mg_phase_time%</white>   <gray><pic:tab_turf:'Turf'></gray> <#FF6B6B>%mg_red_percent%%</#FF6B6B> <gray>v</gray> <#6BA8FF>%mg_blue_percent%%</#6BA8FF>"
+    ctw: "<gray><pic:tab_time:'Time'></gray> <white>%mg_time_left%</white>   <gray><pic:tab_score:'Score'></gray> <#FF6B6B>%mg_red%/%mg_target%</#FF6B6B> <gray>v</gray> <#6BA8FF>%mg_blue%/%mg_target%</#6BA8FF>   <gray><pic:tab_kills:'Kills'></gray> <white>%mg_kills%</white>"
+    sniper: "<gray><pic:tab_round:'Round'></gray> <white>%mg_round%</white>   <gray><pic:tab_score:'Score'></gray> <#FF6B6B>%mg_red%</#FF6B6B> <gray>v</gray> <#6BA8FF>%mg_blue%</#6BA8FF>   <gray><pic:tab_standing:'Standing'></gray> <#FF6B6B>%mg_red_alive%</#FF6B6B> <gray>v</gray> <#6BA8FF>%mg_blue_alive%</#6BA8FF>"
+    pillars: "<gray><pic:tab_time:'Time'></gray> <white>%mg_time%</white>   <gray><pic:tab_alive:'Alive'></gray> <white>%mg_alive%/%mg_players%</white>   <gray><pic:tab_next_item:'Next item'></gray> <white>%mg_next_item%</white>"
+    sumo: "<gray><pic:tab_time_left:'Time left'></gray> <white>%mg_time_left%</white>   <gray><pic:tab_standing:'Standing'></gray> <white>%mg_alive%/%mg_players%</white>   <gray><pic:tab_knockback:'Knockback'></gray> <white>%mg_knockback%</white>"
+    buildbattle: "<gray><pic:tab_time_left:'Time left'></gray> <white>%mg_time_left%</white>   <gray><pic:tab_theme:'Theme'></gray> <white>%mg_theme%</white>   <gray><pic:tab_now:'Now'></gray> <white>%mg_phase%</white>"
+    slimewalls: "<gray><pic:tab_time_left:'Time left'></gray> <white>%mg_time_left%</white>   <gray><pic:tab_wall:'Wall'></gray> <white>%mg_wall%</white>   <gray><pic:tab_standing:'Standing'></gray> <white>%mg_alive%/%mg_players%</white>"
+    murder: "<gray><pic:tab_time_left:'Time left'></gray> <white>%mg_time_left%</white>   <gray><pic:tab_alive:'Alive'></gray> <white>%mg_alive%</white>   <gray><pic:tab_gold:'Gold'></gray> <white>%mg_gold%</white>"
+    sabotage: "<gray><pic:tab_time_left:'Time left'></gray> <white>%mg_time_left%</white>   <gray><pic:tab_still_in:'Still in'></gray> <white>%mg_alive%</white>   <gray><pic:tab_work_done:'Work done'></gray> <white>%mg_tasks%</white>"
+    hide: "<gray><pic:tab_%mg_phase%:'%mg_phase%'></gray> <white>%mg_phase_time%</white>   <gray><pic:tab_hiders_left:'Hiders left'></gray> <white>%mg_hiders%</white>   <gray><pic:tab_coins:'Coins'></gray> <white>%coins%</white>"
+    hunters: "<gray><pic:tab_time_left:'Time left'></gray> <white>%mg_time_left%</white>   <gray><pic:tab_runners:'Runners'></gray> <white>%mg_runners%</white>   <gray><pic:tab_gold_found:'Gold found'></gray> <white>%mg_found%</white>"
+    snowdown: "<gray><pic:tab_time_left:'Time left'></gray> <white>%mg_time_left%</white>   <gray><pic:tab_leader:'Leader'></gray> <white>%mg_leader%</white>   <gray><pic:tab_your_hits:'Your hits'></gray> <white>%mg_hits%</white>"
+    territory: "<gray><pic:tab_time_left:'Time left'></gray> <white>%mg_time_left%</white>   <gray><pic:tab_leader:'Leader'></gray> <white>%mg_leader%</white>   <gray><pic:tab_your_blocks:'Your blocks'></gray> <white>%mg_blocks%</white>"
+    tag: "<gray><pic:tab_tag_in:'Tag in'></gray> <white>%mg_tag_time%</white>   <gray><pic:tab_it:'IT'></gray> <white>%mg_it%</white>   <gray><pic:tab_left:'Left'></gray> <white>%mg_alive%/%mg_players%</white>"
+    blockparty: "<gray><pic:tab_round:'Round'></gray> <white>%mg_round%</white>   <gray><pic:tab_find:'Find'></gray> <white>%mg_block%</white>   <gray><pic:tab_time:'Time'></gray> <white>%mg_find_time%</white>"
+    ladder: "<gray><pic:tab_time_left:'Time left'></gray> <white>%mg_time_left%</white>   <gray><pic:tab_climbing:'Climbing'></gray> <white>%mg_alive%/%mg_players%</white>   <gray><pic:tab_to_the_bell:'To the bell'></gray> <white>%mg_height% blocks</white>"
+    colourrun: "<gray><pic:tab_time_left:'Time left'></gray> <white>%mg_time_left%</white>   <gray><pic:tab_speed:'Speed'></gray> <white>%mg_speed%</white>   <gray><pic:tab_standing:'Standing'></gray> <white>%mg_alive%/%mg_players%</white>"
+    trivia: "<gray><pic:tab_round:'Round'></gray> <white>%mg_round%</white>   <gray><pic:tab_answer_in:'Answer in'></gray> <white>%mg_answer_time%s</white>   <gray><pic:tab_still_in:'Still in'></gray> <white>%mg_alive%/%mg_players%</white>"
+    trytodeath: "<gray><pic:tab_round:'Round'></gray> <white>%mg_round%</white>   <gray><pic:tab_do:'Do'></gray> <white>%mg_challenge%</white>   <gray><pic:tab_time:'Time'></gray> <white>%mg_round_time%s</white>"
+  # Lines added under the header above (and under every frame). They stay even if you write your own header. [] = none.
+  extra-lines: []
 
 footer:
   enabled: true
   lines:
     - ""
-    - "%animation:tips%"
-    - "<dark_gray>Ping <gray>%player_ping%ms</gray> · <#8C9EFF>/discord"
-    - ""
+    - "<white>/ᴍᴇɴᴜ   /ᴅɪѕᴄᴏʀᴅ   /ʀᴇᴡᴀʀᴅѕ</white>"
+    - "<#FFC21F><bold>%server_address%</bold></#FFC21F>"
   frames: []
   frame-interval-ticks: 100
 

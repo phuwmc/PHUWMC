@@ -87,6 +87,28 @@ class ScoreboardsTest {
         assertEquals(Set.of(), pack, "nothing in the pack for a scoreboard is left unused");
     }
 
+    @Test
+    void theTabListHasALineForEveryGameAndNeverARole() throws Exception {
+        Set<String> pack = new HashSet<>(Files.readAllLines(Path.of("pack/pictures.txt"))), used = new HashSet<>();
+        YamlConfiguration tab = yml("tab.yml");
+        var lines = tab.getConfigurationSection("header.game-lines");
+        assertEquals(GameFiles.NAMES.stream().map(n -> n.replace(".yml", "")).collect(java.util.stream.Collectors.toSet()), lines.getKeys(false));
+        for (String game : lines.getKeys(false)) {
+            String line = lines.getString(game);
+            assertFalse(line.contains("role") || line.contains("team"), game);
+            assertEquals(line.strip(), line, game + ": a space at an end would push it off the middle");
+            for (String phase : List.of("Hiding", "Seeking")) {
+                check(game, line.replace("%mg_phase%", phase), pack, used);
+            }
+            assertEquals(3, keys(Text.parse(line.replace("%mg_phase%", "Hiding"))).size(), game + ": three stats (" + line + ")");
+        }
+        List<String> header = tab.getStringList("header.lines");
+        assertEquals(List.of("tab_logo"), keys(Text.parse(header.get(0))));
+        assertEquals("", Text.plain(Text.parse(header.get(0))), "no hole without the pack");
+        assertEquals("NANOGAMES", Text.plain(Text.parse(header.get(1))));
+        check("tab.yml", header.get(2), pack, used);
+    }
+
     private static List<Map<?, ?>> groups(String file) {
         return yml("upgrades/new-look/known.yml").getMapList("groups").stream().filter(g -> file.equals(g.get("file"))).toList();
     }

@@ -38,7 +38,7 @@ class PicturesTest {
         var earned = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File("src/main/resources/cosmetics.yml")).getConfigurationSection("tags.earned");
         earned.getKeys(false).stream().filter(id -> !id.equals("beta")).forEach(id -> names.add("tag_" + id.replace('-', '_')));
         // What the scoreboards ask for (ScoreboardsTest has the other way round), and every team and role.
-        names.addAll(Files.readAllLines(Path.of("pack/pictures.txt")).stream().filter(n -> n.startsWith("title_") || n.startsWith("label_")).toList());
+        names.addAll(Files.readAllLines(Path.of("pack/pictures.txt")).stream().filter(n -> n.startsWith("title_") || n.startsWith("label_") || n.startsWith("tab_")).toList());
         for (String role : List.of("red", "blue", "hunter", "murderer", "seeker", "saboteur", "detective", "runner", "hider", "innocent", "personnel")) {
             names.add("role_" + role);
         }
@@ -59,10 +59,17 @@ class PicturesTest {
             assertEquals(names.size() + 1000, drawn.size());
             for (String name : names) {
                 String text = lang.get("nano." + name).getAsString();
+                if (name.equals("tab_logo")) {
+                    assertTrue(text.endsWith("\n\n\n\n"), "the cube has room under it");
+                    text = text.strip();
+                }
                 assertTrue(text.startsWith("§f") && drawn.contains(text.substring(2)), name);
                 assertEquals(text + " ", lang.get("nano." + name + ".s").getAsString());
             }
             assertNotNull(zip.getEntry("pack.mcmeta"));
+            for (String bar : List.of("1", "2", "3", "4", "5", "unknown")) {
+                assertNotNull(zip.getEntry("assets/minecraft/textures/gui/sprites/icon/ping_" + bar + ".png"), "the blue signal bars");
+            }
         }
     }
 

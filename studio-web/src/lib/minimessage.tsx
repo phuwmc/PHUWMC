@@ -71,7 +71,7 @@ export function MiniMessage({ text }: { text: string }) {
     } else if (name === "lang_or" || name === "coin" || name === "pic" || name === "role") {
       // A picture of the resource pack, or the words when there is no such picture.
       const picture = name === "coin" ? "coin" : name === "role" ? "role_" + (rest[0] ?? "").toLowerCase() : name === "pic" ? (rest[0] ?? "").toLowerCase().replace(/[ -]/g, "_") : (rest[0] ?? "").replace(/^nano\./, "").replace(/\.s$/, "");
-      if (PICTURES[picture]) { if (gradient) flush(); out.push(<img key={out.length} src={PICTURES[picture]} alt={(name === "role" ? rest[0] : rest[1]) ?? picture} style={{ height: picture === "coin" ? "1em" : /^(label|role)_/.test(picture) ? "0.9em" : picture.startsWith("title_") ? "2.15em" : "1.15em", imageRendering: "pixelated" }} className="inline-block w-auto max-w-none align-[-0.2em]" />); }
+      if (PICTURES[picture]) { if (gradient) flush(); out.push(<img key={out.length} src={PICTURES[picture]} alt={(name === "role" ? rest[0] : rest[1]) ?? picture} style={{ height: picture === "coin" ? "1em" : picture === "tab_logo" ? "4.4em" : /^(label|role|tab)_/.test(picture) ? "0.9em" : picture.startsWith("title_") ? "2.15em" : "1.15em", imageRendering: "pixelated" }} className="inline-block w-auto max-w-none align-[-0.2em]" />); }
       else if (name === "role") out.push(<span key={out.length} style={{ ...style(), color: ROLES[(rest[0] ?? "").toLowerCase()] }}>{rest[0] || "-"}</span>);
       else say(rest[1] ?? "");
     } else if (name === "gradient" || own) {

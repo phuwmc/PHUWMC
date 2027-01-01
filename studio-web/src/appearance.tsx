@@ -81,11 +81,14 @@ function TabList({ y, set }: PageProps) {
       </Panel>
     );
   };
-  const show = (key: "header" | "footer") => (y[key]?.enabled === false ? [] : [...strings(y[key]?.frames?.[0] ?? y[key]?.lines), ...(key === "header" ? strings(y.header?.["extra-lines"]) : [])]);
-  return <Two left={<>{part("header", "Header")}{part("footer", "Footer")}</>} right={(
+  const address = String(y["server-address"] ?? "");
+  const show = (key: "header" | "footer") => (y[key]?.enabled === false ? [] : [...strings(y[key]?.frames?.[0] ?? y[key]?.lines), ...(key === "header" ? strings(y.header?.["extra-lines"]) : [])])
+    .filter((l) => address || !l.includes("%server_address%")).map((l) => l.replaceAll("%server_address%", address.toUpperCase()));
+  return <Two left={<><Panel title="Server address"><div className="flex flex-col gap-1.5 p-4"><label htmlFor="t-address" className="text-muted-foreground">What players type to join. It stands under the tab list; empty leaves it out.</label>
+    <input id="t-address" value={address} placeholder="play.yourserver.com" onChange={(e) => set(["server-address"], e.target.value.trim())} className="h-9 rounded-md border border-input bg-background px-2.5 text-foreground" /></div></Panel>{part("header", "Header")}{part("footer", "Footer")}</>} right={(
     <Panel title="Preview"><div className="p-4"><div aria-label="Tab list preview" className="overflow-x-auto rounded-md bg-[#12151c] px-3 py-3 text-center text-[13px] text-white">
       {show("header").map((l, i) => <Line key={i} t={l} />)}
-      <div className="mx-auto my-1 w-56 text-left">{["<gold><bold>PATRON</bold></gold> <gold>Alex", "<gray>Bo", "<gray>Cara"].map((n) => <div key={n} className="mb-px bg-white/10 px-1.5"><MiniMessage text={n} /></div>)}</div>
+      <div className="mx-auto my-1 w-56 text-left">{["<#8A93A3>[23]</#8A93A3> <pic:rank_icon_patron:'PATRON'> <gold>Alex", "<#8A93A3>[9]</#8A93A3> <pic:rank_icon_guest:''> <gray>Bo", "<#8A93A3>[2]</#8A93A3> <pic:rank_icon_guest:''> <gray>Cara"].map((n) => <div key={n} className="mb-px bg-white/10 px-1.5"><MiniMessage text={n} /></div>)}</div>
       {show("footer").map((l, i) => <Line key={i} t={l} />)}
     </div></div></Panel>)} />;
 }

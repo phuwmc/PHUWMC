@@ -5,6 +5,18 @@ groups:
   - key: sidebars.main.lines
     known:
     - - ''
+      - <gray><pic:label_now_playing_6f7787:'Now playing'>
+      - <white>%mg_now_game%
+      - ''
+      - <gray><pic:label_coins_5c6473:'Coins'>
+      - <white>%coins%
+      - ''
+      - <gray><pic:label_stars_4a515f:'Stars'>
+      - <white>%minigame_party_stars%
+      - ''
+      - <gray><pic:label_level_393e4a:'Level'>
+      - '%level_small%'
+    - - ''
       - ' <gray>┌</gray> <yellow><bold>%mg_now_game%'
       - ' <gray>│</gray> %mg_now_time%'
       - ' <gray>└</gray> <white>/join'
@@ -80,6 +92,7 @@ groups:
   also:
   - key: sidebars.main.title
     known:
+    - <gold><bold><pic:title_lobby:'NANO GAMES'>
     - '<gold><bold>   NANOGAMES   '
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
@@ -90,6 +103,12 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_time_6f7787:'Time'><right><white>%mg_time%
+      - <gray><pic:label_alive_616878:'Alive'><right><white>%mg_alive%/%mg_players%
+      - <gray><pic:label_next_item_535a69:'Next item'><right><white>%mg_next_item%
+      - <gray><pic:label_kills_464c5a:'Kills'><right><white>%mg_kills%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>Pillars of Fortune
       - <gray>Arena <white>%mg_arena%
@@ -119,6 +138,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_pillars:'PILLARS OF FORTUNE'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -126,6 +146,12 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%
+      - <gray><pic:label_standing_616878:'Standing'><right><white>%mg_alive%/%mg_players%
+      - <gray><pic:label_knockback_535a69:'Knockback'><right><white>%mg_knockback%
+      - <gray><pic:label_knock_outs_464c5a:'Knock-outs'><right><white>%mg_kills%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>Sumo
       - <gray>Arena <white>%mg_arena%
@@ -151,6 +177,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_sumo:'SUMO'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -158,6 +185,18 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_round_6f7787:'Round'><right><white>%mg_round%
+      - <gray><pic:label_phase_697181:'Phase'><right><white>%mg_phase%
+      - <gray><pic:label_time_646b7b:'Time'><right><white>%mg_phase_time%
+      - <gray><pic:label_turf_5e6675:'Turf'><right><#FF6B6B>%mg_red_percent%%</#FF6B6B> <gray>v</gray> <#6BA8FF>%mg_blue_percent%%
+      - <gray><pic:label_players_59606f:'Players'><right><#FF6B6B>%mg_red_alive%</#FF6B6B> <gray>v</gray> <#6BA8FF>%mg_blue_alive%
+      - <gray><pic:label_team_535a69:'Team'><right><role:'%mg_team%'>
+      - <gray><pic:label_kit_4e5463:'Kit'><right><white>%mg_kit%
+      - <gray><pic:label_lives_494f5d:'Lives'><right><white>%mg_lives%
+      - <gray><pic:label_kills_434956:'Kills'><right><white>%mg_kills%
+      - <gray><pic:label_streak_3e4450:'Streak'><right><white>%mg_streak%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>Turf Wars
       - <gray>Round <white>%mg_round%</white> <dark_gray>·</dark_gray> <white>%mg_phase%
@@ -220,6 +259,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_turfwars:'TURF WARS'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -227,6 +267,12 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%
+      - <gray><pic:label_theme_616878:'Theme'><right><white>%mg_theme%
+      - <gray><pic:label_now_535a69:'Now'><right><white>%mg_phase%
+      - <gray><pic:label_builders_464c5a:'Builders'><right><white>%mg_alive%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>Build Battle
       - <gray>Arena <white>%mg_arena%
@@ -254,6 +300,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_buildbattle:'BUILD BATTLE'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -261,6 +308,15 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_time_6f7787:'Time'><right><white>%mg_time_left%
+      - <gray><pic:label_score_676f7e:'Score'><right><#FF6B6B>%mg_red%/%mg_target%</#FF6B6B> <gray>v</gray> <#6BA8FF>%mg_blue%/%mg_target%
+      - <gray><pic:label_red_wool_5f6676:'Red wool'><right><#FF6B6B>%mg_red_wool%
+      - <gray><pic:label_blue_wool_575e6d:'Blue wool'><right><#6BA8FF>%mg_blue_wool%
+      - <gray><pic:label_team_4f5665:'Team'><right><role:'%mg_team%'>
+      - <gray><pic:label_carrying_484e5c:'Carrying'><right><white>%mg_carrying%
+      - <gray><pic:label_kills_404653:'Kills'><right><white>%mg_kills%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>Capture the Wool
       - <gray>Time <white>%mg_time_left%
@@ -292,6 +348,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_ctw:'CAPTURE THE WOOL'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -299,6 +356,11 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_tag_in_6f7787:'Tag in'><right><white>%mg_tag_time%
+      - <gray><pic:label_it_5c6473:'IT'><right><white>%mg_it%
+      - <gray><pic:label_left_4a515f:'Left'><right><white>%mg_alive%/%mg_players%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>Tag
       - ''
@@ -320,6 +382,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_tag:'TAG'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -327,6 +390,12 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_round_6f7787:'Round'><right><white>%mg_round%
+      - <gray><pic:label_find_616878:'Find'><right><white>%mg_block%
+      - <gray><pic:label_time_535a69:'Time'><right><white>%mg_find_time%
+      - <gray><pic:label_left_464c5a:'Left'><right><white>%mg_alive%/%mg_players%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>Block Party
       - ''
@@ -350,6 +419,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_blockparty:'BLOCK PARTY'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -357,6 +427,11 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%
+      - <gray><pic:label_climbing_5c6473:'Climbing'><right><white>%mg_alive%/%mg_players%
+      - <gray><pic:label_to_the_bell_4a515f:'To the bell'><right><white>%mg_height% blocks
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>King of the Ladder
       - ''
@@ -376,6 +451,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_ladder:'KING OF THE LADDER'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -383,6 +459,12 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_round_6f7787:'Round'><right><white>%mg_round%
+      - <gray><pic:label_score_616878:'Score'><right><#FF6B6B>%mg_red%</#FF6B6B> <gray>v</gray> <#6BA8FF>%mg_blue%
+      - <gray><pic:label_standing_535a69:'Standing'><right><#FF6B6B>%mg_red_alive%</#FF6B6B> <gray>v</gray> <#6BA8FF>%mg_blue_alive%
+      - <gray><pic:label_team_464c5a:'Team'><right><role:'%mg_team%'>
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>Sniper Rifles
       - <gray>Your team <white>%mg_team%
@@ -406,6 +488,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_sniper:'SNIPER RIFLES'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -413,6 +496,13 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%
+      - <gray><pic:label_alive_646b7b:'Alive'><right><white>%mg_alive%
+      - <gray><pic:label_detective_59606f:'Detective'><right><white>%mg_detective%
+      - <gray><pic:label_role_4e5463:'Role'><right><role:'%mg_role%'>
+      - <gray><pic:label_gold_434956:'Gold'><right><white>%mg_gold%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>Murder Mystery
       - ''
@@ -438,6 +528,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_murder:'MURDER MYSTERY'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -445,6 +536,12 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%
+      - <gray><pic:label_runners_616878:'Runners'><right><white>%mg_runners%
+      - <gray><pic:label_gold_found_535a69:'Gold found'><right><white>%mg_found%
+      - <gray><pic:label_role_464c5a:'Role'><right><role:'%mg_role%'>
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>Hunters vs Runners
       - ''
@@ -468,6 +565,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_hunters:'HUNTERS VS RUNNERS'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -475,6 +573,12 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_%mg_phase%_6f7787:'%mg_phase%'><right><white>%mg_phase_time%
+      - <gray><pic:label_hiders_left_616878:'Hiders left'><right><white>%mg_hiders%
+      - <gray><pic:label_role_535a69:'Role'><right><role:'%mg_role%'>
+      - <gray><pic:label_your_block_464c5a:'Your block'><right><white>%mg_block%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>Hide and Seek
       - ''
@@ -498,6 +602,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_hide:'HIDE AND SEEK'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -505,6 +610,11 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%
+      - <gray><pic:label_speed_5c6473:'Speed'><right><white>%mg_speed%
+      - <gray><pic:label_standing_4a515f:'Standing'><right><white>%mg_alive%/%mg_players%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>Colour Run
       - ''
@@ -524,6 +634,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_colourrun:'COLOUR RUN'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -531,6 +642,12 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%
+      - <gray><pic:label_leader_616878:'Leader'><right><white>%mg_leader%
+      - <gray><pic:label_your_blocks_535a69:'Your blocks'><right><white>%mg_blocks%
+      - <gray><pic:label_place_464c5a:'Place'><right><white>%mg_rank%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#3DA5FF><bold>Territory
       - ''
@@ -543,6 +660,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_territory:'TERRITORY'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -550,6 +668,11 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_round_6f7787:'Round'><right><white>%mg_round%
+      - <gray><pic:label_answer_in_5c6473:'Answer in'><right><white>%mg_answer_time%s
+      - <gray><pic:label_still_in_4a515f:'Still in'><right><white>%mg_alive%/%mg_players%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFD23F><bold>Trivia
       - ''
@@ -561,6 +684,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_trivia:'TRIVIA'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -568,6 +692,12 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_round_6f7787:'Round'><right><white>%mg_round%
+      - <gray><pic:label_do_616878:'Do'><right><white>%mg_challenge%
+      - <gray><pic:label_time_535a69:'Time'><right><white>%mg_round_time%s
+      - <gray><pic:label_still_in_464c5a:'Still in'><right><white>%mg_alive%/%mg_players%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FF4F5E><bold>TryToDeath
       - ''
@@ -580,6 +710,7 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_trytodeath:'TRYTODEATH'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -587,6 +718,14 @@ groups:
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%
+      - <gray><pic:label_wall_666d7d:'Wall'><right><white>%mg_wall%
+      - <gray><pic:label_speed_5c6473:'Speed'><right><white>%mg_speed%
+      - <gray><pic:label_event_535a69:'Event'><right><white>%mg_event%
+      - <gray><pic:label_standing_4a515f:'Standing'><right><white>%mg_alive%/%mg_players%
+      - <gray><pic:label_passed_424754:'Passed'><right><white>%mg_walls%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - ' <gray>┌</gray> <green><bold>Slime Walls'
       - ' <gray>│</gray> <gray>Wall <white>%mg_wall%</white>  <gray>Speed <white>%mg_speed%'
@@ -600,11 +739,19 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_slimewalls:'SLIME WALLS'>
     - '<gold><bold>   NANOGAMES   '
 - file: games/snowdown.yml
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%
+      - <gray><pic:label_leader_646b7b:'Leader'><right><white>%mg_leader%
+      - <gray><pic:label_most_hits_59606f:'Most hits'><right><white>%mg_most_hits%
+      - <gray><pic:label_your_hits_4e5463:'Your hits'><right><white>%mg_hits%
+      - <gray><pic:label_place_434956:'Place'><right><white>%mg_rank%
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <#FFAA00><bold>Snowdown
       - ''
@@ -620,11 +767,19 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_snowdown:'SNOWDOWN'>
     - <primary><bold>Nano Games
 - file: games/sabotage.yml
   need:
   - key: scoreboard.lines
     known:
+    - - ''
+      - <gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%
+      - <gray><pic:label_still_in_646b7b:'Still in'><right><white>%mg_alive%
+      - <gray><pic:label_work_done_59606f:'Work done'><right><white>%mg_tasks%
+      - <gray><pic:label_alert_4e5463:'Alert'><right><white>%mg_sabotage%
+      - <gray><pic:label_role_434956:'Role'><right><role:'%mg_role%'>
+      - <gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%
     - - ''
       - <gray>You are <white>%mg_role%
       - <gray>Still in <white>%mg_alive%
@@ -646,11 +801,13 @@ groups:
   also:
   - key: scoreboard.title
     known:
+    - <gold><bold><pic:title_sabotage:'SABOTAGE'>
     - <#FFAA00><bold>SABOTAGE
 - file: party.yml
   need:
   - key: scoreboard.game-header
     known:
+    - []
     - - ''
       - <#FFAA00><bold>Nano Games</bold> <gray>%mg_party_round%<dark_gray>/</dark_gray>%mg_party_rounds% <dark_gray>·</dark_gray> <white>%mg_party_position%
       - <gray>Coins <white>%mg_party_score%</white> <dark_gray>·</dark_gray> <yellow>★ %mg_party_stars%
@@ -668,6 +825,7 @@ groups:
   need:
   - key: scoreboard.max-lines
     known:
+    - 12
     - 8
   also: []
 - file: party.yml
@@ -688,6 +846,7 @@ groups:
   also:
   - key: scoreboard.lobby.title
     known:
+    - <gold><bold><pic:title_lobby:'NANO GAMES'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -708,6 +867,7 @@ groups:
   also:
   - key: lobby.scoreboard.title
     known:
+    - <gold><bold><pic:title_lobby:'NANO GAMES'>
     - <primary><bold>Nano Games
     - <#ED1C43><bold>PHUWMC
     - '%logo_hud%'
@@ -715,13 +875,62 @@ groups:
   need:
   - key: player-names.format
     known:
+    - '%level_tag% %rank_icon%%player_name_colored%'
     - '%level_tag% %rank_prefix%%player_name_colored%'
     - '%rank_prefix%%player_name_colored%'
+  also: []
+- file: tab.yml
+  need:
+  - key: header.lines
+    known:
+    - - ''
+      - '%animation:title%'
+      - <gray>Welcome back, <white>%player_name%</white>
+      - ''
+      - '<gray>Online Players: <highlight>%online_players%</highlight>'
+      - ''
+    - - ''
+      - '%logo%'
+      - '%animation:title%'
+      - <gray>Welcome back, <white>%player_name%</white>
+      - ''
+      - '<gray>Online Players: <highlight>%online_players%</highlight>'
+      - ''
+    - - '%logo%'
+      - '%animation:title%'
+      - <gray>Welcome back, <white>%player_name%</white>
+      - ''
+      - '<gray>Online Players: <highlight>%online_players%</highlight>'
+      - ''
+    - - ''
+      - '%animation:title%'
+      - <gray>Welcome back, <white>%player_name%</white>
+      - ''
+      - '<gray>Online Players: <aqua>%online_players%</aqua>'
+      - ''
+  also:
+  - key: header.extra-lines
+    known:
+    - - <dark_gray>[</dark_gray> <gray>Pillars <yellow>%minigame_pillars_players%</yellow> <dark_gray>·</dark_gray> <gray>Sumo <yellow>%minigame_sumo_players%</yellow> <dark_gray>·</dark_gray> <gray>Build Battle <yellow>%minigame_buildbattle_players%</yellow> <dark_gray>]
+      - ''
+- file: tab.yml
+  need:
+  - key: footer.lines
+    known:
+    - - ''
+      - '%animation:tips%'
+      - <dark_gray>Ping <gray>%player_ping%ms</gray> · <#8C9EFF>/discord
+      - ''
+    - - ''
+      - '%animation:tips%'
+      - '<dark_gray>Ping: <gray>%player_ping%ms'
+      - ''
   also: []
 - file: afk.yml
   need:
   - key: tab-format
     known:
+    - '%level_tag% %rank_icon%<gray>%player_name%</gray> <dark_gray>AFK'
     - '%level_tag% %rank_prefix%<gray>%player_name%</gray> <dark_gray>AFK'
     - <gray>%player_name% [AFK]
   also: []
@@ -729,6 +938,8 @@ groups:
   need:
   - key: lines
     known:
+    - - '%level_tag% %rank_tag_only%%afk%'
+      - '%player_name_colored%'
     - - '%rank_tag%%afk%'
       - '%player_name_colored%'
     - - '%rank_tag%%afk%'
@@ -737,15 +948,19 @@ groups:
   need:
   - key: max-level
     known:
+    - 500
     - 50
   - key: curve.base
     known:
+    - 50
     - 100
   - key: curve.factor
     known:
+    - 0.5
     - 16
   - key: curve.exponent
     known:
+    - 1
     - 1.5
   - key: curve.round-to
     known:
@@ -753,6 +968,16 @@ groups:
   also:
   - key: level-up.broadcast-levels
     known:
+    - - 50
+      - 100
+      - 150
+      - 200
+      - 250
+      - 300
+      - 350
+      - 400
+      - 450
+      - 500
     - - 10
       - 20
       - 30
@@ -762,6 +987,17 @@ groups:
   need:
   - key: tiers
     known:
+    - 1-49: <#8A93A3>[<level>]</#8A93A3>
+      50-99: <#7A93B0>[<level>]</#7A93B0>
+      100-149: <#6B97C2>[<level>]</#6B97C2>
+      150-199: <#6A93CB>[<level>]</#6A93CB>
+      200-249: <#7589D2>[<level>]</#7589D2>
+      250-299: <#8183DB>[<level>]</#8183DB>
+      300-349: <#907DE0>[<level>]</#907DE0>
+      350-399: <#A077E6>[<level>]</#A077E6>
+      400-449: <#B171E3>[<level>]</#B171E3>
+      450-499: <#C06DD8>[<level>]</#C06DD8>
+      '500': <bold><#FFC94D>[<level>]</#FFC94D></bold>
     - 1-5: <#B8BEC8>[<level>]</#B8BEC8>
       6-10: <#5BE37D>[<level>]</#5BE37D>
       11-15: <#4FC3F7>[<level>]</#4FC3F7>
@@ -783,6 +1019,7 @@ groups:
   need:
   - key: level-up.message
     known:
+    - - <primary><bold>LEVEL UP!</bold></primary> <tag> <dark_gray>Next one in <xp_next> XP.
     - - ''
       - ' <brand><bold>Nano Games LEVEL UP!</bold></brand>'
       - ' <gray>Congratulations! You''ve reached <white>Level <level></white>.'
@@ -803,6 +1040,7 @@ groups:
   need:
   - key: rewards.50.message
     known:
+    - - <accent>Level 50 reward:</accent> <gray>+<coins_amount>.
     - - <prestige><bold>Level 50 reward:</bold></prestige> <gray>+<coins_amount>. Welcome to the top.
     - - <prestige><bold>Level 50 reward:</bold></prestige> <gray>+<white><coins></white> coins. Welcome to the top.
   also: []
