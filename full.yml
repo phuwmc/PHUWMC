@@ -1,0 +1,13 @@
+name: Pack check
+on: {push: {branches: [debug/pack-check]}}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: '25'}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb xdotool imagemagick libgl1-mesa-dri libglx-mesa0 libegl1 mesa-vulkan-drivers libvulkan1 >/dev/null
+      - run: SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" python3 mods.py xaeros-minimap,raised,xaeros-world-map,sodium-extra,modmenu,minihud,chat-heads,better-stats || true
+      - run: tail -3 server.log; for f in xaeros-minimap raised xaeros-world-map minihud chat-heads everything; do [ -f $f.png ] && convert $f.png -colors 64 PNG8:$f.s.png && echo "PICTURE $f" && base64 -w 2000 $f.s.png && echo "END $f"; done; true
