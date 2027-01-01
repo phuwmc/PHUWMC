@@ -447,18 +447,19 @@ public final class ParkourModule extends Module implements Listener {
     }
 
     private void leave(Player p) {
-        boolean running = end(p);
+        end(p);
         here.remove(p.getUniqueId());
         strip(p);
         Location to = plugin.spawn() == null ? null : plugin.spawn().arrivalFor(p);
         if (to == null) {
-            say(p, running ? "stopped" : "left");
-            return;
+            to = p.getWorld().getSpawnLocation(); // no /setspawn yet: nobody is left behind on the course
         }
         p.setFallDistance(0);
         move(p, to);
         say(p, "left");
-        com.phuwmc.core.core.Sounds.play(p, plugin.spawn().teleportSound());
+        if (plugin.spawn() != null) {
+            com.phuwmc.core.core.Sounds.play(p, plugin.spawn().teleportSound());
+        }
     }
 
     /** Every second: the bed is there for everyone on the course, and goes only from who is out of it. */
