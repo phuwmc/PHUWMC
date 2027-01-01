@@ -204,7 +204,7 @@ const heard = (name, re) => result.chat[name].filter((m) => re.test(m));
     pax.chat("/join sumo");
     s.funnel = await waitChat("Pax", /NG › \[[^\]]+\] Pax joined the game\. 2\//, 6000);
     s.lobbyWhere = await where("Pax");
-    s.lobbyBoard = board(pax).slice(-600);
+    s.lobbyBoard = board(pax);
     // (A line's coloured parts are sent before its first words, so the number comes before "Current Bet: ".)
     const betLine = (b, what) => new RegExp('"' + what + '"[^]{0,60}Current Bet: ').test(b.boardSeen.join(" ").replace(/§./g, ""));
     await sleep(1200);
