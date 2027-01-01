@@ -221,6 +221,7 @@ parkour:
   not-fair: "<red>The parkour is for your own two feet: no flying, creative or spectator mode."
   too-long: "<gray>Your parkour run ended: it took too long."
   stopped: "<gray>Your parkour run ended."
+  left: "<gray>You left the parkour. <click:run_command:'/parkour start'><highlight>[Try again]</highlight></click>"
   not-running: "<gray>You are not running the parkour. <click:run_command:'/parkour start'><highlight>[Go to the start]</highlight></click>"
   no-course: "<gray>There is no parkour on this server."
   top: "<primary><bold>LOBBY PARKOUR</bold></primary> <gray>The fastest runs:"

@@ -43,6 +43,7 @@ class ParkourTest {
         assertEquals(List.of("Start", "Checkpoint 1", "Finish"), List.of(c.name(0), c.name(1), c.name(2)));
         // Fallen: five below the lower one of the two plates they are between.
         assertEquals(65, c.floor(1, 5));
+        assertTrue(c.near("world", 9.5, 75, 20, 24) && !c.near("world", 9.5, 75, 40, 24) && !c.near("games", 9.5, 75, 4, 24), "beside the course, or gone from it");
         assertEquals(70, c.floor(2, 5));
         y.set("plates", List.of("1 70 -3", "5 eighty 0"));
         assertNull(Course.read(y));

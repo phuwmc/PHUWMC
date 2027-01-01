@@ -64,7 +64,9 @@ import java.util.UUID;
 public final class ParkourModule extends Module implements Listener {
 
     static final String USE = "phuwmc.parkour", ADMIN = "phuwmc.parkour.admin";
-    private static final String TAG = "phuwmc-parkour", STICK = "stick", BACK = "back", AGAIN = "again", STOP = "stop";
+    private static final String TAG = "phuwmc-parkour", STICK = "stick", BACK = "back", AGAIN = "again", STOP = "stop", LEAVE = "leave";
+    /** This far from every plate someone has left the parkour by themselves. */
+    private static final int AWAY = 24;
     private static final int MOST_PLATES = 100;
 
     record Settings(int fallBlocks, int giveUpMinutes, boolean items, boolean signs, String signStart, String signCheckpoint, String signFinish,
@@ -111,6 +113,8 @@ public final class ParkourModule extends Module implements Listener {
     private volatile Settings settings;
     private Course course;
     private final Map<UUID, Run> runs = new HashMap<>();
+    /** Who has the bed to leave with: from arriving at the start, through any number of runs, until they go. */
+    private final java.util.Set<UUID> here = new java.util.HashSet<>();
     private final Map<UUID, Draft> drafts = new HashMap<>();
     /** Hints that would come with every step are given once in a while. */
     private final Map<UUID, Long> hinted = new HashMap<>();
@@ -140,6 +144,7 @@ public final class ParkourModule extends Module implements Listener {
         course = place().isFile() ? Course.read(YamlConfiguration.loadConfiguration(place())) : null;
         listen(this);
         repeat(this::tick, 2, 2);
+        repeat(this::gone, 20, 20);
         for (World w : Bukkit.getWorlds()) { // left by a crash
             w.getEntitiesByClass(TextDisplay.class).stream().filter(d -> d.getScoreboardTags().contains(TAG)).forEach(Entity::remove);
         }
@@ -160,6 +165,7 @@ public final class ParkourModule extends Module implements Listener {
             strip(p);
         }
         runs.clear();
+        here.clear();
         drafts.clear();
         clearSigns();
     }
@@ -356,6 +362,7 @@ public final class ParkourModule extends Module implements Listener {
         boolean first = runs.put(id, r) == null;
         if (first) {
             give(p);
+            arrive(p);
             say(p, "start", tag("checkpoints", course.last() - 1));
         }
         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.7f, 1.2f);
@@ -408,9 +415,49 @@ public final class ParkourModule extends Module implements Listener {
     private boolean end(Player p) {
         Run r = runs.remove(p.getUniqueId());
         if (r != null) { // (not the stick of someone who is choosing the plates and teleports to the next one)
-            strip(p);
+            strip(p, true);
         }
         return r != null;
+    }
+
+    // ---- Leaving ------------------------------------------------------------------------
+
+    /** The bed in the last slot, from the start until they leave. */
+    private void arrive(Player p) {
+        if (settings.items() && here.add(p.getUniqueId())) {
+            ItemStack bed = item(LEAVE, Material.RED_BED, "<red><bold>Leave the parkour", List.of("<gray>Back to spawn."));
+            if (!put(p, 8, bed)) {
+                put(p, 6, bed);
+            }
+        }
+    }
+
+    private void leave(Player p) {
+        boolean running = end(p);
+        here.remove(p.getUniqueId());
+        strip(p);
+        Location to = plugin.spawn() == null ? null : plugin.spawn().arrivalFor(p);
+        if (to == null) {
+            say(p, running ? "stopped" : "left");
+            return;
+        }
+        p.setFallDistance(0);
+        move(p, to);
+        say(p, "left");
+        com.phuwmc.core.core.Sounds.play(p, plugin.spawn().teleportSound());
+    }
+
+    /** Who went away by themselves does not keep the bed. */
+    private void gone() {
+        for (UUID id : new ArrayList<>(here)) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null && !runs.containsKey(id) && (course == null || !fair(p) || busy(p) || !course.near(p.getWorld().getName(), p.getLocation().getX(), p.getLocation().getY(), p.getLocation().getZ(), AWAY))) {
+                here.remove(id);
+                strip(p);
+            } else if (p == null) {
+                here.remove(id);
+            }
+        }
     }
 
     private void stop(Player p, String why) {
@@ -493,6 +540,9 @@ public final class ParkourModule extends Module implements Listener {
     public void onTeleport(PlayerTeleportEvent event) {
         if (!moving) {
             stop(event.getPlayer(), "stopped");
+            if (here.remove(event.getPlayer().getUniqueId())) { // the bed has done its work
+                strip(event.getPlayer());
+            }
         }
     }
 
@@ -500,11 +550,15 @@ public final class ParkourModule extends Module implements Listener {
     public void onDeath(PlayerDeathEvent event) {
         event.getDrops().removeIf(i -> idOf(i) != null);
         end(event.getPlayer());
+        if (here.remove(event.getPlayer().getUniqueId())) {
+            strip(event.getPlayer());
+        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
         end(event.getPlayer());
+        here.remove(event.getPlayer().getUniqueId());
         strip(event.getPlayer());
         hinted.remove(event.getPlayer().getUniqueId());
         if (drafts.remove(event.getPlayer().getUniqueId()) != null) {
@@ -529,27 +583,33 @@ public final class ParkourModule extends Module implements Listener {
         return item;
     }
 
-    /** Beside the lobby's own items (1, 5 and 9). A slot that is taken stays as it is: the commands do the same. */
+    /** Beside the lobby's own items (1, 2 and 5) and the bed (9). A slot that is taken stays as it is: the commands do the same. */
     private void give(Player p) {
         if (!settings.items()) {
             return;
         }
         put(p, 2, item(BACK, Material.STONE_PRESSURE_PLATE, "<primary><bold>Back to the checkpoint", List.of("<gray>The clock goes on.")));
         put(p, 3, item(AGAIN, Material.CLOCK, "<yellow><bold>Start again", List.of()));
-        put(p, 6, item(STOP, Material.BARRIER, "<red><bold>Stop", List.of()));
     }
 
-    private static void put(Player p, int slot, ItemStack item) {
+    private static boolean put(Player p, int slot, ItemStack item) {
         ItemStack there = p.getInventory().getItem(slot);
         if (there == null || there.getType().isAir()) {
             p.getInventory().setItem(slot, item);
+            return true;
         }
+        return false;
     }
 
     private void strip(Player p) {
+        strip(p, false);
+    }
+
+    private void strip(Player p, boolean keepBed) {
         PlayerInventory inv = p.getInventory();
         for (int i = 0; i < inv.getSize(); i++) {
-            if (idOf(inv.getItem(i)) != null) {
+            String id = idOf(inv.getItem(i));
+            if (id != null && !(keepBed && id.equals(LEAVE))) {
                 inv.setItem(i, null);
             }
         }
@@ -578,9 +638,13 @@ public final class ParkourModule extends Module implements Listener {
     }
 
     private void action(Player p, String id) {
+        if (id.equals(LEAVE)) {
+            leave(p);
+            return;
+        }
         Run r = runs.get(p.getUniqueId());
         if (r == null) {
-            strip(p);
+            strip(p, here.contains(p.getUniqueId()));
             say(p, "not-running");
         } else if (id.equals(BACK)) {
             back(p, r);
@@ -620,6 +684,7 @@ public final class ParkourModule extends Module implements Listener {
 
     private void setup(Player p) {
         end(p);
+        here.remove(p.getUniqueId());
         drafts.put(p.getUniqueId(), new Draft());
         drawSigns();
         ItemStack stick = item(STICK, Material.BLAZE_ROD, "<gold><bold>Parkour stick",
@@ -793,6 +858,19 @@ public final class ParkourModule extends Module implements Listener {
                         } else if (!m.busy(p)) {
                             m.end(p);
                             m.move(p, m.start(w));
+                            if (m.fair(p)) {
+                                m.arrive(p);
+                            }
+                        }
+                    }
+                    case "leave" -> {
+                        Player p = requirePlayer(sender);
+                        if (p != null) {
+                            if (m.here.contains(p.getUniqueId()) || m.runs.containsKey(p.getUniqueId())) {
+                                m.leave(p);
+                            } else {
+                                m.say(p, "not-running");
+                            }
                         }
                     }
                     case "checkpoint", "again", "stop" -> {
@@ -830,7 +908,7 @@ public final class ParkourModule extends Module implements Listener {
                         }
                         m.reset(sender, args[1]);
                     }
-                    default -> messages().send(sender, "usage", tag("usage", "/parkour [top|start|checkpoint|again|stop]" + (sender.hasPermission(ADMIN) ? " | setup | remove | reset <player|all>" : "")));
+                    default -> messages().send(sender, "usage", tag("usage", "/parkour [top|start|checkpoint|again|stop|leave]" + (sender.hasPermission(ADMIN) ? " | setup | remove | reset <player|all>" : "")));
                 }
             }
 
@@ -838,7 +916,7 @@ public final class ParkourModule extends Module implements Listener {
             protected List<String> complete(CommandSender sender, String[] args) {
                 boolean admin = sender.hasPermission(ADMIN);
                 if (args.length == 1) {
-                    return admin ? List.of("top", "start", "checkpoint", "again", "stop", "setup", "remove", "reset") : List.of("top", "start", "checkpoint", "again", "stop");
+                    return admin ? List.of("top", "start", "checkpoint", "again", "stop", "leave", "setup", "remove", "reset") : List.of("top", "start", "checkpoint", "again", "stop", "leave");
                 }
                 if (args.length == 2 && admin && args[0].equalsIgnoreCase("setup")) {
                     return List.of("done", "cancel");

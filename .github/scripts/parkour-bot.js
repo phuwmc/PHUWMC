@@ -97,7 +97,7 @@ const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find(
       await walk(run, spot(PLATES[0]).offset(0.1, 0, 0)); // the plate reports it
       await waitFor(() => heard(run, /The clock starts/, from), 4000);
       await sleep(1500); // getting ready costs nothing
-      s.items = [item(2), item(3), item(6)].join();
+      s.items = [item(2), item(3), item(8)].join();
       await walk(run, spot(PLATES[1]));
       if (slow) {
         // Over the edge: back at the checkpoint, and the clock goes on.
@@ -122,11 +122,11 @@ const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find(
     const secs = (line) => { const m = /(\d+):(\d+\.\d+)/.exec(line || ""); return m ? +m[1] * 60 + +m[2] : -1; };
     const one = await lap(true);
     s.one = one.filter((m) => /CHECKPOINT|FINISH|BEST|first finish/.test(m));
-    c.items = s.items === "stone_pressure_plate,clock,barrier";
+    c.items = s.items === "stone_pressure_plate,clock,red_bed";
     c.checkpoints = one.filter((m) => /CHECKPOINT 1\/2 0:0/.test(m)).length === 1 && one.some((m) => /CHECKPOINT 2\/2/.test(m));
     c.finish = one.some((m) => /FINISH .*You are number 1/.test(m)) && one.some((m) => /Your first finish: .*50.*100 XP/.test(m));
     c.bar = run.bars.some((m) => /0:\d\d\.\d\d/.test(m) && /Checkpoint/.test(m) && /1\/2/.test(m)); s.bars = [run.bars.length, run.bars[Math.floor(run.bars.length / 2)]];
-    c.itemsGone = ![item(2), item(3), item(6)].some((n) => /plate|clock|barrier/.test(n));
+    c.itemsGone = ![item(2), item(3)].some((n) => /plate|clock/.test(n)) && item(8) === "red_bed"; // the bed stays to leave with
     c.record = !!heard(boss, /PARKOUR RECORD Hopper/);
     const two = await lap(false);
     s.two = two.filter((m) => /CHECKPOINT|FINISH|BEST|first finish/.test(m));
@@ -141,6 +141,13 @@ const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find(
     rcon(`tp Hopper ${PLATES[3]}.5 ${Y} ${Z + 2}.5`); await sleep(700);
     await walk(run, spot(PLATES[3])); await sleep(700);
     c.noCheating = !!heard(run, /Your parkour run ended/, from) && !heard(run, /FINISH|NEW BEST/, from);
+    c.bedGone = item(8) !== "red_bed"; // a teleport away took it
+    // The bed: back to spawn, and it goes.
+    run.chat("/parkour start"); await sleep(1200);
+    const had = item(8);
+    run.setQuickBarSlot(8); await sleep(300); run.activateItem(); await sleep(1200);
+    s.bed = [had, item(8), Math.round(run.entity.position.x), Math.round(run.entity.position.z)];
+    c.bed = had === "red_bed" && item(8) !== "red_bed" && !!heard(run, /You left the parkour/, from) && run.entity.position.distanceTo(spot(PLATES[0])) > 20;
     run.chat("/parkour"); await sleep(1500);
     c.top = /Hopper/.test(heard(run, /\b1\. Hopper/)) && !!heard(run, /Your best: .*number 1\. Finished 2 times/) && !!heard(run, /At each checkpoint: 1: /);
     const words = (o) => JSON.stringify(o || "").replace(/"[^"]*":/g, "");

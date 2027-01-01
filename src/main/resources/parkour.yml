@@ -14,7 +14,8 @@
 # The clock starts when a player leaves the start plate. Every checkpoint shows its time, and how it compares to their
 # best run. The leaderboard is the ten fastest whole runs.
 #
-# Commands: /parkour (fastest times), /parkour start (go to the start), checkpoint, again, stop.
+# Commands: /parkour (fastest times), /parkour start (go to the start), checkpoint, again, stop (ends the run),
+# leave (ends it and goes to spawn).
 # Staff (phuwmc.parkour.admin): /parkour setup, /parkour remove, /parkour reset <player|all> (removes times).
 
 # Falling this many blocks below the lower one of the last checkpoint and the next brings the player back to their last
@@ -24,7 +25,8 @@ fall-blocks: 5
 # A run ends by itself after so many minutes.
 give-up-minutes: 15
 
-# Three items while running: back to the checkpoint, start again, stop.
+# Items on the course: back to the checkpoint, start again, and a red bed in the last slot that leaves for spawn.
+# The bed is there from the start until they leave, also after the finish.
 run-items: true
 
 # Words floating above the plates. <number> = which checkpoint. "" = none.

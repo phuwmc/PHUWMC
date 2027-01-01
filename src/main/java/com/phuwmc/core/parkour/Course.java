@@ -53,6 +53,11 @@ record Course(String world, List<Plate> plates) {
         return Math.min(plates.get(next - 1).y(), plates.get(Math.min(next, last())).y()) - blocks;
     }
 
+    /** Whether this place is within so many blocks of any plate. */
+    boolean near(String in, double x, double y, double z, double blocks) {
+        return in.equals(world) && plates.stream().anyMatch(p -> (p.x() + 0.5 - x) * (p.x() + 0.5 - x) + (p.y() - y) * (p.y() - y) + (p.z() + 0.5 - z) * (p.z() + 0.5 - z) <= blocks * blocks);
+    }
+
     // ---- data/parkour.yml ---------------------------------------------------------------
 
     static Course read(YamlConfiguration y) {
