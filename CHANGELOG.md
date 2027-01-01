@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.103.1 (2027-01-01)
+
+### Fixed
+- The [Yes] and [No] buttons of a friend request in chat work: they said "Nobody called <name> has ever played here".
+- The link in `/apply` opens the Discord server, and [Bring it here] for an arena that was saved on the other server brings that arena.
+
 ## 3.103.0 (2027-01-01)
 
 Put it on both servers, so that both stop sending the pack again.

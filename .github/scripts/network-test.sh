@@ -500,6 +500,7 @@ check "sp cosmeticTrail" "Cosmetic maker: a made trail is worn, and walking leav
 check "sp cosmeticCounted && sp cosmeticGone" "Cosmetic maker: the Studio counts who has and wears it, and a deleted one is gone from the game"
 check "sp mapSwitched" "Map manager: a map is switched off and on again on the game server"
 check "sp mapsCounted && sp mapPhoto" "Map manager: games on it are counted, and its picture is only for who is signed in"
+check "sp friendButtons" "Friends: the buttons of a request in chat carry the name of who asked"
 check "sp friends" "Friends: asked and answered, told when a friend comes online on another server, and shown there"
 check "sp partyAcross" "Parties across servers: invited and accepted from another server, and the leader joining a game brings the member along"
 check "sp timeline" "Studio players: the timeline has visits, coins, punishments and reports, and notes are kept"

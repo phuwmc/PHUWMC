@@ -209,7 +209,7 @@ public final class PHUWMCCore extends JavaPlugin {
             }
             var tags = new net.kyori.adventure.text.minimessage.tag.resolver.TagResolver[]{
                     net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("server", network.settings().display(e.origin())),
-                    net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("arena", parts[0]),
+                    Messages.literal("arena", parts[0]),
                     net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.unparsed("game", parts.length > 1 ? parts[1] : "")};
             messages().send(getServer().getConsoleSender(), "network.arena-offered", tags);
             for (org.bukkit.entity.Player p : getServer().getOnlinePlayers()) {

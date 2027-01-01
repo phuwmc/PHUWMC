@@ -337,6 +337,7 @@ const join = (name) => new Promise((resolve) => {
     // Friends across the servers: Nora, on the game server, is told when Omar comes online in the lobby, and sees where he is.
     omar.chat("/friend add Nora");
     await waitFor(() => bot.chatLines.some((l) => /Omar wants to be your friend/.test(l)), 8000);
+    c.friendButtons = bot.raw.some((l) => l.includes("/friend accept Omar") && l.includes("/friend deny Omar"));
     bot.chat("/friend accept Omar");
     const made2 = await waitFor(() => omar.chatLines.some((l) => /You and Nora are friends now/.test(l)), 8000);
     omar.end();

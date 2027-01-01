@@ -177,7 +177,7 @@ public final class FriendsModule extends Module implements Listener {
         }
         load(who, () -> {
             if (what.equals("asked")) {
-                plugin.messages().send(p, "friends.asked", Placeholder.unparsed("name", by));
+                plugin.messages().send(p, "friends.asked", com.phuwmc.core.core.Messages.literal("name", by));
                 p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.6f);
             } else if (what.equals("yes")) {
                 plugin.messages().send(p, "friends.now", Placeholder.unparsed("name", by));

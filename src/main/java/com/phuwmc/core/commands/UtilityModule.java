@@ -525,7 +525,7 @@ public final class UtilityModule extends Module implements Listener {
                 messages().send(sender, "player-only");
                 return;
             }
-            var link = net.kyori.adventure.text.minimessage.tag.resolver.Placeholder.parsed("link", safeLink(module.settings().discordLink()));
+            var link = com.phuwmc.core.core.Messages.literal("link", safeLink(module.settings().discordLink()));
             // The Studio keeps who is linked; without it there is no such table, and nobody is.
             plugin.database().query(c -> {
                 try (var st = c.prepareStatement("SELECT 1 FROM studio_discord_links WHERE uuid = ?")) {

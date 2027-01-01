@@ -132,4 +132,30 @@ public class MessagesTest {
                 Placeholder.unparsed("z", "3"));
         assertTrue(clickValue(home).contains("/home base"), clickValue(home));
     }
+
+    /** A button with a value in it, such as /friend accept <name>, needs that value as Messages.literal where it is sent. */
+    @Test
+    void everyButtonWithAValueIsSentWithIt() throws Exception {
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(new File("src/main/resources/messages.yml"));
+        List<String> sources = new ArrayList<>();
+        try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java"))) {
+            for (var f : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                sources.add(java.nio.file.Files.readString(f));
+            }
+        }
+        var click = java.util.regex.Pattern.compile("<(?:click|insert)[^']*'([^']*)'");
+        var value = java.util.regex.Pattern.compile("<([a-z_]+)>");
+        int found = 0;
+        for (String key : y.getKeys(true)) {
+            String text = y.isString(key) ? y.getString(key) : y.isList(key) ? String.join("\n", y.getStringList(key)) : "";
+            for (var c = click.matcher(text); c.find(); ) {
+                for (var v = value.matcher(c.group(1)); v.find(); found++) {
+                    String name = v.group(1), sent = '"' + (key.endsWith(".text") ? key.substring(0, key.length() - 5) : key) + '"';
+                    assertTrue(sources.stream().anyMatch(s -> s.contains(sent) && s.contains("literal(\"" + name + '"')),
+                            key + ": the button has <" + name + ">, so it has to be sent with Messages.literal");
+                }
+            }
+        }
+        assertTrue(found >= 10, "the buttons were found: " + found);
+    }
 }
