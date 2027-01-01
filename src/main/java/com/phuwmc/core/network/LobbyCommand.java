@@ -60,7 +60,7 @@ public final class LobbyCommand extends CoreCommand {
         Network net = plugin.network();
         boolean goes = net != null && net.returnsToLobby() && !minigames.staysAfterLeaving(p);
         p.performCommand("leave");
-        return goes;
+        return goes && !minigames.inSession(p.getUniqueId()); // still in something: /leave did nothing
     }
 
     /** Asks the proxy what this server is called; the answer decides between the lobby server and spawn. */
