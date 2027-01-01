@@ -21,7 +21,7 @@ const REPEATS: [string, number][] = [["Once", 0], ["Every 30 minutes", 30], ["Ev
 const repeatName = (m: number) => REPEATS.find(([, n]) => n === m)?.[0].toLowerCase() ?? `every ${m} minutes`;
 
 export function CommunicationPage({ tab, servers }: { tab?: string; servers: ServerRow[] | null }) {
-  const at = tab === "automatic" || tab === "chat" || tab === "messages" ? tab : "";
+  const [part, ...rest] = (tab ?? "").split("/"), at = ["automatic", "chat", "messages"].includes(part) ? part : "";
   return (
     <>
       <h1 className="m-0 text-xl font-semibold">Communication</h1>
@@ -31,7 +31,7 @@ export function CommunicationPage({ tab, servers }: { tab?: string; servers: Ser
             className={`-mb-px border-b-2 px-3 py-2 whitespace-nowrap no-underline ${id === at ? "border-ring font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{label}</a>
         ))}
       </nav>
-      {at === "messages" ? <Messages /> : at === "automatic" ? <Automatic /> : at === "chat" ? <LiveChat /> : <Announcements servers={servers} />}
+      {at === "messages" ? <Messages picked={rest.join("/")} /> : at === "automatic" ? <Automatic /> : at === "chat" ? <LiveChat /> : <Announcements servers={servers} />}
     </>
   );
 }

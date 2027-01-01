@@ -9,11 +9,11 @@ import { addEntry, nameOf, setValue, valueAt, type Path } from "./lib/settings";
 import { useSharedFile } from "./lib/shared-file";
 import { PublishButtons, PublishStatus } from "./publishing";
 import { fill, RichText } from "./richtext";
-import { SoundPicker } from "./sounds";
+import { notesOf, SoundsEditor, written } from "./sounds";
 import { example } from "./visual";
 import { Button, Empty, Notice, Panel } from "./ui";
 
-type Message = { path: string[]; group: string; text: string; list: boolean; section: boolean; style: string; channel: string; sound: string; usual: string };
+type Message = { path: string[]; group: string; text: string; list: boolean; section: boolean; style: string; channel: string; sound: unknown; usual: string };
 const GROUPS: Record<string, string> = {
   "": "In general", "afk-pool": "AFK Pool", tpa: "Teleport requests", blockcmd: "Blocked commands", messaging: "Private messages", teams: "Parties", coinparty: "Coin parties", phuwmc: "Plugin commands", hud: "Sidebar", motd: "Server list", tab: "Tab list",
   weathertime: "Weather and time", verify: "Verification", back: "Way back (/back)", claw: "Claw machine", prefixes: "Prefixes", styles: "Styles", boosts: "Double coins events",
@@ -30,7 +30,7 @@ function read(own: any, usual: any): Message[] {
       if (isMap(v) && !("text" in v)) { walk(mine, ship, p); continue; }
       const s = isMap(v) ? v : null, sound = s?.sound;
       out.push({ path: p, group: p.length > 1 ? p[0] : "", text: joined(s ? s.text : v), list: Array.isArray(s ? s.text : v), section: !!s, style: String(s?.style ?? "default"), channel: String(s?.channel ?? "chat"),
-        sound: Array.isArray(sound) ? String(sound[0]?.sound ?? sound[0] ?? "") : String(sound ?? ""), usual: joined(isMap(ship) ? ship.text : ship) });
+        sound, usual: joined(isMap(ship) ? ship.text : ship) });
     }
   };
   walk(own, usual, []);
@@ -42,13 +42,14 @@ const WHERE: Record<string, string> = { hide: "not shown", title: "in the middle
 /** calm.yml moves some lines out of chat: a key there may have * for any one part. */
 const inList = (list: unknown, key: string) => Array.isArray(list) && list.some((p) => new RegExp("^" + String(p).split("*").map((x) => x.replace(/[.\\+?^$()[\]{}|]/g, "\\$&")).join("[^.]*") + "$").test(key));
 
-export function Messages() {
+export function Messages({ picked = "" }: { picked?: string }) {
   const f = useSharedFile("messages.yml");
   const [ship, setShip] = useState("");
   const [calm, setCalm] = useState<any>({});
-  const [group, setGroup] = useState("minigames");
+  const [group, setGroup] = useState(picked.includes(".") ? picked.split(".")[0] : "minigames");
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState("");
+  const [open, setOpen] = useState(picked);
+  useEffect(() => { if (picked) { setOpen(picked); setGroup(picked.includes(".") ? picked.split(".")[0] : ""); setQuery(""); } }, [picked]);
   useEffect(() => { shipped("messages.yml").then(setShip); api.file("calm.yml").then((c) => setCalm(parse(c.content) ?? {})).catch(() => shipped("calm.yml").then((t) => setCalm(parse(t) ?? {}))); }, []);
   const doc = useMemo(() => parseDocument(f.text), [f.text]);
   const bad = doc.errors.length > 0;
@@ -71,6 +72,8 @@ export function Messages() {
   const keyOf = (x: Message) => x.path.join("."), titleOf = (x: Message) => x.path.slice(x.group ? 1 : 0).map(nameOf).join(" / ");
   const m = all.find((x) => keyOf(x) === open), where = m ? how(m) : "";
   const change = (v: string) => m && put(m.section ? [...m.path, "text"] : m.path, m.list ? (v === "" ? [] : v.split("\n")) : v);
+  /** A message that is only words becomes one with a style and a sound. */
+  const hear = (x: Message, n: ReturnType<typeof notesOf>) => put(...(x.section ? [[...x.path, "sound"], written(n)] : [x.path, { style: "default", text: x.text, sound: written(n) }]) as [Path, unknown]);
   const name = (g: string) => GROUPS[g] ?? nameOf(g);
   return (
     <>
@@ -108,7 +111,7 @@ export function Messages() {
               {m.section && <label className="flex flex-col gap-1.5 text-muted-foreground">Style<select value={m.style} onChange={(e) => put([...m.path, "style"], e.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-foreground">{Object.keys(styles).map((s) => <option key={s} value={s}>{nameOf(s)}</option>)}</select></label>}
               {m.text !== m.usual && m.usual && <button type="button" onClick={() => change(m.usual)} className="h-9 cursor-pointer text-sidebar-primary hover:underline">Back to the usual text</button>}
             </div>
-            {m.section && m.sound && <div className="flex flex-col gap-1.5"><span className="text-muted-foreground">Sound</span><SoundPicker id={`m-sound-${keyOf(m)}`} value={m.sound} change={(v) => { const s = valueAt(f.text, [...m.path, "sound"]); put(Array.isArray(s) ? (isMap(s[0]) ? [...m.path, "sound", 0, "sound"] : [...m.path, "sound", 0]) : [...m.path, "sound"], v); }} /></div>}
+            {!NOT_SENT.includes(m.path[0]) && (m.section || !m.list) && <div className="flex flex-col gap-2"><span className="text-muted-foreground">Sounds</span><SoundsEditor id={`m-sound-${keyOf(m)}`} value={notesOf(m.sound)} change={(n) => hear(m, n)} empty="It comes without a sound." /></div>}
           </section>
         ) : <p className="m-0 rounded-lg border border-dashed border-border p-6 text-muted-foreground max-lg:hidden">Choose a message to change it.</p>}
       </div>

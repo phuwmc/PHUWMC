@@ -127,7 +127,7 @@ export type MadeData = {
 export type MadeCosmetic = { id: number; live: boolean; updated: number; have: number; wear: number; data: MadeData };
 export type CosmeticsState = { list: MadeCosmetic[]; servers: { server: string; state: "ready" | "waiting" | "off" | "old" }[] };
 /** Something to show to one player in the game (the plugin's class Preview). */
-export type Shown = { kind: "chat" | "actionbar" | "title" | "sound" | "menu"; text?: string; more?: string; style?: string; sound?: string; volume?: string; pitch?: string; menu?: string; yaml?: string };
+export type Shown = { kind: "chat" | "actionbar" | "title" | "sound" | "menu" | "moment"; seconds?: string; text?: string; more?: string; style?: string; sound?: string; volume?: string; pitch?: string; menu?: string; yaml?: string };
 /** A published change: the version it replaced (id) and the one that came (next; 0 is the file as it is now). */
 export type FileChange = { path: string; id: number; next: number; time: number; origin: string };
 export type Theme = { id: number; name: string; fromDay: string; untilDay: string; made: number; on: boolean; due: boolean };

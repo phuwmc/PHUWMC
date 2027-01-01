@@ -34,7 +34,7 @@ final class Design {
     static final Set<String> OWN = Set.of("holograms.yml", "boards.yml");
     static final String THEME = "theme-";
     private static final int MOST = 20, MOST_SHOWN = 30_000;
-    private static final Set<String> KINDS = Set.of("chat", "actionbar", "title", "sound", "menu");
+    private static final Set<String> KINDS = Set.of("chat", "actionbar", "title", "sound", "menu", "moment");
 
     private Design() {
     }
@@ -59,7 +59,7 @@ final class Design {
             throw new Refused(409, name + " is not online. Join the server first.");
         }
         JsonObject out = new JsonObject();
-        for (String key : List.of("kind", "text", "more", "style", "sound", "volume", "pitch", "menu", "yaml")) {
+        for (String key : List.of("kind", "text", "more", "style", "sound", "volume", "pitch", "menu", "yaml", "seconds")) {
             if (in.has(key) && in.get(key).isJsonPrimitive()) {
                 out.addProperty(key, in.get(key).getAsString());
             }

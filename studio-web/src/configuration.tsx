@@ -8,7 +8,7 @@ import { Confirm } from "@/components/ui/alert-dialog";
 import { differences, flatten, nameOf, readComment, readSettings, removeEntry, setValue, type Path, type Setting } from "./lib/settings";
 import { ChangeRow, Differences, useChanges } from "./changes";
 import { RichText } from "./richtext";
-import { isSound, SoundPicker } from "./sounds";
+import { isSound, notesOf, SoundPicker, SoundsEditor, written } from "./sounds";
 import { useDrafts, useSharedFile, type SharedFile } from "./lib/shared-file";
 import { PublishButtons, PublishStatus } from "./publishing";
 import { Button, Empty, Notice, Panel, Status } from "./ui";
@@ -27,10 +27,11 @@ const GROUPS: [string, string[]][] = [
   ["Chat and messages", ["chat", "messages", "announcements", "antispam", "death-messages", "moderation", "moderation-gui", "motd"]],
   ["Economy and rewards", ["economy", "casino", "coinparty", "community-rewards", "challenges"]],
   ["Lobby and travel", ["hub-items", "parkour", "homes", "tpa", "back", "launchpads", "teleport-fade", "afk", "graves", "sleep"]],
-  ["Look and sound", ["branding", "hud", "tab", "menus", "music", "ambient-sounds", "arrows"]],
+  ["Look and sound", ["moments", "branding", "hud", "tab", "menus", "music", "ambient-sounds", "arrows"]],
   ["Nano Games", ["minigames", "party"]],
 ];
 const NAMES: Record<string, string> = {
+  moments: "Moments (titles and sounds)", calm: "Where messages show",
   afk: "AFK", hud: "HUD", motd: "Server list message", tpa: "Teleport requests", ctw: "Capture the Wool", tab: "Tab list", antispam: "Anti-spam",
   "hub-items": "Hotbar items", parkour: "Lobby parkour", coinparty: "Coin parties", teams: "Parties", party: "Nano Games session", minigames: "Minigames, all games",
   "moderation-gui": "Moderation menu", trytodeath: "Try to Death", slimewalls: "Slime Walls", snowdown: "Snowdown", buildbattle: "Build Battle",
@@ -285,7 +286,7 @@ export function Row({ name, s, first, f, defaults, matches, filtering, depth, op
   }
   const known = defaults.has(key);
   const differs = known && JSON.stringify(defaults.get(key)) !== JSON.stringify(s.value);
-  const wide = s.kind === "list" || soundsIn(s.value) || (s.kind === "text" && (String(s.value).length > 34 || isText(s.value) || isSound(s.key, s.value)));
+  const wide = s.kind === "list" || soundsIn(s.value) || isSoundList(s.key) || (s.kind === "text" && (String(s.value).length > 34 || isText(s.value) || isSound(s.key, s.value)));
   return (
     <div className={`flex gap-x-6 gap-y-2.5 px-4 py-3 ${rule} ${wide ? "flex-col" : "flex-wrap items-start"}`}>
       <div className="min-w-52 flex-1">
@@ -298,7 +299,7 @@ export function Row({ name, s, first, f, defaults, matches, filtering, depth, op
           </p>
         )}
       </div>
-      <Control id={id} s={s} change={change} changeAt={(p, v) => f.setText(setValue(f.text, [...s.path, ...p] as Path, v))} openRaw={openRaw} />
+      <Control id={id} s={s} change={change} openRaw={openRaw} />
     </div>
   );
 }
@@ -308,10 +309,12 @@ const isText = (v: unknown) => typeof v === "string" && /<[a-z#/!][^>]*>|%\w+%|[
 type SoundEntry = { sound: string; volume?: number; pitch?: number };
 const soundsIn = (v: unknown): v is SoundEntry[] => Array.isArray(v) && v.length > 0 && v.every((x) => x && typeof x === "object" && typeof (x as SoundEntry).sound === "string");
 
-const show = (v: unknown) => (typeof v === "boolean" ? (v ? "on" : "off") : Array.isArray(v) ? v.join(", ") || "empty" : String(v) === "" ? "empty" : String(v));
+/** "open-sound: []": a list of sounds with none in it yet. */
+const isSoundList = (key: string) => /(^|-)sound$/.test(key);
+const show = (v: unknown) => (soundsIn(v) ? v.map((x) => x.sound.replace(/^minecraft:/, "")).join(", ") : typeof v === "boolean" ? (v ? "on" : "off") : Array.isArray(v) ? v.join(", ") || "empty" : String(v) === "" ? "empty" : String(v));
 const BOX = "h-9 min-w-0 rounded-md border border-input bg-background px-3 text-foreground transition-colors hover:border-ring/50";
 
-function Control({ id, s, change, changeAt, openRaw }: { id: string; s: Setting; change: (v: unknown) => void; changeAt: (path: Path, v: unknown) => void; openRaw: () => void }) {
+function Control({ id, s, change, openRaw }: { id: string; s: Setting; change: (v: unknown) => void; openRaw: () => void }) {
   if (s.kind === "toggle") return <Switch id={id} checked={s.value as boolean} onCheckedChange={change} />;
   if (s.kind === "number") return <NumberBox id={id} value={s.value as number} change={change} />;
   if (s.kind === "colour") {
@@ -322,10 +325,7 @@ function Control({ id, s, change, changeAt, openRaw }: { id: string; s: Setting;
       </div>
     );
   }
-  if (soundsIn(s.value)) return (
-    <div className="flex w-full flex-col gap-2">{s.value.map((x, i) => <SoundPicker key={i} id={i ? `${id}-${i}` : id} value={x.sound} volume={x.volume} pitch={x.pitch} change={(v) => changeAt([i, "sound"], v)} />)}
-      <button type="button" onClick={openRaw} className="cursor-pointer self-start text-faint underline">Loudness, pitch, more sounds: edit as text</button></div>
-  );
+  if (soundsIn(s.value) || (Array.isArray(s.value) && s.value.length === 0 && isSoundList(s.key))) return <SoundsEditor id={id} value={notesOf(s.value)} change={(v) => change(written(v))} />;
   if (s.kind === "text" && isSound(s.key, s.value)) return <SoundPicker id={id} value={s.value as string} change={change} />;
   if (s.kind === "text" && isText(s.value)) return <RichText id={id} value={s.value as string} change={change} words={wordsIn(s.value as string)} />;
   if (s.kind === "text") return <Typed id={id} value={s.value as string} change={change} className={`${BOX} ${String(s.value).length > 34 ? "w-full" : "w-64 max-w-full"}`} />;

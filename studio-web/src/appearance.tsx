@@ -4,6 +4,7 @@ import { api } from "./api";
 import { Holograms } from "./holograms";
 import { BrandProvider, readBrand, USUAL } from "./lib/brand";
 import { ShowButton } from "./show";
+import { Moments } from "./moments";
 import { Themes } from "./themes";
 import { Switch } from "@/components/ui/switch";
 import { Item } from "./item";
@@ -14,7 +15,7 @@ import { useSharedFile, type SharedFile } from "./lib/shared-file";
 import { PublishButtons, PublishStatus } from "./publishing";
 import { Button, Empty, Field, inView, Notice, Panel } from "./ui";
 
-const TABS = [["", "Tab list", "tab.yml"], ["sidebar", "Sidebar", "hud.yml"], ["motd", "Server list", "motd.yml"], ["colours", "Colours", "branding.yml"], ["menus", "Menus", "menus.yml"], ["holograms", "Holograms", ""], ["themes", "Themes", ""]] as const;
+const TABS = [["", "Tab list", "tab.yml"], ["sidebar", "Sidebar", "hud.yml"], ["motd", "Server list", "motd.yml"], ["colours", "Colours", "branding.yml"], ["moments", "Moments", ""], ["menus", "Menus", "menus.yml"], ["holograms", "Holograms", ""], ["themes", "Themes", ""]] as const;
 
 const Line = ({ t }: { t: string }) => <div className="min-h-5 whitespace-pre-wrap">{t ? <MiniMessage text={fill(t)} /> : " "}</div>;
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => String(x ?? "")) : v === undefined || v === null ? [] : [String(v)]);
@@ -27,7 +28,7 @@ function Lines({ id, label, value, change, rows = 6, show }: { id: string; label
 export function AppearancePage({ tab = "" }: { tab?: string }) {
   const theme = /^@(theme-\d+)\/?/.exec(tab)?.[1] ?? "", own = theme ? `@${theme}/` : "";
   const tabs = TABS.filter(([, , file]) => !theme || (file && file !== "menus.yml"));
-  const [id, , file] = tabs.find(([t]) => t === tab.replace(/^@theme-\d+\/?/, "")) ?? tabs[0];
+  const [id, , file] = tabs.find(([t]) => t === tab.replace(/^@theme-\d+\/?/, "").split("/")[0]) ?? tabs[0];
   const [name, setName] = useState("");
   useEffect(() => { if (theme) api.themes().then((r) => setName(r.themes.find((t) => "theme-" + t.id === theme)?.name ?? "")).catch(() => {}); }, [theme]);
   return (
@@ -37,7 +38,7 @@ export function AppearancePage({ tab = "" }: { tab?: string }) {
       <nav aria-label="Appearance" className="flex gap-1 overflow-x-auto border-b border-border">
         {tabs.map(([t, label]) => <a key={t} href={`#/appearance${own || t ? "/" : ""}${own}${t}`} ref={t === id ? inView : undefined} aria-current={t === id ? "page" : undefined} className={`-mb-px border-b-2 px-3 py-2 whitespace-nowrap no-underline ${t === id ? "border-ring font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{label}</a>)}
       </nav>
-      {id === "themes" ? <Themes /> : id === "holograms" ? <Holograms /> : theme ? <OfTheme owner={own}><Editor key={own + file} file={own + file} id={id} /></OfTheme> : <Editor key={file} file={file} id={id} />}
+      {id === "themes" ? <Themes /> : id === "moments" ? <Moments picked={tab.slice("moments/".length)} /> : id === "holograms" ? <Holograms /> : theme ? <OfTheme owner={own}><Editor key={own + file} file={own + file} id={id} /></OfTheme> : <Editor key={file} file={file} id={id} />}
     </>
   );
 }

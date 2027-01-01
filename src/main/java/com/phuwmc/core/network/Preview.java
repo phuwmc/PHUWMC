@@ -47,7 +47,7 @@ final class Preview {
                         number(o, "volume", 0, 10), number(o, "pitch", 0.5f, 2), 0)));
             }
             case "moment" -> {
-                String wrong = com.phuwmc.core.core.Moments.preview(plugin, p, text(o, "yaml"), (int) number(o, "seconds", 0, 30));
+                String wrong = com.phuwmc.core.core.Moments.preview(plugin, p, text(o, "yaml"), o.has("seconds") ? (int) number(o, "seconds", 0, 30) : 0);
                 if (wrong != null) {
                     return "no:" + wrong;
                 }

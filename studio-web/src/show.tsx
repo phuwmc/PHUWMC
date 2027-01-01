@@ -24,7 +24,7 @@ async function send(who: Who, what: Shown) {
     const a = await api.answer(ask);
     if (a.answered) { if (a.done) toast.success(`Shown to ${who.name} in the game`); else toast.error(a.text ?? "It could not be shown."); return; }
   }
-  toast.error(`${who.server} did not answer. It needs PHUWMC 3.90.0 or newer.`);
+  toast.error(`${who.server} did not answer. It needs PHUWMC ${what.kind === "moment" ? "3.106.0" : "3.90.0"} or newer.`);
 }
 
 export function ShowButton({ what, label = "Show me in game", small }: { what: () => Shown | Shown[]; label?: string; small?: boolean }) {
