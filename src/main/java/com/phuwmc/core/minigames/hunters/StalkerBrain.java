@@ -22,9 +22,9 @@ public final class StalkerBrain {
         return sprinting ? s.hearSprint() : s.hearWalk();
     }
 
-    /** Whether it knows where this Runner is: heard, seen in plain view, or glowing. */
-    public static boolean notices(double distance, double hearing, double sees, boolean inView, boolean glowing) {
-        return glowing || distance <= hearing || inView && distance <= sees;
+    /** Whether it knows where this Runner is: heard, or seen in plain view. (One who glows only makes it go and look.) */
+    public static boolean notices(double distance, double hearing, double sees, boolean inView) {
+        return distance <= hearing || inView && distance <= sees;
     }
 
     /** A hit never takes the whole of a full health bar: at least half a heart of it is left. */

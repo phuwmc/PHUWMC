@@ -12,7 +12,7 @@
 # of all the others, so the yellow concrete doesn't give anything away. Walk up to a gold
 # block (or click it) to find it: it turns to stone. Every 15 seconds the gold still to be found
 # glows through the walls for a moment. Every 30 seconds the Runners glow for a moment too, and
-# the Stalker turns towards them. Name tags are hidden. The Stalker wins by catching
+# the Stalker walks to where it saw the nearest one. Name tags are hidden. The Stalker wins by catching
 # every Runner, or when the time runs out.
 # (mode: players gives the game as it was: one player is the Hunter, fast, in iron armour, with
 # a diamond sword, and the others run.)
@@ -91,21 +91,22 @@ stalker:
   model: ""
   # One Stalker for every so many players (always at least one): 8 = two of them from 16 players.
   one-per-players: 8
-  # How fast it runs. 1.0 = about as fast as a sprinting player, so above 1 it catches up in the open.
-  speed: 1.15
+  # How fast it runs. 1.0 = a little faster than a sprinting player. 0.85 = faster than walking, slower than sprinting.
+  speed: 0.85
   # A hit, in half hearts: 14 = 7 hearts. A Runner at full health always survives one hit.
   damage: 14.0
   # Seconds it stands still after a hit, so the Runner it hit can get away.
   pause-after-hit-seconds: 3
   # From how many blocks it hears a Runner. Standing still counts as sneaking.
   hears:
-    sprinting: 14
-    walking: 8
+    sprinting: 10
+    walking: 6
     sneaking: 2
   # From how many blocks it sees a Runner who is in plain view (nothing in between).
-  sees-blocks: 20
-  # Seconds without hearing or seeing the Runner it chases before it gives up and wanders again.
-  gives-up-after-seconds: 6
+  sees-blocks: 16
+  # Seconds without hearing or seeing the Runner it chases before it gives up and wanders again. Meanwhile it runs to where
+  # it last noticed them, so going round a few corners shakes it off.
+  gives-up-after-seconds: 4
 
 runners:
   # In mode stalker health only comes back this slowly: half a heart every so many seconds (0 = never).

@@ -30,12 +30,11 @@ class StalkerBrainTest {
     }
 
     @Test
-    void itNoticesWhatItHearsOrSeesOrWhatGlows() {
-        assertTrue(StalkerBrain.notices(7.9, 8.0, 20.0, false, false));
-        assertFalse(StalkerBrain.notices(8.1, 8.0, 20.0, false, false));
-        assertTrue(StalkerBrain.notices(19.0, 2.0, 20.0, true, false));
-        assertFalse(StalkerBrain.notices(21.0, 2.0, 20.0, true, false));
-        assertTrue(StalkerBrain.notices(60.0, 2.0, 20.0, false, true));
+    void itNoticesWhatItHearsOrSees() {
+        assertTrue(StalkerBrain.notices(7.9, 8.0, 20.0, false));
+        assertFalse(StalkerBrain.notices(8.1, 8.0, 20.0, false));
+        assertTrue(StalkerBrain.notices(19.0, 2.0, 20.0, true));
+        assertFalse(StalkerBrain.notices(21.0, 2.0, 20.0, true));
     }
 
     @Test

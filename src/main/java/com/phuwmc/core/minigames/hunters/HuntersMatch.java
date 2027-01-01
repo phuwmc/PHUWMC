@@ -86,6 +86,8 @@ public final class HuntersMatch extends SimpleMatch {
         UUID target;
         long noticedAt;
         long pausedUntil;
+        /** Where it last heard or saw the Runner it chases: it runs there, not to where they really are. */
+        Location seenAt;
         Location goal;
         long goalSince;
         int thoughts;
@@ -1135,6 +1137,7 @@ public final class HuntersMatch extends SimpleMatch {
             boolean targetNoticed = false;
             Player other = null;
             double otherAt = Double.MAX_VALUE;
+            Player glowing = null;
             for (Player p : runners) {
                 if (p.getWorld() != here.getWorld()) {
                     continue;
@@ -1142,7 +1145,11 @@ public final class HuntersMatch extends SimpleMatch {
                 double d = p.getLocation().distance(here);
                 double hears = StalkerBrain.hearing(stalker, p.isSprinting(), p.isSneaking(), still.getOrDefault(p.getUniqueId(), false));
                 boolean inView = d <= stalker.sees() && mob.hasLineOfSight(p);
-                if (!StalkerBrain.notices(d, hears, stalker.sees(), inView, p.hasPotionEffect(PotionEffectType.GLOWING))) {
+                if (!StalkerBrain.notices(d, hears, stalker.sees(), inView)) {
+                    if (p.hasPotionEffect(PotionEffectType.GLOWING) && (glowing == null
+                            || d < glowing.getLocation().distance(here))) {
+                        glowing = p;
+                    }
                     continue;
                 }
                 if (p == target) {
@@ -1154,12 +1161,15 @@ public final class HuntersMatch extends SimpleMatch {
             }
             if (targetNoticed) {
                 c.noticedAt = now;
+                c.seenAt = target.getLocation();
             }
             if (other != null && (target == null || StalkerBrain.switches(targetNoticed, now - c.noticedAt, stalker.givesUp(),
                     target.getLocation().distance(here), otherAt))) {
                 target = other;
                 c.target = other.getUniqueId();
                 c.noticedAt = now;
+                c.seenAt = other.getLocation();
+                targetNoticed = true;
                 sound(other, "stalker-spots-you", 0.9f, 1f);
                 act(c, c.moving ? "run_spot" : "spot", c.moving ? 1200L : 1300L);
             } else if (target != null && !targetNoticed && now - c.noticedAt > stalker.givesUp() * 1000L) {
@@ -1167,15 +1177,25 @@ public final class HuntersMatch extends SimpleMatch {
                 c.lostAt = now;
                 target = null;
                 c.target = null;
+                c.goal = null;
             }
             if (target != null) {
-                Location to = target.getLocation();
-                if (to.distanceSquared(here) <= 1.8 * 1.8 && Math.abs(to.getY() - here.getY()) < 2.0) {
+                Location to = targetNoticed ? target.getLocation() : c.seenAt;
+                if (targetNoticed && to.distanceSquared(here) <= 1.8 * 1.8 && Math.abs(to.getY() - here.getY()) < 2.0) {
                     strike(c, target, now);
                 } else if (c.thoughts % 2 == 0 || !mob.getPathfinder().hasPath()) {
-                    mob.getPathfinder().moveTo(target, 1.0);
+                    mob.getPathfinder().moveTo(to, 1.0);
                 }
                 c.goal = null;
+                continue;
+            }
+            // Nobody to chase, but someone glows: it walks to where they are now, which they have left by then.
+            if (glowing != null) {
+                if (c.thoughts % 4 == 0) {
+                    c.goal = glowing.getLocation();
+                    c.goalSince = now;
+                    mob.getPathfinder().moveTo(c.goal, 0.75);
+                }
                 continue;
             }
             // Nobody to chase: it walks from one place of the maze to another.

@@ -118,7 +118,9 @@ public final class DefaultsUpgrade {
             new Upgrade("betting-item", List.of("messages.yml")),
             new Upgrade("guests-apply", List.of("commands.yml")),
             // One Champion at a time, the #1 of the leaderboard (asked for by the owner, 29 Dec 2026).
-            new Upgrade("one-champion", List.of("cosmetics.yml")));
+            new Upgrade("one-champion", List.of("cosmetics.yml")),
+            // The Stalker can be outrun and lost (asked for by the owner, 1 Jan 2027).
+            new Upgrade("fair-stalker", List.of("hunters.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

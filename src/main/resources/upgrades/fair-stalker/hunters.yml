@@ -1,0 +1,8 @@
+# The Stalker as it was up to 3.104: faster than a sprinting player, and hard to lose.
+stalker:
+  speed: 1.15
+  hears:
+    sprinting: 14
+    walking: 8
+  sees-blocks: 20
+  gives-up-after-seconds: 6
