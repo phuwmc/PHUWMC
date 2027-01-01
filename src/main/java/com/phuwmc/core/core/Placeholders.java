@@ -102,7 +102,7 @@ public final class Placeholders {
     }
 
     /** Module placeholders that become empty (not left as "%level%") while their module is off. */
-    private static final java.util.Set<String> OPTIONAL = java.util.Set.of("level", "level_tag", "level_small", "xp", "xp_next",
+    private static final java.util.Set<String> OPTIONAL = java.util.Set.of("level", "level_tag", "level_small", "level_gap", "xp", "xp_next",
             "xp_progress", "level_bar", "verified", "verified_status", "community_progress", "community_goal",
             "coins", "coins_name", "playtime", "playtime_hours", "team", "team_tag", "team_members", "team_leader", "team_rank", "region",
             "challenge", "challenge_time", "afk_score");

@@ -1,0 +1,10 @@
+# What these were in 3.101.0, with a space after the level.
+groups:
+- file: levels.yml
+  need: [{key: chat-tag, known: ['<tag> ']}]
+- file: tab.yml
+  need: [{key: player-names.format, known: ['%level_tag% %rank_icon%%player_name_colored%']}]
+- file: afk.yml
+  need: [{key: tab-format, known: ['%level_tag% %rank_icon%<gray>%player_name%</gray> <dark_gray>AFK']}]
+- file: nametags.yml
+  need: [{key: lines, known: [['%level_tag% %rank_tag_only%%afk%', '%player_name_colored%']]}]

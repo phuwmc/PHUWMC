@@ -69,6 +69,11 @@ public final class Pictures {
         return w.isEmpty() ? Component.text("-", NamedTextColor.GRAY) : colour == null ? Component.text(w) : picture("role_" + w.toLowerCase(Locale.ROOT), w).color(colour);
     }
 
+    /** What stands between a level and what follows it: no room in front of another picture, a space in front of words. */
+    public static String gap(boolean beforePicture) {
+        return beforePicture ? "<pic:gap:' '>" : " ";
+    }
+
     /** The tag of a level as MiniMessage, with these words for who has no resource pack. small: the one for the scoreboard. */
     public static String level(int level, String words, boolean small) {
         return level < 1 || level > LEVELS ? words : one(new Part((small ? "level_small_" : "level_") + level, words, ""), false, false);

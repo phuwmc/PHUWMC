@@ -12,12 +12,12 @@
 # rank tag, so only the name shows), and spaces at the ends of a line are ignored.
 #
 # Lines use MiniMessage: colours, HEX, gradients and Unicode symbols.
-# Placeholders: %level_tag%, %rank_tag_only% (the rank tag), %rank_tag% (with the extra tags to its left), %rank%, %rank_name%,
+# Placeholders: %level_tag%, %level_gap% (a space, or none between two pictures), %rank_tag_only% (the rank tag), %rank_tag% (with the extra tags to its left), %rank%, %rank_name%,
 # %player_name%, %player_name_colored%, %afk%, %animation:<name>% and more.
 # Individual ranks can use their own lines with 'nametag:' in ranks.yml.
 
 lines:
-  - "%level_tag% %rank_tag_only%%afk%"
+  - "%level_tag%%level_gap%%rank_tag_only%%afk%"
   - "%player_name_colored%"
 
 # Hide Minecraft's own name above players (done with a scoreboard team), since the lines

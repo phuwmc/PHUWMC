@@ -231,6 +231,7 @@ public final class LevelsModule extends Module implements Listener {
         plugin.placeholders().register("level", p -> p == null ? "" : String.valueOf(levelOf(p.getUniqueId())));
         plugin.placeholders().register("level_tag", p -> p == null ? "" : tagFor(levelOf(p.getUniqueId())));
         plugin.placeholders().register("level_small", p -> p == null ? "" : tagFor(levelOf(p.getUniqueId()), true));
+        plugin.placeholders().register("level_gap", p -> p == null ? " " : gap(p.getUniqueId()));
         plugin.placeholders().register("xp", p -> p == null ? "" : String.valueOf(progressOf(p.getUniqueId()).xp()));
         plugin.placeholders().register("xp_next", p -> p == null ? "" : String.valueOf(progressOf(p.getUniqueId()).remaining()));
         plugin.placeholders().register("xp_progress", p -> p == null ? ""
@@ -250,7 +251,7 @@ public final class LevelsModule extends Module implements Listener {
     protected void onDisable() {
         // Save everyone's playtime XP while levels are still on (the playtime module stops after this one).
         plugin.flushAllPlaytime();
-        for (String key : List.of("level", "level_tag", "level_small", "xp", "xp_next", "xp_progress", "level_bar")) {
+        for (String key : List.of("level", "level_tag", "level_small", "level_gap", "xp", "xp_next", "xp_progress", "level_bar")) {
             plugin.placeholders().unregister(key);
         }
         attachments.values().forEach(a -> {
@@ -478,13 +479,20 @@ public final class LevelsModule extends Module implements Listener {
         return out;
     }
 
+    /** Between a player's level and their rank. Any thread. */
+    private String gap(UUID id) {
+        var rank = plugin.rankOf(id);
+        var part = rank == null ? null : rank.part(false);
+        return Pictures.gap(settings.pictures() && part != null && part.picture() != null);
+    }
+
     /** The chat tag for a player (chat.yml's <level>), or empty. Safe from the async chat thread. */
     public Component chatTag(UUID id) {
         Settings s = settings;
         if (s.chatTag().isEmpty()) {
             return Component.empty();
         }
-        return Text.parse(s.chatTag(), Placeholder.component("tag", Text.parse(tagFor(levelOf(id)))));
+        return Text.parse(s.chatTag(), Placeholder.component("tag", Text.parse(tagFor(levelOf(id)))), Placeholder.component("gap", Text.parse(gap(id))));
     }
 
     public String bar(LevelCurve.Progress p) {

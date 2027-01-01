@@ -249,8 +249,14 @@ public final class DefaultsUpgrade {
         }
         // 3.101.0, asked for by the owner: picture scoreboards, level tags and 500 levels.
         if (!done.contains("new-look")) {
-            NewLook.run(plugin);
+            NewLook.run(plugin, "new-look");
             done.add("new-look");
+            changed = true;
+        }
+        // 3.102.0, asked for by the owner: the level stands right against the tags after it.
+        if (!done.contains("level-gap")) {
+            NewLook.run(plugin, "level-gap");
+            done.add("level-gap");
             changed = true;
         }
         if (changed) {

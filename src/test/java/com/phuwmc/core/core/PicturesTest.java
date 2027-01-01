@@ -123,6 +123,15 @@ class PicturesTest {
     }
 
     @Test
+    void aLevelStandsAgainstTheNextPictureAndApartFromWords() throws Exception {
+        assertEquals("[9] MOD", Text.plain(Text.parse(Pictures.level(9, "[9]", false) + Pictures.gap(true) + "MOD")));
+        assertEquals("[9] VIP", Text.plain(Text.parse(Pictures.level(9, "[9]", false) + Pictures.gap(false) + "VIP")));
+        try (ZipFile zip = new ZipFile("pack/nano-games-pack.zip")) {
+            assertEquals("", json(zip, "assets/nano/lang/en_us.json").get("nano.gap").getAsString());
+        }
+    }
+
+    @Test
     void teamsAndRolesAreTags() {
         for (String role : List.of("Red", "Blue", "Hunter", "Murderer", "Seeker", "Saboteur", "Detective", "Runner", "Hider", "Innocent", "Personnel")) {
             Component tag = Text.parse("<role:'" + role + "'>");

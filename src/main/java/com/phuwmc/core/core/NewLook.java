@@ -20,8 +20,6 @@ import java.util.TreeMap;
  */
 public final class NewLook {
 
-    private static final String KNOWN = "upgrades/new-look/known.yml";
-
     /** changed: settings that got the new value. kept: settings that are the owner's own. */
     public record Result(List<String> changed, List<String> kept) {
     }
@@ -29,9 +27,9 @@ public final class NewLook {
     private NewLook() {
     }
 
-    /** Before the files are loaded. */
-    static void run(JavaPlugin plugin) {
-        YamlConfiguration known = DefaultsUpgrade.resource(plugin, KNOWN);
+    /** Before the files are loaded. id: the folder in upgrades/ with its known.yml. */
+    static void run(JavaPlugin plugin, String id) {
+        YamlConfiguration known = DefaultsUpgrade.resource(plugin, "upgrades/" + id + "/known.yml");
         if (known == null) {
             return;
         }

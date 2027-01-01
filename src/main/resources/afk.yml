@@ -15,7 +15,7 @@ auto-afk-minutes: 5
 broadcast: true
 
 # Tab list name while AFK. Placeholders work (%player_name%, %rank_icon%...).
-tab-format: "%level_tag% %rank_icon%<gray>%player_name%</gray> <dark_gray>AFK"
+tab-format: "%level_tag%%level_gap%%rank_icon%<gray>%player_name%</gray> <dark_gray>AFK"
 
 # What %afk% shows while a player is AFK (used on the nametag). Empty when not AFK.
 tag: " <gray>[AFK]"

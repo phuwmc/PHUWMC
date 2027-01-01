@@ -69,8 +69,9 @@ levels: {}
 # Seconds for one full sweep of an animated ({phase}) level.
 animation-seconds: 3
 
-# Shown in chat before the rank (chat.yml's <level> tag). <tag> is the coloured level.
-chat-tag: "<tag> "
+# Shown in chat before the rank (chat.yml's <level> tag). <tag> is the level, <gap> the space after it
+# (%level_gap% in other files): none in front of the picture of a rank, as between all tags, and a space in front of words.
+chat-tag: "<tag><gap>"
 
 level-up:
   # Sent to the player. <tag> coloured level, <level> number, <next> next level,

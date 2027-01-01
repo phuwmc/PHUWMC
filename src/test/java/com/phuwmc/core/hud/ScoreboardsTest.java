@@ -115,11 +115,13 @@ class ScoreboardsTest {
 
     @Test
     void whatWasShippedBecomesTheNewOne() throws Exception {
-        for (Map<?, ?> g : yml("upgrades/new-look/known.yml").getMapList("groups")) {
+        List<Map<?, ?>> all = new ArrayList<>(yml("upgrades/new-look/known.yml").getMapList("groups"));
+        all.addAll(yml("upgrades/level-gap/known.yml").getMapList("groups"));
+        for (Map<?, ?> g : all) {
             String file = String.valueOf(g.get("file"));
             YamlConfiguration fresh = yml(file), user = new YamlConfiguration();
             for (String kind : List.of("need", "also")) {
-                for (Object o : (List<?>) g.get(kind)) {
+                for (Object o : g.get(kind) instanceof List<?> keys ? keys : List.of()) {
                     Map<?, ?> k = (Map<?, ?>) o;
                     List<Object> known = new ArrayList<>((List<?>) k.get("known"));
                     Object old = known.stream().filter(v -> !String.valueOf(v).equals(String.valueOf(fresh.get(String.valueOf(k.get("key")))))).findFirst().orElse(known.get(0)); // some stayed the same

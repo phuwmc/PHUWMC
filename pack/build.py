@@ -30,6 +30,9 @@ for i, name in enumerate(ORDER):
 # The cube over the tab list is four lines high. The lines are in here, so a player without the pack has no hole there.
 lang["nano.tab_logo"] += "\n" * 4
 
+# Between a level and the tag after it: nothing with the pack, as between all tags, and a space between the words without it.
+lang["nano.gap"] = ""
+
 # The 500 level tags are one picture of 25 across and 20 down: level_15 in chat, the tab list and over heads, and
 # level_small_15 on the scoreboard. They have places of their own, so a new picture in the list moves nothing.
 assert len(ORDER) <= 0x300
