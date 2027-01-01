@@ -591,7 +591,8 @@ public final class ModerationModule extends Module implements Listener {
             plugin.messages().send(p, "moderation.frozen-no-commands");
             return;
         }
-        if (settings.muteBlocked().contains(name) || settings.muteBlocked().contains(bare)) {
+        // Another name for a command (commands.yml, manage) is no way around a mute.
+        if (settings.muteBlocked().contains(name) || settings.muteBlocked().contains(bare) || settings.muteBlocked().contains(plugin.commandName(bare))) {
             String msg = muteMessage(p);
             if (msg != null) {
                 event.setCancelled(true);

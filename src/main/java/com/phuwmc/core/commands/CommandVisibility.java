@@ -117,9 +117,12 @@ public final class CommandVisibility implements Listener {
     private final PHUWMCCore plugin;
     private volatile Settings settings;
 
-    CommandVisibility(PHUWMCCore plugin, Settings settings) {
+    private final OwnCommands own;
+
+    CommandVisibility(PHUWMCCore plugin, Settings settings, OwnCommands own) {
         this.plugin = plugin;
         this.settings = settings;
+        this.own = own;
     }
 
     void update(Settings settings) {
@@ -193,6 +196,7 @@ public final class CommandVisibility implements Listener {
         if (!settings.privateMessages()) {
             event.getCommands().removeIf(CommandVisibility::isPrivateMessage);
         }
+        event.getCommands().removeIf(label -> own.off(bareLabel(label)));
         if (!settings.enabled() || event.getPlayer().hasPermission(SEE_ALL)) {
             return;
         }
@@ -202,7 +206,7 @@ public final class CommandVisibility implements Listener {
         // The other commands their rank may use still work when typed.
         Set<String> few = settings.guestSuggestions();
         if (!few.isEmpty() && onDefaultRank(p)) {
-            event.getCommands().removeIf(label -> !few.contains(label.toLowerCase(Locale.ROOT)));
+            event.getCommands().removeIf(label -> !few.contains(label.toLowerCase(Locale.ROOT)) && !own.forEveryone(label));
         }
     }
 
@@ -229,6 +233,11 @@ public final class CommandVisibility implements Listener {
             plugin.messages().send(event.getPlayer(), "commands.private-messages-off");
             return;
         }
+        if (own.off(bareLabel(firstWord(event.getMessage())))) {
+            event.setCancelled(true);
+            plugin.messages().send(event.getPlayer(), "commands.turned-off");
+            return;
+        }
         if (!s.enabled() || event.getPlayer().hasPermission(SEE_ALL)) {
             return;
         }
@@ -240,6 +249,12 @@ public final class CommandVisibility implements Listener {
         if (!s.unknownCommand().isEmpty()) {
             event.getPlayer().sendMessage(Text.parse(s.unknownCommand()));
         }
+    }
+
+    /** "phuwmc:casino" is /casino too; "minecraft:list" is not ours. */
+    private static String bareLabel(String label) {
+        String l = label.toLowerCase(Locale.ROOT);
+        return l.startsWith("phuwmc:") ? l.substring(7) : l;
     }
 
     static String firstWord(String message) {

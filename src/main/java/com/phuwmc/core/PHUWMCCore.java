@@ -653,6 +653,7 @@ public final class PHUWMCCore extends JavaPlugin {
             }
         }
         for (CoreCommand command : commands) {
+            byName.put(command.name(), command);
             commandNames.put(command.name(), command.name());
             command.aliases().forEach(a -> commandNames.put(a.toLowerCase(java.util.Locale.ROOT), command.name()));
         }
@@ -664,6 +665,22 @@ public final class PHUWMCCore extends JavaPlugin {
     }
 
     private final Map<String, String> commandNames = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, CoreCommand> byName = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Names the owner made (commands.yml, manage): the name, and the PHUWMC command it stands for (or itself). */
+    private volatile Map<String, String> ownLabels = Map.of();
+
+    /** A PHUWMC command by its main name, or null. */
+    public CoreCommand command(String name) {
+        return name == null ? null : byName.get(name);
+    }
+
+    public java.util.Collection<CoreCommand> allCommands() {
+        return java.util.Collections.unmodifiableCollection(byName.values());
+    }
+
+    public void ownLabels(Map<String, String> labels) {
+        ownLabels = Map.copyOf(labels);
+    }
     private static final java.util.Set<String> RETIRED_COMMANDS = java.util.Set.of("serverinfo", "challenge", "hud", "level", "leveltop");
     private static final java.util.Set<String> STAFF_TOOLS = java.util.Set.of("challenge", "level", "hud");
     private final Map<String, CoreCommand> tools = new java.util.TreeMap<>();
@@ -699,12 +716,14 @@ public final class PHUWMCCore extends JavaPlugin {
 
     /** True for any PHUWMC command name or alias. */
     public boolean isPhuwmcCommand(String label) {
-        return commandNames.containsKey(label.toLowerCase(java.util.Locale.ROOT));
+        String l = label.toLowerCase(java.util.Locale.ROOT);
+        return commandNames.containsKey(l) || ownLabels.containsKey(l);
     }
 
     /** The main name of a PHUWMC command for a label or alias ("bal" -> "coins"); the label itself otherwise. */
     public String commandName(String label) {
-        return commandNames.getOrDefault(label.toLowerCase(java.util.Locale.ROOT), label);
+        String l = label.toLowerCase(java.util.Locale.ROOT), own = ownLabels.get(l);
+        return own != null ? own : commandNames.getOrDefault(l, label);
     }
 
     /** Loads config.yml and messages.yml, keeping the previous versions if either is broken. */

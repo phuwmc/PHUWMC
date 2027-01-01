@@ -79,6 +79,8 @@ public final class StudioDesk implements Listener {
         });
         network.statusPart("ranks", this::ranks);
         network.statusPart("levels", this::levels);
+        Map<String, String> commands = Map.of("list", com.phuwmc.core.commands.OwnCommands.list(plugin.allCommands()));
+        network.statusPart("commands", () -> commands);
         network.on("studio-do", e -> {
             String[] parts = e.data() == null ? new String[0] : e.data().split(":", 3);
             if (!e.origin().equals(STUDIO) || parts.length != 3 || e.uuid() == null) {

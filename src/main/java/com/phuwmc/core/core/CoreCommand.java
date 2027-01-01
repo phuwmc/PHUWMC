@@ -53,6 +53,11 @@ public abstract class CoreCommand implements BasicCommand {
         return aliases;
     }
 
+    /** The module it belongs to, or null. */
+    public String module() {
+        return moduleId;
+    }
+
     @Override
     public String permission() {
         return permission;

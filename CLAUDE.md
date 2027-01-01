@@ -1,5 +1,18 @@
 # Rules for every change to PHUWMC Core
 
+## How to work (owner's permanent instruction, 2 Jan 2027: plugin, Network Studio and website)
+The full text is in the project doc `claude/PHUWMC-Permanent-development-instruction.md`. In short:
+- Own the whole task: inspect, plan, build, fix, test, verify, finish. Don't stop at a plan, the easy parts or a first failed test, and
+  don't ask whether to go on or for approval of ordinary technical and design decisions.
+- Fix obvious problems on the way (dead buttons, wrong settings, broken configuration, errors). Don't rewrite unrelated working systems or
+  build a second system that does the same.
+- Keep what works: no lost settings, data or owner's content; safe migrations; no unnecessary dependencies.
+- Never say something works that was not tested. Say what could not be tested, and why.
+- Stop and ask only for: destructive or irreversible actions (deleting production data), missing access or information, a real personal or
+  business choice without a sensible default, or a security, privacy or legal question.
+- What the owner says for one piece of work (such as "don't push until the other chat is done") still counts.
+- End with a short report: Completed, Fixes made, Verification, Outstanding.
+
 ## Versions and patch notes (owner's rule, 14 Dec 2026)
 Every push that changes the plugin bumps its version and adds patch notes.
 

@@ -96,6 +96,25 @@ command-visibility:
   # The reply to a hidden command, like Minecraft's own for a command that doesn't exist.
   unknown-command: "<red>Unknown or incomplete command. See your available commands by pressing / and Tab."
 
+# Commands as you like them. Easiest in the Network Studio: Communication, Commands.
+manage:
+  # PHUWMC commands nobody can type (operators included; the console still can). Menus, signs and beds that use them keep
+  # working. /phuwmc and /leave always stay on.  Example: [casino, claw]
+  turned-off: []
+  # More names for a PHUWMC command.  Example: {game: [play, join], spawn: [home]}
+  other-names: {}
+  # Commands of your own. Each shows a message, opens a menu of menus.yml, or runs another PHUWMC command as the player
+  # (with the player's own permissions, never from the console). Example:
+  #   store:
+  #     about: "Our store"          shown when typing
+  #     does: message               message, menu or command
+  #     message: ["<gold>Store: <click:open_url:'https://example.com'>click here</click>"]
+  #     menu: main                  for does: menu
+  #     command: game               for does: command
+  #     for: everyone               everyone, or staff (who may use /mod)
+  #     enabled: true
+  own: {}
+
 # Permissions (add them to ranks in ranks.yml, or remove with "-node"):
 #   phuwmc.discord            /discord /apply               everyone
 #   phuwmc.msg                /msg /tell /r /reply          everyone

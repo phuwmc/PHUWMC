@@ -605,6 +605,8 @@ blockcmd:
 
 commands:
   disabled: "<red>That command is turned off on this server."
+  # A command the owner switched off (commands.yml, manage: turned-off).
+  turned-off: "<red>That command is switched off."
   gamemode:
     self: "<gray>Game mode set to <highlight><mode></highlight>."
     other: "<gray>Set <white><player></white>'s game mode to <highlight><mode></highlight>."

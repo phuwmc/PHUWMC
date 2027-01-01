@@ -73,9 +73,11 @@ public final class UtilityModule extends Module implements Listener {
     public UtilityModule(PHUWMCCore plugin) {
         super(plugin, "commands");
         this.file = new ConfigFile(plugin, "commands.yml");
+        this.own = new OwnCommands(plugin);
     }
 
     private CommandVisibility visibility;
+    private final OwnCommands own;
     private BlockCommands blockCommands;
 
     /** Blocks that run a command (/blockcmd), or null while this module is off. */
@@ -91,8 +93,15 @@ public final class UtilityModule extends Module implements Listener {
         // The Discord link from this file, usable in any PHUWMC text (announcements, MOTD...).
         plugin.placeholders().register("discord_link", p -> safeLink(settings.discordLink()));
         ConfigFile.Loaded<CommandVisibility.Settings> vis = file.load(CommandVisibility.Settings::from);
-        visibility = new CommandVisibility(plugin, vis.value() != null ? vis.value() : file.loadBundled(CommandVisibility.Settings::from));
+        visibility = new CommandVisibility(plugin, vis.value() != null ? vis.value() : file.loadBundled(CommandVisibility.Settings::from), own);
         listen(visibility);
+        // Once the server has its own commands in place; until then none is missing for anybody.
+        ConfigFile.Loaded<OwnCommands.Settings> mine = file.load(OwnCommands.Settings::from);
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (isEnabled() && mine.value() != null) {
+                own.update(mine.value());
+            }
+        });
         blockCommands = new BlockCommands(plugin);
         listen(blockCommands);
         blockCommands.start();
@@ -120,6 +129,10 @@ public final class UtilityModule extends Module implements Listener {
         if (vis.value() != null && visibility != null) {
             visibility.update(vis.value());
         }
+        ConfigFile.Loaded<OwnCommands.Settings> mine = file.load(OwnCommands.Settings::from);
+        if (mine.value() != null) {
+            own.update(mine.value());
+        }
         return loaded.result();
     }
 
@@ -134,6 +147,11 @@ public final class UtilityModule extends Module implements Listener {
 
     @Override
     protected void onDisable() {
+        try {
+            own.clear();
+        } catch (RuntimeException e) {
+            plugin.getLogger().warning("The own commands could not be taken away: " + e);
+        }
         if (blockCommands != null) {
             blockCommands.stop();
             blockCommands = null;
