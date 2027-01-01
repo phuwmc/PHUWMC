@@ -18,7 +18,8 @@ function deepText(o, out = []) {
   if (o === null || o === undefined) return out;
   if (typeof o === "string") {
     if (!NOT_TEXT.has(o) && !/^#[0-9a-fA-F]{6}$/.test(o) && !/^[a-z_]+$/.test(o)) {
-      try { const j = JSON.parse(o); if (typeof j === "object") return deepText(j, out); } catch (e) { /* plain */ }
+      // "[1]" is a level, not a list.
+      if (!/^\[\d+\]$/.test(o)) try { const j = JSON.parse(o); if (typeof j === "object") return deepText(j, out); } catch (e) { /* plain */ }
       out.push(o);
     }
     return out;
