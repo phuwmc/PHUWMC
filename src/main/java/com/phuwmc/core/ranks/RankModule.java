@@ -464,7 +464,7 @@ public final class RankModule extends Module implements Listener {
         }
         attachments.put(player.getUniqueId(), attachment);
         // Refreshes which commands the player's client shows and can tab-complete.
-        player.updateCommands();
+        com.phuwmc.core.commands.CommandVisibility.refresh(plugin, player);
     }
 
     private void clearPermissions(Player player) {

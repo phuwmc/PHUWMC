@@ -14,6 +14,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 ### Changed
 - The last seconds of building in Build Battle go up in pitch.
 
+### Fixed
+- Staff sometimes missed their own commands (`/kick`, `/mute`, `/tp`...) in the suggestions after joining. The list is now sent once more a second later.
+
 ## 3.105.2 (2027-01-02)
 
 ### Changed

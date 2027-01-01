@@ -125,10 +125,30 @@ public final class CommandVisibility implements Listener {
         this.own = own;
     }
 
+    /** Players whose list of commands is sent once more in a moment. */
+    private static final Set<java.util.UUID> AGAIN = new HashSet<>();
+
+    /**
+     * Sends a player's list of commands, and once more a second later. The server makes these lists beside the main
+     * thread, so of two in a row (joining, and the rank a tick later) the older can arrive last: staff then
+     * missed their own commands in the suggestions. On the main thread.
+     */
+    public static void refresh(org.bukkit.plugin.Plugin plugin, Player player) {
+        player.updateCommands();
+        if (plugin.isEnabled() && AGAIN.add(player.getUniqueId())) {
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                AGAIN.remove(player.getUniqueId());
+                if (player.isOnline()) {
+                    player.updateCommands();
+                }
+            }, 20L);
+        }
+    }
+
     void update(Settings settings) {
         this.settings = settings;
         // Players' games only learn the new list when it is sent again.
-        plugin.getServer().getOnlinePlayers().forEach(Player::updateCommands);
+        plugin.getServer().getOnlinePlayers().forEach(p -> refresh(plugin, p));
     }
 
     /**

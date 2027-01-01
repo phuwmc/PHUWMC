@@ -348,10 +348,13 @@ async function colourrun(s, bots) {
   s.outside = (await rcon(IF + "1444 65 0 minecraft:lime_concrete")).includes("passed") || (await rcon(IF + "1451 65 0 minecraft:lime_concrete")).includes("passed");
   s.onIt = (await rcon("execute as " + a + " at @s if block ~ ~-1 ~ minecraft:lime_concrete")).includes("passed");
   s.go = await waitNew(a, /GO! Stay on the platform/, 15000);
-  await sleep(4000);
-  // It has moved: some of the blocks it started on are gone.
+  await sleep(2000);
+  // It has moved: some of the blocks it started on are gone. Looked at more than once, as it can wander back over its start.
   let gone = 0;
-  for (const [x, z] of corners) { if ((await rcon(IF + `${x} 65 ${z} minecraft:air`)).includes("passed")) gone++; }
+  for (let i = 0; i < 8 && !gone; i++) {
+    for (const [x, z] of corners) { if ((await rcon(IF + `${x} 65 ${z} minecraft:air`)).includes("passed")) gone++; }
+    if (!gone) await sleep(400);
+  }
   s.moved = gone;
   // The bots stand still, so the platform leaves them behind: one falls, the other wins.
   s.fell = await waitNew(a, /(Cor|Cyx) (fell|is out)\. \(1 left\)/, 60000);

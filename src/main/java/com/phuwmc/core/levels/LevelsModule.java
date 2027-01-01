@@ -534,7 +534,7 @@ public final class LevelsModule extends Module implements Listener {
         PermissionAttachment a = player.addAttachment(plugin);
         perms.forEach(a::setPermission);
         attachments.put(player.getUniqueId(), a);
-        player.updateCommands();
+        com.phuwmc.core.commands.CommandVisibility.refresh(plugin, player);
     }
 
     private void refreshDisplays(Player player) {

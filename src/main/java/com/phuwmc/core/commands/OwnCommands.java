@@ -174,7 +174,7 @@ public final class OwnCommands {
             }
         });
         plugin.ownLabels(labels);
-        plugin.getServer().getOnlinePlayers().forEach(Player::updateCommands);
+        plugin.getServer().getOnlinePlayers().forEach(p -> CommandVisibility.refresh(plugin, p));
     }
 
     private static String rest(String command) {
