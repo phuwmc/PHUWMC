@@ -724,39 +724,26 @@ Rules used to live in `spawn.yml`. If you had changed them there, they are copie
 
 ## 20. Levels (`levels.yml`, `level-rewards.yml`)
 
-Players have a level from **1 to 50**, shown before their rank in chat and in the tab list.
+Players have a level from **1 to 500**, shown before their rank in chat, in the tab list and over their head.
 
 **XP.** Every hour of **active** play gives 100 XP (counted to the second; partial hours carry over between sessions and restarts). AFK time gives no XP, so a level always reflects real activity (AFK still earns its 1 coin an hour). Verification, community rewards and milestones add a little extra.
 
-**The curve** gets steadily harder, so early levels come quickly and level 50 is a long-term achievement:
+**The curve** gets a little harder with every level:
 
-| Level | 2 | 5 | 10 | 15 | 20 | 25 | 30 | 40 | 50 |
-|---|---|---|---|---|---|---|---|---|---|
-| Total XP | 115 | 675 | 2,675 | 6,520 | 12,640 | 21,405 | 33,140 | 66,645 | 115,215 |
-| Active play | ~1 h | ~7 h | ~27 h | ~65 h | ~126 h | ~214 h | ~331 h | ~666 h | ~1,152 h |
+| Level | 10 | 50 | 100 | 250 | 500 |
+|---|---|---|---|---|---|
+| Total XP | 475 | 3,075 | 7,450 | 28,075 | 87,450 |
+| Active play | ~5 h | ~31 h | ~75 h | ~281 h | ~875 h |
 
-Change it with `curve` (base, factor, exponent, rounding) or set single levels with `curve.overrides`. `/level curve` lists every level. When the curve changes, everyone is moved to their new level at once.
+Change it with `curve` (base, factor, exponent, rounding) or set single levels with `curve.overrides`. `/phuwmc level curve` lists every tenth level, `/phuwmc level curve 120` twenty from there. When the curve changes, everyone is moved to their new level at once, and gets the rewards of the levels they jumped past the next time they join. Servers sharing a database need the same curve.
 
 **Earlier playtime counts.** The first time a player joins after this update, their active playtime so far is turned into XP once (`backfill-existing-playtime`). They get a message saying what it earned them.
 
-**Colours** are set per range of levels in `tiers` (and per single level in `levels`), with HEX, gradients and branding tags:
+**Look.** With the resource pack every level is its own picture, grey to blue to purple, and gold at 500 (`pictures: true`). Players without the pack see the text of `tiers` (per range of levels) or `levels` (single ones), with HEX, gradients and branding tags.
 
-| Levels | Default look |
-|---|---|
-| 1–5 | grey |
-| 6–10 | green |
-| 11–15 | cyan |
-| 16–20 | purple |
-| 21–30 | pink |
-| 31–40 | gold/orange |
-| 41–49 | bold gold→red gradient |
-| 50 | bold red/gold gradient that **moves** (`{phase}`) in the tab list, nametags and holograms |
+**Level up.** One line in chat and a sound. Every 50 levels there is the big title (`title-every`) and a message to everyone (`broadcast-levels`).
 
-Rank colours stay separate and never change with the level.
-
-**Level up.** The player sees "PHUWMC LEVEL UP! Congratulations! You've reached Level 15.", a title and a sound. Reaching level 10, 20, 30, 40 or 50 is announced to everyone (`broadcast-levels`). The chat tag and tab list update straight away.
-
-**Milestone rewards** (`level-rewards.yml`): coins, extra XP, permissions (kept while at that level or higher) and console commands, for any level you list. Only listed levels give anything. Each milestone is paid once per player, ever, even after a reset. The defaults give coins at 5, 10, 15, 20, 25, 30, 40 and 50.
+**Milestone rewards** (`level-rewards.yml`): coins, extra XP, permissions (kept while at that level or higher) and console commands, for any level you list. Each is paid once per player, ever, even after a reset. The defaults give coins at 5, 10, 15, 20, 25, 30, 40, 50 and then every 50 levels.
 
 **Commands:** `/level` (aliases `/lvl`, `/levels`) shows your level, XP, a progress bar and roughly how long until the next level. `/level <player>` (Mod), `/leveltop` (everyone), `/phuwmc level givexp|setxp <player> <amount>` (Admin).
 
@@ -989,8 +976,8 @@ Only `announcements.yml`, `hud.yml`, `holograms/<name>.json` and `resourcepack/p
 
 Each player gets their own **hotbar HUD** (see [Hotbar HUD](#49-hotbar-hud-hudyml)), **sidebar**, **boss bars** and an optional always-on **action bar**, drawn for them, so placeholders show their own values.
 
-- **Sidebar presets** (`sidebars:`): each has a title (one line, or frames that rotate), up to 15 lines, and optional `worlds` and `permission`. A player gets the first preset that matches them, so you can have one for the lobby and one for survival, or one for staff. No score numbers are shown on the right.
-- **The default sidebar** shows the server logo as its title, the rank's tag (its glyph, `%rank_prefix%`) and name, level and level bar, coins, playtime, team and players online. `%rank%` is the rank's *name*; `%rank_prefix%` is its tag.
+- **Sidebar presets** (`sidebars:`): each has a title (one line, or frames that rotate), up to 15 lines, and optional `worlds` and `permission`. A player gets the first preset that matches them, so you can have one for the lobby and one for survival, or one for staff. What stands after `<right>` in a line is shown on the right.
+- **The default sidebar** is made of pictures of the resource pack (`<pic:name:'Words'>`, the words for who doesn't have it): the game now playing, coins, stars and level.
 - **Boss bars** (`boss-bars:`): text, colour, style and progress. Progress can be a placeholder, e.g. `%xp_progress%` for level progress. The example ships switched off.
 - **Action bar** (`action-bar:`): a line above the hotbar, refreshed every 2 seconds. Switched off by default.
 - `/hud hotbar|sidebar|bossbar|actionbar|all [on|off]` lets each player hide parts for themselves (remembered), and `/hud layout [name]` picks a hotbar HUD layout. `/hud title <player|all> <title> [| subtitle]` (`phuwmc.hud.admin`) shows a title.
