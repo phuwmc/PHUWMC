@@ -574,7 +574,7 @@ final class ArenaSetup implements Listener {
             return;
         }
         s.lastClick = now;
-        act(event.getPlayer(), s, ArenaDecor.behind(frame), true);
+        act(event.getPlayer(), s, ArenaDecor.targets(frame).getFirst(), true);
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)

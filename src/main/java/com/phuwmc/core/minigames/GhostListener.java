@@ -121,7 +121,7 @@ final class GhostListener implements Listener {
             if (event.getRightClicked() instanceof org.bukkit.entity.ItemFrame frame && event.getHand() == org.bukkit.inventory.EquipmentSlot.HAND) {
                 com.phuwmc.core.minigames.framework.Match match = m.runtime().matchOf(event.getPlayer().getUniqueId());
                 if (match != null && match.state() == com.phuwmc.core.minigames.framework.MatchState.RUNNING
-                        && match.ghostClicked(event.getPlayer(), ArenaDecor.behind(frame))) {
+                        && ArenaDecor.targets(frame).stream().anyMatch(b -> match.ghostClicked(event.getPlayer(), b))) {
                     m.clickUsed(event.getPlayer().getUniqueId());
                 }
             }

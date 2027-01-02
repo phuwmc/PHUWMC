@@ -107,9 +107,10 @@ final class ArenaDecor implements Listener {
         }
     }
 
-    /** The block a frame hangs on. */
-    static Block behind(ItemFrame frame) {
-        return frame.getLocation().getBlock().getRelative(frame.getAttachedFace());
+    /** What a click on a picture is a click on: a button in the same place (a picture can lie under one), then the block it hangs on. */
+    static List<Block> targets(ItemFrame frame) {
+        Block own = frame.getLocation().getBlock(), behind = own.getRelative(frame.getAttachedFace());
+        return own.isEmpty() ? List.of(behind) : List.of(own, behind);
     }
 
     /**
@@ -125,7 +126,7 @@ final class ArenaDecor implements Listener {
         event.setCancelled(true);
         Match match = rt.matchOf(p.getUniqueId());
         if (event.getHand() == EquipmentSlot.HAND && match.isAlive(p.getUniqueId()) && match.state() == MatchState.RUNNING
-                && !match.clicked(p, behind(frame), false)) {
+                && targets(frame).stream().noneMatch(b -> match.clicked(p, b, false))) {
             match.use(p, p.getInventory().getHeldItemSlot());
         }
     }

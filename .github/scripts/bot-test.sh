@@ -1363,6 +1363,9 @@ check("Sabotage" in (sb.get("panel") or "") and "blindness" in (sb.get("dark") o
       + str([sb.get("panel"), (sb.get("dark") or "")[:60], (sb.get("sabDark") or "")[:60], sb.get("powerBack"), sb.get("sabotageError"), sb.get("panelError")]))
 check("passed" in (sb.get("doorShut") or "") and "failed" in (sb.get("doorOpen") or ""),
       "sabotage: a door lockdown fills the doorway near the Saboteur and opens it again by itself: " + str([sb.get("doorShut"), sb.get("doorOpen")]))
+_bp = sb.get("buttonPicture") or [False, ""]
+_bq = [float(v) for v in re.findall(r"-?\d+\.\d+", _bp[1])][:3]
+check(_bp[0] and len(_bq) == 3 and abs(_bq[0] - 1872.5) < 0.6 and abs(_bq[2] + 2.5) < 0.6, "sabotage: a click on a picture under a button is one on the button: " + str(_bp))
 _pv = sb.get("pictureVent") or [False, "", ""]
 _pp = [float(v) for v in re.findall(r"-?\d+\.\d+", _pv[1])][:3]
 check(_pv[0] and len(_pp) == 3 and abs(_pp[0] - 1876.5) < 0.6 and abs(_pp[1] - 65) < 0.3 and 3.9 < _pp[2] < 5.0 and _pv[2].strip().endswith("0b"),
