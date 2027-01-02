@@ -280,7 +280,7 @@ friends:
   unknown: "<red>Nobody called <white><name></white> has ever played here."
   removed: "<gray>You and <white><name></white> are not friends any more."
   said-no: "<gray>You said no to <white><name></white>."
-  taken-back: "<gray>You don't ask <white><name></white> any more."
+  taken-back: "<gray>Friend request to <white><name></white> cancelled."
   not: "<gray>You and <white><name></white> are not friends."
   offline: "<gray><white><name></white> is not online any more."
   here: "<gray><white><name></white> is on this server too."

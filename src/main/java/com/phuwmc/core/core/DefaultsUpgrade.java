@@ -122,7 +122,9 @@ public final class DefaultsUpgrade {
             // The Stalker can be outrun and lost (asked for by the owner, 1 Jan 2027).
             new Upgrade("fair-stalker", List.of("hunters.yml")),
             // The spawn pad is 3x3 (asked for by the owner, 2 Jan 2027).
-            new Upgrade("spawn-pad-3", List.of("spawn.yml")));
+            new Upgrade("spawn-pad-3", List.of("spawn.yml")),
+            // Taking back a friend request says so in plain words.
+            new Upgrade("friend-request", List.of("messages.yml")));
 
     private record Upgrade(String id, List<String> files) {
     }

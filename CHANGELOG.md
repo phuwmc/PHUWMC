@@ -12,6 +12,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - How long titles stay whose words are in another file (level up, daily streak, first join, `/hud title`, messages shown as a title): `titles:` in `moments.yml`.
 
 ### Changed
+- Taking back a friend request says "Friend request to <name> cancelled."
 - The last seconds of building in Build Battle go up in pitch.
 
 ### Fixed
