@@ -966,7 +966,7 @@ async function sabotage(s, bots) {
     await sleep(1500);
     await rcon(W + `tp ${sab} 1866.5 65 3.5`); await sleep(600);
     await panel(15);
-    s.doorShut = plain(await rcon("execute in minecraft:pofarena if block 1868 65 3 minecraft:iron_bars"));
+    s.doorShut = plain(await rcon("execute in minecraft:pofarena if block 1868 65 3 minecraft:iron_bars[north=true,south=true,east=false,west=false]"));
     await sleep(5000);
     s.doorOpen = plain(await rcon("execute in minecraft:pofarena if block 1868 65 3 minecraft:iron_bars"));
     await at(sab, [1848, 64, 0]); useOn(sb, 1848, 64, 0); await sleep(1200);

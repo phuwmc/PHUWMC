@@ -229,6 +229,7 @@ final class Systems {
                     }
                     match.soundAt(new Location(world, (b.minX() + b.maxX()) / 2.0 + 0.5, b.minY(), (b.minZ() + b.maxZ()) / 2.0 + 0.5), "doors-shut", 1.2f, 0.6f);
                 }
+                join();
             }
         }
         for (UUID id : match.saboteurs()) {
@@ -237,6 +238,24 @@ final class Systems {
                 minigames.plugin().messages().send(s, "minigames.sabotage.sabotage-started", Placeholder.unparsed("sabotage", kind.title),
                         Placeholder.unparsed("player", by.getName()));
             }
+        }
+    }
+
+    /** Bars, panes and fences are joined to each other and to the wall beside them: on their own they are posts to walk between. */
+    private void join() {
+        for (Block b : shut) {
+            if (!(b.getBlockData() instanceof org.bukkit.block.data.MultipleFacing bars)) {
+                continue;
+            }
+            for (org.bukkit.block.BlockFace face : List.of(org.bukkit.block.BlockFace.NORTH, org.bukkit.block.BlockFace.EAST,
+                    org.bukkit.block.BlockFace.SOUTH, org.bukkit.block.BlockFace.WEST)) {
+                if (bars.getAllowedFaces().contains(face)) {
+                    Block beside = b.getRelative(face);
+                    bars.setFace(face, beside.getType() == b.getType()
+                            || beside.getBlockData().isFaceSturdy(face.getOppositeFace(), org.bukkit.block.BlockSupport.FULL));
+                }
+            }
+            b.setBlockData(bars, false);
         }
     }
 

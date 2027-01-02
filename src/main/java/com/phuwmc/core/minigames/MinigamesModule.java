@@ -558,6 +558,46 @@ public final class MinigamesModule extends Module implements Listener {
         return tick != null && tick == plugin.getServer().getCurrentTick();
     }
 
+    /** Every value a game has for the sidebar and the tab list: %mg_<key>%. What is not here is shown as it is written. */
+    static final List<String> VALUES = List.of("game", "arena", "state", "alive", "players", "out", "kills", "time", "waiting", "max", "min",
+                "needed", "countdown", "next_item", "round", "event", "spectators",
+                // Sumo's own: the time left in the round and how hard punches push now.
+                "time_left", "knockback",
+                // Build Battle's own: what is being built, which part of the game it is, whose plot is being rated.
+                "theme", "phase", "plot",
+                // Turf Wars' own: your team and kit, each team's lines, how many lines a kill takes now.
+                "team", "kit", "red", "blue", "red_bar", "blue_bar", "lines_per_kill", "phase_time", "streak",
+                // ...your lives, each team's share of the floor and players still in, the seconds left to get back to your turf.
+                "lives", "lives_bar", "red_percent", "blue_percent", "red_alive", "blue_alive", "return",
+                // Capture the Wool's own (it also uses team, red, blue and time_left): where each team's wool is,
+                // what you are carrying, and how many captures win.
+                "red_wool", "blue_wool", "carrying", "target",
+                // King of the Ladder's own.
+                "height",
+                // Murder Mystery's own.
+                "role", "gold", "detective",
+                // Hunters vs Runners's own.
+                "found", "runners",
+                // Hide and Seek's own.
+                "hiders",
+                // Slime Walls's own.
+                "wall", "walls", "speed",
+                // Snowdown's own.
+                "hits", "leader", "most_hits", "rank",
+                // Sabotage's own (it also uses role): Personnel still in, and everyone still in.
+                "personnel", "alive", "tasks", "progress", "sabotage", "room", "post",
+                // Territory's, Trivia's, Try To Death's and Colour Run's own.
+                "blocks", "answer_time", "challenge", "round_time", "heading",
+                // Tag's own: who is IT and how long they have.
+                "it", "tag_time",
+                // Block Party's own: the round's block and how long is left to stand on it.
+                "block", "find_time",
+                // Nano Games' own: the session's game number and count, your Total Score and position, who leads, what is next.
+                "party_name", "party_game", "party_round", "party_rounds", "party_score", "party_position", "party_players",
+                "party_leader", "party_next",
+                // ...your stars in this session, and your bet on the next game.
+                "party_stars", "party_bet", "party_bet_coins", "party_bet_on");
+
     /** Whether this match was started with /game test: it counts for nothing. */
     public boolean isTest(com.phuwmc.core.minigames.framework.Match match) {
         return runtime.isTest(match);
@@ -778,42 +818,7 @@ public final class MinigamesModule extends Module implements Listener {
     /** %minigame_<game>_waiting%, _playing, _max, _min, _status: for NPC holograms, menus and scoreboards. */
     private void registerPlaceholders() {
         // For the player's own lobby or match: scoreboards and messages.
-        for (String key : List.of("game", "arena", "state", "alive", "players", "out", "kills", "time", "waiting", "max", "min",
-                "needed", "countdown", "next_item", "round", "event", "spectators",
-                // Sumo's own: the time left in the round and how hard punches push now.
-                "time_left", "knockback",
-                // Build Battle's own: what is being built, which part of the game it is, whose plot is being rated.
-                "theme", "phase", "plot",
-                // Turf Wars' own: your team and kit, each team's lines, how many lines a kill takes now.
-                "team", "kit", "red", "blue", "red_bar", "blue_bar", "lines_per_kill", "phase_time", "streak",
-                // ...your lives, each team's share of the floor and players still in, the seconds left to get back to your turf.
-                "lives", "lives_bar", "red_percent", "blue_percent", "red_alive", "blue_alive", "return",
-                // Capture the Wool's own (it also uses team, red, blue and time_left): where each team's wool is,
-                // what you are carrying, and how many captures win.
-                "red_wool", "blue_wool", "carrying", "target",
-                // King of the Ladder's own.
-                "height",
-                // Murder Mystery's own.
-                "role", "gold", "detective",
-                // Hunters vs Runners's own.
-                "found", "runners",
-                // Hide and Seek's own.
-                "hiders",
-                // Slime Walls's own.
-                "wall", "walls", "speed",
-                // Snowdown's own.
-                "hits", "leader", "most_hits", "rank",
-                // Sabotage's own (it also uses role): Personnel still in, and everyone still in.
-                "personnel", "alive", "tasks", "progress",
-                // Tag's own: who is IT and how long they have.
-                "it", "tag_time",
-                // Block Party's own: the round's block and how long is left to stand on it.
-                "block", "find_time",
-                // Nano Games' own: the session's game number and count, your Total Score and position, who leads, what is next.
-                "party_name", "party_game", "party_round", "party_rounds", "party_score", "party_position", "party_players",
-                "party_leader", "party_next",
-                // ...your stars in this session, and your bet on the next game.
-                "party_stars", "party_bet", "party_bet_coins", "party_bet_on")) {
+        for (String key : VALUES) {
             plugin.placeholders().register("mg_" + key, p -> p == null ? "" : runtime.value(p, key));
         }
         // The game being played on the server right now, for the sidebar: %mg_now_game% (its name)
