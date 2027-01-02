@@ -142,6 +142,8 @@ lights:
   within-blocks: 20
   # true = the lamps and bulbs are all off during a Power Failure.
   out-in-a-power-failure: true
+  # true = every redstone torch flickers during a Power Failure (it goes on powering what it powers).
+  redstone-torches-flicker-in-a-power-failure: true
 
 # The vents. Seconds a Saboteur waits between two uses.
 vents:

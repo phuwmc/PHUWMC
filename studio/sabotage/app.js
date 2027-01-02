@@ -29,7 +29,8 @@
       ["lights.flicker", "Lights near players flicker", "b"],
       ["lights.seconds-between", "About every (s)", "n", 1, 600],
       ["lights.within-blocks", "Within (blocks)", "n", 2, 64],
-      ["lights.out-in-a-power-failure", "They go out in a Power Failure", "b"]]],
+      ["lights.out-in-a-power-failure", "They go out in a Power Failure", "b"],
+      ["lights.redstone-torches-flicker-in-a-power-failure", "Redstone torches flicker in a Power Failure", "b"]]],
     ["Bodies and the button", "", [
       ["bodies.fresh-for-seconds", "A body is \"still warm\" for (s)", "n", 0, 600],
       ["bodies.recent-for-seconds", "\"A little while ago\" up to (s)", "n", 0, 3600],

@@ -53,7 +53,8 @@ window.SABOTAGE_DEFAULTS = {
   "flicker": true,
   "seconds-between": 12,
   "within-blocks": 20,
-  "out-in-a-power-failure": true
+  "out-in-a-power-failure": true,
+  "redstone-torches-flicker-in-a-power-failure": true
  },
  "vents": {
   "seconds-between-uses": 3

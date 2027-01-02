@@ -1364,6 +1364,9 @@ check("Sabotage" in (sb.get("panel") or "") and "blindness" in (sb.get("dark") o
 _lp = sb.get("lamp") or {}
 check(_lp.get("before") is False and _lp.get("match") is True and _lp.get("powerOut") is False and _lp.get("powerBack") is True and _lp.get("after") is False,
       "sabotage: a lamp without redstone is on in a match, off in a power failure, and as it was after the match: " + str(_lp))
+# (a lit redstone torch has the lower of its two block state numbers, so the last one shown must be that one; none is shown after the failure)
+check(_lp.get("torchBefore") == 0 and _lp.get("torchOut", 0) >= 2 and _lp.get("torchKinds") == 2 and _lp.get("torchLast") == "min" and _lp.get("torchAfter") == _lp.get("torchOut"),
+      "sabotage: redstone torches flicker in a power failure only, and end lit: " + str(_lp))
 check(_lp.get("changes", 0) >= 12 and _lp.get("kinds") == 2, "sabotage: lights near the players flicker: " + str(_lp.get("changes")) + " changes seen")
 check("passed" in (sb.get("doorShut") or "") and "failed" in (sb.get("doorOpen") or ""),
       "sabotage: a door lockdown fills the doorway near the Saboteur and opens it again by itself: " + str([sb.get("doorShut"), sb.get("doorOpen")]))

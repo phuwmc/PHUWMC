@@ -28,7 +28,7 @@ import java.util.UUID;
 /**
  * The facility's lights. Every redstone lamp and copper bulb in the arena is on during a match, with or without power, and is
  * put back as it was after it. Now and then the light near a player flickers; that is only shown to the players, so nothing in
- * the world changes for it. In a power failure they are all off.
+ * the world changes for it. In a power failure they are all off, and every redstone torch flickers.
  */
 final class Lights {
 
@@ -52,6 +52,17 @@ final class Lights {
         }
     }
 
+    /** A redstone torch: in a power failure each one flickers in its own time. Only shown, so it goes on powering what it powers. */
+    private static final class Torch {
+        private final Block block;
+        private boolean out;
+        private long next;
+
+        private Torch(Block block) {
+            this.block = block;
+        }
+    }
+
     private final SabotageMatch match;
     private final MinigamesModule minigames;
     private final SabotageGame.Lighting cfg;
@@ -61,6 +72,7 @@ final class Lights {
     private final List<Block> all = new ArrayList<>();
     private final List<Flicker> flickers = new ArrayList<>();
     private final Set<Block> busy = new HashSet<>();
+    private final List<Torch> torches = new ArrayList<>();
     private final Map<UUID, Long> nextFor = new HashMap<>();
     private BukkitTask task;
     private long tick;
@@ -77,10 +89,19 @@ final class Lights {
         return m == Material.REDSTONE_LAMP || m.name().endsWith("COPPER_BULB");
     }
 
+    static boolean torch(Material m) {
+        return m == Material.REDSTONE_TORCH || m == Material.REDSTONE_WALL_TORCH;
+    }
+
+    /** How long a torch stays out, or on, in a power failure: together never under {@link #CYCLE} ticks. */
+    static int torchTicks(Random r, boolean out) {
+        return out ? 3 + r.nextInt(6) : CYCLE + r.nextInt(20);
+    }
+
     /** What a light looks like when it is out; null = it is no light. */
     private static BlockData out(Block b) {
         BlockData d = b.getBlockData();
-        if (d instanceof Lightable l && switched(d.getMaterial())) {
+        if (d instanceof Lightable l && (switched(d.getMaterial()) || torch(d.getMaterial()))) {
             l.setLit(false);
             return l;
         }
@@ -109,7 +130,7 @@ final class Lights {
     }
 
     void load(Arena arena, World w) {
-        if (w == null || !arena.hasBounds() || !(cfg.on() || cfg.flicker() || cfg.outInPowerFailure())) {
+        if (w == null || !arena.hasBounds() || !(cfg.on() || cfg.flicker() || cfg.outInPowerFailure() || cfg.torches())) {
             return;
         }
         int minY = Math.max(arena.minY(), w.getMinHeight()), maxY = Math.min(arena.maxY(), w.getMaxHeight() - 1);
@@ -126,6 +147,8 @@ final class Lights {
                             Material m = chunk.getBlockType(x & 15, y, z & 15);
                             if (m == Material.LIGHT || m == Material.SEA_LANTERN || m == Material.GLOWSTONE) {
                                 lights.put(w.getBlockAt(x, y, z), null);
+                            } else if (torch(m)) {
+                                torches.add(new Torch(w.getBlockAt(x, y, z)));
                             } else if (switched(m)) {
                                 Block b = w.getBlockAt(x, y, z);
                                 lights.put(b, b.getBlockData() instanceof Lightable l && l.isLit());
@@ -136,7 +159,7 @@ final class Lights {
             }
         }
         all.addAll(lights.keySet());
-        if (all.isEmpty()) {
+        if (all.isEmpty() && torches.isEmpty()) {
             return;
         }
         power(true);
@@ -161,11 +184,25 @@ final class Lights {
 
     private void everyTick() {
         tick++;
-        boolean out = cfg.outInPowerFailure() && match.state() == MatchState.RUNNING && match.powerOut();
+        boolean out = match.state() == MatchState.RUNNING && match.powerOut();
         if (out != dark) {
             dark = out;
             stopFlickers();
-            power(!dark);
+            if (cfg.outInPowerFailure()) {
+                power(!dark);
+            }
+            for (Torch t : torches) {
+                t.next = tick + random.nextInt(20);
+            }
+        }
+        if (dark && cfg.torches()) {
+            for (Torch t : torches) {
+                if (tick >= t.next) {
+                    t.out = !t.out;
+                    show(List.of(t.block), t.out);
+                    t.next = tick + torchTicks(random, t.out);
+                }
+            }
         }
         for (Iterator<Flicker> it = flickers.iterator(); it.hasNext(); ) {
             Flicker f = it.next();
@@ -247,6 +284,12 @@ final class Lights {
         }
         flickers.clear();
         busy.clear();
+        for (Torch t : torches) {
+            if (t.out) {
+                t.out = false;
+                show(List.of(t.block), false);
+            }
+        }
     }
 
     /** After the match every lamp is as it was before it. */
@@ -263,5 +306,6 @@ final class Lights {
         });
         lights.clear();
         all.clear();
+        torches.clear();
     }
 }

@@ -51,7 +51,7 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
                     readSounds(c), c.integer("coins.per-task", 0, 100_000), c.integer("coins.per-right-vote", 0, 100_000), c.integer("coins.per-elimination", 0, 100_000),
                     c.lines("rooms.names").stream().map(String::trim).toList(), c.bool("rooms.posts"),
                     new Lighting(c.bool("lights.on-in-a-match"), c.bool("lights.flicker"), c.integer("lights.seconds-between", 1, 600),
-                            c.integer("lights.within-blocks", 2, 64), c.bool("lights.out-in-a-power-failure")));
+                            c.integer("lights.within-blocks", 2, 64), c.bool("lights.out-in-a-power-failure"), c.bool("lights.redstone-torches-flicker-in-a-power-failure")));
         }
     }
 
@@ -88,7 +88,7 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
      * @param seconds about how often a light near each player flickers
      * @param within  how near
      */
-    public record Lighting(boolean on, boolean flicker, int seconds, int within, boolean outInPowerFailure) {
+    public record Lighting(boolean on, boolean flicker, int seconds, int within, boolean outInPowerFailure, boolean torches) {
     }
 
     /** The events that have a sound of their own (sounds: in sabotage.yml). */

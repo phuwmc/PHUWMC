@@ -22,5 +22,8 @@ class LightsTest {
             }
         }
         assertTrue(20.0 / Lights.CYCLE <= 3);
+        for (int i = 0; i < 5000; i++) {
+            assertTrue(Lights.torchTicks(r, true) + Lights.torchTicks(r, false) >= Lights.CYCLE);
+        }
     }
 }

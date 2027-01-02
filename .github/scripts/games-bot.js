@@ -844,6 +844,7 @@ async function sabotage(s, bots) {
   await rcon(W + 'summon minecraft:item_frame 1854 65 1 {Facing:1b,Tags:["ci_vent"],Item:{id:"minecraft:stick",count:1}}');
   // A lamp without power: on in a match, flickering now and then, off in a power failure and after the match.
   await rcon(W + "setblock 1863 69 0 minecraft:redstone_lamp");
+  await rcon(W + "setblock 1847 65 -7 minecraft:redstone_torch");
   // Vent 5 is a button that lies on a picture; it leads to vent 6, in the floor.
   await rcon(W + 'summon minecraft:item_frame 1858 65 1 {Facing:1b,Item:{id:"minecraft:stick",count:1}}');
   await rcon(W + "setblock 1858 65 1 minecraft:stone_button[face=floor]");
@@ -857,8 +858,8 @@ async function sabotage(s, bots) {
   for (const n of names) { mark(n); }
   for (const bot of bots) { bot.chat("/join sabotage"); await sleep(500); }
   const lamp = async () => /passed/.test(plain(await rcon("execute in minecraft:pofarena if block 1863 69 0 minecraft:redstone_lamp[lit=true]")));
-  s.lamp = { before: await lamp(), seen: [] };
-  const lampSeen = (pk) => { if (pk.location.x === 1863 && pk.location.y === 69 && pk.location.z === 0) s.lamp.seen.push(pk.type); };
+  s.lamp = { before: await lamp(), seen: [], torch: [] };
+  const lampSeen = (pk) => { if (pk.location.x === 1863 && pk.location.y === 69 && pk.location.z === 0) s.lamp.seen.push(pk.type); if (pk.location.x === 1847 && pk.location.y === 65 && pk.location.z === -7) s.lamp.torch.push(pk.type); };
   bots[0]._client.on("block_change", lampSeen);
   s.go = await waitNew(names[0], /GO! Do your work/, 45000);
   s.lamp.match = await lamp();
@@ -946,6 +947,7 @@ async function sabotage(s, bots) {
     return w ? JSON.stringify(w.title).slice(0, 200) : null;
   };
   try {
+    s.lamp.torchBefore = s.lamp.torch.length;
     s.panel = await panel(11);
     s.lamp.powerOut = await lamp();
     s.dark = await effects(crew[0]); s.sabDark = await effects(sab);
@@ -954,6 +956,7 @@ async function sabotage(s, bots) {
     await sleep(400);
     s.light = await effects(crew[0]);
     s.lamp.powerBack = await lamp();
+    s.lamp.torchOut = s.lamp.torch.length; s.lamp.torchKinds = new Set(s.lamp.torch).size; s.lamp.torchLast = s.lamp.torch[s.lamp.torch.length - 1] === Math.max(...s.lamp.torch) ? "max" : "min";
     await sleep(1500);
     await rcon(W + `tp ${sab} 1866.5 65 3.5`); await sleep(600);
     await panel(15);
@@ -1029,6 +1032,7 @@ async function sabotage(s, bots) {
   s.were = await waitNew(names[0], new RegExp("The Saboteurs were " + sab), 4000);
   await sleep(12000);
   s.lamp.after = await lamp();
+  s.lamp.torchAfter = s.lamp.torch.length; delete s.lamp.torch;
   s.lamp.changes = s.lamp.seen.length; s.lamp.kinds = new Set(s.lamp.seen).size; delete s.lamp.seen;
   s.arena = plain(await rcon("minigames arenas"));
 }
