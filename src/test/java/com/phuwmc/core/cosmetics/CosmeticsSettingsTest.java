@@ -209,6 +209,32 @@ class CosmeticsSettingsTest {
         assertEquals(0, PetRig.moves("leg_a", new PetRig.Motion(0, 1, 0, 9, 0))[0], 1e-4, "standing still");
     }
 
+    /** The file as it was in 3.113, on a server that has run that version: the way the owner's servers get 4.0. */
+    @Test
+    void aServersOwnFileGetsTheNewHatsAndPets() throws Exception {
+        String before = java.nio.file.Files.readString(java.nio.file.Path.of("src/test/resources/cosmetics-3.113.yml"));
+        String now = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/cosmetics.yml"));
+        YamlConfiguration user = new YamlConfiguration();
+        user.loadFromString(before);
+        user.set("hats.none.name", "Bald");
+        assertTrue(com.phuwmc.core.core.DefaultsUpgrade.customHats(user));
+        var result = com.phuwmc.core.core.SettingsUpdater.update(user.saveToString(), now, before);
+        assertNotNull(result.text(), result.skipped().toString());
+        YamlConfiguration after = new YamlConfiguration();
+        after.loadFromString(result.text());
+        List<String> warnings = new ArrayList<>();
+        CosmeticsSettings s = CosmeticsSettings.parse(after, bundled(), warnings);
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        CosmeticsSettings fresh = CosmeticsSettings.parse(bundled(), bundled(), warnings);
+        assertEquals(fresh.hats().keySet(), s.hats().keySet());
+        assertEquals(fresh.hatModels(), s.hatModels());
+        assertEquals(fresh.petSpecs(), s.petSpecs());
+        assertEquals("Bald", s.first(Kind.HAT).name());
+        assertEquals("none", s.first(Kind.PET).key());
+        assertTrue(s.comingSoon().isEmpty() && s.wear().seeOwnHat() && s.wear().onlyWithPack());
+        assertEquals(1.8, after.getDouble("wardrobe.walk-in"));
+    }
+
     @Test
     void theOldPetsGoOnceAndWhatTheOwnerChangedStays() throws Exception {
         YamlConfiguration old = new YamlConfiguration();

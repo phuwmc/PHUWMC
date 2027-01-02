@@ -43,7 +43,7 @@ echo "::endgroup::"
 STAFF_UUID=$(python3 -c "import hashlib,uuid; h=bytearray(hashlib.md5(b'OfflinePlayer:Staffer').digest()); h[6]=h[6]&0x0f|0x30; h[8]=h[8]&0x3f|0x80; print(uuid.UUID(bytes=bytes(h)))")
 mkdir -p plugins/PHUWMC/data
 # (The one-time updates that switch the AFK Pool off have been: these tests have it on.)
-printf 'applied: [short-sessions, tab-overhaul]\n' > plugins/PHUWMC/data/applied-upgrades.yml
+printf 'applied: [short-sessions, tab-overhaul, custom-hats]\n' > plugins/PHUWMC/data/applied-upgrades.yml
 printf 'players:\n  %s:\n    name: Staffer\n    rank: mod\n' "$STAFF_UUID" > plugins/PHUWMC/data/players.yml
 # AFK Pool / flyspeed / hideplayers players: "Boss" is an Admin, "Pat" a Patron ("Idler" is a new guest).
 for who in Boss:admin Pat:patron; do
