@@ -110,6 +110,9 @@ scoring:
   # How many places the final results list in chat (1 to 10). Each player's own line ("You finished
   # 4th of 9") always follows, so nobody misses where they came.
   results-shown: 3
+  # true: who wins a session is announced in your Discord's chat channel, by the bot of the Network Studio (Discord page,
+  # "Server chat", with "Starting, stopping, restarts and maintenance" on). Not for a session of one player.
+  winner-on-discord: true
   # Who wins a session and stands on the podium:
   #   stars   the most stars (games won outright); coins break a tie
   #   coins   the most coins; stars break a tie

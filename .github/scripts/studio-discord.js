@@ -86,6 +86,11 @@ const toStaff = (re) => waitFor(async () => (await state()).posts.find((p) => p.
     c.chatToDiscord = !!s.said && s.said.content.startsWith("**" + game.name + "**: hello \\*all\\*") && s.said.content.includes("https://nano.example/a_b") && /grey\.png$/.test(s.said.avatar_url)
       && s.said.username === "Nano Games" && s.said.allowed_mentions.parse.length === 0 && !/[^\\]@everyone/.test(s.said.content);
 
+    // Who won a session: a line a server sends by itself, under the green cube.
+    sql("INSERT INTO network_events (time, origin, target, kind, uuid, data) VALUES (UNIX_TIMESTAMP()*1000, 'nano2', 'studio', 'server-said', NULL, 'good|Nano Games|T **A** won the session with 10 coins!')");
+    s.won = await inChat(/won the session/);
+    c.sessionWinner = !!s.won && s.won.content === "**Nano Games** T **A** won the session with 10 coins!" && /green\.png$/.test(s.won.avatar_url);
+
     // From Discord to the game: no colours, names for pings, and only from the chosen channel.
     await message(STRANGER, "hi <@" + NORA + "> <red>look</red> <:cube:123456>", { mentions: [{ id: NORA, username: "nora_d", global_name: "Nora on Discord" }] });
     c.chatToGame = await game.sees(LOCAL ? /Stranger .*hi @Nora on Discord <red>look<\/red> :cube:|hi @Nora on Discord/ : /Discord » Stranger .*: hi @Nora on Discord <red>look<\/red> :cube:/);

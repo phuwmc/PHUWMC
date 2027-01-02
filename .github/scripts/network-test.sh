@@ -547,6 +547,7 @@ check "sd refusesUnsafe" "Discord: a role with staff powers, someone else's chan
 check "sd saves" "Discord: its settings are saved"
 check "sd commands" "Discord: its commands are set up"
 check "sd chatToDiscord" "Discord: what a player says shows up under the grey cube, as they wrote it, pinging nobody"
+check "sd sessionWinner" "Discord: who won a session is told in the chat channel"
 check "sd chatToGame" "Discord: what someone writes on Discord shows up in the game, as plain text"
 check "sd onlyThatChannel" "Discord: other channels and other bots do not reach the game"
 check "sd noEcho" "Discord: a Discord message does not come back to Discord"

@@ -38,7 +38,7 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                      boolean autoRejoin, int keepGoingWith, int rejoinWait, List<Integer> points, int otherPoints,
                      boolean teamShared, Results.Rewards rewards, boolean perGameRewards, List<String> lobbyTitle,
                      List<String> lobbyLines, List<String> header, boolean gameLines, Stars stars, int perSession,
-                     boolean everyArena, boolean endWhenAlone, String betLine, Voting voting, boolean avoidRepeats) {
+                     boolean everyArena, boolean endWhenAlone, String betLine, Voting voting, boolean avoidRepeats, boolean winnerOnDiscord) {
 
     /**
      * The session's coins, stars and bets (party.yml "coins", "stars" and "betting").
@@ -138,7 +138,8 @@ record PartySettings(String name, boolean enabled, boolean singleGames, List<Str
                 c.string("scoreboard.bet-line"),
                 // A bet on the next game needs to know which game that is, so then the order decides.
                 new Voting(c.bool("voting.enabled") && !(c.bool("betting.enabled") && c.choice("betting.type", "session-winner", "each-game").equals("each-game")),
-                        c.integer("voting.choices", 2, 5), c.bool("voting.open-menu")), c.bool("games.avoid-repeats"));
+                        c.integer("voting.choices", 2, 5), c.bool("voting.open-menu")), c.bool("games.avoid-repeats"),
+                c.bool("scoring.winner-on-discord"));
     }
 
     /** betting.amounts: up to 6 stakes, each 1 or more, smallest first. */

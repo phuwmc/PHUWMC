@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.113.0 (2027-01-02)
+
+### Added
+- Who wins a Nano Games session is announced in the Discord chat channel, with their score, by your bot. Nobody is pinged. Off: `scoring: winner-on-discord: false` in `party.yml`.
+
 ## 3.112.0 (2027-01-02)
 
 ### Added

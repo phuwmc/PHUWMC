@@ -1949,6 +1949,9 @@ final class PartyGames {
                 party.sessionWon(w);
             }
         }
+        if (s.winnerOnDiscord() && ranking.size() > 1) {
+            plugin.discord().say(true, "Nano Games", sessionWon(winnerNames, score(se, winners.get(0)), se.scored.size(), ranking.size()));
+        }
         plugin.getLogger().info("[Minigames] Nano Games session ended after " + se.scored.size() + " game(s): "
                 + String.join(", ", winnerNames) + " won with " + score(se, winners.get(0)) + ".");
     }
@@ -2234,6 +2237,13 @@ final class PartyGames {
     // ---- The sidebar and placeholders -----------------------------------------------------------
 
     /** A player's score as text: "24 coins, 2 stars" (the stars only in a session that gives them). */
+    /** The line for the Discord chat channel. A name keeps its underscores: to Discord they mean slanted words. */
+    static String sessionWon(List<String> winners, String score, int games, int players) {
+        List<String> names = winners.stream().map(n -> "**" + n.replaceAll("([\\\\*_~`|])", "\\\\$1") + "**").toList();
+        String who = names.size() == 1 ? names.get(0) : String.join(", ", names.subList(0, names.size() - 1)) + " and " + names.get(names.size() - 1);
+        return "🏆 " + who + " won the session with " + score + "! (" + games + (games == 1 ? " game, " : " games, ") + players + (players == 1 ? " player)" : " players)");
+    }
+
     private String score(Session se, UUID id) {
         int total = se.totals.getOrDefault(id, 0), stars = se.stars.getOrDefault(id, 0);
         return total + " coins" + (settings.stars().enabled() ? ", " + stars + (stars == 1 ? " star" : " stars") : "");
