@@ -130,6 +130,19 @@ sabotages:
     # What a shut door is made of.
     block: IRON_BARS
 
+# The lights. Just place redstone lamps or copper bulbs where you want light: they need no redstone.
+lights:
+  # true = every lamp and bulb in the arena is on during a match, and as it was again after it.
+  on-in-a-match: true
+  # true = now and then a light near a player flickers (never fast: at most three times in a second).
+  # Invisible light blocks, sea lanterns and glowstone flicker too.
+  flicker: true
+  # About how many seconds between two flickers near the same player, and how near.
+  seconds-between: 12
+  within-blocks: 20
+  # true = the lamps and bulbs are all off during a Power Failure.
+  out-in-a-power-failure: true
+
 # The vents. Seconds a Saboteur waits between two uses.
 vents:
   seconds-between-uses: 3
@@ -183,6 +196,7 @@ sounds:
   doors-shut: block.iron_door.close
   doors-open: block.iron_door.open
   vent: block.iron_trapdoor.close
+  light-flicker: block.copper_bulb.turn_off
 
 # The sidebar during a match. lines: [] = the normal sidebar stays.
 # %mg_role% (Personnel or Saboteur) %mg_alive% (players still in) %mg_tasks% (the Personnel's work, e.g. 7/20)

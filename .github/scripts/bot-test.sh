@@ -1361,6 +1361,10 @@ check("Sabotage" in (sb.get("panel") or "") and "blindness" in (sb.get("dark") o
       and sb.get("powerBack") is True and "blindness" not in (sb.get("light") or ""),
       "sabotage: the Saboteur's panel starts a power failure: the Personnel can't see, the Saboteur can, and resetting the Electrical panel ends it: "
       + str([sb.get("panel"), (sb.get("dark") or "")[:60], (sb.get("sabDark") or "")[:60], sb.get("powerBack"), sb.get("sabotageError"), sb.get("panelError")]))
+_lp = sb.get("lamp") or {}
+check(_lp.get("before") is False and _lp.get("match") is True and _lp.get("powerOut") is False and _lp.get("powerBack") is True and _lp.get("after") is False,
+      "sabotage: a lamp without redstone is on in a match, off in a power failure, and as it was after the match: " + str(_lp))
+check(_lp.get("changes", 0) >= 12 and _lp.get("kinds") == 2, "sabotage: lights near the players flicker: " + str(_lp.get("changes")) + " changes seen")
 check("passed" in (sb.get("doorShut") or "") and "failed" in (sb.get("doorOpen") or ""),
       "sabotage: a door lockdown fills the doorway near the Saboteur and opens it again by itself: " + str([sb.get("doorShut"), sb.get("doorOpen")]))
 _bp = sb.get("buttonPicture") or [False, ""]

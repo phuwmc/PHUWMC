@@ -31,7 +31,7 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
     public record Settings(int startCountdown, int maxSeconds, int oneUpTo, int twoUpTo, boolean revealOnEnd, int nightTime, boolean locatorBar,
                            int tasksEach, int shivCooldown, int shivFirst, Meeting meeting, Facility facility,
                            java.util.Map<String, String> sounds, int coinsPerTask, int coinsPerRightVote, int coinsPerElimination,
-                           List<String> roomNames, boolean posts) {
+                           List<String> roomNames, boolean posts, Lighting lights) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 10, 7200),
@@ -49,7 +49,9 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
                             c.integer("sabotages.reactor-meltdown.hold-seconds", 1, 30), c.integer("sabotages.door-lockdown.lasts-seconds", 1, 120),
                             c.integer("sabotages.door-lockdown.within-blocks", 1, 200), doorBlock(c), c.integer("vents.seconds-between-uses", 0, 120)),
                     readSounds(c), c.integer("coins.per-task", 0, 100_000), c.integer("coins.per-right-vote", 0, 100_000), c.integer("coins.per-elimination", 0, 100_000),
-                    c.lines("rooms.names").stream().map(String::trim).toList(), c.bool("rooms.posts"));
+                    c.lines("rooms.names").stream().map(String::trim).toList(), c.bool("rooms.posts"),
+                    new Lighting(c.bool("lights.on-in-a-match"), c.bool("lights.flicker"), c.integer("lights.seconds-between", 1, 600),
+                            c.integer("lights.within-blocks", 2, 64), c.bool("lights.out-in-a-power-failure")));
         }
     }
 
@@ -79,8 +81,18 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
                            int doorRadius, Material doorBlock, int ventSeconds) {
     }
 
+    /**
+     * The lamps of the facility.
+     *
+     * @param on      every redstone lamp and copper bulb in the arena is on during a match, powered or not
+     * @param seconds about how often a light near each player flickers
+     * @param within  how near
+     */
+    public record Lighting(boolean on, boolean flicker, int seconds, int within, boolean outInPowerFailure) {
+    }
+
     /** The events that have a sound of their own (sounds: in sabotage.yml). */
-    public static final List<String> SOUND_EVENTS = List.of("eliminated", "meeting", "task-done", "power-failure", "power-back", "meltdown-alarm", "reactor-safe", "doors-shut", "doors-open", "vent");
+    public static final List<String> SOUND_EVENTS = List.of("eliminated", "meeting", "task-done", "power-failure", "power-back", "meltdown-alarm", "reactor-safe", "doors-shut", "doors-open", "vent", "light-flicker");
 
     private static java.util.Map<String, String> readSounds(Cfg c) {
         java.util.Map<String, String> out = new java.util.LinkedHashMap<>();

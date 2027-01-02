@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.108.0 (2027-01-02)
+
+### Added
+- Sabotage: the map's lamps work by themselves. Every redstone lamp and copper bulb in the arena is on during a match, without any redstone, and as it was again after it. Lights near players flicker now and then, and they all go out during a Power Failure. Invisible light blocks, sea lanterns and glowstone flicker too. Settings: `lights` in `games/sabotage.yml`.
+
 ## 3.107.0 (2027-01-02)
 
 ### Added

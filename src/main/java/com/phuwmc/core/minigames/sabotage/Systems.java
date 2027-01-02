@@ -163,6 +163,10 @@ final class Systems {
         menu.open(p);
     }
 
+    boolean powerOut() {
+        return deck.active() == SabotageDeck.Kind.POWER;
+    }
+
     private void start(SabotageDeck.Kind kind, Player by) {
         int now = match.secondsPlayed();
         if (!cfg.enabled() || !match.isAlive(by.getUniqueId()) || !match.saboteur(by.getUniqueId()) || match.state() != MatchState.RUNNING

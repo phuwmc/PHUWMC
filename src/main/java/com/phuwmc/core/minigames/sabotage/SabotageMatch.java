@@ -31,6 +31,7 @@ public final class SabotageMatch extends SimpleMatch {
     private final Tasks tasks;
     private final Meetings meetings;
     private final Systems systems;
+    private final Lights lights;
     private Rooms rooms = new Rooms(java.util.Map.of(), List.of());
     /** Each player's post: the room most of their work is in. */
     private final java.util.Map<UUID, String> posts = new java.util.HashMap<>();
@@ -50,6 +51,7 @@ public final class SabotageMatch extends SimpleMatch {
         this.tasks = new Tasks(this, minigames);
         this.meetings = new Meetings(this, minigames, settings.meeting());
         this.systems = new Systems(this, minigames, settings.facility());
+        this.lights = new Lights(this, minigames, settings.lights());
     }
 
     /** An event's sound from sabotage.yml (a Minecraft sound name, or one from a resource pack; "" = none), for one player. */
@@ -92,6 +94,11 @@ public final class SabotageMatch extends SimpleMatch {
     /** Work and the Shiv stop during a meeting. */
     boolean inMeeting() {
         return meetings.on();
+    }
+
+    /** A power failure is running. */
+    boolean powerOut() {
+        return systems.powerOut();
     }
 
     int secondsPlayed() {
@@ -208,6 +215,7 @@ public final class SabotageMatch extends SimpleMatch {
         button = b == null ? null : b.getBlock();
         tasks.load(arena, world());
         systems.load(arena, world());
+        lights.load(arena, world());
         java.util.Map<Integer, int[]> corners = new java.util.HashMap<>();
         arena.points("room").forEach((n, at) -> corners.put(n, new int[]{(int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())}));
         rooms = new Rooms(corners, settings.roomNames());
@@ -293,6 +301,7 @@ public final class SabotageMatch extends SimpleMatch {
         tasks.close(online());
         meetings.close();
         systems.close();
+        lights.close();
         for (Player p : online()) {
             p.setCooldown(SHIV, 0);
         }

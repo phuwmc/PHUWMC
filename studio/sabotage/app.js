@@ -24,6 +24,12 @@
       ["result.names-the-saboteurs", "The result names the Saboteurs", "b"]]],
     ["The work", "", [
       ["tasks.per-player", "Jobs for each player", "n", 0, 20]]],
+    ["The lights", "Lamps and copper bulbs need no redstone", [
+      ["lights.on-in-a-match", "All lamps are on during a match", "b"],
+      ["lights.flicker", "Lights near players flicker", "b"],
+      ["lights.seconds-between", "About every (s)", "n", 1, 600],
+      ["lights.within-blocks", "Within (blocks)", "n", 2, 64],
+      ["lights.out-in-a-power-failure", "They go out in a Power Failure", "b"]]],
     ["Bodies and the button", "", [
       ["bodies.fresh-for-seconds", "A body is \"still warm\" for (s)", "n", 0, 600],
       ["bodies.recent-for-seconds", "\"A little while ago\" up to (s)", "n", 0, 3600],
@@ -56,7 +62,7 @@
     ["Sounds", "A Minecraft sound name, or one from your pack (nanogames:...). Empty = none", [
       ["sounds.eliminated", "You are eliminated", "t"], ["sounds.meeting", "A meeting is called", "t"], ["sounds.task-done", "A job is finished", "t"],
       ["sounds.power-failure", "The power fails", "t"], ["sounds.power-back", "The power is back", "t"], ["sounds.meltdown-alarm", "The meltdown alarm", "t"],
-      ["sounds.reactor-safe", "The reactor is safe", "t"], ["sounds.doors-shut", "Doors shut", "t"], ["sounds.doors-open", "Doors open", "t"], ["sounds.vent", "A vent", "t"]]],
+      ["sounds.reactor-safe", "The reactor is safe", "t"], ["sounds.doors-shut", "Doors shut", "t"], ["sounds.doors-open", "Doors open", "t"], ["sounds.vent", "A vent", "t"], ["sounds.light-flicker", "A light flickers", "t"]]],
   ];
   const FIELDS = PANELS.flatMap((p) => p[2]);
   const clone = (o) => JSON.parse(JSON.stringify(o));

@@ -842,6 +842,8 @@ async function sabotage(s, bots) {
   await rcon(W + "fill 1875 65 6 1877 68 6 minecraft:stone");
   await rcon(W + "setblock 1876 66 5 minecraft:iron_trapdoor[half=bottom,open=false]");
   await rcon(W + 'summon minecraft:item_frame 1854 65 1 {Facing:1b,Tags:["ci_vent"],Item:{id:"minecraft:stick",count:1}}');
+  // A lamp without power: on in a match, flickering now and then, off in a power failure and after the match.
+  await rcon(W + "setblock 1863 69 0 minecraft:redstone_lamp");
   // Vent 5 is a button that lies on a picture; it leads to vent 6, in the floor.
   await rcon(W + 'summon minecraft:item_frame 1858 65 1 {Facing:1b,Item:{id:"minecraft:stick",count:1}}');
   await rcon(W + "setblock 1858 65 1 minecraft:stone_button[face=floor]");
@@ -849,12 +851,17 @@ async function sabotage(s, bots) {
   fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 220\ntasks:\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 1\n"
     + "meeting:\n  intro-seconds: 2\n  discussion-seconds: 3\n  voting-seconds: 14\n  result-seconds: 2\n"
     + "sabotages:\n  first-after-seconds: 0\n  seconds-between: 1\n  power-failure:\n    lasts-seconds: 30\n  reactor-meltdown:\n    seconds-to-fix: 40\n    hold-seconds: 4\n"
-    + "  door-lockdown:\n    lasts-seconds: 4\n    within-blocks: 16\nvents:\n  seconds-between-uses: 1\nrooms:\n  names: [West Wing, East Wing]\n  trail-seconds: 1\n");
+    + "  door-lockdown:\n    lasts-seconds: 4\n    within-blocks: 16\nvents:\n  seconds-between-uses: 1\nlights:\n  seconds-between: 2\n  within-blocks: 40\nrooms:\n  names: [West Wing, East Wing]\n  trail-seconds: 1\n");
   s.reload = plain(await rcon("minigames reload"));
   s.enable = plain(await rcon("minigames enable Lab"));
   for (const n of names) { mark(n); }
   for (const bot of bots) { bot.chat("/join sabotage"); await sleep(500); }
+  const lamp = async () => /passed/.test(plain(await rcon("execute in minecraft:pofarena if block 1863 69 0 minecraft:redstone_lamp[lit=true]")));
+  s.lamp = { before: await lamp(), seen: [] };
+  const lampSeen = (pk) => { if (pk.location.x === 1863 && pk.location.y === 69 && pk.location.z === 0) s.lamp.seen.push(pk.type); };
+  bots[0]._client.on("block_change", lampSeen);
   s.go = await waitNew(names[0], /GO! Do your work/, 45000);
+  s.lamp.match = await lamp();
   s.saboteurs = names.filter((n) => heard(n, /You are the Saboteur\. You work alone/).length > 0);
   s.personnel = names.filter((n) => heard(n, /You are Personnel\. 1 of the people around you/).length > 0).length;
   const sab = s.saboteurs[0], crew = names.filter((n) => n !== sab);
@@ -940,11 +947,13 @@ async function sabotage(s, bots) {
   };
   try {
     s.panel = await panel(11);
+    s.lamp.powerOut = await lamp();
     s.dark = await effects(crew[0]); s.sabDark = await effects(sab);
     await at(crew[0], [1866, 65, -6]); useOn(bots[names.indexOf(crew[0])], 1866, 65, -6);
     s.powerBack = await waitNew(sab, /The power is back/, 5000);
     await sleep(400);
     s.light = await effects(crew[0]);
+    s.lamp.powerBack = await lamp();
     await sleep(1500);
     await rcon(W + `tp ${sab} 1866.5 65 3.5`); await sleep(600);
     await panel(15);
@@ -1019,6 +1028,8 @@ async function sabotage(s, bots) {
   s.ghostDone = heard(crew[1], /Done: /).length;
   s.were = await waitNew(names[0], new RegExp("The Saboteurs were " + sab), 4000);
   await sleep(12000);
+  s.lamp.after = await lamp();
+  s.lamp.changes = s.lamp.seen.length; s.lamp.kinds = new Set(s.lamp.seen).size; delete s.lamp.seen;
   s.arena = plain(await rcon("minigames arenas"));
 }
 

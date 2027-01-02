@@ -48,6 +48,13 @@ window.SABOTAGE_DEFAULTS = {
    "block": "IRON_BARS"
   }
  },
+ "lights": {
+  "on-in-a-match": true,
+  "flicker": true,
+  "seconds-between": 12,
+  "within-blocks": 20,
+  "out-in-a-power-failure": true
+ },
  "vents": {
   "seconds-between-uses": 3
  },
@@ -85,7 +92,8 @@ window.SABOTAGE_DEFAULTS = {
   "reactor-safe": "block.beacon.activate",
   "doors-shut": "block.iron_door.close",
   "doors-open": "block.iron_door.open",
-  "vent": "block.iron_trapdoor.close"
+  "vent": "block.iron_trapdoor.close",
+  "light-flicker": "block.copper_bulb.turn_off"
  },
  "scoreboard": {
   "title": "<gold><bold><pic:title_sabotage:'SABOTAGE'>",
