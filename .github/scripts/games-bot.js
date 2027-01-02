@@ -778,7 +778,7 @@ async function stalker(s, bots) {
   s.awake = await waitNew(names[0], /The Stalker is awake/, 9000);
   await sleep(400);
   s.count = plain(await rcon("execute in minecraft:pofarena if entity " + SEL));
-  s.kit = plain(await rcon(W + "data get entity @e[tag=phuwmc_stalker_body,limit=1] equipment"));
+  s.kit = plain(await rcon(W + "data get entity @e[tag=phuwmc_stalker_body,limit=1] equipment.legs")); // (one piece: the whole suit is too long for an answer)
   const pos = async () => (plain(await rcon(W + "data get entity " + ONE + " Pos")).match(/-?\d+\.\d+/g) || []).map(Number);
   const p1 = await pos(), t1 = Date.now();
   await sleep(1200);

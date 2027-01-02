@@ -86,6 +86,7 @@ function join(name) {
     let placedAt = 0;
     bot._client.on("position", () => { placedAt = Date.now(); });
     const write = bot._client.write.bind(bot._client);
+    bot.rawWrite = write;
     bot._client.write = (n, data) => {
       if (n === "position" || n === "look" || n === "flying") return;
       if (n === "position_look" && Date.now() - placedAt > 250) return;
@@ -175,14 +176,19 @@ async function where(name) {
     const deeAt = await where("Dee");
     await rcon(W + "fill 24 60 24 28 60 28 minecraft:stone"); await rcon(W + "setblock 26 61 26 minecraft:light_weighted_pressure_plate");
     await rcon("gamemode survival Dee");
-    // First beside it, until the bot has the world around it and stands; then onto it.
-    await rcon(W + "tp Dee 24.5 61.2 24.5");
-    for (let i = 0; i < 40 && !(dee.entity && dee.entity.onGround && Math.abs(dee.entity.position.y - 61) < 0.05); i++) await sleep(250);
-    s.padStood = dee.entity ? [dee.entity.position.y, dee.entity.onGround] : null;
-    await sleep(500);
-    await rcon(W + "tp Dee 26.5 61.3 26.5");
+    // (The bots' own physics is off: it stands beside the plate, steps onto it, and the server says how it is thrown.)
+    await rcon(W + "tp Dee 25.3 61 26.5"); await sleep(2000);
     s.padHigh = 0;
-    for (let i = 0; i < 40; i++) { await sleep(50); if (dee.entity && dee.entity.position.y < 90) s.padHigh = Math.max(s.padHigh, dee.entity.position.y); }
+    dee._client.on("entity_velocity", (d) => {
+      if (!dee.entity || d.entityId !== dee.entity.id) return;
+      const y = d.velocity ? d.velocity.y : d.velocityY;
+      s.padHigh = Math.max(s.padHigh, Math.abs(y) > 50 ? y / 8000 : y);
+    });
+    for (const x of [25.6, 25.9, 26.2, 26.5]) {
+      dee.rawWrite("position_look", { x, y: 61, z: 26.5, yaw: 0, pitch: 0, onGround: true, flags: { onGround: true, hasHorizontalCollision: false } });
+      await sleep(50);
+    }
+    await sleep(1000);
     await rcon(`execute in minecraft:overworld run tp Dee ${deeAt.x} ${deeAt.y} ${deeAt.z}`);
     await sleep(1000);
     s.startTitles = 0;

@@ -973,7 +973,7 @@ check(ps.get("bbOwn") is True and ps.get("bbRated") is True and ps.get("bbWasBy"
 check(ps.get("bbPlace") is True and ps.get("bbWin") is True, "build battle: the best average rating wins (5.0 against 1.0)")
 check("Found 3 matching" in (ps.get("bbItemsAfter") or "").split(" / ")[0] and "Found" not in (ps.get("bbItemsAfter") or "").split(" / ")[-1] and "0" in (ps.get("bbModeAfter") or "").split("data:")[-1],
       "build battle: afterwards the player has what they had before and nothing from the game: " + str(ps.get("bbItemsAfter"))[:160])
-check((ps.get("padHigh") or 0) > 63, "launch pads: they throw a player who isn't in a match, also in a world with arenas: up to y " + str(ps.get("padHigh")) + ", stood " + str(ps.get("padStood")))
+check((ps.get("padHigh") or 0) > 0.8, "launch pads: they throw a player who isn't in a match, also in a world with arenas: upwards at " + str(ps.get("padHigh")))
 check((ps.get("startTitles") or 0) >= 5, "waiting lobby: the countdown is on the screen from 5 down to 1: " + str(ps.get("startTitles")))
 check(ps.get("showUp") == [True] * 5 and "BEST BUILD" in (ps.get("showSign") or "") and "by Ace" in (ps.get("showNow") or ""),
       "showcase: the build that won stands in the main world with its builder's name, without the lava that was on it: " + str(ps.get("showSet"))[:80] + " " + str(ps.get("showUp")) + " " + str(ps.get("showSign"))[:200] + " / " + str(ps.get("showNow"))[:160])
