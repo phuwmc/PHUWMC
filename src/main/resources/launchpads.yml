@@ -29,7 +29,8 @@ cooldown-ticks: 10
 # The landing after a launch takes no fall damage.
 no-fall-damage: true
 
-# Players in a minigame lobby, match or arena world aren't launched.
+# true = pads do nothing for players who are in a match, so a gold plate in an arena is just a plate.
+# They do work in the waiting lobby, and everywhere for who isn't playing. false = they also work during matches.
 skip-in-minigames: true
 
 # Only players with this permission are launched. "" = everyone.

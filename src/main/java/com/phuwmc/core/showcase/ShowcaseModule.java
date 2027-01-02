@@ -70,6 +70,42 @@ public final class ShowcaseModule extends Module implements Listener {
         }
     }
 
+    /** The piece of the lobby that belongs to the builds: its lowest layer is their floor. In it nothing is ever in the way. */
+    record Area(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+
+        static Area of(int x1, int y1, int z1, int x2, int y2, int z2) {
+            return new Area(Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2), Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2));
+        }
+
+        int width() {
+            return maxX - minX + 1;
+        }
+
+        int length() {
+            return maxZ - minZ + 1;
+        }
+
+        boolean has(int x, int y, int z) {
+            return x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ;
+        }
+
+        boolean holds(int sizeX, int sizeZ) {
+            return sizeX <= width() && sizeZ <= length();
+        }
+
+        /** The lowest corner of a build of this size, standing in the middle. */
+        int fromX(int sizeX) {
+            return minX + (width() - sizeX) / 2;
+        }
+
+        int fromZ(int sizeZ) {
+            return minZ + (length() - sizeZ) / 2;
+        }
+    }
+
+    /** Null = a place set by standing on it (before 3.112.0), which has no size. */
+    private Area area;
+    private TextDisplay empty;
     /** Where it goes: the middle of the lowest layer. */
     private String world;
     private int x, y, z;
@@ -97,6 +133,7 @@ public final class ShowcaseModule extends Module implements Listener {
         x = c.getInt("x");
         y = c.getInt("y");
         z = c.getInt("z");
+        area = !c.isConfigurationSection("area") ? null : Area.of(c.getInt("area.min-x"), c.getInt("area.min-y"), c.getInt("area.min-z"), c.getInt("area.max-x"), c.getInt("area.max-y"), c.getInt("area.max-z"));
         standing = !c.isConfigurationSection("standing") ? null : new Standing(c.getString("standing.world", ""), c.getInt("standing.x"), c.getInt("standing.y"), c.getInt("standing.z"),
                 c.getInt("standing.size-x"), c.getInt("standing.size-y"), c.getInt("standing.size-z"), c.getLong("standing.created"), c.getString("standing.name", "?"),
                 c.getString("standing.theme", ""), c.getDouble("standing.score"));
@@ -106,7 +143,7 @@ public final class ShowcaseModule extends Module implements Listener {
             net.on("showcase", e -> look());
         }
         // Worlds are loaded by then; and now and again, for a message that was missed and for signs that went with their chunk.
-        repeat(this::look, 100, 6000);
+        repeat(this::look, 100, 1200);
         repeat(this::signs, 120, 100);
         return ReloadResult.SUCCESS;
     }
@@ -120,6 +157,10 @@ public final class ShowcaseModule extends Module implements Listener {
     protected void onDisable() {
         signs.forEach(Entity::remove);
         signs.clear();
+        if (empty != null) {
+            empty.remove();
+            empty = null;
+        }
     }
 
     private void save() {
@@ -128,6 +169,14 @@ public final class ShowcaseModule extends Module implements Listener {
         c.set("x", x);
         c.set("y", y);
         c.set("z", z);
+        if (area != null) {
+            c.set("area.min-x", area.minX());
+            c.set("area.min-y", area.minY());
+            c.set("area.min-z", area.minZ());
+            c.set("area.max-x", area.maxX());
+            c.set("area.max-y", area.maxY());
+            c.set("area.max-z", area.maxZ());
+        }
         if (standing != null) {
             c.set("standing.world", standing.world());
             c.set("standing.x", standing.x());
@@ -265,13 +314,22 @@ public final class ShowcaseModule extends Module implements Listener {
             plugin.getLogger().warning("[Showcase] The build was not put up: " + problem);
             return;
         }
-        int minX = x - b.sizeX / 2, minZ = z - b.sizeZ / 2;
-        // Nothing of the lobby may be in the way above the ground. Grass and flowers may: they come back.
+        Area in = area;
+        if (in != null && !in.holds(b.sizeX, b.sizeZ)) {
+            refused(l, "it is " + b.sizeX + " by " + b.sizeZ + " blocks, and the area is " + in.width() + " by " + in.length() + ". Select a bigger area and run /showcase set");
+            return;
+        }
+        int minX = in == null ? x - b.sizeX / 2 : in.fromX(b.sizeX), minZ = in == null ? z - b.sizeZ / 2 : in.fromZ(b.sizeZ);
+        // Nothing of the lobby may be in the way above the ground. Grass and flowers may: they come back, and so does everything
+        // that stands in the area itself.
         int inTheWay = 0;
         Block first = null;
         for (int dy = 1; dy < b.sizeY; dy++) {
             for (int dz = 0; dz < b.sizeZ; dz++) {
                 for (int dx = 0; dx < b.sizeX; dx++) {
+                    if (in != null && in.has(minX + dx, y + dy, minZ + dz)) {
+                        continue;
+                    }
                     Block at = w.getBlockAt(minX + dx, y + dy, minZ + dz);
                     boolean free = standing != null && standing.has(at) ? free(ground.get(at.getX() - standing.x(), at.getY() - standing.y(), at.getZ() - standing.z())) : at.isPassable();
                     if (!free && inTheWay++ == 0) {
@@ -281,11 +339,8 @@ public final class ShowcaseModule extends Module implements Listener {
             }
         }
         if (inTheWay > 0) {
-            String now = b.sizeX + " by " + b.sizeZ + " blocks, " + b.sizeY + " high, does not fit: " + inTheWay + " blocks are in the way, the first at " + first.getX() + " " + first.getY() + " " + first.getZ();
-            if (!now.equals(problem)) {
-                problem = now;
-                plugin.getLogger().warning("[Showcase] The build of " + l.name() + " was not put up. " + problem + ". Set another place with /showcase set, or clear this one.");
-            }
+            refused(l, "it is " + b.sizeX + " by " + b.sizeZ + " blocks and " + b.sizeY + " high, and " + inTheWay + " blocks are in the way, the first at " + first.getX() + " " + first.getY() + " " + first.getZ()
+                    + ". Clear them, or select an area with nothing above it and run /showcase set");
             return;
         }
         problem = "";
@@ -315,6 +370,49 @@ public final class ShowcaseModule extends Module implements Listener {
         } else {
             clear(old, ground, build);
         }
+    }
+
+    /** Said once: in the console, and to the admins who are there. /showcase says it again. */
+    private void refused(Latest l, String why) {
+        if (why.equals(problem)) {
+            return;
+        }
+        problem = why;
+        plugin.getLogger().warning("[Showcase] The build of " + l.name() + " was not put up: " + why + ".");
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (p.hasPermission(ADMIN)) {
+                plugin.messages().send(p, "showcase.problem", Placeholder.unparsed("why", why));
+            }
+        }
+    }
+
+    /** With no build in it, the area says what it is for. */
+    private void emptySign() {
+        if (working) {
+            return;
+        }
+        World w = area == null || standing != null || world == null ? null : Bukkit.getWorld(world);
+        if (w == null) {
+            if (empty != null) {
+                empty.remove();
+                empty = null;
+            }
+            return;
+        }
+        Location at = new Location(w, area.minX() + area.width() / 2.0, area.minY() + 2.6, area.minZ() + area.length() / 2.0);
+        if (empty != null && empty.isValid() && empty.getLocation().distanceSquared(at) < 0.01 || !w.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) {
+            return;
+        }
+        if (empty != null) {
+            empty.remove();
+        }
+        empty = w.spawn(at, TextDisplay.class, t -> {
+            t.setPersistent(false);
+            t.addScoreboardTag(TAG + "-empty");
+            t.setBillboard(Display.Billboard.CENTER);
+            t.setShadowed(true);
+            t.text(plugin.messages().get("showcase.empty"));
+        });
     }
 
     private static boolean free(String block) {
@@ -381,6 +479,7 @@ public final class ShowcaseModule extends Module implements Listener {
 
     /** One text on each side of the build, at eye height. They are not saved with the world, so they are put back here. */
     private void signs() {
+        emptySign();
         Standing s = standing;
         World w = s == null || working ? null : Bukkit.getWorld(s.world());
         if (w == null || !w.isChunkLoaded(s.x() >> 4, s.z() >> 4)) {
@@ -451,15 +550,22 @@ public final class ShowcaseModule extends Module implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
-        if (!e.getPlayer().hasPermission(ADMIN)) {
-            still(e.getBlock(), e);
-        }
+        mine(e.getPlayer(), e.getBlock(), e);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
-        if (!e.getPlayer().hasPermission(ADMIN)) {
-            still(e.getBlock(), e);
+        mine(e.getPlayer(), e.getBlock(), e);
+    }
+
+    /** The area belongs to the builds, also while it is empty: only admins build in it. */
+    private void mine(Player p, Block b, Cancellable e) {
+        if (p.hasPermission(ADMIN)) {
+            return;
+        }
+        still(b, e);
+        if (area != null && area.has(b.getX(), b.getY(), b.getZ()) && b.getWorld().getName().equals(world)) {
+            e.setCancelled(true);
         }
     }
 
@@ -471,6 +577,7 @@ public final class ShowcaseModule extends Module implements Listener {
             return;
         }
         Runnable set = () -> {
+            area = null;
             world = at.getWorld().getName();
             x = at.getBlockX();
             y = at.getBlockY() - 1; // the plot's floor goes in the ground
@@ -482,6 +589,94 @@ public final class ShowcaseModule extends Module implements Listener {
             look();
         };
         takeDown(who, set);
+    }
+
+    /** This piece of the world belongs to the winning builds from now on. */
+    private void place(CommandSender who, World w, Area box) {
+        if (working) {
+            plugin.messages().send(who, "showcase.busy");
+            return;
+        }
+        if (box.width() < 3 || box.length() < 3 || box.width() > 129 || box.length() > 129) {
+            plugin.messages().send(who, "showcase.bad-area", Placeholder.unparsed("size", box.width() + " by " + box.length()));
+            return;
+        }
+        takeDown(who, () -> {
+            // Only the floor was selected: the area goes up to the first roof over it (what stands on the floor itself doesn't count).
+            Area all = box.maxY() > box.minY() ? box : Area.of(box.minX(), box.minY(), box.minZ(), box.maxX(), roof(w, box) - 1, box.maxZ());
+            area = all;
+            world = w.getName();
+            x = all.minX() + all.width() / 2;
+            y = all.minY();
+            z = all.minZ() + all.length() / 2;
+            working = false;
+            problem = "";
+            save();
+            plugin.messages().send(who, "showcase.area", Placeholder.unparsed("size", all.width() + " by " + all.length()), Placeholder.unparsed("height", String.valueOf(all.maxY() - all.minY())));
+            if (who instanceof Player p) {
+                outline(p, w, all);
+            }
+            signs();
+            look();
+        });
+    }
+
+    private static final int ON_THE_FLOOR = 3, HIGHEST = 64;
+
+    private static int roof(World w, Area floor) {
+        int most = Math.min(w.getMaxHeight(), floor.minY() + HIGHEST);
+        for (int y = floor.minY() + ON_THE_FLOOR + 1; y < most; y++) {
+            for (int x = floor.minX(); x <= floor.maxX(); x++) {
+                for (int z = floor.minZ(); z <= floor.maxZ(); z++) {
+                    if (!w.getBlockAt(x, y, z).isPassable()) {
+                        return y;
+                    }
+                }
+            }
+        }
+        return most;
+    }
+
+    /** The edge of the floor in particles for ten seconds, only for the admin who set it. */
+    private void outline(Player p, World w, Area a) {
+        new BukkitRunnable() {
+            int n = 0;
+
+            @Override
+            public void run() {
+                if (n++ >= 20 || !p.isOnline() || p.getWorld() != w) {
+                    cancel();
+                    return;
+                }
+                double y = a.minY() + 1.2;
+                for (int i = 0; i <= a.width(); i++) {
+                    p.spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER, a.minX() + i, y, a.minZ(), 1, 0, 0, 0, 0);
+                    p.spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER, a.minX() + i, y, a.maxZ() + 1, 1, 0, 0, 0, 0);
+                }
+                for (int i = 0; i <= a.length(); i++) {
+                    p.spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER, a.minX(), y, a.minZ() + i, 1, 0, 0, 0, 0);
+                    p.spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER, a.maxX() + 1, y, a.minZ() + i, 1, 0, 0, 0, 0);
+                }
+            }
+        }.runTaskTimer(plugin, 1, 10);
+    }
+
+    /** The newest winner in the database, on any server: tells whether a game's build was sent at all. */
+    private void newest(CommandSender who) {
+        plugin.database().query(c -> {
+            try (PreparedStatement s = c.prepareStatement("SELECT created, name, theme FROM showcase ORDER BY created DESC LIMIT 1"); ResultSet rs = s.executeQuery()) {
+                return rs.next() ? new Latest(rs.getLong(1), rs.getString(2), rs.getString(3), 0, null) : null;
+            }
+        }).whenComplete((l, e) -> plugin.sync(() -> {
+            if (e != null) {
+                plugin.messages().send(who, "showcase.problem", Placeholder.unparsed("why", "the database did not answer (" + e.getMessage() + ")"));
+            } else if (l == null) {
+                plugin.messages().send(who, "showcase.newest-none");
+            } else {
+                plugin.messages().send(who, "showcase.newest", Placeholder.unparsed("player", l.name()), Placeholder.unparsed("theme", l.theme().isEmpty() ? "-" : l.theme()),
+                        Placeholder.unparsed("minutes", String.valueOf(Math.max(0, (System.currentTimeMillis() - l.created()) / 60_000))));
+            }
+        }));
     }
 
     private void takeDown(CommandSender who, Runnable then) {
@@ -520,14 +715,24 @@ public final class ShowcaseModule extends Module implements Listener {
         protected void run(CommandSender sender, String[] args) {
             switch (args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT)) {
                 case "set" -> {
-                    // From the console: /showcase set <world> <x> <y> <z>
+                    // From the console: /showcase set <world> <x> <y> <z>, or with a second corner for an area
+                    if (args.length == 8 && Bukkit.getWorld(args[1]) != null && java.util.stream.IntStream.range(2, 8).allMatch(i -> whole(args[i]) != null)) {
+                        m.place(sender, Bukkit.getWorld(args[1]), Area.of(whole(args[2]), whole(args[3]), whole(args[4]), whole(args[5]), whole(args[6]), whole(args[7])));
+                        return;
+                    }
                     World w = args.length == 5 ? Bukkit.getWorld(args[1]) : null;
                     if (w != null && whole(args[2]) != null && whole(args[3]) != null && whole(args[4]) != null) {
                         m.place(sender, new Location(w, whole(args[2]), whole(args[3]), whole(args[4])));
                     } else {
                         Player p = requirePlayer(sender);
-                        if (p != null) {
-                            m.place(p, p.getLocation());
+                        if (p == null) {
+                            return;
+                        }
+                        int[][] box = com.phuwmc.core.particleareas.ParticleAreaCommand.worldEditSelection(p);
+                        if (box == null) {
+                            messages().send(p, "showcase.select");
+                        } else {
+                            m.place(p, p.getWorld(), Area.of(box[0][0], box[0][1], box[0][2], box[1][0], box[1][1], box[1][2]));
                         }
                     }
                 }
@@ -538,8 +743,11 @@ public final class ShowcaseModule extends Module implements Listener {
                     }
                     m.takeDown(sender, () -> {
                         m.world = null;
+                        m.area = null;
+                        m.problem = "";
                         m.working = false;
                         m.save();
+                        m.signs();
                         messages().send(sender, "showcase.removed");
                     });
                 }
@@ -568,6 +776,7 @@ public final class ShowcaseModule extends Module implements Listener {
                     if (!m.problem.isEmpty()) {
                         messages().send(sender, "showcase.problem", Placeholder.unparsed("why", m.problem));
                     }
+                    m.newest(sender);
                 }
             }
         }

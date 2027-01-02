@@ -392,7 +392,7 @@ games:
     name: "<#FFAA00><bold>Hunters vs Runners</bold>"
     material: GOLD_BLOCK
     description:
-      - "Runners: find 3 gold blocks in the maze."
+      - "Runners: find the gold blocks in the maze."
       - "The Hunter: catch them first."
     enabled: true
     min-players: 2

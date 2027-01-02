@@ -1124,6 +1124,16 @@ sabotage:
 
 # ---- A Nano Games session ----
 session:
+  # The countdown in a waiting lobby, before the games start. Its ticking is in minigames.yml (sounds, countdown).
+  starting:
+    title: "<yellow><bold><seconds>"
+    small: "<game> <gray>starts soon"
+    fade-in: 0
+    stay: 1.2
+    fade-out: 0.2
+    sound: ""
+    at-seconds: [10, 5, 4, 3, 2, 1]
+    last-pitch: 0
   # The next game is named
   next-game:
     title: "<gray>Next game"

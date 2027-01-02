@@ -40,7 +40,8 @@ import java.util.UUID;
  * Launch pads (launchpads.yml): stepping on a gold pressure plate (or the plate set in the file)
  * throws the player forward, the way they are looking, and up. A sound plays where they took off
  * and a small trail of particles follows them through the air until they land. No fall damage
- * from the landing. Players in a minigame are left alone (a plate in an arena is just a plate).
+ * from the landing. Players in a match are left alone (a plate in an arena is just a plate);
+ * who waits for a game, or only stands in a world with arenas, is launched.
  */
 public final class LaunchPadsModule extends Module implements Listener {
 
@@ -240,7 +241,7 @@ public final class LaunchPadsModule extends Module implements Listener {
         if (!s.worlds().isEmpty() && !s.worlds().contains(p.getWorld().getName().toLowerCase(Locale.ROOT))) {
             return false;
         }
-        return !(s.skipMinigames() && plugin.minigames() != null && plugin.minigames().isEnabled() && plugin.minigames().owns(p));
+        return !(s.skipMinigames() && plugin.minigames() != null && plugin.minigames().isEnabled() && plugin.minigames().inMatch(p));
     }
 
     /** Standing on (or landing on) a slime block launches straight up. */
@@ -392,7 +393,7 @@ public final class LaunchPadsModule extends Module implements Listener {
         if (p.getGameMode() == GameMode.SPECTATOR || com.phuwmc.core.minigames.framework.Ghosts.is(p) || !s.permission().isEmpty() && !p.hasPermission(s.permission())) {
             return;
         }
-        if (s.skipMinigames() && plugin.minigames() != null && plugin.minigames().isEnabled() && plugin.minigames().owns(p)) {
+        if (s.skipMinigames() && plugin.minigames() != null && plugin.minigames().isEnabled() && plugin.minigames().inMatch(p)) {
             return;
         }
         // The server's own tick count: a world's time stands still with the daylight cycle off (a lobby), and a

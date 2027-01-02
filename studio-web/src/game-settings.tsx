@@ -26,7 +26,7 @@ const PLAY: Record<string, string[]> = {
   ladder: ["snowballs", "pvp", "fall-damage", "bell-reach"],
   sniper: ["rounds-to-win", "round-seconds", "seconds-between-rounds", "shot-cooldown-ticks", "final-round-speed"],
   murder: ["murderer.sword-after-seconds", "detective.reload-ticks", "detective.shooting-an-innocent-kills-you", "gold.every-seconds", "gold.for-a-sword", "bonus-coins.kill-the-murderer", "bonus-coins.murderer-wins", "bonus-coins.innocents-win", "creepy-sounds.enabled"],
-  hunters: ["mode", "head-start-seconds", "gold-blocks", "stalker.one-per-players", "stalker.speed", "stalker.damage", "stalker.sees-blocks", "reveal.every-seconds", "gold-glow.every-seconds", "moving-walls.enabled", "far-away-sounds.volume", "bonus-coins.per-gold-block"],
+  hunters: ["mode", "head-start-seconds", "gold-blocks", "small-match.players-below", "small-match.gold-blocks", "stalker.one-per-players", "stalker.speed", "stalker.damage", "stalker.sees-blocks", "reveal.every-seconds", "gold-glow.every-seconds", "moving-walls.enabled", "far-away-sounds.volume", "bonus-coins.per-gold-block"],
   hide: ["hiding-seconds", "seekers.at-start", "seekers.one-more-per-players", "seekers.damage", "disguise.solid-after-seconds", "disguise.blocks", "bonus-coins.per-hider-caught", "bonus-coins.seekers-win", "bonus-coins.hiders-win"],
   colourrun: ["still-seconds", "warning-seconds", "platform-size", "speed.start", "speed.top", "speed.ramp-seconds", "pvp"],
   territory: ["speed-boost", "lock-in.enabled", "pvp"],

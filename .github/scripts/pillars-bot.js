@@ -171,6 +171,16 @@ async function where(name) {
     await rcon("give Bea minecraft:paper 2");
     await sleep(1000);
     s.ownBefore = [items(ace), items(bea), items(cy)];
+    // A launch pad in the arenas' world throws who isn't in a match.
+    const deeAt = await where("Dee");
+    await rcon(W + "fill 24 60 24 28 60 28 minecraft:stone"); await rcon(W + "setblock 26 61 26 minecraft:light_weighted_pressure_plate");
+    await rcon("gamemode survival Dee"); await rcon(W + "tp Dee 26.5 61.5 26.5");
+    s.padHigh = 0;
+    for (let i = 0; i < 30; i++) { await sleep(50); if (dee.entity && dee.entity.position.y < 90) s.padHigh = Math.max(s.padHigh, dee.entity.position.y); }
+    await rcon(`execute in minecraft:overworld run tp Dee ${deeAt.x} ${deeAt.y} ${deeAt.z}`);
+    await sleep(1000);
+    s.startTitles = 0;
+    ace._client.on("set_title_subtitle", (d) => { if (/starts soon/.test(JSON.stringify(d))) s.startTitles++; });
     const hub = await where("Ace");
 
     // ---- The games menu ----
@@ -473,7 +483,8 @@ async function where(name) {
     s.bbMode = await rcon("data get entity Ace playerGameType");
     // Something on both plots for the showcase, which stands in the main world: with lava, which must not come along.
     await rcon("forceload add 480 480 520 520");
-    s.showSet = plain(await rcon("showcase set world 500 -60 500"));
+    await rcon("setblock 502 -59 502 minecraft:stone_bricks"); // something in the area: never in the way, and back afterwards
+    s.showSet = plain(await rcon("showcase set world 480 -61 480 520 -61 520"));
     for (const x of [310, 330]) { await rcon(W + `fill ${x - 1} 65 -1 ${x + 1} 68 1 minecraft:gold_block`); await rcon(W + `setblock ${x} 69 0 minecraft:lava`); }
     s.bbBoardText = board(ace);
     s.bbWhere1 = await where("Ace");
@@ -503,12 +514,12 @@ async function where(name) {
     s.bbStats = plain(await rcon("minigames top wins buildbattle"));
     s.bbArenasEnd = plain(await rcon("minigames arenas"));
     const isBlock = async (at, what) => /passed/i.test(plain(await rcon(`execute in minecraft:overworld if block ${at} minecraft:${what}`)));
-    s.showUp = [await isBlock("500 -59 500", "gold_block"), await isBlock("501 -56 501", "gold_block"), await isBlock("496 -61 496", "stone"), await isBlock("500 -55 500", "air")];
+    s.showUp = [await isBlock("500 -59 500", "gold_block"), await isBlock("501 -56 501", "gold_block"), await isBlock("496 -61 496", "stone"), await isBlock("500 -55 500", "air"), await isBlock("502 -59 502", "air")];
     await rcon("tp Ace 500 -60 510"); await sleep(6500);
     s.showSign = plain(await rcon("data get entity @e[type=minecraft:text_display,tag=phuwmc-showcase,limit=1] text"));
     s.showNow = plain(await rcon("showcase"));
     s.showGone = plain(await rcon("showcase remove")); await sleep(2500);
-    s.showBack = [await isBlock("500 -59 500", "air"), await isBlock("496 -61 496", "grass_block")];
+    s.showBack = [await isBlock("500 -59 500", "air"), await isBlock("496 -61 496", "grass_block"), await isBlock("502 -59 502", "stone_bricks")];
   } catch (e) {
     result.errors.push(String(e && e.stack || e));
   }

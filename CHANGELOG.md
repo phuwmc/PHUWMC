@@ -3,6 +3,17 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.112.0 (2027-01-02)
+
+### Added
+- The build display in the lobby is a real area now. Select its floor with the WorldEdit wand, as big as your plots, and run `/showcase set` once. It stays that area for good: every winning build goes there by itself, in the middle. Nothing in the area is ever in the way (it is saved, and comes back), and only admins can build in it. While it is empty it says what it is for.
+- `/showcase` also tells which build won last, on any server. Admins in the lobby are told when a build couldn't be put up, and why. A build that wins a `/game test` is shown too, so you can try it.
+- A big countdown on the screen of everyone waiting, at 10 seconds and from 5 down to 1, before the games start (`session`, `starting` in `moments.yml`).
+- Hunters vs Runners: a match with fewer than 5 players needs 2 gold blocks, and not 3 (`small-match` in `games/hunters.yml`).
+
+### Fixed
+- Launch pads did nothing in a world that has an arena in it, and in a waiting lobby. Now only players in a match are left alone; `skip-in-minigames: false` in `launchpads.yml` makes them work in matches too.
+
 ## 3.111.1 (2027-01-02)
 
 ### Fixed

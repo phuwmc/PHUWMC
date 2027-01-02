@@ -732,6 +732,12 @@ final class PartyGames {
     }
 
     private void sound(int seconds) {
+        for (UUID id : queue()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                Moments.timer(p, "session.starting", seconds, Moments.raw("game", name()));
+            }
+        }
         GameSounds sounds = m.sounds();
         if (sounds.ticksAt(seconds)) {
             for (UUID id : queue()) {

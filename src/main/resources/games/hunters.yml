@@ -53,6 +53,10 @@ head-start-seconds: 10
 
 # Gold blocks the Runners must find. Each match picks this many of the places.
 gold-blocks: 3
+# A match with fewer players than this needs only so many. players-below: 0 = always the number above.
+small-match:
+  players-below: 5
+  gold-blocks: 2
 
 gold-places:
   # The block that marks a place gold can be: gold goes on top of it.

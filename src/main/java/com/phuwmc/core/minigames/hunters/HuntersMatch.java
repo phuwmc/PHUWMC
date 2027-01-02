@@ -185,7 +185,7 @@ public final class HuntersMatch extends SimpleMatch {
             }
         }
         Collections.shuffle(places, random);
-        needed = Math.min(settings.goldNeeded(), places.size());
+        needed = Math.min(settings.goldFor(names().size()), places.size());
         places = Spread.first(places, needed, settings.goldApart(), (a, b) -> a.getLocation().distance(b.getLocation()));
         if (places.isEmpty()) {
             minigames.plugin().getLogger().warning("[Hunters vs Runners] " + arena.name() + " has no " + settings.marker().name().toLowerCase(java.util.Locale.ROOT)

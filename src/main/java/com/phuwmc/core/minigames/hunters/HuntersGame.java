@@ -37,7 +37,16 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                            org.bukkit.Material marker, org.bukkit.Material cover, int nightTime,
                            com.phuwmc.core.minigames.framework.Dread.Settings dread, boolean locatorBar,
                            Stalker stalker, Walls walls, int goldGlowEvery, int goldGlowFor, Pad pad, double goldScare, int goldApart,
-                           boolean watchersSeeInTheDark) {
+                           boolean watchersSeeInTheDark, int fewPlayers, int fewGold) {
+
+        /** How many gold blocks a match with this many players has to find: fewer in a small one. */
+        int goldFor(int players) {
+            return gold(players, goldNeeded, fewPlayers, fewGold);
+        }
+
+        static int gold(int players, int usual, int fewPlayers, int fewGold) {
+            return players < fewPlayers ? Math.min(usual, fewGold) : usual;
+        }
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 60, 3600),
@@ -54,7 +63,8 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                             c.integer("far-away-sounds.every-seconds.min", 1, 3600), c.integer("far-away-sounds.every-seconds.max", 1, 3600),
                             c.decimal("far-away-sounds.quiet-within-blocks", 0.0, 128.0), c.decimal("far-away-sounds.volume", 0.0, 4.0)),
                     c.decimal("gold-places.scare-within-blocks", 0.0, 32.0),
-                    c.integer("gold-places.blocks-apart", 0, 500), c.bool("spectators-night-vision"));
+                    c.integer("gold-places.blocks-apart", 0, 500), c.bool("spectators-night-vision"),
+                    c.integer("small-match.players-below", 0, 100), c.integer("small-match.gold-blocks", 1, 20));
         }
 
         private static org.bukkit.Material block(Cfg c, String path, org.bukkit.Material fallback) {

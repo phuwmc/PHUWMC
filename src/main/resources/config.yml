@@ -113,7 +113,8 @@ modules:
   mastery: true
   # Friends across the whole network: /friends, and in the menu when you right-click a player
   friends: true
-  # The build that won the latest Build Battle stands in the lobby: stand there and run /showcase set
+  # The build that won the latest Build Battle stands in the lobby: select a floor there with the
+  # WorldEdit wand, as big as your plots, and run /showcase set
   showcase: true
   # A timed parkour in the lobby, with checkpoints and a leaderboard: /parkour setup (parkour.yml)
   parkour: true

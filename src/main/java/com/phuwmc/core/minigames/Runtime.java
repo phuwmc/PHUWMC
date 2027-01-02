@@ -1029,6 +1029,13 @@ final class Runtime {
 
     /** The countdown sound for everyone waiting, when this many seconds is one of minigames.yml's sounds.countdown-at. */
     private void tick(Lobby lobby, int seconds) {
+        GameInfo info = m.settings().games().get(lobby.game);
+        for (UUID id : lobby.players) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                com.phuwmc.core.core.Moments.timer(p, "session.starting", seconds, com.phuwmc.core.core.Moments.raw("game", info == null ? lobby.game : info.name()));
+            }
+        }
         GameSounds sounds = m.sounds();
         if (!sounds.ticksAt(seconds)) {
             return;
@@ -1108,6 +1115,13 @@ final class Runtime {
         return match;
     }
 
+    private void show(Match match) {
+        var piece = match.winningBuild();
+        if (piece != null && plugin.showcase() != null) {
+            plugin.showcase().won(piece);
+        }
+    }
+
     /** A match has a result. Statistics and rewards hook in here. */
     void finished(Match match) {
         plugin.getLogger().info("[Minigames] " + match.game().id() + " match in " + match.arena().name() + " ended: "
@@ -1123,16 +1137,14 @@ final class Runtime {
             for (Player p : match.online()) {
                 plugin.messages().send(p, "minigames.test-ended");
             }
+            show(match); // the build that won does go to the lobby, so an admin can see that work
             return;
         }
         // A session pays once, at its end; its games still count in everyone's statistics.
         m.results().record(match, !party.owns(match) || party.paysPerGame());
         party.finished(match);
         // A build that won goes to the showcase in the lobby.
-        var piece = match.winningBuild();
-        if (piece != null && plugin.showcase() != null) {
-            plugin.showcase().won(piece);
-        }
+        show(match);
         // The winners' win effects (cosmetics), where they stand, before the podium.
         var cosmetics = plugin.cosmetics();
         if (cosmetics != null && cosmetics.isEnabled()) {

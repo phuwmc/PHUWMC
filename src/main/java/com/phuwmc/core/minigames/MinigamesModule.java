@@ -1071,6 +1071,11 @@ public final class MinigamesModule extends Module implements Listener {
         return match == null ? "" : match.arena().name().toLowerCase(java.util.Locale.ROOT) + "@" + System.identityHashCode(match);
     }
 
+    /** Whether this player is in a match right now, playing or out of it: not while waiting for one. */
+    public boolean inMatch(Player p) {
+        return runtime.matchOf(p.getUniqueId()) != null || com.phuwmc.core.minigames.framework.Ghosts.is(p);
+    }
+
     /** Whether this player is in a game: waiting for one, playing or watching it. Standing in an arena's world is not enough. */
     public boolean takesPart(Player p) {
         java.util.UUID id = p.getUniqueId();
