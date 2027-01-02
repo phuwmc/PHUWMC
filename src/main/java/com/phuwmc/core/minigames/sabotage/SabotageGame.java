@@ -127,9 +127,13 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
         groups.add(new ArenaRequirements.Group("spawn", 1, false, false));
         for (TaskBoard.Kind kind : TaskBoard.Kind.values()) {
             groups.add(new ArenaRequirements.Group(kind.group, 0, false, true)); // where each kind of work is done
+            // (what belongs to a console is asked for right after it)
+            if (kind == TaskBoard.Kind.CODE) {
+                groups.add(new ArenaRequirements.Group("code-key", 0, false, true));    // the nine buttons of a keypad, 1 to 9 (10 to 18: the second keypad)
+            } else if (kind == TaskBoard.Kind.VALVE) {
+                groups.add(new ArenaRequirements.Group("valve-wheel", 0, false, true)); // the three wheels of a valve console (4 to 6: the second)
+            }
         }
-        groups.add(new ArenaRequirements.Group("code-key", 0, false, true));    // the nine buttons of a keypad, 1 to 9 (10 to 18: the second keypad)
-        groups.add(new ArenaRequirements.Group("valve-wheel", 0, false, true)); // the three wheels of a valve console (4 to 6: the second)
         groups.add(new ArenaRequirements.Group("meeting", 0, false, true)); // where everyone is brought for a meeting (else the spawn)
         groups.add(new ArenaRequirements.Group("button", 0, false, true));  // the emergency button
         groups.add(new ArenaRequirements.Group("fix-power", 0, false, true));   // the Electrical panel that ends a power failure

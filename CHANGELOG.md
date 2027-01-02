@@ -9,6 +9,9 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - `/minigames setup <arena> <kind>` goes straight to one step of the arena guide, for example `/minigames setup Facility vent` to add a vent later.
 - `/minigames setup stick` gives the setup stick again when you lost it.
 
+### Changed
+- Sabotage's arena guide asks for the keypad's nine buttons right after the keypad, and for the valve wheels right after the valve console.
+
 ### Fixed
 - An arena that was not finished is carried on with where it was left. The guide went straight to the end, so the steps after the break were missed (Sabotage's jobs, for example).
 
