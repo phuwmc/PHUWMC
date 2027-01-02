@@ -108,7 +108,7 @@ manage:
   #   store:
   #     about: "Our store"          shown when typing
   #     does: message               message, menu or command
-  #     message: ["<gold>Store: <click:open_url:'https://example.com'>click here</click>"]
+  #     message: ["<gold>Store: <click:open_url:'https://example.com'>click here</click>"]   # <player> = who typed it
   #     menu: main                  for does: menu
   #     command: game               for does: command
   #     for: everyone               everyone, or staff (who may use /mod)

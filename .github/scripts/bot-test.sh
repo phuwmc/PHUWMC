@@ -305,7 +305,14 @@ PY
 echo "::endgroup::"
 
 echo "::group::Lobby parkour"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node "$ROOT/.github/scripts/parkour-bot.js" "$SERVER/parkour-bot.json" || echo "parkour bot exited with $?"
+# Once more with another player when the bot itself was kicked (exit 3); any other failure stands.
+for RUNNER in Hopper Hopper2; do
+  CODE=0
+  NODE_PATH="$ROOT/.bot/node_modules" timeout 240 node "$ROOT/.github/scripts/parkour-bot.js" "$SERVER/parkour-bot.json" "$RUNNER" || CODE=$?
+  [ "$CODE" = 0 ] || echo "parkour bot ($RUNNER) exited with $CODE"
+  [ "$CODE" = 3 ] || break
+  sleep 5
+done
 cat parkour-bot.json 2>/dev/null
 echo "::endgroup::"
 

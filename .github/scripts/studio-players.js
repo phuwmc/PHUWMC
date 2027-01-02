@@ -241,9 +241,10 @@ const join = (name) => new Promise((resolve) => {
     const mine = asShared.replace("  turned-off: []", "  turned-off: [coins]").replace("  other-names: {}", "  other-names: {rules: [thelaw]}")
       .replace("  own: {}", "  own:\n    ciserver:\n      about: Made by the test\n      does: message\n      message: [\"<gold>Own words for <player>\"]\n    cistaff:\n      does: message\n      message: [\"Staff words\"]\n      for: staff");
     s.commands = [await api("publish", { path: "commands.yml", content: mine, baseHash: shared.hash })];
-    c.commandOwn = mine !== asShared && await waitFor(() => says("/ciserver", /Own words/, 1500), 40000);
+    c.commandOwn = mine !== asShared && await waitFor(() => says("/ciserver", /Own words for Nora/, 1500), 40000);
     c.commandOff = await says("/coins", /switched off/);
-    c.commandName = await (async () => { bot.chat("/thelaw"); return waitFor(() => !!bot.currentWindow, 5000); })() || bot.chatLines.slice(-3).some((l) => /rule/i.test(l));
+    // (More than once: a mob can be the end of Nora just then, and a dead player opens nothing.)
+    for (let i = 0; i < 4 && !c.commandName; i++) { bot.chat("/thelaw"); c.commandName = await waitFor(() => !!bot.currentWindow, 4000); }
     if (bot.currentWindow) bot.closeWindow(bot.currentWindow);
     c.commandStaff = !(await says("/cistaff", /Staff words/, 2500));
     s.commands.push(bot.chatLines.slice(-8), await api("publish", { path: "commands.yml", content: asShared, baseHash: s.commands[0].hash }));

@@ -5,7 +5,7 @@ const mineflayer = require("mineflayer");
 const { Vec3 } = require("vec3");
 const fs = require("fs");
 const { execFileSync } = require("child_process");
-const OUT = process.argv[2];
+const OUT = process.argv[2], RUNNER = process.argv[3] || "Hopper"; // another name when the first was kicked, as rewards are once a player
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const plain = (t) => (t || "").replace(/§./g, "");
 const rcon = (cmd) => { try { return plain(execFileSync("python3", [__dirname + "/rcon.py", "bottest", cmd], { env: { ...process.env, RCON_PORT: "25576" }, timeout: 30000 }).toString()); } catch (e) { return "rcon error: " + e.message; } };
@@ -84,15 +84,15 @@ const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find(
     c.labels = s.labels === 4;
     boss.chat("/board create pk parkour"); await sleep(1000);
 
-    run = await join("Hopper"); await sleep(3000);
-    rcon("gamemode survival Hopper"); rcon(`tp Hopper 699.5 ${Y} ${Z + 0.5}`); await sleep(1500);
+    run = await join(RUNNER); await sleep(3000);
+    rcon(`gamemode survival ${RUNNER}`); rcon(`tp ${RUNNER} 699.5 ${Y} ${Z + 0.5}`); await sleep(1500);
     // A checkpoint without a start does nothing but say so.
-    rcon(`tp Hopper 707.5 ${Y} ${Z + 0.5}`); await sleep(800);
+    rcon(`tp ${RUNNER} 707.5 ${Y} ${Z + 0.5}`); await sleep(800);
     await walk(run, spot(PLATES[1])); await sleep(600);
     c.startFirst = !!heard(run, /begins at its start/);
     const item = (i) => (run.inventory.slots[36 + i] || {}).name || "";
     const lap = async (slow) => {
-      const from = result.chat.Hopper.length;
+      const from = result.chat[RUNNER].length;
       run.chat("/parkour start"); await sleep(1200);
       await walk(run, spot(PLATES[0]).offset(0.1, 0, 0)); // the plate reports it
       await waitFor(() => heard(run, /The clock starts/, from), 4000);
@@ -117,7 +117,7 @@ const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find(
       await walk(run, spot(PLATES[2]));
       await walk(run, spot(PLATES[3]));
       await waitFor(() => heard(run, /FINISH|NEW BEST/, from), 6000); await sleep(500);
-      return result.chat.Hopper.slice(from);
+      return result.chat[RUNNER].slice(from);
     };
     const secs = (line) => { const m = /(\d+):(\d+\.\d+)/.exec(line || ""); return m ? +m[1] * 60 + +m[2] : -1; };
     const one = await lap(true);
@@ -134,18 +134,18 @@ const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find(
     // 21 blocks at 0.4 a step of 50 ms: about 3 s, without the 1.5 s of getting ready.
     c.faster = s.times[1] > 2 && s.times[1] < s.times[0] && s.two.some((m) => /NEW BEST .*\(-/.test(m)) && s.two.some((m) => /CHECKPOINT 2\/2 .*-/.test(m)) && !s.two.some((m) => /first finish/.test(m));
     // Flying off with /spawn or a teleport ends it.
-    const from = result.chat.Hopper.length;
+    const from = result.chat[RUNNER].length;
     run.chat("/parkour start"); await sleep(1000);
     await walk(run, spot(PLATES[0]).offset(0.1, 0, 0)); await sleep(500);
     await walk(run, spot(PLATES[0]).offset(3, 0, 0));
-    rcon(`tp Hopper ${PLATES[3]}.5 ${Y} ${Z + 2}.5`); await sleep(700);
+    rcon(`tp ${RUNNER} ${PLATES[3]}.5 ${Y} ${Z + 2}.5`); await sleep(700);
     await walk(run, spot(PLATES[3])); await sleep(700);
     c.noCheating = !!heard(run, /Your parkour run ended/, from) && !heard(run, /FINISH|NEW BEST/, from);
     c.bedGone = item(8) !== "red_bed"; // a teleport away took it
     // The bed: back to spawn, and it goes.
     run.chat("/parkour start"); await sleep(1200);
     await walk(run, spot(PLATES[0]).offset(0, 0, 2)); // beside the course
-    rcon("clear Hopper"); await sleep(2500);          // and it is taken from them
+    rcon(`clear ${RUNNER}`); await sleep(2500);          // and it is taken from them
     const had = item(8);
     run.setQuickBarSlot(8); await sleep(300); run.activateItem(); await sleep(1200);
     s.bed = [had, item(8), Math.round(run.entity.position.x), Math.round(run.entity.position.z)];
@@ -158,7 +158,7 @@ const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find(
     c.board = /Hopper/.test(s.board) && /\d:\d\d\.\d\d/.test(s.board);
     s.board = s.board.slice(0, 600);
     rcon("board remove pk");
-    s.reset = rcon("parkour reset Hopper"); s.gone = rcon("parkour top"); s.removed = rcon("parkour remove");
+    s.reset = rcon(`parkour reset ${RUNNER}`); s.gone = rcon("parkour top"); s.removed = rcon("parkour remove");
     c.reset = /removed: 1/.test(s.reset) && /Nobody has finished/.test(s.gone);
     s.labelsAfter = rcon("execute if entity @e[type=minecraft:text_display,tag=phuwmc-parkour]");
     c.removed = /failed/i.test(s.labelsAfter);
@@ -167,5 +167,7 @@ const heard = (bot, re, from = 0) => result.chat[bot.username].slice(from).find(
   result.chat = Object.fromEntries(Object.entries(result.chat).map(([k, v]) => [k, v.slice(-60)]));
   fs.writeFileSync(OUT, JSON.stringify(result, null, 2));
   for (const b of [boss, run]) try { b.quit(); } catch (e) { /* gone */ }
-  setTimeout(() => process.exit(0), 500);
+  // 3: the test's own player was kicked for a broken movement packet (the bot library now and then sends one). Nothing was tested then.
+  const kicked = result.errors.some((x) => x.startsWith(RUNNER + " kicked") && /invalid_player_movement/.test(x));
+  setTimeout(() => process.exit(kicked ? 3 : 0), 500);
 })();

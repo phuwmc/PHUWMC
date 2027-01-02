@@ -4,6 +4,7 @@ import com.phuwmc.core.PHUWMCCore;
 import com.phuwmc.core.core.Cfg;
 import com.phuwmc.core.core.CoreCommand;
 import com.phuwmc.core.core.Text;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandMap;
 import org.bukkit.command.CommandSender;
@@ -305,7 +306,7 @@ public final class OwnCommands {
                 return true;
             }
             for (String line : own.message()) {
-                sender.sendMessage(Text.parse(plugin.placeholders().apply(line, p), p == null || plugin.packLoaded(p)));
+                sender.sendMessage(Text.parse(plugin.placeholders().apply(line, p), p == null || plugin.packLoaded(p), Placeholder.unparsed("player", sender.getName())));
             }
             return true;
         }
