@@ -409,10 +409,10 @@ async function where(name) {
     [[198, 0], [202, 0]].forEach(([x, z], i) => { ring += `    '${i + 1}':\n` + P(x + 0.5, 65.0, z + 0.5).replace(/    /g, "      "); });
     fs.writeFileSync(SERVER + "/plugins/PHUWMC/minigames/arenas/Ring.yml", ring);
     await rcon("minigames reload");
+    await rcon(W + "fill 192 64 -7 192 68 -7 minecraft:stone"); // the wall of the signs, saved with the arena
     s.sumoEnable = await rcon("minigames enable Ring");
     s.sumoList = plain(await rcon("minigames"));
     // Hung up by an admin: stays when the arena is put back. Placed in a match (marked) and a dropped item: gone.
-    await rcon(W + "fill 192 64 -7 192 68 -7 minecraft:stone");
     await rcon(W + 'summon minecraft:item_frame 192 66 -6 {Facing:3b,Invisible:1b,Tags:["ci_sign"],Item:{id:"minecraft:stick",count:1}}');
     await rcon(W + 'summon minecraft:item_frame 192 67 -6 {Facing:3b,Tags:["ci_sign","phuwmc_match_placed"]}');
     await rcon(W + 'summon minecraft:armor_stand 194 64 -7 {NoGravity:1b,Tags:["ci_sign"]}');
