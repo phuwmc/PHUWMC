@@ -303,7 +303,7 @@ public final class TriviaMatch extends SimpleMatch {
     public String value(String key, Player viewer) {
         return switch (key) {
             case "round" -> String.valueOf(round);
-            case "answer_time" -> phase == Phase.ANSWER ? String.valueOf(Math.max(0, (answerTicks - ticks) / 20)) : "-";
+            case "answer_time" -> phase == Phase.ANSWER ? String.valueOf(Math.max(0, (answerTicks - ticks) / 20)) : "0"; // the line ends with an "s": "0s"
             default -> super.value(key, viewer);
         };
     }

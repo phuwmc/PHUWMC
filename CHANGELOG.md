@@ -3,6 +3,11 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.111.1 (2027-01-02)
+
+### Fixed
+- Trivia and Try To Death: while no question or challenge is running, the sidebar's timer shows `0s`. It would have shown `-s`.
+
 ## 3.111.0 (2027-01-02)
 
 ### Changed

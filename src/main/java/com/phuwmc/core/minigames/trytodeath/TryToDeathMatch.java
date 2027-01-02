@@ -456,7 +456,7 @@ public final class TryToDeathMatch extends SimpleMatch {
         return switch (key) {
             case "round" -> String.valueOf(round);
             case "challenge" -> now == null || phase != Phase.ROUND ? "-" : now.title();
-            case "round_time" -> phase == Phase.ROUND ? String.valueOf(Math.max(0, (roundTicks - ticks) / 20)) : "-";
+            case "round_time" -> phase == Phase.ROUND ? String.valueOf(Math.max(0, (roundTicks - ticks) / 20)) : "0"; // the line ends with an "s": "0s"
             default -> super.value(key, viewer);
         };
     }
