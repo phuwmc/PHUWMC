@@ -75,7 +75,7 @@ final class ArenaSetup implements Listener {
 
     // ---- The command ------------------------------------------------------------------------
 
-    static final List<String> WORDS = List.of("here", "next", "skip", "back", "cancel", "ring");
+    static final List<String> WORDS = List.of("here", "next", "skip", "back", "cancel", "ring", "stick");
 
     /** /minigames setup ... (args[0] is "setup"). */
     void command(Player p, String[] args) {
@@ -104,6 +104,11 @@ final class ArenaSetup implements Listener {
                 case "next", "skip" -> next(p, s);
                 case "ring" -> say(p, "info", "A ring of points round where you stand: <white>/minigames setup ring <count> <radius> [out]</white>."
                         + " They face you; with <white>out</white> they face away.");
+                case "stick" -> {
+                    takeStick(p); // (never two of them)
+                    giveStick(p);
+                    show(p, s);
+                }
                 case "back" -> back(p, s);
                 default -> {
                     end(p);
@@ -117,6 +122,12 @@ final class ArenaSetup implements Listener {
             Arena a = m.arenas().get(args[1]);
             if (a == null) {
                 say(p, "error", "There is no arena called <white>" + esc(args[1]) + "</white>. A new one: <white>/minigames setup <game> <name></white>.");
+                return;
+            }
+            if (s != null && s.arena.equals(a.name())) {
+                takeStick(p); // they are in the middle of it: the stick back, and on with the same step
+                giveStick(p);
+                show(p, s);
                 return;
             }
             begin(p, a, false);

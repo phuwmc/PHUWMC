@@ -151,6 +151,10 @@ bot.once("spawn", async () => {
     bot.chat("/minigames setup sabotage guide3"); await sleep(800);
     bot.chat("/minigames setup here"); await sleep(600);
     await rcon("tp Sue 290 -58 290"); await sleep(1000);
+    await rcon("clear Sue minecraft:blaze_rod"); await sleep(500);
+    const lost = !hasStick();
+    bot.chat("/minigames setup stick"); await sleep(800);
+    result.stickAgain = lost && hasStick();
     for (const c of ["here", "here", "next", "here", "cancel"]) { bot.chat("/minigames setup " + c); await sleep(700); }
     mark();
     bot.chat("/minigames setup guide3");

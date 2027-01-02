@@ -7,6 +7,7 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
 ### Added
 - `/minigames setup <arena> <kind>` goes straight to one step of the arena guide, for example `/minigames setup Facility vent` to add a vent later.
+- `/minigames setup stick` gives the setup stick again when you lost it.
 
 ### Fixed
 - An arena that was not finished is carried on with where it was left. The guide went straight to the end, so the steps after the break were missed (Sabotage's jobs, for example).
