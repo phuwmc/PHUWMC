@@ -147,6 +147,21 @@ bot.once("spawn", async () => {
     await sleep(800);
     result.stickGone = !hasStick();
     result.info = (await rcon("minigames info guide1")).slice(0, 900);
+    // ---- An unfinished arena is carried on with where it was left, and any step can be gone to ----
+    bot.chat("/minigames setup sabotage guide3"); await sleep(800);
+    bot.chat("/minigames setup here"); await sleep(600);
+    await rcon("tp Sue 290 -58 290"); await sleep(1000);
+    for (const c of ["here", "here", "next", "here", "cancel"]) { bot.chat("/minigames setup " + c); await sleep(700); }
+    mark();
+    bot.chat("/minigames setup guide3");
+    result.resumed = await heard(/Step 4 of 19: Restore Power: right-click generator 2/, 5000);
+    bot.chat("/minigames setup cancel"); await sleep(600);
+    mark();
+    bot.chat("/minigames setup guide3 vent");
+    result.jumped = await heard(/Step 17 of 19: Vents/, 5000);
+    bot.chat("/minigames setup cancel"); await sleep(600);
+    await rcon("minigames deletearena guide3 confirm");
+    await rcon("tp Sue 307 -59 307"); await sleep(1000);
     // ---- A point on a clicked block, a ring, and its undo ----
     let seq = 500;
     const rightClick = (x, y, z) => bot._client.write("block_place", { hand: 0, location: { x, y, z }, direction: 1,
@@ -282,4 +297,4 @@ bot.once("spawn", async () => {
   }
   finish(bot);
 });
-setTimeout(() => { result.errors.push("timed out"); finish(bot); }, 230000);
+setTimeout(() => { result.errors.push("timed out"); finish(bot); }, 245000);

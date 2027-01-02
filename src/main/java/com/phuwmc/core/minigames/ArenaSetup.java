@@ -108,7 +108,7 @@ final class ArenaSetup implements Listener {
                 default -> {
                     end(p);
                     say(p, "info", "Stopped. What you set for <white>" + esc(s.arena) + "</white> is kept; carry on with <white>/minigames setup "
-                            + esc(s.arena) + "</white>.");
+                            + esc(s.arena) + "</white>, or go to one step with <white>/minigames setup " + esc(s.arena) + " <kind></white>.");
                 }
             }
             return;
@@ -120,6 +120,14 @@ final class ArenaSetup implements Listener {
                 return;
             }
             begin(p, a, false);
+            return;
+        }
+        // An arena and one of its steps: straight to that step, whatever has been done.
+        Arena known = m.arenas().get(args[1]);
+        GameType its = known == null ? null : m.registry().get(known.game());
+        int at = its == null ? -1 : ArenaSetupPlan.indexOf(its.requirements(), args[2]);
+        if (at >= 0) {
+            begin(p, known, false, at);
             return;
         }
         GameType game = m.registry().get(args[1]);
@@ -153,6 +161,11 @@ final class ArenaSetup implements Listener {
     }
 
     private void begin(Player p, Arena a, boolean created) {
+        begin(p, a, created, -1);
+    }
+
+    /** @param at the step to start at (an index among the kinds of point), or -1: where the arena had got to */
+    private void begin(Player p, Arena a, boolean created, int at) {
         GameType game = m.registry().get(a.game());
         if (game == null) {
             say(p, "error", "<white>" + esc(a.name()) + "</white>'s game isn't one this version has.");
@@ -164,7 +177,7 @@ final class ArenaSetup implements Listener {
         }
         end(p);
         Session s = new Session(a.name());
-        s.group = created ? 0 : ArenaSetupPlan.resumeAt(a.game(), game.requirements(), g -> a.points(g).keySet());
+        s.group = at >= 0 ? at : created ? 0 : ArenaSetupPlan.resumeAt(a.game(), game.requirements(), a.enabled(), g -> a.points(g).keySet());
         sessions.put(p.getUniqueId(), s);
         giveStick(p);
         say(p, "success", (created ? "Setting up <white>" : "Carrying on with <white>") + esc(a.name()) + "</white> for " + esc(gameName(a.game()))

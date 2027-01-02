@@ -3,6 +3,14 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.109.0 (2027-01-02)
+
+### Added
+- `/minigames setup <arena> <kind>` goes straight to one step of the arena guide, for example `/minigames setup Facility vent` to add a vent later.
+
+### Fixed
+- An arena that was not finished is carried on with where it was left. The guide went straight to the end, so the steps after the break were missed (Sabotage's jobs, for example).
+
 ## 3.108.0 (2027-01-02)
 
 ### Added

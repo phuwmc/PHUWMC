@@ -109,12 +109,15 @@ class ArenaSetupPlanTest {
 
     @Test
     void anUnfinishedArenaIsPickedUpWhereItNeedsSomething() {
-        assertEquals(0, ArenaSetupPlan.resumeAt("ctw", CTW, this::of));
+        assertEquals(0, ArenaSetupPlan.resumeAt("ctw", CTW, false, this::of));
         of("red").add(1);
         of("blue").add(1);
-        assertEquals(2, ArenaSetupPlan.resumeAt("ctw", CTW, this::of));
+        assertEquals(2, ArenaSetupPlan.resumeAt("ctw", CTW, false, this::of));
         of("spawn").add(1);
-        assertEquals(2, ArenaSetupPlan.resumeAt("murder", MURDER, this::of), "nothing needed: the end");
+        assertEquals(2, ArenaSetupPlan.resumeAt("murder", MURDER, true, this::of), "open and nothing needed: the end");
+        assertEquals(0, ArenaSetupPlan.resumeAt("murder", MURDER, false, this::of), "never finished: back at what was being marked");
+        of("gold").add(1);
+        assertEquals(1, ArenaSetupPlan.resumeAt("murder", MURDER, false, this::of), "the last kind that has one");
         assertEquals(1, ArenaSetupPlan.indexOf(MURDER, "gold"));
         assertEquals(-1, ArenaSetupPlan.indexOf(BUILD, "floorfrom"));
         assertNull(ArenaSetupPlan.step("murder", MURDER, 16, true, true, 2, this::of).group());

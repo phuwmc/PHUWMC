@@ -174,7 +174,7 @@ final class ArenaSetupPlan {
     }
 
     /** Where an unfinished arena is picked up again: the first kind of point that still needs some (or the end). */
-    static int resumeAt(String game, ArenaRequirements req, Function<String, Set<Integer>> points) {
+    static int resumeAt(String game, ArenaRequirements req, boolean open, Function<String, Set<Integer>> points) {
         List<ArenaRequirements.Group> groups = groups(req);
         for (int i = 0; i < groups.size(); i++) {
             ArenaRequirements.Group g = groups.get(i);
@@ -182,7 +182,17 @@ final class ArenaSetupPlan {
                 return i;
             }
         }
-        return groups.size();
+        if (open) {
+            return groups.size();
+        }
+        // Nothing it must have is missing, but it was never finished: the last kind that was being marked, so none after it is missed.
+        int last = 0;
+        for (int i = 0; i < groups.size(); i++) {
+            if (!points.apply(groups.get(i).name()).isEmpty()) {
+                last = i;
+            }
+        }
+        return last;
     }
 
     /** The index of a kind of point among the ones the guide asks for (-1 = not one of them). */

@@ -322,7 +322,7 @@ cat challenge-bot.json 2>/dev/null
 echo "::endgroup::"
 
 echo "::group::The arena guide (setup-bot.js)"
-NODE_PATH="$ROOT/.bot/node_modules" timeout 250 node "$ROOT/.github/scripts/setup-bot.js" "$SERVER/setup-bot.json" || echo "setup bot exited with $?"
+NODE_PATH="$ROOT/.bot/node_modules" timeout 265 node "$ROOT/.github/scripts/setup-bot.js" "$SERVER/setup-bot.json" || echo "setup bot exited with $?"
 cat setup-bot.json 2>/dev/null
 echo "::endgroup::"
 
@@ -638,6 +638,7 @@ check(su.get("saved") is True and su.get("ready") is True and "open for matches"
       "arena guide: the last step saves the blocks and opens the arena: " + str(su.get("info"))[-200:])
 check(su.get("stickGone") is True and su.get("stickGoneAfterCancel") is True, "arena guide: the setup stick is taken back when the guide ends or is cancelled")
 check(su.get("cancelled") is True and "guide2" in (su.get("info2") or ""), "arena guide: cancel keeps what was set")
+check(su.get("resumed") is True and su.get("jumped") is True, "arena guide: an unfinished arena is carried on with where it was left, and a step can be gone to by name")
 check(su.get("ringBox") is True and su.get("clickPoint") is True and "spawn points: 1" in (su.get("clickInfo") or ""),
       "map tools: a right click on a block with the setup stick puts the point on that block: " + str(su.get("clickInfo"))[-160:])
 check(su.get("ring") is True and "spawn points: 4" in (su.get("ringInfo") or "") and su.get("ringTooTight") is True,
