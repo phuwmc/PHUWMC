@@ -31,7 +31,7 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
     public record Settings(int startCountdown, int maxSeconds, int oneUpTo, int twoUpTo, boolean revealOnEnd, int nightTime, boolean locatorBar,
                            int tasksEach, int shivCooldown, int shivFirst, Meeting meeting, Facility facility,
                            java.util.Map<String, String> sounds, int coinsPerTask, int coinsPerRightVote, int coinsPerElimination,
-                           List<String> roomNames, boolean posts, Lighting lights) {
+                           List<String> roomNames, boolean posts, Lighting lights, boolean sharedTasks) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 10, 7200),
@@ -51,7 +51,7 @@ public final class SabotageGame extends SimpleGame<SabotageGame.Settings> {
                     readSounds(c), c.integer("coins.per-task", 0, 100_000), c.integer("coins.per-right-vote", 0, 100_000), c.integer("coins.per-elimination", 0, 100_000),
                     c.lines("rooms.names").stream().map(String::trim).toList(), c.bool("rooms.posts"),
                     new Lighting(c.bool("lights.on-in-a-match"), c.bool("lights.flicker"), c.integer("lights.seconds-between", 1, 600),
-                            c.integer("lights.within-blocks", 2, 64), c.bool("lights.out-in-a-power-failure"), c.bool("lights.redstone-torches-flicker-in-a-power-failure")));
+                            c.integer("lights.within-blocks", 2, 64), c.bool("lights.out-in-a-power-failure"), c.bool("lights.redstone-torches-flicker-in-a-power-failure")), c.bool("tasks.shared"));
         }
     }
 

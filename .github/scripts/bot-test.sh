@@ -1407,6 +1407,11 @@ check(s2.get("secondCall") is False and s2.get("callInMeltdown") is False,
 check(s2.get("gone") is True and s2.get("were") is True and _ready(s2, "Lab", "sabotage"),
       "sabotage: a meltdown nobody stops gives the Saboteurs the win, the result names them, and the arena is free: " + str([s2.get("gone"), s2.get("panelError")]))
 check(s2.get("afkOut") is True, "a player waiting for a game who goes AFK is taken out of it and told why: " + str([s2.get("afkOut"), (s2.get("afkReload") or "")[:80]]))
+st = gs.get("sabotageTeam", {})
+print("sabotageTeam:", st)
+check(st.get("go") is True and st.get("sameList") is True and st.get("jobs") == 4, "sabotage: the work is one list for the whole team, the Saboteur's too: " + str(st.get("list"))[:400])
+check(st.get("sabCounted") == 0 and st.get("stillGoing") is True and st.get("count") == 4 and st.get("win") is True,
+      "sabotage: one player can do all of the team's work and it wins; what the Saboteur does counts for nothing: " + str([st.get("sabCounted"), st.get("stillGoing"), st.get("count"), st.get("win"), st.get("errors")]))
 so = gs.get("sabotageSolo", {})
 check(so.get("go") is True and "Lab (sabotage, pofarena) running" in (so.get("still") or "") and "Lab (sabotage, pofarena) running" not in (so.get("after") or "Lab (sabotage, pofarena) running"),
       "sabotage: /game test on your own goes on until you leave: " + str(so)[:600])

@@ -124,6 +124,23 @@ public final class TaskBoard {
         return total > 0 && done >= total;
     }
 
+    /** The share of one of {@code people} in what is left, rounded up. */
+    public static int share(int left, int people) {
+        return people <= 1 ? left : Math.min(left, (left + people - 1) / people);
+    }
+
+    /** What is left to do, each kind once and with how often: "Restore Power x2". */
+    public static List<String> titles(List<Kind> kinds) {
+        List<String> out = new ArrayList<>();
+        for (Kind k : Kind.values()) {
+            long n = kinds.stream().filter(x -> x == k).count();
+            if (n > 0) {
+                out.add(k.title + (n > 1 ? " x" + n : ""));
+            }
+        }
+        return out;
+    }
+
     /** In words for the player: "Restore Power (generators 3, 1, 2)". */
     public static String describe(Job job) {
         return job.kind().title + switch (job.kind()) {

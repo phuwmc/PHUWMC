@@ -3,6 +3,12 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.111.0 (2027-01-02)
+
+### Changed
+- Sabotage: the jobs are the whole team's. There is one list for everyone, anyone can do any of them, and what one player has done is done for all. The Saboteurs see the same list, but what they do doesn't take anything off it. Each player their own jobs, as before: `tasks: shared: false` in `games/sabotage.yml`.
+- Sabotage: after each generator you are told which one is next.
+
 ## 3.110.0 (2027-01-02)
 
 ### Added

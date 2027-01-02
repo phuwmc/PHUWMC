@@ -849,7 +849,7 @@ async function sabotage(s, bots) {
   await rcon(W + 'summon minecraft:item_frame 1858 65 1 {Facing:1b,Item:{id:"minecraft:stick",count:1}}');
   await rcon(W + "setblock 1858 65 1 minecraft:stone_button[face=floor]");
   for (const [x, y, z] of [[1866, 65, -6], [1874, 65, -6], [1878, 65, -6]]) await rcon(W + `setblock ${x} ${y} ${z} minecraft:gold_block`);
-  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 220\ntasks:\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 4\n"
+  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 220\ntasks:\n  shared: false\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 4\n"
     + "meeting:\n  intro-seconds: 2\n  discussion-seconds: 3\n  voting-seconds: 14\n  result-seconds: 2\n"
     + "sabotages:\n  first-after-seconds: 0\n  seconds-between: 1\n  power-failure:\n    lasts-seconds: 30\n  reactor-meltdown:\n    seconds-to-fix: 40\n    hold-seconds: 4\n"
     + "  door-lockdown:\n    lasts-seconds: 4\n    within-blocks: 16\nvents:\n  seconds-between-uses: 1\nlights:\n  seconds-between: 2\n  within-blocks: 40\nrooms:\n  names: [West Wing, East Wing]\n  trail-seconds: 1\n");
@@ -1046,7 +1046,7 @@ async function sabotage(s, bots) {
 // ---- Sabotage again: the emergency button, a player voted out, and a meltdown nobody stops ----
 async function sabotage2(s, bots) {
   const names = ["Sca", "Scb", "Scc", "Scd", "Sce"];
-  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 150\ntasks:\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 1\n"
+  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 150\ntasks:\n  shared: false\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 1\n"
     + "meeting:\n  intro-seconds: 1\n  discussion-seconds: 1\n  voting-seconds: 12\n  result-seconds: 2\nbutton:\n  first-after-seconds: 0\n  uses-per-player: 1\n"
     + "sabotages:\n  first-after-seconds: 0\n  seconds-between: 1\n  reactor-meltdown:\n    seconds-to-fix: 7\n    hold-seconds: 3\nrooms:\n  names: [West Wing, East Wing]\n");
   s.reload = plain(await rcon("minigames reload"));
@@ -1108,6 +1108,56 @@ async function sabotage2(s, bots) {
 }
 
 // ---- Sabotage, work done in the world: a keypad of nine real buttons and three valve wheels ----
+// ---- Sabotage with the work as the whole team's: one player does all of it, and what the Saboteur does counts for nothing ----
+async function sabotageTeam(s, bots) {
+  const names = ["Sea", "Seb", "Sec", "Sed", "See"];
+  const place = { power: { 1: [1850, 65, -6], 2: [1856, 65, -6], 3: [1862, 65, -6] }, data: { 1: [1850, 65, 6], 2: [1856, 65, 6] }, wiring: { 1: [1870, 65, 6] } };
+  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 200\ntasks:\n  shared: true\n  per-player: 1\nshiv:\n  first-after-seconds: 180\nsabotages:\n  first-after-seconds: 180\nlights:\n  flicker: false\n");
+  s.reload = plain(await rcon("minigames reload"));
+  for (const n of names) { mark(n); }
+  for (const bot of bots) { bot.chat("/join sabotage"); await sleep(500); }
+  s.go = await waitNew(names[0], /GO! Do your work/, 45000);
+  await sleep(1500);
+  const lists = names.map((n) => (heard(n, /The team's work: /)[0] || "").replace(/^.*The team's work: /, "").replace(/\. Anyone can.*$/, ""));
+  s.list = lists[0]; s.sameList = lists.every((l) => l && l === lists[0]);
+  const sab = names.find((n) => heard(n, /You are the Saboteur/).length > 0), worker = names.find((n) => n !== sab);
+  s.errors = [];
+  const at = async (n, [x, y, z]) => { await rcon(W + `tp ${n} ${x + 0.5} ${y} ${z + 1.6} 180 20`); await sleep(800); };
+  const doJob = async (n, job) => {
+    const bot = bots[names.indexOf(n)];
+    if (job.startsWith("Restore Power")) {
+      for (const g of job.match(/generators ([\d, ]+),/)[1].split(", ")) { await at(n, place.power[g]); useOn(bot, ...place.power[g]); await sleep(400); }
+    } else if (job.startsWith("Data Transfer")) {
+      const [, from, to] = job.match(/terminal (\d+) to terminal (\d+)/);
+      await at(n, place.data[from]); useOn(bot, ...place.data[from]); await sleep(400);
+      await at(n, place.data[to]); useOn(bot, ...place.data[to]); await sleep(400);
+    } else {
+      await at(n, place.wiring[1]);
+      let win = null;
+      for (let tries = 0; tries < 3 && !win; tries++) { const o = nextWindow(bot, 3000); useOn(bot, ...place.wiring[1]); win = await o; }
+      if (!win) throw new Error("the wiring menu did not open");
+      for (let w = 0; w < 30 && ![1, 10, 19, 28, 7, 16, 25, 34].every((x) => win.slots[x]); w++) await sleep(100);
+      for (const l of [1, 10, 19, 28]) {
+        const r = [7, 16, 25, 34].find((x) => win.slots[x] && win.slots[l] && win.slots[x].name === win.slots[l].name);
+        await bot.clickWindow(l, 0, 0); await sleep(150); await bot.clickWindow(r, 0, 0); await sleep(250);
+      }
+    }
+    await sleep(500);
+  };
+  const jobs = lists[0].split("; ");
+  s.jobs = jobs.length;
+  try {
+    const first = jobs.find((j) => !j.startsWith("Electrical"));
+    await doJob(sab, first);
+    s.sabCounted = heard(worker, /Done: /).length + heard(sab, /Done: /).length;
+    s.stillGoing = /Lab \(sabotage, pofarena\) running/.test(plain(await rcon("minigames arenas")));
+    for (const j of jobs) await doJob(worker, j);
+  } catch (e) { s.errors.push(String(e)); }
+  s.win = await waitNew(sab, /★ The Personnel win/, 8000);
+  s.count = heard(worker, /The facility's work: \d+\/4/).length;
+  await sleep(14000);
+}
+
 // ---- Sabotage on your own: /game test goes on, and one player can try the systems ----
 async function sabotageSolo(s, bots) {
   await rcon("op Solo"); await sleep(500);
@@ -1138,7 +1188,7 @@ async function sabotage3(s, bots) {
   arenaFile("Vault", "sabotage", [1906.0, 58.0, -12.0], [1944.0, 80.0, 12.0],
     { spawn: [[1925.5, 65.0, 0.5]], "task-code": [mid([1910, 65, -6])], "task-valve": [mid([1926, 65, -6])],
       "code-key": [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => mid(key(d))), "valve-wheel": [0, 1, 2].map((i) => mid(wheel(i))) });
-  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 200\ntasks:\n  per-player: 2\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 60\n"
+  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 200\ntasks:\n  shared: false\n  per-player: 2\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 60\n"
     + "sabotages:\n  enabled: false\n");
   s.reload = plain(await rcon("minigames reload"));
   await rcon("minigames disable Lab");
@@ -1900,6 +1950,7 @@ async function casino(s, bots) {
     await run("stalker", ["Stk", "Stl"], stalker);
     await run("sabotage", ["Sba", "Sbb", "Sbc", "Sbd", "Sbe"], sabotage);
     await run("sabotage2", ["Sca", "Scb", "Scc", "Scd", "Sce"], sabotage2);
+    await run("sabotageTeam", ["Sea", "Seb", "Sec", "Sed", "See"], sabotageTeam);
     await run("sabotageSolo", ["Solo"], sabotageSolo);
     await run("sabotage3", ["Sda", "Sdb", "Sdc", "Sdd", "Sde"], sabotage3);
     await run("hide", ["Hyd", "Sek"], hide);

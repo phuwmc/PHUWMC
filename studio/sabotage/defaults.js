@@ -8,6 +8,7 @@ window.SABOTAGE_DEFAULTS = {
   "two-up-to-players": 10
  },
  "tasks": {
+  "shared": true,
   "per-player": 5
  },
  "shiv": {

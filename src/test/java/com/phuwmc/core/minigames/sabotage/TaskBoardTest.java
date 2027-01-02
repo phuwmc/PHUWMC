@@ -27,6 +27,16 @@ class TaskBoardTest {
     }
 
     @Test
+    void aSharedListSaysEachKindOnceAndALeaverTakesTheirShare() {
+        assertEquals(List.of("Restore Power x2", "Electrical Repair"),
+                TaskBoard.titles(List.of(TaskBoard.Kind.POWER, TaskBoard.Kind.WIRING, TaskBoard.Kind.POWER)));
+        assertEquals(List.of(), TaskBoard.titles(List.of()));
+        assertEquals(3, TaskBoard.share(10, 4));
+        assertEquals(0, TaskBoard.share(0, 4));
+        assertEquals(7, TaskBoard.share(7, 1), "the last one takes it all");
+    }
+
+    @Test
     void fiveJobsAreFiveDifferentKinds() {
         for (int seed = 0; seed < 30; seed++) {
             List<TaskBoard.Job> jobs = TaskBoard.deal(map(), 5, new Random(seed));

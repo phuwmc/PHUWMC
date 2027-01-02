@@ -76,7 +76,10 @@ saboteurs:
   two-up-to-players: 10
 
 tasks:
-  # How many jobs each player is given (fewer when the map has fewer kinds of work marked). 0 = no work.
+  # true = the jobs are the whole team's: one list for everyone, anyone does any of them, and what one has done
+  # is done for all. false = each player has their own jobs, which nobody else can do.
+  shared: true
+  # How many jobs there are for each of the Personnel (shared: 4 Personnel and 5 here = 20 jobs on the list). 0 = no work.
   per-player: 5
 
 shiv:
@@ -169,7 +172,7 @@ rooms:
     - Medical
     - Communications
     - Maintenance
-  # true: each player is given a post, one of the rooms that has work in it (spread evenly), and told
+  # (Only with tasks: shared: false.) true: each player is given a post, one of the rooms that has work in it (spread evenly), and told
   # it. Where their post has a place for a kind of work, that is the one they are given, so most of
   # their work is in or starts from their own room. false: work is dealt across the whole map.
   posts: true

@@ -35,6 +35,8 @@ import java.util.UUID;
  * The work of one Sabotage match: where each kind is done, what each player has been given, how each kind
  * is done (two in the world, four in a menu), and how far the Personnel are. A Saboteur is given work too
  * and every console answers them the same, but none of it counts.
+ * The work is the whole team's (tasks: shared): one list, anyone does any of it, and what one has done is
+ * done for all. Or each player has their own.
  */
 final class Tasks {
 
@@ -42,16 +44,32 @@ final class Tasks {
     private record Station(TaskBoard.Kind kind, int number) {
     }
 
-    /** One job of one player, and how far they are with it. */
+    /** A job that counts: done once, whoever does it. */
+    private static final class Slot {
+        boolean done;
+    }
+
+    /** One job as one player sees it, and how far they are with it. In a shared list every player's copy has the same slot. */
     static final class Work {
         final TaskBoard.Job job;
+        private final Slot slot;
         int step;
-        boolean done;
+        /** They have done it themselves (a Saboteur's counts for nothing, so the team's slot stays open). */
+        private boolean mine;
 
-        Work(TaskBoard.Job job) {
+        private Work(TaskBoard.Job job, Slot slot) {
             this.job = job;
+            this.slot = slot;
+        }
+
+        boolean done() {
+            return mine || slot.done;
         }
     }
+
+    /** What counts: every job of the Personnel, once each. */
+    private final List<Slot> slots = new ArrayList<>();
+    private boolean shared;
 
     private static final Material DRIVE = Material.ECHO_SHARD;
     private static final Material[] WIRES = {Material.RED_WOOL, Material.BLUE_WOOL, Material.YELLOW_WOOL, Material.LIME_WOOL};
@@ -159,7 +177,33 @@ final class Tasks {
             }
             List<Work> list = new ArrayList<>();
             for (TaskBoard.Job job : TaskBoard.deal(places, perPlayer, random, near)) {
-                list.add(new Work(job));
+                Slot slot = new Slot();
+                list.add(new Work(job, slot));
+                if (!saboteurs.contains(id)) {
+                    slots.add(slot);
+                }
+            }
+            work.put(id, list);
+            if (!saboteurs.contains(id)) {
+                counted.add(id);
+            }
+        }
+    }
+
+    /** One list for the whole team: as many jobs as everyone's own would have been together. The Saboteurs see the same list. */
+    void dealTeam(Collection<UUID> players, Set<UUID> saboteurs, int perPlayer) {
+        shared = true;
+        Map<TaskBoard.Kind, List<Integer>> places = new EnumMap<>(TaskBoard.Kind.class);
+        blocks.forEach((kind, map) -> places.put(kind, new ArrayList<>(map.keySet())));
+        int crew = (int) players.stream().filter(id -> !saboteurs.contains(id)).count();
+        List<TaskBoard.Job> jobs = TaskBoard.deal(places, perPlayer * Math.max(1, crew), random);
+        for (int i = 0; i < jobs.size() && crew > 0; i++) {
+            slots.add(new Slot());
+        }
+        for (UUID id : players) {
+            List<Work> list = new ArrayList<>();
+            for (int i = 0; i < jobs.size(); i++) {
+                list.add(new Work(jobs.get(i), crew > 0 ? slots.get(i) : new Slot()));
             }
             work.put(id, list);
             if (!saboteurs.contains(id)) {
@@ -173,31 +217,32 @@ final class Tasks {
     }
 
     int done() {
-        int n = 0;
-        for (UUID id : counted) {
-            for (Work w : of(id)) {
-                if (w.done) {
-                    n++;
-                }
-            }
-        }
-        return n;
+        return (int) slots.stream().filter(s -> s.done).count();
     }
 
     int total() {
-        int n = 0;
-        for (UUID id : counted) {
-            n += of(id).size();
-        }
-        return n;
+        return slots.size();
     }
 
     /** A player has left the match: their work is no longer waited for. */
     void forget(UUID id) {
-        work.remove(id);
-        counted.remove(id);
+        List<Work> theirs = work.remove(id);
+        boolean counts = counted.remove(id);
         turn.remove(id);
+        if (counts && shared) {
+            // Their share of what is left goes with them, so the others don't have more to do.
+            List<Slot> open = new ArrayList<>(slots.stream().filter(s -> !s.done).toList());
+            Collections.shuffle(open, random);
+            drop(new HashSet<>(open.subList(0, TaskBoard.share(open.size(), counted.size() + 1))));
+        } else if (counts && theirs != null) {
+            drop(new HashSet<>(theirs.stream().map(w -> w.slot).toList()));
+        }
         refresh();
+    }
+
+    private void drop(Set<Slot> gone) {
+        slots.removeAll(gone);
+        work.values().forEach(list -> list.removeIf(w -> gone.contains(w.slot)));
     }
 
     /** A meeting began: whatever menu a player had open is shut and has to be started again. */
@@ -208,7 +253,7 @@ final class Tasks {
     /** A player was eliminated: what they carried is gone, so a drive has to be fetched again. */
     void dropped(UUID id) {
         for (Work w : of(id)) {
-            if (!w.done && w.job.kind() == TaskBoard.Kind.DATA) {
+            if (!w.done() && w.job.kind() == TaskBoard.Kind.DATA) {
                 w.step = 0;
             }
         }
@@ -242,22 +287,23 @@ final class Tasks {
     /** Once a second: each player is shown where their next places are, and what is left. */
     void tick(Collection<Player> players) {
         for (Player p : players) {
-            List<String> left = new ArrayList<>();
+            List<TaskBoard.Kind> left = new ArrayList<>();
             for (Work w : of(p.getUniqueId())) {
-                if (w.done) {
+                if (w.done()) {
                     continue;
                 }
-                left.add(w.job.kind().title);
+                left.add(w.job.kind());
                 Block next = next(w);
                 if (next != null && next.getWorld() == p.getWorld() && next.getLocation().distanceSquared(p.getLocation()) <= 32 * 32) {
                     p.spawnParticle(Particle.END_ROD, next.getLocation().add(0.5, 1.3, 0.5), 4, 0.15, 0.25, 0.15, 0.0);
                 }
             }
             Hands h = hands.get(p.getUniqueId());
-            if (h != null && !h.work.done && current(p, h.number)) {
+            if (h != null && !h.work.done() && current(p, h.number)) {
                 p.sendActionBar(Text.parse(status(h))); // their hands are on a keypad or the valves: that, not the list
             } else if (!of(p.getUniqueId()).isEmpty()) {
-                p.sendActionBar(Text.parse(left.isEmpty() ? "<gray>Your work is done" : "<gray>To do: <white>" + String.join("<gray>, <white>", left)));
+                p.sendActionBar(Text.parse(left.isEmpty() ? shared ? "<gray>The work is done" : "<gray>Your work is done"
+                        : "<gray>To do: <white>" + String.join("<gray>, <white>", TaskBoard.titles(left))));
             }
         }
     }
@@ -294,17 +340,18 @@ final class Tasks {
         Work mine = null;
         boolean wrongOrder = false;
         for (Work w : of(p.getUniqueId())) {
-            if (w.done || w.job.kind() != st.kind()) {
+            if (w.done() || w.job.kind() != st.kind()) {
                 continue;
             }
             int wanted = w.job.places().get(Math.min(w.step, w.job.places().size() - 1));
-            if (wanted == st.number()) {
-                mine = w;
-                break;
+            if (wanted == st.number() && (mine == null || w.step > mine.step)) {
+                mine = w; // (of two routes, the one they have begun)
             }
-            if (w.job.places().contains(st.number())) {
-                wrongOrder = true;
-                if (st.kind() == TaskBoard.Kind.POWER) {
+            wrongOrder |= wanted != st.number() && w.job.places().contains(st.number());
+        }
+        if (mine == null && st.kind() == TaskBoard.Kind.POWER) {
+            for (Work w : of(p.getUniqueId())) {
+                if (!w.done() && w.job.kind() == st.kind() && w.job.places().contains(st.number())) {
                     w.step = 0; // a generator out of turn: the route starts again
                 }
             }
@@ -323,7 +370,7 @@ final class Tasks {
                 if (w.step >= w.job.places().size()) {
                     finish(p, w);
                 } else {
-                    p.sendActionBar(Text.parse("<gray>Generator <white>" + w.step + "</white> of <white>" + w.job.places().size() + "</white> running"));
+                    p.sendActionBar(Text.parse("<gray>Generator <white>" + w.step + "</white> of <white>" + w.job.places().size() + "</white> running. Next: <white>generator " + w.job.places().get(w.step)));
                 }
             }
             case DATA -> {
@@ -361,11 +408,26 @@ final class Tasks {
     }
 
     private void finish(Player p, Work w) {
-        if (w.done) {
-            return;
+        if (w.done()) {
+            // Someone else was faster. The same job may be on the list once more: then that one is done.
+            Work again = null;
+            for (Work o : of(p.getUniqueId())) {
+                if (!o.done() && o.job.equals(w.job)) {
+                    again = o;
+                    break;
+                }
+            }
+            if (again == null) {
+                p.sendActionBar(Text.parse("<gray>Someone has just done that one."));
+                return;
+            }
+            w = again;
         }
-        w.done = true;
+        w.mine = true;
         match.sound(p, "task-done", 0.9f, 1.3f);
+        if (counted.contains(p.getUniqueId())) {
+            w.slot.done = true;
+        }
         refresh();
         if (counted.contains(p.getUniqueId())) {
             match.didTask(p.getUniqueId());
@@ -444,7 +506,7 @@ final class Tasks {
 
     private Hands live(Player p, TaskBoard.Kind kind, int station) {
         Hands h = hands.get(p.getUniqueId());
-        return h != null && h.kind == kind && h.station == station && !h.work.done && current(p, h.number) ? h : null;
+        return h != null && h.kind == kind && h.station == station && !h.work.done() && current(p, h.number) ? h : null;
     }
 
     /** The console shows the code; the player then presses it on the real buttons, where anyone can watch. */

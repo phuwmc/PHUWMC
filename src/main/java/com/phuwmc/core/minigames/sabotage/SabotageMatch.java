@@ -228,7 +228,7 @@ public final class SabotageMatch extends SimpleMatch {
         arena.points("room").forEach((n, at) -> corners.put(n, new int[]{(int) Math.floor(at.x()), (int) Math.floor(at.y()), (int) Math.floor(at.z())}));
         rooms = new Rooms(corners, settings.roomNames());
         // Posts: each player is given one of the rooms that has work in it, spread evenly, and their work starts there.
-        List<String> withWork = settings.posts() ? tasks.roomsWithWork(this::roomAt) : List.of();
+        List<String> withWork = settings.posts() && !settings.sharedTasks() ? tasks.roomsWithWork(this::roomAt) : List.of();
         if (!withWork.isEmpty()) {
             java.util.Collections.shuffle(withWork, random);
             List<UUID> order = new ArrayList<>(ids);
@@ -237,14 +237,23 @@ public final class SabotageMatch extends SimpleMatch {
                 posts.put(order.get(i), withWork.get(i % withWork.size()));
             }
         }
-        tasks.deal(ids, saboteurs, settings.tasksEach(), posts, this::roomAt);
+        if (settings.sharedTasks()) {
+            tasks.dealTeam(ids, saboteurs, settings.tasksEach());
+        } else {
+            tasks.deal(ids, saboteurs, settings.tasksEach(), posts, this::roomAt);
+        }
         tasks.refresh();
         for (Player p : alivePlayers()) {
             List<Tasks.Work> mine = tasks.of(p.getUniqueId());
             if (posts.containsKey(p.getUniqueId()) && !mine.isEmpty()) {
                 minigames.plugin().messages().send(p, "minigames.sabotage.post", Placeholder.unparsed("room", posts.get(p.getUniqueId())));
             }
-            if (!mine.isEmpty()) {
+            if (!mine.isEmpty() && settings.sharedTasks()) {
+                // A short list in full; a long one by kind (the lights show the places).
+                String list = mine.size() > 6 ? String.join(", ", TaskBoard.titles(mine.stream().map(w -> w.job.kind()).toList()))
+                        : mine.stream().map(w -> TaskBoard.describe(w.job)).collect(Collectors.joining("; "));
+                minigames.plugin().messages().send(p, "minigames.sabotage.team-work", Placeholder.unparsed("work", list));
+            } else if (!mine.isEmpty()) {
                 minigames.plugin().messages().send(p, "minigames.sabotage.work", Placeholder.unparsed("work",
                         mine.stream().map(w -> {
                             String room = roomAt(tasks.place(w.job));

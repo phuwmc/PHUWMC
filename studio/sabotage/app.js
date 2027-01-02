@@ -23,7 +23,8 @@
       ["vents.seconds-between-uses", "Wait between vents (s)", "n", 0, 120],
       ["result.names-the-saboteurs", "The result names the Saboteurs", "b"]]],
     ["The work", "", [
-      ["tasks.per-player", "Jobs for each player", "n", 0, 20]]],
+      ["tasks.shared", "The jobs are the whole team's: anyone can do any", "b"],
+      ["tasks.per-player", "Jobs for each of the Personnel", "n", 0, 20]]],
     ["The lights", "Lamps and copper bulbs need no redstone", [
       ["lights.on-in-a-match", "All lamps are on during a match", "b"],
       ["lights.flicker", "Lights near players flicker", "b"],
