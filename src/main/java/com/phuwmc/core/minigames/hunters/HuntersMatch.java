@@ -265,6 +265,15 @@ public final class HuntersMatch extends SimpleMatch {
         };
     }
 
+    /** The maze is dark: who only watches gets night vision. */
+    @Override
+    protected void watching(Player p) {
+        if (settings.watchersSeeInTheDark() && !p.hasPotionEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION)) {
+            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION,
+                    org.bukkit.potion.PotionEffect.INFINITE_DURATION, 0, false, false, false));
+        }
+    }
+
     @Override
     protected void equip(Player p) {
         if (!settings.locatorBar()) {

@@ -1368,6 +1368,7 @@ check("iron_sword" not in (sb.get("emptyHands") or "iron_sword") and "iron_sword
       and "Found 1" not in (sb.get("meetingTools") or "Found 1") and (sb.get("toolsBack") or "").count("Found 1") == 2,
       "sabotage: the Saboteur starts with an empty hand, and the Shiv and the panel are put away during a meeting: "
       + str([sb.get("emptyHands"), sb.get("held"), sb.get("meetingTools"), sb.get("toolsBack")]))
+check((sb.get("deadInTab") or [False, 3])[0] is True and (sb.get("deadInTab") or [False, 3])[1] != 3, "sabotage: the tab list doesn't give away who is out: " + str(sb.get("deadInTab")))
 _lp = sb.get("lamp") or {}
 check(_lp.get("before") is False and _lp.get("match") is True and _lp.get("powerOut") is False and _lp.get("powerBack") is True and _lp.get("after") is False,
       "sabotage: a lamp without redstone is on in a match, off in a power failure, and as it was after the match: " + str(_lp))
@@ -1430,6 +1431,7 @@ check("leather_leggings" in (sv.get("kit") or "") and "dyed_color" in (sv.get("k
 check((sv.get("speed") or 0) > 1.5, "stalker: it walks towards a Runner it can see, at " + str(sv.get("speed")) + " blocks a second")
 fh = sv.get("firstHit") or {}
 vw = sv.get("view") or {}
+check(sv.get("nightVision") == [True, False], "hunters: who is out has night vision, who plays has not: " + str(sv.get("nightVision")))
 check((vw.get("at") or [0, 0])[1] > 75 and "0b" in vw.get("mayfly", "") and "2" in vw.get("mode", "") and not vw.get("compass") and vw.get("bed"),
       "hunters: who is out stands in the viewing area over the maze, can't fly and has the bed: " + str(vw))
 check(vw.get("seen") is False and vw.get("sees") is True, "hunters: the Runner can't see who is watching from above, and they can see the Runner: " + str(vw))
@@ -1498,6 +1500,8 @@ check(go.get("mode") == "2" and go.get("mayfly") == "1b" and go.get("invulnerabl
       "ghosts: they are in adventure mode, can fly and can't be hurt: " + str(go))
 check(go.get("items") == ["compass", "red_bed"], "ghosts: they hold the player list (first slot) and the bed that leaves (last slot): " + str(go.get("items")))
 check(go.get("aSees") is False and go.get("bSees") is False, "ghosts: the players in the game don't see them: " + str(go))
+check(go.get("inTab") is True and go.get("tabMode") == 3 and ga.get("tabMode") not in (None, 3),
+      "ghosts: they stay in the tab list as a spectator, and look normal again after the game: " + str([go.get("inTab"), go.get("tabMode"), ga.get("tabMode")]))
 check((gh.get("health") or "").startswith("20") and gh.get("pickedUp") is False, "ghosts: damage does nothing to them and they pick nothing up: health " + str(gh.get("health")))
 check((gh.get("menu") or {}).get("heads") == 2, "ghosts: the compass opens a list of the two players still in: " + str(gh.get("menu")) + " " + str(gh.get("menuError")))
 check("Test passed" in (gh.get("flewToA") or "") or "Test passed" in (gh.get("flewToB") or ""), "ghosts: clicking a player in the list flies the ghost to them")

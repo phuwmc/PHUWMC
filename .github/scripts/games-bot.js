@@ -805,6 +805,7 @@ async function stalker(s, bots) {
   await sleep(1700);
   const at = async (n) => (plain(await rcon("data get entity " + n + " Pos")).match(/-?\d+\.\d+/g) || []).map(Number);
   const G = bots[names.indexOf(gone)], L = bots[names.indexOf(left)];
+  s.nightVision = [plain(await rcon("data get entity " + gone + " active_effects")).includes("night_vision"), plain(await rcon("data get entity " + left + " active_effects")).includes("night_vision")];
   s.view = { at: await at(gone), mayfly: plain(await rcon("data get entity " + gone + " abilities.mayfly")).slice(-3), mode: plain(await rcon("data get entity " + gone + " playerGameType")).slice(-3),
     compass: G.inventory.slots.some((it) => it && it.name === "compass"), bed: G.inventory.slots.some((it) => it && it.name === "red_bed"),
     seen: Object.values(L.entities).some((e) => e.username === gone), sees: Object.values(G.entities).some((e) => e.username === left) };
@@ -888,6 +889,8 @@ async function sabotage(s, bots) {
   s.gotYou = await waitNew(crew[1], /A Saboteur got you/, 4000);
   await sleep(800);
   s.arenaMid = plain(await rcon("minigames arenas"));
+  const deadLine = bots[names.indexOf(sab)].players[crew[1]];
+  s.deadInTab = [!!deadLine, (deadLine || {}).gamemode];
   s.toldOthers = names.filter((n) => n !== crew[1] && result.chat[n].slice(marks[n] || 0).some((m) => /is out|knocked out|A Saboteur got/.test(m))).length;
   // Straight away again: the Shiv is not ready, so nothing happens.
   await rcon("damage " + crew[2] + " 1 minecraft:player_attack by " + sab);
@@ -1460,7 +1463,7 @@ async function ghosts(s, bots) {
   await sleep(3500);
   s.outState = await state(c);
   s.out = { mode: await nbt(c, "playerGameType"), mayfly: await nbt(c, "abilities.mayfly"), invulnerable: await nbt(c, "Invulnerable"),
-    items: [hot(C, 0), hot(C, 8)], aSees: sees(A, c), bSees: sees(B, c), inTab: !!A.players[c] };
+    items: [hot(C, 0), hot(C, 8)], aSees: sees(A, c), bSees: sees(B, c), inTab: !!A.players[c], tabMode: (A.players[c] || {}).gamemode };
   // 2. Nothing touches a ghost: no damage, and an item dropped on them stays on the floor.
   await rcon("damage " + c + " 6");
   await sleep(600);
@@ -1511,7 +1514,7 @@ async function ghosts(s, bots) {
   await rcon("damage " + b + " 1000 minecraft:out_of_world");
   s.won = await waitNew(a, /wins Sumo/, 10000);
   await sleep(14000);
-  s.after = { state: await state(c), mode: await nbt(c, "playerGameType"), invulnerable: await nbt(c, "Invulnerable"),
+  s.after = { tabMode: (A.players[c] || {}).gamemode, state: await state(c), mode: await nbt(c, "playerGameType"), invulnerable: await nbt(c, "Invulnerable"),
     mayfly: await nbt(c, "abilities.mayfly"), ghostItems: C.inventory.slots.some((it) => it && (it.name === "compass" || it.name === "red_bed")),
     effects: plain(await rcon("data get entity " + c + " active_effects")).slice(-80) };
   // Side by side at the same spot, to see who sees whom.

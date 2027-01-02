@@ -174,6 +174,12 @@ public final class SabotageMatch extends SimpleMatch {
         return "Do your work. Trust nobody.";
     }
 
+    /** A body tells that someone is out, not the tab list. */
+    @Override
+    protected boolean showsWhoIsOut() {
+        return false;
+    }
+
     @Override
     public boolean hidesNames() {
         return true;

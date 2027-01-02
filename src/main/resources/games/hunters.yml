@@ -209,6 +209,9 @@ scoreboard:
 # theirs). 18000 = midnight, 13000 = dusk, 6000 = noon; -1 = the world's own time.
 night-time: 18000
 
+# true = everyone who is out or only watches has night vision, so they can see the maze.
+spectators-night-vision: true
+
 # The locator bar (the dots above the hotbar that point at other players). false = the players of
 # this game are on nobody's bar while they play, so it can't be used to find them.
 locator-bar: false

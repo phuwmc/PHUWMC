@@ -36,7 +36,8 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                            int hunterSpeed, double damage, int playersPerHunter, long goldCoins,
                            org.bukkit.Material marker, org.bukkit.Material cover, int nightTime,
                            com.phuwmc.core.minigames.framework.Dread.Settings dread, boolean locatorBar,
-                           Stalker stalker, Walls walls, int goldGlowEvery, int goldGlowFor, Pad pad, double goldScare, int goldApart) {
+                           Stalker stalker, Walls walls, int goldGlowEvery, int goldGlowFor, Pad pad, double goldScare, int goldApart,
+                           boolean watchersSeeInTheDark) {
 
         static Settings from(Cfg c) {
             return new Settings(c.integer("start-countdown-seconds", 1, 60), c.integer("max-seconds", 60, 3600),
@@ -53,7 +54,7 @@ public final class HuntersGame extends SimpleGame<HuntersGame.Settings> {
                             c.integer("far-away-sounds.every-seconds.min", 1, 3600), c.integer("far-away-sounds.every-seconds.max", 1, 3600),
                             c.decimal("far-away-sounds.quiet-within-blocks", 0.0, 128.0), c.decimal("far-away-sounds.volume", 0.0, 4.0)),
                     c.decimal("gold-places.scare-within-blocks", 0.0, 32.0),
-                    c.integer("gold-places.blocks-apart", 0, 500));
+                    c.integer("gold-places.blocks-apart", 0, 500), c.bool("spectators-night-vision"));
         }
 
         private static org.bukkit.Material block(Cfg c, String path, org.bukkit.Material fallback) {

@@ -112,6 +112,15 @@ public final class Ghosts {
         p.setSilent(false);
         p.setSleepingIgnored(false);
         p.removePotionEffect(PotionEffectType.INVISIBILITY);
+        PotionEffect night = p.getPotionEffect(PotionEffectType.NIGHT_VISION);
+        if (night != null && night.isInfinite()) {
+            p.removePotionEffect(PotionEffectType.NIGHT_VISION); // given to them as a watcher (Match.watching)
+        }
+        if (staysHidden) {
+            TabGhosts.gone(p);
+        } else {
+            TabGhosts.over(p);
+        }
         if (p.getGameMode() != GameMode.CREATIVE && p.getGameMode() != GameMode.SPECTATOR) {
             p.setFlying(false);
             p.setAllowFlight(false);

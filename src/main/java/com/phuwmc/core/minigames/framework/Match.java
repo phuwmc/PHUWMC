@@ -393,6 +393,24 @@ public abstract class Match {
         } else if (p.getGameMode() != GameMode.SPECTATOR) {
             p.setGameMode(GameMode.SPECTATOR);
         }
+        // Who watches stays in everyone's tab list; a vanished staff member never shows.
+        if (Ghosts.is(p)) {
+            if (minigames.plugin().isVanished(p)) {
+                TabGhosts.gone(p);
+            } else {
+                TabGhosts.keep(minigames.plugin(), p, showsWhoIsOut());
+            }
+        }
+        watching(p);
+    }
+
+    /** False = the tab list doesn't show that someone is out: in this game nobody may know it yet. */
+    protected boolean showsWhoIsOut() {
+        return true;
+    }
+
+    /** Once a second for everyone who is out or only watches: what the game wants them to have. */
+    protected void watching(Player p) {
     }
 
     private void spectatorMode(UUID id) {

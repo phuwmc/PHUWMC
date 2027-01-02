@@ -9,6 +9,8 @@ When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 - Sabotage: the jobs are the whole team's. There is one list for everyone, anyone can do any of them, and what one player has done is done for all. The Saboteurs see the same list, but what they do doesn't take anything off it. Each player their own jobs, as before: `tasks: shared: false` in `games/sabotage.yml`.
 - Sabotage: a meltdown takes two players who press the two panels at the same time, within a second (it was 3). One player can never stop it alone, also not on a map with only one panel marked.
 - Sabotage: after each generator you are told which one is next.
+- Players who are out or only watch a game stay in the tab list, grey and slanted like Minecraft's spectators. They vanished from it, as if they had left. (In Sabotage their line stays as it was, so the tab list doesn't give away who is out.)
+- Hunters vs Runners: everyone who is out or only watches has night vision (`spectators-night-vision` in `games/hunters.yml`).
 
 ## 3.110.0 (2027-01-02)
 

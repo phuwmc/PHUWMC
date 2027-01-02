@@ -188,6 +188,12 @@ final class GhostListener implements Listener {
         }
     }
 
+    /** The server takes a player who leaves out of the tab list of those who see them only. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onLeave(org.bukkit.event.player.PlayerQuitEvent event) {
+        com.phuwmc.core.minigames.framework.TabGhosts.gone(event.getPlayer());
+    }
+
     /**
      * Someone joins: they don't see the ghosts that are about. And a player who was a ghost when the
      * server stopped or they dropped out is themselves again, unless a match still has them watching.
@@ -195,6 +201,7 @@ final class GhostListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         Player joined = event.getPlayer();
+        com.phuwmc.core.minigames.framework.TabGhosts.joined(joined);
         for (Player other : Bukkit.getOnlinePlayers()) {
             if (other != joined && Ghosts.is(other)) {
                 joined.hidePlayer(plugin, other);
