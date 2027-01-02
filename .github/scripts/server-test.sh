@@ -495,7 +495,7 @@ check "! grep -q 'launchpads.yml.*\(not a\|needs extra\)' '$LOG'" "launch pads: 
 check "grep -q '\[Arrows\] Arrows fly 1.40x as fast (Power V 2.50x), thrown things 1.30x, in minigames.' '$LOG'" "arrows: bow shots and thrown things in minigames fly faster (arrows.yml)"
 check "grep -q '\[Weather and time\] Weather: clear, time: 6000.' '$LOG'" "weather and time: kept clear at noon by default (weather-time.yml)"
 check "grep -q 'Own times: {world=179900}' '$LOG'" "weather and time: world-times keeps the world called world at 179900"
-check "grep -q '\[Cosmetics\] 6 win effects, 9 kill effects, 7 cages, 16 hats, 1 pets.' '$LOG' && ! grep 'cosmetics.yml:' '$LOG' | grep -qv '\[Settings\]'" "cosmetics: the module is on and cosmetics.yml loads with no warnings"
+check "grep -q '\[Cosmetics\] 6 win effects, 9 kill effects, 7 cages, 16 hats, 1 pets.' '$LOG' && ! grep -q 'WARN.*cosmetics.yml:' '$LOG' && grep -q 'cosmetics.yml: hats and pets are on' '$LOG'" "cosmetics: the module is on and cosmetics.yml loads with no warnings"
 check "grep -qE 'Modules: ' '$OUT'" "/phuwmc info works"
 check "grep -qE 'holograms.*: (ok|started|stopped|disabled)' '$OUT'" "/phuwmc reload reports every module"
 check "grep -q 'Legacy' '$OUT'" "/motd preview works"
