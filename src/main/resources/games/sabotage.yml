@@ -82,8 +82,8 @@ tasks:
 shiv:
   # Seconds before a Saboteur's Shiv is ready again after it is used.
   cooldown-seconds: 30
-  # Seconds from the start of the match before it can be used at all.
-  first-after-seconds: 15
+  # Seconds from the start of the match before a Saboteur gets it. Nobody has a sword until then.
+  first-after-seconds: 60
 
 bodies:
   # A body reported within this many seconds is "still warm".

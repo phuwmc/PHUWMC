@@ -1214,6 +1214,8 @@ minigames:
     sabotage-started: "<#FFAA00>Sabotage:</#FFAA00> <white><sabotage></white> <gray>(started by <white><player></white>). Only Saboteurs see this."
     power-back: "<gray>The power is back."
     reactor-safe: "<gray>The reactor is stable again."
+    tools: "<#FFAA00>Slot 9: your Sabotage panel.</#FFAA00> <gray>Your Shiv comes after <white><seconds></white> seconds. Until then, act like you work here."
+    armed: "<#FFAA00>Your Shiv is in slot 1.</#FFAA00> <gray>Others see what you hold, so only take it out when nobody looks."
     practice: "<yellow>A test on your own: it doesn't end by itself, so try everything.</yellow> <gray>One hand is enough at the reactor. Stop with <white>/leave</white>."
     meltdown-win: "<#FFAA00><bold>★ The reactor is gone. The Saboteurs win.</bold></#FFAA00>"
     meeting-called: "<#FF5555><bold>Emergency meeting.</bold></#FF5555> <gray>Called by <white><player></white>."

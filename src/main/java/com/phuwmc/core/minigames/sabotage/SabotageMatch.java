@@ -123,6 +123,13 @@ public final class SabotageMatch extends SimpleMatch {
         for (Player p : online()) {
             tasks.interrupt(p);
         }
+        for (Player p : alivePlayers()) {
+            if (saboteur(p.getUniqueId())) { // nothing to give them away while everyone looks at each other
+                p.getInventory().setItem(0, null);
+                p.getInventory().setItem(Systems.PANEL_SLOT, null);
+            }
+            p.getInventory().setHeldItemSlot(EMPTY);
+        }
         systems.meetingBegan(); // whatever was sabotaged is put right for the meeting
     }
 
@@ -132,6 +139,7 @@ public final class SabotageMatch extends SimpleMatch {
         long now = System.currentTimeMillis();
         for (Player p : alivePlayers()) {
             if (saboteur(p.getUniqueId())) {
+                tools(p);
                 shivReady.put(p.getUniqueId(), now + settings.shivCooldown() * 1000L);
                 p.setCooldown(SHIV, settings.shivCooldown() * 20);
             }
@@ -258,8 +266,9 @@ public final class SabotageMatch extends SimpleMatch {
                 minigames.plugin().messages().send(p, "minigames.sabotage.practice");
             }
             if (saboteur(p.getUniqueId())) {
+                minigames.plugin().messages().send(p, "minigames.sabotage.tools",
+                        Placeholder.unparsed("seconds", String.valueOf(settings.shivFirst())));
                 shivReady.put(p.getUniqueId(), now + settings.shivFirst() * 1000L);
-                p.setCooldown(SHIV, settings.shivFirst() * 20);
             }
         }
     }
@@ -320,15 +329,44 @@ public final class SabotageMatch extends SimpleMatch {
             p.setPlayerTime(settings.nightTime(), false);
         }
         if (saboteur(p.getUniqueId())) {
+            tools(p);
+        }
+        p.getInventory().setHeldItemSlot(EMPTY); // everyone starts with an empty hand: a sword in it would say who the Saboteur is
+    }
+
+    /** A slot nothing is in, until the ballot of a vote. */
+    private static final int EMPTY = 4;
+
+    /** Who has been given their Shiv: nobody has one in the first minute (shiv: first-after-seconds). */
+    private final Set<UUID> armed = new HashSet<>();
+
+    /** What only a Saboteur has: the Shiv in the first slot once it is time for it, the Sabotage panel in the last. */
+    private void tools(Player p) {
+        if (armed.contains(p.getUniqueId())) {
             org.bukkit.inventory.ItemStack shiv = com.phuwmc.core.core.gui.Items.item(SHIV, "<#FFAA00>Shiv",
                     List.of("<gray>Hit one of the Personnel to eliminate them.", "<gray>Nobody is told. It takes a while to be ready again."),
                     net.kyori.adventure.text.minimessage.tag.resolver.TagResolver.empty());
             shiv.editMeta(meta -> meta.setUnbreakable(true));
             p.getInventory().setItem(0, shiv);
-            if (settings.facility().enabled()) {
-                p.getInventory().setItem(Systems.PANEL_SLOT, Systems.panelItem());
+        }
+        if (settings.facility().enabled()) {
+            p.getInventory().setItem(Systems.PANEL_SLOT, Systems.panelItem());
+        }
+    }
+
+    /** The Saboteurs get their Shiv when it is time, in the first slot and never in the hand: only they are told. */
+    private void arm() {
+        if (played() < settings.shivFirst()) {
+            return;
+        }
+        for (Player p : alivePlayers()) {
+            if (saboteur(p.getUniqueId()) && armed.add(p.getUniqueId())) {
+                if (p.getInventory().getHeldItemSlot() == 0) {
+                    p.getInventory().setHeldItemSlot(EMPTY);
+                }
+                tools(p);
+                minigames.plugin().messages().send(p, "minigames.sabotage.armed");
             }
-            p.getInventory().setHeldItemSlot(0); // in the hand from the start, whatever slot they had picked in the lobby
         }
     }
 
@@ -402,6 +440,7 @@ public final class SabotageMatch extends SimpleMatch {
             meetings.tick();
             return;
         }
+        arm();
         tasks.tick(online());
         meetings.dust();
         systems.tick();

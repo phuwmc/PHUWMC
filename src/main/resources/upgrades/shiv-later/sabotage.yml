@@ -1,0 +1,224 @@
+# ==============================================================
+#  Nano Games - Sabotage
+# ==============================================================
+# Apply changes with /minigames reload. No restart needed.
+#
+# Sabotage: 5 to 16 players are the Personnel of a facility, and some of them are secretly
+# Saboteurs. Each player is told their role alone while everyone is held for the countdown; a
+# Saboteur is also told who the others are. Name tags are hidden. What is said in a match stays
+# in it: players outside don't hear it, and the living don't hear those who are out.
+#
+# Everyone is given work to do around the facility, shown above the hotbar, with a light over each
+# place it is done. A Saboteur is given work too: every console answers them the same, but none
+# of it counts. The bar at the top is how far the Personnel's work is.
+#
+# A Saboteur carries the Shiv: a hit with it eliminates one of the Personnel, and nobody is told.
+# Someone who is out watches as a ghost and can still finish their work.
+#
+# The Personnel win when all their work is done, or when no Saboteur is left. The Saboteurs win
+# when they are level with the Personnel in number, or when the time runs out.
+#
+# Where someone was eliminated their head lies on the floor. Anyone alive who right-clicks it
+# reports the body, which calls a meeting and says how long ago it happened (less the longer it
+# has lain there). The emergency button calls one too. In a meeting everyone alive is brought
+# together and held, talks in chat, then votes in a menu: the player with the most votes is
+# ejected. A tie, or as many skips as the most votes, ejects nobody.
+#
+# A Saboteur also carries the Sabotage panel (the redstone torch): a right click opens three things
+# to turn against the Personnel, one at a time.
+#   Power Failure     the Personnel can't see far until someone resets the Electrical panel, or it ends
+#   Reactor Meltdown  a countdown for everyone: two players must hold the two reactor panels at once,
+#                     or the Saboteurs win
+#   Door Lockdown     the doors near that Saboteur shut for a few seconds
+# Only a Saboteur can use a vent: a right click on one comes out at the vent it is paired with.
+# A meeting stops whatever is running, and the emergency button can't be pressed during a meltdown.
+#
+# An arena (see minigames.yml for the commands, or use the guide: /minigames setup sabotage <name>):
+#   /minigames createarena sabotage <name>
+#   /minigames setarena <name> 1 and 2     two opposite corners of a box around the facility
+#   /minigames setpoint <name> spawn <n>   where the players start (one or more)
+#   The work: in the guide, right-click the block players will click for each one. A kind with no
+#   place marked is simply not given.
+#     task-power    generators (2 or more; 3 make a full route): clicked in the order given
+#     task-data     terminals (2 or more): a drive is taken from one and carried to another
+#     task-reactor  a console: repeat the order four panels flash in
+#     task-wiring   a panel: join four coloured wires to their other ends
+#     task-code     a keypad: type the four digits shown for a moment
+#     task-valve    a console: turn three valves until each gauge reads what it should
+#   Work done in the world, where other players can watch (optional; without it that work is a menu):
+#     code-key      the nine buttons of a real keypad, marked in order 1 to 9. They belong to keypad 1
+#                   (task-code 1); buttons 10 to 18 to keypad 2. The console shows the code, then the
+#                   player presses it on the buttons. Anyone's press clicks, so a Saboteur can pretend.
+#     valve-wheel   the three wheels of valve console 1 (task-valve 1); wheels 4 to 6 are console 2's.
+#                   The console sets the gauges, then the player turns each wheel a notch a click.
+#   meeting   where each player stands in a meeting (as many as you like; none = the spawn)
+#   button    the emergency button: right-click the block players will click
+#   fix-power     the Electrical panel that ends a power failure (none = it only ends by itself)
+#   fix-reactor   the reactor panels: mark two, a few blocks apart (none = no meltdown on this map)
+#   door          two opposite corner blocks per doorway, up to 9 by 9 and 2 thick (none = no lockdown)
+#   vent          pairs of blocks: 1 leads to 2 and back, 3 to 4...
+#   room          two opposite corner blocks per room (bottom corner, then the opposite top corner).
+#                 The first pair is the first name in rooms: names below, the second pair the second...
+#   /minigames validate <name>, /minigames enable <name>
+
+# Seconds everyone is held before the start, reading their role.
+start-countdown-seconds: 8
+
+# The longest a match lasts. When time is up the Saboteurs win.
+max-seconds: 600
+
+# Most players in a match. (The fewest is min-players in minigames.yml: 5.)
+max-players: 16
+
+# How many Saboteurs: one up to so many players, two up to so many, three above that.
+saboteurs:
+  one-up-to-players: 6
+  two-up-to-players: 10
+
+tasks:
+  # How many jobs each player is given (fewer when the map has fewer kinds of work marked). 0 = no work.
+  per-player: 5
+
+shiv:
+  # Seconds before a Saboteur's Shiv is ready again after it is used.
+  cooldown-seconds: 30
+  # Seconds from the start of the match before it can be used at all.
+  first-after-seconds: 15
+
+bodies:
+  # A body reported within this many seconds is "still warm".
+  fresh-for-seconds: 15
+  # ...within this many, "a little while ago". After that it tells nothing.
+  recent-for-seconds: 40
+
+button:
+  # How often each player may press the emergency button in a match. 0 = the button does nothing.
+  uses-per-player: 1
+  # Seconds from the start of the match before it works.
+  first-after-seconds: 20
+  # Seconds after a meeting before it works again.
+  seconds-between-meetings: 20
+
+meeting:
+  intro-seconds: 5
+  discussion-seconds: 45
+  voting-seconds: 20
+  result-seconds: 5
+  # true = the result lists who voted for whom. false = only the outcome.
+  votes-are-shown: false
+  # true = the result says whether the ejected player was a Saboteur.
+  ejection-shows-the-role: false
+
+# The sabotages, started from the panel a Saboteur carries. One runs at a time.
+sabotages:
+  enabled: true
+  # Seconds from the start before the first one, and after one has ended before the next.
+  first-after-seconds: 25
+  seconds-between: 30
+  power-failure:
+    # How long the Personnel are in the dark when nobody resets the Electrical panel.
+    lasts-seconds: 40
+  reactor-meltdown:
+    # The countdown. When it runs out the Saboteurs win.
+    seconds-to-fix: 45
+    # How close together the two panels must be pressed to count as held at the same time.
+    hold-seconds: 3
+  door-lockdown:
+    lasts-seconds: 12
+    # The doors within this many blocks of the Saboteur shut (the nearest one, if none is that close).
+    within-blocks: 16
+    # What a shut door is made of.
+    block: IRON_BARS
+
+# The lights. Just place redstone lamps or copper bulbs where you want light: they need no redstone.
+lights:
+  # true = every lamp and bulb in the arena is on during a match, and as it was again after it.
+  on-in-a-match: true
+  # true = now and then a light near a player flickers (never fast: at most three times in a second).
+  # Invisible light blocks, sea lanterns and glowstone flicker too.
+  flicker: true
+  # About how many seconds between two flickers near the same player, and how near.
+  seconds-between: 12
+  within-blocks: 20
+  # true = the lamps and bulbs are all off during a Power Failure.
+  out-in-a-power-failure: true
+  # true = every redstone torch flickers during a Power Failure (it goes on powering what it powers).
+  redstone-torches-flicker-in-a-power-failure: true
+
+# The vents. Seconds a Saboteur waits between two uses.
+vents:
+  seconds-between-uses: 3
+
+result:
+  # When the match is over, everyone is told who the Saboteurs were.
+  names-the-saboteurs: true
+
+# The rooms of the facility, in the order their corners were marked (arena point "room"). With rooms
+# marked, each job in a player's list says which room it is in, a body report says which room the body
+# is in, and a report made while the body is still warm says which room someone went towards.
+# %mg_room% on the sidebar is the room you are standing in.
+rooms:
+  names:
+    - Central Hub
+    - Reactor
+    - Security
+    - Electrical
+    - Laboratory
+    - Oxygen Control
+    - Storage
+    - Medical
+    - Communications
+    - Maintenance
+  # true: each player is given a post, one of the rooms that has work in it (spread evenly), and told
+  # it. Where their post has a place for a kind of work, that is the one they are given, so most of
+  # their work is in or starts from their own room. false: work is dealt across the whole map.
+  posts: true
+  # How long after a Shiv hit the plugin notes which room that Saboteur is in ("went towards").
+  trail-seconds: 4
+
+# Coins on top of the game's own rewards (minigames.yml), paid with them at the end.
+coins:
+  # To one of the Personnel for each job they finish.
+  per-task: 2
+  # To one of the Personnel for each vote they gave a player who was a Saboteur.
+  per-right-vote: 5
+  # To a Saboteur for each player their Shiv put out.
+  per-elimination: 5
+
+# The sound of each event: a Minecraft sound name, or one from your resource pack (with its
+# namespace, e.g. nanogames:sabotage.alarm). "" = no sound.
+sounds:
+  eliminated: entity.player.attack.crit
+  meeting: block.bell.use
+  task-done: entity.experience_orb.pickup
+  power-failure: block.beacon.deactivate
+  power-back: block.beacon.activate
+  meltdown-alarm: block.note_block.bit
+  reactor-safe: block.beacon.activate
+  doors-shut: block.iron_door.close
+  doors-open: block.iron_door.open
+  vent: block.iron_trapdoor.close
+  light-flicker: block.copper_bulb.turn_off
+
+# The sidebar during a match. lines: [] = the normal sidebar stays.
+# %mg_role% (Personnel or Saboteur) %mg_alive% (players still in) %mg_tasks% (the Personnel's work, e.g. 7/20)
+# %mg_progress% (the same as a percentage) %mg_sabotage% (the sabotage that is running, or nothing) %mg_room% (the room you are in) %mg_post% (your own room) %mg_time_left%
+# <pic:name:'Words'> is a picture of the resource pack (the words for who doesn't have it), <role:'...'> the coloured tag
+# of a team or role, and what stands after <right> is on the right. The title hangs over the first line, so leave that empty.
+scoreboard:
+  title: "<gold><bold><pic:title_sabotage:'SABOTAGE'>"
+  lines:
+    - ""
+    - "<gray><pic:label_time_left_6f7787:'Time left'><right><white>%mg_time_left%"
+    - "<gray><pic:label_still_in_646b7b:'Still in'><right><white>%mg_alive%"
+    - "<gray><pic:label_work_done_59606f:'Work done'><right><white>%mg_tasks%"
+    - "<gray><pic:label_alert_4e5463:'Alert'><right><white>%mg_sabotage%"
+    - "<gray><pic:label_role_434956:'Role'><right><role:'%mg_role%'>"
+    - "<gray><pic:label_coins_393e4a:'Coins'><right><white>%coins%"
+
+# The time of day the players of this game see, for them alone. -1 = the world's own time.
+night-time: -1
+
+# The locator bar (the dots above the hotbar that point at other players). false = the players of
+# this game are on nobody's bar while they play.
+locator-bar: false

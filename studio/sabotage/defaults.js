@@ -12,7 +12,7 @@ window.SABOTAGE_DEFAULTS = {
  },
  "shiv": {
   "cooldown-seconds": 30,
-  "first-after-seconds": 15
+  "first-after-seconds": 60
  },
  "bodies": {
   "fresh-for-seconds": 15,

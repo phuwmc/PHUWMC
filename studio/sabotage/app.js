@@ -19,7 +19,7 @@
       ["saboteurs.one-up-to-players", "One Saboteur up to (players)", "n", 1, 100],
       ["saboteurs.two-up-to-players", "Two up to (players)", "n", 1, 100],
       ["shiv.cooldown-seconds", "Shiv ready again after (s)", "n", 0, 600],
-      ["shiv.first-after-seconds", "Shiv not ready at first (s)", "n", 0, 600],
+      ["shiv.first-after-seconds", "They get the Shiv after (s)", "n", 0, 600],
       ["vents.seconds-between-uses", "Wait between vents (s)", "n", 0, 120],
       ["result.names-the-saboteurs", "The result names the Saboteurs", "b"]]],
     ["The work", "", [
@@ -130,7 +130,7 @@
     const steps = [
       `Everyone is held for <b>${g("start-countdown-seconds")}s</b> and told their role alone. One Saboteur up to <b>${g("saboteurs.one-up-to-players")}</b> players, two up to <b>${g("saboteurs.two-up-to-players")}</b>, three above that.`,
       `Each player has <b>${g("tasks.per-player")}</b> jobs. All of the Personnel's done = they win.`,
-      `A Saboteur's Shiv is ready after <b>${g("shiv.first-after-seconds")}s</b>, then every <b>${g("shiv.cooldown-seconds")}s</b>.`,
+      `A Saboteur gets the Shiv after <b>${g("shiv.first-after-seconds")}s</b>, then every <b>${g("shiv.cooldown-seconds")}s</b>.`,
       g("sabotages.enabled") ? `Sabotages from <b>${g("sabotages.first-after-seconds")}s</b> in, with <b>${g("sabotages.seconds-between")}s</b> between them. A meltdown gives <b>${g("sabotages.reactor-meltdown.seconds-to-fix")}s</b>.` : "No sabotages: the Saboteurs only have the Shiv and the vents.",
       `A meeting takes up to <b>${meeting}s</b> (${g("meeting.discussion-seconds")}s to talk, ${g("meeting.voting-seconds")}s to vote).`,
       `After <b>${Math.floor(g("max-seconds") / 60)} min${g("max-seconds") % 60 ? " " + (g("max-seconds") % 60) + "s" : ""}</b> the Saboteurs win.`];

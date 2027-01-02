@@ -1363,6 +1363,11 @@ check("Sabotage" in (sb.get("panel") or "") and "blindness" in (sb.get("dark") o
       and sb.get("powerBack") is True and "blindness" not in (sb.get("light") or ""),
       "sabotage: the Saboteur's panel starts a power failure: the Personnel can't see, the Saboteur can, and resetting the Electrical panel ends it: "
       + str([sb.get("panel"), (sb.get("dark") or "")[:60], (sb.get("sabDark") or "")[:60], sb.get("powerBack"), sb.get("sabotageError"), sb.get("panelError")]))
+check("Found" not in (sb.get("unarmed") or "Found") and sb.get("armed") is True, "sabotage: nobody has a sword at the start, and the Saboteur is told when theirs comes: " + str([sb.get("unarmed"), sb.get("armed")]))
+check("iron_sword" not in (sb.get("emptyHands") or "iron_sword") and "iron_sword" in (sb.get("held") or "")
+      and "Found 1" not in (sb.get("meetingTools") or "Found 1") and (sb.get("toolsBack") or "").count("Found 1") == 2,
+      "sabotage: the Saboteur starts with an empty hand, and the Shiv and the panel are put away during a meeting: "
+      + str([sb.get("emptyHands"), sb.get("held"), sb.get("meetingTools"), sb.get("toolsBack")]))
 _lp = sb.get("lamp") or {}
 check(_lp.get("before") is False and _lp.get("match") is True and _lp.get("powerOut") is False and _lp.get("powerBack") is True and _lp.get("after") is False,
       "sabotage: a lamp without redstone is on in a match, off in a power failure, and as it was after the match: " + str(_lp))

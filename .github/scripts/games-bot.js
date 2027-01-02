@@ -849,7 +849,7 @@ async function sabotage(s, bots) {
   await rcon(W + 'summon minecraft:item_frame 1858 65 1 {Facing:1b,Item:{id:"minecraft:stick",count:1}}');
   await rcon(W + "setblock 1858 65 1 minecraft:stone_button[face=floor]");
   for (const [x, y, z] of [[1866, 65, -6], [1874, 65, -6], [1878, 65, -6]]) await rcon(W + `setblock ${x} ${y} ${z} minecraft:gold_block`);
-  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 220\ntasks:\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 1\n"
+  fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 220\ntasks:\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 4\n"
     + "meeting:\n  intro-seconds: 2\n  discussion-seconds: 3\n  voting-seconds: 14\n  result-seconds: 2\n"
     + "sabotages:\n  first-after-seconds: 0\n  seconds-between: 1\n  power-failure:\n    lasts-seconds: 30\n  reactor-meltdown:\n    seconds-to-fix: 40\n    hold-seconds: 4\n"
     + "  door-lockdown:\n    lasts-seconds: 4\n    within-blocks: 16\nvents:\n  seconds-between-uses: 1\nlights:\n  seconds-between: 2\n  within-blocks: 40\nrooms:\n  names: [West Wing, East Wing]\n  trail-seconds: 1\n");
@@ -869,6 +869,8 @@ async function sabotage(s, bots) {
   const workOf = (n) => { const l = heard(n, /Your work: /)[0] || ""; return (l.match(/Your work: (.*)\. A light marks/) || [, ""])[1].split("; "); };
   s.work = workOf(crew[0]);
   s.sabWork = workOf(sab).length;
+  s.unarmed = plain(await rcon("clear " + sab + " minecraft:iron_sword 0"));
+  s.armed = await waitNew(sab, /Your Shiv is in slot 1/, 8000);
   s.kit = plain(await rcon("clear " + sab + " minecraft:iron_sword 0")) + " / " + plain(await rcon("clear " + crew[0] + " minecraft:iron_sword 0"));
   // The living talk and everyone in the match hears it.
   bots[names.indexOf(crew[0])].chat("anyone seen the reactor");
@@ -879,6 +881,8 @@ async function sabotage(s, bots) {
   s.crewHit = plain(await rcon("minigames arenas"));
   for (const n of names) { mark(n); }
   await sleep(1600); // (the Shiv is not ready for the first second of a match)
+  s.emptyHands = plain(await rcon("data get entity " + sab + " SelectedItem.id"));
+  bots[names.indexOf(sab)].setQuickBarSlot(0); await sleep(400);
   s.held = plain(await rcon("data get entity " + sab + " SelectedItem.id"));
   await rcon("damage " + crew[1] + " 1 minecraft:player_attack by " + sab);
   s.gotYou = await waitNew(crew[1], /A Saboteur got you/, 4000);
@@ -918,7 +922,8 @@ async function sabotage(s, bots) {
   s.workLine = (heard(crew[0], /Your work: /)[0] || "").slice(0, 300);
   await sleep(600);
   s.bodyGone = plain(await rcon("execute in minecraft:pofarena if entity @e[tag=phuwmc_sabotage_body]"));
-  // During the meeting nothing can be worked on.
+  // During the meeting nothing can be worked on, and the Saboteur's things are put away.
+  s.meetingTools = plain(await rcon("clear " + sab + " minecraft:iron_sword 0")) + " / " + plain(await rcon("clear " + sab + " minecraft:redstone_torch 0"));
   await at0(crew[2]);
   // The vote: two skip, one names the Saboteur, the Saboteur names someone else. Two skips against one vote each: nobody goes.
   const opened = await Promise.all(ballots);
@@ -932,6 +937,7 @@ async function sabotage(s, bots) {
   s.votesIn = await waitNew(sab, /Votes in: 4\/4/, 16000);
   s.nobody = await waitNew(sab, /Nobody was ejected/, 8000);
   await sleep(3500);
+  s.toolsBack = plain(await rcon("clear " + sab + " minecraft:iron_sword 0")) + " / " + plain(await rcon("clear " + sab + " minecraft:redstone_torch 0"));
   s.afterMeeting = plain(await rcon("minigames arenas"));
   const at = async (n, [x, y, z]) => { await rcon(W + `tp ${n} ${x + 0.5} ${y} ${z + 1.6} 180 20`); await sleep(800); };
   // The Saboteur's panel (the torch in the last slot): a power failure that one of the Personnel resets, a door
