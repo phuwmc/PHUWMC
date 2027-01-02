@@ -3,6 +3,14 @@
 Newest version first. Each version says what was added, changed and fixed.
 When updating, delete the old `phuwmc-core-*.jar` before putting in the new one.
 
+## 3.107.0 (2027-01-02)
+
+### Added
+- A picture (item frame) can hang on a console, a button's block or a vent: in a match, clicking the picture is clicking the block behind it. The same with the setup stick of `/minigames setup`.
+
+### Fixed
+- Sabotage: a vent in a wall or a ceiling lets the Saboteur out on the floor in front of it or under it. They came out inside the wall.
+
 ## 3.106.0 (2027-01-02)
 
 ### Added

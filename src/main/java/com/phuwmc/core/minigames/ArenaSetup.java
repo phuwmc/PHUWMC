@@ -561,6 +561,22 @@ final class ArenaSetup implements Listener {
         act(p, s, corners || event.getAction() == Action.RIGHT_CLICK_BLOCK ? event.getClickedBlock() : null, right);
     }
 
+    /** A right click on a picture is one on the block it hangs on. */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPicture(org.bukkit.event.player.PlayerInteractEntityEvent event) {
+        if (!(event.getRightClicked() instanceof org.bukkit.entity.ItemFrame frame) || !isStick(event.getPlayer().getInventory().getItemInMainHand())) {
+            return;
+        }
+        event.setCancelled(true);
+        Session s = sessions.get(event.getPlayer().getUniqueId());
+        long now = System.currentTimeMillis();
+        if (s == null || event.getHand() != EquipmentSlot.HAND || now - s.lastClick < 250) {
+            return;
+        }
+        s.lastClick = now;
+        act(event.getPlayer(), s, ArenaDecor.behind(frame), true);
+    }
+
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         if (isStick(event.getPlayer().getInventory().getItemInMainHand())) {

@@ -834,10 +834,14 @@ async function sabotage(s, bots) {
     { spawn: [[1863.5, 65.0, 0.5]], "task-power": pts("power"), "task-data": pts("data"), "task-wiring": pts("wiring"),
       // The Electrical panel, two reactor panels, a doorway (two corners of the empty space) and a pair of vents in the floor.
       "fix-power": [[1866.5, 65.0, -5.5]], "fix-reactor": [[1874.5, 65.0, -5.5], [1878.5, 65.0, -5.5]],
-      door: [[1868.5, 65.0, 2.5], [1868.5, 66.0, 4.5]], vent: [[1848.5, 64.0, 0.5], [1878.5, 64.0, 0.5]],
+      door: [[1868.5, 65.0, 2.5], [1868.5, 66.0, 4.5]], vent: [[1848.5, 64.0, 0.5], [1878.5, 64.0, 0.5], [1854.5, 64.0, 1.5], [1876.5, 65.0, 6.5]],
       // The emergency button, and two rooms: the west half and the east half of the floor.
       button: [[1863.5, 65.0, -7.5]], room: [[1846.5, 64.0, -8.5], [1864.5, 70.0, 8.5], [1865.5, 64.0, -8.5], [1880.5, 70.0, 8.5]] });
   await rcon(W + "setblock 1863 65 -8 minecraft:redstone_block");
+  // Vent 3, in the floor, has a picture on it. Vent 4 is at the bottom of a wall, with a little duct before it that has a low roof.
+  await rcon(W + "fill 1875 65 6 1877 68 6 minecraft:stone");
+  await rcon(W + "setblock 1876 66 5 minecraft:iron_trapdoor[half=bottom,open=false]");
+  await rcon(W + 'summon minecraft:item_frame 1854 65 1 {Facing:1b,Tags:["ci_vent"],Item:{id:"minecraft:stick",count:1}}');
   for (const [x, y, z] of [[1866, 65, -6], [1874, 65, -6], [1878, 65, -6]]) await rcon(W + `setblock ${x} ${y} ${z} minecraft:gold_block`);
   fs.writeFileSync(dir + "sabotage.yml", "start-countdown-seconds: 4\nmax-seconds: 220\ntasks:\n  per-player: 3\nshiv:\n  cooldown-seconds: 5\n  first-after-seconds: 1\n"
     + "meeting:\n  intro-seconds: 2\n  discussion-seconds: 3\n  voting-seconds: 14\n  result-seconds: 2\n"
@@ -948,6 +952,15 @@ async function sabotage(s, bots) {
     s.vented = plain(await rcon("execute in minecraft:pofarena positioned 1878.5 65 0.5 if entity @a[name=" + sab + ",distance=..2]"));
     await at(crew[0], [1848, 64, 0]); useOn(bots[names.indexOf(crew[0])], 1848, 64, 0); await sleep(1000);
     s.crewVented = plain(await rcon("execute in minecraft:pofarena positioned 1878.5 65 0.5 if entity @a[name=" + crew[0] + ",distance=..2]"));
+    // Through the picture on vent 3 to vent 4: out on the floor past its duct, not in the wall.
+    await rcon(W + `tp ${sab} 1854.5 65 2.6 180 40`); await sleep(1500);
+    const picture = Object.values(sb.entities).find((e) => e.name === "item_frame" && Math.abs(e.position.x - 1854.5) < 1 && Math.abs(e.position.z - 1.5) < 1);
+    if (picture) {
+      sb._client.write("use_entity", { target: picture.id, mouse: 2, x: 0, y: 0, z: 0, hand: 0, sneaking: false });
+      sb._client.write("use_entity", { target: picture.id, mouse: 0, hand: 0, sneaking: false });
+    }
+    await sleep(1200);
+    s.pictureVent = [!!picture, plain(await rcon("data get entity " + sab + " Pos")), plain(await rcon(W + "data get entity @e[tag=ci_vent,limit=1] ItemRotation"))];
     await panel(13);
     await at(crew[2], [1874, 65, -6]); useOn(bots[names.indexOf(crew[2])], 1874, 65, -6);
     s.oneHand = await waitNew(sab, /reactor is stable again/, 1200);

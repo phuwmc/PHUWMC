@@ -49,6 +49,8 @@ final class Systems {
     private final Map<Block, Integer> fixReactor = new HashMap<>();
     private final List<MovingWalls.Box> doors = new ArrayList<>();
     private final Map<Block, Block> vents = new HashMap<>();
+    /** The way the admin looked at a vent when they marked it. */
+    private final Map<Block, Float> ventYaw = new HashMap<>();
     /** Reactor panel -> {a number for who holds it, when}. */
     private final Map<Integer, long[]> held = new HashMap<>();
     private final List<Block> shut = new ArrayList<>();
@@ -93,6 +95,7 @@ final class Systems {
             Pos other = v.get(n % 2 == 1 ? n + 1 : n - 1);
             if (other != null) {
                 vents.put(block(w, e.getValue()), block(w, other));
+                ventYaw.put(block(w, other), other.yaw());
             }
         }
     }
@@ -351,16 +354,40 @@ final class Systems {
                 long ms = System.currentTimeMillis();
                 if (ms >= ventReady.getOrDefault(p.getUniqueId(), 0L)) {
                     ventReady.put(p.getUniqueId(), ms + cfg.ventSeconds() * 1000L);
-                    Location l = to.getLocation().add(0.5, 1.0, 0.5);
-                    l.setYaw(p.getLocation().getYaw());
-                    l.setPitch(p.getLocation().getPitch());
-                    minigames.move(p, l);
+                    minigames.move(p, out(to, p));
                     match.sound(p, "vent", 0.6f, 0.8f);
                 }
             }
             return true;
         }
         return false;
+    }
+
+    /** Where a player comes out of a vent: on a floor, never inside the wall it is in. */
+    private Location out(Block vent, Player p) {
+        World w = vent.getWorld();
+        Vents.Exit e = Vents.exit(new Vents.Blocks() {
+            @Override
+            public boolean free(int x, int y, int z) {
+                Block b = w.getBlockAt(x, y, z);
+                return b.isPassable() && !b.isLiquid() || b.getBoundingBox().getHeight() <= 0.2;
+            }
+
+            @Override
+            public boolean open(int x, int y, int z) {
+                Block b = w.getBlockAt(x, y, z);
+                return b.isPassable() && !b.isLiquid();
+            }
+
+            @Override
+            public boolean ground(int x, int y, int z) {
+                Block b = w.getBlockAt(x, y, z);
+                return !b.isPassable() && b.getBoundingBox().getHeight() > 0.2 && b.getBoundingBox().getWidthX() > 0.9 && b.getBoundingBox().getWidthZ() > 0.9;
+            }
+        }, vent.getX(), vent.getY(), vent.getZ(), ventYaw.getOrDefault(vent, 0f));
+        Block feet = w.getBlockAt(e.x(), e.y(), e.z());
+        return new Location(w, e.x() + 0.5, e.y() + (feet.isPassable() ? 0 : Math.min(0.2, feet.getBoundingBox().getHeight())), e.z() + 0.5,
+                e.yaw() == null ? p.getLocation().getYaw() : e.yaw(), e.yaw() == null ? p.getLocation().getPitch() : 0f);
     }
 
     // ---- Meetings and the end ---------------------------------------------------------------------

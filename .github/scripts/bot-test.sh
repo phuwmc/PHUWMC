@@ -1363,6 +1363,10 @@ check("Sabotage" in (sb.get("panel") or "") and "blindness" in (sb.get("dark") o
       + str([sb.get("panel"), (sb.get("dark") or "")[:60], (sb.get("sabDark") or "")[:60], sb.get("powerBack"), sb.get("sabotageError"), sb.get("panelError")]))
 check("passed" in (sb.get("doorShut") or "") and "failed" in (sb.get("doorOpen") or ""),
       "sabotage: a door lockdown fills the doorway near the Saboteur and opens it again by itself: " + str([sb.get("doorShut"), sb.get("doorOpen")]))
+_pv = sb.get("pictureVent") or [False, "", ""]
+_pp = [float(v) for v in re.findall(r"-?\d+\.\d+", _pv[1])][:3]
+check(_pv[0] and len(_pp) == 3 and abs(_pp[0] - 1876.5) < 0.6 and abs(_pp[1] - 65) < 0.3 and 3.9 < _pp[2] < 5.0 and _pv[2].strip().endswith("0b"),
+      "sabotage: a click on a picture is one on the vent behind it, and a vent in a wall lets out on the floor past its duct: " + str(_pv))
 check("passed" in (sb.get("vented") or "") and "failed" in (sb.get("crewVented") or ""),
       "sabotage: a vent takes a Saboteur to the vent it is paired with, and nobody else: " + str([sb.get("vented"), sb.get("crewVented")]))
 check(sb.get("oneHand") is False and sb.get("safe") is True and "(4 alive)" in (sb.get("afterSabotage") or ""),

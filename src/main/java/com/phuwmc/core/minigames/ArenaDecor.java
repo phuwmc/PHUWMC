@@ -1,7 +1,9 @@
 package com.phuwmc.core.minigames;
 
-import org.bukkit.Location;
+import com.phuwmc.core.minigames.framework.Match;
+import com.phuwmc.core.minigames.framework.MatchState;
 import org.bukkit.NamespacedKey;
+import org.bukkit.block.Block;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
@@ -21,6 +23,7 @@ import org.bukkit.event.hanging.HangingBreakEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.EquipmentSlot;
 
 import java.util.List;
 
@@ -104,11 +107,26 @@ final class ArenaDecor implements Listener {
         }
     }
 
-    /** A right click turns what is in a frame. */
+    /** The block a frame hangs on. */
+    static Block behind(ItemFrame frame) {
+        return frame.getLocation().getBlock().getRelative(frame.getAttachedFace());
+    }
+
+    /**
+     * A right click would turn what is in a frame. In a match it is a click on the block behind it instead, so a picture can
+     * hang on a console, a button's wall or a vent.
+     */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTurn(PlayerInteractEntityEvent event) {
-        if (event.getRightClicked() instanceof ItemFrame && plays(event.getPlayer()) && kept(event.getRightClicked())) {
-            event.setCancelled(true);
+        Player p = event.getPlayer();
+        if (!(event.getRightClicked() instanceof ItemFrame frame) || !plays(p) || !kept(frame)) {
+            return;
+        }
+        event.setCancelled(true);
+        Match match = rt.matchOf(p.getUniqueId());
+        if (event.getHand() == EquipmentSlot.HAND && match.isAlive(p.getUniqueId()) && match.state() == MatchState.RUNNING
+                && !match.clicked(p, behind(frame), false)) {
+            match.use(p, p.getInventory().getHeldItemSlot());
         }
     }
 
