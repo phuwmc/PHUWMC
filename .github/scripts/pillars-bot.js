@@ -174,9 +174,15 @@ async function where(name) {
     // A launch pad in the arenas' world throws who isn't in a match.
     const deeAt = await where("Dee");
     await rcon(W + "fill 24 60 24 28 60 28 minecraft:stone"); await rcon(W + "setblock 26 61 26 minecraft:light_weighted_pressure_plate");
-    await rcon("gamemode survival Dee"); await rcon(W + "tp Dee 26.5 61.5 26.5");
+    await rcon("gamemode survival Dee");
+    // First beside it, until the bot has the world around it and stands; then onto it.
+    await rcon(W + "tp Dee 24.5 61.2 24.5");
+    for (let i = 0; i < 40 && !(dee.entity && dee.entity.onGround && Math.abs(dee.entity.position.y - 61) < 0.05); i++) await sleep(250);
+    s.padStood = dee.entity ? [dee.entity.position.y, dee.entity.onGround] : null;
+    await sleep(500);
+    await rcon(W + "tp Dee 26.5 61.3 26.5");
     s.padHigh = 0;
-    for (let i = 0; i < 30; i++) { await sleep(50); if (dee.entity && dee.entity.position.y < 90) s.padHigh = Math.max(s.padHigh, dee.entity.position.y); }
+    for (let i = 0; i < 40; i++) { await sleep(50); if (dee.entity && dee.entity.position.y < 90) s.padHigh = Math.max(s.padHigh, dee.entity.position.y); }
     await rcon(`execute in minecraft:overworld run tp Dee ${deeAt.x} ${deeAt.y} ${deeAt.z}`);
     await sleep(1000);
     s.startTitles = 0;
